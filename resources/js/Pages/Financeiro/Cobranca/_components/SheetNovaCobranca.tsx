@@ -9,11 +9,14 @@ import {
 import { GatewayTipoChip } from './atoms';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
+import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
 import { Stack } from '@/Components/layout';
 import {
   brl, cn, fmtDate, DRIVERS,
   type CobrancaTipo, type Account, type GatewayKey,
 } from '../_lib/cobranca-shared';
+import { textoAoConfirmar } from '../_lib/cobranca-textos';
+import { ClienteCombobox } from '../../Unificado/_components/ClienteCombobox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
@@ -23,11 +26,15 @@ interface Props {
   onClose: () => void;
 }
 
-const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; icon: ReactNode; highlight?: boolean }> = [
+// UC-COB-17: só se escolhe o que o servidor emite por aqui. O POST /financeiro/cobranca/emitir
+// (CobrancaController::store) recusa `card` sempre — cartão precisa do cartão tokenizado, que esta
+// tela não coleta. Por isso "Cartão" aparece desligado, com o motivo, em vez de falhar no fim.
+const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; icon: ReactNode; highlight?: boolean; indisponivel?: string }> = [
   { id: 'boleto',   label: 'Boleto',         desc: 'Inter · C6 · Asaas',         icon: <Receipt className="h-4 w-4" /> },
   { id: 'pix_cob',  label: 'PIX',            desc: 'Inter · Asaas · imediato',    icon: <QrCode className="h-4 w-4" /> },
-  { id: 'pix_recv', label: 'PIX Automático', desc: 'BCB · mandato recorrente',    icon: <Zap className="h-4 w-4" />, highlight: true },
-  { id: 'card',     label: 'Cartão',         desc: 'Asaas · 3DS · 1-12x',         icon: <CreditCard className="h-4 w-4" /> },
+  { id: 'pix_recv', label: 'PIX Automático', desc: 'débito mensal autorizado pelo cliente', icon: <Zap className="h-4 w-4" />, highlight: true },
+  { id: 'card',     label: 'Cartão',         desc: '', icon: <CreditCard className="h-4 w-4" />,
+    indisponivel: 'Ainda não dá para cobrar cartão por esta tela.' },
 ];
 
 const STEPS = ['Tipo', 'Pagador', 'Valores', 'Revisar'];
@@ -36,7 +43,11 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const [step, setStep] = useState(1);
   const [tipo, setTipo] = useState<CobrancaTipo | null>(null);
   const [contato, setContato] = useState('');
-  const [valor, setValor] = useState('');
+  // Cliente do cadastro: o servidor tira dele CPF/CNPJ e endereço do boleto (PagadorDoBoleto, UC-COB-19).
+  const [contactId, setContactId] = useState<number | null>(null);
+  // Valor em reais, já convertido pelo campo pt-BR (NumericInputPtBR → parseDecimalPtBR).
+  // Antes era texto com `replace(',', '.')`, que lia "1.234,56" como 1,234 (auditoria de usabilidade 2026-12-11).
+  const [valor, setValor] = useState(0);
   const [vencimento, setVencimento] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
@@ -58,7 +69,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
   const driverPrincipal = driversParaTipo[0];
 
-  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? !!valor && !!vencimento : true;
+  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? valor > 0 && !!vencimento : true;
   const isLast = step === STEPS.length;
 
   /**
@@ -68,13 +79,14 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const emitir = async () => {
     if (!tipo || submitting) return;
     setSubmitting(true);
-    const valorCentavos = Math.round(parseFloat(valor.replace(',', '.')) * 100);
+    const valorCentavos = Math.round(valor * 100);
     const payload = {
       tipo,
       valor_centavos: valorCentavos,
       vencimento,
       account_id: account,
       payer_name: contato || null,
+      contact_id: contactId,
       idempotency_key: typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -138,17 +150,19 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
               <div className="text-[11px] text-stone-500 mb-2">Escolha o tipo de cobrança.</div>
               <div className="grid grid-cols-2 gap-2.5">
                 {TIPOS_DISPONIVEIS.map(t => (
-                  <button key={t.id} onClick={() => setTipo(t.id)} className={cn(
+                  <button key={t.id} type="button" disabled={!!t.indisponivel}
+                    onClick={() => !t.indisponivel && setTipo(t.id)} className={cn(
                     'text-left rounded-md border p-3 transition',
-                    tipo === t.id ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
+                    t.indisponivel ? 'border-stone-200 bg-stone-50 text-stone-400 cursor-not-allowed'
+                      : tipo === t.id ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
                     t.highlight && tipo !== t.id && 'border-violet-200 bg-violet-50/40',
                   )}>
                     <div className="flex items-center gap-2">
-                      <span className="text-stone-700">{t.icon}</span>
+                      <span className={t.indisponivel ? 'text-stone-400' : 'text-stone-700'}>{t.icon}</span>
                       <div className="text-[13px] font-semibold">{t.label}</div>
                       {t.highlight && <span className="text-[9px] uppercase tracking-widest font-medium text-violet-700 ml-auto">novo</span>}
                     </div>
-                    <div className="text-[11px] text-stone-500 mt-1.5">{t.desc}</div>
+                    <div className="text-[11px] text-stone-500 mt-1.5">{t.indisponivel ?? t.desc}</div>
                   </button>
                 ))}
               </div>
@@ -157,11 +171,21 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
           {step === 2 && (
             <div className="space-y-3">
-              <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Pagador (contato)</span>
-                <input value={contato} onChange={e => setContato(e.target.value)} placeholder="busca por nome ou CPF/CNPJ..." autoFocus
-                  className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] focus:outline-none focus:border-stone-500" />
-              </Label></Stack>
-              <div className="text-[11px] text-stone-500">Sem integração de contatos ainda — digite o nome livre. Onda 5 ligará no Customer/Contact.</div>
+              <Stack gap={1}>
+                <Label htmlFor="nova-cobranca-pagador" className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Pagador (cliente)</Label>
+                <ClienteCombobox
+                  id="nova-cobranca-pagador"
+                  value={contato}
+                  onChange={(texto, id) => { setContato(texto); setContactId(id ?? null); }}
+                  placeholder="Busque pelo nome, CPF ou CNPJ"
+                  autoFocus
+                />
+              </Stack>
+              <div className="text-[11px] text-muted-foreground">
+                {tipo === 'boleto'
+                  ? 'Escolha o cliente na lista: o boleto usa o CPF/CNPJ e o endereço do cadastro dele. Se faltar algum, o sistema avisa o que completar.'
+                  : 'Escolha o cliente na lista ou digite o nome como deve sair na cobrança.'}
+              </div>
             </div>
           )}
 
@@ -169,8 +193,8 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Valor (R$)</span>
-                  <input value={valor} onChange={e => setValor(e.target.value)} placeholder="0,00"
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono tabular-nums" />
+                  <NumericInputPtBR value={valor} onChange={setValor} placeholder="0,00" aria-label="Valor (R$)"
+                    className="w-full h-8 text-[12.5px] font-mono tabular-nums" />
                 </Label></Stack>
                 <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Vencimento</span>
                   <input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
@@ -201,15 +225,12 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
               <div className="border border-stone-200 rounded-md divide-y divide-stone-100 text-[12.5px]">
                 <Row k="Tipo" v={tipo && driverPrincipal ? <GatewayTipoChip gateway={driverPrincipal} tipo={tipo} /> : '—'} />
                 <Row k="Pagador" v={contato || '—'} />
-                <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor ? brl(parseFloat(valor.replace(',', '.'))) : '—'}</span>} />
+                <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor > 0 ? brl(valor) : '—'}</span>} />
                 <Row k="Vencimento" v={fmtDate(vencimento)} />
                 <Row k="Conta destino" v={accounts.find(a => a.id === account)?.name || '—'} />
-                <Row k="Driver" v={driverPrincipal ? DRIVERS[driverPrincipal].nome : 'auto'} />
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700">
-                Ao confirmar, dispara <span className="font-mono">PaymentGateway::emitir{
-                  tipo === 'pix_recv' ? 'PixAutomatico' : tipo === 'card' ? 'Cartao' : tipo?.startsWith('pix') ? 'Pix' : 'Boleto'
-                }()</span>. Idempotency key gerada automaticamente. (Onda 5 backend wire-up pendente.)
+              <div className="bg-muted border border-border rounded p-3 text-[11px] text-foreground" data-contract="cob-nova-ao-confirmar">
+                {textoAoConfirmar(tipo)}
               </div>
             </div>
           )}

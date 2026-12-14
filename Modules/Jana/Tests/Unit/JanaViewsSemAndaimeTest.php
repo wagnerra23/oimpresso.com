@@ -54,7 +54,9 @@ function janaViewsDeTela(): array
 it('varre um corpus real — sem isto, zero violações poderia ser zero arquivos', function () {
     // Pré-condição anti-vácuo (LC-13): "0 violações" só quer dizer algo se houve o
     // que varrer. Sem este caso, apagar as views deixaria o teste abaixo VERDE.
-    expect(count(janaViewsDeTela()))->toBeGreaterThanOrEqual(6);
+    // Piso = corpus de hoje. O #12299 (2026-12-11) levou metas/show, create e edit para o drawer do
+    // Painel /ia; ficaram alertas/config e metas/index. Apagar uma delas ainda deixa este caso vermelho.
+    expect(count(janaViewsDeTela()))->toBeGreaterThanOrEqual(2);
 });
 
 it('MORDE — o padrão pega a string exata que estava em prod, e libera a correção', function () {

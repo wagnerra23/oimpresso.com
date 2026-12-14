@@ -5,7 +5,7 @@ status: shared-infra
 status_nota: "shared infrastructure backend HRM (em prod via biz=4 + cross-business)"
 piloto: "N/A (utilitário interno cross-business — Todo/Leave/Documents usados por todos)"
 last_review: 2026-05-16
-updated_at: "2026-07-18"
+updated_at: "2026-12-14"
 owner: W
 parent_adr: 0011
 related_adrs: [0011-alinhamento-padrao-jana, 0093-multi-tenant-isolation-tier-0, 0101-tests-business-id-1-nunca-cliente, 0153-module-grade-rubrica-v1, 0155-module-grade-v3-sub-dimensoes-gate-ci, 0156-module-grade-v3-errata-otel-helper-na-justified]
@@ -47,6 +47,30 @@ Módulo estável — **zero feature nova**; a leva desde jun foi **hardening de 
 - **Hardening XSS (série):** KB sanitiza `content` via `HtmlSanitizer::clean` (HTMLPurifier) antes do `dangerouslySetInnerHTML` (#2895); chat de Messages corrige stored-XSS renderizando como texto (#2891); Todo + endereço removem `dSIH` de campos de dado (#2893); regressão coberta em `KnowledgeXssSanitizationTest` + `SecurityHardeningTest` (#2897).
 - **10 telas ganharam charter DRAFT** (antes sem contrato — #4137); hoje **13 `.charter.md`** sob `Pages/Essentials/**` (Todo/Knowledge × 4, Documents/Holidays/Messages/Reminders/Settings × 1).
 - **Defer-crash guard (5 telas):** Documents/Holidays/Messages/Knowledge/Todo Index desreferenciavam props `Inertia::defer` no first render → tela branca (TypeError). Fix: props opcionais + `?./?? []` + `<Deferred fallback>` (#3867). Perf D-14: partial reload `only:` em Holidays/Todo (#3898).
+
+## Usabilidade das telas (lote 2026-12-12)
+
+- Formulários de Tarefa e de Base de conhecimento passaram a ter **um** formulário cada (`Pages/Essentials/_components/TodoFormulario.tsx`, `KbFormulario.tsx`), com PageHeader canon em modo foco, seletor de usuários com busca (`SeletorUsuarios.tsx`), aviso ao sair sem salvar e Ctrl+S (`formulario.ts`).
+- Configurações (`/hrm/settings`) segue os cartões e rótulos do protótipo `hrm-extras.jsx`, com erro por campo e barra de salvar fixa.
+- Tipos de licença ganhou busca e "Cadastrar o primeiro tipo"; Metas mantém o diálogo aberto com o motivo quando o servidor recusa as faixas; Mensagens avisa quando perde a conexão e não apaga o texto de um envio que falhou.
+- Status e prioridade de tarefa usam as variantes de estado do DS (sem cor crua).
+- Notas por tela: `memory/governance/scorecards/screens/essentials-*.yaml`.
+
+## Usabilidade das telas (onda F, 2026-12-14 — só apresentação)
+
+- Lembretes, Feriados, Documentos, Mensagens, Tarefa (detalhe) e Base de conhecimento (leitura) entraram no PageHeader canon; Documentos e Tarefa (detalhe) usam o `SubNav` do DS nas abas.
+- Toda carga deferida do módulo passa pelo portão `_components/EssentialsFalhaDeCarga.tsx` (detector `useFalhaDeferida` do DS) em volta do `<Deferred>`: falhou, aparece o motivo e "Tentar de novo".
+- Base de conhecimento (leitura): caminho Livro › Seção › Artigo, Anterior/Próximo, índice em gaveta no celular.
+- Lembretes: agenda do mês filtrável, atalhos N e /, dia vazio cria lembrete já naquela data.
+- Feriados e Documentos: botões de ícone com nome acessível, vazio que diz o próximo passo, busca em Documentos, cartões no celular em Feriados.
+
+## Backend da onda F (onda F-backend, 2026-12-14)
+
+- Metas (`/hrm/sales-target`): saiu o ramo `ajax()`/DataTables do `SalesTargetController@index` — a Blade que o consumia não existe desde 2026-10-05. A rota só responde a Page; a lista vem pela prop adiada `paginator`. Nenhum número mudou (UC-METAS-07 compara as faixas com o banco).
+- Lembretes: `reminders` virou `Inertia::defer` com skeleton e portão de falha (UC-EREM-05).
+- Mensagens: o polling de `get-new-messages` não mantém relógio armado com a aba oculta; ao voltar, busca na hora (UC-EMSG-04). Centrifugo **não** entrou: não há canal por business do Essentials nem publicação no envio (o cliente/token do repo é do Whatsapp).
+- Documentos: `size_bytes` lido do arquivo em `documents/` no disco, coluna **Tamanho** na aba Arquivos, "—" para arquivo ausente (UC-EDOC-05).
+- Base de conhecimento (leitura): Anterior/Próximo com `prefetch="mount"` (UC-EKBS-03).
 
 ## Arquitetura
 

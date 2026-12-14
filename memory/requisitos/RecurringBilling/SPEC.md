@@ -1246,7 +1246,9 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** _pendente_ — parcial em 2026-12-11: coluna `contacts.canal_cobranca` (migration `Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php`) e a régua do Financeiro respeitando a escolha (UC-CRREG-12..16). Falta o campo no cadastro do cliente para o atendente marcar.
+**Implementado em:** `resources/js/Pages/Cliente/_drawer/ContatoTab.tsx` ("Cobrança por", UC-CIDX-47) gravando `contacts.canal_cobranca` (migration `Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php`), lido pela `Modules/Financeiro/Services/CanaisDeCobranca.php` na régua (UC-CRREG-12..16) e no envio ao emitir (UC-COBENV-06). 2026-12-11.
+
+**Testado em:** `tests/Feature/Cliente/ClienteCanalCobrancaTest.php` (UC-CIDX-47)
 
 **Como** atendente
 **Quero** marcar por onde o cliente recebe a cobrança: WhatsApp, e-mail ou os dois
@@ -1254,7 +1256,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Aceite:**
 - [x] Campo no cliente com `whatsapp`, `email` ou `ambos`; vazio = `ambos`. Cada canal só sai se o cliente tiver o dado e a empresa tiver o canal ligado.
-- [ ] Editável no cadastro/drawer do cliente; vale a partir do próximo envio.
+- [x] Editável no cadastro/drawer do cliente (aba Contato, "Cobrança por"); vale a partir do próximo envio.
 - [x] Tier 0: o WhatsApp de uma empresa só avisa cliente dela; teste 98 × 99 (UC-CRREG-16).
 
 ### US-RB-060 · Enviar a cobrança ao emitir a fatura
@@ -1299,16 +1301,18 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Financeiro/Http/Controllers/CobrancaController.php` (método `enviar`, rota POST /financeiro/cobranca/{id}/enviar) + botão "Enviar ao cliente" em `resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx`, com o envio único em `Modules/Financeiro/Services/EnvioDeCobrancaAoCliente.php` (o mesmo do envio ao emitir). 2026-12-11. O drawer é o da tela Cobrança; a fatura recorrente chega lá quando emite boleto/Pix comum (ver US-RB-060).
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest.php` (UC-COBENV-07..10)
 
 **Como** atendente
 **Quero** um botão "Enviar ao cliente" no drawer da fatura/cobrança, escolhendo WhatsApp ou e-mail
 **Para** mandar a 2ª via na hora em que o cliente pede
 
 **Aceite:**
-- [ ] Usa o mesmo texto e anexos da US-RB-060; entra no histórico da US-RB-061.
-- [ ] Fatura paga ou cancelada não oferece o botão.
-- [ ] Permissão do atendimento de cobrança; Tier 0 no endpoint.
+- [x] Usa o mesmo texto da US-RB-060 (anexo do PDF por arquivo segue pendente, como lá); entra no histórico da US-RB-061 (`origem = manual`, quem mandou).
+- [x] Fatura paga ou cancelada não oferece o botão (e o endpoint recusa, 422).
+- [x] Permissão da tela de cobrança (`financeiro.dashboard.view`, a mesma da 2ª via em PDF); Tier 0 no endpoint (UC-COBENV-10).
 
 ### US-RB-063 · Mandar a cobrança em aberto pela conversa do WhatsApp
 
@@ -1330,7 +1334,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-11: a troca em si já existia (`PUT /recurring-billing/{id}`, campo forma na edição da assinatura), mas gravava só em `metadata` enquanto a lista lê a coluna `payment_method`; `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` passou a gravar as duas e ler a forma atual da coluna (UC-RBSUB-12, `Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php`). Falta a reemissão da fatura em aberto, que depende de a fatura recorrente emitir boleto/Pix comum (hoje o RB só emite Pix Automático) — sem isso, "a próxima fatura sair na nova forma" não tem quem leia a forma.
 
 **Como** atendente
 **Quero** trocar `payment_method` da assinatura quando o cliente pede (ex.: prefere Pix)
@@ -1338,7 +1342,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Aceite:**
 - [ ] Vale da próxima fatura em diante; opção de reemitir a fatura em aberto na nova forma, cancelando a cobrança antiga no gateway.
-- [ ] Audit log da troca (quem, quando, de → para).
+- [x] Audit log da troca (quem, quando, de → para): activitylog do `Subscription` (`payment_method` e `metadata->forma_pagamento`, antes e depois).
 
 ⚠️ **REGRA MESTRE — VALOR**: a reemissão não pode mudar o valor da fatura; provar por dois caminhos.
 

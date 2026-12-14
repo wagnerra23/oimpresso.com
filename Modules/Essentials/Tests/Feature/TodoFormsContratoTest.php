@@ -142,6 +142,52 @@ it('UC-ETDS-02 · [T0] tarefa de outro business não abre', function () {
     expect(etdfGet($this, "/essentials/todo/{$alheia}")->status())->toBe(404);
 });
 
+it('UC-ETDS-03 · remover comentário só por DELETE — GET não apaga, e o do colega fica', function () {
+    $id = etdfTarefa(ETDF_BIZ, (int) $this->tUser->id, 'ETDS03 '.uniqid());
+    $novo = fn (int $autor, string $texto) => (int) DB::table('essentials_todo_comments')->insertGetId([
+        'task_id' => $id, 'comment' => $texto, 'comment_by' => $autor, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $meu = $novo((int) $this->tUser->id, 'meu');
+    $doColega = $novo(ETDF_OUTRO_AUTOR, 'de colega');
+
+    // GET (prefetch, link colado, crawler) não pode apagar nada
+    expect($this->get("/essentials/todo/delete-comment/{$meu}")->status())->toBe(405);
+    expect(DB::table('essentials_todo_comments')->where('id', $meu)->exists())->toBeTrue();
+
+    $this->delete("/essentials/todo/delete-comment/{$meu}")->assertRedirect();
+    expect(DB::table('essentials_todo_comments')->where('id', $meu)->exists())->toBeFalse();
+
+    $this->delete("/essentials/todo/delete-comment/{$doColega}")->assertRedirect();
+    expect(DB::table('essentials_todo_comments')->where('id', $doColega)->exists())->toBeTrue();
+});
+
+it('UC-ETDS-04 · [T0] remover anexo só por DELETE e só no meu business', function () {
+    if (! Schema::hasTable('media') || ! Schema::hasColumn('media', 'uploaded_by')) {
+        $this->markTestSkipped('Tabela media sem uploaded_by — rode as migrations.');
+    }
+    $anexo = function (int $biz) {
+        $todo = etdfTarefa($biz, (int) $this->tUser->id, 'ETDS04 '.$biz.' '.uniqid());
+
+        return (int) DB::table('media')->insertGetId([
+            'business_id' => $biz, 'file_name' => 'etds04_'.uniqid().'.txt', 'description' => null,
+            'uploaded_by' => (int) $this->tUser->id, 'model_type' => \Modules\Essentials\Entities\ToDo::class,
+            'model_id' => $todo, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    };
+    $meu = $anexo(ETDF_BIZ);
+    $alheio = $anexo(99);
+
+    expect($this->get("/essentials/todo/delete-document/{$meu}")->status())->toBe(405);
+    expect(DB::table('media')->where('id', $meu)->exists())->toBeTrue();
+
+    // anexo de outra empresa: 404 e a linha fica, mesmo com o mesmo uploaded_by
+    expect($this->delete("/essentials/todo/delete-document/{$alheio}")->status())->toBe(404);
+    expect(DB::table('media')->where('id', $alheio)->exists())->toBeTrue();
+
+    $this->delete("/essentials/todo/delete-document/{$meu}")->assertRedirect();
+    expect(DB::table('media')->where('id', $meu)->exists())->toBeFalse();
+});
+
 it('UC-ETDC-03 · criar pelo serviço grava no business informado, sem depender da sessão', function () {
     session()->flush();
     $task = 'ETDC03 '.uniqid();

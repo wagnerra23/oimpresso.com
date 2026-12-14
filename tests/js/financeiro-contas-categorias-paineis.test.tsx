@@ -65,6 +65,7 @@ const CONTA = {
   beneficiario_razao_social: 'Empresa Teste', beneficiario_logradouro: null, beneficiario_bairro: null,
   beneficiario_cidade: null, beneficiario_uf: 'SC', beneficiario_cep: null, ativo_para_boleto: true,
   tipo_conta: null, metadata: null, tipo: null, subtipo: null, saldo_texto: '0,00', encerrada: false,
+  gateway_configurado: true,
 };
 
 /** Campo com erro: inválido, descrito pelo FieldError, e o FieldError é role=alert com o texto do servidor. */
@@ -104,6 +105,32 @@ describe('UC-CTB-16 · Contas bancárias — lista adiada, vazio com ação e ba
     expect(screen.getByText('Ag. 0001-9 · Conta 12345-1')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Editar a conta Banco Teste PJ' }));
     expect(screen.getByRole('dialog', { name: 'Editar conta Banco Teste PJ' })).toBeTruthy();
+  });
+
+  it('UC-CTB-01 · boleto ligado mas sem banco em Gateways: o badge não diz "Ativo" e o painel aponta para Gateways', () => {
+    const semGateway = { ...CONTA, gateway_configurado: false };
+    render(<ContasPage accounts={[semGateway as any]} bancos_suportados={['001']} situacao="ativa" tipos_conta={[]} />);
+    expect(screen.queryByText('Ativo · Carteira 17')).toBeNull();
+    expect(screen.getAllByText('Falta configurar em Gateways').length).toBe(2);
+    cleanup();
+
+    render(<ConfigurarBoletoSheet account={semGateway as any} bancosSuportados={['001']} onClose={() => {}} />);
+    expect(screen.getByText(/não está ligada a nenhum banco/)).toBeTruthy();
+    const link = screen.getByRole('link', { name: 'Configurar em Gateways de pagamento' });
+    expect(link.getAttribute('href')).toBe('/settings/payment-gateways');
+  });
+});
+
+describe('UC-CTB-18 · Contas bancárias — caixa e cartão não mostram situação de boleto', () => {
+  it('UC-CTB-18 · conta do tipo Caixa ou Cartão de crédito mostra "Não emite boleto", sem aviso de Gateways', () => {
+    const caixa = { ...CONTA, id: 8, name: 'Caixa 1', tipo: 'Caixa', gateway_configurado: false };
+    const cartao = { ...CONTA, id: 9, name: 'Cartão Master', tipo: 'CARTÃO DE CRÉDITO', gateway_configurado: false };
+    const banco = { ...CONTA, id: 10, name: 'Banco sem gateway', tipo: 'Banco', gateway_configurado: false };
+    render(<ContasPage accounts={[caixa, cartao, banco] as any} bancos_suportados={['001']} situacao="ativa" tipos_conta={[]} />);
+    // Duas linhas (coluna ≥768px + linha sob o nome <768px) para cada uma das duas contas.
+    expect(screen.getAllByText('Não emite boleto').length).toBe(4);
+    // A conta de banco segue com o aviso — só caixa e cartão saem.
+    expect(screen.getAllByText('Falta configurar em Gateways').length).toBe(2);
   });
 });
 
@@ -147,7 +174,9 @@ describe('UC-CTB-17 · Contas bancárias — painéis com título, rótulo ligad
     render(<ConfigurarBoletoSheet account={{ ...CONTA, complemento_id: null, banco_codigo: '274' } as any} bancosSuportados={['001', '274']} onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'Configurar boleto' })).toBeTruthy();
     expect(screen.queryByLabelText(/^Agência/)).toBeNull();
-    expect(screen.getByRole('note').textContent).toContain('não usa agência, carteira nem convênio');
+    // Desde o #12301 o painel tem dois avisos (role=note): o de Gateways e o da conta virtual.
+    const avisos = screen.getAllByRole('note').map((n) => n.textContent ?? '');
+    expect(avisos.some((t) => t.includes('não usa agência, carteira nem convênio'))).toBe(true);
   });
 });
 

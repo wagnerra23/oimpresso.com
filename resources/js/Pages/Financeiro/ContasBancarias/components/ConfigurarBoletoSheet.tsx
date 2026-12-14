@@ -42,6 +42,8 @@ interface Account {
   beneficiario_cep: string | null;
   ativo_para_boleto: boolean | null;
   tipo_conta: string | null;
+  /** Há credencial ativa em Gateways de pagamento ligada a esta conta. */
+  gateway_configurado?: boolean;
 }
 
 interface Props {
@@ -173,6 +175,23 @@ export function ConfigurarBoletoSheet({ account, bancosSuportados, retornoFoco, 
           </header>
 
           <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-5">
+            {/* A emissão lê a credencial de Gateways de pagamento (CnabBoletoAdapter::assertCredential),
+                não os campos deste painel: o aviso diz onde o boleto é configurado de verdade. */}
+            <div role="note" className="rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm leading-relaxed">
+              <p className="m-0">
+                {account.gateway_configurado
+                  ? <>Esta conta já está <strong>ligada a um banco</strong> em Gateways de pagamento.</>
+                  : <>Esta conta ainda <strong>não está ligada a nenhum banco</strong> em Gateways de pagamento — sem isso o boleto não sai.</>}
+              </p>
+              <p className="m-0 mt-1.5 text-muted-foreground">
+                O boleto é emitido com os dados de lá (agência, carteira, convênio e beneficiário). Os dados abaixo
+                ficam guardados com a conta, e a chave no fim decide se esta conta emite boleto.
+              </p>
+              <a href="/settings/payment-gateways" className="mt-2 inline-block font-semibold underline underline-offset-2">
+                {account.gateway_configurado ? 'Conferir em Gateways de pagamento' : 'Configurar em Gateways de pagamento'}
+              </a>
+            </div>
+
             {/* Conta bancária */}
             <section className="space-y-4" aria-labelledby="boleto-sec-conta">
               <SectionHeader id="boleto-sec-conta" icon={Landmark} title="Conta bancária" eyebrow="dados para emissão" />

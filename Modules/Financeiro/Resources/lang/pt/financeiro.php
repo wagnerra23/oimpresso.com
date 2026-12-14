@@ -18,6 +18,7 @@ return [
     'permissao_contas_pagar_create' => 'Financeiro: criar contas a pagar',
     'permissao_lancamentos_create' => 'Financeiro: criar lançamentos no caixa',
     'permissao_contas_pagar_pagar' => 'Financeiro: pagar contas a pagar',
+    'permissao_cobranca_cancelar' => 'Financeiro: cancelar cobrança no banco (boleto e Pix)',
     'permissao_contas_pagar_pagar_banco' => 'Financeiro: pagar contas pelo banco (boleto e Pix)',
     'permissao_titulo_aprovar' => 'Financeiro: aprovar/rejeitar títulos pendentes (workflow)',
     'permissao_titulo_agrupar' => 'Financeiro: agrupar parcelas do mesmo cliente (ex.: venda + devolução)',

@@ -62,7 +62,7 @@ O gestor localiza colaboradores para configurar seus parâmetros de ponto. A tel
 ---
 
 ## Automation hooks (faz)
-- Busca dispara `router.get` com `only: ['colaboradores','search']` (partial reload, `replace`).
+- Busca, situação e ordem (matrícula · nome · admissão — whitelist, onda F backend 2026-12-14, UC-COLIDX-05) disparam `router.get` com `only: ['colaboradores','search','situacao','ordem']` (partial reload, `replace`).
 
 ---
 

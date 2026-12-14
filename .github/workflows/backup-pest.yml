@@ -88,6 +88,7 @@ on:
       # notAllowedInDemo() (:181, exercido pelos casos de demo). Barato: 4 commits em 90d.
       - 'app/Utils/Util.php'
       - 'config/backup.php'
+      - 'config/database.php'
       - 'config/mwart.php'
       - 'routes/web.php'
       - 'resources/views/backup/**'
@@ -136,6 +137,7 @@ jobs:
               - 'app/Console/Kernel.php'
               - 'app/Utils/Util.php'
               - 'config/backup.php'
+              - 'config/database.php'
               - 'config/mwart.php'
               - 'routes/web.php'
               - 'resources/views/backup/**'

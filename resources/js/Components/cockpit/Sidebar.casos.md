@@ -4,7 +4,7 @@ irmaos: Sidebar.charter.md (lei) · ../../Layouts/AppShellV2.casos.md (largura/a
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a sidebar aparece em TODA tela — regressão aqui atinge o ERP inteiro de uma vez.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — `Sidebar`
@@ -215,3 +215,20 @@ last_run: "2026-12-03"
   - **Origem:** revisão da esteira em produção 2026-12-03 (PR #11838, C3): os dois itens de SAÚDE
     apareciam marcados na tela Profissionais.
   - **Teste:** ⬜ sem spec; conferir na tela em produção depois do deploy.
+
+### UC-SB-22 · O atalho se chama Jana, e quem não tem a Jana ainda acha "Decisões do dia" 🧪
+- **Aceite:** Dado o menu com a Jana (item do grupo `ia` com abas) e "Decisões do dia" (grupo `ia`, sem
+  abas) · Então o topo mostra **Jana** uma vez, e "Decisões do dia" não aparece solta, porque é uma aba
+  da Jana. Dado o dono de uma empresa sem a Jana · Então "Decisões do dia" aparece no topo e leva a
+  `/forja/motor`. Vale nos dois modos, aberto e recolhido.
+- **Origem:** pedido [W] 2026-12-14 ("quero deixar tudo na mesma tela com fácil uso"). Medido em
+  produção no mesmo dia: nenhum link do menu levava ao Gerente.
+- **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).
+
+### UC-SB-23 · [T0] A Jana mostra quantas decisões esperam o dono 🧪
+- **Aceite:** Dado o dono com 3 decisões esperando · Então o atalho Jana mostra 3 no menu aberto e uma
+  bolinha no recolhido. É a mesma conta de "Para decidir" na tela. Quem não é dono, ou está na sessão de
+  outra empresa, não vê número. Sem o motor, ou com erro na conta, o menu abre sem número.
+- **Muda:** antes o número da Jana contava avisos internos da equipe, que ela não mostra.
+- **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` e
+  `Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php`.

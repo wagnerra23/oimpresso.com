@@ -13,11 +13,13 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Entities\Os;
+use Modules\ComunicacaoVisual\Services\FichaDaOs;
 
 /**
  * OS da gráfica: lista por etapa e avanço da etapa até "entregue" (auditoria de uso 2026-12-06, lacuna B4).
  *
  *   GET  /comunicacao-visual/ordens?etapa=…      → tela ComunicacaoVisual/Ordens
+ *   GET  /comunicacao-visual/ordens/{id}          → ficha da OS (ComunicacaoVisual/Ordem, UC-CVOSF)
  *   POST /comunicacao-visual/api/os/{os}/etapa   { etapa } → { os }
  *
  * A OS da CV (`comvis_os.status_etapa`) NÃO é FSM: não tem `current_stage_id` nem a trait
@@ -69,6 +71,29 @@ class OrdemController extends Controller
                 ->map(fn ($n) => (int) $n)
                 ->put('atrasadas', $this->atrasadas(DB::table('comvis_os')->where('business_id', $biz)->whereNull('deleted_at'))->count())),
             'ordens' => Inertia::defer(fn () => $this->lista($biz, $etapa, $abertas, $atrasadas, $porPrazo)),
+        ]);
+    }
+
+    /**
+     * Ficha da OS (UC-CVOSF-01..07): peças com medidas e acabamentos, arquivos, instalações, apontamentos e a
+     * venda gerada. Só lê; as ações são as rotas da API (etapa, apontamento, agenda), que conferem de novo.
+     * Mesma permissão da lista. OS de outra empresa (ou apagada) é 404.
+     */
+    public function show(int $id, FichaDaOs $ficha): Response
+    {
+        $podeAvancar = $this->exigirVer();
+        $user = auth()->user();
+        $super = $user->can('superadmin');
+        $dados = $ficha->montar($this->biz(), $id, (int) $user->id) ?? abort(404, 'OS não encontrada.');
+
+        return Inertia::render('ComunicacaoVisual/Ordem', $dados + [
+            'hoje' => Carbon::today()->toDateString(),
+            'podeAvancar' => $podeAvancar,
+            // Agendar instalação é o POST da agenda, com a mesma permissão de mudar a etapa.
+            'podeAgendar' => $podeAvancar,
+            'podeApontar' => $super || $user->can('comvis.apontamento.create'),
+            // O link do orçamento (onde está o valor) só para quem vê orçamento.
+            'podeVerOrcamento' => $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'),
         ]);
     }
 

@@ -7,6 +7,7 @@ import { router, Link } from '@inertiajs/react';
 import { useState, useMemo, type ReactNode } from 'react';
 import { Plus, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
+import { Badge } from '@/Components/ui/badge';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { PageHeader } from '@/Components/PageHeader';
@@ -117,35 +118,32 @@ function fmtDate(iso: string | null): string {
 
 function StatusPill({ status }: { status: RepairRow['status'] }) {
   if (!status?.name) return <span className="text-muted-foreground">—</span>;
-  const bg = status.color ?? '#6b7280';
+  // A cor vem do cadastro da empresa (hex livre). Texto branco sobre cor arbitrária falhava
+  // contraste: a cor vai num ponto e o nome fica em texto do tema (mesmo padrão do JobSheet/Index).
   return (
-    <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-white"
-      style={{ backgroundColor: bg }}
-    >
+    <Badge variant="outline" className="gap-1.5">
+      <span
+        aria-hidden="true"
+        className="h-2 w-2 rounded-full bg-muted-foreground"
+        style={status.color ? { backgroundColor: status.color } : undefined}
+      />
       {status.name}
-    </span>
+    </Badge>
   );
 }
 
 function PaymentPill({ value }: { value: string }) {
-  const map: Record<string, string> = {
-    paid: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200',
-    partial: 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200',
-    due: 'bg-rose-100 text-rose-900 dark:bg-rose-900/30 dark:text-rose-200',
+  const variante: Record<string, 'success' | 'warning' | 'danger'> = {
+    paid: 'success',
+    partial: 'warning',
+    due: 'danger',
   };
   const label: Record<string, string> = {
     paid: 'Pago',
     partial: 'Parcial',
     due: 'Devendo',
   };
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${map[value] ?? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-200'}`}
-    >
-      {label[value] ?? value}
-    </span>
-  );
+  return <Badge variant={variante[value] ?? 'neutral'}>{label[value] ?? value}</Badge>;
 }
 
 function Index({ repairs, filters, meta, permissions }: Props) {
@@ -332,7 +330,9 @@ function Index({ repairs, filters, meta, permissions }: Props) {
       </div>
 
       {/* Tabela */}
-      <div data-contract="repair-lista" className="rounded-md border overflow-x-auto">
+      {/* Rolagem própria da lista com cabeçalho fixo: em página longa o técnico não perde
+          qual coluna é qual. */}
+      <div data-contract="repair-lista" className="rounded-md border border-border overflow-auto max-h-[70vh]">
         {repairs.data.length === 0 ? (
           <EmptyState
             icon="wrench"
@@ -347,18 +347,18 @@ function Index({ repairs, filters, meta, permissions }: Props) {
           />
         ) : (
           <table className="w-full text-sm">
-            <thead className="bg-muted/50">
+            <thead className="sticky top-0 z-10 bg-muted shadow-[0_1px_0_var(--color-border)]">
               <tr className="text-left">
-                <th className="px-3 py-2 font-medium">OS</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium">Cliente</th>
-                <th className="px-3 py-2 font-medium">Aparelho</th>
-                <th className="px-3 py-2 font-medium">Série</th>
-                <th className="px-3 py-2 font-medium">Resp.</th>
-                <th className="px-3 py-2 font-medium">Aberta</th>
-                <th className="px-3 py-2 font-medium">Prazo</th>
-                <th className="px-3 py-2 font-medium text-right">Total</th>
-                <th className="px-3 py-2 font-medium">Pgto</th>
+                <th scope="col" className="px-3 py-2 font-medium">OS</th>
+                <th scope="col" className="px-3 py-2 font-medium">Status</th>
+                <th scope="col" className="px-3 py-2 font-medium">Cliente</th>
+                <th scope="col" className="px-3 py-2 font-medium">Aparelho</th>
+                <th scope="col" className="px-3 py-2 font-medium">Série</th>
+                <th scope="col" className="px-3 py-2 font-medium">Resp.</th>
+                <th scope="col" className="px-3 py-2 font-medium">Aberta</th>
+                <th scope="col" className="px-3 py-2 font-medium">Prazo</th>
+                <th scope="col" className="px-3 py-2 font-medium text-right">Total</th>
+                <th scope="col" className="px-3 py-2 font-medium">Pgto</th>
               </tr>
             </thead>
             <tbody>
@@ -388,9 +388,9 @@ function Index({ repairs, filters, meta, permissions }: Props) {
                     <div className="flex items-center gap-2">
                       <span>{fmtDate(row.repair_due_date)}</span>
                       {row.is_overdue && (
-                        <span className="rounded-full bg-rose-100 text-rose-900 dark:bg-rose-900/30 dark:text-rose-200 px-1.5 py-0.5 text-[10px] font-semibold">
-                          atrasada
-                        </span>
+                        <Badge variant="danger" className="px-1.5 text-[10px] font-semibold">
+                          Atrasada
+                        </Badge>
                       )}
                     </div>
                   </td>

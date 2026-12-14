@@ -40,7 +40,7 @@ use Stringable;
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  */
 #[Provider('openai')]
-#[Model('gpt-4o-mini')]
+#[Model('gpt-6-luna')]
 #[MaxSteps(10)]
 class BriefDiarioAgent implements Agent, HasTools
 {

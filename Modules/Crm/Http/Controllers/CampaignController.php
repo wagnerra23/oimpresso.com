@@ -440,6 +440,41 @@ class CampaignController extends Controller
         }
     }
 
+    /**
+     * Enviar pela tela React (onda F-backend, UC-CRMCAM-10). POST com CSRF — o GET
+     * `send-campaign-notification` segue só para a Blade. Mesmo canal de envio de sempre
+     * (`__sendCampaignNotification`: SMS pelo NotificationUtil, e-mail pela SendCampaignNotification),
+     * com o escopo da lista: negócio da sessão e "só as minhas" para quem só vê as próprias.
+     * Campanha já enviada não sai de novo (422): a Blade também esconde o botão.
+     */
+    public function enviar($id)
+    {
+        $business_id = (int) request()->session()->get('user.business_id');
+        $todas = auth()->user()->can('crm.access_all_campaigns');
+        $proprias = auth()->user()->can('crm.access_own_campaigns');
+
+        if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'crm_module')) || ! ($todas || $proprias)) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $query = Campaign::where('business_id', $business_id);
+        if (! $todas) {
+            $query->where('created_by', auth()->user()->id);
+        }
+        $campanha = $query->findOrFail((int) $id);
+
+        if (! empty($campanha->sent_on)) {
+            return response()->json(['success' => false, 'msg' => 'Esta campanha já foi enviada.'], 422);
+        }
+
+        $saida = $this->__sendCampaignNotification($campanha->id, $business_id);
+
+        return response()->json([
+            'success' => (bool) $saida['success'],
+            'msg' => $saida['success'] ? 'Campanha enviada.' : 'Não foi possível enviar a campanha. Tente de novo.',
+        ], $saida['success'] ? 200 : 500);
+    }
+
     public function __sendCampaignNotification($campaign_id, $business_id)
     {
         try {
@@ -538,10 +573,22 @@ class CampaignController extends Controller
 
         $campanhaId = (int) request()->input('campanha');
 
+        // Ordenação no servidor, com whitelist (onda F-backend, UC-CRMCAM-11). `situacao` = rascunho
+        // (sem `sent_on`) antes ou depois de enviada; o desempate é sempre a mais recente primeiro.
+        $ordem = in_array(request()->input('ordem'), ['situacao'], true) ? 'situacao' : null;
+        $direcao = request()->input('direcao') === 'desc' ? 'desc' : 'asc';
+        $ordenada = function ($q) use ($ordem, $direcao) {
+            if ($ordem === 'situacao') {
+                // asc: rascunhos primeiro (sent_on nulo = 0); desc: enviadas primeiro.
+                $q->orderByRaw('CASE WHEN sent_on IS NULL THEN 0 ELSE 1 END '.$direcao);
+            }
+
+            return $q->orderByDesc('created_at')->orderByDesc('id');
+        };
+
         return Inertia::render('Crm/Campanhas/Index', [
-            'filtros' => request()->only(['campaign_type', 'q']),
-            'campanhas' => Inertia::defer(fn () => (clone $campaigns)
-                ->orderByDesc('created_at')
+            'filtros' => request()->only(['campaign_type', 'q', 'ordem', 'direcao']),
+            'campanhas' => Inertia::defer(fn () => $ordenada(clone $campaigns)
                 ->paginate(25)
                 ->withQueryString()
                 ->through($linha)),

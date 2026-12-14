@@ -67,17 +67,20 @@ function DeParaForm({ itens }: { itens: ItemDePara[] }) {
               O código reduzido de cada conta, como aparece no plano de contas do contador. Vale para os três sistemas.
             </p>
           </div>
-          {faltam > 0
-            ? <span className="text-xs px-2 py-0.5 rounded bg-warning-soft text-warning-fg">{faltam} sem código</span>
-            : <span className="text-xs px-2 py-0.5 rounded bg-success-soft text-success-fg">Completo</span>}
+          <span role="status" aria-live="polite">
+            {faltam > 0
+              ? <span className="text-xs px-2 py-0.5 rounded bg-warning-soft text-warning-fg">{faltam} sem código</span>
+              : <span className="text-xs px-2 py-0.5 rounded bg-success-soft text-success-fg">Completo</span>}
+          </span>
         </Inline>
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm">
+            <caption className="sr-only">Código de cada conta no plano de contas do contador</caption>
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
-                <th className="px-3 py-2 font-medium">Origem</th>
-                <th className="px-3 py-2 font-medium">Conta no oimpresso</th>
-                <th className="px-3 py-2 font-medium w-48">Código no contador</th>
+                <th scope="col" className="px-3 py-2 font-medium">Origem</th>
+                <th scope="col" className="px-3 py-2 font-medium">Conta no oimpresso</th>
+                <th scope="col" className="px-3 py-2 font-medium w-48">Código no contador</th>
               </tr>
             </thead>
             <tbody>
@@ -99,8 +102,9 @@ function DeParaForm({ itens }: { itens: ItemDePara[] }) {
                         placeholder="Falta código"
                         onChange={(e) => mudar(i, e.target.value)}
                         aria-invalid={erro ? true : undefined}
+                        aria-describedby={erro ? `depara-erro-${i}` : undefined}
                       />
-                      {erro && <p role="alert" className="text-xs text-destructive m-0 mt-1">{erro}</p>}
+                      {erro && <p id={`depara-erro-${i}`} role="alert" className="text-xs text-destructive m-0 mt-1">{erro}</p>}
                     </td>
                   </tr>
                 );
@@ -109,7 +113,12 @@ function DeParaForm({ itens }: { itens: ItemDePara[] }) {
           </table>
         </div>
         <Inline justify="end">
-          <Button type="submit" variant="outline" disabled={form.processing || !form.isDirty}>Salvar códigos</Button>
+          {form.isDirty && !form.processing && (
+            <span className="text-xs text-muted-foreground self-center">Há códigos não salvos.</span>
+          )}
+          <Button type="submit" variant="outline" disabled={form.processing || !form.isDirty} aria-busy={form.processing || undefined}>
+            {form.processing ? 'Salvando…' : 'Salvar códigos'}
+          </Button>
         </Inline>
       </Stack>
     </form>
@@ -146,7 +155,11 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
         return;
       }
       if (!r.ok) {
-        toast.error('Não foi possível gerar o arquivo.');
+        toast.error(
+          r.status === 403
+            ? 'Seu usuário não tem permissão para exportar a contabilidade.'
+            : 'Não foi possível gerar o arquivo. Tente de novo em instantes.',
+        );
         return;
       }
       const nome = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') ?? '')?.[1]
@@ -158,6 +171,9 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
       a.click();
       URL.revokeObjectURL(url);
       setBaixado(nome);
+    } catch {
+      // Sem rede (ou resposta cortada): antes a promessa rejeitava calada e o botão só voltava ao normal.
+      toast.error('Sem conexão com o servidor. Confira a internet e tente gerar de novo.');
     } finally {
       setGerando(false);
     }
@@ -216,6 +232,7 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
               {pendencias.length > 0 && (
                 <div role="status" className="text-sm rounded bg-warning-soft text-warning-fg p-3">
                   <p className="m-0 font-medium">O arquivo só sai completo. Falta código para:</p>
+                  <p className="m-0 mt-1 text-xs">Preencha o código no quadro acima, salve e gere de novo.</p>
                   <ul className="m-0 mt-1 pl-5 list-disc">
                     {pendencias.slice(0, 20).map((p) => <li key={p}>{p}</li>)}
                   </ul>
@@ -223,12 +240,17 @@ export default function Contabilidade({ competencia: competenciaInicial }: Props
                 </div>
               )}
               {baixado && (
-                <p className="text-sm m-0">
+                <p role="status" className="text-sm m-0">
                   <b className="font-mono">{baixado}</b> baixado. No {sis.label}: {sis.onde}
                 </p>
               )}
               <Inline justify="end">
-                <Button type="button" onClick={gerar} disabled={gerando || sistema === 'questor' || !competencia}>
+                <Button
+                  type="button"
+                  onClick={gerar}
+                  disabled={gerando || sistema === 'questor' || !competencia}
+                  aria-busy={gerando || undefined}
+                >
                   {gerando ? 'Gerando…' : `Gerar arquivo do ${sis.label}`}
                 </Button>
               </Inline>

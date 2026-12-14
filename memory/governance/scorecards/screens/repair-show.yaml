@@ -6,16 +6,20 @@ screen: Repair/Show
 path: resources/js/Pages/Repair/Show.tsx
 archetype: detail
 persona: tecnico
-nota: 76
+nota: 77
 nivel: "Advanced"
-baseline_anterior: 72   # nota antes do regrade de 2026-12-06; ratchet — não cai abaixo de nota sem aprovação
+baseline_anterior: 76   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-ux-oficina-2026-12-06
-graded_at: "2026-12-06"
-resumo: "Timeline lê a prop activities deferida (antes EmptyState fixo — UC-RSHW-07), painel de etapas real (FsmActionPanel de Vendas, sob a flag do charter — UC-RSHW-08) no lugar do texto de 'iteração futura', STAGE_COLOR_MAP em tokens. Header ainda no shared/PageHeader congelado. + Cabeçalho migrado para @/Components/PageHeader. Nota = média simples das 16 dimensões; meta 97,5 não atingida — ver gaps."
-dimensoes: { density: 74, discoverability: 72, speed_to_task: 80, error_recovery: 72, cognitive_load: 74, aesthetic_usability: 74, affordance: 72, brand_confidence: 72, mobile_fit: 72, a11y_wcag: 72, i18n_ptbr: 85, performance_perceived: 78, information_hierarchy: 80, microcopy: 74, internal_consistency: 80, preflight_conformance: 84 }
-gaps:   # o que falta para 97,5 (regrade 2026-12-06)
+source: regrade-ux-onda2-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Situação e forma de pagamento em PT-BR (Pago/Parcial/Em aberto; método pelo rótulo de payment_types — UC-RSHW-09), 'Timeline' virou 'Histórico', thead com scope=col. Valores exibidos exatamente como o servidor manda."
+dimensoes: { density: 74, discoverability: 72, speed_to_task: 80, error_recovery: 72, cognitive_load: 74, aesthetic_usability: 74, affordance: 72, brand_confidence: 72, mobile_fit: 72, a11y_wcag: 74, i18n_ptbr: 92, performance_perceived: 78, information_hierarchy: 80, microcopy: 78, internal_consistency: 82, preflight_conformance: 84 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
   - dim: "Information-hierarchy"
-    fix: "Venda de reparo e folha de OS em telas separadas sem link cruzado"
+    fix: "Venda de reparo e folha de OS sem link cruzado — o payload não traz o id da folha (backend)"
     esforco: medio
-    origin: regrade-ux-oficina-2026-12-06
+    origin: regrade-ux-onda2-2026-12-14
+  - dim: "Microcopy"
+    fix: "Preço/total das linhas e pagamentos saem crus; formatar pt-BR no servidor (campo *_formatted, regra mestre de valor)"
+    esforco: medio
+    origin: regrade-ux-onda2-2026-12-14

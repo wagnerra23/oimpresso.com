@@ -315,8 +315,10 @@ export function AbasDoRelatorio({ ativa, onChange }: { ativa: TabId; onChange: (
     else if (e.key === 'Home') alvo = 0;
     else if (e.key === 'End') alvo = n - 1;
     if (alvo === null) return;
+    const aba = ABAS_RESUMO_PERIODO[alvo];
+    if (!aba) return; // alvo é sempre 0..n-1; a guarda só satisfaz o noUncheckedIndexedAccess
     e.preventDefault();
-    const id = ABAS_RESUMO_PERIODO[alvo].id;
+    const id = aba.id;
     onChange(id);
     refs.current[id]?.focus();
   };

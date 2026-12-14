@@ -95,6 +95,14 @@ class NumUfHeuristicPtBRTest extends TestCase
             // Numérico nativo passa through (idempotente)
             '80 (int) → 80'               => [80, 80.0],
             '80.5 (float) → 80.5'         => [80.5, 80.5],
+
+            // UC-V423 · float de 3 casas (número JSON da Venda V3) passa como veio, não vira milhar.
+            // Antes: 1.125 → 1125, 12.345 → 12345, 3.333 → 3333. O TEXTO "1.125" segue milhar (acima).
+            '1.125 (float, área m²) → 1.125'   => [1.125, 1.125],
+            '12.345 (float, preço) → 12.345'   => [12.345, 12.345],
+            '3.333 (float, desconto %) → 3.333' => [3.333, 3.333],
+            '-1.125 (float) → -1.125'          => [-1.125, -1.125],
+            '25000 (int) → 25000'              => [25000, 25000.0],
         ];
     }
 
@@ -151,5 +159,26 @@ class NumUfHeuristicPtBRTest extends TestCase
         $this->assertSame(80.0, $this->util->num_uf('80.00'));
         $this->assertSame(2500.80, $this->util->num_uf('R$ 2.500,80'));
         $this->assertSame(25000.0, $this->util->num_uf('25.000'));
+    }
+
+    /**
+     * UC-V423 · segunda prova, por outro caminho: o MESMO número dá o mesmo valor venha como float
+     * (Venda V3, JSON) ou como texto pt-BR com vírgula (Create antigo, "1,125"). Varre 1 a 3 casas,
+     * negativos e milhar; nenhum par pode divergir.
+     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    public function float_e_texto_pt_br_do_mesmo_numero_dao_o_mesmo_valor(): void
+    {
+        foreach ([1.125, 12.345, 3.333, 0.001, 0.999, 999.999, 1234.567, 7.5, 40.0, -1.125, -12.345] as $n) {
+            foreach ([1, 2, 3] as $casas) {
+                $v = round($n, $casas);
+                $texto = number_format($v, $casas, ',', '.');
+                $this->assertSame(
+                    $this->util->num_uf($texto),
+                    $this->util->num_uf($v),
+                    "num_uf({$v}) e num_uf(\"{$texto}\") divergem"
+                );
+            }
+        }
     }
 }

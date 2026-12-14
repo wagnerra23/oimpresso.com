@@ -8,11 +8,16 @@
 //     fornecedor (a compra lançada à mão) — tudo conferido no servidor (NotaDoFornecedor);
 //   - com compra: mostra, por linha, comprado, vendido/ajustado, já devolvido (e em qual DC) e o
 //     SALDO; a pessoa digita a quantidade até o saldo; várias devoluções parciais por compra;
-//   - salva o rascunho NO SERVIDOR (o mesmo DC a cada salvamento; ?rascunho= retoma) e conclui.
+//   - salva o rascunho NO SERVIDOR (o mesmo DC a cada salvamento; ?rascunho= retoma) e conclui;
+//   - onda 6 (flag NFEBRASIL_DEVOLUCAO_COMPRA): painel "NF-e de devolução" com o regime e os parâmetros
+//     (gravados na ocorrência) e "Emitir a NF-e ao concluir" — _components/PainelNfeRegistro.tsx;
+//   - onda 7 (chave COMPRAS_DEVOLUCAO_EXPEDICAO): o local de onde cada item sai ("Sai de") e o bloco
+//     "Financeiro" com o acerto combinado com o fornecedor — _components/AcertoFinanceiroCompra.tsx.
 //
 // REGRA MESTRE: a tela não decide valor nem estoque. O total ao lado vem do servidor (POST /previa,
 // a mesma conta que grava); o saldo é conferido de novo no servidor, com as linhas da compra
-// travadas. Até a onda 7 a mercadoria sai do estoque ao concluir (decisão 1 do roteiro).
+// travadas. Quando o estoque sai (decisão 1): sem a chave da onda 7, ao concluir, do local da compra;
+// com ela, pela NF-e de devolução autorizada (compra com nota) ou ao concluir (compra sem nota).
 // Refs: Registrar.charter.md · Registrar.casos.md (UC-DCREG-*) · ADR 0465
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -22,6 +27,7 @@ import { toast } from 'sonner';
 import { FileText, Info, Link2, Package, Search, TriangleAlert, Upload } from 'lucide-react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -31,6 +37,11 @@ import { fmtDataBr } from '@/Lib/datetime-br';
 import { parseDecimalPtBR as numBR } from '@/Lib/numberPtBR';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { buscar, enviar } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
+import PainelNfeRegistro from './_components/PainelNfeRegistro';
+import { useEscolhaNfe, type FiscalCompra, type ParametrosFiscais } from './_components/fiscalCompra';
+import AcertoFinanceiroCompra from './_components/AcertoFinanceiroCompra';
+import { acertoCompleto, escolhaInicialAcerto, type EscolhaAcerto, type ExpedicaoDaTela } from './_components/acertoCompra';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoCompraController + NotaDoFornecedor
@@ -69,6 +80,8 @@ interface Linha {
   vendido_ajustado: number;
   devolvido: number;
   saldo: number;
+  /** Onda 7: até quanto volta saindo de um local que não é o da compra (o já vendido também conta). */
+  saldo_outro_local: number;
   preco: number;
   preco_texto: string;
   ja_voltou: { numero: string; quantidade: number }[];
@@ -90,7 +103,9 @@ interface Rascunho {
   id: number;
   numero: string;
   motivo_geral: string | null;
-  itens: { purchase_line_id: number; quantidade: number }[];
+  itens: { purchase_line_id: number; quantidade: number; local_id?: number | null }[];
+  frete_volta?: boolean | null;
+  fiscal?: Partial<ParametrosFiscais> | null;
 }
 interface Props {
   compra: Compra | null;
@@ -98,12 +113,17 @@ interface Props {
   recentes: Nota[] | null;
   rascunho: Rascunho | null;
   xml_guardado: boolean;
+  /** Onda 6: null com a NF-e de devolução de compra desligada (ou sem permissão fiscal); adiada. */
+  fiscal?: FiscalCompra | null;
+  /** Onda 7: null/ausente com a chave da expedição e do acerto desligada. */
+  expedicao?: ExpedicaoDaTela | null;
 }
 interface Previa {
-  totais: { antes_imposto_texto: string; imposto_texto: string; total_texto: string; total: number };
+  totais: { antes_imposto_texto: string; desconto_texto: string; desconto_valor: number; imposto_texto: string; acrescimos_texto: string; acrescimos_valor: number; total_texto: string; total: number };
 }
 interface Gravada {
   ocorrencia: { id: number; numero: string; estado: string; total: number };
+  nfe: { ok: boolean; mensagem: string } | null;
 }
 
 const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[.04em] text-[var(--text-dim)]';
@@ -381,7 +401,7 @@ function NotaDaCompra({ compra, nota }: { compra: Compra; nota: Nota | null }) {
   return (
     <Stack gap={1} data-contract="ligar-nota">
       <span className={rotulo}>Nota de entrada</span>
-      <span className="text-xs text-muted-foreground">Compra lançada sem a NF-e do fornecedor. Ligue a chave para a nota de devolução (onda 6) referenciar a entrada.</span>
+      <span className="text-xs text-muted-foreground">Compra lançada sem a NF-e do fornecedor. Ligue a chave para a nota de devolução referenciar a entrada.</span>
       <form onSubmit={ligar}>
         <Inline gap={2}>
           <Input className="font-mono" value={chave} onChange={(e) => setChave(e.target.value)} placeholder="Chave de acesso (44 dígitos)" aria-label="Chave de acesso da nota de entrada" />
@@ -397,7 +417,19 @@ function NotaDaCompra({ compra, nota }: { compra: Compra; nota: Nota | null }) {
 // ──────────────────────────────────────────────────────────────
 // ITENS — quantidade até o saldo
 // ──────────────────────────────────────────────────────────────
-function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; rascunho: Rascunho | null }) {
+function Itens({
+  compra,
+  nota,
+  rascunho,
+  fiscal,
+  expedicao,
+}: {
+  compra: Compra;
+  nota: Nota | null;
+  rascunho: Rascunho | null;
+  fiscal: FiscalCompra | null | undefined;
+  expedicao: ExpedicaoDaTela | null | undefined;
+}) {
   const inicial = useMemo(() => {
     const m: Record<number, string> = {};
     for (const i of rascunho?.itens ?? []) m[i.purchase_line_id] = String(i.quantidade).replace('.', ',');
@@ -409,12 +441,29 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
   const [enviando, setEnviando] = useState(false);
   const [previa, setPrevia] = useState<Previa['totais'] | null>(null);
   const [previaErro, setPreviaErro] = useState<string | null>(null);
+  const nfe = useEscolhaNfe(fiscal, rascunho?.fiscal);
+  // Onda 7: de onde cada item sai (padrão: o local da compra) e o acerto no Financeiro.
+  const [locais, setLocais] = useState<Record<number, string>>(() => {
+    const m: Record<number, string> = {};
+    for (const i of rascunho?.itens ?? []) if (i.local_id) m[i.purchase_line_id] = String(i.local_id);
+    return m;
+  });
+  const [acerto, setAcerto] = useState<EscolhaAcerto>(() => escolhaInicialAcerto(expedicao?.financeiro));
+  // Há fornecedor que não devolve o frete: a pessoa escolhe por devolução (padrão: volta).
+  const [freteVolta, setFreteVolta] = useState(rascunho?.frete_volta ?? true);
+  const escolheFrete = expedicao?.frete_texto != null;
+  const localDe = (linhaId: number): string => locais[linhaId] ?? String(expedicao?.local_padrao ?? '');
+
+  // Saindo de outro local, a peça já vendida que voltou do cliente (garantia) também pode ser devolvida.
+  const limiteDe = (l: Linha): number =>
+    expedicao && Number(localDe(l.purchase_line_id)) !== expedicao.local_padrao ? l.saldo_outro_local : l.saldo;
 
   const itens = compra.linhas
     .map((l) => ({ purchase_line_id: l.purchase_line_id, quantidade: numBR(qtd[l.purchase_line_id] ?? '') }))
     .filter((i) => i.quantidade > 0);
-  const acimaDoSaldo = compra.linhas.filter((l) => numBR(qtd[l.purchase_line_id] ?? '') > l.saldo + 0.00001);
-  const pedido = JSON.stringify(itens);
+  const acimaDoSaldo = compra.linhas.filter((l) => numBR(qtd[l.purchase_line_id] ?? '') > limiteDe(l) + 0.00001);
+  const locaisDosItens = Object.fromEntries(itens.map((i) => [i.purchase_line_id, Number(localDe(i.purchase_line_id)) || null]));
+  const pedido = JSON.stringify(expedicao ? { itens, locais: locaisDosItens, ...(escolheFrete ? { frete_volta: freteVolta } : {}) } : { itens });
 
   // A conta é do servidor: a prévia usa a mesma rotina que grava (OcorrenciaDevolucaoCompra::simular).
   useEffect(() => {
@@ -424,7 +473,7 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
       return;
     }
     const espera = window.setTimeout(async () => {
-      const r = await enviar<Previa>(`/purchase-return/compra/${compra.id}/previa`, 'POST', { itens: JSON.parse(pedido) });
+      const r = await enviar<Previa>(`/purchase-return/compra/${compra.id}/previa`, 'POST', JSON.parse(pedido));
       if (r.ok && r.dados) setPrevia(r.dados.totais);
       else setPreviaErro(r.mensagem);
     }, 350);
@@ -434,7 +483,7 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
 
   const tudo = () => {
     const m: Record<number, string> = {};
-    for (const l of compra.linhas) if (l.saldo > 0) m[l.purchase_line_id] = String(l.saldo).replace('.', ',');
+    for (const l of compra.linhas) if (limiteDe(l) > 0) m[l.purchase_line_id] = String(limiteDe(l)).replace('.', ',');
     setQtd(m);
   };
 
@@ -444,6 +493,16 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
       itens,
       motivo_geral: motivo.trim() || null,
       rascunho_id: salva?.id ?? null,
+      ...(nfe.escolha.fiscal ? { fiscal: nfe.escolha.fiscal, emitir_nfe: nfe.escolha.emitir } : {}),
+      ...(expedicao
+        ? {
+            locais: locaisDosItens,
+            ...(escolheFrete ? { frete_volta: freteVolta } : {}),
+            ...(concluir && acerto.opcao
+              ? { financeiro: { opcao: acerto.opcao, forma: acerto.opcao === 'receber' ? acerto.forma : null, vencimento: acerto.opcao === 'receber' ? acerto.vencimento : null } }
+              : {}),
+          }
+        : {}),
     });
     setEnviando(false);
     if (!r.ok || !r.dados) {
@@ -456,11 +515,23 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
       toast.success(`Rascunho ${oc.numero} salvo.`);
       return;
     }
-    toast.success(`${oc.numero} concluída. A mercadoria saiu do estoque de ${compra.local ?? 'o local da compra'}.`);
+    toast.success(
+      !expedicao
+        ? `${oc.numero} concluída. A mercadoria saiu do estoque de ${compra.local ?? 'o local da compra'}.`
+        : oc.estado === 'expedida'
+          ? `${oc.numero} concluída e expedida: a mercadoria saiu do estoque.`
+          : `${oc.numero} concluída. A mercadoria sai do estoque, e o acerto entra no Financeiro, quando a NF-e de devolução for autorizada.`,
+    );
+    if (r.dados.nfe) {
+      if (r.dados.nfe.ok) toast.success(r.dados.nfe.mensagem);
+      else toast.error(`A devolução foi salva, mas a NF-e não saiu: ${r.dados.nfe.mensagem}`);
+    }
     router.visit(`/purchase-return?ver=${oc.id}`);
   };
 
   const podeGravar = itens.length > 0 && acimaDoSaldo.length === 0 && !enviando;
+  // Com a onda 7, concluir pede o acerto combinado com o fornecedor (o rascunho, não).
+  const podeConcluir = podeGravar && (!expedicao || acertoCompleto(acerto));
 
   return (
     <Grid gap={4} className="mt-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -481,8 +552,10 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
             </Stack>
             <Stack gap={0}>
               <span className={rotulo}>Sai do estoque de</span>
-              <strong className="break-words">{compra.local ?? '—'}</strong>
-              <span className="text-xs text-muted-foreground">Ao concluir</span>
+              <strong className="break-words">{expedicao ? 'O local de cada item' : (compra.local ?? '—')}</strong>
+              <span className="text-xs text-muted-foreground" data-contract="quando-sai">
+                {expedicao ? (expedicao.modo === 'nota' ? 'Na autorização da NF-e de devolução' : 'Ao concluir') : 'Ao concluir'}
+              </span>
             </Stack>
             <NotaDaCompra compra={compra} nota={nota} />
           </Grid>
@@ -499,7 +572,11 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
           icone={<Package />}
           tom="success"
           titulo="Itens que voltam ao fornecedor"
-          sub="Até o saldo de cada linha: o comprado menos o vendido, o ajustado e o que já foi devolvido."
+          sub={
+            expedicao
+              ? 'Até o saldo de cada linha. Peça vendida que o cliente devolveu: escolha em "Sai de" o local onde ela está.'
+              : 'Até o saldo de cada linha: o comprado menos o vendido, o ajustado e o que já foi devolvido.'
+          }
           semPadding
           direita={
             <Inline gap={1}>
@@ -522,15 +599,17 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
                   <th className="px-2.5 py-2 text-right">Já devolvido</th>
                   <th className="px-2.5 py-2 text-right">Saldo</th>
                   <th className="px-2.5 py-2 text-right">Preço</th>
+                  {expedicao && <th className="px-2.5 py-2">Sai de</th>}
                   <th className="px-2.5 py-2 text-right">Devolver</th>
                 </tr>
               </thead>
               <tbody>
                 {compra.linhas.map((l) => {
                   const valor = qtd[l.purchase_line_id] ?? '';
-                  const acima = numBR(valor) > l.saldo + 0.00001;
+                  const limite = limiteDe(l);
+                  const acima = numBR(valor) > limite + 0.00001;
                   return (
-                    <tr key={l.purchase_line_id} className={`border-t border-[var(--border-2)] align-top ${l.saldo <= 0 ? 'text-[var(--text-dim)]' : ''}`} data-contract="linha">
+                    <tr key={l.purchase_line_id} className={`border-t border-[var(--border-2)] align-top ${l.saldo_outro_local <= 0 ? 'text-[var(--text-dim)]' : ''}`} data-contract="linha">
                       <td className="px-2.5 py-2">
                         <strong className="block break-words">{l.produto}</strong>
                         {l.sku && <span className="block font-mono text-xs text-[var(--text-dim)]">{l.sku}</span>}
@@ -545,20 +624,43 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
                       </td>
                       <td className="px-2.5 py-2 text-right font-mono">{fmtQtd(l.vendido_ajustado)}</td>
                       <td className="px-2.5 py-2 text-right font-mono">{fmtQtd(l.devolvido)}</td>
-                      <td className="px-2.5 py-2 text-right font-mono font-semibold">{fmtQtd(l.saldo)}</td>
-                      <td className="px-2.5 py-2 text-right font-mono">{l.preco_texto}</td>
+                      <td className="px-2.5 py-2 text-right font-mono font-semibold">
+                        {fmtQtd(l.saldo)}
+                        {expedicao && l.saldo_outro_local > l.saldo && (
+                          <span className="block font-sans text-xs font-normal text-[var(--text-dim)]" data-contract="saldo-outro-local">
+                            até {fmtQtd(l.saldo_outro_local)} se a peça estiver em outro local
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-2.5 py-2 text-right font-mono whitespace-nowrap">{l.preco_texto}</td>
+                      {expedicao && (
+                        <td className="px-2.5 py-2" data-contract="local-saida">
+                          <Select value={localDe(l.purchase_line_id)} onValueChange={(v) => setLocais((m) => ({ ...m, [l.purchase_line_id]: v }))} disabled={l.saldo_outro_local <= 0}>
+                            <SelectTrigger className="h-[35px] w-40" aria-label={`Local de onde ${l.produto} sai`}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {expedicao.locais.map((loc) => (
+                                <SelectItem key={loc.id} value={String(loc.id)}>
+                                  {loc.nome}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </td>
+                      )}
                       <td className="px-2.5 py-2 text-right">
                         <Input
                           inputMode={l.permite_decimal ? 'decimal' : 'numeric'}
                           className={`ml-auto h-[35px] w-24 text-right font-mono ${acima ? 'border-destructive' : ''}`}
                           value={valor}
-                          disabled={l.saldo <= 0}
+                          disabled={limite <= 0 && valor === ''}
                           onChange={(e) => setQtd((m) => ({ ...m, [l.purchase_line_id]: e.target.value }))}
                           aria-label={`Quantidade de ${l.produto} a devolver`}
                           aria-invalid={acima || undefined}
                           data-contract="quantidade"
                         />
-                        {acima && <span className="block text-xs text-destructive">Saldo {fmtQtd(l.saldo)}</span>}
+                        {acima && <span className="block text-xs text-destructive">Saldo {fmtQtd(limite)}</span>}
                       </td>
                     </tr>
                   );
@@ -577,14 +679,40 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
                 <dl data-contract="totais">
                   <dt className="text-muted-foreground">Itens</dt>
                   <dd className="text-right font-mono">{previa.antes_imposto_texto}</dd>
+                  {previa.desconto_valor > 0 && (
+                    <>
+                      <dt className="text-muted-foreground">Desconto da compra (proporcional)</dt>
+                      <dd className="text-right font-mono">− {previa.desconto_texto}</dd>
+                    </>
+                  )}
                   <dt className="text-muted-foreground">{compra.imposto ? `Imposto (${compra.imposto.nome})` : 'Imposto'}</dt>
                   <dd className="text-right font-mono">{previa.imposto_texto}</dd>
+                  {previa.acrescimos_valor > 0 && (
+                    <>
+                      <dt className="text-muted-foreground">{escolheFrete && !freteVolta ? 'Despesas da compra (proporcional)' : 'Frete e despesas da compra (proporcional)'}</dt>
+                      <dd className="text-right font-mono">{previa.acrescimos_texto}</dd>
+                    </>
+                  )}
                   <dt className="font-semibold">Total</dt>
                   <dd className="text-right font-mono font-semibold">{previa.total_texto}</dd>
                 </dl>
               </Grid>
             ) : (
               <span className="text-sm text-muted-foreground">{previaErro ?? 'Digite as quantidades para ver o valor.'}</span>
+            )}
+            {escolheFrete && (
+              <Inline gap={2} className="items-start" data-contract="frete-volta">
+                <Checkbox id="frete-volta" checked={freteVolta} onCheckedChange={(v) => setFreteVolta(v === true)} />
+                <Label htmlFor="frete-volta" className="font-normal">
+                  {/* Um filho só: o Label do DS é flex e poria o título e a explicação lado a lado. */}
+                  <span className="text-sm">
+                    O fornecedor devolve o frete
+                    <span className="block text-xs text-muted-foreground">
+                      Frete da compra: {expedicao?.frete_texto}. Volta só a parte do que está sendo devolvido.
+                    </span>
+                  </span>
+                </Label>
+              </Inline>
             )}
             <Stack gap={1}>
               <Label htmlFor="motivo-geral">Motivo</Label>
@@ -596,18 +724,35 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
               </p>
             )}
             <AvisoConferencia tom="warning" icone={<TriangleAlert />} titulo="Estoque">
-              Ao concluir, a mercadoria sai do estoque e a devolução da compra soma este valor para o fornecedor pagar. A NF-e de devolução vem na próxima etapa.
+              {expedicao
+                ? expedicao.texto
+                : `Ao concluir, a mercadoria sai do estoque e a devolução da compra soma este valor para o fornecedor pagar.${fiscal ? '' : ' A NF-e de devolução vem na próxima etapa.'}`}
             </AvisoConferencia>
             <Inline gap={2} wrap>
               <Button type="button" variant="outline" disabled={!podeGravar} onClick={() => gravar(false)} data-contract="salvar-rascunho">
                 Salvar rascunho
               </Button>
-              <Button type="button" disabled={!podeGravar} onClick={() => gravar(true)} data-contract="concluir">
+              <Button type="button" disabled={!podeConcluir} onClick={() => gravar(true)} data-contract="concluir">
                 Concluir devolução
               </Button>
             </Inline>
           </Stack>
         </SecaoDevolucao>
+        {expedicao && <AcertoFinanceiroCompra situacao={expedicao.financeiro} escolha={acerto} onChange={setAcerto} valorTexto={previa?.total_texto ?? null} />}
+        <Deferred data="fiscal" fallback={<span className="text-xs text-muted-foreground">Carregando a NF-e de devolução…</span>}>
+          {fiscal ? (
+            <PainelNfeRegistro
+              fiscal={fiscal}
+              compraId={compra.id}
+              valor={nfe.valor}
+              onChange={nfe.setValor}
+              emitir={nfe.emitir}
+              onEmitir={nfe.setEmitir}
+            />
+          ) : (
+            <></>
+          )}
+        </Deferred>
       </Stack>
     </Grid>
   );
@@ -616,7 +761,7 @@ function Itens({ compra, nota, rascunho }: { compra: Compra; nota: Nota | null; 
 // ──────────────────────────────────────────────────────────────
 // PÁGINA
 // ──────────────────────────────────────────────────────────────
-export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascunho, xml_guardado }: Props) {
+export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascunho, xml_guardado, fiscal, expedicao }: Props) {
   const titulo = compra ? (rascunho ? `Devolução ${rascunho.numero}` : 'Nova devolução de compra') : 'Nova devolução de compra';
 
   return (
@@ -652,7 +797,7 @@ export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascu
             />
           </div>
         ) : (
-          <Itens compra={compra} nota={nota} rascunho={rascunho} />
+          <Itens compra={compra} nota={nota} rascunho={rascunho} fiscal={fiscal} expedicao={expedicao} />
         )}
       </div>
     </AppShellV2>

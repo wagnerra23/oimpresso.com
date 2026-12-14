@@ -35,7 +35,10 @@ class DeleteAccountTransaction
         //Add contact advance if exists
         if ($event->transactionPayment->method == 'advance') {
             // Espelho do AddAccountTransaction: apagar o vale-troca tira do saldo o que ele pôs.
-            $sentido = \App\Services\Sells\ValeTrocaService::ehVale($event->transactionPayment) ? 'deduct' : 'add';
+            // Onda 7: apagar o crédito com o fornecedor (devolução de compra) também tira do saldo.
+            $subiu = \App\Services\Sells\ValeTrocaService::ehVale($event->transactionPayment)
+                || \App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra::ehCreditoDoFornecedor($event->transactionPayment);
+            $sentido = $subiu ? 'deduct' : 'add';
             $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->amount, $sentido);
             // Onda 3: o pagamento feito com o saldo foi apagado; o uso volta para os créditos.
             if ($sentido === 'add') {

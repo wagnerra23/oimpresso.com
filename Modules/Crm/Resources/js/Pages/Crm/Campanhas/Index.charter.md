@@ -35,8 +35,9 @@ criou e se já foram enviadas. Um clique na linha abre o detalhe num drawer, sem
 
 ## Non-Goals (nesta fase)
 
-- ❌ Criar, editar, excluir e **enviar notificação**: Adicionar e Editar levam às páginas da Blade;
-  excluir e enviar ficam na tela clássica (`?classico=1`).
+- ❌ Criar e editar: Adicionar e Editar levam às páginas da Blade. Excluir e enviar entraram na onda
+  F-backend (2026-12-14), com confirmação, pelo mesmo `destroy` e pelo mesmo envio que a Blade usa
+  (UC-CRMCAM-09/10).
 - ❌ Ligar a flag em produção: é cutover do [W] (RUNBOOK-campanhas §3, F5).
 
 ## Anti-hooks

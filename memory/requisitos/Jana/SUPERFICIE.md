@@ -14,9 +14,9 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 578 arquivos em 19 papéis.
+**Total mapeado:** 600 arquivos em 19 papéis.
 
-## Controllers — 11
+## Controllers — 12
 
 - [AcaoHitlController.php](../../../Modules/Jana/Http/Controllers/AcaoHitlController.php)
 - [JanaProController.php](../../../Modules/Jana/Http/Controllers/Admin/JanaProController.php)
@@ -29,6 +29,7 @@ module: Jana
 - [PeriodosController.php](../../../Modules/Jana/Http/Controllers/PeriodosController.php)
 - [ProController.php](../../../Modules/Jana/Http/Controllers/ProController.php)
 - [SuperadminController.php](../../../Modules/Jana/Http/Controllers/SuperadminController.php)
+- [TelaUnicaController.php](../../../Modules/Jana/Http/Controllers/TelaUnicaController.php)
 
 ## Requests (validação) — 7
 
@@ -44,7 +45,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 95
+## Services — 99
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -57,6 +58,7 @@ module: Jana
 - [BriefCuradoria.php](../../../Modules/Jana/Services/BriefCuradoria.php)
 - [BriefDiarioChatTrigger.php](../../../Modules/Jana/Services/BriefDiarioChatTrigger.php)
 - [BriefDiarioService.php](../../../Modules/Jana/Services/BriefDiarioService.php)
+- [RegraDaRespostaGuardada.php](../../../Modules/Jana/Services/Cache/RegraDaRespostaGuardada.php)
 - [SemanticCacheService.php](../../../Modules/Jana/Services/Cache/SemanticCacheService.php)
 - [CharterHealthChecker.php](../../../Modules/Jana/Services/CharterHealthChecker.php)
 - [ChatDoApp.php](../../../Modules/Jana/Services/ChatDoApp.php)
@@ -75,6 +77,9 @@ module: Jana
 - [Ct100CircuitBreaker.php](../../../Modules/Jana/Services/Mcp/Ct100CircuitBreaker.php)
 - [ImportarSkillsDoGitService.php](../../../Modules/Jana/Services/Mcp/ImportarSkillsDoGitService.php)
 - [IndexarMemoryGitParaDb.php](../../../Modules/Jana/Services/Mcp/IndexarMemoryGitParaDb.php)
+- [DonoDoNegocioMcp.php](../../../Modules/Jana/Services/Mcp/Negocio/DonoDoNegocioMcp.php)
+- [LeitorDoMotor.php](../../../Modules/Jana/Services/Mcp/Negocio/LeitorDoMotor.php)
+- [MontagemDaTelaDoMotor.php](../../../Modules/Jana/Services/Mcp/Negocio/MontagemDaTelaDoMotor.php)
 - [QuotaEnforcer.php](../../../Modules/Jana/Services/Mcp/QuotaEnforcer.php)
 - [BiTemporalResolver.php](../../../Modules/Jana/Services/Memoria/BiTemporalResolver.php)
 - [ContextualizerService.php](../../../Modules/Jana/Services/Memoria/Contextual/ContextualizerService.php)
@@ -304,7 +309,7 @@ module: Jana
 - [weekly-digest.blade.php](../../../Modules/Jana/Resources/views/emails/weekly-digest.blade.php)
 - [index.blade.php](../../../Modules/Jana/Resources/views/metas/index.blade.php)
 
-## Telas (Inertia/React) — 7
+## Telas (Inertia/React) — 8
 
 - [Acoes.tsx](../../../resources/js/Pages/Jana/Acoes.tsx)
 - [Alertas.tsx](../../../resources/js/Pages/Jana/Alertas.tsx)
@@ -313,8 +318,9 @@ module: Jana
 - [Memoria.tsx](../../../resources/js/Pages/Jana/Memoria.tsx)
 - [Plataforma.tsx](../../../resources/js/Pages/Jana/Plataforma.tsx)
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
+- [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 15
+## Componentes / apoio de tela — 16
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -330,9 +336,10 @@ module: Jana
 - [JanaMetaDrawer.tsx](../../../resources/js/Pages/Jana/_components/JanaMetaDrawer.tsx)
 - [JanaMetaNovaDrawer.tsx](../../../resources/js/Pages/Jana/_components/JanaMetaNovaDrawer.tsx)
 - [JanaPlanoBadge.tsx](../../../resources/js/Pages/Jana/_components/JanaPlanoBadge.tsx)
+- [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)
 
-## Charters (lei da tela) — 7
+## Charters (lei da tela) — 8
 
 - [Acoes.charter.md](../../../resources/js/Pages/Jana/Acoes.charter.md)
 - [Alertas.charter.md](../../../resources/js/Pages/Jana/Alertas.charter.md)
@@ -341,8 +348,9 @@ module: Jana
 - [Memoria.charter.md](../../../resources/js/Pages/Jana/Memoria.charter.md)
 - [Plataforma.charter.md](../../../resources/js/Pages/Jana/Plataforma.charter.md)
 - [Pro.charter.md](../../../resources/js/Pages/Jana/Pro.charter.md)
+- [TelaUnica.charter.md](../../../resources/js/Pages/Jana/TelaUnica.charter.md)
 
-## Casos (contrato UC) — 7
+## Casos (contrato UC) — 8
 
 - [Acoes.casos.md](../../../resources/js/Pages/Jana/Acoes.casos.md)
 - [Alertas.casos.md](../../../resources/js/Pages/Jana/Alertas.casos.md)
@@ -351,20 +359,21 @@ module: Jana
 - [Memoria.casos.md](../../../resources/js/Pages/Jana/Memoria.casos.md)
 - [Plataforma.casos.md](../../../resources/js/Pages/Jana/Plataforma.casos.md)
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
+- [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 200
+## Testes (Pest) — 203
 
-- 42 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 43 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 12 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
 - 2 em [Modules/Jana/Tests/Feature/Backlinks/](../../../Modules/Jana/Tests/Feature/Backlinks)
-- 5 em [Modules/Jana/Tests/Feature/Chat/](../../../Modules/Jana/Tests/Feature/Chat)
+- 6 em [Modules/Jana/Tests/Feature/Chat/](../../../Modules/Jana/Tests/Feature/Chat)
 - 8 em [Modules/Jana/Tests/Feature/Console/](../../../Modules/Jana/Tests/Feature/Console)
 - 2 em [Modules/Jana/Tests/Feature/Governance/](../../../Modules/Jana/Tests/Feature/Governance)
 - 5 em [Modules/Jana/Tests/Feature/Http/](../../../Modules/Jana/Tests/Feature/Http)
 - 2 em [Modules/Jana/Tests/Feature/Kb/](../../../Modules/Jana/Tests/Feature/Kb)
-- 41 em [Modules/Jana/Tests/Feature/Mcp/](../../../Modules/Jana/Tests/Feature/Mcp)
+- 42 em [Modules/Jana/Tests/Feature/Mcp/](../../../Modules/Jana/Tests/Feature/Mcp)
 - 14 em [Modules/Jana/Tests/Feature/Memoria/](../../../Modules/Jana/Tests/Feature/Memoria)
 - 1 em [Modules/Jana/Tests/Feature/Memoria/Freshness/](../../../Modules/Jana/Tests/Feature/Memoria/Freshness)
 - 1 em [Modules/Jana/Tests/Feature/Memoria/Telemetry/](../../../Modules/Jana/Tests/Feature/Memoria/Telemetry)
@@ -380,7 +389,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 93
+## Demais arquivos (manifestos, docs, assets e misc) — 103
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -404,6 +413,7 @@ module: Jana
 - [TicketsTopTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/TicketsTopTool.php)
 - [VendasPeriodoTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/VendasPeriodoTool.php)
 - [ProdutoFiscalTool.php](../../../Modules/Jana/Ai/Tools/Fiscal/ProdutoFiscalTool.php)
+- [MotorPerguntarChatTool.php](../../../Modules/Jana/Ai/Tools/Motor/MotorPerguntarChatTool.php)
 - [UiDeterministicScorer.php](../../../Modules/Jana/Ai/UiDeterministicScorer.php)
 - [UiJudgeConsensus.php](../../../Modules/Jana/Ai/UiJudgeConsensus.php)
 - [AiAdapter.php](../../../Modules/Jana/Contracts/AiAdapter.php)
@@ -424,12 +434,14 @@ module: Jana
 - [CharterFetchTool.php](../../../Modules/Jana/Mcp/Tools/CharterFetchTool.php)
 - [ClaudeCodeUsageSelfTool.php](../../../Modules/Jana/Mcp/Tools/ClaudeCodeUsageSelfTool.php)
 - [AuthorizesMcpMutation.php](../../../Modules/Jana/Mcp/Tools/Concerns/AuthorizesMcpMutation.php)
+- [ToolDeNegocio.php](../../../Modules/Jana/Mcp/Tools/Concerns/ToolDeNegocio.php)
 - [CycleGoalsTrackTool.php](../../../Modules/Jana/Mcp/Tools/CycleGoalsTrackTool.php)
 - [CyclesActiveTool.php](../../../Modules/Jana/Mcp/Tools/CyclesActiveTool.php)
 - [CyclesCloseTool.php](../../../Modules/Jana/Mcp/Tools/CyclesCloseTool.php)
 - [CyclesCreateTool.php](../../../Modules/Jana/Mcp/Tools/CyclesCreateTool.php)
 - [DecisionsFetchTool.php](../../../Modules/Jana/Mcp/Tools/DecisionsFetchTool.php)
 - [DecisionsSearchTool.php](../../../Modules/Jana/Mcp/Tools/DecisionsSearchTool.php)
+- [FinanceiroTitulosVencidosTool.php](../../../Modules/Jana/Mcp/Tools/FinanceiroTitulosVencidosTool.php)
 - [FlagCacheClearTool.php](../../../Modules/Jana/Mcp/Tools/FlagCacheClearTool.php)
 - [FlagEnvToggleTool.php](../../../Modules/Jana/Mcp/Tools/FlagEnvToggleTool.php)
 - [FlagGetTool.php](../../../Modules/Jana/Mcp/Tools/FlagGetTool.php)
@@ -442,8 +454,13 @@ module: Jana
 - [LgpdEsquecerTitularTool.php](../../../Modules/Jana/Mcp/Tools/LgpdEsquecerTitularTool.php)
 - [MemoriaHistoricaTool.php](../../../Modules/Jana/Mcp/Tools/MemoriaHistoricaTool.php)
 - [MemoriaSearchTool.php](../../../Modules/Jana/Mcp/Tools/MemoriaSearchTool.php)
+- [MotorCartaoTool.php](../../../Modules/Jana/Mcp/Tools/MotorCartaoTool.php)
+- [MotorCartoesTool.php](../../../Modules/Jana/Mcp/Tools/MotorCartoesTool.php)
+- [MotorPerguntarTool.php](../../../Modules/Jana/Mcp/Tools/MotorPerguntarTool.php)
+- [MotorResumoTool.php](../../../Modules/Jana/Mcp/Tools/MotorResumoTool.php)
 - [MyInboxTool.php](../../../Modules/Jana/Mcp/Tools/MyInboxTool.php)
 - [MyWorkTool.php](../../../Modules/Jana/Mcp/Tools/MyWorkTool.php)
+- [ProducaoOsAtrasadasTool.php](../../../Modules/Jana/Mcp/Tools/ProducaoOsAtrasadasTool.php)
 - [SessionsRecentTool.php](../../../Modules/Jana/Mcp/Tools/SessionsRecentTool.php)
 - [SystemHealthAuditTool.php](../../../Modules/Jana/Mcp/Tools/SystemHealthAuditTool.php)
 - [TasksClaimTool.php](../../../Modules/Jana/Mcp/Tools/TasksClaimTool.php)
@@ -473,5 +490,7 @@ module: Jana
 - [start.php](../../../Modules/Jana/start.php)
 - [SCOPE.md](../../../memory/requisitos/Jana/SCOPE.md)
 - [metaFormat.ts](../../../resources/js/Pages/Jana/_components/metaFormat.ts)
+- [lado.ts](../../../resources/js/Pages/Jana/_components/unica/lado.ts)
+- [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)
 - [useJanaConfig.ts](../../../resources/js/Pages/Jana/_components/useJanaConfig.ts)
 - [useJanaPro.ts](../../../resources/js/Pages/Jana/_components/useJanaPro.ts)

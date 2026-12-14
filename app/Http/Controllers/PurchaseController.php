@@ -245,10 +245,7 @@ class PurchaseController extends Controller
         $purchasesQuery = $this->transactionUtil->getListPurchases($business_id);
         // Onda 5 (roteiro Devolução V3.2): linhas com saldo para devolver ao fornecedor (comprado −
         // vendido − ajustado − já devolvido). Subselect: não toca o GROUP BY nem os agregados.
-        $purchasesQuery->addSelect(DB::raw(
-            '(SELECT COUNT(*) FROM purchase_lines WHERE purchase_lines.transaction_id = transactions.id'
-            .' AND (purchase_lines.quantity - purchase_lines.quantity_sold - purchase_lines.quantity_adjusted - purchase_lines.quantity_returned) > 0.00001) as linhas_com_saldo'
-        ));
+        $purchasesQuery->addSelect(DB::raw(\App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra::sqlLinhasComSaldo((int) $business_id)));
 
         $permitted_locations = auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {
@@ -478,6 +475,8 @@ class PurchaseController extends Controller
             'common_settings' => $common_settings,
             // "Comprar" da lista de produtos (/products) abre esta tela com o produto já na compra.
             'produto_inicial' => $this->produtoInicialDaCompra($business_id),
+            // Onda E parte 3: "Receber" da lista de pedidos de compra abre esta tela com o pedido (`?pedido={id}`).
+            'pedido_inicial' => $this->pedidoInicialDaCompra((int) $business_id),
             // US-VEST-031: "Sugerir pela curva" só com o módulo instalado e no pacote da empresa.
             // A rota só existe com o módulo ativo. `purchase.create` já foi conferida em create().
             'curva_compra_disponivel' => Route::has('vestuario.curva-compra')
@@ -513,6 +512,56 @@ class PurchaseController extends Controller
         }
 
         return ['product_id' => (int) $produto->getAttribute('id'), 'label' => (string) $produto->getAttribute('name')];
+    }
+
+    /**
+     * Pedido de compra pedido em `?pedido={id}` (botão "Receber" da lista de pedidos, onda E parte 3), para a
+     * tela entrar com o fornecedor, a filial e as linhas que faltam receber (estas pelo mesmo
+     * `GET /purchases/pedidos-abertos` do seletor "Receber de um pedido").
+     *
+     * Só serve o pedido de compra DESTA empresa (Tier 0, ADR 0093: o id vem da URL, a empresa da sessão),
+     * ainda aberto (`ordered`/`partial`), com fornecedor e num local que o usuário pode usar. Fora disso
+     * devolve null e a tela abre vazia, como sem o parâmetro.
+     *
+     * @return array{id: int, ref: string, contact_id: int, contact_name: string, location_id: int}|null
+     */
+    private function pedidoInicialDaCompra(int $business_id): ?array
+    {
+        $id = (int) request()->query('pedido', 0);
+        if ($id <= 0 || $business_id <= 0) {
+            return null;
+        }
+
+        $pedido = Transaction::where('business_id', $business_id)
+            ->where('type', 'purchase_order')
+            ->whereIn('status', \App\Services\Purchase\PedidosAtrasados::ABERTOS)
+            ->whereNotNull('contact_id')
+            ->where('id', $id)
+            ->first(['id', 'ref_no', 'contact_id', 'location_id']);
+        if (! $pedido) {
+            return null;
+        }
+
+        $permitidos = auth()->user()->permitted_locations($business_id);
+        if ($permitidos !== 'all' && ! in_array((int) $pedido->getAttribute('location_id'), array_map('intval', (array) $permitidos), true)) {
+            return null;
+        }
+
+        $fornecedor = Contact::where('business_id', $business_id)
+            ->where('id', (int) $pedido->getAttribute('contact_id'))
+            ->first(['id', 'name', 'supplier_business_name']);
+        if (! $fornecedor) {
+            return null;
+        }
+        $nome = trim((string) ($fornecedor->getAttribute('supplier_business_name') ?: $fornecedor->getAttribute('name')));
+
+        return [
+            'id' => (int) $pedido->getAttribute('id'),
+            'ref' => (string) ($pedido->getAttribute('ref_no') ?: '#'.$pedido->getAttribute('id')),
+            'contact_id' => (int) $fornecedor->getAttribute('id'),
+            'contact_name' => $nome,
+            'location_id' => (int) $pedido->getAttribute('location_id'),
+        ];
     }
 
     /**

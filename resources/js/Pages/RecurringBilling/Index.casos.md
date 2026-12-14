@@ -264,6 +264,20 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
   outro tenant a quem soubesse o id.
 - **Status: 🧪**
 
+## UC-RBSUB-12 · Trocar a forma de pagamento vale para a lista e fica na trilha · `must` `[T0]`
+- **Persona:** atendente troca a forma da assinatura quando o cliente pede (prefere Pix, voltou ao
+  boleto). US-RB-064.
+- **Aceite:** Dado uma assinatura criada em cartão · Quando edito a forma para boleto · Então a troca
+  acontece (antes respondia "nada mudou") e a lista mostra boleto · E de boleto para Pix grava a coluna
+  `payment_method` e o `metadata.forma_pagamento`, sem mexer no valor · E o activitylog guarda de → para ·
+  E a empresa vizinha recebe 404 e nada muda.
+- **Teste:** [`TrocaFormaPagamentoContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php)
+  — `UC-RBSUB-12`.
+- **Contrato:** US-RB-064 + [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Regressão que defende:** a criação grava a forma só na coluna e a edição só no `metadata`; a lista
+  e a edição liam lugares diferentes.
+- **Status: 🧪**
+
 ---
 
 ## Cobrança automática pelo Pix Automático do BCB (US-RB-021 · decisão [W] 2026-10-26)

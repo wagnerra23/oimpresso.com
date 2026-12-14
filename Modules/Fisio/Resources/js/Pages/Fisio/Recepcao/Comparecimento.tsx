@@ -11,8 +11,9 @@
 // (painel "Recepção"). Padrão de Tela PT-01 Lista (busca + lista + ação por linha).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { FileText, Printer, Search, Send } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ExternalLink, FileText, Printer, Search, Send } from 'lucide-react';
+import { FieldError } from '@/Components/ui/field-state';
 import FisioAreaHeader from '../_components/FisioAreaHeader';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
@@ -45,14 +46,20 @@ function Emitir({ paciente, sessoes, periodo, campos }: { paciente: { id: number
   const [ate, setAte] = useState(periodo.ate);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [ocupado, setOcupado] = useState<number | 'periodo' | null>(null);
+  // Link visível depois de emitir: o navegador costuma bloquear o pop-up aberto depois de um await.
+  const [emitida, setEmitida] = useState<string | null>(null);
+  const invertido = de !== '' && ate !== '' && de > ate;
 
   const emitir = async (corpo: Record<string, unknown>, chave: number | 'periodo') => {
     setOcupado(chave);
     setErros({});
+    setEmitida(null);
     try {
       const r = await requisitar('POST', '/fisio/recepcao/comparecimento', { paciente_id: paciente.id, tipo: 'comparecimento', ...(campos.length ? { campos: campos.map((_, n) => (valores[n] ?? '').trim()) } : {}), ...(acompanhante.trim() ? { acompanhante: acompanhante.trim() } : {}), ...corpo });
       if (r.status === 201) {
-        window.open(String(r.json.pdf ?? ''), '_blank', 'noopener');
+        const pdf = String(r.json.pdf ?? '');
+        setEmitida(pdf || null);
+        window.open(pdf, '_blank', 'noopener');
         router.reload({ only: ['declaracoes'] });
       } else {
         const e = errosDe(r.json);
@@ -82,7 +89,7 @@ function Emitir({ paciente, sessoes, periodo, campos }: { paciente: { id: number
                 <span className="font-mono text-sm tabular-nums">{s.dia}</span>
                 <span className="font-mono text-sm tabular-nums text-muted-foreground">{s.entrada} às {s.saida}</span>
                 <Button size="sm" variant="outline" className="ml-auto" disabled={ocupado !== null} onClick={() => void emitir({ modo: 'sessao', atendimento_id: s.id }, s.id)}>
-                  <FileText className="size-4" aria-hidden="true" /> {ocupado === s.id ? 'Emitindo…' : 'Declaração'}
+                  <FileText className="size-4" aria-hidden="true" /> {ocupado === s.id ? 'Emitindo…' : 'Emitir declaração'}
                 </Button>
               </li>
             ))}
@@ -93,13 +100,23 @@ function Emitir({ paciente, sessoes, periodo, campos }: { paciente: { id: number
       ) : (
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5"><Label htmlFor="rec-de">De</Label><Input id="rec-de" type="date" value={de} onChange={(e) => setDe(e.target.value)} /></div>
-          <div className="flex flex-col gap-1.5"><Label htmlFor="rec-ate">Até</Label><Input id="rec-ate" type="date" value={ate} onChange={(e) => setAte(e.target.value)} /></div>
-          <Button disabled={ocupado !== null} onClick={() => void emitir({ modo: 'periodo', de, ate }, 'periodo')}>
-            <FileText className="size-4" aria-hidden="true" /> {ocupado === 'periodo' ? 'Emitindo…' : 'Declaração do período'}
+          <div className="flex flex-col gap-1.5"><Label htmlFor="rec-ate">Até</Label><Input id="rec-ate" type="date" value={ate} min={de || undefined} onChange={(e) => setAte(e.target.value)}
+            aria-invalid={invertido ? true : undefined} aria-describedby={invertido ? 'rec-periodo-erro' : undefined} /></div>
+          <Button disabled={ocupado !== null || invertido} onClick={() => void emitir({ modo: 'periodo', de, ate }, 'periodo')}>
+            <FileText className="size-4" aria-hidden="true" /> {ocupado === 'periodo' ? 'Emitindo…' : 'Emitir declaração do período'}
           </Button>
+          <FieldError id="rec-periodo-erro" className="basis-full">{invertido ? 'A data "Até" precisa ser igual ou depois de "De".' : undefined}</FieldError>
         </div>
       )}
-      {Object.values(erros).length > 0 && <p className="text-xs text-destructive" role="alert">{erros.geral ?? Object.values(erros)[0]}</p>}
+      <FieldError>{Object.values(erros).length > 0 ? (erros.geral ?? Object.values(erros)[0]) : undefined}</FieldError>
+      {emitida && (
+        <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
+          Declaração emitida.
+          <a href={emitida} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
+            <ExternalLink className="size-4" aria-hidden="true" /> Abrir a declaração
+          </a>
+        </p>
+      )}
     </div>
   );
 }
@@ -151,6 +168,15 @@ export default function RecepcaoComparecimento({ filtros, periodo, paciente, cam
     e.preventDefault();
     router.get('/fisio/recepcao', { q }, { preserveState: true });
   };
+  // Busca ao digitar (a partir de 2 letras, 350 ms depois da última tecla); o botão segue valendo.
+  const primeira = useRef(true);
+  useEffect(() => {
+    if (primeira.current) { primeira.current = false; return; }
+    const termo = q.trim();
+    if (termo === filtros.q || (termo.length > 0 && termo.length < 2)) return;
+    const t = window.setTimeout(() => router.get('/fisio/recepcao', { q: termo }, { preserveState: true, replace: true }), 350);
+    return () => window.clearTimeout(t);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div data-screen-label="Fisio · Recepção">

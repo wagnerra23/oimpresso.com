@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: reprogramar para máquina que o operador não opera, ou por cima de outra OS, para a fábrica; ver a máquina de outra empresa é vazamento Tier 0.
 owner: wagner
-last_run: "2026-11-17"
+last_run: "2026-12-14"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -60,7 +60,24 @@ ou sem caber, ou com horário já passado, não há aviso. Dado de outra empresa
 
 Status: ✅
 
+## UC-PCTEL-01 · A tela abre para quem tem acesso e pacote; sem um ou outro, 403 · `must`
+
+**Dado** usuário da empresa 98 com a permissão da tela e o módulo no pacote **Quando** abre `/producao/linha` **Então** responde
+200 com o componente `Producao/Linha/Index` · usuário da mesma empresa sem a permissão → 403 · empresa sem o módulo no pacote → 403. Os dados que a tela recebe são só da empresa da sessão: UC-PCTEL-03, em `../Quadro/Index.casos.md`.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-01`, dataset das 7 telas).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCLIN-02 · Carga que falha vira erro com "Tentar de novo" · `must`
+
+**Dado** a carga das props deferidas falha (servidor fora ou sem internet) **Então** no lugar do skeleton que girava
+para sempre aparece "Não foi possível carregar a linha do tempo", com "Nada foi alterado" e o botão "Tentar de novo", que pede
+as mesmas props de novo (`_lib/falhaDoDeferido.ts` + `_components/ErroAoCarregar.tsx`, a forma do UC-PCPNL-01).
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar.
+
 ## Trilha do tempo
+- 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-01 e UC-PCLIN-02 (erro de carga). A aba Quadro ⇄ Linha leva o filtro (UC-PCV-06).
 - 2026-11-17 · [M+C] Clicar no bloco abre a Ficha no painel lateral, como no Quadro, com `?os=` na URL (UC-PCOSF-09, em `../_components/FichaDaOs.casos.md`). O filtro e o dia continuam na URL junto do `?os=`; os casos desta tela foram relidos e seguem valendo.
 - 2026-11-09 · [W+C] Auditoria lote 4.3: aviso de mesma mídia na Linha (UC-PCLIN-01). O Non-Goal do charter passa a valer só para o encaixe na bobina.
 - 2026-11-06 · [W+C] Auditoria lote 3.5: clicar no bloco sem arrastar (ou Enter) abre a Ficha da OS por item; o arrastar para reprogramar segue igual. O caso é o UC-PCOSF-06, em `../_components/FichaDaOs.casos.md`; os casos desta tela foram relidos e seguem valendo.

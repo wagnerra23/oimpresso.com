@@ -144,3 +144,44 @@ it('UC-CRMMOD-05 · sem o módulo CRM na assinatura, a tela responde 403', funct
 
     $this->actingAs($user)->get(MOD_ROTA)->assertForbidden();
 });
+
+it('UC-CRMMOD-07 · a gaveta lê e grava o modelo da minha empresa; o corpo volta como texto e vira HTML escapado; a vizinha não muda [T0]', function () {
+    $editor = modUsuario('crmmod_editor_test', ['crm.add_proposal_template']);
+    $vizinho = modUsuario('crmmod_vizinho_test', [], MOD_OUTRO);
+    modModelo(MOD_OUTRO, 'Modelo da vizinha', $vizinho);
+    modModelo(MOD_BIZ, 'Meu modelo', $editor, '<p>Olá</p>');
+
+    $this->actingAs($editor)->getJson('/crm/proposal-template/dados')->assertOk()
+        ->assertJson(['assunto' => 'Meu modelo '.MOD_TAG, 'cc' => 'cc@test.local', 'corpo' => 'Olá']);
+
+    $this->actingAs($editor)->patchJson('/crm/proposal-template/dados', [
+        'assunto' => 'Assunto novo '.MOD_TAG, 'cc' => null, 'bcc' => 'oculta@test.local',
+        'corpo' => "Prezado,\nsegue a proposta <script>x</script>.\n\nAbraço",
+    ])->assertOk()->assertJson(['success' => true]);
+
+    $meu = DB::table('crm_proposal_templates')->where('business_id', MOD_BIZ)->where('subject', 'like', '%'.MOD_TAG.'%')->first();
+    expect($meu->subject)->toBe('Assunto novo '.MOD_TAG);
+    expect($meu->bcc)->toBe('oculta@test.local');
+    expect($meu->cc)->toBeNull();
+    // Nada do que foi digitado vira tag: o <script> chega escapado; parágrafos e quebra viram <p>/<br>.
+    expect($meu->body)->toBe("<p>Prezado,<br>segue a proposta &lt;script&gt;x&lt;/script&gt;.</p>\n<p>Abraço</p>");
+    // Ida e volta: a gaveta lê de novo exatamente o texto digitado.
+    expect($this->actingAs($editor)->getJson('/crm/proposal-template/dados')->json('corpo'))
+        ->toBe("Prezado,\nsegue a proposta <script>x</script>.\n\nAbraço");
+
+    $daVizinha = DB::table('crm_proposal_templates')->where('business_id', MOD_OUTRO)->where('subject', 'like', '%'.MOD_TAG.'%')->value('subject');
+    expect($daVizinha)->toBe('Modelo da vizinha '.MOD_TAG);
+});
+
+it('UC-CRMMOD-07 · sem crm.add_proposal_template a gaveta é 403; assunto ou corpo vazio é 422', function () {
+    $leitor = modUsuario('crmmod_leitor_test');
+    modModelo(MOD_BIZ, 'Intocado', $leitor);
+
+    $this->actingAs($leitor)->getJson('/crm/proposal-template/dados')->assertForbidden();
+    $this->actingAs($leitor)->patchJson('/crm/proposal-template/dados', ['assunto' => 'x', 'corpo' => 'y'])->assertForbidden();
+    expect(DB::table('crm_proposal_templates')->where('business_id', MOD_BIZ)->where('subject', 'Intocado '.MOD_TAG)->exists())->toBeTrue();
+
+    $this->actingAs(modUsuario('crmmod_editor_test', ['crm.add_proposal_template']))
+        ->patchJson('/crm/proposal-template/dados', ['assunto' => '', 'corpo' => ''])
+        ->assertStatus(422)->assertJsonValidationErrors(['assunto', 'corpo']);
+});

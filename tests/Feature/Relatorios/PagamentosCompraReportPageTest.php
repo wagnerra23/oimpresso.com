@@ -135,3 +135,71 @@ test('UC-RPC-03 Tier 0 — pagamento do negócio 99 não aparece; permissão da 
     $this->withHeaders($this->inertia)->get('/reports/purchase-payment-report?tela=nova')->assertForbidden();
     $this->withHeaders([])->get('/reports/purchase-payment-report')->assertForbidden();
 });
+
+// ── Onda F-backend (2026-12-14): total do período, compra como link, ordem por coluna, CSV ─────────────
+
+test('UC-RPC-04 valor — total do período = soma de todas as linhas de todas as páginas; o rodapé da página não muda', function () {
+    $fornecedor = rpcCenario($this->business->id, $this->user->id, 26); // 10..35
+    $filtro = ['tela' => 'nova', 'supplier_id' => $fornecedor, 'start_date' => RPC_INICIO, 'end_date' => RPC_FIM];
+
+    $r = $this->withHeaders($this->inertia)->get('/reports/purchase-payment-report?'.http_build_query($filtro));
+    $r->assertOk();
+    expect($r->json('props'))->not->toHaveKey('total_periodo');
+    expect(collect($r->json('deferredProps'))->flatten()->all())->toContain('total_periodo');
+
+    $p1 = rpcPage($this, $fornecedor, 1);
+    $p2 = rpcPage($this, $fornecedor, 2);
+    $total = (float) $this->withHeaders($this->inertia + [
+        'X-Inertia-Partial-Data' => 'total_periodo', 'X-Inertia-Partial-Component' => 'Relatorios/PagamentosCompra/Index',
+    ])->get('/reports/purchase-payment-report?'.http_build_query($filtro))->json('props.total_periodo');
+
+    // Soma das linhas das duas páginas = conta à mão (10+…+35 = 585) = soma direta no banco.
+    expect($total)->toEqual((float) (collect($p1['linhas'])->sum('valor') + collect($p2['linhas'])->sum('valor')));
+    expect($total)->toEqual(585.0);
+    expect($total)->toEqual((float) DB::table('transaction_payments as tp')->join('transactions as t', 't.id', '=', 'tp.transaction_id')
+        ->where('tp.business_id', $this->business->id)->where('t.contact_id', $fornecedor)->sum('tp.amount'));
+    // Rodapé da página igual a antes: só a página.
+    expect((float) $p1['total_pagina'])->toEqual((float) array_sum(range(11, 35)));
+    expect((float) $p2['total_pagina'])->toEqual(10.0);
+});
+
+test('UC-RPC-05 — a linha traz o id da compra para a referência abrir a compra', function () {
+    $fornecedor = rpcCenario($this->business->id, $this->user->id, 2);
+    $compra = (int) DB::table('transactions')->where('business_id', $this->business->id)->where('contact_id', $fornecedor)->value('id');
+
+    expect(collect(rpcPage($this, $fornecedor)['linhas'])->pluck('compra_id')->unique()->values()->all())->toBe([$compra]);
+});
+
+test('UC-RPC-06 — ordem por coluna no servidor (whitelist), valendo em todas as páginas', function () {
+    $fornecedor = rpcCenario($this->business->id, $this->user->id, 26);
+    $pagina = fn (array $q) => $this->withHeaders($this->inertia)->get('/reports/purchase-payment-report?'.http_build_query(
+        ['tela' => 'nova', 'supplier_id' => $fornecedor, 'start_date' => RPC_INICIO, 'end_date' => RPC_FIM] + $q))->json('props');
+
+    expect((float) $pagina(['ordem' => 'valor', 'direcao' => 'asc'])['linhas'][0]['valor'])->toEqual(10.0);
+    expect((float) $pagina(['ordem' => 'valor', 'direcao' => 'asc', 'page' => 2])['linhas'][0]['valor'])->toEqual(35.0);
+    $fora = $pagina(['ordem' => 'amount desc, (select 1)', 'direcao' => 'asc']);
+    expect($fora['filtros'])->toMatchArray(['ordem' => 'pago_em', 'direcao' => 'desc']);
+    expect((float) $fora['linhas'][0]['valor'])->toEqual(35.0);
+});
+
+test('UC-RPC-07 Tier 0 — CSV com os mesmos filtros: todas as linhas, só do meu negócio, com permissão', function () {
+    $fornecedor = rpcCenario($this->business->id, $this->user->id, 26);
+    $alheio = $this->seededSupportClientTenant();
+    $fornecedorAlheio = rpcCenario($alheio->id, \App\User::factory()->create(['business_id' => $alheio->id])->id, 3);
+    session(['business.currency_symbol' => 'R$', 'business.currency_precision' => 2]);
+
+    $csv = $this->get('/reports/purchase-payment-report?'.http_build_query([
+        'tela' => 'nova', 'formato' => 'csv', 'supplier_id' => $fornecedor, 'start_date' => RPC_INICIO, 'end_date' => RPC_FIM,
+    ]));
+    $csv->assertOk();
+    $linhas = array_values(array_filter(explode("\n", substr($csv->streamedContent(), 3))));
+    expect($linhas[0])->toBe('Ref.;"Pago em";Valor;Fornecedor;Forma;Compra');
+    expect($linhas)->toHaveCount(27);
+    expect($linhas[1])->toContain('"R$ 35,00"');
+
+    $deOutro = $this->get('/reports/purchase-payment-report?'.http_build_query(['tela' => 'nova', 'formato' => 'csv', 'supplier_id' => $fornecedorAlheio]));
+    expect(array_values(array_filter(explode("\n", substr($deOutro->streamedContent(), 3)))))->toHaveCount(1);
+
+    $this->actingAs($this->usuarioComPermissoes([], $this->business));
+    $this->get('/reports/purchase-payment-report?tela=nova&formato=csv')->assertForbidden();
+});

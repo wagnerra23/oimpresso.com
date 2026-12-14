@@ -87,6 +87,21 @@ return [
         explode(',', (string) env('NFEBRASIL_NOTA_CREDITO_BIZ', ''))
     ))),
 
+    /**
+     * Onda 6 Devolução V3.2 · NF-e de devolução de COMPRA (saída, finNFe 4, tpNF 1) por ocorrência
+     * DC-xxxx, emitida a partir do XML da nota do fornecedor (DevolucaoCompraService). DESLIGADA:
+     * mexe em imposto declarado (REGRA MESTRE). O [W] liga depois da homologação de cada caso de
+     * compra (UC-01..12, 14 e 19) e da validação do contador ([VAR] PIS/COFINS CST 49, CSOSN 900 no
+     * Simples, ST retido por UF). Ligar para todas as empresas é a decisão 8 do roteiro. Por empresa:
+     * `NFEBRASIL_DEVOLUCAO_COMPRA_BIZ=1` liga só a empresa 1 (lista vazia = todas). Desligada, a
+     * devolução de compra segue como na onda 5 (só lançamentos) e as rotas da NF-e respondem 404.
+     */
+    'devolucao_compra' => env('NFEBRASIL_DEVOLUCAO_COMPRA', false),
+    'devolucao_compra_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFEBRASIL_DEVOLUCAO_COMPRA_BIZ', ''))
+    ))),
+
     /*
     |---------------------------------------------------------------------------
     | Matriz UFs suportadas pelo SEFAZ ConsultaCadastro (ADR 0186 §Decisão)

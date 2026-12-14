@@ -31,7 +31,9 @@
     {
       "id": "ajustes",
       "copy": [
-        "Acabamento / instalação / entrega (R$)",
+        "Instalação (R$)",
+        "Entrega (R$)",
+        "Outros acréscimos (R$)",
         "Desconto (R$)"
       ]
     },
@@ -46,7 +48,7 @@
     {
       "id": "em-breve",
       "copy": [
-        "Em breve nesta tela",
+        "Outras áreas da comunicação visual",
         "Materiais",
         "Apontamentos",
         "em breve"

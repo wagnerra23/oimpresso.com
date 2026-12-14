@@ -1148,7 +1148,12 @@ class SellController extends Controller
                 'priceGroups'          => $price_groups,
                 'defaultPriceGroupId'  => $default_price_group_id,
                 'shippingStatuses'     => $shipping_statuses,
-                'defaultDatetime'      => $default_datetime,
+                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+                // A Blade segue recebendo `$default_datetime` no formato da empresa.
+                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
                 'commissionAgents'     => $commission_agent,
                 'customerGroups'       => $customer_groups,
                 'accounts'             => $accounts,
@@ -2071,6 +2076,14 @@ class SellController extends Controller
                 // action column) não foi migrado pro drawer React — restaurado aqui.
                 'sell_return_add' => (auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return'))
                     ? '/sell-return/add/' . $sale->id
+                    : null,
+                // UC-SH-18: orçamento (rascunho marcado como orçamento) reabre na Venda V3, com as
+                // medidas de cada linha (US-SELL-081). Só para quem altera venda; o que a V3 ainda não
+                // edita, a própria rota manda para o editor atual.
+                'editar_v3' => ($sale->status === 'draft'
+                    && ((int) ($sale->is_quotation ?? 0) === 1 || $sale->sub_status === 'quotation')
+                    && (auth()->user()->can('direct_sell.update') || auth()->user()->can('so.update')))
+                    ? '/sells/' . $sale->id . '/edit-v3'
                     : null,
             ],
             // P-031 — vínculo de duplicação nos dois sentidos, escopado pela empresa.

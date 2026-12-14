@@ -3,6 +3,8 @@
 // Cockpit Compras (US-COM-001). Até 2026-11-06 esta linha dizia que o drawer, o "Importar XML" e a
 // "Nova compra" ficavam para as Waves 6+. Nessa data o drawer de detalhe e o "+ Nova compra" (que
 // abre /purchases/create, convergência C1) já estavam nesta tela; o "Importar XML" segue desabilitado.
+// Onda E parte 3: acima dos KPIs, o bloco "O gerente aponta" (GET /compras/cartoes-do-gerente): o cartão "repor
+// estoque" dos itens abaixo do mínimo e os "cobrar o fornecedor" dos pedidos de compra atrasados (só o dono vê).
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -12,6 +14,7 @@ import '../../../css/cowork-compras-bundle.css';
 import AcoesDropdown from './components/AcoesDropdown';
 import Drawer, { type CompraDetalhe } from './components/Drawer';
 import VisibilidadeColunas, { type ColumnDef, useColumnVisibility } from './components/VisibilidadeColunas';
+import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 
 type Stage = 'rascunho' | 'pedido' | 'transito' | 'recebido' | 'conferido' | 'pago' | 'cancelada';
 
@@ -341,18 +344,16 @@ function ComprasIndex({ filters, selected_id, permissions, kpis, rows, summary, 
             Em trânsito
           </a>
           <div className="sp"></div>
-          <div className="filters">
-            <span style={{ fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '.04em', color: 'var(--cmp-ink-3)' }}>
-              filtros
-            </span>
-            <span className="filter-pill" title="Filtros server-side chegam na Wave 7">Em breve</span>
-          </div>
+          {/* Onda E parte 3: o selo "filtros · Em breve" (sem ação) saiu: não fazia nada. Os filtros de local,
+              fornecedor e status seguem na lista de compras (/purchases). */}
         </nav>
 
         {/* BODY */}
         <div className={`bd ${drawerOpen ? 'with-drawer' : ''}`}>
           {/* LISTA */}
           <div className="list">
+            <CartoesNoTrabalho fonte="/compras/cartoes-do-gerente" />
+
             <Deferred data="kpis" fallback={<KpisSkeleton />}>
               {kpis ? <KpisGrid k={kpis} /> : <KpisSkeleton />}
             </Deferred>

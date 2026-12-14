@@ -152,7 +152,22 @@ class UnificadoController extends Controller
         }
 
         // Filtro por campo de data (default vencimento = comportamento anterior preservado).
-        $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        // "Quem me deve" (2026-12-11, UC-FUNI-17): o período default é o mês corrente, e o
+        // título em aberto vencido em mês anterior sumia da lista justo quando a pessoa
+        // procura devedor. Com "Só atrasados", faixa de atraso ou busca por texto, o período
+        // passa a ser período OU (aberto/parcial vencido antes de hoje) — o atrasado em aberto
+        // entra de qualquer período. Quitado/cancelado antigo continua fora. O OR fica dentro
+        // de um grupo, então o business_id (where explícito + BusinessScope) segue em AND.
+        $incluiAtrasadoForaDoPeriodo = ! $arq
+            && (! empty($filters['overdue']) || ! empty($filters['aging']) || $filters['busca'] !== '');
+        if ($incluiAtrasadoForaDoPeriodo) {
+            $q->where(function ($qq) use ($filters, $start, $end, $hoje) {
+                $qq->where(fn ($p) => $this->aplicarFiltroData($p, $filters['data_campo'], $start->toDateString(), $end->toDateString()))
+                    ->orWhere(fn ($a) => $a->whereIn('status', ['aberto', 'parcial'])->where('vencimento', '<', $hoje));
+            });
+        } else {
+            $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        }
 
         // US-FIN-029 (2026-06-10) — lente (Caixa · A receber · A pagar) é a camada 1 do
         // filtro grosso; chips lifecycle refinam DENTRO da lente (charter v14, direção
@@ -304,7 +319,10 @@ class UnificadoController extends Controller
             ->dosTitulos($businessId, $rows->map(fn (Titulo $t) => (int) $t->id)->values()->all());
         // UC-FIN-BOLETO-PDF: quais boletos da página têm PDF para reimprimir, numa consulta só.
         $boletosComPdf = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->comPdf($businessId, $rows->all());
-        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf));
+        // Decisão [W] 2026-12-14: valores novos à espera do dono, numa consulta só para a página.
+        $valoresPendentes = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)
+            ->pendentesPorTitulo($businessId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -471,15 +489,27 @@ class UnificadoController extends Controller
             'updated_by' => $request->user()->id,
         ];
 
+        // Decisão [W] 2026-12-14: valor mudado por quem não é o dono espera o dono confirmar no
+        // celular. O título fica com o valor antigo (e o motor cobra o antigo) até a confirmação.
+        $valorDono = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class);
+        $pendencia = null;
         if ($request->has('valor_total')) {
             $valorTotal = (float) $request->input('valor_total');
-            // Recalcula valor_aberto preservando baixas existentes.
-            $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
-            $payload['valor_total'] = $valorTotal;
-            $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
+            if ($valorDono->precisaDoDono($request->user(), $businessId, $titulo, $valorTotal)) {
+                $pendencia = $valorDono->pedir($titulo, $valorTotal, $request->user());
+            } else {
+                // Recalcula valor_aberto preservando baixas existentes.
+                $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
+                $payload['valor_total'] = $valorTotal;
+                $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
+            }
         }
 
         $titulo->fill($payload)->save();
+
+        if ($pendencia !== null) {
+            return back()->with('success', "Lançamento {$titulo->numero} atualizado. O valor novo espera o dono confirmar no celular; até lá vale o valor atual.");
+        }
 
         return back()->with('success', "Lançamento {$titulo->numero} atualizado.");
     }
@@ -717,6 +747,7 @@ class UnificadoController extends Controller
                         $total += $valor;
                     }
                 });
+                $this->situacaoDaVendaDepoisDaBaixa($businessId, $elegiveis->map(fn (Titulo $t) => (int) $t->id)->values()->all());
                 $count = $elegiveis->count();
                 $auditar($count, $total);
                 $pulados = count($ids) - $count;
@@ -937,6 +968,8 @@ class UnificadoController extends Controller
             }
         });
 
+        $this->situacaoDaVendaDepoisDaBaixa($businessId, [(int) $titulo->id]);
+
         $base = $titulo->tipo === 'receber' ? 'Recebimento' : 'Pagamento';
         $paiNum = (string) $titulo->getAttribute('numero');
         $msg = $parcial
@@ -944,6 +977,25 @@ class UnificadoController extends Controller
             : "{$base} confirmado";
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * UC-SH-19 — depois da baixa já gravada, a venda do título passa a `paid`/`partial` no núcleo
+     * (só a situação; nenhum pagamento nem valor). Título que não é de venda: nada. A baixa está
+     * gravada e não depende disto: falha vai para o report() e o recebimento segue confirmado.
+     *
+     * @param  list<int>  $tituloIds
+     */
+    private function situacaoDaVendaDepoisDaBaixa(int $businessId, array $tituloIds): void
+    {
+        $situacao = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        foreach ($tituloIds as $id) {
+            try {
+                $situacao->sincronizarDoTitulo($businessId, $id);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /**
@@ -1669,6 +1721,10 @@ class UnificadoController extends Controller
             $kpis[$k] = ['valor' => 0.0, 'qtd' => 0];
             $kpis['delta_pct'][$k] = null;
         }
+        // O atrasado a receber de todos os períodos não tem delta; só zera pra quem não vê a receber.
+        if (! in_array('receber', $tipos, true)) {
+            $kpis['receber_em_atraso'] = ['valor' => 0.0, 'qtd' => 0];
+        }
         $kpis['saldo_previsto'] = 0.0;
         $kpis['delta_pct']['saldo_previsto'] = null;
 
@@ -1685,6 +1741,19 @@ class UnificadoController extends Controller
         $startPrior = (clone $start)->subMonth();
         $endPrior = (clone $end)->subMonth();
         $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo);
+
+        // "Quem me deve" (2026-12-11, UC-FUNI-17): o cartão A receber segue o período (bate
+        // com a lista sem filtro e com o delta vs mês anterior). O atrasado de meses
+        // anteriores, que não cabe no período, vem num número à parte, de todos os períodos:
+        // a receber, aberto/parcial, vencido antes de hoje. Sem delta (não é do período).
+        $emAtraso = Titulo::where('business_id', $businessId)
+            ->where('tipo', 'receber')
+            ->whereIn('status', ['aberto', 'parcial'])
+            ->where('vencimento', '<', now()->toDateString());
+        $atual['receber_em_atraso'] = [
+            'valor' => (float) (clone $emAtraso)->sum('valor_aberto'),
+            'qtd' => (clone $emAtraso)->count(),
+        ];
 
         $atual['delta_pct'] = [
             'saldo_previsto' => $this->deltaPct($anterior['saldo_previsto'], $atual['saldo_previsto']),

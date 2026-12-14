@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: o celular só oferece os motivos do posto; motivo de outro posto ou de outra empresa corrompe o registro de pausa e refugo. Custo-hora da pessoa é dado de desempenho.
 owner: wagner
-last_run: "2026-11-16"
+last_run: "2026-12-14"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -365,11 +365,45 @@ Prova: `ProducaoIsolamentoEmpresasContratoTest`.
 
 Status: ✅
 
+## UC-PCTEL-01 · A tela abre para quem tem acesso e pacote; sem um ou outro, 403 · `must`
+
+**Dado** usuário da empresa 98 com a permissão da tela e o módulo no pacote **Quando** abre `/producao/postos` **Então** responde
+200 com o componente `Producao/Postos/Index` · usuário da mesma empresa sem a permissão → 403 · empresa sem o módulo no pacote → 403. Os dados que a tela recebe são só da empresa da sessão: UC-PCTEL-03, em `../Quadro/Index.casos.md`.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-01`, dataset das 7 telas).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCPOS-01 · A ferramenta se corrige e se desativa na lista · `must`
+
+**Dado** a ferramenta cadastrada **Quando** o gestor clica no lápis, troca o código ou o nome e desliga "Em uso" **Então**
+`PUT /producao/ferramentas/{id}` grava, a lista mostra "Inativa" · nome vazio é recusado e o erro aparece na linha, sem
+gravar · ferramenta da empresa 99 → 404 e fica como estava. A rota existia sem tela desde a E03.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCPOS-01`).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCPOS-02 · O custo-hora da pessoa mostra o erro e fica ocupado ao salvar · `should`
+
+**Dado** um custo-hora fora da faixa ou com texto **Quando** salvo **Então** a mensagem do servidor aparece na linha da
+pessoa e o campo fica marcado inválido · enquanto salva, o botão diz "Salvando…" e não aceita outro clique. A regra é a
+do `ColaboradorCustoController` (UC-PCCH-*), sem mudança.
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar. A validação do servidor é provada no ProducaoCustoHoraDecimalContratoTest.
+
+## UC-PCPOS-03 · Listas vazias dizem o que fazer; carga que falha vira erro · `should`
+
+**Dado** a empresa sem posto, sem veículo, sem ferramenta ou sem pessoa **Então** cada bloco diz o que cadastrar · **Dado** a carga das props deferidas falha (servidor fora ou sem internet) **Então** no lugar do skeleton que girava
+para sempre aparece "Não foi possível carregar os cadastros", com "Nada foi alterado" e o botão "Tentar de novo", que pede
+as mesmas props de novo (`_lib/falhaDoDeferido.ts` + `_components/ErroAoCarregar.tsx`, a forma do UC-PCPNL-01).
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar. O teste mede o erro de carga; as frases das listas vazias são conferidas no smoke.
+
 ## Backlog de casos (sem id — a E03 não traz UC próprio; o teste já os defende)
 
 - **[BACKLOG]** Veículo é posto de máquina com placa obrigatória e custo por km; ferramenta tem QR único por empresa.
 
 ## Trilha do tempo
+- 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-01, UC-PCPOS-01 (ferramenta editável e desativável), UC-PCPOS-02 (custo-hora com erro e ocupado) e UC-PCPOS-03 (vazios e erro de carga). As consultas de postos, motivos e custos passaram a filtrar a empresa explicitamente além do escopo global.
 - 2026-10-16 · [CL] thread 03 + E03 do playbook de Produção — trio nasce junto (charter + casos + teste).
 - 2026-10-20 · [CL] UC-PCCH-01/02 documentam o custo-hora que já existe (UC-FLX-20 parcial); o bullet de backlog do custo-hora da pessoa virou o UC-PCCH-02; rateio e ponto de equilíbrio ficam no [BACKLOG] (US-FIN-070).
 - 2026-10-20 · [CL] UC-PCOPE-01..05 — operadores por posto (US-PCP-030 · UC-FLX-08, aprovado por [W] em 2026-10-20).

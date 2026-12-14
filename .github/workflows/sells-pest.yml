@@ -35,6 +35,11 @@ on:
       # 2026-12-06 — dente de cálculo de Sells (UC-S02): totalizador + num_uf/num_f (Util.php).
       - 'tests/Feature/Calculo/CalculoValorSellsTest.php'
       - 'app/Utils/Util.php'
+      - 'tests/Unit/Utils/NumUfHeuristicPtBRTest.php'  # UC-V423 num_uf número nativo
+      - 'tests/Unit/Console/TresCasasLidasComoMilharTest.php'  # UC-V423 lista das linhas
+      - 'app/Console/Commands/SellsFinalTotalAuditCommand.php'  # UC-V423 --mode=tres-casas
+      - 'tests/Unit/Console/VendaDataTrocadaTest.php'  # UC-SDT-01 vendas com dia e mês trocados
+      - 'app/Console/Commands/SellsDatasTrocadasCommand.php'  # UC-SDT-01
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
@@ -50,6 +55,10 @@ on:
       - 'database/migrations/2026_10_19_220000_add_margem_minima_to_fsm_modelos_empresa.php'
       - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
       - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
+      - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+      - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
+      - 'database/migrations/2026_12_16_100000_add_unit_price_precision_to_business.php'  # UC-V425 casas do unitário por empresa
+      - 'app/Support/BR/CasasDecimais.php'  # UC-V425
       - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
       - 'app/TransactionSellLine.php'
       - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
@@ -127,6 +136,7 @@ on:
       - 'Modules/PaymentGateway/Services/CobrancaDoAppGateway.php'
       - 'Modules/Financeiro/Models/ContaBancaria.php'
       - 'Modules/Financeiro/Services/UnificadoService.php'
+      - 'Modules/Financeiro/Http/Controllers/UnificadoController.php'  # baixa → situação da venda (UC-SH-19)
       - 'app/Http/Controllers/Api/App/FiscalController.php'
       - 'app/Services/AppLojas/**'
       - 'app/Http/Controllers/BusinessController.php'  # ajustes do app (PR 01 propostas-app)
@@ -185,10 +195,12 @@ on:
       - 'app/CommissionRule.php'
       - 'database/migrations/2026_10_27_160000_create_commission_rules_table.php'
       - 'app/Http/Controllers/SellCupomController.php'  # US-SELL-076 cupom
+      - 'app/Http/Controllers/Sells/FaturarReceberController.php'  # US-SELL-084 faturar e receber na gaveta
       - 'database/migrations/2026_10_27_170000_create_sell_coupons_table.php'
       - 'config/sells.php'
       - 'Modules/NfeBrasil/Services/NfeService.php'  # US-SELL-078 base da nota sem o ST
       - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'  # US-SELL-077 cancelamento devolve estoque
+      - 'Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php'  # UC-VCAN-17/18 boleto cai com a venda
       # Sob teste em SellsTravaAposNotaContratoTest (US-SELL-072): contrato e leitores de nota.
       - 'app/Contracts/Fiscal/**'
       - 'Modules/NfeBrasil/Services/NotaDaVendaNfeBrasil.php'
@@ -240,6 +252,11 @@ jobs:
               - 'tests/fixtures/sells-v3/**'  # fixture da prova dupla da V3 (UC-V380)
               - 'tests/Feature/Calculo/CalculoValorSellsTest.php'  # UC-S02 dente de cálculo
               - 'app/Utils/Util.php'  # num_uf/num_f sob teste no CalculoValorSellsTest
+              - 'tests/Unit/Utils/NumUfHeuristicPtBRTest.php'  # UC-V423
+              - 'tests/Unit/Console/TresCasasLidasComoMilharTest.php'  # UC-V423
+              - 'app/Console/Commands/SellsFinalTotalAuditCommand.php'  # UC-V423
+              - 'tests/Unit/Console/VendaDataTrocadaTest.php'  # UC-SDT-01
+              - 'app/Console/Commands/SellsDatasTrocadasCommand.php'  # UC-SDT-01
               - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
               - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
               - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'
@@ -255,6 +272,10 @@ jobs:
               - 'database/migrations/2026_10_19_220000_add_margem_minima_to_fsm_modelos_empresa.php'
               - 'database/migrations/2026_10_29_120000_add_duplicated_from_id_to_transactions.php'  # P-031/P-035 duplicar com origem
               - 'database/migrations/2026_12_01_110100_add_origem_to_transactions.php'  # US-SELL-080 venda pre-preenchida (origem)
+              - 'database/migrations/2026_12_15_200000_create_sell_line_producao_table.php'  # US-SELL-081 medidas da linha (V3)
+              - 'database/migrations/2026_12_16_090000_widen_unit_price_scale_on_sell_and_purchase_lines.php'  # UC-V424 unitário com 10 casas
+              - 'database/migrations/2026_12_16_100000_add_unit_price_precision_to_business.php'  # UC-V425 casas do unitário por empresa
+              - 'app/Support/BR/CasasDecimais.php'  # UC-V425
               - 'database/migrations/2026_10_19_220100_add_sell_aprovar_margem_baixa_permission.php'
               - 'app/TransactionSellLine.php'
               - 'database/migrations/2026_10_19_200000_add_custo_previsto_to_transaction_sell_lines.php'
@@ -300,10 +321,12 @@ jobs:
               - 'app/CommissionRule.php'
               - 'database/migrations/2026_10_27_160000_create_commission_rules_table.php'
               - 'app/Http/Controllers/SellCupomController.php'  # US-SELL-076 cupom
+              - 'app/Http/Controllers/Sells/FaturarReceberController.php'  # US-SELL-084 faturar e receber na gaveta
               - 'database/migrations/2026_10_27_170000_create_sell_coupons_table.php'
               - 'config/sells.php'
               - 'Modules/NfeBrasil/Services/NfeService.php'  # US-SELL-078 base da nota sem o ST
               - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'  # US-SELL-077 cancelamento devolve estoque
+              - 'Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php'  # UC-VCAN-17/18 boleto cai com a venda
               - 'app/Contracts/Fiscal/**'
               - 'Modules/NfeBrasil/Services/NotaDaVendaNfeBrasil.php'
               - 'Modules/NfeBrasil/Services/CancelamentoFiscalNfeBrasil.php'
@@ -379,6 +402,7 @@ jobs:
               - 'Modules/PaymentGateway/Services/CobrancaDoAppGateway.php'
               - 'Modules/Financeiro/Models/ContaBancaria.php'
               - 'Modules/Financeiro/Services/UnificadoService.php'
+              - 'Modules/Financeiro/Http/Controllers/UnificadoController.php'  # baixa → situação da venda (UC-SH-19)
               - 'app/Http/Controllers/Api/App/FiscalController.php'
               - 'app/Services/AppLojas/**'
               - 'app/Http/Controllers/BusinessController.php'  # ajustes do app (PR 01 propostas-app)
@@ -566,6 +590,28 @@ jobs:
         # 2026-10-20 — + SellsTravaAposNotaContratoTest (US-SELL-072, UC-SEDIT-13..18): nota autorizada
         # recusa itens/valores/cliente no PUT /pos/{id} e deixa a observação; nota cancelada não trava;
         # pagamento trava só valores; nota do 2º business não trava; sem nota nem pagamento, como antes.
+        # 2026-12-13 — + SellsEditV3MedidasContratoTest (US-SELL-081, UC-V417..V420): medidas da linha da V3
+        # em sell_line_producao, orçamento reaberto em /sells/{id}/edit-v3 (flag useV3SellsEditar) e virando
+        # venda pelo PUT /pos/{id}; tenant 98 × 2º business. NASCE SEM RUN: vermelho aqui é este arquivo.
+        # 2026-12-13 — + GraficaVirtualJornadaTest (UC-V421): a gráfica virtual no tenant 98 faz a jornada inteira pelas
+        # rotas da tela (orçamento com medidas → Abrir na V3 → venda → aprovar → OS por item → painel → faturar →
+        # baixa do Financeiro) e confere que nada sai para fora. Mede cada passo (ms, consultas, nota) e imprime a
+        # tabela `GRAFICA-VIRTUAL` no log. Aqui porque esta lane tem as tabelas do PCP. NASCE SEM RUN.
+        # 2026-12-13 — + SellsEditV3ConverterAprovaContratoTest (UC-V422): transformar o orçamento da V3 em venda roda a
+        # ação de aprovar do processo do modelo (mesmo motor do botão) e cria 1 OS por item; venda final editada de novo
+        # não reaprova; sem processo ou no venda_com_producao a etapa não muda. Tabelas do PCP: esta lane. NASCE SEM RUN.
+        # 2026-12-13 — + SellsPagamentoPeloFinanceiroContratoTest (UC-SH-19): a baixa do Financeiro (POST
+        # /financeiro/unificado/{id}/baixar) marca a venda paid/partial no núcleo sem criar transaction_payments;
+        # recalcular no núcleo não desfaz nem infla o título; estorno volta a due; tenant 98 × 2º business; o pago
+        # no caixa não conta duas vezes. NASCE SEM RUN: vermelho aqui é este arquivo.
+        # 2026-12-13 — num_uf: número nativo passa como veio (UC-V423); o passo 2b da GraficaVirtualJornadaTest vira
+        # obrigatório e confere 1,125 m², 12,345 e 3,333% gravados como digitados.
+        # 2026-12-14 — + CasasDecimaisPorEmpresaTest (UC-V425): casas da quantidade e do unitário por empresa na V3 e na
+        # nota (dec_vun/dec_q), sem cortar casas que o valor gravado tem (rejeição 629). NASCE SEM RUN.
+        # 2026-12-14 — + tests/Unit/Console/VendaDataTrocadaTest.php (UC-SDT-01, sells:datas-trocadas): nasceu
+        # no #12379 fora de toda lane (uc-lane-coverage acusou órfão). NASCE SEM RUN.
+        # Os dois Unit da prova (NumUfHeuristicPtBRTest e TresCasasLidasComoMilharTest, regra da lista
+        # sells:final-total-audit --mode=tres-casas) não rodavam em lane de PR: entram aqui, junto do Util.php.
         # 2026-12-06 — + tests/Feature/Calculo/CalculoValorSellsTest.php (UC-S02, dente de cálculo:
         # calculateInvoiceTotal + round-trip num_uf/num_f + getTotalPaid×getTotalAmountPaid). Não rodava
         # em lane de PR (test-lane-coverage). Agora é Pest com UC-S02 no título do it() — o manifesto G-7
@@ -598,6 +644,10 @@ jobs:
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
+            tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
+            tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
+            tests/Feature/Sells/GraficaVirtualJornadaTest.php \
+            tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php \
             tests/Feature/Sells/SellsIndexTenantContratoTest.php \
             tests/Feature/Sells/SellsIndexFiltroDataFimContratoTest.php \
             tests/Feature/Sells/AppPedidosApiContratoTest.php \
@@ -635,8 +685,11 @@ jobs:
             tests/Feature/Sells/AppOrcamentoRapidoContratoTest.php \
             tests/Feature/Sells/AppPagamentosApiContratoTest.php \
             tests/Feature/Sells/AppPagamentosEscritaContratoTest.php \
+            tests/Feature/Sells/AppCancelarCobrancaPermissaoContratoTest.php \
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
+            tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
+            tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \
             tests/Feature/Sells/Wave1ShowBaselineTest.php \
@@ -644,6 +697,7 @@ jobs:
             tests/Feature/Sells/SellsCaixaContratoTest.php \
             tests/Feature/Sells/SellsRepairSubtipoContratoTest.php \
             tests/Feature/Sells/VendaPreenchidaContratoTest.php \
+            tests/Feature/Sells/DataPadraoVendaFormatoTest.php \
             tests/Feature/Sells/SellsShipmentsContratoTest.php \
             tests/Feature/Sells/BuscaProdutoPrecoDeGrupoContratoTest.php \
             tests/Feature/Sells/BuscaProdutoVariasPalavrasTest.php \
@@ -660,6 +714,7 @@ jobs:
             tests/Feature/Sells/AdiantamentoSomaContratoTest.php \
             tests/Feature/Sells/ResgatePontosContratoTest.php \
             tests/Feature/Sells/CancelamentoDaVendaContratoTest.php \
+            tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php \
             tests/Feature/Sells/DescontosContratoTest.php \
             tests/Feature/Sells/SellsPosIndexContratoTest.php \
             tests/Feature/Sells/QuotationConvertTest.php \
@@ -691,7 +746,10 @@ jobs:
             tests/Feature/Sells/CatalogoPublicoDescontoCriterioContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoFormatoContratoTest.php \
             tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php \
-            tests/Feature/Calculo/CalculoValorSellsTest.php
+            tests/Feature/Calculo/CalculoValorSellsTest.php \
+            tests/Unit/Utils/NumUfHeuristicPtBRTest.php \
+            tests/Unit/Console/TresCasasLidasComoMilharTest.php \
+            tests/Unit/Console/VendaDataTrocadaTest.php
 
 
       # Passo 1 do plano da LC-13 (Gate:): a lane JA emitia JUnit e NINGUEM lia.

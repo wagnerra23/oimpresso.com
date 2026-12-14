@@ -257,6 +257,7 @@ jobs:
             tests/Feature/Purchase/PurchaseGradeMatrixTest.php \
             tests/Feature/Purchase/PurchaseIndexTenantContratoTest.php \
             tests/Feature/Purchase/PurchaseShowTenantContratoTest.php \
+            tests/Feature/Purchase/ReceberPedidoNaCompraTest.php \
             tests/Feature/Purchase/RequisicaoStoreTenantTest.php \
             tests/Feature/Purchase/RequisicoesCompraBaselineTest.php \
             tests/Feature/Purchase/RequisicoesCompraContratoTest.php \

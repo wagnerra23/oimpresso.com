@@ -12,6 +12,17 @@ use Modules\Forja\Console\Commands\HandoffStaleAlertCommand;
 use Modules\Forja\Console\Commands\GenerateBriefCommand;
 use Modules\Forja\Console\Commands\SkillTierReviewCommand;
 use Modules\Forja\Console\Commands\SeedActorsCommand;
+use Modules\Forja\Console\Commands\Motor\MotorAvisoCelularCommand;
+use Modules\Forja\Console\Commands\Motor\MotorGerenteCommand;
+use Modules\Forja\Console\Commands\Motor\MotorEmailAgendaCommand;
+use Modules\Forja\Console\Commands\Motor\MotorCicloCommand;
+use Modules\Forja\Console\Commands\Motor\MotorExecutarCommand;
+use Modules\Forja\Console\Commands\Motor\MotorMetasCommand;
+use Modules\Forja\Console\Commands\Motor\MotorPesosGlobaisCommand;
+use Modules\Forja\Console\Commands\Motor\MotorRelatorioCommand;
+use Modules\Forja\Console\Commands\Motor\MotorRespostasCommand;
+use Modules\Forja\Console\Commands\Motor\MotorResumoCommand;
+use Modules\Forja\Console\Commands\Motor\MotorSaudeCommand;
 use Modules\Forja\Services\DecisionLinksService;
 use Modules\Forja\Services\ProjectDecomposerService;
 use Modules\Forja\Services\ToolRegistry;
@@ -75,6 +86,24 @@ class ForjaServiceProvider extends ServiceProvider
                 // app/Console/Kernel.php — se sair do registro, o cron morre calado.
                 HandoffIngestCommand::class,
                 HandoffStaleAlertCommand::class,
+                // Motor de decisão (ADR 0496): ciclo diário 05:30 BRT em live
+                // (app/Console/Kernel.php) + saúde agregada para o time.
+                // Também agendados no Kernel: ciclo de eventos (--eventos, 15 min
+                // 07h–20h), resumo da manhã 06:00 e metas da Jana 05:15.
+                MotorCicloCommand::class,
+                MotorSaudeCommand::class,
+                MotorResumoCommand::class,
+                MotorMetasCommand::class,
+                MotorExecutarCommand::class,
+                MotorRespostasCommand::class,
+                MotorPesosGlobaisCommand::class,
+                MotorRelatorioCommand::class,
+                // Avisos ao dono no WhatsApp (US-FORJA-014): de 15 em 15 min; resumo da manhã na hora
+                // do dono e check-in de 3 em 3 h (09h–22h, fuso da empresa). Desligado por empresa.
+                MotorAvisoCelularCommand::class,
+                MotorGerenteCommand::class,
+                // Onda C: lê (só lê) o e-mail e a agenda que o dono conectou, de 15 em 15 min.
+                MotorEmailAgendaCommand::class,
             ]);
         }
 
@@ -112,6 +141,21 @@ class ForjaServiceProvider extends ServiceProvider
         // construtor, então a classe veio junto em vez de morrer com o núcleo
         // do ADS — e o registro vem junto da classe, como o bloco acima ensina.
         $this->app->singleton(DecisionLinksService::class);
+
+        // Avisos ao dono no WhatsApp (motor fase 4 + US-FORJA-014): sem o módulo Whatsapp, o padrão só
+        // registra no log e o canal nunca está pronto. O Whatsapp faz `bind` dos dois no provider dele,
+        // e vence em qualquer ordem de registro (aqui é `bindIf`).
+        $this->app->bindIf(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario::class);
+        $this->app->bindIf(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SemCanalDoUsuario::class);
+        // O dono escreveu do celular dele para o número da empresa: código curto do cartão (aprova ou desfaz
+        // aquele cartão; cobrança e pagamento só pelo link), resumo, pergunta ou link novo.
+        $this->app->bind(\App\Contracts\Atendimento\RecebeMensagemDoDono::class, \Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp::class);
+        // A Jana pergunta ao motor, só leitura e só para o dono (UC-MOTOR-179). `bind` vence o padrão
+        // vazio do núcleo (`bindIf` no AppServiceProvider) em qualquer ordem de registro.
+        $this->app->bind(\App\Contracts\Motor\ConversaDoMotor::class, \Modules\Forja\Services\Motor\ConversaDoMotorParaJana::class);
+        $this->app->bind(\App\Contracts\Motor\CartoesDoTrabalho::class, \Modules\Forja\Services\Motor\CartoesDoTrabalhoDoMotor::class); // cartão do gerente na gaveta da venda (US-SELL-083), só leitura
+        $this->app->bind(\App\Contracts\Motor\TelaDoDono::class, \Modules\Forja\Services\Motor\TelaDoDonoDoMotor::class); // a parte do dono na tela única da Jana, só leitura
+        $this->app->bind(\App\Contracts\Motor\RascunhosDoGerente::class, \Modules\Forja\Services\Motor\RascunhosDoGerenteDoMotor::class); // proposta de preço e lista de ligação para a tela dona (onda D), só leitura
     }
 
     protected function registerConfig(): void

@@ -45,6 +45,12 @@ class ChatController extends Controller
         $businessId = $request->session()->get('user.business_id');
         $userId     = auth()->id();
 
+        return $this->renderChat($this->conversaAtiva($businessId, $userId), $businessId, $userId);
+    }
+
+    /** A conversa aberta da pessoa; sem nenhuma, cria uma já com o resumo de boas-vindas. */
+    protected function conversaAtiva($businessId, $userId): Conversa
+    {
         $conversa = Conversa::where('user_id', $userId)
             ->where('business_id', $businessId)
             ->where('status', 'ativa')
@@ -75,7 +81,7 @@ class ChatController extends Controller
             ]);
         }
 
-        return $this->renderChat($conversa, $businessId, $userId);
+        return $conversa;
     }
 
     public function show($id)
@@ -386,6 +392,11 @@ class ChatController extends Controller
             'iniciada_em' => now(),
         ]);
 
+        // Aberta a partir da tela única: volta para ela, já na conversa nova.
+        if ($request->query('volta') === 'unica') {
+            return redirect()->route('jana.unica', ['conversa' => $conversa->id]);
+        }
+
         return redirect()->route('jana.conversas.show', $conversa->id);
     }
 
@@ -437,6 +448,9 @@ class ChatController extends Controller
     {
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
+        // Tier 0 (ADR 0093): igual ao `send` — a conversa tem de ser do business do usuário logado
+        // (o painel do assistente em todas as telas usa este caminho).
+        abort_unless((int) $conversa->business_id === (int) auth()->user()->business_id, 403);
 
         $userInput = (string) $request->input('content');
         $businessId = (int) $conversa->business_id;

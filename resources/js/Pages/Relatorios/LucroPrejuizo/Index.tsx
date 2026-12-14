@@ -5,11 +5,14 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta } from '../_shared/EstadoDaConsulta';
 
 type Item = { rotulo: string; valor: number };
 type Opcao = { id: number; nome: string };
@@ -29,6 +32,7 @@ type Props = {
 const TODOS = 'todos';
 
 function LucroPrejuizoIndex({ esquerda, esquerda_modulos, direita, direita_modulos, vendas_por_subtipo, resultado, filtros, locais, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
   const navegar = (mudanca: Partial<Filtros>) =>
@@ -37,7 +41,8 @@ function LucroPrejuizoIndex({ esquerda, esquerda_modulos, direita, direita_modul
   const tabela = (titulo: string, itens: Item[], extras?: ReactNode) => (
     <div className="rounded-lg border bg-card">
       <table className="w-full text-sm">
-        <caption className="sr-only">{titulo}</caption>
+        {/* Título visível (antes só para leitor de tela): quem lê sabe de qual lado está. */}
+        <caption className="border-b bg-muted px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">{titulo}</caption>
         <tbody>
           {itens.map(i => (
             <tr key={i.rotulo} className="border-t first:border-t-0">
@@ -59,7 +64,7 @@ function LucroPrejuizoIndex({ esquerda, esquerda_modulos, direita, direita_modul
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          <div className="w-52">
+          <CampoFiltro rotulo="Local" largura="w-52">
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -67,12 +72,13 @@ function LucroPrejuizoIndex({ esquerda, esquerda_modulos, direita, direita_modul
                 {locais.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
+          </CampoFiltro>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={classeCarregando(consulta.carregando)}>
           <Grid fit="md" gap={4}>
             {tabela('Saídas e estoque inicial', [...esquerda, ...esquerda_modulos])}
             {tabela('Entradas e estoque final', [...direita, ...direita_modulos], vendas_por_subtipo.length > 0 ? (
@@ -92,7 +98,12 @@ function LucroPrejuizoIndex({ esquerda, esquerda_modulos, direita, direita_modul
               Lucro bruto: <span className="font-mono tabular-nums font-semibold" data-testid="rlp-lucro-bruto">{dinheiro(resultado.lucro_bruto)}</span>
               {resultado.lucro_bruto_extras.length > 0 ? <span className="text-xs text-muted-foreground"> (inclui {resultado.lucro_bruto_extras.join(', ')})</span> : null}
             </p>
-            <p className="text-base">Lucro líquido: <span className="font-mono tabular-nums font-semibold" data-testid="rlp-lucro-liquido">{dinheiro(resultado.lucro_liquido)}</span></p>
+            {/* O resultado do período em destaque; negativo em vermelho com a palavra "prejuízo" (não só a cor). */}
+            <p className="border-t pt-2 text-base">
+              Lucro líquido:{' '}
+              <span className={`font-mono text-xl font-semibold tabular-nums ${resultado.lucro_liquido < 0 ? 'text-destructive' : ''}`} data-testid="rlp-lucro-liquido">{dinheiro(resultado.lucro_liquido)}</span>
+              {resultado.lucro_liquido < 0 ? <span className="ml-2 text-sm font-medium text-destructive">prejuízo no período</span> : null}
+            </p>
           </Stack>
         </div>
       </Stack>

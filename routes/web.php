@@ -554,8 +554,11 @@ Route::domain((string) $siteDominio)->middleware('throttle:60,1')->name($siteMar
     // e, sem esta exceção, ele caía aqui e levava para a página inicial. Esses caminhos seguem para as
     // rotas do NucleoPaciente e do Fisio, sem domínio, que valem em qualquer host. `/paciente` sozinho é a
     // entrada do app VivaFibro da Play (abre sem token); `/.well-known/` traz o assetlinks.json do app.
+    // Também passam os links que a associação divulga com `url_base`: o cadastro pelo QR (`entrar`), a
+    // confirmação com PIN que chega no WhatsApp (`confirmar`) e o voucher de parceiro. Sem a exceção, os três
+    // caíam na página inicial (visto em produção em 2026-12-14, link da AGFESC).
     Route::redirect('/{caminho}', 'https://'.$siteDominio.'/')
-        ->where('caminho', '(?!paciente(?:/|$)|fisio/p/|\\.well-known/).*')
+        ->where('caminho', '(?!paciente(?:/|$)|fisio/p/|associacoes/(?:entrar|confirmar|voucher)/|\\.well-known/).*')
         ->name('outros');
 });
 }
@@ -656,6 +659,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('pause-resume-service-staff-timer/{user_id}', [SellPosController::class, 'pauseResumeServiceStaffTimer']);
     Route::get('mark-as-available/{user_id}', [SellPosController::class, 'markAsAvailable']);
 
+    // Onda E parte 3: o cartão "repor estoque" do gerente na tela de requisições. Antes do resource:
+    // senão `purchase-requisition/{id}` (show) captura a rota.
+    Route::get('purchase-requisition/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'estoque'])
+        ->name('purchase-requisition.cartoes-do-gerente');
     Route::resource('purchase-requisition', PurchaseRequisitionController::class)->except(['edit', 'update']);
     Route::post('/get-requisition-products', [PurchaseRequisitionController::class, 'getRequisitionProducts'])->name('get-requisition-products');
     Route::get('get-purchase-requisitions/{location_id}', [PurchaseRequisitionController::class, 'getPurchaseRequisitions']);
@@ -977,6 +984,12 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Ver app/Http/Controllers/SellsV3Controller.php pro racional completo.
     Route::get('/sells/create-v3', [\App\Http\Controllers\SellsV3Controller::class, 'create'])
         ->name('sells.create-v3');
+    // Núcleo da gráfica V3: F1 — orçamento com medidas reaberto na V3 (US-SELL-081, UC-V419/V420).
+    // Só GET: a tela grava pelo PUT /pos/{id} de sempre (SellPosController@update, origem_tela).
+    // Sem flag: ligado para todas as empresas ([W] 2026-12-13).
+    Route::get('/sells/{id}/edit-v3', [\App\Http\Controllers\SellsV3Controller::class, 'editar'])
+        ->whereNumber('id')
+        ->name('sells.edit-v3');
     // US-SELL-COWORK-R4-C1 — Transcript PDF server-side via Browsershot Chrome headless.
     // Substitui window.print() do modal SaleTranscriptPDF.tsx por download forçado.
     // Fallback 503 estruturado em runtimes sem Chrome (Hostinger shared) — frontend
@@ -1021,6 +1034,22 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         ->name('sells.comissao-por-regra');
     Route::resource('sells', SellController::class)->except(['show']);
     Route::get('/sells/copy-quotation/{id}', [SellPosController::class, 'copyQuotation']);
+
+    // Núcleo da gráfica V3: painel da produção
+    // US-SELL-083 — a gaveta da venda mostra as OS do PCP (etapa, prova da arte, material, Entregue
+    // travado) e o cartão do gerente. Só leitura: o link da prova é o endpoint da Produção.
+    Route::get('/sells/{id}/producao', [\App\Http\Controllers\Sells\ProducaoDaVendaController::class, 'producao'])
+        ->whereNumber('id')
+        ->name('sells.producao');
+    Route::get('/sells/{id}/cartoes-do-gerente', [\App\Http\Controllers\Sells\ProducaoDaVendaController::class, 'cartoes'])
+        ->whereNumber('id')
+        ->name('sells.cartoes-do-gerente');
+    // Núcleo da gráfica V3: faturar e receber
+    // US-SELL-084 — bloco "Pronto para faturar" da gaveta da venda: checklist + a receber do Financeiro.
+    // Só leitura; receber é a baixa do Financeiro (POST /financeiro/unificado/{id}/baixar).
+    Route::get('/sells/{id}/faturar-receber', [\App\Http\Controllers\Sells\FaturarReceberController::class, 'show'])
+        ->whereNumber('id')
+        ->name('sells.faturar-receber');
 
     Route::post('/import-purchase-products', [PurchaseController::class, 'importPurchaseProducts']);
     Route::post('/purchases/update-status', [PurchaseController::class, 'updateStatus']);
@@ -1285,6 +1314,14 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
         Route::post('/compra/{compra}/nota', [\App\Http\Controllers\DevolucaoCompraController::class, 'vincularNota'])->whereNumber('compra')->name('nota');
         Route::post('/ocorrencia/{ocorrencia}/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelar'])->whereNumber('ocorrencia')->name('cancelar');
         Route::delete('/ocorrencia/{ocorrencia}', [\App\Http\Controllers\DevolucaoCompraController::class, 'excluir'])->whereNumber('ocorrencia')->name('excluir');
+        // Onda 7: saída registrada à mão (nota emitida fora daqui, ou sem nota). Chave desligada = 404.
+        Route::post('/ocorrencia/{ocorrencia}/saida', [\App\Http\Controllers\DevolucaoCompraController::class, 'registrarSaida'])->whereNumber('ocorrencia')->middleware('throttle:20,1')->name('saida');
+        // Onda 6: NF-e de devolução de compra (flag NFEBRASIL_DEVOLUCAO_COMPRA; desligada = 404).
+        Route::post('/compra/{compra}/xml', [\App\Http\Controllers\DevolucaoCompraController::class, 'guardarXml'])->whereNumber('compra')->middleware('throttle:20,1')->name('xml');
+        Route::post('/ocorrencia/{ocorrencia}/fiscal', [\App\Http\Controllers\DevolucaoCompraController::class, 'parametrosNfe'])->whereNumber('ocorrencia')->name('fiscal');
+        Route::get('/ocorrencia/{ocorrencia}/nfe/previa', [\App\Http\Controllers\DevolucaoCompraController::class, 'previaNfe'])->whereNumber('ocorrencia')->middleware('throttle:60,1')->name('nfe.previa');
+        Route::post('/ocorrencia/{ocorrencia}/nfe', [\App\Http\Controllers\DevolucaoCompraController::class, 'emitirNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe');
+        Route::post('/ocorrencia/{ocorrencia}/nfe/cancelar', [\App\Http\Controllers\DevolucaoCompraController::class, 'cancelarNfe'])->whereNumber('ocorrencia')->middleware('throttle:10,1')->name('nfe.cancelar');
     });
     Route::post('/purchase-return/update', [CombinedPurchaseReturnController::class, 'update']);
     Route::get('/purchase-return/edit/{id}', [CombinedPurchaseReturnController::class, 'edit']);
@@ -1382,6 +1419,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('get-document-note-page', [DocumentAndNoteController::class, 'getDocAndNoteIndexPage']);
     Route::post('post-document-upload', [DocumentAndNoteController::class, 'postMedia']);
     Route::resource('note-documents', DocumentAndNoteController::class);
+    // Onda E parte 3: os cartões "cobrar o fornecedor" dos pedidos atrasados. Antes do resource (show).
+    Route::get('purchase-order/cartoes-do-gerente', [\App\Http\Controllers\Purchase\CartoesDoGerenteDasComprasController::class, 'pedidos'])
+        ->name('purchase-order.cartoes-do-gerente');
     Route::resource('purchase-order', PurchaseOrderController::class);
     Route::get('get-purchase-orders/{contact_id}', [PurchaseOrderController::class, 'getPurchaseOrders']);
     Route::get('get-purchase-order-lines/{purchase_order_id}', [PurchaseController::class, 'getPurchaseOrderLines']);

@@ -324,7 +324,12 @@ class SellPosController extends Controller
                 'priceGroups'          => $price_groups,
                 'defaultPriceGroupId'  => $default_price_group_id,
                 'shippingStatuses'     => $shipping_statuses,
-                'defaultDatetime'      => $default_datetime,
+                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+                // A Blade segue recebendo `$default_datetime` no formato da empresa.
+                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
                 'commissionAgents'     => $commission_agent,
                 'customerGroups'       => $customer_groups,
                 'accounts'             => $accounts,
@@ -893,6 +898,9 @@ class SellPosController extends Controller
                 // Venda V3 (UC-V400/V401): entra no pipeline FSM no estágio do InitialStageResolver,
                 // dentro da mesma transação — se o início falhar, a venda não fica gravada pela metade.
                 if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                    // US-SELL-081 (UC-V417): medidas e produção de cada linha, antes do pipeline, que
+                    // pode abrir a OS lendo-as.
+                    app(\App\Services\Sells\MedidasDaLinhaV3::class)->gravar($transaction, $input['products'], $request->input('producao_linhas'));
                     app(\App\Services\Sells\IniciarPipelineVendaV3::class)->iniciar($transaction, (int) $user_id);
                 }
 
@@ -1816,6 +1824,12 @@ class SellPosController extends Controller
                 //Update Sell lines
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);
 
+                // Venda V3 reaberta (US-SELL-081 · UC-V419/V420): medidas e produção de cada linha, na
+                // mesma transação. Sem a marca (Edit, Blade, PDV) nada muda.
+                if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                    app(\App\Services\Sells\MedidasDaLinhaV3::class)->gravar($transaction, $input['products'], $request->input('producao_linhas'));
+                }
+
                 // US-SELL-078: a edição mantém o ST de antes quando a tela não manda outro; se as
                 // linhas mudaram o ST, a gravação é recusada com o valor certo (a edição ainda não
                 // mostra o ST).
@@ -1898,6 +1912,13 @@ class SellPosController extends Controller
                 $this->transactionUtil->activityLog($transaction, 'edited', $transaction_before);
 
                 SellCreatedOrModified::dispatch($transaction);
+
+                // UC-V422: orçamento da V3 que virou venda roda a ação de aprovar do processo do modelo
+                // (a mesma do botão, pelo mesmo motor), na mesma transação. Só com a marca da V3; o
+                // serviço não muda nada quando a venda não era orçamento ou não está em "orcamento".
+                if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                    app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class)->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                }
 
                 DB::commit();
 

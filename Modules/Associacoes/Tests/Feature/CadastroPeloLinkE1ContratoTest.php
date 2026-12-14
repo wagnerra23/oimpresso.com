@@ -100,6 +100,27 @@ it('E1-01 · UC-ACAD-01 · o link abre o cadastro da associação no celular, se
     expect($this->cadastro->codigo($this->a98->fresh()))->toBe($this->codigo);
 });
 
+it('E1-01 · UC-ACAD-01 · UC-ACAD-02 · o endereço que a página copia e o da confirmação abrem no site da rede, não na página inicial', function () {
+    // Incidente 2026-12-14: os testes usavam só o caminho, sem o domínio do link, e o site mandava
+    // `/associacoes/entrar/{codigo}` para a página inicial.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $inertia = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'X-Inertia-Version' => (string) $versao];
+    $link = $this->cadastro->url($this->codigo);
+    expect(parse_url($link, PHP_URL_HOST))->toBe('vivafibro.com.br');
+
+    $r = $this->get($link, $inertia)->assertOk();
+    expect($r->json('component'))->toBe('Associacoes/Public/Cadastro')
+        ->and($r->json('props.associacao.nome'))->toBe('Associação Fixture E1');
+
+    // O envio do formulário também fica no site (o redirecionamento genérico casa qualquer método).
+    $this->post($link, ($this->dados)())->assertSessionHas('cadastro_resultado', fn ($s) => $s['situacao'] === 'recebido');
+    $aviso = end($this->whats->avisos);
+    expect(preg_match('#(https://vivafibro\.com\.br/associacoes/confirmar/[A-Za-z0-9]{40}) com o PIN#', (string) $aviso[2], $m))->toBe(1);
+    $c = $this->get($m[1], $inertia)->assertOk();
+    expect($c->json('component'))->toBe('Associacoes/Public/Cadastro')
+        ->and($c->json('props.associacao.nome'))->toBe('Associação Fixture E1');
+});
+
 /**
  * A dona do número confirma pelo link que chegou no WhatsApp (último aviso): marca os aceites e digita o
  * PIN. Devolve a associada que nasceu.

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §5.3 F1 + §6.1
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta do espelho — quem entra na lista define quem tem jornada auditável no mês.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -28,11 +28,14 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-ESPIDX-01 | Só entra na lista quem tem controle de ponto ativo e não foi desligado | must | `CU-PONTO-04` + Blade | `EspelhoContratoTest` | ✅ verde na lane |
 | UC-ESPIDX-02 | A lista não atravessa empregadores | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `EspelhoContratoTest` | ✅ verde na lane |
 | UC-ESPIDX-03 | O mês escolhido viaja junto para o espelho | should | `CU-PONTO-04` + Blade | `EspelhoContratoTest` | ✅ verde na lane |
+| UC-ESPIDX-04 | A busca por nome ou matrícula vai ao servidor e vale para todas as páginas | should | protótipo `ponto-page.jsx` (`PtCampo "Buscar"`) + UI-0029 + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
+| UC-ESPIDX-06 | Cada colaborador mostra os dias com divergência no mês (lidos da apuração gravada) e o filtro "só com divergência" vale no servidor | should | protótipo `ponto-page.jsx` ("Só com divergência") + critério do Show (US-PONTO-012) + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-onda-f-backend.test.tsx` | 🧪 teste cita o UC, sem veredito |
+| UC-ESPIDX-05 | Carga da lista que falha mostra erro com "Tentar de novo", sem modal e sem skeleton eterno | should | padrão da onda E (UC-PCPNL-01) + charter §Goals | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
 
-- `[BACKLOG]` Busca por matrícula/nome/CPF filtra a lista — hoje o campo existe `disabled` ("em breve").
-  **Não é regressão**: a Blade legada também não tinha busca (SDD §5.3 F1). Vira UC quando virar feature.
+- ~~`[BACKLOG]` Busca no **servidor** (todas as páginas)~~ — **RESOLVIDO 2026-12-14** (onda F backend):
+  virou o aceite novo do UC-ESPIDX-04.
 - `[BACKLOG]` Coluna "Controla ponto" da Blade não foi portada — perda **cosmética**, já que a query
   filtra `controla_ponto = true` e a coluna era constante "Sim" (SDD §5.3 F1).
 
@@ -87,3 +90,39 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Regressão que defende:** o mês é o único estado da lista. Perdê-lo na navegação faz o RH conferir a
   competência errada — erro silencioso e caro no fechamento.
 - **Status: 🧪 sem veredito.**
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-ESPIDX-04 · A busca por nome ou matrícula vai ao servidor e vale para todas as páginas · `should`
+
+- **Aceite:** Dado a lista do mês · Quando digito parte do nome (ou sobrenome) ou da matrícula em "Buscar" · Então o servidor devolve só quem casa, **em todas as páginas** (`?q=`), e a paginação leva a busca adiante; colaborador de outro empregador com o mesmo nome nunca vem; ordem fora da whitelist ou mês malformado caem no padrão sem erro; sem resultado, "Nenhum resultado" + "Limpar filtros". Sem permissão do Ponto, 403.
+- **Teste:** [`ListasFiltroServidorContratoTest.php`](../../../../../Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php) — `UC-ESPIDX-04` (Pest, 98 × 99) · [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-ESPIDX-04` (cliente).
+- **Âncora:** protótipo `ponto-page.jsx` (`PtCampo "Buscar"`) + UI-0029 + pedido da onda F (#12356, "Não deu — Backend").
+- **Histórico:** de 2026-12-14 (onda F) até a onda F backend do mesmo dia o aceite era "filtra a página carregada e avisa"; trocado pelo do servidor.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+
+---
+
+## UC-ESPIDX-05 · Carga da lista que falha mostra erro com "Tentar de novo", sem modal e sem skeleton eterno · `should`
+
+- **Aceite:** Dado que a prop deferida `colaboradores` volta com erro · Quando a tela espera a lista · Então o skeleton dá lugar a um aviso (role=alert) que diz que nada foi alterado, e "Tentar de novo" pede de novo só a prop `colaboradores`.
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-ESPIDX-05`.
+- **Âncora:** padrão da onda E (UC-PCPNL-01) + charter §Goals.
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — busca ativa na página carregada, erro de carga com "Tentar de novo", paginação com aria-current. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.
+
+---
+
+## UC-ESPIDX-06 · Cada colaborador mostra os dias com divergência no mês e o filtro "só com divergência" vale no servidor · `should`
+
+- **Aceite:** Dado colaboradores com apuração gravada no mês escolhido · Quando abro a lista · Então cada linha diz quantos dias têm `estado = DIVERGENCIA` (ícone + texto, "Nenhuma" quando zero) — a contagem é LEITURA do que o ApuracaoService gravou, o mesmo critério do aviso do espelho do colaborador (US-PONTO-012), nada é recalculado; dia fora do mês ou de outro empregador não conta; "Só com divergência" (`?divergencia=1`) e a ordem "Mais divergências no mês" são aplicados pelo servidor em todas as páginas; trocar o mês recarrega a contagem.
+- **Teste:** [`ListasFiltroServidorContratoTest.php`](../../../../../Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php) — `UC-ESPIDX-06` (3 dias DIVERGENCIA em abril/2019 no 98 → 3; CALCULADO, maio e o do 99 fora; contagem de linhas da apuração igual antes e depois) · [`tests/js/ponto-onda-f-backend.test.tsx`](../../../../../tests/js/ponto-onda-f-backend.test.tsx) — `UC-ESPIDX-06`.
+- **Âncora:** protótipo `ponto-page.jsx` ("Só com divergência", que a barra deixava de fora por falta de dado) + `EspelhoController::buildTotaisEspelho` (mesmo critério) + Portaria MTP 671/2021 (só leitura).
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · onda F backend (PR claude/onda-f-backend-ponto): busca, filtro e ordem passam ao servidor (todas as páginas, whitelist, paginação com os filtros). Só leitura: nenhuma regra de marcação, banco de horas, apuração, HE, tolerância ou fechamento mudou.

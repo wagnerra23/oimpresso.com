@@ -9,7 +9,7 @@
 // só o perfil clínico. Nome e telefone vêm do contato.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Search } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import DataTable from '@/Components/shared/DataTable';
@@ -19,6 +19,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Skeleton } from '@/Components/ui/skeleton';
 import PerfilClinicoCampos, { type PerfilClinico } from '../_components/PerfilClinicoCampos';
 import OrigemContato, { type NovoContato, type Origem } from './_components/OrigemContato';
@@ -136,9 +137,23 @@ function NovoPaciente({ condicoes, onClose }: { condicoes: string[]; onClose: ()
   // Diz o que falta em vez de só deixar o botão cinza (UC-FPI-21); o botão segue a mesma regra.
   const falta = faltaParaCadastrar(origem, form.data.contact_id, form.data.novo_contato.nome, form.data.novo_contato.telefone);
   const pronto = falta === null;
+  // Fechar com dados digitados pede confirmação antes de descartar.
+  const { pedir, dialogo } = useConfirmarAcao();
+  const fechar = () => {
+    if (!form.isDirty) { onClose(); return; }
+    pedir({
+      titulo: 'Descartar o cadastro?',
+      descricao: 'O paciente ainda não foi cadastrado. Se fechar agora, o que você preencheu se perde.',
+      rotuloConfirmar: 'Descartar',
+      perigo: true,
+      onConfirmar: onClose,
+    });
+  };
 
   return (
-    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+    <>
+    {dialogo}
+    <Sheet open onOpenChange={(aberto) => !aberto && fechar()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <SheetHeader>
@@ -171,6 +186,7 @@ function NovoPaciente({ condicoes, onClose }: { condicoes: string[]; onClose: ()
         </form>
       </SheetContent>
     </Sheet>
+    </>
   );
 }
 
@@ -195,16 +211,24 @@ export default function PacientesIndex({ filtros, condicoes, pode_editar, pacien
     e.preventDefault();
     visitar(q, filtros.responsavel);
   };
+  // Busca ao digitar (350 ms depois da última tecla), mantendo ?q= na URL; Enter e o botão seguem valendo.
+  const primeira = useRef(true);
+  useEffect(() => {
+    if (primeira.current) { primeira.current = false; return; }
+    if (q.trim() === filtros.q) return;
+    const t = window.setTimeout(() => visitar(q.trim(), filtros.responsavel), 350);
+    return () => window.clearTimeout(t);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div data-screen-label="Fisio · Pacientes">
       <FisioAreaHeader
         title="Pacientes"
-        actions={pode_editar ? <Button disabled={noLimite} onClick={() => setCriando(true)}><Plus className="size-4" aria-hidden="true" /> Novo paciente</Button> : undefined}
+        actions={pode_editar ? <Button disabled={noLimite} aria-describedby={noLimite ? 'fisio-plano-aviso' : undefined} title={noLimite ? 'Limite do plano grátis atingido' : undefined} onClick={() => setCriando(true)}><Plus className="size-4" aria-hidden="true" /> Novo paciente</Button> : undefined}
       />
       <div className="flex flex-col gap-4 p-4">
         {plano_gratis && (
-          <p data-contract="fisio-plano-gratis" className={`rounded-lg border p-3 text-sm ${noLimite ? 'border-warning/40 bg-warning/10' : 'border-border bg-muted/40 text-muted-foreground'}`}>
+          <p id="fisio-plano-aviso" data-contract="fisio-plano-gratis" className={`rounded-lg border p-3 text-sm ${noLimite ? 'border-warning/40 bg-warning/10' : 'border-border bg-muted/40 text-muted-foreground'}`}>
             Plano grátis: <strong className="tabular-nums">{plano_gratis.ativos} de {plano_gratis.limite}</strong> pacientes ativos.
             {noLimite ? ' Para cadastrar mais, passe para o plano Profissional.' : ' O lembrete diário sai pelo seu próprio WhatsApp.'}
           </p>

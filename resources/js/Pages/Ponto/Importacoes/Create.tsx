@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/importacoes/create
 //   module: PontoWr2
 //   status: implementada
@@ -8,10 +8,11 @@
 //   tests: Modules/PontoWr2/Tests/Feature/ImportacoesCreateTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
 import { useForm } from '@inertiajs/react';
-import { type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, FileUp, Info, Upload } from 'lucide-react';
+import { ArrowLeft, Info, Upload } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
@@ -26,6 +27,7 @@ import {
 } from '@/Components/ui/select';
 
 export default function ImportacoesCreate() {
+  const [arrastando, setArrastando] = useState(false);
   const form = useForm({
     tipo: 'AFD',
     arquivo: null as File | null,
@@ -46,28 +48,29 @@ export default function ImportacoesCreate() {
 
   return (
     <>
+      {/* PageHeader canon, modo FOCO (form: sem abas, só Voltar) — skill pageheader-canon.
+          O header antigo usava uma classe sem escopo no shell do Ponto:
+          o título saía sem estilo nenhum, com o tamanho do texto do corpo. */}
+      <PageHeader
+        title="Nova importação"
+        suffix=" · AFD/AFDT"
+        subtitle="Envie o arquivo AFD (Portaria MTP 671/2021) ou AFDT gerado pelo REP."
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href="/ponto/importacoes"><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Voltar</a>
+          </Button>
+        }
+      />
       <div className="mx-auto max-w-2xl p-6 space-y-4">
-        {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
-        <header className="os-page-h">
-          <div className="os-page-h-l">
-            <h1>Nova importação <span className="text-stone-400 font-normal">· AFD/AFDT</span></h1>
-            <p>Envie arquivo AFD (Portaria MTP 671/2021) ou AFDT gerado pelo REP.</p>
-          </div>
-          <div className="os-page-h-r">
-            <Button variant="outline" size="sm" asChild>
-              <a href="/ponto/importacoes"><ArrowLeft size={14} className="mr-1.5" /> Voltar</a>
-            </Button>
-          </div>
-        </header>
 
         <Alert>
-          <Info size={14} />
+          <Info size={14} aria-hidden />
           <AlertTitle>Como funciona</AlertTitle>
           <AlertDescription className="text-xs space-y-1">
-            <p>1. Envie um arquivo AFD (Portaria MTP 671/2021) ou AFDT gerado pelo REP.</p>
-            <p>2. Sistema calcula SHA-256 e bloqueia arquivos duplicados (mesmo hash).</p>
-            <p>3. Job assíncrono processa linha a linha → cria <code>Marcacao</code> com hash encadeado.</p>
-            <p>4. Você pode acompanhar o progresso na tela do item.</p>
+            <p>1. Exporte no relógio de ponto (REP) o arquivo AFD (Portaria MTP 671/2021) ou AFDT e envie aqui.</p>
+            <p>2. O sistema confere a impressão digital do arquivo (SHA-256): o mesmo arquivo não entra duas vezes.</p>
+            <p>3. As linhas são lidas em segundo plano e viram marcações que não podem ser editadas, só anuladas com registro.</p>
+            <p>4. Você acompanha o andamento na tela da importação, que abre logo depois do envio.</p>
           </AlertDescription>
         </Alert>
 
@@ -90,37 +93,79 @@ export default function ImportacoesCreate() {
 
               <div>
                 <Label htmlFor="arquivo">Arquivo .txt *</Label>
-                <Input
-                  id="arquivo"
-                  type="file"
-                  accept=".txt"
-                  onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)}
-                />
+                {/* Arrastar e soltar (onda F): a área inteira aceita o arquivo; o input nativo segue
+                    dentro dela para teclado e leitor de tela. Mesmo campo, mesmo envio. */}
+                <div
+                  role="group"
+                  aria-label="Área para soltar o arquivo"
+                  data-testid="arquivo-soltar"
+                  onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
+                  onDragLeave={() => setArrastando(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setArrastando(false);
+                    const f = e.dataTransfer.files?.[0];
+                    if (f) form.setData('arquivo', f);
+                  }}
+                  className={`mt-1 rounded-md border border-dashed p-3 transition-colors ${arrastando ? 'border-primary bg-primary/5' : 'border-border'}`}
+                >
+                  <p className="mb-2 text-xs text-muted-foreground">Arraste o arquivo para cá ou escolha no computador.</p>
+                  <Input
+                    id="arquivo"
+                    type="file"
+                    accept=".txt"
+                    aria-required="true"
+                    aria-invalid={form.errors.arquivo ? true : undefined}
+                    aria-describedby={form.errors.arquivo ? 'arquivo-erro' : undefined}
+                    onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)}
+                  />
+                </div>
                 {form.data.arquivo && (
                   <p className="text-xs text-muted-foreground mt-1">
                     {form.data.arquivo.name} ({(form.data.arquivo.size / 1024).toFixed(1)} KB)
                   </p>
                 )}
-                {form.errors.arquivo && <p className="text-xs text-destructive mt-1">{form.errors.arquivo}</p>}
+                {/* Erro do servidor (ex.: arquivo já importado — mesmo SHA-256) fica no campo,
+                    não só no toast que some em segundos. */}
+                {form.errors.arquivo && (
+                  <p id="arquivo-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.arquivo}</p>
+                )}
 
                 {form.progress && (
                   <div className="mt-2">
-                    <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div
+                      role="progressbar"
+                      aria-label="Envio do arquivo"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={form.progress.percentage ?? 0}
+                      className="h-1.5 bg-muted rounded-full overflow-hidden"
+                    >
                       <div className="h-full bg-primary transition-all" style={{ width: `${form.progress.percentage}%` }} />
                     </div>
-                    <p className="text-[10px] text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       Enviando {form.progress.percentage}%
                     </p>
                   </div>
                 )}
               </div>
 
+              {!form.data.arquivo && !form.processing && (
+                <p id="enviar-motivo" className="text-right text-xs text-muted-foreground">
+                  Escolha o arquivo para liberar o envio.
+                </p>
+              )}
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" asChild>
                   <a href="/ponto/importacoes">Cancelar</a>
                 </Button>
-                <Button type="submit" disabled={form.processing || !form.data.arquivo} className="gap-1.5">
-                  <Upload size={14} />
+                <Button
+                  type="submit"
+                  disabled={form.processing || !form.data.arquivo}
+                  aria-describedby={!form.data.arquivo ? 'enviar-motivo' : undefined}
+                  className="gap-1.5"
+                >
+                  <Upload size={14} aria-hidden />
                   {form.processing ? 'Enviando…' : 'Enviar e processar'}
                 </Button>
               </div>

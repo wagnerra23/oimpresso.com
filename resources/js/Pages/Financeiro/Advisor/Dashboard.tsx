@@ -7,11 +7,13 @@
 // DS v4 — alinhado ao sibling Login.tsx (Card/Button/Badge/KpiCard/EmptyState + tokens).
 
 import { router, Head, Link } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Input } from '@/Components/ui/input';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Icon } from '@/Components/Icon';
@@ -41,17 +43,27 @@ interface Props {
 
 function Dashboard({ advisor, clientes, total_clientes }: Props) {
   const logout = () => {
-    router.post('/advisor/logout');
+    setSaindo(true);
+    router.post('/advisor/logout', {}, { onFinish: () => setSaindo(false) });
   };
 
   const pendentesConsentimento = clientes.filter((c) => !c.has_consent).length;
+  const [busca, setBusca] = useState('');
+  const [saindo, setSaindo] = useState(false);
+  // Busca só aparece quando a lista já não cabe de uma olhada (mais de 6 cartões).
+  const mostraBusca = clientes.length > 6;
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toLocaleLowerCase('pt-BR');
+    if (!q) return clientes;
+    return clientes.filter((c) => c.business_name.toLocaleLowerCase('pt-BR').includes(q));
+  }, [clientes, busca]);
 
   return (
     <>
       <Head title="Portal do Contador" />
       <div className="min-h-screen bg-background">
         <header className="border-b bg-card">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary">
                 <Icon name="users" size={20} className="text-primary-foreground" />
@@ -64,21 +76,21 @@ function Dashboard({ advisor, clientes, total_clientes }: Props) {
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="hidden items-center gap-2 text-xs text-muted-foreground sm:inline-flex">
+              <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                 Código de indicação
                 <code className="rounded bg-muted px-2 py-0.5 font-mono text-foreground">
                   {advisor.referral_code}
                 </code>
               </span>
-              <Button variant="ghost" size="sm" onClick={logout}>
+              <Button variant="ghost" size="sm" onClick={logout} disabled={saindo} aria-busy={saindo || undefined}>
                 <Icon name="log-out" size={16} />
-                Sair
+                {saindo ? 'Saindo…' : 'Sair'}
               </Button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+        <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
           <section aria-labelledby="advisor-clientes-heading" className="space-y-1">
             <h2 id="advisor-clientes-heading" className="text-base font-semibold text-foreground">
               Meus clientes
@@ -110,23 +122,50 @@ function Dashboard({ advisor, clientes, total_clientes }: Props) {
               </CardContent>
             </Card>
           ) : (
+            <>
+            {mostraBusca && (
+              <div className="max-w-sm space-y-1.5">
+                <label htmlFor="advisor-busca" className="text-sm font-medium text-foreground">
+                  Buscar cliente
+                </label>
+                <Input
+                  id="advisor-busca"
+                  type="search"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Nome da empresa"
+                  aria-describedby="advisor-busca-contagem"
+                />
+                <p id="advisor-busca-contagem" role="status" className="text-xs text-muted-foreground">
+                  {visiveis.length} de {clientes.length} clientes
+                </p>
+              </div>
+            )}
+            {visiveis.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                Nenhum cliente com “{busca.trim()}” no nome.{' '}
+                <Button type="button" variant="link" className="h-auto p-0" onClick={() => setBusca('')}>
+                  Limpar busca
+                </Button>
+              </p>
+            )}
             <section
               aria-label="Lista de clientes"
               className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
             >
-              {clientes.map((c) => (
+              {visiveis.map((c) => (
                 <Card key={c.access_id} className="gap-4 py-5">
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between gap-2">
-                      <span className="truncate">{c.business_name}</span>
+                      <span className="truncate" title={c.business_name}>{c.business_name}</span>
                       {c.has_consent ? (
-                        <Badge variant="outline">LGPD ok</Badge>
+                        <Badge variant="outline">Consentimento LGPD ok</Badge>
                       ) : (
                         <Badge variant="destructive">Sem consentimento</Badge>
                       )}
                     </CardTitle>
                     <p className="text-xs text-muted-foreground">
-                      Desde {c.granted_at_label ?? '—'}
+                      Acesso desde {c.granted_at_label ?? '—'}
                     </p>
                   </CardHeader>
 
@@ -143,7 +182,7 @@ function Dashboard({ advisor, clientes, total_clientes }: Props) {
                     <div className="flex flex-wrap gap-2">
                       {c.can_view_unificado && (
                         <Button asChild variant="default" size="sm">
-                          <Link href={c.url_unificado}>
+                          <Link href={c.url_unificado} aria-label={`Visão Unificada de ${c.business_name}`}>
                             <Icon name="layout-dashboard" size={16} />
                             Visão Unificada
                           </Link>
@@ -151,17 +190,24 @@ function Dashboard({ advisor, clientes, total_clientes }: Props) {
                       )}
                       {c.can_view_reports && (
                         <Button asChild variant="outline" size="sm">
-                          <Link href={c.url_relatorios}>
+                          <Link href={c.url_relatorios} aria-label={`Relatórios de ${c.business_name}`}>
                             <Icon name="file-text" size={16} />
                             Relatórios
                           </Link>
                         </Button>
+                      )}
+                      {!c.can_view_unificado && !c.can_view_reports && (
+                        <p className="m-0 text-xs text-muted-foreground">
+                          O cliente ainda não liberou nenhuma visão. Peça para ele marcar Visão Unificada
+                          ou Relatórios em Financeiro → Configurações → Contador.
+                        </p>
                       )}
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </section>
+            </>
           )}
         </main>
       </div>

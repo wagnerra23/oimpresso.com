@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §6.5 (contrato) 
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é aqui que se decide quem entra na apuração CLT e com qual período de vínculo — um período impossível contamina todo cálculo de jornada a jusante.
 owner: wagner
-last_run: "2026-09-28"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -23,6 +23,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC | Caso de uso | Prio | Âncora | Teste | Status |
 |----|-------------|------|--------|-------|--------|
 | UC-COLEDT-01 | Abrir a configuração de colaborador de outro empregador → 404 | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `ColaboradorContratoTest` | ✅ verde na lane |
+| UC-COLEDT-03 | A chave "Usa banco de horas" trava para ligar quando a escala não tem banco de horas, e diz por quê | should | `ponto_escalas.permite_banco_horas` + ajuda da tela ("Exige escala com banco de horas ativo") + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-onda-f-backend.test.tsx` | 🧪 teste cita o UC, sem veredito |
 | UC-COLEDT-02 | Desligamento anterior à admissão é recusado | must | charter §Automation hooks + CLT (período de vínculo) | `ColaboradorContratoTest` | ✅ verde na lane |
 
 **[BACKLOG]** (contrato em uma fonte só, ou pergunta ainda aberta ao [W] — não vira UC sem teste):
@@ -81,3 +82,18 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   continua funcionando. O caso afirma **as duas metades**: que a resposta não é sucesso **e** que o
   erro chega ao operador no campo certo. Só a primeira passaria também num 500.
 - **Status: 🧪 verde no CT 100, sem veredito de lane.**
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — ajuda do banco de horas sem jargão. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.
+
+---
+
+## UC-COLEDT-03 · A chave "Usa banco de horas" trava para ligar quando a escala não tem banco de horas · `should`
+
+- **Aceite:** Dado as escalas do meu empregador, cada uma com `permite_banco_horas` · Quando a escala escolhida não tem banco de horas (ou não há escala) · Então a chave fica desabilitada para LIGAR e a tela diz o motivo; se a chave já estiver ligada, ela segue destravada para desligar e a tela pede para desligar ou trocar a escala — a tela **não muda o valor sozinha** e o servidor **não ganhou regra nova** no salvar; escala de outro empregador não vem na lista.
+- **Teste:** [`ListasFiltroServidorContratoTest.php`](../../../../../Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php) — `UC-COLEDT-03` (prop `escalas[].permite_banco_horas`, 98 × 99) · [`tests/js/ponto-onda-f-backend.test.tsx`](../../../../../tests/js/ponto-onda-f-backend.test.tsx) — `UC-COLEDT-03`.
+- **Âncora:** coluna `ponto_escalas.permite_banco_horas` (migration 2026-04-18) + texto de ajuda já existente na tela + pedido da onda F (#12356). Nenhuma regra de banco de horas mudou (o ApuracaoService segue lendo só `usa_banco_horas`).
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · onda F backend (PR claude/onda-f-backend-ponto): prop `escalas` ganha `permite_banco_horas`; a chave trava com explicação. Só exibição — sem regra nova no update.

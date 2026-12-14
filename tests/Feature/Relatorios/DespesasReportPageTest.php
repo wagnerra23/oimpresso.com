@@ -141,3 +141,30 @@ test('UC-RDE-03 cutover — o menu abre a Page; ?classico=1 abre a Blade, com o 
     $blade->assertOk()->assertViewIs('report.expense_report');
     expect($blade->getContent())->toMatch('/<input[^>]*name="classico"[^>]*value="1"/');
 });
+
+// ── Onda F-backend (2026-12-14): participação de cada categoria no total do período ─────────────────────
+
+test('UC-RDE-04 valor — participação = total da categoria ÷ total do período, e o total não muda', function () {
+    // Janela própria (2099) para o total do período ser só o do cenário.
+    $a = rdeCategoria($this->business->id, 'RDE-P-A-'.uniqid());
+    $b = rdeCategoria($this->business->id, 'RDE-P-B-'.uniqid());
+    $c = rdeCategoria($this->business->id, 'RDE-P-C-'.uniqid());
+    rdeDespesa($this->business->id, $this->user->id, $a, 300, 'expense', '2099-07-10 12:00:00');
+    rdeDespesa($this->business->id, $this->user->id, $b, 150, 'expense', '2099-07-11 12:00:00');
+    rdeDespesa($this->business->id, $this->user->id, $c, 50, 'expense', '2099-07-12 12:00:00');
+    $alheio = $this->seededSupportClientTenant(); // controle: despesa do 99 na mesma janela não entra no total
+    rdeDespesa($alheio->id, \App\User::factory()->create(['business_id' => $alheio->id])->id,
+        rdeCategoria($alheio->id, 'RDE-P-X-'.uniqid()), 9999, 'expense', '2099-07-10 12:00:00');
+
+    $r = $this->withHeaders($this->inertia)->get('/reports/expense-report?tela=nova&start_date=2099-07-01&end_date=2099-07-31');
+    $r->assertOk();
+    $linhas = collect($r->json('props.linhas'));
+    $total = (float) $r->json('props.total');
+
+    // Caminho 1: o total segue a soma das linhas (fórmula de antes), 300 + 150 + 50 = 500.
+    expect($total)->toEqual(500.0)->toEqual((float) $linhas->sum('total'));
+    // Caminho 2: conta à mão — 300/500 = 60%, 150/500 = 30%, 50/500 = 10%.
+    expect($linhas->pluck('participacao')->sort()->values()->all())->toEqual([10.0, 30.0, 60.0]);
+    // E cada participação é a própria linha sobre o total que a tela mostra.
+    $linhas->each(fn ($l) => expect((float) $l['participacao'])->toEqual(round($l['total'] / $total * 100, 1)));
+});

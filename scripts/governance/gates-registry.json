@@ -11,6 +11,14 @@
     }
   },
   "workflows": {
+    "uc-critico-guard.yml": {
+      "nome": "Casos críticos (aviso) — comentário no PR quando um caso [T0]/[V0]/[E0] é removido, perde a marca, muda o Aceite, ou perde/pula o teste que o cita. Autorização = rótulo uc-critico-W aplicado pela conta do [W] (o workflow confere quem aplicou).",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-31",
+      "anchor": "Decisão [W] 2026-12-11 (\"para mudar tem que pedir minha autorização\") + FP medido antes: 30 de 4.655 commits do main em 3 meses, nenhum acidental (memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md). Script scripts/governance/uc-critico-guard.mjs, teste de mordida com 9 cenários e 5 mutantes mortos.",
+      "promote_by_razao": "Required só por decisão [W] depois de algumas semanas de aviso (ADR 0275). Na promoção: tirar o paths: do workflow (required-always-run.mjs) e re-postar a branch protection só via gh api --input com arquivo UTF-8 sem BOM (o nome tem U+00B7 e acento)."
+    },
     "deadlink-gate.yml": {
       "nome": "deadlink-gate (ratchet · integridade referencial) — catraca de integridade referencial doc↔doc: links markdown internos mortos no corpo VIVO (memory/** menos história append-only + *.md da raiz). Ratchet POR ARQUIVO vs governance/deadlink-baseline.json (dívida grandfathered; reprova só quem PIORA). Case-sensitive sempre (paridade Linux). Require-safe (sem paths-filter, roda em todo PR). GENERALIZA o Check V do memory-health (warn num subconjunto front-facing) pro corpus vivo inteiro com mordida — Check V segue como sentinela do subconjunto; este é a catraca do todo.",
       "classe": "gate",
@@ -801,6 +809,14 @@
       "anchor": "tests/Feature/Home/ nao rodava em lane NENHUMA — varredura contada 2026-08-27 sobre as 18 lanes *-pest.yml: git grep -l \"tests/Feature/Home\" -- .github/workflows devolveu VAZIO. Sem lane o teste nasce mudo: registro no phpunit.xml nao e execucao (sec.5 2026-08-02) e skip sai exit 0 (LC-13). Provado neste PR: 122 checks VERDES com os 9 casos novos do GradesDoPainelTest jamais executados, e o HomeIndexInertiaTest (6 casos, US-DASH-001) mudo desde que nasceu. Cobre o gate de dashboard.data, o gate por permissao E por setting de cada uma das 8 abas, a resolucao de aba vinda da query string, o isolamento Tier 0 (ADR 0093) da grade, a paridade com o endpoint legado e o guard dos 4 endpoints AJAX que o charter manda preservar intactos. MySQL e nao sqlite porque os casos autenticam usuario, montam permissao Spatie e batem em rota HTTP com sessao de negocio; a action pest-mysql-setup semeia mais de um tenant, sem o que o caso cross-tenant nao existe.",
       "promote_by_razao": "Nasce advisory (ADR 0275) porque a area nunca teve execucao conhecida — promocao so com mordida provada (ADR 0336). O conteudo tem peca Tier 0 (vazamento cross-tenant na grade) e e candidato natural a required assim que a lane acumular mordida; o flip e de [W]. Sem continue-on-error de proposito: advisory = nao bloqueia merge, nunca = nao pode ficar vermelha (lapide 2026-07-09)."
     },
+    "textos-de-venda-promessas.yml": {
+      "nome": "Textos de venda · promessas provadas — roda usabilidade-historico.mjs --promessas no memory/requisitos/Cms/TEXTOS-DE-VENDA.md contra governance/usabilidade-historico.json: acusa promessa sem tarefa [Tn], tarefa fora da série, abaixo do piso 8,5, que não concluiu, ou que promete menos cliques que o medido; série ou texto ausente = NÃO MEDIDO (exit 2), nunca verde",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-11",
+      "anchor": "[W] 2026-12-11 pediu os textos de venda por ramo e porte; promessa como \"poucos cliques\" não tinha prova. Bite medido no corpus real: a primeira versão do texto (66f2523f51) dava 55 acusações (rc=1); a versão com as tags dá 16 promessas, rc=0. Selftest com fixture boa/ruim/ausente na lane governance-script-tests.",
+      "promote_by_razao": "nasce advisory (ADR 0275) com amostra zero de runs; promoção a required é flip [W] com mordida provada (ADR 0336)."
+    },
     "cobranca-filtros-gate.yml": {
       "nome": "Cobrança filtros gate — precedência localStorage × querystring (UC-COB-03). Trava o comportamento reescrito com prova em 2026-09-03: o servidor filtra pela querystring e o cliente aplica por cima a preferência salva dos 5 filtros que o charter exige (linha 45). vitest determinístico (jsdom, sem browser, sem rede); componente e lsGet REAIS, mocks só na casca.",
       "classe": "gate",
@@ -918,6 +934,12 @@
       "terminal": "cron",
       "anchor": "RUNBOOK-route-hits passo 3 · custo medido: export manual parou 2x (2026-07-25 religado #6155; 2026-08-22 religado #9765) e nas duas o eixo entrega do cron-watchdog (G6, 60d) avermelhou todo PR — a coleta (tabela route_hits) nunca parou"
     },
+    "agenda-vigia.yml": {
+      "nome": "Vigia do agendador de produção — lê `php artisan agenda:vigia --json` por SSH uma vez por dia e julga com `cron-watchdog.mjs --agenda`; só leitura, não dispara rotina",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "deploy-recovery-patterns §13 · custo medido: 11 dias sem backup (18 a 28/11/2026) sem aviso, porque o backup:monitor estava no mesmo agendador que pulava os minutos"
+    },
     "load-test.yml": {
       "nome": "Load test k6 (manual, só staging)",
       "classe": "automacao",
@@ -937,6 +959,12 @@
       "classe": "automacao",
       "terminal": "cron",
       "anchor": "2026-12-07: o passo `Install Playwright system dependencies` caiu no teto de 8 min em 3 de 51 execuções dos últimos 120 runs do visual-regression (47877394924 · 47879328332 · 47883598370 — 128 MB a ~50 kB/s do espelho apt) e o e2e-gate levou 1min49s no mesmo apt (47879327054). Reabre o cache de .deb na condição que o comentário de 2026-10-01 do visual-regression.yml registrou: produtor em main + restore-only no PR."
+    },
+    "sells-datas-trocadas.yml": {
+      "nome": "Vendas com dia e mês trocados — roda sells:datas-trocadas --json (só leitura, sem modo de correção) no Hostinger via SSH (receita do route-hits-export.yml) uma vez quando o comando chega ao main e sob demanda; publica só contagem por empresa no resumo do job",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "#12361 consertou a data padrão da venda React em empresa m/d/Y (14/12 gravava 12/02/2027); a contagem das vendas antigas afetadas só existe no banco de prod, inalcançável pela sessão (PR #12379, UC-SDT-01)"
     }
   }
 }

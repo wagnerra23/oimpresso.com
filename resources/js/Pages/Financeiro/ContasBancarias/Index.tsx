@@ -29,6 +29,7 @@ import { focoAoFechar, nomeBanco } from './_lib/bancos';
 import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
+import { naoEmiteBoleto } from './_lib/tipo-conta';
 
 interface Account extends ContaCadastro {
   account_number: string;
@@ -54,6 +55,8 @@ interface Account extends ContaCadastro {
   subtipo: string | null;
   saldo_texto: string;
   encerrada: boolean;
+  /** Há credencial ativa em Gateways de pagamento ligada a esta conta — é dela que a emissão lê. */
+  gateway_configurado?: boolean;
 }
 
 interface Props {
@@ -65,13 +68,23 @@ interface Props {
   tipos_conta?: TipoConta[];
 }
 
-/** Situação do boleto da conta, com o Badge do DS (cor + texto, nunca só cor). */
+/**
+ * Situação do boleto da conta, com o Badge do DS (cor + texto, nunca só cor).
+ * "Ativo" só quando o boleto sai de verdade: a emissão lê a credencial de Gateways de pagamento
+ * (CnabBoletoAdapter), não os dados desta tela — sem credencial ligada, o badge avisa.
+ */
 function StatusBoleto({ account }: { account: Account }) {
+  if (naoEmiteBoleto(account)) {
+    return <span className="text-muted-foreground">Não emite boleto</span>;
+  }
   if (!account.complemento_id) {
     return <Badge variant="warning" dot>Faltam dados</Badge>;
   }
   if (!account.ativo_para_boleto) {
     return <Badge variant="outline" dot>Boleto desligado</Badge>;
+  }
+  if (!account.gateway_configurado) {
+    return <Badge variant="warning" dot>Falta configurar em Gateways</Badge>;
   }
   return <Badge variant="success" dot>Ativo{account.carteira ? ` · Carteira ${account.carteira}` : ''}</Badge>;
 }
@@ -144,8 +157,9 @@ function Index({ accounts, bancos_suportados, situacao, tipos_conta }: Props) {
           title="Contas bancárias"
           subtitle={
             <>
-              Cadastro, saldo e dados de boleto de cada conta. Credenciais de gateway ficam em{' '}
-              <a href="/settings/payment-gateways" className="underline underline-offset-2">Gateways de Pagamento</a>.
+              Cadastro, saldo e boleto de cada conta. O boleto só sai depois que o banco da conta é
+              configurado em{' '}
+              <a href="/settings/payment-gateways" className="underline underline-offset-2">Gateways de pagamento</a>.
             </>
           }
           below={<FinanceiroAbas active="contas-bancarias" extraOverflowItems={[

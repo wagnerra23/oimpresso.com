@@ -4,7 +4,7 @@ casos: Essentials · Arquivos e Memos · /essentials/document
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-13"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /essentials/document · Arquivos e Memos
@@ -56,6 +56,14 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado um memo meu no tenant da sessão com 2 compartilhamentos (`user` e `role`) e um memo **também de minha autoria** no tenant 99 com 1 compartilhamento · Quando envio `DELETE /essentials/document/{id}` para o do tenant 99 · Então ele e o compartilhamento dele **continuam**; e para o meu · Então o memo some **e** não sobra linha em `essentials_document_shares` com aquele `document_id`.
 - **Teste:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php` — `UC-EDOC-04 · remover o item próprio …`
 - **Regressão que defende:** charter §Escopo *"apagando junto os compartilhamentos"*. Até 2026-09-23 o `destroy` apagava só o documento e deixava a linha de compartilhamento órfã (achado de leitura no #7763, provado por este teste). O memo do tenant 99 é de **minha** autoria de propósito: só o filtro de `business_id` do `destroy` o segura (ADR 0093).
+
+
+## UC-EDOC-05 · A lista de arquivos mostra o tamanho de cada arquivo `[should]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** operador — antes de baixar, vê se o arquivo é a planilha de 2 KB ou o PDF de 40 MB.
+- **Aceite:** Dado um arquivo meu com 2.048 bytes em `documents/` no disco, um registro meu cujo arquivo não existe mais no disco e um arquivo **de minha autoria** no tenant 99 · Quando a tela pede a prop deferida `documents` · Então o primeiro chega com `size_bytes = 2048`, o segundo com `size_bytes = null` (a coluna mostra "—", nunca "0 B"), o do tenant 99 não chega; e memorando vem sempre com `size_bytes = null`. A coluna **Tamanho** da aba Arquivos mostra o valor em B/KB/MB com vírgula decimal.
+- **Teste:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php` — `UC-EDOC-05 · arquivos: …` e `UC-EDOC-05 · memos …`; formato da coluna em `tests/js/essentials-documents-tamanho.test.tsx`
+- **Regressão que defende:** tamanho fabricado (zero) para arquivo perdido, e leitura de disco fora de `documents/` (nome com `/` ou `..` devolve `null`, sem tocar o disco).
 
 ---
 

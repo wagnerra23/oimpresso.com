@@ -2,7 +2,10 @@
 // Fica fora do componente `FinCancelarLoteSheet` para o Fast Refresh
 // (react-refresh/only-export-components): arquivo de componente só exporta componente.
 
-export const MSG_CANCELAR_COM_PAGAMENTO = 'Este título tem pagamento registrado. Estorne o pagamento antes de cancelar.';
+// 2026-12-11: o texto pedia "Estorne o pagamento antes de cancelar", mas esta tela não tem como
+// estornar — a pessoa ficava procurando um botão que não existe. Agora diz só o que acontece.
+// (O servidor segue com a mensagem antiga em `Titulo::MSG_CANCELAR_COM_BAIXA`, fora do escopo daqui.)
+export const MSG_CANCELAR_COM_PAGAMENTO = 'Este título já tem pagamento registrado e não pode ser cancelado.';
 
 export interface LancamentoParaCancelar {
   id: number;

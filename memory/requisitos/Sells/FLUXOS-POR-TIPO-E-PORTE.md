@@ -346,3 +346,99 @@ e o [perfil de Zênite e Mubisys](../../research/2026-05-prospeccao/02-concorren
 - os estágios de offset, fabricação sob receita e assistência técnica vêm de prática de mercado, sem cliente do oimpresso para confirmar;
 - o "condicional" do vestuário e a licença de publicidade da prefeitura precisam de confirmação com o cliente antes de virar requisito;
 - M13 é leitura de código, não foi provado com teste.
+
+## 8. Texto do documento ao cliente
+
+> Acrescentado em 2026-12-11 a pedido do [W] ("o texto da venda"), estrutura aprovada por ele.
+> O texto comercial para **vender o oimpresso** é outro documento:
+> [Cms/TEXTOS-DE-VENDA](../Cms/TEXTOS-DE-VENDA.md). Esta seção é o texto que a **empresa cliente**
+> põe no orçamento, no pedido, na OS e no recibo que entrega ao **cliente dela**.
+> É regra e modelo de texto. Nada aqui muda código.
+
+### 8.1 Onde o texto entra hoje (conferido no `main` em 2026-12-11)
+
+| Documento | Onde a empresa escreve o texto | Limite de hoje |
+|---|---|---|
+| Venda, pedido e orçamento do núcleo | layout de nota (`invoice_layouts`): título da venda e do orçamento (`invoice_heading`, `quotation_heading`), 5 linhas de subtítulo (`sub_heading_line1..5`), cabeçalho e rodapé livres (`header_text`, `footer_text`) | um layout por local; o texto não muda pelo tipo do documento além do título |
+| Orçamento por m² da comunicação visual | PDF `comunicacao-visual::pdf.orcamento` (#12262) e link de aceite | mostra validade e prazo; **não tem** campo de condições |
+| OS da oficina | laudo A4 (`ServiceOrderController@printInvoice`) e aprovação por link com PIN | garantia em dias existe no SPEC (`garantia_dias`), sem texto de termo |
+| Recibo | Financeiro, só de lançamento recebido ou pago (UC-FBT-17) | texto fixo do sistema |
+
+O texto desta seção é escrito para caber nesses lugares: o rodapé (`footer_text`) leva os blocos
+2 a 5 do quadro 8.2. O que não cabe (condições no PDF da comunicação visual, termo de garantia na
+OS) fica anotado em 8.6 como trabalho futuro, não como promessa.
+
+### 8.2 Os blocos do texto
+
+| # | Bloco | O que diz |
+|---|---|---|
+| 1 | Identificação | empresa, documento, número, data, cliente — o sistema já preenche |
+| 2 | Validade e prazo | até quando o preço vale; quando o prazo começa a contar |
+| 3 | Pagamento | formas aceitas, sinal, parcelas |
+| 4 | Regra do ramo | troca (vestuário), arte e instalação (comunicação visual), garantia e peças (oficina) |
+| 5 | Aceite | como o cliente diz sim: assinatura, link ou resposta |
+| 6 | Contato | telefone/WhatsApp para dúvidas |
+
+### 8.3 O que muda com o porte
+
+Segue a regra da seção 2: no micro, **avisa, não trava**; quanto maior, mais escrito e mais aceite.
+
+| | Micro | Pequena | Média | Grande |
+|---|---|---|---|---|
+| Tamanho | rodapé de 3 linhas (blocos 2, 3 e 6) | blocos 2 a 6, um parágrafo cada | todos os blocos, em tópicos | termos completos, revisados por advogado |
+| Aceite | resposta do cliente no WhatsApp | link de aprovação, onde o ramo tem | link ou assinatura, obrigatório para produzir | assinatura e alçada interna |
+| Sinal | só se a empresa quiser | dito no texto | dito e cobrado antes de produzir | conforme contrato |
+
+### 8.4 Base legal que o texto respeita
+
+- **Orçamento de serviço** (comunicação visual e oficina): CDC, Lei 8.078/1990, **art. 40** — o
+  orçamento discrimina mão de obra e material, diz as condições de pagamento e as datas de início e
+  fim; sem prazo escrito, o valor vale **10 dias** (§ 1º). Por isso o bloco 2 é obrigatório no serviço.
+- **Garantia escrita** (oficina): CDC **art. 50** — a garantia que a empresa dá é complementar à da
+  lei e precisa de termo escrito dizendo o que cobre e por quanto tempo.
+- **Defeito do produto** (todos): CDC **art. 26** — prazos de reclamação da lei. A troca por gosto
+  ou tamanho na loja física é política da loja, não obrigação legal; o texto diz isso sem prometer
+  além do que a loja quer.
+
+### 8.5 Modelos de texto (a empresa troca o `[__]` pelos seus números)
+
+**Base, qualquer ramo — Micro (rodapé de 3 linhas):**
+> Orçamento válido por [__] dias. Pagamento: [formas]. Dúvidas: [WhatsApp].
+
+**Loja de vestuário — pedido e cupom:**
+> Trocas em até [__] dias, com a etiqueta e a nota, na loja de compra. A troca vira crédito para
+> a próxima compra. Defeito de fabricação segue o Código de Defesa do Consumidor.
+
+Na Pequena e na Média, acrescenta: "Peça em promoção [troca / não troca]." O crédito da troca
+existe no sistema (vale-troca, US-VEST-021); o prazo automático pelo CDC ainda não (US-VEST-021,
+em aberto), então o prazo é o que a loja escreve.
+
+**Comunicação visual — orçamento:**
+> Orçamento válido por [__] dias. O prazo de entrega de [__] dias úteis conta a partir da
+> aprovação da arte [e do pagamento do sinal de __%]. As medidas e a arte aprovadas pelo cliente
+> são as que serão produzidas. A cor impressa pode variar um pouco em relação à tela.
+> [Se tiver instalação:] A instalação depende de acesso livre ao local na data agendada; mudança
+> de data é combinada com [__] de antecedência.
+> Para aprovar, responda pelo link ou por este WhatsApp: [WhatsApp].
+
+Micro usa só a primeira e a última frase. Pequena usa todas menos o sinal, se a empresa não
+cobra. Média usa todas e só produz com o aceite (o link de aceite já cria a OS, US-COMVIS-020).
+
+**Oficina — orçamento e OS:**
+> Orçamento válido por [__] dias. Mão de obra e peças estão discriminadas acima. Serviço iniciado
+> após a sua aprovação [pelo link com PIN]. Garantia do serviço: [__] dias a partir da entrega;
+> peças pela garantia do fabricante. As peças substituídas ficam à sua disposição por [__] dias.
+
+O SPEC da oficina usa 90 dias de garantia de serviço como padrão (`garantia_dias`); o número no
+texto é o que a oficina decidir. Na Média, o laudo com fotos acompanha a OS como prova do estado
+do veículo.
+
+**Recibo — qualquer ramo:** o texto é o do sistema; a empresa não precisa escrever nada.
+
+### 8.6 O que o sistema ainda não faz (registrado, não prometido)
+
+- O texto não muda sozinho pelo tipo de empresa nem pelo porte: muda pelo layout de nota que a
+  empresa escolhe por local. Ter um texto padrão por modelo da ADR 0435 é trabalho futuro.
+- O PDF do orçamento da comunicação visual não tem campo de condições: hoje o bloco 2 sai só com
+  validade e prazo.
+- A OS da oficina não imprime termo de garantia, embora o prazo em dias exista.

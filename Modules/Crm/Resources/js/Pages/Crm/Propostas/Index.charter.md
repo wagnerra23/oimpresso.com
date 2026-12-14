@@ -38,8 +38,10 @@ cada uma (assunto, cc, bcc, corpo, anexos) sem sair da lista.
 
 ## Non-Goals (nesta fase)
 
-- ❌ "Reenviar" e "Excluir anexo" do kebab do protótipo: não há endpoint no `ProposalController`
-  (`update`/`destroy` vazios). Não se inventa ação sem backend.
+- ❌ "Excluir anexo" do kebab do protótipo: não há endpoint no `ProposalController`
+  (`update`/`destroy` vazios). Não se inventa ação sem backend. "Reenviar" saiu daqui na onda
+  F-backend (2026-12-14): `POST /crm/proposals/{id}/reenviar` manda de novo a mesma proposta ao mesmo
+  contato pelo canal que o módulo já usa (UC-CRMPRO-09).
 - ❌ Modal "Enviar proposta" do protótipo nesta tela: o envio segue na Blade `proposal_template.send`.
 
 ## Anti-hooks

@@ -1,0 +1,613 @@
+/**
+ * Pages/ComunicacaoVisual/Ordem — ficha da OS da gráfica, para quem produz (UC-CVOSF-01..07).
+ *
+ * O que a produção abre todo dia: as peças com medida, material e acabamento, a arte anexada, o prazo
+ * prometido, e onde registrar o início e o fim da impressão (apontamento, US-COMVIS-004). Daqui também
+ * se avança a etapa, agenda a instalação e se chega na venda que a OS gerou.
+ *
+ * A tela não decide o que pode: avançar etapa é `POST /comunicacao-visual/api/os/{id}/etapa`, apontar é a API
+ * de apontamentos e agendar é a Agenda (que recebe `?os={id}` já escolhida). Quando a API recusa, a mensagem
+ * dela aparece no alerta. Sem preço: o valor fica no orçamento (link só para quem vê orçamento).
+ *
+ * A venda e o orçamento de comunicação visual moram na Venda V3 (decisão do [W]); a ficha só leva até eles.
+ *
+ * @see resources/js/Pages/ComunicacaoVisual/Ordem.charter.md
+ * @see resources/js/Pages/ComunicacaoVisual/Ordem.casos.md
+ * @see Modules/ComunicacaoVisual/Services/FichaDaOs.php
+ */
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft, CalendarDays, ClipboardList, FileText, Paperclip, Play, Square, X } from 'lucide-react';
+
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
+import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Grid, Inline, Stack } from '@/Components/layout';
+
+export interface FichaOs {
+  id: number;
+  numero: string;
+  etapa: string;
+  proximas: string[];
+  inicio: string | null;
+  prazo: string | null;
+  concluida_em: string | null;
+  observacoes: string | null;
+  cliente: string | null;
+}
+export interface PecaOs {
+  id: number;
+  orcamento_item_id: number | null;
+  descricao: string;
+  material: string | null;
+  largura_m: number | null;
+  altura_m: number | null;
+  quantidade: number;
+  area_m2: number | null;
+  observacoes: string | null;
+  acabamentos: string[];
+}
+export interface ArquivoOs { id: number; nome: string; url: string }
+export interface InstalacaoOs { id: number; inicio: string | null; fim: string | null; veiculo: string | null; status: string }
+export interface ApontamentoOs {
+  id: number;
+  operador: string | null;
+  maquina: string | null;
+  iniciado_em: string | null;
+  finalizado_em: string | null;
+  duracao_segundos: number | null;
+  m2_produzido: number | null;
+  m2_orcado: number | null;
+  situacao: 'em_andamento' | 'finalizado' | 'cancelado';
+  observacoes: string | null;
+}
+export interface MeuApontamento { id: number; os_id: number; os_numero: string | null; maquina: string | null; iniciado_em: string | null }
+
+interface Props {
+  os: FichaOs;
+  orcamento: { id: number; numero: string } | null;
+  venda: { id: number; numero: string } | null;
+  itens: PecaOs[];
+  arquivos: ArquivoOs[];
+  instalacoes: InstalacaoOs[];
+  apontamentos: ApontamentoOs[];
+  meuApontamento: MeuApontamento | null;
+  hoje?: string;
+  podeAvancar?: boolean;
+  podeAgendar?: boolean;
+  podeApontar?: boolean;
+  podeVerOrcamento?: boolean;
+}
+
+const ROTULO_ETAPA: Record<string, string> = {
+  arte: 'Arte',
+  producao: 'Produção',
+  finalizando: 'Acabamento',
+  entrega: 'Pronta para entrega',
+  instalacao: 'Instalação',
+  concluida: 'Entregue',
+  cancelada: 'Cancelada',
+};
+const ESTADO_INSTALACAO: Record<string, [string, 'info' | 'warning' | 'success' | 'neutral']> = {
+  agendada: ['Agendada', 'info'],
+  em_execucao: ['Em execução', 'warning'],
+  aguardando_reagendamento: ['A reagendar', 'warning'],
+  concluida: ['Concluída', 'success'],
+  cancelada: ['Cancelada', 'neutral'],
+};
+
+const dataBr = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
+// Data e hora saem do texto ISO do servidor, sem conversão para o fuso do navegador (mesma regra da Agenda).
+const quando = (iso: string | null) => (iso ? `${dataBr(iso.slice(0, 10))} ${iso.slice(11, 16)}` : '—');
+const metros = (n: number | null) => (n == null ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: 3 }));
+const rotuloAcao = (para: string) => (para === 'concluida' ? 'Marcar entregue' : `Mandar para ${ROTULO_ETAPA[para] ?? para}`);
+
+function duracao(seg: number | null): string {
+  if (seg == null) return '—';
+  const h = Math.floor(seg / 3600);
+  const m = Math.round((seg % 3600) / 60);
+  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
+
+async function enviar(url: string, corpo: Record<string, unknown>): Promise<void> {
+  const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-CSRF-TOKEN': csrf,
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: JSON.stringify(corpo),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    const primeiroErro = data?.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;
+    throw new Error(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`);
+  }
+}
+
+export default function Ordem({
+  os,
+  orcamento,
+  venda,
+  itens,
+  arquivos,
+  instalacoes,
+  apontamentos,
+  meuApontamento,
+  hoje,
+  podeAvancar = false,
+  podeAgendar = false,
+  podeApontar = false,
+  podeVerOrcamento = false,
+}: Props) {
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const encerrada = os.etapa === 'concluida' || os.etapa === 'cancelada';
+  const atrasada = !!hoje && !!os.prazo && os.prazo < hoje && !encerrada;
+
+  async function agir(fn: () => Promise<void>) {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await fn();
+      router.reload();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu certo agora.');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <>
+      <Head title={`OS ${os.numero} — Comunicação Visual`} />
+
+      <div data-contract="cabecalho">
+        <PageHeader
+          leading={<ClipboardList className="h-5 w-5 text-primary" aria-hidden="true" />}
+          title={`OS ${os.numero}`}
+          subtitle={os.cliente ?? 'Cliente não informado'}
+          below={<ModuleTabs modulo="Comunicação Visual" active="ordens" />}
+        />
+      </div>
+
+      <div className="space-y-4 p-4 sm:p-6">
+        <Button type="button" variant="ghost" size="sm" asChild>
+          <Link href="/comunicacao-visual/ordens">
+            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" /> Voltar para as OS
+          </Link>
+        </Button>
+
+        {erro && (
+          <Alert variant="destructive" data-contract="erro">
+            <AlertTitle>Não enviado</AlertTitle>
+            <AlertDescription>{erro}</AlertDescription>
+          </Alert>
+        )}
+
+        <Card data-contract="resumo">
+          <CardContent className="pt-6">
+            <Stack gap={4}>
+              <Inline wrap gap={2}>
+                <Badge variant={os.etapa === 'concluida' ? 'success' : os.etapa === 'cancelada' ? 'neutral' : 'info'}>
+                  {ROTULO_ETAPA[os.etapa] ?? os.etapa}
+                </Badge>
+                {atrasada && <Badge variant="danger">Atrasada</Badge>}
+              </Inline>
+              <Grid fit="xs" gap={4}>
+                <Fato rotulo="Prazo prometido" valor={dataBr(os.prazo)} />
+                <Fato rotulo="Entregue em" valor={dataBr(os.concluida_em)} />
+                <Fato
+                  rotulo="Orçamento"
+                  valor={
+                    orcamento ? (
+                      podeVerOrcamento ? (
+                        <Link href={`/comunicacao-visual?orcamento=${orcamento.id}`} className="text-primary underline-offset-2 hover:underline">
+                          {orcamento.numero}
+                        </Link>
+                      ) : (
+                        orcamento.numero
+                      )
+                    ) : (
+                      'Avulsa'
+                    )
+                  }
+                />
+                <Fato
+                  rotulo="Venda"
+                  valor={
+                    venda ? (
+                      <a href={`/sells/${venda.id}`} className="text-primary underline-offset-2 hover:underline">
+                        {venda.numero}
+                      </a>
+                    ) : (
+                      'Ainda não faturada'
+                    )
+                  }
+                />
+              </Grid>
+              {os.observacoes && <p className="whitespace-pre-line text-sm text-muted-foreground">{os.observacoes}</p>}
+              {podeAvancar && os.proximas.length > 0 && (
+                <Inline wrap gap={2} data-contract="avancar">
+                  {os.proximas.map((para) => (
+                    <Button
+                      key={para}
+                      type="button"
+                      size="sm"
+                      variant={para === 'concluida' ? 'default' : 'outline'}
+                      disabled={ocupado}
+                      onClick={() => agir(() => enviar(`/comunicacao-visual/api/os/${os.id}/etapa`, { etapa: para }))}
+                    >
+                      {rotuloAcao(para)}
+                    </Button>
+                  ))}
+                </Inline>
+              )}
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card data-contract="pecas">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">O que produzir</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {itens.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Esta OS não tem peças: foi aberta sem orçamento. As medidas ficam nas observações acima.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {itens.map((p, i) => (
+                  <li key={p.id} className="py-3 text-sm">
+                    <Stack gap={1}>
+                      <Inline wrap gap={2}>
+                        <span className="font-medium text-foreground">
+                          {i + 1}. {p.descricao}
+                        </span>
+                        {p.material && <Badge variant="outline">{p.material}</Badge>}
+                      </Inline>
+                      <span className="tabular-nums text-muted-foreground">
+                        {metros(p.largura_m)} × {metros(p.altura_m)} m · {p.quantidade} {p.quantidade === 1 ? 'unidade' : 'unidades'} ·{' '}
+                        {metros(p.area_m2)} m²
+                      </span>
+                      {p.acabamentos.length > 0 && (
+                        <Inline wrap gap={1}>
+                          {p.acabamentos.map((a, k) => (
+                            <Badge key={k} variant="secondary">
+                              {a}
+                            </Badge>
+                          ))}
+                        </Inline>
+                      )}
+                      {p.observacoes && <span className="text-xs text-muted-foreground">{p.observacoes}</span>}
+                    </Stack>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card data-contract="arquivos">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">
+              <Inline asChild gap={2}>
+                <span>
+                  <Paperclip className="h-4 w-4 text-primary" aria-hidden="true" /> Arquivos
+                </span>
+              </Inline>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {arquivos.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhum arquivo. A arte anexada ao orçamento vem para cá quando ele é aprovado.</p>
+            ) : (
+              <Stack asChild gap={1}>
+                <ul>
+                  {arquivos.map((a) => (
+                    <li key={a.id} className="text-sm">
+                      <a href={a.url} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
+                        {a.nome}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </Stack>
+            )}
+          </CardContent>
+        </Card>
+
+        <Producao
+          os={os}
+          itens={itens}
+          apontamentos={apontamentos}
+          meu={meuApontamento}
+          podeApontar={podeApontar && !encerrada}
+          ocupado={ocupado}
+          agir={agir}
+        />
+
+        <Card data-contract="instalacoes">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium">
+              <Inline asChild gap={2}>
+                <span>
+                  <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" /> Instalação
+                </span>
+              </Inline>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Stack gap={3}>
+              {instalacoes.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhuma instalação agendada para esta OS.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {instalacoes.map((inst) => {
+                    const [rotulo, tom] = ESTADO_INSTALACAO[inst.status] ?? [inst.status, 'neutral'];
+                    return (
+                      <Inline asChild wrap gap={2} key={inst.id}>
+                        <li className="py-2 text-sm">
+                          <span className="tabular-nums">
+                            {quando(inst.inicio)}
+                            {inst.fim ? ` até ${inst.fim.slice(11, 16)}` : ''}
+                          </span>
+                          {inst.veiculo && <span className="text-muted-foreground">· {inst.veiculo}</span>}
+                          <Badge variant={tom}>{rotulo}</Badge>
+                          <Button type="button" variant="ghost" size="sm" className="ml-auto" asChild>
+                            <Link href={`/comunicacao-visual/instalacoes/${inst.id}`}>Abrir</Link>
+                          </Button>
+                        </li>
+                      </Inline>
+                    );
+                  })}
+                </ul>
+              )}
+              {podeAgendar && !encerrada && (
+                <div>
+                  <Button type="button" variant="outline" size="sm" asChild data-contract="agendar">
+                    <Link href={`/comunicacao-visual/agenda?os=${os.id}`}>Agendar instalação</Link>
+                  </Button>
+                </div>
+              )}
+            </Stack>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+function Fato({ rotulo, valor }: { rotulo: string; valor: ReactNode }) {
+  return (
+    <Stack gap={0}>
+      <span className="text-xs text-muted-foreground">{rotulo}</span>
+      <span className="text-sm font-medium text-foreground">{valor}</span>
+    </Stack>
+  );
+}
+
+/**
+ * Apontamento de produção (US-COMVIS-004): iniciar com a peça e a máquina, finalizar com os m² produzidos,
+ * ou cancelar com o motivo. Um apontamento aberto por pessoa: se ele está noutra OS, a tela leva até lá.
+ */
+export function Producao({
+  os,
+  itens,
+  apontamentos,
+  meu,
+  podeApontar,
+  ocupado,
+  agir,
+}: {
+  os: FichaOs;
+  itens: PecaOs[];
+  apontamentos: ApontamentoOs[];
+  meu: MeuApontamento | null;
+  podeApontar: boolean;
+  ocupado: boolean;
+  agir: (fn: () => Promise<void>) => void;
+}) {
+  const [peca, setPeca] = useState('');
+  const [maquina, setMaquina] = useState('');
+  const [m2, setM2] = useState('');
+  const [obs, setObs] = useState('');
+  const [cancelando, setCancelando] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const pecasApontaveis = itens.filter((p) => p.orcamento_item_id !== null);
+  const aquiAberto = meu !== null && meu.os_id === os.id;
+  const abertoNoutra = meu !== null && meu.os_id !== os.id;
+
+  function iniciar(e: FormEvent) {
+    e.preventDefault();
+    agir(() =>
+      enviar('/comunicacao-visual/api/apontamentos/iniciar', {
+        os_id: os.id,
+        orcamento_item_id: peca ? Number(peca) : null,
+        maquina: maquina.trim() || null,
+      }),
+    );
+  }
+
+  function finalizar(e: FormEvent) {
+    e.preventDefault();
+    if (!meu) return;
+    agir(() =>
+      enviar(`/comunicacao-visual/api/apontamentos/${meu.id}/finalizar`, {
+        m2_produzido: m2.replace(',', '.'),
+        observacoes: obs.trim() || null,
+      }),
+    );
+  }
+
+  function cancelar(e: FormEvent) {
+    e.preventDefault();
+    if (!meu) return;
+    agir(() => enviar(`/comunicacao-visual/api/apontamentos/${meu.id}/cancelar`, { motivo: motivo.trim() }));
+  }
+
+  return (
+    <Card data-contract="producao">
+      <CardHeader>
+        <CardTitle className="text-sm font-medium">Produção</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Stack gap={4}>
+          {podeApontar && abertoNoutra && meu && (
+            <Alert>
+              <AlertDescription>
+                Você está produzindo a{' '}
+                <Link href={`/comunicacao-visual/ordens/${meu.os_id}`} className="font-medium text-primary underline-offset-2 hover:underline">
+                  OS {meu.os_numero ?? `#${meu.os_id}`}
+                </Link>
+                . Finalize ou cancele lá antes de começar esta.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {podeApontar && aquiAberto && meu && (
+            <Stack gap={3} data-contract="apontamento-aberto">
+              <p className="text-sm">
+                Produzindo desde <b className="tabular-nums">{quando(meu.iniciado_em)}</b>
+                {meu.maquina ? ` na ${meu.maquina}` : ''}.
+              </p>
+              {!cancelando ? (
+                <Stack asChild gap={2}>
+                  <form onSubmit={finalizar}>
+                    <Grid fit="sm" gap={2}>
+                      <Stack gap={1}>
+                        <Label htmlFor="ap-m2">m² produzidos</Label>
+                        <Input id="ap-m2" inputMode="decimal" value={m2} onChange={(e) => setM2(e.target.value)} required />
+                      </Stack>
+                      <Stack gap={1}>
+                        <Label htmlFor="ap-obs">Observação (opcional)</Label>
+                        <Input id="ap-obs" value={obs} maxLength={500} onChange={(e) => setObs(e.target.value)} />
+                      </Stack>
+                    </Grid>
+                    <Inline wrap gap={2}>
+                      <Button type="submit" size="sm" disabled={ocupado || m2.trim() === ''}>
+                        <Square className="mr-1 h-4 w-4" aria-hidden="true" /> Finalizar produção
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setCancelando(true)}>
+                        Cancelar apontamento
+                      </Button>
+                    </Inline>
+                  </form>
+                </Stack>
+              ) : (
+                <Stack asChild gap={2}>
+                  <form onSubmit={cancelar}>
+                    <Stack gap={1}>
+                      <Label htmlFor="ap-motivo">Por que cancelar? (mínimo 5 letras)</Label>
+                      <Input id="ap-motivo" value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} required />
+                    </Stack>
+                    <Inline wrap gap={2}>
+                      <Button type="submit" size="sm" variant="destructive" disabled={ocupado || motivo.trim().length < 5}>
+                        <X className="mr-1 h-4 w-4" aria-hidden="true" /> Cancelar apontamento
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setCancelando(false)}>
+                        Voltar
+                      </Button>
+                    </Inline>
+                  </form>
+                </Stack>
+              )}
+            </Stack>
+          )}
+
+          {podeApontar && meu === null && (
+            <Stack asChild gap={2}>
+              <form onSubmit={iniciar} data-contract="iniciar">
+                <Grid fit="sm" gap={2}>
+                  {pecasApontaveis.length > 0 && (
+                    <Stack gap={1}>
+                      <Label htmlFor="ap-peca">Peça (opcional)</Label>
+                      <Select value={peca} onValueChange={setPeca}>
+                        <SelectTrigger id="ap-peca" className="w-full">
+                          <SelectValue placeholder="A OS inteira" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {pecasApontaveis.map((p, i) => (
+                            <SelectItem key={p.id} value={String(p.orcamento_item_id)}>
+                              {i + 1}. {p.descricao}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Stack>
+                  )}
+                  <Stack gap={1}>
+                    <Label htmlFor="ap-maquina">Máquina (opcional)</Label>
+                    <Input
+                      id="ap-maquina"
+                      value={maquina}
+                      maxLength={80}
+                      placeholder="Ex.: plotter 1"
+                      onChange={(e) => setMaquina(e.target.value)}
+                    />
+                  </Stack>
+                </Grid>
+                <div>
+                  <Button type="submit" size="sm" disabled={ocupado}>
+                    <Play className="mr-1 h-4 w-4" aria-hidden="true" /> Iniciar produção
+                  </Button>
+                </div>
+              </form>
+            </Stack>
+          )}
+
+          {apontamentos.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum apontamento ainda. Registre o início e o fim de cada impressão para saber o tempo gasto.</p>
+          ) : (
+            <ul className="divide-y divide-border" data-contract="apontamentos">
+              {apontamentos.map((a) => (
+                <Inline asChild wrap gap={2} key={a.id}>
+                  <li className="py-2 text-sm">
+                    <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <span className="tabular-nums">{quando(a.iniciado_em)}</span>
+                    <span className="text-muted-foreground">
+                      {a.operador ?? 'Operador'}
+                      {a.maquina ? ` · ${a.maquina}` : ''}
+                    </span>
+                    {a.situacao === 'em_andamento' && <Badge variant="warning">Em andamento</Badge>}
+                    {a.situacao === 'cancelado' && <Badge variant="neutral">Cancelado</Badge>}
+                    {a.situacao === 'finalizado' && (
+                      <span className="ml-auto tabular-nums">
+                        {duracao(a.duracao_segundos)} · {metros(a.m2_produzido)} m²
+                        {a.m2_orcado != null ? ` de ${metros(a.m2_orcado)} m² orçados` : ''}
+                      </span>
+                    )}
+                  </li>
+                </Inline>
+              ))}
+            </ul>
+          )}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
+
+Ordem.layout = (page: ReactNode) => (
+  <AppShellV2
+    title="Comunicação Visual"
+    breadcrumbItems={[
+      { label: 'Comunicação Visual', href: '/comunicacao-visual' },
+      { label: 'Ordens de serviço', href: '/comunicacao-visual/ordens' },
+      { label: 'Ficha da OS' },
+    ]}
+  >
+    {page}
+  </AppShellV2>
+);

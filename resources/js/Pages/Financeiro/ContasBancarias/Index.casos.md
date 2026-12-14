@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /financeiro/contas-bancarias
@@ -19,8 +19,8 @@ Tela `live` (CNAB + beneficiário). Credenciais de gateway **não** moram aqui (
 > ⚠️ **Âncora podre encontrada:** o charter cita `FinanceiroContasBancariasCharterTest` em "Métricas vivas", mas **não existe** arquivo com esse nome em `Modules/Financeiro/Tests/` (medido 2026-08-17). As provas reais são `ContaBancariaIndexTest` e `UpsertContaBancariaRequestTest`. Corrigir o charter no mesmo PR.
 
 ## UC-CTB-01 — Listar contas com status honesto
-Status: 🧪 (`Modules/Financeiro/Tests/Feature/ContaBancariaIndexTest.php` — desde 2026-12-10 a lista é adiada: o teste confere `accounts` em `deferredProps` e lê a lista pelo partial reload, como o navegador)
-Quando abre a tela · Então cada conta mostra beneficiário, carteira e um badge que diz a verdade: "Faltam dados" · "Boleto desligado" · "Ativo · Carteira X" (os rótulos "Inativo" e "Cart. X" saíram em 2026-12-10; o código já dizia "Sem boleto" desde a v3, e o caso foi corrigido junto).
+Status: 🧪 (`Modules/Financeiro/Tests/Feature/ContaBancariaIndexTest.php` — desde 2026-12-10 a lista é adiada: o teste confere `accounts` em `deferredProps` e lê a lista pelo partial reload, como o navegador; desde 2026-12-11 também `gateway_configurado`, com credencial de outra empresa não contando · `tests/js/financeiro-contas-categorias-paineis.test.tsx` para o badge e o aviso do painel)
+Quando abre a tela · Então cada conta mostra beneficiário, carteira e um badge que diz a verdade: "Faltam dados" · "Boleto desligado" · "Falta configurar em Gateways" · "Ativo · Carteira X" (os rótulos "Inativo" e "Cart. X" saíram em 2026-12-10; o código já dizia "Sem boleto" desde a v3, e o caso foi corrigido junto). "Ativo" só aparece quando há credencial ativa em Gateways de pagamento ligada à conta, porque a emissão lê só de lá (`CnabBoletoAdapter::assertCredential`); credencial de outra empresa nunca conta (Tier 0). O painel "Configurar boleto" avisa que a emissão usa os dados de Gateways e leva até lá.
 
 ## UC-CTB-02 — Configurar boleto valida os dados do beneficiário
 Status: 🧪 (`UpsertContaBancariaRequestTest`)
@@ -147,6 +147,13 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
 - **Regressão que defende:** erro solto sem ligação ao campo; payload do boleto mudando por refactor de tela.
 - **Status: 🧪** — mesmo motivo do UC-CTB-16.
 
+## UC-CTB-18 · Caixa e cartão de crédito não mostram situação de boleto
+- **Persona:** dono olhando a lista de contas.
+- **Aceite:** Dado uma conta do tipo Caixa ou Cartão de crédito (nome do tipo, sem diferença de acento ou maiúscula) ou a conta-mãe do caixa do PDV (`tipo_conta='caixa'`) · Então a coluna do boleto diz "Não emite boleto", em texto discreto, sem "Falta configurar em Gateways" nem "Faltam dados". Conta de banco segue com o badge do UC-CTB-01.
+- **Teste:** `tests/js/financeiro-contas-categorias-paineis.test.tsx` — `UC-CTB-18 · …`.
+- **Origem:** smoke em produção 2026-12-14 (WR2 Sistemas): o aviso aparecia em "CAIXA 1" e "CARTÃO DE CRÉDITO MASTER", que nunca emitem boleto.
+- **Status: 🧪** — mesmo motivo do UC-CTB-16.
+
 ---
 
 ## Backlog de casos (sem id)
@@ -170,6 +177,7 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
   - Etiquetas: part
 
 ## Trilha do tempo
+- 2026-12-14 · [CC] `UC-CTB-18`: caixa e cartão de crédito mostram "Não emite boleto" no lugar do aviso de Gateways.
 - 2026-08-17 · [CC] criado no espelho Cowork; achada a âncora podre do charter.
 - 2026-10-27 · [CL] UC-CTB-05..11: cadastro da conta do núcleo nesta tela (decisão [W], opção A).
 
@@ -184,3 +192,4 @@ Teste de todos: `Modules/PaymentGateway/Tests/Feature/JurosMultaCarteiraBoletoTe
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
 - 2026-12-10 · [CC] QA de tela: lista e tipos por `Inertia::defer` com esqueleto; vazio com ação; banco pelo nome; badges do DS; abaixo de 768px tipo/banco/boleto vão para sob o nome; painéis com `FieldError` ligado, foco no 1º campo com erro, "Salvando…", foco devolvido ao botão que abriu (medido: caía no `<body>`). UC-CTB-01 corrigido para os rótulos reais; UC-CTB-16/17 novos. Nada mudou no que é salvo nem na validação do servidor.
+- 2026-12-11 · [CC] UC-CTB-01: badge "Ativo" deixava achar que o boleto sairia mesmo sem banco em Gateways de pagamento — a emissão só lê a credencial de lá. Novo estado "Falta configurar em Gateways" (payload ganha `gateway_configurado`, mesma regra de ligação de `ContaBancaria::credencialGateway()`); painel "Configurar boleto" avisa onde a emissão lê e leva a `/settings/payment-gateways`. Nada muda no que é salvo.

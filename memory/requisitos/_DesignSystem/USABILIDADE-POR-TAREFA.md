@@ -9,7 +9,7 @@ owner: wagner
 last_reviewed: "2026-12-07"
 ---
 
-# Usabilidade por tarefa real — 6 tarefas de cliente medidas no navegador
+# Usabilidade por tarefa real — tarefas de cliente medidas no navegador
 
 > **O que é:** teste de usabilidade por **tarefa** (não por tela). Cada tarefa é feita no navegador
 > como o usuário faria — clicando a partir da entrada do módulo — e o teste conta cliques, campos,
@@ -57,11 +57,12 @@ O aviso de cookies do 1º acesso é fechado **antes** de contar (aparece uma vez
 | T4 | Gráfica (Extreme, comunicação visual) | orçamento de banner 3×1 m em lona com ilhós e link de aceite para o cliente | `ComunicacaoVisual/Index.casos.md` UC-CV-10/11 + US-COMVIS-023 |
 | T5 | Balcão | cadastro de cliente novo com CPF e endereço pelo CEP | `Cliente/Index.charter.md` (drawer "Novo cliente") |
 | T6 | Balcão | consultar uma venda e reimprimir o recibo | `Sells/Index.casos.md` |
+| T7 | Gráfica (cliente final) | abrir o link de aceite da T4 sem login, aceitar o orçamento, e a OS aparecer para o vendedor | `ComunicacaoVisual/AceitePublico.casos.md` UC-CVACEP-03; prova a promessa "aprovado, vira OS sem redigitar" do `memory/requisitos/Cms/TEXTOS-DE-VENDA.md` (chega pelo #12284) (2026-12-11) |
 
 ## 3. Resultados medidos no CI
 
 **Nota 0–10 (critério explícito, calculado do JSON):** começa em 10 e perde
-- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha);
+- **0,25 por clique acima da meta** (máx. 3). Meta = menor caminho com fonte: T1 = 5 (JTBD da Larissa); nas demais, o mínimo lógico da tarefa, uma decisão indispensável = 1 clique (T2 = 2: Recebi + Confirmar; T3 = 16; T4 = 4; T5 = 3; T6 = 1: o ícone de imprimir da linha; T7 = 1: o cliente clica "Aceitar orçamento");
 - **1,0 por contorno** (navegação que a tela não oferece);
 - **0,5 por erro de console** (máx. 1,5);
 - **0,5 por defeito de atrito** registrado no passo (campo que recusa entrada pt-BR, fluxo que perde contexto, botão sem ação…), quando não já contado em clique ou contorno;
@@ -88,14 +89,15 @@ Recibo: run [`47699864526`](https://github.com/wagnerra23/oimpresso.com/actions/
 
 | Tarefa | Nota atual | Meta | Falta | Cliques (meta) | Tempo máquina | Tendência (últimas 5) |
 |---|---|---|---|---|---|---|
-| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 4,7 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T1 | **9,5** | 9,75 | 0,25 | 7 (5) | 5,4 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
 | T2 | **10** | 9,75 | ✓ | 2 (2) | 0,2 s | → 10 → 10 → 10 → 10 → 10 |
-| T3 | **6,75** | 9,75 | 3 | 21 (16) | 13,1 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
-| T4 | **9** | 9,75 | 0,75 | 6 (4) | 1,6 s | → 9 → 9 → 9 → 9 → 9 |
-| T5 | **9** | 9,75 | 0,75 | 5 (3) | 8,7 s | → 9 → 9 → 9 → 9 → 9 |
-| T6 | **9** | 9,75 | 0,75 | 3 (1) | 10,4 s | ↑ 9 → 9 → 9 → 8 → 9 |
+| T3 | **6,75** | 9,75 | 3 | 21 (16) | 11,8 s | → 6,75 → 6,75 → 6,75 → 6,75 → 6,75 |
+| T4 | **9,5** | 9,75 | 0,25 | 6 (4) | 1,9 s | → 9,5 → 9,5 → 9,5 → 9,5 → 9,5 |
+| T5 | **9** | 9,75 | 0,75 | 5 (3) | 8,8 s | → 9 → 9 → 9 → 9 → 9 |
+| T6 | **9** | 9,75 | 0,75 | 3 (1) | 10,4 s | → 9 → 9 → 9 → 9 → 9 |
+| T7 | **10** | 9,75 | ✓ | 1 (1) | 2,3 s | → 10 → 10 → 10 → 10 → 10 |
 
-Última execução registrada: 2026-12-11T01:59:31Z · `c67079d628` · run 48694563172 (schedule) · 95 execução(ões) na série. Distância somada até 9,75: 5,5.
+Última execução registrada: 2026-12-14T00:59:59Z · `fa91962432` · run 49188681709 (push) · 143 execução(ões) na série. Distância somada até 9,75: 5.
 
 Série completa: [`governance/usabilidade-historico.json`](../../../governance/usabilidade-historico.json). Atualizada todo dia pelo workflow `usabilidade-historico-publish.yml` com as execuções do `e2e-gate` no `main` (push e agendamento).
 
@@ -198,6 +200,141 @@ A tabela abaixo é **gerada** — não editar à mão. Para atualizar, rode `php
 _Ainda sem medição: a coleta entra no ar com este PR._
 <!-- usabilidade-uso-real:fim -->
 
+## 10. Semana da gráfica (T8+) — uma semana de uma comunicação visual pequena
+
+> Seção criada em 2026-12-14. Mesma máquina das T1–T7 (mesmo spec, mesmo `Medidor`, mesma régua em
+> `calcularNota`, mesmo seeder). As T8+ entram na série histórica e na catraca como as outras; os
+> números saem do CI — a coluna "Resultado" fica **medido no CI** até a 1ª execução no `main`
+> aparecer na Série histórica da §3.
+
+**Cenário.** Uma gráfica pequena de comunicação visual (tenant fictício 98) numa semana comum: o
+vendedor orça e aprova, a produção manda a prova e imprime, o PCP leva a OS até a instalação e agenda
+a equipe, alguém lança a compra de vinil que chegou, o financeiro prepara a nota do serviço e olha a
+cobrança, e o **dono acompanha pelo celular** com o gerente (motor da Forja). Equipe a 1280×800; dono
+a 390×844. Todas as personas entram com o user 98 (dono e admin): o teste mede a **tela**, não a
+permissão de cada papel (limite declarado, como na §8).
+
+**Encadeamento** (1 worker no CI, na ordem do arquivo): a T8 cria a OS que a T11 leva pelas etapas e
+a T12 agenda; a T9 aprova a arte que libera a Impressão da T10. Se uma tarefa da cadeia travar, a
+seguinte usa um substituto quando existe (T11/T12 pegam a primeira OS que pode andar) e registra
+achado; quando não existe (T10 sem a T9), ela trava e o JSON diz por quê.
+
+**Travas de segurança.** Nota fiscal **só simulada**: a T14 preenche a NFS-e até a prévia de valores
+e **nunca** clica em "Emitir NFSe" (no CI a empresa 98 não tem configuração nem certificado, então o
+botão já vem desligado; se um dia vier ligado, o teste para e registra achado). Cobrança **sem
+envio**: a T15 chega ao botão de boleto e não clica (iria ao banco). No gerente, o envio ao cliente
+está **desligado** (padrão do motor): aprovar só prepara a mensagem. A arte vai ao cliente pelo link
+que a tela mostra (o WhatsApp da prova, `PRODUCAO_ARTE_WHATSAPP`, é desligado por padrão).
+
+| # | Persona | Tarefa | Meta (cliques) | Fonte da meta | Resultado |
+|---|---|---|---|---|---|
+| T8 | Vendedor (1280) | orçamento de adesivo de vitrine 2×1,5 m em vinil com laminação fosca do catálogo, conferir, salvar, aprovar e criar a OS | 8 — material 2 + acabamento 2 + conferir 1 + salvar 1 + aprovar 1 + confirmar 1 | `ComunicacaoVisual/Index.casos.md` UC-CVACB-01 (acabamento do catálogo) + UC-FLX-01 (aprovar cria a OS, dois passos) | **10** · 8 cliques |
+| T9 | Produção / PCP (1280) + cliente no celular | reenviar o link da prova pela fila do Painel e o cliente aprovar a arte sem login | 2 — reenviar 1 + aprovar 1 | `Producao/Painel/Index.casos.md` UC-PCART-07 + `Producao/Apontamento/Index.casos.md` UC-PCART-01 | **10** · 2 |
+| T10 | Operador (1280) | iniciar e concluir a etapa de Impressão que a arte liberou | 2 — iniciar 1 + concluir 1 | `Producao/Apontamento/Index.casos.md` UC-PCV-19 + UC-PCV-21 | **10** · 2 |
+| T11 | PCP (1280) | levar a OS da arte até a instalação, uma etapa por vez | 4 — uma etapa por clique: Produção → Acabamento → Pronta para entrega → Instalação | `ComunicacaoVisual/Ordens.casos.md` UC-CVOSL-02 | **10** · 4 |
+| T12 | PCP (1280) | abrir a ficha da OS, ir à agenda por ela, marcar o instalador, agendar e abrir a instalação | 5 — ficha 1 + agendar pela ficha 1 + instalador 1 + agendar 1 + abrir 1 | `ComunicacaoVisual/Ordem.casos.md` UC-CVOSF-05 + `Agenda.casos.md` UC-CVAG-02/05 | **10** · 5 |
+| T13 | Compras (1280) | lançar a compra de 5 rolos de vinil já recebida (filial, fornecedor, status, item, salvar) | 8 — nova 1 + filial 2 + fornecedor 1 + status 2 + produto 1 + salvar 1 | `Purchase/Create.casos.md` UC-PURCRE-01/05 (mínimo lógico do formulário) | **10** · 6 (antes: travou, nota 4) |
+| T14 | Financeiro (1280) | preencher a NFS-e da instalação até a prévia, **sem transmitir** | 1 — abrir a emissão (o resto é digitação) | `Nfse/Emitir.casos.md` UC-NFSEM-01 (dados mínimos) | **10** · 1 |
+| T15 | Financeiro (1280) | abrir o título vencido da padaria e chegar ao botão de cobrança, **sem enviar** | 1 — abrir o título | `Financeiro/Unificado/Index.casos.md` UC-FBT-17 (o rodapé mostra o boleto) | **10** · 1 |
+| T16 | Dono no celular (390) | ler o resumo da manhã, aprovar um lembrete, desfazer na janela, aprovar outro, anotar na memória e perguntar ao gerente | 5 — aprovar 1 + desfazer 1 + aprovar 1 + anotar 1 + perguntar 1 | `Forja/Motor/Index.casos.md` UC-MOTOR-40, UC-MOTOR-50, UC-MOTOR-181, UC-MOTOR-236, UC-MOTOR-89 | **10** · 5 |
+| T17 | Financeiro (1280, não é o dono) + dono no celular (390) | o financeiro muda o valor do título da padaria na Visão Unificada; o valor novo espera o dono, que confirma no gerente pelo celular | 4 — abrir o título 1 + editar 1 + salvar 1 + confirmar 1 | `Forja/Motor/Index.casos.md` UC-MOTOR-410 (decisão [W] 2026-12-14: valor mudado pelo financeiro espera o dono) | a medir |
+| — | Isolamento (Tier 0) | o admin do tenant 99 abre Agenda, Motor e Financeiro e não vê nada "UX98" do tenant 98 (controle positivo: o 98 vê) | não é tarefa medida | [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) | **passou** |
+
+**Dados da semana** (`VisregUsabilidadeTarefasSeeder`, bloco "semana da gráfica"; nomes fictícios com
+o marcador `UX98`): acabamentos Ilhós e Laminação fosca; 1 OP do PCP com a prova já enviada (Arte →
+Aprovação do cliente → Impressão, tudo do user 98); 1 instalador na equipe; fornecedor de vinil e o
+vinil em rolo; o 2º título vencido (padaria); 2 orçamentos enviados e parados há 9 e 12 dias, os 2
+cartões do gerente que lembram deles e o resumo da manhã montado pelo comando `forja:motor:resumo`; o
+tenant 99 do `VisregTenantBLeakSeeder` para o isolamento. Cada bloco é independente: se um falhar o
+seeder avisa e segue, e a tarefa que dependia dele trava dizendo o que faltou.
+
+**Achados de leitura (antes da medição, a confirmar no CI):**
+- **Aprovação de arte:** a 1ª prova só sai pela API — a ficha da OS diz "Esta OS ainda não mandou
+  prova de arte ao cliente" e não tem botão. A T9 mede o reenvio pela fila, que tem botão.
+- **Gerente no celular:** `/forja/motor/celular` só abre por link assinado do WhatsApp; no navegador do
+  celular o dono usa a tela do computador. A T16 mede essa tela a 390 px e acusa rolagem lateral,
+  resumo abaixo da dobra e falta da janela de desfazer, se houver.
+- **NFS-e:** não existe "pré-visualizar" a nota; a prévia é a linha de valores (serviço, ISS, líquido).
+- **Cobrança:** no título só há boleto; lembrete ao cliente sai do gerente, não do Financeiro.
+
+### Nota por tela (como ler a semana por tela)
+
+A nota é **por tarefa**; a tela herda as notas das tarefas que passam por ela. Leitura proposta: a nota
+de uma tela é a **menor** nota entre as tarefas que a atravessam, e os defeitos do JSON de cada tarefa
+dizem em qual tela o atrito aconteceu (o passo nomeia a tela). Mapa tarefa → telas atravessadas:
+
+| Tela | Tarefas que passam por ela |
+|---|---|
+| `ComunicacaoVisual/Index` (orçamento por m²) | T4, T8 |
+| `ComunicacaoVisual/AceitePublico` | T7 |
+| `ComunicacaoVisual/Ordens` | T7 (conferência), T11, T12 |
+| `ComunicacaoVisual/Ordem` (ficha da OS) | T12 |
+| `ComunicacaoVisual/Agenda` | T12, isolamento |
+| `ComunicacaoVisual/Instalacao` | T12 (chegada) |
+| `Producao/Painel` | T9 |
+| página pública `/arte/{token}` | T9 (cliente) |
+| `Producao/Apontamento` | T10 |
+| `Compras/Index` → `Purchase/Create` → `Purchase/Index` | T13 |
+| `Nfse/Index` → `Nfse/Emitir` | T14 |
+| `Financeiro/Unificado` (lente A receber) | T2, T15, isolamento |
+| `Forja/Motor/Index` (a 390 px) | T16, isolamento |
+
+Este mapa é a leitura; ele não vira nota gerada até a série ter as T8+ medidas. Se a leitura servir,
+o passo seguinte é o `--resumo` agrupar por tela com este mapa — decisão a tomar com os números na mão.
+
+### Resultado medido (CI, 2026-12-14, PR #12354, head `f40bf948`)
+
+Fonte: linhas `USABILIDADE_TAREFA` do job "E2E Playwright · UCs críticos" (id 151557775174), nota pelo
+`calcularNota` (começa em 10; −0,25 por clique acima da meta, até −3; −1 por contorno; −0,5 por erro de
+console, até −1,5; −0,5 por defeito; tarefa não concluída fica em 4). Zero erro de console nas 16.
+
+| Recorte | Tarefas | Nota |
+|---|---|---|
+| **Semana da gráfica** | T4, T7–T16 (12) | **9,96** |
+| Sistema inteiro | T1–T16 (16) | 9,61 — quem puxa para baixo é a T3 (oficina, fora da gráfica) |
+
+A T13 passou de **4 → 10** neste PR: a compra não achava o vinil (produto sem controle de estoque some
+da busca da compra) e a filial não vinha marcada numa empresa de filial única. Os dois foram
+consertados (`filialInicial.ts`, UC-PURCRE-21) e o seeder passou a cadastrar o vinil com estoque.
+
+**Nota por tela** (a menor nota entre as tarefas que a atravessam): 10 em `ComunicacaoVisual/Ordens`,
+`Ordem`, `Agenda`, `Instalacao`, `AceitePublico`, `Producao/Painel`, `Producao/Apontamento`, `/arte/{token}`,
+`Purchase/Create`, `Nfse/Emitir`, `Financeiro/Unificado`, `Forja/Motor/Index` (390 px) · 9,5 em
+`ComunicacaoVisual/Index` (T4) e `Sells/Create` (T1) · 9 em `Cliente` (T5) e `Sells/Index` (T6) · 6,75
+nas telas da Oficina (T3).
+
+**Gerente (motor da Forja), por função:**
+
+| Função | Como foi provado | Nota |
+|---|---|---|
+| Resumo da manhã no celular | T16 a 390 px: o resumo já cita os orçamentos parados | 10 |
+| Aprovar / desfazer / memória / pergunta | T16, 5 cliques na meta, sem erro | 10 |
+| **Onde você usa:** dono responde no WhatsApp com o código do cartão | Pest `MotorCodigoDoCartaoTest` UC-MOTOR-378..389 (provedor simulado): código de 4 caracteres, só do número do dono, uso único, 30 min, preso ao texto do cartão, trava após 5 erros; cobrança e pagamento seguem só pelo link assinado | antes: só pelo link (abrir, achar o cartão, aprovar). Depois: responder 4 caracteres, sem abrir nada. Contagem de passos; o WhatsApp não roda no navegador do teste |
+| **Confere antes de cobrar:** financeiro corrige o título suspeito, o motor só cobra depois | Pest `ConferenciaFinanceiroSimulacaoTest` + `ConferenciaTest` + jsdom `forja-conferencia-celular` (6/6), UC-MOTOR-390..395 | antes: o financeiro não entrava na tela (só o dono). Depois: entra pelo menu "Conferir cobranças", corrige o celular ali e abre o título na lente A receber; "Está certo" segue só do dono |
+
+**Isolamento:** o admin do tenant 99 abriu Agenda, Motor e Financeiro e não viu nada "UX98"; o 98 viu.
+
+### 10 atritos que sobraram, por ganho de nota por hora
+
+| # | Atrito (medido) | Tarefa · ganho | Esforço | Quem decide |
+|---|---|---|---|---|
+| 1 | Cadastro de cliente abre em Pessoa jurídica; o de balcão é CPF | T5 · +0,5 | 0,5 h | código |
+| 2 | "Salvar orçamento" desligado até "Conferir no servidor" | T4 · +0,5 | 1 h | código (a conferência é regra de preço: manter o cálculo, só juntar os cliques) |
+| 3 | Lista de vendas abre numa visão sem a venda; precisa trocar a pílula | T6 · +0,5 | 1 h | código |
+| 4 | OS nova sem atalho para cadastrar veículo quando já existe outro | T3 · +1 | 1,5 h | código |
+| 5 | "Voltar" da OS leva à lista, não ao Quadro onde se avança a etapa | T3 · +1 | 1 h | código |
+| 6 | Venda de balcão: 7 cliques para meta 5 | T1 · +0,5 | 2 h | código |
+| 7 | OS de caminhão: 21 cliques para meta 16 | T3 · +1,25 | 3 h | código |
+| 8 | Cliente novo não aparece na lista até buscar | T5 · achado | 0,5 h | código |
+| 9 | Conferência: o link para a Unificada não abre o título direto; quem só tem `contas_receber.view` não corrige; título sem cliente não tem conserto ali | Confere antes de cobrar | 2 h | código |
+| 10 | Financeiro muda o valor na Unificada sem a dupla confirmação do dono | Confere antes de cobrar | — | **[W]** (regra de valor) |
+
+A semana da gráfica já passou de 9,75. Os itens 1 a 8 levam o sistema inteiro de 9,61 para perto de 9,97.
+
 ---
 Evolução: 2026-12-06 — criado (PR #12024), 6 tarefas, números do CI.
 2026-12-07 — medição automática: nota calculada pelo script, série histórica no main (push + agendamento), catraca advisory em PR; T6 passou a esperar a lista carregar (a leitura anterior era antes do `fetch`).
+2026-12-14 — §10 semana da gráfica: T8–T16 (vendedor, produção, PCP, compras, financeiro a 1280; dono no celular com o gerente a 390) + teste de isolamento do tenant 99; nota fiscal só até a prévia e cobrança sem envio; mapa tarefa → tela.
+2026-12-14 — resultado medido da §10: semana da gráfica 9,96, sistema inteiro 9,61; T13 de 4 para 10; nota por tela e por função do gerente; 10 atritos por ganho/hora.
+
+2026-12-14 — T17 (valor mudado pelo financeiro espera o dono confirmar no celular, decisão [W]): tarefa nova na semana da gráfica, meta 4 cliques; o financeiro entra com um usuário próprio que não é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO).

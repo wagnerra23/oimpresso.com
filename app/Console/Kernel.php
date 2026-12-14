@@ -2,11 +2,23 @@
 
 namespace App\Console;
 
+use App\Console\Scheduling\Agenda;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
 class Kernel extends ConsoleKernel
 {
+    /**
+     * O agendador usa a Agenda da casa: os workers em segundo plano soltam a trava do
+     * cron do hPanel. Sem isso metade dos minutos é pulada (ver EventoAgendado).
+     */
+    public function resolveConsoleSchedule()
+    {
+        return tap(new Agenda($this->scheduleTimezone()), function (Agenda $schedule) {
+            $this->schedule($schedule->useCache($this->scheduleCache()));
+        });
+    }
+
     /**
      * Define the application's command schedule.
      *
@@ -222,6 +234,197 @@ class Kernel extends ConsoleKernel
             ->onFailure(function () {
                 \Illuminate\Support\Facades\Log::channel('single')->error(
                     'Schedule handoff:stale-alert FALHOU — handoffs pendentes velhos não alertados'
+                );
+            });
+
+        // Motor de decisão (ADR 0496) — ciclo diário por empresa: mede o que as
+        // cobranças aprovadas renderam, lê os sinais do caixa e propõe tarefas ao
+        // dono em /forja/motor. O ciclo só propõe; quem manda é o forja:motor:executar.
+        // 05:30 BRT: antes do dono abrir o dia; cada empresa roda isolada.
+        $schedule->command('forja:motor:ciclo --business=all')
+            ->dailyAt('05:30')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-ciclo-daily')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:ciclo FALHOU — o dono fica sem as tarefas do dia (investigar "forja.motor.ciclo" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (ADR 0496) — resumo da manhã: as 3 decisões do topo e os
+        // números do caixa, montados por regra, um por empresa e por dia (idempotente).
+        // Aviso só no sistema (tela /forja/motor); nada por WhatsApp/e-mail (ADR 0497).
+        // 06:00 BRT: depois do ciclo das 05:30.
+        $schedule->command('forja:motor:resumo --business=all')
+            ->dailyAt('06:00')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-resumo-daily')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:resumo FALHOU — o dono fica sem o resumo da manhã (investigar "forja.motor.resumo" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (ADR 0496) — ciclo de eventos: só as ações de prazo curto
+        // (projectmgmt.motor.acoes_eventos: NF-e rejeitada, OS atrasada, título grande
+        // vencendo). Não expira nem mede (isso é do ciclo diário). Não envia nada.
+        // A cada 15 min no horário comercial, 07h–20h BRT.
+        $schedule->command('forja:motor:ciclo --business=all --eventos')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->between('07:00', '20:00')
+            ->name('forja-motor-eventos')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:ciclo --eventos FALHOU — ações de prazo curto sem proposta (investigar "forja.motor.ciclo" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (ADR 0496, fase 0) — apura as metas ativas de cada empresa
+        // e avalia o desvio (AlertaService::avaliar), que não tinham chamador agendado.
+        // O desvio avisa só quem criou a meta, no sino do sistema; cliente final nunca.
+        // 05:15 BRT: antes do ciclo das 05:30.
+        $schedule->command('forja:motor:metas --business=all')
+            ->dailyAt('05:15')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-metas-daily')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:metas FALHOU — metas sem apuração do dia e sem alerta de desvio (investigar "forja.motor.metas" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (ADR 0496/0497/0498) — executa as tarefas que o dono aprovou (ou
+        // que a regra de envio dele aprovou dentro dos limites). Envio a cliente final só com
+        // a chave geral + a chave da empresa ligadas, ação na lista e o recibo com o hash da
+        // mensagem mostrada; com uma trava fechada, só guarda a mensagem preparada.
+        $schedule->command('forja:motor:executar --business=all')
+            ->everyFifteenMinutes()
+            ->between('07:00', '21:00')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-executar')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:executar FALHOU — tarefas aprovadas sem execução (investigar "forja.motor.executar" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (US-FORJA-014) — avisos ao DONO no WhatsApp dele, pelo canal da própria
+        // empresa: resumo da manhã na hora que ele escolheu e check-in de 3 em 3 h (09h–22h) só com
+        // cartão urgente novo, com o link assinado (12 h) da tela /forja/motor/celular. Usuário
+        // interno, nunca cliente. Desligado por padrão na empresa (forja_motor_politicas.resumo_whatsapp);
+        // a chave do sistema (projectmgmt.motor.aviso_dono_celular) é só de emergência. De 15 em 15 min,
+        // todo dia: a hora e o fuso são de cada empresa, e cada aviso tem uma linha única
+        // (forja_motor_avisos_dono: dia + tipo + bloco), então rodar de novo não repete.
+        $schedule->command('forja:motor:aviso-celular --business=all')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-aviso-celular')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:aviso-celular FALHOU — o dono fica sem os avisos do motor no WhatsApp (investigar "forja.motor.aviso_celular" no laravel.log)'
+                );
+            });
+
+        // Gerente do motor (US-FORJA-014, onda B) — tarefas do gerente, lembretes, rotinas e vigias
+        // que o dono criou na conversa. Lembrete e rotina têm hora marcada (fuso America/Sao_Paulo);
+        // cada disparo tem chave única (rotina + horário), então rodar de novo não repete.
+        $schedule->command('forja:motor:gerente --business=all')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-gerente')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:gerente FALHOU — lembretes, rotinas e vigias do dono não dispararam (investigar "forja.motor.gerente" no laravel.log)'
+                );
+            });
+
+        // Onda C: trabalho longo em segundo plano (US-FORJA-017) — worker da fila `forja-motor`
+        // (`projectmgmt.motor.trabalho_longo_fila`), que drena o TrabalhoLongoJob despachado quando o
+        // dono pede um levantamento ao gerente. Fila própria pela mesma razão de `backups`: a `default`
+        // está atrás de `queue.backlog_worker_enabled`. Uma tentativa por job: se morrer, a rodada do
+        // gerente (acima) põe na fila de novo até o limite de tempo do trabalho.
+        $schedule->command('queue:work database --queue=forja-motor --max-time=55 --timeout=660 --tries=1')
+            ->everyMinute()
+            ->withoutOverlapping(12)
+            ->environments(['live'])
+            ->runInBackground()
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule queue:work forja-motor FALHOU — trabalho longo do gerente pode ficar parado na jobs table'
+                );
+            });
+
+        // Gerente do motor (US-FORJA-018, onda C) — lê o e-mail e a agenda que o DONO conectou (OAuth
+        // só de leitura: Gmail/Google Agenda ou Outlook/calendário): só o que mudou desde a última vez,
+        // com tempo curto por chamada. Nada é enviado; nenhum evento é criado ou mudado. Sem conta
+        // conectada, não faz nada. De 15 em 15 min, todo dia (o aviso de compromisso segue o horário
+        // do check-in de cada empresa).
+        $schedule->command('forja:motor:email-agenda --business=all')
+            ->everyFifteenMinutes()
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-email-agenda')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:email-agenda FALHOU — o gerente ficou sem ler o e-mail e a agenda do dono (investigar "forja.motor.email_agenda" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (fase 3) — lê respostas de clientes às ações executadas e
+        // classifica por regra; nunca responde nem age sobre o texto do cliente.
+        $schedule->command('forja:motor:respostas --business=all')
+            ->everyFifteenMinutes()
+            ->between('07:00', '21:00')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-respostas')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:respostas FALHOU — respostas de clientes sem leitura (investigar "forja.motor.respostas" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (fase 3) — soma o aprendizado entre empresas só por ação, com
+        // ao menos 5 empresas e sem identificar nenhuma (ADR 0496 item 5).
+        $schedule->command('forja:motor:pesos-globais')
+            ->weeklyOn(1, '04:30')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-pesos-globais-weekly')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:pesos-globais FALHOU — prior entre empresas desatualizado (investigar "forja.motor.pesos" no laravel.log)'
+                );
+            });
+
+        // Motor de decisão (fase 3) — relatório do mês anterior: tratado contra controle.
+        $schedule->command('forja:motor:relatorio --business=all')
+            ->monthlyOn(1, '07:00')
+            ->timezone('America/Sao_Paulo')
+            ->name('forja-motor-relatorio-monthly')
+            ->withoutOverlapping()
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule forja:motor:relatorio FALHOU — relatório mensal do motor não gerado (investigar "forja.motor.relatorio" no laravel.log)'
                 );
             });
 

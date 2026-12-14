@@ -46,23 +46,29 @@ interface Props {
   };
   search: string | null;
   situacao: 'sem-pis' | null;
+  /** Ordem aplicada pelo SERVIDOR (onda F backend) — vale para todas as páginas. */
+  ordem?: Ordem;
 }
+
+type Ordem = 'matricula' | 'nome' | 'admissao';
+const ONLY_LISTA = ['colaboradores', 'search', 'situacao', 'ordem'];
 
 // Situação da lista. Só "Sem PIS cadastrado" está construída (UC-COLIDX-04); as demais do
 // charter (Ativos · Só quem controla ponto · Desligados) entram com UC e teste próprios.
 const SITUACAO_TODOS = 'todos';
 
-export default function ColaboradoresIndex({ colaboradores, search, situacao }: Props) {
+export default function ColaboradoresIndex({ colaboradores, search, situacao, ordem = 'matricula' }: Props) {
   const [q, setQ] = useState(search ?? '');
   const semPis = situacao === 'sem-pis';
 
   // D-14: partial reload — só re-busca o que muda com a busca/situação
-  const recarregar = (termo: string, sit: string | null) => {
+  const recarregar = (termo: string, sit: string | null, ord: Ordem = ordem) => {
     const params: Record<string, string> = {};
     if (termo) params.q = termo;
     if (sit) params.situacao = sit;
+    if (ord !== 'matricula') params.ordem = ord;
     router.get('/ponto/colaboradores', params, {
-      preserveState: true, preserveScroll: true, replace: true, only: ['colaboradores', 'search', 'situacao'],
+      preserveState: true, preserveScroll: true, replace: true, only: ONLY_LISTA,
     });
   };
 
@@ -84,7 +90,7 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
   const hasFilters = activeChips.length > 0;
   const limparTudo = () => {
     setQ('');
-    recarregar('', null);
+    recarregar('', null, 'matricula');
   };
 
   return (
@@ -93,14 +99,17 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
         {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
         <PontoAreaHeader active="colaboradores" />
 
-        <PageFilters activeChips={activeChips} onReset={hasFilters ? limparTudo : undefined} cols={2}>
+        <PageFilters activeChips={activeChips} onReset={hasFilters ? limparTudo : undefined} cols={3}>
           <div className="col-span-full md:col-span-1">
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Busca</label>
-            <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5">
-              <Search size={14} className="text-muted-foreground shrink-0" />
+            <label htmlFor="colaboradores-busca" className="text-xs font-medium text-muted-foreground mb-1 block">Busca</label>
+            <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 focus-within:ring-2 focus-within:ring-ring">
+              <Search size={14} className="text-muted-foreground shrink-0" aria-hidden />
               <Input
+                id="colaboradores-busca"
+                type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }}
                 placeholder="Matrícula, nome ou CPF…"
                 className="h-7 border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0"
               />
@@ -118,6 +127,17 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
               </SelectContent>
             </Select>
           </div>
+          <div>
+            <label htmlFor="colaboradores-ordem" className="text-xs font-medium text-muted-foreground mb-1 block">Ordenar por</label>
+            <Select value={ordem} onValueChange={(v) => recarregar(q, situacao, v as Ordem)}>
+              <SelectTrigger id="colaboradores-ordem"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="matricula">Matrícula</SelectItem>
+                <SelectItem value="nome">Nome</SelectItem>
+                <SelectItem value="admissao">Admissão mais recente</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </PageFilters>
 
         <Card data-contract="colaboradores-colaboradores">
@@ -129,9 +149,9 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                 description={
                   hasFilters
                     ? q
-                      ? `Nenhum resultado pra "${q}". Tente outro termo ou limpe a busca.`
+                      ? `Nenhum resultado para "${q}". Tente outro termo ou limpe a busca.`
                       : 'Nenhum colaborador com esse filtro — todos têm PIS cadastrado.'
-                    : 'Cadastre colaboradores no HRM (UltimatePOS) — eles aparecerão aqui automaticamente pra configuração de ponto.'
+                    : 'Cadastre os funcionários no módulo de RH — eles aparecem aqui sozinhos, prontos para configurar o ponto.'
                 }
                 variant={hasFilters ? 'search' : 'default'}
                 action={hasFilters ? (
@@ -139,17 +159,17 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                 ) : undefined}
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-h-[70vh] overflow-auto">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+                  <thead className="sticky top-0 z-[1] border-b border-border bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Matrícula</th>
-                      <th className="text-left p-3 font-medium">Nome</th>
-                      <th className="text-left p-3 font-medium">CPF / PIS</th>
-                      <th className="text-left p-3 font-medium">Escala</th>
-                      <th className="text-center p-3 font-medium">Ponto</th>
-                      <th className="text-center p-3 font-medium">BH</th>
-                      <th className="text-right p-3 font-medium"></th>
+                      <th scope="col" className="text-left p-3 font-medium">Matrícula</th>
+                      <th scope="col" className="text-left p-3 font-medium">Nome</th>
+                      <th scope="col" className="text-left p-3 font-medium">CPF / PIS</th>
+                      <th scope="col" className="text-left p-3 font-medium">Escala</th>
+                      <th scope="col" className="text-center p-3 font-medium">Ponto</th>
+                      <th scope="col" className="text-center p-3 font-medium">BH</th>
+                      <th scope="col" className="text-right p-3 font-medium"><span className="sr-only">Ações</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -192,7 +212,7 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                         </td>
                         <td className="p-3 text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/ponto/colaboradores/${c.id}/edit`} className="text-xs">Config</Link>
+                            <Link href={`/ponto/colaboradores/${c.id}/editar`} aria-label={`Configurar ponto de ${c.nome}`} className="text-xs">Config</Link>
                           </Button>
                         </td>
                       </tr>
@@ -214,8 +234,9 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                       size="sm"
                       className="h-7 min-w-8 px-2 text-xs"
                       disabled={!link.url}
+                      aria-current={link.active ? 'page' : undefined}
                       // D-14: partial reload — paginação só re-busca a página filtrada
-                      onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['colaboradores', 'search', 'situacao'] })}
+                      onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ONLY_LISTA })}
                     >
                       <span dangerouslySetInnerHTML={{ __html: link.label }} />
                     </Button>

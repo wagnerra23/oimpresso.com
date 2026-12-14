@@ -324,17 +324,20 @@ function Demonstrativo({
         <div className="px-6 pt-4">
           <Alert role="status" className="border-warning/40 bg-warning-soft text-foreground [&>svg]:text-warning-fg">
             <AlertTriangle />
-            <AlertTitle className="line-clamp-none">A DRE não reconhece as contas deste plano</AlertTitle>
+            <AlertTitle className="line-clamp-none">Os lançamentos deste período não estão classificados</AlertTitle>
             <AlertDescription className="text-foreground/80">
               <p>
-                As categorias não usam os códigos hierárquicos da DRE (1.1.x, 2.1.x etc.), então os valores
-                aparecem zerados. Ajuste os códigos no plano de contas e volte aqui.
+                A DRE separa receitas, custos e despesas pela conta do plano de contas escolhida em cada
+                lançamento. Nenhum lançamento deste período tem uma conta que a DRE reconheça, por isso os
+                valores aparecem zerados. Abra os lançamentos, escolha a conta do plano em cada um (dá para
+                fazer vários de uma vez selecionando e usando a ação em lote) e volte aqui. Se mesmo assim
+                continuar zerado, fale com o suporte.
               </p>
               <a
-                href="/financeiro/plano-contas"
+                href="/financeiro/unificado"
                 className={`font-semibold text-foreground underline underline-offset-2 rounded-sm ${FOCO}`}
               >
-                Abrir o plano de contas
+                Classificar os lançamentos
               </a>
             </AlertDescription>
           </Alert>

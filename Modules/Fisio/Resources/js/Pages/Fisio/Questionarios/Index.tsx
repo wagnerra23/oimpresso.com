@@ -20,6 +20,7 @@ import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
+import { FieldError } from '@/Components/ui/field-state';
 import { Textarea } from '@/Components/ui/textarea';
 
 interface Referencia { tipo: 'original' | 'brasileira'; citacao: string; doi: string | null }
@@ -85,7 +86,7 @@ const vaiPeloLink = (i: InstrumentoCatalogo) => i.origem !== 'profissional' && T
 
 function SituacaoTexto({ i }: { i: InstrumentoCatalogo }) {
   if (!i.ativo) return <Badge variant="outline" className="font-mono text-[11px] font-normal text-muted-foreground">não usado</Badge>;
-  if (i.pronto_para_paciente) return <Badge className="bg-success-soft font-mono text-[11px] font-normal text-success-fg hover:bg-success-soft">vai pelo link</Badge>;
+  if (i.pronto_para_paciente) return <Badge variant="success" className="font-mono text-[11px] font-normal">vai pelo link</Badge>;
   if (!vaiPeloLink(i)) return <Badge variant="secondary" className="font-mono text-[11px] font-normal">na clínica</Badge>;
   return <Badge variant="outline" className="font-mono text-[11px] font-normal text-muted-foreground">sem texto</Badge>;
 }
@@ -176,7 +177,7 @@ function EditorTexto({ i, onFim }: { i: InstrumentoCatalogo; onFim: () => void }
   );
 }
 
-function Linha({ i, podeEditar, onAtivo }: { i: InstrumentoCatalogo; podeEditar: boolean; onAtivo: (codigo: string, ativo: boolean) => void }) {
+function Linha({ i, podeEditar, ocupado = false, onAtivo }: { i: InstrumentoCatalogo; podeEditar: boolean; ocupado?: boolean; onAtivo: (codigo: string, ativo: boolean) => void }) {
   const [editando, setEditando] = useState(false);
   const br = i.referencias.find((r) => r.tipo === 'brasileira');
   const [titulo, ...resto] = i.nome.split(' — ');
@@ -195,7 +196,7 @@ function Linha({ i, podeEditar, onAtivo }: { i: InstrumentoCatalogo; podeEditar:
     <li className="flex flex-col gap-1 border-t border-border px-4 py-3" data-contract="fisio-questionarios-item">
       <div className="flex items-start gap-3">
         {podeEditar && i.liberado && (
-          <Switch checked={i.ativo} onCheckedChange={(v) => onAtivo(i.codigo, v)} aria-label={`Usar ${titulo} na clínica`} className="mt-0.5" />
+          <Switch checked={i.ativo} disabled={ocupado} onCheckedChange={(v) => onAtivo(i.codigo, v)} aria-label={`Usar ${titulo} na clínica`} className="mt-0.5" />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="font-medium">{titulo}</span>
@@ -229,6 +230,8 @@ function Grupo({ titulo, selo, nota, children, contrato }: { titulo: string; sel
 
 export default function QuestionariosIndex({ instrumentos, bloqueados, pode_editar = false }: Props) {
   const [erro, setErro] = useState('');
+  // Estado otimista do switch: muda na hora, fica travado enquanto grava e volta se der erro.
+  const [pendente, setPendente] = useState<{ codigo: string; ativo: boolean } | null>(null);
   const livres = instrumentos.filter((i) => i.grupo === 'livre');
   const fibro = instrumentos.filter((i) => i.grupo === 'fibromialgia' && i.liberado);
   const pelaRede = instrumentos.filter((i) => i.pronto_para_paciente).length;
@@ -237,11 +240,20 @@ export default function QuestionariosIndex({ instrumentos, bloqueados, pode_edit
   const mudarAtivo = async (codigo: string, ativo: boolean) => {
     const ativos = instrumentos.filter((i) => i.liberado && (i.codigo === codigo ? ativo : i.ativo)).map((i) => i.codigo);
     setErro('');
-    const r = await chamar('PUT', '/fisio/questionarios/ativos', { ativos });
-    if (r.status === 200) router.reload({ only: ['instrumentos'] });
-    else setErro(r.json.message ?? 'Não foi possível salvar a escolha.');
+    setPendente({ codigo, ativo });
+    try {
+      const r = await chamar('PUT', '/fisio/questionarios/ativos', { ativos });
+      if (r.status === 200) router.reload({ only: ['instrumentos'], onFinish: () => setPendente(null) });
+      else { setPendente(null); setErro(r.json.message ?? 'Não foi possível salvar a escolha.'); }
+    } catch {
+      setPendente(null);
+      setErro('Sem conexão. A escolha não foi salva; tente de novo.');
+    }
   };
-  const linha = (i: InstrumentoCatalogo) => <Linha key={i.codigo} i={i} podeEditar={pode_editar} onAtivo={(c, v) => void mudarAtivo(c, v)} />;
+  const linha = (i: InstrumentoCatalogo) => {
+    const otimista = pendente?.codigo === i.codigo ? { ...i, ativo: pendente.ativo } : i;
+    return <Linha key={i.codigo} i={otimista} podeEditar={pode_editar} ocupado={pendente !== null} onAtivo={(c, v) => void mudarAtivo(c, v)} />;
+  };
 
   return (
     <div data-screen-label="Fisio · Questionários">
@@ -252,8 +264,9 @@ export default function QuestionariosIndex({ instrumentos, bloqueados, pode_edit
       />
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-4">
-          {erro && <p className="text-sm text-destructive" role="alert">{erro}</p>}
-          <Grupo contrato="fisio-questionarios-livres" titulo="Liberados" selo={<Badge className="bg-success-soft text-success-fg hover:bg-success-soft">uso livre</Badge>} nota="Ligados aparecem na ficha do paciente, aba Avaliação. Pelo link, só os que têm o texto confirmado.">
+          <FieldError>{erro || undefined}</FieldError>
+          {pendente && <p role="status" className="text-sm text-muted-foreground">Salvando a escolha…</p>}
+          <Grupo contrato="fisio-questionarios-livres" titulo="Liberados" selo={<Badge variant="success">uso livre</Badge>} nota="Ligados aparecem na ficha do paciente, aba Avaliação. Pelo link, só os que têm o texto confirmado.">
             {livres.map(linha)}
           </Grupo>
           {fibro.length > 0 && (

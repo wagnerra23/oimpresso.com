@@ -13,14 +13,23 @@ import { Medidor } from './medidor';
 // - Locators por papel, rótulo, placeholder e texto (L-24). Os ids usados (#discount_amount,
 //   #extras, #id-nome…) são os `htmlFor` das próprias labels da tela.
 // - Ordem: T1 cria a venda que a T6 reimprime (o CI roda com 1 worker, na ordem do arquivo).
+// - T8 em diante: UMA SEMANA DE UMA GRÁFICA PEQUENA (comunicação visual) no mesmo tenant 98 — vendedor,
+//   produção, financeiro a 1280 px e o dono no celular (390×844) com o gerente (motor da Forja).
+//   Encadeadas: a T8 cria a OS que a T11 leva pelas etapas e a T12 agenda; a T9 aprova a arte que
+//   libera a Impressão da T10. Nota fiscal só até a prévia (o botão de emitir NUNCA é clicado);
+//   cobrança só até o botão (nada é emitido nem enviado). O último teste prova que o tenant 99 não
+//   vê os dados "UX98". Fontes das metas: tabela T8+ do USABILIDADE-POR-TAREFA.md.
 
 test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
 test.setTimeout(240_000);
 
 const USER_98 = 98;
 
-async function entrar(page: Page, destino: string): Promise<void> {
-  await page.goto(`/_visreg-login/${USER_98}?to=${encodeURIComponent(destino)}`);
+/** Alguém do financeiro da empresa 98 que NÃO é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO). */
+const USER_FINANCEIRO_98 = 98002;
+
+async function entrar(page: Page, destino: string, usuario: number = USER_98): Promise<void> {
+  await page.goto(`/_visreg-login/${usuario}?to=${encodeURIComponent(destino)}`);
   await page.waitForLoadState('networkidle').catch(() => {});
   // Aviso de cookies do 1º acesso: fechado ANTES de começar a contar (aparece uma vez por navegador).
   const cookies = page.getByRole('button', { name: 'Só essenciais' });
@@ -58,7 +67,10 @@ async function apareceu(alvo: Locator, timeout = 8_000): Promise<boolean> {
   );
 }
 
-const brl = (s: string | null) => Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
+/** Link de aceite gerado na T4; a T7 o abre como o cliente (CI roda com 1 worker, na ordem do arquivo). */
+let linkAceiteT4: string | null = null;
+
+const brl = (s: string | null) =>Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto (Sells/Create)', async ({ page }) => {
@@ -311,22 +323,27 @@ test('T4 · Gráfica · orçamento de banner 3×1 m em lona com ilhós e link de
   });
 
   await m.passo('conferir no servidor', async () => {
+    // UC-CVSAL-07: "Salvar orçamento" confere no mesmo clique. Só clica em "Conferir" se o botão
+    // de salvar ainda vier desligado (o atrito antigo, que fica registrado como achado).
     const salvar = page.getByRole('button', { name: /Salvar orçamento/i });
     if ((await salvar.count()) > 0 && (await salvar.isDisabled())) {
       m.achado('T4: "Salvar orçamento" está desabilitado antes de "Conferir no servidor" — clique a mais obrigatório.');
+      await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+      await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
     }
-    await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
-    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('salvar orçamento', async () => {
     await m.clicar(page.getByRole('button', { name: /Salvar orçamento/i }));
     await expect(page.locator('[data-contract="enviar-cliente"]')).toBeVisible({ timeout: 20_000 });
+    // A conferência do servidor aparece na tela depois de salvar (o total oficial).
+    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('gerar link de aceite', async () => {
     await m.clicar(page.locator('[data-contract="enviar-cliente"]'));
     await expect(page.locator('#link-cliente')).toHaveValue(/^https?:\/\//, { timeout: 20_000 });
+    linkAceiteT4 = await page.locator('#link-cliente').inputValue(); // a T7 abre este link como o cliente
     const copiar = page.getByRole('button', { name: /Copiar link/i });
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
     await m.clicar(copiar);
@@ -479,4 +496,598 @@ test('T6 · consultar uma venda e reimprimir (Sells/Index)', async ({ page }) =>
   }
 
   await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T7 — prova a promessa de venda "aprovado, vira OS sem redigitar" (memory/requisitos/Cms/
+// TEXTOS-DE-VENDA.md, comunicação visual Micro). Fonte: AceitePublico.casos.md UC-CVACEP-03.
+// O cliente abre o link da T4 SEM login e aceita; a medição é do lado do cliente (meta 1 clique).
+// Depois, fora da medição, confere que a OS nasceu na lista de Ordens do vendedor.
+test('T7 · Gráfica · cliente aceita o orçamento pelo link e vira OS (ComunicacaoVisual)', async ({ page, browser }) => {
+  // Lista de OS do vendedor ANTES do aceite (fora da medição: só conta quantas há).
+  await entrar(page, '/comunicacao-visual/ordens');
+  const linhasOs = page.locator('[data-contract="lista"] tbody tr').filter({ hasNotText: /Nenhuma OS/i });
+  await expect(page.locator('[data-contract="lista"] table')).toBeVisible({ timeout: 20_000 });
+  const antes = await linhasOs.count();
+
+  const cliente = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'pt-BR' });
+  const pc = await cliente.newPage();
+  const m = new Medidor(pc, 'T7', 'Cliente aceita o orçamento pelo link e vira OS');
+  try {
+    await m.passo('abrir o link de aceite (sem login)', async () => {
+      if (!linkAceiteT4) throw new Error('a T4 não gerou o link de aceite — T7 depende dela');
+      await pc.goto(linkAceiteT4);
+      await expect(pc.locator('[data-contract="aceite-publico"]')).toBeVisible({ timeout: 20_000 });
+      m.iniciar();
+    });
+
+    await m.passo('aceitar o orçamento', async () => {
+      await m.clicar(pc.getByRole('button', { name: /Aceitar orçamento/i }));
+      await expect(pc.locator('[data-contract="feito"]')).toBeVisible({ timeout: 20_000 });
+    });
+
+    await m.passo('a OS aparece para o vendedor', async () => {
+      await page.reload();
+      await expect(page.locator('[data-contract="lista"] table')).toBeVisible({ timeout: 20_000 });
+      const nasceu = await expect(linhasOs).toHaveCount(antes + 1, { timeout: 15_000 }).then(() => true, () => false);
+      if (!nasceu) {
+        const agora = await linhasOs.count();
+        m.defeito(`T7: o cliente aceitou, mas a lista de Ordens tem ${agora} OS (antes ${antes}) — a OS não apareceu para o vendedor.`);
+        throw new Error('OS não nasceu do aceite');
+      }
+    });
+
+    await finalizar(m);
+  } finally {
+    await cliente.close();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// SEMANA DA GRÁFICA (T8+) — uma semana de uma gráfica pequena de comunicação visual no tenant 98.
+// Dados: VisregUsabilidadeTarefasSeeder (bloco "semana da gráfica"). Metas e fontes: tabela T8+ do
+// memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md. Todas as personas entram com o user 98
+// (dono e admin da empresa fictícia): o teste mede a TELA, não a permissão de cada papel.
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+/** Número da OS criada na T8 (a T11 a leva pelas etapas e a T12 agenda a instalação). */
+let osT8: string | null = null;
+
+/** Texto literal dentro de RegExp (número de OS tem hífen; nome tem acento). */
+const literal = (s: string) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
+/** Caixa do instalador fictício na Equipe da agenda (Radix Checkbox dentro do <label> com o nome). */
+function instalador(page: Page): Locator {
+  return page.getByRole('checkbox', { name: /Ícaro/ }).or(page.locator('label', { hasText: 'Ícaro' }).getByRole('checkbox')).first();
+}
+
+/** Linha da lista de Ordens da OS da T8 ou, sem ela, a primeira OS que ainda pode ir para a Produção. */
+function linhaDaOs(page: Page): Locator {
+  if (osT8) return page.getByRole('row').filter({ hasText: literal(osT8) }).first();
+  return page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Mandar para Produção' }) }).first();
+}
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+test('T8 · Gráfica · vendedor · adesivo de vitrine com laminação, aprovado e virando OS (ComunicacaoVisual)', async ({ page }) => {
+  const m = new Medidor(page, 'T8', 'Orçamento de adesivo de vitrine com laminação, aprovado e virando OS');
+  await entrar(page, '/comunicacao-visual');
+  await expect(page.getByLabel('Material').first()).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  await m.passo('escolher o vinil e as medidas', async () => {
+    const material = page.getByLabel('Material').first();
+    const opcao = await material.locator('option', { hasText: /Vinil Adesivo/i }).first().getAttribute('value');
+    if (!opcao) throw new Error('catálogo sem "Vinil Adesivo"');
+    await material.selectOption(opcao);
+    m.cliques += 2; // abrir a lista + escolher
+    m.campos.add('material');
+    await m.digitar(page.getByLabel('Descrição da peça').first(), 'descrição', 'Adesivo vitrine padaria');
+    await m.digitar(page.getByLabel('Largura em metros').first(), 'largura', '2');
+    await m.digitar(page.getByLabel('Altura em metros').first(), 'altura', '1.5');
+  });
+
+  await m.passo('laminação fosca (acabamento do catálogo)', async () => {
+    const lista = page.getByLabel('Adicionar acabamento à peça').first();
+    if (!(await apareceu(lista, 5_000))) {
+      m.defeito('T8: a peça não oferece "+ Acabamento" — a laminação entra como valor digitado em "outros acréscimos".');
+      await m.digitar(page.locator('#extras'), 'acabamento digitado', '54');
+      return;
+    }
+    const opcao = await lista.locator('option', { hasText: /Lamina/i }).first().getAttribute('value');
+    if (!opcao) throw new Error('catálogo de acabamentos sem "Laminação fosca"');
+    await lista.selectOption(opcao);
+    m.cliques += 2;
+    m.campos.add('acabamento');
+    await expect(page.getByRole('button', { name: /Tirar Lamina/i }).first()).toBeVisible({ timeout: 10_000 });
+  });
+
+  await m.passo('conferir no servidor', async () => {
+    await m.clicar(page.getByRole('button', { name: /Conferir no servidor/i }));
+    await expect(page.getByText(/Conferido:|Servidor:/i).first()).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('salvar orçamento', async () => {
+    await m.clicar(page.getByRole('button', { name: /Salvar orçamento/i }));
+    await expect(page.getByRole('button', { name: /Aprovar e criar OS/i })).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('aprovar e criar a OS (dois passos)', async () => {
+    await m.clicar(page.getByRole('button', { name: /Aprovar e criar OS/i }));
+    await m.clicar(page.getByRole('button', { name: /Confirmar: aprovar/i }));
+    const criada = page.locator('[data-contract="os-criada"]');
+    await expect(criada).toBeVisible({ timeout: 20_000 });
+    osT8 = ((await criada.innerText()).match(/OS\s+(\S+)\s+criada/) ?? [])[1] ?? null;
+    if (!osT8) m.achado('T8: a OS foi criada, mas o número não aparece no aviso "Aprovado · OS … criada".');
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T9 — a prova já foi mandada ao cliente (o seeder simula o designer: a 1ª solicitação só existe pela
+// API, a tela não tem botão — ver achados do doc). O PCP reenvia o link pela fila do Painel e o
+// cliente aprova no celular, sem login. Mede os 2 cliques: o do PCP e o do cliente.
+test('T9 · Gráfica · produção · reenviar a prova pela fila e o cliente aprovar a arte (Producao/Painel)', async ({ page, browser, baseURL }) => {
+  const m = new Medidor(page, 'T9', 'Reenviar a prova da arte e o cliente aprovar pelo link');
+  await entrar(page, '/producao/painel');
+  const fila = page.locator('[data-contract="producao-painel-fila-arte"]');
+  await expect(fila).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  let caminho = '';
+  await m.passo('reenviar o link da prova', async () => {
+    const linha = fila.locator('li').filter({ hasText: /Aguardando cliente/i }).first();
+    await expect(linha, 'fila de arte sem OS aguardando o cliente (seed da OP falhou?)').toBeVisible({ timeout: 20_000 });
+    await m.clicar(linha.getByRole('button', { name: /Reenviar link/i }));
+    const aviso = page.getByRole('status').filter({ hasText: /Mande este link|WhatsApp/i }).first();
+    await expect(aviso).toBeVisible({ timeout: 20_000 });
+    const link = (await aviso.locator('code').innerText().catch(() => '')).trim();
+    if (!link) throw new Error('o Painel não mostrou o link para mandar ao cliente');
+    m.achado('T9: sem WhatsApp ligado, o Painel mostra o link e o PCP precisa copiar e mandar ele mesmo.');
+    caminho = new URL(link, baseURL).pathname;
+  });
+
+  const cliente = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
+  const pc = await cliente.newPage();
+  try {
+    await m.passo('cliente aprova a arte no celular', async () => {
+      await pc.goto(caminho);
+      await expect(pc.getByRole('heading', { name: /Aprovação da arte/i })).toBeVisible({ timeout: 20_000 });
+      await m.clicar(pc.getByRole('button', { name: /Aprovar a arte/i }));
+      await expect(pc.getByText(/Arte aprovada/i).first()).toBeVisible({ timeout: 20_000 });
+    });
+  } finally {
+    await cliente.close();
+  }
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+test('T10 · Gráfica · operador · iniciar e concluir a Impressão liberada pela arte (Producao/Apontamento)', async ({ page }) => {
+  const m = new Medidor(page, 'T10', 'Operador inicia e conclui a etapa de Impressão');
+  await entrar(page, '/producao/apontamento');
+  const minhas = page.getByRole('region', { name: 'Minhas etapas de hoje' }).or(page.locator('section[aria-label="Minhas etapas de hoje"]')).first();
+  await expect(minhas).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  await m.passo('iniciar a Impressão', async () => {
+    // Só a OP do PCP (número "OP <id>"); OS da comunicação visual também pode ter etapa de impressão.
+    const etapa = minhas.getByRole('button', { name: /^OP .*Impress[aã]o · (iniciar|retomar)/i }).first();
+    if (!(await apareceu(etapa, 15_000))) {
+      const vistas = await minhas.getByRole('button').allInnerTexts().catch(() => []);
+      throw new Error(`a Impressão não está em "Minhas etapas de hoje" (vistas: ${vistas.join(' | ') || 'nenhuma'}) — a T9 aprovou a arte?`);
+    }
+    await m.clicar(etapa);
+    await expect(page.getByRole('button', { name: /Concluir etapa/i })).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('concluir a etapa', async () => {
+    await m.clicar(page.getByRole('button', { name: /Concluir etapa/i }));
+    await expect(page.getByRole('button', { name: /Concluir etapa/i })).toHaveCount(0, { timeout: 20_000 });
+    await expect(minhas.getByRole('button', { name: /^OP .*Impress[aã]o · iniciar/i })).toHaveCount(0, { timeout: 20_000 });
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+test('T11 · Gráfica · PCP · levar a OS da arte até a instalação (ComunicacaoVisual/Ordens)', async ({ page }) => {
+  const m = new Medidor(page, 'T11', 'Levar a OS da arte até a instalação, uma etapa por vez');
+  await entrar(page, '/comunicacao-visual/ordens');
+  await expect(page.locator('[data-contract="lista"] table')).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  if (!osT8) m.achado('T11: a T8 não deixou o número da OS — usada a primeira OS que pode ir para a Produção.');
+  const etapas: Array<[string, string]> = [
+    ['Mandar para Produção', 'Mandar para Acabamento'],
+    ['Mandar para Acabamento', 'Mandar para Pronta para entrega'],
+    ['Mandar para Pronta para entrega', 'Mandar para Instalação'],
+    ['Mandar para Instalação', 'Marcar entregue'],
+  ];
+  for (const [botao, proximo] of etapas) {
+    await m.passo(botao, async () => {
+      const linha = linhaDaOs(page);
+      await expect(linha, 'OS da T8 não está na lista de Ordens em aberto').toBeVisible({ timeout: 20_000 });
+      if (!osT8) osT8 = ((await linha.getByRole('link').first().innerText().catch(() => '')).trim() || null);
+      await m.clicar(linha.getByRole('button', { name: botao, exact: true }));
+      const depois = linhaDaOs(page).getByRole('button', { name: proximo, exact: true });
+      if (!(await apareceu(depois, 20_000))) {
+        const alerta = (await page.getByRole('alert').allInnerTexts().catch(() => [])).join(' | ');
+        throw new Error(`a OS não andou depois de "${botao}"${alerta ? ` — a tela disse: ${alerta}` : ''}`);
+      }
+    });
+  }
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+test('T12 · Gráfica · PCP · agendar a instalação da OS e abrir a tela do instalador (ComunicacaoVisual/Agenda)', async ({ page }) => {
+  const m = new Medidor(page, 'T12', 'Agendar a instalação da OS e abrir a instalação');
+  await entrar(page, '/comunicacao-visual/ordens');
+  await expect(page.locator('[data-contract="lista"] table')).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  await m.passo('abrir a ficha da OS', async () => {
+    const linha = osT8
+      ? page.getByRole('row').filter({ hasText: literal(osT8) }).first()
+      : page.getByRole('row').filter({ hasText: /Instala/ }).filter({ has: page.getByRole('link') }).first();
+    await expect(linha, 'OS da T11 não está na lista').toBeVisible({ timeout: 20_000 });
+    const numero = linha.getByRole('link').first();
+    if (!osT8) osT8 = (await numero.innerText()).trim();
+    await m.clicar(numero);
+    await expect(page).toHaveURL(/\/comunicacao-visual\/ordens\/\d+/, { timeout: 20_000 });
+  });
+
+  await m.passo('ir para a agenda pela ficha', async () => {
+    await m.clicar(page.getByRole('link', { name: /Agendar instalação/i }).first());
+    await expect(page).toHaveURL(/\/comunicacao-visual\/agenda\?os=\d+/, { timeout: 20_000 });
+    await expect(page.locator('#ag-os')).toBeVisible({ timeout: 20_000 });
+    if (osT8 && !(await page.locator('#ag-os').innerText()).includes(osT8)) {
+      m.defeito('T12: a agenda aberta pela ficha não veio com a OS escolhida — foi preciso escolher de novo.');
+      await m.clicar(page.locator('#ag-os'));
+      await m.clicar(page.getByRole('option', { name: literal(osT8) }).first());
+    }
+  });
+
+  await m.passo('marcar o instalador e agendar', async () => {
+    await m.clicar(instalador(page));
+    await m.clicar(page.getByRole('button', { name: 'Agendar', exact: true }));
+    const ok = page.getByRole('status').filter({ hasText: /Instalação agendada/i }).first();
+    const bloqueio = page.locator('[data-contract="bloqueio"]');
+    await expect(ok.or(bloqueio).first()).toBeVisible({ timeout: 20_000 });
+    if (await bloqueio.isVisible()) {
+      // Reexecução do teste (retry) no mesmo banco: o horário padrão já está ocupado pela 1ª tentativa.
+      m.achado('T12: horário padrão (08:00) já ocupado — a agenda recusou e foi preciso trocar a hora.');
+      await m.digitar(page.locator('#ag-inicio'), 'início', '14:00');
+      await m.digitar(page.locator('#ag-fim'), 'fim', '16:00');
+      await m.clicar(instalador(page));
+      await m.clicar(page.getByRole('button', { name: 'Agendar', exact: true }));
+      await expect(ok).toBeVisible({ timeout: 20_000 });
+    }
+  });
+
+  await m.passo('abrir a instalação na grade da semana', async () => {
+    const bloco = page.getByRole('link', { name: osT8 ? literal(osT8) : /OS / }).first();
+    await expect(bloco, 'a instalação agendada não apareceu na grade da semana').toBeVisible({ timeout: 20_000 });
+    await m.clicar(bloco);
+    await expect(page).toHaveURL(/\/comunicacao-visual\/instalacoes\/\d+/, { timeout: 20_000 });
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+test('T13 · Gráfica · compras · lançar a compra de vinil já recebida (Compras → Nova compra)', async ({ page }) => {
+  const m = new Medidor(page, 'T13', 'Lançar a compra de vinil que chegou do fornecedor');
+  await entrar(page, '/compras');
+  await expect(page.getByRole('heading', { name: 'Compras', level: 1 })).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  await m.passo('Nova compra', async () => {
+    await m.clicar(page.getByRole('button', { name: /Nova compra/i }).first());
+    await expect(page.locator('[data-contract="purchase-dados-gerais"]')).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('filial', async () => {
+    // UC-PURCRE-21: com uma filial só, a compra já abre com ela marcada.
+    if (!/Selecione uma filial/i.test(await page.locator('#location_id').innerText())) {
+      m.achado('T13: a empresa tem uma filial só e a compra já abre com ela marcada.');
+      return;
+    }
+    await m.clicar(page.locator('#location_id'));
+    const opcoes = page.getByRole('option').filter({ hasNotText: /Selecione uma filial/i });
+    await expect(opcoes.first()).toBeVisible({ timeout: 10_000 });
+    if ((await opcoes.count()) === 1) {
+      m.defeito('T13: a empresa tem uma filial só e a compra abre sem ela — escolher a filial é clique obrigatório.');
+    }
+    await m.clicar(opcoes.first());
+  });
+
+  await m.passo('fornecedor', async () => {
+    await m.teclar(page.getByPlaceholder('Buscar fornecedor pelo nome…'), 'fornecedor', 'Vinil');
+    await m.clicar(page.getByRole('option', { name: /Distribuidora de Vinil/i }).first());
+    await expect(page.getByTestId('fornecedor-escolhido')).toBeVisible({ timeout: 10_000 });
+  });
+
+  await m.passo('status Recebido', async () => {
+    const status = page.locator('#status');
+    if (/Recebido|Received/i.test(await status.innerText())) {
+      m.achado('T13: a compra já abre como "Recebido".');
+      return;
+    }
+    await m.clicar(status);
+    await m.clicar(page.getByRole('option', { name: /Recebido|Received/i }).first());
+  });
+
+  await m.passo('item: vinil em rolo, 5 unidades', async () => {
+    await m.teclar(page.getByPlaceholder(/Buscar produto pra abrir a grade/i), 'busca de produto', 'Vinil adesivo');
+    await m.clicar(page.getByRole('option', { name: /Vinil adesivo branco/i }).first());
+    const linha = page.locator('[data-contract="purchase-itens"] tbody tr').first();
+    await expect(linha).toBeVisible({ timeout: 20_000 });
+    await m.digitar(linha.locator('input[type="number"]').first(), 'quantidade', '5');
+  });
+
+  await m.passo('salvar a compra', async () => {
+    await m.clicar(page.getByRole('button', { name: /Salvar compra/i }));
+    await expect(page).not.toHaveURL(/\/purchases\/create/, { timeout: 30_000 });
+    const falhou = page.getByText(/Algo deu errado/i).first();
+    const ok = page.getByText(/Compra adicionada com sucesso/i).first().or(page.getByText(/Distribuidora de Vinil/i).first());
+    await expect(ok.or(falhou).first()).toBeVisible({ timeout: 30_000 });
+    if (await falhou.isVisible()) throw new Error('a compra voltou com "Algo deu errado"');
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T14 — NOTA FISCAL SÓ SIMULADA. O teste preenche a NFS-e até a prévia de valores e PARA: o botão
+// "Emitir NFSe" nunca é clicado. No CI a empresa 98 não tem configuração de NFS-e nem certificado,
+// então o próprio botão fica desligado — o teste confere isso e registra o que a tela oferece.
+test('T14 · Gráfica · financeiro · preencher a NFS-e da instalação até a prévia, sem transmitir (Nfse/Emitir)', async ({ page }) => {
+  const m = new Medidor(page, 'T14', 'Preencher a NFS-e da instalação até a prévia (sem transmitir)');
+  await entrar(page, '/nfse');
+  await expect(page.getByRole('button', { name: /Emitir NFSe/i }).first()).toBeVisible({ timeout: 20_000 });
+  m.iniciar();
+
+  await m.passo('abrir a emissão', async () => {
+    await m.clicar(page.getByRole('button', { name: /Emitir NFSe/i }).first());
+    await expect(page.locator('#tomador_nome')).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('tomador, serviço e valor', async () => {
+    await m.digitar(page.locator('#tomador_nome'), 'tomador', 'Auto Escola Rota Fictícia UX98');
+    await m.digitar(page.locator('#descricao'), 'descrição do serviço', 'Instalação de adesivo de vitrine');
+    await m.digitar(page.locator('#valor_servicos'), 'valor dos serviços', '350');
+  });
+
+  await m.passo('conferir a prévia (sem emitir)', async () => {
+    await expect(page.getByText('Valor líquido', { exact: true })).toBeVisible({ timeout: 10_000 });
+    const emitir = page.locator('form button[type="submit"]').filter({ hasText: /Emitir NFSe/i }).first();
+    if (await emitir.isEnabled()) {
+      // Ambiente com configuração: o teste NÃO clica (nada pode ir à prefeitura). Fica registrado.
+      m.achado('T14: o botão "Emitir NFSe" está LIGADO neste ambiente — o teste parou na prévia, sem transmitir.');
+    } else {
+      const motivo = (await page.getByText(/não configurado|Certificado digital/i).first().innerText().catch(() => '')).trim();
+      m.achado(`T14: sem configuração de NFS-e a tela deixa preencher tudo e só bloqueia o envio${motivo ? ` ("${motivo.slice(0, 90)}")` : ''}.`);
+    }
+    if ((await page.getByRole('button', { name: /pr[eé]-?visualizar|pr[eé]via|DANFSE/i }).count()) === 0) {
+      m.achado('T14: não há "pré-visualizar" da nota — a prévia é só a linha de valores (serviço, ISS, líquido).');
+    }
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T15 — COBRANÇA SEM ENVIAR. Abre o título vencido e chega ao botão de cobrança do rodapé; não clica
+// em "Gerar boleto" (iria ao banco) nem em nada que mande mensagem.
+test('T15 · Gráfica · financeiro · abrir o título vencido e chegar à cobrança, sem enviar (Financeiro)', async ({ page }) => {
+  const m = new Medidor(page, 'T15', 'Abrir o título vencido e chegar ao botão de cobrança (sem enviar)');
+  await entrar(page, '/financeiro/contas-receber');
+  await expect(page).toHaveURL(/\/financeiro\/unificado\?lente=receber/, { timeout: 20_000 });
+  m.iniciar();
+
+  const nome = 'Padaria Pão Quente Fictícia UX98';
+  await m.passo('localizar o título da padaria', async () => {
+    const titulo = page.getByRole('row').filter({ hasText: nome }).first();
+    const filtro = page.getByPlaceholder(/Filtrar nesta lista/i);
+    if (!(await apareceu(titulo)) && (await filtro.count()) > 0) {
+      m.achado('T15: o título vencido não veio na tela — foi preciso filtrar pelo nome.');
+      await m.digitar(filtro, 'filtro da lista', 'Padaria');
+      await m.tecla('Enter');
+    }
+    await expect(page.getByRole('row').filter({ hasText: nome }).first()).toBeVisible({ timeout: 20_000 });
+  });
+
+  await m.passo('abrir o título e achar a cobrança', async () => {
+    await m.clicar(page.getByRole('row').filter({ hasText: nome }).first().getByText(nome).first());
+    const painel = page.getByRole('dialog').first();
+    await expect(painel).toBeVisible({ timeout: 20_000 });
+    const boleto = painel.getByRole('button', { name: /Gerar boleto|Copiar boleto/i }).first();
+    if (!(await apareceu(boleto, 10_000))) {
+      m.defeito('T15: o título vencido abre sem nenhuma ação de cobrança no rodapé (nem boleto).');
+      throw new Error('sem ação de cobrança no título');
+    }
+    if ((await painel.getByRole('button', { name: /WhatsApp|lembrete|link de pagamento|cobrar/i }).count()) === 0) {
+      m.achado('T15: no título só há boleto; lembrete ao cliente não sai daqui — quem propõe é o gerente (motor), no celular do dono.');
+    }
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T16 — O DONO NO CELULAR COM O GERENTE (motor da Forja, /forja/motor) a 390×844. Envio desligado
+// (padrão): aprovar só prepara, nada sai para o cliente. Lê o resumo, aprova um cartão e o desfaz na
+// janela, aprova outro, anota na memória e pergunta ao motor. Onde o gerente ajudou ou atrapalhou
+// vira achado/defeito no JSON da tarefa.
+test.describe('dono no celular', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('T16 · Gráfica · dono no celular · resumo, aprovar, desfazer, memória e pergunta ao gerente (Forja/Motor)', async ({ page }) => {
+    const m = new Medidor(page, 'T16', 'Dono no celular: resumo, aprovar, desfazer, memória e pergunta ao gerente');
+    await entrar(page, '/forja/motor');
+    const resumo = page.locator('[data-contract="resumo"]');
+    await expect(resumo).toBeVisible({ timeout: 20_000 });
+    m.iniciar();
+
+    await m.passo('ler o resumo da manhã', async () => {
+      const largura = await page.evaluate(() => document.documentElement.scrollWidth);
+      if (largura > 392) m.defeito(`T16: a tela do gerente estoura a largura do celular (${largura}px de 390) — rolagem lateral.`);
+      const caixa = await resumo.boundingBox();
+      if (caixa && caixa.y > 844) m.achado(`T16: no celular o resumo da manhã fica abaixo da dobra (começa em y=${Math.round(caixa.y)}).`);
+      const texto = await resumo.innerText();
+      if (/ainda não saiu/i.test(texto)) m.defeito('T16: o resumo da manhã não estava montado quando o dono abriu a tela.');
+      else if (/ORC-UX-000[12]/.test(texto)) m.achado('T16: o resumo já cita os orçamentos parados — o dono sabe o que decidir sem rolar (ajudou).');
+      else m.achado('T16: o resumo saiu, mas não cita os orçamentos parados que estão nos cartões.');
+    });
+
+    const cartao = (numero: string) => page.locator('[data-testid^="motor-proposta-"]').filter({ hasText: numero }).first();
+
+    await m.passo('aprovar o lembrete do orçamento da padaria', async () => {
+      await expect(cartao('ORC-UX-0001'), 'cartão do ORC-UX-0001 não está em "Para decidir"').toBeVisible({ timeout: 20_000 });
+      await m.clicar(cartao('ORC-UX-0001').getByRole('button', { name: /^Aprovar/ }).first());
+      await expect(cartao('ORC-UX-0001')).toHaveCount(0, { timeout: 20_000 });
+    });
+
+    await m.passo('desfazer dentro da janela', async () => {
+      const janela = page.locator('[data-testid^="motor-desfazer-"]').filter({ hasText: 'ORC-UX-0001' }).first();
+      let desfazer = janela.getByRole('button', { name: /^Desfazer/ }).first();
+      if (!(await apareceu(janela, 10_000))) {
+        m.defeito('T16: aprovar não mostrou o quadro "Dá para desfazer" — o desfazer só existe dentro do cartão decidido.');
+        desfazer = page.locator('[data-testid^="motor-decidida-"]').filter({ hasText: 'ORC-UX-0001' }).getByRole('button', { name: 'Desfazer' }).first();
+      }
+      await m.clicar(desfazer);
+      await expect(cartao('ORC-UX-0001'), 'o cartão não voltou para "Para decidir" depois de desfazer').toBeVisible({ timeout: 20_000 });
+    });
+
+    await m.passo('aprovar o lembrete do orçamento da auto escola', async () => {
+      await expect(cartao('ORC-UX-0002')).toBeVisible({ timeout: 20_000 });
+      await m.clicar(cartao('ORC-UX-0002').getByRole('button', { name: /^Aprovar/ }).first());
+      await expect(cartao('ORC-UX-0002')).toHaveCount(0, { timeout: 20_000 });
+    });
+
+    await m.passo('anotar na memória do gerente', async () => {
+      const campo = page.getByLabel('O que lembrar');
+      await expect(campo, 'card "O que o gerente sabe de você" ausente').toBeVisible({ timeout: 20_000 });
+      const nota = 'A padaria só atende telefone depois das 14h';
+      await m.digitar(campo, 'memória', nota);
+      const anotar = page.getByRole('button', { name: 'Anotar', exact: true });
+      if (await anotar.isDisabled()) {
+        m.defeito('T16: "Anotar" desligado com texto válido — a memória do gerente não está instalada.');
+        throw new Error('memória do gerente indisponível');
+      }
+      await m.clicar(anotar);
+      await expect(page.getByText(nota).first()).toBeVisible({ timeout: 20_000 });
+    });
+
+    await m.passo('perguntar ao motor', async () => {
+      await m.digitar(page.getByLabel('Pergunta ao motor'), 'pergunta', 'por que o orçamento da auto escola está em primeiro?');
+      await m.clicar(page.getByRole('button', { name: 'Perguntar', exact: true }));
+      const historico = page.locator('[data-contract="conversa-historico"]');
+      await expect(historico).toContainText(/auto escola/i, { timeout: 20_000 });
+      const resposta = (await historico.locator('li').last().innerText()).toLowerCase();
+      if (/não sei|não entendi|fora do que|não consigo responder/.test(resposta)) {
+        m.achado('T16: o motor não soube responder a pergunta sobre o próprio cartão (sem IA, só o repertório de regras).');
+      }
+    });
+
+    await finalizar(m);
+  });
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// T17 — VALOR MUDADO PELO FINANCEIRO ESPERA O DONO (decisão [W] 2026-12-14). Quem cuida do financeiro
+// (não é o dono) muda o valor do título da padaria na Visão Unificada a 1280 px: o título NÃO muda e o
+// aviso diz que espera o dono. O dono abre o gerente no celular (390×844), vê "Valores para você
+// confirmar" e confirma; só então o título passa ao valor novo. Nada é cobrado nem enviado.
+test('T17 · Gráfica · financeiro muda o valor e o dono confirma no celular (Financeiro → Forja/Motor)', async ({ page, browser, baseURL }) => {
+  const m = new Medidor(page, 'T17', 'Financeiro muda o valor de um título e o dono confirma no celular');
+  await entrar(page, '/financeiro/contas-receber', USER_FINANCEIRO_98);
+  await expect(page).toHaveURL(/\/financeiro\/unificado\?lente=receber/, { timeout: 20_000 });
+  m.iniciar();
+
+  const nome = 'Padaria Pão Quente Fictícia UX98';
+  const linha = () => page.getByRole('row').filter({ hasText: nome }).first();
+  let valorAntes = 0;
+
+  await m.passo('abrir o título da padaria e editar', async () => {
+    const filtro = page.getByPlaceholder(/Filtrar nesta lista/i);
+    if (!(await apareceu(linha())) && (await filtro.count()) > 0) {
+      m.achado('T17: o título não veio na tela do financeiro — foi preciso filtrar pelo nome.');
+      await m.digitar(filtro, 'filtro da lista', 'Padaria');
+      await m.tecla('Enter');
+    }
+    await expect(linha(), 'o financeiro (não dono) não vê o título da padaria').toBeVisible({ timeout: 20_000 });
+    await m.clicar(linha().getByText(nome).first());
+    await m.clicar(page.getByRole('button', { name: /Editar campos/i }).first());
+    await expect(page.getByRole('heading', { name: 'Editar lançamento' })).toBeVisible({ timeout: 20_000 });
+    valorAntes = Number(await page.locator('#ed-valor').inputValue());
+  });
+
+  await m.passo('mudar o valor e salvar', async () => {
+    await m.digitar(page.locator('#ed-valor'), 'valor', String(valorAntes + 40));
+    await m.clicar(page.getByRole('button', { name: 'Salvar alterações' }));
+    const aviso = page.getByText(/espera o dono confirmar/i).first();
+    if (!(await apareceu(aviso, 15_000))) {
+      m.defeito('T17: salvar o valor novo não avisou que ele espera o dono — o financeiro não sabe que o valor não mudou.');
+    }
+  });
+
+  const dono = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'pt-BR' });
+  const pd = await dono.newPage();
+  try {
+    await pd.goto(`/_visreg-login/${USER_98}?to=${encodeURIComponent('/forja/motor')}`);
+    await pd.waitForLoadState('networkidle').catch(() => {});
+    const cookies = pd.getByRole('button', { name: 'Só essenciais' });
+    if (await cookies.isVisible().catch(() => false)) await cookies.click();
+
+    await m.passo('dono confirma o valor novo no celular', async () => {
+      const cartao = pd.locator('[data-contract="valores-para-confirmar"]');
+      if (!(await apareceu(cartao, 20_000))) {
+        m.defeito('T17: o pedido do financeiro não chegou ao dono — "Valores para você confirmar" não aparece no gerente.');
+        throw new Error('pedido de valor ausente na tela do dono');
+      }
+      const caixa = await cartao.boundingBox();
+      if (caixa && caixa.y > 844 * 2) m.achado(`T17: no celular o pedido de valor fica longe do topo (y=${Math.round(caixa.y)}).`);
+      const pedido = cartao.locator('[data-testid^="motor-valor-pendente-"]').first();
+      await m.clicar(pedido.getByRole('button', { name: /Confirmar valor novo/i }));
+      await expect(cartao.locator('[data-testid^="motor-valor-pendente-"]')).toHaveCount(0, { timeout: 20_000 });
+    });
+  } finally {
+    await dono.close();
+  }
+
+  await m.passo('o título passa ao valor novo', async () => {
+    await page.reload();
+    await expect(linha()).toBeVisible({ timeout: 20_000 });
+    const texto = await linha().innerText();
+    const novo = (valorAntes + 40).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+    if (!texto.includes(novo)) m.defeito(`T17: depois da confirmação do dono a lista não mostra o valor novo (${novo}).`);
+  });
+
+  await finalizar(m);
+});
+
+// ───────────────────────────────────────────────────────────────────────────────────────────────
+// ISOLAMENTO (Tier 0, ADR 0093) — não é tarefa medida. O admin do tenant 99 abre 3 telas da semana e
+// não pode ver nada do tenant 98 (todo nome fictício da semana leva "UX98"). Controle positivo: o
+// mesmo marcador aparece para o user 98, então a ausência no 99 não é tela vazia por erro.
+test('Isolamento · o admin do tenant 99 não vê os dados "UX98" da gráfica (Agenda, Motor, Financeiro)', async ({ page }) => {
+  await entrar(page, '/comunicacao-visual/agenda');
+  await expect(page.getByText(/UX98/).first(), 'controle positivo: o 98 vê o próprio instalador').toBeVisible({ timeout: 20_000 });
+
+  const telas: Array<[string, Locator]> = [
+    ['/comunicacao-visual/agenda', page.locator('[data-contract="agendar"]').first()],
+    ['/forja/motor', page.locator('[data-contract="resumo"]')],
+    ['/financeiro/contas-receber', page.getByRole('heading').first()],
+  ];
+  for (const [rota, pronto] of telas) {
+    await page.goto(`/_visreg-login/99?to=${encodeURIComponent(rota)}`);
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await expect(pronto, `${rota} não abriu para o user 99 (sem tela, a ausência não prova nada)`).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/UX98|Marina Fictícia/), `${rota}: o tenant 99 viu dado do tenant 98`).toHaveCount(0);
+  }
 });
