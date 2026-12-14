@@ -5,7 +5,7 @@ irmaos: Welcome.charter.md (lei) · Dashboard/Index.casos.md (a home real, UC-PA
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a única tela do módulo servida por closure de rota, sem controller — e a tela mais fácil de alguém "enriquecer" com um KPI, transformando uma página de navegação em superfície de dado de jornada sem passar por controller nenhum.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -22,6 +22,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC | Caso de uso | Prio | Âncora | Teste | Status |
 |----|-------------|------|--------|-------|--------|
 | UC-PWEL-01 | A porta de entrada não carrega dado de ponto — é navegação, não painel | must | charter §Non-Goals + §Anti-hooks | `WelcomeContratoTest` | ✅ verde na lane |
+| UC-PWEL-02 | A porta de entrada leva por link a todas as áreas do ponto, agrupadas pelo que a pessoa vai fazer | should | charter §Goals (hub de navegação) + UC-PWEL-01 | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]** (pergunta aberta ao [W], ou fora do alcance de teste de contrato):
 
@@ -69,3 +70,15 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Status: 🧪 verde no CT 100, sem veredito de lane.**
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-PWEL-02 · A porta de entrada leva por link a todas as áreas do ponto, agrupadas pelo que a pessoa vai fazer · `should`
+
+- **Aceite:** Dado a porta de entrada · Quando abro `/ponto/react` · Então vejo links para Painel, Aprovações, Intercorrências, Espelho, Banco de horas, Relatórios, Colaboradores, Escalas e Importações em 3 grupos, sem nenhum dado de ponto carregado.
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-PWEL-02`.
+- **Âncora:** charter §Goals (hub de navegação) + UC-PWEL-01.
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — links para as 9 áreas, em 3 grupos. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

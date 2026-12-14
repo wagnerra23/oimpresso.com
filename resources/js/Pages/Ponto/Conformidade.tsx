@@ -13,6 +13,8 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { Inline } from '@/Components/layout';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Verificacao {
   id: string;
@@ -52,6 +54,7 @@ const diaBR = (iso: string | null) => (iso ? iso.split('-').reverse().slice(0, 2
 export default function Conformidade({ mes, painel }: Props) {
   const [regra, setRegra] = useState<string | null>(null);
   const verificacoes = painel?.verificacoes ?? [];
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('painel', painel === undefined);
   const medidas = verificacoes.filter((v) => v.medido);
   const total = medidas.reduce((n, v) => n + (v.total ?? 0), 0);
   const duras = medidas.filter((v) => v.tom === 'danger').reduce((n, v) => n + (v.total ?? 0), 0);
@@ -89,7 +92,7 @@ export default function Conformidade({ mes, painel }: Props) {
         </Inline>
       </Inline>
 
-      <Deferred data="painel" fallback={<Skeleton className="h-16 w-full" />}>
+      <Deferred data="painel" fallback={falhou ? <PontoErroCarga titulo="Não foi possível carregar o painel de conformidade" tentarDeNovo={tentarDeNovo} /> : <Skeleton className="h-16 w-full" />}>
         <div
           data-contract="nota"
           role="status"

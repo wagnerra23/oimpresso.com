@@ -160,9 +160,9 @@ export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props
                 }
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-h-[70vh] overflow-auto">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+                  <thead className="sticky top-0 z-[1] border-b border-border bg-muted text-xs text-muted-foreground">
                     <tr>
                       <th scope="col" className="text-left p-3 font-medium">Código</th>
                       <th scope="col" className="text-left p-3 font-medium">Colaborador</th>
@@ -220,6 +220,7 @@ export default function IntercorrenciasIndex({ intercorrencias, filtros }: Props
                       size="sm"
                       className="h-7 min-w-8 px-2 text-xs"
                       disabled={!link.url}
+                      aria-current={link.active ? 'page' : undefined}
                       // D-14: partial reload — paginação só re-busca a página filtrada
                       onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['intercorrencias', 'filtros'] })}
                     >

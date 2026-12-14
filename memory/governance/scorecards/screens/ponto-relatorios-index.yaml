@@ -6,27 +6,22 @@ screen: Ponto/Relatorios/Index
 path: resources/js/Pages/Ponto/Relatorios/Index.tsx
 archetype: dashboard
 persona: tecnico
-nota: 82
+nota: 83
 nivel: "Advanced"
-baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-ponto-2026-12-12
-graded_at: "2026-12-12"
-resumo: "2026-12-12: 'Gerar' ganhou nome com o relatório ('Gerar Espelho de ponto'), estado 'Gerando…' no card e aviso em região viva enquanto o arquivo é preparado. Falta: erro do relatório (timeout) volta como página, não na tela."
-dimensoes: { density: 80, discoverability: 82, speed_to_task: 80, error_recovery: 79, cognitive_load: 82, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 80, a11y_wcag: 82, i18n_ptbr: 90, performance_perceived: 87, information_hierarchy: 82, microcopy: 86, internal_consistency: 80, preflight_conformance: 68 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): relatório indisponível vem marcado Indisponível com frase do que fazer, sem botão travado (Em breve/Em desenvolvimento saíram); disponíveis primeiro em cada grupo; ícones fora do leitor de tela. Erro do gerador (timeout) segue voltando como página — exige rota que responda JSON (backend)."
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 83, error_recovery: 79, cognitive_load: 86, aesthetic_usability: 80, affordance: 86, brand_confidence: 80, mobile_fit: 80, a11y_wcag: 84, i18n_ptbr: 90, performance_perceived: 87, information_hierarchy: 82, microcopy: 88, internal_consistency: 80, preflight_conformance: 72 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "PT-01 header canon estilizado + charter live"
-    fix: "os-page-h orfao sem scope ponto + text-stone-400 cru no subtitulo do h1; sem charter.md/casos.md"
-    esforco: medio
-    origin: regrade-onda1-2026-07-05
   - dim: "Error-recovery"
-    best_of_class: "Bling mostra loading/erro ao emitir relatorio"
-    fix: "Botao Gerar abre href direto sem estado de loading nem feedback de erro (relatorio pesado/timeout fica mudo)"
+    best_of_class: "Stripe export assincrono com aviso"
+    fix: "Erro/timeout do gerador volta como pagina; avisar na tela exige endpoint assincrono (backend)"
     esforco: medio
-    origin: regrade-onda1-2026-07-05
-  - dim: "Aesthetic-usability"
-    best_of_class: "Linear mapeia cor logica pra tokens semanticos de status"
-    fix: "corClasses despeja emerald/amber em secondary/muted — conforme DS mas perde a semantica de status original dos cards"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    origin: screen-grades-baseline-2026-05-30
+  - dim: "Brand-confidence"
+    best_of_class: "gate visual [W]"
+    fix: "brand_confidence contido ate o gate visual do [W] (charter draft para live); nao sobe por codigo"
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14

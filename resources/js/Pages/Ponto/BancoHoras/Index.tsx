@@ -9,15 +9,18 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Link, router } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { Grid } from '@/Components/layout';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { cn, formatMinutes } from '@/Lib/utils';
 
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -59,7 +62,25 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
   // Guardas defensivas (defesa dupla com o <Deferred>): props deferidas são
   // undefined no first render.
   const t = totais ?? TOTAIS_FALLBACK;
-  const rows = saldos?.data ?? [];
+  const dados = saldos?.data;
+  const rows = useMemo(() => dados ?? [], [dados]);
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido(['saldos', 'totais'], saldos === undefined);
+  const paginado = (saldos?.last_page ?? 1) > 1;
+
+  // Busca por nome/matrícula e ordem por saldo — sobre os saldos JÁ carregados (a página atual). O
+  // controller não recebe busca nem ordem nesta rota; a tela diz isso quando há mais de uma página.
+  // Nada de cálculo: o saldo exibido é o que veio do servidor, só muda a ORDEM das linhas.
+  const [q, setQ] = useState('');
+  const [ordem, setOrdem] = useState<'' | 'asc' | 'desc'>('');
+  const busca = q.trim().toLowerCase();
+  const visiveis = useMemo(() => {
+    const f = busca ? rows.filter((s) => `${s.nome} ${s.matricula ?? ''}`.toLowerCase().includes(busca)) : rows;
+    if (!ordem) return f;
+    return [...f].sort((a, b) => (ordem === 'asc' ? a.saldo_minutos - b.saldo_minutos : b.saldo_minutos - a.saldo_minutos));
+  }, [rows, busca, ordem]);
+  const proximaOrdem = () => setOrdem((o) => (o === '' ? 'desc' : o === 'desc' ? 'asc' : ''));
+  const ariaSort = ordem === 'asc' ? 'ascending' : ordem === 'desc' ? 'descending' : 'none';
+
   return (
     <>
       <div className="mx-auto max-w-7xl p-6 space-y-4">
@@ -68,7 +89,9 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
 
         <Deferred
           data={['saldos', 'totais']}
-          fallback={(
+          fallback={falhou ? (
+            <PontoErroCarga titulo="Não foi possível carregar o banco de horas" tentarDeNovo={tentarDeNovo} />
+          ) : (
             <div className="space-y-4">
               <Grid cols={4} gap={3}>
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -110,26 +133,72 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
 
         <Card data-contract="bancohoras-saldos-por-colaborador">
           <CardContent className="p-0">
+            {rows.length > 0 && (
+              <Inline gap={2} align="end" wrap className="border-b border-border p-3">
+                <Stack asChild gap={1} className="min-w-0 flex-[1_1_240px] text-xs text-muted-foreground">
+                <label htmlFor="bh-busca">
+                  Buscar colaborador
+                  <Input
+                    id="bh-busca"
+                    type="search"
+                    placeholder="Nome ou matrícula"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }}
+                    className="h-8"
+                  />
+                </label>
+                </Stack>
+                <p role="status" aria-live="polite" className="pb-1.5 text-[11px] text-muted-foreground">
+                  {busca
+                    ? `${visiveis.length} de ${rows.length}${paginado ? ' nesta página' : ''}`
+                    : paginado ? 'Busca e ordem valem para os saldos desta página.' : `${rows.length} colaboradores`}
+                </p>
+              </Inline>
+            )}
             {rows.length === 0 ? (
               <EmptyState
                 icon="piggy-bank"
                 title="Nenhum saldo registrado"
-                description="O banco de horas será populado automaticamente quando os colaboradores começarem a acumular saldo via apuração diária."
+                description="O saldo aparece aqui quando a apuração diária registra crédito ou débito de quem usa banco de horas. Confira em Colaboradores quem tem o banco de horas ligado."
+                action={
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/ponto/colaboradores">Ir para Colaboradores</Link>
+                  </Button>
+                }
+              />
+            ) : visiveis.length === 0 ? (
+              <EmptyState
+                icon="search-x"
+                variant="search"
+                title="Nenhum resultado"
+                description={`Nenhum colaborador${paginado ? ' desta página' : ''} com “${q.trim()}” no nome ou na matrícula.`}
+                action={<Button size="sm" variant="outline" onClick={() => setQ('')}>Limpar busca</Button>}
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-h-[70vh] overflow-auto">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+                  <thead className="sticky top-0 z-[1] border-b border-border bg-muted text-xs text-muted-foreground">
                     <tr>
                       <th scope="col" className="text-left p-3 font-medium">Matrícula</th>
                       <th scope="col" className="text-left p-3 font-medium">Colaborador</th>
-                      <th scope="col" className="text-right p-3 font-medium">Saldo atual</th>
+                      <th scope="col" className="text-right p-3 font-medium" aria-sort={ariaSort}>
+                        <button
+                          type="button"
+                          onClick={proximaOrdem}
+                          className="inline-flex items-center gap-1 rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          title="Ordenar pelo saldo"
+                        >
+                          Saldo atual
+                          {ordem === 'desc' ? <ArrowDown size={12} aria-hidden /> : ordem === 'asc' ? <ArrowUp size={12} aria-hidden /> : <ArrowUpDown size={12} aria-hidden />}
+                        </button>
+                      </th>
                       <th scope="col" className="text-left p-3 font-medium">Atualizado</th>
                       <th scope="col" className="text-right p-3 font-medium">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {rows.map((s) => (
+                    {visiveis.map((s) => (
                       <tr key={s.colaborador_id} className="hover:bg-accent/30 transition-colors">
                         <td className="p-3 font-mono text-xs">{s.matricula ?? '—'}</td>
                         <td className="p-3 font-medium">{s.nome}</td>
@@ -139,6 +208,10 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                           s.saldo_minutos < 0 && 'text-destructive',
                         )}>
                           {formatMinutes(s.saldo_minutos)}
+                          {/* a cor não é a única marca: o leitor de tela ouve se é crédito ou débito */}
+                          {s.saldo_minutos !== 0 && (
+                            <span className="sr-only">{s.saldo_minutos > 0 ? ' (crédito)' : ' (débito)'}</span>
+                          )}
                         </td>
                         <td className="p-3 text-xs text-muted-foreground">{s.atualizado_em ?? '—'}</td>
                         <td className="p-3 text-right">
@@ -155,11 +228,11 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
               </div>
             )}
             {(saldos?.last_page ?? 1) > 1 && (
-              <div className="flex items-center justify-between border-t border-border p-3 text-xs">
+              <Inline justify="between" className="border-t border-border p-3 text-xs">
                 <span className="text-muted-foreground">
                   Página {saldos?.current_page ?? 1} de {saldos?.last_page ?? 1} · {saldos?.total ?? 0} saldo(s)
                 </span>
-                <div className="flex gap-1">
+                <Inline asChild gap={1}><nav aria-label="Páginas de saldos">
                   {(saldos?.links ?? []).map((link, i) => (
                     <Button
                       key={i}
@@ -167,6 +240,7 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                       size="sm"
                       className="h-7 min-w-8 px-2 text-xs"
                       disabled={!link.url}
+                      aria-current={link.active ? 'page' : undefined}
                       // D-14: partial reload — paginação só re-busca `saldos`; `totais`
                       // (agregado por business, defer) não muda com a página e nem roda
                       onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['saldos'] })}
@@ -174,8 +248,8 @@ export default function BancoHorasIndex({ saldos, totais }: Props) {
                       <span dangerouslySetInnerHTML={{ __html: link.label }} />
                     </Button>
                   ))}
-                </div>
-              </div>
+                </nav></Inline>
+              </Inline>
             )}
           </CardContent>
         </Card>

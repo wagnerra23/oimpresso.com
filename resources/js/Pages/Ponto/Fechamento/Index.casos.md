@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · ADR 0413 (contrato)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: fechar competência é irreversível por lei — o contrato defende o que NÃO pode acontecer.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Fechamento da competência
@@ -28,6 +28,8 @@ last_run: "2026-12-12"
 | UC-PTF-05 | Fechar não altera marcação nem apuração | must | ADR 0413 + Portaria MTP 671/2021 | `FechamentoContratoTest` | 🧪 |
 | UC-PTF-06 | Só quem tem `ponto.fechar` fecha | must | ADR 0413 D1 | `FechamentoContratoTest` | 🧪 |
 | UC-PTF-07 | A tela mostra a competência, esconde o fechar de quem não pode e depois quem fechou | must | ADR 0413 D1 + D2 | `FechamentoContratoTest` | 🧪 |
+| UC-PTF-08 | Mês anterior e mês seguinte por botão, sem digitar a competência | should | gap do scorecard + padrão do Espelho/Show | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
+| UC-PTF-09 | Confirmado o fechamento, o diálogo segura o 2º envio até a resposta | must | Portaria MTP 671/2021 (competência fechada não reabre) + UC-PTF-04 | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 ## UC-PTF-01 · A pré-checagem conta só o que é do próprio empregador
 - **Aceite:** Dado um dia em DIVERGENCIA e uma intercorrência pendente no tenant 98, e um dia em
@@ -78,3 +80,26 @@ last_run: "2026-12-12"
 - 2026-09-25 · [CL] criado na thread 04 (PR 5), UC derivados da ADR 0413. UC-PTF-07 no PR 6 (rota GET).
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-PTF-08 · Mês anterior e mês seguinte por botão, sem digitar a competência · `should`
+
+- **Aceite:** Dado a competência aberta · Quando clico em "Mês anterior" ou "Mês seguinte" · Então a tela vai para a competência vizinha pela mesma rota `/ponto/fechamento?competencia=`.
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-PTF-08`.
+- **Âncora:** gap do scorecard + padrão do Espelho/Show.
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+
+---
+
+## UC-PTF-09 · Confirmado o fechamento, o diálogo segura o 2º envio até a resposta · `must`
+
+- **Aceite:** Dado o diálogo de fechamento aberto · Quando confirmo · Então o POST sai uma vez com o mesmo payload (`competencia`, `aceitar_bloqueios`), o botão vira "Fechando…" e Cancelar fica travado até a resposta.
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-PTF-09`.
+- **Âncora:** Portaria MTP 671/2021 (competência fechada não reabre) + UC-PTF-04.
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — mês anterior/seguinte, diálogo segura o 2º envio ("Fechando…"), passos dizem concluído/agora/a fazer, erro da pré-checagem com "Tentar de novo". Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

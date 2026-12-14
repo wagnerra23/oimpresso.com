@@ -5,7 +5,7 @@ irmaos: Create.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §5.3 F7 + §6.
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é o único caminho de entrada de marcação vinda de REP-A — e reimportar o mesmo arquivo duas vezes duplicaria jornada.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -33,6 +33,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 |----|-------------|------|--------|-------|--------|
 | UC-IMPCRE-01 | Reenviar arquivo já importado é recusado identificando o original | must | `CU-PONTO-10` + US-PONTO-002 | `ImportacaoCreateContratoTest` | ✅ verde na lane |
 | UC-IMPCRE-02 | O arquivo enviado fica guardado em área do meu empregador | must `[T0]` | Portaria 671 Anexo I + ADR 0093 | `ImportacaoCreateContratoTest` | ✅ verde na lane |
+| UC-IMPCRE-03 | Arrastar e soltar entrega o arquivo ao mesmo campo, e o envio travado diz o motivo | should | gap do scorecard (drag-and-drop) + PRE-MERGE-UI (botão travado com motivo) | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
 
@@ -89,3 +90,15 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Status: 🧪 sem veredito.**
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-IMPCRE-03 · Arrastar e soltar entrega o arquivo ao mesmo campo, e o envio travado diz o motivo · `should`
+
+- **Aceite:** Dado a tela de nova importação · Quando solto um arquivo na área do campo · Então ele preenche o mesmo campo `arquivo` do envio de sempre; sem arquivo escolhido, a tela escreve "Escolha o arquivo para liberar o envio." ao lado do botão travado.
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-IMPCRE-03`.
+- **Âncora:** gap do scorecard (drag-and-drop) + PRE-MERGE-UI (botão travado com motivo).
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — arrastar e soltar, motivo do envio travado, texto do "Como funciona" sem jargão. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

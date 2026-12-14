@@ -6,27 +6,22 @@ screen: Ponto/Importacoes/Index
 path: resources/js/Pages/Ponto/Importacoes/Index.tsx
 archetype: list
 persona: tecnico
-nota: 79
+nota: 81
 nivel: "Advanced"
-baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-ponto-2026-12-12
-graded_at: "2026-12-12"
-resumo: "2026-12-12: cabeçalhos com scope=col, coluna de ação com nome para leitor de tela e link 'Ver' com contexto (nome do arquivo). Falta: busca/filtro e thead fixo."
-dimensoes: { density: 74, discoverability: 70, speed_to_task: 78, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 85, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 80, microcopy: 82, internal_consistency: 82, preflight_conformance: 68 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): filtro por estado (mesmos rótulos do StatusBadge) e busca pelo nome do arquivo sobre a página carregada, com Limpar e estado Nenhum resultado; coluna Linhas mostra N de M lidas no lugar de N/M; cabeçalho fixo com rolagem própria; paginação nomeada com aria-current; estado vazio diz de onde vem o arquivo. Contrato intacto. O gap de os-page-h era fóssil: a tela já usa o header canon."
+dimensoes: { density: 82, discoverability: 82, speed_to_task: 82, error_recovery: 82, cognitive_load: 82, aesthetic_usability: 80, affordance: 80, brand_confidence: 80, mobile_fit: 78, a11y_wcag: 88, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 84, microcopy: 86, internal_consistency: 82, preflight_conformance: 68 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "PT-01 Lista canon estilizada"
-    fix: "os-page-h sem scope ponto = header sem estilo; alinhar ao PageHeader/PT-01"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Discoverability"
-    best_of_class: "Bling lista de importacoes com filtro estado/tipo + busca"
-    fix: "Tabela sem filtros nem busca (so paginacao) apesar de poder crescer"
+    best_of_class: "Bling filtro no servidor"
+    fix: "Filtro e busca valem para a pagina carregada; filtrar todas as paginas exige parametros no ImportacaoController (backend)"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Density"
-    best_of_class: "Linear sticky thead + zebra em listas longas"
-    fix: "thead nao sticky; linhas/criadas em coluna unica confunde"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "gate visual [W]"
+    fix: "brand_confidence contido ate o gate visual do [W] (charter draft para live); nao sobe por codigo"
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14

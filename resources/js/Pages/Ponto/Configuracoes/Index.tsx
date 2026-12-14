@@ -79,8 +79,21 @@ interface Props {
   };
 }
 
-const simNao = (v?: boolean) => (v === undefined ? '—' : v ? 'Sim' : 'Não');
-const ou = (v: unknown) => (v === undefined || v === null || v === '' ? '—' : String(v));
+// Valor ausente no config: diz isso em palavras (antes saía "— min", que lia como zero minutos).
+const NAO_DEFINIDO = 'Não definido';
+const simNao = (v?: boolean) => (v === undefined ? NAO_DEFINIDO : v ? 'Sim' : 'Não');
+const ou = (v: unknown) => (v === undefined || v === null || v === '' ? NAO_DEFINIDO : String(v));
+/** Valor + unidade só quando há valor: `30 min`, `50%`; ausente vira "Não definido" sem unidade solta. */
+const comUnidade = (v: unknown, unidade: string, sep = ' ') =>
+  v === undefined || v === null || v === '' ? NAO_DEFINIDO : `${String(v)}${sep}${unidade}`;
+
+// Sumário da página (âncoras dos 4 blocos) — chega ao bloco sem rolar a página inteira.
+const BLOCOS = [
+  { id: 'cfg-clt', label: 'CLT' },
+  { id: 'cfg-banco-horas', label: 'Banco de horas' },
+  { id: 'cfg-rep', label: 'REPs e imutabilidade' },
+  { id: 'cfg-afd', label: 'AFD e eSocial' },
+];
 
 /** 3150 s → "52min30s" (Art. 73 §1º: a hora noturna é contada como 52 min 30 s). */
 function duracaoSegundos(s?: number): string {
@@ -110,58 +123,70 @@ export default function ConfiguracoesIndex({ config }: Props) {
           </Button>
         </Inline>
 
+        <Inline asChild gap={2} wrap className="text-xs"><nav aria-label="Blocos da configuração">
+          {BLOCOS.map((b) => (
+            <a
+              key={b.id}
+              href={`#${b.id}`}
+              className="rounded-md border border-border px-2.5 py-1 text-muted-foreground hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {b.label}
+            </a>
+          ))}
+        </nav></Inline>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="border-t-4 border-t-info" data-contract="configuracoes-regras-clt-reforma-trabalhista">
+          <Card className="border-t-4 border-t-info" id="cfg-clt" aria-labelledby="cfg-clt-titulo" data-contract="configuracoes-regras-clt-reforma-trabalhista">
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Clock size={16} /> CLT — tolerâncias e limites
+              <CardTitle id="cfg-clt-titulo" className="text-base flex items-center gap-2">
+                <Clock size={16} aria-hidden /> CLT — tolerâncias e limites
               </CardTitle>
               <CardDescription className="text-xs">Art. 58, 59, 66, 71, 73 · CF/88 · Lei 605/49</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
-              <Row label="Tolerância por marcação">{ou(config.clt?.tolerancia_minutos_por_marcacao)} min <small>(Art. 58 §1º)</small></Row>
-              <Row label="Tolerância máxima diária">{ou(config.clt?.tolerancia_maxima_diaria_minutos)} min <small>(Art. 58 §1º)</small></Row>
-              <Row label="Interjornada mínima">{ou(config.clt?.interjornada_minima_horas)} h <small>(Art. 66)</small></Row>
-              <Row label="Intrajornada mínima">{ou(config.clt?.intrajornada_minima_minutos)} min <small>(Art. 71)</small></Row>
+            <CardContent className="text-xs"><dl className="space-y-1.5">
+              <Row label="Tolerância por marcação">{comUnidade(config.clt?.tolerancia_minutos_por_marcacao, 'min')} <small>(Art. 58 §1º)</small></Row>
+              <Row label="Tolerância máxima diária">{comUnidade(config.clt?.tolerancia_maxima_diaria_minutos, 'min')} <small>(Art. 58 §1º)</small></Row>
+              <Row label="Interjornada mínima">{comUnidade(config.clt?.interjornada_minima_horas, 'h')} <small>(Art. 66)</small></Row>
+              <Row label="Intrajornada mínima">{comUnidade(config.clt?.intrajornada_minima_minutos, 'min')} <small>(Art. 71)</small></Row>
               <Row label="Hora noturna ficta">{duracaoSegundos(config.clt?.hora_noturna_ficta_segundos)} <small>(Art. 73 §1º)</small></Row>
-              <Row label="Adicional noturno">{ou(config.clt?.adicional_noturno_percentual)}% <small>(Art. 73)</small></Row>
-              <Row label="Limite de HE diária">{ou(config.clt?.limite_he_diaria_horas)} h <small>(Art. 59)</small></Row>
-              <Row label="Adicional de HE">{ou(config.clt?.adicional_he_percentual)}% <small>(Art. 7º XVI CF/88)</small></Row>
-              <Row label="Adicional DSR">{ou(config.clt?.adicional_dsr_percentual)}% <small>(Lei 605/49 Art. 9º)</small></Row>
-            </CardContent>
+              <Row label="Adicional noturno">{comUnidade(config.clt?.adicional_noturno_percentual, '%', '')} <small>(Art. 73)</small></Row>
+              <Row label="Limite de HE diária">{comUnidade(config.clt?.limite_he_diaria_horas, 'h')} <small>(Art. 59)</small></Row>
+              <Row label="Adicional de HE">{comUnidade(config.clt?.adicional_he_percentual, '%', '')} <small>(Art. 7º XVI CF/88)</small></Row>
+              <Row label="Adicional DSR">{comUnidade(config.clt?.adicional_dsr_percentual, '%', '')} <small>(Lei 605/49 Art. 9º)</small></Row>
+            </dl></CardContent>
           </Card>
 
-          <Card className="border-t-4 border-t-success" data-contract="configuracoes-banco-de-horas">
+          <Card className="border-t-4 border-t-success" id="cfg-banco-horas" aria-labelledby="cfg-banco-horas-titulo" data-contract="configuracoes-banco-de-horas">
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <PiggyBank size={16} /> Banco de Horas
+              <CardTitle id="cfg-banco-horas-titulo" className="text-base flex items-center gap-2">
+                <PiggyBank size={16} aria-hidden /> Banco de Horas
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
+            <CardContent className="text-xs"><dl className="space-y-1.5">
               <Row label="Habilitado">{simNao(config.banco_horas?.habilitado)}</Row>
-              <Row label="Prazo de compensação">{ou(config.banco_horas?.prazo_compensacao_meses)} meses <small>(Reforma Trabalhista — acordo individual)</small></Row>
-              <Row label="Saldo máximo">{ou(config.banco_horas?.saldo_maximo_horas)} h</Row>
-              <Row label="Saldo mínimo">{ou(config.banco_horas?.saldo_minimo_horas)} h</Row>
-              <Row label="Multiplicador crédito">{ou(config.banco_horas?.multiplicador_credito)}x</Row>
-              <Row label="Multiplicador débito">{ou(config.banco_horas?.multiplicador_debito)}x</Row>
+              <Row label="Prazo de compensação">{comUnidade(config.banco_horas?.prazo_compensacao_meses, 'meses')} <small>(Reforma Trabalhista — acordo individual)</small></Row>
+              <Row label="Saldo máximo">{comUnidade(config.banco_horas?.saldo_maximo_horas, 'h')}</Row>
+              <Row label="Saldo mínimo">{comUnidade(config.banco_horas?.saldo_minimo_horas, 'h')}</Row>
+              <Row label="Multiplicador crédito">{comUnidade(config.banco_horas?.multiplicador_credito, 'x', '')}</Row>
+              <Row label="Multiplicador débito">{comUnidade(config.banco_horas?.multiplicador_debito, 'x', '')}</Row>
               <Row label="Converter HE em BH automaticamente">{simNao(config.banco_horas?.converter_he_em_bh_default)}</Row>
-            </CardContent>
+            </dl></CardContent>
           </Card>
 
-          <Card className="border-t-4 border-t-primary" data-contract="configuracoes-rep-e-imutabilidade-de-marcacoes">
+          <Card className="border-t-4 border-t-primary" id="cfg-rep" aria-labelledby="cfg-rep-titulo" data-contract="configuracoes-rep-e-imutabilidade-de-marcacoes">
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <ShieldCheck size={16} /> REPs e Imutabilidade
+              <CardTitle id="cfg-rep-titulo" className="text-base flex items-center gap-2">
+                <ShieldCheck size={16} aria-hidden /> REPs e Imutabilidade
               </CardTitle>
               <CardDescription className="text-xs">Portaria MTP 671/2021</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
+            <CardContent className="text-xs"><dl className="space-y-1.5">
               <Row label="Tipos de REP permitidos">
                 {(config.rep?.tipos_permitidos ?? []).length
                   ? (config.rep?.tipos_permitidos ?? []).map((t) => (
                       <Badge key={t} variant="outline" className="mr-1 text-[10px]">{t.replace('_', '-')}</Badge>
                     ))
-                  : '—'}
+                  : NAO_DEFINIDO}
               </Row>
               <Row label="Verificar sequência NSR">{simNao(config.rep?.nsr_verificar_sequencia)}</Row>
               <Row label="Assinar marcações (ICP-Brasil)">{simNao(config.rep?.assinar_marcacoes)}</Row>
@@ -172,27 +197,27 @@ export default function ConfiguracoesIndex({ config }: Props) {
                   <Badge variant="destructive" className="text-[10px]">Não</Badge>
                 )}
               </Row>
-              <Row label="Janela de correção">{ou(config.marcacao?.janela_correcao_minutos)} min</Row>
+              <Row label="Janela de correção">{comUnidade(config.marcacao?.janela_correcao_minutos, 'min')}</Row>
               <Row label="Append-only forçado">{simNao(config.marcacao?.forcar_append_only)}</Row>
               <Row label="Hash"><span className="font-mono">{ou(config.marcacao?.hash_algoritmo)}</span></Row>
-            </CardContent>
+            </dl></CardContent>
           </Card>
 
-          <Card className="border-t-4 border-t-warning" data-contract="configuracoes-afd-importacao-esocial">
+          <Card className="border-t-4 border-t-warning" id="cfg-afd" aria-labelledby="cfg-afd-titulo" data-contract="configuracoes-afd-importacao-esocial">
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <FileSpreadsheet size={16} /> AFD & eSocial
+              <CardTitle id="cfg-afd-titulo" className="text-base flex items-center gap-2">
+                <FileSpreadsheet size={16} aria-hidden /> AFD & eSocial
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
+            <CardContent className="text-xs"><dl className="space-y-1.5">
               <Row label="Encoding"><span className="font-mono">{ou(config.afd?.encoding)}</span></Row>
-              <Row label="Tamanho máximo">{ou(config.afd?.max_filesize_mb)} MB</Row>
-              <Row label="Chunk de processamento">{ou(config.afd?.chunk_size_linhas)} linhas</Row>
+              <Row label="Tamanho máximo">{comUnidade(config.afd?.max_filesize_mb, 'MB')}</Row>
+              <Row label="Chunk de processamento">{comUnidade(config.afd?.chunk_size_linhas, 'linhas')}</Row>
               <Row label="Validar hash de registros">{simNao(config.afd?.validar_hash_registros)}</Row>
               <Row label="Ambiente eSocial"><span className="font-mono">{ou(config.esocial?.ambiente)}</span></Row>
-              <Row label="Eventos eSocial">{(config.esocial?.eventos ?? []).join(' · ') || '—'} <small>(stubs — fase 3)</small></Row>
-              <Row label="tpAmb">{ou(config.esocial?.tp_amb)}</Row>
-            </CardContent>
+              <Row label="Eventos eSocial">{(config.esocial?.eventos ?? []).join(' · ') || NAO_DEFINIDO} <small>(ainda não enviados ao eSocial)</small></Row>
+              <Row label="Código do ambiente (tpAmb)">{ou(config.esocial?.tp_amb)}</Row>
+            </dl></CardContent>
           </Card>
         </div>
       </div>
@@ -206,11 +231,13 @@ ConfiguracoesIndex.layout = (page: ReactNode) => (
   </AppShellV2>
 );
 
+// Par rótulo → valor como lista de definição: o leitor de tela anuncia "Tolerância por marcação, 10 min"
+// em vez de dois textos soltos. Os <CardContent> viram <dl> (asChild não existe aqui: o wrapper é div).
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-2 gap-2 py-1 border-b border-border last:border-0">
-      <span className="text-muted-foreground">{label}</span>
-      <span>{children}</span>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }

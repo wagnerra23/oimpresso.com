@@ -27,6 +27,8 @@ import { Badge } from '@/Components/ui/badge';
 import { Input } from '@/Components/ui/input';
 import { cn, formatMinutes } from '@/Lib/utils';
 import MonthHeatmap from '../_components/MonthHeatmap';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Colaborador {
   id: number;
@@ -126,6 +128,7 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
   // undefined no first render.
   const t = totais ?? TOTAIS_FALLBACK;
   const rows = linhas ?? [];
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido(['totais', 'linhas'], linhas === undefined);
   // Tabela é o default porque ela É o documento; a grade é leitura de relance.
   const [modo, setModo] = useState<'tabela' | 'grade'>('tabela');
 
@@ -224,7 +227,9 @@ export default function EspelhoShow({ colaborador, mes, totais, linhas, ciencia 
 
         <Deferred
           data={['totais', 'linhas']}
-          fallback={(
+          fallback={falhou ? (
+            <PontoErroCarga titulo="Não foi possível carregar o espelho do mês" tentarDeNovo={tentarDeNovo} />
+          ) : (
             <div className="space-y-4">
               <Grid cols={6} gap={3}>
                 {Array.from({ length: 6 }).map((_, i) => (

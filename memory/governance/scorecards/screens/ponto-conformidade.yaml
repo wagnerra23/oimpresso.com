@@ -6,12 +6,12 @@ archetype: dashboard
 persona: tecnico
 nota: 84
 nivel: "Advanced"
-baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-ponto-2026-12-12
-graded_at: "2026-12-12"
-resumo: "1ª nota (2026-12-12): painel somente-leitura honesto — distingue 'não medido' de zero, nota de cobertura com role=status, KPI-filtro que seleciona a verificação, tabela de casos com link ao espelho; nesta passagem o 'Ver espelho' ganhou o nome do colaborador para leitor de tela. Pesa: a competência é só um input month sem atalho de mês anterior/seguinte, e a tabela não tem reflow no touch."
-dimensoes: { density: 84, discoverability: 82, speed_to_task: 84, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 84, affordance: 84, brand_confidence: 84, mobile_fit: 76, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 88, internal_consistency: 84, preflight_conformance: 82 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): carga do painel que falha mostra erro com Tentar de novo. Navegação de mês por botão ficou de fora: a tela tem baseline de pixel e a mudança é visual."
+dimensoes: { density: 84, discoverability: 82, speed_to_task: 84, error_recovery: 86, cognitive_load: 82, aesthetic_usability: 84, affordance: 84, brand_confidence: 84, mobile_fit: 76, a11y_wcag: 84, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 86, microcopy: 88, internal_consistency: 84, preflight_conformance: 82 }
 gaps:
   - dim: "Speed-to-task"
     best_of_class: "Linear cycle switcher (anterior/próximo por tecla)"

@@ -8,12 +8,12 @@ archetype: list
 persona: tecnico
 nota: 83
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 83   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-ponto-2026-12-12
-graded_at: "2026-12-12"
-resumo: "2026-12-12: cabeçalhos com scope=col, coluna de ação nomeada e link 'Ver' com o código da intercorrência. Falta: busca por colaborador."
-dimensoes: { density: 78, discoverability: 84, speed_to_task: 76, error_recovery: 82, cognitive_load: 84, aesthetic_usability: 84, affordance: 84, brand_confidence: 84, mobile_fit: 80, a11y_wcag: 87, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 86, microcopy: 84, internal_consistency: 86, preflight_conformance: 70 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): cabeçalho da tabela fixo com rolagem própria; paginação com aria-current. Busca por colaborador pede parâmetro no controller."
+dimensoes: { density: 84, discoverability: 84, speed_to_task: 76, error_recovery: 82, cognitive_load: 84, aesthetic_usability: 84, affordance: 84, brand_confidence: 84, mobile_fit: 80, a11y_wcag: 88, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 86, microcopy: 84, internal_consistency: 86, preflight_conformance: 70 }
 gaps:
   - dim: "Speed-to-task"
     best_of_class: "Linear filtro por texto/colaborador + atalho teclado"

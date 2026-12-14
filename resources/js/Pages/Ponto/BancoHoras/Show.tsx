@@ -30,6 +30,8 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { cn, formatMinutes } from '@/Lib/utils';
 import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Saldo {
   colaborador_id: number;
@@ -141,6 +143,7 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
   // Guarda defensiva (defesa dupla com o <Deferred>): movimentos é undefined no
   // first render.
   const rows = movimentos?.data ?? [];
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('movimentos', movimentos === undefined);
   // TODO inertia-v3: revisar timing reset (agora so no onFinish)
   const form = useForm({
     minutos: 0,
@@ -230,7 +233,7 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Deferred data="movimentos" fallback={<div className="p-4"><Skeleton className="h-64 w-full" /></div>}>
+                <Deferred data="movimentos" fallback={falhou ? <PontoErroCarga titulo="Não foi possível carregar os movimentos" tentarDeNovo={tentarDeNovo} /> : <div className="p-4"><Skeleton className="h-64 w-full" /></div>}>
                   {rows.length === 0 ? (
                     <div className="p-8 text-center text-sm text-muted-foreground">Nenhuma movimentação registrada.</div>
                   ) : (

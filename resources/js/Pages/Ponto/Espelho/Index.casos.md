@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §5.3 F1 + §6.1
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta do espelho — quem entra na lista define quem tem jornada auditável no mês.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -28,11 +28,14 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-ESPIDX-01 | Só entra na lista quem tem controle de ponto ativo e não foi desligado | must | `CU-PONTO-04` + Blade | `EspelhoContratoTest` | ✅ verde na lane |
 | UC-ESPIDX-02 | A lista não atravessa empregadores | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `EspelhoContratoTest` | ✅ verde na lane |
 | UC-ESPIDX-03 | O mês escolhido viaja junto para o espelho | should | `CU-PONTO-04` + Blade | `EspelhoContratoTest` | ✅ verde na lane |
+| UC-ESPIDX-04 | A busca filtra por nome ou matrícula os colaboradores carregados e diz quando vale só para a página | should | protótipo `ponto-page.jsx` (`PtCampo "Buscar"`) + UI-0029 | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
+| UC-ESPIDX-05 | Carga da lista que falha mostra erro com "Tentar de novo", sem modal e sem skeleton eterno | should | padrão da onda E (UC-PCPNL-01) + charter §Goals | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
 
-- `[BACKLOG]` Busca por matrícula/nome/CPF filtra a lista — hoje o campo existe `disabled` ("em breve").
-  **Não é regressão**: a Blade legada também não tinha busca (SDD §5.3 F1). Vira UC quando virar feature.
+- `[BACKLOG]` Busca no **servidor** (todas as páginas) — desde 2026-12-14 a busca filtra a página
+  carregada (UC-ESPIDX-04); ir ao servidor exige parâmetro novo no controller. A Blade legada não tinha
+  busca (SDD §5.3 F1).
 - `[BACKLOG]` Coluna "Controla ponto" da Blade não foi portada — perda **cosmética**, já que a query
   filtra `controla_ponto = true` e a coluna era constante "Sim" (SDD §5.3 F1).
 
@@ -89,3 +92,26 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Status: 🧪 sem veredito.**
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-ESPIDX-04 · A busca filtra por nome ou matrícula os colaboradores carregados e diz quando vale só para a página · `should`
+
+- **Aceite:** Dado a lista do mês · Quando digito parte do nome ou da matrícula em "Buscar" · Então só as linhas que casam ficam; sem resultado, a tela diz "Nenhum resultado" e oferece "Limpar busca"; com mais de uma página, avisa que a busca vale para a página carregada (o servidor não recebe busca nesta rota).
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-ESPIDX-04`.
+- **Âncora:** protótipo `ponto-page.jsx` (`PtCampo "Buscar"`) + UI-0029.
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+
+---
+
+## UC-ESPIDX-05 · Carga da lista que falha mostra erro com "Tentar de novo", sem modal e sem skeleton eterno · `should`
+
+- **Aceite:** Dado que a prop deferida `colaboradores` volta com erro · Quando a tela espera a lista · Então o skeleton dá lugar a um aviso (role=alert) que diz que nada foi alterado, e "Tentar de novo" pede de novo só a prop `colaboradores`.
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-ESPIDX-05`.
+- **Âncora:** padrão da onda E (UC-PCPNL-01) + charter §Goals.
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — busca ativa na página carregada, erro de carga com "Tentar de novo", paginação com aria-current. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

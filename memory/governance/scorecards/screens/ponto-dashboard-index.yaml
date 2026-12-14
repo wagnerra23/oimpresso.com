@@ -6,14 +6,14 @@ screen: Ponto/Dashboard/Index
 path: resources/js/Pages/Ponto/Dashboard/Index.tsx
 archetype: dashboard
 persona: wagner
-nota: 87
+nota: 88
 nivel: "Leader"
-baseline_anterior: 85   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 87   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-ponto-2026-12-12
-graded_at: "2026-12-12"
-resumo: "2026-12-12: barra de hora extra do gráfico usa o token warning (saiu a paleta crua âmbar); o gráfico ganhou role=img com descrição textual da série (dia, horas trabalhadas, hora extra) — os mesmos números já exibidos. Falta: tabela alternativa do gráfico."
-dimensoes: { density: 88, discoverability: 86, speed_to_task: 88, error_recovery: 80, cognitive_load: 84, aesthetic_usability: 88, affordance: 86, brand_confidence: 88, mobile_fit: 80, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 78, information_hierarchy: 88, microcopy: 86, internal_consistency: 88, preflight_conformance: 83 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): carga dos KPIs que falha mostra erro com Tentar de novo no lugar do skeleton; feed de atividade e faixa de presença com tokens success/warning (saiu a paleta crua emerald/amber)."
+dimensoes: { density: 88, discoverability: 86, speed_to_task: 88, error_recovery: 85, cognitive_load: 84, aesthetic_usability: 88, affordance: 86, brand_confidence: 88, mobile_fit: 80, a11y_wcag: 82, i18n_ptbr: 92, performance_perceived: 78, information_hierarchy: 88, microcopy: 86, internal_consistency: 90, preflight_conformance: 85 }
 gaps:
   - dim: "Performance-perceived"
     best_of_class: "Linear (skeleton)"
