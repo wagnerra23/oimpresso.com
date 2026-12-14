@@ -219,8 +219,30 @@ class DocumentController extends Controller
                 'is_mine'       => $row->user_id === $userId,
                 'shared_by'     => trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')),
                 'created_at'    => optional($row->created_at)->format('Y-m-d H:i'),
+                // Onda F-backend (2026-12-14): tamanho lido do arquivo em disco — não há coluna.
+                'size_bytes'    => $type === 'document' ? $this->tamanhoNoDisco((string) $row->name) : null,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Bytes do arquivo de `documents/<name>` no disco padrão (o mesmo que `uploadFile` grava e
+     * `download` serve). `null` quando o arquivo não existe ou o nome sai da pasta — ausência,
+     * nunca zero fabricado.
+     */
+    protected function tamanhoNoDisco(string $name): ?int
+    {
+        if ($name === '' || str_contains($name, '/') || str_contains($name, '\\') || str_contains($name, '..')) {
+            return null;
+        }
+
+        try {
+            $caminho = 'documents/' . $name;
+
+            return Storage::exists($caminho) ? (int) Storage::size($caminho) : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     protected function currentBusinessId(): int

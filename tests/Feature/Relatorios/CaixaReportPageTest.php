@@ -139,3 +139,24 @@ test('UC-RCX-03 Tier 0 — caixa do negócio 99 não aparece; permissão da Blad
     $this->withHeaders($this->inertia)->get('/reports/register-report?tela=nova')->assertForbidden();
     $this->withHeaders([])->get('/reports/register-report')->assertForbidden();
 });
+
+// ── Onda F-backend (2026-12-14): a linha abre o fechamento do caixa ─────────────────────────────────────
+
+test('UC-RCX-04 Tier 0 — a linha traz o link do fechamento (/cash-register/{id}) só com a permissão, e só do meu negócio', function () {
+    $caixa = rcxCaixa($this->business->id, $this->user->id, 1, [['cash', 10, 'sell']]);
+    $alheio = $this->seededSupportClientTenant();
+    $caixaAlheio = rcxCaixa($alheio->id, \App\User::factory()->create(['business_id' => $alheio->id])->id, 2, [['cash', 10, 'sell']]);
+
+    // Sem `view_cash_register` (a permissão da tela do fechamento): a linha vem sem link.
+    $semPermissao = rcxPage($this, $this->user->id);
+    expect($semPermissao['linhas'])->toHaveCount(1);
+    expect($semPermissao['linhas'][0]['fechamento_url'])->toBeNull();
+
+    // Com a permissão: o link do caixa da linha; o caixa do 99 não aparece em link nenhum.
+    $comPermissao = $this->usuarioComPermissoes(['register_report.view', 'view_cash_register', 'access_all_locations'], $this->business);
+    DB::table('cash_registers')->where('id', $caixa)->update(['user_id' => $comPermissao->id]);
+    $this->actingAs($comPermissao);
+    $props = rcxPage($this, $comPermissao->id);
+    expect(collect($props['linhas'])->pluck('fechamento_url')->all())->toBe(['/cash-register/'.$caixa]);
+    expect(collect($props['linhas'])->pluck('fechamento_url')->all())->not->toContain('/cash-register/'.$caixaAlheio);
+});

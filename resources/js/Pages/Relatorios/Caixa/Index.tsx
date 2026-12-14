@@ -1,6 +1,8 @@
 // Relatório de Caixa (register_report) · charter/casos ao lado.
 // Não calcula valor: valores por forma, total do caixa (ReportController::totalDoCaixa, a mesma conta da
 // coluna da Blade) e rodapé da página chegam prontos; datas já formatadas pelo format_date da Blade.
+// Onda F-backend (2026-12-14): cada linha abre o fechamento do caixa (o mesmo detalhe do botão "Ver" da
+// Blade, /cash-register/{id}) em outra aba; o link só vem para quem tem a permissão daquela tela.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -21,6 +23,8 @@ type Filtros = { user_id: string; status: string; start_date: string; end_date: 
 type Linha = {
   id: number; aberto_em: string; fechado_em: string; local: string; usuario: string; aberto: boolean;
   comprovantes_cartao: number; cheques: number; valores: Record<string, number>; total: number;
+  /** null = sem a permissão de ver o caixa. */
+  fechamento_url: string | null;
 };
 type Props = {
   linhas: Linha[];
@@ -89,11 +93,12 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Usuário</th>
                 {formas.map(f => <th key={f.chave} scope="col" className="px-[10px] py-[7px] text-right font-semibold whitespace-nowrap">{f.rotulo}</th>)}
                 <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Total</th>
+                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold"><span className="sr-only">Detalhe</span></th>
               </tr>
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <LinhaVazia colSpan={5 + formas.length} texto="Nenhum caixa no período." />
+                <LinhaVazia colSpan={6 + formas.length} texto="Nenhum caixa no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.aberto_em}</td>
@@ -102,6 +107,14 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                   <td className="px-[10px] py-[5px]">{l.usuario}</td>
                   {formas.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{celula(l, f.chave)}</td>)}
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap">{dinheiro(l.total)}</td>
+                  <td className="px-[10px] py-[5px] whitespace-nowrap">
+                    {l.fechamento_url ? (
+                      <a href={l.fechamento_url} target="_blank" rel="noopener" data-contract="abrir-fechamento"
+                        className="text-primary underline-offset-2 hover:underline" title={`Abrir o caixa aberto em ${l.aberto_em} em outra aba`}>
+                        {l.aberto ? 'Ver caixa' : 'Ver fechamento'}
+                      </a>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -110,6 +123,7 @@ function CaixaIndex({ linhas, rodape, formas, paginacao, filtros, usuarios, moed
                 <th scope="row" colSpan={4} className="px-[10px] py-[7px] text-left">Total desta página</th>
                 {formas.map(f => <td key={f.chave} className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(rodape[f.chave] ?? 0)}</td>)}
                 <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap" data-testid="cx-total-pagina">{dinheiro(rodape.total ?? 0)}</td>
+                <td />
               </tr>
             </tfoot>
           </table>

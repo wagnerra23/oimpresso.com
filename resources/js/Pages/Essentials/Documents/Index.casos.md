@@ -57,6 +57,14 @@ Status: 🧪 sem veredito
 - **Teste:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php` — `UC-EDOC-04 · remover o item próprio …`
 - **Regressão que defende:** charter §Escopo *"apagando junto os compartilhamentos"*. Até 2026-09-23 o `destroy` apagava só o documento e deixava a linha de compartilhamento órfã (achado de leitura no #7763, provado por este teste). O memo do tenant 99 é de **minha** autoria de propósito: só o filtro de `business_id` do `destroy` o segura (ADR 0093).
 
+
+## UC-EDOC-05 · A lista de arquivos mostra o tamanho de cada arquivo `[should]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** operador — antes de baixar, vê se o arquivo é a planilha de 2 KB ou o PDF de 40 MB.
+- **Aceite:** Dado um arquivo meu com 2.048 bytes em `documents/` no disco, um registro meu cujo arquivo não existe mais no disco e um arquivo **de minha autoria** no tenant 99 · Quando a tela pede a prop deferida `documents` · Então o primeiro chega com `size_bytes = 2048`, o segundo com `size_bytes = null` (a coluna mostra "—", nunca "0 B"), o do tenant 99 não chega; e memorando vem sempre com `size_bytes = null`. A coluna **Tamanho** da aba Arquivos mostra o valor em B/KB/MB com vírgula decimal.
+- **Teste:** `tests/Feature/Essentials/DocumentsIndexContratoTest.php` — `UC-EDOC-05 · arquivos: …` e `UC-EDOC-05 · memos …`; formato da coluna em `tests/js/essentials-documents-tamanho.test.tsx`
+- **Regressão que defende:** tamanho fabricado (zero) para arquivo perdido, e leitura de disco fora de `documents/` (nome com `/` ou `..` devolve `null`, sem tocar o disco).
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

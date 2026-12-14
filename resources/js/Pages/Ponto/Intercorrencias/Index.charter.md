@@ -27,7 +27,7 @@ Lista das intercorrências (ocorrências de ponto) do business — ausências, a
 ---
 
 ## Goals — Features (faz)
-- Lista paginada (25/página) ordenada por data e criação, do business.
+- Lista paginada (25/página) ordenada por data e criação (padrão), data mais antiga ou criadas por último, do business; busca por código, matrícula ou nome — no servidor, todas as páginas (onda F backend 2026-12-14, UC-INTIDX-05).
 - Filtros por estado e por tipo (`PageFilters` + chips ativos removíveis + reset) via partial reload (`only: ['intercorrencias','filtros']`).
 - Colunas: código, colaborador (nome+matrícula), tipo (rotulado), data, estado (`StatusBadge`) + badge de prioridade urgente, criada (humanizado).
 - Empty state distinto para "sem itens" vs "sem resultado do filtro".

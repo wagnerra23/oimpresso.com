@@ -153,3 +153,40 @@ test('UC-RME-04 Tier 0 — só as mesas dos locais que o usuário pode ver', fun
     // Nenhum local: não vê mesa nenhuma.
     expect($visto([]))->toBe([[], []]);
 });
+
+// ── Onda F-backend (2026-12-14): total do período e participação de cada mesa nele (prop deferida) ────────
+
+test('UC-RME-05 valor — total do período soma todas as mesas de todas as páginas; participação da mesa sobre ele; o 99 não entra', function () {
+    $local = EstoqueFixture::locationId($this->business->id, '-RME-'.uniqid());
+    for ($i = 0; $i < 26; $i++) { // 26 mesas: "Mesa 00" vende 10, …, "Mesa 25" vende 35 → duas páginas
+        rmeVenda($this->business->id, $local, $this->user->id, rmeMesa($this->business->id, $local, $this->user->id, sprintf('Mesa %02d', $i)), 10 + $i);
+    }
+    $alheio = $this->seededSupportClientTenant();
+    $localAlheio = EstoqueFixture::locationId($alheio->id, '-RME-'.uniqid());
+    $donoAlheio = \App\User::factory()->create(['business_id' => $alheio->id])->id;
+    rmeVenda($alheio->id, $localAlheio, $donoAlheio, rmeMesa($alheio->id, $localAlheio, $donoAlheio, 'Mesa alheia'), 9999);
+
+    $consulta = '/reports/table-report?'.http_build_query(['tela' => 'nova', 'location_id' => $local] + $this->periodo);
+    $primeira = $this->withHeaders($this->inertia)->get($consulta);
+    expect($primeira->json('props'))->not->toHaveKey('periodo');
+    expect(collect($primeira->json('deferredProps'))->flatten()->all())->toContain('periodo');
+
+    $periodo = fn (int $pagina) => $this->withHeaders($this->inertia + [
+        'X-Inertia-Partial-Data' => 'periodo', 'X-Inertia-Partial-Component' => 'Relatorios/Mesas/Index',
+    ])->get($consulta.'&page='.$pagina)->json('props.periodo');
+
+    $p1 = rmePage($this, $local, 1);
+    $p2 = rmePage($this, $local, 2);
+    $per1 = $periodo(1);
+
+    // Caminho 1: soma das linhas das duas páginas. Caminho 2: à mão, 10 + … + 35 = 585.
+    expect((float) $per1['total'])->toEqual((float) (collect($p1['linhas'])->sum('total') + collect($p2['linhas'])->sum('total')));
+    expect((float) $per1['total'])->toEqual(585.0);
+    // Participação: "Mesa 00" (10) → 10 / 585 = 1,709…% → 1,7; "Mesa 25" (35, na página 2) → 5,98…% → 6,0.
+    $mesa00 = collect($p1['linhas'])->firstWhere('mesa', 'Mesa 00');
+    expect((float) $per1['participacao'][(string) $mesa00['id']])->toEqual(1.7);
+    $per2 = $periodo(2);
+    expect((float) $per2['total'])->toEqual(585.0);
+    expect((float) $per2['participacao'][(string) $p2['linhas'][0]['id']])->toEqual(6.0);
+    expect($p2['linhas'][0]['mesa'])->toBe('Mesa 25');
+});

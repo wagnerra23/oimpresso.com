@@ -5,7 +5,7 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-11"
+last_run: "2026-12-14"
 ---
 
 > ℹ️ **`last_run` 2026-09-23 → 2026-10-07 (G-6), e o que mudou NÃO foi comportamento.**
@@ -125,6 +125,12 @@ Status: 🧪 (`tests/js/cobranca-usabilidade.test.tsx`)
 Dado um Pix com código · Quando Eliana abre o detalhe · Então o QR é gerado do próprio Pix copia e cola (o app do banco lê) e há **"Copiar Pix copia e cola"**; sem código, não há QR. Na lista, o botão da linha copia a **linha digitável** (boleto) ou o **Pix copia e cola** (Pix) com o nome do que copia; sem código de pagamento não há botão (o nosso número segue visível na coluna, mas não serve para pagar). Cobrança com erro mostra "O banco não aceitou esta cobrança", o que conferir (conta destino e banco em Gateways, nome e CPF/CNPJ do cliente), o link **Conferir a conta em Gateways** e a mensagem do banco recolhida.
 Resíduo: hoje o servidor manda `erro_msg: null` sempre (`CobrancaQuery`), então a mensagem do banco não aparece; o próximo passo aparece pelo status `erro`.
 
+## UC-COB-19 — O boleto registrado no banco leva o pagador do cadastro, nunca um inventado `[T0]`
+Status: 🧪 (`Modules/PaymentGateway/Tests/Feature/PagadorDoBoletoContratoTest` — 6 casos)
+Dado um boleto pelos bancos que registram o pagador (CNAB de qualquer banco, Inter, Sicoob API) · Quando a emissão chega ao `PaymentGatewayService` · Então o que faltar de CPF/CNPJ, endereço, bairro, CEP, cidade e UF vem do cadastro do cliente **da mesma empresa** (`contacts`; o que veio da tela não é trocado). Se ainda faltar CPF/CNPJ válido (11 ou 14 dígitos, não todo igual), endereço, CEP de 8 dígitos, cidade ou UF, o boleto **não sai**, nenhuma cobrança é gravada e a mensagem diz: "Para emitir o boleto, complete no cadastro do cliente: …". Cliente de outra empresa não preenche nada. Na "Nova cobrança", o pagador é escolhido na lista de clientes (`contact_id`); para boleto, a dica explica que o CPF/CNPJ e o endereço vêm do cadastro. Asaas, Pagar.me e C6 não passam por esta conferência (têm a própria).
+Antes: sem endereço, o boleto saía no banco com documento zerado, "Não informado" e São Paulo/SP (auditoria de usabilidade 2026-12-11, item V2).
+**Não prova:** a renderização do campo na tela (o teste cobre o servidor).
+
 ## UC-COBENV-01..10 — A cobrança emitida vai ao cliente (e-mail e WhatsApp)
 Status: 🧪 (`Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest` — 10 casos)
 Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap (...) cliente que pede em pix, e mandar por email"* → *"pode fazer agora faça em lotes"*. US-RB-060/061.
@@ -147,6 +153,7 @@ Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap 
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-14 · [CC] `UC-COB-19`: boleto sem CPF/CNPJ e endereço reais não sai mais com pagador inventado; a "Nova cobrança" escolhe o cliente do cadastro (V2 da auditoria de usabilidade).
 - 2026-12-11 · [CC] `UC-COB-16..18` (auditoria de usabilidade): gaveta Remessa/Retorno sem arquivos inventados, com link para o retorno de cada conta por arquivo; KPI "Próx. janela remessa" fixo removido; QR do Pix gerado do copia e cola (antes desenho); "Cartão" desligado com motivo; Revisar sem jargão; "Copiar identificador" vira "Copiar linha digitável"/"Copiar Pix copia e cola"; erro do banco com próximo passo. `CobrancaIndexTest` (UC-COB-01) reescrito para não esperar mais o KPI removido.
 - 2026-12-11 · [CC] `UC-COBENV-07..10`: "Enviar ao cliente" no drawer (US-RB-062). A trava de um envio por canal passou para `chave_auto`, preenchida só no envio automático, para a 2ª via poder repetir.
 - 2026-12-11 · [CC] `UC-COB-15`: cancelar cobrança pelo app passa a exigir a permissão `financeiro.cobranca.cancelar` (antes bastava ver o Financeiro) e motivo; quem cancelou e o motivo ficam no log da cobrança.

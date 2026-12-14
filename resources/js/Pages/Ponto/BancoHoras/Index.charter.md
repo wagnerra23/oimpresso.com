@@ -27,7 +27,7 @@ O gestor vê o saldo de banco de horas consolidado por colaborador, com totais d
 ---
 
 ## Goals — Features (faz)
-- Lista paginada (30/pág) de saldos por colaborador, ordenada por saldo desc.
+- Lista paginada (30/pág) de saldos por colaborador, ordenada por saldo desc (padrão), saldo asc, nome ou matrícula; busca por nome/matrícula — tudo no servidor, todas as páginas (onda F backend 2026-12-14, UC-BHIDX-05). Os totais seguem os da empresa inteira.
 - KPIs agregados: crédito total e débito total (cada um com a contagem de colaboradores na sub-linha),
   total de colaboradores no banco e multiplicadores de crédito/débito vigentes.
   — `D-BH-KPI`, [W] 2026-09-14 (ATA-DECISOES-2026-09-14, bloco 4, linha 42): *"ficam os seus 4 …
@@ -55,7 +55,7 @@ O gestor vê o saldo de banco de horas consolidado por colaborador, com totais d
 
 ## Automation hooks (faz)
 - `saldos` e `totais` vêm via `Inertia::defer` (paginate + 4 aggregates lazy).
-- Paginação usa partial reload (`only: ['saldos']`) — `totais` não re-executa por página.
+- Paginação, busca e ordem usam partial reload (`only: ['saldos','filtros']`) — `totais` não re-executa nem muda com a busca.
 - Saldo é populado automaticamente pela apuração diária (via serviço de banco de horas).
 
 ---

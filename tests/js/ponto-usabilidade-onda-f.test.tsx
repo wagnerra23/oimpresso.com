@@ -3,8 +3,9 @@
  *
  * @covers-us UC-ESPIDX-04 UC-ESPIDX-05 UC-BHIDX-05 UC-IMPIDX-04 UC-IMPCRE-03 UC-PTF-08 UC-PTF-09 UC-RELIDX-17 UC-PWEL-02
  *
- * Nenhum caso aqui toca marcação, saldo, apuração ou fechamento: as buscas filtram linhas que o
- * servidor já mandou, a ordem só reordena, e o fechamento manda a MESMA rota e o MESMO payload —
+ * Nenhum caso aqui toca marcação, saldo, apuração ou fechamento: desde a onda F backend (2026-12-14) as
+ * buscas, filtros e ordens das listas são pedidos ao SERVIDOR (todas as páginas) e o valor exibido é o
+ * que ele mandou, e o fechamento manda a MESMA rota e o MESMO payload —
  * o que muda é o diálogo segurar o 2º envio. Render real das telas (não cópia da regra) — LC-11.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -67,33 +68,47 @@ const pagina = <T,>(data: T[], last_page = 1) => ({
   data, total: data.length, current_page: 1, last_page, from: 1, to: data.length, links: [],
 });
 
-describe('UC-ESPIDX-04 · a busca do espelho filtra os colaboradores carregados', () => {
+// UC-ESPIDX-04 reescrito na onda F backend (2026-12-14): a busca deixou de filtrar só a página
+// carregada e passou ao SERVIDOR (todas as páginas). O caso segue cobrindo campo ativo, sem resultado
+// com próximo passo e o texto de ajuda — agora contra o pedido ao servidor.
+describe('UC-ESPIDX-04 · a busca do espelho vai ao servidor e vale para todas as páginas', () => {
   const colaboradores = pagina([
     { id: 1, matricula: 'M-01', cpf: null, nome: 'Ana Ficticia', email: null },
     { id: 2, matricula: 'M-02', cpf: null, nome: 'Bruno Ficticio', email: null },
   ]);
 
-  it('UC-ESPIDX-04 · o campo Buscar está ativo e filtra por nome ou matrícula', () => {
+  it('UC-ESPIDX-04 · o campo Buscar está ativo e pede ao servidor a busca por nome ou matrícula', async () => {
+    vi.useFakeTimers();
+    const { router } = await import('@inertiajs/react');
+    vi.mocked(router.get).mockClear();
     render(<EspelhoIndex colaboradores={colaboradores} mes="2026-06" />);
     const campo = screen.getByLabelText(/Buscar/);
     expect((campo as HTMLInputElement).disabled).toBe(false);
     expect(campo.getAttribute('placeholder')).not.toMatch(/em breve/i);
     fireEvent.change(campo, { target: { value: 'm-02' } });
-    expect(screen.queryByText('Ana Ficticia')).toBeNull();
-    expect(screen.getByText('Bruno Ficticio')).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(router.get).toHaveBeenLastCalledWith(
+      '/ponto/espelho',
+      { mes: '2026-06', ordem: 'matricula', q: 'm-02' },
+      expect.objectContaining({ only: ['colaboradores', 'mes', 'filtros'], preserveState: true }),
+    );
+    vi.useRealTimers();
   });
 
-  it('UC-ESPIDX-04 · sem resultado diz o próximo passo e Limpar busca devolve a lista', () => {
-    render(<EspelhoIndex colaboradores={colaboradores} mes="2026-06" />);
-    fireEvent.change(screen.getByLabelText(/Buscar/), { target: { value: 'zzz' } });
+  it('UC-ESPIDX-04 · sem resultado no servidor diz o próximo passo e Limpar filtros volta à lista inteira', async () => {
+    const { router } = await import('@inertiajs/react');
+    vi.mocked(router.get).mockClear();
+    render(<EspelhoIndex colaboradores={pagina([])} mes="2026-06" filtros={{ q: 'zzz', ordem: 'matricula', divergencia: false }} />);
     expect(screen.getByText('Nenhum resultado')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }));
-    expect(screen.getByText('Ana Ficticia')).toBeTruthy();
+    expect(screen.getByText(/“zzz”/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(router.get).toHaveBeenLastCalledWith('/ponto/espelho', { mes: '2026-06' }, expect.anything());
   });
 
-  it('UC-ESPIDX-04 · com mais de uma página, avisa que a busca vale para a página carregada', () => {
+  it('UC-ESPIDX-04 · com mais de uma página, a ajuda diz que a busca procura em todos', () => {
     render(<EspelhoIndex colaboradores={{ ...colaboradores, last_page: 3, total: 60 }} mes="2026-06" />);
-    expect(screen.getByText('Procura nos colaboradores desta página.')).toBeTruthy();
+    expect(screen.getByText('Procura em todos os colaboradores. Esc limpa a busca.')).toBeTruthy();
+    expect(screen.queryByText('Procura nos colaboradores desta página.')).toBeNull();
   });
 });
 
@@ -122,47 +137,70 @@ describe('UC-BHIDX-05 · busca e ordem pelo saldo, sem mexer no saldo', () => {
   const totais = { credito_total: 150, debito_total: 90, colaboradores_credito: 2, colaboradores_debito: 1 };
   const nomes = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1]?.textContent);
 
-  it('UC-BHIDX-05 · ordenar pelo saldo só reordena as linhas, com o mesmo valor exibido', () => {
-    render(<BancoHorasIndex saldos={saldos} totais={totais} />);
+  // Reescrito na onda F backend (2026-12-14): ordem e busca vão ao SERVIDOR (todos os saldos). O
+  // valor exibido segue sendo o que veio do servidor — a tela não recalcula nada.
+  it('UC-BHIDX-05 · ordenar pelo saldo pede a ordem ao servidor e exibe o saldo como veio', async () => {
+    const { router } = await import('@inertiajs/react');
+    vi.mocked(router.get).mockClear();
+    const { rerender } = render(<BancoHorasIndex saldos={saldos} totais={totais} />);
     expect(nomes()).toEqual(['Ana Ficticia', 'Bruno Ficticio', 'Caio Ficticio']);
-    const ordenar = screen.getByRole('button', { name: /Saldo atual/ });
-    fireEvent.click(ordenar);
-    expect(nomes()).toEqual(['Caio Ficticio', 'Ana Ficticia', 'Bruno Ficticio']);
     expect(screen.getByRole('columnheader', { name: /Saldo atual/ }).getAttribute('aria-sort')).toBe('descending');
-    fireEvent.click(ordenar);
-    expect(nomes()).toEqual(['Bruno Ficticio', 'Ana Ficticia', 'Caio Ficticio']);
+    fireEvent.click(screen.getByRole('button', { name: /Saldo atual/ }));
+    expect(router.get).toHaveBeenLastCalledWith(
+      '/ponto/banco-horas', { ordem: 'saldo_asc' },
+      expect.objectContaining({ only: ['saldos', 'filtros'] }),
+    );
+    rerender(<BancoHorasIndex saldos={saldos} totais={totais} filtros={{ q: null, ordem: 'saldo_asc' }} />);
+    expect(screen.getByRole('columnheader', { name: /Saldo atual/ }).getAttribute('aria-sort')).toBe('ascending');
+    expect(screen.getByText('−01:30', { exact: false })).toBeTruthy(); // o mesmo valor que veio, sem conta
   });
 
-  it('UC-BHIDX-05 · a busca filtra por nome ou matrícula e o débito tem marca além da cor', () => {
-    render(<BancoHorasIndex saldos={saldos} totais={totais} />);
-    fireEvent.change(screen.getByLabelText(/Buscar colaborador/), { target: { value: 'b2' } });
+  it('UC-BHIDX-05 · a busca vai ao servidor; o débito tem marca além da cor e os totais seguem da empresa', async () => {
+    vi.useFakeTimers();
+    const { router } = await import('@inertiajs/react');
+    vi.mocked(router.get).mockClear();
+    render(<BancoHorasIndex saldos={pagina([saldos.data[1]!])} totais={totais} filtros={{ q: 'b2', ordem: 'saldo_desc' }} />);
     expect(nomes()).toEqual(['Bruno Ficticio']);
     expect(screen.getByText('(débito)', { exact: false })).toBeTruthy();
+    expect(screen.getByText(/os totais acima são da empresa toda/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Buscar colaborador/), { target: { value: 'c3' } });
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(router.get).toHaveBeenLastCalledWith('/ponto/banco-horas', { q: 'c3', ordem: 'saldo_desc' }, expect.anything());
+    vi.useRealTimers();
   });
 });
 
-describe('UC-IMPIDX-04 · filtro por estado e busca do arquivo nas importações carregadas', () => {
+describe('UC-IMPIDX-04 · filtro por estado e busca do arquivo no servidor, em todas as páginas', () => {
   const imp = (id: number, nome: string, estado: string) => ({
     id, tipo: 'AFD', nome_arquivo: nome, tamanho_bytes: 1024, estado,
     linhas_processadas: 10, linhas_criadas: 8, created_at: null, created_at_human: null, usuario: null,
   });
-  const importacoes = pagina([imp(1, 'AFD_JUNHO.txt', 'concluido'), imp(2, 'AFD_JULHO.txt', 'falhou')]);
+  const importacoes = pagina([imp(1, 'AFD_JUNHO.txt', 'CONCLUIDA'), imp(2, 'AFD_JULHO.txt', 'FALHOU')]);
 
-  it('UC-IMPIDX-04 · o estado filtra a lista e Limpar devolve tudo', () => {
+  // Reescrito na onda F backend (2026-12-14): estado e busca vão ao SERVIDOR (todas as páginas).
+  it('UC-IMPIDX-04 · o estado pede o filtro ao servidor e Limpar devolve tudo', async () => {
+    const { router } = await import('@inertiajs/react');
+    vi.mocked(router.get).mockClear();
     render(<ImportacoesIndex importacoes={importacoes} />);
     fireEvent.click(screen.getByRole('button', { name: 'Erro' }));
-    expect(screen.queryByText('AFD_JUNHO.txt')).toBeNull();
-    expect(screen.getByText('AFD_JULHO.txt')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
-    expect(screen.getByText('AFD_JUNHO.txt')).toBeTruthy();
+    expect(router.get).toHaveBeenLastCalledWith(
+      '/ponto/importacoes', { estado: 'erro', ordem: 'recentes' },
+      expect.objectContaining({ only: ['importacoes', 'filtros'] }),
+    );
+    // O que o servidor grava (CONCLUIDA / FALHOU) chega com o selo certo.
+    expect(screen.getAllByText('Sucesso')).toHaveLength(2); // chip do filtro + selo da linha
   });
 
-  it('UC-IMPIDX-04 · a busca sem resultado oferece Limpar filtros; a linha diz "de N lidas"', () => {
+  it('UC-IMPIDX-04 · filtro sem resultado oferece Limpar filtros; a linha diz "de N lidas"', async () => {
+    const { router } = await import('@inertiajs/react');
     render(<ImportacoesIndex importacoes={importacoes} />);
     expect(screen.getAllByText('de 10 lidas').length).toBe(2);
-    fireEvent.change(screen.getByLabelText(/Buscar arquivo/), { target: { value: 'dezembro' } });
+    cleanup();
+    vi.mocked(router.get).mockClear();
+    render(<ImportacoesIndex importacoes={pagina([])} filtros={{ q: 'dezembro', estado: null, ordem: 'recentes' }} />);
     expect(screen.getByText('Nenhum resultado')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(router.get).toHaveBeenLastCalledWith('/ponto/importacoes', {}, expect.anything());
   });
 });
 

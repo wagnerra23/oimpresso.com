@@ -42,7 +42,8 @@ interface Colab {
 
 interface Props {
   colaborador: Colab;
-  escalas: Array<{ id: number; nome: string; tipo: string }>;
+  /** `permite_banco_horas` vem da escala (ponto_escalas) — ausente = payload antigo, não trava. */
+  escalas: Array<{ id: number; nome: string; tipo: string; permite_banco_horas?: boolean }>;
 }
 
 export default function ColaboradorEdit({ colaborador, escalas }: Props) {
@@ -56,6 +57,16 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
     admissao:         colaborador.admissao ?? '',
     desligamento:     colaborador.desligamento ?? '',
   });
+
+  // A chave "Usa banco de horas" depende da ESCALA: sem escala, ou com escala que não tem banco de
+  // horas, ela trava para LIGAR. Se já estiver ligada, segue destravada para poder desligar — a tela
+  // não muda o valor sozinha nem cria regra no servidor; só deixa a dependência visível.
+  const escalaEscolhida = escalas.find((e) => e.id === form.data.escala_atual_id) ?? null;
+  const escalaPermiteBh = escalaEscolhida ? escalaEscolhida.permite_banco_horas !== false : false;
+  const bhTravado = !escalaPermiteBh && !form.data.usa_banco_horas;
+  const motivoBh = escalaEscolhida
+    ? `A escala ${escalaEscolhida.nome} não tem banco de horas. Escolha uma escala com banco de horas para ligar.`
+    : 'Escolha uma escala com banco de horas para ligar.';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -124,7 +135,7 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
                     <SelectContent>
                       {escalas.map((e) => (
                         <SelectItem key={e.id} value={String(e.id)}>
-                          {e.nome} ({e.tipo})
+                          {e.nome} ({e.tipo}){e.permite_banco_horas === false ? ' · sem banco de horas' : ''}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -146,8 +157,21 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
                   <div>
                     <Label htmlFor="usa_banco_horas" className="text-sm font-medium cursor-pointer">Usa banco de horas</Label>
                     <p id="usa_banco_horas-ajuda" className="text-xs text-muted-foreground">A hora extra e os débitos vão para o saldo do banco de horas. Exige escala com banco de horas ativo.</p>
+                    {!escalaPermiteBh && (
+                      <p id="usa_banco_horas-motivo" role="status" className="text-xs text-warning">
+                        {form.data.usa_banco_horas
+                          ? `${escalaEscolhida ? `A escala ${escalaEscolhida.nome} não tem banco de horas` : 'Sem escala com banco de horas'}: desligue a chave ou troque a escala.`
+                          : motivoBh}
+                      </p>
+                    )}
                   </div>
-                  <Switch id="usa_banco_horas" aria-describedby="usa_banco_horas-ajuda" checked={form.data.usa_banco_horas} onCheckedChange={(v) => form.setData('usa_banco_horas', v)} />
+                  <Switch
+                    id="usa_banco_horas"
+                    aria-describedby={escalaPermiteBh ? 'usa_banco_horas-ajuda' : 'usa_banco_horas-ajuda usa_banco_horas-motivo'}
+                    checked={form.data.usa_banco_horas}
+                    disabled={bhTravado}
+                    onCheckedChange={(v) => form.setData('usa_banco_horas', v)}
+                  />
                 </div>
               </div>
             </CardContent>
