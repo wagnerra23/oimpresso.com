@@ -287,9 +287,9 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
                         </td>
                         <td className="fx-mono fx-strong" style={{ textAlign: 'right' }}>
                           {(n.xmlUrl || n.pdfUrl) && (
-                            <span className="fx-row-actions" style={{ marginRight: 8 }} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                              {n.xmlUrl && <a className="fx-row-act" href={n.xmlUrl} title="Baixar XML">XML</a>}
-                              {n.pdfUrl && <a className="fx-row-act" href={n.pdfUrl} target="_blank" rel="noopener noreferrer" title="Abrir PDF">PDF</a>}
+                            <span className="fx-row-actions" style={{ marginRight: 8 }}>
+                              {n.xmlUrl && <a className="fx-row-act" href={n.xmlUrl} title="Baixar XML" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>XML</a>}
+                              {n.pdfUrl && <a className="fx-row-act" href={n.pdfUrl} target="_blank" rel="noopener noreferrer" title="Abrir PDF" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>PDF</a>}
                             </span>
                           )}
                           {brl(n.valueServico)}
