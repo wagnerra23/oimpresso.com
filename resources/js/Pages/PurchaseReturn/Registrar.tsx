@@ -12,7 +12,10 @@
 //   - onda 6 (flag NFEBRASIL_DEVOLUCAO_COMPRA): painel "NF-e de devolução" com o regime e os parâmetros
 //     (gravados na ocorrência) e "Emitir a NF-e ao concluir" — _components/PainelNfeRegistro.tsx;
 //   - onda 7 (chave COMPRAS_DEVOLUCAO_EXPEDICAO): o local de onde cada item sai ("Sai de") e o bloco
-//     "Financeiro" com o acerto combinado com o fornecedor — _components/AcertoFinanceiroCompra.tsx.
+//     "Financeiro" com o acerto combinado com o fornecedor — _components/AcertoFinanceiroCompra.tsx;
+//   - onda 9 (chave DEVOLUCAO_DESVIOS): "Não é devolução?" no pé da seção 1 abre o painel de garantia ou
+//     de remessa e retorno no modo compra (CFOPs do lado da empresa), que troca o corpo da seção 1 e a
+//     lateral. Só informa — SellReturn/_components/desvios.tsx · UC-DCREG-22.
 //
 // REGRA MESTRE: a tela não decide valor nem estoque. O total ao lado vem do servidor (POST /previa,
 // a mesma conta que grava); o saldo é conferido de novo no servidor, com as linhas da compra
@@ -42,6 +45,7 @@ import { useEscolhaNfe, type FiscalCompra, type ParametrosFiscais } from './_com
 import AcertoFinanceiroCompra from './_components/AcertoFinanceiroCompra';
 import { acertoCompleto, escolhaInicialAcerto, type EscolhaAcerto, type ExpedicaoDaTela } from './_components/acertoCompra';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { AsideDesvio, BlocoDesvio, PainelDesvio, subDoDesvio, tituloDoAside, type DesvioEscolhido, type Desvios } from '@/Pages/SellReturn/_components/desvios';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoCompraController + NotaDoFornecedor
@@ -117,6 +121,8 @@ interface Props {
   fiscal?: FiscalCompra | null;
   /** Onda 7: null/ausente com a chave da expedição e do acerto desligada. */
   expedicao?: ExpedicaoDaTela | null;
+  /** Onda 9: painel "Não é devolução?"; null com a chave DEVOLUCAO_DESVIOS desligada. */
+  desvios?: Desvios | null;
 }
 interface Previa {
   totais: { antes_imposto_texto: string; desconto_texto: string; desconto_valor: number; imposto_texto: string; acrescimos_texto: string; acrescimos_valor: number; total_texto: string; total: number };
@@ -202,7 +208,17 @@ function CartaoDaNota({ nota, onUsar }: { nota: Nota; onUsar: (compraId: number)
   );
 }
 
-function Origem({ recentes, xmlGuardado }: { recentes: Nota[] | null; xmlGuardado: boolean }) {
+/** Lateral do painel de desvios (`asideDesvio`), no tom da seção. */
+function LateralDesvio({ desvios, escolhido }: { desvios: Desvios; escolhido: DesvioEscolhido }) {
+  return (
+    <SecaoDevolucao data-contract="lateral-desvio" titulo={tituloDoAside(escolhido)} sub="Fora da tela de devolução" icone={<Info />} tom="info">
+      <AsideDesvio desvios={desvios} escolhido={escolhido} />
+    </SecaoDevolucao>
+  );
+}
+
+function Origem({ recentes, xmlGuardado, desvios }: { recentes: Nota[] | null; xmlGuardado: boolean; desvios: Desvios | null }) {
+  const [desvio, setDesvio] = useState<DesvioEscolhido | null>(null);
   const [termo, setTermo] = useState('');
   const [procurando, setProcurando] = useState(false);
   const [achadas, setAchadas] = useState<{ notas: Nota[]; compras: CompraResumo[] } | null>(null);
@@ -253,6 +269,17 @@ function Origem({ recentes, xmlGuardado }: { recentes: Nota[] | null; xmlGuardad
       if (arquivo.current) arquivo.current.value = '';
     }
   };
+
+  if (desvios && desvio) {
+    return (
+      <Grid gap={4} className="lg:grid-cols-[minmax(0,1fr)_320px]">
+        <SecaoDevolucao data-contract="origem" passo={1} icone={<FileText />} titulo="Nota de entrada" sub={subDoDesvio(desvios)}>
+          <PainelDesvio desvios={desvios} escolhido={desvio} onVoltar={() => setDesvio(null)} />
+        </SecaoDevolucao>
+        <LateralDesvio desvios={desvios} escolhido={desvio} />
+      </Grid>
+    );
+  }
 
   return (
     <Stack gap={3}>
@@ -315,6 +342,7 @@ function Origem({ recentes, xmlGuardado }: { recentes: Nota[] | null; xmlGuardad
               )}
             </Stack>
           )}
+          {desvios && <BlocoDesvio onEscolher={setDesvio} />}
         </Stack>
       </SecaoDevolucao>
 
@@ -423,13 +451,17 @@ function Itens({
   rascunho,
   fiscal,
   expedicao,
+  desvios,
 }: {
   compra: Compra;
   nota: Nota | null;
   rascunho: Rascunho | null;
   fiscal: FiscalCompra | null | undefined;
   expedicao: ExpedicaoDaTela | null | undefined;
+  desvios: Desvios | null;
 }) {
+  const [desvio, setDesvio] = useState<DesvioEscolhido | null>(null);
+  const comDesvio = desvios !== null && desvio !== null;
   const inicial = useMemo(() => {
     const m: Record<number, string> = {};
     for (const i of rascunho?.itens ?? []) m[i.purchase_line_id] = String(i.quantidade).replace('.', ',');
@@ -536,7 +568,11 @@ function Itens({
   return (
     <Grid gap={4} className="mt-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <Stack gap={3} className="min-w-0">
-        <SecaoDevolucao data-contract="compra-origem" passo={1} icone={<FileText />} titulo="Origem da devolução" sub="A compra recebida e a nota de entrada do fornecedor.">
+        <SecaoDevolucao data-contract="compra-origem" passo={1} icone={<FileText />} titulo="Origem da devolução" sub={desvios && desvio ? subDoDesvio(desvios) : 'A compra recebida e a nota de entrada do fornecedor.'}>
+          {desvios && desvio ? (
+            <PainelDesvio desvios={desvios} escolhido={desvio} onVoltar={() => setDesvio(null)} />
+          ) : (
+          <>
           <Grid min="sm" gap={4} className="text-sm">
             <Stack gap={0}>
               <span className={rotulo}>Compra</span>
@@ -564,8 +600,12 @@ function Itens({
               <Link href="/purchase-return/nova">Trocar nota</Link>
             </Button>
           </Inline>
+          {desvios && <BlocoDesvio onEscolher={setDesvio} />}
+          </>
+          )}
         </SecaoDevolucao>
 
+        {!comDesvio && (
         <SecaoDevolucao
           data-contract="itens"
           passo={2}
@@ -669,8 +709,12 @@ function Itens({
             </table>
           </div>
         </SecaoDevolucao>
+        )}
       </Stack>
 
+      {desvios && desvio ? (
+        <LateralDesvio desvios={desvios} escolhido={desvio} />
+      ) : (
       <Stack gap={3} data-contract="painel">
         <SecaoDevolucao titulo="Valor que volta" sub="Conta do servidor, a mesma que grava." icone={<Info />} tom="info">
           <Stack gap={3}>
@@ -754,6 +798,7 @@ function Itens({
           )}
         </Deferred>
       </Stack>
+      )}
     </Grid>
   );
 }
@@ -761,7 +806,7 @@ function Itens({
 // ──────────────────────────────────────────────────────────────
 // PÁGINA
 // ──────────────────────────────────────────────────────────────
-export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascunho, xml_guardado, fiscal, expedicao }: Props) {
+export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascunho, xml_guardado, fiscal, expedicao, desvios = null }: Props) {
   const titulo = compra ? (rascunho ? `Devolução ${rascunho.numero}` : 'Nova devolução de compra') : 'Nova devolução de compra';
 
   return (
@@ -782,7 +827,7 @@ export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascu
       <div className="px-6 pb-6">
         {!compra ? (
           <div className="mt-4">
-            <Origem recentes={recentes} xmlGuardado={xml_guardado} />
+            <Origem recentes={recentes} xmlGuardado={xml_guardado} desvios={desvios} />
           </div>
         ) : !compra.recebida ? (
           <div className="mt-4" data-contract="nao-recebida">
@@ -797,7 +842,7 @@ export default function RegistrarDevolucaoCompra({ compra, nota, recentes, rascu
             />
           </div>
         ) : (
-          <Itens compra={compra} nota={nota} rascunho={rascunho} fiscal={fiscal} expedicao={expedicao} />
+          <Itens compra={compra} nota={nota} rascunho={rascunho} fiscal={fiscal} expedicao={expedicao} desvios={desvios} />
         )}
       </div>
     </AppShellV2>

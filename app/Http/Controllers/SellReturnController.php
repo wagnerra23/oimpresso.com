@@ -103,6 +103,9 @@ class SellReturnController extends Controller
             'remessas' => Inertia::defer(fn () => $nota === 'consig' ? $this->remessasEmPoder($business_id, $q) : [], 'origem'),
             'filtros' => ['nota' => $nota, 'q' => $q],
             'consignacao' => $consignacao,
+            // Onda 9: painel "Não é devolução?" (chave DEVOLUCAO_DESVIOS, desligada = null). Só informa.
+            'desvios' => app(\App\Domain\Devolucao\Services\DesviosDaDevolucao::class)
+                ->paraTela($business_id, \App\Domain\Devolucao\Services\DesviosDaDevolucao::MODO_VENDA, auth()->user()),
         ]);
     }
 

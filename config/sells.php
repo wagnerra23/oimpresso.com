@@ -62,6 +62,23 @@ return [
         ))),
     ],
 
+    /*
+     * Onda 9 do roteiro Devolução V3.2 ("Não é devolução?"). Desligada por padrão.
+     * Ligada: Nova devolução (venda) e o registro da devolução de compra mostram o painel de desvios —
+     * garantia com troca de peça e as remessas e retornos (conserto, industrialização, demonstração,
+     * comodato/locação, consignação com nota), com os CFOPs e o caminho para o processo certo. Só
+     * informa: não grava, não mexe em estoque nem em valor (App\Domain\Devolucao\Services\DesviosDaDevolucao).
+     * `DEVOLUCAO_DESVIOS_BIZ=1,7` liga só essas empresas (lista vazia = todas). Ligar para todas as
+     * empresas é a decisão 8 do roteiro (Wagner).
+     */
+    'devolucao_desvios' => [
+        'ligada' => (bool) env('DEVOLUCAO_DESVIOS', false),
+        'business_ids' => array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) env('DEVOLUCAO_DESVIOS_BIZ', ''))
+        ))),
+    ],
+
     'comissao' => [
         /*
          * US-COMM-015 — comissão por regra (vendedor/produto/categoria, % ou valor; papel
