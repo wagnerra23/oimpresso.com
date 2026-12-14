@@ -13,9 +13,10 @@
 import { router } from '@inertiajs/react';
 import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Eraser, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Stack } from '@/Components/layout';
+import { Inline, Stack } from '@/Components/layout';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
@@ -218,16 +219,17 @@ export default function InutilizacaoModal({
               Vai inutilizar {quantos === 1 ? `o número ${nDe}` : `${quantos} números, do ${nDe} ao ${nAte}`}, da série {serie} de {rotuloModelo}.
             </b>
             <span>Não tem volta: esses números nunca mais poderão ser usados em nota. Confira com o seu contador se a faixa está certa.</span>
-            <label className="text-[12.5px]">
-              <input
-                type="checkbox"
+            <Inline gap={2} align="center">
+              <Checkbox
+                id="inutilizar-entendi"
                 checked={entendi}
-                onChange={(e) => setEntendi(e.target.checked)}
+                onCheckedChange={(v) => setEntendi(v === true)}
                 disabled={busy}
-                aria-label="Entendi que não tem volta"
-              />{' '}
-              Entendi que não tem volta
-            </label>
+              />
+              <label htmlFor="inutilizar-entendi" className="text-[12.5px]">
+                Entendi que não tem volta
+              </label>
+            </Inline>
           </Stack>
         )}
 

@@ -4,6 +4,7 @@ component: resources/js/Pages/ComunicacaoVisual/Ordens.tsx
 owner: wagner
 status: draft
 parent_module: ComunicacaoVisual
+related_us: [US-COMVIS-003]
 related_prototype: n/a (o protótipo da Produção (producao-cv-page.jsx) desenha o quadro do PCP, que é tela viva do Modules/Producao; a lista das OS da CV segue o PT-01 Lista)
 alcance:
   rota: /comunicacao-visual/ordens

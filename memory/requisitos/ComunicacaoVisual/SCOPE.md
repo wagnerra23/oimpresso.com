@@ -5,6 +5,7 @@ migracao_ui: "concluido — 0 Blade servido"
 contains:
   - "AppOrcamentoRapidoController (orçamento rápido do app das lojas, /api/app/orcamentos — PR 16 propostas-app)"
   - "ApontamentoController"
+  - "CartoesDoOrcamentoController — cartões do gerente dentro do orçamento reaberto, pelo contrato do núcleo CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-308)"
   - "DataController"
   - "Http/Middleware/ComunicacaoVisualLiberado (pacote comunicacao_visual_module nas rotas web e API; a página pública do aceite fica fora — UC-CVPAC-01..03)"
   - "InstallController"

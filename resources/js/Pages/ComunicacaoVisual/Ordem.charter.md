@@ -4,7 +4,7 @@ component: resources/js/Pages/ComunicacaoVisual/Ordem.tsx
 owner: wagner
 status: draft
 parent_module: ComunicacaoVisual
-related_prototype: n/a (o protótipo da CV não desenha a ficha da OS; a tela segue o PT-01 com cartões, como a tela da instalação)
+related_prototype: n/a (o protótipo da CV não desenha a ficha da OS; a tela é a ficha de uma OS com o formulário de apontamento das etapas, montada do Design System, sem um Padrão de Tela que a descreva)
 alcance:
   rota: /comunicacao-visual/ordens/{id}
   rota_nome: comunicacao-visual.ordem        # name() da rota — é o que o guard procura
@@ -62,5 +62,5 @@ aviso de apontamento aberto noutra OS. A aba ativa no topo é "Ordens de serviç
 
 ## Refs
 
-- Padrão de Tela: PT-01 · Constituição UI v2: UI-0013 · primitivos de layout ADR 0253
+- Padrão de Tela: nenhum (ficha + formulário de apontamento; a lista é a tela Ordens, PT-01) · Constituição UI v2: UI-0013 · primitivos de layout ADR 0253
 - API de apontamentos: `Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php`

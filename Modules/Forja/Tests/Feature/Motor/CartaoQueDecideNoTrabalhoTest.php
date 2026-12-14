@@ -42,6 +42,7 @@ uses(Tests\TestCase::class);
  * Segunda, 14/12/2026.
  *
  * @covers-us US-FORJA-014
+ * @covers-us US-SELL-083
  */
 function cdtMigrations(): array
 {

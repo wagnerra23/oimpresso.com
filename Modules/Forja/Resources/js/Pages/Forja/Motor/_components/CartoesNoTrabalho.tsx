@@ -52,7 +52,7 @@ async function completos(ids: number[], sinal: AbortSignal): Promise<DoMotor | n
 }
 
 /** De que parte do trabalho o cartão fala, quando a tela junta mais de uma (a venda e as OS dela). */
-export function rotuloDaOrigem(c: Pick<CartaoDoTrabalho, 'origem' | 'ref_id'>): string {
+function rotuloDaOrigem(c: Pick<CartaoDoTrabalho, 'origem' | 'ref_id'>): string {
   switch (c.origem) {
     case 'op':
       return `OP ${c.ref_id}`;
