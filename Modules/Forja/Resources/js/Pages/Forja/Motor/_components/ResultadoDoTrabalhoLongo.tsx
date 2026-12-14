@@ -21,7 +21,6 @@ import {
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Box, Inline, Stack } from '@/Components/layout';
-import type { TarefaNaPagina } from './tipos';
 
 export type TabelaDoTrabalhoLongo = { titulo: string; colunas: string[]; linhas: string[][] };
 
@@ -79,10 +78,10 @@ function Tabela({ t }: { t: TabelaDoTrabalhoLongo }) {
   );
 }
 
-export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: TarefaNaPagina }) {
+export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: { id: number; trabalho_longo?: TrabalhoLongoNaTela | null } }) {
   const [enviando, setEnviando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
-  const longo = (tarefa as TarefaNaPagina & { trabalho_longo?: TrabalhoLongoNaTela | null }).trabalho_longo ?? null;
+  const longo = tarefa.trabalho_longo ?? null;
   if (!longo) return null;
   const r = longo.relatorio;
   const cartoes = r?.propostas?.cartoes ?? [];

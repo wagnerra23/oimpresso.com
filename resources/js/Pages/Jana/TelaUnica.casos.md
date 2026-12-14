@@ -92,3 +92,19 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** O que o motor marcou só para a lista espera "Ver agora". Quando a pessoa pergunta algo, a decisão se
 recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
+
+## UC-JUNICA-13 — Tarefas em duas listas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** "Com você" traz decisões, valores para confirmar e o que só a pessoa pode fazer, com o que é de hoje
+primeiro. "Com a Jana" traz o que ela está fazendo, com as etapas. Terminadas, decididas, lembretes e resultados
+ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa.
+
+## UC-JUNICA-14 — [T0] A Jana avisa na conversa quando termina
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `TelaUnicaTest`)
+
+**Aceite:** A tela pergunta de tempos em tempos só pelas tarefas, sem recarregar, e o servidor responde só ao dono
+da empresa da sessão. O aviso entra abaixo da decisão aberta, com o resultado e a planilha; "Já vi" o dispensa.
+Lembrete e tarefa que a própria pessoa encerrou não viram aviso.
+
+**Regressão que defende:** a atualização apagar o que a pessoa está escrevendo, ou entregar tarefas a quem não é dono.
