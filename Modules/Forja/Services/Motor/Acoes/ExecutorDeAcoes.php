@@ -160,7 +160,8 @@ final class ExecutorDeAcoes
             if (($preparado['status'] ?? null) !== 'pronto') {
                 return $this->fechar($businessId, $tarefa, $preparado, ['status' => (string) ($preparado['status'] ?? 'dispensada'), 'motivo' => $preparado['motivo'] ?? null], $userId);
             }
-            if ($this->degrauDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo) === false) {
+            $degrau = $this->degrauDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo);
+            if ($degrau === false) {
                 return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'parada_regra_desligada', 'motivo' => 'O "faz e me avisa" deste tipo foi desligado antes de rodar: nada saiu.'], $userId);
             }
 
@@ -179,7 +180,12 @@ final class ExecutorDeAcoes
                 if (! $estado['ligado']) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => $estado['motivo']], $userId);
                 }
-                if (! $this->chave->acaoNaLista((string) $tarefa->acao_tipo)) {
+                // A chave por empresa (etapa 5 da tela única) só vale com o sim do dono no cartão:
+                // recibo de degrau ou de regra ("faz e me avisa") lê só a lista fixa.
+                $naLista = $degrau === null
+                    ? $this->chave->acaoNaListaDaEmpresa((string) $tarefa->acao_tipo, $businessId)
+                    : $this->chave->acaoNaLista((string) $tarefa->acao_tipo);
+                if (! $naLista) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => AcaoAoCliente::FORA_DA_LISTA], $userId);
                 }
                 if (! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {

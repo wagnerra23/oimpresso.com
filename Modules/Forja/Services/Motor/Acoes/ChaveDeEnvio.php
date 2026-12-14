@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Acoes;
 
+use App\Services\FeatureFlagService;
 use Modules\Forja\Entities\Motor\Politica;
 
 /**
@@ -22,6 +23,11 @@ use Modules\Forja\Entities\Motor\Politica;
  * `projectmgmt.motor.envio_pessoas` e a da empresa por tipo (`envio_fornecedor`,
  * `envio_funcionario`, `envio_parceiro`), todas da empresa desligadas por padrão. Ligar uma não liga
  * as outras, nem a do cliente.
+ *
+ * Etapa 5 da tela única da Jana ("o sim que executa", RUNBOOK-tela-unica): algumas ações entram
+ * na lista só na empresa com a chave própria ligada ({@see LISTA_POR_EMPRESA}, GrowthBook por
+ * `business_id`, desligada por padrão) e só com o sim do dono NAQUELE cartão: o "faz e me avisa"
+ * (degrau e regra de envio) continua lendo só a lista fixa ({@see acaoNaLista()}) e nunca as manda.
  */
 final class ChaveDeEnvio
 {
@@ -125,7 +131,35 @@ final class ChaveDeEnvio
         return $politica !== null && (bool) $politica->getAttribute($coluna);
     }
 
-    /** A ação está na lista das que podem mandar mensagem ao cliente. */
+    /**
+     * Ação => chave por empresa (GrowthBook, `business_id`). Fora da lista fixa, a ação só manda com
+     * a chave ligada na empresa e o sim do dono no cartão ({@see acaoNaListaDaEmpresa()}).
+     */
+    public const LISTA_POR_EMPRESA = [
+        'avisar_atraso_os' => 'janaSimAvisoAtrasoOs',
+    ];
+
+    /**
+     * A ação manda mensagem nesta empresa quando o DONO aprova o cartão: está na lista fixa, ou é de
+     * {@see LISTA_POR_EMPRESA} com a chave ligada na empresa. Chave sem resposta = desligada.
+     */
+    public function acaoNaListaDaEmpresa(string $acaoTipo, int $businessId): bool
+    {
+        if ($this->acaoNaLista($acaoTipo)) {
+            return true;
+        }
+        $flag = self::LISTA_POR_EMPRESA[$acaoTipo] ?? null;
+        if ($flag === null || $businessId <= 0) {
+            return false;
+        }
+        try {
+            return app(FeatureFlagService::class)->isOn($flag, ['business_id' => $businessId]);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** A ação está na lista fixa das que podem mandar mensagem ao cliente (vale também para o "faz e me avisa"). */
     public function acaoNaLista(string $acaoTipo): bool
     {
         return in_array($acaoTipo, self::acoesDaLista(), true);

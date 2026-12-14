@@ -969,7 +969,7 @@ class MotorController extends Controller
             'marca_link'   => str_contains($texto, AcaoDeCobranca::MARCA_LINK) ? AcaoDeCobranca::MARCA_LINK : null,
             'valores'      => MensagemDoDono::valores($texto),
             'tom'          => (string) ($p['campos']['tom'] ?? 'padrao'),
-            'na_lista'     => $chave->acaoNaLista((string) $t->acao_tipo),
+            'na_lista'     => $chave->acaoNaListaDaEmpresa((string) $t->acao_tipo, $businessId),
             'limite'       => MensagemDoDono::LIMITE_CARACTERES,
             'jeito'        => (array) ($p['jeito'] ?? []),
         ];
@@ -1125,7 +1125,7 @@ class MotorController extends Controller
             return 'Aprovada. O rascunho é criado na próxima rodada.';
         }
         $chave = app(ChaveDeEnvio::class);
-        if (! $chave->acaoNaLista((string) $t->acao_tipo)) {
+        if (! $chave->acaoNaListaDaEmpresa((string) $t->acao_tipo, $businessId)) {
             return 'Aprovada. Esta ação ainda não manda mensagem ao cliente: nada vai para ele.';
         }
         if (! $chave->ligado($businessId)) {
