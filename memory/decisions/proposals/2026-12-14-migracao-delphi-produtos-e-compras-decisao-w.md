@@ -68,6 +68,20 @@ confirma o produto certo na próxima compra.
 - Na busca, o código atual vem primeiro, porque um código antigo pode hoje ser de outro produto.
 - O estoque parte do **saldo atual** do Delphi, não da soma dos movimentos antigos.
 
+## Onde o aviso "a conferir" aparece (regra 4)
+
+| Onde | O que a pessoa vê |
+|---|---|
+| **Na compra e no cadastro do produto** | O selo "a conferir" no item. É o aviso principal: quem lança a compra nem sempre tem acesso às decisões da Jana |
+| **Na Jana** | Um cartão só, com o resumo: "604 itens de compra vieram ligados a um produto que parece errado. Quer conferir?". Ele abre a lista, começando pelos produtos que ainda são comprados |
+
+- Os dois leem a mesma marca: conferiu em um lugar, some do outro.
+- É um cartão por empresa, nunca um por item. O cliente pode dispensar o cartão.
+- A Jana não corrige sozinha. Trocar o produto da compra pode mudar custo e estoque, então a pessoa vê
+  o antes e o depois e confirma.
+- O selo vem primeiro e não depende da Jana. O cartão entra na aba Decisões que já existe e passa para
+  a tela única da Jana quando ela for construída.
+
 ## O que foi medido
 
 Leitura em cópias dos backups de 3 clientes, em 2026-12-14. Os nomes ficam fora porque este
@@ -91,6 +105,8 @@ mesmo errados.
   alteradas à mão.
 - **Criar a marca "a conferir".** O oimpresso já tem a tabela que liga o código do fornecedor ao
   nosso produto (`compras_produto_fornecedor`), mas ela não tem essa marca.
+- **Criar o cartão da Jana.** O motor de decisões já recebe avisos de outros módulos, mas nenhum trata
+  de compra ligada ao produto errado.
 
 ## Para dizer sim ou não
 
