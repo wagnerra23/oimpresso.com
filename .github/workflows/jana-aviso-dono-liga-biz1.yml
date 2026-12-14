@@ -1,0 +1,104 @@
+name: Jana — liga os avisos no WhatsApp do dono na empresa 1
+
+# Decisão [W] 2026-12-14 (RUNBOOK-tela-unica §3, "Avisos no WhatsApp do dono"): ligar os avisos
+# da Jana no WhatsApp do dono só na empresa 1. Caminho normal do sistema: o mesmo do botão
+# "Avisos no meu WhatsApp" (MotorController::avisoCelular), via scripts/deploy/jana-aviso-dono.php:
+# grava `forja_motor_politicas.resumo_whatsapp` da empresa 1 e reserva o celular do dono.
+#
+# O número é o que já está no cadastro do dono. Sem ele (ou igual ao número do canal) o script
+# não grava nada e o job falha dizendo o motivo. O número não aparece no log.
+# Travado: a empresa está escrita no script, sem input. Roda uma vez quando este arquivo chega ao main.
+# Rollback: o dono desliga em Ajustes ("Avisos no meu WhatsApp").
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/jana-aviso-dono-liga-biz1.yml
+
+concurrency:
+  group: jana-aviso-dono-liga-biz1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ligar:
+    name: Liga os avisos do dono na empresa 1 e confere
+    runs-on: ubuntu-latest
+    timeout-minutes: 140
+    env:
+      RDIR: /home/u906587222/domains/oimpresso.com/public_html
+    steps:
+      - name: Setup SSH (receita do deploy.yml)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          cat > "$RUNNER_TEMP/ssh_exec.sh" <<'SH'
+          #!/bin/bash
+          ssh -4 \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=180 \
+              -o ConnectionAttempts=3 \
+              -o ServerAliveInterval=3 \
+              -o ServerAliveCountMax=200 \
+              -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+              "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ssh_exec.sh"
+
+      - name: Warm-up do caminho SSH (Hostinger flaky)
+        run: |
+          for i in 1 2 3; do
+            curl -4 -s -o /dev/null -w "$i:%{http_code} " https://oimpresso.com/login --max-time 15 || true
+          done; echo
+          "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
+
+      # Espera até 60 min: o deploy de a73d5e51 levou 38 min e a 1ª rodada (15 min) desistiu antes.
+      - name: Espera o deploy deste commit chegar ao servidor
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 240); do
+            if "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $GITHUB_SHA HEAD"; then
+              echo "commit $GITHUB_SHA presente no servidor"; exit 0
+            fi
+            echo "ainda não chegou ($i/240)"; sleep 30
+          done
+          echo "::error::o commit não chegou ao servidor em 120 min — deploy não rodou"; exit 2
+
+      - name: Lê antes (só leitura)
+        run: |
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-aviso-dono.php ler" || true
+
+      - name: Liga na empresa 1 e confere
+        run: |
+          set -uo pipefail
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/jana-aviso-dono.php ligar" > "$RUNNER_TEMP/raw.txt" 2>&1
+          rc=$?
+          node - "$RUNNER_TEMP/raw.txt" "$rc" <<'JS'
+          const fs = require('fs');
+          const raw = fs.readFileSync(process.argv[2], 'utf8');
+          const rc = Number(process.argv[3]);
+          const ini = raw.indexOf('{'), fim = raw.lastIndexOf('}');
+          if (ini < 0 || fim <= ini) { console.error('::error::saída sem JSON (rc=' + rc + ')'); console.error(raw.slice(-2000)); process.exit(2); }
+          const j = JSON.parse(raw.slice(ini, fim + 1));
+          const a = j.antes || {}, d = j.depois || {};
+          const md = [
+            '## Avisos da Jana no WhatsApp do dono',
+            '',
+            `- antes: canal pronto ${a.canal_pronto} (motivo ${a.motivo ?? '—'}), motor ligado ${a.motor_ligado}, avisos ${a.resumo_whatsapp}, chave do sistema ${a.sistema_ligado}`,
+            `- gravou: ${j.gravou}${j.parou ? ' — parou: ' + j.parou : ''}`,
+            ...Object.entries(d).map(([b, v]) => `- empresa ${b}: ${v ? 'LIGADO' : 'desligado'}`),
+            `- empresas com avisos ligados: ${(j.empresas_com_resumo_whatsapp || []).join(', ') || 'nenhuma'}`,
+            `- hora do resumo: ${j.hora_do_resumo}`,
+          ].join('\n');
+          console.log(md);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
+          const ok = rc === 0 && d['1'] === true && ['4', '98', '99'].every((b) => d[b] === false);
+          if (!ok) { console.error('::error::os avisos não ficaram ligados só na empresa 1'); process.exit(1); }
+          JS
