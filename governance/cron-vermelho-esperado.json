@@ -1,3 +1,10 @@
 {
-  "silencios": []
+  "silencios": [
+    {
+      "workflow": "jana-ragas-canary.yml",
+      "razao": "A conta da OpenAI está sem crédito desde 10/12: o juiz do RAGAS recebe HTTP 429 credit_balance_exhausted e o canário sai com exit 2 desde 11/12. A causa é cobrança da conta, fora do repo; o próprio runner avisa que não é regressão e não toca o baseline. Volta a valer quando houver crédito.",
+      "expira_em": "2026-12-31",
+      "declarado_por": "C a pedido de W"
+    }
+  ]
 }
