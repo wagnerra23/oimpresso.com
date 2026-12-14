@@ -19,7 +19,7 @@ related_us: [US-SELL-066]
 # Charter — Acerto da consignação (`/vendas/consignacoes/{remessa}/acerto`)
 
 > Roteiro Devolução V3.2, onda 8. Protótipo `renderAcerto`/`fecharAc`. O acerto é uma ocorrência
-> (ADR 0465) `area = consignacao` (AC-0001…). Toda gravação passa pelo `ConsignacaoDaVenda` (REGRA MESTRE).
+> (ADR 0465) `area = consig` (AC-0001…). Toda gravação passa pelo `ConsignacaoDaVenda` (REGRA MESTRE).
 
 **Permissão:** sell.create · **Casos:** [Acerto.casos.md](Acerto.casos.md)
 

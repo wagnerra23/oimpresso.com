@@ -4,6 +4,7 @@
 
 declare(strict_types=1);
 
+use App\Business;
 use App\Domain\Devolucao\Models\ConsignacaoRemessa;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Services\ConsignacaoDaVenda;
@@ -77,23 +78,26 @@ function cs8Usuario(int $bizId, array $permissoes): User
 
 function cs8Como(object $test, User $user): void
 {
+    // Como o SetSessionData: a empresa vai na sessão como objeto (a venda do acerto lê
+    // `session('business')->enable_rp` nos pontos de fidelidade).
+    $negocio = Business::findOrFail((int) $user->business_id);
+    $negocio->forceFill([
+        'date_format' => 'd/m/Y',
+        'time_format' => 24,
+        'currency_precision' => 2,
+        'quantity_precision' => 2,
+        'enabled_modules' => [],
+        'ref_no_prefixes' => ['stock_transfer' => 'CS8T', 'sell_payment' => 'CS8P'],
+        'enable_rp' => 0,
+    ]);
     $test->actingAs($user)->withSession([
         'user' => ['id' => $user->id, 'business_id' => (int) $user->business_id],
-        'business' => [
-            'id' => (int) $user->business_id,
-            'date_format' => 'd/m/Y',
-            'time_format' => 24,
-            'currency_precision' => 2,
-            'quantity_precision' => 2,
-            'enabled_modules' => [],
-            'ref_no_prefixes' => ['stock_transfer' => 'CS8T', 'sell_payment' => 'CS8P'],
-        ],
+        'business' => $negocio,
         'currency' => ['id' => 1, 'thousand_separator' => '.', 'decimal_separator' => ',', 'symbol' => 'R$', 'code' => 'BRL'],
     ]);
     request()->setLaravelSession(app('session')->driver());
     request()->session()->put('user.business_id', (int) $user->business_id);
     request()->session()->put('user.id', (int) $user->id);
-    request()->session()->put('business.date_format', 'd/m/Y');
 }
 
 function cs8Json(): array
@@ -154,8 +158,12 @@ function cs8Lotes(object $t, int $localId): float
 
 function cs8EmPoder(object $t): float
 {
-    return round((float) DB::table('consignacao_remessa_itens')->where('business_id', $t->bizId)
-        ->sum(DB::raw('quantidade - quantidade_vendida - quantidade_devolvida')), 4);
+    // Só remessa aberta conta (a mesma regra do KPI da tela): a cancelada não deixa nada com o revendedor.
+    return round((float) DB::table('consignacao_remessa_itens as i')
+        ->join('consignacao_remessas as r', 'r.id', '=', 'i.remessa_id')
+        ->where('i.business_id', $t->bizId)->where('r.business_id', $t->bizId)
+        ->where('r.estado', ConsignacaoRemessa::ESTADO_ABERTA)
+        ->sum(DB::raw('i.quantidade - i.quantidade_vendida - i.quantidade_devolvida')), 4);
 }
 
 /** Vendas do revendedor (as que valem): quantidade, total, recebido e a receber. */
@@ -185,7 +193,7 @@ function cs8Vitima(object $t): array
         'estoque' => EstoqueFixture::currentStock($t->r, 0, $t->locOutro),
         'remessa' => (array) DB::table('consignacao_remessas')->where('id', $t->remessaOutro)->first(['estado', 'stock_adjustment_id']),
         'itens' => DB::table('consignacao_remessa_itens')->where('remessa_id', $t->remessaOutro)->get(['quantidade', 'quantidade_vendida', 'quantidade_devolvida'])->map(fn ($i) => (array) $i)->all(),
-        'acertos' => DB::table('devolucao_ocorrencias')->where('business_id', $t->outroBizId)->where('area', 'consignacao')->count(),
+        'acertos' => DB::table('devolucao_ocorrencias')->where('business_id', $t->outroBizId)->where('area', DevolucaoOcorrencia::AREA_CONSIGNACAO)->count(),
         'vendas' => DB::table('transactions')->where('business_id', $t->outroBizId)->where('type', 'sell')->count(),
     ];
 }
@@ -340,7 +348,7 @@ it('UC-CONSAC-01 · [V0][E0] acerto em dinheiro: vendeu 12 e voltam 5; a venda d
 
     $o = DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail((int) $r->json('ocorrencia.id'));
     $venda = Transaction::findOrFail($o->acumulador_transaction_id);
-    expect($o->area)->toBe('consignacao')
+    expect($o->area)->toBe('consig')
         ->and($o->modo)->toBe('consignacao')
         ->and($venda->status)->toBe('final')
         ->and($venda->payment_status)->toBe('paid')

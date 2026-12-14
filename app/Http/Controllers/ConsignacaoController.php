@@ -360,7 +360,7 @@ class ConsignacaoController extends Controller
                 DB::raw('(SELECT COALESCE(SUM(i.quantidade), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as saiu'),
                 DB::raw('(SELECT COALESCE(SUM(i.quantidade - i.quantidade_vendida - i.quantidade_devolvida), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as em_poder'),
                 DB::raw('(SELECT COALESCE(SUM((i.quantidade - i.quantidade_vendida - i.quantidade_devolvida) * i.preco_unitario), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as valor_em_poder'),
-                DB::raw("(SELECT COUNT(*) FROM devolucao_ocorrencias o WHERE o.consignacao_remessa_id = r.id AND o.business_id = r.business_id AND o.area = 'consignacao' AND o.estado <> 'cancelada') as acertos")
+                DB::raw("(SELECT COUNT(*) FROM devolucao_ocorrencias o WHERE o.consignacao_remessa_id = r.id AND o.business_id = r.business_id AND o.area = 'consig' AND o.estado <> 'cancelada') as acertos")
             );
         if ($estado !== 'todas') {
             $query->where('r.estado', $estado);

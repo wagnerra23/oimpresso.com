@@ -49,7 +49,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $expedicao onda 7 (compra): null = saiu ao concluir (antes da onda 7) | conclusao | nota
  * @property \Illuminate\Support\Carbon|null $expedida_em onda 7 (compra): quando o estoque saiu
  * @property bool|null $frete_volta onda 7 (compra): o frete da compra entra no acerto? Null = sim (não perguntado)
- * @property int|null $consignacao_remessa_id onda 8: o acerto (area consignacao) é desta remessa
+ * @property int|null $consignacao_remessa_id onda 8: o acerto (area consig) é desta remessa
  * @property int|null $consignacao_transferencia_id onda 8: transferência do que voltou para outro depósito
  */
 class DevolucaoOcorrencia extends Model
@@ -64,7 +64,8 @@ class DevolucaoOcorrencia extends Model
      * Onda 8: acerto da remessa em consignação (AC-0001…). `origem_transaction_id` é o ajuste de estoque
      * da remessa; `acumulador_transaction_id` é a venda do que o revendedor vendeu (null se nada vendeu).
      */
-    public const AREA_CONSIGNACAO = 'consignacao';
+    /** Onda 8: o acerto da consignação. `area` é varchar(10): por isso `consig`. */
+    public const AREA_CONSIGNACAO = 'consig';
 
     public const MODO_COM_NFE = 'com_nfe';
 

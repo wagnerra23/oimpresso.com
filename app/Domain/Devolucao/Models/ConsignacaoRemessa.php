@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Remessa em consignação ao revendedor (Devolução V3.2, onda 8): CS-0001…
  *
  * A mercadoria sai do estoque da loja (ajuste de estoque `stock_adjustment_id`, valor 0) e fica "em
- * poder" do revendedor até o acerto (ocorrência `area = consignacao`, AC-0001…). Aberta enquanto
+ * poder" do revendedor até o acerto (ocorrência `area = consig`, AC-0001…). Aberta enquanto
  * algum item tem unidades em poder; encerrada quando tudo foi vendido ou voltou.
  *
  * Multi-tenant Tier 0 (ADR 0093) via HasBusinessScope.

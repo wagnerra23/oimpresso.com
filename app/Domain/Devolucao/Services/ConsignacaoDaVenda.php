@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  *   6. Vale o preço da remessa.
  *   7. Caixa: cancelar o acerto é recusado só quando o recebimento entrou num caixa já fechado.
  *
- * O acerto (protótipo `renderAcerto`/`fecharAc`) é uma ocorrência `area = consignacao` (AC-0001…):
+ * O acerto (protótipo `renderAcerto`/`fecharAc`) é uma ocorrência `area = consig` (AC-0001…):
  *   - por item: Vendeu + Volta ≤ Em poder; nada informado → recusa;
  *   - o vendido e o que volta saem do ajuste da remessa (voltam à loja); o vendido sai de novo pela
  *     venda; o que volta vai ao depósito escolhido (transferência, se não for o local da remessa);

@@ -132,7 +132,7 @@ class SellReturnController extends Controller
             'r.id', 'r.numero', 'r.rota', 'r.saida_em', 'c.name as contato_nome', 'c.supplier_business_name as contato_empresa',
             \Illuminate\Support\Facades\DB::raw('(SELECT COALESCE(SUM(i.quantidade - i.quantidade_vendida - i.quantidade_devolvida), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as em_poder'),
             \Illuminate\Support\Facades\DB::raw('(SELECT COALESCE(SUM((i.quantidade - i.quantidade_vendida - i.quantidade_devolvida) * i.preco_unitario), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as valor_em_poder'),
-            \Illuminate\Support\Facades\DB::raw("(SELECT COUNT(*) FROM devolucao_ocorrencias o WHERE o.consignacao_remessa_id = r.id AND o.business_id = r.business_id AND o.area = 'consignacao' AND o.estado <> 'cancelada') as acertos"),
+            \Illuminate\Support\Facades\DB::raw("(SELECT COUNT(*) FROM devolucao_ocorrencias o WHERE o.consignacao_remessa_id = r.id AND o.business_id = r.business_id AND o.area = 'consig' AND o.estado <> 'cancelada') as acertos"),
         ])->map(fn ($r) => [
             'id' => (int) $r->id,
             'numero' => (string) $r->numero,
