@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Sells;
 
 use App\Contracts\Fiscal\NotaDaVenda;
+use App\Domain\Devolucao\Services\TravaDaConsignacao;
 use App\Transaction;
 use App\Utils\TransactionUtil;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  *    ({@see self::CAMPOS_LIVRES}) seguem editáveis.
  *  - Venda com pagamento (sem nota): só os valores travam — quantidade e preço das linhas,
  *    descontos, imposto, frete e despesas. Cliente e texto seguem editáveis.
- *  - Venda sem nota nem pagamento: nada muda.
+ *  - Venda de acerto de consignação (onda 8): trava como a nota; corrige-se cancelando o acerto.
+ *  - Venda sem nota, acerto nem pagamento: nada muda.
  *
  * Só RECUSA: não calcula nem grava valor. Para decidir se o pedido muda um valor, lê os números
  * com o mesmo `num_uf` e o mesmo multiplicador que o `createOrUpdateSellLines` usaria ao gravar,
@@ -35,7 +37,7 @@ final class TravaDaVenda
 
     public function __construct(private TransactionUtil $util) {}
 
-    /** @return array{nota: bool, pagamento: bool, itens_valores: bool, cliente: bool, motivo: ?string, campos_livres: list<string>} */
+    /** @return array{nota: bool, acerto: bool, pagamento: bool, itens_valores: bool, cliente: bool, motivo: ?string, campos_livres: list<string>} */
     public function estado(Transaction $venda): array
     {
         $biz = (int) $venda->business_id;
@@ -49,14 +51,16 @@ final class TravaDaVenda
             }
         }
 
+        $acerto = app(TravaDaConsignacao::class)->daVenda($biz, $id);
         $pagamento = $this->temPagamento($biz, $id);
 
         return [
             'nota' => $nota,
+            'acerto' => $acerto !== null,
             'pagamento' => $pagamento,
-            'itens_valores' => $nota || $pagamento,
-            'cliente' => $nota,
-            'motivo' => $nota ? self::MSG_NOTA : ($pagamento ? self::MSG_PAGAMENTO : null),
+            'itens_valores' => $nota || $acerto !== null || $pagamento,
+            'cliente' => $nota || $acerto !== null,
+            'motivo' => $nota ? self::MSG_NOTA : ($acerto ?? ($pagamento ? self::MSG_PAGAMENTO : null)),
             'campos_livres' => self::CAMPOS_LIVRES,
         ];
     }

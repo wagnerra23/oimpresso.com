@@ -1524,7 +1524,7 @@ class SellPosController extends Controller
         }
 
         $only_payment = ! $is_direct_sale && ! auth()->user()->can('sell.update') && auth()->user()->can('edit_pos_payment');
-        if (! $estado['nota'] || $only_payment) {
+        if ((! $estado['nota'] && ! $estado['acerto']) || $only_payment) {
             return null;
         }
 

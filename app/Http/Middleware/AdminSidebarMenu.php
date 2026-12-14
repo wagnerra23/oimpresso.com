@@ -436,6 +436,17 @@ class AdminSidebarMenu
                             );
                         }
 
+                        // Onda 8 do roteiro Devolução V3.2: Vendas › Consignações (remessa ao revendedor e
+                        // acerto), só com a chave VENDAS_CONSIGNACAO ligada para a empresa.
+                        if (auth()->user()->can('sell.view')
+                            && \App\Domain\Devolucao\Services\ConsignacaoDaVenda::ligadaPara((int) request()->session()->get('user.business_id'))) {
+                            $sub->url(
+                                route('vendas.consignacoes.index'),
+                                'Consignações',
+                                ['icon' => '', 'active' => request()->segment(1) == 'vendas' && request()->segment(2) == 'consignacoes']
+                            );
+                        }
+
                         if ($is_admin || auth()->user()->hasAnyPermission(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping'])) {
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'shipments']),

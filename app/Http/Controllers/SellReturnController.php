@@ -89,16 +89,60 @@ class SellReturnController extends Controller
             return $this->moduleUtil->expiredResponse();
         }
 
+        // Onda 8 (Devolução V3.2): com a consignação ligada, o filtro "Consignação" lista as remessas com
+        // unidades em poder do revendedor; "Fazer acerto" abre o acerto (/vendas/consignacoes/{id}/acerto).
+        $consignacao = \App\Domain\Devolucao\Services\ConsignacaoDaVenda::ligadaPara($business_id);
         $nota = (string) request()->query('nota', 'todas');
-        if (! in_array($nota, ['todas', 'nfe', 'sem'], true)) {
+        if (! in_array($nota, $consignacao ? ['todas', 'nfe', 'sem', 'consig'] : ['todas', 'nfe', 'sem'], true)) {
             $nota = 'todas';
         }
         $q = trim((string) request()->query('q', ''));
 
         return Inertia::render('SellReturn/Create', [
-            'vendas' => Inertia::defer(fn () => $this->origemVendas($business_id, $nota, $q), 'origem'),
+            'vendas' => Inertia::defer(fn () => $nota === 'consig' ? null : $this->origemVendas($business_id, $nota, $q), 'origem'),
+            'remessas' => Inertia::defer(fn () => $nota === 'consig' ? $this->remessasEmPoder($business_id, $q) : [], 'origem'),
             'filtros' => ['nota' => $nota, 'q' => $q],
+            'consignacao' => $consignacao,
         ]);
+    }
+
+    /**
+     * Onda 8: remessas em consignação abertas (com unidades em poder do revendedor), dos locais
+     * permitidos ao usuário. Só leitura.
+     *
+     * @return list<array{id:int, numero:string, revendedor:string, rota:?string, saida_em:string, em_poder:float, valor_em_poder:float, acertos:int}>
+     */
+    private function remessasEmPoder(int $business_id, string $q): array
+    {
+        $query = \Illuminate\Support\Facades\DB::table('consignacao_remessas as r')
+            ->leftJoin('contacts as c', fn ($j) => $j->on('c.id', '=', 'r.contact_id')->where('c.business_id', '=', $business_id))
+            ->where('r.business_id', $business_id)
+            ->where('r.estado', 'aberta');
+        $permitidos = auth()->user()->permitted_locations($business_id);
+        if ($permitidos !== 'all') {
+            $query->whereIn('r.location_id', array_map('intval', (array) $permitidos));
+        }
+        if ($q !== '') {
+            $like = '%'.addcslashes(mb_substr($q, 0, 60), '%_\\').'%';
+            $query->where(fn ($w) => $w->where('r.numero', 'like', $like)->orWhere('c.name', 'like', $like)
+                ->orWhere('c.supplier_business_name', 'like', $like)->orWhere('r.rota', 'like', $like));
+        }
+
+        return $query->orderByDesc('r.id')->limit(100)->get([
+            'r.id', 'r.numero', 'r.rota', 'r.saida_em', 'c.name as contato_nome', 'c.supplier_business_name as contato_empresa',
+            \Illuminate\Support\Facades\DB::raw('(SELECT COALESCE(SUM(i.quantidade - i.quantidade_vendida - i.quantidade_devolvida), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as em_poder'),
+            \Illuminate\Support\Facades\DB::raw('(SELECT COALESCE(SUM((i.quantidade - i.quantidade_vendida - i.quantidade_devolvida) * i.preco_unitario), 0) FROM consignacao_remessa_itens i WHERE i.remessa_id = r.id AND i.business_id = r.business_id) as valor_em_poder'),
+            \Illuminate\Support\Facades\DB::raw("(SELECT COUNT(*) FROM devolucao_ocorrencias o WHERE o.consignacao_remessa_id = r.id AND o.business_id = r.business_id AND o.area = 'consig' AND o.estado <> 'cancelada') as acertos"),
+        ])->map(fn ($r) => [
+            'id' => (int) $r->id,
+            'numero' => (string) $r->numero,
+            'revendedor' => (string) ($r->contato_empresa ?: $r->contato_nome),
+            'rota' => $r->rota,
+            'saida_em' => (string) $r->saida_em,
+            'em_poder' => round((float) $r->em_poder, 4),
+            'valor_em_poder' => round((float) $r->valor_em_poder, 2),
+            'acertos' => (int) $r->acertos,
+        ])->values()->all();
     }
 
     /** Vendas finalizadas que podem originar a devolução, a mais recente primeiro. */
