@@ -148,6 +148,8 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
 
   // Ordem de leitura do livro (livro, seção, artigos da seção, próxima seção…) para o
   // "Anterior/Próximo" do rodapé: lê o livro inteiro sem voltar ao índice a cada artigo.
+  // Os dois vizinhos são pré-carregados ao montar (`prefetch="mount"`, cache de 1 min): o clique
+  // — ou a seta do teclado — abre o artigo sem esperar o servidor. Onda F-backend 2026-12-14.
   const { anterior, proximo } = useMemo(() => {
     const ordem: { id: number; title: string }[] = [{ id: book.id, title: book.title }];
     for (const s of book.children) {
@@ -301,7 +303,7 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
               <nav aria-label="Navegar no livro" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {anterior ? (
                   <Button variant="outline" className="h-auto justify-start py-2 text-left" asChild>
-                    <Link href={urlDo(anterior.id)} aria-keyshortcuts="ArrowLeft">
+                    <Link href={urlDo(anterior.id)} aria-keyshortcuts="ArrowLeft" prefetch="mount" cacheFor="1m">
                       <ChevronLeft size={16} aria-hidden />
                       <span className="min-w-0">
                         <span className="block text-xs text-muted-foreground">Anterior</span>
@@ -312,7 +314,7 @@ export default function KnowledgeShow({ item, book, sectionId, articleId }: Prop
                 ) : <span className="hidden sm:block" />}
                 {proximo && (
                   <Button variant="outline" className="h-auto justify-end py-2 text-right" asChild>
-                    <Link href={urlDo(proximo.id)} aria-keyshortcuts="ArrowRight">
+                    <Link href={urlDo(proximo.id)} aria-keyshortcuts="ArrowRight" prefetch="mount" cacheFor="1m">
                       <span className="min-w-0">
                         <span className="block text-xs text-muted-foreground">Próximo</span>
                         <span className="block truncate">{proximo.title}</span>

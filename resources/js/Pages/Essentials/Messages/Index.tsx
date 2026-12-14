@@ -136,19 +136,37 @@ export default function MessagesIndex({
       }
     };
 
-    // Aba em segundo plano não consulta o servidor; ao voltar, busca na hora.
-    const tick = () => {
-      if (document.visibilityState === 'visible') void fetchNew();
+    // Aba em segundo plano não consulta o servidor E não mantém relógio armado (Page
+    // Visibility): o intervalo só existe com a aba visível. Ao voltar, busca na hora e rearma.
+    // (Centrifugo ficou de fora: não há canal por business do Essentials nem publicação no
+    // envio — o cliente/token do repo é do Whatsapp. Onda F-backend 2026-12-14.)
+    let id: ReturnType<typeof setInterval> | null = null;
+    const armar = () => {
+      if (id === null) id = setInterval(() => void fetchNew(), intervalMs);
+    };
+    const desarmar = () => {
+      if (id !== null) {
+        clearInterval(id);
+        id = null;
+      }
+    };
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchNew();
+        armar();
+      } else {
+        desarmar();
+      }
     };
     if (tentarAgora !== tentativaFeita.current) {
       tentativaFeita.current = tentarAgora;
       void fetchNew();
     }
-    const id = setInterval(tick, intervalMs);
-    document.addEventListener('visibilitychange', tick);
+    if (document.visibilityState === 'visible') armar();
+    document.addEventListener('visibilitychange', aoMudarVisibilidade);
     return () => {
-      clearInterval(id);
-      document.removeEventListener('visibilitychange', tick);
+      desarmar();
+      document.removeEventListener('visibilitychange', aoMudarVisibilidade);
     };
   }, [messages, refreshInterval, can.view, can.create, tentarAgora]);
 

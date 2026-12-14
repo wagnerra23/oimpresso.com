@@ -61,14 +61,25 @@ function eremCriar(int $bizId, int $userId, string $nome, string $repeat = 'one_
     ]);
 }
 
-/** `reminders` é prop eager no index() — vem já no primeiro render Inertia. */
-function eremPagina($test): array
+function eremVersao(): string
 {
     $manifest = public_path('build-inertia/manifest.json');
+
+    return file_exists($manifest) ? md5_file($manifest) : '1';
+}
+
+/**
+ * `reminders` é `Inertia::defer` desde a onda F-backend (2026-12-14): só chega no partial reload
+ * — exatamente os headers que o `<Deferred data="reminders">` do navegador manda.
+ */
+function eremPagina($test): array
+{
     $response = $test->withHeaders([
         'X-Inertia' => 'true',
         'X-Requested-With' => 'XMLHttpRequest',
-        'X-Inertia-Version' => file_exists($manifest) ? md5_file($manifest) : '1',
+        'X-Inertia-Version' => eremVersao(),
+        'X-Inertia-Partial-Data' => 'reminders,repeats',
+        'X-Inertia-Partial-Component' => 'Essentials/Reminders/Index',
     ])->get('/essentials/reminder');
 
     $response->assertStatus(200);
@@ -148,4 +159,24 @@ it('UC-EREM-04: criar lembrete grava no meu business e no meu usuário', functio
     expect((int) $row->user_id)->toBe((int) $this->actor->id);
     expect($row->repeat)->toBe('every_month');
     expect(substr((string) $row->time, 0, 5))->toBe('14:00');
+});
+
+it('UC-EREM-05: a lista de lembretes é adiada — o 1º render não carrega a lista e anuncia o defer', function () {
+    eremCriar($this->tenant->id, $this->actor->id, 'UC05 adiado '.uniqid());
+
+    $response = $this->withHeaders([
+        'X-Inertia' => 'true',
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => eremVersao(),
+    ])->get('/essentials/reminder');
+
+    $response->assertStatus(200);
+    expect($response->json('component'))->toBe('Essentials/Reminders/Index');
+    // A lista NÃO vem no primeiro render (é o que deixa o shell pintar antes da query)...
+    expect($response->json('props'))->not->toHaveKey('reminders');
+    // ...mas a página é avisada de que ela existe e chega adiada (é o que o <Deferred> lê).
+    expect(collect($response->json('deferredProps') ?? [])->flatten()->all())->toContain('reminders');
+    // As opções de repetição seguem eager: o form abre sem esperar a lista.
+    expect(collect($response->json('props.repeats'))->pluck('value')->all())
+        ->toBe(['one_time', 'every_day', 'every_week', 'every_month']);
 });

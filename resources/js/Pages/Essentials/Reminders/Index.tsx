@@ -6,7 +6,7 @@
 //   tests: Modules/Essentials/Tests/Feature/RemindersIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router, useForm } from '@inertiajs/react';
+import { Deferred, router, useForm } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Bell, ChevronLeft, ChevronRight, Edit, Plus, Repeat, Search, Trash2 } from 'lucide-react';
@@ -41,6 +41,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/Components/ui/select';
+import { Skeleton } from '@/Components/ui/skeleton';
+import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
 
 interface Reminder {
   id: number;
@@ -54,7 +56,8 @@ interface Reminder {
 interface Option { value: string; label: string; }
 
 interface Props {
-  reminders: Reminder[];
+  /** `Inertia::defer` no controller: `undefined` até o partial reload chegar. */
+  reminders?: Reminder[];
   repeats: Option[];
 }
 
@@ -91,6 +94,7 @@ const dataLocal = (iso: string) => {
 };
 
 export default function RemindersIndex({ reminders, repeats }: Props) {
+  const lista = reminders ?? [];
   const [editTarget, setEditTarget] = useState<Reminder | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Reminder | null>(null);
@@ -188,7 +192,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
   // FullCalendar entregava e o que o usuario espera.
   const doDia = (dia: number) => {
     const alvo = new Date(ano, mes, dia);
-    return reminders.filter((r) => {
+    return lista.filter((r) => {
       const inicio = dataLocal(r.date);
       if (alvo < inicio) return r.repeat === 'one_time' && +inicio === +alvo;
       switch (r.repeat) {
@@ -260,6 +264,8 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
           }
         />
 
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar os lembretes." data="reminders" fallback={<Skeleton className="h-96 w-full" />}>
+        <Deferred data="reminders" fallback={<Skeleton className="h-96 w-full" />}>
         {/* -- navegacao de mes (essenciais-page.jsx:485-495) -- */}
         <Card>
           <CardContent className="py-3" data-contract="toolbar-mes">
@@ -283,7 +289,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
                 </Button>
               )}
               <span className="ml-auto text-xs text-muted-foreground">
-                {reminders.length} lembrete(s) cadastrado(s)
+                {lista.length} lembrete(s) cadastrado(s)
               </span>
             </Inline>
           </CardContent>
@@ -366,7 +372,7 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
           </CardContent>
         </Card>
 
-        {reminders.length === 0 ? (
+        {lista.length === 0 ? (
           <Card>
             <CardContent className="py-6" data-contract="vazio">
               <Stack gap={3} align="start">
@@ -459,6 +465,8 @@ export default function RemindersIndex({ reminders, repeats }: Props) {
             </Card>
           </>
         )}
+        </Deferred>
+        </EssentialsFalhaDeCarga>
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
