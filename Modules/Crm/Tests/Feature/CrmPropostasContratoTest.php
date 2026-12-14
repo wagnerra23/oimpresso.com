@@ -224,12 +224,40 @@ it('UC-CRMPRO-09 · reenviar notifica de novo o contato da proposta, pelo mesmo 
     $contato = \Modules\Crm\Entities\CrmContact::find(DB::table('crm_proposals')->where('id', $minha)->value('contact_id'));
     $contatoVizinho = \Modules\Crm\Entities\CrmContact::find(DB::table('crm_proposals')->where('id', $daVizinha)->value('contact_id'));
 
-    expect(prcProps($quem, 'pode_reenviar')['pode_reenviar'])->toBeTrue();
-    $this->actingAs($quem)->postJson(PRC_ROTA.'/'.$minha.'/reenviar')->assertOk()->assertJson(['success' => true]);
-    \Illuminate\Support\Facades\Notification::assertSentTo($contato, \Modules\Crm\Notifications\SendProposalNotification::class);
+    // A notificação configura o e-mail da empresa no construtor: o 98 ganha um e-mail de teste
+    // (driver array, nada sai) antes da 1ª visita, porque a sessão guarda a empresa; volta ao que era no fim.
+    $emailAntes = DB::table('business')->where('id', PRC_BIZ)->value('email_settings');
+    DB::table('business')->where('id', PRC_BIZ)->update(['email_settings' => json_encode([
+        'mail_driver' => 'array', 'mail_host' => 'smtp.empresa98.test', 'mail_port' => '587', 'mail_username' => 'teste98',
+        'mail_password' => 'x', 'mail_encryption' => 'tls', 'mail_from_address' => 'proposta@empresa98.test', 'mail_from_name' => 'Empresa 98',
+    ])]);
+    try {
+        expect(prcProps($quem, 'pode_reenviar')['pode_reenviar'])->toBeTrue();
+        $this->actingAs($quem)->postJson(PRC_ROTA.'/'.$minha.'/reenviar')->assertOk()->assertJson(['success' => true]);
+        \Illuminate\Support\Facades\Notification::assertSentTo($contato, \Modules\Crm\Notifications\SendProposalNotification::class);
 
-    $this->actingAs($quem)->postJson(PRC_ROTA.'/'.$daVizinha.'/reenviar')->assertNotFound();
-    \Illuminate\Support\Facades\Notification::assertNotSentTo($contatoVizinho, \Modules\Crm\Notifications\SendProposalNotification::class);
+        $this->actingAs($quem)->postJson(PRC_ROTA.'/'.$daVizinha.'/reenviar')->assertNotFound();
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($contatoVizinho, \Modules\Crm\Notifications\SendProposalNotification::class);
+    } finally {
+        DB::table('business')->where('id', PRC_BIZ)->update(['email_settings' => $emailAntes]);
+    }
+});
+
+it('UC-CRMPRO-09 · sem e-mail da empresa configurado, reenviar avisa onde configurar (422) e não envia', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $quem = prcUsuario('prc_envia_test', ['crm.access_proposal']);
+    $minha = prcProposta(PRC_BIZ, 'Sem e-mail', $quem);
+
+    $emailAntes = DB::table('business')->where('id', PRC_BIZ)->value('email_settings');
+    DB::table('business')->where('id', PRC_BIZ)->update(['email_settings' => null]);
+    try {
+        $this->actingAs($quem)->postJson(PRC_ROTA.'/'.$minha.'/reenviar')
+            ->assertStatus(422)->assertJson(['success' => false])
+            ->assertJsonPath('msg', fn ($m) => str_contains((string) $m, 'Configurações'));
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+    } finally {
+        DB::table('business')->where('id', PRC_BIZ)->update(['email_settings' => $emailAntes]);
+    }
 });
 
 it('UC-CRMPRO-09 · reenviar exige crm.access_proposal (403) e quem não é Admin# não reenvia a do colega (404)', function () {

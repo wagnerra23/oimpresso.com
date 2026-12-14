@@ -109,6 +109,7 @@ Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest loca
 **Quando** abro a gaveta e clico em "Reenviar proposta"
 **Então** a tela chama `POST /crm/proposals/{id}/reenviar`, que notifica de novo o contato da proposta pelo mesmo canal
 do envio original (`SendProposalNotification`) e a gaveta avisa "Proposta reenviada para …" · sem `crm.access_proposal`,
-403 (e o botão não aparece) · proposta de outro negócio, ou do colega para quem não é Admin#, devolve 404 e ninguém é notificado.
+403 (e o botão não aparece) · proposta de outro negócio, ou do colega para quem não é Admin#, devolve 404 e ninguém é notificado · sem e-mail da empresa configurado, 422 com o aviso de onde configurar
+(em vez de erro 500), e nada é enviado.
 
 Status: 🧪 — onda F-backend 2026-12-14; `CrmPropostasContratoTest` com `Notification::fake()` (nada sai a contato real).

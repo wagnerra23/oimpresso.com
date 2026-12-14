@@ -260,7 +260,19 @@ class ProposalController extends Controller
         $contato = CrmContact::where('business_id', $business_id)->find($proposta->contact_id);
         abort_if(empty($contato), 404);
 
-        $contato->notify(new SendProposalNotification($proposta));
+        // A SendProposalNotification configura o e-mail da empresa no construtor e cai com 500 se
+        // ele não existe; aqui a falta vira um aviso que diz onde configurar.
+        if (empty(request()->session()->get('business.email_settings'))) {
+            return response()->json(['success' => false, 'msg' => 'O e-mail da empresa não está configurado. Configure em Configurações › Empresa › E-mail e reenvie.'], 422);
+        }
+
+        try {
+            $contato->notify(new SendProposalNotification($proposta));
+        } catch (\Throwable $e) {
+            \Log::warning('crm.propostas.reenviar falhou', ['business_id' => $business_id, 'proposal_id' => $proposta->id, 'erro' => $e->getMessage()]);
+
+            return response()->json(['success' => false, 'msg' => 'Não foi possível reenviar a proposta. Confira o e-mail da empresa e tente de novo.'], 500);
+        }
 
         return response()->json(['success' => true, 'msg' => 'Proposta reenviada para '.$contato->name.'.']);
     }
