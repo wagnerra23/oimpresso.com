@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto cada mesa vendeu; total diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Relatório por mesa
@@ -39,3 +39,6 @@ last_run: "2026-12-03"
   ou pede o JSON da Blade sem escolher local · Então vê só a mesa do A · Dado usuário sem local nenhum · Então não vê
   mesa nenhuma (mesmo desenho do #8986).
 - **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).

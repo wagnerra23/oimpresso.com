@@ -1,7 +1,7 @@
 /**
  * Repair/Show — a timeline mostra o histórico que o servidor manda, e o painel de etapas é real.
  *
- * @covers-us UC-RSHW-07 UC-RSHW-08
+ * @covers-us UC-RSHW-07 UC-RSHW-08 UC-RSHW-09
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
@@ -67,6 +67,19 @@ describe('Repair/Show', () => {
     render(<RepairShow {...({ ...base, fsm: { enabled: true, sale_id: 31 }, activities: [] } as never)} />)
     expect(screen.getByTestId('fsm-panel').textContent).toBe('painel 31')
     expect(screen.queryByText(/iteração futura/)).toBeNull()
+  })
+
+  it('UC-RSHW-09 · situação e forma de pagamento aparecem em PT-BR, pelo rótulo que o servidor manda', () => {
+    const comPagamento = {
+      ...base,
+      sell: { ...sell, payment_status: 'due', payments: [{ id: 1, method: 'cash', amount: 1, paid_on: '' }] },
+      payment_types: { cash: 'Dinheiro' },
+    }
+    render(<RepairShow {...({ ...comPagamento, fsm: { enabled: false, sale_id: 31 }, activities: [] } as never)} />)
+    expect(screen.getByText('Em aberto')).toBeTruthy()
+    expect(screen.getByText('Dinheiro')).toBeTruthy()
+    expect(screen.queryByText('due')).toBeNull()
+    expect(screen.queryByText('cash')).toBeNull()
   })
 
   it('UC-RSHW-08 · com a flag desligada, não há painel', () => {

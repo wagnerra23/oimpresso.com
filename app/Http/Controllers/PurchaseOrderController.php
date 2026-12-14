@@ -15,6 +15,7 @@ use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Services\FeatureFlagService;
+use App\Services\Purchase\PedidosAtrasados;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -198,10 +199,13 @@ class PurchaseOrderController extends Controller
                     'supplier_id' => request()->input('supplier_id') ?: null,
                     'status' => request()->input('status') ?: null,
                     'shipping_status' => request()->input('shipping_status') ?: null,
+                    'atrasados' => request()->boolean('atrasados') ? '1' : null,
                 ],
                 'permissoes' => [
                     'criar' => auth()->user()->can('purchase_order.create'),
                     'editar' => auth()->user()->can('purchase_order.update'),
+                    // Onda E parte 3: "Receber" abre a compra já com o pedido (`/purchases/create?pedido=`).
+                    'receber' => auth()->user()->can('purchase.create'),
                 ],
                 'pedidos' => Inertia::defer(fn () => $this->pedidosDaTela((int) $business_id, request())),
                 'opcoes' => Inertia::defer(fn () => $this->opcoesFiltroPedidos((int) $business_id)),
@@ -322,6 +326,8 @@ class PurchaseOrderController extends Controller
                     'transactions.pay_term_number',
                     'transactions.pay_term_type',
                     'transactions.shipping_status',
+                    // Onda E parte 3: a entrega prometida pelo fornecedor, para a tela marcar o atraso.
+                    'transactions.delivery_date',
                     DB::raw("CONCAT(COALESCE(u.surname, ''),' ',COALESCE(u.first_name, ''),' ',COALESCE(u.last_name,'')) as added_by"),
                     DB::raw('SUM(pl.quantity - pl.po_quantity_purchased) as po_qty_remaining')
                 )
@@ -375,12 +381,22 @@ class PurchaseOrderController extends Controller
     {
         $statuses = $this->purchaseOrderStatuses;
         $envios = $this->transactionUtil->shipping_statuses();
-        $linhas = $this->consultaPedidos($business_id, $request)
+        $consulta = $this->consultaPedidos($business_id, $request);
+        // Onda E parte 3: "Só atrasados" (a régua do cartão do gerente, `PedidosAtrasados`).
+        if ($request->boolean('atrasados')) {
+            $consulta->whereIn('transactions.status', PedidosAtrasados::ABERTOS)
+                ->whereNotNull('transactions.delivery_date')
+                ->whereDate('transactions.delivery_date', '<', now()->toDateString())
+                ->havingRaw('SUM(pl.quantity - pl.po_quantity_purchased) > 0');
+        }
+        $linhas = $consulta
             ->orderBy('transactions.transaction_date', 'desc')
             ->limit(self::LIMITE_TELA + 1)
             ->get();
         $truncado = $linhas->count() > self::LIMITE_TELA;
         $linhas = $linhas->take(self::LIMITE_TELA);
+        $hoje = now();
+        $formatoData = (string) session('business.date_format', config('constants.default_date_format', 'd/m/Y'));
 
         $pedidos = $linhas->map(fn ($row) => [
             'id' => (int) $row->id,
@@ -396,6 +412,14 @@ class PurchaseOrderController extends Controller
             'envio' => $row->shipping_status ?: null,
             'envio_rotulo' => ! empty($row->shipping_status) ? ($envios[$row->shipping_status] ?? $row->shipping_status) : null,
             'adicionado_por' => trim(preg_replace('/\s+/', ' ', (string) $row->added_by)),
+            // Onda E parte 3: entrega prometida (só a data, no formato da empresa) e dias de atraso.
+            'entrega' => ! empty($row->delivery_date) ? \Carbon::parse($row->delivery_date)->format($formatoData) : null,
+            'atraso_dias' => PedidosAtrasados::diasDeAtraso(
+                $row->delivery_date !== null ? (string) $row->delivery_date : null,
+                (string) $row->status,
+                (float) $row->po_qty_remaining,
+                $hoje,
+            ),
         ])->values();
 
         $restanteTotal = (float) $pedidos->sum('restante');
@@ -405,6 +429,7 @@ class PurchaseOrderController extends Controller
             'truncado' => $truncado,
             'kpis' => [
                 'em_aberto' => $pedidos->where('status', '!=', 'completed')->count(),
+                'atrasados' => $pedidos->whereNotNull('atraso_dias')->count(),
                 'restante_total' => $restanteTotal,
                 'restante_total_texto' => $this->formatarQuantidadeComoBlade($restanteTotal),
             ],

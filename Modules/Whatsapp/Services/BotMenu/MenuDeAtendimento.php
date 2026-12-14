@@ -11,6 +11,7 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
+use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
  * Bot de atendimento com menu — responde o cliente antes do humano (US-WA-324).
@@ -21,7 +22,7 @@ use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
  * ficar `HORAS_PARA_REINICIAR` horas sem mensagem do cliente.
  *
  * Nunca responde quando: a flag global está desligada; o canal não tem menu ativo; a conversa já
- * tem atendente; a mensagem veio da importação de histórico ou é antiga (o bot não pode falar
+ * tem atendente; a conversa é do celular do dono (número interno, US-FORJA-014); a mensagem veio da importação de histórico ou é antiga (o bot não pode falar
  * com quem escreveu ontem); a mensagem não é texto. Princípio 8 (fallback): se o envio falha, a
  * conversa segue na fila humana normal.
  *
@@ -52,6 +53,11 @@ final class MenuDeAtendimento
         $conversa = Conversation::query()->withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $biz)->where('id', (int) $inbound->conversation_id)->first();
         if ($conversa === null || $conversa->assigned_user_id !== null || $conversa->is_blocked) {
+            return;
+        }
+        // US-FORJA-014: o celular do dono (avisos do motor) não é cliente; quem responde a ele é o
+        // ResponderAoDonoComLink, com o link dos cartões.
+        if (NumerosInternos::conversaInterna($biz, (string) $conversa->customer_external_id, $conversa->getAttribute('phone_e164'))) {
             return;
         }
         $menu = DB::table('whatsapp_bot_menus')

@@ -21,6 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import SemanaHoras, { type Atendimento, type Bloqueio } from './_components/SemanaHoras';
 import { AtendimentoAcoes, EntrarNaEspera } from './_components/AcoesAgenda';
 
@@ -64,6 +65,14 @@ export default function FisioAgenda(p: Props) {
   const [bloquear, setBloquear] = useState(false);
   const [aberto, setAberto] = useState<Atendimento | null>(null);
   const [espera, setEspera] = useState(false);
+  const { pedir, dialogo } = useConfirmarAcao();
+  const tirarDaEspera = (w: { id: number; paciente: string }) =>
+    pedir({
+      titulo: `Tirar ${w.paciente} da lista de espera?`,
+      descricao: 'A pessoa deixa de receber aviso de vaga. Para voltar, é preciso pôr na lista de novo.',
+      rotuloConfirmar: 'Tirar da lista',
+      onConfirmar: () => router.delete(`/fisio/agenda/espera/${w.id}`, { preserveScroll: true }),
+    });
   const nomeProf = p.profissionais.find((x) => x.id === p.profissional_id)?.nome ?? '';
   const ir = (q: Record<string, string | number>) =>
     router.get('/fisio/agenda', { semana: p.semana, profissional: p.profissional_id, ...q }, { preserveState: true });
@@ -141,7 +150,7 @@ export default function FisioAgenda(p: Props) {
                   </div>
                   {p.pode_editar && (
                     <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground" aria-label={`Tirar ${w.paciente} da lista de espera`}
-                      onClick={() => router.delete(`/fisio/agenda/espera/${w.id}`, { preserveScroll: true })}>Tirar</Button>
+                      onClick={() => tirarDaEspera(w)}>Tirar</Button>
                   )}
                 </div>
               ))}
@@ -153,6 +162,7 @@ export default function FisioAgenda(p: Props) {
       {bloquear && <BloquearHorario p={p} fechar={() => setBloquear(false)} />}
       {aberto && <AtendimentoAcoes a={aberto} fechar={() => setAberto(null)} />}
       {espera && <EntrarNaEspera pacientes={p.pacientes ?? []} fechar={() => setEspera(false)} />}
+      {dialogo}
     </>
   );
 }

@@ -6,27 +6,24 @@ screen: Repair/ProducaoOficina/Index
 path: resources/js/Pages/Repair/ProducaoOficina/Index.tsx
 archetype: kanban
 persona: tecnico
-nota: 74
+nota: 77
 nivel: "Advanced"
-baseline_anterior: 74   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 74   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Kanban F3 com DnD otimista e filtros dinâmicos por vertical; commits pós-baseline foram cosméticos (emoji→lucide, <main> aninhado, 1 token 06-29) — palette crua amber/blue/emerald segue dominante e drawer segue mockado."
-dimensoes: { density: 78, discoverability: 76, speed_to_task: 78, error_recovery: 72, cognitive_load: 76, aesthetic_usability: 74, affordance: 76, brand_confidence: 66, mobile_fit: 70, a11y_wcag: 58, i18n_ptbr: 85, performance_perceived: 76, information_hierarchy: 78, microcopy: 76, internal_consistency: 70, preflight_conformance: 58 }
-gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Constituicao UI v2 (roxo 295)"
-    fix: "100% palette slate/blue/amber cruas, zero token DS, zero primary roxo; nao herda Fundacoes"
-    esforco: alto
-    origin: screen-grades-baseline-2026-05-30
+source: regrade-ux-onda2-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Card operável por teclado (role=button, tabIndex, Enter/Espaço abre, Alt+←/→ move pelo mesmo handleDrop/endpoint, aria-keyshortcuts, anúncio role=status — UC-RPOE-06 invertido como o caso mandava); drawer sem sintoma/fotos/peças/linha do tempo fictícios: mostra o que o card traz e leva à folha da OS, Esc fecha e o foco volta (UC-RPOE-07); paleta slate/amber/blue do drawer e do contador trocada por tokens. Contrato de dado/endpoint intacto."
+dimensoes: { density: 78, discoverability: 78, speed_to_task: 78, error_recovery: 74, cognitive_load: 76, aesthetic_usability: 74, affordance: 80, brand_confidence: 76, mobile_fit: 70, a11y_wcag: 82, i18n_ptbr: 85, performance_perceived: 76, information_hierarchy: 78, microcopy: 80, internal_consistency: 78, preflight_conformance: 72 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
   - dim: "Brand-confidence"
-    best_of_class: "Linear board"
-    fix: "Conteudo do drawer 100% MOCKADO (barulho suspensao, fotos fake, timeline fake); ligar dados reais do card"
+    fix: "Drawer com sintoma/fotos/peças reais exige prop nova por card no controller (backend)"
     esforco: alto
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "A11y-WCAG"
-    best_of_class: "Notion DnD"
-    fix: "Drag-drop HTML5 sem fallback teclado nem aria-grabbed; inacessivel a teclado"
+    origin: regrade-ux-onda2-2026-12-14
+  - dim: "Pre-Flight-conformance"
+    fix: "Card e coluna ainda locais; usar BoardColumn/TaskCard do DS quando existirem em @/Components"
     esforco: alto
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-ux-onda2-2026-12-14
+  - dim: "Mobile-fit"
+    fix: "Grade fixa de 5 colunas; abaixo de 1024 vira rolagem/abas por coluna"
+    esforco: medio
+    origin: regrade-ux-onda2-2026-12-14

@@ -61,6 +61,8 @@ it('cada permissão de tela mostra só o item da sua rota', function (string $pe
     expect(fiscalMenuUrls($u, (int) $this->b98->id))->toBe([$rota]);
 })->with([
     'Notas Fiscais' => ['fiscal.nfe.view', '/fiscal/nfe'],
+    // Onda E (UC-FNFSE-18): a lista de NFS-e ganhou item no menu, com o gate da rota.
+    'Notas de serviço' => ['fiscal.nfse.view', '/fiscal/nfse'],
     'Manifestação' => ['fiscal.dfe.manage', '/fiscal/dfe'],
     'Certificado' => ['fiscal.config.edit', '/fiscal/config'],
     'Tributação' => ['nfe.tributacao.manage', '/nfe-brasil/tributacao'],

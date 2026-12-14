@@ -196,11 +196,15 @@ class NFeEntradaService {
 
 			$stdProd->uCom = $i->product->unit->short_name;
 			$stdProd->qCom = $i->quantity;
-			$stdProd->vUnCom = $this->format($i->purchase_price);
+			// UC-V424/V425: o leiaute aceita até 10 casas no unitário; com o ajuste da empresa sai com as
+			// casas dele, sem cortar o que o valor gravado tem (rejeição 629). Sem ajuste = 10.
+			$casasVun = \App\Support\BR\CasasDecimais::doUnitarioNaNota(
+				\App\Support\BR\CasasDecimais::ajusteDoUnitario($config->unit_price_precision ?? null), $i->purchase_price);
+			$stdProd->vUnCom = $this->format($i->purchase_price, $casasVun);
 			$stdProd->vProd = $this->format(($i->quantity * $i->purchase_price));
 			$stdProd->uTrib = $i->product->unit->short_name;
 			$stdProd->qTrib = $i->quantity;
-			$stdProd->vUnTrib = $this->format($i->purchase_price);
+			$stdProd->vUnTrib = $this->format($i->purchase_price, $casasVun);
 			$stdProd->indTot = 1;
 			$somaProdutos += ($i->quantity * $i->purchase_price);
 

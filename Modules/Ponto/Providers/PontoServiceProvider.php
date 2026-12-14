@@ -66,6 +66,13 @@ class PontoServiceProvider extends ServiceProvider
         $this->app->singleton(\Modules\Ponto\Services\MarcacaoService::class);
         $this->app->singleton(\Modules\Ponto\Services\ReportService::class);
 
+        // Onda D do gerente (US-FORJA-014): o motor da Forja lê o ponto com divergência e as férias
+        // vencendo por contrato do núcleo (só nome e prazo; nada de documento do funcionário).
+        $this->app->tag([
+            \Modules\Ponto\Services\Motor\PontoComDivergenciaSinal::class,
+            \Modules\Ponto\Services\Motor\FeriasVencendoSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \Modules\Ponto\Console\Commands\ImportAfdCommand::class,

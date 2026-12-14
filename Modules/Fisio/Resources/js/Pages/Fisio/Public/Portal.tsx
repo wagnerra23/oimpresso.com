@@ -16,7 +16,12 @@
 // App instalável (T-13): manifesto por link + service worker; a tela do dia abre sem rede em
 // aparelho lembrado (o servidor decide pelo cabeçalho X-Fisio-Offline)  → _components/Instalar.tsx
 // Nada clínico aparece antes do PIN e do consentimento: isso é garantido no servidor.
+// Tema: igual às irmãs públicas (Confirmacao, Escalas, EnvioHistorico): os tokens do DS só existem
+// sob `.cockpit`, e o cockpit.css só entra pelo AppShellV2. O portal fica fora do shell, então
+// importa o CSS e se envolve num `.cockpit` com display:contents.
+import '../../../../../../../resources/css/cockpit.css';
 import { Head, router } from '@inertiajs/react';
+import { useTheme } from '@/Hooks/useTheme';
 import { Award, CalendarDays, FlaskConical, HeartPulse, House, Settings, ShieldCheck, TrendingUp } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -77,7 +82,9 @@ interface Props {
 interface AvaliacaoEstudo { moment_id: number; momento: string; ate: string; questionarios: string[] }
 
 function Moldura({ titulo, clinica, token, children }: { titulo: string; clinica?: string | null; token?: string; children: ReactNode }) {
+  const { effective } = useTheme();
   return (
+    <div className="cockpit" data-theme={effective} style={{ display: 'contents' }}>
     <div className="flex min-h-dvh justify-center bg-background text-foreground" data-screen-label="Fisio · Portal do paciente">
       <Head title={titulo}>
         {token && <link rel="manifest" href={`/fisio/p/${token}/manifest.webmanifest`} />}
@@ -92,6 +99,7 @@ function Moldura({ titulo, clinica, token, children }: { titulo: string; clinica
         )}
         {children}
       </main>
+    </div>
     </div>
   );
 }
@@ -134,6 +142,13 @@ function useTelaNaUrl(): [Tela, (t: Tela) => void] {
     window.history.pushState(window.history.state, '', url);
     setTela(t);
     window.scrollTo(0, 0);
+    // Troca de tela sem recarregar: leva o foco ao título da tela nova, para o leitor de tela anunciar.
+    window.setTimeout(() => {
+      const titulo = document.querySelector<HTMLElement>('main h1, main h2');
+      if (!titulo) return;
+      if (!titulo.hasAttribute('tabindex')) titulo.setAttribute('tabindex', '-1');
+      titulo.focus({ preventScroll: true });
+    }, 0);
   };
   return [tela, ir];
 }

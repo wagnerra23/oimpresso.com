@@ -1,0 +1,30 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Questionarios/Index
+path: Modules/Fisio/Resources/js/Pages/Fisio/Questionarios/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: fisioterapeuta (questionários validados que a clínica usa)
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 78   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
+peso_real: 1.0
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Switch otimista: muda na hora, trava enquanto grava (\"Salvando a escolha…\") e volta se der erro, com aviso de conexão; selos no variant=\"success\" do Badge. Migrar o fetch para router e o defer de instrumentos (backend) ficam para depois. Nota 78→79 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 78, speed_to_task: 78, error_recovery: 78, cognitive_load: 78, aesthetic_usability: 78, affordance: 76, brand_confidence: 74, mobile_fit: 78, a11y_wcag: 76, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 82, microcopy: 86, internal_consistency: 76, preflight_conformance: 76 }
+gaps:
+  - dim: "Internal-consistency"
+    best_of_class: "Inertia useForm"
+    fix: "Ligar questionário e salvar texto via fetch() manual. Migrar para router/useForm."
+    esforco: medio
+    origin: gerente-usabilidade-onda1-2026-12-12
+  - dim: "Performance-perceived"
+    best_of_class: "RUNBOOK-inertia-defer-pattern"
+    fix: "instrumentos chega eager. Inertia::defer + <Deferred>."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

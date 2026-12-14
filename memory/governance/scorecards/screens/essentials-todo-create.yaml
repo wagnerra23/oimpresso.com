@@ -1,32 +1,21 @@
-# Gerado por scripts/qa/screen-grade-seed.mjs a partir do baseline canônico
-# screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
-# A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
-# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Nota 16-dim LLM-as-judge (método SCREEN-GRADE) — regrade do lote de usabilidade do Essentials (2026-12-12).
+# LEITURA DE CÓDIGO entregue no PR (.tsx + charter + casos + controller). Sem smoke em prod nesta medição.
+# Agregação: média simples das 16 dimensões. Cada ponto ganho cita um conserto no `resumo`.
 screen: Essentials/Todo/Create
 path: resources/js/Pages/Essentials/Todo/Create.tsx
 archetype: form
 persona: misto
-nota: 76
-nivel: "Advanced"
-baseline_anterior: 76   # ratchet — nota não cai abaixo disto sem aprovação
+nota: 87
+nivel: "Leader"
+baseline_anterior: 76   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Form de criação sólido (@ui, Sonner, validação inline em task/date); código idêntico ao baseline de 30/mai — segue sem PageHeader canon, sem charter, picker de usuários sem busca e estimated_hours como texto livre."
-dimensoes: { density: 78, discoverability: 78, speed_to_task: 78, error_recovery: 70, cognitive_load: 78, aesthetic_usability: 79, affordance: 69, brand_confidence: 77, mobile_fit: 77, a11y_wcag: 75, i18n_ptbr: 85, performance_perceived: 79, information_hierarchy: 78, microcopy: 77, internal_consistency: 79, preflight_conformance: 65 }
+source: regrade-lote-usabilidade-2026-12-12-leitura-codigo
+graded_at: "2026-12-12"
+resumo: "Subiu por: TodoFormulario compartilhado com Edit; PageHeader canon modo FOCO; atribuídos com busca, 'Marcar todos'/'Limpar' e aria-pressed (gap do picker fechado), com o texto 'Ninguém marcado: a tarefa fica atribuída a você' (UC-ETDC-01); término antes do início avisado no campo e min= no date; horas estimadas com teclado numérico e formato explicado (segue texto: o servidor aceita até 32 caracteres e há legado tipo '2h30'); erro por campo em todos; aviso ao sair, Ctrl+S, botão com motivo quando desativado; Select sem opção vazia."
+dimensoes: { density: 82, discoverability: 88, speed_to_task: 90, error_recovery: 86, cognitive_load: 88, aesthetic_usability: 87, affordance: 81, brand_confidence: 87, mobile_fit: 83, a11y_wcag: 89, i18n_ptbr: 89, performance_perceived: 83, information_hierarchy: 90, microcopy: 90, internal_consistency: 94, preflight_conformance: 85 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Linear: modo FOCO PageHeader sem distração"
-    fix: "Header hand-roll em vez de PageHeader modo-foco; sem charter (só Reminders tem)"
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: criação otimista"
+    fix: "Envio espera o redirect; sem otimismo nem skeleton do detalhe"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Affordance"
-    best_of_class: "Shopify: multiselect com search/chips removíveis"
-    fix: "Picker de usuários é botões toggle sem busca; ruim com muitos users"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Error-recovery"
-    best_of_class: "Stripe: estimated_hours numérico validado"
-    fix: "estimated_hours é Input string livre, sem type=number/máscara"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12

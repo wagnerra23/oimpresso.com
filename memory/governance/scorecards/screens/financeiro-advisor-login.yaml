@@ -6,22 +6,22 @@ screen: Financeiro/Advisor/Login
 path: resources/js/Pages/Financeiro/Advisor/Login.tsx
 archetype: form
 persona: eliana
-nota: 68
-nivel: "Developing"
-baseline_anterior: 50   # ratchet — nota não cai abaixo disto sem aprovação
+nota: 76
+nivel: "Advanced"
+baseline_anterior: 68   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Login do portal contador migrado pra DS v4 (Input/Button/Card/Alert/Checkbox do @/ui + bloco de marca bg-primary roxo, zero cor crua); charter draft live — segue sem 'esqueci a senha'."
-dimensoes: { density: 70, discoverability: 64, speed_to_task: 70, error_recovery: 54, cognitive_load: 74, aesthetic_usability: 72, affordance: 70, brand_confidence: 70, mobile_fit: 72, a11y_wcag: 66, i18n_ptbr: 78, performance_perceived: 72, information_hierarchy: 70, microcopy: 68, internal_consistency: 72, preflight_conformance: 64 }
+source: regrade-ux-financeiro-onda2-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Onda 2 (68→76): mostrar/esconder senha com aria-pressed (sem perder o digitado, testado), aviso de Caps Lock ligado ao campo, erros com id + aria-describedby + role=alert, flash com role status/alert, form aria-busy e 'Entrando…'; a dica do rodapé cobre senha esquecida apontando para o cliente, sem inventar rota de reset (Non-Goal do charter). Fica abaixo de 85 porque o reset de senha segue inexistente no backend e o charter está draft."
+dimensoes: { density: 74, discoverability: 74, speed_to_task: 76, error_recovery: 78, cognitive_load: 78, aesthetic_usability: 76, affordance: 78, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 80, i18n_ptbr: 82, performance_perceived: 74, information_hierarchy: 76, microcopy: 78, internal_consistency: 76, preflight_conformance: 72 }
 gaps:
   - dim: "Error-recovery"
-    best_of_class: "Auth0: lockout/forgot"
-    fix: "Sem 'esqueci a senha', sem rate-limit hint; só reset de password no erro"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    best_of_class: "Auth0: esqueci a senha + aviso de bloqueio"
+    fix: "Sem fluxo de reset no guard web-advisor (TODO backend do charter) nem aviso de rate-limit"
+    esforco: alto
+    origin: regrade-ux-financeiro-onda2-2026-12-13
   - dim: "Pre-Flight-conformance"
-    best_of_class: "Cobranca: charter approved + casos.md"
-    fix: "Charter ainda em status draft e sem casos.md; auth de portal externo merece UC de contrato (login ok, senha errada, grant revogado)"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
+    best_of_class: "Cobranca: charter live + E2E"
+    fix: "Charter draft; sem E2E do login (ok, senha errada, grant revogado)"
+    esforco: medio
+    origin: regrade-ux-financeiro-onda2-2026-12-13

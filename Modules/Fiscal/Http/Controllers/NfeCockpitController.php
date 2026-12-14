@@ -47,6 +47,11 @@ class NfeCockpitController extends Controller
             'focus'  => (string) $request->input('focus', ''),
         ];
 
+        // Onda E · destino do cartão do gerente ("nota rejeitada"): `?nota={id}` abre a gaveta
+        // daquela nota mesmo que ela não esteja na 1ª página da lista. A busca passa pelo escopo
+        // da empresa (HasBusinessScope) e pelo `where` explícito: id de outra empresa = null.
+        $notaFoco = $this->notaFoco((int) $request->query('nota', 0));
+
         // Counts são baratos (SUM/COUNT scoped per business via HasBusinessScope).
         // Eager pra UI mostrar chips imediatamente.
         $counts = $this->computeCounts();
@@ -58,7 +63,40 @@ class NfeCockpitController extends Controller
             'counts'     => $counts,
             'sefazCodes' => $this->sefazCodes($this->cstatsDoBusiness()),
             'rows'       => Inertia::defer(fn () => $this->buildRowsPayload($filters)),
+            'notaFoco'   => $notaFoco,
         ]);
+    }
+
+    /**
+     * Status que "requerem ação" (chip Rejeitadas): a SEFAZ recusou (`rejeitada`), negou o uso
+     * (`denegada`) ou a nota nem chegou lá (`erro_envio`). Os três se resolvem na gaveta da nota
+     * (Retransmitir aceita os três) e são os mesmos que o gerente chama de "nota que não saiu"
+     * (Forja NfeRejeitadaFonte). Até a onda E o `erro_envio` não entrava em chip nenhum.
+     */
+    public const STATUS_REQUER_ACAO = ['rejeitada', 'denegada', 'erro_envio'];
+
+    /** Em andamento: gravada e ainda sem resposta da SEFAZ. */
+    public const STATUS_PROCESSANDO = ['pendente', 'enviando'];
+
+    /**
+     * A linha da nota pedida por `?nota=`, no mesmo formato da lista, ou null quando não existe
+     * nesta empresa. Dois filtros de empresa (escopo global + `where` explícito com a sessão).
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function notaFoco(int $id): ?array
+    {
+        $businessId = (int) session('user.business_id');
+        if ($id <= 0 || $businessId <= 0) {
+            return null;
+        }
+
+        $nota = NfeEmissao::query()
+            ->where('business_id', $businessId)
+            ->whereKey($id)
+            ->first();
+
+        return $nota instanceof NfeEmissao ? $this->mapRow($nota) : null;
     }
 
     /**
@@ -73,8 +111,8 @@ class NfeCockpitController extends Controller
         $nfe         = (clone $base)->where('modelo', '55')->count();
         $nfce        = (clone $base)->where('modelo', '65')->count();
         $autorizadas = (clone $base)->where('status', 'autorizada')->count();
-        $rejeitadas  = (clone $base)->whereIn('status', ['rejeitada', 'denegada'])->count();
-        $processando = (clone $base)->where('status', 'pendente')->count();
+        $rejeitadas  = (clone $base)->whereIn('status', self::STATUS_REQUER_ACAO)->count();
+        $processando = (clone $base)->whereIn('status', self::STATUS_PROCESSANDO)->count();
         $canceladas  = (clone $base)->where('status', 'cancelada')->count();
 
         // Cancelaveis = autorizadas dentro da janela (24h NFC-e / 168h NF-e).
@@ -112,8 +150,8 @@ class NfeCockpitController extends Controller
 
         // Status chip
         if ($filters['status'] === 'autorizadas')  $query->where('status', 'autorizada');
-        if ($filters['status'] === 'rejeitadas')   $query->whereIn('status', ['rejeitada', 'denegada']);
-        if ($filters['status'] === 'processando')  $query->where('status', 'pendente');
+        if ($filters['status'] === 'rejeitadas')   $query->whereIn('status', self::STATUS_REQUER_ACAO);
+        if ($filters['status'] === 'processando')  $query->whereIn('status', self::STATUS_PROCESSANDO);
         if ($filters['status'] === 'canceladas')   $query->where('status', 'cancelada');
 
         // Search: número, chave (44 dígitos), ou últimos 6 da chave

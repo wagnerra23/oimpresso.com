@@ -474,7 +474,7 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
               {permissions.edit && (
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/repair/job-sheet/add-parts/${job_sheet.id}`}>
-                    <Wrench className="mr-1 h-4 w-4" /> Add Peças
+                    <Wrench className="mr-1 h-4 w-4" /> Adicionar peças
                   </Link>
                 </Button>
               )}
@@ -495,9 +495,9 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
               <h2 className="text-sm font-semibold flex items-center gap-2">
                 <Wrench className="h-4 w-4" /> Detalhes da OS
               </h2>
-              <dl className="grid grid-cols-2 gap-3 text-sm">
+              <dl className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
                 <div>
-                  <dt className="text-xs text-muted-foreground">Status legacy</dt>
+                  <dt className="text-xs text-muted-foreground">Status</dt>
                   <dd>{statusBadge ?? <span className="italic text-muted-foreground">—</span>}</dd>
                 </div>
                 <div>
@@ -524,11 +524,11 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
                   <dt className="text-xs text-muted-foreground">Valor estimado</dt>
                   <dd>{job_sheet.estimated_cost_formatted ?? '—'}</dd>
                 </div>
-                <div className="col-span-2">
+                <div className="col-span-2 md:col-span-3">
                   <dt className="text-xs text-muted-foreground">Defeitos relatados</dt>
                   <dd className="whitespace-pre-wrap">{job_sheet.defects ?? '—'}</dd>
                 </div>
-                <div className="col-span-2">
+                <div className="col-span-2 md:col-span-3">
                   <dt className="text-xs text-muted-foreground">Condição do produto</dt>
                   <dd className="whitespace-pre-wrap">{job_sheet.product_condition ?? '—'}</dd>
                 </div>
@@ -572,19 +572,21 @@ export default function JobSheetShow({ job_sheet, fsm, permissions, parts, anexo
             </section>
 
             <section className="rounded-lg border bg-card p-4 space-y-2">
-              <h2 className="text-sm font-semibold">Timeline</h2>
+              <h2 className="text-sm font-semibold">Histórico</h2>
               <Deferred data="activities" fallback={
-                <p className="text-xs text-muted-foreground italic">Carregando timeline…</p>
+                <p className="text-xs text-muted-foreground italic">Carregando histórico…</p>
               }>
                 <TimelineAtividades atividades={activities} vazio="Histórico aparece após ações na OS." testId="jobsheet-timeline" />
               </Deferred>
             </section>
           </div>
 
-          <aside className="space-y-4">
+          {/* No celular a etapa (ação do técnico) vem logo abaixo do cabeçalho, antes do conteúdo
+              longo; a partir de lg volta para a coluna da direita. */}
+          <aside aria-label="Etapa da OS" className="space-y-4 order-first lg:order-none lg:sticky lg:top-4 lg:self-start">
             <section className="rounded-lg border bg-card p-4 space-y-3">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <Play className="h-4 w-4" /> Pipeline FSM
+                <Play className="h-4 w-4" aria-hidden="true" /> Etapa da OS
               </h2>
               <JobSheetFsmPanel
                 jobSheetId={job_sheet.id}

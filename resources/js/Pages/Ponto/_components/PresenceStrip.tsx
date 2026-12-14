@@ -41,9 +41,9 @@ interface Props {
 const statusConfig: Record<Status, { label: string; bgClass: string; ringClass: string; dotClass: string }> = {
   presente: {
     label: 'Presente',
-    bgClass: 'bg-emerald-500 text-white',
-    ringClass: 'ring-emerald-500/40',
-    dotClass: 'bg-emerald-500',
+    bgClass: 'bg-success text-white',
+    ringClass: 'ring-success/40',
+    dotClass: 'bg-success',
   },
   saiu: {
     label: 'Saiu',
@@ -53,9 +53,9 @@ const statusConfig: Record<Status, { label: string; bgClass: string; ringClass: 
   },
   atrasado: {
     label: 'Atrasado',
-    bgClass: 'bg-amber-500 text-white',
-    ringClass: 'ring-amber-500/40',
-    dotClass: 'bg-amber-500',
+    bgClass: 'bg-warning text-white',
+    ringClass: 'ring-warning/40',
+    dotClass: 'bg-warning',
   },
   ausente: {
     label: 'Ausente',

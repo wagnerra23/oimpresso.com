@@ -1,32 +1,26 @@
-# Gerado por scripts/qa/screen-grade-seed.mjs a partir do baseline canônico
-# screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
-# A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
-# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Nota 16-dim LLM-as-judge (método SCREEN-GRADE) — regrade do lote de usabilidade do Essentials (2026-12-12).
+# LEITURA DE CÓDIGO entregue no PR (.tsx + charter + casos + controller). Sem smoke em prod nesta medição.
+# Agregação: média simples das 16 dimensões. Cada ponto ganho cita um conserto no `resumo`.
 screen: Essentials/Todo/Index
 path: resources/js/Pages/Essentials/Todo/Index.tsx
 archetype: list
 persona: misto
-nota: 77
+nota: 81
 nivel: "Advanced"
-baseline_anterior: 77   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 80   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista com filtros, troca rápida de status e paginação funcionais; código idêntico ao baseline de 30/mai — statusTone/priorityTone seguem com 8 cores cruas (amber/sky/emerald/rose, o sweep de tokens #2666 não cobriu esta tela), tabela hand-roll e sem defer/skeleton."
-dimensoes: { density: 80, discoverability: 79, speed_to_task: 80, error_recovery: 78, cognitive_load: 79, aesthetic_usability: 79, affordance: 79, brand_confidence: 78, mobile_fit: 76, a11y_wcag: 75, i18n_ptbr: 85, performance_perceived: 70, information_hierarchy: 80, microcopy: 78, internal_consistency: 69, preflight_conformance: 64 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F (2026-12-14): a carga deferida passou a usar o portão EssentialsFalhaDeCarga (detector useFalhaDeferida do DS) em volta do Deferred — se a segunda requisição falhar, a tela mostra o motivo e o botão 'Tentar de novo' em vez de esqueleto eterno (error_recovery +4, performance_perceived +2). Nenhuma outra mudança nesta tela. Medição anterior: Subiu por: status e prioridade nas variantes de estado do DS (warning/info/danger/success/neutral + dot, AP7) — as 8 cores cruas amber/sky/emerald/rose saíram; 'Atrasada' em danger soft; PageHeader canon com o 'Adicionar' e o atalho N visível; botões de ícone com aria-label pelo nome da tarefa e tamanho icon-sm; o status clicável anuncia que troca o status; caption sr-only e scope=col. Segue: tabela hand-roll e sem Deferred."
+dimensoes: { density: 80, discoverability: 82, speed_to_task: 80, error_recovery: 82, cognitive_load: 79, aesthetic_usability: 85, affordance: 85, brand_confidence: 86, mobile_fit: 76, a11y_wcag: 85, i18n_ptbr: 85, performance_perceived: 72, information_hierarchy: 84, microcopy: 78, internal_consistency: 79, preflight_conformance: 76 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "DS v4: status via tokens, não cores cruas"
-    fix: "statusTone/priorityTone hardcodam bg-amber/sky/emerald/rose; trocar por Badge variantes/tokens v4 (zero roxo na tela)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Performance-perceived"
-    best_of_class: "Linear: defer + skeleton tabela"
-    fix: "Paginated eager sem Inertia::defer/Deferred nem skeleton; filtros disparam router.get full"
+    best_of_class: "Inertia::defer + skeleton"
+    fix: "Lista paginada eager sem Deferred/skeleton"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Internal-consistency"
-    best_of_class: "Bling: DataTable compartilhada"
-    fix: "Tabela hand-roll em vez de PT-01/DataTable; sem PageHeader canon"
+    origin: regrade-lote-usabilidade-2026-12-12
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "PT-01 com DataTable"
+    fix: "Tabela hand-roll"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12

@@ -4,6 +4,7 @@ component: resources/js/Pages/ComunicacaoVisual/Ordens.tsx
 owner: wagner
 status: draft
 parent_module: ComunicacaoVisual
+related_us: [US-COMVIS-003]
 related_prototype: n/a (o protótipo da Produção (producao-cv-page.jsx) desenha o quadro do PCP, que é tela viva do Modules/Producao; a lista das OS da CV segue o PT-01 Lista)
 alcance:
   rota: /comunicacao-visual/ordens
@@ -37,12 +38,13 @@ A gráfica vê as OS que nasceram dos orçamentos aprovados e as leva da arte at
 - Botões só para as etapas que o servidor permite: a próxima, ou direto a "Entregue" quando está pronta para entrega (UC-CVOSL-02, UC-CVOSL-03)
 - Recusa do servidor aparece na tela (UC-CVOSL-04)
 - Quem só vê não tem botão (UC-CVOSL-05)
+- O número da OS abre a ficha dela (`/comunicacao-visual/ordens/{id}`, rota `comunicacao-visual.ordem`, [`Ordem.charter.md`](Ordem.charter.md)): peças, arquivos, produção e instalação
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
 - ❌ Não volta etapa nem cancela OS
-- ❌ Não fatura: ligar a OS à venda/NF-e é decisão [W] pendente (BRIEFING B1)
+- ❌ Não fatura pela lista: marcar entregue fatura só com a flag `comunicacao-visual.faturamento.ligado` (B1, desligada); a venda gerada aparece na ficha
 - ❌ Não substitui o quadro do PCP (Modules/Producao), onde a produção se move por posto
 - ❌ Não muda o valor da OS
 

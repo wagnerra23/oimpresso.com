@@ -13,7 +13,8 @@
  *  - Acabamentos por peça do catálogo da empresa (ilhós, bainha, solda), instalação e entrega
  *    em campos próprios (UC-CVACB-01..03, I2 do BRIEFING). "Outros acréscimos" fica para o resto.
  *  - PDF do orçamento salvo (UC-CVPDF-01), o mesmo que o cliente baixa pelo link (UC-CVPDF-02).
- *  - Ordens e Materiais já têm tela (links no rodapé); Apontamentos segue "em breve".
+ *  - Ordens e Materiais já têm tela (links no rodapé). Apontamentos: o início e o fim de cada impressão
+ *    se registram na ficha da OS (UC-CVOSF-04, 2026-12-14); o cartão leva até as OS.
  *
  * Persona: Larissa — dona/operadora de gráfica pequena, não-técnica, balcão,
  * monitor 1280px. Precisa fechar um orçamento em <2min sem abrir Excel.
@@ -28,7 +29,6 @@
  *
  * TODO (quando o cliente piloto CV ativar — ADR 0105):
  *  - Anexar o PDF direto no WhatsApp (hoje vai o link, e a página do link tem o PDF).
- *  - Tela de Apontamento de máquina (US-COMVIS-004). Por ora a API já existe.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
@@ -36,6 +36,7 @@ import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, Folde
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -49,6 +50,8 @@ import { linkWhatsApp, numeroWhatsApp } from './_components/whatsapp';
 import CustomerSearchAutocomplete, {
   type CustomerSearchResult,
 } from '@/Pages/Sells/_components/CustomerSearchAutocomplete';
+// Onda D do gerente: o cartão que decide é o do motor (o Financeiro e a gaveta da venda importam do mesmo lugar).
+import CartoesNoTrabalho from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho';
 
 interface Material {
   id: number;
@@ -603,6 +606,7 @@ export default function Index({
         leading={<Printer className="h-5 w-5 text-primary" aria-hidden="true" />}
         title="Comunicação Visual"
         subtitle={`Orçamento por m² pra ${bizName} — banner, lona, adesivo, fachada. Calcule na hora, sem abrir o Excel.`}
+        below={<ModuleTabs modulo="Comunicação Visual" />}
       />
       </div>
 
@@ -1295,6 +1299,10 @@ export default function Index({
           </CardContent>
         </Card>
 
+        {/* Onda D do gerente (UC-CVGER-01): os cartões do gerente sobre este orçamento e as OS dele. Só o dono vê,
+            e decide aqui mesmo; a tela só diz onde estão, o cartão é o do motor. */}
+        {salvo && <CartoesNoTrabalho fonte={`/comunicacao-visual/orcamentos/${salvo.id}/cartoes-do-gerente`} />}
+
         {/* Orçamentos salvos — reabrir na calculadora (deferido: lista não entra no 1º paint) */}
         <Card data-contract="orcamentos-salvos">
           <CardHeader>
@@ -1317,7 +1325,7 @@ export default function Index({
         {/* US-COMVIS-003: roteiro com que a OS nasce no quadro do PCP (quem cuida do catálogo) */}
         {podeVerCusto && <RoteiroPadraoCard />}
 
-        {/* Outras áreas: Ordens e Materiais já têm tela; Apontamentos segue em breve (honesto, sem jargão) */}
+        {/* Outras áreas: Ordens, Materiais e Apontamentos (este mora na ficha da OS, UC-CVOSF-04) */}
         <Card data-contract="em-breve">
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -1341,7 +1349,8 @@ export default function Index({
               <ProximaArea
                 icon={<Clock className="h-4 w-4" />}
                 titulo="Apontamentos"
-                texto="Registrar início e fim de cada impressão pra saber quanto cada peça custou de verdade."
+                texto="Registrar início e fim de cada impressão: abra a OS e use o cartão Produção."
+                href="/comunicacao-visual/ordens"
               />
             </div>
           </CardContent>

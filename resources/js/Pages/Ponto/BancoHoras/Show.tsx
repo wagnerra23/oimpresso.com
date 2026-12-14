@@ -30,6 +30,8 @@ import { Grid, Inline, Stack } from '@/Components/layout';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { cn, formatMinutes } from '@/Lib/utils';
 import { fmtDataBr, fmtDataHoraBr } from '@/Lib/datetime-br';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Saldo {
   colaborador_id: number;
@@ -141,6 +143,7 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
   // Guarda defensiva (defesa dupla com o <Deferred>): movimentos é undefined no
   // first render.
   const rows = movimentos?.data ?? [];
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('movimentos', movimentos === undefined);
   // TODO inertia-v3: revisar timing reset (agora so no onFinish)
   const form = useForm({
     minutos: 0,
@@ -149,19 +152,25 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // Mesmas duas checagens de antes, agora com o erro NO CAMPO (antes só num toast que
+    // sumia) e o foco levado até ele. A regra continua no servidor; nada de cálculo aqui.
+    form.clearErrors();
     if (form.data.minutos === 0) {
-      toast.error('Informe minutos diferente de zero.');
+      form.setError('minutos', 'Informe minutos diferente de zero.');
+      document.getElementById('minutos')?.focus();
       return;
     }
     if (form.data.observacao.trim().length < 5) {
-      toast.error('Observação precisa ter pelo menos 5 caracteres.');
+      form.setError('observacao', 'A observação precisa ter pelo menos 5 caracteres.');
+      document.getElementById('obs')?.focus();
       return;
     }
     form.post(`/ponto/banco-horas/${saldo.colaborador_id}/ajuste`, {
       preserveScroll: true,
-      onSuccess: () => toast.success('Ajuste registrado no ledger.'),
-      onError: () => toast.error('Falha ao ajustar.'),
-      onFinish: () => form.reset(),
+      // Limpa só no sucesso: com o reset no onFinish, uma recusa do servidor apagava o
+      // motivo que o usuário tinha acabado de escrever.
+      onSuccess: () => { toast.success('Ajuste registrado no ledger.'); form.reset(); },
+      onError: () => toast.error('Não foi possível registrar o ajuste. Confira os campos destacados.'),
     });
   };
 
@@ -224,7 +233,7 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Deferred data="movimentos" fallback={<div className="p-4"><Skeleton className="h-64 w-full" /></div>}>
+                <Deferred data="movimentos" fallback={falhou ? <PontoErroCarga titulo="Não foi possível carregar os movimentos" tentarDeNovo={tentarDeNovo} /> : <div className="p-4"><Skeleton className="h-64 w-full" /></div>}>
                   {rows.length === 0 ? (
                     <div className="p-8 text-center text-sm text-muted-foreground">Nenhuma movimentação registrada.</div>
                   ) : (
@@ -232,11 +241,11 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
                       <table className="w-full text-[12.5px] leading-[1.5]">
                         <thead>
                           <tr>
-                            <th className={th}>Data</th>
-                            <th className={th}>Referência</th>
-                            <th className={th}>Origem</th>
-                            <th className={cn(th, 'text-right font-mono')}>Minutos</th>
-                            <th className={th}>Observação</th>
+                            <th scope="col" className={th}>Data</th>
+                            <th scope="col" className={th}>Referência</th>
+                            <th scope="col" className={th}>Origem</th>
+                            <th scope="col" className={cn(th, 'text-right font-mono')}>Minutos</th>
+                            <th scope="col" className={th}>Observação</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -324,13 +333,14 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
                       value={form.data.minutos || ''}
                       onChange={(e) => form.setData('minutos', parseInt(e.target.value || '0', 10))}
                       placeholder="Use negativo para débito"
-                      aria-describedby="minutos-ajuda"
+                      aria-describedby={form.errors.minutos ? 'minutos-ajuda minutos-erro' : 'minutos-ajuda'}
+                      aria-invalid={form.errors.minutos ? true : undefined}
                       className={cn(campo, 'h-[34px]')}
                     />
                     <p id="minutos-ajuda" className="mt-2 text-[11.5px] leading-[1.4] text-[var(--text-mute)]">
                       Ex.: 60 (crédito 1h), −30 (débito 30 min).
                     </p>
-                    {form.errors.minutos && <p className="text-xs text-destructive mt-1">{form.errors.minutos}</p>}
+                    {form.errors.minutos && <p id="minutos-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.minutos}</p>}
                   </div>
                   <div>
                     <Label variant="shadcn" htmlFor="obs" className={rotuloCampo}>
@@ -339,13 +349,16 @@ export default function BancoHorasShow({ saldo, acordo, movimentos }: Props) {
                     <Textarea
                       variant="shadcn"
                       id="obs"
+                      aria-required="true"
+                      aria-invalid={form.errors.observacao ? true : undefined}
+                      aria-describedby={form.errors.observacao ? 'obs-erro' : undefined}
                       maxLength={500}
                       value={form.data.observacao}
                       onChange={(e) => form.setData('observacao', e.target.value)}
                       placeholder="Motivo do ajuste (obrigatório)…"
                       className={cn(campo, 'field-sizing-fixed h-[75px] min-h-0')}
                     />
-                    {form.errors.observacao && <p className="text-xs text-destructive mt-1">{form.errors.observacao}</p>}
+                    {form.errors.observacao && <p id="obs-erro" role="alert" className="text-xs text-destructive mt-1">{form.errors.observacao}</p>}
                   </div>
                   <Button type="submit" disabled={form.processing} className="h-[30px] w-full gap-1.5 rounded-[8px] text-[12.5px] font-semibold">
                     <Check size={14} aria-hidden="true" />

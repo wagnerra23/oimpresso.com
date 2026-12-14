@@ -45,3 +45,18 @@ export function paraUrl(f: Filtro, extra: Record<string, string> = {}): string {
   const s = u.toString();
   return s ? '?' + s : '';
 }
+
+/** As vistas que compartilham o filtro (UC-PCV-06). */
+export const VISTAS_COM_FILTRO = ['/producao/quadro', '/producao/linha'];
+
+/**
+ * Onda E (2026-12-14) · UC-PCV-06 — endereço da aba: entre Quadro e Linha do tempo a aba leva o filtro da URL
+ * atual (`q`, `so`, `resp`, `setor`, normalizado por `paraUrl`); a OS aberta no painel, o agrupar e o dia ficam.
+ * Para as outras abas, o endereço puro.
+ */
+export function urlDaAba(ativa: string, destino: string, search: string): string {
+  if (!VISTAS_COM_FILTRO.includes(ativa) || !VISTAS_COM_FILTRO.includes(destino)) return destino;
+  const u = new URLSearchParams(search);
+  const so = u.get('so');
+  return destino + paraUrl({ q: u.get('q') ?? '', so: so === 'atrasadas' || so === 'arte' ? so : 'todas', resp: u.get('resp') ?? '', setor: u.get('setor') ?? '' });
+}

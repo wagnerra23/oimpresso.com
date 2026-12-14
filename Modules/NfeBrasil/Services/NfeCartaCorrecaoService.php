@@ -52,6 +52,32 @@ class NfeCartaCorrecaoService
         private readonly ?Closure $toolsFactory = null,
     ) {}
 
+    /** Limite de cartas de correção por nota (nSeqEvento 1-20, Ajuste SINIEF 07/2005). */
+    public const MAX_SEQUENCIA = 20;
+
+    /**
+     * Próximo número de carta de correção desta nota: a maior sequência JÁ AUTORIZADA pela SEFAZ
+     * mais um. Tentativa rejeitada não conta (a SEFAZ não registrou aquele número, ele pode ser
+     * usado de novo). Quem decide o número é o servidor: até a onda E a tela mandava sempre 1, a
+     * 2ª carta da mesma nota caía na idempotência abaixo e voltava a 1ª como se fosse a nova
+     * (auditoria Fiscal 2026-12-11, A1). Passa de {@see self::MAX_SEQUENCIA} quando o limite acabou.
+     *
+     * Só leitura; `business_id` explícito (sem depender da sessão).
+     */
+    public function proximaSequencia(int $businessId, int $nfeEmissaoId): int
+    {
+        $maior = NfeEvento::withoutGlobalScopes() // SUPERADMIN: filtro explícito por business_id logo abaixo
+            ->where('business_id', $businessId)
+            ->where('emissao_id', $nfeEmissaoId)
+            ->where('tipo', '110110')
+            ->where('status', 'autorizado')
+            ->get(['payload_json'])
+            ->map(fn (NfeEvento $e): int => (int) ($e->payload_json['n_seq_evento'] ?? 0))
+            ->max();
+
+        return ((int) ($maior ?? 0)) + 1;
+    }
+
     public function aplicar(
         int $businessId,
         int $nfeEmissaoId,

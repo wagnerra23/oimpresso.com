@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + criterio de aceite verificavel (D
 por_que: o contrato dura — "esta tela e a VENDA, nao a Ordem-de-Servico", "o historico chega deferido" e "o valor sai formatado em pt-BR" sobrevivem a qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Detalhe da venda-de-reparo
@@ -104,6 +104,18 @@ last_run: "2026-12-06"
 - **Regressão que defende:** o bloco mostrava um texto de "iteração futura" no lugar do painel.
 - **Teste:** `tests/js/repair-show-timeline.test.tsx`
 - **Status: 🧪**
+
+## UC-RSHW-09 · Situação e forma de pagamento em PT-BR
+- **Persona:** atendente conferindo se a venda de reparo está paga.
+- **Aceite:** Dado `payment_status` = `paid`/`partial`/`due` · Então a tela mostra Pago/Parcial/Em aberto; a forma de
+  cada pagamento sai pelo rótulo de `payment_types` (prop que o controller já manda), nunca a chave crua (`cash`).
+- **Regressão que defende:** a tela exibia `Due`/`Cash` (chave do UltimatePOS em inglês, só capitalizada).
+- **Teste:** `tests/js/repair-show-timeline.test.tsx` — *"UC-RSHW-09 · situação e forma de pagamento aparecem em PT-BR, pelo rótulo que o servidor manda"*.
+- **Status: 🧪** _vitest local verde em 2026-12-14_
+
+> **Revalidação 2026-12-14 (`last_run`):** só apresentação — "Timeline" virou "Histórico", cabeçalhos da tabela com
+> `scope="col"`, UC-RSHW-09 acima. Valores (preço/total da linha, pagamentos) seguem exatamente como o servidor manda,
+> sem formatação nova. UC-RSHW-01..08 sem mudança de comportamento.
 
 ---
 

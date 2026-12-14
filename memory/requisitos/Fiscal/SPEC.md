@@ -719,3 +719,19 @@ Como prestador do regime normal, quero que a DPS leve finNFSe, indFinal, cIndOp,
 > blocked_by: regulamentação do split payment; EFD-Reinf só para quem tem retenção a declarar
 
 **Implementado em:** _pendente_ — nenhum código.
+
+## Onda E — telas da gráfica no ar (2026-12-14)
+
+Ajustes nas telas que a gráfica usa todo dia (emitir a nota da venda, ver rejeição, notas recebidas,
+certificado). Nada transmite à SEFAZ ou à prefeitura por padrão, e nenhum dado fiscal gravado muda.
+
+- [x] A carta de correção pega o número no servidor (maior autorizada + 1, até 20); a tela manda só o texto. Antes a 2ª carta da mesma nota devolvia a 1ª e nada ia à SEFAZ (auditoria 2026-12-11, A1; UC-FNFE-84 — implementado em `Modules/NfeBrasil/Services/NfeCartaCorrecaoService.php` (`proximaSequencia`, `MAX_SEQUENCIA`) · `Modules/Fiscal/Http/Controllers/AcoesController.php` (`cartaCorrecao`) · `resources/js/Pages/Fiscal/_components/AcoesNota.tsx`).
+- [x] "Rejeitadas" inclui a nota com erro de envio e "Processando" a que está enviando, nos chips e na lista (UC-FNFE-85 — `Modules/Fiscal/Http/Controllers/NfeCockpitController.php`).
+- [x] `/fiscal/nfe?nota={id}` abre a gaveta daquela nota, só se for da empresa; é o destino do cartão "nota rejeitada" do gerente e do aviso de rejeição na emissão pela venda (UC-FNFE-86 — `NfeCockpitController::notaFoco` · `resources/js/Pages/Fiscal/Nfe.tsx` · `resources/js/Pages/Sells/_components/VdNfeEmitModal.tsx`).
+- [x] Inutilizar números pede conferência da faixa e um "entendi" antes de enviar (auditoria A3; UC-FNFE-87 — `resources/js/Pages/Fiscal/_components/InutilizacaoModal.tsx`).
+- [x] Notas recebidas ordenam pelo prazo mais curto (`?ordem=prazo`) e realçam a nota do cartão (`?nota=`, só da empresa); no dia do prazo a pílula diz "hoje" (UC-FDFE-19 — `Modules/Fiscal/Http/Controllers/DfeController.php` · `resources/js/Pages/Fiscal/Dfe.tsx`).
+- [x] "Notas de serviço" (`/fiscal/nfse`) entra no menu Fiscal para quem tem `fiscal.nfse.view` (UC-FNFSE-18 — `Modules/Fiscal/Http/Controllers/DataController.php`).
+- [x] A validade do certificado diz "vence hoje" no dia e "EXPIRADO" só depois; o texto do A3 é direto (auditoria M7/M8; UC-FCFG-21 — `resources/js/Pages/Fiscal/_lib/validade-certificado.ts` · `resources/js/Pages/Fiscal/Config.tsx`).
+- [x] Emissão pela venda: rejeição mostra o motivo real e o link para a nota; "sem resposta ainda" é separado de "não foi enviada"; saiu a frase "Título lançado no contas a receber", que a emissão não faz (auditoria A8/A15; UC-NFSD-07 para o detalhe da NFS-e — `VdNfeEmitModal.tsx` · `VdNfseEmitModal.tsx` · `resources/js/Pages/Nfse/Show.tsx`).
+- Testes: `Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php` (MySQL, empresas 98 e 99) · `tests/js/fiscal-onda-e-telas.test.tsx`.
+

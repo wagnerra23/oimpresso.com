@@ -5,8 +5,8 @@ irmaos: Ordens.charter.md (lei) · Ordens.tsx (código)
 tecnica: Caso de uso = narrativa do gerente da gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS da CV nascia em "arte" e nada a avançava; ficava aberta para sempre e não havia onde vê-las fora do quadro do PCP.
 owner: wagner
-last_run: "2026-12-07"
-last_run_ci: "2026-12-07 — a tela ganhou o filtro Atrasadas, a ordem pelo prazo e o selo Atrasada (UC-CVPRZ-03/04); rodam na lane verticais-pest (PrazoPrometidoContratoTest) e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
+last_run: "2026-12-14"
+last_run_ci: "2026-12-14 — onda E parte 1: o número da OS virou link para a ficha (Ordem.casos.md UC-CVOSF-01) e o menu passou a aparecer para quem só cuida do catálogo ou só muda a etapa (UC-CVMENU-02); os casos rodam na lane verticais-pest (OsFichaContratoTest). Os outros UCs não foram rodados nesta data. ---- 2026-12-07 — a tela ganhou o filtro Atrasadas, a ordem pelo prazo e o selo Atrasada (UC-CVPRZ-03/04); rodam na lane verticais-pest (PrazoPrometidoContratoTest) e no vitest cv-prazo deste PR; os outros UCs não foram rodados nesta data. ---- 2026-12-06 — nasce com a tela; vitest local tests/js/cv-ordens-materiais.test.tsx 5 passed (UC-CVOSL-03..05). Os casos de API rodam na lane verticais-pest deste PR (OrdensCvContratoTest)."
 ---
 
 # Casos de Uso & Aceite — Ordens de serviço (`/comunicacao-visual/ordens`)
@@ -29,6 +29,7 @@ last_run_ci: "2026-12-07 — a tela ganhou o filtro Atrasadas, a ordem pelo praz
 | UC-CVOSL-06 | Marcar entregue pela tela com faturamento ligado gera UMA venda com o total do orçamento | must `[V0]` | `OsConcluidaPelaTelaViraVendaTest` | 🧪 |
 | UC-CVOSL-07 | Com o faturamento desligado, marcar entregue só conclui a OS | must `[V0]` | `OsConcluidaPelaTelaViraVendaTest` | 🧪 |
 | UC-CVMENU-01 | As abas do módulo seguem a permissão (Orçamento, Ordens, Agenda, Materiais) | should | `OrdensCvContratoTest` | 🧪 |
+| UC-CVMENU-02 | Quem só cuida do catálogo ou só muda a etapa tem aba e item no menu, que leva à primeira aba | should | `OsFichaContratoTest` | 🧪 |
 | UC-CVPRZ-03 | "Atrasadas" traz só as OS em aberto com o prazo passado, desta empresa, as mais atrasadas primeiro | must `[T0]` | `PrazoPrometidoContratoTest` · `cv-prazo.test.tsx` | 🧪 |
 | UC-CVPRZ-04 | Ordenar pelo prazo põe o que vence antes em cima e quem não tem prazo no fim | should | `PrazoPrometidoContratoTest` · `cv-prazo.test.tsx` | 🧪 |
 
@@ -94,6 +95,15 @@ Agenda; quem cuida do catálogo tem Materiais.
 
 Status: 🧪
 
+## UC-CVMENU-02 · Quem só cuida do catálogo ou só muda a etapa tem aba e item no menu · `should`
+
+**Dado** um usuário só com `comvis.material.manage` **Então** a única aba dele é Materiais e acabamentos, e o item
+Comunicação Visual do menu leva direto a ela. **Dado** um só com `comvis.os.update_status` **Então** as abas são Ordens
+e Agenda, e o item leva às Ordens. Sem permissão da CV, nenhuma aba e nenhum item. Até 2026-12-14 o item só aparecia
+para quem via orçamento ou OS, e esses dois ficavam sem caminho no menu para a tela que podiam abrir.
+
+Status: 🧪
+
 ## UC-CVPRZ-03 · "Atrasadas" traz só as OS em aberto com o prazo passado, desta empresa, as mais atrasadas primeiro · `must` `[T0]`
 
 > **Âncora:** CR-EXT-08 ([CASOS-REAIS-EXTREME](../../../../memory/requisitos/ComunicacaoVisual/CASOS-REAIS-EXTREME.md))
@@ -121,3 +131,4 @@ Status: 🧪
 - 2026-12-06 · [CC] carimbado por criar-tela.mjs e preenchido com os casos da auditoria de uso (B4, I1).
 - 2026-12-07 · UC-CVOSL-06/07: a conclusão pela tela chega ao faturamento (B1+B4), uma vez; lane verticais-pest.
 - 2026-12-07 · [CC] prazo prometido: filtro Atrasadas e ordem pelo prazo (UC-CVPRZ-03/04, CR-EXT-08).
+- 2026-12-14 · [CC] onda E: o número abre a ficha da OS (Ordem.casos.md) e o menu segue as abas (UC-CVMENU-02).
