@@ -166,6 +166,11 @@ function ucMotor179Contrato(): ConversaDoMotor
             return $userId === UC_MOTOR_179_DONO;
         }
 
+        public function precisaDeRespostaDeAgora(string $pergunta): bool
+        {
+            return true;
+        }
+
         public function perguntar(int $businessId, int $userId, string $pergunta): array
         {
             $this->perguntas[] = [$businessId, $userId, $pergunta];

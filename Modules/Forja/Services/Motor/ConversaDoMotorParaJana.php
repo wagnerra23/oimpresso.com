@@ -39,9 +39,20 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
 {
     public const CAMINHO_DO_MOTOR = '/forja/motor';
 
+    /**
+     * Intenções que não pedem nada e não falam de cartão: números gerais e conversa comum. Todas as
+     * outras (inclusive as que nascerem depois) exigem a resposta de agora.
+     */
+    private const PODEM_REPETIR = ['ajuda', 'sinais', 'por_que', 'resultado'];
+
     public function disponivelPara(int $businessId, int $userId): bool
     {
         return app(DonoDaEmpresa::class)->confere($businessId, $userId);
+    }
+
+    public function precisaDeRespostaDeAgora(string $pergunta): bool
+    {
+        return ! in_array(app(ConversaComDono::class)->intencao($pergunta), self::PODEM_REPETIR, true);
     }
 
     public function perguntar(int $businessId, int $userId, string $pergunta): array

@@ -383,6 +383,8 @@ Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php
 # Observabilidade do chat SSE — raiz/correlação, ponto único Langfuse, retrieval
 # filho e contrato estrutural dos dois adapters. SQLite/HTTP fake, sem provider real.
 Modules/Jana/Tests/Feature/Telemetry/ChatStreamObservabilityTest.php
+# UC-JCHAT-18: pedido e decisão nunca recebem resposta guardada. Cache e IA dublês, sem banco.
+Modules/Jana/Tests/Feature/Chat/RespostaGuardadaNaoValeParaPedidoTest.php
 Modules/Jana/Tests/Feature/Memoria/Telemetry/RetrievalTelemetryDecoratorTest.php
 Modules/Jana/Tests/Feature/Telemetry/LangfuseAgentTelemetryListenerTest.php
 tests/Feature/Modules/Copiloto/AdapterResolverTest.php
