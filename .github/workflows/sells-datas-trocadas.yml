@@ -74,7 +74,7 @@ jobs:
       - name: Conta (só leitura)
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan sells:datas-trocadas --json --no-ansi" \
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan sells:datas-trocadas --json --detalhe --no-ansi" \
             > "$RUNNER_TEMP/raw.txt"
           node - "$RUNNER_TEMP/raw.txt" <<'JS'
           const fs = require('fs');
@@ -95,6 +95,14 @@ jobs:
             `|---|---|---|---|---|---|---|`,
             ...j.empresas.map(e => `| ${e.business_id} | ${e.date_format} | ${e.vendas} | ${e.trocadas} | ${e.no_futuro} | ${e.primeira} | ${e.ultima} |`),
           ];
+          for (const e of j.empresas) {
+            if (!e.detalhe) continue;
+            const cols = Object.keys(e.detalhe.vendas[0] || {});
+            linhas.push('', `### Empresa ${e.business_id} — cada venda trocada`, '', `| ${cols.join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`,
+              ...e.detalhe.vendas.map(v => `| ${cols.map(c => v[c] ?? '').join(' | ')} |`),
+              '', 'Vendas criadas nos mesmos dias:', '',
+              ...Object.entries(e.detalhe.mesmo_dia).map(([d, m]) => `- ${d}: ${m.vendas_criadas} criadas · ${m.trocadas} trocadas · ${m.gravadas_no_proprio_dia} gravadas no próprio dia`));
+          }
           const md = linhas.join('\n');
           console.log(md);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
