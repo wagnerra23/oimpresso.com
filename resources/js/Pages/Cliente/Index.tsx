@@ -93,6 +93,7 @@ import PlacasMainTab from './_drawer/PlacasMainTab';
 import { Avatar as ClienteAvatar } from './_components/Avatar';
 import { ActiveChip } from './_components/ActiveChip';
 import { tipoDoRascunho } from './_drawer/tipo-do-rascunho';
+import { lerTipoLembrado, tipoInicial } from './_drawer/tipo-lembrado';
 import { TipoPill, TagChip, FrescorPill, SaldoCell } from './_components/Pills';
 // PTDP Onda 2 — KPI strip clicável (5 cards-filtro · substitui 4 KpiCard estáticos).
 import {
@@ -744,7 +745,9 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           saldo_devedor: 0,
           last_purchase_at: null,
           created_at: new Date().toISOString(),
-          tipo: null,
+          // UC-CIDX-48 — o cadastro novo sem tipo abre em PF (cliente de balcão); fornecedor novo sem
+          // escolha lembrada continua abrindo em PJ.
+          tipo: draftType === 'supplier' && lerTipoLembrado() === null ? 'PJ' : null,
           fantasia: null,
           tags: [],
           segmento: null,
@@ -2196,9 +2199,9 @@ function ClienteSheet({
   // padrão PJ quando falta). Antes era um estado fixo em 'PJ' sem nenhum `setTipo`, e a gaveta
   // dizia "Pessoa jurídica" até para contato com CPF (medição 2026-11-25, A-01). Acompanha a troca
   // feita na aba Identificação pelo `onSaved` dela.
-  const [tipo, setTipo] = useState<'PF' | 'PJ'>(contact?.tipo ?? 'PJ');
+  const [tipo, setTipo] = useState<'PF' | 'PJ'>(contact ? tipoInicial(contact) : 'PJ');
   useEffect(() => {
-    setTipo(contact?.tipo ?? 'PJ');
+    setTipo(contact ? tipoInicial(contact) : 'PJ');
   }, [contact?.id, contact?.tipo]);
   // Fix Wagner 2026-05-27 — version counter pra forçar remount do EnderecoTab
   // SÓ quando CNPJ lookup explicitamente persistir endereço (sobrescrita autorizada

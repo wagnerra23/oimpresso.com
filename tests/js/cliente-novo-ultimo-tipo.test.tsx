@@ -2,7 +2,8 @@
 //
 // Pedido [W] 2026-12-07 para a ROTA LIVRE (loja de roupas, vende para pessoa física): a gaveta do
 // cadastro novo abria sempre em "Pessoa jurídica" (protótipo `cliente-drawer760.jsx`). Agora abre no
-// último tipo que a pessoa escolheu neste navegador (localStorage); sem histórico, continua PJ.
+// último tipo que a pessoa escolheu neste navegador (localStorage); sem histórico, abre em PF (UC-CIDX-48,
+// atrito T5 da medição por tarefa de 2026-12-14).
 // Cadastro novo = o que `POST /cliente/draft` cria: nome vazio e sem tipo. Cadastro existente sem tipo
 // não muda (segue PJ). Aberto em PF pela memória, o tipo é gravado (PATCH), como se a pessoa tivesse
 // clicado, para não reabrir em PJ com CPF no campo de CNPJ.
@@ -32,7 +33,14 @@ const marcado = () => screen.getAllByRole('radio').find((b) => b.getAttribute('a
 const novo = { id: 501, name: '', tipo: null };
 
 describe('Cliente · Novo cliente lembra o último tipo', () => {
-  it('UC-CIDX-41 · sem histórico, o cadastro novo abre em Pessoa jurídica e não grava nada', async () => {
+  it('UC-CIDX-48 · sem histórico, o cadastro novo abre em Pessoa física e grava o tipo PF', async () => {
+    render(<IdentificacaoTab contact={novo} />);
+    expect(marcado()).toBe('Pessoa física');
+    await waitFor(() => expect(corpos).toContainEqual({ tipo: 'PF' }));
+  });
+
+  it('UC-CIDX-41 · Pessoa jurídica lembrada: o cadastro novo abre em PJ e não grava nada', async () => {
+    window.localStorage.setItem(TIPO_LEMBRADO_KEY, 'PJ');
     render(<IdentificacaoTab contact={novo} />);
     expect(marcado()).toBe('Pessoa jurídica');
     await new Promise((r) => setTimeout(r, 0));
@@ -57,10 +65,10 @@ describe('Cliente · Novo cliente lembra o último tipo', () => {
     expect(marcado()).toBe('Pessoa jurídica');
   });
 
-  it('UC-CIDX-41 · localStorage que lança erro não quebra a gaveta (abre em PJ)', () => {
+  it('UC-CIDX-48 · localStorage que lança erro não quebra a gaveta (cadastro novo abre em PF)', () => {
     const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado'); });
     render(<IdentificacaoTab contact={novo} />);
-    expect(marcado()).toBe('Pessoa jurídica');
+    expect(marcado()).toBe('Pessoa física');
     spy.mockRestore();
   });
 });

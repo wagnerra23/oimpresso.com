@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-14"
 ---
 
 > ℹ️ **`last_run` 2026-12-08 → 2026-12-10 (G-6): linha acima das abas.** A faixa do título ganhou a linha de
@@ -411,10 +411,18 @@ last_run: "2026-12-10"
 ## UC-CIDX-41 · "Novo cliente" abre no último tipo de pessoa escolhido `[should]`
 - **Persona:** Larissa (ROTA LIVRE, loja de roupas) — quase todo cliente dela é pessoa física.
 - **Como usa:** "Novo cliente" na lista, que abre a gaveta na aba Identificação.
-- **Aceite:** Dado que a pessoa escolheu "Pessoa física" num cadastro · Quando clica em "Novo cliente" de novo, no mesmo navegador · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo (como se ela tivesse clicado) · E sem escolha anterior a gaveta abre em "Pessoa jurídica" e nada é gravado · E um cadastro existente sem tipo não muda pela lembrança (segue PJ) · E se o navegador bloquear o armazenamento local a gaveta abre em PJ, sem erro.
+- **Aceite:** Dado que a pessoa escolheu "Pessoa física" num cadastro · Quando clica em "Novo cliente" de novo, no mesmo navegador · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo (como se ela tivesse clicado) · E com "Pessoa jurídica" lembrada a gaveta abre em PJ e nada é gravado · E um cadastro existente sem tipo não muda pela lembrança (segue PJ) · E sem escolha anterior vale o UC-CIDX-48 (abre em PF).
 - **Âncora de contrato:** pedido [W] 2026-12-07 para a ROTA LIVRE; desvio consciente do protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx`, que abre sempre em PJ (o padrão sem histórico continua o do protótipo). Cadastro novo = o que `POST /cliente/draft` cria (`ClienteAutosaveController::draft`: nome vazio, sem tipo). A lembrança é por navegador (`localStorage`, chave `oimpresso.cliente.ultimoTipo`), não por usuário no servidor.
 - **Teste:** `tests/js/cliente-novo-ultimo-tipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-41 …`. Falha no código anterior (o cadastro novo abria em PJ mesmo com PF escolhido).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-48 · Cliente novo sem escolha anterior abre em Pessoa física `[should]`
+- **Persona:** balcão de gráfica ou de loja: quem compra sem empresa é pessoa física, com CPF.
+- **Como usa:** "Novo cliente" na lista, num navegador que ainda não escolheu tipo de pessoa.
+- **Aceite:** Dado um navegador sem escolha guardada · Quando a pessoa clica em "Novo cliente" · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo · E se o navegador bloquear o armazenamento local, também abre em PF, sem erro · E fornecedor novo sem escolha guardada segue abrindo em PJ · E um cadastro existente sem tipo continua PJ.
+- **Âncora de contrato:** atrito T5 da medição por tarefa (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §10, 2026-12-14: "o cadastro novo abre em Pessoa jurídica — cliente de balcão exige trocar") e pedido [W] 2026-12-14 para consertar. Desvio consciente do protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx`, que abre em PJ. A lembrança do UC-CIDX-41 continua valendo por cima deste padrão.
+- **Teste:** `tests/js/cliente-novo-ultimo-tipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-48 …`. Com o padrão antigo (PJ) os dois casos `UC-CIDX-48` ficam vermelhos (medido local em 2026-12-14).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-14: 5/5 verdes.
 
 ## UC-CIDX-42 · "Novo fornecedor" cria fornecedor, que aparece na compra `[must]`
 - **Persona:** Larissa (ROTA LIVRE) dando entrada numa nota de compra de fornecedor novo.
