@@ -965,6 +965,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "#12361 consertou a data padrão da venda React em empresa m/d/Y (14/12 gravava 12/02/2027); a contagem das vendas antigas afetadas só existe no banco de prod, inalcançável pela sessão (PR #12379, UC-SDT-01)"
+    },
+    "jana-modelo-smoke.yml": {
+      "nome": "Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica as variáveis do .env que fixam modelo, a config resolvida e uma chamada de chat e uma de sugestão pelo laravel/ai",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "#12399 trocou o modelo padrão da Jana para gpt-6-luna; o modelo que responde em produção e as variáveis que o fixam só existem no servidor, inalcançável pela sessão"
     }
   }
 }
