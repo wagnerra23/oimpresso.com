@@ -961,3 +961,5 @@ Modules/Jana/Tests/Feature/ModulosConectadosTest.php
 Modules/Jana/Tests/Feature/TelaUnicaTest.php
 # Contador de decisões no item Jana do menu (UC-SB-23): [T0] só da empresa da sessão, só para o dono.
 Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php
+# Importadores do Delphi (Python): roda scripts/legacy-migration/tests com bancos de mentira.
+tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php
