@@ -48,6 +48,7 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Textarea } from '@/Components/ui/textarea';
 import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular';
+import CartaoResumo, { type Resumo } from './_components/CartaoResumo';
 import DecisoesDoDia from './_components/DecisoesDoDia';
 import EnvioAoCliente from './_components/EnvioAoCliente';
 import { AvisoDePausa, BotaoPausar } from './_components/PausaDoMotor';
@@ -81,15 +82,6 @@ import {
 } from './_components/tipos';
 
 type Medida = { medidas: number; sucessos: number; recuperado: number };
-
-type Resumo = {
-  data: string;
-  texto: string;
-  redigido_por: 'regra' | 'ia';
-  notificado_em: string | null;
-  lido_em: string | null;
-  novo: boolean;
-};
 
 type Fonte = { tipo: 'tarefa' | 'sinal' | 'resultados' | 'politica' | string; id: number | string };
 
@@ -374,33 +366,6 @@ function PergunteAoMotor({
             </p>
           )}
         </form>
-      </CardContent>
-    </Card>
-  );
-}
-
-function CartaoResumo({ resumo }: { resumo: Resumo | null }) {
-  return (
-    <Card data-contract="resumo" className="mt-4">
-      <CardHeader className="pb-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">Resumo da manhã</CardTitle>
-          {resumo?.novo && <Badge variant="info">Novo</Badge>}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
-        {resumo ? (
-          <>
-            <p className="whitespace-pre-line">{resumo.texto}</p>
-            <p className="text-xs text-muted-foreground">
-              {resumo.redigido_por === 'ia'
-                ? 'Texto redigido pela IA; cada número foi conferido com a conta do sistema.'
-                : 'Montado pelo sistema a partir das contas de hoje.'}
-            </p>
-          </>
-        ) : (
-          <p className="text-muted-foreground">O resumo de hoje ainda não saiu. Ele é montado todo dia às 6h.</p>
-        )}
       </CardContent>
     </Card>
   );
