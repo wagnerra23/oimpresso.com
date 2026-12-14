@@ -115,3 +115,20 @@ test('UC-RGC-02 Tier 0 — o negócio 99 não entra nas linhas, grupos nem locai
     $this->withHeaders($this->inertia)->get('/reports/customer-group?tela=nova')->assertForbidden();
     $this->withHeaders([])->get('/reports/customer-group')->assertForbidden();
 });
+
+// ── Onda F-backend (2026-12-14): participação de cada grupo no total do período ────────────────────────
+
+test('UC-RGC-03 valor — participação = total do grupo ÷ soma das linhas do período; o 99 não entra', function () {
+    [$a, $b] = rgcCenario($this->business->id, $this->user->id); // A = 500 + 250 = 750 · B = 80 (o rascunho de 999 não conta)
+    $alheio = $this->seededSupportClientTenant();
+    rgcCenario($alheio->id, \App\User::factory()->create(['business_id' => $alheio->id])->id); // controle: mesma janela, outro negócio
+
+    $props = rgcPage($this)['props'];
+    $linhas = collect($props['linhas'])->keyBy('grupo');
+
+    // Caminho 1: o total é a soma das linhas da tela (nada de fórmula nova): 750 + 80 = 830.
+    expect((float) $props['total'])->toEqual(830.0)->toEqual((float) collect($props['linhas'])->sum('total'));
+    // Caminho 2: conta à mão — 750 / 830 = 90,36…% → 90,4 · 80 / 830 = 9,63…% → 9,6.
+    expect((float) $linhas[$a]['participacao'])->toEqual(90.4);
+    expect((float) $linhas[$b]['participacao'])->toEqual(9.6);
+});
