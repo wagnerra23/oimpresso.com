@@ -515,6 +515,9 @@ Route::group(
             ->name('forja.motor.conferencia');
         Route::post('/conferencia/{titulo}', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'marcar'])
             ->whereNumber('titulo')->name('forja.motor.conferencia.marcar');
+        // O financeiro digita o celular do cliente na linha "Cliente sem celular" (contacts.mobile).
+        Route::post('/conferencia/{titulo}/celular', [\Modules\Forja\Http\Controllers\Motor\ConferenciaController::class, 'celular'])
+            ->whereNumber('titulo')->name('forja.motor.conferencia.celular');
         // Onda C: memória do dono e motivo do não. "O que o gerente sabe de você": só o dono anota,
         // muda, apaga e confirma ou descarta palpite. Item: m<id> (memória) ou rc<id> (regra do cliente).
         Route::post('/memoria', [\Modules\Forja\Http\Controllers\Motor\MemoriaController::class, 'lembrar'])

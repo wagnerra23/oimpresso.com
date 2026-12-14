@@ -30,7 +30,7 @@ uses(Tests\TestCase::class);
  *   a conversa guarda o texto com o marcador), e só para `business.owner_id`.
  * - Celular do dono igual ao número do canal: não envia e diz o motivo (a tela mostra a frase).
  * - O celular do dono sai da caixa de entrada e do robô de menu, só na empresa dele.
- * - O dono escreve do celular dele: o Whatsapp chama `RecebeMensagemDoDono` (sem o texto).
+ * - O dono escreve do celular dele: o Whatsapp chama `RecebeMensagemDoDono` com o texto; cliente não chama.
  *
  * O notificador é FALSO (subclasse que só guarda): nenhuma mensagem é enfileirada nem enviada.
  * Empresas 1 e 2 (nunca a 4). Dono 7 na empresa 1, dono 8 na empresa 2. Era-sqlite: tabelas sintéticas.
@@ -308,7 +308,7 @@ it('UC-MOTOR-177 · celular do dono igual ao número do canal é recusado, e só
         ->and(NumerosInternos::mesmoNumero('48999991234', '48999991235'))->toBeFalse();
 });
 
-it('UC-MOTOR-176 · mensagem do dono vira pedido de link novo pelo contrato, sem o texto; a de cliente não', function () {
+it('UC-MOTOR-176 · mensagem do dono vai à Forja pelo contrato, com o texto; a de cliente, mesmo com código, não', function () {
     $canal1 = waAvisoCanal(1, '+55 48 3333-0000');
     $canal2 = waAvisoCanal(2, '+55 48 3222-0000');
     $doDono = waAvisoConversa(1, $canal1, '+5548999991234');
@@ -318,21 +318,22 @@ it('UC-MOTOR-176 · mensagem do dono vira pedido de link novo pelo contrato, sem
         ->and($this->notificador->envios)->toBe([]); // reservar não manda nada
 
     $recebe = new class implements RecebeMensagemDoDono {
-        /** @var list<array{int, int}> */
+        /** @var list<array{int, int, string}> */
         public array $chamadas = [];
 
-        public function mensagemDoDono(int $businessId, int $userId): void
+        public function mensagemDoDono(int $businessId, int $userId, string $texto = ''): void
         {
-            $this->chamadas[] = [$businessId, $userId];
+            $this->chamadas[] = [$businessId, $userId, $texto];
         }
     };
     app()->instance(RecebeMensagemDoDono::class, $recebe);
     $ouvinte = new ResponderAoDonoComLink();
 
-    $ouvinte->handle(new OmnichannelMessageReceived(waAvisoRecebida(1, $doDono, 'APROVAR TUDO')));
-    $ouvinte->handle(new OmnichannelMessageReceived(waAvisoRecebida(1, $cliente)));
-    $ouvinte->handle(new OmnichannelMessageReceived(waAvisoRecebida(2, $mesmoNumeroNa2)));
-    expect($recebe->chamadas)->toBe([[1, 7]]);
+    $ouvinte->handle(new OmnichannelMessageReceived(waAvisoRecebida(1, $doDono, '  aprova X7K9 ')));
+    // O cliente (e o mesmo número em outra empresa) mandando um código não chega à Forja (UC-MOTOR-379).
+    $ouvinte->handle(new OmnichannelMessageReceived(waAvisoRecebida(1, $cliente, 'X7K9')));
+    $ouvinte->handle(new OmnichannelMessageReceived(waAvisoRecebida(2, $mesmoNumeroNa2, 'X7K9')));
+    expect($recebe->chamadas)->toBe([[1, 7, 'aprova X7K9']]);
 
     // Mensagem antiga ou que saiu da empresa não conta.
     $velha = waAvisoRecebida(1, $doDono);

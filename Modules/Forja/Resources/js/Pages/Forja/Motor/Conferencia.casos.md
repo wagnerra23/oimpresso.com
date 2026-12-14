@@ -4,13 +4,13 @@ casos: Forja · motor de decisão · /forja/motor/conferencia
 irmaos: Conferencia.charter.md (lei) · Conferencia.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso: /forja/motor/conferencia
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste (Pest escrito, aguarda run verde) · ⬜ não verificado · ❌ quebrou.
-> Persona: **dono da empresa** e quem cuida do financeiro. Todos nascem 🧪: os testes rodam só no CI.
+> Persona: **dono da empresa** e **quem cuida do financeiro** (não dono, UC-MOTOR-390..394). Todos nascem 🧪: os testes rodam só no CI.
 
 ## UC-MOTOR-100 · Título vencido há mais de um ano aparece na conferência
 Dado um título a receber aberto que venceu há 400 dias e outro que venceu há 30, quando a conferência roda, só o de 400 dias aparece, com o motivo "Vencido há mais de um ano" e a frase com os dias de atraso. Título quitado ou de contas a pagar nunca entra.
@@ -48,10 +48,30 @@ Status: 🧪 (`ConferenciaTest.php`)
 Dado um cliente com um título vencido normal e um título vencido duplicado, a cobrança do motor só leva o título normal, com total refeito; cliente com todos os títulos suspeitos não recebe cartão. O lembrete antes do vencimento também pula o título suspeito. Depois que o dono marca como certo, o título volta para a cobrança.
 Status: 🧪 (`ConferenciaTest.php`)
 
-## UC-MOTOR-109 · Tela e rotas só para o dono
-As rotas `forja.motor.conferencia` e `forja.motor.conferencia.marcar` existem no grupo do motor e apontam para o `ConferenciaController`, que checa o dono da empresa da sessão. Sem nada suspeito, a conferência devolve lista vazia (estado vazio da tela).
+## UC-MOTOR-109 · Tela e rotas no grupo do motor, com a empresa da sessão
+As rotas `forja.motor.conferencia` e `forja.motor.conferencia.marcar` existem no grupo do motor e apontam para o `ConferenciaController`, que lê a empresa da sessão e checa o dono dela (marcar é só do dono; a tela também abre para o financeiro, UC-MOTOR-390). Sem nada suspeito, a conferência devolve lista vazia (estado vazio da tela).
 Status: 🧪 (`ConferenciaTest.php`)
 
 ## UC-MOTOR-130 · Recusa "valor errado" põe o título na conferência
 Dado que o dono recusou uma cobrança com o motivo "valor errado", os títulos daquela cobrança aparecem na conferência com o motivo "O dono disse que o valor está errado" e a data da recusa, e o motor não os cobra. Vale por 180 dias, só na empresa do dono; recusa com outro motivo não marca nada. Marcar como certo tira o título da conferência.
 Status: 🧪 (`ConferenciaTest.php`)
+
+## UC-MOTOR-390 · Quem cuida do financeiro abre a conferência e vê o que pode fazer
+Dado um usuário que não é o dono, com a permissão que abre os títulos a receber (`financeiro.contas_receber.view` ou `financeiro.dashboard.view`), quando ele abre a conferência, a tela abre com os títulos e o aviso "O que você pode fazer aqui", sem o botão "Está certo" (que segue só do dono, e devolve 403 se chamado por ele). Sem permissão de editar cliente, a linha não mostra o campo de celular; sem permissão de editar lançamento, o link diz "Ver no financeiro". Usuário sem nenhuma das permissões do financeiro recebe 403.
+Status: 🧪 (`Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php` · `tests/js/forja-conferencia-celular.test.tsx`)
+
+## UC-MOTOR-391 · Celular do cliente digitado na linha "Cliente sem celular"
+Dado um título na conferência por "Cliente sem celular", com cliente cadastrado nesta empresa, quando o financeiro digita o celular com DDD e salva, o número fica gravado no cadastro do cliente (só dígitos, com o nono dígito) e o título sai da lista. Número curto, telefone fixo, título sem cliente cadastrado ou título que não está mais na conferência por esse motivo são recusados com a frase na linha, e nada muda.
+Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php` · `forja-conferencia-celular.test.tsx`)
+
+## UC-MOTOR-392 · O link da linha cai no título na Visão Unificada
+Dado um título suspeito, o link "Arrumar no financeiro" abre a Visão Unificada na aba A receber, com a busca pelo número e o dia do vencimento, e a lista dela traz aquele título e não o vizinho de outro dia. Título sem número também ganha link, pelo dia do vencimento.
+Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
+
+## UC-MOTOR-393 · Título arrumado sai da lista sozinho e o motor volta a cobrar
+Dado na empresa 98 um título de valor zero, um com vencimento digitado três anos à frente, dois títulos repetidos e um de cliente sem celular, o motor não cobra nenhum. Quando o financeiro corrige o valor e o vencimento na gaveta da Visão Unificada, cancela um dos repetidos lá e grava o celular na linha, cada título sai da lista na hora, nada fica bloqueado e a cobrança do motor do próximo ciclo leva os quatro clientes, com o valor corrigido.
+Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
+
+## UC-MOTOR-394 · Outra empresa não vê nem grava celular nos clientes desta
+Dado títulos suspeitos nas empresas 98 e 99, inclusive um título da 99 com o mesmo id de cliente de um cliente da 98, o financeiro da 99 só vê os títulos da 99, não grava celular em título da 98 e não grava no cadastro da 98 pelo título dele. Gravar o celular de um cliente da 99 não muda nada na 98.
+Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)

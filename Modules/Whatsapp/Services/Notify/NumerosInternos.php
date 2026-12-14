@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Schema;
  *
  *  - some da caixa de entrada (Caixa Unificada, endpoints do Inbox e app das lojas) e do disparo em massa;
  *  - o robô de menu não responde a ela e a memória de cliente não a conta;
- *  - a mensagem que o dono manda dali vira só um pedido de link novo ({@see \App\Contracts\Atendimento\RecebeMensagemDoDono}).
+ *  - a mensagem que o dono manda dali vai, com o texto, para {@see \App\Contracts\Atendimento\RecebeMensagemDoDono}
+ *    (código curto do cartão, resumo, pergunta ou link novo; a resposta volta só ao dono).
  *
  * Celular brasileiro chega do canal com ou sem o 9 (o WhatsApp de números antigos usa 12 dígitos):
  * guardamos as duas formas, "+55DD9XXXXXXXX" e "+55DDXXXXXXXX", para casar com `customer_external_id`

@@ -5208,7 +5208,7 @@
       "type": "component",
       "module": "Forja",
       "name": "ConferenciaController + ConferenciaDeCobrancas",
-      "desc": "conferência das cobranças (/forja/motor/conferencia, motor fase 4): lista os títulos a receber suspeitos (vencido há mais de 1 ano, possível duplicado, pagamentos que cobrem o valor, pagamento maior que o título, cliente sem celular, valor zero ou negativo, vencimento fora do normal, valor errado dito pelo dono na recusa); o motor não cobra nenhum deles até alguém corrigir ou marcar como certo (POST forja/motor/conferencia/{titulo}, tabela forja_motor_conferencias)"
+      "desc": "conferência das cobranças (/forja/motor/conferencia, motor fase 4): lista os títulos a receber suspeitos (vencido há mais de 1 ano, possível duplicado, pagamentos que cobrem o valor, pagamento maior que o título, cliente sem celular, valor zero ou negativo, vencimento fora do normal, valor errado dito pelo dono na recusa); o motor não cobra nenhum deles até alguém corrigir ou marcar como certo (POST forja/motor/conferencia/{titulo}, só o dono, tabela forja_motor_conferencias); quem cuida do financeiro (financeiro.contas_receber.view) também entra e grava o celular do cliente na linha (POST forja/motor/conferencia/{titulo}/celular, contacts.mobile, customer.update)"
     },
     {
       "id": "component:Forja/DataController + InstallController",

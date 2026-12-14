@@ -49,6 +49,8 @@ use Modules\Jana\Entities\AcaoAprovacao;
  *
  * A tela do celular (motor fase 4) decide pelo mesmo caminho e passa `origem: celular`, que vai no
  * recibo (`contexto.origem`) e na recusa (`explicacao.recusa.origem`). Sem origem = tela do computador.
+ * O código curto do cartão respondido no WhatsApp do dono também passa por aqui, com `origem: whatsapp`
+ * e o mesmo hash do texto visto (cobrança e pagamento nunca chegam por esse caminho).
  */
 final class DecisaoDoDono
 {
@@ -94,7 +96,10 @@ final class DecisaoDoDono
     /** De onde veio a decisão, quando não foi a tela do computador: vai no recibo (`contexto.origem`). */
     public const ORIGEM_CELULAR = 'celular';
 
-    public const ORIGENS = [self::ORIGEM_CELULAR];
+    /** O dono respondeu, do celular dele, o código curto do cartão no WhatsApp (Celular\CodigoDoCartao). */
+    public const ORIGEM_WHATSAPP = 'whatsapp';
+
+    public const ORIGENS = [self::ORIGEM_CELULAR, self::ORIGEM_WHATSAPP];
 
     /** Teto da janela de desfazer, em minutos (a configuração não passa disso). */
     public const DESFAZER_MAXIMO = 60;

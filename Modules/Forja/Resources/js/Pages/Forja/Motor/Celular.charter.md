@@ -94,11 +94,17 @@ Desde a US-FORJA-014 ("Avisos no meu WhatsApp", na tela do computador):
 - Resumo da manhã: na hora escolhida (`forja_motor_politicas.hora_resumo`, padrão 06:00) no fuso da
   empresa (`business.time_zone`), até 3 horas depois, uma vez por dia, só com proposta pendente.
   Texto: "Bom dia! Resumo do motor de hoje. Primeiro: <cartão>. Você tem N cobranças para aprovar
-  hoje, total R$ X" + link novo + "Responder aqui não aprova nada: a decisão é só no cartão."
+  hoje, total R$ X" + os códigos dos primeiros cartões + link novo + "Para aprovar por aqui, responda
+  o código do cartão. Cobrança e pagamento só pelo link."
 - Check-in: de 3 em 3 horas entre 9h e 22h (fuso da empresa), só com cartão urgente (`aviso = imediato`)
   ainda não avisado (`forja_motor_tarefas.avisada_dono_em`); o mesmo cartão nunca é avisado duas vezes.
-- Resposta: o dono escreve para o número da empresa e recebe um link novo (no máximo um a cada 2 min,
-  30 por dia). O texto dele nunca aprova nem recusa nada.
+- Resposta (`CodigoDoCartao` + `RespostaDoDonoNoWhatsapp`): do número reservado para o dono, o código
+  curto do cartão ("ABC4") aprova aquele cartão pela mesma `DecisaoDoDono` (hash do texto visto, recibo
+  com origem `whatsapp`), uma vez, por `codigo_whatsapp_minutos` (padrão 30); "desfaz ABC4" desfaz na
+  janela de desfazer. Texto do cartão mudou = recusado. Cobrança e pagamento nunca por código: a resposta
+  manda o link. "resumo" devolve o resumo do dia; pergunta vai para a conversa com o motor; o resto
+  devolve um link novo (no máximo um a cada 2 min, 30 por dia). 5 códigos errados seguidos = 15 min só
+  pelo link. Esta tela mostra o código em cada cartão ("Responda ABC4 no WhatsApp para aprovar").
 - Destinatário: o dono cadastrado (`business.owner_id`), conferido como dono. Usuário interno, nunca cliente.
 - Ligado só por empresa: `forja_motor_politicas.resumo_whatsapp` (padrão false). A chave geral
   `projectmgmt.motor.aviso_dono_celular` vem `true` e só serve para desligar todas numa emergência.

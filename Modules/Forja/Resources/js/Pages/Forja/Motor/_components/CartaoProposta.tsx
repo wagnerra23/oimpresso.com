@@ -34,6 +34,7 @@ import {
 } from './tipos';
 import MotivoDoNao from './MotivoDoNao';
 import JeitoNoCartao from './JeitoNoCartao';
+import CodigoNoWhatsapp from './CodigoNoWhatsapp';
 
 const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'neutral' }> = {
   imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
@@ -274,6 +275,8 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
             </Link>
           </p>
         )}
+
+        {c.status === 'proposta' && <CodigoNoWhatsapp codigo={c.codigo} />}
 
         {erroDaqui && (
           <p role="alert" className="text-xs text-destructive">

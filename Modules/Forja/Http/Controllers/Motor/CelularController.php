@@ -65,7 +65,12 @@ class CelularController extends MotorController
                 ->orderBy('id')
                 ->limit(self::LIMITE)
                 ->get()
-                ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemDoCartao($businessId, $t)))
+                ->map(function (Tarefa $t) use ($businessId): array {
+                    $mensagem = $this->mensagemDoCartao($businessId, $t);
+
+                    // O código curto do cartão: responder no WhatsApp aprova (cobrança e pagamento só aqui, pelo link).
+                    return $this->cartao($t, $mensagem) + ['codigo' => $this->codigoDoCartao($businessId, $t, $mensagem)];
+                })
                 ->values();
 
             return Inertia::render('Forja/Motor/Celular', [

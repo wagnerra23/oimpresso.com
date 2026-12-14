@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 588 arquivos em 16 papéis.
+**Total mapeado:** 594 arquivos em 16 papéis.
 
 ## Controllers — 27
 
@@ -72,7 +72,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 176
+## Services — 177
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -121,6 +121,7 @@ module: Forja
 - [CartaoDoTitulo.php](../../../Modules/Forja/Services/Motor/CartaoDoTitulo.php)
 - [CartoesDoTrabalhoDoMotor.php](../../../Modules/Forja/Services/Motor/CartoesDoTrabalhoDoMotor.php)
 - [AvisoAoDonoNoCelular.php](../../../Modules/Forja/Services/Motor/Celular/AvisoAoDonoNoCelular.php)
+- [CodigoDoCartao.php](../../../Modules/Forja/Services/Motor/Celular/CodigoDoCartao.php)
 - [DonoDaEmpresa.php](../../../Modules/Forja/Services/Motor/Celular/DonoDaEmpresa.php)
 - [LinkDoCelular.php](../../../Modules/Forja/Services/Motor/Celular/LinkDoCelular.php)
 - [RespostaDoDonoNoWhatsapp.php](../../../Modules/Forja/Services/Motor/Celular/RespostaDoDonoNoWhatsapp.php)
@@ -303,7 +304,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 84
+## Migrations (schema) — 85
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -389,6 +390,7 @@ module: Forja
 - [2026_12_14_120000_create_forja_motor_gastos_ia_table.php](../../../Modules/Forja/Database/Migrations/2026_12_14_120000_create_forja_motor_gastos_ia_table.php)
 - [2026_12_14_130000_create_forja_motor_email_e_agenda_tables.php](../../../Modules/Forja/Database/Migrations/2026_12_14_130000_create_forja_motor_email_e_agenda_tables.php)
 - [2026_12_14_160200_create_forja_motor_rascunhos_table.php](../../../Modules/Forja/Database/Migrations/2026_12_14_160200_create_forja_motor_rascunhos_table.php)
+- [2026_12_14_200000_create_forja_motor_codigos_cartao_table.php](../../../Modules/Forja/Database/Migrations/2026_12_14_200000_create_forja_motor_codigos_cartao_table.php)
 
 ## Seeders — 2
 
@@ -422,13 +424,15 @@ module: Forja
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.tsx)
 - [Index.tsx](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.tsx)
 
-## Componentes / apoio de tela — 41
+## Componentes / apoio de tela — 43
 
 - [AvisoNoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular.tsx)
 - [CartaoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoCelular.tsx)
 - [CartaoNoTitulo.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo.tsx)
 - [CartaoProposta.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta.tsx)
 - [CartoesNoTrabalho.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartoesNoTrabalho.tsx)
+- [CelularNaConferencia.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx)
+- [CodigoNoWhatsapp.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CodigoNoWhatsapp.tsx)
 - [DecisaoDoCartao.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DecisaoDoCartao.tsx)
 - [DegrausDeConfianca.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DegrausDeConfianca.tsx)
 - [DesfazerNoCelular.tsx](../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DesfazerNoCelular.tsx)
@@ -506,10 +510,10 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 113
+## Testes (Pest) — 115
 
 - 76 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
-- 28 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
+- 30 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
 - 5 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
 - 2 em [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)

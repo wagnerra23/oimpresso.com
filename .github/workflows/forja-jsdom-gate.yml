@@ -80,6 +80,10 @@ on:
       # Sob teste — o semáforo da Saúde do MCP (UC-SC-02, thread 03 do playbook Forja).
       - 'Modules/Forja/Resources/js/Pages/team-mcp/Scorecard/Index.tsx'
       - 'tests/js/forja-scorecard-semaforo.test.tsx'
+      # Sob teste — o celular na linha da conferência das cobranças (UC-MOTOR-150/151).
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
+      - 'tests/js/forja-conferencia-celular.test.tsx'
       - '.github/workflows/forja-jsdom-gate.yml'
   push:
     branches: [main]
@@ -93,6 +97,9 @@ on:
       - 'tests/js/forja-runbook.test.tsx'
       - 'Modules/Forja/Resources/js/Pages/team-mcp/Scorecard/Index.tsx'
       - 'tests/js/forja-scorecard-semaforo.test.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/Conferencia.tsx'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CelularNaConferencia.tsx'
+      - 'tests/js/forja-conferencia-celular.test.tsx'
 
 concurrency:
   group: forja-jsdom-gate-${{ github.ref }}
@@ -122,6 +129,7 @@ jobs:
             tests/forjaQuadroColunas.spec.tsx \
             tests/js/forja-runbook.test.tsx \
             tests/js/forja-scorecard-semaforo.test.tsx \
+            tests/js/forja-conferencia-celular.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-forja-jsdom-junit.xml

@@ -398,7 +398,7 @@ it('UC-MOTOR-108 · o lembrete antes do vencimento também pula o título suspei
         ->and($depois[0]->explicacao['vence_em_dias'])->toBe(1);
 });
 
-it('UC-MOTOR-109 · rotas da conferência no grupo do motor, só para o dono, e lista vazia sem suspeitos', function () {
+it('UC-MOTOR-109 · rotas da conferência no grupo do motor, com a empresa e o dono da sessão, e lista vazia sem suspeitos', function () {
     $tela = Route::getRoutes()->getByName('forja.motor.conferencia');
     $marcar = Route::getRoutes()->getByName('forja.motor.conferencia.marcar');
 
