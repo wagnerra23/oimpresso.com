@@ -5,7 +5,6 @@ migracao_ui: "concluido — 0 Blade servido"
 contains:
   - "AppOrcamentoRapidoController (orçamento rápido do app das lojas, /api/app/orcamentos — PR 16 propostas-app)"
   - "ApontamentoController"
-  - "CartoesDoOrcamentoController — cartões do gerente dentro do orçamento reaberto, pelo contrato do núcleo CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-308)"
   - "DataController"
   - "Http/Middleware/ComunicacaoVisualLiberado (pacote comunicacao_visual_module nas rotas web e API; a página pública do aceite fica fora — UC-CVPAC-01..03)"
   - "InstallController"
@@ -33,6 +32,7 @@ contains:
   - "Services/OrcamentoViraOs (orçamento aprovado vira OS com itens, medidas e arquivos — US-COMVIS-020 · UC-FLX-01)"
   - "Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento (comunicacao-visual:preparar-faturamento {business}: produtos CV-MATERIAL e CV-SERVICO sem estoque, NCM/CFOP vazios e natureza pendente do contador — US-COMVIS-008 · UC-CVFATP-01..03)"
   - "OsPosCalculoController + Services/PosCalculoDaOs (custo orçado × real e margem da OS, flag COMVIS_POS_CALCULO_ENABLED — US-COMVIS-005)"
+  - "CartoesDoOrcamentoController — cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
   # Mora em `database/seeders/` (convenção do projeto pros seeders de FSM canon), NÃO sob
   # Modules/ComunicacaoVisual/ — o SDD §5.4.5 já registra isso. Path anotado em 2026-08-10
   # porque a ausência sob o módulo já foi lida como "nunca construído": é código real,

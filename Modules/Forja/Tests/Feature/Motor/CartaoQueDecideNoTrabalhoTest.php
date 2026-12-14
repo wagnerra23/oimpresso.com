@@ -481,7 +481,7 @@ it('UC-MOTOR-303 · parquear e recusar com motivo na tela do trabalho, como na t
 it('UC-MOTOR-304 · outra empresa não vê nem decide o cartão, nem com o mesmo número de venda, OS ou orçamento', function () {
     $da98 = cdtAtraso(98, 5);
     $da99 = cdtAtraso(99, 9);
-    cdtOrcamento(99, 71);
+    $orc99 = cdtOrcamento(99, 71);
     cdtAtraso(99, 41, 'comvis_os');
 
     // a tela do trabalho de outra empresa: 404, sem confirmar que o id existe
@@ -500,8 +500,8 @@ it('UC-MOTOR-304 · outra empresa não vê nem decide o cartão, nem com o mesmo
     expect($da99->refresh()->status)->toBe(Tarefa::PROPOSTA)
         ->and($da99->decidida_por)->toBeNull();
 
-    // a empresa 99 vê o dela
-    expect(array_column(cdtDaOs(9, cdtDono(99), 99)['cartoes'], 'id'))->toBe([$da99->id])
+    // a empresa 99 vê o dela: o atraso da OP 9 e o orçamento parado da venda 71, que originou a OP
+    expect(array_column(cdtDaOs(9, cdtDono(99), 99)['cartoes'], 'id'))->toBe([$da99->id, $orc99->id])
         ->and(array_column(cdtDoMotor([$da99->id], cdtDono(99), 99)['cartoes'], 'id'))->toBe([$da99->id]);
 });
 

@@ -5,7 +5,6 @@ migracao_ui: "concluido — telas internas em Inertia; 2 Blade de propósito, fo
 contains:
   - "DataController — 3 hooks UltimatePOS (pacote superadmin, permissões; sem item de sidebar enquanto não houver tela)"
   - "InstallController — instalação 1-clique (ADR 0024)"
-  - "CartoesDaOsController — cartões do gerente dentro da Ficha da OS, pelo contrato do núcleo CartoesDoTrabalho (UC-PCOSF-11 · UC-MOTOR-307)"
   - "RoteirosController — roteiros por família, até 2 trilhas com junção nomeada (UC-PCV-13, thread 03), e os produtos ligados ao roteiro (US-PCP-026, UC-FLX-07)"
   - "PostosController — postos, máquinas e veículos, com os motivos de pausa e de refugo do posto (UC-PCV-33, E03)"
   - "PostoOperadoresController + OperadoresDoPosto — operadores de cada posto em pcp_posto_operadores (US-PCP-030 · UC-FLX-08): posto com cadastro só aceita um deles como responsável no Liberar e para começar a etapa; posto sem cadastro segue como antes"
@@ -42,6 +41,7 @@ contains:
   - "Sells/ProducaoDaVendaController (app/Http/Controllers/Sells — núcleo, frente F3 do núcleo da gráfica V3): GET /sells/{id}/producao e /sells/{id}/cartoes-do-gerente, leitura com a permissão de ver a venda; lê a Produção pelo contrato ProducaoDaVenda e o motor da Forja pelo contrato Motor/CartoesDoTrabalho"
   - "Ordem (pcp_ordens) — OS por item que nasce do pedido nos modelos de fluxo; situação no motor FSM pelo ProcessoDaOrdem (ADR 0436)"
   - "SinalDaOrdem — regra 'produção só libera com o sinal pago' (US-PCP-025 · UC-FLX-28): o Liberar recusa abaixo do % mínimo da empresa e o pagamento gravado na venda libera a OS sozinho (liberar_pelo_sinal); só LÊ valor"
+  - "CartoesDaOsController — cartões do gerente (motor da Forja) na Ficha da OS, pelo contrato CartoesDoTrabalho (UC-PCOSF-11 · UC-MOTOR-307)"
 not_contains:
   - "Presença e saída do ponto (o apontamento só LÊ, D-PONTO) → Modules/Ponto"
   - "Parcelas de sinal e saldo do orçamento e o pagamento vindo do retorno do banco → Vendas/Financeiro e PaymentGateway (a Produção só lê o pago da venda)"

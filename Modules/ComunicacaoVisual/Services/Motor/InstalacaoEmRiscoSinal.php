@@ -8,6 +8,7 @@ use App\Contracts\Motor\SinaisDoModulo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\ComunicacaoVisual\Entities\Instalacao;
 
 /**
  * Sinal `instalacao_em_risco`: instalação da comunicação visual que precisa do dono hoje.
@@ -31,7 +32,8 @@ final class InstalacaoEmRiscoSinal implements SinaisDoModulo
 
     public const SEM_EQUIPE = 'sem_equipe';
 
-    private const ABERTAS = ['agendada', 'em_execucao', 'aguardando_reagendamento'];
+    /** Fechadas: o resto de `Instalacao::STATUSES` está aberto (a lista mora só na Entity). */
+    private const FECHADAS = ['concluida', 'cancelada'];
 
     public function sinal(): string
     {
@@ -51,7 +53,7 @@ final class InstalacaoEmRiscoSinal implements SinaisDoModulo
         $linhas = DB::table('cv_instalacoes')
             ->where('business_id', $businessId)
             ->whereNull('deleted_at')
-            ->whereIn('status', self::ABERTAS)
+            ->whereIn('status', array_values(array_diff(Instalacao::STATUSES, self::FECHADAS)))
             ->whereNull('data_realizada')
             ->whereNotNull('data_agendada')
             ->where('data_agendada', '<', $inicioHoje->addDays(2)->toDateTimeString())

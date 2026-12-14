@@ -154,8 +154,8 @@ it('UC-CVOSF-02 · as peças trazem medida, material e o nome dos acabamentos, s
 
     expect($peca['descricao'])->toBe('Faixa A')
         ->and($peca['material'])->toStartWith('Lona A')
-        ->and($peca['largura_m'])->toBe(3.0)->and($peca['altura_m'])->toBe(1.0)
-        ->and($peca['quantidade'])->toBe(2)->and($peca['area_m2'])->toBe(6.0)
+        ->and($peca['largura_m'])->toBe(3)->and($peca['altura_m'])->toBe(1)
+        ->and($peca['quantidade'])->toBe(2)->and($peca['area_m2'])->toBe(6)
         ->and($peca['acabamentos'])->toBe(['Ilhós', 'Bainha'])
         ->and($peca['orcamento_item_id'])->toBe($this->aqui['orcItem']);
     // A ficha vai para a produção: nenhum preço, subtotal ou valor de acabamento.
@@ -200,7 +200,7 @@ it('UC-CVOSF-04 · iniciar e finalizar a produção pela ficha aparece nela, com
         ->and($depois['apontamentos'])->toHaveCount(1)
         ->and($depois['apontamentos'][0]['situacao'])->toBe('finalizado')
         ->and($depois['apontamentos'][0]['m2_produzido'])->toBe(6.5)
-        ->and($depois['apontamentos'][0]['m2_orcado'])->toBe(6.0)
+        ->and($depois['apontamentos'][0]['m2_orcado'])->toBe(6)
         ->and($depois['apontamentos'][0]['operador'])->not->toBeNull();
     // O apontamento não mexe na etapa nem no valor da OS.
     $os = DB::table('comvis_os')->where('id', $this->aqui['os'])->first();

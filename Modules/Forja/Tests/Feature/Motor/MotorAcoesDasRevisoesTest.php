@@ -793,7 +793,7 @@ it('UC-MOTOR-328 · contrato RascunhosDoGerente: só leitura, só a própria emp
     $da98 = $rascunhos->abertos(98, 'orcamento', 501);
     expect($da98)->toHaveCount(1)
         ->and($da98[0]['alvo_id'])->toBe(501)
-        ->and($da98[0]['dados']['subtotal_proposto'])->toBe(1050.0)
+        ->and((float) $da98[0]['dados']['subtotal_proposto'])->toBe(1050.0) // o JSON do MySQL guarda 1050.0 como 1050
         ->and($rascunhos->abertos(98, 'orcamento', 502))->toBe([])
         ->and($rascunhos->abertos(99, 'orcamento'))->toHaveCount(1)
         ->and($rascunhos->abertos(98, 'desconhecido'))->toBe([]);

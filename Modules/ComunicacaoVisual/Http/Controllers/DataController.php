@@ -86,8 +86,8 @@ class DataController extends Controller
      * entregou as 4 telas Inertia. Cliques no sidebar davam 404.
      *
      * Estado novo: entry single top-level apontando pra /comunicacao-visual
-     * (rota nova em Routes/web.php, que renderiza a página ComunicacaoVisual/Index:
-     * stub que lista as 4 áreas como "em construção"). Quando Sprint 2 entregar
+     * (rota em Routes/web.php, que abre a tela ComunicacaoVisual/Index; na época um
+     * stub que listava as 4 áreas como "em construção"). Quando Sprint 2 entregar
      * as telas, ghosts podem voltar via attribute 'ghosts' canon ADR 0180.
      *
      * APIs /comunicacao-visual/api/* continuam ativas (Sprint 1 entrega).
