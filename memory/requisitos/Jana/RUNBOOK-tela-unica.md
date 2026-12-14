@@ -23,7 +23,7 @@ steps:
 
 # Plano da tela única da Jana
 
-> **Só plano: nenhuma etapa do §4 foi construída.** A situação do §3 foi lida no código em `7b6a505418`
+> **Etapa 1 do §4 construída nos PRs #12390 (resposta guardada) e #12391 (pausa); as outras, não.** A situação do §3 foi lida no código em `7b6a505418`
 > (2026-12-14), sem rodar. "Pronta" quer dizer que código e rota existem.
 
 ## 1. O protótipo
@@ -50,6 +50,49 @@ steps:
 
 Quem é dono vê tudo. Usuário comum vê conversa, metas e memória dele, conforme a permissão; cartões,
 tarefas e regras do dono não são enviados ao navegador dele.
+
+### Nome e estrutura
+
+**O nome é Jana.** No menu, na tela, no celular e nos avisos. O módulo é `Modules/Jana` e o endereço é
+`/ia`. Já era a decisão da ADR 0499 ("Jana é o cérebro único"). "Gerente", "Motor", "Decisões do dia",
+"Painel" e "Copiloto" deixam de aparecer para quem usa; "motor" fica só no código, para a parte que decide
+por regra.
+
+A Jana tem cinco partes. Função nova entra em uma delas; não se cria sexta parte, item de menu nem módulo.
+
+| Parte | Responde a | O que mora nela | Código hoje |
+|---|---|---|---|
+| **Conversa** | Quero falar ou pedir | Resumo da manhã, cartão para decidir, histórico, assuntos | `Pages/Jana/Chat` e conversa do motor |
+| **Tarefas** | O que está andando? | Precisa de você, em andamento, rotinas e lembretes | `Pages/Forja/Motor/Index` e `Tarefas` |
+| **Prontos** | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
+| **Metas** | Como estou indo? | Metas, números do negócio, alerta que não pede ação | `Pages/Jana/Index` e `Alertas` |
+| **Ajustes** | O que ela sabe e pode fazer? | Pausa, o que faz sozinha, regras por cliente, memória, jeito de escrever, avisos | `Pages/Jana/Memoria` e seções de `Motor/Index` |
+
+As telas de trabalho abrem ao lado, mas não são da Jana: título é do Financeiro, OS é da Produção, venda é
+de Vendas. Quem grava é sempre o módulo dono.
+
+**Telas**
+
+| Tela | Destino |
+|---|---|
+| Painel, Conversa, Alertas, Ações, Memória (`/ia/*`) | Saem na etapa 8; o endereço antigo leva à parte certa |
+| Decisões do dia e Tarefas (`/forja/motor`) | Saem na etapa 8; idem |
+| Aprovar pelo celular | Fica: é o link do WhatsApp |
+| Conferir cobranças | Fica em Finanças e abre ao lado |
+| Plataforma | Fica, só superadmin |
+| Jana Pro (`/ia/pro`) | Fica até [W] definir o plano |
+
+**Módulos:** nenhum é substituído. Forja volta a ser só a ferramenta do time, se [W] aprovar a mudança da
+parte que decide para `Modules/Jana/Motor` (§6).
+
+**Para saber onde uma coisa nova entra**, nesta ordem:
+
+1. É dado ou regra de outro módulo (preço, título, OS)? Fica nele; a Jana só mostra e pede.
+2. A pessoa precisa dizer sim? É cartão na Conversa, e aparece em Tarefas.
+3. Acontece sem ela olhar? É rotina, em Tarefas.
+4. É resultado para abrir depois? Prontos.
+5. É número para acompanhar? Metas.
+6. Muda o jeito de a Jana agir? Ajustes.
 
 ## 3. Funções
 
@@ -134,3 +177,9 @@ Ponto só fornece sinais (férias e divergência) e não muda.
 ## 6. Decisões de [W]
 
 - Preço: aprovar muda o cadastro, ou continua só gravando a proposta?
+- Casa do código: a parte que decide está em `Modules/Forja` (pastas `Motor`, cerca de 280 arquivos), que é a
+  ferramenta do time, por decisão da ADR 0496. Recomendação: mudar para `Modules/Jana/Motor` em PRs só de
+  mudança de pasta, depois da etapa 8, com ADR nova e sem renomear as tabelas `forja_motor_*`. Até lá, nada
+  novo de cliente nasce na Forja fora dessas pastas.
+- Quem usa: só o dono, ou a equipe também, cada um com o que pode ver? Recomendação: começar pelo dono.
+- Plano: a Jana entra em todos os pacotes ou só no Jana Pro?
