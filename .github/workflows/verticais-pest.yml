@@ -1517,6 +1517,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoRoteirosContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSinalPagoLiberaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php \
