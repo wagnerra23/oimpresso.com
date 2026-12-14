@@ -100,6 +100,14 @@ final class VendaDoAcerto
 
         $pagamentos = $this->pagamentos($businessId, $contatoId, $forma, $total);
         if ($pagamentos !== []) {
+            // Pago só em parte (o crédito não cobre): a venda nasce "a receber" ANTES do pagamento.
+            // Assim o título do Financeiro já existe quando o pagamento é gravado e recebe a baixa
+            // dele. Sem isso a venda ainda não tem situação, o Financeiro a trata como quitada no
+            // caixa e não baixa nada; depois ela vira parcial e o título nasce com o valor cheio.
+            if (round(array_sum(array_column($pagamentos, 'amount')), 2) < round($total, 2)) {
+                $venda->payment_status = 'due';
+                $venda->save();
+            }
             try {
                 $this->transactionUtil->createOrUpdatePaymentLines($venda, $pagamentos, $businessId, $userId, false);
             } catch (AdvanceBalanceNotAvailable $e) {
