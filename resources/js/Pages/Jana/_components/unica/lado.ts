@@ -1,4 +1,5 @@
-// O que abre ao lado da conversa na tela única. "Prontos" entra na etapa 6, quando existir.
+// O que abre ao lado da conversa na tela única. Metas abre pela conversa e por Ajustes, não pela barra.
+// "Prontos" entra na etapa 6, quando existir.
 
 export type Lado = 'tarefas' | 'metas' | 'ajustes';
 
@@ -26,8 +27,8 @@ export const GUARDA = {
   },
 };
 
-// Link para um cartão (?cartao=ID) abre Tarefas. Senão vale a última escolha; sem escolha, o dono
-// começa com Tarefas aberto se a janela é larga, como no protótipo.
+// Link para um cartão (?cartao=ID) abre Tarefas. Senão vale a última escolha; sem escolha, só a
+// conversa: a decisão chega nela, como no protótipo.
 export function ladoInicial(ehDono: boolean): Lado | null {
   if (typeof window === 'undefined') return null;
   if (ehDono && new URLSearchParams(window.location.search).has('cartao')) return 'tarefas';
@@ -35,7 +36,7 @@ export function ladoInicial(ehDono: boolean): Lado | null {
   const guardado = GUARDA.getItem(CHAVE_LADO);
   if (guardado === '') return null;
   if (guardado && LADOS.includes(guardado) && (guardado !== 'tarefas' || ehDono)) return guardado as Lado;
-  return ehDono ? 'tarefas' : null;
+  return null;
 }
 
 export function guardarLado(lado: Lado | null) {

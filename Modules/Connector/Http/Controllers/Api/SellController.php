@@ -1263,6 +1263,12 @@ class SellController extends ApiController
                 throw new \Exception('User not allowed to access location with id '.$input['location_id']);
             }
 
+            // Consignação (onda 8): a venda do acerto não se altera por fora do acerto.
+            $trava = app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daVenda((int) $business_id, (int) $transaction_before->id);
+            if ($trava !== null) {
+                return $this->otherExceptions($trava);
+            }
+
             $status_before = $transaction_before->status;
             $rp_earned_before = $transaction_before->rp_earned;
             $rp_redeemed_before = $transaction_before->rp_redeemed;

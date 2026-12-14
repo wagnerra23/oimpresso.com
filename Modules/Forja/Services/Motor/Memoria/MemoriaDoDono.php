@@ -85,6 +85,9 @@ class MemoriaDoDono
     public const PALPITE_DESCARTE_DIAS = 90;
     public const MOTIVOS_DE_PALPITE = [DecisaoDoDono::MOTIVO_JA_FALEI, DecisaoDoDono::MOTIVO_JA_PAGOU, DecisaoDoDono::MOTIVO_BOM_PAGADOR];
 
+    /** Palpites da conversa abertos por empresa: acima disso o dono tem fila demais para confirmar. */
+    public const PALPITES_DA_CONVERSA = 30;
+
     public static function tabela(): bool
     {
         return Schema::hasTable(self::TABELA);
@@ -648,6 +651,42 @@ class MemoriaDoDono
             'pessoa_nome' => mb_substr($nome, 0, 150),
             'dados'       => ['tarefa_origem' => (int) $tarefa->id],
         ]);
+    }
+
+    /**
+     * O que a IA tirou da conversa da Jana com o dono entra como PALPITE. O que ele já sabe, já
+     * confirmou ou já descartou não entra de novo. Quem chama já conferiu que é o dono.
+     *
+     * @return bool false = não coube aqui (tabela ausente, texto longo ou fila cheia)
+     */
+    public function guardarPalpiteDaConversa(int $businessId, string $texto, string $categoria, int $conversaId): bool
+    {
+        $texto = self::limpar($texto);
+        if ($businessId <= 0 || ! self::tabela() || mb_strlen($texto) < 3 || mb_strlen($texto) > self::LIMITE_TEXTO) {
+            return false;
+        }
+        // Descartado entra na conta de propósito: palpite recusado não volta pela conversa.
+        $sabido = DB::table(self::TABELA)->where('business_id', $businessId)->pluck('texto')
+            ->contains(fn ($t): bool => ConversaComDono::normalizar((string) $t) === ConversaComDono::normalizar($texto));
+        if ($sabido) {
+            return true;
+        }
+        $abertos = DB::table(self::TABELA)->where('business_id', $businessId)->where('origem', self::PALPITE)->whereNull('descartado_em')->count();
+        if ($abertos >= self::PALPITES_DA_CONVERSA || $this->contar($businessId) >= self::LIMITE_ITENS) {
+            return false;
+        }
+        $this->inserir($businessId, [
+            'tipo'   => match ($categoria) {
+                'restricao'     => self::REGRA,
+                'acao_pendente' => self::PENDENCIA,
+                default         => self::PREFERENCIA,
+            },
+            'origem' => self::PALPITE,
+            'texto'  => $texto,
+            'dados'  => ['de' => 'conversa', 'categoria' => $categoria, 'conversa_id' => $conversaId],
+        ]);
+
+        return true;
     }
 
     // ──────────────────────────────────────────────────────────── utilidades públicas

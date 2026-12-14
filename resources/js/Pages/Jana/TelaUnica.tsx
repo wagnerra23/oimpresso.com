@@ -1,26 +1,33 @@
 // /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
 //
-// A conversa fica no centro e nunca sai do lugar; Tarefas, Metas e Ajustes abrem ao lado, com a
-// divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
+// A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas e
+// Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
 // própria tela: estreito, o painel cobre a conversa, que continua viva por baixo.
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, router } from '@inertiajs/react';
-import { ChartLine, History, ListChecks, Settings } from 'lucide-react';
+import { History, ListChecks, Menu, Settings } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Components/ui/resizable';
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
-import CartaoResumo from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoResumo';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import { JanaConversaHeader } from './_components/JanaConversaHeader';
 import type { Meta } from './_components/metaFormat';
+import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
+import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
@@ -39,12 +46,12 @@ type Props = Partial<PartesDoDono> & {
   sugestoesPendentes?: Sugestao[];
   metas?: Meta[];
   podeGerenciarMetas: boolean;
+  modulos?: ModuloNaJana[];
   ehDono: boolean;
 };
 
 const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'tarefas', rotulo: 'Tarefas', Icone: ListChecks },
-  { lado: 'metas', rotulo: 'Metas', Icone: ChartLine },
   { lado: 'ajustes', rotulo: 'Ajustes', Icone: Settings },
 ];
 
@@ -97,9 +104,13 @@ export default function TelaUnica(props: Props) {
       dono={props}
       metas={props.metas}
       podeGerenciarMetas={props.podeGerenciarMetas}
+      modulos={props.modulos}
+      onAbrir={abrir}
       onFechar={() => abrir(null)}
     />
   );
+  const botoes = BOTOES.filter((b) => ehDono || b.lado !== 'tarefas');
+  const nome = (l: Lado, rotulo: string) => (l === 'tarefas' && esperando > 0 ? `${rotulo}, ${esperando} para decidir` : rotulo);
 
   return (
     <AppShellV2
@@ -120,16 +131,18 @@ export default function TelaUnica(props: Props) {
       <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
         <Inline asChild gap={2} className="shrink-0 border-b border-border px-3 py-1.5">
           <header data-contract="unica-topo">
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Conversas"
-              title="Conversas"
-              aria-expanded={historico}
-              onClick={() => setHistorico((v) => !v)}
-            >
-              <History className="h-4 w-4" aria-hidden />
-            </Button>
+            {cabe && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Conversas"
+                title="Conversas"
+                aria-expanded={historico}
+                onClick={() => setHistorico((v) => !v)}
+              >
+                <History className="h-4 w-4" aria-hidden />
+              </Button>
+            )}
             <h1 className="text-sm font-semibold">Jana</h1>
             {/* Estreito, só a pausa: a frase inteira empurrava Ajustes para fora da tela. */}
             {estado && (cabe || !estado.ligado) && (
@@ -137,24 +150,47 @@ export default function TelaUnica(props: Props) {
                 {estado.texto}
               </Badge>
             )}
-            <Inline gap={1} className="ml-auto" role="group" aria-label="Abrir ao lado">
-              {BOTOES.filter((b) => ehDono || b.lado !== 'tarefas').map(({ lado: l, rotulo, Icone }) => (
-                <Button
-                  key={l}
-                  variant={lado === l ? 'secondary' : 'ghost'}
-                  size="sm"
-                  aria-expanded={lado === l}
-                  aria-controls="jana-lado"
-                  aria-label={l === 'tarefas' && esperando > 0 ? `${rotulo}, ${esperando} para decidir` : rotulo}
-                  title={rotulo}
-                  onClick={() => abrir(lado === l ? null : l)}
-                >
-                  <Icone className="h-4 w-4" aria-hidden />
-                  {cabe && <span>{rotulo}</span>}
-                  {l === 'tarefas' && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
-                </Button>
-              ))}
-            </Inline>
+            {cabe ? (
+              <Inline gap={1} className="ml-auto" role="group" aria-label="Abrir ao lado">
+                {botoes.map(({ lado: l, rotulo, Icone }) => {
+                  const ativo = lado === l || (l === 'ajustes' && lado === 'metas');
+                  return (
+                    <Button
+                      key={l}
+                      variant={ativo ? 'secondary' : 'ghost'}
+                      size="sm"
+                      aria-expanded={ativo}
+                      aria-controls="jana-lado"
+                      aria-label={nome(l, rotulo)}
+                      onClick={() => abrir(ativo ? null : l)}
+                    >
+                      <Icone className="h-4 w-4" aria-hidden />
+                      <span>{rotulo}</span>
+                      {l === 'tarefas' && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+                    </Button>
+                  );
+                })}
+              </Inline>
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="ml-auto min-h-11 min-w-11" aria-label={ehDono ? nome('tarefas', 'Abrir') : 'Abrir'}>
+                    <Menu className="h-5 w-5" aria-hidden />
+                    {ehDono && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {botoes.map(({ lado: l, rotulo, Icone }) => (
+                    <DropdownMenuItem key={l} className="min-h-11" onSelect={() => abrir(l)}>
+                      <Icone className="h-4 w-4" aria-hidden /> {rotulo}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuItem className="min-h-11" onSelect={() => setHistorico(true)}>
+                    <History className="h-4 w-4" aria-hidden /> Conversas
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </header>
         </Inline>
 
@@ -162,15 +198,14 @@ export default function TelaUnica(props: Props) {
           <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>
             <ResizablePanel id="conversa" minSize="35%">
               <Stack gap={0} className="h-full min-h-0">
-                <JanaConversaHeader titulo={conversa.titulo} status={conversa.status} />
+                {cabe && <JanaConversaHeader titulo={conversa.titulo} status={conversa.status} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   mensagensIniciais={mensagens}
-                  aboveThread={
+                  compacto
+                  fimDaConversa={(enviadas) =>
                     ehDono && chegou(props) ? (
-                      <div className="px-4 pb-2">
-                        <CartaoResumo resumo={props.resumo} />
-                      </div>
+                      <DecisaoNaConversa dono={props} enviadas={enviadas} onVerMetas={() => abrir('metas')} />
                     ) : null
                   }
                   belowThread={
