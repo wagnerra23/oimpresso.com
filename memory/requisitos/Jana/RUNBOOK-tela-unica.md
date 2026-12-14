@@ -14,6 +14,7 @@ related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0438-artefato-substitui-cowork-como-superficie-do-prototipo
   - 0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp
+  - 0500-motor-de-decisao-muda-da-forja-para-a-jana
 preconditions:
   - "Protótipo aprovado por [W]: item Jana do menu em prototipo-ui/cowork/Wagner/oimpresso.com.html (rota jana-unica)"
 steps:
@@ -82,8 +83,8 @@ de Vendas. Quem grava é sempre o módulo dono.
 | Plataforma | Fica, só superadmin |
 | Jana Pro (`/ia/pro`) | Fica até [W] definir o plano |
 
-**Módulos:** nenhum é substituído. Forja volta a ser só a ferramenta do time, se [W] aprovar a mudança da
-parte que decide para `Modules/Jana/Motor` (§6).
+**Módulos:** nenhum é substituído. A Forja volta a ser só a ferramenta do time: a parte que decide
+muda para `Modules/Jana/Motor` depois da etapa 8 (ADR 0500).
 
 **Para saber onde uma coisa nova entra**, nesta ordem:
 
@@ -177,9 +178,7 @@ Ponto só fornece sinais (férias e divergência) e não muda.
 ## 6. Decisões de [W]
 
 - Preço: aprovar muda o cadastro, ou continua só gravando a proposta?
-- Casa do código: a parte que decide está em `Modules/Forja` (pastas `Motor`, cerca de 280 arquivos), que é a
-  ferramenta do time, por decisão da ADR 0496. Recomendação: mudar para `Modules/Jana/Motor` em PRs só de
-  mudança de pasta, depois da etapa 8, com ADR nova e sem renomear as tabelas `forja_motor_*`. Até lá, nada
-  novo de cliente nasce na Forja fora dessas pastas.
+- ~~Casa do código~~ **decidido em 2026-12-14 (ADR 0500):** o motor muda de `Modules/Forja` para
+  `Modules/Jana/Motor` depois da etapa 8, só mudança de pasta, sem renomear as tabelas `forja_motor_*`.
 - Quem usa: só o dono, ou a equipe também, cada um com o que pode ver? Recomendação: começar pelo dono.
 - Plano: a Jana entra em todos os pacotes ou só no Jana Pro?
