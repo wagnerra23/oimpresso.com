@@ -23,6 +23,8 @@ import StatusBadge from '@/Components/shared/StatusBadge';
 import PresenceStrip from '../_components/PresenceStrip';
 import ActivityFeed from '../_components/ActivityFeed';
 import AlertInbox from '../_components/AlertInbox';
+import ErroAoCarregar from '../_shared/ErroAoCarregar';
+import { useFalhaDoDeferido } from '../_shared/falhaDoDeferido';
 
 interface Kpis {
   colaboradores_ativos: number;
@@ -189,6 +191,10 @@ export default function DashboardIndex({
   alertas,
   server_time,
 }: Props) {
+  // Carga dos KPIs que falha vira erro com "Tentar de novo" (onda F) — os demais blocos seguem no
+  // skeleton e o polling de 30s volta a pedir sozinho.
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('kpis', kpis === undefined);
+
   // Polling ao vivo — recarrega presença + atividade + alertas a cada 30s
   // sem perder scroll position nem recriar a sidebar.
   useEffect(() => {
@@ -219,7 +225,12 @@ export default function DashboardIndex({
         </Deferred>
 
         {/* KPIs — prop deferida: guarda `?.`/`?? 0` cobre o first render */}
-        <Deferred data="kpis" fallback={<KpiSkeleton />}>
+        <Deferred
+          data="kpis"
+          fallback={falhou
+            ? <ErroAoCarregar titulo="Não foi possível carregar os números do dia" tentarDeNovo={tentarDeNovo} />
+            : <KpiSkeleton />}
+        >
           {/* Thread 13 (playbook Ponto): os 6 tiles viram `variant="filter"` — a forma do
               `Kpi` do protótipo (`ponto-ui.jsx`), que delega ao `KpiFilterTile` do DS. O tom
               mora na PLACA do ícone (`filterTone`), não no card: a âncora pinta fundo e borda

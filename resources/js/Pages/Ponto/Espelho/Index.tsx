@@ -9,9 +9,11 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
+import ErroAoCarregar from '@/Pages/Ponto/_shared/ErroAoCarregar';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 import { Deferred, Link, router } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import { Database } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Database, X } from 'lucide-react';
 import { Inline } from '@/Components/layout';
 import EmptyState from '@/Components/shared/EmptyState';
 import Toolbar from '@/Components/shared/Toolbar';
@@ -53,8 +55,21 @@ const td = 'px-2.5 py-[7px] align-middle';
 export default function EspelhoIndex({ colaboradores, mes }: Props) {
   // Guarda defensiva (defesa dupla com o <Deferred>): colaboradores é undefined
   // no first render.
-  const rows = colaboradores?.data ?? [];
+  const dados = colaboradores?.data;
+  const rows = useMemo(() => dados ?? [], [dados]);
   const total = colaboradores?.total ?? 0;
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('colaboradores', colaboradores === undefined);
+  const paginado = (colaboradores?.last_page ?? 1) > 1;
+
+  // Busca por nome/matrícula (protótipo ponto-page.jsx `PtCampo "Buscar"`). O servidor não tem
+  // parâmetro de busca nesta rota — então a busca filtra os colaboradores JÁ carregados (a página
+  // atual, 25 por vez) e diz isso quando há mais de uma página. Sem prop, rota ou endpoint novo.
+  const [q, setQ] = useState('');
+  const busca = q.trim().toLowerCase();
+  const visiveis = useMemo(
+    () => (busca ? rows.filter((c) => `${c.nome} ${c.matricula ?? ''}`.toLowerCase().includes(busca)) : rows),
+    [rows, busca],
+  );
   const onMesChange = (novoMes: string) => {
     // D-14: partial reload — só re-busca o que muda com o mês. A lista de
     // colaboradores não depende de `mes` (só os links de destino usam) → fora
@@ -88,18 +103,44 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
               </label>
               <label htmlFor="espelho-busca" className="flex min-w-0 flex-[1_1_260px] flex-col gap-1 text-xs text-muted-foreground">
                 Buscar
-                <Input id="espelho-busca" placeholder="Nome ou matrícula (em breve)" disabled className="h-8" />
+                <Input
+                  id="espelho-busca"
+                  type="search"
+                  placeholder="Nome ou matrícula"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }}
+                  aria-describedby="espelho-busca-ajuda"
+                  className="h-8"
+                />
+                <span id="espelho-busca-ajuda" className="text-[11px] text-[var(--text-dim)]">
+                  {paginado ? 'Procura nos colaboradores desta página.' : 'Esc limpa a busca.'}
+                </span>
               </label>
+              {busca && (
+                <Button type="button" variant="outline" size="sm" className="self-end" onClick={() => setQ('')}>
+                  <X size={14} aria-hidden /> Limpar
+                </Button>
+              )}
             </Toolbar>
           </div>
 
           {/* LISTA — Card "Colaboradores" do protótipo, paginado no SERVIDOR (W11, ADR 0418). */}
           <div>
-          <Deferred data="colaboradores" fallback={<Skeleton className="h-64 w-full" />}>
+          <Deferred
+            data="colaboradores"
+            fallback={falhou
+              ? <ErroAoCarregar titulo="Não foi possível carregar os colaboradores" tentarDeNovo={tentarDeNovo} />
+              : <Skeleton className="h-64 w-full" />}
+          >
             <section aria-labelledby="espelho-colaboradores-titulo">
               <Card flush className="gap-3 py-4">
                 <CardHeader>
-                  <CardTitle as="h2" id="espelho-colaboradores-titulo" badge={`(${total} ativos)`}>
+                  <CardTitle
+                    as="h2"
+                    id="espelho-colaboradores-titulo"
+                    badge={busca ? `(${visiveis.length} de ${rows.length} nesta página)` : `(${total} ativos)`}
+                  >
                     <Inline gap={2} align="center" className="min-w-0">
                       <Database size={15} aria-hidden />
                       <span>Colaboradores</span>
@@ -118,6 +159,18 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                         </Button>
                       }
                     />
+                  ) : visiveis.length === 0 ? (
+                    <EmptyState
+                      icon="search-x"
+                      variant="search"
+                      title="Nenhum resultado"
+                      description={`Nenhum colaborador${paginado ? ' desta página' : ''} com “${q.trim()}” no nome ou na matrícula. Tente outro termo ou limpe a busca.`}
+                      action={
+                        <Button type="button" size="sm" variant="outline" onClick={() => setQ('')}>
+                          Limpar busca
+                        </Button>
+                      }
+                    />
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-[12.5px]">
@@ -130,7 +183,7 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border">
-                          {rows.map((c) => (
+                          {visiveis.map((c) => (
                             <tr key={c.id} className="transition-colors hover:bg-[color-mix(in_oklch,var(--accent)_5%,transparent)]">
                               <td className={`${td} font-mono text-[11.5px]`}>{c.matricula ?? '—'}</td>
                               <td className={td}>
@@ -156,11 +209,11 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                       página: o servidor pagina em 25 (charter §Goals). */}
                   {total > 0 && (
                     <div className="flex items-center justify-between gap-2 border-t border-border px-3 pt-3 text-xs">
-                      <span className="text-muted-foreground">
+                      <span className="text-muted-foreground" role="status" aria-live="polite">
                         Mostrando <b>{colaboradores?.from ?? 0}</b>–<b>{colaboradores?.to ?? 0}</b> de <b>{total}</b> colaboradores
                       </span>
                       {(colaboradores?.last_page ?? 1) > 1 && (
-                        <div className="flex gap-1">
+                        <nav aria-label="Páginas de colaboradores" className="flex gap-1">
                           {(colaboradores?.links ?? []).map((link, i) => (
                             <Button
                               key={i}
@@ -175,7 +228,7 @@ export default function EspelhoIndex({ colaboradores, mes }: Props) {
                               <span dangerouslySetInnerHTML={{ __html: link.label }} />
                             </Button>
                           ))}
-                        </div>
+                        </nav>
                       )}
                     </div>
                   )}

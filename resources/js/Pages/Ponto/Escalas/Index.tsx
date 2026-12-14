@@ -157,9 +157,9 @@ export default function EscalasIndex({ escalas }: Props) {
                       }
                     />
                   ) : (
-                    <div className="overflow-x-auto">
+                    <div className="max-h-[70vh] overflow-auto">
                       <table className="w-full text-[13px]">
-                        <thead className="border-y border-border bg-muted/30 text-xs text-muted-foreground">
+                        <thead className="sticky top-0 z-[1] border-y border-border bg-muted text-xs text-muted-foreground">
                           <tr>
                             <th scope="col" className="w-[110px] px-3 py-2 text-left font-medium">Código</th>
                             <th scope="col" className="px-3 py-2 text-left font-medium">Nome</th>
@@ -244,6 +244,7 @@ export default function EscalasIndex({ escalas }: Props) {
                               size="sm"
                               className="h-7 min-w-8 px-2 text-xs"
                               disabled={!link.url}
+                              aria-current={link.active ? 'page' : undefined}
                               // D-14: partial reload — paginação só re-busca a página da lista
                               onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['escalas'] })}
                             >

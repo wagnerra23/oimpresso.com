@@ -53,6 +53,8 @@ import EmptyState from '@/Components/shared/EmptyState';
 import BulkActionBar from '@/Components/shared/BulkActionBar';
 import { Inline } from '@/Components/layout/inline';
 import FilaMobile, { type MarcacaoMobile } from './_components/FilaMobile';
+import ErroAoCarregar from '@/Pages/Ponto/_shared/ErroAoCarregar';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Aprovacao {
   id: number | string;
@@ -140,6 +142,7 @@ export default function AprovacoesIndex({ aprovacoes, filtros, contagens, tipos,
   // Guardas defensivas (defesa dupla com o <Deferred>): props deferidas são
   // undefined no first render.
   const rows = aprovacoes?.data ?? [];
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('aprovacoes', aprovacoes === undefined);
   const cont = contagens ?? {};
 
   const filterChange = (key: string, value: string) => {
@@ -360,7 +363,7 @@ export default function AprovacoesIndex({ aprovacoes, filtros, contagens, tipos,
 
         {/* FILA — Card "Fila de aprovações" do protótipo: widget flush, contagem no badge,
             tabela densa (as classes do `density="dense"` do shared/DataTable, playbook ds-atomos 04). */}
-        <Deferred data="aprovacoes" fallback={<Skeleton className="h-64 w-full" />}>
+        <Deferred data="aprovacoes" fallback={falhou ? <ErroAoCarregar titulo="Não foi possível carregar a fila de aprovações" tentarDeNovo={tentarDeNovo} /> : <Skeleton className="h-64 w-full" />}>
         <section data-contract="aprovacoes-fila-de-aprovacoes" aria-labelledby="aprovacoes-fila-titulo">
         <Card flush className="gap-3 py-4">
           <CardHeader>

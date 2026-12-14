@@ -145,7 +145,7 @@ export default function ColaboradorEdit({ colaborador, escalas }: Props) {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <Label htmlFor="usa_banco_horas" className="text-sm font-medium cursor-pointer">Usa banco de horas</Label>
-                    <p id="usa_banco_horas-ajuda" className="text-xs text-muted-foreground">HE e débitos acumulam em ledger. Exige escala com BH ativo</p>
+                    <p id="usa_banco_horas-ajuda" className="text-xs text-muted-foreground">A hora extra e os débitos vão para o saldo do banco de horas. Exige escala com banco de horas ativo.</p>
                   </div>
                   <Switch id="usa_banco_horas" aria-describedby="usa_banco_horas-ajuda" checked={form.data.usa_banco_horas} onCheckedChange={(v) => form.setData('usa_banco_horas', v)} />
                 </div>

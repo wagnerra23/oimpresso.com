@@ -4,7 +4,7 @@ irmaos: Conformidade.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o escopo e as regras não mudam quando a tela ganhar coluna nova.
 owner: wagner
-last_run: "2026-12-12"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Ponto/Conformidade
@@ -80,3 +80,5 @@ last_run: "2026-12-12"
 - 2026-09-25 · [CL] thread 05 — trio a partir do `criar-tela.mjs` + casos do protótipo. Refs: ADR 0413 D0 · US-PONTO-016.
 
 - 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — erro de carga do painel com "Tentar de novo". Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

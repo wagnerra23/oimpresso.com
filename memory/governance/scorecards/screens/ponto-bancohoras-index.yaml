@@ -6,27 +6,27 @@ screen: Ponto/BancoHoras/Index
 path: resources/js/Pages/Ponto/BancoHoras/Index.tsx
 archetype: list
 persona: tecnico
-nota: 82
+nota: 84
 nivel: "Advanced"
-baseline_anterior: 81   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-ponto-2026-12-12
-graded_at: "2026-12-12"
-resumo: "2026-12-12: cabeçalhos com scope=col e link 'Movimentos' com o nome do colaborador para leitor de tela. Falta: busca e ordenação."
-dimensoes: { density: 82, discoverability: 74, speed_to_task: 74, error_recovery: 80, cognitive_load: 84, aesthetic_usability: 84, affordance: 82, brand_confidence: 82, mobile_fit: 72, a11y_wcag: 83, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 84, microcopy: 84, internal_consistency: 86, preflight_conformance: 78 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): busca por nome/matrícula e ordem pelo Saldo atual (aria-sort) sobre a página carregada — só reordena, o saldo é o do servidor; débito/crédito com marca para leitor de tela além da cor; carga deferida que falha mostra erro com Tentar de novo; estado vazio diz o próximo passo (Colaboradores); cabeçalho fixo; paginação com aria-current."
+dimensoes: { density: 85, discoverability: 84, speed_to_task: 82, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 84, affordance: 82, brand_confidence: 82, mobile_fit: 72, a11y_wcag: 87, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 84, microcopy: 86, internal_consistency: 86, preflight_conformance: 78 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Stripe tokens"
-    fix: "Saldo tokenizado no #2666 (text-success-fg); resta criar charter.md/casos.md e escopar os-page-h"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Speed-to-task"
-    best_of_class: "Bling (filtro+busca)"
-    fix: "Sem busca/filtro por colaborador nem ordenacao de coluna; add search debounced + sort saldo"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Mobile-fit"
-    best_of_class: "Linear cards"
+    best_of_class: "reflow tabela->cards"
     fix: "So overflow-x; em touch reflow tabela->cards p/ tecnico"
     esforco: medio
     origin: screen-grades-baseline-2026-05-30
+  - dim: "Discoverability"
+    best_of_class: "busca no servidor"
+    fix: "Busca e ordem valem para a pagina carregada; em todas as paginas exige parametros no BancoHorasController (backend)"
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "gate visual [W]"
+    fix: "brand_confidence contido ate o gate visual do [W] (charter draft para live); nao sobe por codigo"
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
