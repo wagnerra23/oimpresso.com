@@ -36,7 +36,7 @@ use Modules\Forja\Services\Motor\Recados\RedacaoDoRecado;
  * - `chegaAoCliente()` = false: não fala com cliente final, não entra em regra de envio sem perguntar
  *   (ADR 0498) e não conta no limite de 1 mensagem por cliente a cada 48 h.
  */
-final class MensagemAPessoaAcao implements AcaoExecutavel
+final class MensagemAPessoaAcao implements AcaoAPessoa
 {
     public const ACAO = 'mensagem_a_pessoa';
 

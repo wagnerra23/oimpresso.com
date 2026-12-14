@@ -372,6 +372,9 @@ class AppServiceProvider extends ServiceProvider
         // gaveta não mostra nem um nem outro.
         $this->app->bindIf(\App\Contracts\Producao\ProducaoDaVenda::class, \App\Contracts\Producao\Nulo\SemProducaoDaVenda::class);
         $this->app->bindIf(\App\Contracts\Motor\CartoesDoTrabalho::class, \App\Contracts\Motor\Nulo\SemCartoesDoTrabalho::class);
+        // Rascunhos do gerente para a tela dona (US-FORJA-014, onda D): proposta de preço do orçamento e
+        // do produto, lista de ligação. Só leitura; a Forja registra a real, sem ela nenhum rascunho.
+        $this->app->bindIf(\App\Contracts\Motor\RascunhosDoGerente::class, \App\Contracts\Motor\Nulo\SemRascunhosDoGerente::class);
         // Mensagem do motor a FUNCIONÁRIO, depois da aprovação do dono no cartão (US-FORJA-014, onda B):
         // o Whatsapp registra o canal de verdade; sem ele, só fica no log e nada sai.
         $this->app->bindIf(\App\Contracts\Atendimento\AvisaFuncionarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoFuncionario::class);

@@ -143,6 +143,12 @@ return [
         // Fila do job (com worker próprio no Kernel: a `default` está atrás de um gate).
         'trabalho_longo_fila'                     => 'forja-motor',
         'avisar_atraso_os_dias_nova_data' => 2,
+        // Onda D · ações das antigas revisões (UC-MOTOR-320 a 329): dias de prorrogação pedidos ao
+        // fornecedor no furo de caixa; margem mínima da proposta de preço do produto (a do orçamento
+        // vem da regra da fonte); tamanho da lista de ligação das vendas do mês.
+        'pedir_prorrogacao_dias'          => 15,
+        'margem_minima'                   => 0.20,
+        'lista_ligacao_max'               => 10,
         // Onda C · e-mail e agenda do dono (US-FORJA-018): o gerente LÊ o Gmail/Google Agenda ou o
         // Outlook/calendário do dono, por OAuth, só com escopos de leitura. Desligado em cada empresa
         // até o administrador configurar `services.google`/`services.microsoft` e o dono clicar em

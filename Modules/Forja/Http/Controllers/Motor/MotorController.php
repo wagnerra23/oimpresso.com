@@ -20,11 +20,13 @@ use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
@@ -804,10 +806,13 @@ class MotorController extends Controller
     protected function mensagemDoCartao(int $businessId, Tarefa $t): ?array
     {
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
+        if ($acao instanceof RascunhoDoGerente) {
+            return $this->rascunhoDoCartao($businessId, $t, $acao);
+        }
         if (! ExecutorDeAcoes::mandaMensagem($acao)) {
             return null;
         }
-        if ($acao instanceof MensagemAPessoaAcao) {
+        if ($acao instanceof AcaoAPessoa) {
             return $this->mensagemDoRecado($businessId, $t, $acao);
         }
         try {
@@ -844,7 +849,7 @@ class MotorController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function mensagemDoRecado(int $businessId, Tarefa $t, MensagemAPessoaAcao $acao): array
+    private function mensagemDoRecado(int $businessId, Tarefa $t, AcaoAPessoa $acao): array
     {
         $chave = app(ChaveDeEnvio::class);
         try {
@@ -863,6 +868,11 @@ class MotorController extends Controller
             return ['status' => $status, 'motivo' => $p['motivo'] ?? null, 'para' => $tipo !== '' ? $tipo : null, 'livre' => true];
         }
 
+        // Recado pedido na conversa: texto todo do dono. Recado que nasce de uma fonte (onda D): os
+        // valores e as datas vêm do sistema e não mudam na edição.
+        $livre = (bool) ($p['texto_livre'] ?? true);
+        $papel = (string) ($p['destinatario']['papel'] ?? '');
+
         return [
             'status'       => 'pronto',
             'canal'        => 'WhatsApp',
@@ -870,16 +880,45 @@ class MotorController extends Controller
             'texto'        => (string) $p['mensagem'],
             'hash'         => (string) $p['hash'],
             'marca_link'   => null,
-            'valores'      => [],
+            'valores'      => $livre ? [] : MensagemDoDono::valores((string) $p['mensagem']),
             'tom'          => 'padrao',
             'na_lista'     => true, // recado não tem lista de ações: vale a chave do tipo
             'limite'       => MensagemDoDono::LIMITE_CARACTERES,
             'para'         => $tipo,
-            'para_rotulo'  => DestinatariosDaEmpresa::ROTULOS[$tipo] ?? $tipo,
+            'para_rotulo'  => $papel !== '' ? $papel : (DestinatariosDaEmpresa::ROTULOS[$tipo] ?? $tipo),
             'envio_ligado' => $chave->pessoaLigada($businessId, $tipo),
-            'livre'        => true,
+            'livre'        => $livre,
             'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
             'jeito'        => (array) ($p['jeito'] ?? []),
+        ];
+    }
+
+    /**
+     * O rascunho interno da onda D (proposta de preço, lista de ligação), exato, só para ler: nada sai
+     * da empresa e o texto não se edita. O hash vai na aprovação para prender o que o dono viu.
+     *
+     * @return array<string, mixed>
+     */
+    private function rascunhoDoCartao(int $businessId, Tarefa $t, RascunhoDoGerente $acao): array
+    {
+        try {
+            $p = $acao->preparar($businessId, $t);
+        } catch (\Throwable $ex) {
+            Log::warning('forja.motor.cartao.preparar_falhou', ['business_id' => $businessId, 'tarefa_id' => $t->id, 'erro' => $ex->getMessage()]);
+
+            return ['status' => 'erro', 'motivo' => 'Não deu para montar o rascunho agora. Tente abrir a tela de novo.'];
+        }
+        if (($p['status'] ?? null) !== 'pronto') {
+            return ['status' => (string) ($p['status'] ?? 'dispensada'), 'motivo' => $p['motivo'] ?? null];
+        }
+
+        return [
+            'status'   => RascunhoDoGerente::NO_CARTAO,
+            'canal'    => 'Rascunho interno',
+            'texto'    => (string) $p['mensagem'],
+            'hash'     => (string) $p['hash'],
+            'na_lista' => false,
+            'livre'    => false,
         ];
     }
 
@@ -893,6 +932,10 @@ class MotorController extends Controller
         $p = ExecutorDeAcoes::json($t->getAttribute('preparado'));
         if (($p['status'] ?? null) !== 'pronto' || ! isset($p['mensagem'])) {
             return null;
+        }
+
+        if (($p['canal'] ?? null) === RascunhoDoGerente::CANAL) {
+            return ['status' => 'registro', 'canal' => 'Rascunho interno', 'texto' => (string) $p['mensagem'], 'editada' => false, 'para' => null, 'para_rotulo' => null];
         }
 
         return [
@@ -924,8 +967,19 @@ class MotorController extends Controller
         if ($acao === null) {
             return 'Aprovada. Esta ação não manda nada sozinha: é com você.';
         }
-        if ($acao instanceof MensagemAPessoaAcao) {
+        if ($acao instanceof RascunhoDoGerente) {
+            return 'Aprovada. O rascunho fica guardado na próxima rodada. Nada sai da empresa e nenhum preço muda sozinho.';
+        }
+        if ($acao instanceof AcaoAPessoa) {
             $tipo = (string) (ExecutorDeAcoes::json($t->getAttribute('preparado'))['destinatario']['tipo'] ?? (((array) $t->explicacao)['destinatario']['tipo'] ?? ''));
+            if ($tipo === '' && ! $acao instanceof MensagemAPessoaAcao) {
+                // Recado da onda D ainda não preparado: o destinatário sai do preparar de agora.
+                try {
+                    $tipo = (string) ($acao->preparar($businessId, $t)['destinatario']['tipo'] ?? '');
+                } catch (\Throwable) {
+                    $tipo = '';
+                }
+            }
             $estado = app(ChaveDeEnvio::class)->estadoParaPessoa($businessId, $tipo);
 
             return $estado['ligado']

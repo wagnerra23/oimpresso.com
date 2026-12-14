@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 552 arquivos em 16 papéis.
+**Total mapeado:** 566 arquivos em 16 papéis.
 
 ## Controllers — 27
 
@@ -72,7 +72,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 149
+## Services — 161
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -93,19 +93,29 @@ module: Forja
 - [LeaseBriefSectionService.php](../../../Modules/Forja/Services/LeaseBriefSectionService.php)
 - [McpActorRepository.php](../../../Modules/Forja/Services/McpActorRepository.php)
 - [McpTokenIssuer.php](../../../Modules/Forja/Services/McpTokenIssuer.php)
+- [AcaoAPessoa.php](../../../Modules/Forja/Services/Motor/Acoes/AcaoAPessoa.php)
 - [AcaoAoCliente.php](../../../Modules/Forja/Services/Motor/Acoes/AcaoAoCliente.php)
 - [AcaoDeCobranca.php](../../../Modules/Forja/Services/Motor/Acoes/AcaoDeCobranca.php)
 - [AcaoExecutavel.php](../../../Modules/Forja/Services/Motor/Acoes/AcaoExecutavel.php)
 - [AvisarAtrasoOsAcao.php](../../../Modules/Forja/Services/Motor/Acoes/AvisarAtrasoOsAcao.php)
+- [AvisarContadorCertificadoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/AvisarContadorCertificadoAcao.php)
+- [AvisarContadorNfeAcao.php](../../../Modules/Forja/Services/Motor/Acoes/AvisarContadorNfeAcao.php)
 - [ChaveDeEnvio.php](../../../Modules/Forja/Services/Motor/Acoes/ChaveDeEnvio.php)
 - [CobrarClienteAcao.php](../../../Modules/Forja/Services/Motor/Acoes/CobrarClienteAcao.php)
 - [ExecutorDeAcoes.php](../../../Modules/Forja/Services/Motor/Acoes/ExecutorDeAcoes.php)
 - [LembrarAntesVencimentoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/LembrarAntesVencimentoAcao.php)
 - [LembrarOrcamentoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/LembrarOrcamentoAcao.php)
+- [LembrarTituloGrandeAcao.php](../../../Modules/Forja/Services/Motor/Acoes/LembrarTituloGrandeAcao.php)
+- [ListaDeLigacaoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/ListaDeLigacaoAcao.php)
 - [MensagemAPessoaAcao.php](../../../Modules/Forja/Services/Motor/Acoes/MensagemAPessoaAcao.php)
 - [MensagemDoDono.php](../../../Modules/Forja/Services/Motor/Acoes/MensagemDoDono.php)
+- [PedirProrrogacaoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/PedirProrrogacaoAcao.php)
+- [PropostaDePrecoOrcamentoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/PropostaDePrecoOrcamentoAcao.php)
+- [PropostaDePrecoProdutoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/PropostaDePrecoProdutoAcao.php)
 - [RascunhoDeCompraAcao.php](../../../Modules/Forja/Services/Motor/Acoes/RascunhoDeCompraAcao.php)
+- [RascunhoDoGerente.php](../../../Modules/Forja/Services/Motor/Acoes/RascunhoDoGerente.php)
 - [ReativarClienteAcao.php](../../../Modules/Forja/Services/Motor/Acoes/ReativarClienteAcao.php)
+- [RecadoDoGerente.php](../../../Modules/Forja/Services/Motor/Acoes/RecadoDoGerente.php)
 - [AgenteRedatorDaConversa.php](../../../Modules/Forja/Services/Motor/AgenteRedatorDaConversa.php)
 - [Candidata.php](../../../Modules/Forja/Services/Motor/Candidata.php)
 - [CartaoDoTitulo.php](../../../Modules/Forja/Services/Motor/CartaoDoTitulo.php)
@@ -198,7 +208,9 @@ module: Forja
 - [PainelDoDono.php](../../../Modules/Forja/Services/Motor/PainelDoDono.php)
 - [PesosEntreEmpresas.php](../../../Modules/Forja/Services/Motor/PesosEntreEmpresas.php)
 - [PrevisaoDeAtraso.php](../../../Modules/Forja/Services/Motor/PrevisaoDeAtraso.php)
+- [RascunhosDoGerenteDoMotor.php](../../../Modules/Forja/Services/Motor/RascunhosDoGerenteDoMotor.php)
 - [CartaoDoRecado.php](../../../Modules/Forja/Services/Motor/Recados/CartaoDoRecado.php)
+- [ContadorDaEmpresa.php](../../../Modules/Forja/Services/Motor/Recados/ContadorDaEmpresa.php)
 - [DestinatariosDaEmpresa.php](../../../Modules/Forja/Services/Motor/Recados/DestinatariosDaEmpresa.php)
 - [RecadoAoFornecedorDoRascunho.php](../../../Modules/Forja/Services/Motor/Recados/RecadoAoFornecedorDoRascunho.php)
 - [RecadoPedidoPeloDono.php](../../../Modules/Forja/Services/Motor/Recados/RecadoPedidoPeloDono.php)
@@ -276,7 +288,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 83
+## Migrations (schema) — 84
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -361,6 +373,7 @@ module: Forja
 - [2026_12_14_110000_forja_motor_jeito_de_escrever.php](../../../Modules/Forja/Database/Migrations/2026_12_14_110000_forja_motor_jeito_de_escrever.php)
 - [2026_12_14_120000_create_forja_motor_gastos_ia_table.php](../../../Modules/Forja/Database/Migrations/2026_12_14_120000_create_forja_motor_gastos_ia_table.php)
 - [2026_12_14_130000_create_forja_motor_email_e_agenda_tables.php](../../../Modules/Forja/Database/Migrations/2026_12_14_130000_create_forja_motor_email_e_agenda_tables.php)
+- [2026_12_14_160200_create_forja_motor_rascunhos_table.php](../../../Modules/Forja/Database/Migrations/2026_12_14_160200_create_forja_motor_rascunhos_table.php)
 
 ## Seeders — 2
 
@@ -476,10 +489,10 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 107
+## Testes (Pest) — 108
 
 - 76 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
-- 24 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
+- 25 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
 - 3 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
 - 2 em [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)

@@ -25,11 +25,14 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
 
   const m = c.mensagem;
   const pronta = m?.status === 'pronto' && !!m.texto && !!m.hash;
+  // Onda D: proposta interna (preço, lista de ligação), só para ler; aprovar guarda o rascunho.
+  const rascunho = m?.status === 'rascunho' && !!m.texto && !!m.hash;
   const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
   const [editando, setEditando] = useState(false);
   const [recusando, setRecusando] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const vaiSair = pronta && !!m!.na_lista && envioLigado;
+  // Recado a pessoa: vale a chave do tipo da pessoa, não a do cliente.
+  const vaiSair = pronta && !!m!.na_lista && (m!.para ? m!.envio_ligado === true : envioLigado);
 
   const decidir = (decisao: 'aprovar' | 'recusar', motivoTipo: string | null = null, nota = '') => {
     setEnviando(true);
@@ -39,7 +42,7 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
         decisao,
         motivo: decisao === 'recusar' && nota.trim() !== '' ? nota : null,
         motivo_tipo: decisao === 'recusar' ? motivoTipo : null,
-        preparado_hash: decisao === 'aprovar' && pronta ? m!.hash : null,
+        preparado_hash: decisao === 'aprovar' && (pronta || rascunho) ? m!.hash : null,
         mensagem: decisao === 'aprovar' && editada ? texto : null,
       },
       { preserveScroll: true, onFinish: () => setEnviando(false) },
@@ -89,6 +92,11 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
               {editada && <p className="text-sm font-medium">Você mudou o texto. É este texto que vai ser aprovado.</p>}
               {!m.na_lista && <p className="text-sm text-muted-foreground">Esta ação ainda não manda mensagem ao cliente.</p>}
             </>
+          ) : rascunho ? (
+            <>
+              <p className="text-sm text-muted-foreground">Rascunho interno: nada sai da empresa. Quem aplica é você.</p>
+              <p className="whitespace-pre-line text-base">{m.texto}</p>
+            </>
           ) : (
             <p className="text-sm text-muted-foreground">{m.motivo ?? 'A mensagem não ficou pronta.'}</p>
           )}
@@ -119,7 +127,7 @@ export default function CartaoCelular({ c, envioLigado, motivos, texto, onTexto 
             disabled={enviando || (pronta && texto.trim() === '')}
             onClick={() => decidir('aprovar')}
           >
-            {vaiSair ? 'Aprovar e mandar' : 'Aprovar'}
+            {vaiSair ? 'Aprovar e mandar' : rascunho ? 'Aprovar e guardar' : 'Aprovar'}
           </Button>
           <div className={pronta ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
             {pronta && (
