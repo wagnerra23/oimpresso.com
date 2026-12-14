@@ -184,6 +184,8 @@ class MotorController extends Controller
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
             'avisoCelular'  => $this->avisoParaTela($businessId, (int) $request->user()->id),
             'desfazer'      => $this->janelasDeDesfazer($businessId),
+            // Decisão [W] 2026-12-14: valores de título que o financeiro mudou, à espera do dono.
+            'valoresParaConfirmar' => $abertoPeloDono ? app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)->abertas($businessId) : [],
             'degraus'       => app(DegrausDeConfianca::class)->paraTela($businessId),
             'semana'        => app(ResultadoDaSemana::class)->calcular($businessId, CarbonImmutable::now('America/Sao_Paulo')),
             'trabalhos'     => app(TrabalhosDoGerente::class)->lista($businessId, CarbonImmutable::now()),

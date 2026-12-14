@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\Scheduling\RegistroDaAgenda;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Event;
 
@@ -27,6 +28,13 @@ class EventServiceProvider extends ServiceProvider
         \App\Events\TransactionPaymentDeleted::class => [
             \App\Listeners\DeleteAccountTransaction::class,
         ],
+
+        // Agendador: anota o que começou e recupera a rotina que perdeu o minuto.
+        \Illuminate\Console\Events\ScheduledTaskStarting::class => [RegistroDaAgenda::class.'@iniciou'],
+        \Illuminate\Console\Events\ScheduledTaskFinished::class => [RegistroDaAgenda::class.'@terminou'],
+        \Illuminate\Console\Events\ScheduledTaskFailed::class => [RegistroDaAgenda::class.'@falhou'],
+        \Illuminate\Console\Events\ScheduledTaskSkipped::class => [RegistroDaAgenda::class.'@pulou'],
+        \Illuminate\Console\Events\CommandFinished::class => [RegistroDaAgenda::class.'@comandoTerminou'],
     ];
 
     /**
