@@ -33,9 +33,14 @@ class DfeController extends Controller
             $activeTab = 'pendente';
         }
 
+        // `ordem=prazo` (onda E): as de prazo de manifestação mais curto primeiro, a ordem do cartão
+        // "Manifestar notas de fornecedor" do gerente, que chega aqui por link. Whitelist; padrão
+        // segue "mais recentes".
+        $ordem = (string) $request->input('ordem', 'recentes');
         $filters = [
             'status' => (string) $request->input('status', 'pendentes'),
             'search' => (string) $request->input('search', ''),
+            'ordem'  => in_array($ordem, ['recentes', 'prazo'], true) ? $ordem : 'recentes',
         ];
 
         return Inertia::render('Fiscal/Dfe', [
@@ -54,7 +59,25 @@ class DfeController extends Controller
             // Eager de propósito: vem da sessão, não toca banco (a rule de `Inertia::defer`
             // mira prop cara; esta custa uma leitura de array).
             'loteResultado' => session('fiscal.dfe.lote'),
+            // `?nota={id}`: realça a linha pedida pelo link. Só o id volta, e só se a nota é desta
+            // empresa (escopo global + `where` explícito); de outra empresa = null.
+            'notaFoco' => $this->notaFoco((int) $request->query('nota', 0)),
         ]);
+    }
+
+    protected function notaFoco(int $id): ?int
+    {
+        $businessId = (int) session('user.business_id');
+        if ($id <= 0 || $businessId <= 0) {
+            return null;
+        }
+
+        $achou = NfeDfeRecebido::query()
+            ->where('business_id', $businessId)
+            ->whereKey($id)
+            ->exists();
+
+        return $achou ? $id : null;
     }
 
     /**
@@ -120,7 +143,15 @@ class DfeController extends Controller
 
     protected function buildRowsPayload(array $filters): array
     {
-        $query = NfeDfeRecebido::query()->orderByDesc('data_emissao');
+        $query = NfeDfeRecebido::query();
+        if (($filters['ordem'] ?? 'recentes') === 'prazo') {
+            // Prazo mais curto primeiro (vencidas no topo); sem prazo gravado vai para o fim.
+            $query->orderByRaw('prazo_confirmacao_em IS NULL')
+                ->orderBy('prazo_confirmacao_em')
+                ->orderBy('id');
+        } else {
+            $query->orderByDesc('data_emissao');
+        }
 
         match ($filters['status']) {
             'pendentes'      => $query->whereIn('status_manifestacao', [

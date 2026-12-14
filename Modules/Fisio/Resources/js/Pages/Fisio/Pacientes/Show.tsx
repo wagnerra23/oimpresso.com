@@ -21,6 +21,9 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
+import { Segmented } from '@/Components/ui/segmented';
+import { FieldError } from '@/Components/ui/field-state';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import PerfilClinicoCampos, { type PerfilClinico } from '../_components/PerfilClinicoCampos';
 import { SINAIS } from '../Public/_components/portal';
 import { limparObjetivos, rotuloCondicao } from '../_components/condicoes';
@@ -153,7 +156,16 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
     condition_flags: paciente.condition_flags,
   });
   const [editando, setEditando] = useState(false);
-  const [confirmando, setConfirmando] = useState(false);
+  // Bloquear pede confirmação no AlertDialog do DS (antes era um par de botões inline).
+  const { pedir, dialogo } = useConfirmarAcao();
+  const bloquear = () =>
+    pedir({
+      titulo: 'Bloquear este paciente?',
+      descricao: 'Bloquear tira o paciente da lista de ativos. O prontuário fica guardado por 20 anos e continua legível.',
+      rotuloConfirmar: 'Confirmar bloqueio',
+      perigo: true,
+      onConfirmar: () => router.delete(`/fisio/pacientes/${paciente.id}`),
+    });
   const salvar = (e: FormEvent) => {
     e.preventDefault();
     form.transform((d) => ({ ...d, goals: limparObjetivos(d.goals) }));
@@ -171,19 +183,12 @@ function Perfil({ paciente, condicoes, podeEditar, variante }: { paciente: Pacie
         />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={form.processing}>Salvar perfil</Button>
-          <Button type="button" variant="ghost" onClick={() => { form.reset(); setEditando(false); setConfirmando(false); }}>Cancelar</Button>
-          {!paciente.bloqueado && (confirmando ? (
-            <>
-              <Button type="button" variant="destructive" onClick={() => router.delete(`/fisio/pacientes/${paciente.id}`)}>Confirmar bloqueio</Button>
-              <Button type="button" variant="ghost" onClick={() => setConfirmando(false)}>Não bloquear</Button>
-            </>
-          ) : (
-            <Button type="button" variant="outline" className="sm:ml-auto" onClick={() => setConfirmando(true)}>Bloquear paciente</Button>
-          ))}
+          <Button type="button" variant="ghost" onClick={() => { form.reset(); setEditando(false); }}>Cancelar</Button>
+          {!paciente.bloqueado && (
+            <Button type="button" variant="outline" className="sm:ml-auto" onClick={bloquear}>Bloquear paciente</Button>
+          )}
         </div>
-        {confirmando && (
-          <p className="text-xs text-muted-foreground">Bloquear tira o paciente da lista de ativos. O prontuário fica guardado por 20 anos e continua legível.</p>
-        )}
+        {dialogo}
       </form>
     );
   }
@@ -271,23 +276,21 @@ function NovoRegistro({ pacienteId, corrigindo, onPronto, cif }: { pacienteId: n
       {corrigindo ? (
         <p className="text-sm">Adendo ao registro de {dataHora(corrigindo.signed_at)}. O original não muda.</p>
       ) : (
-        <div className="flex gap-2" role="group" aria-label="Tipo de registro">
-          {(['evolucao', 'avaliacao'] as const).map((t) => (
-            <Button key={t} type="button" size="sm" variant={tipo === t ? 'default' : 'outline'} onClick={() => setTipo(t)}>{TIPO[t]}</Button>
-          ))}
-        </div>
+        <Segmented aria-label="Tipo de registro" className="self-start" value={tipo}
+          onValueChange={(v) => setTipo(v === 'avaliacao' ? 'avaliacao' : 'evolucao')}
+          options={(['evolucao', 'avaliacao'] as const).map((t) => ({ value: t, label: TIPO[t] }))} />
       )}
       {campos.map(([chave, rotulo]) => (
         <div key={chave} className="flex flex-col gap-1.5">
           <Label htmlFor={`reg-${chave}`}>{rotulo}</Label>
           <Textarea id={`reg-${chave}`} rows={2} value={form.data.body[chave] ?? ''} onChange={(e) => form.setData('body', { ...form.data.body, [chave]: e.target.value })} />
-          {erros[`body.${chave}`] && <p className="text-xs text-destructive">{erros[`body.${chave}`]}</p>}
+          <FieldError>{erros[`body.${chave}`]}</FieldError>
         </div>
       ))}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="reg-crefito">CREFITO de quem assina</Label>
         <Input id="reg-crefito" className="max-w-xs" placeholder="CREFITO-10/000000-F" value={form.data.crefito} onChange={(e) => form.setData('crefito', e.target.value)} />
-        {erros.crefito && <p className="text-xs text-destructive">{erros.crefito}</p>}
+        <FieldError>{erros.crefito}</FieldError>
         {erros.amends_id && <p className="text-xs text-destructive">{erros.amends_id}</p>}
       </div>
       <p className="text-xs text-muted-foreground">Ao assinar, data, hora e seu usuário são gravados pelo sistema. Registro assinado não se edita.</p>

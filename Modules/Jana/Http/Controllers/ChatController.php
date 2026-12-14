@@ -437,6 +437,9 @@ class ChatController extends Controller
     {
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
+        // Tier 0 (ADR 0093): igual ao `send` — a conversa tem de ser do business do usuário logado
+        // (o painel do assistente em todas as telas usa este caminho).
+        abort_unless((int) $conversa->business_id === (int) auth()->user()->business_id, 403);
 
         $userInput = (string) $request->input('content');
         $businessId = (int) $conversa->business_id;

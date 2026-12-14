@@ -134,8 +134,11 @@ class NotificadorClienteWhatsapp
      * Aviso para um NÚMERO sem contato na empresa (ADR 0474 D2 · convite do paciente ao profissional).
      * Mesmas travas de canal e celular; sem a de contato (não há) e sem a de opt-out (o número não é
      * cliente; quem o deu foi o paciente). A conversa fica sem `contact_id`, pelo número.
+     *
+     * `$rotulo`: nome da conversa nova quando quem chama sabe quem é o número (US-FORJA-014, o aviso
+     * ao dono). Sem ele, com segredo, vale o rótulo neutro de cadastro pendente (E1).
      */
-    public function notificarNumero(int $businessId, string $celular, string $nome, string $texto, ?string $gravado = null): ResultadoNotificacao
+    public function notificarNumero(int $businessId, string $celular, string $nome, string $texto, ?string $gravado = null, ?string $rotulo = null): ResultadoNotificacao
     {
         $ctx = ['business_id' => $businessId, 'evento' => 'convite'];
         $canal = $this->resolverCanal($businessId, 'outbound_default');
@@ -162,7 +165,7 @@ class NotificadorClienteWhatsapp
                 'customer_external_id' => $numero,
                 // Com segredo (cadastro pelo link, E1): quem pediu ainda não provou ser a dona do número —
                 // a conversa não leva o nome digitado nem o número em claro no rótulo até a confirmação.
-                'contact_name' => mb_substr($gravado !== null ? self::rotuloPendente($numero) : ($nome !== '' ? $nome : $numero), 0, 120),
+                'contact_name' => mb_substr($rotulo ?? ($gravado !== null ? self::rotuloPendente($numero) : ($nome !== '' ? $nome : $numero)), 0, 120),
                 'status' => 'open',
                 'last_message_at' => now(),
             ]);
@@ -204,6 +207,12 @@ class NotificadorClienteWhatsapp
         }
 
         return '+'.$digitos;
+    }
+
+    /** Canal de saída padrão da empresa (o do aviso a número sem contato), ou null. */
+    public function canalDeSaida(int $businessId): ?Channel
+    {
+        return $this->resolverCanal($businessId, 'outbound_default');
     }
 
     private function resolverCanal(int $businessId, string $evento): ?Channel

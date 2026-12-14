@@ -8,7 +8,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
@@ -116,7 +116,11 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
       atual.push(r);
       mapa.set(cat, atual);
     }
-    return Array.from(mapa.entries());
+    // Disponíveis primeiro dentro de cada grupo (ordem estável): quem chega para gerar não passa
+    // por cartões que não geram. A marcação de indisponível continua (UC-RELIDX-01).
+    return Array.from(mapa.entries()).map(
+      ([cat, itens]) => [cat, [...itens.filter((r) => r.disponivel), ...itens.filter((r) => !r.disponivel)]] as [string, Relatorio[]],
+    );
   }, [relatorios]);
 
   // Monta a URL de geração (rota ponto.relatorios.gerar = /relatorios/{chave})
@@ -129,8 +133,22 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
     return `/ponto/relatorios/${chave}${qs ? `?${qs}` : ''}`;
   };
 
+  // Feedback do "Gerar": o link abre o relatório direto e, em relatório pesado, a tela
+  // ficava muda até o arquivo chegar. Marca o card como "Gerando…" e anuncia na região
+  // viva; volta ao normal sozinho (o download não avisa a página quando termina).
+  const [gerando, setGerando] = useState<string | null>(null);
+  useEffect(() => {
+    if (!gerando) return;
+    const id = setTimeout(() => setGerando(null), 10000);
+    return () => clearTimeout(id);
+  }, [gerando]);
+  const tituloGerando = relatorios.find((r) => r.chave === gerando)?.titulo;
+
   return (
     <>
+      <p role="status" aria-live="polite" className="sr-only">
+        {tituloGerando ? `Gerando ${tituloGerando}. O arquivo abre quando ficar pronto.` : ''}
+      </p>
       <div className="mx-auto max-w-7xl p-6 space-y-4">
         {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
         <PontoAreaHeader active="relatorios" />
@@ -187,23 +205,21 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
                 const semColaboradores = listaColaboradores.length === 0;
                 const precisaEscolher = r.requer_colaborador === true && colaborador === 'todos';
                 const podeGerar = r.disponivel && !precisaEscolher;
-                const rotuloTravado = !r.disponivel
-                  ? 'Em desenvolvimento'
-                  : semColaboradores
+                const rotuloTravado = semColaboradores
                     ? 'Nenhum colaborador com ponto'
                     : 'Escolha um colaborador';
 
                 return (
-                  <Card key={r.chave} className="flex flex-col">
+                  <Card key={r.chave} className={`flex flex-col${r.disponivel ? '' : ' bg-muted/40'}`}>
                     <CardHeader>
                       <div className="flex items-start justify-between gap-2">
                         <div className={`flex size-10 items-center justify-center rounded-lg ${corClasses[r.cor]}`}>
-                          <Icon className="size-5" />
+                          <Icon className="size-5" aria-hidden />
                         </div>
                         {r.disponivel ? (
                           <Badge variant="default">Disponível</Badge>
                         ) : (
-                          <Badge variant="secondary">Em breve</Badge>
+                          <Badge variant="secondary">Indisponível</Badge>
                         )}
                       </div>
                       <CardTitle className="mt-3 text-base">{r.titulo}</CardTitle>
@@ -213,6 +229,12 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
                     <CardContent className="flex-1" />
 
                     <CardFooter className="flex-col items-stretch gap-2">
+                      {/* Relatório que o sistema não gera: frase, não botão travado (botão morto sai — onda F). */}
+                      {!r.disponivel ? (
+                        <p className="text-xs text-muted-foreground">
+                          O sistema ainda não gera este relatório. Se a fiscalização pedir, fale com o suporte.
+                        </p>
+                      ) : (<>
                       <Button
                         size="sm"
                         variant={podeGerar ? 'default' : 'outline'}
@@ -221,7 +243,14 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
                         className="w-full"
                       >
                         {podeGerar ? (
-                          <a href={hrefGerar(r.chave)}>Gerar</a>
+                          <a
+                            href={hrefGerar(r.chave)}
+                            aria-label={`Gerar ${r.titulo}`}
+                            aria-busy={gerando === r.chave || undefined}
+                            onClick={() => setGerando(r.chave)}
+                          >
+                            {gerando === r.chave ? 'Gerando…' : 'Gerar'}
+                          </a>
                         ) : (
                           <span>{rotuloTravado}</span>
                         )}
@@ -231,6 +260,7 @@ export default function RelatoriosIndex({ relatorios, colaboradores }: Props) {
                           Sai por colaborador — escolha um no filtro acima.
                         </p>
                       )}
+                      </>)}
                     </CardFooter>
                   </Card>
                 );

@@ -64,3 +64,4 @@ O painel Nova/Editar categoria tem título (com o nome na edição) e descriçã
 [ADR 0264]: ../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md
 [ADR 0093]: ../../memory/decisions/0093-multi-tenant-isolation-tier-0.md
 - 2026-12-10 · [CC] QA de tela: lista e planos por `Inertia::defer` com esqueleto (UC-CAT-07); sai da ilha `fin-curadoria`/`vendas-aplus`/`fin-cowork`; lupa da busca deixa de cobrir o texto (`cw-input-icon-left` — o `pl-8` perdia para o `.cw-input` sem layer); abaixo de 768px o plano vai para sob o nome; painel com `FieldError` ligado, foco no 1º campo com erro e foco devolvido ao botão que abriu (UC-CAT-08). Nada mudou no que é salvo.
+- 2026-12-11 · [CC] Subtítulo explica a diferença para as categorias de despesa (link para `/expense-categories`): estas etiquetam os lançamentos de contas a pagar e a receber (`fin_titulos.categoria_id`); as de despesa servem só à tela Despesas (`expense_categories`). Só texto; nenhum UC muda.

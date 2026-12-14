@@ -9,13 +9,15 @@
 // pede aceite de novo.
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm } from '@inertiajs/react';
-import type { FormEvent, ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
 import { Stack, Text } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
 import { trilhaAssociacao } from './_components/trilhaAssociacao';
+import { ErroDaAcao } from './_components/ErroDaAcao';
+import { primeiroErro } from './_components/ConfirmarAcao';
 
 interface Situacao { versao: string; aceito: boolean; aceito_em: string | null; aceito_por: string | null; versao_aceita: string | null }
 interface Props {
@@ -33,9 +35,16 @@ const quandoBR = (s: string) => {
 
 export default function ContratoOperador({ associacao, versao, texto, situacao, pode_aceitar }: Props) {
   const form = useForm({ versao });
+  // Erro que não é da versão (sessão expirada, permissão, falha do servidor) ficava mudo: o toast
+  // global só lê flash.error. Mostra no lugar do aceite, com o que fazer.
+  const [erro, setErro] = useState<string | null>(null);
   const aceitar = (e: FormEvent) => {
     e.preventDefault();
-    form.post('/associacoes/contrato-operador/aceite', { preserveScroll: true });
+    setErro(null);
+    form.post('/associacoes/contrato-operador/aceite', {
+      preserveScroll: true,
+      onError: (erros) => { if (!erros.versao) setErro(primeiroErro(erros)); },
+    });
   };
   const [aviso, ...paragrafos] = texto;
   return (
@@ -43,12 +52,12 @@ export default function ContratoOperador({ associacao, versao, texto, situacao, 
       <div data-contract="cabecalho">
         <PageHeader title="Termo de operador dos dados" subtitle={associacao ? associacao.nome : 'Cadastre a associação para aceitar o termo.'} />
       </div>
-      <Stack gap={4} className="max-w-3xl p-4">
+      <Stack gap={4} className="max-w-3xl p-3 sm:p-4">
         <Card className="p-4" data-contract="termo" role="region" aria-label={`Texto do termo, versão ${versao}`}>
           <Stack gap={3}>
             <Badge variant="warning" className="self-start">{aviso}</Badge>
             {paragrafos.map((p) => <Text key={p} size="sm">{p}</Text>)}
-            <Text size="xs" tone="muted">Versão {versao}</Text>
+            <Text size="xs" tone="muted" id="termo-versao">Versão {versao}</Text>
           </Stack>
         </Card>
         {associacao && situacao && (
@@ -60,9 +69,10 @@ export default function ContratoOperador({ associacao, versao, texto, situacao, 
                 <Text size="sm">{situacao.versao_aceita ? 'O termo mudou desde o último aceite. Leia a versão nova.' : 'A associação ainda não aceitou o termo.'}</Text>
               )}
               {!situacao.aceito && pode_aceitar && (
-                <form onSubmit={aceitar}>
+                <form onSubmit={aceitar} aria-describedby="termo-versao">
                   <Stack gap={2}>
-                    <Button type="submit" className="self-start" disabled={form.processing}>{form.processing ? 'Registrando o aceite…' : 'Li e aceito em nome da associação'}</Button>
+                    <ErroDaAcao mensagem={erro} onFechar={() => setErro(null)} />
+                    <Button type="submit" className="min-h-11 w-full sm:min-h-0 sm:w-auto sm:self-start" disabled={form.processing}>{form.processing ? 'Registrando o aceite…' : 'Li e aceito em nome da associação'}</Button>
                     {form.errors.versao && <Text size="xs" tone="destructive" role="alert">{form.errors.versao}</Text>}
                   </Stack>
                 </form>

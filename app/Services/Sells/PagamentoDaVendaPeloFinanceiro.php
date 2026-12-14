@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Sells;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * `transactions.payment_status` da venda depois da baixa feita no Financeiro (UC-SH-19).
+ *
+ * O problema: a venda final ganha título a receber (`fin_titulos`, origem `venda`). Quem recebe pelo
+ * Financeiro (POST /financeiro/unificado/{id}/baixar) grava `fin_titulo_baixas`, mas o núcleo calcula
+ * `payment_status` só pelos `transaction_payments` (TransactionUtil::calculatePaymentStatus). A venda
+ * seguia `due` e a lista de vendas discordava do Financeiro (GraficaVirtualJornadaTest, passo 8).
+ *
+ * O que este service faz, e só isto: grava a SITUAÇÃO (`paid` / `partial` / `due`). Não cria
+ * `transaction_payments`, não mexe em título, baixa, caixa ou valor nenhum.
+ *
+ * Por que não lança pagamento na venda (como o boleto do título faz, UC-COB-14 · PG-TIT-): a baixa
+ * parcial do Financeiro divide o título (o original cai para o restante e nasce um filho quitado). Um
+ * pagamento na venda muda o `payment_status` pelo `save()`, o TransactionObserver re-sincroniza o
+ * título e o `sincronizarDeTransacao` devolve o original ao valor cheio da venda — o recebível contaria
+ * duas vezes. Na quitação, o mesmo `save()` cancelaria o título que acabou de ser recebido. Por isso a
+ * gravação aqui é um UPDATE direto da coluna, sem evento de modelo.
+ *
+ * Conta (centavos inteiros, Tier 0 em toda consulta):
+ *  - recebido no Financeiro = Σ `valor_baixa` (estornos entram negativos) dos títulos da venda e dos
+ *    filhos deles (`titulo_pai_id`, até 12 níveis), fora a compensação da devolução (`compensacao`
+ *    não é dinheiro; o núcleo também não conta devolução no `payment_status` da venda);
+ *  - pago no núcleo = Σ pagamentos líquidos de troco, igual `TransactionUtil::getTotalPaid`;
+ *  - situação = a mais avançada das duas. Todo pagamento do núcleo já vira baixa no título
+ *    (TransactionPaymentObserver), então somar as duas contaria em dobro; tomar a maior, não.
+ *
+ * `manter()` é o outro lado: quando o núcleo recalcula (editar a venda, mexer num pagamento), ele só
+ * enxerga os pagamentos e voltaria a venda para `due`. Se a situação gravada está acima do núcleo e o
+ * Financeiro ainda a sustenta, ela fica. Fora disso o núcleo decide como sempre — nada muda para venda
+ * que o Financeiro não recebeu.
+ */
+final class PagamentoDaVendaPeloFinanceiro
+{
+    /** Mesma marca do DevolucaoVendaTituloService::MEIO (a devolução abate o título sem dinheiro). */
+    private const MEIO_DEVOLUCAO = 'compensacao';
+
+    /** Mesmo limite de "restantes" do DevolucaoVendaTituloService. */
+    private const NIVEIS = 12;
+
+    private const ORDEM = ['due' => 0, 'partial' => 1, 'paid' => 2];
+
+    /**
+     * Depois de uma baixa num título: acha a venda dele (subindo pelos pais) e acerta a situação.
+     *
+     * @return string|null a situação gravada, ou null se o título não é de venda
+     */
+    public function sincronizarDoTitulo(int $businessId, int $tituloId): ?string
+    {
+        if (! Schema::hasTable('fin_titulos')) {
+            return null;
+        }
+        $id = $tituloId;
+        for ($nivel = 0; $nivel <= self::NIVEIS; $nivel++) {
+            $t = DB::table('fin_titulos')->where('business_id', $businessId)->where('id', $id)
+                ->first(['origem', 'origem_id', 'tipo', 'titulo_pai_id']);
+            if ($t === null) {
+                return null;
+            }
+            if ($t->origem === 'venda' && $t->tipo === 'receber' && $t->origem_id) {
+                return $this->sincronizar($businessId, (int) $t->origem_id);
+            }
+            if (! $t->titulo_pai_id) {
+                return null;
+            }
+            $id = (int) $t->titulo_pai_id;
+        }
+
+        return null;
+    }
+
+    /**
+     * Acerta `payment_status` da venda final pela mais avançada entre Financeiro e núcleo. Idempotente:
+     * só escreve se mudou.
+     *
+     * @return string|null a situação depois, ou null se não é venda final desta empresa
+     */
+    public function sincronizar(int $businessId, int $transactionId): ?string
+    {
+        $venda = DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)
+            ->where('type', 'sell')->where('status', 'final')
+            ->first(['id', 'payment_status', 'final_total', 'sub_type']);
+        if ($venda === null || $venda->sub_type === 'bonificacao') {
+            return null;
+        }
+        $total = self::centavos($venda->final_total);
+        $financeiro = $this->situacaoNoFinanceiro($businessId, $transactionId, $total);
+        if ($financeiro === null) {
+            return (string) $venda->payment_status;
+        }
+        $nucleo = self::situacao($this->pagoNoNucleo($businessId, $transactionId), $total);
+        $nova = self::ORDEM[$financeiro] > self::ORDEM[$nucleo] ? $financeiro : $nucleo;
+
+        if ($nova !== $venda->payment_status) {
+            // UPDATE direto, sem evento de modelo: o save() dispararia a re-sincronização do título
+            // (ver o cabeçalho). Só a coluna da situação; nenhum valor.
+            DB::table('transactions')->where('business_id', $businessId)->where('id', $transactionId)
+                ->where('type', 'sell')->update(['payment_status' => $nova]);
+        }
+
+        return $nova;
+    }
+
+    /**
+     * Para `TransactionUtil::updatePaymentStatus`: devolve a situação gravada quando ela está acima da
+     * do núcleo e o Financeiro ainda a sustenta; senão, a do núcleo. Sem consulta extra no caso comum
+     * (gravada ≤ núcleo).
+     */
+    public function manter(int $businessId, int $transactionId, string $gravada, string $doNucleo, float|string|null $finalTotal): string
+    {
+        if (! isset(self::ORDEM[$gravada], self::ORDEM[$doNucleo]) || self::ORDEM[$gravada] <= self::ORDEM[$doNucleo]) {
+            return $doNucleo;
+        }
+        $financeiro = $this->situacaoNoFinanceiro($businessId, $transactionId, self::centavos($finalTotal));
+
+        return $financeiro !== null && self::ORDEM[$financeiro] >= self::ORDEM[$gravada] ? $gravada : $doNucleo;
+    }
+
+    /** null = sem título de venda (Financeiro desligado ou venda sem título): quem decide é o núcleo. */
+    private function situacaoNoFinanceiro(int $businessId, int $transactionId, int $total): ?string
+    {
+        if ($total <= 0 || ! Schema::hasTable('fin_titulos') || ! Schema::hasTable('fin_titulo_baixas')) {
+            return null;
+        }
+        $ids = DB::table('fin_titulos')->where('business_id', $businessId)
+            ->where('origem', 'venda')->where('origem_id', $transactionId)->where('tipo', 'receber')
+            ->whereNull('deleted_at')->pluck('id')->map(fn ($v) => (int) $v)->all();
+        if ($ids === []) {
+            return null;
+        }
+        $fronteira = $ids;
+        for ($nivel = 0; $nivel < self::NIVEIS && $fronteira !== []; $nivel++) {
+            $filhos = DB::table('fin_titulos')->where('business_id', $businessId)->whereIn('titulo_pai_id', $fronteira)
+                ->whereNull('deleted_at')->pluck('id')->map(fn ($v) => (int) $v)->all();
+            $fronteira = array_values(array_diff($filhos, $ids));
+            $ids = array_merge($ids, $fronteira);
+        }
+
+        $recebido = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereIn('titulo_id', $ids)
+            ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhere('meio_pagamento', '!=', self::MEIO_DEVOLUCAO))
+            ->sum('valor_baixa');
+
+        return self::situacao(self::centavos($recebido), $total);
+    }
+
+    private function pagoNoNucleo(int $businessId, int $transactionId): int
+    {
+        $pago = DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $transactionId)
+            ->selectRaw('COALESCE(SUM(IF(is_return = 0, amount, -1 * amount)), 0) AS pago')->value('pago');
+
+        return self::centavos($pago);
+    }
+
+    private static function situacao(int $pago, int $total): string
+    {
+        if ($pago >= $total) {
+            return 'paid';
+        }
+
+        return $pago > 0 ? 'partial' : 'due';
+    }
+
+    private static function centavos(mixed $valor): int
+    {
+        return (int) round(((float) $valor) * 100);
+    }
+}

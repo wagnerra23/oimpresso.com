@@ -31,14 +31,15 @@ Eliana acompanha **toda a cobrança gerada (boleto · pix · pix automático · 
 ## Goals — Features (faz)
 
 - **Funil de cobrança 5 etapas** (Em aberto → Lembrete → Cobrança ativa → Vencidos há mais de 5 dias → Protesto) + chip lateral "mandato(s) cancelado(s)" quando aplicável
-- **3 KPI cards**: Pago no mês (emerald) · Vencido (rose) · 1 contextual (PIX Aut. mandatos / MRR SaaS / próx. janela remessa C6 — alterna)
+- **KPI cards**: Pago no mês (emerald) · Vencido (rose) · 1 contextual só quando há dado (PIX Aut. mandatos com filtro PIX Aut. / MRR SaaS com origem SaaS). O fallback "próx. janela remessa C6 · hoje 18:30" saiu em 2026-12-11: era fixo para toda empresa (UC-COB-16)
 - **Tabs filtro status**: Todos / Em aberto / Pagas / Vencidas / Canceladas / Erro
 - **Filtros linha 2**: chips Tipo (Todos/Boleto/PIX/PIX Aut./Cartão) + dropdown Gateway + dropdown Conta destino + chips Origem (Venda/Recorrente/SaaS Oimpresso)
 - **Busca**: cliente · doc · nosso nº · origem — atalho `/`
 - **Tabela densa** (text-[12.5px] tabular-nums): vencimento + relativo · Pagador + doc mascarado + origem · chip composto gateway+tipo · Conta destino · nosso nº · valor · status em `Badge` do DS com ponto de cor + rótulo · ações row hover
-- **Drawer detalhe condicional por tipo** (520px): boleto (linha digitável + cód barras + "Baixar PDF / 2ª via" quando há PDF — UC-COB-12) · "Enviar ao cliente" por WhatsApp ou e-mail em boleto/Pix em aberto com cliente (UC-COBENV-07..10) · PIX cob (BR Code + QR fake) · PIX recv (mandato BCB) · Cartão (last4 + 3DS)
-- **Sheet "Nova cobrança"** wizard 4 steps (Tipo → Pagador → Valores → Revisar) — dispara `PaymentGatewayContract::emitirX()` (Onda 4 backend)
-- **Sheet "Remessa/Retorno"** CNAB 240 — C6 driver (Onda 5 backlog)
+- **Drawer detalhe condicional por tipo** (520px): boleto (linha digitável + cód barras + "Baixar PDF / 2ª via" quando há PDF — UC-COB-12) · "Enviar ao cliente" por WhatsApp ou e-mail em boleto/Pix em aberto com cliente (UC-COBENV-07..10) · PIX cob (QR gerado do Pix copia e cola + "Copiar Pix copia e cola"; sem código, sem QR — UC-COB-18) · PIX recv (mandato BCB) · Cartão (last4 + 3DS) · cobrança com erro mostra o próximo passo e o link para Gateways antes da mensagem do banco (UC-COB-18)
+- **Ação da linha**: copia o código de pagamento com o nome do que copia ("Copiar linha digitável" / "Copiar Pix copia e cola"); sem código, sem botão. O nosso número não é copiado: não serve para pagar (UC-COB-18)
+- **Sheet "Nova cobrança"** wizard 4 steps (Tipo → Pagador → Valores → Revisar) — POST `/financeiro/cobranca/emitir`. Só oferece o que o servidor emite: Cartão desligado com motivo (o POST recusa `card`). O Revisar diz em uma frase o que acontece ao confirmar, sem jargão (UC-COB-17)
+- **Sheet "Remessa/Retorno"** — explica quem precisa (banco por arquivo/CNAB) e leva ao retorno de cada conta por arquivo (`/settings/payment-gateways/{id}/cnab-retorno`) e a Gateways. Nenhum arquivo ou número inventado (UC-COB-16)
 - **AI panel ✦ "Resumir mês"** — narrativa MRR + inadimplência + distribuição gateway + insights
 - **Cheat sheet** overlay `?` — atalhos teclado documentados
 - **KB-9.75 atalhos teclado**: `/` foco busca · `J/K/↓↑` nav rows · `Enter` abre drawer · `Esc` fecha overlays · `?` cheat
@@ -158,3 +159,4 @@ it('não dispara mutação em GET /cobranca (read-only puro)')
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-05-19 | Wagner [W] + Claude Code [CL] | F3 PaymentGateway UI Tela 1 entregue — substitui /financeiro/boletos. Escopo expandido pix+card+pix_recv+subscription_license. Cowork F1.5 score 96/100. Bundle CSS canon `cowork-payment-gateway-bundle.css` aplicado inteiro (regra Wagner 2026-05-18). |
+| 2026-12-11 | Claude Code [CC] | Auditoria de usabilidade: Remessa/Retorno honesta, KPI de janela fixo removido, QR do Pix real, Cartão desligado com motivo, Revisar sem jargão, ação de copiar renomeada, erro com próximo passo (UC-COB-16..18). |

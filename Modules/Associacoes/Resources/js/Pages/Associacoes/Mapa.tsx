@@ -57,7 +57,7 @@ function Importar() {
       <Input id="importar-gerente" type="file" accept="application/json,.json" className="sr-only" onChange={(e) => form.setData('arquivo', e.target.files?.[0] ?? null)} />
       <Button asChild variant="ghost"><label htmlFor="importar-gerente" className="max-w-56 cursor-pointer truncate">{form.data.arquivo?.name ?? 'Escolher o .json do Gerente'}</label></Button>
       <Button type="submit" variant="outline" disabled={!form.data.arquivo || form.processing}>Importar do Gerente</Button>
-      {form.errors.arquivo && <span className="text-xs text-destructive">{form.errors.arquivo}</span>}
+      {form.errors.arquivo && <span className="text-xs text-destructive" role="alert">{form.errors.arquivo}</span>}
     </form></Inline>
   );
 }
@@ -167,16 +167,16 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
       <Inline gap={3} wrap align="end" data-contract="filtros">
         <div className="relative w-full sm:w-96">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input className="cw-input-icon-left" aria-label="Buscar" placeholder="Buscar entidade, cidade ou liderança" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
+          <Input className="cw-input-icon-left" type="search" aria-label="Buscar entidade, cidade ou liderança" placeholder="Buscar entidade, cidade ou liderança" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
         </div>
-        <div className="w-44"><Select value={uf} onValueChange={(v) => { setUf(v); setPagina(0); }}>
+        <div className="w-full sm:w-44"><Select value={uf} onValueChange={(v) => { setUf(v); setPagina(0); }}>
           <SelectTrigger aria-label="Estado"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SafeSelectItem value="todas">Todos os estados</SafeSelectItem>
             {ufs.map((u) => <SafeSelectItem key={u} value={u}>{u} · {entidades.filter((e) => (e.uf ?? '—') === u).length}</SafeSelectItem>)}
           </SelectContent>
         </Select></div>
-        <div className="w-52"><Select value={nivel} onValueChange={(v) => { setNivel(v); setPagina(0); }}>
+        <div className="w-full sm:w-52"><Select value={nivel} onValueChange={(v) => { setNivel(v); setPagina(0); }}>
           <SelectTrigger aria-label="Nível"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SafeSelectItem value="todos">Todos os níveis</SafeSelectItem>
@@ -197,12 +197,12 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
               <caption className="sr-only">Entidades mapeadas, por prioridade de contato</caption>
               <thead className="border-b border-border text-left text-xs text-muted-foreground">
                 <tr>
-                  <th className="w-28 p-3 font-medium">Prioridade</th>
-                  <th className="p-3 font-medium">Entidade</th>
-                  <th className="w-44 p-3 font-medium">Onde</th>
-                  <th className="w-40 p-3 font-medium">Nível</th>
-                  <th className="w-44 p-3 font-medium">Alcance MROSC</th>
-                  <th className="w-40 p-3 font-medium">Contato</th>
+                  <th scope="col" className="w-28 p-3 font-medium">Prioridade</th>
+                  <th scope="col" className="p-3 font-medium">Entidade</th>
+                  <th scope="col" className="w-44 p-3 font-medium">Onde</th>
+                  <th scope="col" className="w-40 p-3 font-medium">Nível</th>
+                  <th scope="col" className="w-44 p-3 font-medium">Alcance MROSC</th>
+                  <th scope="col" className="w-40 p-3 font-medium">Contato</th>
                 </tr>
               </thead>
               <tbody>
@@ -211,11 +211,12 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
                     <td className="p-3">
                       <TooltipProvider delayDuration={150}><Tooltip>
                         <TooltipTrigger asChild>
-                          <span>
+                          {/* Focável: a conta da prioridade abre também pelo teclado, não só no mouse. */}
+                          <button type="button" className="rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" onClick={(ev) => ev.stopPropagation()}>
                             {e.prioridade.na_fila
                               ? <Badge variant={e.prioridade.pontos >= 9 ? 'success' : 'info'}>{e.prioridade.pontos} pontos</Badge>
                               : <Badge variant="neutral">{motivos[e.prioridade.motivo ?? ''] ?? 'fora da fila'}</Badge>}
-                          </span>
+                          </button>
                         </TooltipTrigger>
                         <TooltipContent>
                           {e.posicao ? `${e.posicao}º da fila · ` : ''}{e.prioridade.itens.filter((i) => i.v > 0).map((i) => `${i.t} +${i.v}`).join(' · ') || 'sem pontos'}
@@ -246,15 +247,15 @@ function Entidades({ entidades, motivos }: { entidades: EntidadeLinha[]; motivos
         )}
         {paginas > 1 && (
           <Inline justify="between" className="border-t border-border p-3">
-            <Text size="xs" tone="muted">{lista.length} entidades · página {pag + 1} de {paginas}</Text>
-            <Inline gap={2}>
-              <Button variant="ghost" size="sm" disabled={pag === 0} onClick={() => setPagina(pag - 1)}>Anterior</Button>
-              <Button variant="ghost" size="sm" disabled={pag >= paginas - 1} onClick={() => setPagina(pag + 1)}>Próxima</Button>
-            </Inline>
+            <Text size="xs" tone="muted" role="status" aria-live="polite">{lista.length} entidades · página {pag + 1} de {paginas}</Text>
+            <Inline gap={2} asChild><nav aria-label="Páginas da lista de entidades">
+              <Button variant="ghost" size="sm" aria-label="Página anterior" disabled={pag === 0} onClick={() => setPagina(pag - 1)}>Anterior</Button>
+              <Button variant="ghost" size="sm" aria-label="Próxima página" disabled={pag >= paginas - 1} onClick={() => setPagina(pag + 1)}>Próxima</Button>
+            </nav></Inline>
           </Inline>
         )}
       </Card>
-      <Text size="xs" tone="muted">Prioridade = região + CNPJ e tempo de CNPJ + liderança conhecida + resposta ao contato + grupo de homens + dados verificados. Passe o mouse na pontuação para ver a conta.</Text>
+      <Text size="xs" tone="muted">Prioridade = região + CNPJ e tempo de CNPJ + liderança conhecida + resposta ao contato + grupo de homens + dados verificados. Passe o mouse ou o foco do teclado (Tab) na pontuação para ver a conta.</Text>
     </Stack>
   );
 }
@@ -312,7 +313,7 @@ export default function Mapa({ entidades, tarefas, pesos, motivos, aba: abaInici
           below={<div className="px-6 pt-3"><ModuleTabs modulo={['Associação', 'Associações']} active="mapa" /></div>}
         />
       </div>
-      <Stack gap={4} className="p-4">
+      <Stack gap={4} className="p-3 sm:p-4">
         <Inline justify="between" gap={3} wrap>
           <Segmented value={aba} onValueChange={setAba} options={[
             { value: 'entidades', label: `Entidades · ${entidades.length}` },

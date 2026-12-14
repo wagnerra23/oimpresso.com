@@ -5,7 +5,7 @@ irmaos: Config.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): upload do certificado ganhou aria-invalid/aria-describedby e role=alert no erro; texto da ajuda da senha em português; nenhum UC cita esses atributos. Anterior: 2026-12-01: a aba Ambiente ganhou o card da classificação RTC da NFS-e (cTribNac, NBS, CST, cClassTrib, cIndOp); UC-FCFG-20 nasce com NfseClassificacaoRtcTest, veredito da lane NFSe MySQL pendente do CI. UC-FCFG-13/14 relidos: o formulário de ambiente e prestador não mudou. Anterior: revalidado em 2026-11-24: título 'Certificado e configuração fiscal', como no protótipo (era 'Certificado & configuração'). O botão 'Substituir certificado' do formulário de upload ficou: o protótipo não tem esse formulário, logo é o protótipo que está atrás (PROTÓTIPO ATRASADO). Anterior: 2026-11-23: a tela ganhou a conferência do arquivo ao escolher (extensão + 100 KB), o aviso com o motivo real do erro e o status/selo 'expirado'; UC-FCFG-19 nasce com UploadCertificadoRequestTest, veredito da lane NfeBrasil pendente do CI. UC-FCFG-01..18 relidos: UC-FCFG-17 trata o tom da validade, não o texto do status; nenhum cita o campo de arquivo nem o aviso. 2026-11-19: UC-FCFG-17/18 (validade do certificado e painel) entraram pelo #11249 e não citam o card de envio. o card Envio de documentos passa a ter escolha por empresa (UC-FCFG-16, ConfigControllerTest, veredito da lane NfeBrasil MySQL pendente do CI); UC-FCFG-05 segue valendo para a empresa sem escolha. A aba Séries (UC-FCFG-15, #11187) veio do main. UC-FCFG-01..04 e 06..14 relidos: nenhum cita o card de envio nem a aba Séries. 2026-11-18: a tela ganhou o bloco NFS-e (ambiente + prestador) da aba Ambiente; UC-FCFG-13/14 nascem com NfseConfiguracaoContratoTest, veredito da lane NFSe PENDENTE. UC-FCFG-01..12 não foram re-executados (backend deles não mudou). 2026-10-21: UC-FCFG-10 nasceu com ContingenciaModoTest, 12 passed no CT 100"
 related_us: [US-FISCAL-009]
 ---
@@ -89,6 +89,7 @@ related_us: [US-FISCAL-009]
 | UC-FCFG-15 | a aba Séries mostra as séries reais da empresa | `[must]` `[T0]` | CU-FISC-16 | `ConfigControllerTest` | 🧪 |
 | UC-FCFG-16 | o envio automático do DANFE é escolhido por empresa | `[must]` `[T0]` | CU-FISC-12 | `ConfigControllerTest` | 🧪 |
 | UC-FCFG-20 | a classificação RTC da NFS-e é editada na tela, com validação de dígitos | `[must]` `[T0]` | CU-FISC-12 · US-NFSE-024 | `NfseClassificacaoRtcTest` | 🧪 |
+| UC-FCFG-21 | a validade do certificado diz "vence hoje" no dia e "EXPIRADO" só depois; o texto do A3 é direto | `[must]` | auditoria 2026-12-11 M7/M8 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 
 ---
 
@@ -444,7 +445,19 @@ cliente, não abre configurações da empresa nem `/fiscal/config` (403);
   - Clientes: Sabor Brasil
   - Etiquetas: part
 
+## UC-FCFG-21 — A validade do certificado diz a verdade no dia do vencimento `[must]`
+
+- **Por quê:** auditoria 2026-12-11, M7/M8 — no dia do vencimento a tela já dizia "EXPIRADO" (o certificado
+  ainda vale até o fim do dia), e o texto sobre o A3 falava em termos técnicos.
+- **Aceite:** `situacaoValidade(dias)` (`_lib/validade-certificado.ts`): mais de zero → "Nd"; zero → "vence
+  hoje", sem o selo de expirado; negativo → "EXPIRADO"; sem data lida → "validade não lida". O aviso do tipo
+  diz "Só A1 ... O A3 (token ou cartão) não funciona aqui; peça um A1 à sua certificadora."
+- **Teste:** `fiscal-onda-e-telas.test.tsx` — `UC-FCFG-21 · …`.
+- **Status:** 🧪
+
 ## Trilha do tempo
+
+- 2026-12-14 · [C] Onda E: `UC-FCFG-21` — validade no dia do vencimento e texto do A3. Os UC-FCFG-01..20 não mudam.
 
 - 2026-11-05 · [C] `UC-FCFG-11` — fallback do CNPJ titular lia a chave errada do painel (D12 da auditoria). Corrigido no `ConfigController`; teste novo no `ConfigControllerTest`.
 - 2026-10-27 · [F+C] Backlog: alíquota do Simples do mês, para produto e para serviço, pedido da Art Laser (US-PROD-032). Sem id.

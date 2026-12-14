@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "o técnico só vê a OS que atende" e "o painel FSM aponta para o Repair" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Detalhe da OS
@@ -173,3 +173,7 @@ Durante a revisão, um destes testes ficou verde por engano meu: `not->toHaveKey
 compara CHAVE + VALOR, então o texto virou o valor esperado e o assert deixou de morder. Corrigido
 para comparar a lista de chaves, e re-medido — voltou a acusar. É a família da lápide §5 2026-07-28
 (mensagem passada como needle), e fica registrado porque um falso verde é pior que um vermelho.
+
+## Revalidação — 2026-12-14 (usabilidade, só apresentação)
+
+Botão "Add Peças" virou "Adicionar peças", "Status legacy" virou "Status", "Timeline" virou "Histórico", o painel de etapa ("Etapa da OS") sobe para logo abaixo do cabeçalho no celular e fica fixo na lateral a partir de lg, e os dados do aparelho usam 3 colunas a partir de md. Ações da FSM, endpoints e listas deferidas intactos; UC-JSS-06/07 seguem verdes no vitest local.

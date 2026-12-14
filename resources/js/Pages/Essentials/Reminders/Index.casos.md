@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o lembrete ser de um usuário só, dentro de um business só, não muda quando a grade do mês for redesenhada.
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Essentials/Reminders/Index

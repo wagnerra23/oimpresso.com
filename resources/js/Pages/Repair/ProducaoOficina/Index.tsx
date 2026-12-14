@@ -13,9 +13,10 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import ModuleTabs from '@/Components/shared/ModuleTabs';
-import { router } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
-import { Camera } from 'lucide-react';
+import { router, Link } from '@inertiajs/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ExternalLink, X } from 'lucide-react';
+import { Button } from '@/Components/ui/button';
 import VendaDerivadaCard, {
   type VendaDerivada,
 } from '@/Components/shared/VendaDerivadaCard';
@@ -167,6 +168,20 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
     }
   };
 
+  // Alternativa de teclado ao arrasto (WCAG 2.5.7 / 2.1.1 — UC-RPOE-06): Alt+← / Alt+→ no card
+  // move para a coluna vizinha pelo MESMO caminho do soltar (handleDrop → mesmo endpoint).
+  const [aviso, setAviso] = useState('');
+  const moverPorTeclado = (card: Card, srcColId: string, direcao: -1 | 1) => {
+    const idx = localColumns.findIndex((c) => c.id === srcColId);
+    const alvo = localColumns[idx + direcao];
+    if (idx < 0 || !alvo) {
+      setAviso(direcao < 0 ? 'Já está na primeira coluna.' : 'Já está na última coluna.');
+      return;
+    }
+    handleDrop(alvo.id, card, srcColId);
+    setAviso(`${card.code} movida para ${alvo.label}.`);
+  };
+
   const filtersActive = Object.values(slotFilters).some((v) => v !== 'all');
 
   const filteredColumns = useMemo(() => {
@@ -238,14 +253,14 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
         <div className="ml-auto text-sm text-muted-foreground">
           {filtersActive ? (
             <>
-              <span className="font-medium text-slate-900">{filteredCounts.os}</span> de {totals.os} OS ·{' '}
-              <span className="font-medium text-slate-900">{filteredCounts.pending}</span> de{' '}
+              <span className="font-medium text-foreground">{filteredCounts.os}</span> de {totals.os} OS ·{' '}
+              <span className="font-medium text-foreground">{filteredCounts.pending}</span> de{' '}
               {totals.pending_approval} aguardando aprovação
             </>
           ) : (
             <>
-              <span className="font-medium text-slate-900">{totals.os}</span> OS ·{' '}
-              <span className="font-medium text-slate-900">{totals.pending_approval}</span> aguardando aprovação
+              <span className="font-medium text-foreground">{totals.os}</span> OS ·{' '}
+              <span className="font-medium text-foreground">{totals.pending_approval}</span> aguardando aprovação
             </>
           )}
         </div>
@@ -262,6 +277,7 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
               isDraggingFrom={dragging?.srcColId === col.id}
               labelOverrides={label_overrides}
               onCardClick={setActiveCard}
+              onCardMove={(card, dir) => moverPorTeclado(card, col.id, dir)}
               onCardDragStart={(card) => setDragging({ card, srcColId: col.id })}
               onCardDragEnd={() => { setDragging(null); setHoverCol(null); }}
               onDragOver={(e) => {
@@ -278,6 +294,9 @@ export default function ProducaoOficinaIndex({ columns, totals, data_source, slo
           ))}
         </div>
       </div>
+
+      {/* Anúncio do movimento por teclado para leitor de tela. */}
+      <p className="sr-only" role="status" aria-live="polite">{aviso}</p>
 
       {/* Drawer overlay */}
       {activeCard && <JobDrawer card={activeCard} labelOverrides={label_overrides} onClose={() => setActiveCard(null)} />}
@@ -334,6 +353,7 @@ function KanbanColumn({
   isDraggingFrom,
   labelOverrides,
   onCardClick,
+  onCardMove,
   onCardDragStart,
   onCardDragEnd,
   onDragOver,
@@ -345,6 +365,7 @@ function KanbanColumn({
   isDraggingFrom: boolean;
   labelOverrides: LabelOverrides;
   onCardClick: (c: Card) => void;
+  onCardMove: (c: Card, direcao: -1 | 1) => void;
   onCardDragStart: (card: Card) => void;
   onCardDragEnd: () => void;
   onDragOver: (e: React.DragEvent) => void;
@@ -381,6 +402,7 @@ function KanbanColumn({
               tone={column.tone}
               labelOverrides={labelOverrides}
               onClick={() => onCardClick(card)}
+              onMove={(dir) => onCardMove(card, dir)}
               onDragStart={() => onCardDragStart(card)}
               onDragEnd={onCardDragEnd}
             />
@@ -396,6 +418,7 @@ function JobCard({
   tone,
   labelOverrides,
   onClick,
+  onMove,
   onDragStart,
   onDragEnd,
 }: {
@@ -403,6 +426,7 @@ function JobCard({
   tone: Tone;
   labelOverrides: LabelOverrides;
   onClick: () => void;
+  onMove: (direcao: -1 | 1) => void;
   onDragStart: () => void;
   onDragEnd: () => void;
 }) {
@@ -420,7 +444,7 @@ function JobCard({
   const usageText = formatUsage(card.usage_meter, card.usage_unit);
 
   return (
-    <article
+    <div
       draggable
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
@@ -429,7 +453,20 @@ function JobCard({
         onDragStart();
       }}
       onDragEnd={onDragEnd}
-      className={`rounded-xl p-3 shadow-sm cursor-grab active:cursor-grabbing transition ${wrapperClass} ${isDone ? 'opacity-90' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${card.code} · ${card.item} · ${card.brand}${isPending ? ' · aguardando aprovação' : ''}. Enter abre os detalhes; Alt+seta move de coluna.`}
+      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
+          onMove(e.key === 'ArrowLeft' ? -1 : 1);
+        }
+      }}
+      className={`rounded-xl p-3 shadow-sm cursor-grab active:cursor-grabbing transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${wrapperClass} ${isDone ? 'opacity-90' : ''}`}
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">
@@ -439,7 +476,7 @@ function JobCard({
             Aprov?
           </span>
         ) : isDone ? (
-          <span className="text-xs text-success">✓ aprovado</span>
+          <span className="text-xs text-success">Aprovado</span>
         ) : slotBadgeText ? (
           <span className={`text-xs px-1.5 rounded ${TONE_BOX_BADGE[tone]}`}>{slotBadgeText}</span>
         ) : card.wait ? (
@@ -475,52 +512,68 @@ function JobCard({
           </span>
         </div>
       ) : null}
-    </article>
+    </div>
   );
 }
 
 function JobDrawer({ card, labelOverrides, onClose }: { card: Card; labelOverrides: LabelOverrides; onClose: () => void }) {
   const slotBadge = card.slot ?? card.area ?? null;
   const usageText = formatUsage(card.usage_meter, card.usage_unit);
+  const fecharRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Foco vai para o Fechar ao abrir e volta para o card de origem ao fechar; Esc fecha.
+  useEffect(() => {
+    const origem = document.activeElement as HTMLElement | null;
+    fecharRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      origem?.focus?.();
+    };
+  }, []);
+
+  const fatos: Array<[string, string | null | undefined]> = [
+    [labelOverrides.executor ?? 'Responsável', card.executor],
+    ['Previsão', card.eta],
+    ['Na etapa há', card.wait],
+    ['Situação', card.status_label],
+  ];
+  const fatosPreenchidos = fatos.filter(([, v]) => v);
 
   return (
-    <aside className="fixed top-0 right-0 h-full w-[480px] bg-white border-l border-slate-200 shadow-2xl flex flex-col z-30">
-      <header className="px-5 py-4 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
+    <aside
+      aria-label={`Detalhes de ${card.code}`}
+      className="fixed top-0 right-0 h-full w-[480px] max-w-full bg-card border-l border-border shadow-2xl flex flex-col z-30"
+    >
+      <header className="px-5 py-4 border-b border-border flex items-center justify-between flex-shrink-0">
         <div>
           <div className="flex items-center gap-2 mb-0.5">
-            <span className="font-mono text-lg font-bold text-slate-900 tracking-wider">{card.code}</span>
+            <h2 className="font-mono text-lg font-bold text-foreground tracking-wider">{card.code}</h2>
             {slotBadge && (
-              <span className="text-xs px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded">{slotBadge}</span>
+              <span className="text-xs px-1.5 py-0.5 bg-info/10 text-info rounded">{slotBadge}</span>
             )}
           </div>
-          <div className="text-sm text-slate-600">
+          <div className="text-sm text-muted-foreground">
             {card.item} · {card.brand}{usageText ? ` · ${usageText}` : ''}
           </div>
         </div>
-        <button
-          type="button"
-          className="text-slate-400 hover:text-slate-700 text-2xl leading-none"
-          onClick={onClose}
-          aria-label="Fechar"
-        >
-          ×
-        </button>
+        <Button ref={fecharRef} type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Fechar detalhes">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </Button>
       </header>
 
       {card.pending_approval && (
-        <div className="px-5 py-3 bg-amber-50 border-b border-amber-200 flex items-center justify-between flex-shrink-0">
-          <div>
-            <div className="text-sm font-medium text-amber-800">Aguarda aprovação do cliente</div>
-            <div className="text-xs text-amber-700/90">
-              Orçamento R$ {card.quote_total?.toLocaleString('pt-BR')} enviado há 2h via WhatsApp
-            </div>
+        <div className="px-5 py-3 bg-warning/10 border-b border-warning/40 flex-shrink-0">
+          <div className="text-sm font-medium text-foreground">Aguarda aprovação do cliente</div>
+          <div className="text-xs text-muted-foreground">
+            {card.quote_items ? `${card.quote_items} ${labelOverrides.item ? `${labelOverrides.item.toLowerCase()}s` : 'itens'} no orçamento` : 'Orçamento enviado'}
+            {card.quote_status ? ` · ${card.quote_status}` : ''}
           </div>
-          <button
-            type="button"
-            className="text-xs px-3 py-1.5 bg-amber-500 text-white rounded font-medium hover:bg-amber-600"
-          >
-            Reenviar
-          </button>
         </div>
       )}
 
@@ -534,48 +587,39 @@ function JobDrawer({ card, labelOverrides, onClose }: { card: Card; labelOverrid
           <VendaDerivadaCard venda={card.venda_derivada} />
         )}
 
-        <DrawerSection title="Sintoma reportado">
-          <p className="text-sm text-slate-800">
-            Cliente relata barulho na suspensão dianteira ao passar em buraco. Volante puxa pra direita em
-            velocidade acima de 80 km/h.
+        <DrawerSection title="Resumo">
+          {fatosPreenchidos.length > 0 ? (
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              {fatosPreenchidos.map(([rotulo, valor]) => (
+                <div key={rotulo}>
+                  <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+                  <dd className="text-foreground">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-sm text-muted-foreground">Sem responsável nem previsão registrados.</p>
+          )}
+        </DrawerSection>
+
+        {/* Antes este drawer mostrava sintoma, fotos, peças e linha do tempo FICTÍCIOS (iguais
+            para toda OS). O card não traz esses dados; eles vivem na folha da OS — o drawer agora
+            diz isso e leva até lá, em vez de exibir conteúdo inventado. */}
+        <DrawerSection title="Defeito, fotos, peças e histórico" last>
+          <p className="text-sm text-muted-foreground mb-3">
+            Ficam na folha da OS, com o que foi registrado de verdade.
           </p>
-        </DrawerSection>
-
-        <DrawerSection title="Fotos & laudo">
-          <div className="grid grid-cols-3 gap-2">
-            {['entrada', 'frente', 'motor', 'susp.', 'pneu', '+ 2'].map((label) => (
-              <div
-                key={label}
-                className="aspect-square rounded bg-slate-200 grid place-items-center text-slate-400 text-[10px]"
-              >
-                <span className="inline-flex items-center gap-1"><Camera className="h-3 w-3" /> {label}</span>
-              </div>
-            ))}
-          </div>
-        </DrawerSection>
-
-        <DrawerSection title={labelOverrides.item ? `${labelOverrides.item}s sugeridos` : 'Itens sugeridos'}>
-          <ul className="space-y-1.5 text-sm">
-            <PriceRow label="Bandeja dianteira esq." value={890} />
-            <PriceRow label="Pivô inferior (par)" value={420} />
-            <PriceRow label="Bieleta estabilizadora" value={280} />
-            <PriceRow label="Mão de obra" value={890} />
-          </ul>
-          <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-900">Total</span>
-            <span className="text-base font-bold text-slate-900">
-              R$ {(890 + 420 + 280 + 890).toLocaleString('pt-BR')}
-            </span>
-          </div>
-        </DrawerSection>
-
-        <DrawerSection title="Linha do tempo" last>
-          <ol className="space-y-2.5 text-sm">
-            <TimelineEvent dot="emerald" label="Recebido na recepção" meta="09 mai · 08:42 · Carlos R." />
-            <TimelineEvent dot="emerald" label="Diagnóstico iniciado" meta="09 mai · 09:10 · João P." />
-            <TimelineEvent dot="emerald" label="Orçamento enviado" meta="09 mai · 11:25 · WhatsApp" />
-            <TimelineEvent dot="amber" label="Aguardando aprovação" meta="há 2h" emphasis />
-          </ol>
+          {card.id ? (
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/repair/job-sheet/${card.id}`}>
+                <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" /> Abrir a folha da OS
+              </Link>
+            </Button>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Card de exemplo: cadastre os status em Status de reparo para ver as OS reais.
+            </p>
+          )}
         </DrawerSection>
       </div>
     </aside>
@@ -592,44 +636,9 @@ function DrawerSection({
   last?: boolean;
 }) {
   return (
-    <section className={`px-5 py-4 ${last ? '' : 'border-b border-slate-200'}`}>
-      <h4 className="text-xs uppercase tracking-wide text-slate-500 font-medium mb-2">{title}</h4>
+    <section className={`px-5 py-4 ${last ? '' : 'border-b border-border'}`}>
+      <h3 className="text-xs uppercase tracking-wide text-muted-foreground font-medium mb-2">{title}</h3>
       {children}
     </section>
-  );
-}
-
-function PriceRow({ label, value }: { label: string; value: number }) {
-  return (
-    <li className="flex items-center justify-between text-slate-800">
-      <span>{label}</span>
-      <span className="text-slate-600">R$ {value.toLocaleString('pt-BR')}</span>
-    </li>
-  );
-}
-
-function TimelineEvent({
-  dot,
-  label,
-  meta,
-  emphasis,
-}: {
-  dot: 'emerald' | 'amber';
-  label: string;
-  meta: string;
-  emphasis?: boolean;
-}) {
-  return (
-    <li className="flex gap-3">
-      <span
-        className={`w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0 ${
-          dot === 'emerald' ? 'bg-emerald-500' : 'bg-amber-500'
-        }`}
-      />
-      <div>
-        <div className={`text-slate-800 ${emphasis ? 'font-medium' : ''}`}>{label}</div>
-        <div className="text-xs text-slate-500">{meta}</div>
-      </div>
-    </li>
   );
 }

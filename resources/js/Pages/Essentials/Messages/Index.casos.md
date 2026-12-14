@@ -4,7 +4,7 @@ casos: Essentials · Mural de mensagens · /essentials/messages
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /essentials/messages · Mural de mensagens

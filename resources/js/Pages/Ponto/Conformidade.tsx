@@ -13,6 +13,8 @@ import KpiGrid from '@/Components/shared/KpiGrid';
 import KpiCard from '@/Components/shared/KpiCard';
 import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { Inline } from '@/Components/layout';
+import PontoErroCarga from '@/Pages/Ponto/_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '@/Pages/Ponto/_shared/falhaDoDeferido';
 
 interface Verificacao {
   id: string;
@@ -52,6 +54,7 @@ const diaBR = (iso: string | null) => (iso ? iso.split('-').reverse().slice(0, 2
 export default function Conformidade({ mes, painel }: Props) {
   const [regra, setRegra] = useState<string | null>(null);
   const verificacoes = painel?.verificacoes ?? [];
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('painel', painel === undefined);
   const medidas = verificacoes.filter((v) => v.medido);
   const total = medidas.reduce((n, v) => n + (v.total ?? 0), 0);
   const duras = medidas.filter((v) => v.tom === 'danger').reduce((n, v) => n + (v.total ?? 0), 0);
@@ -89,7 +92,7 @@ export default function Conformidade({ mes, painel }: Props) {
         </Inline>
       </Inline>
 
-      <Deferred data="painel" fallback={<Skeleton className="h-16 w-full" />}>
+      <Deferred data="painel" fallback={falhou ? <PontoErroCarga titulo="Não foi possível carregar o painel de conformidade" tentarDeNovo={tentarDeNovo} /> : <Skeleton className="h-16 w-full" />}>
         <div
           data-contract="nota"
           role="status"
@@ -144,12 +147,12 @@ export default function Conformidade({ mes, painel }: Props) {
             <table className="w-full text-sm">
               <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                 <tr>
-                  <th className="text-left p-3 font-medium">Colaborador</th>
-                  <th className="text-left p-3 font-medium">Dia</th>
-                  <th className="text-left p-3 font-medium">Apurado</th>
-                  <th className="text-left p-3 font-medium">Limite</th>
-                  <th className="text-left p-3 font-medium">Detalhe</th>
-                  <th className="text-right p-3 font-medium">Ação</th>
+                  <th scope="col" className="text-left p-3 font-medium">Colaborador</th>
+                  <th scope="col" className="text-left p-3 font-medium">Dia</th>
+                  <th scope="col" className="text-left p-3 font-medium">Apurado</th>
+                  <th scope="col" className="text-left p-3 font-medium">Limite</th>
+                  <th scope="col" className="text-left p-3 font-medium">Detalhe</th>
+                  <th scope="col" className="text-right p-3 font-medium">Ação</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -176,8 +179,8 @@ export default function Conformidade({ mes, painel }: Props) {
                     <td className="p-3 text-xs text-muted-foreground">{c.detalhe}</td>
                     <td className="p-3 text-right">
                       <Button size="sm" variant="outline" asChild>
-                        <Link href={`/ponto/espelho/${c.colaborador_id}?mes=${mes}`} className="text-xs gap-1">
-                          Ver espelho <ArrowRight size={12} />
+                        <Link href={`/ponto/espelho/${c.colaborador_id}?mes=${mes}`} aria-label={`Ver espelho de ${c.nome}`} className="text-xs gap-1">
+                          Ver espelho <ArrowRight size={12} aria-hidden />
                         </Link>
                       </Button>
                     </td>

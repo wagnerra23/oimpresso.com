@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo NucleoPaciente e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: NucleoPaciente/Pacientes/Index
+path: Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Pacientes/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: equipe da clínica (todos os pacientes, de qualquer profissão)
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "DataTable paginado no servidor com busca, filtro por situação e Abrir dossiê. AppShellV2 é montado dentro do componente (o shell remonta a cada visita), os links são <a> de navegação cheia, vazio genérico e sem contagem. Nenhum gap exige backend."
+dimensoes: { density: 80, discoverability: 78, speed_to_task: 80, error_recovery: 76, cognitive_load: 84, aesthetic_usability: 78, affordance: 78, brand_confidence: 78, mobile_fit: 74, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 76, information_hierarchy: 80, microcopy: 80, internal_consistency: 74, preflight_conformance: 82 }
+gaps:
+  - dim: "Performance percebida"
+    best_of_class: "Inertia (layout persistente)"
+    fix: "<AppShellV2> envolve o JSX da página em vez de Pacientes.layout: o shell remonta a cada navegação. Mover para .layout como as outras telas."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal consistency"
+    best_of_class: "Inertia (Link em vez de <a>)"
+    fix: "Nome e Abrir dossiê são <a href>: recarga cheia. Usar Link do Inertia."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe (vazio que orienta)"
+    fix: "\"Nenhum paciente para mostrar.\" não diz como entra um paciente. Vazio com o caminho (convite/cadastro) e o filtro ativo."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Density"
+    best_of_class: "Linear (contagem por filtro)"
+    fix: "Sem total por situação nos chips. \"Ativos · N\" (o paginador já traz o total)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

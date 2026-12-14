@@ -732,6 +732,7 @@ class UnificadoController extends Controller
                         $total += $valor;
                     }
                 });
+                $this->situacaoDaVendaDepoisDaBaixa($businessId, $elegiveis->map(fn (Titulo $t) => (int) $t->id)->values()->all());
                 $count = $elegiveis->count();
                 $auditar($count, $total);
                 $pulados = count($ids) - $count;
@@ -952,6 +953,8 @@ class UnificadoController extends Controller
             }
         });
 
+        $this->situacaoDaVendaDepoisDaBaixa($businessId, [(int) $titulo->id]);
+
         $base = $titulo->tipo === 'receber' ? 'Recebimento' : 'Pagamento';
         $paiNum = (string) $titulo->getAttribute('numero');
         $msg = $parcial
@@ -959,6 +962,25 @@ class UnificadoController extends Controller
             : "{$base} confirmado";
 
         return back()->with('success', $msg);
+    }
+
+    /**
+     * UC-SH-19 — depois da baixa já gravada, a venda do título passa a `paid`/`partial` no núcleo
+     * (só a situação; nenhum pagamento nem valor). Título que não é de venda: nada. A baixa está
+     * gravada e não depende disto: falha vai para o report() e o recebimento segue confirmado.
+     *
+     * @param  list<int>  $tituloIds
+     */
+    private function situacaoDaVendaDepoisDaBaixa(int $businessId, array $tituloIds): void
+    {
+        $situacao = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        foreach ($tituloIds as $id) {
+            try {
+                $situacao->sincronizarDoTitulo($businessId, $id);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /**

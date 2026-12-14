@@ -148,7 +148,8 @@ dataset('telas_fisio_demais', [
     'UC-FFI-01 · Fisio/Fiscal/Index' => ['/fisio/fiscal', 'Documentos fiscais do dia', 'h1'],
     'UC-FES-07 · Fisio/Pesquisa/Index' => ['/fisio/pesquisa', 'Pesquisa', 'h1'],
     'UC-FPS-02 · Fisio/Pacientes/Show' => ['/fisio/pacientes/{p}', FDT_NOME, 'h1'],
-    'UC-FPK-01 · Fisio/Pacientes/Pacote' => ['/fisio/pacientes/{p}/pacote', 'Pacote e cobrança', 'h1'],
+    // O h1 da ficha é o nome do paciente (FisioPacienteHeader); "Pacote e cobrança" é a aba, não o título.
+    'UC-FPK-01 · Fisio/Pacientes/Pacote' => ['/fisio/pacientes/{p}/pacote', FDT_NOME, 'h1'],
 ]);
 
 it('a tela abre para o admin com o pacote e tem 0 violações axe CRITICAL', function (string $rota, ?string $titulo, string $seletor) {

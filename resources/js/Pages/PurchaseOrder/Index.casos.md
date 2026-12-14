@@ -5,9 +5,11 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: pedido de outro negócio, de local vetado ou com quantidade restante diferente da Blade leva o comprador a comprar errado.
 owner: wagner
-last_run: "2026-12-07"
+last_run: "2026-12-14"
 ---
 
+> ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3):** a tela ganhou a entrega prometida, o selo de atraso, o KPI e o filtro "Só atrasados", o botão "Receber" e o cartão do gerente (UC-PEDC-12 a UC-PEDC-15). Os UCs novos têm teste; os antigos não mudaram de comportamento.
+>
 > ℹ️ **`last_run` 2026-10-13 → 2026-12-07 (G-6): só `className` no `Index.tsx`.** Cartões de resumo com o tamanho, as maiúsculas, as cores e os cantos do protótipo `compras-extras.jsx` (decisão [W] 2026-12-07: só aviso e cartões; a tabela compartilhada fica). Nenhum texto, dado ou comportamento mudou; nenhum UC foi reexecutado.
 
 # Casos de Uso & Aceite — Pedidos de compra
@@ -101,6 +103,39 @@ last_run: "2026-12-07"
 - **Contrato:** ADR 0093. Scorecard do `ProductUtil`, rejulgamento de 2026-11-10.
 - **Status: 🧪**
 
+## UC-PEDC-12 · Pedido atrasado tem uma régua só · `[T0]`
+- **Persona:** o comprador da gráfica que precisa saber qual fornecedor está devendo material.
+- **Aceite:** Dado pedidos de compra da empresa 98 · Quando a régua `PedidosAtrasados` lê a empresa em 14/12 · Então
+  conta como atrasado só o pedido `ordered`/`partial` com entrega prometida até 13/12 e com item por chegar; entrega
+  amanhã, entrega hoje, tudo recebido, concluído, sem data, compra comum ou pedido da empresa 99 ficam de fora · E os
+  dias de atraso são contados da data prometida até hoje (vencer hoje ainda não é atraso).
+- **Teste:** `Modules/Forja/Tests/Feature/Motor/CartaoNasComprasTest.php` (lane sqlite)
+- **Status: 🧪**
+
+## UC-PEDC-13 · O cartão do gerente aparece na lista de pedidos
+- **Aceite:** Dado o gerente (onda D, `CompraAtrasadaFonte`) com uma proposta de cobrar o fornecedor do pedido
+  atrasado · Quando a tela pede `GET /purchase-order/cartoes-do-gerente` · Então recebe o cartão com a proposta
+  "Cobrar o fornecedor da entrega", o motivo "Atrasado há N dias, prometido para dd/mm, K itens por entregar" e o link
+  do cartão no motor · E o passo 2 do motor mostra a ação `cobrar_fornecedor_atraso` sem mensagem a cliente.
+- **Teste:** `Modules/Forja/Tests/Feature/Motor/CartaoNasComprasTest.php` (lane sqlite)
+- **Status: 🧪**
+
+## UC-PEDC-14 · Cartão do gerente só para quem pode ver, e só da própria empresa · `[T0]`
+- **Aceite:** Dado um usuário sem `purchase_order.view_all`/`view_own` · Quando pede os cartões · Então recebe 403 ·
+  E com `view_own` passa · E quem não é dono (papel `Admin#<empresa>`) recebe lista vazia · E um cartão da empresa 99
+  nunca aparece para a 98, mesmo com a chave de um pedido da 98.
+- **Teste:** `Modules/Forja/Tests/Feature/Motor/CartaoNasComprasTest.php` (lane sqlite)
+- **Status: 🧪**
+
+## UC-PEDC-15 · Atraso, KPI, "Só atrasados" e "Receber" na lista
+- **Aceite:** Dado em 14/12 um pedido parcial prometido para 11/12 com 6 itens por chegar, um prometido para 20/12, um
+  para hoje, um vencido mas todo recebido e um concluído · Quando a lista carrega · Então o primeiro vem com `entrega`
+  11/12/2026 e `atraso_dias` 3, os outros sem atraso · E o KPI `atrasados` conta só os atrasados da lista · E com
+  `atrasados=1` só o atrasado aparece · E `permissoes.receber` só é verdadeiro para quem tem `purchase.create` (o
+  botão "Receber" abre `/purchases/create?pedido={id}`).
+- **Teste:** `tests/Feature/Purchase/PedidosCompraContratoTest.php`
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Alterar status e editar envio pela tela nova (PR próprio).
 - [BACKLOG] Excluir pedido e enviar notificação pela tela nova.
@@ -112,3 +147,4 @@ last_run: "2026-12-07"
 - 2026-11-05 · [CL] UC-PEDC-08 (lote 0 da auditoria de Compras, PR 0.4).
 - 2026-11-06 · [CL] UC-PEDC-09 e UC-PEDC-10 (lote 2 da auditoria de Compras, PR 2.3).
 - 2026-11-10 · [CL] UC-PEDC-11 (rejulgamento do scorecard do `ProductUtil`).
+- 2026-12-14 · [CL] UC-PEDC-12 a UC-PEDC-15 (onda E parte 3: atraso, "Receber" e cartão do gerente).

@@ -5,7 +5,7 @@ irmaos: Dfe.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.0
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 last_run_ci: "revalidado em 2026-12-06 (UX Fiscal): ações da linha passaram de ícones para botões com texto (ordem do protótipo); mesmas chamadas dispatchManifest/openModal; fiscal-dfe-prazo.test.tsx segue verde. Anterior: revalidado em 2026-11-24: título 'Manifesto DF-e', como no protótipo (era 'Manifestação do destinatário'). Nenhum UC cita o título; a âncora do visreg foi trocada junto. Anterior: 5 UC executados nesta corrida, em duas lanes diferentes — UC-FDFE-06 (vitest/jsdom: 4 casos verdes + 3 mutações provando que morde), UC-FDFE-07/08 (Pest no CT 100/MySQL: 3 passed / 9 assertions) e UC-FDFE-09/10 (Pest no CT 100/MySQL: 5 passed / 27 assertions). Os três blocos têm bite-test: mutar 1 das 4 chamadas → 1 failed nos 07/08; no 10, derrubar AS DUAS camadas de isolamento (o `where` explícito E o global scope) → 1 failed, porque cada uma segura sozinha. Os UC-FDFE-01..05 NÃO foram re-executados: são Pest e Pest não roda local (ADR 0062); o veredito deles segue pendente da lane Pest Fiscal (advisory) + suíte noturna CT 100, como já estava."
 related_us: [US-FISCAL-008, US-FISCAL-012]
 ---
@@ -80,6 +80,7 @@ related_us: [US-FISCAL-008, US-FISCAL-012]
 | UC-FDFE-15 | cada chip devolve só o seu estado | `[must]` | CU-FISC-07 | `DfeControllerTest` | 🧪 |
 | UC-FDFE-16 | a busca acha por chave, CNPJ e nome | `[must]` | CU-FISC-07 | `DfeControllerTest` | 🧪 |
 | UC-FDFE-17 | a aba Histórico mostra as manifestações reais | `[must]` | CU-FISC-16 | `DfeControllerTest` | 🧪 |
+| UC-FDFE-19 | o cartão do gerente abre as notas pelo prazo mais curto; `?nota=` realça só nota da empresa; prazo no dia é "hoje" | `[must]` `[T0]` | onda E (destino do cartão "nota de fornecedor sem manifestação") | `OndaETelasFiscaisTest` (2) · `fiscal-dfe-prazo.test.tsx` | 🧪 |
 
 ---
 
@@ -311,6 +312,20 @@ corresponde — buscar pelo nome de um emitente não traz a nota do outro.
 
 ---
 
+## UC-FDFE-19 — O cartão do gerente abre as notas pelo prazo mais curto `[must]` `[T0]`
+
+- **Por quê:** a onda D criou o cartão "nota de fornecedor sem manifestação" (Forja,
+  `NotaSemManifestacaoFonte`); faltava a tela onde se age. O cartão agora leva a
+  `/fiscal/dfe?status=pendentes&ordem=prazo` (Forja, `TelaDoCartao`, UC-MOTOR-377).
+- **Aceite:** **Dado** notas pendentes da empresa 98 com prazo vencido, perto, longe e sem prazo, e uma da 99
+  **Quando** a lista vem com `ordem=prazo` **Então** a ordem é vencida, perto, longe, sem prazo (sem prazo vai
+  para o fim) e a da 99 não aparece; sem `ordem`, segue a mais recente primeiro. O chip "Prazo mais curto
+  primeiro" liga a ordem. `?nota={id}` realça e rola até a linha só se o id for da empresa (id da 99 volta
+  `null`). No dia do prazo a pílula diz "hoje" (ainda dá para manifestar), não "vencido" — ajuste do UC-FDFE-14.
+- **Teste:** `OndaETelasFiscaisTest` — `UC-FDFE-19 · ordem=prazo…` e `UC-FDFE-19 · ?nota= realça…`;
+  `fiscal-dfe-prazo.test.tsx` — linha em foco e chip de ordem.
+- **Status:** 🧪
+
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
 - **[BACKLOG · 🧪 em revisão] Nenhuma manifestação chegava à SEFAZ, por nenhum caminho** — `ManifestacaoService::buildConfig()` e `DistribuicaoDfeService::buildConfig()` fazem `select(['name','tax_number_1','state'])` em `business`. A coluna `state` **não existe**: 133 colunas no schema canônico (`database/schema/mysql-schema.sql`), 133 no staging CT 100 e 133 em produção Hostinger, sem `state` nos três — e nenhuma das 43 migrations que tocam `business` a cria. Toda manifestação morre em `SQLSTATE[42S22] Unknown column 'state'`, incluindo o `ManifestacaoController::bulkConfirmar` do próprio NfeBrasil. Os dois sites já carregam `?? 'SP'`, e o docblock diz *"UF default 35 (SP) — manifestação é nacional, mas Tools exige cUF"* — o default parece ter sido sempre a intenção, e a coluna no `select` o acidente. **Era motor fiscal, e a decisão [W] veio em 2026-09-04:** consertar pelo `resolverUF` canônico. Feito no PR [#6748](https://github.com/wagnerra23/oimpresso.com/pull/6748), nos **dois** sites (a lápide §5 2026-08-02 é explícita sobre corrigir só um de N) — e ali apareceram mais **dois** defeitos empilhados atrás deste. O #6748 **mergeou em 2026-09-04 13:59** — o item fica aqui até esta tela ganhar um UC que prove a manifestação ponta-a-ponta, que é o que falta para ele sair de vez.
@@ -324,6 +339,9 @@ corresponde — buscar pelo nome de um emitente não traz a nota do outro.
 3. ⛔ **Nunca local** ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
 ## Trilha do tempo
+
+- 2026-12-14 · [C] Onda E: **+1 UC (19)** — a tela vira o destino do cartão do gerente (ordem por prazo, linha
+  em foco). O texto do aviso deixou de dizer "90 dias" (o prazo gravado é o da SEFAZ, coluna Prazo).
 
 - 2026-09-04 · [C] Onda 5 Cowork (decisão pendente): **+1 UC** (`UC-FDFE-06`). O bloco é montado
   uma vez no `FxShell` e resolvido por `route` — as sete telas o herdam, e esta é a dona do

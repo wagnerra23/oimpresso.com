@@ -82,6 +82,8 @@ const PRONTAS: Record<string, string> = {
 };
 
 const PRECISOES: Lista = { 0: '0', 1: '1', 2: '2', 3: '3', 4: '4' };
+// UC-V425: o unitário vai de 2 a 10 casas (vUnCom da NF-e aceita até 10). Vazio = como antes.
+const PRECISOES_UNITARIO: Lista = Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)]));
 const SIMBOLO: Lista = { before: 'Antes do valor', after: 'Depois do valor' };
 const HORA: Lista = { 24: '24 horas', 12: '12 horas' };
 const VALIDADE: Lista = { add_expiry: 'Informar a validade', add_manufacturing: 'Informar a fabricação (validade calculada)' };
@@ -357,6 +359,8 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                     {escolha('time_format', 'Formato de hora', HORA)}
                     {escolha('currency_precision', 'Casas decimais do valor', PRECISOES)}
                     {escolha('quantity_precision', 'Casas decimais da quantidade', PRECISOES, undefined, 'Cálculo por m² costuma pedir 3.')}
+                    {escolha('unit_price_precision', 'Casas decimais do preço unitário', PRECISOES_UNITARIO, 'Como o valor (padrão)',
+                      'Vale na venda e na nota; os totais seguem com 2 casas. Nota de importação costuma pedir mais.')}
                   </Grid>
                   <Stack gap={2} className="cfg-bloco">
                     {titulo('Logo do negócio')}

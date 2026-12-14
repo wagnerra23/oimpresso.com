@@ -24,14 +24,8 @@ return [
     'label' => 'Forja',
     'icon'  => 'KanbanSquare',
     'items' => [
-        // Grupo "Trabalho"
-        ['label' => 'Aprovacoes', 'href' => '/forja/aprovacoes',  'icon' => 'Gavel',       'can' => 'jana.mcp.usage.all'],
-        ['label' => 'Trabalho',   'href' => '/forja/trabalho',    'icon' => 'ListChecks',  'can' => 'jana.mcp.usage.all'],
-        // Grupo "Esteira"
-        ['label' => 'Saude',      'href' => '/team-mcp/scorecard', 'icon' => 'Activity',   'can' => 'jana.mcp.usage.all'],
-        ['label' => 'MCP',        'href' => '/forja/mcp',         'icon' => 'ShieldCheck', 'can' => 'jana.mcp.usage.all'],
-        // Grupo "Historico"
-        ['label' => 'Changelog',  'href' => '/forja/changelog',   'icon' => 'History',     'can' => 'jana.mcp.usage.all'],
-        ['label' => 'Integrador', 'href' => '/forja/integrador',  'icon' => 'Plug',        'can' => 'jana.mcp.usage.all'],
+        // 2026-12-12 · ADR 0496 — só o motor e a mesa (espelha config/core_topnavs.php).
+        ['label' => 'Decisoes do dia', 'href' => '/forja/motor',      'icon' => 'Target'],
+        ['label' => 'Aprovacoes',      'href' => '/forja/aprovacoes', 'icon' => 'Gavel', 'can' => 'jana.mcp.usage.all'],
     ],
 ];

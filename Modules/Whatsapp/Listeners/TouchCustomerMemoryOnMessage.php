@@ -14,6 +14,7 @@ use Modules\Whatsapp\Events\OmnichannelMessageSent;
 use Modules\Whatsapp\Jobs\RebuildCustomerMemoryJob;
 use Modules\Whatsapp\Services\CustomerMemory\CustomerMemoryRebuilder;
 use Throwable;
+use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
  * US-WA-VOZ-001 — Atualiza `customer_memory.last_interaction_at` em tempo real.
@@ -61,6 +62,10 @@ class TouchCustomerMemoryOnMessage
                 ->first(['id', 'customer_external_id']);
 
             if ($conversation === null || ! $conversation->customer_external_id) {
+                return;
+            }
+            // US-FORJA-014: o celular do dono (avisos do motor) não é cliente — sem memória de cliente.
+            if (NumerosInternos::conversaInterna((int) $message->business_id, (string) $conversation->customer_external_id)) {
                 return;
             }
 

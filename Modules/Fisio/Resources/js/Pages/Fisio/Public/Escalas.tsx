@@ -14,6 +14,8 @@ import { useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import { useTheme } from '@/Hooks/useTheme';
 import { cn } from '@/Lib/utils';
+import { FieldError } from '@/Components/ui/field-state';
+import { teclasRadio } from '../_components/teclasRadio';
 
 export interface Escala { chave: string; rotulo: string; min: string; max: string }
 
@@ -42,9 +44,19 @@ export default function Escalas({ clinica, quando, escalas, situacao, enviar }: 
   const [valores, setValores] = useState<Record<string, number | null>>(() => Object.fromEntries(escalas.map((e) => [e.chave, null])));
   const [enviando, setEnviando] = useState(false);
   const completo = escalas.every((e) => valores[e.chave] !== null);
+  const [falha, setFalha] = useState('');
+  // Sem rede ou erro do servidor: avisa e mantém as respostas para tentar de novo.
   const mandar = () => {
     setEnviando(true);
-    router.post(enviar, valores, { preserveScroll: true, onFinish: () => setEnviando(false) });
+    setFalha('');
+    router.post(enviar, valores, {
+      preserveScroll: true,
+      preserveState: true,
+      onFinish: () => setEnviando(false),
+      onError: (erros) => setFalha(Object.values(erros)[0] ?? 'Não deu para enviar. Tente de novo.'),
+      onNetworkError: () => { setFalha('Sem internet agora. Suas respostas continuam aqui: toque em enviar de novo.'); },
+      onHttpException: () => { setFalha('Não deu para enviar agora. Suas respostas continuam aqui: tente de novo em instantes.'); },
+    });
   };
 
   return (
@@ -75,11 +87,12 @@ export default function Escalas({ clinica, quando, escalas, situacao, enviar }: 
                 <fieldset key={e.chave} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4" data-contract={`escala-${e.chave}`}>
                   <legend className="sr-only">{e.rotulo}</legend>
                   <p className="text-base font-medium"><span className="text-muted-foreground">{i + 1}/3 · </span>{PERGUNTA[e.chave] ?? e.rotulo}</p>
-                  <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-11" role="radiogroup" aria-label={e.rotulo}>
+                  <div className="grid grid-cols-11 gap-1" role="radiogroup" aria-label={e.rotulo}>
                     {Array.from({ length: 11 }, (_, n) => (
                       <button key={n} type="button" role="radio" aria-checked={valores[e.chave] === n} aria-label={`${e.rotulo}: ${n}`}
+                        tabIndex={valores[e.chave] === n || (valores[e.chave] === null && n === 0) ? 0 : -1} onKeyDown={teclasRadio}
                         onClick={() => setValores((v) => ({ ...v, [e.chave]: n }))}
-                        className={cn('min-h-11 rounded-md border font-mono text-base tabular-nums transition-colors',
+                        className={cn('min-h-11 min-w-0 rounded-md border px-0 font-mono text-sm tabular-nums transition-colors sm:text-base',
                           valores[e.chave] === n ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background hover:bg-muted')}>
                         {n}
                       </button>
@@ -88,6 +101,7 @@ export default function Escalas({ clinica, quando, escalas, situacao, enviar }: 
                   <div className="flex justify-between text-sm text-muted-foreground"><span>0 · {e.min}</span><span>10 · {e.max}</span></div>
                 </fieldset>
               ))}
+              <FieldError>{falha || undefined}</FieldError>
               <Button size="lg" className="min-h-12 text-base" disabled={!completo || enviando} onClick={mandar}>
                 {enviando ? 'Enviando…' : 'Enviar para a minha fisio'}
               </Button>

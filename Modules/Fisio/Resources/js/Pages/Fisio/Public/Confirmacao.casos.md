@@ -5,7 +5,7 @@ irmaos: Confirmacao.charter.md (lei) · Confirmacao.tsx (tela) · Modules/Fisio/
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: falta sem aviso custa a sessão da clínica e a vaga de quem está na lista de espera. A resposta tem de sair num toque, sem PIN, e não pode desmarcar fora do prazo nem expor dado de saúde.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — FisioConfirmacaoConsultaTest entra na lane Verticais (MySQL) neste PR."
 related_us: [US-FISIO-017, US-FISIO-100]
 ---
@@ -67,7 +67,7 @@ related_us: [US-FISIO-017, US-FISIO-100]
 ## UC-FCF-06 · Não vou poder ir · `must`
 
 - **Dado** a política da clínica de desmarcar até 24 h antes,
-- **Quando** o paciente toca "Não vou poder ir",
+- **Quando** o paciente toca "Não vou poder ir" e confirma em "Sim, desmarcar" (o primeiro toque só pede a confirmação — render: `tests/js/fisio-usabilidade-lote.test.tsx` L-04),
 - **Então** com mais de 24 h o atendimento é desmarcado pelo paciente; com menos, nada muda e a página manda falar com a clínica.
 - **Status:** 🧪
 

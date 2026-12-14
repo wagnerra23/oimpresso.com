@@ -114,3 +114,31 @@ it('UC-FORJA-03 · a entry "Forja" chega ao shell.menu como link único do grupo
     // "leva ao cockpit": o href resolve pra landing do hub, a Triagem.
     expect(Route::getRoutes()->match(Request::create('/forja', 'GET'))->getName())->toBe('forja.triagem');
 });
+
+it('UC-MOTOR-395 · quem cuida do financeiro acha "Conferir cobranças" no grupo Finanças e a tela abre', function () {
+    forjaSidebarExigeSchema();
+    forjaSidebarInstalacaoDeProducao();
+
+    $business = test()->seededTenant(); // biz=98 fictício (ADR 0358)
+    // Financeiro sem ser dono nem superadmin: só a permissão que já abre os títulos a receber.
+    $user = test()->usuarioComPermissoes(['financeiro.contas_receber.view'], $business);
+    $user->forceFill(['user_type' => 'user', 'allow_login' => 1])->save();
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    session(['user.business_id' => $business->id, 'business.id' => $business->id, 'user.id' => $user->id]);
+    $user = User::findOrFail($user->id);
+
+    $resp = $this->actingAs($user)->get('/forja/motor/conferencia');
+    $resp->assertOk();
+
+    $menu = (array) data_get($resp->viewData('page'), 'props.shell.menu', []);
+    expect($menu)->not->toBeEmpty('shell.menu chegou vazio — o assert não estaria medindo nada');
+
+    $item = array_values(array_filter($menu, static fn ($i) => ($i['label'] ?? null) === 'Conferir cobranças'));
+    expect($item)->toHaveCount(1, 'o financeiro só chegava à Conferência pela URL (simulação da semana da gráfica, 2026-12-14)');
+    expect($item[0]['href'] ?? null)->toBe('/forja/motor/conferencia');
+    expect($item[0]['group'] ?? null)->toBe('financas');
+
+    // "Decisões do dia" segue só do dono: o financeiro não a vê.
+    $decisoes = array_filter($menu, static fn ($i) => ($i['label'] ?? null) === 'Decisões do dia');
+    expect($decisoes)->toBe([]);
+});
