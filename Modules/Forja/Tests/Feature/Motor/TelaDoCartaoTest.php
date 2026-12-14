@@ -69,3 +69,19 @@ it('UC-MOTOR-418 · o cliente vem antes dos títulos; a última compra só pesa 
         ->and(TelaDoCartao::ligadas(['cliente_id' => 7, 'cliente' => 'Fictício', 'dias_sem_comprar' => 200]))->toBe([['destaque' => 'ultima_compra'] + $cliente])
         ->and(TelaDoCartao::ligadas(['cliente_id' => null, 'cliente' => 'Sem cadastro']))->toBe([]);
 });
+
+it('UC-MOTOR-418 · a OS e a venda da decisão abrem ao lado; o prazo só pesa na OS atrasada', function () {
+    $tipos = fn (array $e) => array_map(fn (array $l) => [$l['tipo'], $l['id'], $l['rotulo'], $l['destaque']], TelaDoCartao::ligadas($e));
+
+    expect($tipos(['os_tipo' => 'pcp_ordem', 'os_id' => 4, 'numero' => 'OP 4']))->toBe([['op', 4, 'OP 4', 'prazo']])
+        ->and($tipos(['os_tipo' => 'comvis_os', 'os_id' => 4, 'numero' => 'OS-4']))->toBe([['os_grafica', 4, 'OS-4', 'prazo']])
+        ->and($tipos(['instalacao_id' => 9, 'os_id' => 4, 'numero' => 'OS-4']))->toBe([['os_grafica', 4, 'OS-4', null]])
+        ->and($tipos(['instalacao_id' => 9, 'os_id' => null]))->toBe([])
+        ->and($tipos(['venda_id' => 3, 'numero' => '1164']))->toBe([['venda', 3, 'Venda 1164', null]])
+        ->and($tipos(['origem' => 'venda', 'orcamento_id' => 3, 'numero' => '508']))->toBe([['venda', 3, 'Orçamento 508', null]])
+        ->and($tipos(['origem' => 'grafica', 'orcamento_id' => 3, 'numero' => '508']))->toBe([])
+        ->and($tipos(['emissao_id' => 8, 'transaction_id' => 3, 'numero' => '900']))->toBe([['venda', 3, 'Venda', null]])
+        // `pedido_id` é o pedido de compra ou o de aprovação da arte, nunca a venda.
+        ->and($tipos(['ordem_id' => 4, 'numero' => 'OP 4', 'pedido_id' => 77]))->toBe([['op', 4, 'OP 4', null]])
+        ->and($tipos(['origem' => 'pedido_compra', 'pedido_id' => 77]))->toBe([]);
+});
