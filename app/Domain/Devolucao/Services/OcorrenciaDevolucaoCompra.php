@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * continua onde sempre esteve, para relatórios, razão do contato e telas antigas lerem uma
  * devolução por compra:
  *
- *   C1  saldo do item = comprado − vendido − ajustado − já devolvido (purchase_lines). É a mesma
+ *   C1  saldo do item = comprado − vendido − ajustado − usado na produção − já devolvido (purchase_lines). É a mesma
  *       conta da onda 0 (o que a compra ainda tem em estoque), agora descontando o que já voltou.
  *       Conferido no servidor, com as linhas da compra travadas.
  *   C2  purchase_lines.quantity_returned = Σ itens das ocorrências efetivadas e não canceladas.
@@ -315,7 +315,7 @@ final class OcorrenciaDevolucaoCompra
     /**
      * Saldo por linha, para a tela (C1). Tudo na unidade BASE; a tela converte para a da linha.
      *
-     * @return array<int, array{comprado:float, vendido:float, ajustado:float, devolvido:float, saldo:float}>
+     * @return array<int, array{comprado:float, vendido:float, ajustado:float, usado:float, devolvido:float, saldo:float}>
      */
     public function saldoPorLinha(int $businessId, int $compraId): array
     {
@@ -326,6 +326,7 @@ final class OcorrenciaDevolucaoCompra
                 'comprado' => round((float) $linha->quantity, 4),
                 'vendido' => round((float) $linha->quantity_sold, 4),
                 'ajustado' => round((float) $linha->quantity_adjusted, 4),
+                'usado' => round((float) $linha->mfg_quantity_used, 4),
                 'devolvido' => round((float) $linha->quantity_returned, 4),
                 'saldo' => round(max($this->saldo($linha), 0.0), 4),
             ];
@@ -450,7 +451,7 @@ final class OcorrenciaDevolucaoCompra
                     $multiplicador = $this->multiplicador($linha);
                     throw new DevolucaoCompraRecusada(
                         'A quantidade devolvida ('.$this->legivel($base / $multiplicador).') passa do saldo deste item na compra ('
-                        .$this->legivel(max($saldo, 0) / $multiplicador).'): comprado − vendido − ajustado − já devolvido.'
+                        .$this->legivel(max($saldo, 0) / $multiplicador).'): comprado − vendido − ajustado − usado na produção − já devolvido.'
                     );
                 }
             }
@@ -708,6 +709,7 @@ final class OcorrenciaDevolucaoCompra
         return (float) $linha->quantity
             - (float) $linha->quantity_sold
             - (float) $linha->quantity_adjusted
+            - (float) $linha->mfg_quantity_used
             - (float) $linha->quantity_returned;
     }
 

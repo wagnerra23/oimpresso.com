@@ -821,3 +821,15 @@ it('UC-DEVC-19 · [V0][T0] a NF-e com valor diferente do acerto é avisada; igua
 
     expect(dc7Vitima($this))->toBe($this->vitima);
 });
+
+it('UC-DCREG-18 · [E0] material já consumido na produção sai do saldo da compra', function () {
+    // Conta à mão: 80 − 70 usadas = 10.
+    DB::table('purchase_lines')->where('id', $this->c['linha'])->update(['mfg_quantity_used' => 70]);
+    expect(dc7Concluir($this, 16, null, $this->loc)->assertStatus(422)->json('mensagem'))->toContain('passa do saldo deste item na compra (10)');
+    expect(dc7Retrato($this))->toBe($this->antes);
+
+    dc7Concluir($this, 10, null, $this->loc)->assertOk();
+    expect(dc7Retrato($this))->toBe(['G' => 20.0, 'L' => 40.0, 'devolvido' => 10.0, 'saldo_fornecedor' => 0.0]);
+
+    expect(dc7Vitima($this))->toBe($this->vitima);
+});

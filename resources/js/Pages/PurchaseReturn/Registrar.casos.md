@@ -149,6 +149,12 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (testes `UC-DCREG-17`).
 - **Status: 🧪**
 
+## UC-DCREG-18 · Material já usado na produção não volta ao fornecedor · `[estoque]`
+- **Aceite:** Dado 80 un compradas e 70 consumidas na produção · Quando devolvo 16 · Então é recusado (sobram 10), sem
+  gravar nada · E devolver 10 é aceito.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-18`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
@@ -159,7 +165,7 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - [BACKLOG] Compra com lote, validade ou número de série: a tela não mostra nem deixa escolher o lote que sai.
 
 ## Trilha do tempo
-- 2026-12-14 · [W+C] UC-DCREG-16..17 (saída por outro local com transferência; desconto do total proporcional).
+- 2026-12-14 · [W+C] UC-DCREG-16..18 (saída por outro local com transferência; desconto do total proporcional; material usado na produção fora do saldo).
 - 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".
 - 2026-12-11 · [F+C] UC-DCREG-10..11 (onda 6: painel da NF-e de devolução de compra).
 - 2026-12-11 · [F+C] UC-DCREG-12..15 (onda 7: local de saída por item e acerto no Financeiro).

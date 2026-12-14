@@ -526,7 +526,7 @@ class DevolucaoCompraController extends Controller
                 $unidade = (string) ($sub->short_name ?? $unidade);
                 $permiteDecimal = (int) ($sub->allow_decimal ?? 1) !== 0;
             }
-            $s = $saldos[(int) $linha->id] ?? ['comprado' => 0.0, 'vendido' => 0.0, 'ajustado' => 0.0, 'devolvido' => 0.0, 'saldo' => 0.0];
+            $s = $saldos[(int) $linha->id] ?? ['comprado' => 0.0, 'vendido' => 0.0, 'ajustado' => 0.0, 'usado' => 0.0, 'devolvido' => 0.0, 'saldo' => 0.0];
             $preco = (float) $linha->purchase_price_inc_tax * $multiplicador;
 
             $linhas[] = [
@@ -537,7 +537,7 @@ class DevolucaoCompraController extends Controller
                 'permite_decimal' => $permiteDecimal,
                 // Na unidade da LINHA (a sub-unidade, quando a compra usou uma), como a pessoa digita.
                 'comprado' => round($s['comprado'] / $multiplicador, 4),
-                'vendido_ajustado' => round(($s['vendido'] + $s['ajustado']) / $multiplicador, 4),
+                'vendido_ajustado' => round(($s['vendido'] + $s['ajustado'] + $s['usado']) / $multiplicador, 4),
                 'devolvido' => round($s['devolvido'] / $multiplicador, 4),
                 'saldo' => round($s['saldo'] / $multiplicador, 4),
                 'preco' => round($preco, 4),
