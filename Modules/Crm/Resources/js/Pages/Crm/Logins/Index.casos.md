@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: a tela lista credenciais de acesso ao portal do contato. Errar o escopo expõe login de outro negócio ou da equipe; errar as props vaza hash de senha para o browser.
 owner: wagner
 last_run: "2026-12-14"
-last_run_nota: "2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (filtros recolhíveis com contador, cartão \"x de y\", busca na barra, Confortável/Compacto), vazio com \"Limpar filtros\", carga adiada com \"Tentar de novo\". Nenhuma prop, rota ou consulta mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run_nota: "2026-12-14 onda F-backend: editar o login numa gaveta com rota JSON (UC-CRMLOG-07/08). 2026-12-14 onda F de usabilidade (só apresentação): molde de Leads (filtros recolhíveis com contador, cartão \"x de y\", busca na barra, Confortável/Compacto), vazio com \"Limpar filtros\", carga adiada com \"Tentar de novo\". Nenhuma prop, rota ou consulta mudou. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. 2026-11-25 CRM-03: gavetas, janelas e menus montam no .cockpit (prop container) — nenhum UC muda de comportamento; UCs relidos contra o diff."
 last_run_ci: "_pendente_ — o trio nasce na thread Crm/16. O veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -81,3 +81,26 @@ Status: 🧪
 **Sem** filtro, o vazio explica que nenhum contato tem login e manda usar "Adicionar".
 
 Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.
+
+---
+
+## UC-CRMLOG-07 · Editar o login numa gaveta, sem sair da lista · `must` `[T0]`
+
+**Dado** um login de contato do meu negócio e outro do negócio vizinho
+**Quando** clico em "Editar login" na linha e salvo a gaveta
+**Então** a gaveta abre com os dados do login (sem senha nem token) lidos de `GET /crm/contact-login/{id}/dados`,
+grava por `PATCH` na mesma rota e a lista recarrega · senha só muda se eu digitar uma nova (com confirmação) ·
+comissão não aparece na gaveta (percentual de comissão segue no modal da Blade) ·
+**e** o login do vizinho, ou um usuário da equipe, devolve 404 e não muda.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmLoginsContratoTest` (lane Verticais) dá o veredito no CI.
+
+---
+
+## UC-CRMLOG-08 · A gaveta respeita a permissão e valida o que grava · `must`
+
+**Dado** que não tenho `crm.access_contact_login`
+**Quando** peço ou gravo a gaveta
+**Então** recebo 403 · **e**, com a permissão, nome vazio ou usuário curto devolvem 422 com o erro ligado ao campo.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmLoginsContratoTest`.

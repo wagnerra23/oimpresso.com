@@ -8,14 +8,14 @@ screen: Crm/ModeloProposta/Index
 path: Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/Index.tsx
 archetype: form
 persona: nao-resolvida
-nota: 81
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 79   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
+baseline_anterior: 81   # nota antes do regrade onda-f-backend de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
 peso_real: 1.0
-source: onda-f-usabilidade-2026-12-14
+source: onda-f-backend-2026-12-14
 graded_at: "2026-12-14"
-resumo: "Cartão e corpo do CRM, 'Cópia'/'Cópia oculta' no lugar de Cc/Bcc, ações no rodapé como no protótipo com o destino no title, vazio que explica para que serve o modelo com 'Adicionar modelo' em destaque e o caminho para quem não pode criar."
-dimensoes: { density: 78, discoverability: 80, speed_to_task: 74, error_recovery: 84, cognitive_load: 82, aesthetic_usability: 80, affordance: 78, brand_confidence: 74, mobile_fit: 82, a11y_wcag: 82, i18n_ptbr: 86, performance_perceived: 90, information_hierarchy: 80, microcopy: 80, internal_consistency: 84, preflight_conformance: 86 }
+resumo: "Onda F-backend: Editar assunto, cópias e corpo numa gaveta (JSON); anexos seguem no editor completo. Antes: Cartão e corpo do CRM, 'Cópia'/'Cópia oculta' no lugar de Cc/Bcc, ações no rodapé como no protótipo com o destino no title, vazio que explica para que serve o modelo com 'Adicionar modelo' em destaque e o caminho para quem não pode criar."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 84, error_recovery: 84, cognitive_load: 82, aesthetic_usability: 80, affordance: 82, brand_confidence: 74, mobile_fit: 82, a11y_wcag: 82, i18n_ptbr: 86, performance_perceived: 90, information_hierarchy: 80, microcopy: 80, internal_consistency: 84, preflight_conformance: 86 }
 gaps:   # o que falta para 98 (regrade 2026-12-14)
   - dim: "Speed-to-task"
     best_of_class: "Notion (editar no lugar)"

@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-CRMPED-01, UC-CRMPED-02, UC-CRMPED-03, UC-CRMPED-04, UC-CRMPED-05 (Crm/Pedidos/Index.casos.md).
+// Cobre UC-CRMPED-01, UC-CRMPED-02, UC-CRMPED-03, UC-CRMPED-04, UC-CRMPED-05, UC-CRMPED-07, UC-CRMPED-08 (Crm/Pedidos/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -164,4 +164,59 @@ it('UC-CRMPED-05 · o filtro por status e a busca por número restringem a lista
     $porBusca = pedcNumeros(pedcProps($this, $user, '?q='.$aberto['numero']));
     expect($porBusca)->toContain($aberto['numero']);
     $this->assertNotContains($concluido['numero'], $porBusca, 'a busca por número não restringiu');
+});
+
+/** Usuário com o papel `Admin#{biz}` (a regra de `is_admin`, a mesma da Blade para trocar status). */
+function pedcAdmin($teste, $business): \App\User
+{
+    $user = $teste->usuarioComPermissoes(['so.view_all', 'access_all_locations'], $business);
+    $papel = \Spatie\Permission\Models\Role::firstOrCreate(
+        ['name' => 'Admin#'.$business->id, 'guard_name' => 'web'], ['business_id' => $business->id]
+    );
+    $user->assignRole($papel);
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    return \App\User::findOrFail($user->id);
+}
+
+it('UC-CRMPED-07 · Admin troca o status do pedido na lista; só o status muda, nunca o valor', function () {
+    $admin = pedcAdmin($this, $this->business);
+    $pedido = pedcPedido($this->business->id, $this->local, $admin->id, 'muda', '42.10');
+
+    $this->actingAs($admin)->get('/crm/order-request')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('pode_mudar_status', true));
+
+    $this->actingAs($admin)->patchJson('/crm/order-request/'.$pedido['id'].'/status', ['status' => 'completed'])
+        ->assertOk()->assertJson(['success' => true, 'status' => 'completed']);
+
+    $gravado = DB::table('transactions')->where('id', $pedido['id'])->first(['status', 'final_total', 'total_before_tax']);
+    expect($gravado->status)->toBe('completed');
+    // Regra mestre: o valor do pedido é o mesmo antes e depois (42.10 → 42.10).
+    expect(number_format((float) $gravado->final_total, 2, '.', ''))->toBe('42.10');
+    expect(number_format((float) $gravado->total_before_tax, 2, '.', ''))->toBe('42.10');
+
+    // Status fora da lista da tela é recusado, e o pedido não muda.
+    $this->actingAs($admin)->patchJson('/crm/order-request/'.$pedido['id'].'/status', ['status' => 'final'])
+        ->assertStatus(422)->assertJsonValidationErrors(['status']);
+    expect(DB::table('transactions')->where('id', $pedido['id'])->value('status'))->toBe('completed');
+});
+
+it('UC-CRMPED-08 · sem ser Admin é 403; pedido de outro negócio ou que não é de cliente dá 404 e não muda [T0]', function () {
+    $comum = $this->usuarioComPermissoes(['so.view_all', 'access_all_locations'], $this->business);
+    $meu = pedcPedido($this->business->id, $this->local, $comum->id, 'barrado');
+
+    $this->actingAs($comum)->get('/crm/order-request')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->where('pode_mudar_status', false));
+    $this->actingAs($comum)->patchJson('/crm/order-request/'.$meu['id'].'/status', ['status' => 'completed'])->assertForbidden();
+    expect(DB::table('transactions')->where('id', $meu['id'])->value('status'))->toBe('ordered');
+
+    $admin = pedcAdmin($this, $this->business);
+    $outro = $this->seededSupportClientTenant();
+    $vizinho = pedcPedido($outro->id, EstoqueFixture::locationId($outro->id, '-PED17C-'.uniqid()), $admin->id, 'vizinho');
+    $interno = pedcPedido($this->business->id, $this->local, $admin->id, 'interno', '10.00', 'ordered', 0);
+
+    $this->actingAs($admin)->patchJson('/crm/order-request/'.$vizinho['id'].'/status', ['status' => 'completed'])->assertNotFound();
+    $this->actingAs($admin)->patchJson('/crm/order-request/'.$interno['id'].'/status', ['status' => 'completed'])->assertNotFound();
+    expect(DB::table('transactions')->where('id', $vizinho['id'])->value('status'))->toBe('ordered');
+    expect(DB::table('transactions')->where('id', $interno['id'])->value('status'))->toBe('ordered');
 });
