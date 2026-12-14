@@ -2,7 +2,7 @@
 // /forja/motor e do Painel da Jana, com as mesmas rotas; em Ajustes entram também os módulos conectados. Aprovar confere o texto que o dono viu.
 
 import { Link } from '@inertiajs/react';
-import { X } from 'lucide-react';
+import { ChartLine, ChevronLeft, X } from 'lucide-react';
 import { useState } from 'react';
 import { Stack, Inline, Grid } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -134,6 +134,7 @@ export default function PainelAoLado({
   metas,
   podeGerenciarMetas,
   modulos,
+  onAbrir,
   onFechar,
 }: {
   lado: Lado;
@@ -143,13 +144,21 @@ export default function PainelAoLado({
   podeGerenciarMetas: boolean;
   /** Módulos que esta pessoa pode configurar; `undefined` = ainda chegando. */
   modulos?: ModuloNaJana[];
+  onAbrir: (lado: Lado) => void;
   onFechar: () => void;
 }) {
   return (
     <Stack asChild gap={0} className="h-full min-h-0 bg-background">
       <aside id="jana-lado" aria-label={TITULO[lado]} data-contract="unica-lado">
         <Inline justify="between" className="shrink-0 border-b border-border px-4 py-2">
-          <h2 className="text-sm font-semibold">{TITULO[lado]}</h2>
+          <Inline gap={1}>
+            {lado === 'metas' && (
+              <Button variant="ghost" size="sm" onClick={() => onAbrir('ajustes')} aria-label="Voltar para Ajustes">
+                <ChevronLeft className="h-4 w-4" aria-hidden />
+              </Button>
+            )}
+            <h2 className="text-sm font-semibold">{TITULO[lado]}</h2>
+          </Inline>
           <Button variant="ghost" size="sm" onClick={onFechar} aria-label={`Fechar ${TITULO[lado]}`}>
             <X className="h-4 w-4" aria-hidden />
           </Button>
@@ -159,6 +168,9 @@ export default function PainelAoLado({
           {lado === 'metas' && <Metas metas={metas} podeGerenciar={podeGerenciarMetas} />}
           {lado === 'ajustes' && (
             <>
+              <Button size="sm" variant="outline" className="mb-2" onClick={() => onAbrir('metas')}>
+                <ChartLine className="h-4 w-4" aria-hidden /> Metas
+              </Button>
               <AjustesDaJana ehDono={ehDono} dono={dono} />
               {modulos ? <AjustesDosModulos modulos={modulos} /> : <Skeleton className="mt-8 h-24 w-full" />}
             </>
