@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra de onde vem o lucro; valor diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-04"
 ---
 
 # Casos de Uso & Aceite — Abas de lucro

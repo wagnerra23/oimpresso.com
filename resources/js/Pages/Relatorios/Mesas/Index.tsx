@@ -5,12 +5,13 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; start_date: string; end_date: string };
@@ -40,7 +41,7 @@ function MesasIndex({ linhas, paginacao, filtros, locais, moeda }: Props) {
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          <div className="w-52">
+          <CampoFiltro rotulo="Local" largura="w-52">
             <Select value={filtros.location_id || TODOS} onValueChange={v => navegar({ location_id: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -48,9 +49,8 @@ function MesasIndex({ linhas, paginacao, filtros, locais, moeda }: Props) {
                 {locais.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
+          </CampoFiltro>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
         <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">

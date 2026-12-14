@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 
 type Opcao = { id: number | string; nome: string };
 type Filtros = {
@@ -38,7 +40,7 @@ function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades 
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => filtrar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -46,7 +48,7 @@ function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades 
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   return (
@@ -62,9 +64,8 @@ function TendenciaIndex({ linhas, filtros, locais, categorias, marcas, unidades 
           {filtro('Marca', 'Todas as marcas', marcas, 'brand')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit')}
           {filtro('Tipo de produto', 'Todos os tipos', TIPOS, 'product_type')}
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => filtrar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => filtrar({ end_date: e.target.value })} /></div>
-          <div className="w-28"><Input type="number" min={1} aria-label="Nº de produtos" value={filtros.limit} onChange={e => Number(e.target.value) >= 1 && filtrar({ limit: e.target.value })} /></div>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => filtrar({ start_date, end_date })} aceitaVazio />
+          <CampoFiltro rotulo="Nº de produtos" largura="w-28"><Input type="number" min={1} aria-label="Nº de produtos" value={filtros.limit} onChange={e => Number(e.target.value) >= 1 && filtrar({ limit: e.target.value })} /></CampoFiltro>
         </Inline>
 
         <div data-contract="tabela" className="overflow-hidden rounded-lg border bg-card">

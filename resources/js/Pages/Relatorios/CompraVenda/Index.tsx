@@ -4,11 +4,12 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useEffect, useState, type ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
 
 type Opcao = { id: number; nome: string };
 type Props = {
@@ -90,7 +91,7 @@ function CompraVendaIndex({ locais, periodo, moeda }: Props) {
       <Stack gap={4} className="px-6 pt-4">
         <Inline data-contract="filtros" wrap gap={2}>
           {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
-          <div className="w-60">
+          <CampoFiltro rotulo="Local" largura="w-60">
             <Select value={local || TODOS} onValueChange={v => setLocal(v === TODOS ? '' : v)}>
               <SelectTrigger aria-label="Local"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -98,9 +99,8 @@ function CompraVendaIndex({ locais, periodo, moeda }: Props) {
                 {locais.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-          <div className="w-40"><Input type="date" aria-label="Início" value={inicio} onChange={e => setInicio(e.target.value)} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={fim} onChange={e => setFim(e.target.value)} /></div>
+          </CampoFiltro>
+          <PeriodoRelatorio inicio={inicio} fim={fim} onChange={(i, f) => { setInicio(i); setFim(f); }} aceitaVazio />
         </Inline>
 
         <div aria-live="polite" className="sr-only">{dados === null && !erro ? 'Carregando totais' : ''}</div>
