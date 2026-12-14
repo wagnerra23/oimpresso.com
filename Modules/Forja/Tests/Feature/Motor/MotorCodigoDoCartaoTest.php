@@ -205,7 +205,7 @@ function codMotorRelogio(string $utc): void
 
 beforeEach(function () {
     if (config('database.default') !== 'sqlite') {
-        $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
+        $this->markTestSkipped('roda na lane sqlite (ci-sqlite-pest.list): tabelas sintéticas só no sqlite :memory:');
     }
     // Segunda-feira, 2026-12-14, 10:00 em Brasília.
     codMotorRelogio('2026-12-14 13:00:00');
