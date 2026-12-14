@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 253 arquivos em 9 papéis.
+**Total mapeado:** 260 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -152,9 +152,11 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [shipments.blade.php](../../../resources/views/sell/shipments.blade.php)
 - [view_media.blade.php](../../../resources/views/sell/view_media.blade.php)
 
-## Telas (Inertia/React) — 11
+## Telas (Inertia/React) — 13
 
 - [Index.tsx](../../../resources/js/Pages/Sells/Caixa/Index.tsx)
+- [Acerto.tsx](../../../resources/js/Pages/Sells/Consignacao/Acerto.tsx)
+- [Index.tsx](../../../resources/js/Pages/Sells/Consignacao/Index.tsx)
 - [Create.tsx](../../../resources/js/Pages/Sells/Create.tsx)
 - [CreateV3.tsx](../../../resources/js/Pages/Sells/CreateV3.tsx)
 - [Drafts.tsx](../../../resources/js/Pages/Sells/Drafts.tsx)
@@ -229,9 +231,11 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [ResumoParcelas.tsx](../../../resources/js/Pages/Sells/_components/v3/ResumoParcelas.tsx)
 - [primitivos.tsx](../../../resources/js/Pages/Sells/_components/v3/primitivos.tsx)
 
-## Charters (lei da tela) — 11
+## Charters (lei da tela) — 13
 
 - [Index.charter.md](../../../resources/js/Pages/Sells/Caixa/Index.charter.md)
+- [Acerto.charter.md](../../../resources/js/Pages/Sells/Consignacao/Acerto.charter.md)
+- [Index.charter.md](../../../resources/js/Pages/Sells/Consignacao/Index.charter.md)
 - [Create.charter.md](../../../resources/js/Pages/Sells/Create.charter.md)
 - [CreateV3.charter.md](../../../resources/js/Pages/Sells/CreateV3.charter.md)
 - [Drafts.charter.md](../../../resources/js/Pages/Sells/Drafts.charter.md)
@@ -243,9 +247,11 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.charter.md](../../../resources/js/Pages/Sells/Show.charter.md)
 - [Subscriptions.charter.md](../../../resources/js/Pages/Sells/Subscriptions.charter.md)
 
-## Casos (contrato UC) — 11
+## Casos (contrato UC) — 13
 
 - [Index.casos.md](../../../resources/js/Pages/Sells/Caixa/Index.casos.md)
+- [Acerto.casos.md](../../../resources/js/Pages/Sells/Consignacao/Acerto.casos.md)
+- [Index.casos.md](../../../resources/js/Pages/Sells/Consignacao/Index.casos.md)
 - [Create.casos.md](../../../resources/js/Pages/Sells/Create.casos.md)
 - [CreateV3.casos.md](../../../resources/js/Pages/Sells/CreateV3.casos.md)
 - [Drafts.casos.md](../../../resources/js/Pages/Sells/Drafts.casos.md)
@@ -257,8 +263,9 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [Show.casos.md](../../../resources/js/Pages/Sells/Show.casos.md)
 - [Subscriptions.casos.md](../../../resources/js/Pages/Sells/Subscriptions.casos.md)
 
-## Demais arquivos (manifestos, docs, assets e misc) — 37
+## Demais arquivos (manifestos, docs, assets e misc) — 38
 
+- [consignacao.ts](../../../resources/js/Pages/Sells/Consignacao/_components/consignacao.ts)
 - [Create.design-spec.json](../../../resources/js/Pages/Sells/Create.design-spec.json)
 - [Index.review.md](../../../resources/js/Pages/Sells/Index.review.md)
 - [PaymentRow.test-pending.md](../../../resources/js/Pages/Sells/_components/PaymentRow.test-pending.md)

@@ -27,7 +27,7 @@ jobs:
   contar:
     name: Conta vendas com dia e mês trocados
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 140
     env:
       RDIR: /home/u906587222/domains/oimpresso.com/public_html
     steps:
@@ -59,19 +59,19 @@ jobs:
           done; echo
           "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
 
-      # Espera até 60 min: o deploy de a73d5e51 levou 38 min e a 1ª rodada (15 min) desistiu antes.
+      # Espera até 120 min: o deploy de a73d5e51 levou 38 min, e em 14/12 a fila de deploy chegou a ter 3 runs pendentes ao mesmo tempo.
       # Espera ESTE commit, não o arquivo: em a13aa794 o arquivo já existia (versão anterior,
       # sem --detalhe), a espera passou na hora e o comando falhou. Mesmo oráculo do deploy.yml.
       - name: Espera o deploy deste commit chegar ao servidor
         run: |
           set -euo pipefail
-          for i in $(seq 1 120); do
+          for i in $(seq 1 240); do
             if "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $GITHUB_SHA HEAD"; then
               echo "commit $GITHUB_SHA presente no servidor"; exit 0
             fi
-            echo "ainda não chegou ($i/120)"; sleep 30
+            echo "ainda não chegou ($i/240)"; sleep 30
           done
-          echo "::error::o commit não chegou ao servidor em 60 min — deploy não rodou"; exit 2
+          echo "::error::o commit não chegou ao servidor em 120 min — deploy não rodou"; exit 2
 
       - name: Conta (só leitura)
         run: |

@@ -4,12 +4,16 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela decide QUAIS vendas a pessoa pode devolver — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-14"
 last_run_ci: "revalidado em 2026-12-03 (passo 4 da ADR 0465: a escolha leva sempre ao registro das ocorrências, sem o parâmetro `para`; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Nova devolução · origem
 
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, onda 8): com a flag de consignação ligada, o filtro de nota ganha
+"Consignação", que lista as remessas abertas (com o que está em poder do revendedor) e leva ao acerto em
+`/vendas/consignacoes/{id}/acerto`. Com a flag desligada a tela segue igual. UC-SRCRE-01..09 intactos;
+entra o UC-SRCRE-12. -->
 <!-- REVALIDAÇÃO 2026-12-03 (G-6, passo 4): o registro antigo (`/sell-return/add`, SellReturn/Add) saiu. "Usar
 esta venda" e a fila levam sempre a `/vendas/devolucoes/venda/{id}`, e a venda que já tem devolução também
 pode ser escolhida. O parâmetro `para` deixou de existir. UC-SRCRE-01..09 intactos. -->
@@ -74,11 +78,15 @@ intactos. O parâmetro volta em `filtros.para` e é coberto por UC-DVREG-* (regi
 - **Teste:** `tests/js/sell-return-fila.test.ts` — `UC-SRCRE-09`.
 - **Status: 🧪**
 
+## UC-SRCRE-12 · Filtro Consignação lista as remessas abertas e leva ao acerto `[should]`
+- **Aceite:** Dado a consignação ligada para a empresa e uma remessa aberta · Quando o usuário escolhe o filtro "Consignação" · Então a tela lista as remessas abertas (revendedor, quantidade e valor em poder) com o botão "Fazer acerto", e as remessas de outra empresa não aparecem. Com a flag desligada o filtro não existe.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-SRCRE-12`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Consignação: filtro e "Fazer acerto" do protótipo, quando a remessa em consignação existir.
 - **[BACKLOG]** "Não é devolução?": garantia com troca de peça e conserto/comodato, quando houver fluxo de destino.
 
 ### Pedidos de clientes vindos da tela antiga
