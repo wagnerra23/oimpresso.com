@@ -5,7 +5,7 @@ irmaos: Nfse.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-14"
 last_run_ci: "revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
@@ -321,6 +321,15 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Opção: Troca no item, com justificativa — Quem fatura troca a natureza só naquele item, com o motivo registrado. Resolve na hora, mas o produto continua errado para a próxima venda.
   - Destrava: P-114
 
+## UC-FNFSE-18 — A tela de notas de serviço aparece no menu Fiscal `[must]`
+
+- **Por quê:** `/fiscal/nfse` existia e tinha permissão, mas não tinha entrada no menu: a gráfica que emite
+  NFS-e só chegava lá pela URL.
+- **Aceite:** quem tem `fiscal.nfse.view` vê "Notas de serviço" no menu Fiscal, levando a `/fiscal/nfse`;
+  quem não tem, não vê.
+- **Teste:** `MenuPermissaoTest` — dataset `'Notas de serviço' => ['fiscal.nfse.view', '/fiscal/nfse']` (UC-FNFSE-18).
+- **Status:** 🧪
+
 ## Como rodar a suíte
 
 1. **Lane required:** `PHP / Pest (NfeBrasil · MySQL)` roda `NfseCockpitMultiTenantTest`.
@@ -328,6 +337,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 3. ⛔ **Nunca local** ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
 ## Trilha do tempo
+- 2026-12-14 · [C] Onda E: `UC-FNFSE-18` — entrada "Notas de serviço" no menu Fiscal. Os UC-FNFSE-01..17 não mudam.
 - 2026-10-30 · [W+C] Decisão pendente D-21 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.
 - 2026-09-04 · [C] `UC-FNFSE-05` — a tela ganha o controle de densidade, que nasce
   compartilhado com Cockpit e NF-e (`_components/DensidadeToggle.tsx`). Os 4 UC anteriores

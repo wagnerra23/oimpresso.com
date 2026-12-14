@@ -1,8 +1,10 @@
 // DrawerCobranca.tsx — drawer detalhe condicional por tipo (boleto/pix/pix_recv/card) + Timeline
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  X, Copy, ShieldCheck, AlertCircle, FileDown,
+  X, Copy, ShieldCheck, AlertCircle, FileDown, Mail, MessageCircle, Settings,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import QRCode from 'react-qr-code';
 import { CobrancaStatusBadge, GatewayTipoChip, OrigemChip } from './atoms';
 import { Button } from '@/Components/ui/button';
 import { Inline } from '@/Components/layout';
@@ -10,6 +12,23 @@ import {
   brl, cn, copiar, fmtDate, fmtDateRel, piiMask, DRIVERS, ORIGENS, TIPOS,
   type Cobranca, type Account,
 } from '../_lib/cobranca-shared';
+
+type CanalEnvio = 'whatsapp' | 'email';
+
+// US-RB-062 — por que a 2ª via não saiu, na língua de quem atende (motivos de `fin_cobranca_envios`).
+const MOTIVO_NAO_ENVIADO: Record<string, string> = {
+  sem_email: 'o cliente não tem e-mail válido no cadastro',
+  opt_out_email: 'o cliente pediu para não receber e-mail',
+  sem_celular: 'o cliente não tem celular no cadastro',
+  sem_canal: 'a empresa não tem um WhatsApp para cobrança',
+  sem_whatsapp: 'o módulo WhatsApp não está ativo nesta empresa',
+  sem_consentimento: 'o cliente pediu para não receber WhatsApp',
+  falha_envio: 'o envio falhou; tente de novo',
+};
+
+function csrf(): string {
+  return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+}
 
 interface Props {
   cob: Cobranca;
@@ -22,6 +41,35 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
   const drawerRef = useRef<HTMLDivElement>(null);
   const drv = DRIVERS[cob.gateway];
   const acct = accounts.find(a => a.id === cob.account_id);
+  const [enviando, setEnviando] = useState<CanalEnvio | null>(null);
+
+  // US-RB-062 — 2ª via ao cliente, na hora em que ele pede.
+  async function enviarAoCliente(canal: CanalEnvio) {
+    const nome = canal === 'whatsapp' ? 'WhatsApp' : 'e-mail';
+    setEnviando(canal);
+    try {
+      const r = await fetch(`/financeiro/cobranca/${cob.id}/enviar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', Accept: 'application/json',
+          'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ canal }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toast.error(j?.message ?? `Não foi possível enviar (erro ${r.status}).`);
+      } else if (j.enviado) {
+        toast.success(`Cobrança enviada por ${nome}.`);
+      } else {
+        toast.error(`Não enviada por ${nome}: ${MOTIVO_NAO_ENVIADO[j.motivo] ?? j.motivo ?? 'motivo desconhecido'}.`);
+      }
+    } catch {
+      toast.error('Sem conexão. Tente de novo.');
+    } finally {
+      setEnviando(null);
+    }
+  }
 
   // WCAG 2.1: ESC fecha. Fica num efeito à parte porque `onClose` chega novo a cada render do pai.
   useEffect(() => {
@@ -107,17 +155,29 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
           {cob.tipo === 'pix_recv' && <SectionPixRecv cob={cob} today={today} />}
           {cob.tipo === 'card' && <SectionCard cob={cob} />}
 
-          {cob.status === 'erro' && cob.erro_msg && (
-            <div className="px-5 py-3 border-t border-stone-200">
-              <div className="text-[11px] uppercase tracking-widest text-destructive-fg font-medium mb-2 flex items-center gap-1.5">
-                <AlertCircle className="h-3 w-3" />Erro do gateway
+          {cob.status === 'erro' && (
+            <div className="px-5 py-3 border-t border-stone-200 space-y-2" data-contract="cob-erro-proximo-passo">
+              <div className="text-[11px] uppercase tracking-widest text-destructive-fg font-medium flex items-center gap-1.5">
+                <AlertCircle className="h-3 w-3" />O banco não aceitou esta cobrança
               </div>
-              <div className="bg-destructive-soft border border-destructive/20 rounded px-3 py-2 text-[11.5px] text-destructive-fg font-mono">
-                {cob.erro_msg}
+              {/* UC-COB-18: o erro cru do banco sozinho não diz o que fazer. Primeiro o próximo
+                  passo, depois o detalhe para quem for falar com o banco. Não há "Tentar de novo"
+                  porque não existe rota de reemissão (B6 "botões honestos", 2026-05-31). */}
+              <div className="text-[12px] text-stone-700">
+                Confira os dados da conta destino e do banco em Gateways (chave de acesso, convênio e se a conta
+                está ativa) e o nome e CPF/CNPJ do cliente. Depois emita uma nova cobrança.
               </div>
-              {/* B6 "botões honestos" (2026-05-31): "Tentar reemitir" REMOVIDO —
-                  não há rota de reemissão (POST /cobranca/emitir é pra nova
-                  cobrança, não retry de uma falha existente). */}
+              <Button size="sm" variant="outline" asChild>
+                <a href="/settings/payment-gateways"><Settings className="h-3 w-3" />Conferir a conta em Gateways</a>
+              </Button>
+              {cob.erro_msg && (
+                <details className="text-[11.5px]">
+                  <summary className="cursor-pointer text-stone-500">Mensagem do banco</summary>
+                  <div className="mt-1 bg-destructive-soft border border-destructive/20 rounded px-3 py-2 text-destructive-fg font-mono break-all">
+                    {cob.erro_msg}
+                  </div>
+                </details>
+              )}
             </div>
           )}
 
@@ -134,6 +194,17 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
             Seguem fora por falta de rota: "Estornar" (sem rota refund) e "Cancelar"
             (POST /boletos/{id}/cancelar é pro model legacy BoletoRemessa, não pra
             PaymentGateway\Cobranca desta tela). */}
+        {cob.pode_enviar_ao_cliente && (
+          <Inline gap={2} className="border-t border-stone-200 p-3 bg-white" data-contract="cob-enviar-cliente">
+            <span className="text-xs text-stone-500 mr-1">Enviar ao cliente</span>
+            <Button size="sm" variant="outline" disabled={enviando !== null} onClick={() => enviarAoCliente('whatsapp')}>
+              <MessageCircle className="h-3 w-3" />{enviando === 'whatsapp' ? 'Enviando…' : 'WhatsApp'}
+            </Button>
+            <Button size="sm" variant="outline" disabled={enviando !== null} onClick={() => enviarAoCliente('email')}>
+              <Mail className="h-3 w-3" />{enviando === 'email' ? 'Enviando…' : 'E-mail'}
+            </Button>
+          </Inline>
+        )}
         {cob.tipo === 'boleto' && cob.tem_boleto_pdf && (
           <Inline gap={2} className="border-t border-stone-200 p-3 bg-white">
             <Button size="sm" variant="outline" asChild>
@@ -150,8 +221,8 @@ export default function DrawerCobranca({ cob, accounts, today, onClose }: Props)
         )}
         {cob.tipo?.startsWith('pix') && cob.tipo !== 'pix_recv' && cob.pix_emv && (
           <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-white">
-            <Button size="sm" variant="outline" onClick={() => copiar(cob.pix_emv, 'BR Code copiado')}>
-              <Copy className="h-3 w-3" />Copiar BR Code
+            <Button size="sm" variant="outline" onClick={() => copiar(cob.pix_emv, 'Pix copia e cola copiado')}>
+              <Copy className="h-3 w-3" />Copiar Pix copia e cola
             </Button>
           </div>
         )}
@@ -204,24 +275,25 @@ function SectionPix({ cob }: { cob: Cobranca }) {
       <div className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">
         PIX {cob.tipo === 'pix_cob' ? 'cob (imediata)' : 'cobv (com vencimento)'}
       </div>
-      <div className="flex gap-3">
-        <div className="w-[140px] h-[140px] bg-white border border-stone-300 rounded-md p-2 grid place-items-center shrink-0">
-          <FakeQR />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[11px] uppercase tracking-widest text-stone-500 mb-1 font-medium">BR Code copia-e-cola</div>
-          {cob.pix_emv ? (
+      {/* UC-COB-18: o QR é gerado do próprio Pix copia e cola (o mesmo texto), então pode ser
+          lido pelo app do banco. Até 2026-12-11 era um desenho que não codificava nada. Sem o
+          código, não há QR nem caixa vazia. */}
+      {cob.pix_emv ? (
+        <div className="flex gap-3">
+          <div className="w-[140px] h-[140px] bg-white border border-stone-300 rounded-md p-2 grid place-items-center shrink-0" data-contract="cob-pix-qr">
+            <QRCode value={cob.pix_emv} size={120} aria-label="QR code do Pix" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[11px] uppercase tracking-widest text-stone-500 mb-1 font-medium">Pix copia e cola</div>
             <div className="bg-stone-50 border border-stone-200 rounded px-2.5 py-2">
               <div className="font-mono text-[11px] text-stone-700 break-all">{cob.pix_emv}</div>
             </div>
-          ) : (
-            <div className="text-[11px] text-muted-foreground italic">BR Code não disponível</div>
-          )}
-          {cob.pix_emv && (
-            <Button variant="outline" size="xs" className="mt-2" onClick={() => copiar(cob.pix_emv, 'BR Code copiado')}><Copy className="h-3 w-3" />Copiar BR Code</Button>
-          )}
+            <Button variant="outline" size="xs" className="mt-2" onClick={() => copiar(cob.pix_emv, 'Pix copia e cola copiado')}><Copy className="h-3 w-3" />Copiar Pix copia e cola</Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="text-[11px] text-muted-foreground">O banco ainda não devolveu o código deste Pix.</div>
+      )}
     </div>
   );
 }
@@ -246,7 +318,7 @@ function SectionPixRecv({ cob, today }: { cob: Cobranca; today: string }) {
       <div className="bg-violet-50 border border-violet-200 rounded p-2.5 text-[11px] text-violet-900">
         <div className="flex gap-2">
           <ShieldCheck className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-          <div>Resolução BCB 380/2024 · pagador pode cancelar mandato a qualquer momento via app do banco · gera evento <span className="font-mono">CobrancaCancelada</span>.</div>
+          <div>Resolução BCB 380/2024 · o cliente pode cancelar a autorização a qualquer momento no app do banco; quando isso acontece, a cobrança aparece aqui como cancelada.</div>
         </div>
       </div>
     </div>
@@ -275,23 +347,6 @@ function SectionCard({ cob }: { cob: Cobranca }) {
   );
 }
 
-function FakeQR() {
-  const cells: React.ReactElement[] = [];
-  for (let i = 0; i < 21 * 21; i++) {
-    const x = i % 21;
-    const y = Math.floor(i / 21);
-    const isFinder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
-    const finderOn = isFinder && (
-      (x === 0 || x === 6 || y === 0 || y === 6) ||
-      (x >= 2 && x <= 4 && y >= 2 && y <= 4)
-    );
-    const seed = (x * 31 + y * 17 + 7) % 11;
-    const on = finderOn || (!isFinder && seed < 4);
-    cells.push(<div key={i} className={cn('w-[5px] h-[5px]', on ? 'bg-stone-900' : 'bg-transparent')} />);
-  }
-  return <div className="grid" style={{ gridTemplateColumns: 'repeat(21, 5px)', gap: 0 }}>{cells}</div>;
-}
-
 function Timeline({ cob }: { cob: Cobranca }) {
   const evs: Array<{ ts: string | null; label: string; actor: string; meta?: string; severity?: 'rose' }> = [
     cob.emitida_em ? { ts: cob.emitida_em, label: 'Cobrança emitida', actor: [DRIVERS[cob.gateway]?.nome, TIPOS[cob.tipo]?.label].filter(Boolean).join(' · ') || 'gateway' } : null,
@@ -305,7 +360,7 @@ function Timeline({ cob }: { cob: Cobranca }) {
       ? { ts: cob.cancelada_em, label: 'Cobrança cancelada', actor: 'cancelada manualmente', meta: cob.cancelamento_motivo ?? undefined }
       : null,
     cob.status === 'erro' && cob.erro_msg
-      ? { ts: cob.emitida_em, label: 'Erro do gateway', actor: cob.erro_msg, severity: 'rose' as const }
+      ? { ts: cob.emitida_em, label: 'O banco não aceitou a cobrança', actor: 'veja o que conferir acima', severity: 'rose' as const }
       : null,
   ].filter((e): e is NonNullable<typeof e> => e !== null);
 

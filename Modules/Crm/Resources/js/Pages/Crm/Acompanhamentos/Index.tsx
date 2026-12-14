@@ -11,6 +11,10 @@
 // Escrita (thread Crm/07): adicionar, editar, excluir (PR-a), recorrente e registro (PR-b) abrem
 // aqui e gravam pelas mesmas rotas da Blade. O "Acompanhamento antecipado" (PR-c2) também: lê os
 // grupos do getFollowUpGroups em JSON e grava pelo store, que valida o negócio (PR-c1).
+//
+// Onda F de usabilidade (2026-12-14): contador de filtros ligados no cartão "Filtros", estado vazio que
+// diz o próximo passo (ou oferece "Limpar filtros" quando há filtro) e carga adiada que falha com
+// "Tentar de novo" em vez de esqueleto eterno.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
@@ -25,7 +29,9 @@ import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import CrmCabecalho from '../_components/CrmCabecalho';
-import { CRM_BOTAO, CrmBusca, CrmCartao, CrmDensidade, CrmFiltros, CrmPilula } from '../_components/CrmBlocos';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmDensidade, CrmFiltros, CrmLimparFiltros, CrmPilula } from '../_components/CrmBlocos';
+import { contarFiltros } from '../_components/filtros';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import SubNav from '@/Components/shared/SubNav';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/Components/ui/dropdown-menu';
@@ -46,6 +52,9 @@ import { useCockpit } from '@/Hooks/useCockpit';
 
 const ROTA = '/crm/follow-ups';
 const TODOS = '__todos';
+/** Chaves da URL que contam como filtro (a aba Recorrente, `is_recursive`, não conta). */
+const CAMPOS_SELECAO = ['contact_id', 'assgined_to', 'status', 'schedule_type', 'start_date_time', 'end_date_time', 'follow_up_by', 'followup_category_id'];
+const CAMPOS_FILTRO = [...CAMPOS_SELECAO, 'q'];
 
 interface Opcao { value: string; label: string }
 interface Opcoes {
@@ -124,8 +133,8 @@ export default function AcompanhamentosIndex({ filtros, opcoes, acompanhamentos,
           O cabeçalho já tem o próprio px-6; sem este corpo os blocos encostavam nas bordas do painel. */}
       <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
 
-      <CrmFiltros data-contract="crm-filtros">
-          <Deferred data="opcoes" fallback={<Skeleton className="h-16 w-full" />}>
+      <CrmFiltros data-contract="crm-filtros" ativos={contarFiltros(filtros, CAMPOS_SELECAO)}>
+          <DeferredComErro data="opcoes" titulo="Não foi possível carregar os filtros." fallback={<Skeleton className="h-16 w-full" />}>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <Filtro rotulo="Contato" campo="contact_id" lista={opcoes?.contatos} filtros={filtros} />
               <Filtro rotulo="Atribuído" campo="assgined_to" lista={opcoes?.usuarios} filtros={filtros} />
@@ -141,7 +150,7 @@ export default function AcompanhamentosIndex({ filtros, opcoes, acompanhamentos,
               <Filtro rotulo="Acompanhamento por" campo="follow_up_by" lista={opcoes?.por} filtros={filtros} />
               <Filtro rotulo="Categoria" campo="followup_category_id" lista={opcoes?.categorias} filtros={filtros} />
             </div>
-          </Deferred>
+          </DeferredComErro>
       </CrmFiltros>
 
       <CrmCartao
@@ -178,11 +187,11 @@ export default function AcompanhamentosIndex({ filtros, opcoes, acompanhamentos,
           />
 
           {naGarantia ? (
-            <Deferred data="garantia" fallback={<Skeleton className="h-64 w-full" />}>
+            <DeferredComErro data="garantia" titulo="Não foi possível carregar os chamados de garantia." fallback={<Skeleton className="h-64 w-full" />}>
               {garantia ? <TabelaGarantia garantia={garantia} status={opcoes?.status} compacta={compacta} /> : null}
-            </Deferred>
+            </DeferredComErro>
           ) : (
-          <Deferred data="acompanhamentos" fallback={<Skeleton className="h-64 w-full" />}>
+          <DeferredComErro data="acompanhamentos" titulo="Não foi possível carregar os acompanhamentos." fallback={<Skeleton className="h-64 w-full" />}>
             {acompanhamentos ? (
               <>
                 <DataTable<Acompanhamento>
@@ -193,13 +202,18 @@ export default function AcompanhamentosIndex({ filtros, opcoes, acompanhamentos,
                   endpoint={ROTA}
                   filters={filtros}
                   showSearch={false}
-                  emptyMessage="Nada com esses filtros"
+                  emptyMessage={contarFiltros(filtros, CAMPOS_FILTRO)
+                    ? 'Nada com esses filtros'
+                    : recorrente
+                      ? 'Nenhum acompanhamento recorrente. Use Recorrente para agendar um que se repete.'
+                      : 'Nenhum acompanhamento ainda. Use Adicionar para agendar o primeiro contato.'}
                   density={compacta ? 'grid' : 'grid-relaxed'}
                   zebra={false}
                   tableWrapperClassName="overflow-hidden rounded-md border border-border"
                   rowKey={(r) => r.id}
                   onRowClick={recorrente ? undefined : setVer}
                 />
+                {acompanhamentos.data.length === 0 ? <CrmLimparFiltros rota={ROTA} filtros={filtros} campos={CAMPOS_FILTRO} /> : null}
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" data-contract="crm-rodape">
                   <span>Total: {acompanhamentos.total}</span>
                   {/* Contagens do protótipo, sobre a consulta filtrada inteira (não só a página). */}
@@ -210,7 +224,7 @@ export default function AcompanhamentosIndex({ filtros, opcoes, acompanhamentos,
                 </div>
               </>
             ) : null}
-          </Deferred>
+          </DeferredComErro>
           )}
         </div>
       </CrmCartao>

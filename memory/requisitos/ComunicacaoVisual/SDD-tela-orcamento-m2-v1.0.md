@@ -6,8 +6,8 @@ type: sdd
 module: ComunicacaoVisual
 status: ativo
 owner: W
-version: 1.1.0
-last_updated: "2026-11-10"
+version: 1.2.0
+last_updated: "2026-12-11"
 related_docs:
   - SPEC.md
   - BRIEFING.md
@@ -314,6 +314,10 @@ a migration tem `UNIQUE (business_id, numero)`, então a segunda estoura *duplic
 em vez de gravar dois orçamentos com o mesmo número. Fica como dívida (§9 D-2), não como Tier 0 —
 e o `[V0]` aqui é o **valor**, que não é afetado.
 
+**Resolvido em 2026-12-11 (UC-CVNUM-01):** `OrcamentoGravador::gravar()` trava a linha da empresa
+(`business … lockForUpdate`) dentro da transação antes de ler o próximo número. Dois `store` da mesma
+empresa passam a esperar um pelo outro; o `UNIQUE` continua como última barreira.
+
 #### 5.4.4 O `business_id` da escrita vem da sessão, não do usuário autenticado ⚙️ derivado
 
 `store()` usa `session('user.business_id') ?? session('business.id')`. É a convenção UltimatePOS e
@@ -453,7 +457,7 @@ sequencial dentro do business.
 2. `[V0]` o que é gravado em `area_m2`/`preco_unitario_m2`/`subtotal` é a saída do Service — nunca o número do cliente.
 3. `[must]` cabeçalho e itens são atômicos (`DB::transaction`) — não existe orçamento sem linha.
 4. `[must]` a sequência é **por business e por ano-civil**.
-5. `[should]` a corrida entre dois `store` simultâneos é barrada pelo `UNIQUE (business_id, numero)` — falha visível, nunca dois orçamentos com o mesmo número. **`[BACKLOG]`** — sem teste hoje (§9 D-2).
+5. `[should]` a corrida entre dois `store` simultâneos é barrada pelo `UNIQUE (business_id, numero)` — falha visível, nunca dois orçamentos com o mesmo número. Desde 2026-12-11 a gravação trava a empresa antes de numerar (UC-CVNUM-01, §5.4.3).
 6. A tela chama este endpoint pelo botão "Salvar orçamento" (§5.4.2).
 
 ### 6.2 Produção (`CU-CV`)
@@ -588,7 +592,7 @@ contrato do que já existe.
 | # | Dívida | Gravidade | Dono |
 |---|---|---|---|
 | **D-1** | 3 entidades + pipeline FSM **sem fluxo** (§5.4.5) e duas noções de OS (`comvis_os` viva × `cv_ordens_producao`) | 🟡 custo de manutenção; risco de "parece pronto" | decisão [W] |
-| **D-2** | Numeração de orçamento sem reserva atômica (§5.4.3) — falha visível, não silenciosa | 🟡 | técnico; vira US quando `store` ganhar consumidor |
+| **D-2** | Numeração de orçamento sem reserva atômica (§5.4.3) — **resolvida em 2026-12-11** com trava da empresa na gravação (UC-CVNUM-01) | ✅ | técnico; vira US quando `store` ganhar consumidor |
 | **D-3** | `business_id` da escrita vem da sessão, não de `auth()` (§5.4.4) — **observação, não achado** | ⚪ a confirmar | precisa varredura do `SetSessionData` antes de virar afirmação |
 | **D-4** | **Sem `ANTI-REGRESSAO-*.md`** — a fonte 4 não foi destilada (§0.1) | 🟠 **pré-requisito do cutover** | [W] decide quando (nasce com a 1ª piloto) |
 | **D-5** | ✅ fechada: as 3 telas têm RUNBOOK | — | — |
@@ -633,3 +637,4 @@ Ordenado por **razão custo/risco**, não por tamanho. Nada aqui é promessa —
 |---|---|---|
 | 2026-07-28 | 1.0.0 | Nasce. Chip da Onda 4 do passo 5 — 3 fontes trianguladas (Blade **inexistente**, Delphi **não destilado**), 10 CU sobre a superfície entregue, 14 US inventariadas como plano sem CU, 8 dívidas nomeadas. Achado principal: **CU-CV-09** (a rota não entrega o catálogo que a tela declara) e **D-7** (os `[T0]` não rodam no PR). |
 | 2026-11-10 | 1.1.0 | Revisão pós-auditoria de 2026-11-05: §5.4 com as lacunas resolvidas em passado datado (#7870, #9852), §5.5 com o fluxo orçamento → aceite → OS → PCP → instalação → pós-cálculo, faturamento como lacuna declarada, §6.9 e dívidas refeitos. Nenhum CU novo: os casos seguem nos `.casos.md`. |
+| 2026-12-11 | 1.2.0 | Orçamento pronto para o primeiro cliente: a tela passa a escolher acabamentos do catálogo por peça e a ter instalação e entrega em campos próprios (BRIEFING I2, UC-CVACB-01..05); PDF do orçamento para a gráfica e pelo link do cliente (I3, UC-CVPDF-01/02, `Services/OrcamentoParaCliente`); a página do aceite mostra os acabamentos (UC-CVACEP-07/08); D-2 resolvida (UC-CVNUM-01). |

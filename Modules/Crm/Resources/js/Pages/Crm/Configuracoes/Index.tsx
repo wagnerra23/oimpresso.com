@@ -14,12 +14,12 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
-import { Card, CardContent } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import CrmCabecalho from '../_components/CrmCabecalho';
+import { CrmCartao } from '../_components/CrmBlocos';
 
 const GRAVAR = '/crm/update-settings';
 
@@ -29,6 +29,9 @@ interface Props {
 
 export default function ConfiguracoesIndex({ configuracoes }: Props) {
   const form = useForm({ ativar_pedido: configuracoes.ativar_pedido, prefixo: configuracoes.prefixo });
+  // O backend responde o erro do prefixo pela chave do formulário HTML (`order_request_prefix`).
+  const erros = form.errors as Record<string, string | undefined>;
+  const erroPrefixo = erros.order_request_prefix ?? erros.prefixo;
 
   function salvar(e: FormEvent) {
     e.preventDefault();
@@ -41,13 +44,13 @@ export default function ConfiguracoesIndex({ configuracoes }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <CrmCabecalho aba="Configurações" />
 
-      <Card data-contract="crm-config">
-        <CardContent className="p-4">
+      {/* Corpo = `.pb-body` do protótipo, o mesmo de Leads e Acompanhamentos. */}
+      <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
+        <CrmCartao data-contract="crm-config" titulo="Configurações do CRM">
           <form onSubmit={salvar} className="flex flex-col gap-4">
-            <h3 className="text-sm font-medium">Configurações do CRM</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex items-start gap-2">
                 <Checkbox
@@ -68,16 +71,33 @@ export default function ConfiguracoesIndex({ configuracoes }: Props) {
                   id="prefixo"
                   value={form.data.prefixo}
                   placeholder="SO-"
+                  disabled={!form.data.ativar_pedido}
+                  aria-invalid={erroPrefixo ? true : undefined}
+                  aria-describedby="prefixo-ajuda"
                   onChange={(e) => form.setData('prefixo', e.target.value)}
                 />
+                {erroPrefixo ? (
+                  <p id="prefixo-ajuda" role="alert" className="text-xs text-destructive">{erroPrefixo}</p>
+                ) : (
+                  <p id="prefixo-ajuda" className="text-xs text-muted-foreground">
+                    {form.data.ativar_pedido
+                      ? 'Vai na frente do número de cada pedido feito pelo portal.'
+                      : 'Ligue a solicitação de pedido para escolher o prefixo.'}
+                  </p>
+                )}
               </div>
             </div>
-            <div className="flex justify-end">
-              <Button type="submit" size="sm" disabled={form.processing}>Atualizar</Button>
+            <div className="flex items-center justify-end gap-3">
+              {form.recentlySuccessful ? (
+                <span role="status" className="text-xs text-success">Configurações salvas.</span>
+              ) : null}
+              <Button type="submit" size="sm" disabled={form.processing}>
+                {form.processing ? 'Salvando…' : 'Atualizar configurações'}
+              </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+        </CrmCartao>
+      </div>
     </div>
   );
 }

@@ -4,7 +4,7 @@ casos: Essentials · Leitor da base de conhecimento · /essentials/knowledge-bas
 irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /essentials/knowledge-base/{id} · Leitor da base de conhecimento

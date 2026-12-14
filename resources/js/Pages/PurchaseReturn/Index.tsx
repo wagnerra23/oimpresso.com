@@ -17,6 +17,9 @@
 // TELA DE VALOR (regra mestre). Todo número chega do servidor já formatado (`*_texto`, `num_f`). A tela
 // não calcula, não formata e não soma valor. Gravar e cancelar vão ao servidor
 // (OcorrenciaDevolucaoCompra), que é quem mexe em estoque e valor.
+//
+// Onda 6 (2026-12-11): seção "NF-e de devolução" na gaveta (_components/NfeDevolucaoCompra.tsx), atrás
+// da flag NFEBRASIL_DEVOLUCAO_COMPRA: prévia, emitir, cancelar a NF-e e trocar regime e parâmetros.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
@@ -38,6 +41,7 @@ import DataTable from '@/Components/shared/DataTable';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { enviar } from '@/Pages/SellReturn/Ocorrencias/_components/ocorrencia';
+import NfeDevolucaoCompra, { type NfeDaGaveta } from './_components/NfeDevolucaoCompra';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade PurchaseReturnController@index + ConsultaDevolucoesCompra
@@ -112,6 +116,8 @@ interface Detalhe {
     pagamento_rotulo: string;
   } | null;
   acoes: { continuar: boolean; excluir: boolean; cancelar: boolean };
+  /** Onda 6: NF-e de devolução de compra. Ausente/null = flag desligada, sem permissão fiscal ou devolução antiga. */
+  nfe?: NfeDaGaveta | null;
 }
 interface Props {
   filtros: { location_id: string | null; estado: string; q: string };
@@ -260,6 +266,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   </Grid>
                 </section>
               )}
+
+              {detalhe.nfe && <NfeDevolucaoCompra ocorrenciaId={detalhe.id} compraId={detalhe.compra.id} nfe={detalhe.nfe} />}
 
               <section aria-labelledby="gav-tempo">
                 <h3 id="gav-tempo" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Linha do tempo</h3>

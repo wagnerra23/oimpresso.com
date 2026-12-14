@@ -346,6 +346,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitControllerTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitMultiTenantTest.php \
+            Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php \
             Modules/Fiscal/Tests/Feature/PaletteSearchControllerTest.php \
             Modules/Fiscal/Tests/Feature/SidebarConsolidacaoTest.php \
             Modules/Fiscal/Tests/Feature/SimplesOnlyGateConfigTest.php \
@@ -422,6 +423,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfeCestGtinNoXmlTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioDaVendaTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDestinatarioExternoCfopTest.php \
+            Modules/NfeBrasil/Tests/Feature/NfeDevolucaoCompraTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDevolucaoTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDifalNoXmlTest.php \
             Modules/NfeBrasil/Tests/Feature/NfeDomainModelsTest.php \
@@ -441,6 +443,7 @@ jobs:
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesDpsTest.php \
             Modules/NfeBrasil/Tests/Feature/NfseRetencoesTest.php \
             Modules/NfeBrasil/Tests/Feature/NotaAutorizadaAvisoContratoTest.php \
+            Modules/NfeBrasil/Tests/Feature/NotaDaVendaLevaBoletoTest.php \
             Modules/NfeBrasil/Tests/Feature/OndaIbsCbsScaffoldTest.php \
             Modules/NfeBrasil/Tests/Feature/OperacaoFiscalTenantTest.php \
             Modules/NfeBrasil/Tests/Feature/PacoteFiscalRotasContratoTest.php \

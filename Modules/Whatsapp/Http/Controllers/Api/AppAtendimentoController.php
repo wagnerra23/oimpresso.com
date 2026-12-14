@@ -19,6 +19,7 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\Conversation;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Services\Inbox\EnvioDeTextoNoCanal;
+use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
  * Atendimento WhatsApp do app das lojas (tela 41, P5). Contrato:
@@ -384,7 +385,7 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
     {
         $bizId = (int) $user->business_id;
 
-        return DB::table('conversations as cv')
+        $q = DB::table('conversations as cv')
             ->join('channels as ch', function ($j) use ($bizId) {
                 $j->on('ch.id', '=', 'cv.channel_id')->where('ch.business_id', '=', $bizId);
             })
@@ -394,6 +395,10 @@ class AppAtendimentoController extends Controller implements AtendimentoDoApp
             ->where('cv.business_id', $bizId)
             ->whereIn('ch.type', self::TIPOS_WHATSAPP)
             ->whereIn('cv.channel_id', $this->idsDeCanaisVisiveis($user));
+        // US-FORJA-014: a conversa do celular do dono (avisos do motor) não é de cliente.
+        NumerosInternos::excluirDaConsulta($q, $bizId, 'cv');
+
+        return $q;
     }
 
     private function linhaConversa(User $user, int $id): ?object

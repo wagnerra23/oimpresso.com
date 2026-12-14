@@ -95,12 +95,15 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
 
         <PageFilters activeChips={activeChips} onReset={hasFilters ? limparTudo : undefined} cols={2}>
           <div className="col-span-full md:col-span-1">
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Busca</label>
-            <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5">
-              <Search size={14} className="text-muted-foreground shrink-0" />
+            <label htmlFor="colaboradores-busca" className="text-xs font-medium text-muted-foreground mb-1 block">Busca</label>
+            <div className="flex items-center gap-2 rounded-md border border-input bg-background px-3 py-1.5 focus-within:ring-2 focus-within:ring-ring">
+              <Search size={14} className="text-muted-foreground shrink-0" aria-hidden />
               <Input
+                id="colaboradores-busca"
+                type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }}
                 placeholder="Matrícula, nome ou CPF…"
                 className="h-7 border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0"
               />
@@ -129,9 +132,9 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                 description={
                   hasFilters
                     ? q
-                      ? `Nenhum resultado pra "${q}". Tente outro termo ou limpe a busca.`
+                      ? `Nenhum resultado para "${q}". Tente outro termo ou limpe a busca.`
                       : 'Nenhum colaborador com esse filtro — todos têm PIS cadastrado.'
-                    : 'Cadastre colaboradores no HRM (UltimatePOS) — eles aparecerão aqui automaticamente pra configuração de ponto.'
+                    : 'Cadastre os funcionários no módulo de RH — eles aparecem aqui sozinhos, prontos para configurar o ponto.'
                 }
                 variant={hasFilters ? 'search' : 'default'}
                 action={hasFilters ? (
@@ -139,17 +142,17 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                 ) : undefined}
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-h-[70vh] overflow-auto">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+                  <thead className="sticky top-0 z-[1] border-b border-border bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Matrícula</th>
-                      <th className="text-left p-3 font-medium">Nome</th>
-                      <th className="text-left p-3 font-medium">CPF / PIS</th>
-                      <th className="text-left p-3 font-medium">Escala</th>
-                      <th className="text-center p-3 font-medium">Ponto</th>
-                      <th className="text-center p-3 font-medium">BH</th>
-                      <th className="text-right p-3 font-medium"></th>
+                      <th scope="col" className="text-left p-3 font-medium">Matrícula</th>
+                      <th scope="col" className="text-left p-3 font-medium">Nome</th>
+                      <th scope="col" className="text-left p-3 font-medium">CPF / PIS</th>
+                      <th scope="col" className="text-left p-3 font-medium">Escala</th>
+                      <th scope="col" className="text-center p-3 font-medium">Ponto</th>
+                      <th scope="col" className="text-center p-3 font-medium">BH</th>
+                      <th scope="col" className="text-right p-3 font-medium"><span className="sr-only">Ações</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -192,7 +195,7 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                         </td>
                         <td className="p-3 text-right">
                           <Button size="sm" variant="outline" asChild>
-                            <Link href={`/ponto/colaboradores/${c.id}/edit`} className="text-xs">Config</Link>
+                            <Link href={`/ponto/colaboradores/${c.id}/edit`} aria-label={`Configurar ponto de ${c.nome}`} className="text-xs">Config</Link>
                           </Button>
                         </td>
                       </tr>
@@ -214,6 +217,7 @@ export default function ColaboradoresIndex({ colaboradores, search, situacao }: 
                       size="sm"
                       className="h-7 min-w-8 px-2 text-xs"
                       disabled={!link.url}
+                      aria-current={link.active ? 'page' : undefined}
                       // D-14: partial reload — paginação só re-busca a página filtrada
                       onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['colaboradores', 'search', 'situacao'] })}
                     >

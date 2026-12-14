@@ -37,7 +37,7 @@ Ponto de entrada do espelho de ponto: o RH escolhe um colaborador (dentre os que
 
 ## Non-Goals — Features (NÃO faz)
 - ❌ Não edita marcações nem apuração — é só navegação/seleção (marcações são append-only, Portaria MTP 671/2021).
-- ❌ A busca por matrícula/nome/CPF está **desabilitada** (`disabled`, "em breve") — não filtra a lista hoje.
+- ❌ A busca não vai ao servidor: desde a onda F (2026-12-14) o campo "Buscar" filtra por nome ou matrícula os colaboradores **já carregados** (a página atual) e diz isso quando há mais de uma página. Busca no servidor (todas as páginas) exige parâmetro novo no controller — fica como US separada.
 - ❌ Não cruza tenants: só mostra colaboradores do `business_id` da sessão (scope multi-tenant). *(inferência pendente de Wagner)*
 - ❌ Não gera PDF aqui (o PDF vive no `Show`).
 
@@ -64,4 +64,4 @@ Ponto de entrada do espelho de ponto: o RH escolhe um colaborador (dentre os que
 ## Pendências antes de `status: live`
 - [ ] Wagner aprova Non-Goals + Anti-hooks
 - [ ] Smoke visual 1280/1440 (screenshot)
-- [ ] Confirmar se a busca "em breve" entra no escopo desta tela ou vira US separada
+- [ ] Confirmar se a busca no servidor (todas as páginas) entra no escopo desta tela ou vira US separada — a busca na página carregada já existe (onda F 2026-12-14)

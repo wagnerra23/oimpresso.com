@@ -610,6 +610,47 @@ segundo não traz meio de pagar nenhum, e o terceiro traz a linha digitável da 
 
 Status: 🧪
 
+## UC-CRREG-12 · WhatsApp da régua desligado por padrão: só o e-mail sai · `must`
+
+Fonte: SPEC US-FIN-033 (falta o WhatsApp) + US-RB-059 (pedido [W] 2026-12-11).
+> Prova: `Modules/Financeiro/Tests/Feature/ReguaCobrancaWhatsappContratoTest.php` (lane Financeiro · MySQL).
+**Dado** a régua ligada sem marcar "Também por WhatsApp" e um cliente que prefere WhatsApp **Quando** o job roda
+**Então** só o e-mail sai e o lembrete tem uma linha, `email`: empresa com a régua já ligada não passa a mandar
+WhatsApp por efeito de deploy.
+
+Status: 🧪
+
+## UC-CRREG-13 · Ligado e cliente sem preferência: e-mail e WhatsApp, um registro por canal · `must`
+
+**Dado** "Também por WhatsApp" ligado e um cliente sem `canal_cobranca` **Quando** o job roda duas vezes no dia
+**Então** o lembrete tem uma linha `email` e uma `whatsapp`, as duas `enviado`, e saem um e-mail e um WhatsApp só.
+O WhatsApp vai pelo canal marcado "atende cobrança" (`AvisaClienteCobrancaWhatsapp`, evento `billing`).
+
+Status: 🧪
+
+## UC-CRREG-14 · Cliente que prefere e-mail não recebe WhatsApp · `must`
+
+**Dado** WhatsApp ligado e cliente com `canal_cobranca = email` **Quando** o job roda **Então** só a linha `email`.
+
+Status: 🧪
+
+## UC-CRREG-15 · Quem prefere WhatsApp recebe por ele; se não sair, recebe o e-mail · `must`
+
+Fonte: US-RB-061 (fallback de canal).
+**Dado** WhatsApp ligado e cliente com `canal_cobranca = whatsapp` **Quando** o WhatsApp sai **Então** só a linha
+`whatsapp`, sem e-mail **E quando** o WhatsApp não sai (ex.: `sem_celular`) **Então** a linha `whatsapp` fica
+`nao_enviado` com o motivo e o e-mail sai, registrado com motivo `fallback_whatsapp`.
+
+Status: 🧪
+
+## UC-CRREG-16 · WhatsApp da régua só avisa clientes da própria empresa · `must` Tier 0
+
+**Dado** WhatsApp ligado em A (98) e desligado em B (99), um título de A e um de B vencidos há 15 dias (última etapa)
+**Quando** o job roda nas duas **Então** o WhatsApp só é chamado com a empresa A e o cliente de A, B recebe só e-mail,
+e o título de A tem uma tarefa só (com o Crm ligado), não uma por canal.
+
+Status: 🧪
+
 ---
 
 ## Rastro da baixa automática (US-FIN-086, 2026-12-09)
@@ -887,6 +928,16 @@ o download e o 404 entre empresas são de `CobrancaBoletoPdfContratoTest`.
 
 Status: 🧪
 
+## UC-FBT-17 · Gerar boleto só para título de boleto; Recibo só com pagamento `[must]`
+Pedido [W] 2026-12-11 (*"Sim, faça"*), depois de *"parece que está sempre visível"* sobre o botão de boleto.
+**Dado** um título a receber em aberto **Quando** Eliana abre o título **Então** vê **"Gerar boleto"** só se a forma
+prevista é boleto ou ainda não foi escolhida; previsto para Pix, dinheiro, cartão etc. não oferece boleto. Boleto já
+emitido segue com **"Copiar boleto"** (e "PDF / 2ª via", UC-FBT-16) qualquer que seja a forma gravada. **"Recibo"**
+(ícone de recibo, não de impressora) só aparece quando já entrou pagamento: quitado ou com baixa ativa.
+Prova: `tests/js/financeiro-botoes-titulo.test.ts`.
+
+Status: 🧪
+
 ---
 
 ## Boleto pago sem título aberto vira pendência (US-FIN-089, 2026-12-09)
@@ -972,6 +1023,15 @@ Status: 🧪
 98 não enxerga a baixa da 99, e o lote com o id alheio é recusado inteiro (422), sem mudar nenhum dos dois.
 
 Status: 🧪
+
+## UC-FMOT-01 · O financeiro decide a cobrança do motor sem sair do título `[T0]` `[must]`
+**Dado** um título a receber que está numa proposta de cobrança do motor **Quando** o dono da empresa abre o drawer
+dele **Então** vê o cartão com a mensagem exata, pode editar o texto, aprovar com o texto visto, parquear ou recusar
+com motivo, e a decisão vai pelo mesmo `POST /forja/motor/{tarefa}/decidir` da tela do motor. Título suspeito na
+conferência mostra "O motor não cobra este título" com o motivo e o link para a conferência. Título a pagar, título
+sem tarefa e usuário que não é dono (403) não mostram nada. Título de outra empresa responde 404.
+
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOTOR-140..146; a exibição no navegador não tem teste)
 
 ---
 
@@ -1181,6 +1241,8 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 
 ## Trilha do tempo
 
+- 2026-12-12 · [CC] UC-FMOT-01: o drawer do título a receber mostra o cartão do motor (Forja) abaixo do veredito, com as ações de sempre do motor, ou o aviso de título suspeito na conferência. Ligação só no front, por HTTP; nenhum PHP do Financeiro mudou.
+- 2026-12-11 · [W+C] UC-FBT-17: "Gerar boleto" some do título previsto para Pix, dinheiro ou cartão; "Recibo" só com pagamento e com ícone de recibo, para não parecer "imprimir boleto".
 - 2026-12-11 · [CC] UC-FBT-16: botão "PDF / 2ª via" no drawer do título, ao lado de "Copiar boleto", reaproveitando a rota da Cobrança (UC-COB-12). Service `BoletoPdfDosTitulos` decide `tem_pdf` numa consulta por página.
 - 2026-12-10 · [W+C] UC-FCAN-01..06: título com pagamento não se cancela (decisão [W] "Sim, siga"). O cancelar em lote
   pula o título com baixa ativa e diz quantos pulou e por quê; lote só com pagos vira erro de validação. A confirmação

@@ -21,6 +21,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Truck } from 'lucide-react';
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
+import ModuleTabs from '@/Components/shared/ModuleTabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -52,10 +53,16 @@ interface Props {
   semana: string; // segunda-feira, AAAA-MM-DD
   equipe: Pessoa[];
   os: OsOpcao[];
+  /** UC-CVOSF-05: id da OS que veio da ficha (`?os=`), já escolhida no formulário; vazio = nenhuma. */
+  osInicial?: string;
   instalacoes?: InstalacaoAgenda[];
   podeAgendar: boolean;
 }
 
+/** Etapa da OS como a gráfica fala (a mesma da lista das OS). */
+const ETAPA: Record<string, string> = {
+  arte: 'Arte', producao: 'Produção', finalizando: 'Acabamento', entrega: 'Pronta para entrega', instalacao: 'Instalação',
+};
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const ESTADO: Record<string, [string, 'info' | 'warning' | 'success' | 'neutral']> = {
   agendada: ['Agendada', 'info'],
@@ -75,7 +82,7 @@ const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const diaDe = (isoHora: string) => isoHora.slice(0, 10);
 const horaDe = (isoHora: string) => isoHora.slice(11, 16);
 
-export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, instalacoes, podeAgendar }: Props) {
+export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, osInicial = '', instalacoes, podeAgendar }: Props) {
   const dias = useMemo(() => DIAS.map((rotulo, i) => ({ rotulo, iso: somaDias(semana, i) })), [semana]);
   const domingo = somaDias(semana, 6);
   const hoje = new Date().toLocaleDateString('en-CA');
@@ -92,6 +99,7 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, inst
           leading={<CalendarDays className="h-5 w-5 text-primary" aria-hidden="true" />}
           title="Agenda de instalação"
           subtitle={`Equipe e veículo de campo de ${bizName}, semana a semana.`}
+          below={<ModuleTabs modulo="Comunicação Visual" />}
         />
       </div>
 
@@ -124,7 +132,7 @@ export default function Agenda({ bizName = 'oimpresso', semana, equipe, os, inst
           </Card>
 
           {podeAgendar ? (
-            <FormAgendar equipe={equipe} os={os} diaPadrao={semana} />
+            <FormAgendar equipe={equipe} os={os} diaPadrao={semana} osInicial={osInicial} />
           ) : (
             <Card data-contract="agendar">
               <CardContent className="pt-6 text-sm text-muted-foreground">
@@ -314,7 +322,7 @@ export function FormAgendar({ equipe, os, diaPadrao, osInicial = '' }: {
               <SelectContent>
                 {os.map((o) => (
                   <SelectItem key={o.id} value={String(o.id)}>
-                    {o.numero ? `OS ${o.numero}` : `OS #${o.id}`} · {o.etapa}
+                    {o.numero ? `OS ${o.numero}` : `OS #${o.id}`} · {ETAPA[o.etapa] ?? o.etapa}
                     {o.prazo ? ` · prazo ${ddmm(o.prazo)}` : ''}
                   </SelectItem>
                 ))}

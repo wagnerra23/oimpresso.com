@@ -1240,27 +1240,33 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Escolha do WhatsApp quando a empresa tem mais de um:** é por **empresa**, pela marca `handles_billing` no canal — não por cliente. Não há US nova para isso; as US abaixo só usam o evento `billing`.
 
-### US-RB-059 · Preferência de canal de envio da cobrança no contrato
+**Dono dos lembretes (decisão de implementação, 2026-12-11):** o lembrete antes e depois do vencimento já tem dono — a régua do Financeiro (`Modules/Financeiro/Jobs/ReguaCobrancaJob.php`, US-FIN-033/071), que lê o meio de pagar da cobrança e registra cada envio em `fin_titulo_lembretes`. A fatura recorrente chega lá como título (US-RB-058). Por isso o WhatsApp entrou nessa régua, e a preferência de canal mora no **cliente** (`contacts.canal_cobranca`), não na assinatura: o mesmo cliente tem a mesma preferência para qualquer cobrança. Uma régua paralela no RB seria um segundo dono do mesmo envio.
+
+### US-RB-059 · Preferência de canal de envio da cobrança no cliente
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** _pendente_
+**Implementado em:** `resources/js/Pages/Cliente/_drawer/ContatoTab.tsx` ("Cobrança por", UC-CIDX-47) gravando `contacts.canal_cobranca` (migration `Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php`), lido pela `Modules/Financeiro/Services/CanaisDeCobranca.php` na régua (UC-CRREG-12..16) e no envio ao emitir (UC-COBENV-06). 2026-12-11.
 
-**Como** atendente que cadastra a assinatura
+**Testado em:** `tests/Feature/Cliente/ClienteCanalCobrancaTest.php` (UC-CIDX-47)
+
+**Como** atendente
 **Quero** marcar por onde o cliente recebe a cobrança: WhatsApp, e-mail ou os dois
 **Para** respeitar o pedido do cliente sem lembrar de cabeça a cada mês
 
 **Aceite:**
-- [ ] Campo na assinatura com `whatsapp`, `email` ou `ambos`. Padrão: `ambos` — cada canal só sai se o contato tiver o dado (celular / e-mail).
-- [ ] Editável no drawer da assinatura e no cadastro; vale a partir do próximo envio.
-- [ ] Tier 0: assinatura e contato da mesma empresa; teste 98 × 99.
+- [x] Campo no cliente com `whatsapp`, `email` ou `ambos`; vazio = `ambos`. Cada canal só sai se o cliente tiver o dado e a empresa tiver o canal ligado.
+- [x] Editável no cadastro/drawer do cliente (aba Contato, "Cobrança por"); vale a partir do próximo envio.
+- [x] Tier 0: o WhatsApp de uma empresa só avisa cliente dela; teste 98 × 99 (UC-CRREG-16).
 
 ### US-RB-060 · Enviar a cobrança ao emitir a fatura
 
 > owner: — · priority: p1 · estimate: 4h · type: story
 > blocked_by: US-RB-059
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Financeiro/Listeners/EnviarCobrancaEmitidaAoCliente.php` — parcial em 2026-12-11 (UC-COBENV-01..06). Vale para qualquer cobrança emitida pelo `PaymentGatewayService` (fatura, venda, título, avulsa). Em vez da flag de ambiente, a opção é por empresa: "Enviar a cobrança ao emitir" em Configuração da empresa › Financeiro, desligada por padrão (decisão [W] 2026-12-11: *"Opção da empresa"* — quem liga é o administrador de cada empresa). Falta: link do PDF do boleto por arquivo (CNAB) e a fatura recorrente emitir boleto/Pix comum (hoje o RB só emite Pix Automático, que não manda mensagem).
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest.php` (UC-COBENV-01..06)
 
 **Como** empresa que cobra mensalidade
 **Quero** que, ao emitir a cobrança da fatura, o cliente receba valor, vencimento e o meio de pagar pelo canal de preferência
@@ -1279,7 +1285,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-11: o fallback WhatsApp → e-mail e o registro por canal com motivo valem para os lembretes da régua (UC-CRREG-15) e para o envio ao emitir (`fin_cobranca_envios`, UC-COBENV-06). Falta mostrar o histórico na fatura e a marca "cobrança não enviada".
 
 **Como** atendente
 **Quero** ver na fatura o que foi enviado, por qual canal, quando e por que não saiu
@@ -1295,16 +1301,18 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p1 · estimate: 2h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Financeiro/Http/Controllers/CobrancaController.php` (método `enviar`, rota POST /financeiro/cobranca/{id}/enviar) + botão "Enviar ao cliente" em `resources/js/Pages/Financeiro/Cobranca/_components/DrawerCobranca.tsx`, com o envio único em `Modules/Financeiro/Services/EnvioDeCobrancaAoCliente.php` (o mesmo do envio ao emitir). 2026-12-11. O drawer é o da tela Cobrança; a fatura recorrente chega lá quando emite boleto/Pix comum (ver US-RB-060).
+
+**Testado em:** `Modules/Financeiro/Tests/Feature/CobrancaEmitidaAoClienteContratoTest.php` (UC-COBENV-07..10)
 
 **Como** atendente
 **Quero** um botão "Enviar ao cliente" no drawer da fatura/cobrança, escolhendo WhatsApp ou e-mail
 **Para** mandar a 2ª via na hora em que o cliente pede
 
 **Aceite:**
-- [ ] Usa o mesmo texto e anexos da US-RB-060; entra no histórico da US-RB-061.
-- [ ] Fatura paga ou cancelada não oferece o botão.
-- [ ] Permissão do atendimento de cobrança; Tier 0 no endpoint.
+- [x] Usa o mesmo texto da US-RB-060 (anexo do PDF por arquivo segue pendente, como lá); entra no histórico da US-RB-061 (`origem = manual`, quem mandou).
+- [x] Fatura paga ou cancelada não oferece o botão (e o endpoint recusa, 422).
+- [x] Permissão da tela de cobrança (`financeiro.dashboard.view`, a mesma da 2ª via em PDF); Tier 0 no endpoint (UC-COBENV-10).
 
 ### US-RB-063 · Mandar a cobrança em aberto pela conversa do WhatsApp
 
@@ -1326,7 +1334,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 > owner: — · priority: p1 · estimate: 2h · type: story
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — parcial em 2026-12-11: a troca em si já existia (`PUT /recurring-billing/{id}`, campo forma na edição da assinatura), mas gravava só em `metadata` enquanto a lista lê a coluna `payment_method`; `Modules/RecurringBilling/Services/AssinaturaCobrancaService.php` passou a gravar as duas e ler a forma atual da coluna (UC-RBSUB-12, `Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php`). Falta a reemissão da fatura em aberto, que depende de a fatura recorrente emitir boleto/Pix comum (hoje o RB só emite Pix Automático) — sem isso, "a próxima fatura sair na nova forma" não tem quem leia a forma.
 
 **Como** atendente
 **Quero** trocar `payment_method` da assinatura quando o cliente pede (ex.: prefere Pix)
@@ -1334,7 +1342,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 **Aceite:**
 - [ ] Vale da próxima fatura em diante; opção de reemitir a fatura em aberto na nova forma, cancelando a cobrança antiga no gateway.
-- [ ] Audit log da troca (quem, quando, de → para).
+- [x] Audit log da troca (quem, quando, de → para): activitylog do `Subscription` (`payment_method` e `metadata->forma_pagamento`, antes e depois).
 
 ⚠️ **REGRA MESTRE — VALOR**: a reemissão não pode mudar o valor da fatura; provar por dois caminhos.
 
@@ -1343,7 +1351,7 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 > owner: — · priority: p2 · estimate: 3h · type: story
 > blocked_by: US-RB-060
 
-**Implementado em:** _pendente_
+**Implementado em:** _pendente_ — coberta pela régua do Financeiro: `dias_antes` (US-FIN-033) dá o D-3 e o WhatsApp entrou em 2026-12-11 (UC-CRREG-12..16). D0 = `dias_antes` não aceita 0 hoje; fecha quando a fatura recorrente virar título com `RB_TITULO_NO_FINANCEIRO` ligado (US-RB-058) e o D0 for decidido.
 
 **Como** empresa que cobra mensalidade
 **Quero** lembrete automático em D-3 e D0 pelo canal de preferência

@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Modules\ComunicacaoVisual\Database\Seeders\MaterialSeeder;
 use RuntimeException;
 
@@ -18,6 +20,22 @@ use RuntimeException;
  *   T2 · baixa de recebível → cliente fictício com 1 título a receber em aberto + 1 conta bancária
  *   T4 · orçamento de banner → catálogo de materiais (MaterialSeeder, inclui "Lona Front 280g")
  *   T3/T5/T6 · nascem pela própria tela (veículo, OS, cliente; T6 lê a venda que a T1 grava)
+ *
+ * SEMANA DA GRÁFICA (T8+ · simulação de uma semana de comunicação visual, mesmo tenant 98):
+ *   T8  · orçamento de adesivo   → acabamentos do catálogo (Ilhós, Laminação fosca) em cv_acabamentos
+ *   T9  · aprovação de arte      → 1 OP do PCP com a prova JÁ enviada e esperando o cliente
+ *                                  (a 1ª solicitação não tem botão na tela — achado registrado no spec)
+ *   T10 · apontamento            → a mesma OP: etapa "Impressão" do user 98, liberada quando a T9 aprova
+ *   T11/T12 · OS e instalação    → a OS nasce na T8; equipe ganha 1 instalador fictício
+ *   T13 · compra recebida        → fornecedor fictício + produto de gráfica (vinil em rolo)
+ *   T15 · cobrança               → 2º título vencido (cliente da padaria fictícia)
+ *   T16 · gerente no celular     → 2 orçamentos enviados e parados + 2 cartões do motor (lembrar
+ *                                  orçamento) + o resumo da manhã montado pelo próprio comando
+ *   Isolamento                   → business 99 (VisregTenantBLeakSeeder) — o spec entra com o user 99
+ *                                  e confere que os nomes "UX98" não aparecem
+ *
+ * Nomes, telefones e documentos são FICTÍCIOS. Os nomes levam o marcador "UX98" para o teste de
+ * isolamento poder procurá-los na tela do outro tenant.
  *
  * Só roda na lane e2e-gate. NÃO entra no visual-regression: lá o biz=98 é o tenant VAZIO das
  * baselines de estado vazio, e estes dados mudariam as fotos.
@@ -60,6 +78,260 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
         if (class_exists(MaterialSeeder::class) && DB::getSchemaBuilder()->hasTable('comvis_materiais')) {
             (new MaterialSeeder())->run(self::BIZ);
         }
+
+        $this->semanaDaGrafica($unidade);
+    }
+
+    // ── Semana da gráfica (T8+) ─────────────────────────────────────────────────────────────
+
+    /** Cada bloco é independente: um que falhe avisa e não derruba os outros (o spec acusa o que faltar). */
+    private function semanaDaGrafica(int $unidade): void
+    {
+        $blocos = [
+            // Primeiro: o VisregTenantBLeakSeeder grava o user 99 com id FIXO. Qualquer insert de user
+            // por auto-incremento antes dele poderia pegar o id 99 e o login do "tenant 99" cairia no 98.
+            'tenant 99 (isolamento)' => fn () => $this->call(VisregTenantBLeakSeeder::class),
+            'acabamentos (T8)' => fn () => $this->acabamentos(),
+            'produto e fornecedor (T13)' => fn () => $this->compraDeVinil($unidade),
+            'instalador (T12)' => fn () => $this->instalador(),
+            'título vencido da padaria (T15)' => fn () => $this->tituloDaPadaria(),
+            'cartões do gerente (T16)' => fn () => $this->cartoesDoGerente(),
+            'OP com prova de arte (T9/T10)' => fn () => $this->ordemComProva($unidade),
+        ];
+        foreach ($blocos as $nome => $bloco) {
+            try {
+                $bloco();
+            } catch (\Throwable $e) {
+                $this->command?->warn("VisregUsabilidadeTarefasSeeder: bloco \"{$nome}\" falhou: ".$e->getMessage());
+            }
+        }
+    }
+
+    /** T8: acabamentos que o vendedor escolhe na peça (UC-CVACB-01). Ilhós também mantém a T4 como está. */
+    private function acabamentos(): void
+    {
+        if (! Schema::hasTable('cv_acabamentos')) {
+            return;
+        }
+        $itens = [
+            ['nome' => 'Ilhós', 'tipo' => 'unitario', 'preco' => 1.50],
+            ['nome' => 'Laminação fosca', 'tipo' => 'm2', 'preco' => 18.00],
+        ];
+        foreach ($itens as $a) {
+            if (DB::table('cv_acabamentos')->where('business_id', self::BIZ)->where('nome', $a['nome'])->exists()) {
+                continue;
+            }
+            DB::table('cv_acabamentos')->insert($a + [
+                'business_id' => self::BIZ, 'ativo' => 1, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    }
+
+    /** T13: vinil em rolo (produto simples do cadastro) e o fornecedor de quem a gráfica compra. */
+    private function compraDeVinil(int $unidade): void
+    {
+        // Material comprado controla estoque: a busca de produto da compra só lista quem tem
+        // `enable_stock` (PurchaseController::getProducts, check_enable_stock padrão ligado).
+        $this->produto('UX-0004', 'Vinil adesivo branco rolo UX98', 89.90, $unidade, true);
+        $this->contato('UX-FO0001', 'Distribuidora de Vinil Fictícia UX98', 'supplier', '');
+    }
+
+    /** Id fixo e alto do instalador: fora da faixa dos ids fixos dos outros seeders (1, 93–99). */
+    public const USER_INSTALADOR = 98001;
+
+    /** T12: alguém da equipe para a instalação (a agenda lista os users da empresa). */
+    private function instalador(): void
+    {
+        if (DB::table('users')->where('username', 'ux98_instalador')->exists()) {
+            return;
+        }
+        DB::table('users')->insert([
+            'id' => self::USER_INSTALADOR,
+            'user_type' => 'user',
+            'surname' => 'Sr.',
+            'first_name' => 'Ícaro',
+            'last_name' => 'Instalador UX98',
+            'username' => 'ux98_instalador',
+            'email' => 'ux98-instalador@example.test',
+            'password' => bcrypt(bin2hex(random_bytes(12))),
+            'language' => 'pt',
+            'business_id' => self::BIZ,
+            'status' => 'active',
+            'allow_login' => 0,
+        ]);
+    }
+
+    /** T15: segundo título vencido, de outro cliente, para a cobrança. */
+    private function tituloDaPadaria(): void
+    {
+        $clienteId = $this->contato('UX-CO0003', 'Padaria Pão Quente Fictícia UX98', 'customer', '(48) 99999-0001');
+        if (DB::table('fin_titulos')->where('business_id', self::BIZ)->where('numero', 'UX-REC-002')->exists()) {
+            return;
+        }
+        $venc = now()->startOfMonth()->toDateString();
+        DB::table('fin_titulos')->insert([
+            'business_id' => self::BIZ,
+            'numero' => 'UX-REC-002',
+            'tipo' => 'receber',
+            'status' => 'aberto',
+            'cliente_id' => $clienteId,
+            'cliente_descricao' => 'Padaria Pão Quente Fictícia UX98',
+            'valor_total' => 480.00,
+            'valor_aberto' => 480.00,
+            'moeda' => 'BRL',
+            'emissao' => $venc,
+            'vencimento' => $venc,
+            'competencia_mes' => substr($venc, 0, 7),
+            'origem' => 'manual',
+            'parcela_numero' => 1,
+            'parcela_total' => 1,
+            'created_by' => self::USER,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * T16: dois orçamentos da gráfica enviados e sem resposta, e os cartões que o motor faria deles
+     * (mesmos campos do OrcamentoParadoFonte). Gravados à mão porque o ciclo do motor sorteia o grupo
+     * de controle e o teste precisa dos dois no grupo tratado. O resumo sai do comando de verdade.
+     * Envio desligado (padrão): aprovar não manda mensagem a ninguém.
+     */
+    private function cartoesDoGerente(): void
+    {
+        if (! Schema::hasTable('comvis_orcamentos') || ! Schema::hasTable('forja_motor_tarefas')) {
+            return;
+        }
+        $hoje = now('America/Sao_Paulo')->toDateString();
+        $orcamentos = [
+            ['numero' => 'ORC-UX-0001', 'cliente' => 'Padaria Pão Quente Fictícia UX98', 'cod' => 'UX-CO0003', 'fone' => '(48) 99999-0001', 'total' => 480.00, 'dias' => 9],
+            ['numero' => 'ORC-UX-0002', 'cliente' => 'Auto Escola Rota Fictícia UX98', 'cod' => 'UX-CO0004', 'fone' => '(48) 99999-0002', 'total' => 1250.00, 'dias' => 12],
+        ];
+        foreach ($orcamentos as $o) {
+            $contatoId = $this->contato($o['cod'], $o['cliente'], 'customer', $o['fone']);
+            $orcId = DB::table('comvis_orcamentos')->where('business_id', self::BIZ)->where('numero', $o['numero'])->value('id');
+            if (! $orcId) {
+                $orcId = DB::table('comvis_orcamentos')->insertGetId([
+                    'business_id' => self::BIZ,
+                    'numero' => $o['numero'],
+                    'contato_id' => $contatoId,
+                    'vendedor_id' => self::USER,
+                    'data_emissao' => now()->subDays($o['dias'])->toDateString(),
+                    'data_validade' => now()->addDays(20)->toDateString(),
+                    'status' => 'enviado',
+                    'subtotal' => $o['total'],
+                    'total' => $o['total'],
+                    'created_at' => now()->subDays($o['dias']),
+                    'updated_at' => now()->subDays($o['dias']),
+                ]);
+            }
+            $chave = 'orcamento:'.(int) $orcId;
+            $existe = DB::table('forja_motor_tarefas')->where('business_id', self::BIZ)->where('acao_tipo', 'lembrar_orcamento')
+                ->where('chave', $chave)->exists();
+            if ($existe) {
+                continue;
+            }
+            DB::table('forja_motor_tarefas')->insert([
+                'business_id' => self::BIZ,
+                'ciclo_data' => $hoje,
+                'objetivo' => 'vendas',
+                'acao_tipo' => 'lembrar_orcamento',
+                'acao_chave' => 'lembrar_orcamento:8-14',
+                'chave' => $chave,
+                'titulo' => sprintf('Retomar orçamento %s de %s, parado há %d dias', $o['numero'], $o['cliente'], $o['dias']),
+                'explicacao' => json_encode([
+                    'origem' => 'grafica', 'orcamento_id' => (int) $orcId, 'numero' => $o['numero'],
+                    'cliente' => $o['cliente'], 'cliente_id' => $contatoId, 'total' => $o['total'],
+                    'parado_desde' => now()->subDays($o['dias'])->toDateString(), 'dias_parado' => $o['dias'],
+                    'dias_minimo' => 3, 'validade' => now()->addDays(20)->toDateString(), 'expira_em_dias' => 20,
+                    'aberturas_link' => null,
+                ], JSON_UNESCAPED_UNICODE),
+                'rs_em_jogo' => $o['total'],
+                'chance' => 0.3000,
+                'urgencia' => 1.200,
+                'minutos_dono' => 3,
+                'risco' => 0.1000,
+                'pontuacao' => round($o['total'] * 0.3 * 1.2, 4),
+                'grupo' => 'tratado',
+                'aviso' => 'resumo',
+                'status' => 'proposta',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        // O resumo da manhã é montado pelo comando do motor (sem IA por padrão; não envia nada).
+        Artisan::call('forja:motor:resumo', ['--business' => (string) self::BIZ]);
+    }
+
+    /**
+     * T9/T10: OP do PCP com o roteiro Arte → Aprovação do cliente → Impressão, a arte feita e a prova
+     * já mandada ao cliente (mesma montagem do ProducaoAprovacaoArteContratoTest). As três etapas são do
+     * user 98: ele faz o papel do designer e do operador.
+     */
+    private function ordemComProva(int $unidade): void
+    {
+        $processo = 'Modules\\Producao\\Services\\ProcessoDaOrdem';
+        if (! class_exists($processo) || ! Schema::hasTable('pcp_aprovacoes_arte')) {
+            return;
+        }
+        if (DB::table('pcp_postos')->where('business_id', self::BIZ)->where('codigo', 'UX-ARTE')->exists()) {
+            return;
+        }
+        $this->produto('UX-0005', 'Adesivo de vitrine UX98', 120.00, $unidade);
+        $productId = (int) DB::table('products')->where('business_id', self::BIZ)->where('sku', 'UX-0005')->value('id');
+
+        app($processo)->garantir(self::BIZ);
+        /** @var \App\User $user */
+        $user = \App\User::query()->findOrFail(self::USER);
+        $user->assignRole('producao.liberar#'.self::BIZ);
+
+        $posto = \Modules\Producao\Entities\Posto::class;
+        $ordem = \Modules\Producao\Entities\Ordem::class;
+        $prog = \Modules\Producao\Entities\Programacao::class;
+        // SUPERADMIN: fixture do tenant 98, gravada fora de requisição (sem sessão para o escopo).
+        $arte = $posto::withoutGlobalScopes()->create(['business_id' => self::BIZ, 'codigo' => 'UX-ARTE', 'nome' => 'Arte',
+            'tipo_custo' => 'pessoa', 'custo_hora' => '30.00']);
+        $impressao = $posto::withoutGlobalScopes()->create(['business_id' => self::BIZ, 'codigo' => 'UX-IMPR', 'nome' => 'Impressão',
+            'tipo_custo' => 'pessoa', 'custo_hora' => '45.00']);
+        $op = $ordem::withoutGlobalScopes()->create(['business_id' => self::BIZ, 'transaction_id' => 980001,
+            'transaction_sell_line_id' => 980001, 'product_id' => $productId, 'quantidade' => '1.0000',
+            'current_stage_id' => app($processo)->etapaInicial(self::BIZ)->id]);
+        $etapa = fn (int $bloco, string $nome, int $postoId) => $prog::withoutGlobalScopes()->create(['business_id' => self::BIZ,
+            'os_tipo' => $ordem::OS_TIPO, 'os_id' => $op->id, 'posto_id' => $postoId, 'bloco' => $bloco, 'trilha' => 0,
+            'nome' => $nome, 'user_id' => self::USER, 'inicio_previsto' => now()->addMinutes($bloco), 'fim_previsto' => now()->addHour(),
+            'status' => 'pendente', 'created_by' => self::USER]);
+        $pArte = $etapa(1, 'Arte', (int) $arte->id);
+        $pAprovacao = $etapa(2, 'Aprovação do cliente', (int) $arte->id);
+        $etapa(3, 'Impressão', (int) $impressao->id);
+
+        app('Modules\\Producao\\Services\\SituacaoDaOrdem')->liberar(self::BIZ, (int) $op->id, $user);
+        $apontamento = app('Modules\\Producao\\Services\\ApontamentoOperadorService');
+        $ap = $apontamento->iniciar(self::BIZ, self::USER, (int) $pArte->id, 'ux98-i-'.uniqid(), now());
+        $apontamento->concluir(self::BIZ, self::USER, (int) $ap->id, 'ux98-c-'.uniqid(), now());
+        app('Modules\\Producao\\Services\\AprovacaoArteService')->solicitar(self::BIZ, (int) $op->id, (int) $pAprovacao->id,
+            'https://arquivos.exemplo.test/adesivo-vitrine-ux98.png', $user);
+    }
+
+    /** Contato fictício idempotente pelo código (contact_id). Devolve o id. */
+    private function contato(string $codigo, string $nome, string $tipo, string $celular): int
+    {
+        $id = DB::table('contacts')->where('business_id', self::BIZ)->where('contact_id', $codigo)->value('id');
+        if ($id) {
+            return (int) $id;
+        }
+
+        return (int) DB::table('contacts')->insertGetId([
+            'business_id' => self::BIZ,
+            'type' => $tipo,
+            'name' => $nome,
+            'supplier_business_name' => $tipo === 'supplier' ? $nome : null,
+            'contact_id' => $codigo,
+            'mobile' => $celular,
+            'created_by' => self::USER,
+            'is_default' => 0,
+            'is_customer' => $tipo === 'customer' ? 1 : 0,
+        ]);
     }
 
     private function consumidorFinal(): void
@@ -90,15 +362,18 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
     }
 
     /** Mesma estrutura do VisregTenantSeeder::ensureProduct (single, sem estoque, com local). */
-    private function produto(string $sku, string $nome, float $preco, int $unidade): void
+    private function produto(string $sku, string $nome, float $preco, int $unidade, bool $controlaEstoque = false): void
     {
         if (DB::table('products')->where('business_id', self::BIZ)->where('sku', $sku)->exists()) {
+            DB::table('products')->where('business_id', self::BIZ)->where('sku', $sku)
+                ->update(['enable_stock' => $controlaEstoque ? 1 : 0]);
+
             return;
         }
         $productId = DB::table('products')->insertGetId([
             'name' => $nome, 'business_id' => self::BIZ, 'type' => 'single',
             'unit_id' => $unidade, 'sku' => $sku, 'barcode_type' => 'C128',
-            'enable_stock' => 0, 'not_for_selling' => 0, 'is_inactive' => 0,
+            'enable_stock' => $controlaEstoque ? 1 : 0, 'not_for_selling' => 0, 'is_inactive' => 0,
             'tax_type' => 'exclusive', 'created_by' => self::USER,
         ]);
         $pvId = DB::table('product_variations')->insertGetId([

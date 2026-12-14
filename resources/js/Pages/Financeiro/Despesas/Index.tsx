@@ -21,7 +21,7 @@ import { Button } from '@/Components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/Components/ui/sheet';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -52,6 +52,11 @@ function filtrar(filtros: Filtros, k: keyof Filtros, v: string) {
   router.get('/expenses', { ...filtros, [k]: v === TODOS ? '' : v }, {
     only: ['filtros', 'despesas'], preserveState: true, preserveScroll: true, replace: true,
   });
+}
+
+/** Limpar volta ao recorte padrão do servidor (mesmo `only`, sem tocar no que a lista soma). */
+function limparFiltros() {
+  router.get('/expenses', {}, { only: ['filtros', 'despesas'], preserveState: true, preserveScroll: true, replace: true });
 }
 
 function Filtro({ rotulo, k, filtros, opcoes }: { rotulo: string; k: keyof Filtros; filtros: Filtros; opcoes: Lista }) {
@@ -128,18 +133,25 @@ function FinanceiroDespesasIndex({ filtros, opcoes, despesas, pode }: Props) {
   const [aberta, setAberta] = useState<Despesa | null>(null);
   const [confirmar, setConfirmar] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [avisoErro, setAvisoErro] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const [nova, setNova] = useState(false);
+  const temFiltro = Object.values(filtros).some((v) => v);
 
   async function excluir() {
-    if (!aberta) return;
+    if (!aberta || excluindo) return;
+    setExcluindo(true);
     const r = await excluirDespesa(aberta.id);
+    setExcluindo(false);
     setConfirmar(false);
     if (r.success) {
       setAberta(null);
+      setAvisoErro(false);
       setAviso(r.msg ?? 'Despesa excluída.');
       router.reload({ only: ['despesas'] });
     } else {
-      setAviso(r.msg ?? 'Não foi possível excluir a despesa.');
+      setAvisoErro(true);
+      setAviso(r.msg ?? 'Não foi possível excluir a despesa. Atualize a página e tente de novo; se continuar, exclua pela tela clássica.');
     }
   }
   // Rodapé = soma das linhas desta página, com o sinal que o servidor já aplicou (estorno negativo).
@@ -163,7 +175,7 @@ function FinanceiroDespesasIndex({ filtros, opcoes, despesas, pode }: Props) {
       </div>
 
       <Stack gap={4} className="px-6 pt-4">
-        <Deferred data="opcoes" fallback={<p className="text-sm text-muted-foreground">Carregando filtros…</p>}>
+        <Deferred data="opcoes" fallback={<p role="status" className="text-sm text-muted-foreground">Carregando filtros…</p>}>
           <Inline data-contract="filtros" wrap gap={3}>
             {opcoes && <>
               <Filtro rotulo="Local" k="location_id" filtros={filtros} opcoes={opcoes.locais} />
@@ -179,14 +191,23 @@ function FinanceiroDespesasIndex({ filtros, opcoes, despesas, pode }: Props) {
                 <Input id={`desp-${k}`} type="date" value={filtros[k]} onChange={(e) => e.target.value && filtrar(filtros, k, e.target.value)} />
               </Stack>
             ))}
+            {temFiltro && (
+              <Button type="button" variant="ghost" size="sm" className="self-end" onClick={limparFiltros}>
+                Limpar filtros
+              </Button>
+            )}
           </Inline>
         </Deferred>
 
-        <Deferred data="despesas" fallback={<p className="py-6 text-sm text-muted-foreground">Carregando despesas…</p>}>
+        <Deferred data="despesas" fallback={<p role="status" className="py-6 text-sm text-muted-foreground">Carregando despesas…</p>}>
           <Stack gap={2} data-contract="lista">
-            {aviso && <p role="status" className="text-sm text-muted-foreground">{aviso}</p>}
+            {aviso && (
+              <p role={avisoErro ? 'alert' : 'status'} className={`text-sm ${avisoErro ? 'text-destructive' : 'text-muted-foreground'}`}>
+                {aviso}
+              </p>
+            )}
             <DataTable columns={colunas} data={linhas} pagination={despesas} caption="Despesas do período"
-              rowKey={(d) => d.id} onRowClick={setAberta} emptyMessage="Nenhuma despesa no período com esses filtros." />
+              rowKey={(d) => d.id} onRowClick={setAberta} emptyMessage={temFiltro ? 'Nenhuma despesa com esses filtros. Use "Limpar filtros" para ver todas.' : 'Nenhuma despesa no período.'} />
             <Inline data-contract="rodape" gap={4} justify="end" className="text-sm">
               <span>{rodape.status || '—'}</span>
               <span>Total desta página: <b className="font-mono">{brl(rodape.total)}</b></span>
@@ -241,11 +262,16 @@ function FinanceiroDespesasIndex({ filtros, opcoes, despesas, pode }: Props) {
 
       <AlertDialog open={confirmar} onOpenChange={setConfirmar}>
         <AlertDialogContent data-contract="confirm-excluir">
-          <AlertDialogHeader><AlertDialogTitle>Excluir {aberta?.ref}?</AlertDialogTitle></AlertDialogHeader>
-          <p className="text-sm text-muted-foreground">Os pagamentos de caixa e os lançamentos de conta desta despesa saem junto.</p>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir {aberta?.ref}?</AlertDialogTitle>
+            <AlertDialogDescription>Os pagamentos de caixa e os lançamentos de conta desta despesa saem junto. Não dá para desfazer.</AlertDialogDescription>
+          </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-white hover:bg-destructive/90" onClick={excluir}>Excluir despesa</AlertDialogAction>
+            <AlertDialogCancel disabled={excluindo}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={excluindo} aria-busy={excluindo || undefined}
+              onClick={(e) => { e.preventDefault(); void excluir(); }}>
+              {excluindo ? 'Excluindo…' : 'Excluir despesa'}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

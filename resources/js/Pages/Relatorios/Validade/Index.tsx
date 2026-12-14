@@ -10,6 +10,9 @@ import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Faixa = { valor: string; nome: string };
@@ -34,6 +37,7 @@ type Props = {
 const TODOS = 'todos';
 
 function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias, marcas, unidades, faixas }: Props) {
+  const consulta = useCarregando();
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
 
   const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
@@ -43,7 +47,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -51,7 +55,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   const th = 'px-[10px] py-[7px] text-left font-semibold';
@@ -68,7 +72,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
           {filtro('Categoria', 'Todas as categorias', categorias, 'category_id')}
           {filtro('Marca', 'Todas as marcas', marcas, 'brand_id')}
           {filtro('Unidade', 'Todas as unidades', unidades, 'unit_id')}
-          <div className="w-52">
+          <CampoFiltro rotulo="Ver estoque" largura="w-52">
             <Select value={filtros.exp_date_filter || TODOS} onValueChange={v => navegar({ exp_date_filter: v === TODOS ? '' : v })}>
               <SelectTrigger aria-label="Ver estoque"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -76,10 +80,12 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
                 {faixas.filter(f => f.valor).map(f => <SafeSelectItem key={f.valor} value={f.valor}>{f.nome}</SafeSelectItem>)}
               </SelectContent>
             </Select>
-          </div>
+          </CampoFiltro>
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Validade de estoque, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -95,7 +101,7 @@ function ValidadeIndex({ linhas, rodape, paginacao, filtros, locais, categorias,
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Nenhum lote com saldo.</td></tr>
+                <LinhaVazia colSpan={7} texto="Nenhum lote com saldo." dica="Tire algum filtro ou escolha outra faixa de validade." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.sku}-${l.lote}-${l.validade}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px]">{l.produto}</td>

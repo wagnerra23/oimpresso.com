@@ -36,6 +36,8 @@ import { Inline, Stack } from '@/Components/layout';
 
 export interface InstalacaoCampo {
   id: number;
+  /** UC-CVOSF-06: OS desta empresa ligada à instalação, para abrir a ficha dela; null = sem OS. */
+  os_id?: number | null;
   os_numero: string | null;
   cliente: string | null;
   endereco: string | null;
@@ -181,6 +183,15 @@ export default function Instalacao({ instalacao, comprovante, podeRegistrar }: P
               <span className="text-xs text-muted-foreground">
                 {[instalacao.equipe.join(' + '), instalacao.veiculo].filter(Boolean).join(' · ')}
               </span>
+              {instalacao.os_id ? (
+                <a
+                  className="text-sm text-primary underline-offset-2 hover:underline"
+                  href={`/comunicacao-visual/ordens/${instalacao.os_id}`}
+                  data-contract="ver-os"
+                >
+                  Ver a OS: peças, medidas e arte
+                </a>
+              ) : null}
             </Stack>
           </CardContent>
         </Card>

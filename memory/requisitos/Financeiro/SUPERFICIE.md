@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 497 arquivos em 21 papéis.
+**Total mapeado:** 511 arquivos em 21 papéis.
 
 ## Controllers — 26
 
@@ -62,12 +62,13 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 38
+## Services — 42
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
 - [BoletoOcrService.php](../../../Modules/Financeiro/Services/BoletoOcrService.php)
 - [BoletoPdfDosTitulos.php](../../../Modules/Financeiro/Services/BoletoPdfDosTitulos.php)
+- [CanaisDeCobranca.php](../../../Modules/Financeiro/Services/CanaisDeCobranca.php)
 - [CobrancaNoFinanceiro.php](../../../Modules/Financeiro/Services/CobrancaNoFinanceiro.php)
 - [RegrasConciliacaoService.php](../../../Modules/Financeiro/Services/Conciliacao/RegrasConciliacaoService.php)
 - [ContaAClassificar.php](../../../Modules/Financeiro/Services/ContaAClassificar.php)
@@ -75,6 +76,7 @@ module: Financeiro
 - [DdaService.php](../../../Modules/Financeiro/Services/DdaService.php)
 - [DevolucaoVendaTituloService.php](../../../Modules/Financeiro/Services/DevolucaoVendaTituloService.php)
 - [DreService.php](../../../Modules/Financeiro/Services/DreService.php)
+- [EnvioDeCobrancaAoCliente.php](../../../Modules/Financeiro/Services/EnvioDeCobrancaAoCliente.php)
 - [ExportacaoContabilService.php](../../../Modules/Financeiro/Services/ExportacaoContabilService.php)
 - [ImportarExtratoOfxService.php](../../../Modules/Financeiro/Services/Extrato/ImportarExtratoOfxService.php)
 - [FinanceiroAuditLogger.php](../../../Modules/Financeiro/Services/FinanceiroAuditLogger.php)
@@ -88,6 +90,8 @@ module: Financeiro
 - [LinhaDigitavelValidator.php](../../../Modules/Financeiro/Services/LinhaDigitavelValidator.php)
 - [LinkDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/LinkDePagamentoDoTitulo.php)
 - [MeioDePagarDoTitulo.php](../../../Modules/Financeiro/Services/MeioDePagarDoTitulo.php)
+- [ContasAPagarSemSaldoSinal.php](../../../Modules/Financeiro/Services/Motor/ContasAPagarSemSaldoSinal.php)
+- [ExtratoSemConciliarSinal.php](../../../Modules/Financeiro/Services/Motor/ExtratoSemConciliarSinal.php)
 - [PagamentoBancoService.php](../../../Modules/Financeiro/Services/PagamentoBancoService.php)
 - [PagamentoSemDestinoRecusado.php](../../../Modules/Financeiro/Services/PagamentoSemDestinoRecusado.php)
 - [PagamentosSemDestinoAbertos.php](../../../Modules/Financeiro/Services/PagamentosSemDestinoAbertos.php)
@@ -142,10 +146,11 @@ module: Financeiro
 - [CriarTituloDeVendaJob.php](../../../Modules/Financeiro/Jobs/CriarTituloDeVendaJob.php)
 - [ReguaCobrancaJob.php](../../../Modules/Financeiro/Jobs/ReguaCobrancaJob.php)
 
-## Events / Listeners — 6
+## Events / Listeners — 7
 
 - [CashRegisterClosed.php](../../../Modules/Financeiro/Events/CashRegisterClosed.php)
 - [TituloCriado.php](../../../Modules/Financeiro/Events/TituloCriado.php)
+- [EnviarCobrancaEmitidaAoCliente.php](../../../Modules/Financeiro/Listeners/EnviarCobrancaEmitidaAoCliente.php)
 - [OnCashRegisterClosedCreateFinanceiroTitulo.php](../../../Modules/Financeiro/Listeners/OnCashRegisterClosedCreateFinanceiroTitulo.php)
 - [OnCobrancaPagaCreateFinanceiroTitulo.php](../../../Modules/Financeiro/Listeners/OnCobrancaPagaCreateFinanceiroTitulo.php)
 - [OnTituloCriadoLog.php](../../../Modules/Financeiro/Listeners/OnTituloCriadoLog.php)
@@ -185,7 +190,7 @@ module: Financeiro
 - [api.php](../../../Modules/Financeiro/Routes/api.php)
 - [web.php](../../../Modules/Financeiro/Routes/web.php)
 
-## Migrations (schema) — 46
+## Migrations (schema) — 49
 
 - [2026_04_24_140001_create_fin_planos_conta_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140001_create_fin_planos_conta_table.php)
 - [2026_04_24_140002_create_fin_categorias_table.php](../../../Modules/Financeiro/Database/Migrations/2026_04_24_140002_create_fin_categorias_table.php)
@@ -233,6 +238,9 @@ module: Financeiro
 - [2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_120000_create_fin_pagamentos_sem_destino_table.php)
 - [2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php](../../../Modules/Financeiro/Database/Migrations/2026_12_09_140000_add_resolucao_to_fin_pagamentos_sem_destino.php)
 - [2026_12_10_120000_drop_fin_boleto_remessas.php](../../../Modules/Financeiro/Database/Migrations/2026_12_10_120000_drop_fin_boleto_remessas.php)
+- [2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php](../../../Modules/Financeiro/Database/Migrations/2026_12_11_120000_canal_cobranca_no_contato_e_lembrete_por_canal.php)
+- [2026_12_11_130000_create_fin_cobranca_envios_table.php](../../../Modules/Financeiro/Database/Migrations/2026_12_11_130000_create_fin_cobranca_envios_table.php)
+- [2026_12_11_140000_envio_manual_em_fin_cobranca_envios.php](../../../Modules/Financeiro/Database/Migrations/2026_12_11_140000_envio_manual_em_fin_cobranca_envios.php)
 
 ## Seeders — 3
 
@@ -377,14 +385,14 @@ module: Financeiro
 - [Index.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Index.casos.md)
 - [Novo.casos.md](../../../resources/js/Pages/Financeiro/Unificado/Novo.casos.md)
 
-## Testes (Pest) — 138
+## Testes (Pest) — 141
 
-- 131 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
+- 134 em [Modules/Financeiro/Tests/Feature/](../../../Modules/Financeiro/Tests/Feature)
 - 2 em [Modules/Financeiro/Tests/Feature/Advisor/](../../../Modules/Financeiro/Tests/Feature/Advisor)
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 55
+## Demais arquivos (manifestos, docs, assets e misc) — 58
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
@@ -401,6 +409,7 @@ module: Financeiro
 - [.gitkeep](../../../Modules/Financeiro/Http/Controllers/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Http/Middleware/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Http/Requests/.gitkeep)
+- [CobrancaAoClienteMail.php](../../../Modules/Financeiro/Mail/CobrancaAoClienteMail.php)
 - [LembreteCobrancaMail.php](../../../Modules/Financeiro/Mail/LembreteCobrancaMail.php)
 - [.gitkeep](../../../Modules/Financeiro/Providers/.gitkeep)
 - [BaixaRepository.php](../../../Modules/Financeiro/Repositories/BaixaRepository.php)
@@ -422,10 +431,12 @@ module: Financeiro
 - [cores.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/cores.ts)
 - [filtro.ts](../../../resources/js/Pages/Financeiro/Categorias/_lib/filtro.ts)
 - [cobranca-shared.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-shared.ts)
+- [cobranca-textos.ts](../../../resources/js/Pages/Financeiro/Cobranca/_lib/cobranca-textos.ts)
 - [bancos.ts](../../../resources/js/Pages/Financeiro/ContasBancarias/_lib/bancos.ts)
 - [total-envio.ts](../../../resources/js/Pages/Financeiro/Despesas/_lib/total-envio.ts)
 - [periodo.ts](../../../resources/js/Pages/Financeiro/Extrato/_lib/periodo.ts)
 - [Index.review.md](../../../resources/js/Pages/Financeiro/Unificado/Index.review.md)
+- [botoes-titulo.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/botoes-titulo.ts)
 - [cancelar-lote.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/cancelar-lote.ts)
 - [focar-erro.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/focar-erro.ts)
 - [forma-pagamento.ts](../../../resources/js/Pages/Financeiro/Unificado/_lib/forma-pagamento.ts)

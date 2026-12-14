@@ -35,6 +35,9 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT', '/auth/google/callback'),
+        // Onda C (motor): retorno do OAuth de leitura do Gmail e da Google Agenda do dono.
+        // Vazio = <APP_URL>/forja/motor/email-agenda/google/retorno.
+        'email_redirect' => env('GOOGLE_EMAIL_REDIRECT'),
     ],
 
     'microsoft' => [
@@ -42,6 +45,9 @@ return [
         'client_secret' => env('MICROSOFT_CLIENT_SECRET'),
         'redirect' => env('MICROSOFT_REDIRECT', '/auth/microsoft/callback'),
         'tenant' => env('MICROSOFT_TENANT_ID', 'common'),
+        // Onda C (motor): retorno do OAuth de leitura do Outlook e do calendário do dono.
+        // Vazio = <APP_URL>/forja/motor/email-agenda/microsoft/retorno.
+        'email_redirect' => env('MICROSOFT_EMAIL_REDIRECT'),
     ],
 
     /*

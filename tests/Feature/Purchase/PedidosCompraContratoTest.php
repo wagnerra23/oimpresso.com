@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-PEDC-01, UC-PEDC-02, UC-PEDC-03, UC-PEDC-04, UC-PEDC-05 (PurchaseOrder/Index.casos.md).
+// Cobre UC-PEDC-01, UC-PEDC-02, UC-PEDC-03, UC-PEDC-04, UC-PEDC-05, UC-PEDC-15 (PurchaseOrder/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -177,4 +177,64 @@ test('UC-PEDC-05 o filtro de status chega ao servidor e o KPI conta só os não 
     expect($toda['linhas']->has($concluido))->toBeTrue();
     $naoConcluidos = $toda['linhas']->where('status', '!=', 'completed')->count();
     expect($toda['kpis']['em_aberto'])->toBe($naoConcluidos);
+});
+
+test('UC-PEDC-15 a lista marca o pedido atrasado, conta no KPI, filtra "Só atrasados" e só oferece "Receber" a quem compra', function () {
+    config(['feature-flags.forced_on' => 'useV2ComprasPedidos']);
+    \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse('2026-12-14 13:00:00'));
+    $atrasado = 'PO-ATR-'.uniqid();
+    $futuro = 'PO-FUT-'.uniqid();
+    $hoje = 'PO-HOJE-'.uniqid();
+    $recebido = 'PO-REC-'.uniqid();
+    $concluido = 'PO-CONC-'.uniqid();
+
+    $id = pedContratoPedido($this->business->id, $this->local, $this->user->id, ['ref_no' => $atrasado, 'status' => 'partial', 'delivery_date' => '2026-12-11 10:00:00']);
+    pedContratoLinha($id, $this->business->id, 10, 4);
+    $id = pedContratoPedido($this->business->id, $this->local, $this->user->id, ['ref_no' => $futuro, 'delivery_date' => '2026-12-20 10:00:00']);
+    pedContratoLinha($id, $this->business->id, 5, 0);
+    // Vencer hoje ainda não é atraso (a régua do gerente começa no dia seguinte).
+    $id = pedContratoPedido($this->business->id, $this->local, $this->user->id, ['ref_no' => $hoje, 'delivery_date' => '2026-12-14 08:00:00']);
+    pedContratoLinha($id, $this->business->id, 5, 0);
+    // Data vencida, mas tudo já chegou: não está atrasado.
+    $id = pedContratoPedido($this->business->id, $this->local, $this->user->id, ['ref_no' => $recebido, 'status' => 'partial', 'delivery_date' => '2026-12-01 10:00:00']);
+    pedContratoLinha($id, $this->business->id, 5, 5);
+    $id = pedContratoPedido($this->business->id, $this->local, $this->user->id, ['ref_no' => $concluido, 'status' => 'completed', 'delivery_date' => '2026-12-01 10:00:00']);
+    pedContratoLinha($id, $this->business->id, 5, 0);
+
+    $toda = pedContratoLista($this);
+    $linhas = $toda['linhas'];
+
+    expect($linhas[$atrasado]['atraso_dias'])->toBe(3);
+    expect($linhas[$atrasado]['entrega'])->toBe('11/12/2026');
+    expect($linhas[$futuro]['atraso_dias'])->toBeNull();
+    expect($linhas[$futuro]['entrega'])->toBe('20/12/2026');
+    expect($linhas[$hoje]['atraso_dias'])->toBeNull();
+    expect($linhas[$recebido]['atraso_dias'])->toBeNull();
+    expect($linhas[$concluido]['atraso_dias'])->toBeNull();
+    expect($toda['kpis']['atrasados'])->toBe($linhas->whereNotNull('atraso_dias')->count());
+    expect($toda['kpis']['atrasados'])->toBeGreaterThanOrEqual(1);
+
+    $so = pedContratoLista($this, 'atrasados=1')['linhas'];
+    expect($so->has($atrasado))->toBeTrue();
+    expect($so->has($futuro))->toBeFalse();
+    expect($so->has($hoje))->toBeFalse();
+    expect($so->has($recebido))->toBeFalse();
+    expect($so->has($concluido))->toBeFalse();
+    expect($so->every(fn ($l) => $l['atraso_dias'] !== null))->toBeTrue();
+
+    // Quem só vê pedidos não recebe o botão "Receber" (a compra pede `purchase.create`).
+    $this->flushHeaders();
+    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])->get('/purchase-order?atrasados=1');
+    $r->assertOk();
+    expect($r->json('props.permissoes.receber'))->toBeFalse();
+    expect($r->json('props.filtros.atrasados'))->toBe('1');
+
+    $comprador = $this->usuarioComPermissoes(['purchase_order.view_all', 'purchase.create', 'access_all_locations'], $this->business);
+    $this->actingAs($comprador);
+    pedContratoSessao($this, $comprador);
+    $this->flushHeaders();
+    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])->get('/purchase-order');
+    expect($r->json('props.permissoes.receber'))->toBeTrue();
+
+    \Carbon\Carbon::setTestNow();
 });

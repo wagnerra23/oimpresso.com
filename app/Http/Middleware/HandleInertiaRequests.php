@@ -167,8 +167,8 @@ class HandleInertiaRequests extends Middleware
                         || \App\Support\Uniafibro\RecorteDaMarca::doHost($request->getHost()) !== null)
                     ? ['ia' => false, 'tarefas' => false, 'atendimento' => false]
                     : ($user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null),
-                // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a
-                // empresa tem o VozDoCliente e o usuário pode relatar — ver vozDoClienteAtivo().
+                // Botão "Reclamar ou sugerir" do AppShellV2 — de todo usuário logado (ADR 0495),
+                // só some sem o módulo instalado — ver vozDoClienteAtivo().
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
@@ -616,12 +616,11 @@ class HandleInertiaRequests extends Middleware
     /**
      * O botão "Reclamar ou sugerir" aparece para este usuário nesta empresa?
      *
-     * Três portões, todos no servidor (o cliente só recebe o booleano):
-     *  1. a rota de gravação existe — módulo VozDoCliente instalado e ativo;
-     *  2. a empresa tem `vozdocliente_module` no pacote (a MESMA chave do
-     *     `Modules\VozDoCliente\...\DataController`; superadmin passa, como lá);
-     *  3. o usuário pode relatar (`vozdocliente.reportar` ou superadmin) — o
-     *     mesmo critério do `StoreSinalRequest::authorize()`.
+     * Desde a ADR 0495 (US-VOZDOCLIENTE-005, [W] 2026-12-11) o botão é de todo usuário
+     * logado de toda empresa: abrir chamado não depende de pacote nem de permissão. Resta um
+     * portão, no servidor: a rota de gravação existe (módulo VozDoCliente instalado e ativo).
+     * Até 2026-12-11 havia mais dois — `vozdocliente_module` no pacote e a permissão
+     * `vozdocliente.reportar` — e o resultado medido em produção foi nenhuma empresa com o botão.
      *
      * Falha técnica esconde o botão (false): é funcionalidade nova, e botão que
      * leva a 403 é pior do que botão ausente.
@@ -637,15 +636,10 @@ class HandleInertiaRequests extends Middleware
                 return false;
             }
 
-            if (! ($user->can('superadmin') || $user->can('vozdocliente.reportar'))) {
-                return false;
-            }
-
-            return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription(
-                $businessId,
-                'vozdocliente_module',
-                'superadmin_package'
-            );
+            // ADR 0495 (US-VOZDOCLIENTE-005): o botão aparece para todo usuário logado de toda
+            // empresa — abrir chamado não depende de pacote nem de permissão. Só some se o módulo
+            // não estiver instalado (sem a rota de gravação, o botão levaria a 404).
+            return $businessId > 0;
         } catch (\Throwable $e) {
             return false;
         }

@@ -56,6 +56,8 @@ class DataController extends Controller
             ['value' => 'financeiro.titulo.aprovar',             'label' => __('financeiro::financeiro.permissao_titulo_aprovar'),             'default' => false],
             // 2026-12-09 (PR #12132): agrupar parcelas (a receber da venda + a pagar da devolução).
             ['value' => 'financeiro.titulo.agrupar',             'label' => __('financeiro::financeiro.permissao_titulo_agrupar'),             'default' => false],
+            // UC-COB-15 (2026-12-11): cancelar boleto/Pix no banco, separado de ver o Financeiro.
+            ['value' => 'financeiro.cobranca.cancelar',          'label' => __('financeiro::financeiro.permissao_cobranca_cancelar'),          'default' => false],
             ['value' => 'financeiro.caixa.view',                 'label' => __('financeiro::financeiro.permissao_caixa_view'),                 'default' => false],
             ['value' => 'financeiro.contas_bancarias.manage',    'label' => __('financeiro::financeiro.permissao_contas_bancarias_manage'),    'default' => false],
             ['value' => 'financeiro.conciliacao.manage',         'label' => __('financeiro::financeiro.permissao_conciliacao_manage'),         'default' => false],

@@ -274,17 +274,16 @@ it('UC-FORJA-05 · rota de aba da Forja é GET-only (o shell não escreve estado
 // meses apontando pra uma rota que nunca existiu (#4887). Testar o config contra
 // ele mesmo é que seria tautologia (§5 proibicoes.md, 2026-06-05).
 
-it('UC-FORJA-02 · topnav do hub tem os 6 destinos do protótipo, em 3 grupos', function () {
+it('UC-FORJA-02 · topnav do hub tem o motor e a mesa de aprovações', function () {
     $items = config('core_topnavs.Forja.items');
 
     expect($items)->toBeArray();
-    expect($items)->toHaveCount(6,
-        '9 → 6 em 2026-09-02 (PARIDADE §11 Onda 2, ADR 0388): a lista É a do protótipo '.
-        'forja-page.jsx — Aprovações · Trabalho · Saúde · MCP · Changelog · Integrador, em 3 '.
-        'grupos. Saíram do TOPO (rotas vivas): Triagem, Handoffs, Equipe, CC Sessions; cada um '.
-        'vira seção/segmento na onda da view receptora. Mudou a conta? O hub ganhou ou perdeu '.
-        'ENTRADA — atualize Cockpit.casos.md junto, e confira que FORJA_TABS bateu (UC-FORJA-14).'
+    expect($items)->toHaveCount(2,
+        '6 → 2 em 2026-12-12 (ADR 0496, [W]: "a Forja só vai servir para isso"): Decisões do dia · '.
+        'Aprovações. Saíram do TOPO (rotas vivas, nada apagado): Trabalho, Saúde, MCP, Changelog, '.
+        'Integrador. Mudou a contagem? Atualize Cockpit.casos.md junto e confira FORJA_TABS (UC-FORJA-14).'
     );
+    expect(array_column($items, 'href'))->toBe(['/forja/motor', '/forja/aprovacoes']);
 });
 
 // -------------------------------------------------------------------------

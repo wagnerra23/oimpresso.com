@@ -5,8 +5,12 @@ irmaos: charter ao lado (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-11"
 ---
+
+> ℹ️ **`last_run` 2026-12-10 → 2026-12-11 (G-6) — só tipo:** o [#12272](https://github.com/wagnerra23/oimpresso.com/pull/12272) pôs uma guarda
+> no acesso `ABAS_RESUMO_PERIODO[alvo]` (TS2532). `alvo` é sempre 0..n-1, então a guarda nunca dispara: setas, Home e End iguais.
+> Zero handler, prop, rota, cálculo, valor ou copy alterado. **Nenhum UC foi reexecutado.**
 
 > ℹ️ **`last_run` 2026-08-17 → 2026-10-14 (G-6) — tema escuro, thread 03 do playbook `cowork-inbox/tema-escuro`: o que mudou na tela foi só COR.**
 > O [#9318](https://github.com/wagnerra23/oimpresso.com/pull/9318) trocou, em `Index.tsx`, as cores inline da caixa de aviso por tokens que

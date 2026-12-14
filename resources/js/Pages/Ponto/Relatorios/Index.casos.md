@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §5.3 F8 + §6.5
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a vitrine de compliance do módulo — e a única tela cujo contrato é sobre o que ele NÃO entrega.
 owner: wagner
-last_run: "2026-10-26"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -47,6 +47,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-RELIDX-14 | Atrasos e Faltas: falta só vira dia quando cheia e sem trabalho | must | US-PONTO-019 + CLT art. 130 (falta injustificada é dia) | `RelatorioFolhaContratoTest` | 🧪 sem veredito |
 | UC-RELIDX-15 | Banco de Horas: crédito e débito do mês e saldo atual com sinal | must | US-PONTO-019 | `RelatorioFolhaContratoTest` | 🧪 sem veredito |
 | UC-RELIDX-16 | Exportação só do empregador da sessão, CSV para download, 3 cards disponíveis | must `[T0]` | `CU-PONTO-12` + ADR 0093 + US-PONTO-019 | `RelatorioFolhaContratoTest` | 🧪 sem veredito |
+| UC-RELIDX-17 | Relatório indisponível vem marcado, sem botão travado, depois dos disponíveis | should | UC-RELIDX-01 + onda F (sai botão morto e "Em breve") | `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 > 📋 **O que a lane disse até agora (run de 2026-08-28, commit anterior ao fix):**
 > `UC-RELIDX-01` ✓ · `UC-RELIDX-02` ✓ · `UC-RELIDX-05` ✓ · **`UC-RELIDX-03` ⨯ · `UC-RELIDX-04` ⨯**.
@@ -286,3 +287,17 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 - **Teste:** `RelatorioFolhaContratoTest.php` — `UC-RELIDX-16`.
 - **Contrato:** `CU-PONTO-12` · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Status: 🧪 sem veredito.**
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-RELIDX-17 · Relatório indisponível vem marcado, sem botão travado, depois dos disponíveis · `should`
+
+- **Aceite:** Dado o catálogo · Quando um relatório tem `disponivel: false` · Então o cartão diz "Indisponível" e explica em texto que o sistema ainda não o gera, sem botão; dentro de cada grupo, os disponíveis vêm primeiro.
+- **Teste:** [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-RELIDX-17`.
+- **Âncora:** UC-RELIDX-01 + onda F (sai botão morto e "Em breve").
+- **Só apresentação:** nenhuma prop, rota ou endpoint novo.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — indisponível sem botão morto e depois dos disponíveis, ícones fora do leitor de tela. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

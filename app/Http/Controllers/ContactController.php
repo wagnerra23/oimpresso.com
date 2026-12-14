@@ -886,6 +886,11 @@ class ContactController extends Controller
             $selectCols[] = 'contacts.email_billing';
             $selectCols[] = 'contacts.email_nfe';
         }
+        // US-RB-059 — por onde a cobrança chega (aba Contato). Coluna da migration do Financeiro.
+        $hasCanalCobranca = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'canal_cobranca');
+        if ($hasCanalCobranca) {
+            $selectCols[] = 'contacts.canal_cobranca';
+        }
         // Wave SEFAZ 2026-05-23 — campos derivados ConsultaCadastro (badge alertas
         // IdentificacaoTab). Graceful pra ambiente pré-Wave.
         $hasSefazCols = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'sefaz_cad_sit');
@@ -1107,7 +1112,7 @@ class ContactController extends Controller
                 ->keyBy('contact_id');
         }
 
-        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
+        $rows = $contacts->getCollection()->map(function ($contact) use ($stats, $lastOsMap, $hasWaveBCols, $hasCanonBrCols, $hasDrawerCols, $hasEmailsExtras, $hasCanalCobranca, $hasSefazCols, $hasBucketACols, $hasContatoCol, $hasMensagemVendaCol, $vehiclesCountMap, $documentsCountMap) {
             $row = $stats->get($contact->id);
             $totalOs = $row ? (int) $row->total_os : 0;
             $abertas = $row ? (int) $row->os_abertas : 0;
@@ -1229,6 +1234,7 @@ class ContactController extends Controller
             $payload['canal'] = $payload['canal_preferido'];
             $payload['email_billing'] = $hasEmailsExtras ? ($contact->email_billing ?? null) : null;
             $payload['email_nfe'] = $hasEmailsExtras ? ($contact->email_nfe ?? null) : null;
+            $payload['canal_cobranca'] = $hasCanalCobranca ? ($contact->canal_cobranca ?? null) : null;
 
             // ── ComercialTab: limite, prazo, tabela, pgto, obs ───────────────
             // UPOS canon + Wave drawer enums. Aliases PT-BR pro tab que declara

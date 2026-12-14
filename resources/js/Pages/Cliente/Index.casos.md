@@ -331,7 +331,7 @@ last_run: "2026-12-10"
 ## UC-CIDX-31 · Aba Contato no desenho do protótipo `[should]`
 - **Persona:** quem cadastra ou confere telefones e e-mails do cliente na gaveta (balcão, financeiro).
 - **Como usa:** aba Contato da gaveta do cliente.
-- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Telefone principal, Telefone alternativo, Telefone 3, Canal preferido, E-mail, E-mail comercial, E-mail NF-e, Site · E "Canal preferido" é uma lista (WhatsApp, E-mail, Telefone, Presencial), não mais botões, e mostra o canal gravado · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo. Nada muda no que é gravado nem em como.
+- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Telefone principal, Telefone alternativo, Telefone 3, Canal preferido, Cobrança por (UC-CIDX-47), E-mail, E-mail comercial, E-mail NF-e, Site · E "Canal preferido" é uma lista (WhatsApp, E-mail, Telefone, Presencial), não mais botões, e mostra o canal gravado · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo. Nada muda no que é gravado nem em como.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdContato`) · itens G-07 e G-11 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O campo WhatsApp do protótipo (G-10) fica de fora: não há coluna própria, decisão do [W].
 - **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-31 …`.
 - **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
@@ -456,6 +456,14 @@ last_run: "2026-12-10"
 - **Teste:** `tests/Feature/Cliente/AlinharPapeisContatosCommandTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-46 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
+## UC-CIDX-47 · "Cobrança por" na aba Contato `[must]`
+- **Persona:** atendente ou financeiro que registra como o cliente quer receber boleto, Pix e lembretes.
+- **Como usa:** aba Contato da gaveta do cliente, logo depois de "Canal preferido".
+- **Aceite:** Dado a aba aberta · Então "Cobrança por" é uma lista com "WhatsApp e e-mail", "Só WhatsApp" e "Só e-mail", e sem valor gravado mostra "WhatsApp e e-mail" · Quando escolho "Só WhatsApp" · Então grava `contacts.canal_cobranca = whatsapp` e a régua e o envio ao emitir mandam só pelo WhatsApp, com o e-mail de reserva se ele não sair · E "Só e-mail" não manda WhatsApp · E valor fora da lista volta 422 sem gravar · E **[T0]** usuário de outra empresa recebe 404 e nada é gravado. Separado do "Canal preferido", que é o contato em geral.
+- **Âncora de contrato:** US-RB-059 · `Modules/Crm/Http/Controllers/ClienteAutosaveController.php` (`contato`) · `Modules/Financeiro/Services/CanaisDeCobranca.php` · protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdContato`).
+- **Teste:** `tests/Feature/Cliente/ClienteCanalCobrancaTest.php` (lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-contato-prototipo.test.tsx` — `UC-CIDX-47 …`.
+- **Status: 🧪** — 4 casos verdes no CT 100 em 2026-12-11; mutação (tirar o campo da validação) derruba 3.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -577,6 +585,7 @@ last_run: "2026-12-10"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-11 · [W+C] **UC-CIDX-47**: "Cobrança por" na aba Contato grava `contacts.canal_cobranca` (US-RB-059); a ordem do UC-CIDX-31 ganha o campo depois de "Canal preferido".
 - 2026-12-08 · [W+C] **UC-CIDX-46**: comando `contatos:alinhar-papeis` alinha `type` e papéis dos cadastros já gravados (simulação por padrão, `--aplicar`, `--desfazer`).
 - 2026-12-08 · [W+C] **UC-CIDX-44** e **UC-CIDX-45** (varredura de todos os cadastros após o relato da ROTA LIVRE): o modelo `Contact` grava o papel junto com o `type` em qualquer criação e acompanha a troca de tipo; os botões "Novo" de Funcionários, Representantes e Outros mandam `papel` ao `POST /cliente/draft`.
 - 2026-12-08 · [W+C] **UC-CIDX-42** e **UC-CIDX-43** (relato ROTA LIVRE: fornecedor cadastrado não aparecia na compra nem na aba Fornecedores): "Novo fornecedor" passa a mandar `type=supplier` (`Index.tsx` + `_drawer/tipo-do-rascunho.ts`), e Papéis mantém o `type` de acordo com cliente/fornecedor (`ClienteAutosaveController::papeis`).

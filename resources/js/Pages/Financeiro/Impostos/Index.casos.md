@@ -4,7 +4,7 @@ casos: Impostos & obrigações · /financeiro/impostos
 irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-13"
 ---
 
 > ℹ️ **`last_run` 2026-06-10 → 2026-09-23 (G-6) — FIN-3: o que mudou na tela foi só FORMA.**
@@ -131,3 +131,4 @@ aparece em `guias` com `status = paga`, mas NÃO entra em `props.calendario` nem
   para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
   no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
   nenhum UC desta tela fala da barra de abas, então nenhum muda de status.
+- 2026-12-13 · [CC] revalidado (bump `last_run`) — onda 2 de usabilidade, só apresentação: tabela de guias com caption/scope e rolagem horizontal; "Lançar a pagar" desabilita e anuncia enquanto envia e mostra erro acionável. POST e payload iguais (idempotência segue no servidor); visual sem mudança de pixel no estado parado.

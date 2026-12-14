@@ -10,24 +10,32 @@
 //
 // Esta onda é LEITURA, atrás da flag useV2CrmLogins. Adicionar, editar e excluir login seguem nos
 // modais da Blade, aberta por `?classico=1`. A senha nunca chega às props — nem para leitura.
+//
+// Onda F de usabilidade (2026-12-14): molde de Leads (CrmFiltros recolhível com contador de filtros
+// ligados, CrmCartao "x de y", busca de 190px na barra, Confortável/Compacto), "Editar login" com o nome
+// da pessoa no rótulo acessível, estado vazio com "Limpar filtros" e carga adiada que falha com "Tentar de novo".
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { type ReactNode } from 'react';
-import { Card, CardContent } from '@/Components/ui/card';
+import { useState, type ReactNode } from 'react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import CrmCabecalho from '../_components/CrmCabecalho';
+import { CRM_BOTAO, CrmBusca, CrmCartao, CrmDensidade, CrmFiltros, CrmLimparFiltros } from '../_components/CrmBlocos';
+import { contarFiltros } from '../_components/filtros';
 import DataTable, { type PaginatorShape } from '@/Components/shared/DataTable';
 import { useCockpit } from '@/Hooks/useCockpit';
 
 const ROTA = '/crm/all-contacts-login';
 const CLASSICO = `${ROTA}?classico=1`;
 const TODOS = '__todos';
+const CAMPOS_FILTRO = ['contact_id', 'q'];
 
 interface Opcao { value: string; label: string }
 interface Login {
@@ -45,14 +53,19 @@ function filtrar(filtros: Filtros, mudanca: Filtros) {
   router.get(ROTA, { ...filtros, ...mudanca }, { preserveState: true, preserveScroll: true, replace: true });
 }
 
-const texto = (header: string, acc: (r: Login) => ReactNode, width = 160): ColumnDef<Login> => ({
-  id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width },
+const texto = (header: string, acc: (r: Login) => ReactNode, width = 160, mono = false): ColumnDef<Login> => ({
+  id: header, header, cell: ({ row }) => acc(row.original) || '—', meta: { width, mono },
 });
 
 const COLUNAS: ColumnDef<Login>[] = [
-  texto('Ação', () => <Button asChild variant="ghost" size="sm"><a href={CLASSICO}>Editar login</a></Button>, 110),
+  // Editar abre a tela clássica (a edição do login ainda mora nos modais da Blade — o título diz isso).
+  texto('Ação', (r) => (
+    <Button asChild variant="outline" size="sm" className={CRM_BOTAO}>
+      <a href={CLASSICO} title={`Editar o login de ${r.nome} na tela clássica`} aria-label={`Editar login de ${r.nome}`}>Editar login</a>
+    </Button>
+  ), 110),
   texto('Contato', (r) => r.contato, 220),
-  texto('Nome de usuário', (r) => <span className="font-mono">{r.usuario}</span>),
+  texto('Nome de usuário', (r) => r.usuario, 160, true),
   texto('Nome', (r) => r.nome, 180),
   texto('E-mail', (r) => r.email, 240),
   texto('Departamento', (r) => r.departamento, 150),
@@ -61,14 +74,15 @@ const COLUNAS: ColumnDef<Login>[] = [
 
 export default function LoginsIndex({ filtros, opcoes, logins }: Props) {
   const cockpit = useCockpit();
+  const [compacta, setCompacta] = useState(false);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col">
       <CrmCabecalho aba="Login de contatos" />
 
-      <Card data-contract="crm-filtros">
-        <CardContent className="flex flex-col gap-3 p-4">
-          <h3 className="text-sm font-medium">Filtros</h3>
-          <Deferred data="opcoes" fallback={<Skeleton className="h-16 w-full" />}>
+      {/* Corpo = `.pb-body` do protótipo, o mesmo de Leads e Acompanhamentos. */}
+      <div className="flex flex-col gap-3.5 px-6 pt-4 pb-7" data-contract="crm-corpo">
+        <CrmFiltros data-contract="crm-filtros" ativos={contarFiltros(filtros, ['contact_id'])}>
+          <DeferredComErro data="opcoes" titulo="Não foi possível carregar a lista de contatos." fallback={<Skeleton className="h-16 w-full" />}>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <div className="flex flex-col gap-1">
                 <Label>Contato</Label>
@@ -81,37 +95,52 @@ export default function LoginsIndex({ filtros, opcoes, logins }: Props) {
                 </Select>
               </div>
             </div>
-          </Deferred>
-        </CardContent>
-      </Card>
+          </DeferredComErro>
+        </CrmFiltros>
 
-      <Card data-contract="crm-logins">
-        <CardContent className="flex flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-medium">Login de todos os contatos</h3>
-            <div className="ml-auto flex flex-wrap gap-2" data-contract="crm-toolbar">
-              <Button asChild size="sm"><a href={CLASSICO}>Adicionar</a></Button>
+        <CrmCartao
+          data-contract="crm-logins"
+          titulo="Login de todos os contatos"
+          nota={logins ? `${logins.data.length} de ${logins.total}` : null}
+          semPadding
+        >
+          <div className="flex flex-col gap-3 p-3">
+            <div className="flex flex-wrap items-center gap-2" data-contract="crm-toolbar">
+              <CrmBusca rota={ROTA} filtros={filtros} placeholder="Buscar por nome ou usuário" />
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <CrmDensidade compacta={compacta} onChange={setCompacta} />
+                <Button asChild size="sm" className={CRM_BOTAO}>
+                  <a href={CLASSICO} title="Cria o login na tela clássica"><Plus /> Adicionar</a>
+                </Button>
+              </div>
             </div>
-          </div>
 
-          <Deferred data="logins" fallback={<Skeleton className="h-64 w-full" />}>
-            {logins ? (
-              <DataTable<Login>
-                caption="Login de todos os contatos"
-                columns={COLUNAS}
-                data={logins.data}
-                pagination={logins}
-                endpoint={ROTA}
-                filters={filtros}
-                initialSearch={filtros.q ?? ''}
-                searchPlaceholder="Buscar por nome ou usuário"
-                emptyMessage="Nada com esses filtros"
-                rowKey={(r) => r.id}
-              />
-            ) : null}
-          </Deferred>
-        </CardContent>
-      </Card>
+            <DeferredComErro data="logins" titulo="Não foi possível carregar os logins." fallback={<Skeleton className="h-64 w-full" />}>
+              {logins ? (
+                <>
+                  <DataTable<Login>
+                    caption="Login de todos os contatos"
+                    columns={COLUNAS}
+                    data={logins.data}
+                    pagination={logins}
+                    endpoint={ROTA}
+                    filters={filtros}
+                    showSearch={false}
+                    emptyMessage={contarFiltros(filtros, CAMPOS_FILTRO)
+                      ? 'Nada com esses filtros'
+                      : 'Nenhum contato tem login no portal ainda. Use Adicionar para criar o primeiro.'}
+                    rowKey={(r) => r.id}
+                    density={compacta ? 'grid' : 'grid-relaxed'}
+                    zebra={false}
+                    tableWrapperClassName="overflow-hidden rounded-md border border-border"
+                  />
+                  {logins.data.length === 0 ? <CrmLimparFiltros rota={ROTA} filtros={filtros} campos={CAMPOS_FILTRO} /> : null}
+                </>
+              ) : null}
+            </DeferredComErro>
+          </div>
+        </CrmCartao>
+      </div>
     </div>
   );
 }

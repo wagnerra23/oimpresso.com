@@ -31,12 +31,24 @@ use Modules\PaymentGateway\Models\Cobranca;
  * - O business dono do SaaS fica de fora: lá o `OnCobrancaPagaCreateFinanceiroTitulo` já cria um
  *   título quitado da cobrança, e o pagamento na venda somaria o recebimento outra vez.
  *
+ * Boleto do TÍTULO da venda (`origem_type = fin_titulo`, título `origem = venda`) — UC-COB-14: o
+ * pagamento entra marcado `PG-TIT-<cobrança>`, no máximo o valor do título (juros não são venda), e
+ * o TituloAutoService não baixa o título por ele: a baixa já vem do OnCobrancaPagaCreateFinanceiroTitulo,
+ * que chama depoisDaBaixaDoTitulo() logo após a baixa (a venda paga cancela o título; a ordem é essa).
+ *
  * Tier 0 (ADR 0093): a cobrança e a venda são lidas com o `business_id` do evento, e o pagamento
  * nasce nesse mesmo business. Falha só vai para o log: o webhook do banco nunca cai por isto.
  */
 final class LancarPagamentoDaCobrancaNaVenda
 {
     public const PREFIXO = 'PG-COB-';
+
+    /**
+     * Boleto gerado pelo TÍTULO da venda (`origem_type = fin_titulo`). O Financeiro já dá a baixa no
+     * título (OnCobrancaPagaCreateFinanceiroTitulo); o pagamento com este prefixo só leva a venda a
+     * "paga" e o TituloAutoService NÃO gera outra baixa para ele — o dinheiro entra uma vez só.
+     */
+    public const PREFIXO_TITULO = 'PG-TIT-';
 
     public function __construct(private readonly TransactionUtil $transactionUtil) {}
 
@@ -58,24 +70,67 @@ final class LancarPagamentoDaCobrancaNaVenda
         }
     }
 
-    /** @return string o que aconteceu: lancado | ja_lancado | sem_saldo | ignorado */
-    public function lancar(CobrancaPaga $event): string
+    /**
+     * UC-COB-14 — chamado pelo OnCobrancaPagaCreateFinanceiroTitulo DEPOIS da baixa do título, nunca
+     * pelo evento: a venda paga cancela o título, então a baixa tem de vir antes. Mesmas travas do
+     * handle (chave ligada, empresa dona do SaaS de fora); falha só vai ao log.
+     */
+    public function depoisDaBaixaDoTitulo(CobrancaPaga $event): string
+    {
+        if (! (bool) config('paymentgateway.lancar_pagamento_na_venda', false)
+            || $event->businessId === (int) config('app.saas_owner_business_id')) {
+            return 'ignorado';
+        }
+        try {
+            return $this->lancar($event, true);
+        } catch (\Throwable $e) {
+            Log::error('paymentgateway.venda: falha ao lançar na venda o boleto do título', [
+                'cobranca_id' => $event->cobrancaId, 'business_id' => $event->businessId, 'erro' => $e->getMessage(),
+            ]);
+
+            return 'ignorado';
+        }
+    }
+
+    /**
+     * @param bool $depoisDaBaixa o boleto do título só é lançado pelo caminho depoisDaBaixaDoTitulo
+     * @return string o que aconteceu: lancado | ja_lancado | sem_saldo | ignorado
+     */
+    public function lancar(CobrancaPaga $event, bool $depoisDaBaixa = false): string
     {
         $biz = $event->businessId;
         // SUPERADMIN: roda no webhook, sem sessão; o business vem do evento e filtra a busca.
         $cob = Cobranca::withoutGlobalScopes()->where('business_id', $biz)->find($event->cobrancaId);
-        if ($cob === null || $cob->origem_type !== 'sale' || ! $cob->origem_id || $cob->status !== 'paga') {
+        if ($cob === null || ! $cob->origem_id || $cob->status !== 'paga') {
             return 'ignorado';
         }
         $centavos = (int) ($cob->valor_pago_centavos ?? $cob->valor_centavos);
+
+        if ($cob->origem_type === 'sale') {
+            $vendaId = (int) $cob->origem_id;
+            $marca = self::PREFIXO . $cob->id;
+        } elseif ($cob->origem_type === 'fin_titulo' && $depoisDaBaixa) {
+            // SUPERADMIN: webhook sem sessão; título lido pelo business do evento.
+            $titulo = DB::table('fin_titulos')->where('business_id', $biz)->where('id', (int) $cob->origem_id)
+                ->where('origem', 'venda')->first(['origem_id', 'valor_total']);
+            if ($titulo === null || ! $titulo->origem_id) {
+                return 'ignorado';
+            }
+            $vendaId = (int) $titulo->origem_id;
+            $marca = self::PREFIXO_TITULO . $cob->id;
+            // Juros pagos não são venda: na venda entra no máximo o valor do título (o principal).
+            $centavos = min($centavos, (int) round(((float) $titulo->valor_total) * 100));
+        } else {
+            return 'ignorado';
+        }
+
         if ($centavos <= 0) {
             return 'ignorado';
         }
         $valor = sprintf('%d.%02d', intdiv($centavos, 100), $centavos % 100);
-        $marca = self::PREFIXO . $cob->id;
 
-        $resultado = DB::transaction(function () use ($biz, $cob, $valor, $marca, $event) {
-            $venda = DB::table('transactions')->where('id', (int) $cob->origem_id)->where('business_id', $biz)
+        $resultado = DB::transaction(function () use ($biz, $cob, $valor, $marca, $event, $vendaId) {
+            $venda = DB::table('transactions')->where('id', $vendaId)->where('business_id', $biz)
                 ->where('type', 'sell')->lockForUpdate()->first(['id', 'final_total', 'contact_id', 'created_by']);
             if ($venda === null) {
                 return ['ignorado', null];

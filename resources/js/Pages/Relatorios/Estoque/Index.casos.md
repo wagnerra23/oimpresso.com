@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela diz quanto há e quanto vale o estoque; número diferente da Blade, ou estoque de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-02"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Relatório de estoque
@@ -44,6 +44,14 @@ last_run: "2026-12-02"
 ## UC-RES-05 · O JSON da Blade também esconde os valores sem a permissão · `must` `[T0]`
 - **Aceite:** Dado usuário com `view_product_stock_value` · Quando pede o JSON do DataTable · Então vêm valor pela compra,
   pela venda e lucro potencial (84 · 140 · 56) · Dado usuário sem a permissão · Então as três colunas vêm vazias.
+- **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
+
+## UC-RES-06 · Abaixo do mínimo dito com texto · `should`
+- **Aceite:** Dado um produto abaixo do alerta de estoque · Então a linha, além do fundo, leva o selo "abaixo do mínimo" · E o produto acima do alerta não leva.
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RES-06`.
 - **Status: 🧪**
 
 ## Backlog

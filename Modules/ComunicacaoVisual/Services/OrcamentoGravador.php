@@ -87,6 +87,11 @@ class OrcamentoGravador
     public function gravar(int $businessId, array $calculado, string $status = 'rascunho'): Orcamento
     {
         return DB::transaction(function () use ($businessId, $calculado, $status) {
+            // UC-CVNUM-01: trava a linha da empresa antes de ler o MAX(numero). Dois vendedores salvando
+            // ao mesmo tempo esperam um pelo outro em vez de pegar o mesmo número e um deles levar 500
+            // no UNIQUE (business_id, numero). A trava dura só esta transação.
+            DB::table('business')->where('id', $businessId)->lockForUpdate()->value('id');
+
             /** @var Orcamento $orc */
             $orc = Orcamento::create([
                 'business_id'      => $businessId,
@@ -209,7 +214,8 @@ class OrcamentoGravador
 
     /**
      * Número sequencial ORC-YYYY-NNNNN por business; recomeça a cada ano-civil.
-     * Filtra business_id explicitamente (Tier 0).
+     * Filtra business_id explicitamente (Tier 0). Chamado por gravar() com a linha da empresa
+     * travada (UC-CVNUM-01); fora de uma transação com essa trava, o número é só uma prévia.
      */
     public function proximoNumero(int $businessId): string
     {

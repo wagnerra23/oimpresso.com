@@ -140,6 +140,8 @@ class PurchaseRequisitionController extends Controller
                 ],
                 'permissoes' => [
                     'criar' => auth()->user()->can('purchase_requisition.create'),
+                    // Onda E parte 3: "Comprar" na necessidade abre a compra com o insumo (`/purchases/create?produto=`).
+                    'comprar' => auth()->user()->can('purchase.create'),
                 ],
                 'requisicoes' => Inertia::defer(fn () => $this->requisicoesDaTela((int) $business_id, request())),
                 'opcoes' => Inertia::defer(fn () => $this->opcoesFiltroRequisicoes((int) $business_id)),
@@ -294,6 +296,7 @@ class PurchaseRequisitionController extends Controller
 
         return array_map(fn ($l) => [
             'chave' => $l['location_id'].':'.$l['variation_id'],
+            'product_id' => (int) $l['product_id'],
             'insumo' => $l['nome'],
             'local' => $locais[$l['location_id']] ?? '',
             'fornecedor' => $l['fornecedor_id'] !== null ? ($fornecedores[$l['fornecedor_id']] ?? null) : null,

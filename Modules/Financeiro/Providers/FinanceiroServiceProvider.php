@@ -10,6 +10,7 @@ use Modules\Financeiro\Events\TituloCriado;
 use Modules\Financeiro\Listeners\OnCashRegisterClosedCreateFinanceiroTitulo;
 use Modules\Financeiro\Listeners\OnCobrancaPagaCreateFinanceiroTitulo;
 use Modules\Financeiro\Listeners\OnTituloCriadoLog;
+use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 
 class FinanceiroServiceProvider extends ServiceProvider
@@ -65,6 +66,10 @@ class FinanceiroServiceProvider extends ServiceProvider
 
         $events->listen(CobrancaPaga::class, [OnCobrancaPagaCreateFinanceiroTitulo::class, 'handle']);
 
+        // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
+        // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
+        $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
+
         // ADR 0183 — Ponte cash_registers → fin_titulos (multi-caixa canon)
         $events->listen(CashRegisterClosed::class, [OnCashRegisterClosedCreateFinanceiroTitulo::class, 'handle']);
 
@@ -118,6 +123,13 @@ class FinanceiroServiceProvider extends ServiceProvider
         );
         // Wave 18 RETRY D4 saturação granular — BaixaRepository agrupa baixas (read-side).
         $this->app->singleton(\Modules\Financeiro\Repositories\BaixaRepository::class);
+
+        // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
+        // saldo e o extrato sem conciliar. Só leitura; a Forja não lê as tabelas fin_* destes sinais.
+        $this->app->tag([
+            \Modules\Financeiro\Services\Motor\ContasAPagarSemSaldoSinal::class,
+            \Modules\Financeiro\Services\Motor\ExtratoSemConciliarSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**

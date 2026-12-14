@@ -68,6 +68,9 @@ import { FinMonthResumeDialog } from './_components/FinMonthResume';
 // e ageing bar é insight contextual no drawer, não strip permanente).
 // Onda Edit 2026-05-18 — Sheet inline pra editar título financeiro.
 import { TituloEditSheet } from './_components/TituloEditSheet';
+// Cartão do motor de decisão (Forja) dentro do título: componente do módulo, mesmo padrão de
+// import relativo de Pages/Associacoes/Painel.tsx (não há alias para Modules/ no vite).
+import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo';
 import { TituloCreateSheet } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
@@ -80,6 +83,7 @@ import { FinAnexosPanel } from './_components/FinAnexosPanel';
 import { FinOcrBoletoSheet } from './_components/FinOcrBoletoSheet';
 // 2026-06-03 — forma de pagamento (rótulo + ícone) compartilhada.
 import { formaPagamentoLabel, formaPagamentoIcon, type MeioPagamento } from './_lib/forma-pagamento';
+import { botaoBoleto, mostraRecibo } from './_lib/botoes-titulo';
 
 // ---------- Tipos ----------
 
@@ -2377,6 +2381,14 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     );
                   })()}
 
+                  {/* Cartão do motor (Forja) dentro do título a receber: o financeiro aprova a
+                      cobrança sem sair da tela. Ligação só no front, por HTTP
+                      (GET /forja/motor/titulo/{id}/cartao); quem não é dono recebe 403 e o
+                      componente não mostra nada. */}
+                  {selected.kind === 'receivable' && (
+                    <CartaoNoTitulo tituloId={selected.id} />
+                  )}
+
                   {/* FA-5 — Vínculos: chips estruturados derivados dos tokens #V-/#OS- da descrição
                       + nfe_numero (mesma fonte do FinCrossLinkify; não inventa dado). */}
                   <FinVinculosChips descricao={selected.descricao} nfeNumero={selected.nfe_numero} />
@@ -2728,11 +2740,15 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                     </Button>
                   )}
                   {/* FA-5 P5/S3 — recibo imprimível com identidade Oimpresso (client-side iframe;
-                      o módulo não tem rota server-side de recibo — verificado FA-5). */}
-                  <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo (identidade Oimpresso)" onClick={() => printReciboTitulo(selected)}>
-                    <Printer className="h-4 w-4" aria-hidden />
-                    <span className="ml-1">Recibo</span>
-                  </Button>
+                      o módulo não tem rota server-side de recibo — verificado FA-5).
+                      UC-FBT-17 (2026-12-11): só com pagamento, e ícone de recibo (não impressora),
+                      para não ser confundido com imprimir boleto. */}
+                  {mostraRecibo(selected) && (
+                    <Button variant="outline" size="sm" className="fin-foot-icon-btn" title="Imprimir recibo do pagamento" onClick={() => printReciboTitulo(selected)} data-contract="fin-recibo">
+                      <Receipt className="h-4 w-4" aria-hidden />
+                      <span className="ml-1">Recibo</span>
+                    </Button>
+                  )}
                   {/* UC-FIN-BOLETO-PDF (2026-12-11) — baixar/reimprimir o PDF do boleto (2ª via) pela
                       mesma rota da Cobrança (UC-COB-12). Só aparece quando o servidor diz que há PDF. */}
                   {selected.boleto?.tem_pdf && selected.boleto?.cobranca_id ? (
@@ -2752,8 +2768,10 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                   {/* Gerar Boleto no drawer (2026-06-08) — emite boleto Inter pro
                       título SEM sair da Visão Unificada. Quando já emitido, vira
                       "Copiar boleto" (linha digitável persistida em metadata). */}
-                  {selected.kind === 'receivable' && (selected.status !== 'recebido') && (
-                    selected.boleto?.linha_digitavel ? (
+                  {/* UC-FBT-17 (2026-12-11): "Gerar boleto" só quando a forma prevista é boleto
+                      ou ainda não foi escolhida; Pix, dinheiro, cartão etc. não oferecem boleto. */}
+                  {botaoBoleto(selected) !== null && (
+                    botaoBoleto(selected) === 'copiar' ? (
                       <Button
                         variant="outline"
                         size="sm"
@@ -2769,7 +2787,7 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
                         variant="outline"
                         size="sm"
                         className="fin-foot-icon-btn"
-                        title="Gerar boleto registrado (Banco Inter)"
+                        title="Gerar boleto registrado"
                         onClick={() =>
                           router.post(`/financeiro/unificado/${selected.id}/boleto`, {}, { preserveScroll: true })
                         }

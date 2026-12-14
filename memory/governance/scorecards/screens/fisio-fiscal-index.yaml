@@ -1,0 +1,25 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Fiscal/Index
+path: Modules/Fisio/Resources/js/Pages/Fisio/Fiscal/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: profissional que atende (NFS-e da clínica ou recibo do Receita Saúde)
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 75   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
+peso_real: 1.0
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Número do recibo num diálogo do DS (useConfirmarAcao) no lugar do window.prompt; \"Precisa retificar\" confirma dizendo o que muda; navegação de dia (anterior/próximo/voltar para hoje) sobre o ?dia= que o controller já aceitava; aba lembra a última escolha no aparelho; erro do lote em FieldError ligado aos campos. Falta máscara de CPF (mudaria o valor enviado ao servidor: fica para backend). Nota 75→79 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 78, discoverability: 80, speed_to_task: 78, error_recovery: 76, cognitive_load: 78, aesthetic_usability: 76, affordance: 76, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 78, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 78, microcopy: 84, internal_consistency: 80, preflight_conformance: 80 }
+gaps:
+  - dim: "A11y"
+    best_of_class: "GOV.UK (mensagem de erro)"
+    fix: "Erro do lote sem role=alert e CPF sem máscara. role=alert e máscara de CPF no formato padrão."
+    esforco: baixo
+    origin: gerente-usabilidade-onda1-2026-12-12

@@ -823,6 +823,12 @@ export default function Cockpit({
         nota={openedNfe}
         onClose={() => setOpenedId(null)}
         onQuickFilterCliente={setClienteFilter}
+        downloads={openedNota?.kind === 'nfe' ? {
+          baixarXml: openedNota.acoes?.xmlLoteId
+            ? () => { const id = openedNota.acoes?.xmlLoteId; if (id) void enviarLote('zip', [id]).then(setLoteMsg); }
+            : undefined,
+          danfeUrl: openedNota.acoes?.pdfUrl ?? null,
+        } : undefined}
       />
 
       {/* Drawer NFSe (versão leve — sem chave 44d, com cód serviço/ISS) */}

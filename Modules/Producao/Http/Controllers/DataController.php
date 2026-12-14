@@ -67,7 +67,8 @@ class DataController extends Controller
      */
     public function modifyAdminMenu(): void
     {
-        $module_util = new ModuleUtil();
+        // Pelo container (era `new`): o mesmo objeto de antes, e o teste do menu troca só o pacote (sem banco).
+        $module_util = app(ModuleUtil::class);
 
         if (auth()->user()->can('superadmin')) {
             $is_enabled = $module_util->isModuleInstalled('Producao');
@@ -100,6 +101,9 @@ class DataController extends Controller
                     ['key' => 'linha',    'label' => 'Linha do tempo',     'href' => '/producao/linha',    'icon' => 'gantt-chart'],
                     ['key' => 'roteiros', 'label' => 'Roteiros',           'href' => '/producao/roteiros', 'icon' => 'route'],
                     ['key' => 'postos',   'label' => 'Postos e cadastros', 'href' => '/producao/postos',   'icon' => 'factory'],
+                    // Onda E (2026-12-14) · UC-PCAPA-07: o celular do operador não tinha caminho no menu (só o
+                    // endereço digitado ou o QR). Fica fora de ProducaoAbas: é a tela do operador, não uma vista do PCP.
+                    ['key' => 'apontamento', 'label' => 'Apontamento (celular)', 'href' => '/producao/apontamento', 'icon' => 'clock'],
                 ],
             ]);
             // US-REL-003 — relatório de custo: só para quem vê custo na Produção (D6, [W] 2026-12-03).

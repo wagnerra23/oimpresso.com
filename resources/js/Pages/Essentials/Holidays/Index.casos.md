@@ -4,7 +4,7 @@ casos: Essentials · Feriados do business · /hrm/holiday
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /hrm/holiday · Feriados do business

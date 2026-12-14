@@ -69,10 +69,34 @@ function textoDoStatus(p: Props): string | null {
 
 export default function Confirmacao(props: Props) {
   const [enviando, setEnviando] = useState(false);
+  const [falha, setFalha] = useState('');
+  // "Não vou poder ir" desmarca a sessão: pede um segundo toque antes de enviar.
+  const [confirmandoNao, setConfirmandoNao] = useState(false);
   const responder = (url: string) => {
     setEnviando(true);
-    router.post(url, {}, { preserveScroll: true, onFinish: () => setEnviando(false) });
+    setFalha('');
+    router.post(url, {}, {
+      preserveScroll: true,
+      onFinish: () => { setEnviando(false); setConfirmandoNao(false); },
+      onNetworkError: () => { setFalha('Sem internet agora: sua resposta não foi enviada. Tente de novo.'); },
+      onHttpException: () => { setFalha('Não deu para enviar agora. Tente de novo em instantes.'); },
+    });
   };
+  const naoVou = (url: string) => (
+    confirmandoNao ? (
+      <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3" role="group" aria-label="Confirmar que não vai poder ir">
+        <p className="text-sm">A sessão será desmarcada e o horário fica livre para outra pessoa. Confirma?</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="lg" variant="destructive" className="min-h-11 flex-1" disabled={enviando} onClick={() => responder(url)} autoFocus>Sim, desmarcar</Button>
+          <Button size="lg" variant="ghost" className="min-h-11" disabled={enviando} onClick={() => setConfirmandoNao(false)}>Voltar</Button>
+        </div>
+      </div>
+    ) : (
+      <Button size="lg" variant="outline" className="min-h-11" disabled={enviando} onClick={() => setConfirmandoNao(true)}>
+        Não vou poder ir
+      </Button>
+    )
+  );
   const status = textoDoStatus(props);
   const { effective } = useTheme();
 
@@ -110,17 +134,15 @@ export default function Confirmacao(props: Props) {
               Confirmo
             </Button>
 
-            <Button size="lg" variant="outline" className="min-h-11" disabled={enviando} onClick={() => responder(props.acoes!.nao_vou)}>
-              Não vou poder ir
-            </Button>
+            {naoVou(props.acoes.nao_vou)}
           </div>
         )}
 
         {props.aberta && props.acoes && props.status === 'confirmado' && (
-          <Button size="lg" variant="outline" className="min-h-11" disabled={enviando} onClick={() => responder(props.acoes!.nao_vou)}>
-            Não vou poder ir
-          </Button>
+          naoVou(props.acoes.nao_vou)
         )}
+
+        {falha && <p role="alert" className="text-sm text-destructive">{falha}</p>}
 
         {/* E1-06: remarcar em 1 toque — os horários já aparecem abertos, sem botão intermediário. */}
         {props.aberta && (props.remarcar?.length ?? 0) > 0 && (

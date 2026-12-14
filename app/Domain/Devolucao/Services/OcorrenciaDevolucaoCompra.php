@@ -78,7 +78,7 @@ final class OcorrenciaDevolucaoCompra
      * Com `$rascunhoId`, troca os itens do rascunho e mantém o número DC.
      *
      * @param  list<array{purchase_line_id:int|string, quantidade?:float|int|string|null}>  $itens  quantidade na unidade da LINHA
-     * @param  array{motivo_geral?:string|null, created_by?:int|null}  $opcoes
+     * @param  array{motivo_geral?:string|null, created_by?:int|null, fiscal_parametros?:array<string,mixed>|null}  $opcoes
      */
     public function salvarRascunho(int $businessId, int $compraId, array $itens, array $opcoes = [], ?int $rascunhoId = null): DevolucaoOcorrencia
     {
@@ -95,6 +95,7 @@ final class OcorrenciaDevolucaoCompra
                 if (array_key_exists('motivo_geral', $opcoes)) {
                     $ocorrencia->setAttribute('motivo_geral', $this->motivo($opcoes['motivo_geral']));
                 }
+                $this->guardarParametrosFiscais($ocorrencia, $opcoes);
                 $ocorrencia->save();
             } else {
                 $ocorrencia = $this->novaOcorrencia($businessId, $compra, [
@@ -102,7 +103,7 @@ final class OcorrenciaDevolucaoCompra
                     'canal' => DevolucaoOcorrencia::CANAL_TELA,
                     'motivo_geral' => $this->motivo($opcoes['motivo_geral'] ?? null),
                     'created_by' => $opcoes['created_by'] ?? null,
-                ] + $montagem['totais']);
+                ] + $this->parametrosFiscais($opcoes) + $montagem['totais']);
             }
             $this->gravarItens($businessId, $ocorrencia, $montagem['itens']);
 
@@ -116,7 +117,7 @@ final class OcorrenciaDevolucaoCompra
      * o rascunho vira a ocorrência concluída, com o mesmo número.
      *
      * @param  list<array{purchase_line_id:int|string, quantidade?:float|int|string|null}>  $itens
-     * @param  array{motivo_geral?:string|null, created_by?:int|null}  $opcoes
+     * @param  array{motivo_geral?:string|null, created_by?:int|null, fiscal_parametros?:array<string,mixed>|null}  $opcoes
      */
     public function concluir(int $businessId, int $compraId, array $itens, array $opcoes = [], ?int $rascunhoId = null): DevolucaoOcorrencia
     {
@@ -142,13 +143,14 @@ final class OcorrenciaDevolucaoCompra
                 if (array_key_exists('motivo_geral', $opcoes)) {
                     $ocorrencia->setAttribute('motivo_geral', $this->motivo($opcoes['motivo_geral']));
                 }
+                $this->guardarParametrosFiscais($ocorrencia, $opcoes);
                 $ocorrencia->save();
             } else {
                 $ocorrencia = $this->novaOcorrencia($businessId, $compra, $dados + [
                     'canal' => DevolucaoOcorrencia::CANAL_TELA,
                     'motivo_geral' => $this->motivo($opcoes['motivo_geral'] ?? null),
                     'created_by' => $opcoes['created_by'] ?? null,
-                ]);
+                ] + $this->parametrosFiscais($opcoes));
             }
             $this->gravarItens($businessId, $ocorrencia, $montagem['itens']);
 
@@ -223,6 +225,27 @@ final class OcorrenciaDevolucaoCompra
             $this->sincronizarAcumulador($businessId, $compra, 0);
 
             return $this->comItens($businessId, $ocorrencia);
+        });
+    }
+
+    /**
+     * Onda 6 · troca o regime e os parâmetros da NF-e de devolução de uma ocorrência concluída que
+     * ainda não tem a nota (a tela confere isso antes, pelo serviço da NF-e). Não mexe em estoque nem
+     * em valor: são só as escolhas fiscais (finalidade, ST retido, IPI, PIS/COFINS, acessórios).
+     *
+     * @param  array<string,mixed>  $parametros
+     */
+    public function guardarParametros(int $businessId, int $ocorrenciaId, array $parametros): DevolucaoOcorrencia
+    {
+        return DB::transaction(function () use ($businessId, $ocorrenciaId, $parametros) {
+            $ocorrencia = $this->ocorrencia($businessId, $ocorrenciaId);
+            if (! $ocorrencia->contaNoAcumulado() && $ocorrencia->estado !== DevolucaoOcorrencia::ESTADO_RASCUNHO) {
+                throw new DevolucaoCompraRecusada("A {$ocorrencia->numero} está cancelada.");
+            }
+            $this->guardarParametrosFiscais($ocorrencia, ['fiscal_parametros' => $parametros]);
+            $ocorrencia->save();
+
+            return $ocorrencia;
         });
     }
 
@@ -715,6 +738,46 @@ final class OcorrenciaDevolucaoCompra
         $texto = trim((string) ($motivo ?? ''));
 
         return $texto === '' ? null : mb_substr($texto, 0, 191);
+    }
+
+    /**
+     * Onda 6 · parâmetros fiscais vindos da tela, só com as chaves conhecidas e os tipos certos. Os
+     * valores fora da lista (finalidade, modo do ST) o serviço da NF-e troca pelo padrão ao ler.
+     *
+     * @param  array<string,mixed>  $opcoes
+     * @return array{fiscal_parametros?: array<string,mixed>}
+     */
+    private function parametrosFiscais(array $opcoes): array
+    {
+        if (! array_key_exists('fiscal_parametros', $opcoes) || ! is_array($opcoes['fiscal_parametros'])) {
+            return [];
+        }
+        $p = $opcoes['fiscal_parametros'];
+        $mapa = [];
+        foreach ((array) ($p['itens_nota'] ?? []) as $linha => $nItem) {
+            if ((int) $linha > 0 && (int) $nItem > 0) {
+                $mapa[(string) (int) $linha] = (int) $nItem;
+            }
+        }
+
+        return ['fiscal_parametros' => [
+            'finalidade' => mb_substr((string) ($p['finalidade'] ?? 'comercializacao'), 0, 20),
+            'motivo' => mb_substr(trim((string) ($p['motivo'] ?? '')), 0, 120),
+            'st_modo' => mb_substr((string) ($p['st_modo'] ?? 'outro'), 0, 10),
+            'contribuinte_ipi' => (bool) ($p['contribuinte_ipi'] ?? false),
+            'estorno_pis_cofins' => (bool) ($p['estorno_pis_cofins'] ?? false),
+            'acessorios' => (bool) ($p['acessorios'] ?? true),
+            'itens_nota' => $mapa,
+        ]];
+    }
+
+    /** @param  array<string,mixed>  $opcoes */
+    private function guardarParametrosFiscais(DevolucaoOcorrencia $ocorrencia, array $opcoes): void
+    {
+        $p = $this->parametrosFiscais($opcoes);
+        if ($p !== []) {
+            $ocorrencia->setAttribute('fiscal_parametros', $p['fiscal_parametros']);
+        }
     }
 
     /** Número digitado na tela ("1,5", "1.5", 2) ou null quando vazio. */

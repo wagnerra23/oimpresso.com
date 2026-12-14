@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra de onde vem o lucro; valor diferente da Blade, ou venda de outro negócio, é incidente.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Abas de lucro
@@ -39,4 +39,12 @@ last_run: "2026-12-03"
 ## UC-RLA-04 · Só o meu negócio · `must` `[T0]`
 - **Aceite:** Dado uma venda do negócio 99 · Quando o 98 pede o local dela · Então não vê nada (a permissão do endpoint é
   coberta pelo `LucroAbasSegurancaTest`).
+- **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
+
+## UC-RLA-05 · As oito leituras de lucro à vista · `should`
+- **Aceite:** Dado a tela de lucro bruto · Então as oito leituras (produto, categoria, marca, local, venda, data, cliente, dia da semana) aparecem como abas, a atual marcada · Quando clico outra · Então vou para `/reports/get-profit/{aba}` com o mesmo local e período.
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RLA-05`.
 - **Status: 🧪**

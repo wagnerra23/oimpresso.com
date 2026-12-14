@@ -14,6 +14,7 @@ alcance:
 tier: B
 charter_version: 1
 related_us: [US-COM-003]
+related_runbook: memory/requisitos/Compras/_telas/RUNBOOK-purchase-return-index.md
 ---
 
 # Charter — Devolução de compra · registro (`/purchase-return/nova` e `/purchase-return/compra/{compra}`)

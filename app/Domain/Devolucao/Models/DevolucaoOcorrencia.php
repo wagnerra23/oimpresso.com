@@ -153,6 +153,8 @@ class DevolucaoOcorrencia extends Model
         'efetivada_em' => 'datetime',
         'cancelada_em' => 'datetime',
         'financeiro_dados' => 'array',
+        // Onda 6 · regime e parâmetros da NF-e de devolução de compra (DevolucaoCompraService::parametros).
+        'fiscal_parametros' => 'array',
         'financeiro_aplicado_em' => 'datetime',
         'abatimento_total' => 'decimal:4',
     ];

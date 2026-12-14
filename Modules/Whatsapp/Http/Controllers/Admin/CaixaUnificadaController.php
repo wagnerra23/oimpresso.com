@@ -21,6 +21,7 @@ use Modules\Whatsapp\Entities\WhatsappQueue;
 use Modules\Whatsapp\Entities\WhatsappTemplate;
 use Modules\Whatsapp\Services\Centrifugo\CentrifugoTokenIssuer;
 use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
+use Modules\Whatsapp\Services\Notify\NumerosInternos;
 
 /**
  * CaixaUnificadaController — Caixa Unificada V4 (omnichannel redesign).
@@ -1077,6 +1078,9 @@ class CaixaUnificadaController extends Controller
 
     protected function applyChannelAclFilter($query, int $businessId, int $userId): void
     {
+        // US-FORJA-014: a conversa do celular do dono (avisos do motor) não é de cliente — fora da caixa
+        // para todo mundo, admin incluído (antes do bypass abaixo).
+        NumerosInternos::excluirDaConsulta($query, $businessId);
         if ($this->canSeeAllChannels()) {
             return;
         }

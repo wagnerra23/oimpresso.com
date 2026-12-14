@@ -38,7 +38,7 @@ import { Link, usePage } from '@inertiajs/react';
 // Scorecard e CcSessions. Medido no .snap regenerado em 2026-09-02: sem isto o header de
 // /forja/aprovacoes renderizava como texto empilhado.
 import '../../../../../../../../resources/css/cowork-forja-bundle.css';
-import { Activity, Bell, Gavel, History, ListChecks, Plug, Plus, Search, ShieldCheck } from 'lucide-react';
+import { Bell, Gavel, Plus, Search, Target } from 'lucide-react';
 
 const COCKPIT_SUBTITLE =
   'Cockpit do cowork loop — aprovações da equipe, backlog, pipeline de telas F0→F3.5, tarefas de todas as frentes, changelog e atores (humano vs agente).';
@@ -50,19 +50,16 @@ export const FORJA_GRUPOS = [
 ] as const;
 
 // Ordem = a do protótipo (grupo a grupo). `key` é o `active` que cada Page passa.
+// 2026-12-12 · motor de decisão (ADR 0496) — [W]: "a Forja só vai servir para isso".
+// A faixa passa a ter só o motor e a mesa de aprovações. As outras 4 telas
+// (Trabalho · Saúde · MCP · Changelog/Integrador) SAÍRAM DA VISTA, não do ar:
+// rotas, controllers e testes seguem vivos e abrem pela URL. Nada foi apagado —
+// o servidor MCP, a Governança e 4 rotinas diárias ainda dependem de mcp_tasks.
 export const FORJA_TABS = [
+  { key: 'motor',      grupo: 'trabalho',  label: 'Decisões do dia', href: '/forja/motor',   icon: Target,
+    hint: 'O que o motor sugere fazer hoje, em ordem de resultado por minuto' },
   { key: 'aprovacoes', grupo: 'trabalho',  label: 'Aprovações', href: '/forja/aprovacoes',   icon: Gavel,
     hint: 'O que espera por uma decisão sua' },
-  { key: 'trabalho',   grupo: 'trabalho',  label: 'Trabalho',   href: '/forja/trabalho',     icon: ListChecks,
-    hint: 'Todas as tasks do time — lista, quadro e gantt' },
-  { key: 'saude',      grupo: 'esteira',   label: 'Saúde',      href: '/forja/saude',        icon: Activity,
-    hint: 'Semáforo do loop — chamadas, movimentação, WIP por fase e checks' },
-  { key: 'mcp',        grupo: 'esteira',   label: 'MCP',        href: '/forja/mcp',          icon: ShieldCheck,
-    hint: 'Contrato de ferramentas, tokens e auditoria' },
-  { key: 'changelog',  grupo: 'historico', label: 'Changelog',  href: '/forja/changelog',    icon: History,
-    hint: 'O que shippou — PRs, ADRs, sessões e ondas' },
-  { key: 'integrador', grupo: 'historico', label: 'Integrador', href: '/forja/integrador',   icon: Plug,
-    hint: 'Forja ↔ TeamMcp: o que absorve, o que alinha, o que falta' },
 ] as const;
 
 // Abre a command palette global (dona do AppShellV2, atalho ⌘K) sintetizando o
@@ -119,6 +116,8 @@ export default function ForjaHub({
           <div className="fj-viewtabs grouped" data-testid="forja-tabs">
             {FORJA_GRUPOS.map((grupo) => {
               const tabs = FORJA_TABS.filter((t) => t.grupo === grupo.key);
+              // Grupo sem aba não vira pílula vazia (2026-12-12: só o grupo Trabalho tem abas).
+              if (tabs.length === 0) return null;
               return (
                 <div key={grupo.key} className="fj-navgroup" role="group" aria-label={grupo.label}>
                   <span className="fj-navgroup-lbl" data-testid={`forja-grupo-${grupo.key}`}>{grupo.label}</span>

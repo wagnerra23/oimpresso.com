@@ -3,7 +3,9 @@
 declare(strict_types=1);
 // @covers-us US-INFRA-002
 // Cobre UC-SHELL-05, UC-SHELL-06, UC-SHELL-07, UC-SHELL-08 (resources/js/Layouts/AppShellV2.casos.md)
-// e UC-VOZ-14 (resources/js/Pages/VozDoCliente/Caixa.casos.md).
+// e UC-VOZ-14, UC-VOZ-17 (resources/js/Pages/VozDoCliente/Caixa.casos.md).
+// @covers-us US-VOZDOCLIENTE-004
+// @covers-us US-VOZDOCLIENTE-005
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Utils\ModuleUtil;
@@ -57,26 +59,18 @@ function reclamarEnviar($teste, array $corpo = [])
     ], $corpo));
 }
 
-test('UC-SHELL-05 o botão só aparece com o VozDoCliente no pacote da empresa e permissão de relatar', function () {
+test('UC-SHELL-05 o botão aparece para todo usuário logado, sem pacote nem permissão (ADR 0495)', function () {
     $middleware = app(HandleInertiaRequests::class);
 
-    $comPermissao = reclamarEntrar($this, ['vozdocliente.reportar']);
-    $this->mock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')
-        ->with($this->business->id, 'vozdocliente_module', 'superadmin_package')->andReturn(true));
-    expect($middleware->vozDoClienteAtivo((int) $this->business->id, $comPermissao))->toBeTrue();
+    // O pacote não é mais consultado: se fosse, o mock reprovaria o teste.
+    $this->mock(ModuleUtil::class, fn ($m) => $m->shouldNotReceive('hasThePermissionInSubscription'));
 
-    // Empresa sem o módulo no pacote: botão some.
-    $this->mock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')->andReturn(false));
-    expect($middleware->vozDoClienteAtivo((int) $this->business->id, $comPermissao))->toBeFalse();
+    // Usuário sem nenhuma permissão, em empresa sem o módulo no pacote: o botão aparece.
+    $semNada = reclamarEntrar($this, []);
+    expect($middleware->vozDoClienteAtivo((int) $this->business->id, $semNada))->toBeTrue();
 
-    // Usuário sem `vozdocliente.reportar`: botão some, mesmo com o módulo (não leva a 403).
-    $this->mock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')->andReturn(true));
-    $semPermissao = reclamarEntrar($this, ['vozdocliente.triar']);
-    expect($middleware->vozDoClienteAtivo((int) $this->business->id, $semPermissao))->toBeFalse();
-
-    // Erro técnico ao ler o pacote esconde o botão.
-    $this->mock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')->andThrow(new RuntimeException('sem pacote')));
-    expect($middleware->vozDoClienteAtivo((int) $this->business->id, $comPermissao))->toBeFalse();
+    // Sem empresa não há a quem pertencer o chamado: o botão some.
+    expect($middleware->vozDoClienteAtivo(0, $semNada))->toBeFalse();
 });
 
 test('UC-SHELL-06 o envio grava tela, URL, tipo, severidade e autor no negócio da sessão', function () {
@@ -125,18 +119,18 @@ test('UC-SHELL-07 o relato de uma empresa não aparece para outra', function () 
     expect($lista->getContent())->not->toContain('relato da empresa de teste');
 });
 
-test('UC-SHELL-08 sem login não grava, sem permissão 403, tipo inválido e texto curto 422', function () {
+test('UC-SHELL-08 sem login não grava; qualquer usuário logado grava; tipo inválido e texto curto 422', function () {
     $this->post('/voz-do-cliente/sinal', ['texto' => 'sem login aqui'])->assertStatus(302);
 
-    reclamarEntrar($this, ['vozdocliente.triar']);
-    reclamarEnviar($this)->assertForbidden();
-
-    reclamarEntrar($this, ['vozdocliente.reportar']);
+    reclamarEntrar($this, []);
     reclamarEnviar($this, ['tipo' => 'xingamento'])->assertUnprocessable()->assertJsonValidationErrors('tipo');
     reclamarEnviar($this, ['texto' => 'oi'])->assertUnprocessable()->assertJsonValidationErrors('texto');
     reclamarEnviar($this, ['tela' => str_repeat('x', 121)])->assertUnprocessable()->assertJsonValidationErrors('tela');
-
     expect(DB::table('voz_sinais')->where('business_id', $this->business->id)->count())->toBe(0);
+
+    // ADR 0495: usuário sem nenhuma permissão abre chamado (antes era 403).
+    reclamarEnviar($this)->assertCreated();
+    expect(DB::table('voz_sinais')->where('business_id', $this->business->id)->count())->toBe(1);
 });
 
 test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function () {
@@ -154,4 +148,32 @@ test('UC-VOZ-14 a caixa mostra a tela e o tipo que o botão mandou', function ()
     expect($item['tela'])->toBe('Fisio · Ficha do paciente · Exames e receitas')
         ->and($item['tipo'])->toBe('elogio')
         ->and($item['onde'])->toBe('/fisio/pacientes/12?aba=documentos');
+});
+
+test('UC-VOZ-17 outro módulo abre chamado pelo contrato, na empresa certa, sem depender da sessão', function () {
+    // Sessão da empresa de teste (como o atendente da WR2) abrindo chamado do cliente fictício.
+    reclamarEntrar($this, []);
+    $cliente = $this->seededSupportClientTenant();
+    $abrir = app(\Modules\VozDoCliente\Services\AbrirChamado::class);
+
+    $chamado = $abrir->abrir((int) $cliente->id, 'whatsapp', '  O boleto não chegou  ', ['autor_nome' => 'Cliente do WhatsApp']);
+    $linha = DB::table('voz_sinais')->where('id', $chamado->id)->first();
+    expect((int) $linha->business_id)->toBe((int) $cliente->id)
+        ->and($linha->canal)->toBe('whatsapp')
+        ->and($linha->texto)->toBe('  O boleto não chegou  ') // literal, nunca reescrito
+        ->and($linha->status)->toBe('pending')
+        ->and($linha->user_id)->toBeNull();
+
+    // Mesmo texto (normalizado) na mesma empresa = o mesmo chamado, mesmo vindo de fora da sessão dela.
+    expect($abrir->abrir((int) $cliente->id, 'whatsapp', 'o boleto não chegou')->id)->toBe($chamado->id);
+    // O mesmo texto em outra empresa é outro chamado.
+    expect($abrir->abrir((int) $this->business->id, 'sistema', 'o boleto não chegou')->id)->not->toBe($chamado->id);
+
+    // A caixa da empresa da sessão não mostra o chamado do cliente.
+    expect(Sinal::query()->where('texto', '  O boleto não chegou  ')->exists())->toBeFalse();
+
+    // Canal, tipo e empresa inválidos são recusados.
+    expect(fn () => $abrir->abrir((int) $cliente->id, 'telegram', 'texto qualquer'))->toThrow(InvalidArgumentException::class);
+    expect(fn () => $abrir->abrir((int) $cliente->id, 'sistema', 'texto qualquer', ['tipo' => 'xingamento']))->toThrow(InvalidArgumentException::class);
+    expect(fn () => $abrir->abrir(0, 'sistema', 'texto qualquer'))->toThrow(InvalidArgumentException::class);
 });

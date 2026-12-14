@@ -6,27 +6,17 @@ screen: Essentials/Holidays/Index
 path: resources/js/Pages/Essentials/Holidays/Index.tsx
 archetype: list
 persona: misto
-nota: 84
-nivel: "Advanced"
-baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+nota: 88
+nivel: "Leader"
+baseline_anterior: 84   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista de feriados sólida (filtros localidade/data, dialog create/edit, badge de dias, empty state, charter live, full DS); código idêntico ao baseline de 30/mai — mobile ainda só overflow e sem visão calendário."
-dimensoes: { density: 78, discoverability: 86, speed_to_task: 85, error_recovery: 86, cognitive_load: 85, aesthetic_usability: 86, affordance: 85, brand_confidence: 85, mobile_fit: 75, a11y_wcag: 82, i18n_ptbr: 88, performance_perceived: 84, information_hierarchy: 85, microcopy: 78, internal_consistency: 86, preflight_conformance: 82 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F (2026-12-14), leitura de código: PageHeader canon; botões Editar/Remover tinham só ícone, sem nome — agora aria-label com o nome do feriado e alvo icon-sm do DS (a11y, affordance); abaixo de 640px a tabela vira lista de cartões (mobile_fit); vazio diz o próximo passo e separa 'sem cadastro' (botão 'Cadastrar o primeiro feriado') de 'filtro sem resultado' ('Limpar filtros'); datas em dd/mm/aaaa; aviso de que o período só filtra com De e Até (regra do controller); hint 'Sem localidade, o feriado vale para todas as lojas'; fim antes do início bloqueia o Salvar com o motivo escrito; carga deferida com 'Tentar de novo' (portão EssentialsFalhaDeCarga)."
+dimensoes: { density: 80, discoverability: 88, speed_to_task: 86, error_recovery: 91, cognitive_load: 88, aesthetic_usability: 87, affordance: 88, brand_confidence: 85, mobile_fit: 88, a11y_wcag: 90, i18n_ptbr: 92, performance_perceived: 88, information_hierarchy: 87, microcopy: 88, internal_consistency: 89, preflight_conformance: 87 }
 gaps:
-  - dim: "Mobile-fit"
-    best_of_class: "Linear converte tabela em cards no mobile"
-    fix: "Colapsar tabela em cards <640px em vez de overflow horizontal"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Density"
-    best_of_class: "Bling lista feriados em calendario"
-    fix: "Oferecer toggle visao calendario/lista pra leitura rapida do mes"
-    esforco: alto
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Microcopy"
-    best_of_class: "Stripe explica escopo do filtro"
-    fix: "Hint de que feriado sem localidade vale pra todas as lojas"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    best_of_class: "Google Agenda: alternar lista/calendário"
+    fix: "Visão calendário do mês (forma nova — pede protótipo)"
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14

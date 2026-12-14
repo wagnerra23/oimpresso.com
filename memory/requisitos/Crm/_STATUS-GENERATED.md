@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 15 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 115 |
-| UC com teste que os cita | 113 |
+| UC declarados | 128 |
+| UC com teste que os cita | 126 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -78,11 +78,13 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMCAM-05 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCAM-06 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCAM-07 | Campanhas/Index | 🧪 aguarda veredito da lane |
+| UC-CRMCAM-08 | Campanhas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-01 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-02 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-03 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-04 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCFG-05 | Configuracoes/Index | 🧪 aguarda veredito da lane |
+| UC-CRMCFG-06 | Configuracoes/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCHA-01 | Chamadas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCHA-02 | Chamadas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCHA-03 | Chamadas/Index | 🧪 aguarda veredito da lane |
@@ -90,6 +92,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMCHA-05 | Chamadas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCHA-06 | Chamadas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMCHA-07 | Chamadas/Index | 🧪 aguarda veredito da lane |
+| UC-CRMCHA-08 | Chamadas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMFN-01 | Funil/Index | 🧪 aguarda veredito da lane |
 | UC-CRMFN-02 | Funil/Index | 🧪 aguarda veredito da lane |
 | UC-CRMFN-03 | Funil/Index | 🧪 aguarda veredito da lane |
@@ -112,32 +115,38 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMLD-15 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLD-16 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLD-17 | Leads/Index | 🧪 aguarda veredito da lane |
+| UC-CRMLD-18 | Leads/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-01 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-02 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-03 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-04 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMLOG-05 | Logins/Index | 🧪 aguarda veredito da lane |
+| UC-CRMLOG-06 | Logins/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMKT-01 | Marketplace/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMKT-02 | Marketplace/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMKT-03 | Marketplace/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMKT-04 | Marketplace/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMKT-05 | Marketplace/Index | 🧪 aguarda veredito da lane |
+| UC-CRMMKT-06 | Marketplace/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-01 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-02 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-03 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-04 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
 | UC-CRMMOD-05 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
+| UC-CRMMOD-06 | ModeloProposta/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPAI-01 | Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPAI-02 | Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPAI-03 | Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPAI-04 | Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPAI-05 | Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPAI-06 | Painel/Index | 🧪 aguarda veredito da lane |
+| UC-CRMPAI-07 | Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPED-01 | Pedidos/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPED-02 | Pedidos/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPED-03 | Pedidos/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPED-04 | Pedidos/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPED-05 | Pedidos/Index | 🧪 aguarda veredito da lane |
+| UC-CRMPED-06 | Pedidos/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPO-01 | Portal/Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPO-02 | Portal/Painel/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPO-03 | Portal/Painel/Index | 🧪 aguarda veredito da lane |
@@ -145,6 +154,8 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMPO-05 | Portal/Perfil/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPO-17 | Portal/Painel/Index | 📝 sem_teste |
 | UC-CRMPO-18 | Portal/Painel/Index | 🧪 aguarda veredito da lane |
+| UC-CRMPO-19 | Portal/Painel/Index | 🧪 aguarda veredito da lane |
+| UC-CRMPO-20 | Portal/Perfil/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPRO-01 | Propostas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPRO-02 | Propostas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPRO-03 | Propostas/Index | 🧪 aguarda veredito da lane |
@@ -152,12 +163,14 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CRMPRO-05 | Propostas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPRO-06 | Propostas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMPRO-07 | Propostas/Index | 🧪 aguarda veredito da lane |
+| UC-CRMPRO-08 | Propostas/Index | 🧪 aguarda veredito da lane |
 | UC-CRMREL-01 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-CRMREL-02 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-CRMREL-03 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-CRMREL-04 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-CRMREL-05 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-CRMREL-06 | Relatorios/Index | 🧪 aguarda veredito da lane |
+| UC-CRMREL-07 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-SANEG-14 | Leads/Index | 🧪 aguarda veredito da lane |
 
 ---

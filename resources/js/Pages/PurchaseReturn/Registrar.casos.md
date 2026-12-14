@@ -4,9 +4,16 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: estoque e valor da devolução ao fornecedor passam por aqui; o saldo por item, a nota certa e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-11"
 last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465 item 11). Veredito dos UCs segue o da lane Domain · Pest (MySQL), teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php."
 ---
+
+<!-- REVALIDAÇÃO 2026-12-11 (G-6, onda 6 do roteiro Devolução V3.2, "Compras: NF-e de devolução de
+     compra"): o Registrar.tsx ganhou o painel "NF-e de devolução" (_components/PainelNfeRegistro.tsx, prop
+     adiada `fiscal`) atrás da flag NFEBRASIL_DEVOLUCAO_COMPRA e da permissão fiscal.nfe.acoes. Com a flag
+     desligada `fiscal` é null, o painel não aparece e a gravação manda o mesmo corpo de antes:
+     UC-DCREG-01..09 seguem valendo. Novos: UC-DCREG-10..11, teste em
+     tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php. -->
 
 # Casos de Uso & Aceite — Registrar — devolução de compra
 
@@ -68,9 +75,26 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
   `purchase.update` (antes "Reembolso de compra" aparecia sem permissão e sumia depois da primeira devolução).
 - **Status: 🧪**
 
+## UC-DCREG-10 · Compra com NF-e importa o XML; compra sem nota só faz os lançamentos
+- **Persona:** o comprador que vai devolver e precisa que a nota de devolução saia certa.
+- **Aceite:** Dado a compra ligada à NF-e do fornecedor sem o XML guardado · Quando abro o registro · Então o painel pede
+  o XML · E o XML de outra nota, de outro destinatário ou não autorizado é recusado sem guardar nada · E o XML certo é
+  guardado e o painel mostra o regime, os parâmetros e o item da nota de cada linha · E a compra sem nota conclui a
+  devolução (o estoque sai) sem NF-e de devolução (decisão do Luiz, 2026-12-11).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (teste `UC-DCREG-10`).
+- **Status: 🧪**
+
+## UC-DCREG-11 · "Emitir a NF-e ao concluir" · `[estoque]`
+- **Aceite:** Dado a compra com o XML guardado · Quando concluo com "Emitir a NF-e ao concluir" · Então a nota da
+  ocorrência nova vai ao emissor · E se a SEFAZ recusar, a devolução fica salva (o estoque saiu) e a resposta traz o
+  motivo; a nota sai depois pela gaveta · E sem a permissão fiscal os parâmetros mandados são ignorados.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda6Test.php` (testes `UC-DCREG-11` e `UC-DEVC-12`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
 
 ## Trilha do tempo
 - 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".
+- 2026-12-11 · [F+C] UC-DCREG-10..11 (onda 6: painel da NF-e de devolução de compra).

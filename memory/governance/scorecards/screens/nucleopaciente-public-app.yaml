@@ -1,0 +1,35 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo NucleoPaciente e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: NucleoPaciente/Public/App
+path: Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/App.tsx
+archetype: app-mobile
+persona: nao-resolvida   # público do charter: paciente no celular (sem conta: link + PIN)
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "App mobile-first com etapas PIN → consentimento → início, link inválido explicado, volta ao último link no app da loja, modo crise que esconde o resto, autorizações com Switch e confirmação ao desligar o tratamento. Switch sem indicador de qual está salvando, cada mudança recarrega a página inteira e o início é longo. Nenhum gap exige backend."
+dimensoes: { density: 78, discoverability: 82, speed_to_task: 84, error_recovery: 84, cognitive_load: 80, aesthetic_usability: 84, affordance: 82, brand_confidence: 86, mobile_fit: 92, a11y_wcag: 84, i18n_ptbr: 94, performance_perceived: 80, information_hierarchy: 82, microcopy: 90, internal_consistency: 84, preflight_conformance: 86 }
+gaps:
+  - dim: "Performance percebida"
+    best_of_class: "iOS Ajustes (estado otimista por item)"
+    fix: "Ao mudar um Switch, todos ficam desabilitados e a página recarrega inteira. Estado otimista no item e router.reload com only das autorizações."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Cognitive load"
+    best_of_class: "Nubank (início curto + atalhos)"
+    fix: "Diário, pendências, consultas, cuidados, lembretes e autorizações numa rolagem. Minha conta como destino próprio na barra, deixando o início com o dia."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "iOS (motivo do controle bloqueado)"
+    fix: "Autorização de outro dono não mudável só aparece desabilitada. Texto \"quem muda isto é a associação\"."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

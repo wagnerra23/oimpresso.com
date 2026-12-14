@@ -3,12 +3,16 @@
 // é do servidor (Modules\Compras\Services\NecessidadeDeCompra) e a data chega formatada.
 
 import type { ColumnDef } from '@tanstack/react-table';
+import { ShoppingCart } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
 import DataTable from '@/Components/shared/DataTable';
 import { Stack } from '@/Components/layout';
 
 export interface LinhaNecessidade {
   chave: string;
+  /** Onda E parte 3: o produto do insumo, para o "Comprar" abrir a compra com ele. */
+  product_id?: number;
   insumo: string;
   local: string;
   fornecedor: string | null;
@@ -23,6 +27,17 @@ export interface LinhaNecessidade {
 }
 
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+
+// Onda E parte 3: "Comprar" leva à compra com o insumo já na primeira linha (o mesmo `?produto=` do botão
+// "Comprar" da lista de produtos). Só com `purchase.create`.
+const colunaComprar: ColumnDef<LinhaNecessidade, unknown> = {
+  id: 'comprar', header: '', meta: { align: 'right' },
+  cell: ({ row: { original: l } }) => (l.product_id ? (
+    <Button asChild variant="outline" size="sm">
+      <a href={`/purchases/create?produto=${l.product_id}`} aria-label={`Comprar ${l.insumo}`}><ShoppingCart className="size-4" /> Comprar</a>
+    </Button>
+  ) : null),
+};
 
 const colunasNecessidade: ColumnDef<LinhaNecessidade, unknown>[] = [
   { id: 'insumo', header: 'Insumo', cell: ({ row: { original: l } }) => <span className="font-medium">{l.insumo}</span> },
@@ -41,8 +56,9 @@ const colunasNecessidade: ColumnDef<LinhaNecessidade, unknown>[] = [
     ) },
 ];
 
-export default function NecessidadeDeCompra({ linhas }: { linhas: LinhaNecessidade[] }) {
+export default function NecessidadeDeCompra({ linhas, podeComprar = false }: { linhas: LinhaNecessidade[]; podeComprar?: boolean }) {
   if (linhas.length === 0) return null;
+  const colunas = podeComprar ? [...colunasNecessidade, colunaComprar] : colunasNecessidade;
   const atrasados = linhas.filter((l) => l.atrasado).length;
 
   return (
@@ -54,7 +70,7 @@ export default function NecessidadeDeCompra({ linhas }: { linhas: LinhaNecessida
           {atrasados > 0 && <> · {atrasados} {atrasados === 1 ? 'já passou' : 'já passaram'} da data de pedir</>}
         </span>
       </h2>
-      <DataTable columns={colunasNecessidade} data={linhas} caption="Necessidade de compra das OS e do estoque mínimo"
+      <DataTable columns={colunas} data={linhas} caption="Necessidade de compra das OS e do estoque mínimo"
         rowKey={(l) => l.chave} emptyMessage="Nada a comprar." />
       <p className="text-sm text-muted-foreground">
         Reservado são os insumos que as OS e as vendas já seguram; a caminho são as compras não recebidas e o que falta dos

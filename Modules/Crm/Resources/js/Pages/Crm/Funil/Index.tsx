@@ -7,8 +7,14 @@
 // Funil de vendas em kanban (PT-05). Charter: ./Index.charter.md · Casos: ./Index.casos.md
 // Âncora de design: prototipo-ui/cowork/Felipe/erp-shell-v2/crm-page.jsx (kanban com drag, drawer).
 // Mover para Ganho ou Perdido pede confirmação: depois disso o negócio não muda mais de etapa.
+//
+// Onda F de usabilidade (2026-12-14): mover recusado pelo servidor avisa (toast com o motivo) e recarrega
+// o quadro, erros do Novo negócio ligados ao campo, "Criar negócio" desativado diz o que falta, e carga
+// adiada que falha com "Tentar de novo".
 
-import { Deferred, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
+import DeferredComErro from '@/Components/shared/DeferredComErro';
 import { useCallback, useMemo, useState } from 'react';
 import { PageHeaderPrimary } from '@/Components/PageHeader';
 import CrmCabecalho from '../_components/CrmCabecalho';
@@ -58,6 +64,11 @@ export default function FunilIndex({ etapas, pode_editar, negocios, resumo }: Pr
     router.patch(`${ROTA}/${negocio.id}/etapa`, { etapa: para.id }, {
       preserveScroll: true, preserveState: true, only: ['negocios', 'resumo'],
       onSuccess: () => setAberto(null),
+      // Servidor recusou: o card volta para a etapa gravada e a pessoa sabe por quê.
+      onError: (e) => {
+        toast.error(`Não foi possível mover “${negocio.titulo}” para ${para.rotulo}. ${Object.values(e)[0] ?? 'Tente de novo.'}`);
+        router.reload({ only: ['negocios', 'resumo'] });
+      },
     });
   }, []);
 
@@ -87,16 +98,16 @@ export default function FunilIndex({ etapas, pode_editar, negocios, resumo }: Pr
         acoes={pode_editar ? <PageHeaderPrimary label="Novo negócio" onClick={() => setNovoAberto(true)} /> : undefined}
       />
 
-      <Deferred data="resumo" fallback={<Skeleton className="h-24 w-full" />}>
+      <DeferredComErro data="resumo" titulo="Não foi possível carregar os indicadores do funil." fallback={<Skeleton className="h-24 w-full" />}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-contract="funil-indicadores">
           <KpiCard label="Em aberto" value={BRL.format(abertos.valor)} description={`${abertos.n} negócios`} />
           <KpiCard label="Ganhos" value={BRL.format(r?.ganho?.valor_total ?? 0)} description={`${ganhos} negócios`} tone="success" />
           <KpiCard label="Taxa de conversão" value={fechados > 0 ? `${Math.round((ganhos / fechados) * 100)}%` : '—'} description="ganhos entre os fechados" />
           <KpiCard label="Previsão do mês" value={BRL.format(resumo?.previsao_mes ?? 0)} description="valor × chance da etapa" />
         </div>
-      </Deferred>
+      </DeferredComErro>
 
-      <Deferred data="negocios" fallback={<Skeleton className="h-96 w-full" />}>
+      <DeferredComErro data="negocios" titulo="Não foi possível carregar os negócios do funil." fallback={<Skeleton className="h-96 w-full" />}>
         <KanbanDndProvider<Negocio> onMove={onMove} renderPreview={(n) => <NegocioCard negocio={n} podeArrastar={false} onAbrir={() => {}} />}>
           <div className="overflow-x-auto pb-2" data-contract="funil-quadro">
             <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${etapas.length}, minmax(220px, 1fr))` }}>
@@ -106,7 +117,7 @@ export default function FunilIndex({ etapas, pode_editar, negocios, resumo }: Pr
             </div>
           </div>
         </KanbanDndProvider>
-      </Deferred>
+      </DeferredComErro>
 
       <Sheet open={aberto !== null} onOpenChange={(o) => !o && setAberto(null)}>
         <SheetContent container={cockpit} side="right" className="w-full sm:max-w-md">
@@ -200,18 +211,19 @@ function NovoNegocio({ aberto, onFechar }: { aberto: boolean; onFechar: () => vo
         <div className="mt-4 flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <Label htmlFor="funil-titulo">Título</Label>
-            <Input id="funil-titulo" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: fachada em ACM da loja" />
-            {erros.titulo && <small className="text-xs text-destructive">{erros.titulo}</small>}
+            <Input id="funil-titulo" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: fachada em ACM da loja"
+              aria-invalid={erros.titulo ? true : undefined} aria-describedby={erros.titulo ? 'funil-titulo-erro' : undefined} />
+            {erros.titulo && <p id="funil-titulo-erro" role="alert" className="text-xs text-destructive">{erros.titulo}</p>}
           </div>
           <div className="flex flex-col gap-1">
             <Label>Cliente</Label>
             <CustomerSearchAutocomplete defaultName="" onSelect={(c) => setContato(c.id)} onClear={() => setContato(null)} />
-            {erros.contact_id && <small className="text-xs text-destructive">{erros.contact_id}</small>}
+            {erros.contact_id && <p id="funil-contato-erro" role="alert" className="text-xs text-destructive">{erros.contact_id}</p>}
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="funil-valor">Valor estimado (R$)</Label>
             <NumericInputPtBR id="funil-valor" value={valor} onChange={setValor} />
-            {erros.valor_estimado && <small className="text-xs text-destructive">{erros.valor_estimado}</small>}
+            {erros.valor_estimado && <p id="funil-valor-erro" role="alert" className="text-xs text-destructive">{erros.valor_estimado}</p>}
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="funil-fecha">Fechamento previsto</Label>
@@ -219,7 +231,12 @@ function NovoNegocio({ aberto, onFechar }: { aberto: boolean; onFechar: () => vo
           </div>
         </div>
         <SheetFooter className="mt-6">
-          <Button onClick={salvar} disabled={salvando || titulo.trim() === '' || contato === null}>
+          {!salvando && (titulo.trim() === '' || contato === null) ? (
+            <p className="text-xs text-muted-foreground" id="funil-falta">
+              {titulo.trim() === '' && contato === null ? 'Preencha o título e escolha o cliente.' : titulo.trim() === '' ? 'Preencha o título.' : 'Escolha o cliente.'}
+            </p>
+          ) : null}
+          <Button aria-describedby={titulo.trim() === '' || contato === null ? 'funil-falta' : undefined} onClick={salvar} disabled={salvando || titulo.trim() === '' || contato === null}>
             {salvando ? 'Salvando…' : 'Criar negócio'}
           </Button>
         </SheetFooter>

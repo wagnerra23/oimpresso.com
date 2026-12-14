@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\NfeBrasil\Services;
 
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
+use App\Support\BR\CasasDecimais;
 use App\Support\BR\Cnpj;
 use App\Transaction;
 use App\Util\OtelHelper;
@@ -244,6 +245,8 @@ class NfeService
             'pag'         => [['tpag' => '99', 'vpag' => (float) $invoice->valor]], // 99 = "outros" — gateway info não fica no XML
             'valor_total' => (float) $invoice->valor,
             'inf_cpl'     => "Cobranca recorrente referente a {$invoice->numero_documento}.",
+            // US-FIN-091: transaction_id aqui é rb_invoices.id — quem manda o e-mail precisa saber.
+            'metadata'    => ['origem' => 'fatura'],
         ];
 
         return $this->emitir($businessId, $dadosNfe);
@@ -413,6 +416,9 @@ class NfeService
             destinatarioContribuinte: $contribuinte,
             crtEmitente:    $emitente['crt'] ?? null,
             operacaoId:     $natureza?->id ?? ($bonificacao ? $this->operacaoDaBonificacao($businessId) : null),
+            // UC-V425: casas decimais da empresa (Configurações > Empresa).
+            casasUnitario:  CasasDecimais::ajusteDoUnitario($business->unit_price_precision ?? null),
+            casasQuantidade: isset($business->quantity_precision) ? (int) $business->quantity_precision : null,
         );
         if ($cfop !== null) {
             $itens['dets'] = self::comCfop($itens['dets'], $cfop);
@@ -474,6 +480,10 @@ class NfeService
         if ($avisos !== []) {
             $dadosNfe['metadata'] = array_merge((array) $dadosNfe['metadata'], ['avisos_fiscais' => $avisos]);
         }
+
+        // US-FIN-091: transaction_id aqui é transactions.id (a venda). O e-mail da nota acha o cliente
+        // pela venda e anexa os boletos dela; sem a marca, cai no caminho da fatura recorrente.
+        $dadosNfe['metadata'] = array_merge((array) ($dadosNfe['metadata'] ?? []), ['origem' => 'venda']);
 
         return $this->emitir($businessId, $dadosNfe);
     }
@@ -937,6 +947,8 @@ class NfeService
         ?bool $destinatarioContribuinte = null,
         ?int $crtEmitente = null,
         ?int $operacaoId = null,
+        ?int $casasUnitario = null,
+        ?int $casasQuantidade = null,
     ): array {
         // R-NFE-024 controle: sem NCM padrão válido não há saída — mesma recusa do
         // R-NFE-022 em emitirParaTransaction (defesa em profundidade, sem DB).
@@ -1063,7 +1075,10 @@ class NfeService
                 'utrib'   => substr((string) $it['unidade'], 0, 6),
                 'qtrib'   => (float) $it['quantidade'],
                 'vuntrib' => $it['vuncom'],
-                'dec_vun' => 10,
+                // UC-V425: casas do ajuste da empresa, sem cortar o que o valor gravado tem (rejeição 629).
+                // Sem ajuste = 10 no unitário e 4 na quantidade, como antes.
+                'dec_vun' => CasasDecimais::doUnitarioNaNota($casasUnitario, $it['vuncom']),
+                'dec_q'   => CasasDecimais::daQuantidadeNaNota($casasQuantidade, (float) $it['quantidade']),
                 'vdesc'   => $descontos[$i] / 100.0,
                 'vfrete'  => $fretes[$i] / 100.0,
                 'voutro'  => $outros[$i] / 100.0,
@@ -2683,6 +2698,11 @@ class NfeService
         $destNaoContribuinte = ($dadosNfe['dest']['ind_ie_dest'] ?? '') === '9';
         $destTemCpf = isset($dadosNfe['dest']['cpf']) && $dadosNfe['dest']['cpf'] !== '';
         $stdIde->indFinal  = ($isNfceManual || $destNaoContribuinte || $destTemCpf) ? 1 : 0;
+        // Onda 6 Devolução V3.2 · devolução de compra de uso/consumo ou ativo sai com indFinal 1
+        // (protótipo, `indFinal`). Só a chave `ind_final` = 1 liga; sem ela, a regra acima, como antes.
+        if ((int) ($dadosNfe['ind_final'] ?? 0) === 1) {
+            $stdIde->indFinal = 1;
+        }
         $stdIde->indPres   = 1;
         $stdIde->procEmi   = '0';
         $stdIde->verProc   = '1.0';
@@ -2905,7 +2925,9 @@ class NfeService
         }
         $stdProd->CFOP   = (string) ($det['cfop'] ?? '5102');
         $stdProd->uCom   = (string) ($det['ucm'] ?? 'UN');
-        $stdProd->qCom   = $this->fmt((float) ($det['qcom'] ?? 1), 4);
+        // UC-V425: `dec_q` = casas da quantidade da empresa; sem a chave = 4, igual a antes.
+        $decQ            = (int) ($det['dec_q'] ?? 4);
+        $stdProd->qCom   = $this->fmt((float) ($det['qcom'] ?? 1), $decQ);
         // `dec_vun` (thread 17): preço unitário real pode ter >2 casas; o leiaute aceita até 10.
         // Sem a chave = 2 casas, igual a antes (cobrança recorrente inalterada).
         $decVun          = (int) ($det['dec_vun'] ?? 2);
@@ -2913,7 +2935,7 @@ class NfeService
         $stdProd->vProd  = $this->fmt((float) ($det['vprod'] ?? 0));
         $stdProd->cEANTrib = $stdProd->cEAN;
         $stdProd->uTrib  = (string) ($det['utrib'] ?? 'UN');
-        $stdProd->qTrib  = $this->fmt((float) ($det['qtrib'] ?? 1), 4);
+        $stdProd->qTrib  = $this->fmt((float) ($det['qtrib'] ?? 1), $decQ);
         $stdProd->vUnTrib = $this->fmt((float) ($det['vuntrib'] ?? 0), $decVun);
         $stdProd->indTot = (int) ($det['ind_tot'] ?? 1);
         if (($det['vdesc'] ?? 0) > 0) {

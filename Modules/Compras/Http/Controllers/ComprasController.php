@@ -2,8 +2,13 @@
 
 namespace Modules\Compras\Http\Controllers;
 
+use App\Contracts\Motor\CartoesDoTrabalho;
+use App\Services\Purchase\PedidosAtrasados;
+use App\Support\Motor\CartoesDoTrabalhoJuntos;
 use App\Utils\ModuleUtil;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Modules\Compras\Http\Requests\ListarComprasRequest;
@@ -123,6 +128,34 @@ class ComprasController extends Controller
         }
 
         return response()->json($detalhe);
+    }
+
+    /**
+     * O que o gerente aponta no cockpit (onda E parte 3): `GET /compras/cartoes-do-gerente`.
+     *
+     * Junta, pelo contrato do núcleo `CartoesDoTrabalho`, o cartão "repor estoque" dos itens abaixo do
+     * mínimo (origem `estoque_minimo`) e os cartões "cobrar o fornecedor" dos pedidos de compra
+     * atrasados (origem `pedido_compra`, a régua de `PedidosAtrasados`). O Compras não conhece o motor.
+     * Portões: o pacote e `compras.view` (middleware da rota); a empresa vem da sessão (ADR 0093). Só o
+     * dono vê os cartões (regra do contrato): os outros recebem lista vazia.
+     */
+    public function cartoesDoGerente(Request $request, CartoesDoTrabalho $motor, PedidosAtrasados $atrasados): JsonResponse
+    {
+        $user = $request->user();
+        abort_if($user === null || ! $user->can('compras.view'), 403);
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_if($businessId <= 0, 403);
+
+        $trabalhos = [['estoque_minimo', $businessId]];
+        foreach ($atrasados->ids($businessId, Carbon::today()) as $pedido) {
+            $trabalhos[] = ['pedido_compra', $pedido];
+        }
+
+        return response()->json(
+            ['cartoes' => CartoesDoTrabalhoJuntos::juntar($motor, $businessId, $user, $trabalhos)],
+            200,
+            ['Cache-Control' => 'no-store'],
+        );
     }
 
     /**
