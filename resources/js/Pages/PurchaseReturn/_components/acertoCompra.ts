@@ -55,7 +55,7 @@ export interface ExpedicaoNaGaveta {
   expedida_em: string | null;
   texto: string;
   locais: string[];
-  /** A expedir e sem NF-e valendo. */
+  /** A expedir, sem NF-e valendo e com permissão de editar compra. */
   pode_registrar_saida: boolean;
 }
 

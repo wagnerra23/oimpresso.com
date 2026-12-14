@@ -239,15 +239,29 @@ final class ConsultaDevolucoesCompra
             ] : null,
             'expedicao' => $modelo === null || $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO
                 ? null
-                : app(ExpedicaoDaDevolucaoCompra::class)->resumo($businessId, $modelo, (int) ($o->compra_location_id ?? 0)),
+                : $this->expedicao($businessId, $modelo, (int) ($o->compra_location_id ?? 0), $pode['editar']),
             'financeiro' => $modelo === null ? null : $this->financeiro($businessId, $modelo),
             'acoes' => [
-                'registrar_saida' => $vale && $pode['editar'],
                 'continuar' => $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $pode['editar'],
                 'excluir' => $estado === DevolucaoOcorrencia::ESTADO_RASCUNHO && $pode['editar'],
                 'cancelar' => $vale && $pode['cancelar'],
             ],
         ];
+    }
+
+    /**
+     * Onda 7 · a expedição da ocorrência; registrar a saída à mão só para quem pode editar.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function expedicao(int $businessId, DevolucaoOcorrencia $o, int $localDaCompra, bool $podeEditar): ?array
+    {
+        $r = app(ExpedicaoDaDevolucaoCompra::class)->resumo($businessId, $o, $localDaCompra);
+        if ($r !== null) {
+            $r['pode_registrar_saida'] = $r['pode_registrar_saida'] && $podeEditar;
+        }
+
+        return $r;
     }
 
     /**

@@ -959,7 +959,6 @@ it('UC-DEVC-20 · [V0][E0] nota emitida fora daqui: a saída registrada com a ch
     $id = (int) dc7Concluir($this, 16, ['opcao' => 'abater'])->assertOk()->json('ocorrencia.id');
     $g = dc7Gaveta($this, $id);
     expect($g['expedicao'])->toMatchArray(['modo' => 'nota', 'saiu' => false, 'pode_registrar_saida' => true])
-        ->and($g['acoes']['registrar_saida'])->toBeTrue()
         ->and($g['financeiro'])->toMatchArray(['aguardando' => true, 'aplicada' => false, 'titulo' => null]);
 
     // Recusas: dígito errado, chave da entrada, sem motivo, NF-e daqui a caminho. Nada muda.

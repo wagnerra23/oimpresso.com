@@ -9,7 +9,7 @@ import { Grid, Stack } from '@/Components/layout';
 import type { AcertoNaGaveta, ExpedicaoNaGaveta } from './acertoCompra';
 import RegistrarSaida from './RegistrarSaida';
 
-export function ExpedicaoNaGavetaSecao({ expedicao, ocorrenciaId, podeRegistrar }: { expedicao: ExpedicaoNaGaveta; ocorrenciaId: number; podeRegistrar: boolean }) {
+export function ExpedicaoNaGavetaSecao({ expedicao, ocorrenciaId }: { expedicao: ExpedicaoNaGaveta; ocorrenciaId: number }) {
   return (
     <section aria-labelledby="gav-expedicao" data-contract="gaveta-expedicao">
       <h3 id="gav-expedicao" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">
@@ -28,7 +28,7 @@ export function ExpedicaoNaGavetaSecao({ expedicao, ocorrenciaId, podeRegistrar 
             {expedicao.expedida_em ? ` · em ${expedicao.expedida_em}` : ''}
           </p>
         )}
-        {expedicao.pode_registrar_saida && podeRegistrar && <RegistrarSaida key={ocorrenciaId} ocorrenciaId={ocorrenciaId} />}
+        {expedicao.pode_registrar_saida && <RegistrarSaida key={ocorrenciaId} ocorrenciaId={ocorrenciaId} />}
       </Stack>
     </section>
   );

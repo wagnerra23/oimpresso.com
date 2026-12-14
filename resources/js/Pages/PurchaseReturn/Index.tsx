@@ -123,7 +123,7 @@ interface Detalhe {
     pagamento: string;
     pagamento_rotulo: string;
   } | null;
-  acoes: { registrar_saida: boolean; continuar: boolean; excluir: boolean; cancelar: boolean };
+  acoes: { continuar: boolean; excluir: boolean; cancelar: boolean };
   /** Onda 6: NF-e de devolução de compra. Ausente/null = flag desligada, sem permissão fiscal ou devolução antiga. */
   nfe?: NfeDaGaveta | null;
   /** Onda 7: como a mercadoria sai e se já saiu. Null no rascunho. */
@@ -286,7 +286,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </section>
               )}
 
-              {detalhe.expedicao && <ExpedicaoNaGavetaSecao expedicao={detalhe.expedicao} ocorrenciaId={detalhe.id} podeRegistrar={detalhe.acoes.registrar_saida} />}
+              {detalhe.expedicao && <ExpedicaoNaGavetaSecao expedicao={detalhe.expedicao} ocorrenciaId={detalhe.id} />}
 
               {detalhe.financeiro && <AcertoNaGavetaSecao acerto={detalhe.financeiro} saiu={detalhe.expedicao?.saiu ?? true} />}
 
