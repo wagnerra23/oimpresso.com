@@ -1,0 +1,33 @@
+---
+casos: Consignações — remessa ao revendedor · /vendas/consignacoes
+irmaos: Index.charter.md (lei) · Index.tsx
+tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
+por_que: a remessa tira mercadoria do estoque e guarda o que está em poder do revendedor; valor, estoque e isolamento por empresa não mudam num refactor visual.
+owner: wagner
+last_run: "2026-12-14"
+last_run_ci: "criado em 2026-12-14 (roteiro Devolução V3.2, onda 8). Veredito dos UCs segue o da lane Domain · Pest (MySQL)"
+---
+
+# Casos de Uso & Aceite — Consignações
+
+> **Fonte:** protótipo `prototipo-ui/cowork/Wagner/devolucao-v3-2.html` (`CONSIG`, modo consignação) + decisões do Luiz de 2026-12-14.
+>
+> **Teste:** `tests/Feature/Domain/Devolucao/ConsignacaoOnda8Test.php` — tenant 98 × vítima 99, `DatabaseTransactions`, conta à mão no cabeçalho.
+> **Lane:** `Domain · Pest (MySQL)` — `.github/workflows/domain-pest.yml`.
+>
+> **Status:** ✅ passa (manifesto G-7) · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ quebrou.
+
+## UC-CONS-01 · A remessa tira a mercadoria da loja e ela fica em poder do revendedor `[must]`
+- **Aceite:** Dado a loja com 50 un · Quando cria a remessa de 20 un a 35,00 · Então a loja fica com 30 (lotes 30), em poder 20 (700,00), nenhuma conta a receber, o ajuste de estoque tem valor 0 e a referência CS-x · A lista mostra a remessa aberta e os KPIs 1 / 20 un / 700,00 · "Com nota" só fica guardado.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONS-01` e `UC-CONS-01b` (cancelar sem acerto devolve tudo).
+- **Status: 🧪**
+
+## UC-CONS-02 · Remessa, revendedor, local e produto de outra empresa `[T0]` `[must]`
+- **Aceite:** Dado a remessa do tenant 99 · Quando o 98 abre o acerto, fecha, cancela ou pede `?ver=` · Então 404 ou nada · Revendedor, local e produto do 99 são recusados na remessa do 98 · As buscas não mostram nada do 99 · Nada muda no 99.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONS-02`.
+- **Status: 🧪**
+
+## UC-CONS-03 · Chave desligada `[must]`
+- **Aceite:** Dado `VENDAS_CONSIGNACAO` desligada (ou ligada só para outra empresa) · Então a lista e as gravações respondem 404 e Nova devolução não tem o filtro Consignação.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-CONS-03`.
+- **Status: 🧪**

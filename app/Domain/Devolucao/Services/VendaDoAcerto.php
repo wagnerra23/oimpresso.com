@@ -1,0 +1,300 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Devolucao\Services;
+
+use App\Business;
+use App\CashRegister;
+use App\Domain\Devolucao\Exceptions\ConsignacaoRecusada;
+use App\Exceptions\AdvanceBalanceNotAvailable;
+use App\Exceptions\PurchaseSellMismatch;
+use App\Transaction;
+use App\Utils\BusinessUtil;
+use App\Utils\CashRegisterUtil;
+use App\Utils\ContactUtil;
+use App\Utils\ProductUtil;
+use App\Utils\TransactionUtil;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A venda do que o revendedor vendeu, no acerto da consignação (onda 8). Decisão do Luiz (2026-12-14):
+ * o vendido vira uma venda NORMAL, finalizada, em nome do revendedor — conta a receber, comissão e
+ * relatórios de venda —, e a NF-e de venda (5.102), quando pedida, sai dessa venda pelo caminho de
+ * sempre.
+ *
+ * É o caminho da venda direta (o mesmo do RegistrarVendaRapida e do SellPosController::store):
+ * createSellTransaction → createOrUpdateSellLines → pagamentos → baixa de estoque → situação do
+ * pagamento → casamento com os lotes. O preço é o da remessa (decisão do Luiz), com imposto.
+ *
+ * Forma de pagamento (protótipo Devolução V3.2, `FORMAS_AC`):
+ *   - dinheiro / pix: recebido agora; o título nasce e é baixado. Entra no caixa aberto do usuário;
+ *   - prazo: sem pagamento; o título fica a receber com o vencimento escolhido;
+ *   - credito: paga com o crédito do revendedor (o crédito do cliente da onda 3, o saldo do contato);
+ *     se não cobrir, a diferença fica a receber com o vencimento.
+ *
+ * Deve ser chamado dentro da transação de quem chama. Tier 0: tudo filtrado pela empresa.
+ */
+final class VendaDoAcerto
+{
+    public const FORMAS = ['dinheiro', 'pix', 'prazo', 'credito'];
+
+    /** forma → método do ERP. PIX = custom_pay_1, a convenção da web (RegistrarVendaRapida::METODOS). */
+    private const METODO = ['dinheiro' => 'cash', 'pix' => 'custom_pay_1'];
+
+    public function __construct(
+        private readonly TransactionUtil $transactionUtil,
+        private readonly ProductUtil $productUtil,
+        private readonly ContactUtil $contactUtil,
+        private readonly BusinessUtil $businessUtil,
+        private readonly CashRegisterUtil $cashRegisterUtil,
+    ) {
+    }
+
+    /**
+     * Saldo de crédito do revendedor (contacts.balance): o que o pagamento "crédito" pode usar.
+     */
+    public function creditoDisponivel(int $businessId, int $contatoId): float
+    {
+        return round(max(0.0, (float) DB::table('contacts')->where('business_id', $businessId)->where('id', $contatoId)->value('balance')), 2);
+    }
+
+    /**
+     * @param  list<array{product_id:int, variation_id:int, quantidade:float, preco:float}>  $linhas  preço com imposto
+     * @return array{venda: Transaction, pagamentos: list<int>, recebido: float, a_receber: float, no_caixa: bool}
+     */
+    public function criar(int $businessId, int $localId, int $contatoId, array $linhas, string $forma, ?string $vencimento, string $nota, int $userId): array
+    {
+        if (! in_array($forma, self::FORMAS, true)) {
+            throw new ConsignacaoRecusada('Escolha a forma de pagamento do acerto.');
+        }
+        $business = Business::findOrFail($businessId);
+        [$produtos, $total] = $this->produtos($businessId, $linhas);
+
+        $vence = $this->vencimento($forma, $vencimento);
+        $cg = (object) $this->contactUtil->getCustomerGroup($businessId, $contatoId);
+        $input = [
+            'location_id' => $localId,
+            'status' => 'final',
+            'contact_id' => $contatoId,
+            'transaction_date' => Carbon::now(),
+            'final_total' => $total,
+            'discount_type' => null,
+            'discount_amount' => 0,
+            'tax_rate_id' => null,
+            'is_direct_sale' => 1,
+            'sale_note' => $nota,
+            'customer_group_id' => ! empty($cg->id) ? (int) $cg->id : null,
+            'commission_agent' => $business->sales_cmsn_agnt === 'logged_in_user' ? $userId : null,
+        ];
+        if ($vence !== null) {
+            // O Financeiro calcula o vencimento do título pelo prazo (TituloAutoService::vencimento).
+            $input['pay_term_number'] = max(0, (int) Carbon::today()->diffInDays($vence, false));
+            $input['pay_term_type'] = 'days';
+        }
+
+        $invoiceTotal = $this->productUtil->calculateInvoiceTotal($produtos, 0, null, false);
+        $venda = $this->transactionUtil->createSellTransaction($businessId, $input, $invoiceTotal, $userId, false);
+        $this->transactionUtil->createOrUpdateSellLines($venda, $produtos, $localId, false, null, [], false); // @phpstan-ignore argument.type (o id do local é o que o SellPosController passa)
+
+        $pagamentos = $this->pagamentos($businessId, $contatoId, $forma, $total);
+        if ($pagamentos !== []) {
+            try {
+                $this->transactionUtil->createOrUpdatePaymentLines($venda, $pagamentos, $businessId, $userId, false);
+            } catch (AdvanceBalanceNotAvailable $e) {
+                throw new ConsignacaoRecusada('O crédito do revendedor mudou enquanto o acerto era feito. Confira o saldo e tente de novo.');
+            }
+        }
+
+        foreach ($produtos as $p) {
+            if ((int) $p['enable_stock'] === 1) {
+                $this->productUtil->decreaseProductQuantity($p['product_id'], $p['variation_id'], $localId, $p['quantity']);
+            }
+        }
+        $venda->payment_status = $this->transactionUtil->updatePaymentStatus($venda->id, $venda->final_total);
+
+        $pos = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode((string) $business->pos_settings, true);
+        try {
+            $this->transactionUtil->mapPurchaseSell([
+                'id' => $businessId,
+                'accounting_method' => $business->accounting_method,
+                'location_id' => $localId,
+                'pos_settings' => $pos,
+            ], $venda->sell_lines, 'purchase', false);
+        } catch (PurchaseSellMismatch $e) {
+            throw new ConsignacaoRecusada('A mercadoria vendida não tem entrada suficiente no local da remessa: '.$e->getMessage());
+        }
+
+        $noCaixa = false;
+        if (in_array($forma, ['dinheiro', 'pix'], true) && $this->caixaAberto($businessId, $userId) !== null) {
+            $this->cashRegisterUtil->addSellPayments($venda, $pagamentos);
+            $noCaixa = true;
+        }
+
+        $this->transactionUtil->activityLog($venda, 'added', null, ['consignacao' => $nota], true, $businessId);
+
+        $ids = DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $venda->id)
+            ->orderBy('id')->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $recebido = round(array_sum(array_map(fn ($p) => (float) $p['amount'], $pagamentos)), 2);
+
+        return [
+            'venda' => $venda,
+            'pagamentos' => array_values($ids),
+            'recebido' => $recebido,
+            'a_receber' => round($total - $recebido, 2),
+            'no_caixa' => $noCaixa,
+        ];
+    }
+
+    /**
+     * Por que esta venda não pode ser desfeita (null = pode). Regra do Luiz (2026-12-14): "se registrou
+     * no caixa e ele fechou final do dia, não se altera mais"; banco, a prazo e crédito podem.
+     *
+     * @param  list<int>  $pagamentosDoAcerto
+     */
+    public function bloqueio(int $businessId, int $vendaId, array $pagamentosDoAcerto): ?string
+    {
+        $venda = Transaction::where('business_id', $businessId)->where('type', 'sell')->find($vendaId);
+        if ($venda === null) {
+            return null;
+        }
+        $caixaFechado = DB::table('cash_register_transactions as crt')
+            ->join('cash_registers as cr', 'cr.id', '=', 'crt.cash_register_id')
+            ->where('cr.business_id', $businessId)
+            ->where('crt.transaction_id', $vendaId)
+            ->where('cr.status', 'close')
+            ->exists();
+        if ($caixaFechado) {
+            return 'O recebimento deste acerto entrou num caixa que já foi fechado. Caixa fechado não se altera.';
+        }
+        if (DB::getSchemaBuilder()->hasTable('nfe_emissoes') && DB::table('nfe_emissoes')
+            ->where('business_id', $businessId)
+            ->where('transaction_id', $vendaId)
+            ->whereIn('status', ['autorizada', 'pendente'])
+            ->whereNull('deleted_at')
+            ->exists()) {
+            return 'A venda do acerto tem NF-e autorizada ou em transmissão. Cancele a nota antes.';
+        }
+        $outros = DB::table('transaction_payments')->where('business_id', $businessId)->where('transaction_id', $vendaId)
+            ->whereNotIn('id', $pagamentosDoAcerto === [] ? [0] : $pagamentosDoAcerto)
+            ->exists();
+        if ($outros) {
+            return 'A venda do acerto já recebeu outro pagamento depois do acerto. Estorne o pagamento antes.';
+        }
+        if (DB::getSchemaBuilder()->hasTable('fin_titulos')) {
+            $titulos = DB::table('fin_titulos')->where('business_id', $businessId)->where('origem', 'venda')->where('origem_id', $vendaId)->pluck('id');
+            if ($titulos->isNotEmpty() && DB::table('fin_titulo_baixas')->where('business_id', $businessId)
+                ->whereIn('titulo_id', $titulos)
+                ->whereNull('transaction_payment_id')
+                ->whereNull('estorno_de_id')
+                ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id'))
+                ->exists()) {
+                return 'A conta a receber do acerto já teve baixa no Financeiro. Estorne a baixa antes.';
+            }
+        }
+
+        return null;
+    }
+
+    /** Desfaz a venda (cancelar o acerto): estoque, lotes, pagamentos, caixa e título voltam. */
+    public function excluir(int $businessId, int $vendaId): void
+    {
+        $r = $this->transactionUtil->deleteSale($businessId, $vendaId);
+        if (empty($r['success'])) {
+            throw new ConsignacaoRecusada((string) ($r['msg'] ?? 'A venda do acerto não pôde ser desfeita.'));
+        }
+    }
+
+    private function caixaAberto(int $businessId, int $userId): ?CashRegister
+    {
+        return CashRegister::where('business_id', $businessId)->where('user_id', $userId)->where('status', 'open')->first();
+    }
+
+    private function vencimento(string $forma, ?string $vencimento): ?Carbon
+    {
+        if (! in_array($forma, ['prazo', 'credito'], true)) {
+            return null;
+        }
+        if ($vencimento === null || $vencimento === '') {
+            if ($forma === 'prazo') {
+                throw new ConsignacaoRecusada('Informe o vencimento da conta a receber.');
+            }
+
+            return Carbon::today();
+        }
+        try {
+            $data = Carbon::createFromFormat('Y-m-d', $vencimento);
+        } catch (\Throwable) {
+            $data = null;
+        }
+        if (! $data instanceof Carbon || $data->startOfDay()->lt(Carbon::today())) {
+            throw new ConsignacaoRecusada('O vencimento não pode ser antes de hoje.');
+        }
+
+        return $data->startOfDay();
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function pagamentos(int $businessId, int $contatoId, string $forma, float $total): array
+    {
+        if ($total <= 0 || $forma === 'prazo') {
+            return [];
+        }
+        if ($forma === 'credito') {
+            $usar = round(min($this->creditoDisponivel($businessId, $contatoId), $total), 2);
+
+            return $usar > 0 ? [['amount' => $usar, 'method' => 'advance', 'paid_on' => now()->toDateTimeString()]] : [];
+        }
+
+        return [[
+            'amount' => $total,
+            'method' => self::METODO[$forma],
+            'paid_on' => now()->toDateTimeString(),
+            // createOrUpdatePaymentLines lê transaction_no_<N> sem isset para custom_pay_N.
+            'transaction_no_1' => null,
+        ]];
+    }
+
+    /**
+     * Linhas no formato do createOrUpdateSellLines (uf_data=false) e o total (soma de quantidade ×
+     * preço, arredondada a centavos).
+     *
+     * @param  list<array{product_id:int, variation_id:int, quantidade:float, preco:float}>  $linhas
+     * @return array{0: list<array<string, mixed>>, 1: float}
+     */
+    private function produtos(int $businessId, array $linhas): array
+    {
+        $produtos = [];
+        $total = 0.0;
+        foreach ($linhas as $l) {
+            $p = DB::table('products as p')
+                ->leftJoin('tax_rates as tr', fn ($j) => $j->on('tr.id', '=', 'p.tax')->where('tr.business_id', '=', $businessId))
+                ->where('p.business_id', $businessId)
+                ->where('p.id', $l['product_id'])
+                ->first(['p.type', 'p.enable_stock', 'p.tax as tax_id', 'tr.amount as tax_amount']);
+            if ($p === null) {
+                throw new ConsignacaoRecusada('Produto da remessa não encontrado.');
+            }
+            $inc = round($l['preco'], 4);
+            $taxa = $p->tax_amount !== null ? (float) $p->tax_amount : null;
+            $exc = $taxa !== null ? ($inc * 100) / (100 + $taxa) : $inc;
+            $total += $l['quantidade'] * $inc;
+            $produtos[] = [
+                'product_id' => $l['product_id'],
+                'variation_id' => $l['variation_id'],
+                'quantity' => $l['quantidade'],
+                'unit_price' => $exc,
+                'unit_price_inc_tax' => $inc,
+                'item_tax' => $inc - $exc,
+                'tax_id' => $taxa !== null ? (int) $p->tax_id : null,
+                'line_discount_type' => null,
+                'line_discount_amount' => 0,
+                'enable_stock' => (int) $p->enable_stock,
+                'product_type' => (string) $p->type,
+            ];
+        }
+
+        return [$produtos, round($total, 2)];
+    }
+}
