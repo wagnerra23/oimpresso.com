@@ -15,6 +15,7 @@ related_adrs:
   - 0438-artefato-substitui-cowork-como-superficie-do-prototipo
   - 0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp
   - 0500-motor-de-decisao-muda-da-forja-para-a-jana
+  - 0501-jana-modulo-nucleo-todo-modulo-se-conecta
 preconditions:
   - "Protótipo aprovado por [W]: item Jana do menu em prototipo-ui/cowork/Wagner/oimpresso.com.html (rota jana-unica)"
 steps:
@@ -84,7 +85,8 @@ de Vendas. Quem grava é sempre o módulo dono.
 | Jana Pro (`/ia/pro`) | Fica até [W] definir o plano |
 
 **Módulos:** nenhum é substituído. A Forja volta a ser só a ferramenta do time: a parte que decide
-muda para `Modules/Jana/Motor` depois da etapa 8 (ADR 0500).
+muda para `Modules/Jana/Motor` já, sem esperar a etapa 8 (ADR 0501). A Jana é o núcleo: todo módulo se conecta
+a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos módulos aparecem em Ajustes.
 
 **Para saber onde uma coisa nova entra**, nesta ordem:
 
@@ -178,7 +180,7 @@ Ponto só fornece sinais (férias e divergência) e não muda.
 ## 6. Decisões de [W]
 
 - Preço: aprovar muda o cadastro, ou continua só gravando a proposta?
-- ~~Casa do código~~ **decidido em 2026-12-14 (ADR 0500):** o motor muda de `Modules/Forja` para
-  `Modules/Jana/Motor` depois da etapa 8, só mudança de pasta, sem renomear as tabelas `forja_motor_*`.
+- ~~Casa do código~~ **decidido em 2026-12-14 (ADRs 0500 e 0501):** o motor muda de `Modules/Forja` para
+  `Modules/Jana/Motor` sem esperar a etapa 8, só mudança de pasta, sem renomear as tabelas `forja_motor_*`.
 - Quem usa: só o dono, ou a equipe também, cada um com o que pode ver? Recomendação: começar pelo dono.
 - Plano: a Jana entra em todos os pacotes ou só no Jana Pro?

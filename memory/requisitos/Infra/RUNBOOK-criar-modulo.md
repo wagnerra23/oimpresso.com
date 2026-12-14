@@ -229,6 +229,9 @@ class InstallController extends BaseModuleInstallController
 
 Sem essa entrada o nWidart não ativa o módulo.
 
+**Conecte o módulo à Jana** (ADR 0501): todo módulo novo nasce conectado ao núcleo, seguindo
+[RUNBOOK-conectar-modulo](../Jana/RUNBOOK-conectar-modulo.md). Sem isso o `ModulosConectadosTest` reprova.
+
 ### 7. Lang file
 
 `Resources/lang/pt-BR/<alias>.php` retornando array. ServiceProvider precisa de `loadTranslationsFrom(__DIR__.'/../Resources/lang', '<alias>')` ou as chaves saem cruas em produção.
