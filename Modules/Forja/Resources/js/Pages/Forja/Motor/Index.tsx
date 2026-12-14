@@ -51,6 +51,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import CartaoProposta from './_components/CartaoProposta';
 import AvisoNoCelular, { type AvisoCelular } from './_components/AvisoNoCelular';
 import EnvioAoCliente from './_components/EnvioAoCliente';
+import { AvisoDePausa, BotaoPausar } from './_components/PausaDoMotor';
 import EnvioAPessoas from './_components/EnvioAPessoas';
 import RegrasDoDono from './_components/RegrasDoDono';
 import MemoriaDoDono from './_components/MemoriaDoDono';
@@ -122,6 +123,8 @@ type Props = {
     faturamento30: number | null;
   };
   aprendizado: { tratado: Medida; controle: Medida };
+  // O dono pausou o motor da empresa (opcional: telas antigas não mandam).
+  emPausa?: boolean;
   envioLigado: boolean;
   envio: Envio;
   // Chaves do envio de recados por tipo de pessoa (opcional: telas antigas não mandam).
@@ -452,6 +455,7 @@ export default function MotorIndex({
   decididas,
   caixa,
   aprendizado,
+  emPausa,
   envioLigado,
   envio,
   envioPessoas,
@@ -604,12 +608,17 @@ export default function MotorIndex({
           title="Decisões do dia"
           subtitle="O que o sistema sugere fazer hoje, em ordem de resultado por minuto do seu tempo"
           actions={
-            <Button asChild variant="outline" size="sm" data-contract="link-conferencia">
-              <Link href="/forja/motor/conferencia">Conferir cobranças</Link>
-            </Button>
+            <>
+              {!emPausa && <BotaoPausar />}
+              <Button asChild variant="outline" size="sm" data-contract="link-conferencia">
+                <Link href="/forja/motor/conferencia">Conferir cobranças</Link>
+              </Button>
+            </>
           }
           below={<ModuleTabs modulo="Jana" active="decisoes" />}
         />
+
+        {emPausa && <AvisoDePausa />}
 
         <ResultadoDaSemana semana={semana} />
 

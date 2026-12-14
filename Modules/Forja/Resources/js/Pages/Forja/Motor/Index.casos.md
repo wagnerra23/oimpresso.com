@@ -1116,3 +1116,14 @@ Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
 ## UC-MOTOR-412 · O dono de outra empresa não vê nem decide o pedido desta
 Dado um pedido de valor aberto na empresa 98, o dono da 99 não o vê na tela dele e recebe "não encontrado" ao tentar confirmar ou recusar; o título e o pedido da 98 seguem iguais.
 Status: 🧪 (`ConferenciaFinanceiroSimulacaoTest.php`)
+
+## UC-MOTOR-413 · Pausar segura também o que já foi aprovado
+Dado uma cobrança aprovada pelo dono com o envio ligado, quando ele pausa o motor, a rodada não manda nada e não encerra a tarefa; o cartão diz "Em pausa". Ao tirar a pausa, a próxima rodada manda uma vez só, com o texto aprovado.
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-414 · Em pausa o "faz e me avisa" não aprova nada, e a outra empresa segue trabalhando
+Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-415 · Só o dono pausa, e só a própria empresa
+O botão "Pausar" fica no topo da tela; em pausa, o aviso "Em pausa" traz "Tirar da pausa". Quem não é dono recebe 403 e nada muda. Pausar não mexe na chave de envio ao cliente.
+Status: 🧪 (`MotorEnvioTest.php`)

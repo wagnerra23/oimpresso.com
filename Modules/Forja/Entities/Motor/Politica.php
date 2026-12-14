@@ -38,4 +38,10 @@ class Politica extends Model
     protected $fillable = ['business_id', 'ligado', 'limiar_aviso', 'max_imediatos_dia', 'resumo_whatsapp', 'envio_cliente', 'envio_fornecedor', 'envio_funcionario', 'envio_parceiro', 'objetivos', 'hora_resumo', 'compartilha_aprendizado'];
 
     protected $casts = ['ligado' => 'boolean', 'limiar_aviso' => 'float', 'max_imediatos_dia' => 'integer', 'resumo_whatsapp' => 'boolean', 'envio_cliente' => 'boolean', 'envio_fornecedor' => 'boolean', 'envio_funcionario' => 'boolean', 'envio_parceiro' => 'boolean', 'objetivos' => 'array', 'compartilha_aprendizado' => 'boolean'];
+
+    /** O dono pausou o motor desta empresa? Sem política gravada o motor trabalha (o padrão). */
+    public static function emPausa(int $businessId): bool
+    {
+        return self::query()->where('business_id', $businessId)->where('ligado', false)->exists();
+    }
 }
