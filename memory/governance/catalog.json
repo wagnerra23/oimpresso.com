@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1406,
-    "edges": 1906,
+    "nodes": 1408,
+    "edges": 1907,
     "by_node_type": {
       "module": 63,
       "table": 179,
-      "adr": 178,
+      "adr": 180,
       "component": 860,
       "api": 126
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 191,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 92,
+      "supersedesPartially": 93,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1298,6 +1298,20 @@
       "type": "adr",
       "num": "0493",
       "slug": "0493-financeiro-abas-por-assunto",
+      "exists": true
+    },
+    {
+      "id": "adr:0496",
+      "type": "adr",
+      "num": "0496",
+      "slug": "0496-motor-de-decisao-regra-medida-ia-so-escreve",
+      "exists": true
+    },
+    {
+      "id": "adr:0500",
+      "type": "adr",
+      "num": "0500",
+      "slug": "0500-motor-de-decisao-muda-da-forja-para-a-jana",
       "exists": true
     },
     {
@@ -12045,6 +12059,12 @@
     {
       "from": "adr:0493",
       "to": "adr:0313",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0500",
+      "to": "adr:0496",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
