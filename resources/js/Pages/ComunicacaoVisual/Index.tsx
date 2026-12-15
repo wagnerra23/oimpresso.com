@@ -811,7 +811,7 @@ export default function Index({
             )}
 
             {desfazerPrazo && salvo && (
-              <div data-contract="desfazer-prazo-jana" className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+              <Inline wrap gap={2} data-contract="desfazer-prazo-jana" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
                 <p className="flex-1">
                   Prazo salvo. Dá para voltar atrás até{' '}
                   {new Date(desfazerPrazo.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
@@ -819,7 +819,7 @@ export default function Index({
                 <Button type="button" variant="outline" size="sm" onClick={desfazerOPrazo}>
                   {desfazerPrazo.rotulo}
                 </Button>
-              </div>
+              </Inline>
             )}
 
             {desfeito && (
