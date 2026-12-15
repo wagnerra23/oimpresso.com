@@ -20,7 +20,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 
 | UC | O quê | Status |
 |---|---|---|
-| UC-MIG-01 | Tipo do item sai do modelo do Delphi; guardar ou não o nome e o modelo de lá | ✅ tipo pelo modelo · ❓ guardar a origem (PR próprio) |
+| UC-MIG-01 | Tipo do item sai do modelo do Delphi; o nome e o modelo de lá não vão para o produto | ✅ tipo pelo modelo · ❓ não guardar a origem (aguarda a Maiara) |
 | UC-MIG-02 | Tipo chamado de um jeito e com modelo de outro | ✅ |
 | UC-MIG-03 | Produto sem tipo no Delphi | ✅ |
 | UC-MIG-04 | Corrigir no Delphi antes da carga, não por aviso | ✅ (é o UC-MIG-02) |
@@ -33,12 +33,64 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-11 | Tipo do item na linha da compra | ❓ |
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
 
-## UC-MIG-01 · Tipo do item pelo modelo
-- **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão).
-- **Teste:** `scripts/legacy-migration/tests/test_produto_tipos.py` — `test_cada_modelo_vira_o_tipo_combinado`.
-- **Em aberto:** guardar ou não o nome e o modelo do Delphi no produto (`tipo_origem_nome`,
-  `tipo_origem_modelo`). Neste PR o importador continua gravando, como no main. A questão está
-  detalhada num PR próprio, a pedido da Maiara (2026-12-15).
+## UC-MIG-01 · Tipo do item pelo modelo, sem guardar a origem no produto
+
+**Status:** ✅ o tipo do item sai do modelo · ❓ não guardar o nome e o modelo do Delphi (proposta deste
+PR, aguarda a decisão da Maiara).
+
+### O que são os três dados
+No Delphi, cada produto aponta para um tipo (`PRODUTO.CODPRODUTO_TIPO` → `PRODUTO_TIPO`). O tipo tem:
+
+| Dado no Delphi | Exemplo | Vai para o oimpresso como |
+|---|---|---|
+| Nome livre (`PRODUTO_TIPO.DESCRICAO`), digitado pelo cliente | "SERVIÇO", "Insumos" | `products.tipo_origem_nome` |
+| Modelo fixo (`PRODUTO_TIPO.CLASSIFICACAO`), que o Delphi usa para se comportar | `PRODUTO`, `MATERIAPRIMA` | `products.tipo_origem_modelo` |
+| — | — | `products.tipo_item` (Produto, Serviço, Matéria-prima, Uso e consumo, Patrimônio), **calculado pelo modelo** |
+
+O **Tipo do item** é o dado que o oimpresso usa. Ele é sempre gravado e não muda com este caso.
+A dúvida é só sobre as duas colunas de origem, que copiam o texto do Delphi.
+
+### Regra proposta
+- **Dado** um produto do Delphi com tipo "SERVIÇO" e modelo `PRODUTO` · **Quando** a carga roda ·
+  **Então** o produto fica com Tipo do item = Produto, e `tipo_origem_nome`/`tipo_origem_modelo`
+  ficam vazios.
+- **Dado** um tipo cujo modelo o importador não conhece (ou banco sem `CLASSIFICACAO`) · **Então** o
+  Tipo do item fica vazio, e o nome e o modelo do Delphi ficam no detalhe do aviso `sem_tipo`
+  ("Tipo no Delphi: X; modelo: Y"), para quem for conferir.
+- **Dado** um produto que já tem a origem gravada (por exemplo, pelo `import-produtos.py` do #12524)
+  · **Quando** o importador de tipos roda de novo · **Então** a origem fica como está: o importador
+  não grava nem apaga essas colunas.
+
+### Por que não guardar
+- A Maiara (2026-12-15) disse que a linha "Veio do Delphi como" não é útil depois da migração.
+- O nome que importa para corrigir o cadastro (tipo chamado de um jeito e com modelo de outro) é
+  tratado **antes** da carga, pela lista do dry-run (UC-MIG-02), e não por produto.
+- Quando o tipo não pôde ser decidido, a informação não se perde: fica no aviso `sem_tipo`.
+
+### O que se perde
+- Depois da carga, não dá para saber, pelo produto, como ele estava classificado no Delphi (ex.: os
+  172 produtos do cliente A que estavam num tipo chamado "SERVIÇO" com modelo `PRODUTO`). Para isso
+  seria preciso abrir o banco do Delphi.
+
+### Opções para a Maiara decidir
+| | A · guardar e esconder | B · não guardar (este PR) |
+|---|---|---|
+| Importador | grava `tipo_origem_*`, como no main | não grava |
+| Tela "Veio do Delphi como" | sai (PR de tela à parte) | sai (PR de tela à parte); sem dado, a linha já não aparece |
+| Banco | colunas ficam, com o texto do Delphi | colunas ficam vazias; tirá-las é migration para o [W] |
+| #12524 (produto já nasce com o tipo) | segue como está | precisa deixar de gravar a origem na criação |
+
+Escolhendo A, este PR é fechado sem merge. Escolhendo B, o #12524 tem de ser ajustado antes ou junto.
+
+### Testes
+`scripts/legacy-migration/tests/test_produto_tipos.py`:
+- `test_cada_modelo_vira_o_tipo_combinado` — o tipo do item sai do modelo (já existia).
+- `test_uc_mig_01_tipo_do_item_e_gravado_e_a_origem_nao` — "SERVIÇO"/`PRODUTO` vira Produto e a origem
+  fica vazia. Falha com o importador anterior.
+- `test_uc_mig_01_tipo_nao_decidido_guarda_nome_e_modelo_no_aviso` — o nome e o modelo ficam no aviso.
+- `test_uc_mig_01_recarga_nao_apaga_origem_ja_gravada` — o importador não apaga a origem que já existe.
+- `test_banco_sem_o_modelo_nao_adivinha_pelo_nome` — ajustado: a origem fica vazia. Falha com o
+  importador anterior.
 
 ## UC-MIG-02 · Nome do tipo diferente do modelo
 - **Situação:** no Delphi, o tipo tem um nome livre ("SERVIÇO") e um modelo fixo (`PRODUTO`). O Delphi
@@ -115,6 +167,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   abrindo a Nova receita com o produto já escolhido).
 
 ## Trilha do tempo
+- 2026-12-15 · [M+C] UC-MIG-01 detalhado em PR próprio: regra proposta (não guardar a origem), o que se perde, opções A e B e testes.
 - 2026-12-15 · [M+C] UC-MIG-01: guardar a origem volta a ficar em aberto e sai para um PR próprio; o importador continua gravando, como no main.
 - 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;
   08 e 12 decididos em parte; 10 descrito como está hoje.
