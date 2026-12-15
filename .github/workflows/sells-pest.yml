@@ -72,6 +72,7 @@ on:
       - 'app/Http/Controllers/SellAuditController.php'  # UC-SIDX-13
       - 'app/Http/Controllers/SaleHistoryController.php'  # UC-SIDX-13
       - 'app/Http/Controllers/Api/App/PedidosController.php'
+      - 'app/Http/Controllers/SellTranscriptPdfController.php'  # UC-SIDX-15
       - 'app/Services/AppLojas/EtiquetaProducao.php'  # QR da OS/etapa (AppProducaoApontamentoContratoTest)
       - 'Modules/Producao/Http/Controllers/Api/AppApontamentoController.php'  # API de apontamento do app
       - 'app/Domain/Fsm/Support/PassosDoProcesso.php'
@@ -314,6 +315,7 @@ jobs:
               - 'app/Http/Controllers/SellController.php'
               - 'app/Http/Controllers/SellAuditController.php'  # UC-SIDX-13
               - 'app/Http/Controllers/SaleHistoryController.php'  # UC-SIDX-13
+              - 'app/Http/Controllers/SellTranscriptPdfController.php'  # UC-SIDX-15
               - 'app/Http/Controllers/DiscountController.php'
               - 'app/Http/Requests/SalvarDescontoRequest.php'
               - 'database/migrations/2026_10_02_120000_add_discount_view_manage_permissions.php'
@@ -736,6 +738,7 @@ jobs:
             tests/Feature/Sells/SellsGavetaSoAsPropriasContratoTest.php \
             tests/Feature/Sells/SellsIndexPilulaNotaContratoTest.php \
             tests/Feature/Sells/SellsDuplicarContratoTest.php \
+            tests/Feature/Sells/SellsTranscriptSoAsPropriasContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoSituacaoContratoTest.php \
             tests/Feature/Sells/SellsBonificacaoContratoTest.php \
             tests/Feature/Sells/SellsBonificacaoVisivelContratoTest.php \
