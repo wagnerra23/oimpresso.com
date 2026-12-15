@@ -197,6 +197,11 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
             ->whereNumber('id')
             ->name('comvis.api.orcamentos.update');
 
+        // UC-JUNICA-38: desfazer, até 5 min, o prazo que a Jana preencheu e a pessoa salvou
+        Route::post('orcamentos/{id}/desfazer-jana', [OrcamentoController::class, 'desfazerDaJana'])
+            ->whereNumber('id')
+            ->name('comvis.api.orcamentos.desfazer-jana');
+
         // UC-FLX-01 · US-COMVIS-020: aprovar o orçamento cria a OS sem redigitar (idempotente)
         Route::post('orcamentos/{id}/aprovar', [OrcamentoController::class, 'aprovar'])
             ->whereNumber('id')

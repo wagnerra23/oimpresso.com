@@ -269,18 +269,97 @@ class OrcamentoController extends Controller
                 return response()->json(['message' => "O orçamento {$orcamento->numero} está {$orcamento->status} e não pode mais ser alterado."], 422);
             }
 
+            // UC-JUNICA-38: o que havia antes, para saber se só o prazo mudou (aí o Salvar tem volta).
+            $antes = self::retrato($orcamento);
             $gravado = $this->gravador->regravar($businessId, $orcamento, $calculado);
             // UC-CVACE-04: o link aberto mostra a versão antiga; o cliente não pode aceitá-la.
-            app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);
+            $linksFechados = app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);
             // UC-JUNICA-34: salvou o que a Jana preencheu; fecha só o rascunho desta pessoa, deste orçamento.
+            $desfazer = null;
             if ($rascunho > 0) {
-                app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
-                    $businessId, (int) auth()->id(), $rascunho, 'salvo', \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::TIPO, (int) $orcamento->id,
+                $depois = self::retrato($gravado);
+                // Desfazer só quando o Salvar mudou o prazo e nada mais: mesmo valor e nenhum link do cliente fechado.
+                // Voltar o prazo então não mexe em valor; o resto (link fechado, outro total) não tem volta.
+                $volta = $linksFechados === 0 && $antes['valores'] === $depois['valores'] && $antes['prazo'] !== $depois['prazo']
+                    ? ['campo' => 'prazo', 'de' => $antes['prazo'], 'para' => $depois['prazo']]
+                    : null;
+                $fechou = app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
+                    $businessId, (int) auth()->id(), $rascunho, 'salvo', \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::TIPO, (int) $orcamento->id, $volta,
                 );
+                if ($fechou && $volta !== null) {
+                    $desfazer = [
+                        'rascunho' => $rascunho,
+                        'ate' => now()->addMinutes(\App\Services\Jana\RascunhosAoLado::MINUTOS_PARA_DESFAZER)->toIso8601String(),
+                        'rotulo' => 'Desfazer: o prazo volta para '.self::dataRotulo($volta['de']),
+                    ];
+                }
             }
 
-            return response()->json($gravado, 200);
+            return response()->json($desfazer === null ? $gravado : [...$gravado->toArray(), 'desfazer' => $desfazer], 200);
         });
+    }
+
+    // ------------------------------------------------------------------
+    // POST /comunicacao-visual/api/orcamentos/{id}/desfazer-jana
+    // UC-JUNICA-38: até 5 min depois de salvar o prazo que a Jana preencheu, a mesma pessoa volta o prazo de
+    // antes. Só o prazo: o Salvar que mudou valor ou fechou link do cliente não oferece desfazer. Não mexe em valor.
+    // ------------------------------------------------------------------
+
+    public function desfazerDaJana(Request $request, int $id): JsonResponse
+    {
+        $this->exigirCriar();
+        $businessId = $this->businessId();
+        $rascunho = $request->integer('rascunho');
+        $userId = (int) auth()->id();
+        $rascunhos = app(\App\Services\Jana\RascunhosAoLado::class);
+        $tipo = \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::TIPO;
+
+        return DB::transaction(function () use ($businessId, $id, $rascunho, $userId, $rascunhos, $tipo) {
+            $orcamento = Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)
+                ->whereKey($id)->lockForUpdate()->firstOrFail();
+            $volta = $rascunho > 0 ? $rascunhos->paraDesfazer($businessId, $userId, $rascunho, $tipo, (int) $orcamento->id) : null;
+            if ($volta === null || ($volta['campo'] ?? null) !== 'prazo') {
+                return response()->json(['message' => 'Não dá mais para desfazer: passou o tempo ou já foi desfeito.'], 410);
+            }
+            if (! in_array($orcamento->status, self::EDITAVEIS, true)
+                || $orcamento->os()->where('business_id', $businessId)->exists()) {
+                return response()->json(['message' => "O orçamento {$orcamento->numero} está {$orcamento->status} e não pode mais ser alterado."], 422);
+            }
+            $agora = self::retrato($orcamento)['prazo'];
+            if ($agora !== ($volta['para'] ?? null)) {
+                return response()->json(['message' => 'O prazo mudou depois que você salvou: está '.self::dataRotulo($agora).'. Nada foi desfeito.'], 409);
+            }
+
+            $orcamento->data_prazo = $volta['de'] ?? null;
+            $orcamento->save();
+            $rascunhos->desfeito($businessId, $userId, $rascunho, $tipo, (int) $orcamento->id);
+
+            return response()->json([
+                'data_prazo' => $volta['de'] ?? null,
+                'message' => 'Desfeito: o prazo voltou para '.self::dataRotulo($volta['de'] ?? null).'.',
+            ], 200);
+        });
+    }
+
+    /**
+     * Prazo e valores gravados, para comparar antes e depois do Salvar (UC-JUNICA-38).
+     *
+     * @return array{prazo: string|null, valores: string}
+     */
+    private static function retrato(Orcamento $o): array
+    {
+        $prazo = $o->data_prazo === null ? null : \Illuminate\Support\Carbon::parse($o->data_prazo)->toDateString();
+        $valores = [];
+        foreach (['subtotal', 'desconto', 'extras', 'acabamentos', 'custo_instalacao', 'custo_entrega', 'total'] as $c) {
+            $valores[] = number_format((float) $o->getAttribute($c), 2, '.', '');
+        }
+
+        return ['prazo' => $prazo, 'valores' => implode('|', $valores)];
+    }
+
+    private static function dataRotulo(?string $data): string
+    {
+        return $data === null ? 'sem prazo' : \Illuminate\Support\Carbon::parse($data)->format('d/m/Y');
     }
 
     // ------------------------------------------------------------------

@@ -339,6 +339,8 @@ grava. A ficha recarrega e mostra o rascunho vencido.
 
 **Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
 
+> **2026-12-15:** o prazo do orçamento da gráfica ganhou "Desfazer" por 5 minutos, quando o Salvar mudou só o prazo. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-38).
+
 _2026-12-15 · feito para a etapa da OS da gráfica:_ o contrato `PreencheAoLado` ganhou `sem_volta` por campo. A etapa
 da OS só avança pela tela, então leva a frase, que a Jana diz e a ficha mostra acima do Salvar. "Desfazer" na conversa
 fica para o primeiro registro cuja tela saiba voltar.

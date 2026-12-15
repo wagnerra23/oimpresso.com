@@ -76,11 +76,20 @@ final class RascunhosAoLado
     /**
      * Fecha um rascunho aberto desta pessoa: `salvo` ou `descartado`. Falso se não era dela,
      * de outra empresa, de outro registro ou já estava fechado.
+     *
+     * `$volta` (só com `salvo`): o que o módulo precisa para desfazer o que foi salvo (UC-JUNICA-38). Nulo
+     * quando não há volta.
+     *
+     * @param  array<string, mixed>|null  $volta
      */
-    public function fechar(int $businessId, int $userId, int $id, string $estado, ?string $tipo = null, ?int $registroId = null): bool
+    public function fechar(int $businessId, int $userId, int $id, string $estado, ?string $tipo = null, ?int $registroId = null, ?array $volta = null): bool
     {
         if (! in_array($estado, ['salvo', 'descartado'], true)) {
             throw new \InvalidArgumentException("Estado de rascunho desconhecido: {$estado}");
+        }
+        $mudanca = ['estado' => $estado, 'updated_at' => now()];
+        if ($estado === 'salvo' && $volta !== null) {
+            $mudanca['volta'] = json_encode($volta, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         }
 
         return DB::table(self::TABELA)
@@ -90,7 +99,44 @@ final class RascunhosAoLado
             ->where('estado', 'aberto')
             ->when($tipo !== null, fn ($q) => $q->where('tipo', $tipo))
             ->when($registroId !== null, fn ($q) => $q->where('registro_id', $registroId))
-            ->update(['estado' => $estado, 'updated_at' => now()]) === 1;
+            ->update($mudanca) === 1;
+    }
+
+    /**
+     * O que desfazer de um rascunho que esta pessoa salvou há menos de {@see self::MINUTOS_PARA_DESFAZER}
+     * minutos, ou `null` (não era dela, de outra empresa ou registro, sem volta, já desfeito ou passou o tempo).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function paraDesfazer(int $businessId, int $userId, int $id, string $tipo, int $registroId): ?array
+    {
+        $r = $this->salvosRecentes($businessId, $userId, $id, $tipo, $registroId)->first(['volta']);
+        $volta = $r === null ? null : json_decode((string) $r->volta, true);
+
+        return is_array($volta) ? $volta : null;
+    }
+
+    /** Marca o rascunho salvo como `desfeito`. Falso se ele já não podia ser desfeito (ver {@see self::paraDesfazer}). */
+    public function desfeito(int $businessId, int $userId, int $id, string $tipo, int $registroId): bool
+    {
+        return $this->salvosRecentes($businessId, $userId, $id, $tipo, $registroId)
+            ->update(['estado' => 'desfeito', 'updated_at' => now()]) === 1;
+    }
+
+    /** Quanto tempo depois de salvar a pessoa ainda pode desfazer (o mesmo da mensagem, UC-JUNICA-38). */
+    public const MINUTOS_PARA_DESFAZER = 5;
+
+    private function salvosRecentes(int $businessId, int $userId, int $id, string $tipo, int $registroId): \Illuminate\Database\Query\Builder
+    {
+        return DB::table(self::TABELA)
+            ->where('id', $id)
+            ->where('business_id', $businessId)
+            ->where('user_id', $userId)
+            ->where('tipo', $tipo)
+            ->where('registro_id', $registroId)
+            ->where('estado', 'salvo')
+            ->whereNotNull('volta')
+            ->where('updated_at', '>=', now()->subMinutes(self::MINUTOS_PARA_DESFAZER));
     }
 
     private function abertos(int $businessId, int $userId, string $tipo, int $registroId): \Illuminate\Database\Query\Builder

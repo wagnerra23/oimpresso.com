@@ -164,3 +164,107 @@ it('UC-JUNICA-34 [T0] · o rascunho é só de quem pediu; e se o prazo mudou dep
     DB::table('comvis_orcamentos')->where('id', $this->orc)->update(['data_prazo' => Carbon::today()->addDays(20)->toDateString()]);
     expect(cvpTela($this, $this->operador, $this->orc)['vencido'])->toBeTrue();
 });
+
+/** Os valores gravados do orçamento, para provar que desfazer o prazo não mexe em valor. */
+function cvpValores(int $orc): array
+{
+    return (array) DB::table('comvis_orcamentos')->where('id', $orc)
+        ->first(['subtotal', 'desconto', 'extras', 'acabamentos', 'custo_instalacao', 'custo_entrega', 'total']);
+}
+
+/** Salva na calculadora o prazo que a Jana preencheu, como a tela manda. */
+function cvpSalvarDaJana($t, array $rascunho, string $prazo, array $mudar = [])
+{
+    $total = round((float) DB::table('comvis_orcamentos')->where('id', $t->orc)->value('total'), 2);
+
+    return cvpComo($t, $t->operador)->putJson("/comunicacao-visual/api/orcamentos/{$t->orc}", array_merge($t->payload, [
+        'data_prazo' => $prazo, 'rascunho' => $rascunho['rascunho'],
+    ], $mudar === [] ? ['total_mostrado' => $total] : $mudar));
+}
+
+it('UC-JUNICA-38 [T0] · salvar só o prazo da Jana oferece Desfazer, que volta só o prazo e só para quem salvou', function () {
+    if (! Schema::hasColumn('jana_rascunhos', 'volta')) {
+        $this->markTestSkipped('Requer a coluna volta em jana_rascunhos.');
+    }
+    $antes = cvpPrazo($this->orc);
+    $novo = Carbon::today()->addDays(12)->toDateString();
+    $r = cvpPreencher($this->biz->id, $this->operador, $this->numero, $novo);
+
+    $salvou = cvpSalvarDaJana($this, $r, $novo)->assertOk();
+    expect($salvou->json('desfazer.rascunho'))->toBe($r['rascunho'])
+        ->and($salvou->json('desfazer.rotulo'))->toBe('Desfazer: o prazo volta para '.Carbon::parse($antes)->format('d/m/Y'))
+        ->and(cvpPrazo($this->orc))->toBe($novo);
+    $valores = cvpValores($this->orc);
+
+    // Colega da mesma empresa não desfaz o que outra pessoa salvou; outra empresa nem acha o orçamento.
+    $colega = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->biz);
+    cvpComo($this, $colega)->postJson("/comunicacao-visual/api/orcamentos/{$this->orc}/desfazer-jana", ['rascunho' => $r['rascunho']])
+        ->assertStatus(410);
+    $daOutra = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->outra);
+    $this->actingAs($daOutra)->withSession(['user.business_id' => $this->outra->id, 'business.id' => $this->outra->id, 'user.id' => $daOutra->id])
+        ->postJson("/comunicacao-visual/api/orcamentos/{$this->orc}/desfazer-jana", ['rascunho' => $r['rascunho']])
+        ->assertNotFound();
+    expect(cvpPrazo($this->orc))->toBe($novo);
+
+    cvpComo($this, $this->operador)->postJson("/comunicacao-visual/api/orcamentos/{$this->orc}/desfazer-jana", ['rascunho' => $r['rascunho']])
+        ->assertOk()
+        ->assertJson(['data_prazo' => $antes, 'message' => 'Desfeito: o prazo voltou para '.Carbon::parse($antes)->format('d/m/Y').'.']);
+
+    // Só o prazo voltou: os valores gravados são os mesmos, campo a campo.
+    expect(cvpPrazo($this->orc))->toBe($antes)
+        ->and(cvpValores($this->orc))->toBe($valores)
+        ->and(DB::table('jana_rascunhos')->where('id', $r['rascunho'])->value('estado'))->toBe('desfeito');
+    // Uma vez só.
+    cvpComo($this, $this->operador)->postJson("/comunicacao-visual/api/orcamentos/{$this->orc}/desfazer-jana", ['rascunho' => $r['rascunho']])
+        ->assertStatus(410);
+    Mail::assertNothingSent();
+    Notification::assertNothingSent();
+});
+
+it('UC-JUNICA-38 [T0] · sem Desfazer quando o Salvar mudou valor ou fechou o link do cliente; e não desfaz depois do tempo nem sobre prazo mudado', function () {
+    if (! Schema::hasColumn('jana_rascunhos', 'volta')) {
+        $this->markTestSkipped('Requer a coluna volta em jana_rascunhos.');
+    }
+    $desfazer = fn (array $r) => cvpComo($this, $this->operador)
+        ->postJson("/comunicacao-visual/api/orcamentos/{$this->orc}/desfazer-jana", ['rascunho' => $r['rascunho']]);
+
+    // O Salvar mudou a quantidade também: o valor mudou, voltar só o prazo não seria desfazer.
+    $d1 = Carbon::today()->addDays(7)->toDateString();
+    $r1 = cvpPreencher($this->biz->id, $this->operador, $this->numero, $d1);
+    $itens = $this->payload['itens'];
+    $itens[0]['quantidade'] = 3;
+    expect(cvpSalvarDaJana($this, $r1, $d1, ['itens' => $itens])->assertOk()->json('desfazer'))->toBeNull();
+    $desfazer($r1)->assertStatus(410);
+    expect(cvpPrazo($this->orc))->toBe($d1);
+    $this->payload['itens'] = $itens;
+
+    // Havia um link aberto para o cliente: o Salvar fechou, e isso não volta.
+    cvpComo($this, $this->operador)->postJson("/comunicacao-visual/api/orcamentos/{$this->orc}/link")->assertSuccessful();
+    $d2 = Carbon::today()->addDays(8)->toDateString();
+    $r2 = cvpPreencher($this->biz->id, $this->operador, $this->numero, $d2);
+    expect(cvpSalvarDaJana($this, $r2, $d2)->assertOk()->json('desfazer'))->toBeNull();
+    $desfazer($r2)->assertStatus(410);
+
+    // Passou o tempo.
+    $d3 = Carbon::today()->addDays(9)->toDateString();
+    $r3 = cvpPreencher($this->biz->id, $this->operador, $this->numero, $d3);
+    expect(cvpSalvarDaJana($this, $r3, $d3)->assertOk()->json('desfazer'))->not->toBeNull();
+    Carbon::setTestNow(Carbon::now()->addMinutes(RascunhosAoLado::MINUTOS_PARA_DESFAZER + 1));
+    try {
+        $desfazer($r3)->assertStatus(410);
+    } finally {
+        Carbon::setTestNow();
+    }
+    expect(cvpPrazo($this->orc))->toBe($d3);
+
+    // O prazo mudou de novo depois do Salvar: não sobrescreve.
+    $d4 = Carbon::today()->addDays(10)->toDateString();
+    $r4 = cvpPreencher($this->biz->id, $this->operador, $this->numero, $d4);
+    expect(cvpSalvarDaJana($this, $r4, $d4)->assertOk()->json('desfazer'))->not->toBeNull();
+    $outro = Carbon::today()->addDays(30)->toDateString();
+    DB::table('comvis_orcamentos')->where('id', $this->orc)->update(['data_prazo' => $outro]);
+    $desfazer($r4)->assertStatus(409)->assertJsonFragment(['message' => 'O prazo mudou depois que você salvou: está '.Carbon::parse($outro)->format('d/m/Y').'. Nada foi desfeito.']);
+    expect(cvpPrazo($this->orc))->toBe($outro)
+        ->and(DB::table('jana_rascunhos')->where('id', $r4['rascunho'])->value('estado'))->toBe('salvo');
+    Mail::assertNothingSent();
+});
