@@ -1155,3 +1155,43 @@ Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 ## UC-MOTOR-434 · O "faz e me avisa" nunca manda o aviso de atraso
 Mesmo com a chave ligada, o aviso de atraso não pode ir para "faz e me avisa", e um recibo gravado por degrau não faz o aviso sair: só o sim do dono naquele cartão.
 Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-440 · Título a pagar esperando aprovação vira cartão
+Etapa 5 da tela única da Jana. Dado na empresa 98 um título a pagar aberto com aprovação pendente no Financeiro, o motor propõe o cartão "Aprovar pagamento" (`aprovar_pagamento`) com o fornecedor, o valor aberto (o valor em jogo) e o vencimento. Título já aprovado, sem fluxo de aprovação, a receber, quitado ou de outra empresa não vira cartão. A Forja lê só pelo contrato `AprovacaoDePagamento` do Financeiro, nunca `fin_titulos`.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-441 · O cartão mostra o título exato e diz que nada é pago
+O cartão traz número, fornecedor, valor e vencimento relidos agora e a frase "Aprovar aqui libera o pagamento no Financeiro; nada é pago nem sai do banco.", com o hash desse texto. Título que saiu de pendente (aprovado ou rejeitado no Financeiro) é dispensado.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-442 · Com a chave da empresa desligada, o sim não aprova
+Com a chave `janaSimAprovaPagamento` desligada na empresa (o padrão), o cartão aprovado fecha "preparada sem envio" com o motivo "A aprovação pelo cartão está desligada nesta empresa: aprove o título no Financeiro." e o título continua pendente.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-443 · Com a chave ligada, o sim do dono aprova o título e não paga nada
+Com a chave ligada, o sim do dono no cartão aprova o título no Financeiro: a aprovação vira "aprovado", com o dono como quem aprovou e a hora. Valor aberto, valor total, status e vencimento do título não mudam. Rodar de novo não aprova outra vez.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-444 · Título que deixou de ser pendente depois do sim não muda
+Se o título foi rejeitado no Financeiro entre o sim e a rodada, a tarefa fecha dispensada e o título fica rejeitado, com o motivo de antes.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-445 · Outra empresa nunca
+A tarefa da empresa 98 não roda como 99; o contrato não aprova título da 98 com o dono da 99; e a chave ligada na 98 não vale na 99.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-446 · O "faz e me avisa" e o código do WhatsApp nunca aprovam pagamento
+O tipo `aprovar_pagamento` só aceita "Eu aprovo cada um": o lote recusa o cartão de pagamento e ele continua pendente. Um recibo gravado por degrau fecha sem aprovar e o título continua pendente. Pelo WhatsApp, o cartão só se aprova pelo link, nunca pelo código.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-447 · Quem aprovou o cartão sem permissão no Financeiro não aprova o título
+O usuário da empresa sem `financeiro.titulo.aprovar` (nem papel Admin da empresa) aprova o cartão, mas o Financeiro recusa: a tarefa fecha "não aprovado" com "Sem permissão pra aprovar títulos financeiros." e o título continua pendente.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-448 · A regra de aprovar é do Financeiro, uma só para a tela e para o cartão
+O serviço do Financeiro lista só os pendentes a pagar abertos ou parciais da empresa pedida, do vencimento mais próximo; não aprova com usuário de outra empresa; aceita o papel Admin da empresa (como a tela); não aprova título que já não está pendente. A tela Visão Unificada passa pelo mesmo serviço.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-449 · Título que mudou de valor depois do sim espera o dono de novo
+Se o valor do título mudou entre o sim e a rodada, o texto de agora não é o que o dono viu: a tarefa fecha esperando nova aprovação e o título continua pendente O mesmo vale para aprovação sem o registro do texto visto.
+Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)

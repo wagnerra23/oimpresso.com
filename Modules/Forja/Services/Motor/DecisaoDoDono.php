@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
+use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
@@ -215,6 +216,8 @@ final class DecisaoDoDono
         });
     }
 
+    public const PAGAMENTO_SO_UM_POR_VEZ = 'Aprovar pagamento é um cartão por vez: abra o cartão e dê o sim nele.';
+
     /**
      * Aprova várias de uma vez (ADR 0497 item 3: lote mostrado inteiro). Cada item é conferido
      * sozinho, exatamente como a aprovação de um cartão: um que falha não derruba os outros.
@@ -237,6 +240,13 @@ final class DecisaoDoDono
                 continue;
             }
             $vistos[$id] = true;
+            // Aprovar pagamento é um cartão por vez: o sim é dado vendo aquele título, nunca no lote.
+            $acao = Tarefa::query()->where('business_id', $businessId)->whereKey($id)->value('acao_tipo');
+            if ($acao === AprovarPagamentoAcao::ACAO) {
+                $saida['falhas'][] = ['tarefa' => $id, 'erro' => self::PAGAMENTO_SO_UM_POR_VEZ];
+
+                continue;
+            }
             try {
                 $this->decidir($businessId, $id, self::APROVAR, $userId, null, $item['preparado_hash'] ?? null, $item['mensagem'] ?? null, null, $origem, $lote);
                 $saida['aprovadas'][] = $id;
@@ -429,7 +439,7 @@ final class DecisaoDoDono
     private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
-        if ($acao instanceof RascunhoDoGerente) {
+        if ($acao instanceof RascunhoDoGerente || $acao instanceof AprovarPagamentoAcao) {
             return $this->rascunhoVisto($businessId, $tarefa, $acao, $preparadoHash);
         }
         if (! ExecutorDeAcoes::mandaMensagem($acao)) {
@@ -499,16 +509,17 @@ final class DecisaoDoDono
     /**
      * Onda D: o rascunho interno (proposta de preço, lista de ligação) que o cartão mostrou vai no
      * recibo, com o hash. Nada sai da empresa, então o texto não se edita; se o cartão mandou o hash
-     * e o rascunho de agora é outro (os números mudaram), o dono confere de novo.
+     * e o rascunho de agora é outro (os números mudaram), o dono confere de novo. O cartão de aprovar
+     * pagamento usa o mesmo caminho: o recibo guarda o hash do título que o dono viu.
      *
      * @return array{previa: string, contexto: array<string, mixed>}
      *
      * @throws \DomainException rascunho diferente do que o dono viu
      */
-    private function rascunhoVisto(int $businessId, Tarefa $tarefa, RascunhoDoGerente $acao, ?string $preparadoHash): array
+    private function rascunhoVisto(int $businessId, Tarefa $tarefa, RascunhoDoGerente|AprovarPagamentoAcao $acao, ?string $preparadoHash): array
     {
         $base = $acao->preparar($businessId, $tarefa);
-        $envio = 'rascunho interno: nada sai da empresa';
+        $envio = $acao instanceof AprovarPagamentoAcao ? 'aprovação no Financeiro: nada é pago' : 'rascunho interno: nada sai da empresa';
         if (($base['status'] ?? null) !== 'pronto') {
             return ['previa' => $tarefa->titulo, 'contexto' => ['preparado_status' => (string) ($base['status'] ?? 'dispensada'), 'preparado_motivo' => $base['motivo'] ?? null, 'envio' => $envio]];
         }

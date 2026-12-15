@@ -229,6 +229,7 @@ return [
             \Modules\Forja\Services\Motor\Fontes\FuroDeCaixaFonte::class,           // revisar_furo_caixa
             \Modules\Forja\Services\Motor\Fontes\ContaAPagarSemSaldoFonte::class,   // pagar_conta_vencendo (onda D: sinal do Financeiro)
             \Modules\Forja\Services\Motor\Fontes\ExtratoSemConciliarFonte::class,   // conciliar_extrato (onda D: sinal do Financeiro)
+            \Modules\Forja\Services\Motor\Fontes\PagamentoEsperandoAprovacaoFonte::class, // aprovar_pagamento (etapa 5: contrato do Financeiro)
             // Vendas
             \Modules\Forja\Services\Motor\Fontes\OrcamentoParadoFonte::class,       // lembrar_orcamento
             \Modules\Forja\Services\Motor\Fontes\ClienteParadoFonte::class,         // reativar_cliente
