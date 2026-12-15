@@ -110,12 +110,13 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   - Sem o código do tipo, vale o texto `PRODUTO_TIPO` da linha, se for o nome de um modelo.
   - Sem nenhum dos dois, ou com modelo desconhecido, o tipo fica vazio.
   - A carga mostra quantos itens sem produto vieram com tipo.
-  - Banco que ainda não rodou a migration grava o item como antes, sem o tipo.
+  - Se o oimpresso ainda não tem a coluna nova, a carga para antes de gravar, com mensagem clara: o tipo
+    nunca se perde calado.
 - **Relatório:** nenhum relatório lê os itens sem produto hoje (eles só aparecem na própria venda). O
   tipo fica guardado para quando um relatório de compras os incluir (ex.: separar insumo de despesa).
 - **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
   `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`,
-  `test_uc_mig_11_banco_sem_a_coluna_nova_grava_o_item_como_antes`. Esses testes rodam só localmente:
+  `test_uc_mig_11_banco_sem_a_coluna_nova_para_sem_gravar_nada`. Esses testes rodam só localmente:
   nenhuma lane do CI roda os testes de `scripts/legacy-migration/`.
 
 ## UC-MIG-12 · Composição, Personalizado e Fórmula
