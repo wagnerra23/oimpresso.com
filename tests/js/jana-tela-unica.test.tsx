@@ -719,6 +719,22 @@ describe('tela única da Jana', () => {
       expect(await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' })).toBeTruthy();
       expect(screen.getByRole('tab', { name: /OS 4/ })).toBeTruthy();
       expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+      // Abre direto na tela do módulo, não no resumo.
+      expect((screen.getByTitle('Tela de Ficha de os_grafica 4') as HTMLIFrameElement).getAttribute('src')).toBe('/x?lado=1');
+      expect(screen.getByRole('button', { name: 'Tela' }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('UC-JUNICA-31: o registro aberto por botão continua no resumo; pedido depois na conversa, a mesma aba passa à tela', async () => {
+      responde();
+      montar({ ehDono: false, telasAoLadoNaConversa: true });
+      tocar('Resposta com registros');
+      tocar('OS 4');
+      expect(await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' })).toBeTruthy();
+      expect(screen.queryByTitle('Tela de Ficha de os_grafica 4')).toBeNull();
+
+      tocar('Resposta que abre a OS');
+      expect(await screen.findByTitle('Tela de Ficha de os_grafica 4')).toBeTruthy();
+      expect(screen.getAllByRole('tab', { name: /OS 4/ })).toHaveLength(1);
     });
 
     it('UC-JUNICA-31: chave desligada, a tela não abre sozinha', () => {
