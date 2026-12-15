@@ -4,6 +4,7 @@ namespace App\Support\Shell;
 
 use App\Services\FeatureFlagService;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -52,7 +53,36 @@ final class MolduraAoLado
             $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'");
             $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         }
+        if ($request->query('lado') === '1' && $response instanceof RedirectResponse) {
+            self::seguirNoQuadro($request, $response);
+        }
 
         return $response;
+    }
+
+    /**
+     * A primeira carga do quadro é um GET comum, sem o cabeçalho: se a tela redireciona (ex.:
+     * `/cliente/{id}` → `/cliente?contact_id=`), o destino perderia o `lado=1` e viria com o menu.
+     * Só para endereço do próprio sistema; redirecionamento para fora fica como está.
+     */
+    private static function seguirNoQuadro(Request $request, RedirectResponse $response): void
+    {
+        $alvo = $response->getTargetUrl();
+        $partes = parse_url($alvo);
+        if ($partes === false || str_starts_with($alvo, '//')) {
+            return;
+        }
+        $host = $partes['host'] ?? null;
+        if ($host !== null && strcasecmp($host, $request->getHost()) !== 0) {
+            return;
+        }
+        parse_str($partes['query'] ?? '', $consulta);
+        if (($consulta['lado'] ?? null) === '1') {
+            return;
+        }
+        $consulta['lado'] = '1';
+
+        $base = $host !== null ? ($partes['scheme'] ?? $request->getScheme()).'://'.$host.(isset($partes['port']) ? ':'.$partes['port'] : '') : '';
+        $response->setTargetUrl($base.($partes['path'] ?? '/').'?'.http_build_query($consulta).(isset($partes['fragment']) ? '#'.$partes['fragment'] : ''));
     }
 }
