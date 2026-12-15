@@ -131,6 +131,7 @@ def main() -> int:
         "atualizados": 0, "historico_texto": 0, "antigas_removidas": 0,
         "medidas": 0, "medidas_nao_conferem": 0,
     }
+    sem_venda: list[str] = []  # amostra de CODVENDA sem venda importada, para o relatório
 
     if args.target == "dry-run":
         print("\n[Dry-run mode — vou só contar linhas, não conectar MySQL]")
@@ -270,13 +271,13 @@ def main() -> int:
                     continue
 
                 # Resolve transaction_id
+                # Só pelo código exato, como o Delphi liga (VENDA.CODIGO = VENDA_PRODUTO.CODVENDA).
+                # Tirar o "-N" e tentar de novo pendurava o item numa venda que não é a dele.
                 tx_id = transaction_lookup.get(codvenda)
                 if tx_id is None:
-                    # Fallback: tenta sem o suffix -N
-                    if "-" in codvenda:
-                        tx_id = transaction_lookup.get(codvenda.split("-")[0])
-                if tx_id is None:
                     stats["skipped_no_transaction"] += 1
+                    if len(sem_venda) < 20:
+                        sem_venda.append(codvenda)
                     continue
 
                 legacy = str(item.get("CODIGO") or "").strip()
@@ -447,7 +448,8 @@ def main() -> int:
     print(f"  Lidos                    : {stats['lidos']}")
     print(f"  Transactions processadas : {stats['transactions_processadas']}")
     print(f"  Items INSERT             : {stats['inserts']}")
-    print(f"  Skipped (sem transaction): {stats['skipped_no_transaction']}")
+    print(f"  Skipped (sem transaction): {stats['skipped_no_transaction']}"
+          + (f" (ex.: {', '.join(sem_venda)})" if sem_venda else ""))
     print(f"  Items atualizados        : {stats['atualizados']}")
     print(f"  Cargas antigas removidas : {stats['antigas_removidas']}")
     print(f"  Só texto (sem produto)   : {stats['historico_texto']}")
