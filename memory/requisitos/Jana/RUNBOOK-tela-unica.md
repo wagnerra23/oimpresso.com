@@ -215,3 +215,50 @@ Ponto só fornece sinais (férias e divergência) e não muda.
   `Modules/Jana/Motor` sem esperar a etapa 8, só mudança de pasta, sem renomear as tabelas `forja_motor_*`.
 - Quem usa: só o dono, ou a equipe também, cada um com o que pode ver? Recomendação: começar pelo dono.
 - Plano: a Jana entra em todos os pacotes ou só no Jana Pro?
+- ~~Quem confirma a mudança feita pelo chat~~ **decidido em 2026-12-15:** "o formulário preenchido esperando salvar,
+  como o Claude Code". A Jana preenche a tela ao lado e a pessoa salva ou descarta (§7 e §8).
+
+## 7. Papéis (decisão de [W] em 2026-12-15)
+
+[W]: "software do futuro vai ser só chat, módulo base e representação ao lado. Hoje ainda vai precisar das telas,
+mas ela vai ter que se adaptar para aparecer ao lado do chat: a pessoa pede, o chat encontra, abre e modifica ao
+lado" — "a pessoa ou o próprio chat" — "o formulário preenchido esperando salvar, como o Claude Code".
+
+| Papel | Faz | Não faz |
+|---|---|---|
+| **Pessoa** (dono ou usuário) | Pede no chat, vê a tela ao lado, edita, **Salva** ou **Descarta**. É a única que confirma uma mudança. | — |
+| **Jana** (o chat) | Entende o pedido, encontra o registro, abre a tela ao lado e **preenche o formulário** como rascunho, com o antes → depois marcado. Explica o que mudou e por quê. | Não salva. Não calcula valor nem estoque. Não vê nem preenche o que a pessoa não pode. Não grava por outro caminho que não o do módulo. |
+| **Módulo** (a base) | É dono do dado e da regra: confere empresa e permissão no servidor, valida, calcula preço, total e estoque, e grava. Um só caminho de gravação para a pessoa e para a Jana. | Não confia no que chega do navegador nem da IA: recalcula. |
+| **Tela ao lado** (a representação) | A **mesma tela do sistema**, no modo lateral: mostra o registro, recebe o rascunho da Jana, marca os campos alterados, tem Salvar e Descartar e avisa o chat quando salva. | Não é uma segunda tela nem um resumo: as funções são as da tela. O que não couber ao lado abre a tela inteira. |
+| **Moldura lateral** (`/ia/unica`) | Abre a tela por tipo e id, até três em abas, guardadas por conversa; recarrega depois de salvar e conta à conversa o que mudou. | Não tem regra de negócio. |
+| **Cartão de decisão** (motor) | Fica para o que **não tem tela**: cobrança e recado, ações em lote, trabalho em segundo plano. | Não substitui a tela quando ela existe. |
+
+**Regra única de salvar:** quem salva é sempre a pessoa, na tela ao lado. Mudança que mexe em valor, estoque,
+envio a cliente ou que não tem volta mostra o antes → depois do módulo (regra mestre) antes do Salvar.
+
+**A ficha resumo de hoje** (§4 etapa 4) vira só o estado "carregando" da tela, e sai de cada tipo quando a tela
+dele couber ao lado. O orçamento pela conversa (UC-JUNICA-23, hoje um cartão) passa a abrir a calculadora da
+Comunicação visual preenchida quando ela couber ao lado.
+
+## 8. Telas ao lado de verdade — etapas
+
+Casos de uso: UC-JUNICA-27 a 37 em `resources/js/Pages/Jana/TelaUnica.casos.md`. Cada tela adaptada ganha o caso
+"abre ao lado" no `.casos.md` dela, e o teste que ela já tem passa a rodar também no modo lateral: um teste por tela,
+não um por tela e outro por painel.
+
+1. **Moldura:** abrir a tela real por tipo e id na lateral (modo lateral, sem o menu do sistema), abas por conversa,
+   recarregar e avisar o chat depois de salvar (UC-JUNICA-27, 29, 36, 37).
+2. **Rascunho da Jana:** a ferramenta preenche o formulário pela regra do módulo, com o antes → depois, e espera
+   Salvar (UC-JUNICA-30, 31, 32, 33).
+3. **Telas, uma por PR, na ordem do que a Jana mais cita:** venda e orçamento (já abre em gaveta por
+   `/sells?open=`), OS da gráfica, cliente, título a receber e a pagar, orçamento da gráfica (UC-JUNICA-28).
+4. **Desfazer e conflito** onde o módulo permite (UC-JUNICA-33, 34).
+5. **Cartão só para o que não tem tela** (UC-JUNICA-35).
+
+**Custo (pergunta de [W] em 2026-12-15: "refazer duas vendas ou duas compras inteiras vai custar caro?").** Não se
+refaz tela nenhuma. A tela ao lado é a **mesma rota** do módulo carregada num quadro sem menu (`?lado=1`); dentro do
+quadro a largura é a do painel, e as telas que já se ajustam ao celular se ajustam ali. O que se constrói uma vez só,
+para todas as telas: a moldura sem menu (etapa 1) e a proposta da Jana guardada no servidor que o formulário lê e
+destaca (etapa 2). O que cada tela paga: caber em cerca de 576 px e ler a proposta no próprio formulário; o salvar,
+as regras e os testes continuam os dela. Pesquisa e medição no código em
+[`2026-12-15-arte-registro-ao-lado-da-conversa.md`](../../sessions/2026-12-15-arte-registro-ao-lado-da-conversa.md).
