@@ -97,14 +97,20 @@ it('UC-SHELL-09 · pelo middleware: mesma rota, mesmo status; ao lado vem a mold
 it('UC-SHELL-09 · a empresa gravada na sessão depois deste middleware (1ª tela após o login) ainda abre ao lado', function () {
     // Na pilha real o HandleInertiaRequests (grupo web) roda antes do SetSessionData, que só
     // então grava `user.business_id`. A moldura tem de ler a empresa na hora de desenhar.
-    $gravaEmpresaDepois = function ($request, $next) {
-        $request->session()->put('user.business_id', 98);
-
-        return $next($request);
-    };
-    Route::middleware([StartSession::class, HandleInertiaRequests::class, $gravaEmpresaDepois])
+    Route::middleware([StartSession::class, HandleInertiaRequests::class, MolduraGravaEmpresaDepois::class])
         ->get('/_teste/moldura-pos-login', fn () => response((string) value(Inertia::getShared('shell')['moldura'] ?? 'sem')));
 
     expect($this->get('/_teste/moldura-pos-login?lado=1')->getContent())->toBe('lado')
         ->and($this->get('/_teste/moldura-pos-login')->getContent())->toBe('inteira');
 });
+
+/** Faz o papel do SetSessionData: grava a empresa na sessão DEPOIS do HandleInertiaRequests. */
+final class MolduraGravaEmpresaDepois
+{
+    public function handle($request, \Closure $next)
+    {
+        $request->session()->put('user.business_id', 98);
+
+        return $next($request);
+    }
+}
