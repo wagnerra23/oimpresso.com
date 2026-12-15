@@ -11,10 +11,13 @@
 // uma pelo parâmetro `fila`. O total aqui é a soma das vendas — o teto da devolução; o
 // valor final sai dos itens no registro.
 //
-// Carimbada do PT-01 Lista por criar-tela.mjs (UI-0013). Sem "Não é devolução?" (onda 9).
+// Carimbada do PT-01 Lista por criar-tela.mjs (UI-0013).
 // Onda 8 (consignação): com a chave VENDAS_CONSIGNACAO ligada, o filtro "Consignação" lista as
 // remessas com unidades em poder do revendedor e "Fazer acerto" abre o acerto
 // (/vendas/consignacoes/{id}/acerto → Sells/Consignacao/Acerto). UC-SRCRE-12.
+// Onda 9 (desvios): com a chave DEVOLUCAO_DESVIOS ligada, "Não é devolução?" no pé da seção 1 abre o
+// painel de garantia ou de remessa e retorno (CFOPs + "Abrir" para o processo que já existe), que troca
+// o corpo da seção 1 e a lateral. Só informa. _components/desvios.tsx · UC-SRCRE-13.
 // Refs: Create.charter.md · Create.casos.md (UC-SRCRE-*) ·
 //       memory/requisitos/Sells/RUNBOOK-sell-return-create.md · ADR 0093
 
@@ -33,6 +36,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Com
 import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { urlDoRegistro } from './_components/devolucaoFila';
+import { AsideDesvio, BlocoDesvio, PainelDesvio } from './_components/desvios';
+import { subDoDesvio, tituloDoAside, type DesvioEscolhido, type Desvios } from './_components/desviosTipos';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade SellReturnController@origemVendas
@@ -69,6 +74,8 @@ interface SellReturnCreateProps {
   remessas?: RemessaAberta[]; // deferida (grupo "origem"); só no filtro Consignação
   filtros: { nota: FiltroNota; q: string };
   consignacao?: boolean;
+  /** Onda 9: painel "Não é devolução?"; null com a chave DEVOLUCAO_DESVIOS desligada. */
+  desvios?: Desvios | null;
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -189,7 +196,8 @@ const colunas: ColumnDef<VendaOrigem>[] = [
 // ──────────────────────────────────────────────────────────────
 // COMPONENTE
 // ──────────────────────────────────────────────────────────────
-export default function SellReturnCreate({ vendas, remessas, filtros, consignacao = false }: SellReturnCreateProps) {
+export default function SellReturnCreate({ vendas, remessas, filtros, consignacao = false, desvios = null }: SellReturnCreateProps) {
+  const [desvio, setDesvio] = useState<DesvioEscolhido | null>(null);
   const ehConsignacao = filtros.nota === 'consig';
   const filtrosNota = consignacao ? [...FILTROS_NOTA, FILTRO_CONSIGNACAO] : FILTROS_NOTA;
   const trocarFiltro = (nota: string) =>
@@ -274,9 +282,12 @@ export default function SellReturnCreate({ vendas, remessas, filtros, consignaca
         <Card>
           <CardHeader>
             <CardTitle>1 · Origem da devolução</CardTitle>
-            <CardDescription>Escolha a venda finalizada que está voltando.</CardDescription>
+            <CardDescription>{desvios && desvio ? subDoDesvio(desvios) : 'Escolha a venda finalizada que está voltando.'}</CardDescription>
           </CardHeader>
           <CardContent>
+            {desvios && desvio ? (
+              <PainelDesvio desvios={desvios} escolhido={desvio} onVoltar={() => setDesvio(null)} />
+            ) : (
             <Stack gap={3}>
             <Inline data-contract="filtros" wrap align="center" gap={3}>
               <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Vendas finalizadas</span>
@@ -330,10 +341,23 @@ export default function SellReturnCreate({ vendas, remessas, filtros, consignaca
                 ? 'Consignação: no acerto, o que o revendedor vendeu vira venda em nome dele e o que sobrou volta ao estoque.'
                 : 'Com NF-e, a devolução pode gerar a nota de devolução com os tributos da nota original. Sem nota, como nas vendas da Rota Livre, o retorno só ajusta a venda, o estoque e o financeiro.'}
             </p>
+            {desvios && <BlocoDesvio onEscolher={setDesvio} />}
             </Stack>
+            )}
           </CardContent>
         </Card>
 
+        {desvios && desvio ? (
+          <Card className="h-fit" data-contract="lateral-desvio">
+            <CardHeader>
+              <CardTitle>{tituloDoAside(desvio)}</CardTitle>
+              <CardDescription>Fora da tela de devolução</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AsideDesvio desvios={desvios} escolhido={desvio} />
+            </CardContent>
+          </Card>
+        ) : (
         <Card className="h-fit" data-contract="totalizador">
           <CardHeader>
             <CardTitle>Fechamento fiscal</CardTitle>
@@ -389,6 +413,7 @@ export default function SellReturnCreate({ vendas, remessas, filtros, consignaca
             </Stack>
           </CardContent>
         </Card>
+        )}
       </Grid>
     </AppShellV2>
   );

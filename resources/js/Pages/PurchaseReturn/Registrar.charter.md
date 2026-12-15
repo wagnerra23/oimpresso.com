@@ -3,7 +3,7 @@ page: /purchase-return/compra/{compra}
 component: resources/js/Pages/PurchaseReturn/Registrar.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-10"
+last_validated: "2026-12-14"
 parent_module: Compras
 related_prototype: prototipo-ui/cowork/Wagner/devolucao-v3-2.html
 alcance:
@@ -56,6 +56,9 @@ Achar a NF-e de entrada do fornecedor e devolver parte (ou tudo) do que veio nel
   o Financeiro agrupar), o fornecedor devolve o dinheiro (conta a receber com forma e vencimento) ou crédito com o
   fornecedor (`FinanceiroDaDevolucaoCompra`). Concluir só libera com o acerto escolhido. Compra sem nota: lançado ao
   concluir. Compra com NF-e: lançado quando a mercadoria sai (nota autorizada ou saída registrada à mão).
+- G9 (onda 9, chave `DEVOLUCAO_DESVIOS`) "Não é devolução?" no pé da seção 1: garantia do fornecedor e as remessas e
+  retornos com os CFOPs do lado da empresa, trocando o corpo da seção 1 e a lateral. Do lado da compra nenhum desses
+  processos existe ainda: o "Abrir" vem cinza com o aviso (`DesviosDaDevolucao`).
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
@@ -64,6 +67,7 @@ Achar a NF-e de entrada do fornecedor e devolver parte (ou tudo) do que veio nel
 - ❌ Não mexe na parcela a pagar da compra: o abatimento é uma parcela a receber, que o Financeiro agrupa.
 - ❌ Não dá validade ao crédito com o fornecedor ("a regra é deles" — Luiz, 2026-12-11).
 - ❌ Com a chave da onda 7 desligada, nada de G7/G8: a mercadoria sai do local da compra ao concluir, como antes.
+- ❌ O painel "Não é devolução?" não grava, não emite nota e não mexe em estoque nem em valor: só explica.
 - ❌ Não guarda o XML quando a entrada por XML (`nfebrasil.entrada_xml_enabled`) está desligada: só lê para achar a compra.
 
 ## UX Targets
