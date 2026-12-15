@@ -7,6 +7,8 @@ related_adrs: ["0093-multi-tenant-isolation-tier-0", "0501-jana-modulo-nucleo-to
 
 # Chat no centro, a tela ao lado
 
+## Contexto
+
 Perguntas de [W]: *"vai fazer cartões? para cada tela? então sempre vai existir duas tela? e as funções das telas?
 usabilidade tudo em dobro? testes?"* e *"planeje melhor, pesquise"*. Diretrizes do mesmo dia:
 
