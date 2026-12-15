@@ -15,12 +15,15 @@ class MigrarTudo(unittest.TestCase):
 
     def rodar(self, *args, falha=None):
         """Roda o orquestrador sem rodar os scripts filhos. Guarda {script: argumentos} em self.filhos."""
-        self.filhos = {}
+        self.filhos, self.chamadas = {}, []
 
         def filho(cmd, **_):
             nome = Path(cmd[1]).name
+            self.chamadas.append((nome, cmd[2:]))
+            self.filhos.pop(nome, None)  # ordem = última chamada de cada script
             self.filhos[nome] = cmd[2:]
-            return mock.Mock(returncode=9 if nome == falha else 0)
+            pedido = falha(nome, cmd[2:]) if callable(falha) else nome == falha
+            return mock.Mock(returncode=9 if pedido else 0)
 
         with mock.patch("subprocess.run", filho):
             return rodar("migrar-tudo.py", None, self.oi, "--alias", "x", "--target-business", "98", *args)
@@ -42,6 +45,19 @@ class MigrarTudo(unittest.TestCase):
             fonte = (PASTA / script).read_text(encoding="utf-8")
             for opcao in (a for a in args if a.startswith("--")):
                 self.assertIn(f'"{opcao}"', fonte, f"{script} não aceita {opcao}")
+
+    def test_nota_aberta_sem_produto_para_tudo_antes_de_gravar(self):
+        rc, saida = self.rodar("--target", "local")
+        self.assertEqual(rc, 0, saida)
+        self.assertEqual(self.chamadas[0][0], "import-compras.py")
+        self.assertIn("--so-conferir", self.chamadas[0][1])
+        rc, saida = self.rodar("--target", "local",
+                               falha=lambda nome, args: nome == "import-compras.py" and "--so-conferir" in args)
+        self.assertEqual(rc, 9, saida)
+        self.assertEqual([n for n, _ in self.chamadas], ["import-compras.py"])
+        self.assertIn("Nada foi migrado", saida)
+        self.rodar("--target", "local", "--skip-compras")
+        self.assertNotIn("import-compras.py", self.filhos)
 
     def test_para_se_o_local_for_de_outra_empresa_ou_houver_duvida(self):
         self.assertEqual(self.rodar("--target", "local", "--location-id", "1")[0], 5)

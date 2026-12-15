@@ -242,6 +242,15 @@ def main() -> int:
         def limit_arg() -> list[str]:
             return ["--limit", str(args.limit)] if args.limit > 0 else []
 
+        # 0) Antes de gravar qualquer coisa: nota de compra ABERTA com item sem produto no Delphi
+        #    para a migração inteira (decisão [W] 2026-12-15). Resolve-se no Delphi e roda de novo.
+        if not args.skip_compras:
+            rc = run_script("import-compras.py", base_args() + ["--so-conferir"], env)
+            if rc != 0:
+                print("❌ Há notas de compra abertas com item sem produto no Delphi: resolva lá e rode de novo. "
+                      "Nada foi migrado.", file=sys.stderr)
+                return rc
+
         # 1) Contas bancárias → fin_contas_bancarias + accounts_legacy_map
         if not args.skip_contas:
             cmd = base_args()
