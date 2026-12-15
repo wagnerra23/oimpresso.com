@@ -149,7 +149,7 @@ def complementos(args, base: list[str], datas: list[str], limite: list[str], loc
     if not args.skip_estoque:
         passos.append(("import-estoque.py", base + limite + no_local, False))
     if not args.skip_compras:
-        passos.append(("import-compras.py", base + datas + limite + no_local + ["--conferir-tabela"], False))
+        passos.append(("import-compras.py", base + datas + limite + no_local, False))
     return passos
 
 
