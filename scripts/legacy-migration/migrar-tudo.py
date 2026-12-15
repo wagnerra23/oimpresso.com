@@ -216,7 +216,8 @@ def main() -> int:
 
         # 4) Produtos → products + variations (sem filtro de data — catálogo é global)
         if not args.skip_produtos:
-            rc = run_script("import-produtos.py", base_args(), env)
+            # Inativos vão junto: venda e compra antigas apontam para eles e perderiam o item.
+            rc = run_script("import-produtos.py", base_args() + ["--incluir-inativos"], env)
             if rc != 0:
                 print(f"❌ produtos falhou rc={rc}", file=sys.stderr)
                 return rc
