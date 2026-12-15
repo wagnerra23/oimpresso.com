@@ -21,12 +21,18 @@ use Illuminate\Support\Facades\DB;
  *   php artisan sells:datas-trocadas            (todas as empresas, tabela)
  *   php artisan sells:datas-trocadas --json
  *   php artisan sells:datas-trocadas --business=98
+ *   php artisan sells:datas-trocadas --json --detalhe   (lista cada venda trocada, até 50 por empresa)
+ *
+ * O detalhe serve para separar o erro da tela de um lote importado ou de uma data
+ * digitada: hora gravada × hora de criação, origem (importação, API, tela) e quantas
+ * vendas a empresa criou no mesmo dia. Só ids, datas, status e marcadores; sem cliente nem valor.
  */
 class SellsDatasTrocadasCommand extends Command
 {
     protected $signature = 'sells:datas-trocadas
         {--business=* : Limita a estes business_id (padrão: todas as empresas)}
-        {--json : Saída em JSON}';
+        {--json : Saída em JSON}
+        {--detalhe : Lista cada venda trocada (até 50 por empresa), sem cliente nem valor}';
 
     protected $description = 'Conta vendas gravadas com dia e mês trocados (só leitura, sem correção).';
 
@@ -56,8 +62,31 @@ class SellsDatasTrocadasCommand extends Command
         return false;
     }
 
+    /**
+     * Minutos entre a hora gravada na venda e a hora de criação (criação − venda), no
+     * intervalo −720..720. No erro da tela a hora gravada é a de quando a tela abriu, então
+     * a diferença é de poucos minutos (ou o fuso, se created_at estiver em outro fuso).
+     */
+    public static function minutosEntreHoras(string $dataVenda, string $criadaEm): int
+    {
+        $m = fn (string $d) => (int) substr($d, 11, 2) * 60 + (int) substr($d, 14, 2);
+        $dif = $m($criadaEm) - $m($dataVenda);
+        if ($dif > 720) {
+            $dif -= 1440;
+        } elseif ($dif < -720) {
+            $dif += 1440;
+        }
+
+        return $dif;
+    }
+
     public function handle(): int
     {
+        $detalhe = (bool) $this->option('detalhe');
+        $extras = array_values(array_filter(
+            ['invoice_no', 'status', 'sub_type', 'is_direct_sale', 'is_created_from_api', 'import_batch', 'source', 'created_by'],
+            fn ($c) => \Illuminate\Support\Facades\Schema::hasColumn('transactions', $c)
+        ));
         $filtro = array_map('intval', array_filter((array) $this->option('business')));
 
         $empresas = DB::table('business')
@@ -71,6 +100,7 @@ class SellsDatasTrocadasCommand extends Command
         foreach ($empresas as $empresa) {
             $r = ['business_id' => (int) $empresa->id, 'date_format' => (string) $empresa->date_format,
                 'vendas' => 0, 'trocadas' => 0, 'no_futuro' => 0, 'primeira' => null, 'ultima' => null];
+            $lista = [];
 
             DB::table('transactions')
                 ->where('business_id', $empresa->id)
@@ -79,7 +109,7 @@ class SellsDatasTrocadasCommand extends Command
                 ->whereNotNull('created_at')
                 ->select(['id', 'transaction_date', 'created_at'])
                 ->orderBy('id')
-                ->chunkById(5000, function ($vendas) use (&$r) {
+                ->chunkById(5000, function ($vendas) use (&$r, &$lista, $detalhe) {
                     foreach ($vendas as $v) {
                         $r['vendas']++;
                         if (! self::foiTrocada((string) $v->transaction_date, (string) $v->created_at)) {
@@ -92,6 +122,9 @@ class SellsDatasTrocadasCommand extends Command
                         $dia = substr((string) $v->created_at, 0, 10);
                         $r['primeira'] = $r['primeira'] === null || $dia < $r['primeira'] ? $dia : $r['primeira'];
                         $r['ultima'] = $r['ultima'] === null || $dia > $r['ultima'] ? $dia : $r['ultima'];
+                        if ($detalhe && count($lista) < 50) {
+                            $lista[] = (int) $v->id;
+                        }
                     }
                 });
 
@@ -99,7 +132,16 @@ class SellsDatasTrocadasCommand extends Command
                 $total[$k] += $r[$k];
             }
             if ($r['trocadas'] > 0) {
+                if ($detalhe) {
+                    $r['detalhe'] = $this->detalhar((int) $empresa->id, $lista, $extras);
+                }
                 $linhas[] = $r;
+            }
+        }
+
+        if ($detalhe && ! $this->option('json')) {
+            foreach ($linhas as $l) {
+                $this->line('Empresa '.$l['business_id'].': '.json_encode($l['detalhe'], JSON_UNESCAPED_SLASHES));
             }
         }
 
@@ -122,9 +164,56 @@ class SellsDatasTrocadasCommand extends Command
         $this->info(sprintf('%d empresas lidas · %d vendas · %d com dia e mês trocados · %d delas no futuro',
             count($empresas), $total['vendas'], $total['trocadas'], $total['no_futuro']));
         if ($linhas !== []) {
-            $this->table(array_keys($linhas[0]), $linhas);
+            $semDetalhe = array_map(fn ($l) => array_diff_key($l, ['detalhe' => 1]), $linhas);
+            $this->table(array_keys($semDetalhe[0]), $semDetalhe);
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Cada venda trocada com os marcadores de origem, e as vendas que a empresa criou
+     * nos mesmos dias (para ver se o dia inteiro saiu trocado ou só um lote).
+     *
+     * @param  list<int>  $ids
+     * @param  list<string>  $extras
+     * @return array<string, mixed>
+     */
+    private function detalhar(int $businessId, array $ids, array $extras): array
+    {
+        $vendas = DB::table('transactions')
+            ->where('business_id', $businessId)
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->get(array_merge(['id', 'transaction_date', 'created_at', 'updated_at'], $extras));
+
+        $itens = [];
+        $dias = [];
+        foreach ($vendas as $v) {
+            $item = ['id' => (int) $v->id, 'gravada' => (string) $v->transaction_date, 'criada' => (string) $v->created_at,
+                'alterada' => (string) $v->updated_at,
+                'min_criacao_menos_gravada' => self::minutosEntreHoras((string) $v->transaction_date, (string) $v->created_at)];
+            foreach ($extras as $c) {
+                $item[$c] = $v->{$c};
+            }
+            $itens[] = $item;
+            $dias[substr((string) $v->created_at, 0, 10)] = true;
+        }
+
+        $mesmoDia = [];
+        foreach (array_keys($dias) as $dia) {
+            $doDia = DB::table('transactions')
+                ->where('business_id', $businessId)
+                ->where('type', 'sell')
+                ->whereDate('created_at', $dia)
+                ->get(['transaction_date', 'created_at']);
+            $mesmoDia[$dia] = [
+                'vendas_criadas' => $doDia->count(),
+                'trocadas' => $doDia->filter(fn ($v) => self::foiTrocada((string) $v->transaction_date, (string) $v->created_at))->count(),
+                'gravadas_no_proprio_dia' => $doDia->filter(fn ($v) => substr((string) $v->transaction_date, 0, 10) === $dia)->count(),
+            ];
+        }
+
+        return ['vendas' => $itens, 'mesmo_dia' => $mesmoDia];
     }
 }

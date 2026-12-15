@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor;
 
+use App\Contracts\Motor\HistoricoDaConversa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use Modules\Forja\Entities\Motor\Conversa;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Resultado;
 use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Coletores\TitulosVencidosColetor;
+use Modules\Forja\Services\Motor\EmailEAgenda\DadoDeFora;
 use Modules\Forja\Services\Motor\Fontes\AtrasoPrevistoFonte;
 use Modules\Forja\Services\Motor\Gerente\InterpretadorDePedidos;
 use Modules\Forja\Services\Motor\Gerente\PedidoAoGerente;
@@ -67,6 +68,11 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
+    /** Quem escreveu a resposta. */
+    public const REGRA = 'regra';
+
+    public const IA = 'ia';
+
     public const INTENCOES = ['nao_cobrar', 'maiores_vencidos', 'degrau', 'cobrar', 'recado', 'ajuste', 'recusadas', 'decidir', 'conferencia', 'vai_atrasar', 'por_que', 'resultado', 'prioridades', 'sinais', 'ajuda', 'tarefa', 'lembrete', 'rotina', 'vigia', 'trabalho_longo', 'memoria_lembrar', 'memoria_esquecer', 'memoria_ver', 'ja_falei'];
 
     /** Quantos botões, no máximo, acompanham uma resposta. */
@@ -110,7 +116,8 @@ class ConversaComDono
     ) {}
 
     /**
-     * Fluxo da tela: confere o limite por hora do usuário, responde e grava a troca. Os botões
+     * Fluxo da tela: confere o limite por hora do usuário, responde e guarda a troca na
+     * conversa da pessoa com a Jana ({@see HistoricoDaConversa}). Os botões
      * (`acoes`) não são gravados: no histórico eles são refeitos das fontes, com o estado de agora.
      *
      * @return array{id: int, pergunta: string, resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, acoes: list<array<string, int|string>>, criada_em: string|null}
@@ -128,16 +135,12 @@ class ConversaComDono
         $pergunta = trim($pergunta);
         $resposta = $this->responder($businessId, $pergunta, null, $userId, true);
 
-        $troca = Conversa::query()->create([
-            'business_id'  => $businessId,
-            'user_id'      => $userId,
-            'pergunta'     => $pergunta,
-            'resposta'     => $resposta['resposta'],
-            'fontes'       => $resposta['fontes'],
-            'redigido_por' => $resposta['redigido_por'],
-        ]);
+        $guardada = app(HistoricoDaConversa::class)->guardar(
+            $businessId, $userId, $pergunta, $resposta['resposta'], $resposta['fontes'], $resposta['redigido_por'],
+            DadoDeFora::paraIa($resposta['resposta']),
+        );
 
-        return ['id' => (int) $troca->id, 'pergunta' => $pergunta] + $resposta + ['criada_em' => $troca->created_at?->toIso8601String()];
+        return ['id' => $guardada['id'], 'pergunta' => $pergunta] + $resposta + ['criada_em' => $guardada['criada_em']];
     }
 
     public static function chaveDoLimite(int $userId): string
@@ -576,8 +579,8 @@ class ConversaComDono
             $linhas[] = sprintf('Hoje o objetivo %s está %s para a sua empresa.', $rotulo, in_array($objetivo, $ligados, true) ? 'ligado' : 'desligado');
             $linhas[] = 'Ligar ou desligar um objetivo é feito na política do motor da sua empresa (lista de objetivos ligados). Enquanto não há tela para isso, peça a mudança ao suporte do oimpresso.';
         } else {
-            $linhas[] = sprintf('Hoje o motor está %s para a sua empresa.', $politica === null || $politica->ligado ? 'ligado' : 'desligado');
-            $linhas[] = 'Ligar ou desligar o motor, ou um objetivo (Caixa, Vendas, Entrega, Margem, Fiscal), é feito na política do motor da sua empresa. Enquanto não há tela para isso, peça a mudança ao suporte do oimpresso.';
+            $linhas[] = sprintf('Hoje o motor está %s na sua empresa.', $politica === null || $politica->ligado ? 'trabalhando' : 'em pausa');
+            $linhas[] = 'Para pausar ou tirar da pausa, use o botão no topo de Decisões do dia. Em pausa nada sai, nem o que você já aprovou. Desligar só um objetivo (Caixa, Vendas, Entrega, Margem, Fiscal) ainda é com o suporte do oimpresso.';
         }
 
         return [implode("\n", $linhas), $fontes];
@@ -872,7 +875,7 @@ class ConversaComDono
     {
         if (! (bool) config('projectmgmt.motor.conversa_ia', false) || in_array($intencao, PedidoAoGerente::INTENCOES, true) || in_array($intencao, MemoriaPelaConversa::INTENCOES, true)) {
             // Pedido ao gerente: a confirmação ("sexta às 9h eu te lembro...") vai do jeito da regra.
-            return [$textoRegra, Conversa::REGRA];
+            return [$textoRegra, self::REGRA];
         }
 
         try {
@@ -880,20 +883,20 @@ class ConversaComDono
         } catch (\Throwable $e) {
             Log::warning('[forja-motor] redator da conversa falhou; fica a resposta da regra', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
 
-            return [$textoRegra, Conversa::REGRA];
+            return [$textoRegra, self::REGRA];
         }
 
         $ia = trim((string) $ia);
         if ($ia === '' || mb_strlen($ia) > 2 * mb_strlen($textoRegra) + 200) {
-            return [$textoRegra, Conversa::REGRA];
+            return [$textoRegra, self::REGRA];
         }
         if (! ResumoDaManha::numerosConferem($ia, $textoRegra)) {
             Log::info('[forja-motor] resposta da IA trazia número fora da regra; fica a da regra', ['business_id' => $businessId]);
 
-            return [$textoRegra, Conversa::REGRA];
+            return [$textoRegra, self::REGRA];
         }
 
-        return [$ia, Conversa::IA];
+        return [$ia, self::IA];
     }
 
     /**

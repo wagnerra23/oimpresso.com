@@ -9,7 +9,7 @@ parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016, US-FORJA-018]
 tier: B
-charter_version: 9
+charter_version: 10
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -49,13 +49,14 @@ muda: o motor no máximo sugere subir.
 | `decididas` | idem, aprovada/parqueada/recusada nos últimos 7 dias | histórico curto; `estado` = `{chave, rotulo, detalhe, proximo, valor, precisa_de_voce}` (`EstadoDoCartao`) e `mensagem` guardada (`texto`, `editada`) |
 | `caixa` | `forja_motor_sinais` (inadimplencia_total, faturamento_30d) | vencido a receber e desvio de 8 semanas |
 | `aprendizado` | `forja_motor_resultados` | tratado × controle, medidos em 14 dias |
+| `emPausa` | `Politica::emPausa` (`forja_motor_politicas.ligado` = false; sem linha = trabalhando) | pausa geral da empresa: nada novo é sugerido e nada sai, nem o já aprovado |
 | `envioLigado` | `ChaveDeEnvio::ligado` | chave do sistema (`projectmgmt.motor.envio_cliente`) E chave da empresa (`forja_motor_politicas.envio_cliente`, padrão false) |
 | `envioPessoas` | `ChaveDeEnvio::sistemaPessoasLigado` + `pessoaLigadaNaEmpresa` | `{sistema, tipos[{tipo (fornecedor, funcionario, parceiro), rotulo, ligado}]}`: uma chave por tipo de pessoa na empresa (`forja_motor_politicas.envio_fornecedor`, `envio_funcionario`, `envio_parceiro`, padrão false), separadas da do cliente; chave geral `projectmgmt.motor.envio_pessoas` |
 | `envio` | `ChaveDeEnvio` + config | `{ligado, sistema, empresa, acoes[{acao, rotulo}], horario, intervalo_horas, controle_percent, por_regra, min_titulos}` para o interruptor e a regra de envio |
 | `regrasCliente` | `forja_motor_regras_cliente` | `[{id, contato_id, cliente, tipo (nao_cobrar, tom), valor, criada_em}]` |
 | `regrasEnvio` | `forja_motor_degraus` (desde a onda B; a antiga `forja_motor_regras_envio` ficou como histórico) | `[{id, acao, limite_valor, min_titulos_pagos, ativo, atualizada_em}]` (ADR 0498): `ativo` = o tipo está em "Faz e me avisa" |
 | `motivosRecusa` | `DecisaoDoDono::MOTIVOS` | `[{chave, rotulo}]`: bom_pagador, ja_falei, valor_errado, nao_e_hora, outro |
-| `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
+| `conversa` | a conversa aberta da pessoa com a Jana, pelo contrato `HistoricoDaConversa` (UC-MOTOR-417) | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
 | `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + `hora_resumo` + config + `CanalDoUsuarioWhatsapp::situacao` | `{empresa, sistema, horas, hora, horarios, problema}` para "Avisos no meu WhatsApp" (US-FORJA-014): ligado na empresa, chave geral, hora do resumo, horas que a tela oferece e a frase do que impede o envio (ex.: "o celular do dono precisa ser diferente do número do canal") |
 | `desfazer` | `forja_motor_tarefas` aprovadas, não executadas, com `desfazer_ate` no futuro | `[{lote, ate, tarefas[{id, titulo, cliente}]}]`: o que ainda dá para desfazer (onda B); um lote vira um grupo só |
 | `valoresParaConfirmar` | `fin_titulo_valor_pendencias` pendentes da empresa (só para o dono) | `[{id, titulo_id, numero, cliente, tipo, valor_anterior, valor_novo, solicitado_por, solicitado_em}]`: valor de título mudado pelo financeiro esperando o dono (decisão [W] 2026-12-14, UC-MOTOR-410..412) |
@@ -75,6 +76,7 @@ muda: o motor no máximo sugere subir.
 | GET | `/forja/motor` | `forja.motor.index` | a tela |
 | POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
+| POST | `/forja/motor/pausa` | `forja.motor.pausa` | `pausado` (bool): pausa o motor da empresa da sessão ou tira da pausa. O aprovado continua aprovado e segue na primeira rodada depois da pausa, com todas as conferências |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
 | POST | `/forja/motor/envio-pessoas` | `forja.motor.envio-pessoas` | `tipo` (fornecedor, funcionario, parceiro) e `ligado` (bool): liga ou desliga o envio de recados àquele tipo de pessoa, só na empresa da sessão |
 | POST | `/forja/motor/{tarefa}/destinatario` | `forja.motor.destinatario` | `tipo` e `pessoa_id`: no recado com mais de uma pessoa possível, o dono escolhe para quem vai; só uma das opções do cartão, ainda no cadastro da empresa, com o cartão em `proposta` (`errors.decisao` se não) |
@@ -232,7 +234,8 @@ O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do t�
   nunca a pergunta. Todo número do texto dela tem de existir na resposta da regra, senão fica a da
   regra (`redigido_por = regra`), a mesma conferência do resumo da manhã.
 - Pergunta com até 500 caracteres; até 30 perguntas por hora por usuário (`RateLimiter`, chave
-  `forja-motor-conversa:<user>`). Cada troca fica em `forja_motor_conversas` (por empresa).
+  `forja-motor-conversa:<user>`). Cada troca fica na conversa da pessoa com a Jana
+  (`HistoricoDaConversa`, UC-MOTOR-417); `forja_motor_conversas` guarda só as de antes de 2026-12-14.
 - A tela tem o espaço `{/* slot: relatório mensal */}` entre o caixa e as propostas, reservado
   para o relatório mensal.
 - Intenções novas (antes de cobrar, só quando a pergunta não pede para decidir): "maiores

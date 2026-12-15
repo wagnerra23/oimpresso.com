@@ -21,8 +21,14 @@ class Mensagem extends Model
     protected string $businessParentRelation = 'conversa';
 
     protected $fillable = [
-        'conversa_id', 'role', 'content', 'tokens_in', 'tokens_out',
+        'conversa_id', 'role', 'content', 'tokens_in', 'tokens_out', 'motor',
     ];
+
+    /** @var array<string, string> `motor`: fontes, redigido_por e para_ia da resposta do motor (UC-MOTOR-417) */
+    protected $casts = ['motor' => 'array'];
+
+    /** A tela da conversa não usa: não vai ao navegador. */
+    protected $hidden = ['motor'];
 
     public const UPDATED_AT = null;
 

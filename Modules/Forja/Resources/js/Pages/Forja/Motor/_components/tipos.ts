@@ -1,5 +1,7 @@
 // Tipos e ajudas da tela /forja/motor, divididos entre os componentes.
 
+import type { TrabalhoLongoNaTela } from './ResultadoDoTrabalhoLongo';
+
 export type Mensagem = {
   // pronto = montada agora (proposta); registro = guardada na tarefa decidida; o resto = não deu para montar.
   status: 'pronto' | 'registro' | 'dispensada' | 'erro' | string;
@@ -234,6 +236,7 @@ export type TrabalhoDoGerente = {
   pode_marcar_feito: boolean;
   pode_parar: boolean;
   pode_retomar: boolean;
+  trabalho_longo?: TrabalhoLongoNaTela | null;
   criado_em: string | null;
   atualizado_em: string | null;
 };
@@ -293,3 +296,6 @@ export const ROTULO_TIPO_ROTINA: Record<RotinaDoDono['tipo'], string> = {
   rotina: 'Rotina',
   vigia: 'Vigia',
 };
+
+// Contagem de propostas por objetivo (Caixa, Vendas, Entrega...).
+export type Objetivo = { chave: string; rotulo: string; total: number; rs_em_jogo: number };

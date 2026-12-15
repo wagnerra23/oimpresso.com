@@ -45,11 +45,13 @@ class ChatController extends Controller
         $businessId = $request->session()->get('user.business_id');
         $userId     = auth()->id();
 
-        $conversa = Conversa::where('user_id', $userId)
-            ->where('business_id', $businessId)
-            ->where('status', 'ativa')
-            ->latest('iniciada_em')
-            ->first();
+        return $this->renderChat($this->conversaAtiva($businessId, $userId), $businessId, $userId);
+    }
+
+    /** A conversa aberta da pessoa; sem nenhuma, cria uma já com o resumo de boas-vindas. */
+    protected function conversaAtiva($businessId, $userId): Conversa
+    {
+        $conversa = Conversa::abertaDe((int) $businessId, (int) $userId);
 
         if (! $conversa) {
             $conversa = Conversa::create([
@@ -75,7 +77,7 @@ class ChatController extends Controller
             ]);
         }
 
-        return $this->renderChat($conversa, $businessId, $userId);
+        return $conversa;
     }
 
     public function show($id)
@@ -128,7 +130,7 @@ class ChatController extends Controller
      */
     protected function buildMensagensPayload(Conversa $conversa)
     {
-        return $conversa->mensagens()->orderBy('created_at')->get();
+        return $conversa->mensagens()->orderBy('created_at')->orderBy('id')->get();
     }
 
     /**
@@ -386,6 +388,11 @@ class ChatController extends Controller
             'iniciada_em' => now(),
         ]);
 
+        // Aberta a partir da tela única: volta para ela, já na conversa nova.
+        if ($request->query('volta') === 'unica') {
+            return redirect()->route('jana.unica', ['conversa' => $conversa->id]);
+        }
+
         return redirect()->route('jana.conversas.show', $conversa->id);
     }
 
@@ -502,8 +509,7 @@ class ChatController extends Controller
                     ob_implicit_flush(true);
 
                     $write = function (array $payload): void {
-                        echo 'data: ' . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
-                        @flush();
+                        $this->enviarEvento($payload);
                     };
 
                     $write(['type' => 'start', 'user_message_id' => $msgUser->id]);
@@ -578,6 +584,8 @@ class ChatController extends Controller
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,
                             'chars' => mb_strlen($textoCompleto),
+                            // Cartões que o motor montou por este pedido: a tela única os mostra na conversa.
+                            'cartoes' => $outcome['cartoes'] ?? [],
                         ]);
                     }
 
@@ -626,6 +634,18 @@ class ChatController extends Controller
         $response->headers->set('X-Accel-Buffering', 'no');
 
         return $response;
+    }
+
+    /**
+     * Escreve um evento do fluxo. O fluxo fecha todos os buffers antes, então o teste só consegue
+     * ler o que sai trocando este ponto.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function enviarEvento(array $payload): void
+    {
+        echo 'data: ' . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\n\n";
+        @flush();
     }
 
     /**

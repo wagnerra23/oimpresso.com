@@ -1,0 +1,119 @@
+---
+id: resources-js-pages-jana-telaunica-casos
+casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado · /ia/unica
+irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
+tecnica: Caso de uso = narrativa + critério de aceite verificável
+owner: wagner
+last_run: "2026-12-14"
+---
+
+# Casos de uso — /ia/unica (a Jana numa tela só)
+
+> **Status:** ✅ passa (provado por teste) · 🧪 em teste · ⬜ não verificado · ❌ quebrou.
+
+> Derivados do `RUNBOOK-tela-unica.md` (§2, §4 etapa 2, §5) e do protótipo `jana-tela-unica.html`.
+
+## UC-JUNICA-01 — A chave da empresa decide por onde a Jana abre
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** Com `useV2JanaTelaUnica` desligada (padrão), `/ia/unica` volta ao Painel. Ligada, `/ia` leva à
+tela única, e `/ia?classico=1` abre o Painel antigo.
+
+**Regressão que defende:** empresa sem a chave cair numa tela que ainda não foi conferida.
+
+## UC-JUNICA-02 — [T0] Quem não é dono não recebe nada do dono
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** Dado usuário com `jana.access` que não é dono da empresa da sessão · Quando abre a tela · Então
+as props trazem `ehDono: false` e nenhuma chave de `TelaDoDono::PARTES`, e a montagem do motor nem roda.
+Dono de uma empresa com a sessão em outra também não é dono.
+
+**Regressão que defende:** esconder só no navegador o que o servidor já mandou.
+
+## UC-JUNICA-03 — O dono recebe tudo numa montagem só
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** As partes do dono chegam depois da primeira pintura, com uma única montagem. Logo depois de uma
+ação (aprovar, recusar, pausar) chegam junto com a resposta. Toda parte do contrato existe em `/forja/motor`.
+
+## UC-JUNICA-04 — [T0] `?conversa=` só abre conversa da própria pessoa, na própria empresa
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** Conversa de outra pessoa ou de outra empresa responde 404.
+
+## UC-JUNICA-05 — A rota fica no grupo protegido da Jana
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** `jana.unica` responde em `/ia/unica` com login, dados da sessão e `can:jana.access`.
+
+## UC-JUNICA-06 — O painel abre ao lado, e a conversa não sai do lugar
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** A tela começa só com a conversa, e o botão Tarefas diz quantas decisões esperam. Metas não tem
+botão na barra: abre pela conversa e por Ajustes, e volta para Ajustes. Fechar o painel não remonta a conversa.
+A escolha fica guardada para a próxima visita.
+
+## UC-JUNICA-07 — Usuário comum vê Metas e Ajustes, sem Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Sem botão Tarefas, sem estado do motor e sem Pausar, mesmo com "tarefas" guardado no navegador.
+Em Ajustes há o acesso à memória.
+
+## UC-JUNICA-08 — No celular, só a conversa e um ícone
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Abaixo de 680 px a barra tem um ícone só, com a contagem; Tarefas, Ajustes e Conversas ficam
+dentro dele. A frase do estado sai da barra e não há divisa. "Em pausa" continua à vista.
+
+## UC-JUNICA-09 — [T0] Ajustes recebe só os módulos que a pessoa pode configurar
+Status: 🧪 (`TelaUnicaTest`)
+
+**Aceite:** A lista chega depois da primeira pintura e traz só o módulo que a pessoa pode configurar na
+empresa da sessão. Sem permissão, ou com a sessão em outra empresa, o módulo não vai nem com o nome.
+
+## UC-JUNICA-10 — Mudar um ajuste de módulo sem sair da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Ajuste simples salva no toque e só os módulos recarregam. O que mexe em preço, estoque ou algo que
+sai da empresa mostra o aviso e só salva depois de "Sim, mudar"; cancelar não salva nada. Texto só salva
+quando mudou. Sem módulo para configurar, a seção não aparece.
+
+## UC-JUNICA-11 — [T0] Decidir dentro da conversa, uma por vez
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** A decisão é uma mensagem com Sim, Editar e Depois, pela rota do motor. O sim manda o hash do texto
+que o dono viu; texto editado vai junto com o hash do texto do sistema. "Depois" abre "Daqui a uma semana" e
+"Não fazer", e sozinho não decide nada. Com o envio desligado ou em pausa, o botão não promete mandar.
+
+**Regressão que defende:** aprovar pela conversa um texto diferente do que estava na tela.
+
+## UC-JUNICA-12 — A conversa não é atropelada pela decisão
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** O que o motor marcou só para a lista espera "Ver agora". Quando a pessoa pergunta algo, a decisão se
+recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
+
+## UC-JUNICA-13 — Tarefas em duas listas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** "Com você" traz decisões, valores para confirmar e o que só a pessoa pode fazer, com o que é de hoje
+primeiro. "Com a Jana" traz o que ela está fazendo, com as etapas. Terminadas, decididas, lembretes e resultados
+ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa.
+
+## UC-JUNICA-14 — [T0] A Jana avisa na conversa quando termina
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `TelaUnicaTest`)
+
+**Aceite:** A tela pergunta de tempos em tempos só pelas tarefas, sem recarregar, e o servidor responde só ao dono
+da empresa da sessão. O aviso entra abaixo da decisão aberta, com o resultado e a planilha; "Já vi" o dispensa.
+Lembrete e tarefa que a própria pessoa encerrou não viram aviso.
+
+**Regressão que defende:** a atualização apagar o que a pessoa está escrevendo, ou entregar tarefas a quem não é dono.
+
+## UC-JUNICA-15 — [T0] Pedir na conversa monta a decisão ali mesmo
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, `ChatStreamObservabilityTest` e `MotorGerenteTarefasTest`)
+
+**Aceite:** "Cobra o João" ou "avisa o João da produção que..." monta um cartão, que abre logo abaixo da resposta,
+na frente da fila, com Sim, Editar e Depois. Nada sai antes do sim. A próxima pergunta recolhe o cartão. Qual
+cartão abrir vem do motor, nunca do texto da IA; quem não é dono não monta nada.
+
+**Regressão que defende:** mandar o dono para outra tela, ou a resposta dizer "pronto" sem existir cartão.

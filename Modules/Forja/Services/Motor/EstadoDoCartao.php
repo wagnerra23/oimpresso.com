@@ -8,8 +8,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
+use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\ListaDeLigacaoAcao;
@@ -25,6 +27,7 @@ use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
  * - Não saiu por horário, 48 h, opt-out, envio desligado ou mensagem que mudou: "Parado", com o
  *   motivo.
  * - Aprovada há pouco e ainda na janela de desfazer: "Aprovada: dá para desfazer", até que horas.
+ * - Aprovada com o motor em pausa: "Em pausa"; segue sozinha quando o dono tirar a pausa.
  * - Aprovada pelo motor no degrau "faz e me avisa": o texto do estado diz que foi ele.
  * - Proposta ainda sem decisão ({@see estadoDaProposta}): "Para decidir", com o que o dono faz no
  *   cartão (aprovar ou editar o texto, conferir a mensagem que não ficou pronta...).
@@ -42,6 +45,9 @@ class EstadoDoCartao
     /** @var array<string, int>|null janela de medição de cada ação, em dias (lida uma vez) */
     private ?array $janelas = null;
 
+    /** @var array<int, bool> empresa => em pausa (lida uma vez por abertura da tela) */
+    private array $pausas = [];
+
     public function __construct(
         private readonly ExecutorDeAcoes $executor,
         private readonly ChaveDeEnvio $chave,
@@ -57,18 +63,22 @@ class EstadoDoCartao
      */
     public function estadoDaProposta(Tarefa $t, ?array $mensagem, bool $envioLigado): array
     {
+        $sai = $this->emPausa((int) $t->business_id)
+            ? 'a mensagem fica guardada e sai quando você tirar o motor da pausa.'
+            : 'a mensagem sai na próxima rodada, em horário comercial.';
         if ($mensagem !== null && isset($mensagem['para'])) {
-            $proximo = $this->proximoDoRecado($mensagem);
+            $proximo = $this->proximoDoRecado($mensagem, $sai);
 
             return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
         }
         $proximo = match (true) {
+            (string) $t->acao_tipo === AprovarPagamentoAcao::ACAO => 'Aprovar, parquear ou recusar com motivo. '.AprovarPagamentoAcao::FRASE,
             $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
             ($mensagem['status'] ?? null) === RascunhoDoGerente::NO_CARTAO => 'Aprovar para guardar o rascunho, parquear ou recusar com motivo. Nada sai da empresa: quem aplica é você.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
             ! ($mensagem['na_lista'] ?? false) => 'Aprovar ou recusar. Esta ação ainda não manda mensagem ao cliente: o contato é com você.',
             ! $envioLigado => 'Aprovar ou editar o texto. Com o envio desligado, aprovar só registra: nada vai para o cliente.',
-            default => 'Aprovar ou editar o texto. Aprovada, a mensagem sai na próxima rodada, em horário comercial.',
+            default => 'Aprovar ou editar o texto. Aprovada, '.$sai,
         };
 
         return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
@@ -79,7 +89,7 @@ class EstadoDoCartao
      *
      * @param  array<string, mixed>  $mensagem
      */
-    private function proximoDoRecado(array $mensagem): string
+    private function proximoDoRecado(array $mensagem, string $sai): string
     {
         $rotulo = ChaveDeEnvio::ROTULO_DAS_PESSOAS[(string) $mensagem['para']] ?? 'esta pessoa';
 
@@ -87,8 +97,13 @@ class EstadoDoCartao
             ($mensagem['status'] ?? null) === MensagemAPessoaAcao::ESCOLHER => 'Escolher para quem vai a mensagem. Depois, aprovar ou editar o texto.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
             ! ($mensagem['envio_ligado'] ?? false) => 'Aprovar ou editar o texto. Com o envio a '.$rotulo.' desligado, aprovar só registra: nada sai.',
-            default => 'Aprovar ou editar o texto. Aprovada, a mensagem sai na próxima rodada, em horário comercial.',
+            default => 'Aprovar ou editar o texto. Aprovada, '.$sai,
         };
+    }
+
+    private function emPausa(int $businessId): bool
+    {
+        return $this->pausas[$businessId] ??= Politica::emPausa($businessId);
     }
 
     /**
@@ -161,8 +176,11 @@ class EstadoDoCartao
             if ($ate !== null && $ate->isFuture()) {
                 $hora = $ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i');
 
-                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. Depois disso a ação segue sozinha.');
+                return $e('na_janela', 'Aprovada: dá para desfazer', 'Você pode desfazer até as '.$hora.'.', 'Mudou de ideia? Toque em Desfazer até as '.$hora.'. '.($this->emPausa((int) $t->business_id) ? 'Depois disso ela espera você tirar o motor da pausa.' : 'Depois disso a ação segue sozinha.'));
             }
+        }
+        if ($acao !== null && $t->getAttribute('executada_em') === null && $this->emPausa((int) $t->business_id)) {
+            return $e('em_pausa', 'Em pausa', 'O motor está em pausa na sua empresa.', 'Segue sozinha quando você tirar a pausa no topo da tela.');
         }
         if ($acao instanceof AcaoAPessoa) {
             return $this->estadoDoRecado($t, $exec, $e);
@@ -174,13 +192,16 @@ class EstadoDoCartao
             if ($acao === null) {
                 return $e('feito', 'Aprovada', null, 'É com você: esta ação não manda nada sozinha.');
             }
+            if ($acao instanceof AprovarPagamentoAcao) {
+                return $e('na_fila', 'Aprovada', null, 'O título é aprovado no Financeiro na próxima rodada. Nada é pago nem sai do banco.');
+            }
             if (! $aoCliente) {
                 return $e('na_fila', 'Aprovada', null, 'O rascunho é criado na próxima rodada (a cada 15 minutos).');
             }
             if (! $envioLigado) {
                 return $e('parado', 'Parado', 'O envio ao cliente está desligado na sua empresa.', 'Ligue o envio ao cliente no topo da tela para a mensagem sair. Enquanto isso, nada vai para o cliente.');
             }
-            if (! $this->chave->acaoNaLista((string) $t->acao_tipo)) {
+            if (! $this->chave->acaoNaListaDaEmpresa((string) $t->acao_tipo, (int) $t->business_id)) {
                 return $e('parado', 'Parado', 'Esta ação ainda não manda mensagem ao cliente.', 'Nada vai para o cliente. Faça o contato como sempre.');
             }
 
@@ -203,6 +224,8 @@ class EstadoDoCartao
             'preparada_sem_envio' => $e('parado', 'Parado', $motivo ?? 'O envio estava desligado.', 'Nada saiu. A mensagem ficou guardada na tarefa.'),
             ExecutorDeAcoes::AGUARDA_APROVACAO => $e('parado', 'Parado', $motivo ?? 'A mensagem mudou depois da aprovação.', 'Nada saiu. O motor propõe de novo se ainda fizer sentido.'),
             'parada_regra_desligada' => $e('parado', 'Parado', $motivo, 'Nada saiu.'),
+            AprovarPagamentoAcao::APROVADO => $e('feito', 'Feito', $motivo, 'O pagamento segue no Financeiro: nada foi pago.'),
+            AprovarPagamentoAcao::NAO_APROVADO => $e('parado', 'Parado', $motivo, 'Aprove o título no Financeiro.'),
             'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
             default => $e('feito', 'Feito', $motivo, null),
         };
@@ -309,7 +332,7 @@ class EstadoDoCartao
      */
     private static function precisaDeVoce(string $chave, string $proximo): bool
     {
-        if (in_array($chave, ['esperando', 'na_fila', 'na_janela', 'resolvido', 'parqueada', 'recusada'], true)) {
+        if (in_array($chave, ['esperando', 'na_fila', 'na_janela', 'em_pausa', 'resolvido', 'parqueada', 'recusada'], true)) {
             return false;
         }
 

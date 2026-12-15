@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\DegrauMudanca;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
@@ -79,7 +80,7 @@ class RegraDeEnvioDoDono
     public function aplicar(int $businessId, ?CarbonImmutable $agora = null): array
     {
         $saida = ['aprovadas' => [], 'esperando' => []];
-        if ($businessId <= 0 || ! self::tabela() || ! self::chaveDeEmergenciaLigada()) {
+        if ($businessId <= 0 || ! self::tabela() || ! self::chaveDeEmergenciaLigada() || Politica::emPausa($businessId)) {
             return $saida;
         }
 

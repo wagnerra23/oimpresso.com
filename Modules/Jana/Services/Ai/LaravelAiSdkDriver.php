@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Jana\Ai\Agents\BriefingAgent;
 use Modules\Jana\Ai\Agents\ChatCopilotoAgent;
 use Modules\Jana\Ai\Agents\SugestoesMetasAgent;
+use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Contracts\MemoriaContrato;
 use Modules\Jana\Entities\Conversa;
@@ -35,7 +36,7 @@ class LaravelAiSdkDriver implements AiAdapter
      */
     protected array $ultimoUso = ['tokens_in' => null, 'tokens_out' => null];
 
-    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string} */
+    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string,cartoes?:list<int>} */
     protected array $ultimoResultadoStream = [
         'path' => 'idle',
         'status' => 'idle',
@@ -182,7 +183,8 @@ class LaravelAiSdkDriver implements AiAdapter
         // MEM-CACHE-1 — tenta cache semântico ANTES de chamar LLM.
         // Hit → emite resposta cacheada como 1 chunk e termina (zero token cost).
         // Miss → segue pipeline normal e GRAVA ao final.
-        if (config('copiloto.cache.enabled', true)) {
+        // UC-JCHAT-18: pedido e pergunta de decisão nunca reaproveitam resposta guardada.
+        if (config('copiloto.cache.enabled', true) && app(\Modules\Jana\Services\Cache\RegraDaRespostaGuardada::class)->podeUsar($mensagem)) {
             $cacheService = app(\Modules\Jana\Services\Cache\SemanticCacheService::class);
             if ($cached = $cacheService->buscar($conv, $mensagem)) {
                 $this->ultimoResultadoStream['path'] = 'semantic_cache';
@@ -226,6 +228,7 @@ class LaravelAiSdkDriver implements AiAdapter
         $tokensIn = 0;
         $tokensOut = 0;
         $textoCompleto = '';
+        $ferramentas = [];
 
         try {
             // laravel/ai Agent::stream() — retorna StreamableAgentResponse iterável.
@@ -240,7 +243,16 @@ class LaravelAiSdkDriver implements AiAdapter
                         yield $delta;
                     }
                 }
-                // Outros eventos (StreamEnd, ToolCalls) são ignorados aqui — usage
+                if ($event instanceof \Laravel\Ai\Streaming\Events\ToolCall) {
+                    $ferramentas[] = $event->toolCall;
+                }
+                if ($event instanceof \Laravel\Ai\Streaming\Events\ToolResult && $event->successful) {
+                    $this->ultimoResultadoStream['cartoes'] = array_values(array_unique([
+                        ...($this->ultimoResultadoStream['cartoes'] ?? []),
+                        ...MotorPerguntarChatTool::cartoesDoResultado($event->toolResult->name, $event->toolResult->result),
+                    ]));
+                }
+                // Outros eventos (StreamEnd) são ignorados aqui — usage
                 // fica disponível em $stream->usage após iteração completa.
             }
 
@@ -275,7 +287,8 @@ class LaravelAiSdkDriver implements AiAdapter
             );
 
             // MEM-CACHE-1 — grava resposta no cache pra futuras queries similares
-            if (config('copiloto.cache.enabled', true) && $textoCompleto !== '') {
+            if (config('copiloto.cache.enabled', true) && $textoCompleto !== ''
+                && app(\Modules\Jana\Services\Cache\RegraDaRespostaGuardada::class)->podeGuardar($mensagem, $ferramentas)) {
                 try {
                     app(\Modules\Jana\Services\Cache\SemanticCacheService::class)
                         ->gravar($conv, $mensagem, $textoCompleto, $tokensIn, $tokensOut, [
@@ -336,7 +349,8 @@ class LaravelAiSdkDriver implements AiAdapter
 
         // MEM-CACHE-1 — antes de TUDO, tenta cache semântico.
         // Hit → retorno imediato com 0 token de custo.
-        if (config('copiloto.cache.enabled', true)) {
+        // UC-JCHAT-18: pedido e pergunta de decisão nunca reaproveitam resposta guardada.
+        if (config('copiloto.cache.enabled', true) && app(\Modules\Jana\Services\Cache\RegraDaRespostaGuardada::class)->podeUsar($mensagem)) {
             $cacheService = app(\Modules\Jana\Services\Cache\SemanticCacheService::class);
             if ($cached = $cacheService->buscar($conv, $mensagem)) {
                 Log::channel('copiloto-ai')->info('responderChat: CACHE HIT', [
@@ -420,7 +434,8 @@ class LaravelAiSdkDriver implements AiAdapter
             // aborta o SDK antes do event, então o listener nunca vê a falha.
 
             // MEM-CACHE-1 — grava resposta no cache pra futuras queries similares.
-            if (config('copiloto.cache.enabled', true) && $texto !== '') {
+            if (config('copiloto.cache.enabled', true) && $texto !== ''
+                && app(\Modules\Jana\Services\Cache\RegraDaRespostaGuardada::class)->podeGuardar($mensagem, $response->toolCalls)) {
                 try {
                     app(\Modules\Jana\Services\Cache\SemanticCacheService::class)
                         ->gravar($conv, $mensagem, $texto,
@@ -507,7 +522,7 @@ class LaravelAiSdkDriver implements AiAdapter
             $sistema = (string) config('ai.default', 'openai');
             $modelo  = (string) config(
                 "ai.providers.{$sistema}.models.text.default",
-                config('copiloto.openai.model_chat', 'gpt-4o-mini'),
+                config('copiloto.openai.model_chat', 'gpt-6-luna'),
             );
 
             $traceId = $client->startTrace([
@@ -578,7 +593,7 @@ class LaravelAiSdkDriver implements AiAdapter
             $sistema = (string) config('ai.default', 'openai');
             $modelo  = (string) config(
                 "ai.providers.{$sistema}.models.text.default",
-                config('copiloto.openai.model_chat', 'gpt-4o-mini'),
+                config('copiloto.openai.model_chat', 'gpt-6-luna'),
             );
 
             $attrs = [
@@ -625,6 +640,8 @@ class LaravelAiSdkDriver implements AiAdapter
             return ['texto' => '', 'ids' => []];
         }
 
+        $doDono = $this->memoriaDoDono($conv);
+
         try {
             /** @var MemoriaContrato $memoria */
             $memoria = app(MemoriaContrato::class);
@@ -638,17 +655,18 @@ class LaravelAiSdkDriver implements AiAdapter
             );
 
             if (empty($resultados)) {
-                return ['texto' => '', 'ids' => []];
+                return ['texto' => $doDono, 'ids' => []];
             }
 
             $ids = collect($resultados)->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
 
+            // UC-MEM-13: o que a IA deduziu vai marcado; o que uma pessoa corrigiu ou anotou, não.
             $linhas = collect($resultados)
-                ->map(fn ($m) => '- ' . $m->fato)
+                ->map(fn ($m) => '- ' . $m->fato . ($this->foiDeduzido($m->metadata) ? ' (deduzido, pode estar errado)' : ''))
                 ->implode("\n");
 
             return [
-                'texto' => "Você lembra dos seguintes fatos sobre este usuário/business:\n{$linhas}\n",
+                'texto' => $doDono . "Você lembra dos seguintes fatos sobre este usuário/business:\n{$linhas}\n",
                 'ids'   => $ids,
             ];
         } catch (\Throwable $e) {
@@ -656,8 +674,34 @@ class LaravelAiSdkDriver implements AiAdapter
                 'conversa_id' => $conv->id,
                 'error' => $e->getMessage(),
             ]);
-            return ['texto' => '', 'ids' => []];
+            return ['texto' => $doDono, 'ids' => []];
         }
+    }
+
+    /**
+     * Memória única do dono (UC-MEM-11): vazia para quem não é o dono. Sai mascarada porque ele
+     * escreve livre e isto vai para a IA de fora. Falha nunca derruba a conversa.
+     */
+    private function memoriaDoDono(Conversa $conv): string
+    {
+        try {
+            return $this->mascararDocumentos(
+                app(\App\Contracts\Motor\MemoriaDoDono::class)->paraConversa((int) $conv->business_id, (int) $conv->user_id)
+            );
+        } catch (\Throwable $e) {
+            Log::channel('copiloto-ai')->warning('memoriaDoDono falhou (degradação silenciosa)', [
+                'conversa_id' => $conv->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return '';
+        }
+    }
+
+    /** Fato corrigido na tela perde os metadados e nota de atendente traz `source`: os dois são de gente. */
+    private function foiDeduzido(array $metadata): bool
+    {
+        return $metadata !== [] && ($metadata['source'] ?? null) !== 'human_note';
     }
 
     /**

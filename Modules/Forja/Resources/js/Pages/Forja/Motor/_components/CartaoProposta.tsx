@@ -10,7 +10,7 @@
 // propostas internas (preço do orçamento ou do produto, lista de ligação) mostram o rascunho exato,
 // só para ler: aprovar guarda o rascunho, nada sai da empresa e nenhum preço muda sozinho.
 
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -21,7 +21,6 @@ import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Segmented } from '@/Components/ui/segmented';
 import { Textarea } from '@/Components/ui/textarea';
 import {
-  ACAO_RECADO,
   ACOES_DE_COBRANCA,
   brl,
   pct,
@@ -35,6 +34,7 @@ import {
 import MotivoDoNao from './MotivoDoNao';
 import JeitoNoCartao from './JeitoNoCartao';
 import CodigoNoWhatsapp from './CodigoNoWhatsapp';
+import { useDecisao } from './useDecisao';
 
 const AVISO: Record<string, { rotulo: string; variant: 'danger' | 'warning' | 'neutral' }> = {
   imediato: { rotulo: 'Aviso na hora', variant: 'danger' },
@@ -48,53 +48,26 @@ type Props = {
   destacado?: boolean;
   envioLigado: boolean;
   motivos: MotivoRecusa[];
-  selecionado: boolean;
-  onSelecionar: (id: number, item: ItemDoLote | null) => void;
+  selecionado?: boolean;
+  // Sem isto o cartão não entra em lote: a caixa de escolher some.
+  onSelecionar?: (id: number, item: ItemDoLote | null) => void;
 };
 
-export default function CartaoProposta({ c, destacado = false, envioLigado, motivos, selecionado, onSelecionar }: Props) {
-  const props = usePage().props as { errors?: Record<string, string>; memoria?: { ja_falei_dias?: number } };
-  const erros = props.errors ?? {};
-  const erroDaqui = erros.tarefa === String(c.id) ? erros.decisao : null;
-
-  const m = c.mensagem;
-  const recado = c.acao === ACAO_RECADO;
-  // Recado a pessoa (o pedido na conversa ou o que nasce de uma fonte): vale a chave do tipo da pessoa.
-  const aPessoa = recado || !!m?.para;
-  const escolhendo = m?.status === 'escolher_destinatario';
-  const pronta = m?.status === 'pronto' && !!m.texto && !!m.hash;
-  const rascunho = m?.status === 'rascunho' && !!m.texto && !!m.hash;
+export default function CartaoProposta({ c, destacado = false, envioLigado, motivos, selecionado = false, onSelecionar }: Props) {
+  const {
+    m, recado, aPessoa, escolhendo, pronta, rascunho, texto, setTexto, editada, enviando, ligado, vaiSair,
+    podeAprovar, erro: erroDaqui, diasJaFalei, decidir,
+  } = useDecisao(c, envioLigado);
   const [editando, setEditando] = useState(false);
-  const [texto, setTexto] = useState(m?.texto ?? '');
-  const editada = pronta && texto.trim() !== (m?.texto ?? '').trim();
-
   const [recusando, setRecusando] = useState(false);
-  const [enviando, setEnviando] = useState(false);
-  // Por quantos dias o "já falei" segura (memória do gerente, onda C).
-  const diasJaFalei = props.memoria?.ja_falei_dias ?? 7;
 
   // Se o dono edita um cartão já escolhido para o lote, o lote leva o texto novo.
   useEffect(() => {
-    if (selecionado && pronta) {
+    if (selecionado && pronta && onSelecionar) {
       onSelecionar(c.id, { tarefa: c.id, preparado_hash: m!.hash!, mensagem: editada ? texto : null });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texto]);
-
-  const decidir = (decisao: 'aprovar' | 'parquear' | 'recusar', motivoTipo: string | null = null, nota = '') => {
-    setEnviando(true);
-    router.post(
-      `/forja/motor/${c.id}/decidir`,
-      {
-        decisao,
-        motivo: decisao === 'recusar' && nota.trim() !== '' ? nota : null,
-        motivo_tipo: decisao === 'recusar' ? motivoTipo : null,
-        preparado_hash: decisao === 'aprovar' && (pronta || rascunho) ? m!.hash : null,
-        mensagem: decisao === 'aprovar' && editada ? texto : null,
-      },
-      { preserveScroll: true, onFinish: () => setEnviando(false) },
-    );
-  };
 
   const regraCliente = (tipo: 'nao_cobrar' | 'tom', valor: string | null) => {
     if (!c.cliente_id) return;
@@ -103,10 +76,6 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
 
   const aviso = c.aviso ? AVISO[c.aviso] : null;
   const hist = c.detalhe.historico;
-  // Recado: vale a chave do tipo da pessoa; cobrança: a chave do envio ao cliente.
-  const ligado = aPessoa ? m?.envio_ligado === true : envioLigado;
-  const vaiSair = pronta && m!.na_lista && ligado;
-
   const rotuloAprovar = rascunho
     ? 'Aprovar e guardar o rascunho'
     : !pronta
@@ -126,7 +95,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {pronta && (
+            {pronta && onSelecionar && (
               <Checkbox
                 id={`motor-lote-${c.id}`}
                 checked={selecionado}
@@ -299,7 +268,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
-              disabled={enviando || escolhendo || (pronta && texto.trim() === '')}
+              disabled={!podeAprovar}
               onClick={() => decidir('aprovar')}
             >
               {rotuloAprovar}
@@ -319,7 +288,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
 
 // A conversa achou mais de uma pessoa com o nome: o dono escolhe para quem vai antes de aprovar.
 // Escolher só define a pessoa (o servidor confere se ela é uma das opções); nada sai daqui.
-function EscolhaDaPessoa({ tarefa, motivo, candidatos }: { tarefa: number; motivo: string | null; candidatos: Candidato[] }) {
+export function EscolhaDaPessoa({ tarefa, motivo, candidatos }: { tarefa: number; motivo: string | null; candidatos: Candidato[] }) {
   const [escolha, setEscolha] = useState('');
   const [salvando, setSalvando] = useState(false);
 

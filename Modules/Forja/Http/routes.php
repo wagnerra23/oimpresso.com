@@ -459,6 +459,9 @@ Route::group(
         // Aprovar várias de uma vez: cada item conferido sozinho pelo hash do que o dono viu.
         Route::post('/lote', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'lote'])
             ->name('forja.motor.lote');
+        // Pausa geral do motor na empresa: em pausa nada sai, nem o que já foi aprovado.
+        Route::post('/pausa', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'pausa'])
+            ->name('forja.motor.pausa');
         // Liga/desliga o envio de mensagens ao cliente da empresa (ADR 0497).
         Route::post('/envio', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'envio'])
             ->name('forja.motor.envio');

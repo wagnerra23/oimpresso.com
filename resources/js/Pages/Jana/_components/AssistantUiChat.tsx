@@ -46,12 +46,23 @@ interface MensagemBackend {
   created_at: string;
 }
 
+/** Cartões que o motor montou para a mensagem de número `vez` desta visita. */
+export type CartoesPedidos = { vez: number; ids: number[] };
+
+const NENHUM_PEDIDO: CartoesPedidos = { vez: 0, ids: [] };
+
 interface Props {
   conversaId: number;
   mensagensIniciais: MensagemBackend[];
   /** Sugestões de prompt iniciais (quando conversa vazia) */
   sugestoesIniciais?: string[];
   /** Renderiza extras abaixo do Thread, antes do Composer (ex: cards) */
+  /** Depois da última mensagem, dentro da rolagem (a abertura e a decisão, na tela única). Recebe
+      quantas mensagens a pessoa mandou nesta visita (quem perguntou quer ler a resposta primeiro) e
+      os cartões que o último pedido montou. */
+  fimDaConversa?: (enviadas: number, pedidos: CartoesPedidos) => ReactNode;
+  /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
+  compacto?: boolean;
   belowThread?: ReactNode;
 }
 
@@ -261,7 +272,7 @@ function AssistantMessage() {
   return (
     <MessagePrimitive.Root className="flex gap-3 px-4 py-3">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-        CP
+        J
       </div>
       <div className="flex-1 max-w-[85%] rounded-lg rounded-bl-sm bg-card border border-border px-4 py-2.5 text-sm">
         <AssistantMessageContent />
@@ -276,7 +287,7 @@ function ScrollToBottomBtn() {
       <button
         type="button"
         aria-label="Rolar pro fim"
-        className="absolute bottom-24 right-6 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background shadow-md transition hover:bg-accent disabled:invisible"
+        className="absolute bottom-3 right-6 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background shadow-md transition hover:bg-accent disabled:invisible"
       >
         <ArrowDown className="h-4 w-4" />
       </button>
@@ -346,13 +357,15 @@ function useAtalhoFocoComposer(alvoRef: RefObject<HTMLDivElement | null>) {
   }, [alvoRef]);
 }
 
-function Composer() {
+function Composer({ compacto }: { compacto: boolean }) {
+  // No celular, focar sozinho abre o teclado por cima da decisão que a pessoa veio ver.
+  const focar = !compacto || (typeof window !== 'undefined' && window.innerWidth >= 768);
   return (
     <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background">
       <ComposerPrimitive.Input
-        autoFocus
+        autoFocus={focar}
         rows={1}
-        placeholder={COMPOSER_PLACEHOLDER}
+        placeholder={compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
         className="min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
       />
       <ThreadPrimitive.If running={false}>
@@ -387,12 +400,17 @@ export function JanaAssistantUiChat({
   conversaId,
   mensagensIniciais,
   sugestoesIniciais,
+  fimDaConversa,
+  compacto = false,
   belowThread,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
   );
   const [isRunning, setIsRunning] = useState(false);
+  const [enviadas, setEnviadas] = useState(0);
+  const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
+  const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
 
@@ -429,6 +447,9 @@ export function JanaAssistantUiChat({
       ]);
 
       setIsRunning(true);
+      const vez = ++ultimaVez.current;
+      let montouCartao = false;
+      setEnviadas(vez);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -472,6 +493,9 @@ export function JanaAssistantUiChat({
                       : m,
                   ),
                 );
+              } else if (ev.type === 'end' && Array.isArray(ev.cartoes) && ev.cartoes.length > 0) {
+                montouCartao = true;
+                setPedidos({ vez, ids: ev.cartoes });
               } else if (ev.type === 'error') {
                 toast.error(ev.message ?? 'Erro no streaming.');
               }
@@ -488,13 +512,13 @@ export function JanaAssistantUiChat({
         setIsRunning(false);
         // Inertia partial reload pra trazer IDs reais do DB + sugestoesPendentes
         router.reload({
-          only: ['mensagens', 'sugestoesPendentes'],
+          only: ['mensagens', 'sugestoesPendentes', ...(montouCartao && fimDaConversa ? ['propostas', 'objetivos'] : [])],
           preserveScroll: true,
           preserveState: true,
         });
       }
     },
-    [conversaId],
+    [conversaId, fimDaConversa],
   );
 
   const onCancel = useCallback(async () => {
@@ -529,12 +553,16 @@ export function JanaAssistantUiChat({
               AssistantMessage,
             }}
           />
+          {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
         </ThreadPrimitive.Viewport>
 
-        <ScrollToBottomBtn />
+        {/* Logo acima do que vem depois da conversa: a altura do campo e dos chips varia, e a seta cobria o Enviar. */}
+        <div className="relative h-0 shrink-0">
+          <ScrollToBottomBtn />
+        </div>
 
-        {!hasUserMessage && <QuickPrompts sugestoes={sugestoes} />}
+        {!compacto && !hasUserMessage && <QuickPrompts sugestoes={sugestoes} />}
 
         {belowThread}
 
@@ -542,10 +570,10 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
-          <Composer />
+          <Composer compacto={compacto} />
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
               aparece é o `QuickPrompts`, como na âncora. */}
-          {hasUserMessage && <SugestoesRapidas />}
+          {(compacto || hasUserMessage) && <SugestoesRapidas />}
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

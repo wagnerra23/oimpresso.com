@@ -272,7 +272,7 @@ PROMPT;
             return 0.0;
         }
 
-        $model   = config('ragas.judge_model', 'gpt-4o-mini');
+        $model   = config('ragas.judge_model', 'gpt-6-luna');
         $timeout = (int) config('ragas.judge_timeout', 60);
 
         try {

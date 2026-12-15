@@ -147,13 +147,17 @@ class ForjaServiceProvider extends ServiceProvider
         // e vence em qualquer ordem de registro (aqui é `bindIf`).
         $this->app->bindIf(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario::class);
         $this->app->bindIf(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SemCanalDoUsuario::class);
+        // Cartão "aprovar pagamento": sem o Financeiro, nada pendente e nada se aprova (o Financeiro faz `bind`).
+        $this->app->bindIf(\App\Contracts\Financeiro\AprovacaoDePagamento::class, \App\Contracts\Financeiro\Nulo\SemAprovacaoDePagamento::class);
         // O dono escreveu do celular dele para o número da empresa: código curto do cartão (aprova ou desfaz
         // aquele cartão; cobrança e pagamento só pelo link), resumo, pergunta ou link novo.
         $this->app->bind(\App\Contracts\Atendimento\RecebeMensagemDoDono::class, \Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp::class);
         // A Jana pergunta ao motor, só leitura e só para o dono (UC-MOTOR-179). `bind` vence o padrão
         // vazio do núcleo (`bindIf` no AppServiceProvider) em qualquer ordem de registro.
         $this->app->bind(\App\Contracts\Motor\ConversaDoMotor::class, \Modules\Forja\Services\Motor\ConversaDoMotorParaJana::class);
+        $this->app->bind(\App\Contracts\Motor\MemoriaDoDono::class, \Modules\Forja\Services\Motor\Memoria\MemoriaDoDonoParaJana::class); // uma memória só: a Jana lê a do dono e guarda palpite (UC-MEM-11)
         $this->app->bind(\App\Contracts\Motor\CartoesDoTrabalho::class, \Modules\Forja\Services\Motor\CartoesDoTrabalhoDoMotor::class); // cartão do gerente na gaveta da venda (US-SELL-083), só leitura
+        $this->app->bind(\App\Contracts\Motor\TelaDoDono::class, \Modules\Forja\Services\Motor\TelaDoDonoDoMotor::class); // a parte do dono na tela única da Jana, só leitura
         $this->app->bind(\App\Contracts\Motor\RascunhosDoGerente::class, \Modules\Forja\Services\Motor\RascunhosDoGerenteDoMotor::class); // proposta de preço e lista de ligação para a tela dona (onda D), só leitura
     }
 

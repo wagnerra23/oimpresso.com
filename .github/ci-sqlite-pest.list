@@ -167,6 +167,7 @@ Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 # Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
 Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
+Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
 # Simulação do financeiro (não dono) arrumando a conferência na empresa 98 e o motor cobrando depois.
 Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
@@ -193,6 +194,7 @@ Modules/Forja/Tests/Feature/Motor/MotorGerenteTarefasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
 # US-FORJA-015 onda C: memória única do dono e motivo do não, tabelas sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorMemoriaDoDonoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php
 # Onda C · o gerente escreve do jeito do dono (US-FORJA-016, UC-MOTOR-250 a 259).
 Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
@@ -383,6 +385,8 @@ Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php
 # Observabilidade do chat SSE — raiz/correlação, ponto único Langfuse, retrieval
 # filho e contrato estrutural dos dois adapters. SQLite/HTTP fake, sem provider real.
 Modules/Jana/Tests/Feature/Telemetry/ChatStreamObservabilityTest.php
+# UC-JCHAT-18: pedido e decisão nunca recebem resposta guardada. Cache e IA dublês, sem banco.
+Modules/Jana/Tests/Feature/Chat/RespostaGuardadaNaoValeParaPedidoTest.php
 Modules/Jana/Tests/Feature/Memoria/Telemetry/RetrievalTelemetryDecoratorTest.php
 Modules/Jana/Tests/Feature/Telemetry/LangfuseAgentTelemetryListenerTest.php
 tests/Feature/Modules/Copiloto/AdapterResolverTest.php
@@ -948,7 +952,15 @@ tests/Unit/TransactionPrazoTextoTest.php
 Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
 # US-FORJA-014 onda D parte 2 — ações das revisões (recados por chave, rascunhos internos), empresas 98/99 sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
+# Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.
+Modules/Forja/Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php
 # Agendador: worker em segundo plano solta a trava do cron do hPanel (incidente 2026-12-14). Sem banco.
 tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php
 # Agendador: rotina diária que perdeu o minuto roda depois, uma vez só, e o vigia acusa a que não começou.
 tests/Feature/Console/AgendaRecuperaRotinaPerdidaTest.php
+# Jana núcleo (ADR 0501): módulos entregam as configurações; [T0] permissão do módulo e só a empresa pedida.
+Modules/Jana/Tests/Feature/ModulosConectadosTest.php
+# Jana numa tela só (RUNBOOK-tela-unica, etapa 2): chave por empresa, [T0] parte do dono só para o dono.
+Modules/Jana/Tests/Feature/TelaUnicaTest.php
+# Contador de decisões no item Jana do menu (UC-SB-23): [T0] só da empresa da sessão, só para o dono.
+Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php

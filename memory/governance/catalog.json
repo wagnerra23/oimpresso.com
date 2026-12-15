@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1406,
-    "edges": 1906,
+    "nodes": 1411,
+    "edges": 1910,
     "by_node_type": {
       "module": 63,
       "table": 179,
-      "adr": 178,
-      "component": 860,
+      "adr": 181,
+      "component": 862,
       "api": 126
     },
     "by_edge_type": {
@@ -42,12 +42,12 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 869,
+      "hasComponent": 871,
       "dependsOn": 239,
       "delegatesTo": 191,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 92,
+      "supersedesPartially": 94,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1298,6 +1298,27 @@
       "type": "adr",
       "num": "0493",
       "slug": "0493-financeiro-abas-por-assunto",
+      "exists": true
+    },
+    {
+      "id": "adr:0496",
+      "type": "adr",
+      "num": "0496",
+      "slug": "0496-motor-de-decisao-regra-medida-ia-so-escreve",
+      "exists": true
+    },
+    {
+      "id": "adr:0500",
+      "type": "adr",
+      "num": "0500",
+      "slug": "0500-motor-de-decisao-muda-da-forja-para-a-jana",
+      "exists": true
+    },
+    {
+      "id": "adr:0501",
+      "type": "adr",
+      "num": "0501",
+      "slug": "0501-jana-modulo-nucleo-todo-modulo-se-conecta",
       "exists": true
     },
     {
@@ -5306,7 +5327,7 @@
       "type": "component",
       "module": "Forja",
       "name": "MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
-      "desc": "memória única do dono (onda C, US-FORJA-015): o que o dono disse e o motivo de cada não ficam em forja_motor_memoria; cada recusa baixa o peso do aviso (piso de 50%), dois nãos em 60 dias viram palpite para o dono confirmar, e o já falei vale 7 dias. Seção O que o gerente sabe de você em /forja/motor, só o dono edita ou apaga; a Jana só lê"
+      "desc": "memória única do dono (onda C, US-FORJA-015): o que o dono disse e o motivo de cada não ficam em forja_motor_memoria; cada recusa baixa o peso do aviso (piso de 50%), dois nãos em 60 dias viram palpite para o dono confirmar, e o já falei vale 7 dias. Seção O que o gerente sabe de você em /forja/motor, só o dono edita ou apaga; a Jana lê e guarda o que deduz como palpite (contrato MemoriaDoDono)"
     },
     {
       "id": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
@@ -5589,6 +5610,13 @@
       "desc": "metas do business"
     },
     {
+      "id": "component:Jana/ModulosController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ModulosController",
+      "desc": "salva configuração de módulo conectado (/ia/modulos/*); Services/Modulos/ModulosConectados confere e registra"
+    },
+    {
       "id": "component:Jana/PeriodosController",
       "type": "component",
       "module": "Jana",
@@ -5622,6 +5650,13 @@
       "module": "Jana",
       "name": "SuperadminController",
       "desc": "superadmin package"
+    },
+    {
+      "id": "component:Jana/TelaUnicaController",
+      "type": "component",
+      "module": "Jana",
+      "name": "TelaUnicaController",
+      "desc": "tela única (/ia/unica), atrás da chave useV2JanaTelaUnica"
     },
     {
       "id": "component:Juridico/Autorização do associado",
@@ -12049,6 +12084,18 @@
       "source": "supersedes_partially"
     },
     {
+      "from": "adr:0500",
+      "to": "adr:0496",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0501",
+      "to": "adr:0500",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
       "from": "module:Arquivos",
       "to": "adr:0123",
       "type": "charteredByAdr",
@@ -17827,6 +17874,12 @@
     },
     {
       "from": "module:Jana",
+      "to": "component:Jana/ModulosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
       "to": "component:Jana/PeriodosController",
       "type": "hasComponent",
       "source": "contains"
@@ -17852,6 +17905,12 @@
     {
       "from": "module:Jana",
       "to": "component:Jana/SuperadminController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/TelaUnicaController",
       "type": "hasComponent",
       "source": "contains"
     },

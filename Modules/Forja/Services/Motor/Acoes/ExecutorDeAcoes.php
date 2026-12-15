@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Degrau;
+use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\RegrasDoDono;
 use Modules\Jana\Entities\AcaoAprovacao;
@@ -28,7 +29,9 @@ use Modules\Jana\Entities\AcaoAprovacao;
  *    enquanto o degrau continuar em "faz e me avisa" e `envio_por_regra` ligado;
  * 4. ainda não executada (`executada_em` vazio): nunca roda duas vezes;
  * 5. fora da janela de desfazer (`desfazer_ate` vencido ou vazio): na janela, o dono ainda pode
- *    voltar atrás e nada é feito nem gravado (a rodada seguinte executa).
+ *    voltar atrás e nada é feito nem gravado (a rodada seguinte executa);
+ * 6. motor fora da pausa do dono (`Politica::emPausa`): em pausa nada é feito nem gravado, nem o que
+ *    já foi aprovado; a primeira rodada depois da pausa executa, com todas as conferências.
  *
  * Ação que chega ao cliente final pede ainda: cliente sem regra "não cobrar" (ações de
  * cobrança); as duas chaves ligadas (ChaveDeEnvio); a ação na lista `envio_cliente_acoes`; o
@@ -50,6 +53,10 @@ use Modules\Jana\Entities\AcaoAprovacao;
  * lista de ligação das vendas do mês, guardadas em `forja_motor_rascunhos`) roda depois da aprovação
  * mesmo com o envio desligado e nunca grava por cima de preço, quantidade, título ou estoque.
  * Sem executor (a aprovação é o fim): `responder_cliente`.
+ *
+ * `aprovar_pagamento` aprova o título no Financeiro (nunca paga) só com o recibo do DONO naquele
+ * cartão, com o texto visto (hash) e a chave `janaSimAprovaPagamento` da empresa; recibo de degrau
+ * ou regra fecha sem aprovar.
  */
 final class ExecutorDeAcoes
 {
@@ -70,6 +77,8 @@ final class ExecutorDeAcoes
         PropostaDePrecoOrcamentoAcao::ACAO  => PropostaDePrecoOrcamentoAcao::class,
         PropostaDePrecoProdutoAcao::ACAO    => PropostaDePrecoProdutoAcao::class,
         ListaDeLigacaoAcao::ACAO            => ListaDeLigacaoAcao::class,
+        // Etapa 5 da tela única: o sim do dono aprova o título no Financeiro (nunca paga).
+        AprovarPagamentoAcao::ACAO          => AprovarPagamentoAcao::class,
     ];
 
     /** Fecham a tarefa sem mandar nada, mas também sem erro. */
@@ -79,6 +88,9 @@ final class ExecutorDeAcoes
 
     /** A aprovação ainda pode ser desfeita: nada roda, nada é gravado. */
     public const NA_JANELA = 'na_janela_de_desfazer';
+
+    /** O dono pausou o motor: nada roda, nada é gravado, e a tarefa continua aprovada. */
+    public const EM_PAUSA = 'em_pausa';
 
     public function __construct(private readonly ChaveDeEnvio $chave) {}
 
@@ -143,6 +155,9 @@ final class ExecutorDeAcoes
             if ($ate !== null && $ate->isFuture()) {
                 return ['status' => self::NA_JANELA, 'motivo' => 'O dono ainda pode desfazer esta aprovação: roda depois de '.$ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.'];
             }
+            if (Politica::emPausa($businessId)) {
+                return ['status' => self::EM_PAUSA, 'motivo' => 'O motor está em pausa nesta empresa: segue quando o dono tirar a pausa.'];
+            }
             if ($acao === null) {
                 return ['status' => 'sem_executor', 'motivo' => 'Ação interna: a aprovação do dono é o fim.'];
             }
@@ -151,8 +166,22 @@ final class ExecutorDeAcoes
             if (($preparado['status'] ?? null) !== 'pronto') {
                 return $this->fechar($businessId, $tarefa, $preparado, ['status' => (string) ($preparado['status'] ?? 'dispensada'), 'motivo' => $preparado['motivo'] ?? null], $userId);
             }
-            if ($this->degrauDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo) === false) {
+            $degrau = $this->degrauDoRecibo($businessId, $recibo, (string) $tarefa->acao_tipo);
+            if ($degrau === false) {
                 return $this->fechar($businessId, $tarefa, $preparado, ['status' => 'parada_regra_desligada', 'motivo' => 'O "faz e me avisa" deste tipo foi desligado antes de rodar: nada saiu.'], $userId);
+            }
+
+            if ($acao instanceof AprovarPagamentoAcao) {
+                // Pagamento só com o sim do dono NAQUELE cartão: degrau ou regra nunca aprova.
+                if ($degrau !== null) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => AprovarPagamentoAcao::NAO_APROVADO, 'motivo' => 'Aprovar pagamento só com o seu sim no cartão: o "faz e me avisa" não aprova.'], $userId);
+                }
+                $visto = (string) ($recibo['contexto']['preparado_hash'] ?? '');
+                if ($visto === '' || ! hash_equals($visto, (string) $preparado['hash'])) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'O título mudou desde a aprovação (valor ou vencimento): nada foi aprovado.'], $userId);
+                }
+                $aprovador = (string) ($recibo['contexto']['aprovador'] ?? '');
+                $preparado['aprovado_por'] = str_starts_with($aprovador, 'dono:') ? (int) substr($aprovador, 5) : $userId;
             }
 
             if ($acao->chegaAoCliente()) {
@@ -170,7 +199,12 @@ final class ExecutorDeAcoes
                 if (! $estado['ligado']) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => $estado['motivo']], $userId);
                 }
-                if (! $this->chave->acaoNaLista((string) $tarefa->acao_tipo)) {
+                // A chave por empresa (etapa 5 da tela única) só vale com o sim do dono no cartão:
+                // recibo de degrau ou de regra ("faz e me avisa") lê só a lista fixa.
+                $naLista = $degrau === null
+                    ? $this->chave->acaoNaListaDaEmpresa((string) $tarefa->acao_tipo, $businessId)
+                    : $this->chave->acaoNaLista((string) $tarefa->acao_tipo);
+                if (! $naLista) {
                     return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::PREPARADA_SEM_ENVIO, 'motivo' => AcaoAoCliente::FORA_DA_LISTA], $userId);
                 }
                 if (! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {

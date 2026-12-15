@@ -14,6 +14,8 @@ related_adrs:
   - 0104-processo-mwart-canonico-unico-caminho
   - 0438-artefato-substitui-cowork-como-superficie-do-prototipo
   - 0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp
+  - 0500-motor-de-decisao-muda-da-forja-para-a-jana
+  - 0501-jana-modulo-nucleo-todo-modulo-se-conecta
 preconditions:
   - "Protótipo aprovado por [W]: item Jana do menu em prototipo-ui/cowork/Wagner/oimpresso.com.html (rota jana-unica)"
 steps:
@@ -23,7 +25,7 @@ steps:
 
 # Plano da tela única da Jana
 
-> **Só plano: nenhuma etapa do §4 foi construída.** A situação do §3 foi lida no código em `7b6a505418`
+> **Etapa 1 do §4 construída nos PRs #12390 (resposta guardada) e #12391 (pausa); as outras, não.** A situação do §3 foi lida no código em `7b6a505418`
 > (2026-12-14), sem rodar. "Pronta" quer dizer que código e rota existem.
 
 ## 1. O protótipo
@@ -33,6 +35,23 @@ steps:
   do item "Jana" é o número de decisões esperando, e a conversa continua ao sair e voltar.
 - As telas ligadas a uma decisão têm "Abrir em …", que leva à tela do sistema.
 - A Jana em abas, como está em produção, segue na rota `chat`, fora do menu, para comparar.
+
+### Seis mudanças aprovadas em 2026-12-14 (uso como o Claude Duet)
+
+[W]: "Sim, aprovo as seis". Estão no protótipo e na tela do sistema (`/ia/unica`, chave desligada), menos
+"Prontos", que entra na etapa 6. O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
+
+1. Abre com uma mensagem curta. Caixa, agenda, metas e o que foi feito à noite só aparecem se a pessoa pedir.
+2. A decisão é uma mensagem da Jana, uma por vez, com **Sim**, **Editar** e **Depois**. "Não fazer" fica dentro
+   de Depois. O que não é para hoje espera a pessoa tocar em "Ver agora".
+3. Tarefas tem duas listas, **Com você** e **Com a Jana**. Agenda, sugestões e adiadas ficam recolhidas.
+4. Quando termina, ela avisa na conversa com o arquivo. A mensagem entra abaixo da decisão aberta, para o botão
+   Sim não mudar de lugar, e não apaga o que a pessoa está escrevendo.
+5. A barra tem Tarefas, Prontos e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
+   por Ajustes.
+6. No celular ficam só a conversa, o campo de escrever e um ícone, que abre o resto.
+
+Fica o que o Duet não tem: ver o trabalho acontecendo, desfazer e limites do que ela faz sozinha.
 
 ## 2. Como fica no sistema
 
@@ -51,6 +70,50 @@ steps:
 Quem é dono vê tudo. Usuário comum vê conversa, metas e memória dele, conforme a permissão; cartões,
 tarefas e regras do dono não são enviados ao navegador dele.
 
+### Nome e estrutura
+
+**O nome é Jana.** No menu, na tela, no celular e nos avisos. O módulo é `Modules/Jana` e o endereço é
+`/ia`. Já era a decisão da ADR 0499 ("Jana é o cérebro único"). "Gerente", "Motor", "Decisões do dia",
+"Painel" e "Copiloto" deixam de aparecer para quem usa; "motor" fica só no código, para a parte que decide
+por regra.
+
+A Jana tem cinco partes. Função nova entra em uma delas; não se cria sexta parte, item de menu nem módulo.
+
+| Parte | Responde a | O que mora nela | Código hoje |
+|---|---|---|---|
+| **Conversa** | Quero falar ou pedir | Resumo da manhã, cartão para decidir, histórico, assuntos | `Pages/Jana/Chat` e conversa do motor |
+| **Tarefas** | O que está andando? | Precisa de você, em andamento, rotinas e lembretes | `Pages/Forja/Motor/Index` e `Tarefas` |
+| **Prontos** | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
+| **Metas** | Como estou indo? | Metas, números do negócio, alerta que não pede ação | `Pages/Jana/Index` e `Alertas` |
+| **Ajustes** | O que ela sabe e pode fazer? | Pausa, o que faz sozinha, regras por cliente, memória, jeito de escrever, avisos | `Pages/Jana/Memoria` e seções de `Motor/Index` |
+
+As telas de trabalho abrem ao lado, mas não são da Jana: título é do Financeiro, OS é da Produção, venda é
+de Vendas. Quem grava é sempre o módulo dono.
+
+**Telas**
+
+| Tela | Destino |
+|---|---|
+| Painel, Conversa, Alertas, Ações, Memória (`/ia/*`) | Saem na etapa 8; o endereço antigo leva à parte certa |
+| Decisões do dia e Tarefas (`/forja/motor`) | Saem na etapa 8; idem |
+| Aprovar pelo celular | Fica: é o link do WhatsApp |
+| Conferir cobranças | Fica em Finanças e abre ao lado |
+| Plataforma | Fica, só superadmin |
+| Jana Pro (`/ia/pro`) | Fica até [W] definir o plano |
+
+**Módulos:** nenhum é substituído. A Forja volta a ser só a ferramenta do time: a parte que decide
+muda para `Modules/Jana/Motor` já, sem esperar a etapa 8 (ADR 0501). A Jana é o núcleo: todo módulo se conecta
+a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos módulos aparecem em Ajustes.
+
+**Para saber onde uma coisa nova entra**, nesta ordem:
+
+1. É dado ou regra de outro módulo (preço, título, OS)? Fica nele; a Jana só mostra e pede.
+2. A pessoa precisa dizer sim? É cartão na Conversa, e aparece em Tarefas.
+3. Acontece sem ela olhar? É rotina, em Tarefas.
+4. É resultado para abrir depois? Prontos.
+5. É número para acompanhar? Metas.
+6. Muda o jeito de a Jana agir? Ajustes.
+
 ## 3. Funções
 
 | Função | Situação | O que falta |
@@ -65,10 +128,11 @@ tarefas e regras do dono não são enviados ao navegador dele.
 | WhatsApp ao cliente | Desligada por empresa | O dono ligar. Só cobrança e lembrete saem hoje |
 | Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" não existe |
 | Agenda do dia | Desligada | Credencial Google ou Microsoft; lista na tela; instalações e entregas |
-| Conversa única | Parcial | Há duas (`jana_conversas`, `forja_motor_conversas`) |
+| Conversa única | Pronta | Falta a pergunta feita pelo WhatsApp do dono, que ainda não entra no histórico |
 | Jana criar cartão na conversa | Parcial | Liberar as intenções no contrato; evento de cartão no streaming |
 | "Depois" com data | Parcial | Gravar a data; hoje volta em cerca de 7 dias |
 | Abrir telas ao lado | Parcial | Gavetas reaproveitáveis de título, cliente, OS, venda e produto |
+| Dividir conversa e painel (barra ajustável) | Só no protótipo | Guardar a medida por usuário; o protótipo guarda no navegador |
 | Caixa da semana | Parcial | Entregar 7 dias do `FluxoCaixaService` |
 | Compra | Parcial | Hoje cria requisição; falta fornecedor e pedido |
 | Pagamento | Parcial | Hoje só revisa; ligar à aprovação do título no Financeiro. Não paga no banco |
@@ -76,6 +140,7 @@ tarefas e regras do dono não são enviados ao navegador dele.
 | Preço | Parcial | Hoje grava proposta e não toca o cadastro, por regra escrita no código |
 | Regras por cliente | Parcial | Regra de horário é anotada, mas não aplicada |
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
+| Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
@@ -100,6 +165,33 @@ tarefas e regras do dono não são enviados ao navegador dele.
 7. **Pedir de outro jeito.** Orçamento pela conversa; foto de nota; gráfico; voz.
 8. **Troca.** Empresa 1 por 7 dias; depois `/ia` abre a tela única e as abas antigas redirecionam.
 
+**Estado em 2026-12-14.** Etapa 1 no main (#12390, #12391). Etapa 2 construída: peças (#12396), tela em
+`/ia/unica` com a chave `useV2JanaTelaUnica` desligada (#12397) e contador no menu. Falta nela: ligar a chave na
+empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Etapa 3 construída: "cobra o João" e
+recado montam a decisão na conversa (UC-JUNICA-15), e o histórico das duas conversas é um só (UC-MOTOR-417).
+
+### Módulos ajustados
+
+Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes
+módulos; a coluna da direita é só o que muda.
+
+| Módulo | O que muda | Etapas |
+|---|---|---|
+| Jana | Tela única, conversa única, assuntos, prontos, resposta guardada | 1, 2, 3, 6, 7, 8 |
+| Forja (motor) | Pausa, cartão criado na conversa, "depois" com data, ações novas | 1, 3, 5, 6 |
+| Menu e permissões | Contador, dono × usuário comum, chave por empresa | 2, 8 |
+| Financeiro | Título e caixa da semana ao lado; aprovação de pagamento; foto de nota | 4, 5, 7 |
+| Cliente e CRM | Ficha ao lado; recompra; regras por cliente | 4, 5 |
+| Vendas | Venda ao lado; orçamento parado | 4, 5 |
+| Produção, Repair e Oficina | OS ao lado; entregas na agenda; aviso de atraso | 4, 5 |
+| Comunicação Visual | Instalações na agenda; orçamento pela conversa | 4, 7 |
+| Compras | Da requisição ao pedido com fornecedor | 5 |
+| Produto | Produto ao lado; preço, conforme a decisão do §6 | 4, 5 |
+| NfeBrasil e Fiscal | Corrigir o cadastro e retransmitir a nota | 5 |
+| Whatsapp | Enviar o aviso de atraso, o orçamento e a recompra; avisar que a tarefa terminou | 5 |
+
+Ponto só fornece sinais (férias e divergência) e não muda.
+
 ## 5. O que não pode acontecer
 
 - A IA aprovar, ou o cartão sair com texto diferente do que o dono viu.
@@ -110,3 +202,7 @@ tarefas e regras do dono não são enviados ao navegador dele.
 ## 6. Decisões de [W]
 
 - Preço: aprovar muda o cadastro, ou continua só gravando a proposta?
+- ~~Casa do código~~ **decidido em 2026-12-14 (ADRs 0500 e 0501):** o motor muda de `Modules/Forja` para
+  `Modules/Jana/Motor` sem esperar a etapa 8, só mudança de pasta, sem renomear as tabelas `forja_motor_*`.
+- Quem usa: só o dono, ou a equipe também, cada um com o que pode ver? Recomendação: começar pelo dono.
+- Plano: a Jana entra em todos os pacotes ou só no Jana Pro?

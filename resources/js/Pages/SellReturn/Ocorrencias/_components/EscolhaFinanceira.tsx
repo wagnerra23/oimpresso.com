@@ -155,8 +155,11 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receb
           <Inline key={o.valor} gap={2} className="items-start" data-contract={`opcao-${o.valor}`}>
             <RadioGroupItem id={`fin-${o.valor}`} value={o.valor} disabled={o.bloqueio !== null} />
             <Label htmlFor={`fin-${o.valor}`} className={`font-normal ${o.bloqueio ? 'text-muted-foreground' : ''}`}>
-              {o.rotulo}
-              <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+              {/* Um filho só: o Label do DS é flex e poria o título e a explicação lado a lado. */}
+              <span className="text-sm">
+                {o.rotulo}
+                <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+              </span>
             </Label>
           </Inline>
         ))}

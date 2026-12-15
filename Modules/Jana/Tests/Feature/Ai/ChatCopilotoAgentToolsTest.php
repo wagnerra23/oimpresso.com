@@ -166,6 +166,11 @@ function ucMotor179Contrato(): ConversaDoMotor
             return $userId === UC_MOTOR_179_DONO;
         }
 
+        public function precisaDeRespostaDeAgora(string $pergunta): bool
+        {
+            return true;
+        }
+
         public function perguntar(int $businessId, int $userId, string $pergunta): array
         {
             $this->perguntas[] = [$businessId, $userId, $pergunta];
@@ -258,14 +263,14 @@ it('UC-MOTOR-179 — Tier 0: empresa e usuário vêm da conversa; o que o LLM ma
     }
 });
 
-it('UC-MOTOR-179 — pedido que cria cobrança ou regra é recusado, com o link da tela do motor', function () {
+it('UC-MOTOR-179 — pedido que cria regra, muda o degrau ou a memória é recusado, com o link da tela do motor', function () {
     app()->instance(DonoDaEmpresa::class, ucMotor179DonoConfere(true));
     $conversa = Mockery::mock(ConversaComDono::class)->makePartial();
     $conversa->shouldNotReceive('responder');
     app()->instance(ConversaComDono::class, $conversa);
 
     $motor = new ConversaDoMotorParaJana();
-    foreach (['cobra o João', 'não cobrar a Gráfica Alfa'] as $pedido) {
+    foreach (['não cobrar a Gráfica Alfa', 'lembra que gosto de café'] as $pedido) {
         $r = $motor->perguntar(1, UC_MOTOR_179_DONO, $pedido);
 
         expect($r['atendida'])->toBeFalse()
@@ -273,6 +278,31 @@ it('UC-MOTOR-179 — pedido que cria cobrança ou regra é recusado, com o link 
             ->and($r['acoes'])->toHaveCount(1)
             ->and($r['acoes'][0]['url'])->toEndWith('/forja/motor');
     }
+});
+
+it('UC-MOTOR-416 — "cobra o João" monta o cartão pela conversa e diz qual é; quem não é dono não monta nada', function () {
+    RateLimiter::clear(ConversaComDono::chaveDoLimite(UC_MOTOR_179_DONO));
+    $conversa = Mockery::mock(ConversaComDono::class)->makePartial();
+    $conversa->shouldReceive('responder')->once()->andReturn([
+        'resposta'     => 'Criei a proposta.',
+        'fontes'       => [['tipo' => 'tarefa', 'id' => 7]],
+        'redigido_por' => 'regra',
+        'acoes'        => [],
+    ]);
+    app()->instance(ConversaComDono::class, $conversa);
+
+    app()->instance(DonoDaEmpresa::class, ucMotor179DonoConfere(false));
+    $negado = (new ConversaDoMotorParaJana())->perguntar(98, UC_MOTOR_179_OUTRO, 'cobra o João');
+    expect($negado['atendida'])->toBeFalse()->and($negado['cartoes'])->toBe([]);
+
+    app()->instance(DonoDaEmpresa::class, ucMotor179DonoConfere(true));
+    app()->instance(ConversaDoMotor::class, new ConversaDoMotorParaJana());
+    $json = (string) (new MotorPerguntarChatTool(98, UC_MOTOR_179_DONO))->handle(new ToolRequest(['pergunta' => 'cobra o João']));
+
+    expect(MotorPerguntarChatTool::cartoesDoResultado('MotorPerguntarChatTool', $json))->toBe([7])
+        // Outra ferramenta, ou texto que não é da ferramenta, nunca vira cartão.
+        ->and(MotorPerguntarChatTool::cartoesDoResultado('VendasPeriodoTool', $json))->toBe([])
+        ->and(MotorPerguntarChatTool::cartoesDoResultado('MotorPerguntarChatTool', 'cartoes: 7'))->toBe([]);
 });
 
 it('UC-MOTOR-179 — quem não é dono recebe a recusa; a resposta do dono vira links, nunca uma pergunta que cria', function () {

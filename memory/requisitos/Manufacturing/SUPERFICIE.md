@@ -14,7 +14,7 @@ module: Manufacturing
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Manufacturing/**` + `resources/js/Pages/Manufacturing/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 175 arquivos em 17 papéis.
+**Total mapeado:** 176 arquivos em 17 papéis.
 
 ## Controllers — 6
 
@@ -32,9 +32,10 @@ module: Manufacturing
 - [StoreRecipeRequest.php](../../../Modules/Manufacturing/Http/Requests/StoreRecipeRequest.php)
 - [UpdateProductionRequest.php](../../../Modules/Manufacturing/Http/Requests/UpdateProductionRequest.php)
 
-## Services — 5
+## Services — 6
 
 - [InsumosDaReceitaService.php](../../../Modules/Manufacturing/Services/InsumosDaReceitaService.php)
+- [FabricacaoNaJana.php](../../../Modules/Manufacturing/Services/Jana/FabricacaoNaJana.php)
 - [ProductionService.php](../../../Modules/Manufacturing/Services/ProductionService.php)
 - [ProdutosDeReceitaService.php](../../../Modules/Manufacturing/Services/ProdutosDeReceitaService.php)
 - [ReceitasParaProductBom.php](../../../Modules/Manufacturing/Services/ReceitasParaProductBom.php)

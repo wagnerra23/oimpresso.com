@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Forja\Http\Controllers\Motor;
 
 use App\Contracts\Atendimento\CanalDoUsuarioWhatsapp;
+use App\Contracts\Motor\HistoricoDaConversa;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Forja\Entities\Motor\Conversa;
 use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Politica;
@@ -22,6 +22,7 @@ use Modules\Forja\Entities\Motor\Sinal;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
+use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
@@ -100,7 +101,20 @@ use Modules\Forja\Services\Motor\SugestoesDoDono;
  */
 class MotorController extends Controller
 {
+    protected const GUARDADA_NA_PAUSA = 'O motor está em pausa: fica guardado e segue quando você tirar a pausa.';
+
     public function index(Request $request): Response
+    {
+        return Inertia::render('Forja/Motor/Index', $this->dadosDaTela($request));
+    }
+
+    /**
+     * Tudo que a tela do dono mostra. Uma montagem só para /forja/motor e para a tela única da Jana.
+     * Quem não é dono recebe 403 daqui: nada disto vai para o navegador de outra pessoa.
+     *
+     * @return array<string, mixed>
+     */
+    public function dadosDaTela(Request $request): array
     {
         $businessId = $this->empresaDoDono($request);
         $chave = app(ChaveDeEnvio::class);
@@ -157,7 +171,7 @@ class MotorController extends Controller
         $user = $request->user();
         $abertoPeloDono = $user !== null && method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId);
 
-        return Inertia::render('Forja/Motor/Index', [
+        return [
             'resumo'     => $painel->resumoDoDia($businessId, $abertoPeloDono),
             'objetivos'  => $painel->objetivos($businessId),
             'propostas'  => $propostas,
@@ -173,13 +187,14 @@ class MotorController extends Controller
                 'tratado'  => ['medidas' => (clone $tratadoMedido)->count(), 'sucessos' => (clone $tratadoMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $tratadoMedido)->sum('rs_recuperado'), 2)],
                 'controle' => ['medidas' => (clone $controleMedido)->count(), 'sucessos' => (clone $controleMedido)->where('sucesso', true)->count(), 'recuperado' => round((float) (clone $controleMedido)->sum('rs_recuperado'), 2)],
             ],
+            'emPausa'       => Politica::emPausa($businessId),
             'envioLigado'   => $envioLigado,
             'envio'         => $this->envioParaTela($businessId, $chave),
             'envioPessoas'  => $this->envioPessoasParaTela($businessId, $chave),
             'regrasCliente' => app(RegrasDoDono::class)->lista($businessId),
             'regrasEnvio'   => app(RegraDeEnvioDoDono::class)->lista($businessId),
             'motivosRecusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
-            'conversa'      => $this->conversaRecente($businessId),
+            'conversa'      => $this->conversaRecente($businessId, (int) $request->user()->id),
             'sugestoes'     => app(SugestoesDoDono::class)->sugestoes($businessId),
             'relatorio'     => RelatorioMensal::paraTela(RelatorioMensal::ultimo($businessId)),
             'avisoCelular'  => $this->avisoParaTela($businessId, (int) $request->user()->id),
@@ -195,7 +210,7 @@ class MotorController extends Controller
             'jeito'         => app(JeitoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
             // Onda C: e-mail e agenda do dono (null para quem não é o dono)
             'emailEAgenda'  => app(\Modules\Forja\Services\Motor\EmailEAgenda\ConexaoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
-        ]);
+        ];
     }
 
     /**
@@ -359,34 +374,20 @@ class MotorController extends Controller
     }
 
     /**
-     * As últimas 10 trocas da conversa da empresa, da mais antiga para a mais nova. Os botões
-     * (`acoes`) são refeitos das fontes com o estado de agora (proposta ainda aberta, decidida na
+     * As últimas 10 trocas da conversa da pessoa com a Jana (uma só, UC-MOTOR-417), da mais antiga
+     * para a mais nova. Os botões (`acoes`) são refeitos das fontes com o estado de agora (proposta ainda aberta, decidida na
      * semana); os botões próprios de uma resposta (ex.: "Montar cobrança") só vêm na hora.
      *
      * @return list<array<string, mixed>>
      */
-    private function conversaRecente(int $businessId): array
+    private function conversaRecente(int $businessId, int $userId): array
     {
-        $trocas = Conversa::query()
-            ->where('business_id', $businessId)
-            ->orderByDesc('id')
-            ->limit(10)
-            ->get()
-            ->reverse()
-            ->values();
-        $acoes = app(ConversaComDono::class)->acoesDasFontes($businessId, $trocas->map(fn (Conversa $c): array => $c->fontes ?? [])->all());
+        $trocas = app(HistoricoDaConversa::class)->ultimas($businessId, $userId, 10);
+        $acoes = app(ConversaComDono::class)->acoesDasFontes($businessId, array_column($trocas, 'fontes'));
 
-        return $trocas
-            ->map(fn (Conversa $c, int $i) => [
-                'id'           => $c->id,
-                'pergunta'     => $c->pergunta,
-                'resposta'     => $c->resposta,
-                'fontes'       => $c->fontes ?? [],
-                'redigido_por' => $c->redigido_por,
-                'acoes'        => $acoes[$i] ?? [],
-                'criada_em'    => $c->created_at?->toIso8601String(),
-            ])
-            ->all();
+        return array_map(fn (array $troca, int $i): array => $troca + [
+            'acoes'        => $acoes[$i] ?? [],
+        ], $trocas, array_keys($trocas));
     }
 
     public function decidir(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse
@@ -446,7 +447,9 @@ class MotorController extends Controller
         $this->tarefaDoGerenteAnda($businessId, $r['aprovadas']);
         $n = count($r['aprovadas']);
         $msg = $n === 1 ? '1 aprovada.' : $n.' aprovadas.';
-        if ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
+        if ($n > 0 && Politica::emPausa($businessId)) {
+            $msg .= ' '.self::GUARDADA_NA_PAUSA;
+        } elseif ($n > 0 && app(ChaveDeEnvio::class)->ligado($businessId)) {
             $msg .= ' As mensagens saem na próxima rodada, em horário comercial.';
             if (DecisaoDoDono::minutosParaDesfazer() > 0) {
                 $msg .= ' Dá para desfazer o lote inteiro nos próximos '.DecisaoDoDono::minutosParaDesfazer().' minutos.';
@@ -532,6 +535,23 @@ class MotorController extends Controller
         }
 
         return back()->with('status', ['success' => 1, 'msg' => 'Combinado. O motor só sugere de novo depois de mais aprovações.']);
+    }
+
+    /**
+     * Pausa geral do motor na empresa. Em pausa nada novo é sugerido e nada sai, nem o já aprovado
+     * (quem segura é o ExecutorDeAcoes e a RegraDeEnvioDoDono); tirar a pausa faz tudo seguir.
+     */
+    public function pausa(Request $request): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        $pausado = (bool) $request->validate(['pausado' => ['required', 'boolean']])['pausado'];
+
+        Politica::query()->updateOrCreate(['business_id' => $businessId], ['ligado' => ! $pausado]);
+        Log::info('forja.motor.pausa.alterada', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'pausado' => $pausado]);
+
+        return back()->with('status', ['success' => 1, 'msg' => $pausado
+            ? 'Motor em pausa. Nada sai, nem o que você já aprovou, até você tirar a pausa.'
+            : 'Motor de volta. O que estava aprovado segue na próxima rodada.']);
     }
 
     /** Liga ou desliga o envio de mensagens ao cliente da empresa (chave da empresa, ADR 0497). */
@@ -810,14 +830,21 @@ class MotorController extends Controller
     /** Empresa da sessão, e só para o dono dela (ou superadmin). */
     private function empresaDoDono(Request $request): int
     {
+        abort_unless($this->podeDecidir($request), 403, 'Só o dono da empresa decide as tarefas do motor.');
+
+        return (int) $request->session()->get('user.business_id');
+    }
+
+    /** É o dono da empresa da sessão (ou superadmin)? Uma regra só para abrir a tela e para decidir. */
+    public function podeDecidir(Request $request): bool
+    {
         $businessId = (int) $request->session()->get('user.business_id');
         $user = $request->user();
-        abort_if($businessId <= 0 || $user === null, 403);
+        if ($businessId <= 0 || $user === null) {
+            return false;
+        }
 
-        $ehDono = (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) || $user->can('superadmin');
-        abort_unless($ehDono, 403, 'Só o dono da empresa decide as tarefas do motor.');
-
-        return $businessId;
+        return (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) || $user->can('superadmin');
     }
 
     /**
@@ -929,7 +956,7 @@ class MotorController extends Controller
             'marca_link'   => str_contains($texto, AcaoDeCobranca::MARCA_LINK) ? AcaoDeCobranca::MARCA_LINK : null,
             'valores'      => MensagemDoDono::valores($texto),
             'tom'          => (string) ($p['campos']['tom'] ?? 'padrao'),
-            'na_lista'     => $chave->acaoNaLista((string) $t->acao_tipo),
+            'na_lista'     => $chave->acaoNaListaDaEmpresa((string) $t->acao_tipo, $businessId),
             'limite'       => MensagemDoDono::LIMITE_CARACTERES,
             'jeito'        => (array) ($p['jeito'] ?? []),
         ];
@@ -1059,6 +1086,9 @@ class MotorController extends Controller
         if ($acao === null) {
             return 'Aprovada. Esta ação não manda nada sozinha: é com você.';
         }
+        if (Politica::emPausa($businessId)) {
+            return 'Aprovada. '.self::GUARDADA_NA_PAUSA;
+        }
         if ($acao instanceof RascunhoDoGerente) {
             return 'Aprovada. O rascunho fica guardado na próxima rodada. Nada sai da empresa e nenhum preço muda sozinho.';
         }
@@ -1078,11 +1108,16 @@ class MotorController extends Controller
                 ? 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.'
                 : 'Aprovada. '.$estado['motivo'].' Nada sai até ligar.';
         }
+        if ($acao instanceof AprovarPagamentoAcao) {
+            return AprovarPagamentoAcao::ligadaNaEmpresa($businessId)
+                ? 'Aprovada. O título é aprovado no Financeiro na próxima rodada. Nada é pago nem sai do banco.'
+                : 'Aprovada. '.AprovarPagamentoAcao::DESLIGADA;
+        }
         if (! $acao->chegaAoCliente()) {
             return 'Aprovada. O rascunho é criado na próxima rodada.';
         }
         $chave = app(ChaveDeEnvio::class);
-        if (! $chave->acaoNaLista((string) $t->acao_tipo)) {
+        if (! $chave->acaoNaListaDaEmpresa((string) $t->acao_tipo, $businessId)) {
             return 'Aprovada. Esta ação ainda não manda mensagem ao cliente: nada vai para ele.';
         }
         if (! $chave->ligado($businessId)) {
