@@ -373,6 +373,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\MemoriaDoDono::class, \App\Contracts\Motor\Nulo\SemMemoriaDoDono::class);
         // Um histórico só (UC-MOTOR-417): a Jana guarda o que o dono pergunta na tela do motor.
         $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
+        // ADR 0501: o cliente, que é do núcleo, abre ao lado da conversa da Jana.
+        $this->app->tag([\App\Services\Jana\ClienteAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
         // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
         // gaveta não mostra nem um nem outro.

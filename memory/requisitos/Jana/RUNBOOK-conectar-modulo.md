@@ -33,7 +33,7 @@ dado é sempre o módulo.**
 | **Avisar** | O módulo conta o que pede atenção | `App\Contracts\Motor\SinaisDoModulo` | Pronto, 7 módulos usam |
 | **Fazer** | O sim do dono executa algo no módulo | `AcaoExecutavel`, hoje dentro do motor | Vira contrato do núcleo na mudança do motor |
 | **Responder** | A conversa lê dados do módulo | `FerramentaDeLeitura`, hoje dentro do motor | Idem |
-| **Abrir ao lado** | A tela do módulo abre junto da conversa | A definir | Etapa 4 do plano da tela única |
+| **Abrir ao lado** | Um registro do módulo abre junto da conversa | `App\Contracts\Jana\FichaAoLado` | Pronto, o título e o cliente usam |
 
 Só o primeiro é obrigatório. Os outros entram quando o módulo tem o que avisar, fazer, responder ou mostrar.
 
@@ -103,3 +103,16 @@ Lido no código em 2026-12-14, sem rodar. "Juntar" é trabalho a fazer, não fei
 | **Documentos do time** | `mcp_memory_documents` | Outra finalidade: conhecimento do projeto, fica na Forja |
 
 Antes de conectar um módulo, confira nesta tabela se a função já tem dono. Função nova entra aqui.
+
+## 5. Abrir ao lado
+
+Exemplo pronto: `Modules/Financeiro/Services/Jana/TituloAoLado.php`. O que é do núcleo mora em `app/Services/Jana/`, como `ClienteAoLado`.
+
+1. Crie `Modules/<Modulo>/Services/Jana/<Registro>AoLado.php` implementando `FichaAoLado`.
+   - `tipo()`: nome curto em minúsculas, que vira o endereço. Ex.: `titulo`.
+   - `ficha()`: filtra por `$businessId` na consulta e usa a mesma regra de permissão da tela. O que não
+     existe, é de outra empresa ou a pessoa não pode ver devolve `null`, sem explicar qual.
+   - Campos já escritos para ler (data, valor em reais). Só leitura: mudar é na tela, pelo `href`.
+2. Marque a classe com `\App\Contracts\Jana\FichaAoLado::TAG` no ServiceProvider do módulo.
+3. Para um cartão oferecer o registro, inclua-o em `TelaDoCartao::ligadas()`.
+4. Teste: o que aparece, outra empresa (98 × 99) e pessoa sem permissão.

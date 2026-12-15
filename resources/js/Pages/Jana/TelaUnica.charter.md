@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 4
+charter_version: 6
 permissao: jana.access
 ---
 
@@ -45,6 +45,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
+- O cartão abre ao lado o cliente e os títulos dele, com o dado que pesou em destaque, pela conversa e por Tarefas.
 - Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 
@@ -60,6 +61,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Nunca aprovar por aqui sem passar pela rota do motor, que confere o texto que o dono viu.
 - Nunca salvar sem o sim um ajuste que mexe em preço, estoque ou algo que sai da empresa.
 - Nunca recarregar a tela sozinha para atualizar as tarefas: apagaria o que a pessoa está escrevendo.
+- Nunca dizer por que um registro não abre (não existe, outra empresa ou sem permissão): a resposta é uma só.
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 
 ## UX Targets

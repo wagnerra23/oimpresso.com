@@ -51,3 +51,21 @@ it('UC-MOTOR-377 · todo link do mapa é interno (nunca outro site)', function (
         expect($href)->toStartWith('/')->and($href)->not->toStartWith('//');
     }
 });
+
+it('UC-MOTOR-418 · o cartão de cobrança leva os títulos que pesaram; sem título, nada', function () {
+    expect(TelaDoCartao::ligadas(['titulos' => [2231 => 400.0, '2240' => 250]]))->toBe([
+        ['tipo' => 'titulo', 'id' => 2231, 'rotulo' => 'Título', 'valor' => 400.0, 'destaque' => 'vencimento'],
+        ['tipo' => 'titulo', 'id' => 2240, 'rotulo' => 'Título', 'valor' => 250.0, 'destaque' => 'vencimento'],
+    ])
+        ->and(TelaDoCartao::ligadas([]))->toBe([])
+        ->and(TelaDoCartao::ligadas(['titulos' => ['x' => 10, 5 => 'abc']]))->toBe([]);
+});
+
+it('UC-MOTOR-418 · o cliente vem antes dos títulos; a última compra só pesa em quem parou de comprar', function () {
+    $cliente = ['tipo' => 'cliente', 'id' => 7, 'rotulo' => 'Cliente: Fictício', 'valor' => null, 'destaque' => null];
+
+    expect(array_column(TelaDoCartao::ligadas(['cliente_id' => 7, 'titulos' => [2231 => 400.0]]), 'tipo'))->toBe(['cliente', 'titulo'])
+        ->and(TelaDoCartao::ligadas(['cliente_id' => 7, 'cliente' => 'Fictício']))->toBe([$cliente])
+        ->and(TelaDoCartao::ligadas(['cliente_id' => 7, 'cliente' => 'Fictício', 'dias_sem_comprar' => 200]))->toBe([array_merge($cliente, ['destaque' => 'ultima_compra'])])
+        ->and(TelaDoCartao::ligadas(['cliente_id' => null, 'cliente' => 'Sem cadastro']))->toBe([]);
+});
