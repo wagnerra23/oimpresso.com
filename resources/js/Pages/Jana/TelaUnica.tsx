@@ -23,7 +23,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Componen
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { cn } from '@/Lib/utils';
-import type { RegistroLigado } from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import type { RegistroLigado } from './_components/unica/motor';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import type { Meta } from './_components/metaFormat';
@@ -56,6 +56,9 @@ type Props = Partial<PartesDoDono> & {
   modulos?: ModuloNaJana[];
   ehDono: boolean;
 };
+
+/** Atalho de cada botão do lado (UC-JUNICA-26); quem não tem atalho fica sem. */
+const ATALHO: Partial<Record<Lado, string>> = { tarefas: 'Alt+Shift+T', ajustes: 'Alt+Shift+A' };
 
 const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'tarefas', rotulo: 'Tarefas', Icone: ListChecks },
@@ -129,6 +132,60 @@ export default function TelaUnica(daTela: Props) {
     }
     estavaAberto.current = aberto;
   }, [aberto]);
+
+  // Histórico de conversas pelo teclado: abrir leva o foco à busca, Esc fecha e devolve o foco a
+  // quem abriu (o botão Conversas ou o menu, no celular).
+  const historicoRef = useRef<HTMLDivElement>(null);
+  const voltaHistorico = useRef<HTMLElement | null>(null);
+  const abrirHistorico = (abre: boolean) => {
+    if (abre && document.activeElement instanceof HTMLElement) voltaHistorico.current = document.activeElement;
+    setHistorico(abre);
+  };
+  useEffect(() => {
+    if (!historico) {
+      const alvo = voltaHistorico.current;
+      voltaHistorico.current = null;
+      if (alvo?.isConnected) alvo.focus({ preventScroll: true });
+      return;
+    }
+    const el = historicoRef.current;
+    if (!el) return;
+    const quadro = requestAnimationFrame(() =>
+      (el.querySelector<HTMLElement>('input') ?? el.querySelector<HTMLElement>('[href], button:not([disabled])'))?.focus({ preventScroll: true }),
+    );
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.stopPropagation();
+      setHistorico(false);
+    };
+    el.addEventListener('keydown', tecla);
+    return () => {
+      cancelAnimationFrame(quadro);
+      el.removeEventListener('keydown', tecla);
+    };
+  }, [historico]);
+
+  // Atalhos (UC-JUNICA-26): Alt+Shift+T abre Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre
+  // as conversas. Com modificador, para não roubar letra de quem digita (WCAG 2.1.4).
+  const atalhos = useRef<(codigo: string) => boolean>(() => false);
+  atalhos.current = (codigo) => {
+    if (codigo === 'KeyC') {
+      abrirHistorico(!historico);
+      return true;
+    }
+    const alvo: Lado | null = codigo === 'KeyT' ? 'tarefas' : codigo === 'KeyA' ? 'ajustes' : null;
+    if (!alvo || (alvo === 'tarefas' && !ehDono)) return false;
+    abrir(lado === alvo && !ficha ? null : alvo);
+    return true;
+  };
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+      if (atalhos.current(e.code)) e.preventDefault();
+    };
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
+  }, []);
   const escolherConversa = (id: string) =>
     router.get('/ia/unica', { conversa: id }, {
       preserveScroll: true,
@@ -205,9 +262,10 @@ export default function TelaUnica(daTela: Props) {
                   size="icon"
                   className={cn('text-muted-foreground', historico && 'bg-primary/10 text-primary')}
                   aria-label="Conversas"
-                  title="Conversas"
+                  aria-keyshortcuts="Alt+Shift+C"
+                  title="Conversas (Alt+Shift+C)"
                   aria-expanded={historico}
-                  onClick={() => setHistorico((v) => !v)}
+                  onClick={() => abrirHistorico(!historico)}
                 >
                   <History className="size-4.5" aria-hidden />
                 </Button>
@@ -250,6 +308,8 @@ export default function TelaUnica(daTela: Props) {
                       aria-expanded={ativo}
                       aria-controls="jana-lado"
                       aria-label={nome(l, rotulo)}
+                      aria-keyshortcuts={ATALHO[l]}
+                      title={ATALHO[l] ? `${rotulo} (${ATALHO[l]})` : undefined}
                       onClick={() => abrir(ativo ? null : l)}
                     >
                       <Icone className="size-4.5" aria-hidden />
@@ -275,7 +335,7 @@ export default function TelaUnica(daTela: Props) {
                       <Icone className="h-4 w-4" aria-hidden /> {rotulo}
                     </DropdownMenuItem>
                   ))}
-                  <DropdownMenuItem className="min-h-11" onSelect={() => setHistorico(true)}>
+                  <DropdownMenuItem className="min-h-11" onSelect={() => abrirHistorico(true)}>
                     <History className="h-4 w-4" aria-hidden /> Conversas
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -287,7 +347,8 @@ export default function TelaUnica(daTela: Props) {
         <div className="relative min-h-0 flex-1">
           <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>
             <ResizablePanel id="conversa" minSize="35%">
-              <Stack gap={0} className="h-full min-h-0">
+              {/* Estreito, painel ou histórico cobrem a conversa: ela sai do Tab e do leitor de tela. */}
+              <Stack gap={0} inert={!cabe && (aberto || historico)} className="h-full min-h-0">
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   mensagensIniciais={mensagens}
@@ -323,7 +384,7 @@ export default function TelaUnica(daTela: Props) {
           </ResizablePanelGroup>
           {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
           {historico && (
-            <Inline gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">
+            <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">
               <ConvSidePanel
                 fixadas={conversas.fixadas}
                 recentes={conversas.recentes}
@@ -331,7 +392,7 @@ export default function TelaUnica(daTela: Props) {
                 onSelectConv={escolherConversa}
                 aberto
                 estreito
-                onToggle={() => setHistorico(false)}
+                onToggle={() => abrirHistorico(false)}
                 hrefNova="/ia/conversas/nova?volta=unica"
                 urlBusca="/ia/unica/conversas/busca"
               />

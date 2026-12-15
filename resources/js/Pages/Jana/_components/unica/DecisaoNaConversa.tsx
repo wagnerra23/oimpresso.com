@@ -7,14 +7,8 @@ import { useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
-import { EscolhaDaPessoa } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta';
-import CodigoNoWhatsapp from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CodigoNoWhatsapp';
-import { DesfazerNoCartao } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JanelaDeDesfazer';
-import JeitoNoCartao from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JeitoNoCartao';
-import MotivoDoNao from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MotivoDoNao';
-import { falta, useAgora } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/desfazer';
-import { brl, pct, type Cartao, type MotivoRecusa, type RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
-import { useDecisao } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/useDecisao';
+import { EscolhaDaPessoa, CodigoNoWhatsapp, DesfazerNoCartao, JeitoNoCartao, MotivoDoNao, falta, useAgora, brl, pct, useDecisao } from './motor';
+import type { Cartao, MotivoRecusa, RegistroLigado } from './motor';
 import type { CartoesPedidos } from '../AssistantUiChat';
 import { TelasLigadas } from './FichaAoLado';
 import type { PartesDoDono } from './partesDoDono';
@@ -207,10 +201,11 @@ function Decisao({
           </Inline>
         )}
 
+        {/* O registro em que a decisão se apoia fica à vista: abre ao lado, numa aba (UC-JUNICA-25). */}
+        <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">Ver detalhes</summary>
           <Stack gap={1} className="pt-1">
-            <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />
             {!d.recado && <p>Chance de dar certo: {pct(c.chance)}. {c.detalhe.fonte_chance}</p>}
             {c.conta && <p>{c.conta}</p>}
             {c.estado?.proximo && <p>Próximo passo: {c.estado.proximo}</p>}

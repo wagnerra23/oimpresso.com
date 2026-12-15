@@ -1,7 +1,7 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 24). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 26). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
@@ -138,6 +138,13 @@ describe('tela única da Jana', () => {
       fireEvent.change(screen.getByRole('textbox', { name: 'Texto da mensagem' }), { target: { value: 'Oi, Ana' } });
       clicar('Sim, mandar');
       expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1', mensagem: 'Oi, Ana' });
+    });
+
+    it('UC-JUNICA-25: o registro em que a decisão se apoia fica à vista, fora do Ver detalhes', () => {
+      com([cartao(1, { ligadas: [{ tipo: 'titulo', id: 7, rotulo: 'Título', valor: 107, destaque: 'vencimento' }] })]);
+      const registro = screen.getByRole('button', { name: /^Título de .*107,00/ });
+      expect(registro.closest('details')).toBeNull();
+      expect(registro.closest('[data-contract="telas-ligadas"]')).toBeTruthy();
     });
 
     describe('UC-JUNICA-16: o título ao lado da conversa', () => {
@@ -525,6 +532,28 @@ describe('tela única da Jana', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }));
     });
 
+    it('Conversas: abrir leva o foco à busca; Esc fecha e devolve o foco ao botão', async () => {
+      montar(dono);
+      const botao = screen.getByRole('button', { name: 'Conversas' });
+      botao.focus();
+      fireEvent.click(botao);
+      const busca = screen.getByRole('searchbox', { name: 'Buscar conversas' });
+      await waitFor(() => expect(document.activeElement).toBe(busca));
+      fireEvent.keyDown(busca, { key: 'Escape' });
+      expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Conversas' }));
+    });
+
+    it('estreito, com o painel por cima, a conversa sai do Tab e do leitor de tela', () => {
+      largura = 375;
+      window.innerWidth = 375;
+      montar(dono);
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();
+      fireEvent.keyDown(document.body, { code: 'KeyT', altKey: true, shiftKey: true });
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeTruthy();
+    });
+
     it('abrir a página com o painel guardado não tira o foco de onde está', () => {
       montar(dono);
       fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
@@ -532,6 +561,37 @@ describe('tela única da Jana', () => {
       montar(dono);
       expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
       expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  describe('UC-JUNICA-26: atalhos de teclado', () => {
+    const atalho = (code: string, extra: object = {}) => fireEvent.keyDown(document.body, { code, altKey: true, shiftKey: true, ...extra });
+
+    it('Alt+Shift+T abre e fecha Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre as conversas', () => {
+      montar(dono);
+      expect(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }).getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+T');
+      atalho('KeyT');
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      atalho('KeyT');
+      expect(screen.queryByRole('complementary')).toBeNull();
+      cleanup();
+      montar({ ehDono: false });
+      atalho('KeyA');
+      expect(screen.getByRole('complementary', { name: 'Ajustes' })).toBeTruthy();
+      atalho('KeyC');
+      expect(document.querySelector('[data-contract="unica-historico"]')).toBeTruthy();
+    });
+
+    it('sem o Alt+Shift a letra é só letra, e quem não é dono não abre Tarefas', () => {
+      montar(dono);
+      fireEvent.keyDown(document.body, { code: 'KeyT', key: 't' });
+      expect(screen.queryByRole('complementary')).toBeNull();
+      atalho('KeyT', { shiftKey: false });
+      expect(screen.queryByRole('complementary')).toBeNull();
+      cleanup();
+      montar({ ehDono: false });
+      atalho('KeyT');
+      expect(screen.queryByRole('complementary')).toBeNull();
     });
   });
 

@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
 import { cn } from '@/Lib/utils';
-import type { RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import type { RegistroLigado } from './motor';
 import { chaveDe } from './abas';
 
 export default function AbasDoLado({
@@ -104,7 +104,7 @@ export default function AbasDoLado({
             }}
           >
             <span className="truncate">{r.rotulo}</span>
-            <Inline asChild gap={0} justify="center" className="size-5 shrink-0 rounded text-muted-foreground hover:bg-background hover:text-foreground">
+            <Inline asChild gap={0} justify="center" className="size-6 shrink-0 rounded text-muted-foreground hover:bg-background hover:text-foreground">
               <span
                 aria-hidden
                 data-fechar-aba={k}

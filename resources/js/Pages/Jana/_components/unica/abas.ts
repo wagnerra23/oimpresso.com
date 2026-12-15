@@ -1,7 +1,7 @@
 // As abas do que está aberto ao lado (UC-JUNICA-23): cada conversa guarda as suas, como cada sessão no
 // Claude Code. Até três; a quarta fecha a mais antiga. Só estado de tela, nada vai ao servidor.
 
-import type { RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import type { RegistroLigado } from './motor';
 
 export const MAX_ABAS = 3;
 

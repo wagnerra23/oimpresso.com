@@ -7,7 +7,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import Chart from '@/Components/shared/Chart';
 import { Button } from '@/Components/ui/button';
-import { brl, type RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { brl } from './motor';
+import type { RegistroLigado } from './motor';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
 
 type Ficha = {

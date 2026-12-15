@@ -192,4 +192,19 @@ com o nome da aba à vista. As abas ficam só na tela: nada vai ao servidor.
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnicaBrowserTest.php`)
 
 **Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel. Esc fecha o painel e devolve
-o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está.
+o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está. O mesmo
+vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. Na tela estreita, enquanto
+o painel ou as conversas cobrem a conversa, ela sai do Tab e do leitor de tela.
+
+## UC-JUNICA-25 — O registro da decisão fica à vista
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Na decisão dentro da conversa, os registros em que ela se apoia (título, cliente, venda, OS) aparecem
+como botões à vista, sem abrir "Ver detalhes". Tocar num deles abre o registro ao lado, numa aba.
+
+## UC-JUNICA-26 — Atalhos de teclado
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Alt+Shift+T abre e fecha Tarefas, Alt+Shift+A abre Ajustes e Alt+Shift+C abre as conversas. Sem o
+Alt+Shift a letra é só letra, para não roubar a digitação. Quem não é dono não abre Tarefas pelo atalho. Os botões
+dizem o atalho no `title` e em `aria-keyshortcuts`.
