@@ -1019,6 +1019,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-15: o Wagner-01 vira o dono da empresa 1; só esta troca; a sessão não tem SSH"
+    },
+    "onda-f-smoke-ci.yml": {
+      "nome": "Onda F — smoke só GET das telas de CRM, Ponto, RH e Relatórios nas empresas 98 e 99 do banco de teste do CI (papel Admin com todas as permissões); sem SSH, sem produção",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-15: rodar o teste das telas da onda F fora de produção; prod não tem usuário em 98/99 e o staging do CT 100 não é alcançável desta sessão"
     }
   }
 }
