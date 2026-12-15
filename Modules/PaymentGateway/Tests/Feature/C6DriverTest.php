@@ -47,7 +47,7 @@ function c6Input(array $extra = []): EmitirCobrancaInput
         'descricao'      => 'Mensalidade C6',
         'idempotencyKey' => 'sale:c6-001',
         'meta'           => [
-            'payer_cpf_cnpj' => '529.982.247-25', 'payer_name' => 'Maria Teste',
+            'payer_cpf_cnpj' => '529.982.247-25', 'payer_name' => 'Maria Teste', // pii-allowlist — CPF fictício de teste (dígito verificador válido, gerado)
             'payer_address'  => 'Rua A, 10', 'payer_district' => 'Centro',
             'payer_city'     => 'Tubarão', 'payer_uf' => 'sc', 'payer_cep' => '88701-000',
         ],
