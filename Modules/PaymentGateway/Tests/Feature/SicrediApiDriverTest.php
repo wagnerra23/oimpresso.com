@@ -76,7 +76,7 @@ function sicrediInput(array $extra = []): EmitirCobrancaInput
         'multa'          => ['percentual' => 2],
         'juros'          => ['percentual' => 1],
         'desconto'       => ['valor_centavos' => 1000, 'data_limite' => '2027-01-05'],
-        'meta'           => ['payer_cpf_cnpj' => '529.982.247-25', 'payer_name' => 'Maria Teste', 'payer_email' => 'maria@exemplo.test'],
+        'meta'           => ['payer_cpf_cnpj' => '529.982.247-25', 'payer_name' => 'Maria Teste', 'payer_email' => 'maria@exemplo.test'], // pii-allowlist — CPF fictício de teste (dígito verificador válido, gerado)
     ], $extra));
 }
 
