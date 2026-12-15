@@ -29,6 +29,7 @@ import { avisoCodigoBarras } from './ean';
 import { skuEmUso } from './skuDuplicado';
 import type { CamposProduto, DefinirCampo, ErrosProduto, ModoFormulario, OpcoesProduto } from './tipos';
 import { opcoesDe } from './tipos';
+import { SEM_TIPO_DO_ITEM, TIPOS_DO_ITEM } from '../tipo-do-item';
 
 interface Props {
   modo: ModoFormulario;
@@ -250,6 +251,29 @@ export function BlocoDados({ modo, data, definir, errors, opcoes, midia }: Props
             </SelectContent>
           </Select>
         </div>
+        {/* UC-PEDIT-37: o tipo do item, só no formulário que traz o campo (o Editar). */}
+        {data.tipo_item !== undefined && (
+          <div>
+            <Label htmlFor="tipo_item">Tipo do item</Label>
+            <Select
+              value={data.tipo_item === '' ? SEM_TIPO_DO_ITEM : data.tipo_item}
+              onValueChange={(v) => definir('tipo_item', v === SEM_TIPO_DO_ITEM ? '' : v)}
+            >
+              <SelectTrigger id="tipo_item" aria-invalid={errors.tipo_item ? true : undefined}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SEM_TIPO_DO_ITEM}>Não informado</SelectItem>
+                {TIPOS_DO_ITEM.map(([v, nome]) => (
+                  <SelectItem key={v} value={v}>
+                    {nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {errors.tipo_item && <p className="mt-1 text-[12px] text-destructive">{errors.tipo_item}</p>}
+          </div>
+        )}
         {temSubcategoria && (
           <CampoSubcategoria data={data} definir={definir} porCategoria={opcoes.subcategoriasPorCategoria ?? {}} />
         )}
