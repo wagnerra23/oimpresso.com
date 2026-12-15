@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Ponto\Entities\Escala;
 use Modules\Ponto\Tests\Feature\PontoTestCase;
+use Spatie\Permission\PermissionRegistrar;
+use Spatie\Permission\Models\Permission;
 
 uses(PontoTestCase::class);
 
@@ -74,11 +76,21 @@ beforeEach(function () {
     if (! $this->business) {
         $this->markTestSkipped('Empresa de teste 98 ausente (seed do pest-mysql-setup).');
     }
-    $this->admin = User::where('business_id', $this->business->id)->orderBy('id')->first();
-    if (! $this->admin) {
-        $this->markTestSkipped('Empresa de teste 98 sem usuário.');
+    // Usuário de teste PRÓPRIO, com permissões diretas: dar o papel Admin#98 ao 1º usuário da
+    // empresa vazava para os testes irmãos que usam esse usuário (o Fechamento passava a vê-lo
+    // com `ponto.fechar`). Apagado no afterEach.
+    $u = User::factory()->create([
+        'business_id' => $this->business->id,
+        'user_type'   => 'user',
+        'username'    => 'esct-adm-' . uniqid(),
+        'allow_login' => 1,
+    ]);
+    foreach (['ponto.access'] as $perm) {
+        Permission::findOrCreate($perm, 'web');
+        $u->givePermissionTo($perm);
     }
-    $this->ensurePontoPermissions($this->business->id);
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->admin = $u->fresh();
     session([
         'user.business_id' => $this->business->id,
         'user.id'          => $this->admin->id,
@@ -90,6 +102,14 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    if (isset($this->admin)) {
+        try {
+            $this->admin->syncPermissions([]);
+            $this->admin->delete();
+        } catch (\Throwable $e) {
+            // best-effort
+        }
+    }
     try {
         $ids = Escala::withoutGlobalScopes()->where('nome', 'like', ESCT_MARCADOR . '%')->pluck('id');
         if ($ids->isNotEmpty()) {
