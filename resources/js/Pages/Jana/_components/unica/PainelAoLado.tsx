@@ -7,17 +7,9 @@ import { useState } from 'react';
 import { Stack, Inline, Grid } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
-import AvisoNoCelular from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/AvisoNoCelular';
-import DegrausDeConfianca from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DegrausDeConfianca';
-import EmailEAgenda from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EmailEAgenda';
-import EnvioAoCliente from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAoCliente';
-import EnvioAPessoas from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/EnvioAPessoas';
-import JeitoDeEscrever from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JeitoDeEscrever';
-import MemoriaDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MemoriaDoDono';
-import { AvisoDePausa, BotaoPausar } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/PausaDoMotor';
-import RegrasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RegrasDoDono';
-import type { RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
-import { MetaCard } from '../../Index';
+import { AvisoNoCelular, DegrausDeConfianca, EmailEAgenda, EnvioAoCliente, EnvioAPessoas, JeitoDeEscrever, MemoriaDoDono, AvisoDePausa, BotaoPausar, RegrasDoDono } from './motor';
+import type { RegistroLigado } from './motor';
+import { MetaCard } from '../MetaCard';
 import JanaMetaDrawer from '../JanaMetaDrawer';
 import JanaMetaNovaDrawer from '../JanaMetaNovaDrawer';
 import type { Meta } from '../metaFormat';
@@ -109,6 +101,7 @@ export default function PainelAoLado({
   onAbrir,
   onAbrirFicha,
   onFechar,
+  focoVez,
 }: {
   lado: Lado;
   ehDono: boolean;
@@ -121,9 +114,11 @@ export default function PainelAoLado({
   onAbrir: (lado: Lado) => void;
   onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
+  focoVez?: number;
 }) {
   return (
     <MolduraDoLado
+      focoVez={focoVez}
       titulo={TITULO[lado]}
       voltarPara="Ajustes"
       onVoltar={lado === 'metas' ? () => onAbrir('ajustes') : undefined}

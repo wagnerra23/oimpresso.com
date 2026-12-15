@@ -4,7 +4,7 @@ casos: Jana Painel · metas ativas · farol server-side · cockpit deferido · /
 irmaos: Index.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-index.md (runbook) · governance/design/contracts/jana-painel.contract.json (contrato visual)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-15"
 ---
 
 # Casos de uso — /ia (Painel da Jana)
@@ -2142,3 +2142,10 @@ criando a meta, sem período. A `MetaFonte` fica **fora** — residual declarado
 - **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` (barra de abas) e `Modules/Forja/Tests/Feature/ForjaSidebarEntradaContratoTest.php` — `UC-JPAIN-38 · a aba "Decisões" da Jana é só do dono`.
 - **Regressão que defende:** o `JanaSubNav` pegava o primeiro item do grupo `ia` e a barra inteira sumia (produção, 2026-12-14).
 - **Status: ⬜** — escrito neste PR; aguarda o run das lanes.
+
+## Revalidação de 2026-12-15 — o `MetaCard` saiu da página
+
+O G-6 acusou `stale:` porque o `Index.tsx` mudou depois do `last_run` de 12-14. O que mudou: o
+`MetaCard` (com `Sparkline`, `periodoLabel` e os meses) foi movido, sem alteração de código, para
+`_components/MetaCard.tsx`, porque a tela única da Jana também o usa. A página importa de lá. Nenhum UC
+desta tela muda de comportamento; o `last_run` sobe só porque o diff foi conferido contra os UCs.

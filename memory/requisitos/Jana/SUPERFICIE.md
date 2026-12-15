@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 631 arquivos em 19 papéis.
+**Total mapeado:** 635 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -330,7 +330,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 23
+## Componentes / apoio de tela — 25
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -346,6 +346,8 @@ module: Jana
 - [JanaMetaDrawer.tsx](../../../resources/js/Pages/Jana/_components/JanaMetaDrawer.tsx)
 - [JanaMetaNovaDrawer.tsx](../../../resources/js/Pages/Jana/_components/JanaMetaNovaDrawer.tsx)
 - [JanaPlanoBadge.tsx](../../../resources/js/Pages/Jana/_components/JanaPlanoBadge.tsx)
+- [MetaCard.tsx](../../../resources/js/Pages/Jana/_components/MetaCard.tsx)
+- [AbasDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/AbasDoLado.tsx)
 - [AjustesDosModulos.tsx](../../../resources/js/Pages/Jana/_components/unica/AjustesDosModulos.tsx)
 - [AvisoDeTermino.tsx](../../../resources/js/Pages/Jana/_components/unica/AvisoDeTermino.tsx)
 - [DecisaoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DecisaoNaConversa.tsx)
@@ -407,7 +409,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 109
+## Demais arquivos (manifestos, docs, assets e misc) — 111
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -509,7 +511,9 @@ module: Jana
 - [start.php](../../../Modules/Jana/start.php)
 - [SCOPE.md](../../../memory/requisitos/Jana/SCOPE.md)
 - [metaFormat.ts](../../../resources/js/Pages/Jana/_components/metaFormat.ts)
+- [abas.ts](../../../resources/js/Pages/Jana/_components/unica/abas.ts)
 - [lado.ts](../../../resources/js/Pages/Jana/_components/unica/lado.ts)
+- [motor.ts](../../../resources/js/Pages/Jana/_components/unica/motor.ts)
 - [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)
 - [planilha.ts](../../../resources/js/Pages/Jana/_components/unica/planilha.ts)
 - [quandoParou.ts](../../../resources/js/Pages/Jana/_components/unica/quandoParou.ts)

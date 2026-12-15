@@ -1,7 +1,7 @@
 // O resultado de um trabalho da Jana como planilha para baixar. Ponto e vírgula e BOM: é assim que o
 // Excel em português abre certo.
 
-import type { TabelaDoTrabalhoLongo } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo';
+import type { TabelaDoTrabalhoLongo } from './motor';
 
 function celula(v: string): string {
   // Texto que começa com = + - @ o Excel executa como fórmula; número negativo não é fórmula.

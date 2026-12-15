@@ -7,16 +7,8 @@ import { ChevronLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
-import CartaoProposta from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta';
-import DecisoesDoDia from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DecisoesDoDia';
-import JanelaDeDesfazer from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JanelaDeDesfazer';
-import { AvisoDePausa } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/PausaDoMotor';
-import RelatorioMensal from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RelatorioMensal';
-import ResultadoDaSemana from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDaSemana';
-import ResultadoDoTrabalhoLongo from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo';
-import RotinasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RotinasDoDono';
-import ValoresParaConfirmar from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ValoresParaConfirmar';
-import { brl, type Cartao, type RegistroLigado, type TrabalhoDoGerente } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { CartaoProposta, DecisoesDoDia, JanelaDeDesfazer, AvisoDePausa, RelatorioMensal, ResultadoDaSemana, ResultadoDoTrabalhoLongo, RotinasDoDono, ValoresParaConfirmar, brl } from './motor';
+import type { Cartao, RegistroLigado, TrabalhoDoGerente } from './motor';
 import { TelasLigadas } from './FichaAoLado';
 import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 

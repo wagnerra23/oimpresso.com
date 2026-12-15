@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 12
+charter_version: 13
 permissao: jana.access
 ---
 
@@ -43,6 +43,10 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
+- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas e Ajustes ficam só com o ícone (Prontos entra na etapa 6); sem abas, com o nome.
+- O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
+- O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
+- Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
@@ -68,6 +72,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 - Nunca achar na busca conversa de outra pessoa ou de outra empresa, nem mensagem de sistema.
 - Nunca mudar a agenda do dono pela tela única: a agenda é só leitura.
+- Nunca abrir a decisão como aba: ela já está na conversa. Aba é só registro, e um registro tem uma aba só.
 
 ## UX Targets
 
