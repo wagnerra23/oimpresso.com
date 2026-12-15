@@ -35,4 +35,12 @@ interface TelaDoDono
 
     /** @return array<string, mixed> */
     public function dados(Request $request): array;
+
+    /**
+     * Só as tarefas da Jana, para a tela perguntar de tempos em tempos se alguma terminou sem
+     * remontar o resto. Mesma recusa de {@see dados}.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function trabalhos(Request $request): array;
 }

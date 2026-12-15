@@ -147,6 +147,8 @@ class ForjaServiceProvider extends ServiceProvider
         // e vence em qualquer ordem de registro (aqui é `bindIf`).
         $this->app->bindIf(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoUsuario::class);
         $this->app->bindIf(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SemCanalDoUsuario::class);
+        // Cartão "aprovar pagamento": sem o Financeiro, nada pendente e nada se aprova (o Financeiro faz `bind`).
+        $this->app->bindIf(\App\Contracts\Financeiro\AprovacaoDePagamento::class, \App\Contracts\Financeiro\Nulo\SemAprovacaoDePagamento::class);
         // O dono escreveu do celular dele para o número da empresa: código curto do cartão (aprova ou desfaz
         // aquele cartão; cobrança e pagamento só pelo link), resumo, pergunta ou link novo.
         $this->app->bind(\App\Contracts\Atendimento\RecebeMensagemDoDono::class, \Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp::class);

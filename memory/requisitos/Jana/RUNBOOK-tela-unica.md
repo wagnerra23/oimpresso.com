@@ -38,7 +38,8 @@ steps:
 
 ### Seis mudanças aprovadas em 2026-12-14 (uso como o Claude Duet)
 
-[W]: "Sim, aprovo as seis". Estão no protótipo; a tela do sistema (`/ia/unica`) ainda não mudou.
+[W]: "Sim, aprovo as seis". Estão no protótipo e na tela do sistema (`/ia/unica`, chave desligada), menos
+"Prontos", que entra na etapa 6. O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
 
 1. Abre com uma mensagem curta. Caixa, agenda, metas e o que foi feito à noite só aparecem se a pessoa pedir.
 2. A decisão é uma mensagem da Jana, uma por vez, com **Sim**, **Editar** e **Depois**. "Não fazer" fica dentro
@@ -127,7 +128,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | WhatsApp ao cliente | Desligada por empresa | O dono ligar. Só cobrança e lembrete saem hoje |
 | Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" não existe |
 | Agenda do dia | Desligada | Credencial Google ou Microsoft; lista na tela; instalações e entregas |
-| Conversa única | Parcial | Há duas (`jana_conversas`, `forja_motor_conversas`) |
+| Conversa única | Pronta | Falta a pergunta feita pelo WhatsApp do dono, que ainda não entra no histórico |
 | Jana criar cartão na conversa | Parcial | Liberar as intenções no contrato; evento de cartão no streaming |
 | "Depois" com data | Parcial | Gravar a data; hoje volta em cerca de 7 dias |
 | Abrir telas ao lado | Parcial | Gavetas reaproveitáveis de título, cliente, OS, venda e produto |
@@ -166,7 +167,9 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 
 **Estado em 2026-12-14.** Etapa 1 no main (#12390, #12391). Etapa 2 construída: peças (#12396), tela em
 `/ia/unica` com a chave `useV2JanaTelaUnica` desligada (#12397) e contador no menu. Falta nela: ligar a chave na
-empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais.
+empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Etapa 3 construída: "cobra o João" e
+recado montam a decisão na conversa (UC-JUNICA-15), e o histórico das duas conversas é um só (UC-MOTOR-417). Etapa 4
+começada: o título do Financeiro abre ao lado (UC-JUNICA-16); faltam cliente, OS, venda, produto e o caixa da semana.
 
 ### Módulos ajustados
 
