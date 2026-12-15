@@ -966,3 +966,5 @@ Modules/Jana/Tests/Feature/TelaUnicaTest.php
 Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php
 # Título do Financeiro ao lado da conversa da Jana (UC-JUNICA-16): [T0] empresa e permissão.
 Modules/Jana/Tests/Feature/FichaAoLadoTest.php
+# Cliente ao lado da conversa da Jana (UC-JUNICA-17): [T0] empresa, permissão e "só os próprios".
+Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
