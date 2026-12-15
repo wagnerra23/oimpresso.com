@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoDeCobranca;
+use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\PedirProrrogacaoAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
@@ -69,8 +70,8 @@ final class CodigoDoCartao
     /** Resultados que contam como "código errado" para o bloqueio. */
     public const ERRADOS = ['nao_encontrado', 'expirado', 'ja_usado'];
 
-    /** Pagamento: pedir prorrogação de um pagamento ao fornecedor mexe no que a empresa paga. */
-    public const ACOES_DE_PAGAMENTO = [PedirProrrogacaoAcao::ACAO];
+    /** Pagamento: pedir prorrogação ao fornecedor e aprovar o pagamento de um título mexem no que a empresa paga. */
+    public const ACOES_DE_PAGAMENTO = [PedirProrrogacaoAcao::ACAO, AprovarPagamentoAcao::ACAO];
 
     public function __construct(
         private readonly ExecutorDeAcoes $executor,
