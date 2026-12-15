@@ -70,7 +70,7 @@ try:
 except ImportError:
     pass
 
-from lib.firebird_reader import firebird_connect, query  # noqa: E402
+from lib.firebird_reader import firebird_connect  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
 
 try:
@@ -129,6 +129,27 @@ def get_existing_cols(con, table: str) -> set[str]:
     try:
         cur.execute(f"SELECT FIRST 1 * FROM {table}")
         return {d[0] for d in cur.description or []}
+    finally:
+        cur.close()
+
+
+def itens_sao_de_nf_entrada(con) -> bool:
+    """True se metade ou mais dos itens de compra se liga a NF_ENTRADA.
+
+    Em parte dos bancos a compra fica em NF_ENTRADA, e NOTA_FISCAL_ENTRADA guarda só a nota
+    eletrônica recebida. Ler a segunda gravaria compras com valor errado e sem itens.
+    """
+    try:
+        get_existing_cols(con, "NF_ENTRADA")
+    except Exception:  # a tabela não existe nesta versão do Delphi
+        return False
+    cur = con.cursor()
+    try:
+        cur.execute("SELECT COUNT(*) FROM NF_ENTRADA_PRODUTOS")
+        total = cur.fetchone()[0]
+        cur.execute("SELECT COUNT(*) FROM NF_ENTRADA_PRODUTOS P WHERE EXISTS "
+                    "(SELECT 1 FROM NF_ENTRADA N WHERE N.CODIGO = P.CODNF_ENTRADA)")
+        return total > 0 and cur.fetchone()[0] * 2 >= total
     finally:
         cur.close()
 
@@ -375,6 +396,8 @@ def main() -> int:
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument("--only-ativo", action="store_true", help="Filtra ATIVO='S'")
+    parser.add_argument("--conferir-tabela", action="store_true",
+                        help="Para com código 6, sem gravar, se os itens pertencem a NF_ENTRADA")
     parser.add_argument("--skip-lines", action="store_true", help="Importa só cabeçalhos (sem purchase_lines)")
     parser.add_argument(
         "--delta-since-last-sync",
@@ -524,6 +547,11 @@ def main() -> int:
 
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
+        if args.conferir_tabela and itens_sao_de_nf_entrada(fb_con):
+            print("[ERRO] Neste banco as compras estão em NF_ENTRADA, e este importador lê "
+                  "NOTA_FISCAL_ENTRADA. Nada foi gravado.", file=sys.stderr)
+            return 6
+
         # Adapter NFE
         cols_existentes_nfe = get_existing_cols(fb_con, "NOTA_FISCAL_ENTRADA")
         cols_ausentes_nfe = [c for c in NFE_COLS if c not in cols_existentes_nfe]
