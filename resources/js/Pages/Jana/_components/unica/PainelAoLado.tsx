@@ -2,7 +2,7 @@
 // /forja/motor e do Painel da Jana, com as mesmas rotas; em Ajustes entram também os módulos conectados. Aprovar confere o texto que o dono viu.
 
 import { Link } from '@inertiajs/react';
-import { ChartLine, ChevronLeft, X } from 'lucide-react';
+import { ChartLine } from 'lucide-react';
 import { useState } from 'react';
 import { Stack, Inline, Grid } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -22,19 +22,11 @@ import JanaMetaNovaDrawer from '../JanaMetaNovaDrawer';
 import type { Meta } from '../metaFormat';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
 import type { Lado } from './lado';
+import { Carregando, MolduraDoLado } from './MolduraDoLado';
 import { chegou, type PartesDoDono } from './partesDoDono';
 import TarefasDaJana from './TarefasDaJana';
 
 const TITULO: Record<Lado, string> = { tarefas: 'Tarefas', metas: 'Metas', ajustes: 'Ajustes' };
-
-function Carregando() {
-  return (
-    <Stack gap={3} aria-busy="true" aria-label="Carregando">
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
-    </Stack>
-  );
-}
 
 function Metas({ metas, podeGerenciar }: { metas?: Meta[]; podeGerenciar: boolean }) {
   const [aberta, setAberta] = useState<{ meta: Meta; periodo: string | null } | null>(null);
@@ -118,35 +110,23 @@ export default function PainelAoLado({
   onFechar: () => void;
 }) {
   return (
-    <Stack asChild gap={0} className="h-full min-h-0 bg-background">
-      <aside id="jana-lado" aria-label={TITULO[lado]} data-contract="unica-lado">
-        <Inline justify="between" className="shrink-0 border-b border-border px-4 py-2">
-          <Inline gap={1}>
-            {lado === 'metas' && (
-              <Button variant="ghost" size="sm" onClick={() => onAbrir('ajustes')} aria-label="Voltar para Ajustes">
-                <ChevronLeft className="h-4 w-4" aria-hidden />
-              </Button>
-            )}
-            <h2 className="text-sm font-semibold">{TITULO[lado]}</h2>
-          </Inline>
-          <Button variant="ghost" size="sm" onClick={onFechar} aria-label={`Fechar ${TITULO[lado]}`}>
-            <X className="h-4 w-4" aria-hidden />
+    <MolduraDoLado
+      titulo={TITULO[lado]}
+      voltarPara="Ajustes"
+      onVoltar={lado === 'metas' ? () => onAbrir('ajustes') : undefined}
+      onFechar={onFechar}
+    >
+      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} /> : <Carregando />)}
+      {lado === 'metas' && <Metas metas={metas} podeGerenciar={podeGerenciarMetas} />}
+      {lado === 'ajustes' && (
+        <>
+          <Button size="sm" variant="outline" className="mb-2" onClick={() => onAbrir('metas')}>
+            <ChartLine className="h-4 w-4" aria-hidden /> Metas
           </Button>
-        </Inline>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} /> : <Carregando />)}
-          {lado === 'metas' && <Metas metas={metas} podeGerenciar={podeGerenciarMetas} />}
-          {lado === 'ajustes' && (
-            <>
-              <Button size="sm" variant="outline" className="mb-2" onClick={() => onAbrir('metas')}>
-                <ChartLine className="h-4 w-4" aria-hidden /> Metas
-              </Button>
-              <AjustesDaJana ehDono={ehDono} dono={dono} />
-              {modulos ? <AjustesDosModulos modulos={modulos} /> : <Skeleton className="mt-8 h-24 w-full" />}
-            </>
-          )}
-        </div>
-      </aside>
-    </Stack>
+          <AjustesDaJana ehDono={ehDono} dono={dono} />
+          {modulos ? <AjustesDosModulos modulos={modulos} /> : <Skeleton className="mt-8 h-24 w-full" />}
+        </>
+      )}
+    </MolduraDoLado>
   );
 }

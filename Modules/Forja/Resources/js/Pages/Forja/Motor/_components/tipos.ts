@@ -57,6 +57,9 @@ export type AcaoDaConversa =
   | { tipo: 'perguntar'; rotulo: string; pergunta: string }
   | { tipo: 'abrir'; rotulo: string; href: string };
 
+// `destaque` é a chave do campo da ficha que o motor usou.
+export type RegistroLigado = { tipo: string; id: number; rotulo: string; valor: number; destaque: string };
+
 export type Cartao = {
   id: number;
   titulo: string;
@@ -82,6 +85,8 @@ export type Cartao = {
   estado: EstadoDoCartao | null;
   // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (TelaDoCartao.php).
   tela?: { rotulo: string; href: string } | null;
+  // Registros que pesaram na decisão, para abrir ao lado da conversa da Jana.
+  ligadas?: RegistroLigado[];
   // Código curto do cartão para o WhatsApp do dono (CodigoDoCartao.php). null = avisos desligados.
   codigo?: { codigo: string; so_link: boolean; expira_em: string } | null;
   detalhe: {

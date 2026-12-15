@@ -33,7 +33,7 @@ dado é sempre o módulo.**
 | **Avisar** | O módulo conta o que pede atenção | `App\Contracts\Motor\SinaisDoModulo` | Pronto, 7 módulos usam |
 | **Fazer** | O sim do dono executa algo no módulo | `AcaoExecutavel`, hoje dentro do motor | Vira contrato do núcleo na mudança do motor |
 | **Responder** | A conversa lê dados do módulo | `FerramentaDeLeitura`, hoje dentro do motor | Idem |
-| **Abrir ao lado** | A tela do módulo abre junto da conversa | A definir | Etapa 4 do plano da tela única |
+| **Abrir ao lado** | Um registro do módulo abre junto da conversa | `App\Contracts\Jana\FichaAoLado` | Pronto, o título do Financeiro usa |
 
 Só o primeiro é obrigatório. Os outros entram quando o módulo tem o que avisar, fazer, responder ou mostrar.
 
@@ -92,7 +92,7 @@ Lido no código em 2026-12-14, sem rodar. "Juntar" é trabalho a fazer, não fei
 | Função | Onde existe hoje | Situação |
 |---|---|---|
 | **Memória** | `copiloto_memoria_facts` (a Jana tira da conversa) e `forja_motor_memoria` (regras, pessoas e pendências do dono) | **Juntada** em 2026-12-14 (#12405): na conversa, o que o dono disse vale; o que a IA tirou é palpite até ele confirmar |
-| **Conversa** | `copiloto_conversas` e `forja_motor_conversas` | **Repetida.** Juntar na etapa 3 |
+| **Conversa** | `jana_conversas` e `jana_mensagens` | **Juntada** em 2026-12-14 (UC-MOTOR-417): a pergunta ao motor entra na conversa da pessoa com a Jana. `forja_motor_conversas` ficou só com as antigas, já copiadas |
 | **Fila do sim** | `/ia/acoes` (`jana_acao_aprovacoes`) e os cartões (`forja_motor_tarefas`) | **Repetida.** Ficam os cartões |
 | **Cobrança** | Régua do Financeiro e cartão do motor | **Repetida.** O motor espera 48 h depois da régua; a régua não olha o que o motor enviou |
 | **NFS-e** | `NFSe` e `NfeBrasil` emitem na mesma tabela | **Repetida.** Já decidido: fica no NfeBrasil |
@@ -103,3 +103,16 @@ Lido no código em 2026-12-14, sem rodar. "Juntar" é trabalho a fazer, não fei
 | **Documentos do time** | `mcp_memory_documents` | Outra finalidade: conhecimento do projeto, fica na Forja |
 
 Antes de conectar um módulo, confira nesta tabela se a função já tem dono. Função nova entra aqui.
+
+## 5. Abrir ao lado
+
+Exemplo pronto: `Modules/Financeiro/Services/Jana/TituloAoLado.php`.
+
+1. Crie `Modules/<Modulo>/Services/Jana/<Registro>AoLado.php` implementando `FichaAoLado`.
+   - `tipo()`: nome curto em minúsculas, que vira o endereço. Ex.: `titulo`.
+   - `ficha()`: filtra por `$businessId` na consulta e usa a mesma regra de permissão da tela. O que não
+     existe, é de outra empresa ou a pessoa não pode ver devolve `null`, sem explicar qual.
+   - Campos já escritos para ler (data, valor em reais). Só leitura: mudar é na tela, pelo `href`.
+2. Marque a classe com `\App\Contracts\Jana\FichaAoLado::TAG` no ServiceProvider do módulo.
+3. Para um cartão oferecer o registro, inclua-o em `TelaDoCartao::ligadas()`.
+4. Teste: o que aparece, outra empresa (98 × 99) e pessoa sem permissão.
