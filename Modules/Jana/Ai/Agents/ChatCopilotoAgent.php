@@ -391,7 +391,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         if ($temAbrir) {
             $partes[] = <<<PROMPT
             ABRIR UM REGISTRO AO LADO (só mostra, não muda nada):
-            Quando a pessoa pedir para ver, abrir ou mostrar um registro (ex.: "mostra a OS 123"), use a
+            Quando a pessoa pedir para ver, abrir ou mostrar um registro (ex.: "mostra a OS 123", "abre o cliente João"), use a
             ferramenta de abrir com as palavras dela. Se vier um só, a tela já abriu ao lado: diga isso em uma
             frase. Se vierem vários, pergunte qual, com a lista; nunca escolha por ela. Se não encontrar,
             diga só que não encontrou, sem supor o motivo.

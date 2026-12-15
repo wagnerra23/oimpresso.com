@@ -265,7 +265,7 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
 ## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
-Status: 🧪 parcial: só a OS da gráfica (`AbrirOsAoLadoPelaJanaTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 parcial: a OS da gráfica e o cliente (`AbrirOsAoLadoPelaJanaTest`, `AbrirClienteAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
 procura pelo módulo dono do registro (pelo número ou pelo nome do cliente do orçamento de origem). Um registro só: ele
@@ -274,7 +274,10 @@ ou vários do mesmo cliente): nada abre, a Jana pergunta qual e a lista curta (a
 empresa ou sem permissão: "não encontrei", sem dizer o motivo. Cada candidato passa pela mesma ficha do painel antes de
 aparecer, e de novo no fim da resposta. Abrir não muda nada. Chave desligada: a ferramenta nem entra na conversa.
 
-Falta: os outros tipos (orçamento da gráfica, venda, cliente) e abrir direto em "Tela" em vez do "Resumo".
+O cliente é achado pelo nome ou razão social: o nome igual ao pedido vem sozinho, senão os que contêm o nome, já sem
+os que a pessoa não vê ("só os próprios").
+
+Falta: os outros tipos (orçamento da gráfica, venda) e abrir direto em "Tela" em vez do "Resumo".
 
 **Regressão que defende:** abrir registro de outra empresa, ou a Jana escolher um registro quando havia dúvida.
 
