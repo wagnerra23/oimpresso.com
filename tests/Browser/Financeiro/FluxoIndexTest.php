@@ -119,6 +119,11 @@ beforeEach(function () {
     DB::purge('mysql');
 });
 
+afterEach(function () {
+    // O stub da chave da moldura (UC-FLX-09) vale só para o teste que o liga.
+    app()->forgetInstance(\App\Services\FeatureFlagService::class);
+});
+
 /** Admin do tenant fictício do gate (biz 1 do VisregTenantSeeder — NUNCA biz 4). */
 function fluxoAdmin(): User
 {
@@ -222,3 +227,75 @@ it('a11y — zero violação axe CRITICAL nas duas abas', function (string $quer
     'projetado' => ['', FLUXO_JS_PRONTO_PROJETADO],
     'realizado' => ['?tab=realizado', FLUXO_JS_PRONTO_REALIZADO],
 ]);
+
+/**
+ * UC-FLX-09 · o caixa aberto ao lado da conversa da Jana. A ficha (`CaixaAoLado`) leva para
+ * `/financeiro/fluxo`; a aba "Tela" do painel abre esse endereço com `lado=1`, num quadro de
+ * cerca de 576px. Liga só a chave da moldura por stub, espera a projeção montar e mede: sem
+ * menu, sem rolagem lateral e nada passando da largura (tabela que rola dentro de um contêiner
+ * que cabe no quadro não conta). Não semeia nada e não confere valor.
+ */
+function fluxoAoLado()
+{
+    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return $flag === \App\Support\Shell\MolduraAoLado::CHAVE;
+        }
+    });
+    $page = fluxoAbrirTela('?lado=1', 576, 900);
+    fluxoEsperar($page, FLUXO_JS_PRONTO_PROJETADO, 'PRONTO', 'a projeção montar ao lado');
+
+    return $page;
+}
+
+function fluxoMedirAoLado($page): array
+{
+    return json_decode((string) $page->script(<<<'JS'
+        (() => {
+          const largura = document.documentElement.clientWidth;
+          const rolaPorDentro = (el) => {
+            const tabela = el.closest('table');
+            if (!tabela) return false;
+            for (let a = tabela.parentElement; a && a !== document.body; a = a.parentElement) {
+              if (getComputedStyle(a).overflowX !== 'visible') return a.getBoundingClientRect().right <= largura + 1;
+            }
+            return false;
+          };
+          const vazam = [];
+          for (const el of document.querySelectorAll('body *')) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.right <= largura + 1) continue;
+            const pai = el.parentElement?.getBoundingClientRect();
+            if (pai && pai.right > largura + 1) continue;
+            if (rolaPorDentro(el)) continue;
+            vazam.push(`${el.tagName.toLowerCase()}${el.dataset.contract ? '[' + el.dataset.contract + ']' : ''}.${String(el.className).slice(0, 60)} → ${Math.round(r.right)}`);
+            if (vazam.length >= 8) break;
+          }
+          return JSON.stringify({
+            moldura: document.querySelector('[data-moldura]')?.getAttribute('data-moldura') ?? null,
+            menu: !!document.querySelector('aside.sb'),
+            lado: new URLSearchParams(location.search).get('lado'),
+            rolagem: document.documentElement.scrollWidth > largura,
+            vazam,
+          });
+        })()
+    JS), true);
+}
+
+it('UC-FLX-09 · o caixa abre ao lado: sem menu e cabe em 576px', function () {
+    $m = fluxoMedirAoLado(fluxoAoLado());
+
+    expect($m['lado'])->toBe('1')
+        ->and($m['moldura'])->toBe('lado')
+        ->and($m['menu'])->toBeFalse()
+        ->and($m['vazam'])->toBe([])
+        ->and($m['rolagem'])->toBeFalse();
+});
+
+it('UC-FLX-09 · o caixa ao lado abre sem erro de JS e no axe', function () {
+    fluxoAoLado()->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
+});
