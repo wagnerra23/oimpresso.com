@@ -9,7 +9,7 @@ declare(strict_types=1);
  * Traz o levantamento inteiro: leis, decretos, projetos ('proposta') e normas não localizadas, com a nota.
  * Importado por BibliotecaDeLeis::importarDaVivaFibro() com publicar_site = 0. Lei achada só por busca,
  * sem o texto oficial lido, entra como 'verificacao'. Conferido nos sites oficiais das Assembleias, do
- * Planalto e do SINJ-DF em 15/12/2026. Levantamento completo e fontes:
+ * Planalto, do SINJ-DF e do TJRR em 15/12/2026. Levantamento completo e fontes:
  * memory/clientes/uniafibro/legislacao-fibromialgia.md.
  */
 
@@ -155,8 +155,8 @@ return [
     [
         'nivel' => 'estadual', 'uf' => 'RR', 'cidade' => null, 'numero' => 'Lei 1.922', 'data' => '18/01/2024',
         'titulo' => 'Fibromialgia no Estatuto da PcD',
-        'resumo' => 'Inclui a fibromialgia como deficiência no Estatuto estadual (Lei 965/2014).',
-        'situacao' => 'verificacao', 'confianca' => 'media', 'oficial' => 'https://atos.tjrr.jus.br/files/compilado095346202406206674346ad1b1a.pdf', 'nota' => 'Busca em 15/12/2026, texto não lido; site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Altera a Lei 965/2014 (Estatuto da PcD de RR) e inclui a fibromialgia no conceito de deficiência física.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://atos.tjrr.jus.br/files/compilado095346202406206674346ad1b1a.pdf', 'nota' => 'Texto compilado oficial (TJRR) lido em 15/12/2026; cita \'Redação dada pela Lei 1922, de 2024\'. Dia/mês 18/01 não conferido.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'RR', 'cidade' => null, 'numero' => 'Lei 1.949', 'data' => '08/03/2024',
@@ -215,8 +215,8 @@ return [
     [
         'nivel' => 'estadual', 'uf' => 'PE', 'cidade' => null, 'numero' => 'Lei 16.690', 'data' => '11/11/2019',
         'titulo' => 'Atendimento prioritário e carteira',
-        'resumo' => 'Prioridade em serviços públicos e privados; carteira emitida pela SES-PE, online desde 2026.',
-        'situacao' => 'verificacao', 'confianca' => 'media', 'oficial' => 'https://legis.alepe.pe.gov.br/texto.aspx?id=47971', 'nota' => 'Busca em 15/12/2026, texto não lido; site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Prioridade de atendimento em instituições e serviços públicos e privados de PE, com laudo médico; multa/advertência ao privado. Carteira emitida segundo a Alepe (2026).',
+        'situacao' => 'vigor', 'confianca' => 'baixa', 'oficial' => 'https://www.alepe.pe.gov.br/2019/11/28/prioridade-para-quem-precisa/', 'nota' => 'Confirmada por notícias oficiais da Alepe (2019 e 2025); texto da lei não lido (legis.alepe inacessível). Data 11/11/2019 e \'carteira online\' não conferidos.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AL', 'cidade' => null, 'numero' => 'Lei 8.293', 'data' => '18/08/2020',
@@ -249,28 +249,28 @@ return [
         'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.legislabahia.ba.gov.br/documentos/lei-no-14886-de-15-de-abril-de-2025', 'nota' => 'Lido no site oficial em 15/12/2026. Promulgada pela ALBA. Regulamentação não localizada.',
     ],
     [
-        'nivel' => 'estadual', 'uf' => 'RJ', 'cidade' => null, 'numero' => 'Lei 8.714', 'data' => '27/01/2020',
-        'titulo' => 'Tratamento Fora de Domicílio',
-        'resumo' => 'Estende o TFD do SUS a pacientes com fibromialgia.',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Busca em 15/12/2026, texto não lido; site oficial não abriu na conferência de 15/12/2026',
+        'nivel' => 'estadual', 'uf' => 'RJ', 'cidade' => null, 'numero' => 'Lei 8.714', 'data' => '24/01/2020',
+        'titulo' => 'Tratamento Fora de Domicílio (lei autorizativa)',
+        'resumo' => 'Autoriza o Executivo a implantar o TFD do SUS para pacientes com fibromialgia, quando esgotado o tratamento na rede do estado/município. Depende de regulamentação.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www3.alerj.rj.gov.br/lotus_notes/default.asp?id=5&url=L2NvbnRsZWkubnNmL2YyNWVkYWU3ZTY0ZGI1M2IwMzI1NjRmZTAwNTI2MmVmLzczNGU1YjBkOTZkYjA1MzIwMzI1ODUwMzAwNmY0YjA5P09wZW5Eb2N1bWVudA%3D%3D', 'nota' => 'Lei de 24/01/2020, publicada em 27/01/2020; ALERJ indica \'Em Vigor\'. Texto lido em 15/12/2026.',
     ],
     [
-        'nivel' => 'estadual', 'uf' => 'RJ', 'cidade' => null, 'numero' => 'Lei 11.283', 'data' => '2026',
+        'nivel' => 'estadual', 'uf' => 'RJ', 'cidade' => null, 'numero' => 'Lei 11.283', 'data' => '15/07/2026',
         'titulo' => 'Carteira estadual (Cipfibro)',
-        'resumo' => 'Atendimento preferencial; carteira com relatório médico, 5 anos, revalidação sem novo relatório.',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Busca em 15/12/2026, texto não lido; site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Cria a CIPFIBRO: atendimento prioritário em órgãos públicos e instituições privadas; 1ª via grátis com relatório médico e CID; vale 5 anos; revalidação sem novo relatório; física ou digital.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www3.alerj.rj.gov.br/lotus_notes/default.asp?id=5&url=L2NvbnRsZWkubnNmL2YyNWVkYWU3ZTY0ZGI1M2IwMzI1NjRmZTAwNTI2MmVmLzQ2NWY0NjE2YTBjYmYwOTkwMzI1OGUzNjAwNGFjYmQ3P09wZW5Eb2N1bWVudA%3D%3D', 'nota' => 'Lei de 15/07/2026, publicada em 16/07/2026 (DO 126); ALERJ indica \'Em Vigor\'. Origem PL 5588-A/2022.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'MG', 'cidade' => null, 'numero' => 'Lei 24.031', 'data' => '05/01/2022',
         'titulo' => 'Atendimento no SUS',
-        'resumo' => 'Diretrizes no SUS para fibromialgia e fadiga crônica: exames, medicamentos, práticas integrativas.',
-        'situacao' => 'verificacao', 'confianca' => 'media', 'oficial' => 'https://www.almg.gov.br/legislacao-mineira/texto/LEI/24031/2022/', 'nota' => 'Busca em 15/12/2026, texto não lido; site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Apoio do Estado aos municípios no SUS para fibromialgia e fadiga crônica: equipe multidisciplinar, exames, medicamentos, práticas integrativas e base de dados (inciso de 2025).',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.almg.gov.br/legislacao-mineira/texto/LEI/24031/2022/', 'nota' => 'Texto atualizado lido no site da ALMG em 15/12/2026 (respondeu nesta tentativa).',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'MG', 'cidade' => null, 'numero' => 'Lei 24.508', 'data' => '16/10/2023',
         'titulo' => 'Direitos de PcD com avaliação',
-        'resumo' => 'Direitos estaduais de PcD para quem se enquadrar no conceito de deficiência (não é automático).',
-        'situacao' => 'verificacao', 'confianca' => 'media', 'oficial' => 'https://www.almg.gov.br/legislacao-mineira/texto/LEI/24508/2023/', 'nota' => 'Busca em 15/12/2026, texto não lido; site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Quem tem fibromialgia e se enquadra no conceito de PcD da Lei 13.465/2000 tem os direitos estaduais da pessoa com deficiência (não é automático).',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.almg.gov.br/legislacao-mineira/texto/LEI/24508/2023/', 'nota' => 'Texto original lido no site da ALMG em 15/12/2026.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'ES', 'cidade' => null, 'numero' => 'Lei 12.086', 'data' => '12/04/2024',
@@ -299,8 +299,8 @@ return [
     [
         'nivel' => 'estadual', 'uf' => 'RS', 'cidade' => null, 'numero' => 'Lei 15.606', 'data' => '29/04/2021',
         'titulo' => 'Política estadual (Lei Daniel Lenz)',
-        'resumo' => 'Política de proteção e centros de referência. No SUS, Nota Técnica SES-RS 15/2023 orienta a atenção primária.',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Busca em 15/12/2026, texto não lido; site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Política estadual (Lei Daniel Lenz): diretrizes, filas preferenciais em órgãos públicos e privados e vagas preferenciais de estacionamento.',
+        'situacao' => 'vigor', 'confianca' => 'media', 'oficial' => 'https://atencaoprimaria.rs.gov.br/upload/arquivos/202312/13153632-nt-fibromialgia-final.pdf', 'nota' => 'Número e data confirmados pela Nota Técnica SES-RS 15/2023; texto da lei não lido (al.rs.gov.br inacessível). \'Centros de referência\' não conferido.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'GO', 'cidade' => null, 'numero' => 'Lei 19.197', 'data' => '07/01/2016',
@@ -561,28 +561,28 @@ return [
         'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Ver. Neto Santos, com Ronilço Guerreiro',
     ],
     [
-        'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'Lei de prioridade de 2021 (número a confirmar)', 'data' => '06/2021',
+        'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'Lei 3.752', 'data' => '09/07/2021',
         'titulo' => 'Atendimento prioritário',
-        'resumo' => 'Prioridade em órgãos públicos, concessionárias e empresas; cartão gratuito do órgão de saúde.',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Dep. Roberto Duarte; site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Prioridade em órgãos públicos, concessionárias e empresas; fila preferencial no pagamento de contas; cartão gratuito do órgão de saúde.',
+        'situacao' => 'vigor', 'confianca' => 'media', 'oficial' => 'https://sapl.al.ac.leg.br/materia/13839', 'nota' => 'Dep. Roberto Duarte; antes listada como "Lei de prioridade de 2021 (número a confirmar)"; Número/data citados no PL 48/2023 (oficial); conteúdo pelo PL 176/2019 (Roberto Duarte) de origem. PL 48/2023 (inclui lúpus) aprovado em 14/06/2023; sanção não…',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'Lei 4.174', 'data' => '2023',
         'titulo' => 'PcD (não confirmada)',
-        'resumo' => 'Aparece numa lista da Alesp como lei do Acre que reconhece fibromialgia como deficiência.',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Provável origem: PL 95/2023, que considera a fibromialgia impedimento de longo prazo; o governo vetou o art. 2º (mesmos direitos da PcD) em 10/08/2023.',
+        'situacao' => 'verificacao', 'confianca' => 'media', 'oficial' => 'https://sapl.al.ac.leg.br/materia/14143', 'nota' => 'Número 4.174 não confirmado (SAPL sem a norma). Veto parcial nº 22/2023 consta \'aguardando parecer\'.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'Carteira Fibroles (base legal a confirmar)', 'data' => '12/2026',
         'titulo' => 'Carteira estadual de fibromialgia e lúpus',
         'resumo' => 'Grátis, vale nos 22 municípios, pedida no portal ou no app MeuAC; há também cartão de estacionamento.',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'site oficial não abriu na conferência de 15/12/2026',
+        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Base legal não achada no SAPL. Provável base: Lei 3.752/2021 (cartão) e PL 48/2023 (lúpus, vagas, laudo sem prazo), sanção não conferida.',
     ],
     [
-        'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'Projeto de jornada de 4h (2024)', 'data' => '2024',
+        'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'PL 20/2024', 'data' => '12/03/2024',
         'titulo' => 'Jornada reduzida do servidor',
-        'resumo' => 'Fibromialgia, lúpus e doença renal; não se sabe se virou lei.',
-        'situacao' => 'proposta', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Jornada de 4h para servidores com fibromialgia, lúpus ou doença renal crônica. Não virou lei: parecer de inconstitucionalidade aprovado; reenviado como sugestão ao governo.',
+        'situacao' => 'proposta', 'confianca' => 'media', 'oficial' => 'https://sapl.al.ac.leg.br/materia/15514', 'nota' => 'antes listada como "Projeto de jornada de 4h (2024)"; Tramitação SAPL: \'Aprovado pela Inconstitucionalidade\' em 07/05/2024. Indicação 644/2025 pede ao governador que estude o tema.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AP', 'cidade' => null, 'numero' => 'Lei 2.562', 'data' => '2021',
@@ -707,14 +707,14 @@ return [
     [
         'nivel' => 'estadual', 'uf' => 'MG', 'cidade' => null, 'numero' => 'Lei 25.210', 'data' => '09/04/2025',
         'titulo' => 'Base de dados estadual',
-        'resumo' => 'Altera a Lei 24.031/2022 para estimular uma base estadual de diagnósticos.',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Acrescenta à Lei 24.031/2022 o incentivo a uma base estadual de dados com notificações de diagnóstico de fibromialgia.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.almg.gov.br/legislacao-mineira/texto/LEI/25210/2025/', 'nota' => 'Texto lido no site da ALMG em 15/12/2026.',
     ],
     [
-        'nivel' => 'estadual', 'uf' => 'ES', 'cidade' => null, 'numero' => 'Recomendação CES-ES 48', 'data' => '',
+        'nivel' => 'estadual', 'uf' => 'ES', 'cidade' => null, 'numero' => 'Recomendação CES/ES 48/2026', 'data' => '23/04/2026',
         'titulo' => 'Recomendação do Conselho de Saúde',
-        'resumo' => 'Recomendação do Conselho Estadual de Saúde sobre fibromialgia (conteúdo não lido).',
-        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => 'https://saude.es.gov.br/media/CES/Recomenda%C3%A7%C3%B5es/recomendacao-48-fibromialgia.pdf', 'nota' => 'site oficial não abriu na conferência de 15/12/2026',
+        'resumo' => 'Conselho Estadual de Saúde recomenda à Sesa e municípios: política estadual, linha de cuidado, equipe multiprofissional, PICS e protocolo clínico (PCDT) para fibromialgia.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://saude.es.gov.br/media/CES/Recomenda%C3%A7%C3%B5es/recomendacao-48-fibromialgia.pdf', 'nota' => 'antes listada como "Recomendação CES-ES 48"; Recomendação (não é lei). Publicada no DOE-ES de 28/04/2026; lida em 15/12/2026.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'PR', 'cidade' => null, 'numero' => 'Lei 18.866', 'data' => '31/08/2016',
@@ -759,10 +759,10 @@ return [
         'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.sinj.df.gov.br/sinj/Norma/c5487c25d7224779ba3cf622455c4391/Lei_6801_2021.html', 'nota' => 'Data correta é 28/01/2021 (não 2019). Texto compilado da Lei 4.027 no SINJ mantém a fibromialgia.',
     ],
     [
-        'nivel' => 'estadual', 'uf' => 'RS', 'cidade' => null, 'numero' => 'Nota Técnica SES-RS 15/2023', 'data' => '2023',
-        'titulo' => 'Atenção na atenção primária',
-        'resumo' => 'Orientação de atenção à pessoa com fibromialgia na APS.',
-        'situacao' => 'verificacao', 'confianca' => 'media', 'oficial' => 'https://atencaoprimaria.rs.gov.br/upload/arquivos/202312/13153632-nt-fibromialgia-final.pdf', 'nota' => 'site oficial não abriu na conferência de 15/12/2026',
+        'nivel' => 'estadual', 'uf' => 'RS', 'cidade' => null, 'numero' => 'Nota Técnica Conjunta SES-RS 15/2023', 'data' => '12/2023',
+        'titulo' => 'Atenção à pessoa com fibromialgia nas Redes de Atenção',
+        'resumo' => 'Orienta a rede do SUS-RS (da atenção primária à especializada) no diagnóstico, acompanhamento e tratamento da fibromialgia, citando a Lei 15.606/2021 e a Lei federal 14.705/2023.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://atencaoprimaria.rs.gov.br/upload/arquivos/202312/13153632-nt-fibromialgia-final.pdf', 'nota' => 'antes listada como "Nota Técnica SES-RS 15/2023"; Documento técnico (não é lei), dezembro de 2023; lido em 15/12/2026.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AL', 'cidade' => null, 'numero' => 'Lei 9.683', 'data' => '14/10/2025',
@@ -1006,8 +1006,44 @@ return [
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'PL 261/2025', 'data' => '25/08/2026',
-        'titulo' => 'Política de atenção integral (projeto)',
-        'resumo' => 'Projeto que trata da pessoa em tratamento de câncer e cria política estadual de atenção integral à pessoa com fibromialgia; aprovado pela Aleac. Sanção e número da lei não conferidos.',
-        'situacao' => 'proposta', 'confianca' => 'media', 'oficial' => 'https://www.al.ac.leg.br/?p=82453', 'nota' => 'Notícia oficial da Aleac de 25/08/2026; texto não lido.',
+        'titulo' => 'Carteira e política estadual (projeto)',
+        'resumo' => 'Cria a Carteira Estadual da Pessoa com Fibromialgia (prioridade em órgãos estaduais, saúde e transporte) e a política de atenção integral, com selo \'Ambiente Amigo\'. Não trata de câncer.',
+        'situacao' => 'proposta', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.ac.leg.br/materia/18242', 'nota' => 'Notícia oficial da Aleac de 25/08/2026; texto não lido.; Aprovado e autógrafo enviado em 25/08/2026 (SAPL). Sanção e número de lei não localizados. A notícia da Aleac erra ao citar câncer.',
+    ],
+    [
+        'nivel' => 'estadual', 'uf' => 'MG', 'cidade' => null, 'numero' => 'Lei 24.136', 'data' => '07/06/2022',
+        'titulo' => 'Atendimento prioritário',
+        'resumo' => 'Inclui na Lei 23.902/2021 (atendimento prioritário) a pessoa com fibromialgia que se enquadre como portadora de doença grave, incapacitante ou limitante.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.almg.gov.br/legislacao-mineira/texto/LEI/24136/2022/', 'nota' => 'Texto lido no site da ALMG em 15/12/2026.',
+    ],
+    [
+        'nivel' => 'estadual', 'uf' => 'RJ', 'cidade' => null, 'numero' => 'Lei 8.581', 'data' => '24/10/2019',
+        'titulo' => 'Programa estadual de cuidados (PCPF/RJ)',
+        'resumo' => 'Programa de cuidados no SUS: diagnóstico e tratamento, atendimento multiprofissional, acesso a medicamentos, campanhas e capacitação. Depende de regulamentação.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www3.alerj.rj.gov.br/lotus_notes/default.asp?id=5&url=L2NvbnRsZWkubnNmL2YyNWVkYWU3ZTY0ZGI1M2IwMzI1NjRmZTAwNTI2MmVmLzZiYmMyYmJkNTNiOTA1YjE4MzI1ODQ5ZTAwNmNiNWIxP09wZW5Eb2N1bWVudA%3D%3D', 'nota' => 'Publicada em 29/10/2019; ALERJ indica \'Em Vigor\'. Lida em 15/12/2026.',
+    ],
+    [
+        'nivel' => 'estadual', 'uf' => 'RJ', 'cidade' => null, 'numero' => 'Lei 10.322', 'data' => '09/04/2024',
+        'titulo' => 'Semana estadual e campanha Maio sem Dor',
+        'resumo' => 'Semana de Conscientização sobre a Fibromialgia (semana do 12 de maio) e campanha \'Maio sem Dor\' no calendário oficial.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www3.alerj.rj.gov.br/lotus_notes/default.asp?id=5&url=L2NvbnRsZWkubnNmL2YyNWVkYWU3ZTY0ZGI1M2IwMzI1NjRmZTAwNTI2MmVmLzY0MmRhNDEyZGM1NjNkNDUwMzI1OGFmYzAwN2ZhYmU0P09wZW5Eb2N1bWVudA%3D%3D', 'nota' => 'Publicada em 10/04/2024; ALERJ indica \'Em Vigor\'.',
+    ],
+    [
+        'nivel' => 'estadual', 'uf' => 'RJ', 'cidade' => null, 'numero' => 'Lei 8.459', 'data' => '08/07/2019',
+        'titulo' => 'Dia estadual de conscientização',
+        'resumo' => 'Institui o Dia Estadual da Conscientização da Fibromialgia; a Lei 9.782/2022 mudou a data para 12 de maio.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www3.alerj.rj.gov.br/lotus_notes/default.asp?id=5&url=L2NvbnRsZWkubnNmL2YyNWVkYWU3ZTY0ZGI1M2IwMzI1NjRmZTAwNTI2MmVmLzhlMDMwNzcwOGIyMmE4Zjk4MzI1ODQzMjAwNjgyNjBiP09wZW5Eb2N1bWVudA%3D%3D', 'nota' => 'Lei promulgada pela ALERJ; alterada pela Lei 9.782 de 05/07/2022.',
+    ],
+    [
+        'nivel' => 'estadual', 'uf' => 'PE', 'cidade' => null, 'numero' => 'Política estadual (número a confirmar; PL 481/2019)', 'data' => '',
+        'titulo' => 'Política Estadual de Proteção dos Direitos',
+        'resumo' => 'Política de proteção dos direitos da pessoa com fibromialgia: atendimento multidisciplinar, apoio ao trabalho, capacitação e pesquisa.',
+        'situacao' => 'verificacao', 'confianca' => 'baixa', 'oficial' => 'https://www.alepe.pe.gov.br/2026/05/12/simposio-na-alepe-debate-desafios-enfrentados-por-pessoas-com-fibromialgia/', 'nota' => 'Alepe (2026) cita a política como conquista; PL 481/2019 aprovado em comissões em 20/10/2021. Número da lei não localizado.',
+    ],
+    [
+        'nivel' => 'estadual', 'uf' => 'AC', 'cidade' => null, 'numero' => 'PL 223/2026', 'data' => '24/11/2026',
+        'titulo' => 'Laudo sem prazo (lúpus e fibromialgia) — projeto',
+        'resumo' => 'Projeto: laudo médico de lúpus e fibromialgia com validade por prazo indeterminado no Acre.',
+        'situacao' => 'proposta', 'confianca' => 'media', 'oficial' => 'https://sapl.al.ac.leg.br/materia/20019', 'nota' => 'Em tramitação (distribuído às comissões 24/11/2026). Há também o PL 224/2026 (validade mínima do laudo para medicamentos).',
     ],
 ];

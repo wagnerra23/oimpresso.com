@@ -182,7 +182,7 @@ municipal não achada. Projetos estaduais em 2026: nenhum achado.
 
 Primeiro levantamento por busca na web; depois, no mesmo dia, conferência norma a norma nos sites oficiais das
 Assembleias, do Planalto, do Ministério da Saúde e do SINJ-DF. ✅ = texto lido no site oficial. 🟡 = o site oficial
-**não abriu** (RJ, MG, ES, MA, PE, RR, AP, AC, RS) ou só a ficha abriu; essas normas seguem "em verificação" na
+**não abriu** ou só a ficha ou notícia abriu (na segunda tentativa, MA e AP ficaram de fora inteiros; ES, PE e RR, em parte); essas normas seguem "em verificação" na
 biblioteca da VivaFibro. A conferência também achou 41 normas que não estavam na lista. Nota de 0 a 10 = quanto a
 lei estadual ajuda na prática (direito concreto + regulamentação que faz funcionar + segurança na Justiça).
 
@@ -200,13 +200,13 @@ servidor de GO, a PGE (Despacho 218/2026) diz que fibromialgia não equivale aut
 | AM | 7 | ✅ Fibromialgia na lei estadual da PcD (Lei 7.799/2025); laudo sem prazo (Lei 8.476/2026); cordão roxo e vagas (Lei 7.243/2024); cadastro (Lei 8.074/2026); readaptação do servidor (Lei 8.197/2026) | Muitos direitos; a carteira CIPcD/app Sasi não está no texto das leis |
 | AL | 7 | ✅ PcD (Lei 9.911/2026, promulgada pela Assembleia após veto); laudo permanente (Lei 10.012/2026); rede no SUS (Lei 10.135/2026); 4 h a menos para o servidor (Lei 9.683/2025); prioridade com cartão da SESAU (Lei 8.293/2020); 🟡 cartão de PcD da Secdef pelo critério federal (não conferido) | Equiparação promulgada contra o veto: risco na Justiça |
 | MA | 7 | 🟡 Direitos de PcD (Lei 11.543/2021); laudo sem prazo (Lei 12.556/2025) | Site da Assembleia não abriu |
-| MG | 6 | 🟡 SUS (Lei 24.031/2022); PcD só se cumprir o conceito de deficiência (Lei 24.508/2023) | Site da ALMG não abriu |
-| ES | 6 | 🟡 PcD "para todos os efeitos" (Lei 12.086/2024); carteira (Lei 12.961/2026) | Site da Assembleia não abriu |
-| PE | 6 | 🟡 Prioridade (Lei 16.690/2019); carteira pela SES-PE, online desde 2026; ônibus grátis pela via federal | Site da Alepe não abriu |
+| MG | 6 | ✅ SUS (Lei 24.031/2022); prioridade se for doença grave ou incapacitante (Lei 24.136/2022); direitos de PcD só se cumprir o conceito de deficiência (Lei 24.508/2023); base estadual de dados (Lei 25.210/2025) | O modelo mais seguro, igual à lei federal; falta regulamentar |
+| ES | 5 | 🟡 PcD "para todos os efeitos" (Lei 12.086/2024); carteira (Lei 12.961/2026); ✅ Recomendação CES 48/2026: o ES ainda não tem política estruturada no SUS | Lei ampla que, pelo Conselho de Saúde, não saiu do papel |
+| PE | 6 | 🟡 Prioridade (Lei 16.690/2019, confirmada só por notícias da Alepe); carteira pela SES-PE, online desde 2026; ônibus grátis pela via federal; política estadual (PL 481/2019, número da lei não achado) | O texto das leis não abriu |
 | MT | 6 | ✅ PcD para todos os efeitos (Lei 11.554/2021); ficha oficial da carteira (Lei 12.599/2024) e da Lei 13.518/2026 | Texto de 2 leis não lido (verificação anti-robô) |
 | RO | 6 | ✅ PcD (Lei 5.541/2023); carteira (Lei 5.137/2021) sem órgão emissor; semana estadual | Carteira só no papel |
-| RR | 6 | 🟡 Estatuto da PcD (Lei 1.922/2024); política (Lei 1.949/2024) | Site da Assembleia respondeu 403 |
-| AC | 6 | 🟡 Carteira Fibroles (fibromialgia e lúpus) no app MeuAC desde dez/2026; prioridade (2021); PL 261/2025 (atenção integral) aprovado em ago/2026 | Base de leis bloqueada; base legal não conferida |
+| RR | 6 | ✅ Fibromialgia no Estatuto da PcD (Lei 1.922/2024, lida no compilado do TJRR); 🟡 política (Lei 1.949/2024) | Sem carteira nem regulamento |
+| AC | 5 | ✅ Prioridade (Lei 3.752/2021, ficha oficial); 🟡 carteira Fibroles no app MeuAC sem base legal achada; PL 261/2025 (carteira e política) aprovado, sem sanção; PL 20/2024 (jornada) barrado; PL 223/2026 (laudo sem prazo) | Carteira funciona sem lei conferida; equiparação vetada no PL 95/2023 |
 | AP | 5 | 🟡 Política com direitos de PcD e multa (Lei 2.889/2023); consultório da dor no Cerpis | Site da Assembleia não abriu |
 | PA | 5 | ✅ Programa com prioridade e vagas (Lei 9.940, 06/06/2023); laudo sem prazo (Lei 10.090, 27/09/2023); dia e semana estaduais | A equiparação de 2025 não aparece no banco de leis |
 | CE | 5 | ✅ Prioridade (Lei 17.585/2021); desde a Lei 18.787/2024 o atestado basta e associações emitem carteira facultativa | Não equipara |
@@ -214,8 +214,8 @@ servidor de GO, a PGE (Despacho 218/2026) diz que fibromialgia não equivale aut
 | PR | 5 | ✅ PcD (Lei 22.278, 17/12/2024); prioridade com documento médico (Lei 22.755/2025); dia estadual (Lei 18.866/2016) | Sem carteira nem regulamento |
 | BA | 5 | ✅ Programa no SUS (Lei 14.886/2025), cujo art. 3º considera a pessoa com fibromialgia PcD; dia estadual com cartão adesivo (Lei 14.364/2021) | Sem regulamento; carteira só municipal (🟡) |
 | RN | 5 | ✅ PcD para todos os efeitos (Lei 11.122/2022, art. 3º); dia estadual (Lei 10.016/2015) | Sem carteira nem regulamento |
-| RJ | 5 | 🟡 TFD no SUS (Lei 8.714/2020); carteira Cipfibro (Lei 11.283/2026) | Base de leis da Alerj não abriu |
-| RS | 4 | 🟡 Política (Lei 15.606/2021); Nota Técnica SES-RS 15/2023 | Site da Assembleia não abriu |
+| RJ | 6 | ✅ Programa no SUS (Lei 8.581/2019); dia estadual (Lei 8.459/2019, 12 de maio pela 9.782/2022); TFD autorizativo (Lei 8.714/2020); semana e "Maio sem Dor" (Lei 10.322/2024); carteira CIPFIBRO em vigor (Lei 11.283/2026) | Não equipara; emissor da carteira não conferido |
+| RS | 4 | ✅ Política (Lei 15.606/2021, Lei Daniel Lenz: filas e vagas, citada na Nota Técnica); Nota Técnica Conjunta SES-RS 15/2023 lida | Bom fluxo no SUS, poucos direitos; o site da Assembleia não abriu |
 | PI | 4 | ✅ Política com remédios pela Saúde (Lei 7.944/2023); prioridade (Lei 7.628/2021); carteira CIPFIBRO (Lei 8.122/2023) | Equiparação vetada em 12/12/2023 (PL 162/2023) |
 | DF | 3 | ✅ Atendimento preferencial com placa (Lei 6.801, 28/01/2021) | Equiparação (Lei 7.336/2023, art. 1º) suspensa pelo TJDFT |
 | SP | 2 | ✅ Só o Dia Estadual (Lei 15.461/2014) | Equiparação vetada em 05/08/2024 (PL 1.573/2023) |
@@ -230,8 +230,8 @@ tem a equiparação condicionada à LBI e o fluxo estadual de laudo no SUS, na s
 TO, RO), fluxo de avaliação no SUS (SC, MS, RS) e equiparação que exige avaliação, como a federal (PB, MG).
 Equiparação só pelo diagnóstico rende manchete, mas é a que cai na Justiça.
 
-**A confirmar antes de usar com associada:** tudo que está 🟡 (sites de RJ, MG, ES, MA, PE, RR, AP, AC e RS não
-abriram em 15/12/2026); decreto da carteira do TO; quem emite a CIPFIBRO em SE e a CIPF na PB; se o PA sancionou
+**A confirmar antes de usar com associada:** tudo que está 🟡 (os sites de MA e AP não abriram; ES, PE e RR
+só em parte); decreto da carteira do TO; quem emite a CIPFIBRO em SE e a CIPF na PB; se o PA sancionou
 o PL 522/2024; se a ALESP derrubou o veto ao PL 1.573/2023.
 
 ### 7.1 Histórico desta seção
@@ -245,6 +245,21 @@ por lei), PB (a lei de 2024 é a 13.265), PI (veto em 2023, não 2025), DF (Lei 
 veio da 4.439/2024; a lei da carteira não cita a SES-TO), AM (a carteira pelo app Sasi não está nas leis). Subiram
 AM, AL, PB, RO, BA, RN, PI e DF; nenhum estado desceu. Saíram do texto, por não terem sido confirmados: "o STF
 manteve" a suspensão no DF e o Decreto 7.010/2025 como fato conferido.
+
+#### Versão 2 → 3 — segunda tentativa nos estados que não abriram (15/12/2026)
+
+Pelos sites que abriram na segunda vez (ALMG, Alerj, SAPL do Acre, Atenção Primária do RS, TJRR, Saúde do ES):
+6 normas confirmadas, 8 corrigidas, 1 não localizada (base legal da Fibroles), 6 novas. RJ subiu de 5 para 6; AC e
+ES desceram de 6 para 5 (Fibroles sem lei achada; Conselho de Saúde diz que a política do ES não saiu do papel).
+Linhas como estavam antes desta tentativa:
+
+| MG | 6 | 🟡 SUS (Lei 24.031/2022); PcD só se cumprir o conceito de deficiência (Lei 24.508/2023) | Site da ALMG não abriu |
+| RJ | 5 | 🟡 TFD no SUS (Lei 8.714/2020); carteira Cipfibro (Lei 11.283/2026) | Base de leis da Alerj não abriu |
+| RS | 4 | 🟡 Política (Lei 15.606/2021); Nota Técnica SES-RS 15/2023 | Site da Assembleia não abriu |
+| RR | 6 | 🟡 Estatuto da PcD (Lei 1.922/2024); política (Lei 1.949/2024) | Site da Assembleia respondeu 403 |
+| AC | 6 | 🟡 Carteira Fibroles (fibromialgia e lúpus) no app MeuAC desde dez/2026; prioridade (2021); PL 261/2025 (atenção integral) aprovado em ago/2026 | Base de leis bloqueada; base legal não conferida |
+| ES | 6 | 🟡 PcD "para todos os efeitos" (Lei 12.086/2024); carteira (Lei 12.961/2026) | Site da Assembleia não abriu |
+| PE | 6 | 🟡 Prioridade (Lei 16.690/2019); carteira pela SES-PE, online desde 2026; ônibus grátis pela via federal | Site da Alepe não abriu |
 
 #### Versão 1 — só busca na web (15/12/2026, antes da conferência)
 
@@ -298,64 +313,63 @@ o PL 522/2024; base legal da carteira do AC; carteira de GO.
 
 ### 7.2 Linha do tempo por estado
 
-Leis e normas estaduais em ordem de data, tiradas do arquivo de dados da VivaFibro
-(`Modules/Associacoes/Resources/dados-leis-vivafibro.php`, mais as do site). Mostra como cada estado chegou ao que
-tem hoje. Só entra o que tem ano; leis municipais ficam de fora.
+Leis e normas estaduais em ordem de data, do arquivo de dados da VivaFibro mais as do site. 🟡 = não conferida
+no site oficial. Só entra o que tem ano; leis municipais ficam de fora. A página mostra a mesma história numa
+linha do tempo única do Brasil, com filtro por estado.
 
-**Acre** — 2021: Lei de prioridade de 2021 (número a confirmar) (Atendimento prioritário) (🟡 não conferida) → 2023: Lei 4.174 (PcD (não confirmada)) (🟡 não conferida) → 2024: Projeto de jornada de 4h (2024) (Jornada reduzida do servidor) (projeto) → 2026: Carteira Fibroles (base legal a confirmar) (Carteira estadual de fibromialgia e lúpus) (🟡 não conferida) → 2026: PL 261/2025 (Política de atenção integral (projeto)) (projeto)
+**Acre** — 2021: Lei 3.752 (Atendimento prioritário) → 2023: Lei 4.174 (PcD (não confirmada)) (🟡) → 2024: PL 20/2024 (Jornada reduzida do servidor) (projeto) → 2026: Carteira Fibroles (base legal a confirmar) (Carteira estadual de fibromialgia e lúpus) (🟡) → 2026: PL 261/2025 (Carteira e política estadual (projeto)) (projeto) → 2026: PL 223/2026 (Laudo sem prazo (lúpus e fibromialgia) — projeto) (projeto)
 
 **Alagoas** — 2019: Lei 8.202 (Dia estadual) → 2020: Lei 8.293 (Prioridade, vagas e cartão) → 2021: Lei 8.460 (Política estadual e PcD) → 2021: Lei 8.534 (Símbolo nas placas de prioridade) → 2025: Lei 9.683 (Redução de jornada do servidor) → 2026: Lei 9.911 (PcD pela LBI) → 2026: Lei 10.012 (Laudo permanente) → 2026: Lei 10.135 (Rede de cuidados no SUS)
 
-**Amapá** — 2021: Lei 2.562 (Prioridade (revogada)) (🟡 não conferida) → 2023: Lei 2.889 (Política estadual e direitos de PcD) (🟡 não conferida)
+**Amapá** — 2021: Lei 2.562 (Prioridade (revogada)) (🟡) → 2023: Lei 2.889 (Política estadual e direitos de PcD) (🟡)
 
-**Amazonas** — 2016: Lei 4.300 (Dia estadual) → 2022: Lei 5.783 (Diretrizes de informação e cuidado) → 2023: Lei 6.568 (Fibromialgia na lei da pessoa com deficiência) → 2023: Lei 6.540 (Política estadual de atendimento) → 2024: Lei 7.243 (Cordão roxo, filas e vagas) → 2025: Lei 7.799 (Fibromialgia como deficiência física) → 2026: Lei 8.476 (Laudo sem prazo de validade) → 2026: Lei 8.197 (Prioridade na readaptação do servidor) → 2026: Lei 8.074 (Cadastro estadual)
+**Amazonas** — 2016: Lei 4.300 (Dia estadual) → 2022: Lei 5.783 (Diretrizes de informação e cuidado) → 2023: Lei 6.540 (Política estadual de atendimento) → 2023: Lei 6.568 (Fibromialgia na lei da pessoa com deficiência) → 2024: Lei 7.243 (Cordão roxo, filas e vagas) → 2025: Lei 7.799 (Fibromialgia como deficiência física) → 2026: Lei 8.074 (Cadastro estadual) → 2026: Lei 8.197 (Prioridade na readaptação do servidor) → 2026: Lei 8.476 (Laudo sem prazo de validade)
 
 **Bahia** — 2021: Lei 14.364 (Dia estadual) → 2024: PL 25.234/2024 (Política estadual e carteira) (projeto) → 2025: Lei 14.886 (Programa Estadual de Cuidados)
 
-**Ceará** — 2020: Lei 17.331 (Dia estadual de conscientização (12 de maio)) → 2021: Lei 17.585 (Atendimento prioritário) → 2021: Lei 17.551 (Semana de conscientização) → 2021: Lei 17.786 (Fevereiro Roxo) → 2023: Lei 18.491 (Diretrizes de proteção) → 2024: Lei 18.787 (Atestado basta e carteira por associações)
+**Ceará** — 2020: Lei 17.331 (Dia estadual de conscientização (12 de maio)) → 2021: Lei 17.551 (Semana de conscientização) → 2021: Lei 17.585 (Atendimento prioritário) → 2021: Lei 17.786 (Fevereiro Roxo) → 2023: Lei 18.491 (Diretrizes de proteção) → 2024: Lei 18.787 (Atestado basta e carteira por associações)
 
-**Distrito Federal** — 2021: Lei 6.801 (Atendimento preferencial) → 2023: Lei 7.336 (Pessoa com deficiência (suspensa)) (🟡 não conferida)
+**Distrito Federal** — 2021: Lei 6.801 (Atendimento preferencial) → 2023: Lei 7.336 (Pessoa com deficiência (suspensa)) (🟡)
 
-**Espírito Santo** — 2024: Lei 12.086 (Política estadual e PcD) (🟡 não conferida) → 2026: Lei 12.961 (Carteira estadual (CEIPF)) (🟡 não conferida)
+**Espírito Santo** — 2024: Lei 12.086 (Política estadual e PcD) (🟡) → 2026: Recomendação CES/ES 48/2026 (Recomendação do Conselho de Saúde) → 2026: Lei 12.961 (Carteira estadual (CEIPF)) (🟡)
 
-**Goiás** — 2015: Lei 19.081 (Dia estadual) → 2016: Lei 19.197 (Atenção integral no SUS) → 2020: Lei 20.873 (Prioridade e vagas) → 2025: Carteira estadual (número a confirmar) (Carteira estadual) (🟡 não conferida) → 2026: Lei 24.361 (Cartão no veículo e laço roxo) → 2026: Despacho PGE-GO 218/2026 (Servidor: fibromialgia não é PcD automática)
+**Goiás** — 2015: Lei 19.081 (Dia estadual) → 2016: Lei 19.197 (Atenção integral no SUS) → 2020: Lei 20.873 (Prioridade e vagas) → 2025: Carteira estadual (número a confirmar) (Carteira estadual) (🟡) → 2026: Despacho PGE-GO 218/2026 (Servidor: fibromialgia não é PcD automática) → 2026: Lei 24.361 (Cartão no veículo e laço roxo)
 
-**Maranhão** — 2021: Lei 11.543 (Direitos da pessoa com deficiência) (🟡 não conferida) → 2022: Lei 11.778 (Fila preferencial no pagamento de contas) (🟡 não conferida) → 2025: Lei 12.556 (Laudo sem prazo de validade) (🟡 não conferida)
+**Maranhão** — 2021: Lei 11.543 (Direitos da pessoa com deficiência) (🟡) → 2022: Lei 11.778 (Fila preferencial no pagamento de contas) (🟡) → 2025: Lei 12.556 (Laudo sem prazo de validade) (🟡)
 
-**Mato Grosso** — 2021: Lei 11.554 (Política estadual e PcD) → 2024: Lei 12.599 (Carteira estadual) (🟡 não conferida) → 2026: Lei 13.518 (Doenças ocultas) (🟡 não conferida) → 2026: PL 219/2026 (Reconhecer como deficiência) (projeto)
+**Mato Grosso** — 2021: Lei 11.554 (Política estadual e PcD) → 2024: Lei 12.599 (Carteira estadual) (🟡) → 2026: PL 219/2026 (Reconhecer como deficiência) (projeto) → 2026: Lei 13.518 (Doenças ocultas) (🟡)
 
-**Mato Grosso do Sul** — 2008: Lei 3.530 (Atendimento prioritário) (🟡 não conferida) → 2019: Lei 5.450 (Fibromialgia na prioridade) (🟡 não conferida) → 2022: Lei 5.951 (Fadiga crônica (não localizada)) (🟡 não conferida) → 2023: Lei 6.173 (Diretrizes de atendimento (não localizada)) (🟡 não conferida) → 2025: Lei 6.468 (Pessoa com deficiência, conforme a LBI) (🟡 não conferida) → 2025: Lei 6.463 (Cordão borboleta roxa (não localizada)) (🟡 não conferida) → 2026: Resolução CIB/SES-MS 1.365 (Fluxo estadual de avaliação e laudo) (🟡 não conferida)
+**Mato Grosso do Sul** — 2008: Lei 3.530 (Atendimento prioritário) (🟡) → 2019: Lei 5.450 (Fibromialgia na prioridade) (🟡) → 2022: Lei 5.951 (Fadiga crônica (não localizada)) (🟡) → 2023: Lei 6.173 (Diretrizes de atendimento (não localizada)) (🟡) → 2025: Lei 6.463 (Cordão borboleta roxa (não localizada)) (🟡) → 2025: Lei 6.468 (Pessoa com deficiência, conforme a LBI) (🟡) → 2026: Resolução CIB/SES-MS 1.365 (Fluxo estadual de avaliação e laudo) (🟡)
 
-**Minas Gerais** — 2022: Lei 24.031 (Atendimento no SUS) (🟡 não conferida) → 2023: Lei 24.508 (Direitos de PcD com avaliação) (🟡 não conferida) → 2025: Lei 25.210 (Base de dados estadual) (🟡 não conferida)
+**Minas Gerais** — 2022: Lei 24.031 (Atendimento no SUS) → 2022: Lei 24.136 (Atendimento prioritário) → 2023: Lei 24.508 (Direitos de PcD com avaliação) → 2025: Lei 25.210 (Base de dados estadual)
 
-**Paraná** — 2003: Lei 14.165 (Atendimento prioritário (lei-base)) → 2016: Lei 18.866 (Dia estadual) → 2024: Lei 22.278 (Pessoa com deficiência) → 2024: Lei 22.169 (Campanha permanente) → 2025: Lei 22.755 (Atendimento prioritário) → 2026: PL 488/2026 (Cordão roxo) (projeto)
+**Paraná** — 2003: Lei 14.165 (Atendimento prioritário (lei-base)) → 2016: Lei 18.866 (Dia estadual) → 2024: Lei 22.169 (Campanha permanente) → 2024: Lei 22.278 (Pessoa com deficiência) → 2025: Lei 22.755 (Atendimento prioritário) → 2026: PL 488/2026 (Cordão roxo) (projeto)
 
-**Paraíba** — 2019: Lei 11.530 (Atendimento prioritário) → 2019: Lei 11.524 (Semana estadual e 'Maio Sem Dor') → 2024: Lei 13.265 (Mesmos direitos da PcD, passe livre e carteira (CIPF)) → 2024: Lei 13.323 (era PL 2.300/2024) (Estatuto da pessoa com fibromialgia) → 2026: PL 7.380/2026 (Laudo com validade indeterminada) (projeto) → 2026: Lei 14.593 (Utilidade pública da AFIBRO-PB)
+**Paraíba** — 2019: Lei 11.524 (Semana estadual e 'Maio Sem Dor') → 2019: Lei 11.530 (Atendimento prioritário) → 2024: Lei 13.265 (Mesmos direitos da PcD, passe livre e carteira (CIPF)) → 2024: Lei 13.323 (era PL 2.300/2024) (Estatuto da pessoa com fibromialgia) → 2026: PL 7.380/2026 (Laudo com validade indeterminada) (projeto) → 2026: Lei 14.593 (Utilidade pública da AFIBRO-PB)
 
 **Pará** — 2018: Lei 8.801 (Semana estadual) → 2023: Lei 9.940 (Programa estadual e vagas) → 2023: Lei 10.090 (Laudo sem prazo de validade) → 2024: Lei 10.315 (Dia estadual) → 2025: PL 522/2024 (Direitos de PcD) (projeto)
 
-**Pernambuco** — 2019: Lei 16.690 (Atendimento prioritário e carteira) (🟡 não conferida)
+**Pernambuco** — 2019: Política estadual (número a confirmar; PL 481/2019) (Política Estadual de Proteção dos Direitos) (🟡) → 2019: Lei 16.690 (Atendimento prioritário e carteira)
 
-**Piauí** — 2020: Lei 7.418 (Semana estadual de conscientização) → 2021: Lei 7.628 (Atendimento prioritário) → 2023: Lei 7.944 (Política estadual) → 2023: PL 162/2023 (vetado totalmente) (PcD (vetado)) (projeto) → 2023: Lei 8.122 (Carteira CIPFIBRO) → 2025: Lei 8.612 (Ações informativas) → 2025: PL 144/2025 (Laudo com validade indeterminada) (projeto) → 2025: PL 143/2025 (Jornada reduzida de servidor) (projeto) → 2025: PL 299/2025 (Passe livre intermunicipal) (projeto) → 2026: Lei 9.094 (Cartaz de atendimento prioritário) → 2026: Lei 9.099 (Fevereiro Roxo e Laranja)
+**Piauí** — 2020: Lei 7.418 (Semana estadual de conscientização) → 2021: Lei 7.628 (Atendimento prioritário) → 2023: Lei 7.944 (Política estadual) → 2023: Lei 8.122 (Carteira CIPFIBRO) → 2023: PL 162/2023 (vetado totalmente) (PcD (vetado)) (projeto) → 2025: Lei 8.612 (Ações informativas) → 2025: PL 143/2025 (Jornada reduzida de servidor) (projeto) → 2025: PL 144/2025 (Laudo com validade indeterminada) (projeto) → 2025: PL 299/2025 (Passe livre intermunicipal) (projeto) → 2026: Lei 9.094 (Cartaz de atendimento prioritário) → 2026: Lei 9.099 (Fevereiro Roxo e Laranja)
 
 **Rio Grande do Norte** — 2015: Lei 10.016 (Dia estadual de conscientização (12 de maio)) → 2022: Lei 11.122 (Política estadual) → 2024: Lei 11.711 (Utilidade pública da APAF RN)
 
-**Rio Grande do Sul** — 2021: Lei 15.606 (Política estadual (Lei Daniel Lenz)) (🟡 não conferida) → 2023: Nota Técnica SES-RS 15/2023 (Atenção na atenção primária) (🟡 não conferida)
+**Rio Grande do Sul** — 2021: Lei 15.606 (Política estadual (Lei Daniel Lenz)) → 2023: Nota Técnica Conjunta SES-RS 15/2023 (Atenção à pessoa com fibromialgia nas Redes de Atenção)
 
-**Rio de Janeiro** — 2020: Lei 8.714 (Tratamento Fora de Domicílio) (🟡 não conferida) → 2026: Lei 11.283 (Carteira estadual (Cipfibro)) (🟡 não conferida)
+**Rio de Janeiro** — 2019: Lei 8.459 (Dia estadual de conscientização) → 2019: Lei 8.581 (Programa estadual de cuidados (PCPF/RJ)) → 2020: Lei 8.714 (Tratamento Fora de Domicílio (lei autorizativa)) → 2024: Lei 10.322 (Semana estadual e campanha Maio sem Dor) → 2026: Lei 11.283 (Carteira estadual (Cipfibro))
 
-**Rondônia** — 2019: Lei 4.533 (Dia estadual) → 2021: Lei 5.137 (Carteira estadual) → 2023: Lei 5.576 (Semana estadual) → 2023: Lei 5.541 (Fibromialgia como deficiência)
+**Rondônia** — 2019: Lei 4.533 (Dia estadual) → 2021: Lei 5.137 (Carteira estadual) → 2023: Lei 5.541 (Fibromialgia como deficiência) → 2023: Lei 5.576 (Semana estadual)
 
-**Roraima** — 2024: Lei 1.922 (Fibromialgia no Estatuto da PcD) (🟡 não conferida) → 2024: Lei 1.949 (Política estadual) (🟡 não conferida)
+**Roraima** — 2024: Lei 1.922 (Fibromialgia no Estatuto da PcD) → 2024: Lei 1.949 (Política estadual) (🟡)
 
-**Santa Catarina** — 2015: Lei 16.836 (Dia Estadual (revogada)) (🟡 não conferida) → 2017: Lei 17.292 (Lei estadual da pessoa com deficiência) → 2019: PL 108/2019 (Atendimento prioritário) (projeto) → 2021: Lei 18.162 (Programa Estadual de Cuidados) → 2022: Lei 18.531 (Calendário oficial consolidado) → 2023: PL 142/2023 (Vagas de idoso e de PcD) (projeto) → 2024: Lei 18.928 (Fibromialgia como deficiência em Santa Catarina) → 2024: Lei 18.862 (Maio Roxo) → 2024: Deliberação CIB 481/2024 (Linha de Cuidado da Dor Crônica) → 2024: Decreto 798/2024 (Regulamenta a carteira estadual (CIPF)) → 2024: Deliberações 451 e 452/CIB/2024 (Cofinanciamento da reabilitação e da APS) → 2024: Lei 19.136 (Cannabis medicinal no SUS estadual) → 2024: Lei 19.025 (Utilidade pública da AFICOR) → 2025: Lei 19.406 (Utilidade pública da ACPFA) → 2025: Lei 19.417 (Semana da Dor Crônica) → 2025: Nota Técnica 01/2025 DAPS/GAPPS (Dor crônica na atenção primária) → 2025: PL 234/2025 (SDRC como deficiência) (projeto) → 2025: PL 622/2025 (Jornada reduzida do servidor (arquivado)) (projeto) → 2026: Nota Técnica Conjunta 001/2026 SES/FCEE (Laudo biopsicossocial para a carteira) → 2026: PL 561/2026 (Aperfeiçoa o programa estadual) (projeto)
+**Santa Catarina** — 2015: Lei 16.836 (Dia Estadual (revogada)) (🟡) → 2017: Lei 17.292 (Lei estadual da pessoa com deficiência) → 2019: PL 108/2019 (Atendimento prioritário) (projeto) → 2021: Lei 18.162 (Programa Estadual de Cuidados) → 2022: Lei 18.531 (Calendário oficial consolidado) → 2023: PL 142/2023 (Vagas de idoso e de PcD) (projeto) → 2024: Deliberação CIB 481/2024 (Linha de Cuidado da Dor Crônica) → 2024: Deliberações 451 e 452/CIB/2024 (Cofinanciamento da reabilitação e da APS) → 2024: Lei 18.862 (Maio Roxo) → 2024: Lei 18.928 (Fibromialgia como deficiência em Santa Catarina) → 2024: Lei 19.025 (Utilidade pública da AFICOR) → 2024: Decreto 798/2024 (Regulamenta a carteira estadual (CIPF)) → 2024: Lei 19.136 (Cannabis medicinal no SUS estadual) → 2025: Nota Técnica 01/2025 DAPS/GAPPS (Dor crônica na atenção primária) → 2025: PL 234/2025 (SDRC como deficiência) (projeto) → 2025: PL 622/2025 (Jornada reduzida do servidor (arquivado)) (projeto) → 2025: Lei 19.406 (Utilidade pública da ACPFA) → 2025: Lei 19.417 (Semana da Dor Crônica) → 2026: PL 561/2026 (Aperfeiçoa o programa estadual) (projeto) → 2026: Nota Técnica Conjunta 001/2026 SES/FCEE (Laudo biopsicossocial para a carteira)
 
-**Sergipe** — 2019: Lei 8.625 (Semana estadual e Maio sem Dor) → 2023: Lei 9.293 (Direitos da pessoa com deficiência) → 2023: Lei 9.261 (Carteira estadual (CIPFIBRO))
+**Sergipe** — 2019: Lei 8.625 (Semana estadual e Maio sem Dor) → 2023: Lei 9.261 (Carteira estadual (CIPFIBRO)) → 2023: Lei 9.293 (Direitos da pessoa com deficiência)
 
 **São Paulo** — 2014: Lei 15.461 (Dia estadual) → 2024: PL 1.573/2023 (vetado) (PcD (vetada)) (projeto) → 2025: PL 851/2025 (Adota a Lei 15.176 e cria carteira) (projeto)
 
 **Tocantins** — 2019: Lei 3.493 (Dia estadual de conscientização e enfrentamento) → 2019: Lei 3.610 (Atendimento prioritário) → 2022: Lei 3.989 (Carteira estadual (CIPF)) → 2024: Lei 4.349 (Política estadual) → 2024: Lei 4.439 (Fibromialgia como deficiência) → 2026: Lei 5.094 (Laudo sem prazo de validade)
-
 
 ## 8. Histórico das revisões (append-only)
 
