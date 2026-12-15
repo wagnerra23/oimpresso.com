@@ -964,6 +964,8 @@ Modules/Jana/Tests/Feature/ModulosConectadosTest.php
 Modules/Jana/Tests/Feature/TelaUnicaTest.php
 # Contador de decisões no item Jana do menu (UC-SB-23): [T0] só da empresa da sessão, só para o dono.
 Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php
+# Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
+Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 # Título do Financeiro ao lado da conversa da Jana (UC-JUNICA-16): [T0] empresa e permissão.
 Modules/Jana/Tests/Feature/FichaAoLadoTest.php
 # Cliente ao lado da conversa da Jana (UC-JUNICA-17): [T0] empresa, permissão e "só os próprios".
