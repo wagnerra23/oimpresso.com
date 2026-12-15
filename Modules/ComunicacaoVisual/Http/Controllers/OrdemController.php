@@ -94,6 +94,9 @@ class OrdemController extends Controller
             'podeApontar' => $super || $user->can('comvis.apontamento.create'),
             // O link do orçamento (onde está o valor) só para quem vê orçamento.
             'podeVerOrcamento' => $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'),
+            // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
+            // do Salvar. Só de quem pode mudar a etapa; se a OS já mudou de etapa, vem marcado `vencido`.
+            'rascunho' => $podeAvancar ? $this->rascunho($this->biz(), (int) $user->id, $id, (string) $dados['os']['etapa']) : null,
         ]);
     }
 
@@ -108,6 +111,23 @@ class OrdemController extends Controller
             ->whereNotIn("{$t}.status_etapa", ['concluida', 'cancelada']);
     }
 
+    /**
+     * O rascunho aberto da Jana para esta OS e esta pessoa (UC-JUNICA-34), com `vencido` quando a etapa
+     * de antes já não é a de agora: alguém mudou a OS depois que a Jana preencheu.
+     *
+     * @return array{id: int, campos: list<array<string, mixed>>, motivo: string|null, vencido: bool}|null
+     */
+    private function rascunho(int $biz, int $userId, int $os, string $etapaAtual): ?array
+    {
+        $r = app(\App\Services\Jana\RascunhosAoLado::class)->aberto($biz, $userId, 'os_grafica', $os);
+        if ($r === null) {
+            return null;
+        }
+        $etapa = collect($r['campos'])->firstWhere('campo', 'etapa');
+
+        return $r + ['vencido' => ($etapa['de'] ?? null) !== $etapaAtual];
+    }
+
     public function avancar(Request $request, int $os): JsonResponse
     {
         $user = auth()->user();
@@ -115,7 +135,7 @@ class OrdemController extends Controller
             abort(403, 'Sem permissão para mudar a etapa da OS (comvis.os.update_status).');
         }
         $biz = $this->biz();
-        $dados = $request->validate(['etapa' => ['required', Rule::in(self::FLUXO)]], [
+        $dados = $request->validate(['etapa' => ['required', Rule::in(self::FLUXO)], 'rascunho' => ['nullable', 'integer', 'min:1']], [
             'etapa.required' => 'Diga para qual etapa a OS vai.',
             'etapa.in' => 'Etapa desconhecida.',
         ]);
@@ -138,6 +158,10 @@ class OrdemController extends Controller
                 $ordem->data_conclusao = Carbon::today()->toDateString();
             }
             $ordem->save();
+            // Salvou o rascunho que a Jana preencheu (UC-JUNICA-34): fecha só o desta pessoa, desta OS.
+            if (! empty($dados['rascunho'])) {
+                app(\App\Services\Jana\RascunhosAoLado::class)->fechar($biz, (int) auth()->id(), (int) $dados['rascunho'], 'salvo', 'os_grafica', (int) $ordem->id);
+            }
 
             return response()->json(['os' => $this->formato($ordem->refresh())]);
         });

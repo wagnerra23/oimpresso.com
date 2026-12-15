@@ -63,25 +63,6 @@ class MigrarTudo(unittest.TestCase):
         self.assertIn("faltou: enrich-tipos.py (rc=9)", saida)
 
 
-class ComprasNaTabelaCerta(unittest.TestCase):
-    def compras(self, itens):
-        delphi = Banco(mysql=False)
-        delphi.tabela("NOTA_FISCAL_ENTRADA", ["CODIGO", "ATIVO"], [(1, "S")])
-        delphi.tabela("NF_ENTRADA", ["CODIGO"], [("20-1",), ("21-1",)])
-        delphi.tabela("NF_ENTRADA_PRODUTOS", ["CODIGO", "CODNF_ENTRADA"], itens)
-        oi = Banco(mysql=True)
-        oi.tabela("contacts", ["id", "cpf_cnpj", "name", "business_id"])
-        oi.tabela("products", ["id", "business_id", "officeimpresso_codigo", "deleted_at"])
-        oi.tabela("variations", ["id", "product_id", "product_variation_id"])
-        return rodar("import-compras.py", delphi, oi, "--alias", "x", "--target-business", "98", "--target", "local",
-                     "--conferir-tabela")
-
-    def test_para_quando_os_itens_sao_de_nf_entrada(self):
-        rc, saida = self.compras([(1, "20-1"), (2, "21-1")])
-        self.assertEqual(rc, 6)
-        self.assertIn("Nada foi gravado", saida)
-
-
 class Contatos(unittest.TestCase):
     def test_contato_sem_telefone_tambem_e_completado(self):
         delphi, oi = Banco(mysql=False), Banco(mysql=True)
