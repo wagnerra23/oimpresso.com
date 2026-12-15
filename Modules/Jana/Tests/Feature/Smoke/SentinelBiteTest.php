@@ -283,8 +283,9 @@ function biteQuota(array $body, int $status): array
             string $modulo,
             string $prioridade = 'p2',
             string $origem = 'sentinela',
+            ?\DateTimeInterface $reabrirSeFechadaAntesDe = null,
         ) {
-            $this->chamadas[] = compact('chave', 'modulo', 'prioridade', 'origem');
+            $this->chamadas[] = compact('chave', 'modulo', 'prioridade', 'origem', 'reabrirSeFechadaAntesDe');
 
             return null;
         }
@@ -326,6 +327,32 @@ test('quota: fixture 200 -> check ok E NAO escala (sem alarme falso)', function 
     expect($r['ok'])->toBeTrue();
     expect($r['value'])->toBe('ok');
     expect($escalador->chamadas)->toBeEmpty();
+});
+
+test('quota: a sonda pede max_completion_tokens, que o gpt-6-luna aceita (max_tokens dava 400 e cegava a sonda)', function () {
+    biteQuota(['choices' => [['message' => ['content' => 'ok']]]], 200);
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($req) => $req['model'] === HealthCheckCommand::QUOTA_PROBE_MODEL
+        && ($req['max_completion_tokens'] ?? 0) >= 16
+        && ! array_key_exists('max_tokens', $req->data()));
+});
+
+test('quota: ok guarda o instante e a falta de credito seguinte o entrega pra reabrir a task antiga', function () {
+    Illuminate\Support\Facades\Cache::forget(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE);
+
+    biteQuota(['choices' => [['message' => ['content' => 'ok']]]], 200);
+    $okEm = Illuminate\Support\Facades\Cache::get(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE);
+    expect($okEm)->toBeString();
+
+    [, $escalador] = biteQuota(['error' => [
+        'type' => 'insufficient_quota', 'code' => 'credit_balance_exhausted',
+    ]], 429);
+
+    expect($escalador->chamadas)->toHaveCount(1);
+    expect($escalador->chamadas[0]['reabrirSeFechadaAntesDe'])->not->toBeNull();
+    expect($escalador->chamadas[0]['reabrirSeFechadaAntesDe']->toIso8601String())->toBe($okEm);
+
+    Illuminate\Support\Facades\Cache::forget(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE);
 });
 
 test('quota: fora de producao a sonda NAO sai pela rede', function () {
