@@ -580,6 +580,13 @@ class Kernel extends ConsoleKernel
                 );
             });
 
+        // IA fora (incidente 10/12 → 14/12/2026): queda que começou fora do horário comercial é
+        // avisada quando o horário abre. O aviso na hora sai do próprio MonitorDaIa, na falha.
+        $schedule->command('jana:ia-fora')
+            ->everyFiveMinutes()
+            ->withoutOverlapping()
+            ->environments(['live']);
+
         // Canário do webhook WhatsApp — Fase 1 perda-zero (proposta
         // whatsapp-ingestao-perda-zero.md, camadas 1+5). Posta um Presence
         // sintético na URL pública com ?wh= e confere 200; não-200 → ALERT + exit≠0.

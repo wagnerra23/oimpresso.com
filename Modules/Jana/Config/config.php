@@ -177,6 +177,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | IA fora — aviso ao dono da conta da OpenAI (incidente 10/12 → 14/12/2026)
+    |--------------------------------------------------------------------------
+    | MonitorDaIa conta as falhas das chamadas à IA (429/402 sem crédito, 401/403 chave,
+    | 5xx/sem conexão fora do ar) e avisa uma vez quando para e uma vez quando volta.
+    | Canais decididos por [W] em 2026-12-15: WhatsApp + e-mail + faixa em /ia/unica.
+    */
+    'ia_fora' => [
+        // Liga/desliga e destinatário vêm do .env, em services.jana_ia_fora.
+        'hosts'              => ['api.openai.com'],
+        'janela_minutos'     => 10,
+        'falhas_para_avisar' => 5,
+        'fuso'               => 'America/Sao_Paulo',
+        'dias'               => [1, 2, 3, 4, 5, 6], // segunda a sábado
+        'hora_inicio'        => 8,
+        'hora_fim'           => 20,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | MCP server (ADR 0053 / MEM-MCP-1)
     |--------------------------------------------------------------------------
     | Configuração do MCP server da empresa — governança de memória

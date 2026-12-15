@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 623 arquivos em 19 papéis.
+**Total mapeado:** 629 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -46,7 +46,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 103
+## Services — 105
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -71,6 +71,8 @@ module: Jana
 - [HealthNarratorService.php](../../../Modules/Jana/Services/HealthNarratorService.php)
 - [HealthSnapshotService.php](../../../Modules/Jana/Services/HealthSnapshotService.php)
 - [HistoricoNaConversaDaJana.php](../../../Modules/Jana/Services/HistoricoNaConversaDaJana.php)
+- [AvisoDaIaFora.php](../../../Modules/Jana/Services/IaFora/AvisoDaIaFora.php)
+- [MonitorDaIa.php](../../../Modules/Jana/Services/IaFora/MonitorDaIa.php)
 - [JanaAuditService.php](../../../Modules/Jana/Services/JanaAuditService.php)
 - [KbAnswerService.php](../../../Modules/Jana/Services/Kb/KbAnswerService.php)
 - [DsrEsquecimentoResult.php](../../../Modules/Jana/Services/Lgpd/DsrEsquecimentoResult.php)
@@ -209,13 +211,14 @@ module: Jana
 - [JudgeTraceOnlineJob.php](../../../Modules/Jana/Jobs/Telemetry/JudgeTraceOnlineJob.php)
 - [LangfuseTraceJob.php](../../../Modules/Jana/Jobs/Telemetry/LangfuseTraceJob.php)
 
-## Events / Listeners — 3
+## Events / Listeners — 4
 
 - [CopilotoDesvioDetectado.php](../../../Modules/Jana/Events/CopilotoDesvioDetectado.php)
+- [ObservaRespostaDaIa.php](../../../Modules/Jana/Listeners/IaFora/ObservaRespostaDaIa.php)
 - [NotificarDesvioListener.php](../../../Modules/Jana/Listeners/NotificarDesvioListener.php)
 - [LangfuseAgentTelemetryListener.php](../../../Modules/Jana/Listeners/Telemetry/LangfuseAgentTelemetryListener.php)
 
-## Console / Commands — 49
+## Console / Commands — 50
 
 - [ApurarMetricasCommand.php](../../../Modules/Jana/Console/Commands/ApurarMetricasCommand.php)
 - [AutomationsSyncCommand.php](../../../Modules/Jana/Console/Commands/AutomationsSyncCommand.php)
@@ -234,6 +237,7 @@ module: Jana
 - [DistillModuleTruthCommand.php](../../../Modules/Jana/Console/Commands/DistillModuleTruthCommand.php)
 - [FreshnessCheckCommand.php](../../../Modules/Jana/Console/Commands/FreshnessCheckCommand.php)
 - [HealthCheckCommand.php](../../../Modules/Jana/Console/Commands/HealthCheckCommand.php)
+- [IaForaCommand.php](../../../Modules/Jana/Console/Commands/IaForaCommand.php)
 - [IndexRegenCommand.php](../../../Modules/Jana/Console/Commands/IndexRegenCommand.php)
 - [JanaBacklinksSweepCommand.php](../../../Modules/Jana/Console/Commands/JanaBacklinksSweepCommand.php)
 - [JanaCyclesAutoCloseExpiredCommand.php](../../../Modules/Jana/Console/Commands/JanaCyclesAutoCloseExpiredCommand.php)
@@ -373,7 +377,7 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 210
+## Testes (Pest) — 211
 
 - 49 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 13 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
@@ -384,6 +388,7 @@ module: Jana
 - 8 em [Modules/Jana/Tests/Feature/Console/](../../../Modules/Jana/Tests/Feature/Console)
 - 2 em [Modules/Jana/Tests/Feature/Governance/](../../../Modules/Jana/Tests/Feature/Governance)
 - 5 em [Modules/Jana/Tests/Feature/Http/](../../../Modules/Jana/Tests/Feature/Http)
+- 1 em [Modules/Jana/Tests/Feature/IaFora/](../../../Modules/Jana/Tests/Feature/IaFora)
 - 2 em [Modules/Jana/Tests/Feature/Kb/](../../../Modules/Jana/Tests/Feature/Kb)
 - 42 em [Modules/Jana/Tests/Feature/Mcp/](../../../Modules/Jana/Tests/Feature/Mcp)
 - 14 em [Modules/Jana/Tests/Feature/Memoria/](../../../Modules/Jana/Tests/Feature/Memoria)
@@ -401,7 +406,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 107
+## Demais arquivos (manifestos, docs, assets e misc) — 108
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -436,6 +441,7 @@ module: Jana
 - [Reconciler.php](../../../Modules/Jana/Contracts/Reconciler.php)
 - [SqlDriver.php](../../../Modules/Jana/Drivers/Sql/SqlDriver.php)
 - [routes.php](../../../Modules/Jana/Http/routes.php)
+- [AvisoIaForaMail.php](../../../Modules/Jana/Mail/AvisoIaForaMail.php)
 - [WeeklyDigestMail.php](../../../Modules/Jana/Mail/WeeklyDigestMail.php)
 - [OimpressoMcpServer.php](../../../Modules/Jana/Mcp/OimpressoMcpServer.php)
 - [BriefingOimpressoPrompt.php](../../../Modules/Jana/Mcp/Prompts/BriefingOimpressoPrompt.php)

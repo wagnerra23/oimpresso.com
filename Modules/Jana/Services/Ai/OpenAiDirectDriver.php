@@ -319,7 +319,9 @@ class OpenAiDirectDriver implements AiAdapter
             $this->ultimoResultadoStream['status'] = $textoCompleto !== '' ? 'partial_error' : 'error';
             $this->ultimoResultadoStream['error_class'] = $e::class;
             Log::channel('copiloto-ai')->error('responderChatStream error: ' . $e->getMessage());
-            yield "\n\n_(Erro de IA: " . substr($e->getMessage(), 0, 100) . ")_";
+            yield \Modules\Jana\Services\IaFora\MonitorDaIa::ehFalhaDoProvedor($e)
+                ? "\n\n" . \Modules\Jana\Services\IaFora\MonitorDaIa::MENSAGEM_NA_CONVERSA
+                : "\n\n_(Erro de IA: " . substr($e->getMessage(), 0, 100) . ")_";
         }
     }
 
