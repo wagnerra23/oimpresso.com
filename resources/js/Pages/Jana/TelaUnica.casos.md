@@ -161,3 +161,11 @@ Na decisão de caixa, abre com os mesmos dias que ela olhou. A conta é a de `/f
 só aparece para quem pode ver aquela tela. Sem saldo de banco informado, mostra só o que entra e o que sai.
 
 **Regressão que defende:** outra conta de caixa, que diria um número diferente do Financeiro.
+
+## UC-JUNICA-21 — [T0] Buscar conversas acha pelo que foi dito
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `BuscaNasConversasTest`)
+
+**Aceite:** No histórico, a busca acha a conversa pelo título, na hora, e pelo que a pessoa ou a Jana escreveram, a
+partir de duas letras, mostrando o trecho em volta da palavra. Só acha conversas da própria pessoa na própria
+empresa; a colega da mesma empresa não acha as dela. Mensagem de sistema não conta. Sem resposta do servidor, fica a
+busca pelo título.

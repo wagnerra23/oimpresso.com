@@ -170,7 +170,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Etapa 3 construída: "cobra o João" e
 recado montam a decisão na conversa (UC-JUNICA-15), e o histórico das duas conversas é um só (UC-MOTOR-417). Etapa 4
 começada: o título (UC-JUNICA-16), o cliente (UC-JUNICA-17), a venda e a OS (UC-JUNICA-18), o
-produto (UC-JUNICA-19) e o caixa previsto (UC-JUNICA-20) abrem ao lado; faltam a agenda e a busca nas conversas.
+produto (UC-JUNICA-19) e o caixa previsto (UC-JUNICA-20) abrem ao lado, e a busca acha a conversa pelo que foi dito (UC-JUNICA-21); falta a agenda.
 
 ### Módulos ajustados
 

@@ -49,6 +49,7 @@ class SellAuditController extends Controller
         // ANTES de tocar sale_stage_history (defesa em profundidade).
         $venda = Transaction::where('business_id', $businessId)
             ->where('type', 'sell')
+            ->queAListaMostraPara($request->user()) // UC-SIDX-13
             ->find($sale);
 
         if (! $venda) {

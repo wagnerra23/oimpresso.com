@@ -129,6 +129,10 @@ Route::group(
 
         // 10. Configurações
         Route::get('/configuracoes', 'ConfiguracaoController@index')->name('ponto.configuracoes.index');
+        // Parâmetros CLT e de banco de horas por empresa ([W] 2026-12-15 "Ponto pode editar sim").
+        Route::put('/configuracoes', 'ConfiguracaoController@update')
+            ->middleware('can:ponto.configuracoes.manage')
+            ->name('ponto.configuracoes.update');
         Route::get('/configuracoes/reps', 'ConfiguracaoController@reps')->name('ponto.configuracoes.reps');
         Route::post('/configuracoes/reps', 'ConfiguracaoController@storeRep')->name('ponto.configuracoes.reps.store');
     }
