@@ -200,7 +200,7 @@ it('UC-JPAIN-05: a copy do empty state do contrato está na tela', function () {
 
 /** UC-JPAIN-06 — meta sem apuração não vira zero. */
 it('UC-JPAIN-06: meta sem apuração declara "Aguardando apuração…" em vez de zero', function () {
-    $tsx = painelTsx();
+    $tsx = painelAlvoTexto();
 
     foreach (painelCopyDoContrato('painel-meta-apurando') as $copy) {
         expect($tsx)->toContain($copy);
@@ -211,7 +211,7 @@ it('UC-JPAIN-06: meta sem apuração declara "Aguardando apuração…" em vez d
 
 /** UC-JPAIN-07 — sparkline sem série declara ausência. */
 it('UC-JPAIN-07: sparkline sem série declara "Sem histórico" em vez de desenhar zero', function () {
-    $tsx = painelTsx();
+    $tsx = painelAlvoTexto();
 
     foreach (painelCopyDoContrato('painel-meta-sem-historico') as $copy) {
         expect($tsx)->toContain($copy);
@@ -1065,7 +1065,7 @@ it('UC-JPAIN-18: o grid tem os 3 KPIs da âncora e o PIX saiu como CARD, não co
  * Espaços são normalizados sem regex de propósito: zero barra invertida neste bloco (LC-26).
  */
 it('UC-JPAIN-21: o card de meta lê "<valor> de <alvo>" e "<pct>% do alvo", nunca "0% do alvo"', function () {
-    $tsx = painelTsx();
+    $tsx = painelAlvoTexto();
     $flat = str_replace([chr(13), chr(10), chr(9)], ' ', $tsx);
     while (str_contains($flat, '  ')) {
         $flat = str_replace('  ', ' ', $flat);
