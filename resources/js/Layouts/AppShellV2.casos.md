@@ -98,6 +98,20 @@ last_run: "2026-09-02"
   problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`.
 
+## UC-SHELL-09 · A mesma tela ao lado da conversa, sem o menu 🧪
+- **Persona:** dono da empresa na tela única da Jana, pedindo "abre a venda 123" e querendo a tela
+  da venda ao lado da conversa, com as mesmas funções da tela inteira.
+- **Aceite:** Dado a chave `useJanaTelasAoLadoNaConversa` ligada para a empresa da sessão · Quando a
+  tela é aberta com `?lado=1` (e, nas navegações seguintes dentro do quadro, com o cabeçalho
+  `X-Moldura: lado`) · Então é a **mesma rota e o mesmo status**, sem a barra lateral, a barra de cima,
+  o painel de apps, os botões flutuantes e a busca geral. A resposta só pode ser emoldurada pelo
+  próprio sistema (`frame-ancestors 'self'`). Sem a chave, ou sem empresa na sessão, a tela vem com
+  o menu, como sempre. Quem não tem permissão continua recusado: a moldura não troca o status.
+- **Teste:** `tests/js/shell-moldura-ao-lado.test.tsx` (layout e cabeçalho das navegações) e
+  `tests/Feature/Shell/MolduraAoLadoTest.php` (chave por empresa, cabeçalho de emoldurar, pelo middleware) — `UC-SHELL-09`.
+- **Regressão que defende:** uma segunda tela "resumo" para o lado da conversa, com funções e regras
+  que se separam da tela inteira; ou a tela sem menu podendo ser emoldurada por outro site.
+
 ---
 
 ## [BACKLOG] — prosa honesta, sem id (viram UC quando ganharem teste)

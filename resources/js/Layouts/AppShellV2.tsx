@@ -5,7 +5,7 @@
 //         shell.menu via Inertia shared props. Shell ÚNICO do ERP em React —
 //         AppShell legado removido em 2026-05-04 (ver git log).
 
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -256,6 +256,8 @@ export default function AppShellV2({
       /** ADR 0475 · PR U2: espaço da empresa (`associacao`, `clinica`) ou null. */
       espaco?: string | null;
       /** HandleInertiaRequests::sidebarShortcuts — `ia` = módulo Jana liberado (false no espaço/VivaFibro). */
+      /** `lado` = a mesma tela sem o menu, no painel ao lado da conversa (MolduraAoLado, UC-SHELL). */
+      moldura?: 'lado' | 'inteira';
       shortcuts?: { ia?: boolean; tarefas?: boolean; atendimento?: boolean } | null;
     };
     auth?: {
@@ -264,6 +266,18 @@ export default function AppShellV2({
     };
   };
   const shellProps = allProps?.shell;
+  // Moldura ao lado (RUNBOOK-tela-unica §8, etapa 1): a MESMA tela, sem menu, barra de cima, painéis
+  // e botões flutuantes, para caber no painel ao lado da conversa da Jana. O servidor só manda `lado`
+  // quando a chave está ligada para a empresa.
+  const aoLado = shellProps?.moldura === 'lado';
+  // Nas navegações dentro do quadro a URL perde o `?lado=1`: o cabeçalho mantém a moldura.
+  useEffect(() => {
+    if (!aoLado) return undefined;
+    return router.on('before', (evento) => {
+      const visita = evento.detail.visit;
+      visita.headers = { ...visita.headers, 'X-Moldura': 'lado' };
+    });
+  }, [aoLado]);
   // [W] 2026-11-19: os itens de admin de plataforma (Módulos, Backup, CMS...)
   // viram sub-itens do "Super Admin" da PLATAFORMA. Os que sobram (sem o item
   // "Super Admin" no menu) seguem pra cascata do avatar — ver aninharSuperadmin.
@@ -557,12 +571,12 @@ export default function AppShellV2({
       {title && <Head title={title} />}
       {/* PWA install banner (US-FIN-036) — auto-detecta rota /financeiro/* e
           beforeinstallprompt; fora desse contexto renderiza null. */}
-      <PwaInstallBanner />
+      {!aoLado && <PwaInstallBanner />}
       {/* Consent banner LGPD (ADR 0191) — portão pra analytics/tracking.
           Auto-detecta `consent.needs_banner` via Inertia share; fora desse
           contexto renderiza null. */}
-      <ConsentBanner />
-      {switchedFrom && (
+      {!aoLado && <ConsentBanner />}
+      {!aoLado && switchedFrom && (
         <a
           href={`/sign-in-as-user/${switchedFrom.user_id}`}
           role="alert"
@@ -588,8 +602,9 @@ export default function AppShellV2({
       )}
       <div
         className="cockpit"
-        data-linked={!conversaFoco || linkedCollapsed ? 'off' : 'on'}
-        data-sidebar={sidebarMode}
+        data-linked={aoLado || !conversaFoco || linkedCollapsed ? 'off' : 'on'}
+        data-sidebar={aoLado ? 'hidden' : sidebarMode}
+        data-moldura={aoLado ? 'lado' : 'inteira'}
         data-mobile-menu={mobileMenuOpen ? 'open' : 'closed'}
         data-vibe={vibe}
         data-density={densityLabel}
@@ -602,7 +617,7 @@ export default function AppShellV2({
             abrir é a `SidebarReopenHandle` logo abaixo (ou ⌘⇧ barra invertida).
             No MOBILE ela monta sempre — lá o menu é drawer off-canvas e `hidden` não
             se aplica (mesma condição do protótipo, `app.jsx`). */}
-        {(isMobile || sidebarMode !== 'hidden') && (
+        {!aoLado && (isMobile || sidebarMode !== 'hidden') && (
           <aside className={`sb${renderSidebarMode === 'rail' ? ' sb--rail' : ''}`} data-contract="sb-modos">
             <div className="sb-top" data-contract="sb-topo">
               <CompanyPicker businesses={business.opcoes} fallbackNome={business.nome} />
@@ -657,13 +672,13 @@ export default function AppShellV2({
         )}
         {/* Alça de reabrir — só no desktop em `hidden`. É `position: fixed`, logo NÃO
             entra no grid; quem tira a coluna é `.cockpit[data-sidebar="hidden"]`. */}
-        {!isMobile && sidebarMode === 'hidden' && (
+        {!aoLado && !isMobile && sidebarMode === 'hidden' && (
           <SidebarReopenHandle onOpen={() => chooseSidebarMode('expanded')} />
         )}
 
         {/* Mobile (≤768px): hambúrguer flutuante + backdrop — Wagner 2026-06-17
             (handoff Cowork). Só monta no mobile; no desktop não existe no DOM. */}
-        {isMobile && (
+        {!aoLado && isMobile && (
           <button
             type="button"
             className="sb-mobile-toggle"
@@ -674,7 +689,7 @@ export default function AppShellV2({
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         )}
-        {isMobile && mobileMenuOpen && (
+        {!aoLado && isMobile && mobileMenuOpen && (
           <div
             className="sb-mobile-backdrop"
             onClick={() => setMobileMenuOpen(false)}
@@ -683,8 +698,8 @@ export default function AppShellV2({
         )}
 
         {/* MAIN COLUMN */}
-        <div className="main" data-topbar={hideTopbar ? 'hidden' : 'on'}>
-          {!hideTopbar && (
+        <div className="main" data-topbar={hideTopbar || aoLado ? 'hidden' : 'on'}>
+          {!hideTopbar && !aoLado && (
           /* ADR 0191 — data-clarity-unmask: breadcrumb + topnav são contexto
              de navegação não-PII; desmascarar pra heatmap fazer sentido
              visual no dashboard Clarity. Forms/listagens com dados de
@@ -783,8 +798,8 @@ export default function AppShellV2({
           )}
           {/* Barra lateral escondida (modo `hidden`, desktop): o botão volta como ícone flutuante
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
-          {!isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
-          {!isMobile && sidebarMode === 'hidden' && iaAtiva && (
+          {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
+          {!aoLado && !isMobile && sidebarMode === 'hidden' && iaAtiva && (
             <BotaoDoAssistente variante="flutuante" onAbrir={() => setAssistenteOpen(true)} />
           )}
 
@@ -799,13 +814,13 @@ export default function AppShellV2({
         </div>
 
         {/* APPS VINCULADOS (opcional, só aparece se tem conversaFoco) */}
-        {!linkedCollapsed && conversaFoco && <LinkedAppsPanel conv={conversaFoco} />}
+        {!aoLado && !linkedCollapsed && conversaFoco && <LinkedAppsPanel conv={conversaFoco} />}
 
         {/* COMMAND PALETTE (Cmd+K global — PMG-002, ADR 0100) */}
-        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+        {!aoLado && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
         {espaco && <BuscaPessoas open={buscaOpen} onOpenChange={setBuscaOpen} />}
         {/* PAINEL DO ASSISTENTE (Ctrl/Cmd+J — onda A): Jana em toda tela, só lê e explica. */}
-        {iaAtiva && (
+        {!aoLado && iaAtiva && (
           <PainelDoAssistente open={assistenteOpen} onOpenChange={setAssistenteOpen} escopo={escopoAssistente} />
         )}
       </div>
