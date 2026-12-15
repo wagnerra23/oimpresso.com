@@ -53,6 +53,7 @@ export default function FichaAoLado({
   onFechar,
   abas,
   semCabecalho = false,
+  porCima = false,
   focoVez,
   comTela = false,
 }: {
@@ -63,6 +64,8 @@ export default function FichaAoLado({
   abas?: ReactNode;
   /** Largo, as abas estão na barra de cima: o painel do registro não tem linha de título. */
   semCabecalho?: boolean;
+  /** Celular: cobre a conversa (UC-JUNICA-40). */
+  porCima?: boolean;
   focoVez?: number;
   /** Chave `useJanaTelasAoLadoNaConversa` ligada: oferece a tela de verdade ao lado do resumo. */
   comTela?: boolean;
@@ -92,7 +95,7 @@ export default function FichaAoLado({
   const tela = comTela && ficha ? enderecoDoLado(ficha.href) : null;
   const naTela = tela !== null && vista === 'tela';
   return (
-    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} semCabecalho={semCabecalho} focoVez={focoVez}>
+    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} semCabecalho={semCabecalho} porCima={porCima} focoVez={focoVez}>
       <Stack gap={3} className="text-sm" data-contract="ficha-ao-lado">
         {leitura.estado === 'lendo' && <Carregando />}
         {leitura.estado === 'sem' && <p role="status">Não encontrei este registro, ou você não pode vê-lo.</p>}
