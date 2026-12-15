@@ -129,7 +129,7 @@ def main() -> int:
         "lidos": 0, "inserts": 0, "skipped_no_transaction": 0,
         "skipped_no_product": 0, "transactions_processadas": 0, "errors": 0,
         "atualizados": 0, "historico_texto": 0, "antigas_removidas": 0,
-        "medidas": 0, "medidas_nao_conferem": 0,
+        "medidas": 0, "medidas_nao_conferem": 0, "quantidade_zero": 0,
     }
 
     if args.target == "dry-run":
@@ -285,7 +285,10 @@ def main() -> int:
                     continue
 
                 prod = product_lookup.get(codproduto)
-                quantity = normalize_decimal(item.get("QUANT")) or 1.0
+                # Quantidade vem como está: zero no Delphi é zero aqui. Virar 1 inventava uma
+                # unidade vendida (valor e estoque) que não houve. Só é contada no relatório.
+                quantity = normalize_decimal(item.get("QUANT"))
+                stats["quantidade_zero"] += 1 if quantity == 0 else 0
                 unit_price = normalize_decimal(item.get("VALOR"))
                 # item_tax simplificado: somatório dos impostos do item / quantidade
                 item_tax = (
@@ -453,6 +456,7 @@ def main() -> int:
     print(f"  Só texto (sem produto)   : {stats['historico_texto']}")
     print(f"  Medidas gravadas         : {stats['medidas']}")
     print(f"  Medidas que não conferem : {stats['medidas_nao_conferem']}")
+    print(f"  Quantidade zero (como está): {stats['quantidade_zero']}")
     print(f"  Errors                   : {stats['errors']}")
     print(f"[OK] VENDA_PRODUTO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0
