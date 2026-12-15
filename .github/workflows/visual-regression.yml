@@ -582,6 +582,17 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Financeiro/TituloAoLadoBrowserTest.php
 
+      # ── E2E — venda ao lado da conversa da Jana, /sells?open=ID&lado=1 (NASCE ADVISORY) ──
+      # Etapa 3 do RUNBOOK-tela-unica §8: a tela de verdade num quadro de 576px, sem o menu do
+      # sistema. Mede a gaveta resolvida (getBoundingClientRect) e a rolagem lateral, mais JS e
+      # axe. Tenant 98, chave ligada por stub; cria e apaga cliente e venda marcados.
+      # Promoção = 2 verdes que EXECUTARAM, lidos no log; flip [W].
+      - name: E2E de render · venda ao lado (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-venda-ao-lado
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Sells/VendaAoLadoBrowserTest.php
+
       # ── E2E DE RENDER — Superadmin, telas do assinante (NASCE ADVISORY) ──────────
       # Par do step "Superadmin plataforma". Páginas e Usuário 360° (lista e raio-X) atrás do
       # middleware `superadmin` — o teste põe o usuário 98 do VisregEmptyTenantSeeder em
