@@ -48,11 +48,12 @@ type Props = {
   destacado?: boolean;
   envioLigado: boolean;
   motivos: MotivoRecusa[];
-  selecionado: boolean;
-  onSelecionar: (id: number, item: ItemDoLote | null) => void;
+  selecionado?: boolean;
+  // Sem isto o cartão não entra em lote: a caixa de escolher some.
+  onSelecionar?: (id: number, item: ItemDoLote | null) => void;
 };
 
-export default function CartaoProposta({ c, destacado = false, envioLigado, motivos, selecionado, onSelecionar }: Props) {
+export default function CartaoProposta({ c, destacado = false, envioLigado, motivos, selecionado = false, onSelecionar }: Props) {
   const {
     m, recado, aPessoa, escolhendo, pronta, rascunho, texto, setTexto, editada, enviando, ligado, vaiSair,
     podeAprovar, erro: erroDaqui, diasJaFalei, decidir,
@@ -62,7 +63,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
 
   // Se o dono edita um cartão já escolhido para o lote, o lote leva o texto novo.
   useEffect(() => {
-    if (selecionado && pronta) {
+    if (selecionado && pronta && onSelecionar) {
       onSelecionar(c.id, { tarefa: c.id, preparado_hash: m!.hash!, mensagem: editada ? texto : null });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,7 +95,7 @@ export default function CartaoProposta({ c, destacado = false, envioLigado, moti
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            {pronta && (
+            {pronta && onSelecionar && (
               <Checkbox
                 id={`motor-lote-${c.id}`}
                 checked={selecionado}

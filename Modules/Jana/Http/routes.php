@@ -89,6 +89,12 @@ Route::group(
         // desligada (padrão) volta para o Painel. Só troca a raiz `/ia` na etapa 8.
         Route::get('/unica', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'index'])
             ->name('jana.unica');
+        Route::get('/unica/trabalhos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'trabalhos'])
+            ->name('jana.unica.trabalhos');
+        // Registro de um módulo ao lado da conversa (ADR 0501). A permissão é a do módulo dono.
+        Route::get('/unica/ficha/{tipo}/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'ficha'])
+            ->where(['tipo' => '[a-z_]+', 'id' => '[0-9]{1,18}'])
+            ->name('jana.unica.ficha');
 
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK

@@ -34,7 +34,9 @@
     "Essentials/Todo/Index",
     "Financeiro/Cobranca/Index",
     "Financeiro/Conciliacao/Index",
+    "Financeiro/Contabilidade",
     "Financeiro/ContasBancarias/Index",
+    "Financeiro/Despesas/Index",
     "Financeiro/Dre/Index",
     "Financeiro/Fluxo/Index",
     "Financeiro/Impostos/Index",
@@ -130,6 +132,7 @@
     "Relatorios/VendasAgrupado/Index",
     "Relatorios/VendasComCompra/Index",
     "Relatorios/VendasProduto/Index",
+    "Report/SalesRepresentative/Index",
     "Sells/Caixa/Index",
     "Sells/Create",
     "Sells/CreateV3",
@@ -268,26 +271,6 @@
       ]
     },
     {
-      "tela": "Financeiro/Contabilidade",
-      "arquivo": "resources/js/Pages/Financeiro/Contabilidade.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/financeiro-contabil-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Financeiro/Despesas/Index",
-      "arquivo": "resources/js/Pages/Financeiro/Despesas/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/financeiro-legado.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
       "tela": "Fiscal/Das",
       "arquivo": "resources/js/Pages/Fiscal/Das.tsx",
       "modulo": "core",
@@ -333,6 +316,16 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/venda-blade-telas.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Jana/TelaUnica",
+      "arquivo": "resources/js/Pages/Jana/TelaUnica.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/jana-tela-unica.html",
       "falta": [
         "scorecard"
       ]
@@ -528,16 +521,6 @@
       ]
     },
     {
-      "tela": "Report/SalesRepresentative/Index",
-      "arquivo": "resources/js/Pages/Report/SalesRepresentative/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/comissoes-page.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
       "tela": "Restaurante/Cozinha/Index",
       "arquivo": "resources/js/Pages/Restaurante/Cozinha/Index.tsx",
       "modulo": "core",
@@ -630,6 +613,26 @@
     {
       "tela": "SellReturn/Ocorrencias/Registrar",
       "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Sells/Consignacao/Acerto",
+      "arquivo": "resources/js/Pages/Sells/Consignacao/Acerto.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Sells/Consignacao/Index",
+      "arquivo": "resources/js/Pages/Sells/Consignacao/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
@@ -949,5 +952,5 @@
       ]
     }
   ],
-  "total": 252
+  "total": 255
 }

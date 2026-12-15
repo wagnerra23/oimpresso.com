@@ -22,14 +22,18 @@ import {
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Components/ui/resizable';
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import type { RegistroLigado } from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import { JanaConversaHeader } from './_components/JanaConversaHeader';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
+import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
+import FichaAoLado from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
+import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
@@ -46,6 +50,7 @@ type Props = Partial<PartesDoDono> & {
   sugestoesPendentes?: Sugestao[];
   metas?: Meta[];
   podeGerenciarMetas: boolean;
+  podeVerCaixa?: boolean;
   modulos?: ModuloNaJana[];
   ehDono: boolean;
 };
@@ -72,21 +77,26 @@ function useCabeAoLado() {
   return { ref, cabe };
 }
 
-export default function TelaUnica(props: Props) {
+export default function TelaUnica(daTela: Props) {
+  const trabalhos = useTrabalhosVivos(daTela.trabalhos);
+  const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono));
+  // Um título (ou outro registro) aberto por cima do painel; não fica guardado.
+  const [ficha, setFicha] = useState<RegistroLigado | null>(null);
   const [historico, setHistorico] = useState(false);
   const { ref, cabe } = useCabeAoLado();
   // Com e sem painel são dois arranjos: cada um guarda a sua medida.
   const divisa = useDefaultLayout({
     id: DIVISA,
-    panelIds: cabe && lado ? ['conversa', 'lado'] : ['conversa'],
+    panelIds: cabe && (lado || ficha) ? ['conversa', 'lado'] : ['conversa'],
     storage: GUARDA,
   });
   const esperando = totalParaDecidir(props);
   const estado = estadoDaJana(props);
 
   const abrir = (novo: Lado | null) => {
+    setFicha(null);
     setLado(novo);
     guardarLado(novo);
   };
@@ -97,15 +107,19 @@ export default function TelaUnica(props: Props) {
       only: ['conversa', 'mensagens', 'sugestoesPendentes'],
     });
 
-  const painel = lado && (
+  const painel = ficha ? (
+    <FichaAoLado registro={ficha} onVoltar={lado ? () => setFicha(null) : undefined} onFechar={() => abrir(null)} />
+  ) : lado && (
     <PainelAoLado
       lado={lado}
       ehDono={ehDono}
       dono={props}
       metas={props.metas}
       podeGerenciarMetas={props.podeGerenciarMetas}
+      podeVerCaixa={props.podeVerCaixa}
       modulos={props.modulos}
       onAbrir={abrir}
+      onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
     />
   );
@@ -153,7 +167,7 @@ export default function TelaUnica(props: Props) {
             {cabe ? (
               <Inline gap={1} className="ml-auto" role="group" aria-label="Abrir ao lado">
                 {botoes.map(({ lado: l, rotulo, Icone }) => {
-                  const ativo = lado === l || (l === 'ajustes' && lado === 'metas');
+                  const ativo = !ficha && (lado === l || (l === 'ajustes' && lado === 'metas'));
                   return (
                     <Button
                       key={l}
@@ -203,9 +217,12 @@ export default function TelaUnica(props: Props) {
                   conversaId={conversa.id}
                   mensagensIniciais={mensagens}
                   compacto
-                  fimDaConversa={(enviadas) =>
+                  fimDaConversa={(enviadas, pedidos) =>
                     ehDono && chegou(props) ? (
-                      <DecisaoNaConversa dono={props} enviadas={enviadas} onVerMetas={() => abrir('metas')} />
+                      <>
+                        <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} />
+                        <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
+                      </>
                     ) : null
                   }
                   belowThread={

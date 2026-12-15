@@ -13,8 +13,10 @@ import { DesfazerNoCartao } from '../../../../../../Modules/Forja/Resources/js/P
 import JeitoNoCartao from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JeitoNoCartao';
 import MotivoDoNao from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MotivoDoNao';
 import { falta, useAgora } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/desfazer';
-import { brl, pct, type Cartao, type MotivoRecusa } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { brl, pct, type Cartao, type MotivoRecusa, type RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { useDecisao } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/useDecisao';
+import type { CartoesPedidos } from '../AssistantUiChat';
+import { TelasLigadas } from './FichaAoLado';
 import type { PartesDoDono } from './partesDoDono';
 
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
@@ -34,7 +36,7 @@ function abertura(hoje: number, depois: number): string {
   return 'Nada precisa de você agora.';
 }
 
-function Fala({ children }: { children: ReactNode }) {
+export function Fala({ children }: { children: ReactNode }) {
   return (
     <Inline gap={3} align="start" className="px-4 py-2">
       <Inline justify="center" gap={0} aria-hidden className="h-8 w-8 shrink-0 rounded-full bg-primary/10 text-xs font-semibold text-primary">
@@ -77,12 +79,14 @@ function Decisao({
   emPausa,
   motivos,
   resta,
+  onAbrirFicha,
 }: {
   c: Cartao;
   envioLigado: boolean;
   emPausa: boolean;
   motivos: MotivoRecusa[];
   resta: string | null;
+  onAbrirFicha: (r: RegistroLigado) => void;
 }) {
   const d = useDecisao(c, envioLigado);
   const { m } = d;
@@ -206,6 +210,7 @@ function Decisao({
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">Ver detalhes</summary>
           <Stack gap={1} className="pt-1">
+            <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />
             {!d.recado && <p>Chance de dar certo: {pct(c.chance)}. {c.detalhe.fonte_chance}</p>}
             {c.conta && <p>{c.conta}</p>}
             {c.estado?.proximo && <p>Próximo passo: {c.estado.proximo}</p>}
@@ -226,12 +231,17 @@ function Decisao({
 export default function DecisaoNaConversa({
   dono,
   enviadas,
+  pedidos,
   onVerMetas,
+  onAbrirFicha,
 }: {
   dono: PartesDoDono;
   /** Mensagens mandadas nesta visita: cada uma recolhe a decisão, para a resposta ficar à vista. */
   enviadas: number;
+  /** Cartões que o último pedido montou: vêm antes da fila e já abertos, logo abaixo da resposta. */
+  pedidos: CartoesPedidos;
   onVerMetas: () => void;
+  onAbrirFicha: (r: RegistroLigado) => void;
 }) {
   const hoje = dono.propostas.filter(ehDeHoje);
   const depois = dono.propostas.filter((c) => !ehDeHoje(c));
@@ -240,9 +250,11 @@ export default function DecisaoNaConversa({
   const [verDepois, setVerDepois] = useState(false);
   const [abertaEm, setAbertaEm] = useState(0);
 
-  const atual = hoje[0] ?? (verDepois ? depois[0] : undefined);
+  const pedida = dono.propostas.find((c) => pedidos.ids.includes(c.id));
+  const atual = pedida ?? hoje[0] ?? (verDepois ? depois[0] : undefined);
+  const aberta = enviadas === abertaEm || (!!pedida && pedidos.vez === enviadas);
   const faltam = hoje.length - 1;
-  const resta = !hoje[0] ? null : faltam > 0 ? `Depois desta, ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para hoje.` : 'É a última de hoje.';
+  const resta = !hoje[0] || pedida ? null : faltam > 0 ? `Depois desta, ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para hoje.` : 'É a última de hoje.';
 
   return (
     <div data-contract="jana-fala">
@@ -263,7 +275,7 @@ export default function DecisaoNaConversa({
         </Fala>
       )}
       <Desfazer janelas={dono.desfazer ?? []} />
-      {atual && enviadas !== abertaEm ? (
+      {atual && !aberta ? (
         <Inline wrap gap={2} className="py-2 pl-15 pr-4 text-sm">
           <span className="text-muted-foreground">Espera você: {atual.titulo}</span>
           <Button size="sm" variant="outline" onClick={() => setAbertaEm(enviadas)}>
@@ -279,6 +291,7 @@ export default function DecisaoNaConversa({
             emPausa={dono.emPausa}
             motivos={dono.motivosRecusa ?? []}
             resta={resta}
+            onAbrirFicha={onAbrirFicha}
           />
         </Fala>
       ) : depois.length > 0 ? (

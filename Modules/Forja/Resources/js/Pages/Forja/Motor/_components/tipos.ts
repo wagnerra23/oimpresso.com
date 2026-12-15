@@ -1,5 +1,7 @@
 // Tipos e ajudas da tela /forja/motor, divididos entre os componentes.
 
+import type { TrabalhoLongoNaTela } from './ResultadoDoTrabalhoLongo';
+
 export type Mensagem = {
   // pronto = montada agora (proposta); registro = guardada na tarefa decidida; o resto = não deu para montar.
   status: 'pronto' | 'registro' | 'dispensada' | 'erro' | string;
@@ -55,6 +57,9 @@ export type AcaoDaConversa =
   | { tipo: 'perguntar'; rotulo: string; pergunta: string }
   | { tipo: 'abrir'; rotulo: string; href: string };
 
+// `destaque` é a chave do campo da ficha que o motor usou, quando houve um.
+export type RegistroLigado = { tipo: string; id: number; rotulo: string; valor: number | null; destaque: string | null };
+
 export type Cartao = {
   id: number;
   titulo: string;
@@ -80,6 +85,8 @@ export type Cartao = {
   estado: EstadoDoCartao | null;
   // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (TelaDoCartao.php).
   tela?: { rotulo: string; href: string } | null;
+  // Registros que pesaram na decisão, para abrir ao lado da conversa da Jana.
+  ligadas?: RegistroLigado[];
   // Código curto do cartão para o WhatsApp do dono (CodigoDoCartao.php). null = avisos desligados.
   codigo?: { codigo: string; so_link: boolean; expira_em: string } | null;
   detalhe: {
@@ -234,6 +241,7 @@ export type TrabalhoDoGerente = {
   pode_marcar_feito: boolean;
   pode_parar: boolean;
   pode_retomar: boolean;
+  trabalho_longo?: TrabalhoLongoNaTela | null;
   criado_em: string | null;
   atualizado_em: string | null;
 };

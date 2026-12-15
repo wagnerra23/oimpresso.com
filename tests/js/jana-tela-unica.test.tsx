@@ -1,7 +1,7 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 12). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 20). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
@@ -11,12 +11,14 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number) => React.ReactNode }) => {
+  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode }) => {
     const [enviadas, setEnviadas] = useState(0);
+    const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
     return (
       <div data-testid="chat-da-jana">
         <button type="button" onClick={() => setEnviadas((n) => n + 1)}>Mandar pergunta</button>
-        {fimDaConversa?.(enviadas)}
+        <button type="button" onClick={() => { setEnviadas(enviadas + 1); setPedidos({ vez: enviadas + 1, ids: [2] }); }}>Pedir cobrança</button>
+        {fimDaConversa?.(enviadas, pedidos)}
       </div>
     );
   },
@@ -24,6 +26,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
 
 import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
+import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
 
 const base = {
   businessNome: 'Empresa', businesses: [], usuarioNome: 'Teste', usuarioNomeCurto: 'T', usuarioEmail: '',
@@ -137,6 +140,118 @@ describe('tela única da Jana', () => {
       expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1', mensagem: 'Oi, Ana' });
     });
 
+    describe('UC-JUNICA-16: o título ao lado da conversa', () => {
+      const titulo = (id: number) => ({ tipo: 'titulo', id, rotulo: 'Título', valor: 100 + id, destaque: 'vencimento' });
+      const ficha = {
+        caminho: 'Finanças › Contas a receber', titulo: 'Título 2231', href: '/financeiro/unificado?lente=receber&busca=2231',
+        rotuloDoLink: 'Abrir em Contas a receber',
+        campos: [{ chave: 'contraparte', rotulo: 'Cliente', valor: 'Fictício' }, { chave: 'vencimento', rotulo: 'Venceu em', valor: '02/12/2026' }],
+      };
+      const responde = (r: object) => {
+        const f = vi.fn().mockResolvedValue(r);
+        vi.stubGlobal('fetch', f);
+        return f;
+      };
+      const tocar = (id: number) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`Título de .*${100 + id},00`) }));
+
+      it('abre com o dado que pesou em destaque, sem tirar a conversa, e volta ao painel de antes', async () => {
+        const f = responde({ ok: true, status: 200, json: async () => ficha });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        clicar('Tarefas, 3 para decidir');
+        const conversa = screen.getByTestId('chat-da-jana');
+        tocar(7);
+        expect(f).toHaveBeenCalledWith('/ia/unica/ficha/titulo/7', expect.anything());
+        expect(await screen.findByRole('complementary', { name: 'Título 2231' })).toBeTruthy();
+        expect(document.querySelector('[data-destaque="true"]')?.textContent).toContain('02/12/2026');
+        expect(screen.getByRole('link', { name: 'Abrir em Contas a receber' }).getAttribute('href')).toBe(ficha.href);
+        expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+        clicar('Voltar');
+        expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      });
+
+      it('sem permissão avisa; com falha deixa tentar de novo', async () => {
+        responde({ ok: false, status: 404 });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        tocar(7);
+        expect(await screen.findByText(/Não encontrei este registro/)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull();
+        cleanup();
+        responde({ ok: false, status: 500 });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        tocar(7);
+        await screen.findByText('Não consegui abrir agora.');
+        responde({ ok: true, status: 200, json: async () => ficha });
+        clicar('Tentar de novo');
+        expect(await screen.findByText('Título 2231')).toBeTruthy();
+      });
+
+      it('muitos títulos: mostra cinco e o resto a pedido', () => {
+        com([cartao(1, { ligadas: [1, 2, 3, 4, 5, 6, 7].map(titulo) })]);
+        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(5);
+        clicar('Mais 2');
+        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(7);
+      });
+    });
+
+    it('UC-JUNICA-17: o cliente abre ao lado pela lista de Tarefas, sem destaque quando nenhum dado dele pesou', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Cadastro › Clientes', titulo: 'Fictício', href: '/cliente/5', rotuloDoLink: 'Abrir em Clientes',
+        campos: [{ chave: 'ultima_compra', rotulo: 'Última compra', valor: '02/12/2026' }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      const cliente = { tipo: 'cliente', id: 5, rotulo: 'Cliente: Fictício', valor: null, destaque: null };
+      com([cartao(1, { aviso: null, ligadas: [cliente] })]);
+      clicar('Tarefas, 3 para decidir');
+      fireEvent.click(screen.getByRole('button', { name: /^Cobrar cliente 1/ }));
+      clicar('Cliente: Fictício');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/cliente/5', expect.anything());
+      expect((await screen.findByRole('link', { name: 'Abrir em Clientes' })).getAttribute('href')).toBe('/cliente/5');
+      expect(document.querySelector('[data-destaque]')).toBeNull();
+      expect(screen.queryByText(/O destaque é o dado/)).toBeNull();
+      clicar('Voltar');
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+    });
+
+    it('UC-JUNICA-18: a OS atrasada abre ao lado pela conversa, com o prazo em destaque', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Produção › Quadro', titulo: 'OP 4', href: '/producao/ordens/4', rotuloDoLink: 'Abrir na Produção',
+        campos: [{ chave: 'prazo', rotulo: 'Prazo', valor: '14/12/2026' }, { chave: 'etapa', rotulo: 'Etapa', valor: 'Impressão' }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      com([cartao(1, { ligadas: [{ tipo: 'op', id: 4, rotulo: 'OP 4', valor: null, destaque: 'prazo' }] })]);
+      clicar('OP 4');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/op/4', expect.anything());
+      expect(await screen.findByRole('link', { name: 'Abrir na Produção' })).toBeTruthy();
+      expect(document.querySelector('[data-destaque]')?.textContent).toContain('14/12/2026');
+    });
+
+    it('UC-JUNICA-20: a decisão de caixa abre a projeção com o gráfico e o pior dia em destaque', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Finanças › Fluxo de caixa', titulo: 'Caixa dos próximos 30 dias', href: '/financeiro/fluxo', rotuloDoLink: 'Abrir em Fluxo de caixa',
+        campos: [{ chave: 'pior_dia', rotulo: 'Dia mais apertado', valor: '17/12, com 10' }],
+        serie: [{ rotulo: '14/12', valor: 20 }, { rotulo: '15/12', valor: 10 }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      com([cartao(1, { ligadas: [{ tipo: 'caixa', id: 30, rotulo: 'Caixa previsto', valor: null, destaque: 'pior_dia' }] })]);
+      clicar('Caixa previsto');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/caixa/30', expect.anything());
+      expect(await screen.findByRole('group', { name: 'Saldo previsto, dia a dia' })).toBeTruthy();
+      expect(document.querySelector('[data-destaque]')?.textContent).toContain('17/12');
+    });
+
+    it('UC-JUNICA-20: em Metas, o botão do caixa só aparece para quem pode ver o fluxo de caixa', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+      vi.stubGlobal('fetch', f);
+      const { unmount } = montar({ ehDono: false });
+      fireEvent.click(screen.getByRole('button', { name: /^Ajustes/ }));
+      clicar('Metas');
+      expect(screen.queryByRole('button', { name: 'Caixa da semana' })).toBeNull();
+      unmount();
+      montar({ ehDono: false, podeVerCaixa: true }); // volta em Metas: o painel fica guardado
+      clicar('Caixa da semana');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/caixa/7', expect.anything());
+    });
+
     it('UC-JUNICA-11: Depois não decide sozinho; adiar e não fazer ficam dentro dele', () => {
       com([cartao(1)]);
       clicar('Depois');
@@ -162,12 +277,89 @@ describe('tela única da Jana', () => {
       expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
     });
 
+    it('UC-JUNICA-15: o cartão que a pessoa pediu abre na conversa, na frente da fila, e espera o sim', () => {
+      com([cartao(1), cartao(2, { aviso: 'nenhum' })]);
+      clicar('Pedir cobrança');
+      expect(screen.getByRole('heading', { name: 'Cobrar cliente 2' })).toBeTruthy();
+      expect(screen.queryByText(/Cobrar cliente 1/)).toBeNull();
+      expect(router.post).not.toHaveBeenCalled();
+      clicar('Sim, mandar');
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/2/decidir', expect.anything(), expect.anything());
+      // A próxima pergunta recolhe também o cartão pedido, sem perdê-lo.
+      clicar('Mandar pergunta');
+      expect(screen.getByText('Espera você: Cobrar cliente 2')).toBeTruthy();
+    });
+
     it('UC-JUNICA-12: perguntar recolhe a decisão, e "Voltar à decisão" traz de volta', () => {
       com([cartao(1)]);
       clicar('Mandar pergunta');
       expect(screen.queryByRole('button', { name: 'Sim, mandar' })).toBeNull();
       clicar('Voltar à decisão');
       expect(screen.getByRole('button', { name: 'Sim, mandar' })).toBeTruthy();
+    });
+  });
+
+  describe('UC-JUNICA-13 e 14: as duas listas e o aviso de término', () => {
+    const trabalho = (id: number, estado: string, p: object = {}) => ({
+      id, tipo: 'trabalho_longo', origem: 'conversa', titulo: `Tarefa ${id}`, pedido: null, estado, motivo: null, resultado: null,
+      proxima_acao: 'Ler as vendas', passos: [], pode_marcar_feito: false, pode_parar: estado === 'trabalhando', pode_retomar: false,
+      trabalho_longo: null, criado_em: null, atualizado_em: new Date().toISOString(), ...p,
+    });
+    const relatorio = { frase: 'Três clientes pararam.', tabelas: [{ titulo: 'Clientes', colunas: ['Nome'], linhas: [['Ana']] }], origens: [], numeros: [], redigido_por: 'regra', barrado: false, parcial: false, propostas: null };
+    const feita = (p: object = {}) => trabalho(9, 'feito', { trabalho_longo: { relatorio, cancelado: false, pode_cancelar: false }, ...p });
+    const aviso = () => screen.getByRole('status', { name: 'O que a Jana terminou' });
+
+    it('UC-JUNICA-13: o que espera a pessoa fica em "Com você"; o resto, em "Com a Jana" ou recolhido', () => {
+      montar({ ...dono, trabalhos: [trabalho(1, 'precisa_de_voce', { pode_marcar_feito: true }), trabalho(2, 'trabalhando'), feita()] });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const voce = screen.getByRole('region', { name: 'Com você' });
+      const jana = screen.getByRole('region', { name: 'Com a Jana' });
+      expect(voce.textContent).toContain('Tarefa 1');
+      expect(voce.textContent).not.toContain('Tarefa 2');
+      expect(jana.textContent).toContain('Tarefa 2');
+      expect(jana.textContent).not.toContain('Tarefa 9');
+      expect(screen.getByText('Terminadas (1)').closest('details')!.open).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefa 2/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/gerente/trabalhos/2/parar', {}, expect.anything());
+    });
+
+    it('UC-JUNICA-14: avisa na conversa o que terminou, e "Já vi" vale para a próxima visita', () => {
+      montar({ ...dono, trabalhos: [feita(), trabalho(3, 'feito', { tipo: 'aviso' }), trabalho(4, 'parado', { pode_retomar: true })] });
+      expect(aviso().textContent).toContain('Terminei: Tarefa 9');
+      expect(aviso().textContent).toContain('Três clientes pararam.');
+      // Lembrete e tarefa que a própria pessoa parou não são notícia.
+      expect(aviso().textContent).not.toMatch(/Tarefa [34]/);
+      fireEvent.click(screen.getByRole('button', { name: 'Já vi' }));
+      cleanup();
+      montar({ ...dono, trabalhos: [feita()] });
+      expect(aviso().textContent).toBe('');
+    });
+
+    it('UC-JUNICA-14: pergunta só pelas tarefas, sem recarregar a tela', async () => {
+      vi.useFakeTimers();
+      try {
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [feita()] }) });
+        vi.stubGlobal('fetch', fetch);
+        montar({ ...dono, trabalhos: [trabalho(9, 'trabalhando')] });
+        expect(aviso().textContent).toBe('');
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(fetch).toHaveBeenCalledWith('/ia/unica/trabalhos', expect.anything());
+        expect(aviso().textContent).toContain('Terminei: Tarefa 9');
+        expect(router.reload).not.toHaveBeenCalled();
+        cleanup();
+        fetch.mockClear();
+        montar({ ehDono: false });
+        await act(() => vi.advanceTimersByTimeAsync(300_000));
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('UC-JUNICA-14: a planilha não deixa texto virar fórmula', () => {
+      const csv = montarPlanilha([{ titulo: 'T', colunas: ['Nome', 'Saldo'], linhas: [['=1+1', '-10,50'], ['A; "B"', '3']] }]);
+      expect(csv).toBe('T\r\nNome;Saldo\r\n\'=1+1;-10,50\r\n"A; ""B""";3');
     });
   });
 

@@ -30,6 +30,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/Components/ui/dialog';
 import { Checkbox } from '@/Components/ui/checkbox';
+import { Inline } from '@/Components/layout';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
@@ -56,6 +57,7 @@ interface Channel {
   zapi_instance_id: string | null;
   meta_phone_number_id: string | null;
   lgpd_acknowledged_at: string | null;
+  handles_outbound_default?: boolean;
   /**
    * Wagner request 2026-05-14: botão "Importar Histórico" gated por
    * feature flag por business_id no .env. Backend valida de novo no endpoint.
@@ -107,12 +109,15 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
   const [label, setLabel] = useState('');
   const [config, setConfig] = useState<Record<string, string>>({});
   const [lgpdOk, setLgpdOk] = useState(false);
+  // Saída padrão (decisão [W] 2026-12-15): já vem marcada se a empresa ainda não tem nenhuma.
+  const [saidaPadrao, setSaidaPadrao] = useState(false);
 
   function resetForm() {
     setType('whatsapp_meta');
     setLabel('');
     setConfig({});
     setLgpdOk(false);
+    setSaidaPadrao(false);
   }
 
   function submitCreate(e: React.FormEvent) {
@@ -127,6 +132,7 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
         config,
         lgpd_acknowledged: lgpdOk,
         handles_jana_bot: true,
+        handles_outbound_default: saidaPadrao,
       },
       {
         preserveScroll: true,
@@ -310,7 +316,10 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
         leading={<Plug className="h-5 w-5 text-primary" aria-hidden="true" />}
         title="Canais de Atendimento"
         subtitle="Cadastre números de WhatsApp; Instagram, e-mail e Mercado Livre chegam em breve. As conversas caem na Caixa unificada."
-        actions={<PageHeaderPrimary label="Adicionar canal" onClick={() => setShowAddDialog(true)} />}
+        actions={<PageHeaderPrimary label="Adicionar canal" onClick={() => {
+          setSaidaPadrao(!(channels ?? []).some((c) => c.handles_outbound_default));
+          setShowAddDialog(true);
+        }} />}
       />
 
       {/* D-14 perf — channels deferred (query + map) */}
@@ -520,6 +529,19 @@ export default function ChannelsIndex({ channels, availableTypes }: Props) {
             {type === 'whatsapp_meta' && (
               <MetaFields config={config} setConfig={setConfig} />
             )}
+
+            <Inline gap={2} align="start" className="rounded-md border p-3 text-xs">
+              <Checkbox
+                id="saida-padrao"
+                checked={saidaPadrao}
+                onCheckedChange={(v) => setSaidaPadrao(v === true)}
+                data-testid="channel-form-saida-padrao"
+              />
+              <Label htmlFor="saida-padrao" className="leading-relaxed text-xs cursor-pointer">
+                Saída padrão: os avisos da empresa, como o aviso da Jana no WhatsApp do dono, saem por este número.
+                Se outro canal for a saída padrão, ele deixa de ser.
+              </Label>
+            </Inline>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setShowAddDialog(false)}>

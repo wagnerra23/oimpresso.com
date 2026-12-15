@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-15"
 ---
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -92,3 +92,72 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** O que o motor marcou só para a lista espera "Ver agora". Quando a pessoa pergunta algo, a decisão se
 recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
+
+## UC-JUNICA-13 — Tarefas em duas listas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** "Com você" traz decisões, valores para confirmar e o que só a pessoa pode fazer, com o que é de hoje
+primeiro. "Com a Jana" traz o que ela está fazendo, com as etapas. Terminadas, decididas, lembretes e resultados
+ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa.
+
+## UC-JUNICA-14 — [T0] A Jana avisa na conversa quando termina
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `TelaUnicaTest`)
+
+**Aceite:** A tela pergunta de tempos em tempos só pelas tarefas, sem recarregar, e o servidor responde só ao dono
+da empresa da sessão. O aviso entra abaixo da decisão aberta, com o resultado e a planilha; "Já vi" o dispensa.
+Lembrete e tarefa que a própria pessoa encerrou não viram aviso.
+
+**Regressão que defende:** a atualização apagar o que a pessoa está escrevendo, ou entregar tarefas a quem não é dono.
+
+## UC-JUNICA-15 — [T0] Pedir na conversa monta a decisão ali mesmo
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, `ChatStreamObservabilityTest` e `MotorGerenteTarefasTest`)
+
+**Aceite:** "Cobra o João" ou "avisa o João da produção que..." monta um cartão, que abre logo abaixo da resposta,
+na frente da fila, com Sim, Editar e Depois. Nada sai antes do sim. A próxima pergunta recolhe o cartão. Qual
+cartão abrir vem do motor, nunca do texto da IA; quem não é dono não monta nada.
+
+**Regressão que defende:** mandar o dono para outra tela, ou a resposta dizer "pronto" sem existir cartão.
+
+## UC-JUNICA-16 — [T0] O título abre ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `FichaAoLadoTest`)
+
+**Aceite:** Em "Ver detalhes" da decisão, cada título que pesou abre ao lado, com o dado usado em destaque e o
+link para a tela do Financeiro. A conversa continua no lugar; "Voltar" traz o painel que estava aberto. Só
+mostra o que a pessoa já podia ver na Visão Unificada, na empresa da sessão; fora disso a resposta é uma só.
+
+**Regressão que defende:** mostrar título de outra empresa ou a quem só pode ver o outro tipo de conta.
+
+## UC-JUNICA-17 — [T0] O cliente abre ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `ClienteAoLadoTest`)
+
+**Aceite:** Pela decisão na conversa e pela lista de Tarefas, o cliente abre ao lado com contato, celular, cidade,
+primeira e última compra e a observação comercial; campo vazio não aparece. Quem só vê os próprios clientes só
+abre os próprios. Outra empresa, sem permissão ou só fornecedor: a mesma resposta, sem dizer qual.
+
+**Regressão que defende:** mostrar cliente de outra empresa, ou de outro vendedor a quem só vê os próprios.
+
+## UC-JUNICA-18 — [T0] A venda e a OS abrem ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `VendaEOsAoLadoTest`)
+
+**Aceite:** Da decisão, a pessoa abre ao lado a venda (ou o orçamento), a OS da produção ou a OS da gráfica, com o prazo
+em destaque na OS atrasada. Cada uma segue a regra da tela dela: empresa, local, pacote, permissão e "só as próprias
+vendas". Fora disso a resposta é uma só.
+
+**Regressão que defende:** mostrar venda ou OS de outra empresa, ou venda de outro vendedor a quem só vê as próprias.
+
+## UC-JUNICA-19 — [T0] O produto abre ao lado da conversa
+Status: 🧪 (`ProdutoECaixaAoLadoTest`)
+
+**Aceite:** Na decisão de repor estoque ou revisar preço, a pessoa abre o produto ao lado: saldo, mínimo, reservado, preço
+e custo. Preço e custo dependem da permissão de cada um; saldo e reservado contam só os locais da pessoa.
+
+**Regressão que defende:** mostrar produto de outra empresa, ou o custo a quem não pode ver.
+
+## UC-JUNICA-20 — [T0] O caixa previsto abre ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `ProdutoECaixaAoLadoTest`)
+
+**Aceite:** Em Metas, "Caixa da semana" mostra o saldo de hoje, o que entra e sai em 7 dias, o dia mais apertado e o gráfico.
+Na decisão de caixa, abre com os mesmos dias que ela olhou. A conta é a de `/financeiro/fluxo` (UC-FLX-08), e o botão
+só aparece para quem pode ver aquela tela. Sem saldo de banco informado, mostra só o que entra e o que sai.
+
+**Regressão que defende:** outra conta de caixa, que diria um número diferente do Financeiro.

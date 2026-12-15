@@ -202,7 +202,8 @@ class OrdemController extends Controller
         ];
     }
 
-    private function rotulo(string $etapa): string
+    /** Nome da etapa para a pessoa ler. */
+    public static function rotulo(string $etapa): string
     {
         return [
             'arte' => 'Arte', 'producao' => 'Produção', 'finalizando' => 'Acabamento',

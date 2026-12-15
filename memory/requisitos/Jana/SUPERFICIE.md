@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 605 arquivos em 19 papéis.
+**Total mapeado:** 619 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -46,7 +46,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 100
+## Services — 102
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -69,6 +69,7 @@ module: Jana
 - [GovernancaService.php](../../../Modules/Jana/Services/GovernancaService.php)
 - [HealthNarratorService.php](../../../Modules/Jana/Services/HealthNarratorService.php)
 - [HealthSnapshotService.php](../../../Modules/Jana/Services/HealthSnapshotService.php)
+- [HistoricoNaConversaDaJana.php](../../../Modules/Jana/Services/HistoricoNaConversaDaJana.php)
 - [JanaAuditService.php](../../../Modules/Jana/Services/JanaAuditService.php)
 - [KbAnswerService.php](../../../Modules/Jana/Services/Kb/KbAnswerService.php)
 - [DsrEsquecimentoResult.php](../../../Modules/Jana/Services/Lgpd/DsrEsquecimentoResult.php)
@@ -110,6 +111,7 @@ module: Jana
 - [WeeklyDigestService.php](../../../Modules/Jana/Services/MemoriaAutonoma/WeeklyDigestService.php)
 - [GabaritoEvaluator.php](../../../Modules/Jana/Services/Metricas/GabaritoEvaluator.php)
 - [MetricasApurador.php](../../../Modules/Jana/Services/Metricas/MetricasApurador.php)
+- [FichasAoLado.php](../../../Modules/Jana/Services/Modulos/FichasAoLado.php)
 - [ModulosConectados.php](../../../Modules/Jana/Services/Modulos/ModulosConectados.php)
 - [PesoRealService.php](../../../Modules/Jana/Services/Peso/PesoRealService.php)
 - [RelevanciaMetaInferer.php](../../../Modules/Jana/Services/Peso/RelevanciaMetaInferer.php)
@@ -268,7 +270,7 @@ module: Jana
 
 - [JanaServiceProvider.php](../../../Modules/Jana/Providers/JanaServiceProvider.php)
 
-## Migrations (schema) — 21
+## Migrations (schema) — 22
 
 - [2026_04_24_000001_create_copiloto_metas_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000001_create_copiloto_metas_table.php)
 - [2026_04_24_000002_create_copiloto_meta_periodos_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000002_create_copiloto_meta_periodos_table.php)
@@ -291,6 +293,7 @@ module: Jana
 - [2026_06_21_000001_create_jana_health_write_canary_table.php](../../../Modules/Jana/Database/Migrations/2026_06_21_000001_create_jana_health_write_canary_table.php)
 - [2026_06_23_120000_add_confidence_to_jana_ui_judge_runs.php](../../../Modules/Jana/Database/Migrations/2026_06_23_120000_add_confidence_to_jana_ui_judge_runs.php)
 - [2026_08_18_000000_create_jana_acao_aprovacoes_table.php](../../../Modules/Jana/Database/Migrations/2026_08_18_000000_create_jana_acao_aprovacoes_table.php)
+- [2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php](../../../Modules/Jana/Database/Migrations/2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php)
 
 ## Seeders — 4
 
@@ -322,7 +325,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 18
+## Componentes / apoio de tela — 22
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -339,8 +342,12 @@ module: Jana
 - [JanaMetaNovaDrawer.tsx](../../../resources/js/Pages/Jana/_components/JanaMetaNovaDrawer.tsx)
 - [JanaPlanoBadge.tsx](../../../resources/js/Pages/Jana/_components/JanaPlanoBadge.tsx)
 - [AjustesDosModulos.tsx](../../../resources/js/Pages/Jana/_components/unica/AjustesDosModulos.tsx)
+- [AvisoDeTermino.tsx](../../../resources/js/Pages/Jana/_components/unica/AvisoDeTermino.tsx)
 - [DecisaoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DecisaoNaConversa.tsx)
+- [FichaAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/FichaAoLado.tsx)
+- [MolduraDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx)
 - [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
+- [TarefasDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefasDaJana.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)
 
 ## Charters (lei da tela) — 8
@@ -365,9 +372,9 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 204
+## Testes (Pest) — 208
 
-- 44 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 48 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 12 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
@@ -393,7 +400,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 103
+## Demais arquivos (manifestos, docs, assets e misc) — 106
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -496,5 +503,8 @@ module: Jana
 - [metaFormat.ts](../../../resources/js/Pages/Jana/_components/metaFormat.ts)
 - [lado.ts](../../../resources/js/Pages/Jana/_components/unica/lado.ts)
 - [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)
+- [planilha.ts](../../../resources/js/Pages/Jana/_components/unica/planilha.ts)
+- [terminadas.ts](../../../resources/js/Pages/Jana/_components/unica/terminadas.ts)
+- [useTrabalhosVivos.ts](../../../resources/js/Pages/Jana/_components/unica/useTrabalhosVivos.ts)
 - [useJanaConfig.ts](../../../resources/js/Pages/Jana/_components/useJanaConfig.ts)
 - [useJanaPro.ts](../../../resources/js/Pages/Jana/_components/useJanaPro.ts)

@@ -1,0 +1,229 @@
+// Tarefas em duas listas, "Com você" e "Com a Jana"; o resto fica recolhido (RUNBOOK-tela-unica,
+// "Seis mudanças", 3). As peças e as rotas são as de /forja/motor: aqui só muda a arrumação. A lista
+// completa, com filtro e aprovação de várias, continua a um toque.
+
+import { Link, router } from '@inertiajs/react';
+import { ChevronLeft } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Inline, Stack } from '@/Components/layout';
+import { Button } from '@/Components/ui/button';
+import CartaoProposta from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoProposta';
+import DecisoesDoDia from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/DecisoesDoDia';
+import JanelaDeDesfazer from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/JanelaDeDesfazer';
+import { AvisoDePausa } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/PausaDoMotor';
+import RelatorioMensal from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RelatorioMensal';
+import ResultadoDaSemana from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDaSemana';
+import ResultadoDoTrabalhoLongo from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo';
+import RotinasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RotinasDoDono';
+import ValoresParaConfirmar from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ValoresParaConfirmar';
+import { brl, type Cartao, type RegistroLigado, type TrabalhoDoGerente } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { TelasLigadas } from './FichaAoLado';
+import { totalParaDecidir, type PartesDoDono } from './partesDoDono';
+
+const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
+const feitos = (t: TrabalhoDoGerente) => t.passos.filter((p) => p.estado === 'feito').length;
+
+function Linha({ titulo, valor, detalhe, hoje, children }: { titulo: string; valor?: string; detalhe: string; hoje?: boolean; children: ReactNode }) {
+  const [aberta, setAberta] = useState(false);
+  return (
+    <li className="py-1">
+      <button type="button" aria-expanded={aberta} onClick={() => setAberta((v) => !v)} className="min-h-11 w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted">
+        <Inline justify="between" align="start" gap={2}>
+          <span className="min-w-0 font-medium">{titulo}</span>
+          {valor && <span className="shrink-0 tabular-nums">{valor}</span>}
+        </Inline>
+        <span className={`text-xs ${hoje ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{detalhe}</span>
+      </button>
+      {aberta && <div className="px-2 pb-2 pt-1">{children}</div>}
+    </li>
+  );
+}
+
+function Lista({ titulo, acao, vazia, children }: { titulo: string; acao?: ReactNode; vazia: string | null; children: ReactNode }) {
+  return (
+    <section aria-label={titulo}>
+      <Inline justify="between" gap={2} className="pb-1">
+        <h3 className="text-sm font-semibold">{titulo}</h3>
+        {acao}
+      </Inline>
+      {vazia ? <p className="text-sm text-muted-foreground">{vazia}</p> : <ul className="divide-y divide-border">{children}</ul>}
+    </section>
+  );
+}
+
+function Recolhido({ titulo, aberto = false, children }: { titulo: string; aberto?: boolean; children: ReactNode }) {
+  return (
+    <details open={aberto} className="border-t border-border">
+      <summary className="min-h-11 cursor-pointer py-3 text-sm">{titulo}</summary>
+      <div className="pb-3 [&>*]:mt-0">{children}</div>
+    </details>
+  );
+}
+
+function Trabalho({ t }: { t: TrabalhoDoGerente }) {
+  const [enviando, setEnviando] = useState(false);
+  const post = (acao: 'feito' | 'parar' | 'retomar') => {
+    setEnviando(true);
+    router.post(`/forja/motor/gerente/trabalhos/${t.id}/${acao}`, {}, { preserveScroll: true, preserveState: true, onFinish: () => setEnviando(false) });
+  };
+  const agora = t.passos.findIndex((p) => p.estado !== 'feito');
+  return (
+    <Stack gap={3} className="text-sm">
+      <ol aria-label="Etapas" className="space-y-1">
+        {t.passos.map((p, i) => (
+          <li key={i} aria-current={i === agora ? 'step' : undefined} className={i === agora ? 'font-medium' : 'text-muted-foreground'}>
+            <span aria-hidden className="inline-block w-5">{p.estado === 'feito' ? '✓' : i === agora ? '→' : '·'}</span>
+            {p.texto}
+            {p.quem === 'dono' && ' (você)'}
+            {(p.resultado ?? p.detalhe) && <span className="block pl-5 text-xs font-normal text-muted-foreground">{p.resultado ?? p.detalhe}</span>}
+          </li>
+        ))}
+      </ol>
+      {t.resultado && !t.trabalho_longo?.relatorio && <p>{t.resultado}</p>}
+      <ResultadoDoTrabalhoLongo tarefa={t} />
+      <Inline wrap gap={2}>
+        {t.pode_marcar_feito && <Button size="sm" disabled={enviando} onClick={() => post('feito')}>Já fiz</Button>}
+        {t.pode_retomar && <Button size="sm" variant="outline" disabled={enviando} onClick={() => post('retomar')}>Retomar</Button>}
+        {t.pode_parar && !t.trabalho_longo?.pode_cancelar && (
+          <Button size="sm" variant="outline" disabled={enviando} onClick={() => post('parar')}>Parar</Button>
+        )}
+        <Button size="sm" variant="ghost" asChild>
+          <Link href={`/forja/motor/tarefas?tarefa=${t.id}`}>Histórico</Link>
+        </Button>
+      </Inline>
+    </Stack>
+  );
+}
+
+function linhaDoTrabalho(t: TrabalhoDoGerente): string {
+  if (t.estado === 'parado') return `Parada: ${t.motivo ?? 'sem motivo registrado'}`;
+  if (t.estado === 'precisa_de_voce') return t.proxima_acao;
+  return `${feitos(t)} de ${t.passos.length} etapas · ${t.proxima_acao}`;
+}
+
+export default function TarefasDaJana({ dono, onAbrirFicha }: { dono: PartesDoDono; onAbrirFicha: (r: RegistroLigado) => void }) {
+  const [completa, setCompleta] = useState(false);
+  const [alvo, setAlvo] = useState<number | null>(null);
+
+  const trabalhos = dono.trabalhos ?? [];
+  const propostas = [...dono.propostas].sort((a, b) => Number(ehDeHoje(b)) - Number(ehDeHoje(a)));
+  // A lista traz um pedaço; o total vem do servidor.
+  const escondidas = totalParaDecidir(dono) - propostas.length;
+  const cobram = dono.decididas.filter((c) => c.estado?.precisa_de_voce);
+  // Tarefa que só espera cartões já aparece aqui pelos cartões: não conta duas vezes.
+  const esperaCartao = (t: TrabalhoDoGerente) => !t.pode_marcar_feito;
+  const suas = trabalhos.filter((t) => t.estado === 'precisa_de_voce' && !esperaCartao(t));
+  const dela = trabalhos.filter((t) => t.estado !== 'feito' && !suas.includes(t));
+  const prontas = trabalhos.filter((t) => t.estado === 'feito');
+  const decididas = dono.decididas.filter((c) => !cobram.includes(c));
+  const rotinas = dono.rotinas ?? [];
+  const valores = dono.valoresParaConfirmar ?? [];
+  const nada = propostas.length + cobram.length + suas.length + valores.length === 0;
+
+  if (completa) {
+    return (
+      <>
+        <Button size="sm" variant="ghost" onClick={() => setCompleta(false)}>
+          <ChevronLeft className="h-4 w-4" aria-hidden /> Voltar às duas listas
+        </Button>
+        <DecisoesDoDia {...dono} alvo={alvo} onAlvo={setAlvo} />
+      </>
+    );
+  }
+
+  return (
+    <Stack gap={5}>
+      {dono.emPausa && <AvisoDePausa />}
+      <div className="empty:hidden [&>*]:mt-0">
+        <JanelaDeDesfazer janelas={dono.desfazer ?? []} />
+      </div>
+      <div>
+        <Lista
+          titulo="Com você"
+          vazia={nada ? 'Nada esperando você.' : null}
+          acao={
+            propostas.length > 1 ? (
+              <Button size="sm" variant="ghost" onClick={() => setCompleta(true)}>
+                Aprovar várias
+              </Button>
+            ) : null
+          }
+        >
+          {propostas.map((c) => (
+            <Linha key={c.id} titulo={c.titulo} valor={c.rs_em_jogo > 0 ? brl(c.rs_em_jogo) : undefined} hoje={ehDeHoje(c)} detalhe={ehDeHoje(c) ? 'Para hoje' : 'Pode esperar'}>
+              <Stack gap={2}>
+                <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />
+                <CartaoProposta c={c} envioLigado={dono.envioLigado} motivos={dono.motivosRecusa ?? []} />
+              </Stack>
+            </Linha>
+          ))}
+          {cobram.map((c) => (
+            <Linha key={c.id} titulo={c.titulo} hoje detalhe={c.estado!.rotulo}>
+              <Stack gap={1} className="text-sm">
+                {c.estado!.detalhe && <p>{c.estado!.detalhe}</p>}
+                {c.estado!.proximo && <p>Próximo passo: {c.estado!.proximo}</p>}
+              </Stack>
+            </Linha>
+          ))}
+          {suas.map((t) => (
+            <Linha key={`t${t.id}`} titulo={t.titulo} hoje detalhe={linhaDoTrabalho(t)}>
+              <Trabalho t={t} />
+            </Linha>
+          ))}
+        </Lista>
+        {escondidas > 0 && (
+          <p className="pt-2 text-xs text-muted-foreground">
+            {escondidas === 1 ? 'Mais 1 decisão entra' : `Mais ${escondidas} decisões entram`} quando você resolver estas.
+          </p>
+        )}
+        <ValoresParaConfirmar pendentes={valores} />
+      </div>
+
+      <Lista titulo="Com a Jana" vazia={dela.length === 0 ? 'Nenhuma tarefa agora. Peça uma na conversa.' : null}>
+        {dela.map((t) => (
+          <Linha key={t.id} titulo={t.titulo} detalhe={linhaDoTrabalho(t)}>
+            <Trabalho t={t} />
+          </Linha>
+        ))}
+      </Lista>
+
+      <div>
+        {prontas.length > 0 && (
+          <Recolhido titulo={`Terminadas (${prontas.length})`}>
+            <ul className="divide-y divide-border">
+              {prontas.map((t) => (
+                <Linha key={t.id} titulo={t.titulo} detalhe={t.resultado ?? t.trabalho_longo?.relatorio?.frase ?? 'Terminada'}>
+                  <Trabalho t={t} />
+                </Linha>
+              ))}
+            </ul>
+          </Recolhido>
+        )}
+        {decididas.length > 0 && (
+          <Recolhido titulo={`Você já decidiu (${decididas.length})`}>
+            <ul className="divide-y divide-border">
+              {decididas.map((c) => (
+                <Linha key={c.id} titulo={c.titulo} detalhe={c.estado?.rotulo ?? c.status}>
+                  <Stack gap={1} className="text-sm">
+                    {(c.estado?.detalhe ?? c.motivo) && <p>{c.estado?.detalhe ?? c.motivo}</p>}
+                    {c.mensagem?.texto && <p className="whitespace-pre-line text-muted-foreground">{c.mensagem.texto}</p>}
+                  </Stack>
+                </Linha>
+              ))}
+            </ul>
+          </Recolhido>
+        )}
+        {/* Vigia com nome repetido espera a escolha da pessoa: já nasce aberto. */}
+        <Recolhido titulo={`Lembretes e rotinas (${rotinas.length})`} aberto={rotinas.some((x) => x.estado === 'confirmar')}>
+          <RotinasDoDono rotinas={rotinas} />
+        </Recolhido>
+        {(dono.semana || dono.relatorio) && (
+          <Recolhido titulo="Resultados da semana e do mês">
+            <ResultadoDaSemana semana={dono.semana} />
+            <RelatorioMensal relatorio={dono.relatorio} />
+          </Recolhido>
+        )}
+      </div>
+    </Stack>
+  );
+}
