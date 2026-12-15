@@ -10,6 +10,7 @@ use Modules\PaymentGateway\Http\Controllers\Webhooks\AsaasWebhookController;
 use Modules\PaymentGateway\Http\Controllers\Webhooks\BcbPixWebhookController;
 use Modules\PaymentGateway\Http\Controllers\Webhooks\C6WebhookController;
 use Modules\PaymentGateway\Http\Controllers\Webhooks\CoraWebhookController;
+use Modules\PaymentGateway\Http\Controllers\Webhooks\SicrediApiWebhookController;
 use Modules\PaymentGateway\Http\Controllers\Webhooks\InterPixWebhookController;
 use Modules\PaymentGateway\Http\Controllers\Webhooks\InterWebhookController;
 use Modules\PaymentGateway\Http\Controllers\Webhooks\PagarmeWebhookController;
@@ -133,6 +134,10 @@ Route::middleware(['web'])
         Route::post('cora/{businessId}', [CoraWebhookController::class, 'handle'])
             ->whereNumber('businessId')
             ->name('paymentgateway.webhooks.cora');
+
+        Route::post('sicredi-api/{businessId}', [SicrediApiWebhookController::class, 'handle'])
+            ->whereNumber('businessId')
+            ->name('paymentgateway.webhooks.sicredi-api');
 
         Route::post('asaas/{businessId}', [AsaasWebhookController::class, 'handle'])
             ->whereNumber('businessId')
