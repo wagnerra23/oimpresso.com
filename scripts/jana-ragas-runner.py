@@ -57,6 +57,16 @@ TRACKED_METRICS = [
     ("answer_relevancy", "relevancy_avg"),
 ]
 
+# Tolerância mínima por métrica, em %. A efetiva é max(--threshold-pct, este piso),
+# então um dispatch com tolerância maior continua valendo.
+# answer_relevancy = 10%: decisão [W] 2026-12-15. Com o juiz gpt-6-luna o mesmo eval
+# deu 0.690 · 0.710 · 0.741 no mesmo dia (runs 49548790535 · 49548778669 · 49551168614),
+# ruído de ~7% entre execuções idênticas; com 5% o canary reprovaria em dia aleatório.
+# faithfulness segue no default (cravou 1.000 nas três).
+METRIC_MIN_THRESHOLD_PCT = {
+    "answer_relevancy": 10.0,
+}
+
 
 def run_artisan_eval(mode: str) -> dict[str, Any]:
     """Invoca `php artisan jana:ragas-ci-eval --json` e retorna o report parseado."""
@@ -127,13 +137,15 @@ def compute_diff(eval_report: dict, baseline: dict, threshold_pct: float) -> dic
         baseline_val = float(baseline_metrics.get(metric_name, {}).get("value", 0.0))
         delta = calc_delta_pct(current, baseline_val)
         # Regressão = delta NEGATIVO maior que threshold (em magnitude)
-        is_regression = baseline_val > 0 and delta < -threshold_pct
+        metric_threshold = max(threshold_pct, METRIC_MIN_THRESHOLD_PCT.get(metric_name, 0.0))
+        is_regression = baseline_val > 0 and delta < -metric_threshold
         status = "regression" if is_regression else "ok"
         entry = {
             "metric": metric_name,
             "current": round(current, 4),
             "baseline": round(baseline_val, 4),
             "delta_pct": round(delta, 2),
+            "threshold_pct": metric_threshold,
             "status": status,
         }
         metrics_diff.append(entry)
