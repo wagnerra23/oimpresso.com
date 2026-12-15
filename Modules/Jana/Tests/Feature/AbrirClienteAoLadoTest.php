@@ -46,7 +46,8 @@ beforeEach(function () {
         $t->unsignedInteger('user_id');
         $t->unsignedInteger('contact_id');
     });
-    $base = ['business_id' => 98, 'type' => 'customer', 'created_by' => 10];
+    // Toda linha com as mesmas colunas: o insert em lote do SQLite recusa linhas com número de colunas diferente.
+    $base = ['business_id' => 98, 'type' => 'customer', 'created_by' => 10, 'supplier_business_name' => null, 'deleted_at' => null];
     DB::table('contacts')->insert([
         ['id' => 1, 'name' => 'Padaria Central'] + $base,
         ['id' => 2, 'name' => 'Padaria Central Filial'] + $base,
