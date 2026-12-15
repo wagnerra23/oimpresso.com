@@ -79,6 +79,8 @@ final class ExecutorDeAcoes
         ListaDeLigacaoAcao::ACAO            => ListaDeLigacaoAcao::class,
         // Etapa 5 da tela única: o sim do dono aprova o título no Financeiro (nunca paga).
         AprovarPagamentoAcao::ACAO          => AprovarPagamentoAcao::class,
+        // Etapa 7 da tela única: o sim do dono grava o orçamento pedido na conversa (rascunho, nada sai).
+        OrcamentoPelaConversaAcao::ACAO     => OrcamentoPelaConversaAcao::class,
     ];
 
     /** Fecham a tarefa sem mandar nada, mas também sem erro. */
@@ -239,8 +241,9 @@ final class ExecutorDeAcoes
                 }
             }
 
-            if ($acao instanceof RascunhoDoGerente) {
+            if ($acao instanceof RascunhoDoGerente || $acao instanceof OrcamentoPelaConversaAcao) {
                 // O rascunho que o cartão mostrou na aprovação: se os números mudaram, guarda o de hoje e diz.
+                // Orçamento pela conversa: com o hash diferente, a ação NÃO grava (só o valor que o dono viu).
                 $preparado['aprovado_hash'] = isset($recibo['contexto']['preparado_hash']) ? (string) $recibo['contexto']['preparado_hash'] : null;
             }
             $resultado = app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $acao->executar($businessId, $tarefa, $preparado));
