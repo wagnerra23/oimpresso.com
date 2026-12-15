@@ -203,6 +203,7 @@ export default function TelaUnica(daTela: Props) {
       registro={ficha}
       focoVez={focoVez}
       comTela={props.telasAoLadoNaConversa}
+      conversaId={conversa.id}
       onVoltar={lado ? () => mudarAbas(esconder) : undefined}
       onFechar={() => abrir(null)}
       semCabecalho={cabe}

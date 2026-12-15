@@ -21,6 +21,7 @@ use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
 use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
 use Stringable;
 
@@ -113,6 +114,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         // Sprint 5 (ADR 0036) — recall de fatos persistentes do user via MemoriaContrato.
         if ($this->memoriaContexto !== '') {
             $partes[] = trim($this->memoriaContexto);
+        }
+
+        // UC-JUNICA-33 — o que a pessoa salvou na tela ao lado desde a última resposta.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $partes[] = $salvo;
         }
 
         return implode("\n\n", $partes);
@@ -555,6 +561,32 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $lastIdx = count($blocks) - 1;
         $blocks[$lastIdx]['cache_control'] = PromptCacheConfig::cacheControlMarker();
 
+        // UC-JUNICA-33 — muda a cada salvar: vai DEPOIS do marcador, fora do prefixo cacheado.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $blocks[] = ['type' => 'text', 'text' => $salvo];
+        }
+
         return $blocks;
+    }
+
+    /**
+     * O que a pessoa salvou na tela ao lado depois da última resposta (UC-JUNICA-33), para a Jana usar o dado
+     * novo e não o de antes. Vazio quando não houve nada.
+     */
+    protected function salvoAoLado(): string
+    {
+        try {
+            $notas = MudouAoLado::desdeAUltimaResposta($this->conversa);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '';
+        }
+        if ($notas === []) {
+            return '';
+        }
+
+        return "SALVO PELA PESSOA NA TELA AO LADO DEPOIS DA SUA ÚLTIMA RESPOSTA (já gravado pelo módulo; use estes valores, não os de antes):\n- "
+            .implode("\n- ", $notas);
     }
 }
