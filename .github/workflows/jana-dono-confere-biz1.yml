@@ -23,7 +23,7 @@ jobs:
   ligar:
     name: Confere o dono da empresa 1 (só leitura)
     runs-on: ubuntu-latest
-    timeout-minutes: 140
+    timeout-minutes: 80
     env:
       RDIR: /home/u906587222/domains/oimpresso.com/public_html
     steps:
@@ -55,26 +55,33 @@ jobs:
           done; echo
           "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
 
-      # Espera pelo GitHub (sem SSH): o laço de SSH a cada 30 s dava "Connection timed out" em toda
-      # tentativa depois do warm-up (run 49433315469), embora o deploy tivesse terminado com sucesso.
-      - name: Espera o deploy deste commit terminar (pela API do GitHub)
+      # Espera pelo GitHub (sem SSH). Não espera o deploy DESTE commit: um commit que só muda este
+      # workflow pode ter o deploy cancelado (run 49463012531, cancelado no passo do lock do git) e a
+      # espera nunca terminava. O que importa é o servidor já ter o último commit do script lido.
+      - name: Espera um deploy com o script já no servidor (pela API do GitHub)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          for i in $(seq 1 80); do
-            c=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?head_sha=$GITHUB_SHA&per_page=5" \
-                  --jq '[.workflow_runs[] | select(.conclusion=="success")] | length' 2>/dev/null || echo 0)
-            if [ "${c:-0}" -gt 0 ]; then echo "deploy de $GITHUB_SHA terminou com sucesso"; exit 0; fi
-            echo "deploy ainda não terminou ($i/80)"; sleep 90
+          R="${{ github.repository }}"
+          S=$(gh api "repos/$R/commits?sha=$GITHUB_SHA&path=scripts/deploy/jana-dono-confere.php&per_page=1" --jq '.[0].sha')
+          [ -n "$S" ] || { echo "::error::não achei o commit do script"; exit 2; }
+          echo "SCRIPT_SHA=$S" >> "$GITHUB_ENV"; echo "último commit do script: $S"
+          for i in $(seq 1 40); do
+            H=$(gh api "repos/$R/actions/workflows/deploy.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha' 2>/dev/null || echo "")
+            if [ -n "$H" ]; then
+              st=$(gh api "repos/$R/compare/$S...$H" --jq '.status' 2>/dev/null || echo "")
+              if [ "$st" = "ahead" ] || [ "$st" = "identical" ]; then echo "deploy $H com sucesso já contém o script"; exit 0; fi
+            fi
+            echo "nenhum deploy com sucesso contém o script ainda ($i/40)"; sleep 90
           done
-          echo "::error::o deploy deste commit não terminou com sucesso em 120 min"; exit 2
+          echo "::error::nenhum deploy com sucesso contém o script em 60 min"; exit 2
 
-      - name: Confere uma vez que o commit está no servidor
+      - name: Confere uma vez que o script está no servidor
         run: |
-          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $GITHUB_SHA HEAD" \
-            && echo "commit $GITHUB_SHA presente no servidor" \
-            || { echo "::error::deploy terminou mas o commit não está no HEAD do servidor"; exit 2; }
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $SCRIPT_SHA HEAD" \
+            && echo "commit $SCRIPT_SHA presente no servidor" \
+            || { echo "::error::o commit do script não está no HEAD do servidor"; exit 2; }
 
       - name: Confere o dono (só leitura)
         run: |
