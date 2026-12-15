@@ -144,7 +144,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
-| Orçamento pela conversa | Não existe | O cálculo existe na Comunicação Visual; falta a ferramenta da Jana |
+| Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
 | Prontos com versões | Não existe | Tabela, versões e editor |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
@@ -171,6 +171,13 @@ empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Eta
 recado montam a decisão na conversa (UC-JUNICA-15), e o histórico das duas conversas é um só (UC-MOTOR-417). Etapa 4
 começada: o título (UC-JUNICA-16), o cliente (UC-JUNICA-17), a venda e a OS (UC-JUNICA-18), o
 produto (UC-JUNICA-19) e o caixa previsto (UC-JUNICA-20) abrem ao lado, a busca acha a conversa pelo que foi dito (UC-JUNICA-21) e a agenda de hoje do dono aparece em Tarefas (UC-JUNICA-22). Entregas de OS e instalações na agenda ficam para quando esses módulos se conectarem.
+
+**Estado em 2026-12-15.** Etapa 4: o registro de que a Jana fala na resposta abre ao lado (UC-JUNICA-24), com até
+três em abas, e o orçamento da gráfica abre ao lado (UC-JUNICA-25), atrás da chave `useJanaTelasAoLadoNaConversa`.
+Etapa 7 começada: orçamento de gráfica pela conversa, gravado em rascunho só depois do sim (UC-JUNICA-23), atrás da
+chave `useJanaOrcamentoPelaConversa`. As duas chaves ligam só na empresa 1 pelo workflow
+`jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. Falta: ferramenta que devolva OS e título (hoje os botões saem
+para cliente e produto), abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
 
 ### Módulos ajustados
 
