@@ -288,6 +288,65 @@ class SicrediApiDriver implements PaymentDriverContract
      * `seuNumero` (10 caracteres, obrigatório): derivado da nossa chave, para o mesmo título sair
      * sempre com o mesmo número.
      */
+    /**
+     * Boletos liquidados no período (`GET /cobranca/boleto/v1/boletos/liquidados/dia`), um dia por
+     * consulta, para a Conciliação. O Sicredi informa o Pix pago no fim de semana no dia útil
+     * seguinte, por isso todos os dias do período são consultados, e a data que vale é a
+     * `dataPagamento` do item, não o dia consultado.
+     *
+     * Até 500 itens por página, com `hasNext` indicando a próxima. O manual não diz se a numeração
+     * começa em 0 ou em 1: a primeira consulta vai sem `pagina`, as seguintes de 1 em diante, e o
+     * que já veio é descartado pela chave nossoNumero + dataPagamento.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function liquidados(object $cred, \DateTimeInterface $de, \DateTimeInterface $ate): array
+    {
+        $this->assertCredential($cred);
+
+        $itens = [];
+        $dia = \DateTimeImmutable::createFromInterface($de)->setTime(0, 0);
+        $fim = \DateTimeImmutable::createFromInterface($ate)->setTime(0, 0);
+
+        while ($dia <= $fim) {
+            $pagina = null;
+            do {
+                $query = [
+                    'codigoBeneficiario' => (string) $cred->config_json['codigo_beneficiario'],
+                    'dia'                => $dia->format('d/m/Y'),
+                ];
+                if ($pagina !== null) {
+                    $query['pagina'] = $pagina;
+                }
+
+                $response = HttpClientFactory::send(fn () => $this->client($cred)
+                    ->withHeaders($this->headersConta($cred))
+                    ->get($this->path($cred, '/cobranca/boleto/v1/boletos/liquidados/dia'), $query));
+
+                if ($response->failed()) {
+                    throw new GatewayUnavailableException(
+                        "Sicredi liquidados falhou ({$response->status()}): " . $this->mensagem($response)
+                    );
+                }
+
+                $lista = (array) $response->json('items', []);
+                foreach ($lista as $item) {
+                    $nossoNumero = is_array($item) ? $this->texto($item['nossoNumero'] ?? null) : null;
+                    if ($nossoNumero !== null) {
+                        $itens[$nossoNumero . '|' . ($item['dataPagamento'] ?? '')] = $item;
+                    }
+                }
+
+                $proxima = $lista !== [] && filter_var($response->json('hasNext'), FILTER_VALIDATE_BOOLEAN);
+                $pagina = $pagina === null ? 1 : $pagina + 1;
+            } while ($proxima && $pagina <= 50);
+
+            $dia = $dia->modify('+1 day');
+        }
+
+        return array_values($itens);
+    }
+
     public static function seuNumero(string $chave): string
     {
         return strtoupper(substr(hash('sha256', 'sicredi:' . $chave), 0, 10));

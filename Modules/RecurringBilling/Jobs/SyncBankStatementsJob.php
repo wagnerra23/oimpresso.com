@@ -15,15 +15,18 @@ use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
 use Modules\PaymentGateway\Services\Drivers\CoraDriver;
+use Modules\PaymentGateway\Services\Drivers\SicrediApiDriver;
 use Modules\RecurringBilling\Services\Banking\Drivers\C6StatementDriver;
 use Modules\RecurringBilling\Services\Banking\Drivers\CoraStatementDriver;
 use Modules\RecurringBilling\Services\Banking\Drivers\InterStatementDriver;
+use Modules\RecurringBilling\Services\Banking\Drivers\SicrediStatementDriver;
 use Modules\RecurringBilling\Services\Banking\InterBankingClient;
 use Modules\RecurringBilling\Services\Banking\StatementPersister;
 
 /**
  * Sincroniza extrato dos últimos `$diasRetro` dias pra cada conta com
- * credencial Inter, C6 ou Cora ativa (C6 e Cora pela API de extrato, desde 2026-12-15). Idempotente via UNIQUE em
+ * credencial Inter, C6, Cora ou Sicredi ativa (C6 e Cora pela API de extrato, Sicredi pelos boletos
+ * liquidados da API de Cobrança, desde 2026-12-15). Idempotente via UNIQUE em
  * `(conta_bancaria_id, idempotency_key)` — re-sync 2× não duplica.
  *
  * Roda diário 07:00 BRT (live) via `app/Console/Kernel.php`. Pode ser
@@ -36,7 +39,7 @@ class SyncBankStatementsJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /** Gateways com API de extrato ligada a este sync. */
-    private const GATEWAYS = ['inter', 'c6', 'cora'];
+    private const GATEWAYS = ['inter', 'c6', 'cora', 'sicredi_api'];
 
     public int $tries = 3;
     public int $backoff = 120;
@@ -63,7 +66,7 @@ class SyncBankStatementsJob implements ShouldQueue
         // `SyncBankStatementsJobTest` ("multi-tenant: ...").
         $query = ContaBancaria::query()
             ->withoutGlobalScope(BusinessScopeImpl::class)
-            // Credencial Inter, C6 ou Cora ativa do PaymentGateway ligada à conta (onda 4, 2026-11-24).
+            // Credencial Inter, C6, Cora ou Sicredi ativa do PaymentGateway ligada à conta (onda 4, 2026-11-24).
             ->comCredencialGateway(self::GATEWAYS);
 
         if ($this->contaBancariaId) {
@@ -92,14 +95,15 @@ class SyncBankStatementsJob implements ShouldQueue
         if ($credencial === null) {
             return;
         }
-        // O sandbox/stage do C6 e da Cora devolve extrato fictício: gravá-lo poria lançamentos de
+        // O sandbox/stage do C6, da Cora e do Sicredi devolve dado fictício: gravá-lo poria lançamentos de
         // teste na Conciliação da conta real. Só a credencial de produção alimenta o extrato.
-        if (in_array($credencial->gateway_key, ['c6', 'cora'], true) && $credencial->ambiente !== 'production') {
+        if (in_array($credencial->gateway_key, ['c6', 'cora', 'sicredi_api'], true) && $credencial->ambiente !== 'production') {
             return;
         }
         $driver = match ($credencial->gateway_key) {
             'c6'    => new C6StatementDriver(app(C6Driver::class), $credencial),
             'cora'  => new CoraStatementDriver(app(CoraDriver::class), $credencial),
+            'sicredi_api' => new SicrediStatementDriver(app(SicrediApiDriver::class), $credencial),
             default => new InterStatementDriver(new InterBankingClient($credencial->config_json ?? [], $conta->business_id)),
         };
 
