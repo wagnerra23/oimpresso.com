@@ -29,6 +29,11 @@ Medidas: só são gravadas quando LARG × COMP × QTDADEPECA confere com QUANT (
 quantidade, em metros, como a Venda V3 grava). Medida que não confere fica de fora e é contada no
 relatório: é o sinal de que a unidade no Delphi não é metro.
 
+Decisão [W] 2026-12-15 (item vendido por peça traz as medidas): quando a unidade do item é de peça
+(UN, PC e variantes), QUANT é o número de peças e não a área. A quantidade da linha segue em peças, e
+sell_line_producao guarda peças = QUANT, a largura, o comprimento (altura) e a área LARG × COMP × peças.
+Na carga de teste da Extreme eram 1.109 itens assim, antes deixados sem medida.
+
 Multi-tenant Tier 0 (ADR 0093): transaction_id sempre filtrado por
 business_id no lookup. transaction_sell_lines não tem business_id direto.
 
@@ -66,7 +71,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.2.0"
+IMPORTER_VERSION = "0.3.0"
 LEGACY_SOURCE = "wr-comercial-delphi"
 
 
@@ -79,11 +84,21 @@ def normalize_decimal(raw) -> float:
         return 0.0
 
 
+UNIDADES_POR_PECA = {"UN", "UND", "UNID", "UNIDADE", "PC", "PCS", "PÇ", "PÇS", "PCA", "PÇA", "PECA", "PEÇA", "PEC"}
+
+
+def vendido_por_peca(item: dict) -> bool:
+    """A unidade do item no Delphi é de peça: QUANT conta peças, não metros."""
+    unidade = str(item.get("UNIDADE") or "").strip().upper().rstrip(".")
+    return unidade in UNIDADES_POR_PECA
+
+
 def medidas_do_item(item: dict, quantity: float) -> tuple[dict | None, bool]:
     """Medidas de VENDA_PRODUTO para `sell_line_producao`.
 
     Devolve (medidas, nao_conferiu). Sem medida, ou com o padrão do cadastro do Delphi
-    (LARG = COMP = 1), não há o que gravar. Quando largura × comprimento × peças não dá a
+    (LARG = COMP = 1), não há o que gravar. Item vendido por peça grava as medidas com
+    peças = QUANT e a área calculada. Nos outros, quando largura × comprimento × peças não dá a
     quantidade do item, a unidade não é a esperada (metro): não grava e avisa.
     """
     larg = normalize_decimal(item.get("LARG"))
@@ -91,6 +106,10 @@ def medidas_do_item(item: dict, quantity: float) -> tuple[dict | None, bool]:
     pecas = normalize_decimal(item.get("QTDADEPECA")) or 1.0
     if larg <= 0 or comp <= 0 or (larg == 1 and comp == 1):
         return None, False
+    if vendido_por_peca(item):
+        n = max(1, int(round(quantity)))
+        return {"pecas": n, "altura": comp, "largura": larg, "area": round(larg * comp * n, 4),
+                "por_peca": True}, False
     if abs(larg * comp * pecas - quantity) > max(0.01, 0.001 * abs(quantity)):
         return None, True
     return {"pecas": max(1, int(round(pecas))), "altura": comp, "largura": larg, "area": quantity}, False
@@ -129,7 +148,7 @@ def main() -> int:
         "lidos": 0, "inserts": 0, "skipped_no_transaction": 0,
         "skipped_no_product": 0, "transactions_processadas": 0, "errors": 0,
         "atualizados": 0, "historico_texto": 0, "antigas_removidas": 0,
-        "medidas": 0, "medidas_nao_conferem": 0,
+        "medidas": 0, "medidas_por_peca": 0, "medidas_nao_conferem": 0,
     }
 
     if args.target == "dry-run":
@@ -303,6 +322,7 @@ def main() -> int:
                     else:
                         stats["inserts"] += 1
                         stats["medidas"] += 1 if medidas else 0
+                        stats["medidas_por_peca"] += 1 if medidas and medidas.get("por_peca") else 0
                     continue
 
                 assert con is not None
@@ -396,6 +416,7 @@ def main() -> int:
                                     (args.target_business, tx_id, linha_id, *valores),
                                 )
                             stats["medidas"] += 1
+                            stats["medidas_por_peca"] += 1 if medidas.get("por_peca") else 0
 
                 batch_count += 1
                 if batch_count >= BATCH_SIZE:
@@ -452,6 +473,7 @@ def main() -> int:
     print(f"  Cargas antigas removidas : {stats['antigas_removidas']}")
     print(f"  Só texto (sem produto)   : {stats['historico_texto']}")
     print(f"  Medidas gravadas         : {stats['medidas']}")
+    print(f"  Delas, de item por peça  : {stats['medidas_por_peca']}")
     print(f"  Medidas que não conferem : {stats['medidas_nao_conferem']}")
     print(f"  Errors                   : {stats['errors']}")
     print(f"[OK] VENDA_PRODUTO concluido (v{IMPORTER_VERSION}, target={args.target})")

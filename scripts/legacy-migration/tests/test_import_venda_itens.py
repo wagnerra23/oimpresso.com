@@ -17,8 +17,8 @@ COLS_VP = ["CODIGO", "CODVENDA", "CODPRODUTO", "PRODUTO", "QUANT", "VALOR", "VAL
            "ACRESCIMO_DESCONTO", "UNIDADE", "VICMS", "VICMSST", "IPI_VIPI", "LARG", "COMP", "QTDADEPECA"]
 
 
-def item(codigo, produto, descricao, quant, larg=None, comp=None, pecas=None):
-    return (codigo, "V1", produto, descricao, quant, 10, None, None, "M2", 0, 0, 0, larg, comp, pecas)
+def item(codigo, produto, descricao, quant, larg=None, comp=None, pecas=None, unidade="M2"):
+    return (codigo, "V1", produto, descricao, quant, 10, None, None, unidade, 0, 0, 0, larg, comp, pecas)
 
 
 class ImportVendaItens(unittest.TestCase):
@@ -100,6 +100,25 @@ class ImportVendaItens(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM sell_line_producao"), [(0,)])
         # O padrão do cadastro (1 × 1) não é medida e não conta como erro.
         self.assertIn("Medidas que não conferem : 1", saida)
+
+
+    def test_item_vendido_por_peca_traz_as_medidas_com_a_quantidade_em_pecas(self):
+        # Decisão [W] 2026-12-15. 4 placas PS de 0,50 × 0,30 vendidas em UN: 0,6 m² ao todo.
+        self.itens(item(1, "PS3", "Placa PS 3mm", 4, 0.5, 0.3, 1, unidade="UN"),
+                   item(2, "PS3", "Placa PS 3mm", 2, 1.2, 0.8, None, unidade="pç"))
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT legacy_codigo, quantity FROM transaction_sell_lines ORDER BY id"),
+                         [("1", 4.0), ("2", 2.0)])
+        self.assertEqual(self.oi.ver("SELECT business_id, pecas, altura, largura, area FROM sell_line_producao ORDER BY id"),
+                         [(BIZ, 4, 0.3, 0.5, 0.6), (BIZ, 2, 0.8, 1.2, 1.92)])
+        self.assertIn("Delas, de item por peça  : 2", saida)
+        self.assertIn("Medidas que não conferem : 0", saida)
+
+    def test_item_por_peca_sem_medida_ou_com_o_padrao_1_por_1_segue_sem_medida(self):
+        self.itens(item(1, "PS3", "Placa PS 3mm", 4, None, None, None, unidade="UN"),
+                   item(2, "PS3", "Placa PS 3mm", 4, 1, 1, 1, unidade="PC"))
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM sell_line_producao"), [(0,)])
 
 
 if __name__ == "__main__":
