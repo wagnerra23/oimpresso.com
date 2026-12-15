@@ -8,7 +8,6 @@ use App\Contracts\Motor\TelaDoDono;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Modules\Forja\Entities\Motor\Tarefa;
-use Modules\Forja\Services\Motor\EmailEAgenda\AgendaDoDono;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 
@@ -41,11 +40,7 @@ final class TelaDoDonoDoMotor implements TelaDoDono
 
     public function dados(Request $request): array
     {
-        $dados = array_intersect_key($this->motor->dadosDaTela($request), array_flip(self::PARTES));
-        // A agenda é só da tela única: /forja/motor mostra a conexão, não os compromissos.
-        $dados['agenda'] = app(AgendaDoDono::class)->paraTela((int) $request->session()->get('user.business_id'), CarbonImmutable::now());
-
-        return $dados;
+        return array_intersect_key($this->motor->dadosDaTela($request), array_flip(self::PARTES));
     }
 
     public function trabalhos(Request $request): array
