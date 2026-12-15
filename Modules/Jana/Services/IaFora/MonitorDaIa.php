@@ -86,7 +86,7 @@ final class MonitorDaIa
 
     public function ligado(): bool
     {
-        return (bool) config('copiloto.ia_fora.ligado', true);
+        return (bool) config('services.jana_ia_fora.ligado', true);
     }
 
     /** Registra uma resposta da IA. Nunca lança: monitor não derruba a chamada que observa. */

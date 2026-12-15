@@ -184,18 +184,14 @@ return [
     | Canais decididos por [W] em 2026-12-15: WhatsApp + e-mail + faixa em /ia/unica.
     */
     'ia_fora' => [
-        'ligado'             => env('JANA_IA_FORA_LIGADO', true),
+        // Liga/desliga e destinatário vêm do .env, em services.jana_ia_fora.
         'hosts'              => ['api.openai.com'],
-        'janela_minutos'     => (int) env('JANA_IA_FORA_JANELA_MINUTOS', 10),
-        'falhas_para_avisar' => (int) env('JANA_IA_FORA_FALHAS', 5),
+        'janela_minutos'     => 10,
+        'falhas_para_avisar' => 5,
         'fuso'               => 'America/Sao_Paulo',
         'dias'               => [1, 2, 3, 4, 5, 6], // segunda a sábado
         'hora_inicio'        => 8,
         'hora_fim'           => 20,
-        // Vazio = primeiro usuário de ADMINISTRATOR_USERNAMES (o superadmin).
-        'avisar_user_id'     => env('JANA_IA_FORA_AVISAR_USER_ID'),
-        'avisar_business_id' => env('JANA_IA_FORA_AVISAR_BUSINESS_ID'),
-        'avisar_email'       => env('JANA_IA_FORA_AVISAR_EMAIL'),
     ],
 
     /*

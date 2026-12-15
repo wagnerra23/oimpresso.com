@@ -22,12 +22,12 @@ uses(Tests\TestCase::class);
 beforeEach(function () {
     config([
         'cache.default' => 'array',
-        'copiloto.ia_fora.ligado' => true,
+        'services.jana_ia_fora.ligado' => true,
         'copiloto.ia_fora.falhas_para_avisar' => 5,
         'copiloto.ia_fora.janela_minutos' => 10,
-        'copiloto.ia_fora.avisar_user_id' => 7,
-        'copiloto.ia_fora.avisar_business_id' => 98,
-        'copiloto.ia_fora.avisar_email' => 'dono@ficticio.test',
+        'services.jana_ia_fora.avisar_user_id' => 7,
+        'services.jana_ia_fora.avisar_business_id' => 98,
+        'services.jana_ia_fora.avisar_email' => 'dono@ficticio.test',
     ]);
     Cache::flush();
     Mail::fake();

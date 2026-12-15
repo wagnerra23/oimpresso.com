@@ -16,7 +16,7 @@ use Modules\Jana\Mail\AvisoIaForaMail;
  * 2026-12-15: WhatsApp + e-mail + faixa em /ia/unica). A faixa lê o estado do {@see MonitorDaIa};
  * aqui ficam os dois canais que chegam a ele fora da tela.
  *
- * Destinatário: `copiloto.ia_fora.avisar_user_id` (+ `avisar_business_id`, `avisar_email`) quando
+ * Destinatário: `services.jana_ia_fora.avisar_user_id` (+ `avisar_business_id`, `avisar_email`) quando
  * configurado; senão o primeiro usuário de `ADMINISTRATOR_USERNAMES` (o superadmin do sistema).
  * É um usuário interno, nunca cliente final. Sem valores de cobrança no texto.
  *
@@ -54,19 +54,19 @@ class AvisoDaIaFora
     /** @return array{business_id: int, user_id: int, email: ?string}|null */
     public function destinatario(): ?array
     {
-        $userId = config('copiloto.ia_fora.avisar_user_id');
+        $userId = config('services.jana_ia_fora.avisar_user_id');
         $usuario = null;
 
         if ($userId) {
             $usuario = DB::table('users')->where('id', (int) $userId)->first(['id', 'business_id', 'email']);
         } else {
-            $username = trim(explode(',', (string) config('constants.administrator_usernames', ''))[0] ?? '');
+            $username = trim(explode(',', (string) config('constants.administrator_usernames', ''))[0]);
             if ($username !== '') {
                 $usuario = DB::table('users')->where('username', $username)->first(['id', 'business_id', 'email']);
             }
         }
 
-        $businessId = config('copiloto.ia_fora.avisar_business_id') ?: ($usuario->business_id ?? null);
+        $businessId = config('services.jana_ia_fora.avisar_business_id') ?: ($usuario->business_id ?? null);
         $id = $userId ?: ($usuario->id ?? null);
         if (! $businessId || ! $id) {
             return null;
@@ -75,7 +75,7 @@ class AvisoDaIaFora
         return [
             'business_id' => (int) $businessId,
             'user_id' => (int) $id,
-            'email' => config('copiloto.ia_fora.avisar_email') ?: ($usuario->email ?? null),
+            'email' => config('services.jana_ia_fora.avisar_email') ?: ($usuario->email ?? null),
         ];
     }
 
@@ -100,7 +100,7 @@ class AvisoDaIaFora
         try {
             if (app()->bound(AvisaUsuarioWhatsapp::class)) {
                 $r = app(AvisaUsuarioWhatsapp::class)->avisarUsuario($para['business_id'], $para['user_id'], $texto, $texto);
-                if ($r['enviado'] ?? false) {
+                if ($r['enviado']) {
                     $canais[] = 'whatsapp';
                 }
             }
