@@ -584,7 +584,9 @@ def main() -> int:
                     data_filtered = {k: v for k, v in data.items() if v is not None}
                     with con.cursor() as wcur:
                         wcur.execute(
-                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s LIMIT 1",
+                            # Só venda: compra (ou outro tipo) com o mesmo número não pode ser
+                            # sobrescrita pelos dados desta venda.
+                            "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='sell' LIMIT 1",
                             (args.target_business, data["ref_no"]),
                         )
                         existing = wcur.fetchone()
@@ -595,8 +597,9 @@ def main() -> int:
                             }
                             set_clause = ", ".join(f"{k}=%s" for k in update_fields)
                             wcur.execute(
-                                f"UPDATE transactions SET {set_clause}, updated_at=NOW() WHERE id=%s",
-                                (*update_fields.values(), existing["id"]),
+                                f"UPDATE transactions SET {set_clause}, updated_at=NOW() "
+                                "WHERE id=%s AND business_id=%s AND type='sell'",
+                                (*update_fields.values(), existing["id"], args.target_business),
                             )
                             stats["updates"] += 1
                         else:
