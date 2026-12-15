@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Services\FeatureFlagService;
+use App\Services\Jana\RascunhosAoLado;
+use App\Utils\ModuleUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
+use Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado;
+use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
+use Tests\Support\WithSeededTenant;
+
+/**
+ * O prazo de um orçamento já gravado, preenchido pela Jana (UC-JUNICA-34/35, RUNBOOK-tela-unica §8).
+ *
+ * A mudança é o formulário: a Jana guarda um rascunho com o prazo de antes e o novo, e
+ * `/comunicacao-visual?orcamento={id}` entrega à calculadora o rascunho aberto DESTA pessoa. Nada é gravado
+ * até o Salvar, que é o `PUT /comunicacao-visual/api/orcamentos/{id}` de sempre e fecha o rascunho. A regra é
+ * a do Salvar: quem cria orçamento, orçamento editável e sem OS, prazo a partir de hoje.
+ *
+ * Arranjo: empresa 98 contra 99 (ADR 0358). Pacote liberado por mock do ModuleUtil; chaves da Jana ligadas por
+ * stub só enquanto a tool roda. Nada envia mensagem a cliente.
+ * ⚠️ SKIP em SQLite: leia assertions, não "0 failed" (LC-13).
+ */
+uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
+
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('comvis_materiais') || ! Schema::hasTable('jana_rascunhos')) {
+        $this->markTestSkipped('Requer MySQL com o schema da Comunicação Visual e da Jana.');
+    }
+    try {
+        $this->biz = $this->seededTenant();
+        $this->outra = $this->seededSupportClientTenant();
+    } catch (\Throwable $e) {
+        $this->markTestSkipped('Schema UltimatePOS ausente: '.$e->getMessage());
+    }
+    $this->partialMock(ModuleUtil::class)
+        ->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($biz, $permissao = null, ...$resto) => true);
+    Mail::fake();
+    Notification::fake();
+
+    $agora = Carbon::now();
+    $this->operador = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->biz);
+    $mat = (int) DB::table('comvis_materiais')->insertGetId([
+        'business_id' => $this->biz->id, 'nome' => 'Lona JANA-'.uniqid(), 'categoria' => 'lona', 'unidade' => 'm2',
+        'preco_custo_m2' => 20.00, 'preco_venda_m2' => 60.00, 'ativo' => 1, 'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    $this->payload = ['data_emissao' => Carbon::today()->toDateString(), 'data_prazo' => Carbon::today()->addDays(5)->toDateString(), 'itens' => [[
+        'material_id' => $mat, 'descricao' => 'Banner', 'largura_m' => 2, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 60,
+    ]]];
+    $this->orc = (int) cvpComo($this, $this->operador)->postJson('/comunicacao-visual/api/orcamentos', $this->payload)
+        ->assertStatus(201)->json('id');
+    $this->numero = (string) DB::table('comvis_orcamentos')->where('id', $this->orc)->value('numero');
+});
+
+function cvpComo($t, \App\User $user)
+{
+    return $t->actingAs($user)->withSession([
+        'user.business_id' => $t->biz->id, 'business.id' => $t->biz->id, 'user.id' => $user->id,
+        'business.name' => $t->biz->name, 'business.currency_symbol' => 'R$',
+    ]);
+}
+
+/** A Jana preenche como na conversa, com as chaves ligadas só durante a chamada. */
+function cvpPreencher(int $biz, \App\User $user, string $ref, string $prazo): array
+{
+    app()->instance(FeatureFlagService::class, new class extends FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return true;
+        }
+    });
+    try {
+        return (new PreencherAoLadoTool($biz, $user->id))->preencher(PrazoDoOrcamentoAoLado::TIPO, $ref, ['prazo' => $prazo], 'cliente pediu');
+    } finally {
+        app()->forgetInstance(FeatureFlagService::class);
+    }
+}
+
+function cvpTela($t, \App\User $user, int $orc): ?array
+{
+    $resposta = cvpComo($t, $user)->get('/comunicacao-visual?orcamento='.$orc);
+    $resposta->assertOk();
+
+    return $resposta->viewData('page')['props']['rascunhoPrazo'] ?? null;
+}
+
+function cvpPrazo(int $orc): ?string
+{
+    $v = DB::table('comvis_orcamentos')->where('id', $orc)->value('data_prazo');
+
+    return $v ? Carbon::parse($v)->toDateString() : null;
+}
+
+it('UC-JUNICA-34 [T0] · a Jana preenche o prazo, a calculadora traz o antes → depois e só o Salvar grava', function () {
+    $antes = cvpPrazo($this->orc);
+    $novo = Carbon::today()->addDays(12);
+
+    // Como a pessoa fala: minúsculo e com a data em dia/mês/ano.
+    $r = cvpPreencher($this->biz->id, $this->operador, mb_strtolower($this->numero), $novo->format('d/m/Y'));
+
+    expect($r['ok'])->toBeTrue()
+        ->and($r['mudancas'])->toBe(['Prazo de entrega: '.Carbon::parse($antes)->format('d/m/Y').' → '.$novo->format('d/m/Y')])
+        ->and($r['registros'])->toBe([['tipo' => 'orcamento_grafica', 'id' => $this->orc]])
+        ->and(cvpPrazo($this->orc))->toBe($antes);
+
+    $tela = cvpTela($this, $this->operador, $this->orc);
+    expect($tela)->toMatchArray(['id' => $r['rascunho'], 'de' => $antes, 'para' => $novo->toDateString(), 'vencido' => false]);
+
+    // O Salvar de sempre, com o prazo da tela e o id do rascunho: grava e fecha o rascunho.
+    $total = round((float) DB::table('comvis_orcamentos')->where('id', $this->orc)->value('total'), 2);
+    cvpComo($this, $this->operador)->putJson("/comunicacao-visual/api/orcamentos/{$this->orc}", [
+        'data_prazo' => $novo->toDateString(), 'rascunho' => $r['rascunho'], 'total_mostrado' => $total,
+    ] + $this->payload)->assertOk();
+
+    expect(cvpPrazo($this->orc))->toBe($novo->toDateString())
+        ->and(DB::table('jana_rascunhos')->where('id', $r['rascunho'])->value('estado'))->toBe('salvo')
+        ->and(cvpTela($this, $this->operador, $this->orc))->toBeNull();
+    Mail::assertNothingSent();
+    Notification::assertNothingSent();
+});
+
+it('UC-JUNICA-35 [T0] · só preenche o prazo que a pessoa pode mudar, na própria empresa e pela regra do Salvar', function () {
+    $soVer = $this->usuarioComPermissoes(['comvis.orcamento.view'], $this->biz);
+    $daOutra = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->outra);
+    $amanha = Carbon::today()->addDay()->toDateString();
+
+    // Pessoa de outra empresa não acha o orçamento desta, nem pelo número completo (o número é por empresa:
+    // se a outra tiver um igual, é o dela que aparece).
+    $daLa = cvpPreencher($this->outra->id, $daOutra, $this->numero, $amanha);
+    expect($daLa['registros'][0]['id'] ?? null)->not->toBe($this->orc);
+
+    expect(cvpPreencher($this->biz->id, $soVer, $this->numero, $amanha)['ok'])->toBeFalse()
+        ->and(cvpPreencher($this->biz->id, $this->operador, $this->numero, Carbon::yesterday()->toDateString())['erro'])
+        ->toBe('O prazo de entrega não pode ser antes de hoje.')
+        ->and(cvpPreencher($this->biz->id, $this->operador, $this->numero, '31/02/2030')['ok'])->toBeFalse();
+
+    // Orçamento que virou OS é registro: não muda mais.
+    DB::table('comvis_os')->insert([
+        'business_id' => $this->biz->id, 'orcamento_id' => $this->orc, 'numero' => 'OS-1997-'.substr($this->numero, -5),
+        'status_etapa' => 'producao', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    expect(cvpPreencher($this->biz->id, $this->operador, $this->numero, $amanha)['erro'])->toContain('não pode mais ser alterado');
+
+    expect(DB::table('jana_rascunhos')->where('business_id', $this->biz->id)->where('registro_id', $this->orc)->where('tipo', PrazoDoOrcamentoAoLado::TIPO)->count())->toBe(0);
+});
+
+it('UC-JUNICA-34 [T0] · o rascunho é só de quem pediu; e se o prazo mudou depois, a calculadora marca como vencido', function () {
+    $r = cvpPreencher($this->biz->id, $this->operador, $this->numero, Carbon::today()->addDays(9)->toDateString());
+    $colega = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->biz);
+
+    expect(cvpTela($this, $colega, $this->orc))->toBeNull()
+        ->and(app(RascunhosAoLado::class)->fechar($this->biz->id, $colega->id, $r['rascunho'], 'descartado'))->toBeFalse();
+
+    DB::table('comvis_orcamentos')->where('id', $this->orc)->update(['data_prazo' => Carbon::today()->addDays(20)->toDateString()]);
+    expect(cvpTela($this, $this->operador, $this->orc)['vencido'])->toBeTrue();
+});

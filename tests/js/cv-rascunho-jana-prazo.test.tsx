@@ -1,0 +1,105 @@
+/**
+ * Calculadora CV · o prazo que a Jana preencheu num orçamento já gravado (UC-JUNICA-34).
+ *
+ * A mudança é o formulário: a calculadora reabre o orçamento com o prazo novo já no campo e uma faixa com o
+ * antes → depois. Nada é gravado até o Salvar, que é o de sempre (confere e grava pelo PUT) levando o id do
+ * rascunho. Descartar fecha o rascunho e volta o prazo gravado. Se o prazo gravado mudou depois, nada é trocado.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+vi.mock('@inertiajs/react', () => ({
+  Head: () => null,
+  Deferred: ({ children }: { children: unknown }) => children,
+  Link: ({ children }: { children: unknown }) => children,
+  router: { get: vi.fn(), reload: vi.fn(), replace: vi.fn() },
+  usePage: () => ({ props: { shell: { menu: [] } }, url: '/comunicacao-visual' }),
+}));
+vi.mock('@/Layouts/AppShellV2', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({ default: () => null }));
+
+import Index, { type RascunhoPrazo } from '@/Pages/ComunicacaoVisual/Index';
+
+const resposta = (status: number, corpo: unknown) => ({ ok: status < 400, status, json: () => Promise.resolve(corpo) });
+type Fetch = ReturnType<typeof vi.fn>;
+// Os cartões do gerente carregam sozinhos ao reabrir; ficam fora da conta.
+const chamadas = () =>
+  (globalThis.fetch as unknown as Fetch).mock.calls.filter((c) => !String(c[0]).includes('cartoes-do-gerente'));
+/** Responde por rota: conferir, gravar (PUT) e descartar; os cartões do gerente voltam vazios. */
+const servidor = () =>
+  vi.fn((url: string) =>
+    Promise.resolve(
+      url.includes('cartoes-do-gerente')
+        ? resposta(200, [])
+        : url.endsWith('/calcular')
+          ? resposta(200, { subtotal: 60, total: 60, itens: [] })
+          : url.includes('/descartar')
+            ? resposta(200, { ok: true })
+            : resposta(200, { id: 3, numero: 'ORC-2026-00003', status: 'rascunho' }),
+    ),
+  ) as unknown as typeof fetch;
+
+const materiais = [{ id: 5, nome: 'Lona 440g', categoria: 'lona', unidade: 'm2', preco_venda_m2: 60 }];
+const orcamento = {
+  id: 3, numero: 'ORC-2026-00003', status: 'rascunho', desconto: 0, extras: 0, custo_instalacao: 0,
+  custo_entrega: 0, total: 60, os: null, arquivos: [], data_prazo: '2030-01-10',
+  itens: [{ material_id: 5, descricao: 'Placa', largura_m: 1, altura_m: 1, quantidade: 1, preco_unitario_m2: 60 }],
+};
+const prazo: RascunhoPrazo = {
+  id: 44, motivo: 'cliente pediu para sexta', de: '2030-01-10', para: '2030-01-20', para_rotulo: '20/01/2030', vencido: false,
+};
+const campoPrazo = () => screen.getByLabelText('Prazo de entrega prometido') as HTMLInputElement;
+const faixa = () => document.querySelector('[data-contract="rascunho-prazo-jana"]') as HTMLElement | null;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('Calculadora CV · prazo preenchido pela Jana', () => {
+  it('UC-JUNICA-34 · abre com o prazo novo e o antes → depois; o Salvar grava pelo PUT com o id do rascunho', async () => {
+    globalThis.fetch = servidor();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={prazo} recentes={[]} />);
+
+    expect(faixa()!.textContent).toContain('de 10/01/2030 para 20/01/2030');
+    expect(faixa()!.textContent).toContain('cliente pediu para sexta');
+    expect(campoPrazo().value).toBe('2030-01-20');
+    expect(chamadas()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(chamadas()).toHaveLength(2));
+    expect(chamadas()[1][0]).toBe('/comunicacao-visual/api/orcamentos/3');
+    expect(chamadas()[1][1].method).toBe('PUT');
+    const conferido = JSON.parse(chamadas()[0][1].body);
+    const { rascunho: id, total_mostrado: mostrado, ...resto } = JSON.parse(chamadas()[1][1].body);
+    expect(id).toBe(44);
+    expect(mostrado).toBe(60);
+    expect(resto).toEqual(conferido);
+    expect(resto.data_prazo).toBe('2030-01-20');
+    await waitFor(() => expect(faixa()).toBeNull());
+  });
+
+  it('UC-JUNICA-34 · Descartar fecha o rascunho pela rota da Jana e volta o prazo gravado', async () => {
+    globalThis.fetch = servidor();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={prazo} recentes={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    await waitFor(() => expect(faixa()).toBeNull());
+    expect(chamadas()).toHaveLength(1);
+    expect(chamadas()[0][0]).toBe('/ia/unica/rascunhos/44/descartar');
+    expect(campoPrazo().value).toBe('2030-01-10');
+  });
+
+  it('UC-JUNICA-34 · prazo gravado mudou depois que a Jana preencheu: avisa e não troca nada', async () => {
+    globalThis.fetch = servidor();
+    render(
+      <Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={{ ...prazo, vencido: true }} recentes={[]} />,
+    );
+
+    expect(faixa()!.textContent).toContain('O prazo mudou depois que a Jana preencheu');
+    expect(campoPrazo().value).toBe('2030-01-10');
+    // Sem mudança na tela, o reaberto mostra Aprovar no lugar do Salvar: nada a gravar.
+    expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull();
+  });
+});
