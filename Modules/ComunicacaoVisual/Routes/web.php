@@ -108,6 +108,13 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                 'podeVerCusto'      => OrcamentoController::podeVerCusto(),
                 'orcamento'         => $orcamento,
                 'orcamentoAusente'  => $reabrirId > 0 && $orcamento === null,
+                // UC-JUNICA-39: o orçamento novo que a Jana preencheu (`?rascunho={id}`), só de quem cria
+                // orçamento e só o rascunho aberto desta pessoa nesta empresa. Nada é gravado até o Salvar.
+                'rascunhoJana'      => ($businessId !== null && $orcamento === null && (int) $request->query('rascunho', 0) > 0
+                    && (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create')))
+                    ? app(\Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana::class)
+                        ->paraTela((int) $businessId, (int) auth()->id(), (int) $request->query('rascunho'))
+                    : null,
                 'recentes'  => Inertia::defer(fn () => ($businessId === null || ! $podeVerOrc)
                     ? []
                     : OrcamentoController::recentes((int) $businessId)),

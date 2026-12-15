@@ -312,3 +312,20 @@ empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entreg
 guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o salvar é o endpoint da própria tela.
 
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
+
+## UC-JUNICA-39 — [T0] O cartão fica para o que não tem tela
+Status: 🧪 parcial: a calculadora da gráfica já abre preenchida pelo rascunho (`OrcamentoNovoDaJanaTest` e `tests/js/cv-rascunho-jana-orcamento.test.tsx`); o orçamento pela conversa ainda monta cartão
+
+**Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
+15). Mudança num registro que tem tela ao lado é sempre o formulário (UC-JUNICA-34). O orçamento pela conversa
+(UC-JUNICA-28) passa a abrir a calculadora da Comunicação visual preenchida quando ela couber ao lado.
+
+Feito: `/comunicacao-visual?rascunho={id}` abre a calculadora com o rascunho aberto da própria pessoa (tipo
+`orcamento_grafica_novo`), com cliente e material relidos na empresa e o preço por m² do cadastro de agora; material ou
+cliente de fora fica vazio para escolher na tela. Nada é gravado até o Salvar, que é o de sempre (confere e grava pelo
+servidor) e fecha o rascunho; Descartar fecha o rascunho e esvazia a calculadora.
+
+Falta: a Jana guardar esse rascunho e abrir a calculadora ao lado no lugar do cartão do UC-JUNICA-28, depois que a
+calculadora a 576px (#12502) estiver verde.
+
+**Regressão que defende:** dois jeitos de confirmar a mesma mudança.
