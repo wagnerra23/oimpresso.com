@@ -85,7 +85,7 @@ class AbrirAoLadoTool implements Tool, DeclaraPermissao
         ];
     }
 
-    /** O dado é o do módulo dono, que confere a permissão da pessoa da conversa (hoje: a OS da gráfica). */
+    /** O dado é o do módulo dono, que confere a permissão da pessoa da conversa (hoje: a OS e o orçamento da gráfica; cada achador confere a sua). */
     public function permission(): string
     {
         return 'comvis.os.view';

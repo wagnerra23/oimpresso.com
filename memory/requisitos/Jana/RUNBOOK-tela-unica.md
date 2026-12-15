@@ -283,6 +283,7 @@ possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não p
 
 > 2026-12-15: entregue para a OS da gráfica (contrato em `TelaUnica.casos.md`). Cada módulo diz como achar o tipo
 > dele pela tag `jana.encontra-ao-lado`; os outros tipos entram um por PR.
+> 2026-12-15: o orçamento da gráfica também (pelo número ou pelo cliente).
 
 #### UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Construído: "Resumo | Tela" no registro ao lado (contrato em `TelaUnica.casos.md`). Falta por tela, na etapa 3:
