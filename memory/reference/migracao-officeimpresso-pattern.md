@@ -195,6 +195,8 @@ ssh hostinger 'cd ... && php artisan tinker --execute="echo \DB::table(\"vehicle
 
 ## 7. Refs canon
 
+- [CASOS-DE-USO.md](../../scripts/legacy-migration/CASOS-DE-USO.md) — regras de produto, compra e venda na migração, cada uma com o teste que a prova
+
 - [ADR 0093](../decisions/0093-multi-tenant-isolation-tier-0.md) — Multi-tenant Tier 0 IRREVOGÁVEL
 - [ADR 0105](../decisions/0105-cliente-como-sinal-guiar-sem-mandar.md) — Cliente como sinal qualificado
 - [ADR 0121](../decisions/0121-oimpresso-modular-especializado-por-vertical.md) — Modular especializado por vertical
