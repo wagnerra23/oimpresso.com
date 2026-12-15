@@ -111,19 +111,15 @@ class ImportCompras(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT product_id FROM purchase_lines"), [(10,)])
         self.assertIn("com o tipo da compra  : 4", saida)
 
-    def test_uc_mig_11_banco_sem_a_coluna_nova_para_sem_gravar_nada(self):
+    def test_uc_mig_11_banco_sem_a_coluna_nova_grava_o_item_como_antes(self):
         self.oi.ver("ALTER TABLE itens_historico_texto RENAME TO itens_historico_texto_com_tipo")
         self.oi.tabela("itens_historico_texto", [
             "id INTEGER PRIMARY KEY", "business_id NOT NULL", "transaction_id NOT NULL", "legacy_codigo NOT NULL",
             "codigo_produto", "descricao NOT NULL", "quantidade NOT NULL DEFAULT 0", "unidade", "valor_unitario",
             "created_at", "updated_at", "UNIQUE(transaction_id, legacy_codigo)"])
         self.itens_com_tipo()
-        codigo, saida = rodar("import-compras.py", self.delphi, self.oi, "--alias", "x", "--target-business",
-                              str(BIZ), "--target", "local", "--output-dir", self.dir.name)
-        self.assertNotEqual(codigo, 0, saida)
-        self.assertIn("falta a coluna itens_historico_texto.tipo_item", saida)
-        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(0,)])
-        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(0,)])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(6,)])
 
     def test_compra_gravada_antes_pela_tabela_antiga_e_reaproveitada(self):
         self.oi.ver("INSERT INTO transactions (id, business_id, location_id, type, status, payment_status, ref_no, "

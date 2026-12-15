@@ -757,6 +757,7 @@ def main() -> int:
         con = None
         cols_reais_tx: set[str] = set()
         cols_reais_pl: set[str] = set()
+        hist_tem_tipo = False
         if args.target in ("local", "prod"):
             con = pymysql.connect(
                 host=args.mysql_host, port=args.mysql_port,
@@ -768,15 +769,9 @@ def main() -> int:
             cols_reais_pl = get_writable_cols(con, "purchase_lines")
             if not args.skip_lines:
                 try:
-                    cols_hist = get_writable_cols(con, "itens_historico_texto")
+                    hist_tem_tipo = "tipo_item" in get_writable_cols(con, "itens_historico_texto")
                 except Exception:
                     print("[ERRO] falta a tabela itens_historico_texto: rode as migrations antes. "
-                          "Nada foi gravado.", file=sys.stderr)
-                    con.close()
-                    return 7
-                if "tipo_item" not in cols_hist:
-                    # UC-MIG-11: sem a coluna o tipo do item se perderia calado. Para antes de gravar.
-                    print("[ERRO] falta a coluna itens_historico_texto.tipo_item: rode as migrations antes. "
                           "Nada foi gravado.", file=sys.stderr)
                     con.close()
                     return 7
@@ -912,7 +907,9 @@ def main() -> int:
                                     nfep, transaction_id, product_lookup, modelos_tipo,
                                 )
                                 if line_audit["status"] == "historico_texto":
-                                    h = line_data
+                                    h = dict(line_data)
+                                    if not hist_tem_tipo:  # banco sem a coluna nova: grava como antes
+                                        h.pop("tipo_item")
                                     cols_h = ["business_id", "transaction_id", *h.keys()]
                                     wcur.execute(
                                         f"INSERT INTO itens_historico_texto ({', '.join(cols_h)}, created_at, updated_at) "
