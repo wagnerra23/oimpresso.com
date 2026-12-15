@@ -38,7 +38,7 @@ Wagner gerencia credenciais dos 5 drivers (Inter + C6 + Asaas + BCB Pix + PesaPa
 - **Alerta mTLS vencendo** ≤30d (warn amber)
 - **DrawerGateway 4 tabs**:
   - Identificação (apelido + driver + ambiente + conta destino)
-  - Credenciais (campos dinâmicos por driver: Inter mTLS + cert / C6 mTLS client_id+secret + cert/key + chave Pix EVP opcional / Asaas api_key / BCB CNPJ+mTLS + senha / PesaPal deprecated alert)
+  - Credenciais (campos dinâmicos por driver: Inter mTLS + cert / C6 mTLS client_id+secret + cert/key + chave Pix EVP opcional / Cora client_id + certificado e chave (mTLS, sem secret) / Asaas api_key / BCB CNPJ+mTLS + senha / PesaPal deprecated alert)
   - Webhook (URL pública + HMAC secret + eventos 24h)
   - Health (últ check + latência + histórico 7d sparkline + botão "Rodar agora")
 - **SheetNovoGateway wizard 3 steps**: Driver → Credenciais → Vínculo (FK account)

@@ -241,7 +241,7 @@ inativo: sem cartão. Nada é enviado ao cliente.
 material ou preço de outra empresa, ou uma mensagem sair para o cliente.
 
 ## UC-JUNICA-29 — [T0] O registro de que a Jana fala abre ao lado
-Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx` e `tests/js/jana-ficha-tela-ao-lado.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, quando as ferramentas do turno devolvem registros (cliente,
 produto, OS, orçamento, título), a resposta mostra "Abrir ao lado" com até 8 botões, com o título da ficha. Clicar
@@ -272,12 +272,14 @@ procura pelo módulo dono do registro (pelo número ou pelo nome do cliente do o
 abre ao lado sozinho, no fim da resposta, sem a pessoa tocar em nada. Mais de um (o mesmo número em anos diferentes,
 ou vários do mesmo cliente): nada abre, a Jana pergunta qual e a lista curta (até cinco) vira botões. Nenhum, de outra
 empresa ou sem permissão: "não encontrei", sem dizer o motivo. Cada candidato passa pela mesma ficha do painel antes de
-aparecer, e de novo no fim da resposta. Abrir não muda nada. Chave desligada: a ferramenta nem entra na conversa.
+aparecer, e de novo no fim da resposta. O registro pedido abre direto em "Tela" (a tela do módulo no quadro
+sem menu), e "Resumo" fica a um toque; se ele já estava numa aba, a mesma aba passa à tela. O que abre por botão
+continua no "Resumo", e sem endereço interno também. Abrir não muda nada. Chave desligada: a ferramenta nem entra na conversa.
 
 O cliente é achado pelo nome ou razão social: o nome igual ao pedido vem sozinho, senão os que contêm o nome, já sem
 os que a pessoa não vê ("só os próprios").
 
-Falta: os outros tipos (orçamento da gráfica, venda) e abrir direto em "Tela" em vez do "Resumo".
+Falta: os outros tipos (orçamento da gráfica, venda).
 
 **Regressão que defende:** abrir registro de outra empresa, ou a Jana escolher um registro quando havia dúvida.
 
