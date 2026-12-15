@@ -43,6 +43,7 @@ try:
 except ImportError:
     pass
 
+from lib.saldo_custo import controla_estoque, ler_saldos  # noqa: E402
 from lib.firebird_reader import firebird_connect  # noqa: E402
 from lib.unidades import garantir_unidades, ler_unidades  # noqa: E402
 
@@ -233,6 +234,9 @@ def main() -> int:
                 return 4
         print(f"[Unidades] {len(unidades)} grafias no Delphi · {stats['unidades_criadas']} criadas")
 
+        # Saldo somado de PRODUTO_ESTOQUE; decide o controle de estoque mais abaixo.
+        saldos = ler_saldos(fb_con, cols_existentes) or {}
+
         # Query PRODUTO
         where_clause = "WHERE ATIVO = 'S'" if args.only_ativo and "ATIVO" in cols_existentes else ""
         select_clause = ", ".join(cols_pedidas)
@@ -262,6 +266,8 @@ def main() -> int:
                 if not codigo:
                     stats["skipped"] += 1
                     continue
+                # map_produto liga enable_stock quando ESTOQUE > 0; saldo negativo também precisa ligar.
+                prod["ESTOQUE"] = controla_estoque(saldos.get(codigo, 0.0))
 
                 data, valor = map_produto(prod, args.target_business, unit_lookup, default_unit)
                 stats["inativos"] += data["is_inactive"]
@@ -294,6 +300,9 @@ def main() -> int:
                         if args.so_fiscal:
                             update_fields = {k: v for k, v in update_fields.items()
                                              if k in ("cest", "ncm", "origem_mercadoria")}
+                        # Saldo zero não desliga o controle que alguém ligou no oimpresso.
+                        if not update_fields.get("enable_stock"):
+                            update_fields.pop("enable_stock", None)
                         # CEST vazio no Delphi não apaga o que alguém cadastrou no oimpresso.
                         # Mesma regra para NCM e origem: o Delphi sem valor válido não apaga o cadastro.
                         for campo in ("cest", "ncm", "origem_mercadoria"):
