@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 612 arquivos em 19 papéis.
+**Total mapeado:** 616 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -46,7 +46,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 101
+## Services — 102
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -111,6 +111,7 @@ module: Jana
 - [WeeklyDigestService.php](../../../Modules/Jana/Services/MemoriaAutonoma/WeeklyDigestService.php)
 - [GabaritoEvaluator.php](../../../Modules/Jana/Services/Metricas/GabaritoEvaluator.php)
 - [MetricasApurador.php](../../../Modules/Jana/Services/Metricas/MetricasApurador.php)
+- [FichasAoLado.php](../../../Modules/Jana/Services/Modulos/FichasAoLado.php)
 - [ModulosConectados.php](../../../Modules/Jana/Services/Modulos/ModulosConectados.php)
 - [PesoRealService.php](../../../Modules/Jana/Services/Peso/PesoRealService.php)
 - [RelevanciaMetaInferer.php](../../../Modules/Jana/Services/Peso/RelevanciaMetaInferer.php)
@@ -324,7 +325,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 20
+## Componentes / apoio de tela — 22
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -343,6 +344,8 @@ module: Jana
 - [AjustesDosModulos.tsx](../../../resources/js/Pages/Jana/_components/unica/AjustesDosModulos.tsx)
 - [AvisoDeTermino.tsx](../../../resources/js/Pages/Jana/_components/unica/AvisoDeTermino.tsx)
 - [DecisaoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DecisaoNaConversa.tsx)
+- [FichaAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/FichaAoLado.tsx)
+- [MolduraDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx)
 - [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
 - [TarefasDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefasDaJana.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)
@@ -369,9 +372,9 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 204
+## Testes (Pest) — 205
 
-- 44 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 45 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 12 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)

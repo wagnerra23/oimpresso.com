@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\ApuracaoService;
+use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
 
 /**
@@ -53,6 +54,17 @@ class TelaUnicaController extends ChatController
         abort_unless($tela->disponivelPara($request), 403);
 
         return response()->json(['trabalhos' => $tela->trabalhos($request)]);
+    }
+
+    /** Um registro de um módulo, para abrir ao lado da conversa. Sem permissão = não existe. */
+    public function ficha(Request $request, FichasAoLado $fichas, string $tipo, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(self::ligada($businessId), 404);
+        $ficha = $fichas->abrir($request->user(), $businessId, $tipo, $id);
+        abort_if($ficha === null, 404);
+
+        return response()->json($ficha->paraTela());
     }
 
     public static function ligada(int $businessId): bool
