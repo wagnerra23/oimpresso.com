@@ -52,10 +52,12 @@ final class BuscaNasConversas
         $ordem = [];
         foreach ($mensagens as $m) {
             $id = (int) $m->conversa_id;
-            if (! isset($trechos[$id])) {
-                $trechos[$id] = self::trecho((string) $m->content, $termo);
-                $ordem[$id] = (int) $m->id;
+            // a lista vem da mais recente: fica só a primeira mensagem de cada conversa
+            if (array_key_exists($id, $trechos)) {
+                continue;
             }
+            $trechos[$id] = self::trecho((string) $m->content, $termo);
+            $ordem[$id] = (int) $m->id;
         }
 
         $ids = array_values(array_unique(array_merge(array_keys($trechos), array_map('intval', $porTitulo))));
