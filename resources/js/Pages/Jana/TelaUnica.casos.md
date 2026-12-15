@@ -291,6 +291,19 @@ A permissão é a da própria tela do módulo, porque é ela que carrega.
 **Regressão que defende:** duas telas para o mesmo registro com regras que se separam, ou o quadro abrir endereço de
 fora do sistema.
 
+## UC-JUNICA-33 — [T0] A pessoa salva na tela ao lado e a conversa sabe o que mudou
+Status: 🧪 (`MudouAoLadoTest`, `tests/js/jana-ficha-tela-ao-lado.test.tsx` e `tests/js/shell-moldura-ao-lado.test.tsx`)
+
+**Aceite:** A pessoa salva na tela de verdade ao lado (Tela, UC-JUNICA-32). A gravação é a da própria tela. Quando a
+tela termina a visita no quadro, ela avisa o painel (só para o pai, na mesma origem; o painel só acredita no próprio
+quadro). O painel manda ao servidor o que mostrava; o servidor relê o registro pelo módulo dono, com a permissão da
+pessoa, e guarda na conversa uma linha só com o que mudou ("Salvo na tela ao lado, OS 12: Etapa: Produção →
+Acabamento."). O painel mostra "A conversa já sabe: …" e o resumo passa a ser o de agora. A Jana recebe as linhas
+salvas depois da última resposta dela e usa o dado novo. Nada mudou: nada é guardado. Conversa de outra pessoa,
+registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
+
+**Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
+
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
 Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
 
