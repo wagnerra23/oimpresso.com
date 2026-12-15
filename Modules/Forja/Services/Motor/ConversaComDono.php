@@ -68,6 +68,9 @@ class ConversaComDono
 
     public const LIMITE_POR_HORA = 30;
 
+    /** Títulos de cada cliente citados na lista de maiores vencidos, para abrir ao lado (os maiores). */
+    private const TITULOS_CITADOS_POR_CLIENTE = 2;
+
     /** Quem escreveu a resposta. */
     public const REGRA = 'regra';
 
@@ -193,6 +196,9 @@ class ConversaComDono
         $resposta = $r[0];
         $fontes = $r[1];
         $extras = $r[2] ?? [];
+        // Registros citados na resposta (cliente, título...), para a Jana oferecer "abrir ao lado".
+        // Só ids que a própria consulta da empresa trouxe; quem abre confere empresa e permissão.
+        $registros = array_values($r[3] ?? []);
 
         [$resposta, $redigidoPor] = $this->talvezReescrever($businessId, $intencao, $resposta);
 
@@ -201,7 +207,7 @@ class ConversaComDono
             'fontes'       => $fontes,
             'redigido_por' => $redigidoPor,
             'acoes'        => self::juntarAcoes($extras, $this->acoesDasFontes($businessId, [$fontes])[0]),
-        ];
+        ] + ($registros === [] ? [] : ['registros' => $registros]); // sem registro, o contrato antigo fica igual (UC-MOTOR-167)
     }
 
     /**
@@ -604,7 +610,10 @@ class ConversaComDono
      * um. NÃO cria nada: para quem ainda não tem cobrança proposta, devolve o botão que manda
      * "cobra o <nome>" para esta conversa, que só cria a proposta para o dono aprovar no cartão.
      *
-     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>, 2: list<array<string, int|string>>}
+     * O 4º item são os registros citados (cliente e os maiores títulos de cada um), para a Jana
+     * oferecer "abrir ao lado".
+     *
+     * @return array{0: string, 1: list<array{tipo: string, id: int|string}>, 2: list<array<string, int|string>>, 3?: list<array{tipo: string, id: int}>}
      */
     private function maioresVencidos(int $businessId, string $texto, CarbonImmutable $hoje): array
     {
@@ -643,8 +652,18 @@ class ConversaComDono
             self::brl($totalGeral),
         )];
         $acoes = [];
+        $registros = [];
         $temConferencia = false;
         foreach ($top as $i => $g) {
+            // O cliente e os maiores títulos dele, para abrir ao lado na conversa da Jana.
+            if ($g['cliente_id'] !== null) {
+                $registros[] = ['tipo' => 'cliente', 'id' => (int) $g['cliente_id']];
+            }
+            $titulos = $g['titulos'];
+            arsort($titulos);
+            foreach (array_slice(array_keys($titulos), 0, self::TITULOS_CITADOS_POR_CLIENTE) as $tituloId) {
+                $registros[] = ['tipo' => 'titulo', 'id' => (int) $tituloId];
+            }
             $linha = sprintf(
                 '%d. %s: %s em %d %s, o mais antigo com %d %s de atraso.',
                 $i + 1, $g['cliente'], self::brl((float) $g['total']), $g['quantidade'], $g['quantidade'] === 1 ? 'título' : 'títulos',
@@ -678,7 +697,7 @@ class ConversaComDono
         }
         $linhas[] = 'Montar a cobrança só cria a proposta: você vê a mensagem exata no cartão antes de aprovar.';
 
-        return [implode("\n", $linhas), $fontes, $acoes];
+        return [implode("\n", $linhas), $fontes, $acoes, $registros];
     }
 
     /**

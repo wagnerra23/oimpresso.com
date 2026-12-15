@@ -77,6 +77,15 @@ it('UC-JUNICA-24: lê os registros do resultado de cada ferramenta conhecida e d
         ->toBe([['tipo' => 'orcamento_grafica', 'id' => 12], ['tipo' => 'os_grafica', 'id' => 4]]);
 });
 
+it('UC-JUNICA-24: a resposta do motor cita título e OS, que viram registro para abrir ao lado', function () {
+    $doMotor = rcJson(['resposta' => '...', 'atendida' => true, 'cartoes' => [3], 'registros' => [
+        ['tipo' => 'cliente', 'id' => 5], ['tipo' => 'titulo', 'id' => 2231], ['tipo' => 'os_grafica', 'id' => 44], ['tipo' => 'op', 'id' => 9],
+    ]]);
+    expect(RegistrosCitados::doResultado('MotorPerguntarChatTool', $doMotor))->toBe([
+        ['tipo' => 'cliente', 'id' => 5], ['tipo' => 'titulo', 'id' => 2231], ['tipo' => 'os_grafica', 'id' => 44], ['tipo' => 'op', 'id' => 9],
+    ]);
+});
+
 it('UC-JUNICA-24: formato estranho, id que não é número e lista longa de produtos não viram registro', function () {
     $muitos = array_map(fn ($i) => ['id' => $i, 'nome' => "P{$i}"], range(1, 30));
 

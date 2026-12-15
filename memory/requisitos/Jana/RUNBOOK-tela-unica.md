@@ -176,8 +176,8 @@ produto (UC-JUNICA-19) e o caixa previsto (UC-JUNICA-20) abrem ao lado, a busca 
 três em abas, e o orçamento da gráfica abre ao lado (UC-JUNICA-25), atrás da chave `useJanaTelasAoLadoNaConversa`.
 Etapa 7 começada: orçamento de gráfica pela conversa, gravado em rascunho só depois do sim (UC-JUNICA-23), atrás da
 chave `useJanaOrcamentoPelaConversa`. As duas chaves ligam só na empresa 1 pelo workflow
-`jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. Falta: ferramenta que devolva OS e título (hoje os botões saem
-para cliente e produto), abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
+`jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. A resposta do motor cita o cliente, os títulos e a OS de cada cartão,
+então os botões saem também para título e OS. Falta: abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
 
 ### Módulos ajustados
 

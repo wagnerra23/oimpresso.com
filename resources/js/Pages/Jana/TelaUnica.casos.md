@@ -205,7 +205,7 @@ inativo: sem cartão. Nada é enviado ao cliente.
 material ou preço de outra empresa, ou uma mensagem sair para o cliente.
 
 ## UC-JUNICA-24 — [T0] O registro de que a Jana fala abre ao lado
-Status: 🧪 (`RegistrosCitadosTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, quando as ferramentas do turno devolvem registros (cliente,
 produto, OS, orçamento, título), a resposta mostra "Abrir ao lado" com até 8 botões, com o título da ficha. Clicar
@@ -214,6 +214,10 @@ cada um é conferido pela mesma porta da ficha: tipo desconhecido, id inexistent
 ficam de fora, sem dizer por quê. Chave desligada: nenhum botão, e o fim da resposta não leva `ligadas`. Até três
 registros abertos em abas: abrir de novo leva à aba existente, a quarta fecha a mais antiga, o X fecha a aba à vista e
 mostra a vizinha, e a barra só aparece com duas ou mais.
+
+Quem cita é a ferramenta: a resposta do motor traz o cliente e os maiores títulos da lista de vencidos, e de cada
+cartão citado os registros que ele usou (OS, título, venda, cliente, produto), os mesmos do cartão na tela
+(`MotorGerenteTarefasTest`).
 
 **Regressão que defende:** um botão vindo de número inventado pela IA, ou de registro de outra empresa.
 
