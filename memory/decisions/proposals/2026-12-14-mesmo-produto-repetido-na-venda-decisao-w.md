@@ -147,3 +147,32 @@ importadores de venda e de compra passam a gravar nela em vez de pular.
 
 Comente no PR, por exemplo: **"1A e 2A"**. Mergear este PR sem comentar guarda o teste e o documento, mas
 **não** autoriza trocar a trava.
+
+---
+
+## Pedido de reabertura da decisão 2 (2026-12-15): opção D, cadastro inativo
+
+A [M] pergunta se dá para trocar a tabela de texto por um **cadastro novo e inativo para cada item**.
+A decisão 2A continua valendo até o [W] responder. Nada foi alterado no sistema.
+
+**Exemplo fictício.** A compra antiga tem "Placa PS 2mm", código `PS2`, que foi apagado do Delphi. Na
+opção D, a migração cria o produto `PS2 · Placa PS 2mm`, já inativo, e o item da compra aponta para ele.
+
+| | A. Tabela de texto (decidida) | D. Cadastro inativo por item |
+|---|---|---|
+| Regra 5 ("não criamos produto para código antigo") | Cumpre | **Contraria.** A regra 5 também precisaria mudar |
+| Onde o item aparece | Lista à parte. Hoje só o detalhe da venda mostra; a compra ainda não | Na lista normal de itens, nas telas que já existem |
+| Busca na venda e na compra nova | Não aparece | Não aparece, porque o produto inativo fica fora da busca |
+| Estoque e custo | Não mexe | A compra antiga passa a contar entrada e custo para o produto inativo. Precisa de regra para não mexer |
+| Relatório por produto | Não entra | Entra, com o nome do produto inativo |
+| Cadastro de produtos | Não muda | Cerca de **1.190 cadastros novos** só nas compras do cliente A (um por código apagado). As vendas do cliente C somam outros |
+| Item **sem código** (533 nas compras do cliente A) | Fica com a descrição | Precisa de um código inventado. Isso altera dado do cliente |
+| Mesmo produto com outro código | Não junta | 801 itens têm a mesma descrição de um produto ativo. Ficam dois cadastros para a mesma coisa |
+| Devolução e nota nova de item antigo | Não pode | Ficaria possível, e precisa de trava |
+
+Contagens medidas numa cópia do banco do cliente A em 2026-12-15; a cópia foi apagada.
+
+### Para responder
+
+Comente no PR: **"mantém 2A"** ou **"troca para D"**. Se for D, um PR muda a regra 5, cria os cadastros
+inativos e diz o que fazer com o item sem código e com o estoque. Os casos de uso e os testes vêm junto.
