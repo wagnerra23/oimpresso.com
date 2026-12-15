@@ -33,6 +33,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-11 | Tipo do item na linha da compra | ✅ no item sem produto |
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
 | UC-MIG-13 | Banco do oimpresso desatualizado | ✅ a carga de compras para sem gravar |
+| UC-MIG-14 | Item de compra sem produto vira cadastro inativo | 🟡 opção pronta, depende do [W] (troca a 2A) |
 
 ## UC-MIG-01 · Tipo do item pelo modelo
 - **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão).
@@ -141,7 +142,34 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   `test_uc_mig_13_falta_a_coluna_do_tipo_para_sem_gravar_nada`,
   `test_uc_mig_13_falta_a_tabela_para_sem_gravar_nada`. Roda só localmente.
 
+## UC-MIG-14 · Item de compra sem produto vira cadastro inativo
+- **Problema (UC-MIG-09):** pela regra atual (2A), o item sem produto fica só como texto. O total da nota
+  fica certo, mas os relatórios por produto (compra de produtos, venda de produtos) somam só as linhas
+  com produto e ficam menores que a nota.
+- **Proposta da Maiara (2026-12-15):** criar um cadastro novo, **inativo**, para o item. Ele entra como
+  linha normal da compra e aparece nos relatórios com o próprio nome. Conferido no código: os
+  relatórios por produto não deixam o produto inativo de fora.
+- **Aceite (carga de compras, opção `--item-sem-produto produto-inativo`):**
+  - Item cujo produto não existe no Delphi ganha um cadastro: **inativo** (fora da venda e da compra),
+    **sem controle de estoque** (não mexe em saldo), com a descrição do item como nome, a unidade da
+    linha e o tipo com que foi comprado (UC-MIG-11, que aqui vai no próprio cadastro).
+  - Um cadastro por código do Delphi. Sem código, um por descrição (maiúsculas e minúsculas contam
+    como iguais): o mesmo item comprado em várias notas vira um cadastro só.
+  - A linha da compra entra normal, com o produto, a quantidade e o preço do Delphi. A lista só de texto
+    não é usada.
+  - Rodar a carga de novo não cria outro cadastro nem repete a linha.
+  - Sem a opção, vale a regra atual (só texto).
+- **Para o [W] decidir:** troca a 2A. Se aprovar, a opção vira o padrão, e o tipo na lista de texto
+  (UC-MIG-11) deixa de ser necessário na compra. A carga das **vendas** precisa da mesma regra (PR à
+  parte). A compra em aberto com item sem produto continua travando a carga (#12526), se essa for a
+  decisão dele.
+- **Medido:** itens de compra sem produto por banco: 101, 1, 0, 22 e 336.
+- **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
+  `test_uc_mig_14_item_sem_produto_vira_cadastro_inativo_e_linha_normal`,
+  `test_uc_mig_14_sem_a_opcao_segue_a_regra_atual_so_texto`. Roda só localmente.
+
 ## Trilha do tempo
+- 2026-12-15 · [M+C] UC-MIG-14: opção de criar cadastro inativo para o item de compra sem produto (para o [W]).
 - 2026-12-15 · [M+C] UC-MIG-13: a carga de compras para sem gravar se o banco do oimpresso estiver desatualizado.
 - 2026-12-15 · [M+C] UC-MIG-11 decidido (B) e com teste: coluna `tipo_item` em `itens_historico_texto`.
 - 2026-12-15 · [M+C] UC-MIG-01: guardar a origem volta a ficar em aberto e sai para um PR próprio; o importador continua gravando, como no main.

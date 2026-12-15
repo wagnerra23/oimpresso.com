@@ -134,6 +134,57 @@ class ImportCompras(unittest.TestCase):
         self.assertIn("falta a tabela itens_historico_texto: rode as migrations antes", saida)
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(0,)])
 
+    def cadastro_completo(self):
+        """products/variations com as colunas reais, para o importador poder criar cadastro."""
+        for t in ("products", "variations"):
+            self.oi.ver(f"ALTER TABLE {t} RENAME TO {t}_minima")
+        self.oi.tabela("products", colunas_mysql("products") + ["tipo_item"])
+        self.oi.tabela("variations", colunas_mysql("variations"))
+        self.oi.tabela("product_variations", colunas_mysql("product_variations"))
+        self.oi.tabela("units", colunas_mysql("units"), [])
+        self.oi.ver("INSERT INTO units (id, business_id, actual_name, short_name, allow_decimal, created_by) "
+                    "VALUES (3, 98, 'Litro', 'L', 1, 1)")
+        self.oi.ver("INSERT INTO products (id, business_id, name, type, sku, officeimpresso_codigo, tax_type, created_by) "
+                    "VALUES (10, 98, 'Lona 440g', 'single', 'LONA', 'LONA', 'exclusive', 1)")
+        self.oi.ver("INSERT INTO variations (id, product_id, product_variation_id, name) VALUES (100, 10, 1, 'DUMMY')")
+
+    def test_uc_mig_14_item_sem_produto_vira_cadastro_inativo_e_linha_normal(self):
+        self.cadastro_completo()
+        self.delphi.tabela("PRODUTO_TIPO", ["CODIGO", "DESCRICAO", "CLASSIFICACAO"],
+                           [(1, "Matéria-prima", "MATERIAPRIMA"), (2, "Uso e consumo", "USOECONSUMO")])
+        self.delphi.tabela("NF_ENTRADA", COLS_NF, [nota("1-1"), nota("2-1")])
+        self.delphi.tabela("NF_ENTRADA_PRODUTOS", COLS_ITEM + ["CODPRODUTO_TIPO"], [
+            (1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2", 1),
+            (2, "1-1", "X1", 3, 5, 15, "Tinta solvente", "L", 1),
+            (3, "2-1", "X1", 1, 6, 6, "Tinta solvente", "L", 1),
+            (4, "1-1", None, 2, 4, 8, "Papel toalha", "UN", 2),
+            (5, "2-1", None, 1, 4, 4, "papel toalha", "UN", 2),
+            (6, "2-1", None, 1, 9, 9, "Copo descartável", "UN", None)])
+        saida = self.rodar("--item-sem-produto", "produto-inativo")
+        self.assertIn("item no cadastro inativo: 5 (3 cadastro(s) criado(s))", saida)
+        novos = self.oi.ver("SELECT name, sku, officeimpresso_codigo, is_inactive, enable_stock, tipo_item, unit_id "
+                            "FROM products WHERE id <> 10 ORDER BY id")
+        self.assertEqual([n[:3] for n in novos][0], ("Tinta solvente", "X1", "X1"))
+        self.assertEqual([n[0] for n in novos], ["Tinta solvente", "Papel toalha", "Copo descartável"])
+        self.assertEqual({(n[3], n[4]) for n in novos}, {(1, 0)})  # inativo e sem estoque
+        self.assertEqual([n[5] for n in novos], ["materia_prima", "uso_consumo", "produto"])
+        self.assertEqual(novos[0][6], 3)
+        self.assertIsNone(novos[1][2])  # sem código no Delphi: não volta a ser achado por código
+        # Toda linha da nota entra com produto, quantidade e preço do Delphi: o total por produto fecha.
+        self.assertEqual(self.oi.ver("SELECT SUM(quantity * purchase_price) FROM purchase_lines"), [(62.0,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM purchase_lines"), [(6,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(0,)])
+        self.rodar("--item-sem-produto", "produto-inativo")
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products"), [(4,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM purchase_lines"), [(6,)])
+
+    def test_uc_mig_14_sem_a_opcao_segue_a_regra_atual_so_texto(self):
+        self.cadastro_completo()
+        self.itens_com_tipo()
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products"), [(1,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(5,)])
+
     def test_compra_gravada_antes_pela_tabela_antiga_e_reaproveitada(self):
         self.oi.ver("INSERT INTO transactions (id, business_id, location_id, type, status, payment_status, ref_no, "
                     "transaction_date, created_by, final_total, essentials_duration) VALUES (40, 98, 1, 'purchase', 'received', 'due', '7', "

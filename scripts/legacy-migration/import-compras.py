@@ -61,6 +61,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import importlib.util
 import json
 import os
@@ -215,6 +216,74 @@ def tipo_do_item(nfep: dict, modelos: dict[str, str]) -> str | None:
     if not codigo:
         return "produto"
     return tipo_do_modelo.get(modelos.get(codigo, ""))
+
+
+def chave_do_item_sem_cadastro(nfep: dict) -> tuple[str, str | None, str]:
+    """UC-MIG-14: (sku, officeimpresso_codigo, nome) do cadastro inativo do item sem produto.
+
+    Com o código do Delphi (que não existe mais na PRODUTO), o cadastro leva esse código e a próxima
+    carga o encontra pelo caminho normal. Sem código, a chave é a descrição: o mesmo item comprado
+    em várias notas vira um cadastro só.
+    """
+    codigo = normalize_str(nfep.get("CODPRODUTO"))
+    descricao = normalize_str(nfep.get("DESCRICAO"), 191)
+    if codigo:
+        return codigo[:191], codigo[:255], descricao or f"Item sem cadastro {codigo}"
+    nome = descricao or "Item sem cadastro"
+    return "SEMCAD-" + hashlib.sha1(nome.upper().encode("utf-8")).hexdigest()[:10], None, nome
+
+
+def ler_unidades(wcur, business_id: int) -> dict[str, int]:
+    """Nome ou sigla da unidade (maiúsculas) → units.id da empresa. Vazio se não der para ler."""
+    try:
+        wcur.execute("SELECT id, actual_name, short_name FROM units WHERE business_id=%s ORDER BY id",
+                     (business_id,))
+        unidades: dict[str, int] = {}
+        for r in wcur.fetchall():
+            for nome in (r["short_name"], r["actual_name"]):
+                unidades.setdefault(str(nome or "").strip().upper(), int(r["id"]))
+        return unidades
+    except Exception:  # sem a tabela de unidades: o cadastro fica sem unidade
+        return {}
+
+
+def produto_inativo_do_item(wcur, business_id: int, created_by: int, nfep: dict, tipo: str | None,
+                            unidades: dict[str, int], criados: dict[str, dict]) -> tuple[str, dict, bool]:
+    """UC-MIG-14: acha ou cria o cadastro inativo do item sem produto. Devolve (sku, lookup, criou).
+
+    O cadastro nasce inativo (fora da venda e da compra) e sem controle de estoque: não mexe em saldo.
+    """
+    sku, codigo, nome = chave_do_item_sem_cadastro(nfep)
+    if sku in criados:
+        return sku, criados[sku], False
+    wcur.execute("SELECT id FROM products WHERE business_id=%s AND sku=%s LIMIT 1", (business_id, sku))
+    existente = wcur.fetchone()
+    criou = existente is None
+    if existente:
+        product_id = int(existente["id"])
+    else:
+        wcur.execute(
+            "INSERT INTO products (business_id, name, type, unit_id, sku, officeimpresso_codigo, is_inactive, "
+            "not_for_selling, enable_stock, alert_quantity, tax_type, tipo_item, created_by, created_at, updated_at) "
+            "VALUES (%s, %s, 'single', %s, %s, %s, 1, 0, 0, 0, 'exclusive', %s, %s, NOW(), NOW())",
+            (business_id, nome, unidades.get((normalize_str(nfep.get("UNIDADE")) or "").upper()), sku, codigo,
+             tipo, created_by),
+        )
+        product_id = wcur.lastrowid
+    wcur.execute("SELECT id, product_variation_id FROM variations WHERE product_id=%s LIMIT 1", (product_id,))
+    var = wcur.fetchone()
+    if var:
+        variation_id, pv_id = int(var["id"]), int(var["product_variation_id"])
+    else:
+        wcur.execute("INSERT INTO product_variations (product_id, name, is_dummy, created_at, updated_at) "
+                     "VALUES (%s, 'DUMMY', 1, NOW(), NOW())", (product_id,))
+        pv_id = wcur.lastrowid
+        wcur.execute("INSERT INTO variations (product_id, product_variation_id, name, sub_sku, default_purchase_price, "
+                     "dpp_inc_tax, profit_percent, default_sell_price, sell_price_inc_tax, created_at, updated_at) "
+                     "VALUES (%s, %s, 'DUMMY', %s, 0, 0, 0, 0, 0, NOW(), NOW())", (product_id, pv_id, sku))
+        variation_id = wcur.lastrowid
+    criados[sku] = {"product_id": product_id, "variation_id": variation_id, "product_variation_id": pv_id}
+    return sku, criados[sku], criou
 
 
 def itens_sao_de_nf_entrada(con) -> bool:
@@ -505,6 +574,9 @@ def main() -> int:
     parser.add_argument("--fonte", choices=["auto", "nf_entrada", "nota_fiscal_entrada"], default="auto",
                         help="Tabela das compras. auto = NF_ENTRADA quando os itens são dela (o normal)")
     parser.add_argument("--skip-lines", action="store_true", help="Importa só cabeçalhos (sem purchase_lines)")
+    parser.add_argument("--item-sem-produto", choices=["texto", "produto-inativo"], default="texto",
+                        help="texto = só texto, fora dos itens (decisão [W] 2A, o padrão); produto-inativo = "
+                             "cria um cadastro inativo por item e grava a linha normal (UC-MIG-14, para decidir)")
     parser.add_argument(
         "--delta-since-last-sync",
         action="store_true",
@@ -546,6 +618,8 @@ def main() -> int:
         "nfep_inserts": 0,
         "nfep_historico_texto": 0,
         "nfep_historico_com_tipo": 0,
+        "nfep_cadastro_inativo_criado": 0,
+        "nfep_no_cadastro_inativo": 0,
         "nfe_adotadas": 0,
         "nfe_por_tipo": {},
         "nfe_inativas": 0,
@@ -783,6 +857,13 @@ def main() -> int:
             print(f"[Schema] transactions cols reais: {len(cols_reais_tx)}")
             print(f"[Schema] purchase_lines cols reais: {len(cols_reais_pl)}")
 
+        # UC-MIG-14: cadastros inativos de item sem produto, um por código (ou descrição) na carga toda.
+        cadastros_inativos: dict[str, dict] = {}
+        unidades: dict[str, int] = {}
+        if con is not None and args.item_sem_produto == "produto-inativo":
+            with con.cursor() as ucur:
+                unidades = ler_unidades(ucur, args.target_business)
+
         try:
             batch_count = 0
             for row_nfe in cur_nfe:
@@ -911,6 +992,14 @@ def main() -> int:
                                 line_data, line_audit = map_nfep_to_purchase_line(
                                     nfep, transaction_id, product_lookup, modelos_tipo,
                                 )
+                                if line_audit["status"] == "historico_texto" and args.item_sem_produto == "produto-inativo":
+                                    sku, lookup, criou = produto_inativo_do_item(
+                                        wcur, args.target_business, args.created_by, nfep, line_data["tipo_item"],
+                                        unidades, cadastros_inativos)
+                                    stats["nfep_cadastro_inativo_criado"] += int(criou)
+                                    stats["nfep_no_cadastro_inativo"] += 1
+                                    line_data, line_audit = map_nfep_to_purchase_line(
+                                        dict(nfep, CODPRODUTO=sku), transaction_id, {sku: lookup}, modelos_tipo)
                                 if line_audit["status"] == "historico_texto":
                                     h = line_data
                                     cols_h = ["business_id", "transaction_id", *h.keys()]
@@ -1039,6 +1128,9 @@ def main() -> int:
     print(f"  purchase_lines INSERT   : {stats['nfep_inserts']}")
     print(f"  só texto (sem produto)  : {stats['nfep_historico_texto']}")
     print(f"    com o tipo da compra  : {stats['nfep_historico_com_tipo']}")
+    if args.item_sem_produto == "produto-inativo":
+        print(f"  item no cadastro inativo: {stats['nfep_no_cadastro_inativo']} "
+              f"({stats['nfep_cadastro_inativo_criado']} cadastro(s) criado(s))")
     print(f"  NFE reaproveitada (tabela antiga): {stats['nfe_adotadas']}")
     print(f"  Errors                  : {stats['errors']}")
     print(f"\n[OK] Compras concluido (v{IMPORTER_VERSION}, target={args.target})")
