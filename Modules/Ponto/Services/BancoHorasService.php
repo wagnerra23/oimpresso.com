@@ -133,7 +133,7 @@ class BancoHorasService
             ->get()
             ->each(function ($saldo) use ($parametros, &$totalExpirado) {
                 $colaboradorId = $saldo->colaborador_config_id;
-                $prazoMeses = (int) $parametros->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses');
+                $prazoMeses = (int) $parametros->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses', 6);
                 $corte = now()->subMonths($prazoMeses)->startOfDay();
                 $marcadorCorte = 'FIFO-' . $corte->format('Ymd');
 

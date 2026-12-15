@@ -154,9 +154,9 @@ class BancoHorasController extends Controller
             // a regra de limite/expiração fica VISÍVEL. Só exibe — quem aplica é o
             // BancoHorasService, que lê o mesmo config (Non-Goal: a tela não recalcula).
             'acordo' => [
-                'teto_horas'  => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.saldo_maximo_horas'),
-                'piso_horas'  => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.saldo_minimo_horas'),
-                'prazo_meses' => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses'),
+                'teto_horas'  => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.saldo_maximo_horas', 200),
+                'piso_horas'  => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.saldo_minimo_horas', -40),
+                'prazo_meses' => (int) app(ParametrosDaEmpresa::class)->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses', 6),
             ],
             'movimentos' => Inertia::defer(fn () => $this->buildMovimentosPagina($colaboradorId)),
         ]);

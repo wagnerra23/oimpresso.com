@@ -51,9 +51,11 @@ class ParametrosDaEmpresa
     private array $cache = [];
 
     /** Valor vigente para a empresa: o que ela gravou, senão o padrão do sistema. */
-    public function valor(int $businessId, string $chave): mixed
+    public function valor(int $businessId, string $chave, mixed $seFaltar = null): mixed
     {
-        $padrao = config('pontowr2.' . $chave);
+        // `$seFaltar` é o padrão que cada consumidor já usava quando a chave falta no config —
+        // mantém o comportamento de antes mesmo com config incompleto.
+        $padrao = config('pontowr2.' . $chave, $seFaltar);
         $tipo = self::EDITAVEIS[$chave][0] ?? null;
         if ($tipo === null) {
             return $padrao;

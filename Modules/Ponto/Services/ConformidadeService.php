@@ -65,9 +65,9 @@ class ConformidadeService
             ->get()
             ->keyBy('id');
 
-        $interMin = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.interjornada_minima_horas') * 60;
-        $intraMin = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.intrajornada_minima_minutos');
-        $heLimite = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.limite_he_diaria_horas') * 60;
+        $interMin = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.interjornada_minima_horas', 11) * 60;
+        $intraMin = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.intrajornada_minima_minutos', 60);
+        $heLimite = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.limite_he_diaria_horas', 2) * 60;
 
         $dias = ApuracaoDia::where('business_id', $businessId)
             ->whereBetween('data', [$inicio->toDateString(), $fim->toDateString()])
