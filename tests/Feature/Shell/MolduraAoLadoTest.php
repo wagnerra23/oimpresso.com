@@ -114,3 +114,20 @@ final class MolduraGravaEmpresaDepois
         return $next($request);
     }
 }
+
+it('UC-SHELL-09 · redirecionamento dentro do sistema segue no quadro; para fora fica como está', function () {
+    $seguir = fn (string $alvo, string $pedido = '/cliente/5?lado=1') => MolduraAoLado::cabecalhos(
+        Request::create($pedido, 'GET', [], [], [], ['HTTP_HOST' => 'oimpresso.com']),
+        new \Illuminate\Http\RedirectResponse($alvo, 302)
+    )->getTargetUrl();
+
+    // `/cliente/{id}` redireciona para a gaveta: sem isto a gaveta viria com o menu.
+    expect($seguir('/cliente?contact_id=5&tab=identificacao'))->toBe('/cliente?contact_id=5&tab=identificacao&lado=1')
+        ->and($seguir('https://oimpresso.com/cliente?contact_id=5#extrato'))->toBe('https://oimpresso.com/cliente?contact_id=5&lado=1#extrato')
+        ->and($seguir('/sells?lado=1'))->toBe('/sells?lado=1')
+        // Para fora do sistema, nada muda.
+        ->and($seguir('https://outro.example/x'))->toBe('https://outro.example/x')
+        ->and($seguir('//outro.example/x'))->toBe('//outro.example/x')
+        // Sem `?lado=1` no pedido, o redirecionamento não muda.
+        ->and($seguir('/cliente?contact_id=5', '/cliente/5'))->toBe('/cliente?contact_id=5');
+});

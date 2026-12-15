@@ -10,6 +10,7 @@ use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
 use Modules\PaymentGateway\Exceptions\InvalidPayerException;
 use Modules\PaymentGateway\Services\Cnab\CnabBoletoAdapter;
+use Modules\PaymentGateway\Services\Drivers\C6Driver;
 use Modules\PaymentGateway\Services\Drivers\InterDriver;
 use Modules\PaymentGateway\Services\Drivers\SicoobApiDriver;
 
@@ -132,6 +133,7 @@ final class PagadorDoBoleto
     private static function registraPagadorNoBanco(PaymentDriverContract $driver): bool
     {
         return $driver instanceof CnabBoletoAdapter
+            || $driver instanceof C6Driver
             || $driver instanceof InterDriver
             || $driver instanceof SicoobApiDriver;
     }
