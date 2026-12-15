@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1411,
-    "edges": 1912,
+    "nodes": 1413,
+    "edges": 1914,
     "by_node_type": {
       "module": 63,
       "table": 179,
       "adr": 181,
-      "component": 862,
+      "component": 864,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 871,
+      "hasComponent": 873,
       "dependsOn": 240,
       "delegatesTo": 192,
       "migratesTo": 1,
@@ -6989,6 +6989,13 @@
       "desc": "C6 Open Banking PJ OAuth2 (boleto + pix_cob + cancelar + consultar + healthCheck + processWebhook); Onda 4b. CNAB legacy fallback fica em RB"
     },
     {
+      "id": "component:PaymentGateway/Services/Drivers/CoraDriver",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Drivers/CoraDriver",
+      "desc": "Cora Integração Direta mTLS + client_credentials (boleto registrado v2 com Pix + cancelar + consultar + healthCheck + processWebhook + registerWebhook); valores em centavos"
+    },
+    {
       "id": "component:PaymentGateway/Services/Drivers/InterDriver",
       "type": "component",
       "module": "PaymentGateway",
@@ -7057,6 +7064,13 @@
       "module": "PaymentGateway",
       "name": "Webhooks/C6WebhookController",
       "desc": "POST /paymentgateway/webhooks/c6/{businessId} (Onda 3 sem cutover)"
+    },
+    {
+      "id": "component:PaymentGateway/Webhooks/CoraWebhookController",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Webhooks/CoraWebhookController",
+      "desc": "POST /paymentgateway/webhooks/cora/{businessId}?token= — aviso da Cora sem corpo e sem assinatura: headers viram o payload, token aleatório na URL, valor conferido na consulta ao banco"
     },
     {
       "id": "component:PaymentGateway/Webhooks/InterPixWebhookController",
@@ -20743,6 +20757,12 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Drivers/CoraDriver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Drivers/InterDriver",
       "type": "hasComponent",
       "source": "contains"
@@ -20798,6 +20818,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Webhooks/C6WebhookController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Webhooks/CoraWebhookController",
       "type": "hasComponent",
       "source": "contains"
     },

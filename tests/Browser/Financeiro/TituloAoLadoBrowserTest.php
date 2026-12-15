@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 /**
- * Pest 4 Browser · o título a receber aberto ao lado da conversa da Jana (UC-FUNI-18).
+ * Pest 4 Browser · o título a receber (UC-FUNI-18) e a pagar (UC-FUNI-19) aberto ao lado da conversa da Jana.
  *
  * A ficha do título (`Modules/Financeiro/Services/Jana/TituloAoLado.php`) leva para
- * `/financeiro/unificado?lente=receber&busca={numero}`. A aba "Tela" do painel da Jana abre esse
+ * `/financeiro/unificado?lente={receber|pagar}&busca={numero}`. A aba "Tela" do painel da Jana abre esse
  * endereço com `lado=1`, num quadro de cerca de 576px. Este teste abre a mesma URL nessa largura e
  * mede o layout resolvido: sem o menu do sistema, sem rolagem lateral na página e nada passando da
  * largura. Só tabela larga, dentro de um contêiner que rola e cabe no quadro, não conta como vazamento; o que vazar sai
@@ -54,7 +54,7 @@ afterEach(function () {
 
 function talLimpar(): void
 {
-    DB::table('fin_titulos')->where('origem', 'manual')->where('origem_id', TAL_ORIGEM_ID)->delete();
+    DB::table('fin_titulos')->where('origem', 'manual')->whereIn('origem_id', [TAL_ORIGEM_ID, TAL_ORIGEM_ID + 1])->delete();
 }
 
 /** Admin do tenant do gate. Falha alto: sem fixture não pode virar verde silencioso. */
@@ -72,12 +72,12 @@ function talAdmin(): User
     return $admin;
 }
 
-function talTitulo(User $admin): void
+function talTitulo(User $admin, string $tipo): void
 {
     DB::table('fin_titulos')->insert([
-        'business_id' => $admin->business_id, 'origem' => 'manual', 'origem_id' => TAL_ORIGEM_ID,
-        'numero' => TAL_NUMERO, 'tipo' => 'receber', 'status' => 'aberto',
-        'cliente_descricao' => 'Cliente E2E ao lado', 'valor_total' => 150.00, 'valor_aberto' => 150.00,
+        'business_id' => $admin->business_id, 'origem' => 'manual', 'origem_id' => $tipo === 'pagar' ? TAL_ORIGEM_ID + 1 : TAL_ORIGEM_ID,
+        'numero' => TAL_NUMERO, 'tipo' => $tipo, 'status' => 'aberto',
+        'cliente_descricao' => $tipo === 'pagar' ? 'Fornecedor E2E ao lado' : 'Cliente E2E ao lado', 'valor_total' => 150.00, 'valor_aberto' => 150.00,
         'moeda' => 'BRL', 'emissao' => now()->toDateString(), 'vencimento' => now()->addDays(10)->toDateString(),
         'competencia_mes' => now()->format('Y-m'), 'parcela_numero' => 1, 'parcela_total' => 1,
         'created_by' => $admin->id, 'updated_by' => $admin->id, 'created_at' => now(), 'updated_at' => now(),
@@ -85,11 +85,11 @@ function talTitulo(User $admin): void
 }
 
 /** Abre o endereço da ficha no quadro de 576px e espera a linha do título. */
-function talAbrir()
+function talAbrir(string $tipo = 'receber')
 {
     $admin = talAdmin();
-    talTitulo($admin);
-    $alvo = '/financeiro/unificado?'.http_build_query(['lente' => 'receber', 'busca' => TAL_NUMERO, 'lado' => '1']);
+    talTitulo($admin, $tipo);
+    $alvo = '/financeiro/unificado?'.http_build_query(['lente' => $tipo, 'busca' => TAL_NUMERO, 'lado' => '1']);
     $page = visit('/_visreg-login/'.$admin->id.'?to='.urlencode($alvo))->resize(576, 900);
     for ($i = 0; $i < 60; $i++) {
         if ($page->script("document.body.innerText.includes('".TAL_NUMERO."')") === true) {
@@ -149,4 +149,18 @@ it('UC-FUNI-18 · o título a receber abre ao lado: sem menu e cabe em 576px', f
 
 it('UC-FUNI-18 · o título ao lado abre sem erro de JS e no axe', function () {
     talAbrir()->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
+});
+
+it('UC-FUNI-19 · o título a pagar abre ao lado: sem menu e cabe em 576px', function () {
+    $m = talMedir(talAbrir('pagar'));
+
+    expect($m['lado'])->toBe('1')
+        ->and($m['moldura'])->toBe('lado')
+        ->and($m['menu'])->toBeFalse()
+        ->and($m['vazam'])->toBe([])
+        ->and($m['rolagem'])->toBeFalse();
+});
+
+it('UC-FUNI-19 · o título a pagar ao lado abre sem erro de JS e no axe', function () {
+    talAbrir('pagar')->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });
