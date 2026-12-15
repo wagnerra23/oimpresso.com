@@ -40,6 +40,25 @@ final class TelaDoCartao
     }
 
     /**
+     * Os registros que o motor usou nesta decisão, para abrir ao lado da conversa da Jana (ADR 0501).
+     * `destaque` é o campo que pesou. Só ids que a tarefa já guarda; quem abre confere empresa e permissão.
+     *
+     * @param  array<string, mixed>  $explicacao
+     * @return list<array{tipo: string, id: int, rotulo: string, valor: float, destaque: string}>
+     */
+    public static function ligadas(array $explicacao): array
+    {
+        $ligadas = [];
+        foreach ((array) ($explicacao['titulos'] ?? []) as $id => $valor) {
+            if ((int) $id > 0 && is_numeric($valor)) {
+                $ligadas[] = ['tipo' => 'titulo', 'id' => (int) $id, 'rotulo' => 'Título', 'valor' => (float) $valor, 'destaque' => 'vencimento'];
+            }
+        }
+
+        return $ligadas;
+    }
+
+    /**
      * @param  array<string, mixed>  $explicacao
      * @return array{rotulo: string, href: string}
      */

@@ -9,7 +9,7 @@ parent_module: Forja
 related_adrs: [70, 93, 496, 497, 498]
 related_us: [US-FORJA-012, US-FORJA-014, US-FORJA-015, US-FORJA-016, US-FORJA-018]
 tier: B
-charter_version: 9
+charter_version: 10
 ---
 
 # Page Charter — /forja/motor (Decisões do dia)
@@ -56,7 +56,7 @@ muda: o motor no máximo sugere subir.
 | `regrasCliente` | `forja_motor_regras_cliente` | `[{id, contato_id, cliente, tipo (nao_cobrar, tom), valor, criada_em}]` |
 | `regrasEnvio` | `forja_motor_degraus` (desde a onda B; a antiga `forja_motor_regras_envio` ficou como histórico) | `[{id, acao, limite_valor, min_titulos_pagos, ativo, atualizada_em}]` (ADR 0498): `ativo` = o tipo está em "Faz e me avisa" |
 | `motivosRecusa` | `DecisaoDoDono::MOTIVOS` | `[{chave, rotulo}]`: bom_pagador, ja_falei, valor_errado, nao_e_hora, outro |
-| `conversa` | `forja_motor_conversas` da empresa | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
+| `conversa` | a conversa aberta da pessoa com a Jana, pelo contrato `HistoricoDaConversa` (UC-MOTOR-417) | últimas 10 trocas `[{id, pergunta, resposta, fontes, redigido_por, acoes, criada_em}]`, da mais antiga para a mais nova; `acoes` refeitas das fontes com o estado de agora (`ConversaComDono::acoesDasFontes`) |
 | `avisoCelular` | `forja_motor_politicas.resumo_whatsapp` + `hora_resumo` + config + `CanalDoUsuarioWhatsapp::situacao` | `{empresa, sistema, horas, hora, horarios, problema}` para "Avisos no meu WhatsApp" (US-FORJA-014): ligado na empresa, chave geral, hora do resumo, horas que a tela oferece e a frase do que impede o envio (ex.: "o celular do dono precisa ser diferente do número do canal") |
 | `desfazer` | `forja_motor_tarefas` aprovadas, não executadas, com `desfazer_ate` no futuro | `[{lote, ate, tarefas[{id, titulo, cliente}]}]`: o que ainda dá para desfazer (onda B); um lote vira um grupo só |
 | `valoresParaConfirmar` | `fin_titulo_valor_pendencias` pendentes da empresa (só para o dono) | `[{id, titulo_id, numero, cliente, tipo, valor_anterior, valor_novo, solicitado_por, solicitado_em}]`: valor de título mudado pelo financeiro esperando o dono (decisão [W] 2026-12-14, UC-MOTOR-410..412) |
@@ -234,7 +234,8 @@ O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do t�
   nunca a pergunta. Todo número do texto dela tem de existir na resposta da regra, senão fica a da
   regra (`redigido_por = regra`), a mesma conferência do resumo da manhã.
 - Pergunta com até 500 caracteres; até 30 perguntas por hora por usuário (`RateLimiter`, chave
-  `forja-motor-conversa:<user>`). Cada troca fica em `forja_motor_conversas` (por empresa).
+  `forja-motor-conversa:<user>`). Cada troca fica na conversa da pessoa com a Jana
+  (`HistoricoDaConversa`, UC-MOTOR-417); `forja_motor_conversas` guarda só as de antes de 2026-12-14.
 - A tela tem o espaço `{/* slot: relatório mensal */}` entre o caixa e as propostas, reservado
   para o relatório mensal.
 - Intenções novas (antes de cobrar, só quando a pergunta não pede para decidir): "maiores

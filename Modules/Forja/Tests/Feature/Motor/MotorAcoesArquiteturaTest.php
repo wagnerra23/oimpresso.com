@@ -48,8 +48,9 @@ it('toda ação que toca num canal confere envio_cliente antes da primeira chama
         $guarda = preg_match('/->chave->(estado|ligado)\\(\\$businessId\\)[^\\n]*envio_cliente/', $src, $g, PREG_OFFSET_CAPTURE);
         expect($guarda)->toBe(1, 'ação envia sem conferir envio_cliente: '.basename($arq));
         expect($g[0][1])->toBeLessThan($posEnvio, 'a trava de envio_cliente vem depois do envio em '.basename($arq));
-        // A lista de ações que podem mandar (envio_cliente_acoes): fora dela, nunca envia.
-        $lista = preg_match('/->chave->acaoNaLista\\(\\$this->acaoTipo\\(\\)\\)[^\\n]*envio_cliente_acoes/', $src, $l, PREG_OFFSET_CAPTURE);
+        // A lista de ações que podem mandar (envio_cliente_acoes, mais a chave por empresa da etapa 5
+        // da tela única): fora dela, nunca envia.
+        $lista = preg_match('/->chave->acaoNaLista(DaEmpresa)?\\(\\$this->acaoTipo\\(\\)(, \\$businessId)?\\)[^\\n]*envio_cliente_acoes/', $src, $l, PREG_OFFSET_CAPTURE);
         expect($lista)->toBe(1, 'ação envia sem conferir a lista envio_cliente_acoes: '.basename($arq));
         expect($l[0][1])->toBeLessThan($posEnvio, 'a trava da lista vem depois do envio em '.basename($arq));
     }

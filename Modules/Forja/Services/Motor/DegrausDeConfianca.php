@@ -16,6 +16,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
+use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
@@ -102,12 +103,13 @@ class DegrausDeConfianca
      * O motor só faz sozinho o que ele sabe executar: ação com executor que é interna (rascunho de
      * compra) ou que está na lista de envio ao cliente. Ação sem executor (revisar, renovar...) é o
      * dono que faz: no máximo "aprovo em lote". O recado a fornecedor, funcionário ou parceiro
-     * (onda B) também não: cada texto é único e só sai com o recibo do que o dono viu.
+     * (onda B) também não: cada texto é único e só sai com o recibo do que o dono viu. Aprovar
+     * pagamento nunca: só com o sim do dono naquele cartão.
      */
     public function podeFazerSozinho(string $acao): bool
     {
         $executavel = $this->executor->acao($acao);
-        if ($executavel === null || $executavel instanceof AcaoAPessoa) {
+        if ($executavel === null || $executavel instanceof AcaoAPessoa || $executavel instanceof AprovarPagamentoAcao) {
             return false;
         }
 
@@ -125,6 +127,10 @@ class DegrausDeConfianca
     /** @return list<string> */
     public function permitidos(string $acao): array
     {
+        if ($acao === AprovarPagamentoAcao::ACAO) {
+            return [Degrau::CADA_UM]; // pagamento: um cartão por vez, nem lote (DecisaoDoDono::aprovarLote recusa)
+        }
+
         return $this->podeFazerSozinho($acao) ? Degrau::ORDEM : [Degrau::CADA_UM, Degrau::LOTE];
     }
 
