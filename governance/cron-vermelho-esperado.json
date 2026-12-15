@@ -1,3 +1,22 @@
 {
-  "silencios": []
+  "silencios": [
+    {
+      "workflow": "jana-ragas-canary.yml",
+      "razao": "Mesma causa do gate, consertada no main pelo #12473: o juiz gpt-6-luna respondia HTTP 400 unsupported_value em todas as chamadas e o runner registrou MEDIÇÃO FALHOU (não é regressão). workflow_dispatch 49559886681 no main 0abed74 passou em modo REAL. Aguarda a run diária de 16/12 06:00 UTC.",
+      "expira_em": "2026-12-17",
+      "declarado_por": "W (proposto por Claude no PR; vale pelo merge do W)"
+    },
+    {
+      "workflow": "jana-ragas-gate.yml",
+      "razao": "Causa consertada no main pelo #12473 (o juiz gpt-6-luna recusava temperature com HTTP 400 unsupported_value e as 51 perguntas zeravam). workflow_dispatch 49559894471 no main 0abed74 passou: faithfulness 1.0000, relevancy 0.7157. Aguarda a run agendada de segunda 21/12 08:00 UTC substituir a vermelha de 15/12.",
+      "expira_em": "2026-12-22",
+      "declarado_por": "W (proposto por Claude no PR; vale pelo merge do W)"
+    },
+    {
+      "workflow": "route-hits-export.yml",
+      "razao": "Falha externa e passageira: em 14/12 21:37-21:52 UTC o runner não alcançou o Hostinger (curl /login 000 x5 e ssh Connection timed out). workflow_dispatch 49548796881 em 15/12 13:16 UTC passou com SSH OK e 19931 bytes exportados (#12488). Aguarda a run agendada de segunda 21/12 04:30 UTC.",
+      "expira_em": "2026-12-22",
+      "declarado_por": "W (proposto por Claude no PR; vale pelo merge do W)"
+    }
+  ]
 }
