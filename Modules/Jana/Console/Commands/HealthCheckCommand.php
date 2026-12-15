@@ -168,6 +168,7 @@ class HealthCheckCommand extends Command
             $this->checkLangfuseTraceUptime24h(),
             $this->checkOnlineEvalScoreUptime7d(),
             $this->checkLlmProviderQuota(),
+            $this->checkIaFora(),
             $this->checkDbWriteCanary(),
             $this->checkDbStorageQuota(),
             $this->checkMcpIndexSyncGap(),
@@ -1906,6 +1907,28 @@ class HealthCheckCommand extends Command
      * @see Modules\Jana\Services\TaskRegistry\HitlEscalationService
      * @see memory/requisitos/Jana/LICOES-OPERACAO.md  L-OP-005
      */
+    /**
+     * Check `ia_fora` — a IA está em queda agora, pelo MonitorDaIa (falhas reais das chamadas,
+     * não sonda). Advisory: a queda já é avisada ao dono pelo próprio monitor (WhatsApp + e-mail,
+     * L-OP-006); aqui ela só fica visível na tabela, sem dobrar o exit code do `llm_provider_quota`.
+     */
+    protected function checkIaFora(): array
+    {
+        $estado = app(\Modules\Jana\Services\IaFora\MonitorDaIa::class)->estado();
+
+        return [
+            'name' => 'ia_fora',
+            'ok' => $estado === null,
+            'advisory' => true,
+            'value' => $estado === null ? 'respondendo' : $estado['motivo'],
+            'threshold' => 'IA respondendo',
+            'message' => $estado === null
+                ? 'A IA está respondendo'
+                : "IA FORA desde {$estado['desde']} ({$estado['motivo']}, {$estado['falhas']} falhas) — "
+                    . ($estado['avisado'] ? 'dono avisado' : 'aviso espera o horário comercial'),
+        ];
+    }
+
     protected function checkLlmProviderQuota(): array
     {
         // A sonda faz UMA chamada externa à conta paga: só em produção. Em dev/CI não
