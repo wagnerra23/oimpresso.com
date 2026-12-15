@@ -13,6 +13,8 @@ export type GatewayKey =
   | 'sicoob_api'
   // Cora Integração Direta (mTLS · boleto v2 com Pix) — [W] 2026-12-15
   | 'cora'
+  // Sicredi API Cobrança (boleto híbrido, x-api-key + código de acesso) — [W] 2026-12-15
+  | 'sicredi_api'
   // CNAB drivers (Onda 4f.cnab — ADR 0170-bancos-nativos-top5-drivers-separados v3 Wagner 2026-05-26)
   | 'bradesco_cnab' | 'itau_cnab' | 'bb_cnab' | 'santander_cnab' | 'caixa_cnab'
   | 'sicoob_cnab' | 'ailos_cnab' | 'sicredi_cnab' | 'cresol_cnab' | 'banrisul_cnab' | 'btg_cnab';
@@ -231,6 +233,24 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ],
     recommendedFor: 'Conta PJ Cora · boleto com Pix e aviso de pagamento',
     credentialSource: { url: 'https://developers.cora.com.br/docs/instrucoes-iniciais', label: 'Cora → Integrações via APIs → Integração Direta' },
+  },
+  sicredi_api: {
+    key: 'sicredi_api', nome: 'Sicredi API', sigla: 'SR',
+    dot: 'bg-lime-700', bg: 'bg-lime-50', fg: 'text-lime-800', border: 'border-lime-300',
+    tipos: ['boleto'],
+    ambientes: ['sandbox', 'production'],
+    cred: 'API Cobrança · x-api-key + código de acesso + cooperativa/posto/beneficiário · sem certificado',
+    pricing: {
+      boleto: 'conforme a tarifa da cooperativa',
+    },
+    requirements: [
+      'Conta PJ em cooperativa Sicredi com cobrança liberada',
+      'Access token (x-api-key) do Portal do Desenvolvedor Sicredi',
+      'Código de acesso gerado no Internet Banking (Cobrança → Código de Acesso)',
+      'Aviso de pagamento (webhook) só em produção',
+    ],
+    recommendedFor: 'PJ associada Sicredi · boleto híbrido com Pix e aviso de liquidação',
+    credentialSource: { url: 'https://developer.sicredi.com.br', label: 'Portal do Desenvolvedor Sicredi → API Cobrança' },
   },
   pagarme: {
     key: 'pagarme', nome: 'Pagar.me', sigla: 'PG',
