@@ -1,5 +1,5 @@
 /**
- * Ficha da OS · rascunho da Jana (UC-CVOSF-08 · UC-JUNICA-34).
+ * Ficha da OS · rascunho da Jana (UC-CVOSF-09 · UC-JUNICA-34).
  *
  * A Jana preenche a etapa pela conversa; a ficha mostra o de → para e só grava no Salvar, que é o mesmo
  * POST de avançar etapa com o id do rascunho. Descartar fecha o rascunho. Vencido: só descartar.
@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe('Ficha da OS · rascunho da Jana', () => {
-  it('UC-CVOSF-08 · mostra o de → para e o Salvar manda a etapa com o id do rascunho', async () => {
+  it('UC-CVOSF-09 · mostra o de → para e o Salvar manda a etapa com o id do rascunho', async () => {
     const f = fetchOk();
     render(ficha(rascunho()));
 
@@ -62,7 +62,7 @@ describe('Ficha da OS · rascunho da Jana', () => {
     expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ etapa: 'finalizando', rascunho: 31 });
   });
 
-  it('UC-CVOSF-08 · Descartar fecha o rascunho pela rota da Jana e não toca a OS', async () => {
+  it('UC-CVOSF-09 · Descartar fecha o rascunho pela rota da Jana e não toca a OS', async () => {
     const f = fetchOk();
     render(ficha(rascunho()));
 
@@ -72,7 +72,7 @@ describe('Ficha da OS · rascunho da Jana', () => {
     expect(f.mock.calls[0][0]).toBe('/ia/unica/rascunhos/31/descartar');
   });
 
-  it('UC-CVOSF-08 · rascunho vencido não tem Salvar, só Descartar', () => {
+  it('UC-CVOSF-09 · rascunho vencido não tem Salvar, só Descartar', () => {
     render(ficha(rascunho(true)));
 
     expect(screen.getByText('A OS mudou depois que a Jana preencheu')).toBeTruthy();
@@ -80,7 +80,7 @@ describe('Ficha da OS · rascunho da Jana', () => {
     expect(screen.getByRole('button', { name: 'Descartar' })).toBeTruthy();
   });
 
-  it('UC-CVOSF-08 · sem rascunho, a ficha não mostra o aviso', () => {
+  it('UC-CVOSF-09 · sem rascunho, a ficha não mostra o aviso', () => {
     render(ficha(null));
 
     expect(document.querySelector('[data-contract="rascunho-jana"]')).toBeNull();

@@ -68,7 +68,7 @@ export interface ApontamentoOs {
   situacao: 'em_andamento' | 'finalizado' | 'cancelado';
   observacoes: string | null;
 }
-/** Mudança que a Jana preencheu pela conversa e espera a pessoa salvar (UC-JUNICA-34 · UC-CVOSF-08). */
+/** Mudança que a Jana preencheu pela conversa e espera a pessoa salvar (UC-JUNICA-34 · UC-CVOSF-09). */
 export interface RascunhoJana {
   id: number;
   campos: { campo: string; rotulo: string; de: string; para: string; de_rotulo: string; para_rotulo: string }[];
@@ -410,7 +410,7 @@ export default function Ordem({
 }
 
 /**
- * A Jana preencheu, a pessoa salva (UC-CVOSF-08). Salvar é o mesmo avançar etapa da tela, com o id do
+ * A Jana preencheu, a pessoa salva (UC-CVOSF-09). Salvar é o mesmo avançar etapa da tela, com o id do
  * rascunho: a permissão e a regra de etapa são conferidas de novo no servidor. Se a OS mudou depois que a
  * Jana preencheu, o rascunho está vencido: só dá para descartar e pedir de novo.
  */

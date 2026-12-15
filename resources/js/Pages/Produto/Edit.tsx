@@ -33,6 +33,7 @@ import type { PrecoSimples } from './_components/formulario/precos';
 import { camposDaGradeEditada, gradeEditadaInicial } from './_components/formulario/gradeEditar';
 import type { GradeGravada } from './_components/formulario/gradeEditar';
 import type { Folheto } from './_components/formulario/envioMidia';
+import { textoDaOrigem, type TipoDeOrigem } from './_components/tipo-do-item';
 import type {
   NaturezaFiscalProduto,
   NumeroCampoPersonalizado,
@@ -60,6 +61,9 @@ interface ProdutoEditModel {
   taxType: 'inclusive' | 'exclusive';
   /** Origem da mercadoria, tabela A da NF-e (0–8). */
   origemMercadoria?: number;
+  /** UC-PEDIT-37: o tipo do item (null = não informado) e como o tipo veio do Delphi (só leitura). */
+  tipoItem?: string | null;
+  tipoOrigem?: TipoDeOrigem | null;
   ncm?: string | null;
   cest?: string | null;
   pesoLiquido?: number | string | null;
@@ -159,6 +163,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
   // UC-PEDIT-11: o NCM gravado, só dígitos. Só vai no envio se a pessoa mexeu nele: um NCM antigo
   // fora do formato não pode impedir a edição de outro campo.
   const ncmGravado = ncmDoCadastro(p.ncm);
+  const tipoItemGravado = p.tipoItem ?? '';
   // UC-PEDIT-12: o CEST segue a mesma regra do NCM.
   const cestGravado = cestDoCadastro(p.cest);
   // UC-PEDIT-33: a descrição gravada pela tela antiga vem com HTML (editor rico). A caixa mostra o
@@ -202,6 +207,7 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     tax: p.tax ?? '',
     tax_type: p.taxType,
     origem_mercadoria: p.origemMercadoria ?? 0,
+    tipo_item: tipoItemGravado,
     ncm: ncmGravado,
     cest: cestGravado,
     barcode_type: p.barcodeType,
@@ -233,13 +239,15 @@ function EditarCompleto(props: ProdutoEditPageProps) {
     // O botão do rodapé diz a tela seguinte (submit_type, o mesmo do Blade); sem ele, volta à lista.
     const envio = tipoDeEnvio(e);
     transform((d) => {
-      const { ncm, cest, ...resto } = d;
+      const { ncm, cest, tipo_item, ...resto } = d;
       return {
         ...resto,
         product_description: descricaoParaEnvio(p.productDescription, descricaoInicial, String(d.product_description ?? '')),
         ...(envio ? { submit_type: envio } : {}),
         ...(ncm !== ncmGravado ? { ncm } : {}),
         ...(cest !== cestGravado ? { cest } : {}),
+        // UC-PEDIT-37: só vai quando a pessoa mudou o tipo do item.
+        ...(tipo_item !== tipoItemGravado ? { tipo_item } : {}),
         ...camposDoPrecoEditado(precoGravado, preco, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDaGradeEditada(gradeGravada, gradeLinhas, aliquotaDoImposto(d.tax, props.taxAttributes), String(d.tax) !== String(impostoGravado)),
         ...camposDoMetodoCusto(props.metodoCusto, metodoCusto),
@@ -279,6 +287,10 @@ function EditarCompleto(props: ProdutoEditPageProps) {
                   <span data-testid="produto-ultima-alteracao">
                     {p.sku ? '· ' : ''}Última alteração {p.ultimaAlteracao}
                   </span>
+                ) : null}
+                {/* UC-PEDIT-37: só leitura, só quando o produto veio do Delphi. */}
+                {textoDaOrigem(p.tipoOrigem) ? (
+                  <span data-testid="produto-tipo-origem">· Veio do Delphi como {textoDaOrigem(p.tipoOrigem)}</span>
                 ) : null}
               </div>
             </div>
