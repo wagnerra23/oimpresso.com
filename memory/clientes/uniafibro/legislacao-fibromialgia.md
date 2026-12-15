@@ -17,7 +17,8 @@ related:
 > **Este levantamento é da VivaFibro e não vai para o site** ([W] 15/12/2026: *"deixar isso só na vivafibro"*,
 > *"isso vale ouro"*). As leis novas daqui entram só na biblioteca do sistema, pelo arquivo
 > [`Modules/Associacoes/Resources/dados-leis-vivafibro.php`](../../../Modules/Associacoes/Resources/dados-leis-vivafibro.php)
-> (importado com `publicar_site = 0`). O site continua só com o que já estava em
+> (importado com `publicar_site = 0`), que traz **todo** o levantamento: leis, decretos, projetos (como "proposta"),
+> leis revogadas, suspensas e as não localizadas, cada uma com a nota do que se sabe. O site continua só com o que já estava em
 > [`resources/uniafibro/rede.php`](../../../resources/uniafibro/rede.php); não acrescente leis lá sem [W] pedir.
 >
 > **Pesquisas:** SC e Grande Florianópolis em 15/12/2026 no e-Legis da Alesc, nas Câmaras de Florianópolis e
