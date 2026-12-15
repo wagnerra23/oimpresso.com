@@ -242,7 +242,7 @@ Comunicação visual preenchida quando ela couber ao lado.
 
 ## 8. Telas ao lado de verdade — etapas
 
-Casos de uso: UC-JUNICA-27 a 37 em `resources/js/Pages/Jana/TelaUnica.casos.md`. Cada tela adaptada ganha o caso
+Casos de uso: UC-JUNICA-27 a 37 (previstos, abaixo). Cada tela adaptada ganha o caso
 "abre ao lado" no `.casos.md` dela, e o teste que ela já tem passa a rodar também no modo lateral: um teste por tela,
 não um por tela e outro por painel.
 
@@ -262,3 +262,90 @@ para todas as telas: a moldura sem menu (etapa 1) e a proposta da Jana guardada 
 destaca (etapa 2). O que cada tela paga: caber em cerca de 576 px e ler a proposta no próprio formulário; o salvar,
 as regras e os testes continuam os dela. Pesquisa e medição no código em
 [`2026-12-15-arte-registro-ao-lado-da-conversa.md`](../../sessions/2026-12-15-arte-registro-ao-lado-da-conversa.md).
+
+### Casos previstos (UC-JUNICA-27 a 37)
+
+Ids reservados. Cada caso passa para `resources/js/Pages/Jana/TelaUnica.casos.md` no PR que o constrói, junto com o
+teste que o cita; o `casos-gate` não aceita caso no contrato sem teste.
+
+> **UC-JUNICA-27 a 37: telas ao lado de verdade** (decisão de [W] em 2026-12-15, papéis no `RUNBOOK-tela-unica.md` §7).
+> A pessoa pede, a Jana encontra e abre a **mesma tela do sistema** ao lado; a pessoa ou a Jana modificam ali. A Jana
+> preenche o formulário e espera a pessoa **Salvar**, como o Claude Code mostra a mudança e espera o aceite. Ainda
+> não construídos.
+
+#### UC-JUNICA-27 — [T0] Pedir no chat abre a tela do registro ao lado
+**Aceite:** A pessoa pede ("abre o orçamento do João", "mostra a OS 123") e a Jana encontra o registro pela busca do
+módulo dono e abre a tela dele ao lado da conversa, no modo lateral, sem o menu do sistema. Mais de um registro
+possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não pode ver, de outra empresa ou inexistente:
+"não encontrei", sem dizer qual motivo. Abrir não muda nada.
+
+**Regressão que defende:** abrir registro de outra empresa, ou a Jana "adivinhar" um registro quando havia dúvida.
+
+#### UC-JUNICA-28 — A tela ao lado é a mesma tela do sistema
+**Aceite:** A lateral mostra a tela real do módulo (a mesma rota, o mesmo controlador, as mesmas funções), cabendo
+em cerca de 45% de uma tela de 1280px. Não existe uma segunda tela nem um resumo com outras regras. O que não cabe
+ao lado (relatório largo, impressão) tem "Abrir a tela inteira". O teste que a tela já tem roda também no modo lateral.
+
+**Regressão que defende:** duas telas para o mesmo registro, com funções e regras que se separam com o tempo.
+
+#### UC-JUNICA-29 — [T0] A pessoa edita ao lado e a conversa sabe o que mudou
+**Aceite:** A pessoa muda um campo na tela ao lado e salva. A gravação é a da tela (mesma validação, mesma
+permissão, mesma auditoria). Depois de salvar, a tela recarrega e a conversa recebe uma linha curta do que mudou
+("Prazo da OS 123: 18/12 → 20/12"), que a Jana usa na próxima resposta.
+
+**Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
+
+#### UC-JUNICA-30 — [T0] A Jana preenche o formulário e espera a pessoa salvar
+**Aceite:** A pessoa pede uma mudança ("muda o prazo da OS 123 para sexta", "põe 10% de desconto no orçamento do
+João"). A Jana abre a tela ao lado com o formulário já preenchido, cada campo alterado marcado com o valor de antes e
+o novo, e uma linha dizendo o que ela mudou. **Nada é gravado** até a pessoa tocar em **Salvar**. **Descartar** volta
+tudo ao que estava. A pessoa pode ajustar o rascunho à mão antes de salvar. Trocar de conversa ou fechar a aba com
+rascunho aberto pergunta antes.
+
+**Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
+
+#### UC-JUNICA-31 — [T0] A Jana só preenche o que a pessoa pode mudar
+**Aceite:** O rascunho passa pela mesma regra da tela para a pessoa da sessão: campo que ela não pode editar não é
+preenchido, e a Jana diz que esse ela não pode mudar. Registro de outra empresa nunca abre. A permissão é conferida
+no servidor ao preencher e de novo ao salvar.
+
+**Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
+
+#### UC-JUNICA-32 — [T0] Valor e estoque: o módulo calcula, a IA não
+**Aceite:** Em mudança que mexe em valor ou estoque, a Jana preenche só as entradas (item, quantidade, medida,
+desconto); total, preço, imposto e saldo são calculados pelo módulo antes de aparecer na tela, com o antes → depois.
+Salvar grava exatamente o que foi mostrado. Se o cadastro mudou entre mostrar e salvar, a tela avisa, recalcula e
+pede para salvar de novo. Envio a cliente nunca sai do salvar sem dizer isso no botão.
+
+**Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
+
+#### UC-JUNICA-33 — Outro mudou o registro enquanto o rascunho esperava
+**Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: a tela mostra
+o que mudou e pede para refazer o rascunho sobre o registro novo.
+
+**Regressão que defende:** apagar sem aviso a mudança de um colega.
+
+#### UC-JUNICA-34 — Desfazer depois de salvar, onde o módulo permite
+**Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar (como a mensagem hoje,
+5 min). Onde não há volta (nota emitida, mensagem enviada), o botão Salvar diz isso antes.
+
+**Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
+
+#### UC-JUNICA-35 — O cartão fica para o que não tem tela
+**Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
+15). Mudança num registro que tem tela ao lado é sempre o formulário (UC-JUNICA-30). O orçamento pela conversa
+(UC-JUNICA-23) passa a abrir a calculadora da Comunicação visual preenchida quando ela couber ao lado.
+
+**Regressão que defende:** dois jeitos de confirmar a mesma mudança.
+
+#### UC-JUNICA-36 — Telas abertas em abas, guardadas por conversa
+**Aceite:** Até três telas abertas, em abas (UC-JUNICA-24). Cada conversa guarda as dela: trocar de conversa mostra as
+abas daquela e a que estava ativa; aba com rascunho não salvo fica marcada.
+
+**Regressão que defende:** perder o rascunho ou a tela aberta ao trocar de conversa.
+
+#### UC-JUNICA-37 — No celular a tela cobre a conversa
+**Aceite:** Estreito, a tela ao lado abre por cima da conversa, que continua viva por baixo; "Voltar à conversa" não
+perde o rascunho.
+
+**Regressão que defende:** a tela espremida ao lado da conversa num celular.
