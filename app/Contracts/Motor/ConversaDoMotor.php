@@ -13,11 +13,13 @@ namespace App\Contracts\Motor;
  * empresa e conferidos: ela é a fonte da verdade, a Jana só repassa e mostra os links dos cartões.
  *
  * O que este contrato garante:
- *  - SÓ LEITURA: nunca cria proposta de cobrança nem regra do dono, nunca muda o degrau de
- *    confiança de um tipo de tarefa, nunca aprova, recusa, parqueia
- *    ou envia nada, e não grava a troca. Pedido que criaria algo ("cobra o João", "não cobrar o
- *    João") volta com uma frase pedindo para o dono fazer isso em "Pergunte ao motor", na tela do
- *    motor, com o link. Aprovar é só no cartão do motor, onde o dono vê a mensagem exata.
+ *  - NUNCA DECIDE NEM ENVIA: não aprova, recusa, parqueia nem manda nada, não cria a regra de não
+ *    cobrar, não muda o degrau de confiança de um tipo de tarefa e não grava a troca. Pedido desses
+ *    ("não cobrar o João") volta com uma frase pedindo para o dono fazer isso em "Pergunte ao
+ *    motor", na tela do motor, com o link. Aprovar é só no cartão, onde o dono vê a mensagem exata.
+ *  - MONTA O CARTÃO pedido pelo dono ({@see INTENCOES_QUE_MONTAM_CARTAO}): "cobra o João" e "avisa o
+ *    João da produção que..." viram proposta à espera dele, e `cartoes` diz quais são, para a tela
+ *    mostrar o cartão na conversa (RUNBOOK-tela-unica, etapa 3).
  *  - EXCEÇÃO, os pedidos ao gerente ({@see INTENCOES_DO_GERENTE}): lembrete ("me lembra sexta de
  *    ligar pro fornecedor"), rotina ("todo dia 5 me mostra quem está devendo"), vigia ("avisa se a
  *    lona baixar de 10 rolos") e tarefa do gerente ("cobra todos os vencidos acima de 30 dias") são
@@ -34,18 +36,24 @@ namespace App\Contracts\Motor;
  * ServiceProvider. Sem a Forja, vale {@see Nulo\SemConversaDoMotor}: ninguém tem o motor.
  *
  * @phpstan-type AcaoDoMotor array{rotulo: string, url: string}
- * @phpstan-type RespostaDoMotor array{resposta: string, acoes: list<AcaoDoMotor>, atendida: bool}
+ * @phpstan-type RespostaDoMotor array{resposta: string, acoes: list<AcaoDoMotor>, atendida: bool, cartoes?: list<int>}
  */
 interface ConversaDoMotor
 {
     /**
      * Intenções da conversa do motor que CRIAM ou MUDAM algo: proposta de cobrança, regra "não
      * cobrar", cartão de mensagem a fornecedor, funcionário ou parceiro (onda B) e o degrau de
-     * confiança de um tipo de tarefa ("faz e me avisa", onda B). Fora da Jana. Onda C: a memória do
+     * confiança de um tipo de tarefa ("faz e me avisa", onda B). O MCP de leitura recusa todas; a
+     * Jana recusa todas menos {@see INTENCOES_QUE_MONTAM_CARTAO}. Onda C: a memória do
      * dono ("lembra que", "esquece", "já falei com ele") também: a Jana LÊ a memória
      * ("o que você sabe de mim?") mas nunca escreve nela.
      */
     public const INTENCOES_QUE_CRIAM = ['cobrar', 'nao_cobrar', 'degrau', 'recado', 'memoria_lembrar', 'memoria_esquecer', 'ja_falei'];
+
+    /**
+     * As que a Jana atende na conversa: só montam um cartão, que espera o sim do dono. Nada sai.
+     */
+    public const INTENCOES_QUE_MONTAM_CARTAO = ['cobrar', 'recado'];
 
     /**
      * Intenções de pedido ao gerente (onda B), atendidas também pelo chat: lembrete, rotina, vigia e
@@ -74,10 +82,11 @@ interface ConversaDoMotor
     public function precisaDeRespostaDeAgora(string $pergunta): bool;
 
     /**
-     * Pergunta ao motor, só leitura. `resposta` é o texto para o dono; `acoes` são links absolutos
+     * Pergunta ou pedido ao motor. `resposta` é o texto para o dono; `acoes` são links absolutos
      * para telas do motor (o cartão citado, a conferência), nunca uma ação que aprove ou envie;
      * `atendida` = false quando a pergunta não foi respondida pelo motor (não é o dono, pedido que
-     * cria algo, pergunta inválida, limite por hora ou motor indisponível) e `resposta` diz por quê.
+     * cria regra, pergunta inválida, limite por hora ou motor indisponível) e `resposta` diz por quê.
+     * `cartoes` traz os cartões que o pedido montou, ou que já esperavam o dono por esse pedido.
      *
      * @return RespostaDoMotor
      */
