@@ -20,7 +20,7 @@ use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 /**
  * Os cartões do motor no app das lojas (Jana no app: conversa e topo do Início). Contrato:
  * GET  /api/app/motor/cartoes            → { cartoes, hoje, total, envio_ligado, motivos_recusa }
- * POST /api/app/motor/{tarefa}/decidir   → { ok, status, mensagem }
+ * POST /api/app/motor/{tarefa}/decidir   → { ok, status, mensagem, desfazer_ate }
  * GET  /api/app/motor/historico?dias=7|30 → { decisoes, dias }  (as já decididas, com o estado de cada uma)
  * POST /api/app/motor/{tarefa}/desfazer  → { ok, mensagem }       (na janela de desfazer, como na web)
  *
@@ -128,6 +128,8 @@ class AppMotorController extends MotorController
         return response()->json([
             'ok'       => true,
             'status'   => $t->status,
+            // Até quando o app mostra "Desfazer" na própria conversa (null = sem janela).
+            'desfazer_ate' => $t->desfazer_ate?->isFuture() === true ? $t->desfazer_ate->toIso8601String() : null,
             'mensagem' => match ($dados['decisao']) {
                 'aprovar'  => app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $this->textoDaAprovacao($businessId, $t)),
                 'parquear' => 'Parqueada. Volta a aparecer daqui a uma semana se ainda fizer sentido.',

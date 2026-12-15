@@ -15,7 +15,7 @@
 - O orçamento pedido pela conversa não vem (o "sim" dele grava o orçamento; segue no computador).
 
 `POST /api/app/motor/{id}/decidir { decisao:"aprovar"|"parquear"|"recusar", preparado_hash?, mensagem?, motivo_tipo?, motivo? }` →
-`200 { ok:true, status, mensagem }` (a frase de sempre: "Aprovada. A mensagem sai…").
+`200 { ok:true, status, mensagem, desfazer_ate }` (a frase de sempre: "Aprovada. A mensagem sai…"; `desfazer_ate` ISO enquanto dá para desfazer, senão null — o app mostra "Desfazer" na conversa).
 
 - Aprovar exige o `hash` da mensagem que o dono viu; com texto editado, manda `mensagem` junto. Hash
   velho → `422 { erro:"decisao", mensagem }` e nada é aprovado. Recusar exige `motivo_tipo` (e `motivo` no "outro").

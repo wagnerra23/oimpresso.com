@@ -322,8 +322,9 @@ it('UC-MOTOR-461 · desfazer pelo app na janela volta o cartão a proposta; de o
     $t = appMotorTarefa(APPMOTOR_BIZ, 10, [1 => 3000.0]);
     appMotorComo(7, APPMOTOR_BIZ);
     $hash = $this->getJson('/api/app/motor/cartoes')->json('cartoes.0.mensagem.hash');
-    $this->postJson('/api/app/motor/'.$t->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => $hash])->assertOk();
-    expect($t->refresh()->desfazer_ate)->not->toBeNull();
+    $resp = $this->postJson('/api/app/motor/'.$t->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => $hash])->assertOk();
+    expect($t->refresh()->desfazer_ate)->not->toBeNull()
+        ->and($resp->json('desfazer_ate'))->toBe($t->desfazer_ate->toIso8601String());
 
     appMotorComo(8, APPMOTOR_OUTRA);
     $this->postJson('/api/app/motor/'.$t->id.'/desfazer')->assertNotFound();
