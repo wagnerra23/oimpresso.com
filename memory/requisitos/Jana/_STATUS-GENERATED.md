@@ -133,6 +133,7 @@ authority: generated
 | UC-ALERTA-02 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-03 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-04 | Alertas | 🧪 aguarda veredito da lane |
+| UC-CVOSF-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-FLX-08 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JCHAT-01 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-02 | Chat | 🧪 aguarda veredito da lane |
@@ -226,8 +227,13 @@ authority: generated
 | UC-JUNICA-33 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-34 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-35 | TelaUnica | 🧪 aguarda veredito da lane |
+<<<<<<< HEAD
 | UC-JUNICA-36 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-39 | TelaUnica | 🧪 aguarda veredito da lane |
+=======
+| UC-JUNICA-37 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-38 | TelaUnica | 🧪 aguarda veredito da lane |
+>>>>>>> origin/claude/jana-rascunho-desfazer
 | UC-JUNICA-40 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-02 | Memoria | 🧪 aguarda veredito da lane |

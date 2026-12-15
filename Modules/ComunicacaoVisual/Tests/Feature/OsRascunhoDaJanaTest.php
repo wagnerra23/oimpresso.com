@@ -161,6 +161,54 @@ it('UC-JUNICA-34 · se a OS mudou depois que a Jana preencheu, a ficha marca o r
     expect(cvrFicha($this, $this->operador, $this->os)['rascunho']['vencido'])->toBeTrue();
 });
 
+it('UC-JUNICA-37 [T0] · se um colega salvou a OS depois que a Jana preencheu, o Salvar não sobrescreve e diz o que mudou', function () {
+    $r = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
+    $colega = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz);
+    expect(cvrAvancar($this, $colega, $this->os, ['etapa' => 'finalizando'])->getStatusCode())->toBe(200);
+
+    $resposta = cvrAvancar($this, $this->operador, $this->os, ['etapa' => 'finalizando', 'rascunho' => $r['rascunho']]);
+    $corpo = $resposta->getData(true);
+
+    expect($resposta->getStatusCode())->toBe(409)
+        ->and($corpo['mudou'])->toBe([[
+            'campo' => 'etapa', 'rotulo' => 'Etapa', 'era' => 'producao', 'agora' => 'finalizando',
+            'era_rotulo' => 'Produção', 'agora_rotulo' => 'Acabamento',
+        ]])
+        ->and($corpo['message'])->toStartWith('A OS '.$this->numero.' mudou depois que a Jana preencheu')
+        ->and(cvrEtapa($this->os))->toBe('finalizando')
+        // O rascunho segue aberto e a ficha o mostra vencido: a pessoa descarta e pede de novo.
+        ->and(DB::table('jana_rascunhos')->where('id', $r['rascunho'])->value('estado'))->toBe('aberto')
+        ->and(cvrFicha($this, $this->operador, $this->os)['rascunho']['vencido'])->toBeTrue();
+});
+
+it('UC-JUNICA-37 · o Salvar só vale com o rascunho aberto da própria pessoa e para a etapa que a Jana preencheu', function () {
+    $colega = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz);
+    $doColega = (new PreencherAoLadoTool($this->biz->id, $colega->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
+    $meu = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
+
+    $alheio = cvrAvancar($this, $this->operador, $this->os, ['etapa' => 'finalizando', 'rascunho' => $doColega['rascunho']]);
+    $outraEtapa = cvrAvancar($this, $this->operador, $this->os, ['etapa' => 'entrega', 'rascunho' => $meu['rascunho']]);
+
+    expect($alheio->getStatusCode())->toBe(409)
+        ->and($outraEtapa->getStatusCode())->toBe(422)
+        ->and(cvrEtapa($this->os))->toBe('producao')
+        ->and(DB::table('jana_rascunhos')->whereIn('id', [$doColega['rascunho'], $meu['rascunho']])->pluck('estado')->all())
+        ->toBe(['aberto', 'aberto']);
+});
+
+it('UC-JUNICA-38 · a OS só avança etapa: a Jana e a ficha dizem antes do Salvar que não tem volta', function () {
+    $r = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
+    $frase = 'Depois de salvar, a OS não volta para Produção: a tela só avança etapa.';
+
+    expect($r['sem_volta'])->toBe([$frase])
+        ->and(cvrFicha($this, $this->operador, $this->os)['rascunho']['campos'][0]['sem_volta'])->toBe($frase);
+
+    // A frase é verdade: depois de salvo, a própria tela recusa voltar para a etapa de antes.
+    cvrAvancar($this, $this->operador, $this->os, ['etapa' => 'finalizando', 'rascunho' => $r['rascunho']]);
+    expect(cvrAvancar($this, $this->operador, $this->os, ['etapa' => 'producao'])->getStatusCode())->toBe(422)
+        ->and(cvrEtapa($this->os))->toBe('finalizando');
+});
+
 it('UC-JUNICA-35 [T0] · só preenche o que a pessoa pode mudar, na própria empresa e pela regra da tela', function () {
     $semPermissao = (new PreencherAoLadoTool($this->biz->id, $this->soVer->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
     $daOutra = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', 'OS-1998-'.$this->sufixo, ['etapa' => 'finalizando'], null);
