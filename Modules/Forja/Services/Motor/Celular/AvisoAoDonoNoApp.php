@@ -234,7 +234,7 @@ final class AvisoAoDonoNoApp
     {
         $partes = array_map('intval', explode(':', $hora));
 
-        return ($partes[0] ?? 0) * 60 + ($partes[1] ?? 0);
+        return $partes[0] * 60 + ($partes[1] ?? 0);
     }
 
     private function agoraLocal(int $businessId, ?CarbonImmutable $agora): CarbonImmutable
