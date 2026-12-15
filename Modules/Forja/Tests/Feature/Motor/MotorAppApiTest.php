@@ -180,7 +180,7 @@ function appMotorRecibo(Tarefa $t): array
 
 beforeEach(function () {
     if (config('database.default') !== 'sqlite') {
-        $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
+        $this->markTestSkipped('tabelas sintéticas só no sqlite :memory:');
     }
     // O guard `api` do Passport precisa das chaves mesmo com Passport::actingAs.
     if (! file_exists(storage_path('oauth-public.key'))) {
