@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Celular;
 
-use App\Contracts\Notificacao\PushNoApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Notifications\Motor\AvisoDaJanaNotification;
 
 /**
- * A Jana fala primeiro: push no app do dono (pedido [W] 2026-12-15, "Sim, notificação"; D17 do app).
+ * A Jana fala primeiro: aviso no app do dono (pedido [W] 2026-12-15, "Sim, notificação"; D17 do app), SEM Firebase
+ * (ADR 0428, [W] 2026-12-15 "Manter sem Firebase"): o aviso vira uma notificação na tabela `notifications` — o sino
+ * da web e a tela de notificações do app, que o dono vê ao abrir. Com o app fechado, o resumo da manhã chega pela
+ * notificação LOCAL que o próprio app agenda na hora do resumo (`hora_resumo` em GET /api/app/motor/cartoes).
  * Canal separado do WhatsApp ({@see AvisoAoDonoNoCelular}), com as mesmas horas:
  *
  *  - **Resumo da manhã** (`app_resumo`): na hora do resumo que o dono escolheu, no fuso da empresa, uma vez
@@ -22,12 +26,11 @@ use Modules\Forja\Entities\Motor\Tarefa;
  *  - **Decisão nova** (`app_urgente`): cartão urgente (`aviso = imediato`) que ainda não foi ao app, dentro
  *    da faixa do check-in (09h–22h no fuso da empresa). Cada cartão vai uma vez só ao app.
  *
- * Não depende da chave do WhatsApp (`resumo_whatsapp`): basta o motor ligado na empresa, a chave do
- * sistema (`projectmgmt.motor.aviso_dono_app`) e o dono ter o app com aviso ligado no aparelho. Quem não
- * instalou o app não gera linha nenhuma.
+ * Não depende da chave do WhatsApp (`resumo_whatsapp`): basta o motor ligado na empresa e a chave do
+ * sistema (`projectmgmt.motor.aviso_dono_app`).
  *
- * O texto aparece na tela bloqueada: sem valor em reais, só o título do cartão. Ao toque, o app abre a
- * conversa com a Jana (`url = /jana`). Nada é decidido pelo push.
+ * Sem valor em reais no texto, só o título do cartão. O destino é a conversa com a Jana (`url = /jana`).
+ * Nada é decidido pelo aviso.
  *
  * Tier 0 (ADR 0093): `business_id` vem do chamador (CLI não tem sessão) e entra em toda consulta.
  */
@@ -37,13 +40,8 @@ final class AvisoAoDonoNoApp
 
     public const TIPO_URGENTE = 'app_urgente';
 
-    public const TITULO = 'Jana';
-
-    public const DADOS = ['url' => '/jana'];
-
     public function __construct(
         private readonly DonoDaEmpresa $dono,
-        private readonly PushNoApp $push,
     ) {}
 
     /** Chave do sistema (padrão true): só emergência. */
@@ -67,7 +65,7 @@ final class AvisoAoDonoNoApp
 
     /**
      * @return array{status: string, quantidade?: int, resultado?: string}
-     *   status: desligado_sistema | motor_desligado | sem_dono | sem_aparelho | fora_do_horario |
+     *   status: desligado_sistema | motor_desligado | sem_dono | fora_do_horario |
      *   ja_avisado | nada_pendente | avisado
      */
     public function resumoDaManha(int $businessId, ?CarbonImmutable $agora = null): array
@@ -104,7 +102,7 @@ final class AvisoAoDonoNoApp
 
     /**
      * @return array{status: string, quantidade?: int, resultado?: string}
-     *   status: desligado_sistema | motor_desligado | sem_dono | sem_aparelho | fora_do_horario |
+     *   status: desligado_sistema | motor_desligado | sem_dono | fora_do_horario |
      *   ja_avisado | nada_novo | avisado
      */
     public function decisaoNova(int $businessId, ?CarbonImmutable $agora = null): array
@@ -153,15 +151,7 @@ final class AvisoAoDonoNoApp
             return 'sem_dono';
         }
 
-        try {
-            $tem = $this->push->temAparelho($businessId, $dono);
-        } catch (\Throwable $e) {
-            // Sem a tabela de aparelhos (módulo Ponto fora) o aviso no app só não acontece.
-            Log::warning('forja.motor.aviso_app.sem_aparelhos', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
-            $tem = false;
-        }
-
-        return $tem ? [$politica, $dono] : 'sem_aparelho';
+        return [$politica, $dono];
     }
 
     /** Ids de cartão que já chegaram ao app nos últimos 7 dias (cada urgente vai uma vez só). @return list<int> */
@@ -198,8 +188,16 @@ final class AvisoAoDonoNoApp
             return null;
         }
         try {
-            $r = $this->push->enviar($businessId, $dono, self::TITULO, $corpo, self::DADOS);
-            $resultado = $r['enviados'] > 0 ? 'enviado' : mb_substr((string) ($r['motivo'] ?? 'nao_enviado'), 0, 40);
+            // A mesma linha que o canal `database` do Laravel grava (sem carregar o User na CLI): o dono é o
+            // usuário da empresa que DonoDaEmpresa devolveu para ESTE business_id.
+            $n = new AvisoDaJanaNotification($tipo, $corpo);
+            DB::table('notifications')->insert([
+                'id' => (string) Str::uuid(), 'type' => AvisoDaJanaNotification::class,
+                'notifiable_type' => \App\User::class, 'notifiable_id' => $dono,
+                'data' => json_encode($n->toArray(new \stdClass()), JSON_UNESCAPED_UNICODE),
+                'read_at' => null, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $resultado = 'enviado';
         } catch (\Throwable $e) {
             Log::warning('forja.motor.aviso_app.falhou', ['business_id' => $businessId, 'tipo' => $tipo, 'erro' => $e->getMessage()]);
             $resultado = 'falhou';

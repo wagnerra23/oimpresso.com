@@ -57,8 +57,6 @@ class PontoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Tarefas\JustificativasPonto::class, \Modules\Ponto\Services\JustificativasDoApp::class);
         // Fila do gestor do REP-P do app das lojas (tela 39).
         $this->app->bind(\App\Contracts\Ponto\FilaGestorPonto::class, \Modules\Ponto\Services\FilaGestorDoApp::class);
-        // Push no app para qualquer usuário (aviso da Jana ao dono), sobre os aparelhos e o FCM do lembrete.
-        $this->app->bind(\App\Contracts\Notificacao\PushNoApp::class, \Modules\Ponto\Services\Push\PushNoAppPorFcm::class);
 
         $this->app->singleton(\Modules\Ponto\Services\ApuracaoService::class);
         // Parâmetros por empresa: `scoped` para o cache não sobreviver entre requests/jobs.

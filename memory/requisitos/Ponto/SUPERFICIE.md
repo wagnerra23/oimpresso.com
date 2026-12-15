@@ -14,7 +14,7 @@ module: Ponto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Ponto/**` + `resources/js/Pages/Ponto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 290 arquivos em 18 papéis.
+**Total mapeado:** 289 arquivos em 18 papéis.
 
 ## Controllers — 18
 
@@ -51,7 +51,7 @@ module: Ponto
 
 - [CheckPontoAccess.php](../../../Modules/Ponto/Http/Middleware/CheckPontoAccess.php)
 
-## Services — 27
+## Services — 26
 
 - [AbasContadoresService.php](../../../Modules/Ponto/Services/AbasContadoresService.php)
 - [AejService.php](../../../Modules/Ponto/Services/AejService.php)
@@ -78,7 +78,6 @@ module: Ponto
 - [PisNaoCadastradoException.php](../../../Modules/Ponto/Services/PisNaoCadastradoException.php)
 - [PresencaDoDiaService.php](../../../Modules/Ponto/Services/PresencaDoDiaService.php)
 - [FcmClient.php](../../../Modules/Ponto/Services/Push/FcmClient.php)
-- [PushNoAppPorFcm.php](../../../Modules/Ponto/Services/Push/PushNoAppPorFcm.php)
 - [ReportService.php](../../../Modules/Ponto/Services/ReportService.php)
 
 ## Models / Entities — 14

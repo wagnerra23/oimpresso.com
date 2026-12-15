@@ -26,7 +26,7 @@ class MotorAvisoCelularCommand extends Command
 {
     protected $signature = 'forja:motor:aviso-celular {--business=all : id da empresa ou "all"}';
 
-    protected $description = 'Manda ao dono o resumo da manhã e os check-ins de cartão urgente: no WhatsApp (desligado por empresa) e no app, por push (com o motor ligado e o app com aviso no aparelho).';
+    protected $description = 'Manda ao dono o resumo da manhã e os check-ins de cartão urgente: no WhatsApp (desligado por empresa) e no app, como aviso no sino e na tela de notificações (com o motor ligado; sem Firebase, ADR 0428).';
 
     public function handle(AvisoAoDonoNoCelular $aviso, AvisoAoDonoNoApp $app, ContextoEmpresa $contexto): int
     {
@@ -40,7 +40,7 @@ class MotorAvisoCelularCommand extends Command
 
         $opcao = (string) $this->option('business');
         if ($opcao === 'all') {
-            // WhatsApp: só quem ligou na empresa. App: toda empresa com o motor ligado (sem aparelho, nada sai).
+            // WhatsApp: só quem ligou na empresa. App: toda empresa com o motor ligado (vira aviso no sino e no app).
             $empresas = DB::table('forja_motor_politicas')
                 ->where(fn ($q) => $q->where('resumo_whatsapp', true)->orWhere('ligado', true))
                 ->orderBy('business_id')->pluck('business_id')->map(fn ($id) => (int) $id)->all();
