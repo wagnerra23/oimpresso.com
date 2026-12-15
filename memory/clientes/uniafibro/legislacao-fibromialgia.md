@@ -178,53 +178,59 @@ municipal não achada. Projetos estaduais em 2026: nenhum achado.
 7. Florianópolis: uma busca descreve a Lei 11.281/2024 só como atendimento prioritário, sem carteira. Reconferir no texto da CMF (bloqueado por verificação anti-robô).
 8. Joinville: a notícia da NSC diz que a decisão do TJSC contra a lei de prioridade "cabe recurso"; número e data não confirmados. O precedente pesa contra as leis municipais que equiparam a PcD.
 
-## 7. Os outros estados (levantamento nacional, 15/12/2026)
+## 7. Os outros estados (levantamento nacional, conferido nos sites oficiais em 15/12/2026)
 
-Feito por busca na web. Nenhum site oficial abriu nesta sessão (bloqueio de rede), então **tudo aqui é 🟡**: o
-número e o conteúdo vêm do trecho que o buscador mostra, mesmo quando o link é da Assembleia. Na biblioteca da
-VivaFibro essas leis entram como "em verificação". Nota de 0 a 10 = quanto a lei estadual ajuda na prática
-(direito concreto + regulamentação que faz funcionar + segurança na Justiça).
+Primeiro levantamento por busca na web; depois, no mesmo dia, conferência norma a norma nos sites oficiais das
+Assembleias, do Planalto, do Ministério da Saúde e do SINJ-DF. ✅ = texto lido no site oficial. 🟡 = o site oficial
+**não abriu** (RJ, MG, ES, MA, PE, RR, AP, AC, RS) ou só a ficha abriu; essas normas seguem "em verificação" na
+biblioteca da VivaFibro. A conferência também achou 41 normas que não estavam na lista. Nota de 0 a 10 = quanto a
+lei estadual ajuda na prática (direito concreto + regulamentação que faz funcionar + segurança na Justiça).
 
-**Pano de fundo.** A Lei federal 15.176/2025 exige avaliação biopsicossocial para equiparar a PcD. Lei estadual
-que equipara só pelo diagnóstico fica frágil: o TJDFT suspendeu a do DF (o STF manteve) e o TJSC só manteve a de SC
-com análise individual. Não achei ADI contra lei de fibromialgia nos outros estados (busca não exaustiva).
+**Pano de fundo.** A Lei federal 15.176/2025 (✅ lida; vale desde jan/2026) exige avaliação biopsicossocial para
+equiparar a PcD. Lei estadual que equipara só pelo diagnóstico fica frágil: o TJDFT suspendeu o art. 1º da lei do
+DF (ADI 0715805-43.2024.8.07.0000; o art. 2º, Dia 12 de maio, segue valendo) e o TJSC só manteve a de SC com
+análise individual. Não achei ADI contra lei de fibromialgia nos outros estados (busca não exaustiva). Para o
+servidor de GO, a PGE (Despacho 218/2026) diz que fibromialgia não equivale automaticamente a deficiência.
 
 | UF | Nota | O que tem | Por quê |
 |---|---|---|---|
-| TO | 8 | Carteira CIPF (Lei 3.989/2022) regulamentada pelo Decreto 7.010/2025, emitida pela SES-TO; política (Lei 4.349/2024) | Única carteira estadual com lei, decreto e órgão emissor funcionando |
-| SE | 7 | Direitos de PcD (Lei 9.293/2023); carteira Cipfibro regulamentada, emitida pela SSP | Carteira operando; equiparação automática é o risco |
-| MA | 7 | Direitos de PcD (Lei 11.543/2021); laudo sem prazo, vale até para aposentadoria do servidor (Lei 12.556/2025) | Laudo permanente é raro; não tem carteira |
-| MG | 6 | SUS (Lei 24.031/2022); PcD só se cumprir o conceito de deficiência (Lei 24.508/2023) | O modelo mais seguro juridicamente, igual à lei federal; falta regulamentar |
-| ES | 6 | PcD "para todos os efeitos" (Lei 12.086/2024); carteira (Lei 12.961/2026) | A mais ampla, mas muito "poderá" e a carteira espera decreto |
-| PB | 6 | PcD + carteira + ônibus intermunicipal grátis (lei de 2024, número a confirmar); prioridade (Lei 11.530/2019) | Muitos direitos; órgão emissor e decreto não achados |
-| PE | 6 | Prioridade (Lei 16.690/2019); carteira pela SES-PE, online desde 2026; ônibus grátis pela via federal | A que mais funciona na prática, com a lei mais simples |
-| MT | 6 | PcD para todos os efeitos (Lei 11.554/2021); carteira pela SES-MT (Lei 12.599/2024) | Carteira ficou anos sem regulamentar |
-| AM | 6 | Fibromialgia na lei da PcD (Lei 6.568/2023), com carteira CIPcD pelo app Sasi | Já tem fluxo de emissão |
-| RR | 6 | Fibromialgia no Estatuto da PcD (Lei 1.922/2024); política (Lei 1.949/2024) | Sem carteira nem regulamento |
-| AC | 6 | Carteira Fibroles (fibromialgia e lúpus) no app MeuAC desde dez/2026; prioridade (2021) | Funciona; base legal a confirmar |
-| AL | 5 | PcD (Lei 8.460/2021); cartão pela SESAU (Lei 8.293/2020); cartão de PcD da Secdef pelo critério federal | O efeito real vem do critério federal |
-| AP | 5 | Política com direitos de PcD e multa (Lei 2.889/2023); consultório da dor no Cerpis | Sem regulamento nem carteira confirmados |
-| PA | 5 | Vagas (Lei 9.940/2023); laudo sem prazo (Lei 10.090/2023); PcD aprovada em 2025 (número a confirmar) | Sanção da equiparação não confirmada |
-| CE | 5 | Prioridade só com atestado (Lei 17.585/2021) | Não equipara; carteira é das associações |
-| GO | 5 | SUS (Lei 19.197/2016); prioridade e vagas (Lei 20.873/2020); cartão no veículo e laço roxo (Lei 24.361/2026) | Funciona, mas não equipara |
-| PR | 5 | PcD (Lei 22.278/2024); prioridade (Lei 22.755/2025) | Sem carteira nem regulamento |
-| RJ | 5 | TFD no SUS (Lei 8.714/2020); carteira Cipfibro (Lei 11.283/2026) | Não equipara; emissor da carteira não achado |
-| RS | 4 | Política (Lei 15.606/2021); Nota Técnica SES-RS 15/2023 no SUS | Bom fluxo no SUS, poucos direitos |
-| RN | 4 | Política (Lei 11.122/2022), possível equiparação | Sem carteira nem regulamento |
-| RO | 4 | Carteira (Lei 5.137/2021) sem emissor achado | Só no papel |
-| BA | 3 | Programa de cuidados (Lei 14.886/2025) | Sem regulamento; carteira só municipal |
-| PI | 3 | Política (Lei 7.944/2023) | Equiparação vetada pelo governador |
-| SP | 2 | Só o Dia Estadual (Lei 15.461/2014) | Equiparação vetada (PL 1.573/2023) |
-| DF | 2 | Prioridade (Lei 6.801/2019) | Equiparação (Lei 7.336/2023) suspensa pelo TJDFT |
+| TO | 8 | ✅ PcD (Lei 4.439/2024, art. 2º-A da Lei 4.349); laudo sem prazo (Lei 5.094/2026); prioridade com multa (Lei 3.610/2019); carteira (Lei 3.989/2022, órgão indicado pelo Executivo, 5 anos) | Mais direitos em lei; o Decreto 7.010/2025 da carteira não foi conferido |
+| SE | 7 | ✅ Equipara à deficiência física (Lei 9.293/2023); carteira CIPFIBRO (Lei 9.261/2023, 5 anos); atendimento preferencial e "Maio sem Dor" (lei de 02/12/2019) | Carteira em lei; o órgão emissor é definido pelo Executivo |
+| PB | 7 | ✅ Lei 13.265/2024: direitos de PcD com equipe multiprofissional, passe livre intermunicipal e carteira CIPF (Resolução AL-PB 2.407/2025); Estatuto (Lei 13.323/2024); prioridade (Lei 11.530/2019) | Equiparação com avaliação, como a federal |
+| AM | 7 | ✅ Fibromialgia na lei estadual da PcD (Lei 7.799/2025); laudo sem prazo (Lei 8.476/2026); cordão roxo e vagas (Lei 7.243/2024); cadastro (Lei 8.074/2026); readaptação do servidor (Lei 8.197/2026) | Muitos direitos; a carteira CIPcD/app Sasi não está no texto das leis |
+| AL | 7 | ✅ PcD (Lei 9.911/2026, promulgada pela Assembleia após veto); laudo permanente (Lei 10.012/2026); rede no SUS (Lei 10.135/2026); 4 h a menos para o servidor (Lei 9.683/2025); prioridade com cartão da SESAU | Equiparação promulgada contra o veto: risco na Justiça |
+| MA | 7 | 🟡 Direitos de PcD (Lei 11.543/2021); laudo sem prazo (Lei 12.556/2025) | Site da Assembleia não abriu |
+| MG | 6 | 🟡 SUS (Lei 24.031/2022); PcD só se cumprir o conceito de deficiência (Lei 24.508/2023) | Site da ALMG não abriu |
+| ES | 6 | 🟡 PcD "para todos os efeitos" (Lei 12.086/2024); carteira (Lei 12.961/2026) | Site da Assembleia não abriu |
+| PE | 6 | 🟡 Prioridade (Lei 16.690/2019); carteira pela SES-PE | Site da Alepe não abriu |
+| MT | 6 | ✅ PcD para todos os efeitos (Lei 11.554/2021); ficha oficial da carteira (Lei 12.599/2024) e da Lei 13.518/2026 | Texto de 2 leis não lido (verificação anti-robô) |
+| RO | 6 | ✅ PcD (Lei 5.541/2023); carteira (Lei 5.137/2021) sem órgão emissor; semana estadual | Carteira só no papel |
+| RR | 6 | 🟡 Estatuto da PcD (Lei 1.922/2024); política (Lei 1.949/2024) | Site da Assembleia respondeu 403 |
+| AC | 6 | 🟡 Carteira Fibroles no app MeuAC; PL 261/2025 (atenção integral) aprovado em ago/2026 | Base de leis bloqueada; base legal não conferida |
+| AP | 5 | 🟡 Política com direitos de PcD e multa (Lei 2.889/2023) | Site da Assembleia não abriu |
+| PA | 5 | ✅ Programa com prioridade e vagas (Lei 9.940, 06/06/2023); laudo sem prazo (Lei 10.090, 27/09/2023); dia e semana estaduais | A equiparação de 2025 não aparece no banco de leis |
+| CE | 5 | ✅ Prioridade (Lei 17.585/2021); desde a Lei 18.787/2024 o atestado basta e associações emitem carteira facultativa | Não equipara |
+| GO | 5 | ✅ SUS (Lei 19.197/2016); política, prioridade e vagas (Lei 20.873/2020 + 21.293/2022); cartão no veículo e laço roxo (Lei 24.361/2026) | Não equipara; carteira não existe no portal |
+| PR | 5 | ✅ PcD (Lei 22.278, 17/12/2024); prioridade com documento médico (Lei 22.755/2025); dia estadual (Lei 18.866/2016) | Sem carteira nem regulamento |
+| BA | 5 | ✅ Programa no SUS (Lei 14.886/2025), cujo art. 3º considera a pessoa com fibromialgia PcD; dia estadual com cartão adesivo (Lei 14.364/2021) | Sem regulamento |
+| RN | 5 | ✅ PcD para todos os efeitos (Lei 11.122/2022, art. 3º); dia estadual (Lei 10.016/2015) | Sem carteira nem regulamento |
+| RJ | 5 | 🟡 TFD no SUS (Lei 8.714/2020); carteira Cipfibro (Lei 11.283/2026) | Base de leis da Alerj não abriu |
+| RS | 4 | 🟡 Política (Lei 15.606/2021); Nota Técnica SES-RS 15/2023 | Site da Assembleia não abriu |
+| PI | 4 | ✅ Política com remédios pela Saúde (Lei 7.944/2023); prioridade (Lei 7.628/2021); carteira CIPFIBRO (Lei 8.122/2023) | Equiparação vetada em 12/12/2023 (PL 162/2023) |
+| DF | 3 | ✅ Atendimento preferencial com placa (Lei 6.801, 28/01/2021) | Equiparação (Lei 7.336/2023, art. 1º) suspensa pelo TJDFT |
+| SP | 2 | ✅ Só o Dia Estadual (Lei 15.461/2014) | Equiparação vetada em 05/08/2024 (PL 1.573/2023) |
+
+**Federal, conferido:** Lei 15.422/2026 (dor crônica no SUS, sem citar fibromialgia), Lei 14.624/2023 (cordão de
+girassol, não dispensa comprovação), PCDT da Dor Crônica (Portaria Conjunta 1, de 22/08/2024, cita a fibromialgia).
 
 **Para comparar:** SC tem a equiparação já validada pelo TJSC e a carteira estadual (FCEE), na seção 2. MS (nota 7)
 tem a equiparação condicionada à LBI e o fluxo estadual de laudo no SUS, na seção 5, revisada em 15/12/2026.
 
-**O que tem mais valor em todo o país:** carteira com decreto e órgão emissor (TO, SE, PE, AC), laudo sem prazo
-(MA, PA), fluxo de avaliação no SUS (MS, RS) e equiparação que exige avaliação, como a federal (MG). Equiparação
-só pelo diagnóstico rende manchete, mas é a que cai na Justiça.
+**O que tem mais valor em todo o país:** laudo sem prazo (AM, AL, PA, TO, MA), carteira em lei (SC, SE, PB, PI,
+TO, RO), fluxo de avaliação no SUS (SC, MS, RS) e equiparação que exige avaliação, como a federal (PB, MG).
+Equiparação só pelo diagnóstico rende manchete, mas é a que cai na Justiça.
 
-**A confirmar antes de usar com associada:** número da lei de 2024 da PB; lei da carteira de SE; lei de AL que
-veio do PL 1.153/2024; se a BA tem lei de equiparação (uma notícia usou o número da lei federal); se o PA sancionou
-o PL 522/2024; base legal da carteira do AC; carteira de GO.
+**A confirmar antes de usar com associada:** tudo que está 🟡 (sites de RJ, MG, ES, MA, PE, RR, AP, AC e RS não
+abriram em 15/12/2026); decreto da carteira do TO; quem emite a CIPFIBRO em SE e a CIPF na PB; se o PA sancionou
+o PL 522/2024; se a ALESP derrubou o veto ao PL 1.573/2023.
 
