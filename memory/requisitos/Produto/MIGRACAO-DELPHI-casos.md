@@ -21,17 +21,17 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC | O quê | Status |
 |---|---|---|
 | UC-MIG-01 | Tipo do item sai do modelo do Delphi; nome e modelo de lá não são gravados | ✅ importador · 🟡 tirar "Veio do Delphi como" da tela |
-| UC-MIG-02 | Tipo chamado de um jeito e com modelo de outro | ❓ |
-| UC-MIG-03 | Produto sem tipo no Delphi | ❓ |
-| UC-MIG-04 | Decidir por grupo antes da carga, não por aviso | 🟡 |
+| UC-MIG-02 | Tipo chamado de um jeito e com modelo de outro | ✅ |
+| UC-MIG-03 | Produto sem tipo no Delphi | ✅ |
+| UC-MIG-04 | Corrigir no Delphi antes da carga, não por aviso | ✅ (é o UC-MIG-02) |
 | UC-MIG-05 | NCM inválido não gera aviso | ✅ |
 | UC-MIG-06 | Código antigo: de-para só na carga, não aparece em tela | ✅ |
 | UC-MIG-07 | Lista "a conferir" só com o que precisa de gente | 🟡 |
-| UC-MIG-08 | Compra ligada ao produto errado | ❓ (fechadas × abertas) |
+| UC-MIG-08 | Compra ligada ao produto errado | 🟡 abertas na conferência (tela ainda não existe) |
 | UC-MIG-09 | Item de venda/compra cujo produto não existe | ❓ |
 | UC-MIG-10 | Estoque inicial | ❓ |
 | UC-MIG-11 | Tipo do item na linha da compra | ❓ |
-| UC-MIG-12 | Composição, Personalizado e Fórmula | ❓ |
+| UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
 
 ## UC-MIG-01 · Tipo do item pelo modelo, sem guardar a origem
 - **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão). O nome e o modelo
@@ -45,20 +45,22 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 - **Situação:** no Delphi, o tipo tem um nome livre ("SERVIÇO") e um modelo fixo (`PRODUTO`). O Delphi
   se comporta pelo modelo. No cliente A, 172 produtos ativos estão em um tipo chamado "SERVIÇO" com
   modelo `PRODUTO`.
-- **Hoje:** entra pelo modelo (Produto) e cada produto ganha o aviso `tipo_nome_diverge`.
-- **Proposta:** o aviso some; quem decide é uma lista feita antes da carga, uma linha por tipo do Delphi
-  (UC-MIG-04).
+- **Decidido (Maiara 2026-12-15):** corrige antes de migrar. O dry-run do importador lista os tipos cujo
+  nome é o de outro modelo, com quantos produtos cada um tem, para o cliente corrigir no Delphi. Na carga
+  vale o modelo e o produto não ganha aviso.
+- **Teste:** `test_uc_mig_02_nome_de_outro_modelo_nao_gera_aviso_e_sai_na_lista_para_corrigir`.
 
 ## UC-MIG-03 · Produto sem tipo
 - **Medido:** 0 ativos sem tipo em 4 bancos; 1 no cliente A; 751 de 16.688 no banco 5. Nele, 558 deles têm venda (1.221 linhas) e 748 têm compra (807 linhas); 117 foram vendidos desde
   2025. Na linha da venda, o Delphi gravou "PRODUTO" em 1.088 das 1.221; na compra, 802 de 807 estão
   sem tipo.
-- **Proposta:** entra como Produto, sem aviso, que é como o Delphi já o tratava na venda.
+- **Decidido (Maiara 2026-12-15, 3A):** entra como Produto, sem aviso, que é como o Delphi já o
+  tratava na venda. Tipo com modelo desconhecido continua com o aviso `sem_tipo`.
+- **Teste:** `test_uc_mig_03_produto_sem_tipo_entra_como_produto_sem_aviso`.
 
-## UC-MIG-04 · Decisão por grupo antes da carga
-- **Aceite:** antes de migrar, uma lista com uma linha por tipo do Delphi (nome, modelo, quantos
-  produtos) e o tipo do item escolhido. A carga usa a lista; não grava aviso por produto para o que a
-  lista já decidiu.
+## UC-MIG-04 · Corrigir antes da carga
+- **Aceite:** o que se resolve por grupo é corrigido no Delphi antes de migrar, a partir da lista que o
+  dry-run do importador mostra (UC-MIG-02). A carga não grava aviso por produto para isso.
 
 ## UC-MIG-05 · NCM inválido não gera aviso
 - **Aceite:** produto sem NCM ou com NCM inválido entra sem aviso. Quem cuida disso é o filtro
@@ -78,8 +80,9 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 
 ## UC-MIG-08 · Compra ligada ao produto errado
 - **Decidido:** vem como está, com aviso, e a pessoa confirma vendo o antes e o depois.
-- **Em aberto:** separar compra fechada (só custo histórico) de compra em aberto (ainda vai mexer em
-  estoque ao receber).
+- **Decidido (Maiara 2026-12-15):** compra fechada não tem mais o que fazer e não ganha aviso. Na compra
+  em aberto, o item ligado errado fica pendente na tela de conferência de vínculos, para o responsável
+  decidir. É a D-20 do [W] (2026-11-05, `Purchase/Create.casos.md`); essa tela ainda não existe.
 
 ## UC-MIG-09 · Item cujo produto não existe
 - **Hoje (decisão 2A do [W], 2026-12-15):** vai para `itens_historico_texto`, fora de estoque, custo e
@@ -87,8 +90,11 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 - **Revisão da Maiara:** está errado, o valor some dos relatórios por produto. Correção em aberto.
 
 ## UC-MIG-10 · Estoque inicial
-- **Proposta:** saldo atual por local e custo médio atual, no estoque inicial que o sistema já tem, na
-  data da virada; movimentos antigos não são refeitos. Em aberto: saldo negativo.
+- **Hoje (`import-estoque.py`):** o saldo atual do Delphi (`PRODUTO_ESTOQUE`) é escrito direto no saldo do
+  produto, com os locais somados num só e o negativo mantido. Não há lançamento de estoque inicial, então
+  o histórico do produto começa sem nada que explique o saldo.
+- **Proposta:** o mesmo número, lançado como estoque inicial por local, com o custo médio atual, na data
+  da virada. Mexe em estoque: regra mestre, aprovação do [W].
 
 ## UC-MIG-11 · Tipo do item na linha da compra
 - **Medido:** o Delphi grava o tipo em cada item de compra (`NF_ENTRADA_PRODUTOS.CODPRODUTO_TIPO`),
@@ -103,7 +109,13 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   um produto feito sob encomenda (`PRODUTO.TEM_PERSONALIZADO`, tela `Controller.Produto.Personalizado.pas`,
   que é o cadastro de produto com filtro). Fórmula é nome de tipo, com modelo `PRODUTO`.
 - **Decidido ([W] 2026-12-14):** com lista de materiais, vira receita na Fabricação, ligada ao produto.
-- **Em aberto:** o que fazer sem lista (hoje: Produto com aviso `formula_sem_composicao`).
+- **Decidido (Maiara 2026-12-15, 1B):** sem lista, entra como Produto com o aviso
+  `formula_sem_composicao`. O produto não aparece sozinho na Fabricação: lá, a receita nasce em
+  "Nova receita", buscando o produto.
+- **Em aberto:** levar o responsável do aviso até a Fabricação (ex.: botão "Criar receita" no aviso,
+  abrindo a Nova receita com o produto já escolhido).
 
 ## Trilha do tempo
+- 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;
+  08 e 12 decididos em parte; 10 descrito como está hoje.
 - 2026-12-15 · [M+C] nasce com a revisão da Maiara: UC-MIG-01, 05 e 06 decididos e com teste no importador.

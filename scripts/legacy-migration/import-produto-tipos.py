@@ -9,6 +9,9 @@ Regras: memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras
     (UC-PIDX-42; revisão da Maiara em 2026-12-15, UC-MIG-05).
   - O que parece errado vem como está e ganha um aviso em product_conferencias, um por motivo.
   - Banco sem CLASSIFICACAO, ou modelo desconhecido: tipo vazio e aviso, sem adivinhar.
+  - Produto sem tipo no Delphi entra como Produto, sem aviso (UC-MIG-03).
+  - Tipo com nome de outro modelo não gera aviso: o dry-run lista esses tipos para o cliente corrigir
+    no Delphi antes da carga, e na carga vale o modelo (UC-MIG-02).
   - Troca de código (HISTORICO.OBS 'CODIGO||ANTIGO||NOVO') vai para product_codigos_anteriores, que
     só serve de de-para para a carga das vendas ligar o código antigo ao produto novo (UC-MIG-06).
     Não aparece em tela.
@@ -64,7 +67,9 @@ def chave(nome: str) -> str:
 
 def classificar(nome: str, modelo: str, descricao: str, tem_lista: bool) -> tuple[str | None, dict[str, str]]:
     """Devolve (tipo_item, {motivo do aviso: detalhe})."""
-    tipo = TIPO_DO_MODELO.get(modelo)
+    # UC-MIG-03 (Maiara 2026-12-15, 3A): produto sem tipo no Delphi entra como Produto, sem aviso; é
+    # como o próprio Delphi o gravava na venda. Tipo com modelo desconhecido continua com aviso.
+    tipo = "produto" if not nome and not modelo else TIPO_DO_MODELO.get(modelo)
     avisos: dict[str, str] = {}
     if not descricao:
         avisos["sem_nome"] = "Veio do Delphi sem descrição"
@@ -74,9 +79,20 @@ def classificar(nome: str, modelo: str, descricao: str, tem_lista: bool) -> tupl
         avisos["formula_sem_composicao"] = f"Tipo {nome or modelo} sem lista de materiais"
     if modelo == "VARIACAO":
         avisos["variacao"] = "Era variação no Delphi e entrou como produto"
-    if tipo and chave(nome) in TIPO_DO_MODELO and chave(nome) != modelo:
-        avisos["tipo_nome_diverge"] = f"O tipo se chama {nome}, mas o modelo é {modelo}"
+    # UC-MIG-02 (Maiara 2026-12-15): nome diferente do modelo não vira aviso no produto. É corrigido no
+    # Delphi ANTES da carga, pela lista de tipos_para_corrigir; na carga vale o modelo.
     return tipo, avisos
+
+
+def diverge(nome: str, modelo: str) -> bool:
+    """O nome do tipo é o de outro modelo ('SERVIÇO' com modelo PRODUTO)."""
+    return bool(TIPO_DO_MODELO.get(modelo)) and chave(nome) in TIPO_DO_MODELO and chave(nome) != modelo
+
+
+def tipos_para_corrigir(produtos: dict) -> list[tuple[str, str, int]]:
+    """UC-MIG-02: [(nome, modelo, quantos produtos)] dos tipos cujo nome é o de outro modelo."""
+    conta = Counter((nome, modelo) for nome, modelo, _, _ in produtos.values() if diverge(nome, modelo))
+    return [(n, m, q) for (n, m), q in sorted(conta.items(), key=lambda x: -x[1])]
 
 
 def codigos_anteriores(trocas: list[tuple[str, str, object]]) -> dict[str, dict[str, object]]:
@@ -188,6 +204,11 @@ def main() -> int:
     print(f"== Tipos e avisos biz={args.target_business} target={args.target} · {len(produtos)} produtos ==")
     for k, v in sorted(stats.items()):
         print(f"  {k:32}: {v}")
+    corrigir = tipos_para_corrigir(produtos)
+    if corrigir:
+        print("== Tipos para corrigir no Delphi ANTES de migrar (nome de um modelo, modelo de outro) ==")
+        for nome, modelo, qtd in corrigir:
+            print(f"  {nome} (modelo {modelo}): {qtd} produto(s)")
     return 0
 
 
