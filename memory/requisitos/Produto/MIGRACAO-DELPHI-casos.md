@@ -30,7 +30,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-08 | Compra ligada ao produto errado | 🟡 abertas na conferência (tela ainda não existe) |
 | UC-MIG-09 | Item de venda/compra cujo produto não existe | ❓ |
 | UC-MIG-10 | Estoque inicial | ❓ |
-| UC-MIG-11 | Tipo do item na linha da compra | ❓ |
+| UC-MIG-11 | Tipo do item na linha da compra | ✅ no item sem produto |
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
 
 ## UC-MIG-01 · Tipo do item pelo modelo, sem guardar a origem
@@ -101,8 +101,22 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   inclusive no item sem produto cadastrado: banco 1 101 de 316, banco 4 22 de 82, banco 5 129 de
   18.307 (mais 207 sem tipo nenhum). Com produto, o tipo da compra às vezes difere do tipo do produto:
   banco 1 39 de 215 (22 comprados como matéria-prima e cadastrados como produto), banco 5 10.
-- **Em aberto:** onde guardar no oimpresso. A linha de compra exige produto, e o item sem produto vai
-  para `itens_historico_texto`, que não tem tipo.
+- **Decidido (Maiara 2026-12-15, opção B):** o tipo vai só no item **sem** produto, que fica como texto
+  em `itens_historico_texto`, na coluna nova `tipo_item` (mesmos valores de `products.tipo_item`). Item
+  com produto segue o tipo do produto: a linha de compra não ganha campo.
+- **Aceite:**
+  - O tipo sai do modelo do tipo do item (`CODPRODUTO_TIPO` → `PRODUTO_TIPO.CLASSIFICACAO`): vale o
+    modelo, como no UC-MIG-02. Tipo chamado "SERVIÇO" com modelo Produto grava `produto`.
+  - Sem o código do tipo, vale o texto `PRODUTO_TIPO` da linha, se for o nome de um modelo.
+  - Sem nenhum dos dois, ou com modelo desconhecido, o tipo fica vazio.
+  - A carga mostra quantos itens sem produto vieram com tipo.
+  - Banco que ainda não rodou a migration grava o item como antes, sem o tipo.
+- **Relatório:** nenhum relatório lê os itens sem produto hoje (eles só aparecem na própria venda). O
+  tipo fica guardado para quando um relatório de compras os incluir (ex.: separar insumo de despesa).
+- **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
+  `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`,
+  `test_uc_mig_11_banco_sem_a_coluna_nova_grava_o_item_como_antes`. Esses testes rodam só localmente:
+  nenhuma lane do CI roda os testes de `scripts/legacy-migration/`.
 
 ## UC-MIG-12 · Composição, Personalizado e Fórmula
 - **No Delphi:** Composição é o produto com lista de materiais (`PRODUTO_COMPOSICAO`). Personalizado é
@@ -116,6 +130,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   abrindo a Nova receita com o produto já escolhido).
 
 ## Trilha do tempo
+- 2026-12-15 · [M+C] UC-MIG-11 decidido (B) e com teste: coluna `tipo_item` em `itens_historico_texto`.
 - 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;
   08 e 12 decididos em parte; 10 descrito como está hoje.
 - 2026-12-15 · [M+C] nasce com a revisão da Maiara: UC-MIG-01, 05 e 06 decididos e com teste no importador.

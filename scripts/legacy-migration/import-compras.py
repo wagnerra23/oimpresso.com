@@ -11,7 +11,8 @@ e ligada à nova (CODNOTA_FISCAL_ENTRADA) é reaproveitada.
 Os dados vão como estão: toda nota de NF_ENTRADA entra, de qualquer tipo. O tipo do Delphi
 vai em transactions.sub_type (um para um, ver SUB_TYPE_POR_TIPO) e DT_FATURAMENTO em
 invoiced_at. Finalizada → status received; aberta → pending; inativa (ATIVO='N') → draft.
-Item cujo produto não existe vai para itens_historico_texto (decisão [W] 2026-12-15, 2A).
+Item cujo produto não existe vai para itens_historico_texto (decisão [W] 2026-12-15, 2A), com o tipo
+com que foi comprado (UC-MIG-11): matéria-prima, uso e consumo etc.
 
 UPSERT idempotente via (business_id, ref_no=NOTA_FISCAL_ENTRADA.CODIGO).
 purchase_lines re-criadas (DELETE + INSERT) por transaction_id pra
@@ -59,6 +60,8 @@ Refs:
 from __future__ import annotations
 
 import argparse
+import functools
+import importlib.util
 import json
 import os
 import re
@@ -128,6 +131,8 @@ NFEP_COLS = [
     "DESCRICAO",                 # metadata fallback (caso CODPRODUTO ausente)
     "NF_CSTICMS",                # metadata
     "UNIDADE",                   # itens_historico_texto.unidade
+    "CODPRODUTO_TIPO",           # FK → PRODUTO_TIPO.CODIGO (tipo do item na compra, UC-MIG-11)
+    "PRODUTO_TIPO",              # texto do tipo, quando não há o código
 ]
 
 PII_FIELDS_NFE = {"NF_CNPJCPF_EMITENTE", "NF_CHAVE", "NF_RAZAOSOCIAL_EMITENTE"}
@@ -172,6 +177,44 @@ def get_existing_cols(con, table: str) -> set[str]:
         return {d[0] for d in cur.description or []}
     finally:
         cur.close()
+
+
+@functools.lru_cache(maxsize=1)
+def _regra_do_tipo():
+    """A tabela modelo → tipo e a chave() do import-produto-tipos.py: uma regra só para produto e compra."""
+    spec = importlib.util.spec_from_file_location(
+        "import_produto_tipos", Path(__file__).with_name("import-produto-tipos.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.TIPO_DO_MODELO, mod.chave
+
+
+def ler_modelos_de_tipo(con) -> dict[str, str]:
+    """PRODUTO_TIPO.CODIGO → CLASSIFICACAO em maiúsculas; vazio se o banco não tem a tabela ou o modelo."""
+    try:
+        if "CLASSIFICACAO" not in get_existing_cols(con, "PRODUTO_TIPO"):
+            return {}
+    except Exception:  # sem PRODUTO_TIPO nesta versão
+        return {}
+    cur = con.cursor()
+    try:
+        cur.execute("SELECT CODIGO, CLASSIFICACAO FROM PRODUTO_TIPO")
+        return {str(c).strip(): str(m or "").strip().upper() for c, m in cur.fetchall()}
+    finally:
+        cur.close()
+
+
+def tipo_do_item(nfep: dict, modelos: dict[str, str]) -> str | None:
+    """UC-MIG-11: o tipo com que o item foi comprado, pelo modelo do tipo (vale o modelo, UC-MIG-02).
+
+    Sem o código do tipo, usa o texto PRODUTO_TIPO da linha quando ele é o nome de um modelo.
+    """
+    tipo_do_modelo, chave = _regra_do_tipo()
+    codigo = normalize_str(nfep.get("CODPRODUTO_TIPO"))
+    if codigo and codigo in modelos:
+        return tipo_do_modelo.get(modelos[codigo])
+    texto = normalize_str(nfep.get("PRODUTO_TIPO"))
+    return tipo_do_modelo.get(chave(texto)) if texto else None
 
 
 def itens_sao_de_nf_entrada(con) -> bool:
@@ -361,6 +404,7 @@ def map_nfep_to_purchase_line(
     nfep: dict,
     transaction_id: int,
     product_lookup: dict[str, dict],
+    modelos: dict[str, str] | None = None,
 ) -> tuple[dict | None, dict]:
     """NF_ENTRADA_PRODUTOS Delphi → purchase_lines row.
 
@@ -390,6 +434,7 @@ def map_nfep_to_purchase_line(
             "quantidade": quant,
             "unidade": normalize_str(nfep.get("UNIDADE"), 20),
             "valor_unitario": valor_compra,
+            "tipo_item": tipo_do_item(nfep, modelos or {}),
         }, audit
 
     data = {
@@ -500,6 +545,7 @@ def main() -> int:
         "nfep_lidos": 0,
         "nfep_inserts": 0,
         "nfep_historico_texto": 0,
+        "nfep_historico_com_tipo": 0,
         "nfe_adotadas": 0,
         "nfe_por_tipo": {},
         "nfe_inativas": 0,
@@ -623,6 +669,7 @@ def main() -> int:
         cols_canonicas = list(NF_ENTRADA_COMO_NFE) if fonte == "nf_entrada" else NFE_COLS
         col_data = "DT_NOTA" if fonte == "nf_entrada" else "NF_DT_EMISSAO"
         print(f"[Fonte] {tabela}")
+        modelos_tipo = ler_modelos_de_tipo(fb_con)
 
         # Nota já importada pela tabela antiga: a compra é reaproveitada, não duplicada.
         antigo_por_codigo: dict[str, str] = {}
@@ -710,6 +757,7 @@ def main() -> int:
         con = None
         cols_reais_tx: set[str] = set()
         cols_reais_pl: set[str] = set()
+        hist_tem_tipo = False
         if args.target in ("local", "prod"):
             con = pymysql.connect(
                 host=args.mysql_host, port=args.mysql_port,
@@ -721,7 +769,7 @@ def main() -> int:
             cols_reais_pl = get_writable_cols(con, "purchase_lines")
             if not args.skip_lines:
                 try:
-                    get_writable_cols(con, "itens_historico_texto")
+                    hist_tem_tipo = "tipo_item" in get_writable_cols(con, "itens_historico_texto")
                 except Exception:
                     print("[ERRO] falta a tabela itens_historico_texto: rode as migrations antes. "
                           "Nada foi gravado.", file=sys.stderr)
@@ -780,7 +828,7 @@ def main() -> int:
                     if not args.skip_lines:
                         for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"]):
                             stats["nfep_lidos"] += 1
-                            _, line_audit = map_nfep_to_purchase_line(nfep, 0, product_lookup)
+                            _, line_audit = map_nfep_to_purchase_line(nfep, 0, product_lookup, modelos_tipo)
                             chave = {"ok": "nfep_inserts", "historico_texto": "nfep_historico_texto"}[line_audit["status"]]
                             stats[chave] += 1
                 else:
@@ -856,20 +904,21 @@ def main() -> int:
                             for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"]):
                                 stats["nfep_lidos"] += 1
                                 line_data, line_audit = map_nfep_to_purchase_line(
-                                    nfep, transaction_id, product_lookup,
+                                    nfep, transaction_id, product_lookup, modelos_tipo,
                                 )
                                 if line_audit["status"] == "historico_texto":
-                                    h = line_data
+                                    h = dict(line_data)
+                                    if not hist_tem_tipo:  # banco sem a coluna nova: grava como antes
+                                        h.pop("tipo_item")
+                                    cols_h = ["business_id", "transaction_id", *h.keys()]
                                     wcur.execute(
-                                        "INSERT INTO itens_historico_texto (business_id, transaction_id, "
-                                        "legacy_codigo, codigo_produto, descricao, quantidade, unidade, "
-                                        "valor_unitario, created_at, updated_at) "
-                                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())",
-                                        (args.target_business, transaction_id, h["legacy_codigo"],
-                                         h["codigo_produto"], h["descricao"], h["quantidade"],
-                                         h["unidade"], h["valor_unitario"]),
+                                        f"INSERT INTO itens_historico_texto ({', '.join(cols_h)}, created_at, updated_at) "
+                                        f"VALUES ({', '.join(['%s'] * len(cols_h))}, NOW(), NOW())",
+                                        (args.target_business, transaction_id, *h.values()),
                                     )
                                     stats["nfep_historico_texto"] += 1
+                                    if h.get("tipo_item"):
+                                        stats["nfep_historico_com_tipo"] += 1
                                     continue
 
                                 line_filtered = filter_to_schema(line_data, cols_reais_pl)
@@ -986,6 +1035,7 @@ def main() -> int:
     print(f"  NF_ENTRADA_PRODUTOS lid : {stats['nfep_lidos']}")
     print(f"  purchase_lines INSERT   : {stats['nfep_inserts']}")
     print(f"  só texto (sem produto)  : {stats['nfep_historico_texto']}")
+    print(f"    com o tipo da compra  : {stats['nfep_historico_com_tipo']}")
     print(f"  NFE reaproveitada (tabela antiga): {stats['nfe_adotadas']}")
     print(f"  Errors                  : {stats['errors']}")
     print(f"\n[OK] Compras concluido (v{IMPORTER_VERSION}, target={args.target})")

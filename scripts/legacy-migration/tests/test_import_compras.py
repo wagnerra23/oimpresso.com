@@ -40,7 +40,7 @@ class ImportCompras(unittest.TestCase):
         self.oi.tabela("itens_historico_texto", [
             "id INTEGER PRIMARY KEY", "business_id NOT NULL", "transaction_id NOT NULL", "legacy_codigo NOT NULL",
             "codigo_produto", "descricao NOT NULL", "quantidade NOT NULL DEFAULT 0", "unidade", "valor_unitario",
-            "created_at", "updated_at", "UNIQUE(transaction_id, legacy_codigo)"])
+            "tipo_item", "created_at", "updated_at", "UNIQUE(transaction_id, legacy_codigo)"])
 
     def tearDown(self):
         self.dir.cleanup()
@@ -86,6 +86,40 @@ class ImportCompras(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT business_id, legacy_codigo, codigo_produto, descricao, quantidade, unidade "
                                      "FROM itens_historico_texto ORDER BY legacy_codigo"),
                          [(BIZ, "2", "PS2", "Placa PS 2mm", 3.0, "UN"), (BIZ, "3", None, "", 1.0, None)])
+
+    def itens_com_tipo(self):
+        self.delphi.tabela("PRODUTO_TIPO", ["CODIGO", "DESCRICAO", "CLASSIFICACAO"],
+                           [(1, "Matéria-prima", "MATERIAPRIMA"), (2, "Uso e consumo", "USOECONSUMO"),
+                            (3, "SERVIÇO", "PRODUTO"), (4, "Outro", "INVENTADO")])
+        self.delphi.tabela("NF_ENTRADA", COLS_NF, [nota("1-1")])
+        self.delphi.tabela("NF_ENTRADA_PRODUTOS", COLS_ITEM + ["CODPRODUTO_TIPO", "PRODUTO_TIPO"], [
+            (1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2", 1, None),
+            (2, "1-1", "X1", 1, 5, 5, "Tinta solvente", "L", 1, None),
+            (3, "1-1", "X2", 1, 5, 5, "Papel toalha", "UN", 2, None),
+            (4, "1-1", "X3", 1, 5, 5, "Placa", "UN", 3, None),
+            (5, "1-1", "X4", 1, 5, 5, "Copo descartável", "UN", None, "USOECONSUMO"),
+            (6, "1-1", "X5", 1, 5, 5, "Sem tipo", "UN", None, None),
+            (7, "1-1", "X6", 1, 5, 5, "Modelo estranho", "UN", 4, None)])
+
+    def test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado(self):
+        self.itens_com_tipo()
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT legacy_codigo, tipo_item FROM itens_historico_texto ORDER BY legacy_codigo"),
+                         [("2", "materia_prima"), ("3", "uso_consumo"), ("4", "produto"), ("5", "uso_consumo"),
+                          ("6", None), ("7", None)])
+        # Item com produto segue na linha da compra, que não tem tipo: vale o do produto.
+        self.assertEqual(self.oi.ver("SELECT product_id FROM purchase_lines"), [(10,)])
+        self.assertIn("com o tipo da compra  : 4", saida)
+
+    def test_uc_mig_11_banco_sem_a_coluna_nova_grava_o_item_como_antes(self):
+        self.oi.ver("ALTER TABLE itens_historico_texto RENAME TO itens_historico_texto_com_tipo")
+        self.oi.tabela("itens_historico_texto", [
+            "id INTEGER PRIMARY KEY", "business_id NOT NULL", "transaction_id NOT NULL", "legacy_codigo NOT NULL",
+            "codigo_produto", "descricao NOT NULL", "quantidade NOT NULL DEFAULT 0", "unidade", "valor_unitario",
+            "created_at", "updated_at", "UNIQUE(transaction_id, legacy_codigo)"])
+        self.itens_com_tipo()
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(6,)])
 
     def test_compra_gravada_antes_pela_tabela_antiga_e_reaproveitada(self):
         self.oi.ver("INSERT INTO transactions (id, business_id, location_id, type, status, payment_status, ref_no, "
