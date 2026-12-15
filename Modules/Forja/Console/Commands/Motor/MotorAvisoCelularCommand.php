@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoApp;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
 use Throwable;
 
@@ -25,20 +26,24 @@ class MotorAvisoCelularCommand extends Command
 {
     protected $signature = 'forja:motor:aviso-celular {--business=all : id da empresa ou "all"}';
 
-    protected $description = 'Manda ao dono, no WhatsApp dele, o resumo da manhã e os check-ins de cartão urgente, com o link da tela do celular. Desligado por empresa.';
+    protected $description = 'Manda ao dono o resumo da manhã e os check-ins de cartão urgente: no WhatsApp (desligado por empresa) e no app, por push (com o motor ligado e o app com aviso no aparelho).';
 
-    public function handle(AvisoAoDonoNoCelular $aviso, ContextoEmpresa $contexto): int
+    public function handle(AvisoAoDonoNoCelular $aviso, AvisoAoDonoNoApp $app, ContextoEmpresa $contexto): int
     {
-        if (! AvisoAoDonoNoCelular::sistemaLigado()) {
-            $this->line('Avisos ao dono no WhatsApp desligados no sistema (projectmgmt.motor.aviso_dono_celular).');
+        $whatsapp = AvisoAoDonoNoCelular::sistemaLigado();
+        $noApp = AvisoAoDonoNoApp::sistemaLigado();
+        if (! $whatsapp && ! $noApp) {
+            $this->line('Avisos ao dono desligados no sistema (projectmgmt.motor.aviso_dono_celular e aviso_dono_app).');
 
             return self::SUCCESS;
         }
 
         $opcao = (string) $this->option('business');
         if ($opcao === 'all') {
-            $empresas = DB::table('forja_motor_politicas')->where('resumo_whatsapp', true)->orderBy('business_id')
-                ->pluck('business_id')->map(fn ($id) => (int) $id)->all();
+            // WhatsApp: só quem ligou na empresa. App: toda empresa com o motor ligado (sem aparelho, nada sai).
+            $empresas = DB::table('forja_motor_politicas')
+                ->where(fn ($q) => $q->where('resumo_whatsapp', true)->orWhere('ligado', true))
+                ->orderBy('business_id')->pluck('business_id')->map(fn ($id) => (int) $id)->all();
         } elseif (ctype_digit($opcao) && (int) $opcao > 0) {
             $empresas = [(int) $opcao];
         } else {
@@ -51,8 +56,14 @@ class MotorAvisoCelularCommand extends Command
         $falhas = 0;
         foreach ($empresas as $biz) {
             try {
-                $r = $contexto->comEmpresa($biz, fn () => $aviso->rodada($biz, $agora));
-                $this->line(sprintf('empresa %d: resumo %s, check-in %s', $biz, self::status($r, 'resumo'), self::status($r, 'checkin')));
+                if ($whatsapp) {
+                    $r = $contexto->comEmpresa($biz, fn () => $aviso->rodada($biz, $agora));
+                    $this->line(sprintf('empresa %d: resumo %s, check-in %s', $biz, self::status($r, 'resumo'), self::status($r, 'checkin')));
+                }
+                if ($noApp) {
+                    $a = $contexto->comEmpresa($biz, fn () => $app->rodada($biz, $agora));
+                    $this->line(sprintf('empresa %d no app: resumo %s, decisão nova %s', $biz, self::status($a, 'resumo'), self::status($a, 'urgente')));
+                }
             } catch (Throwable $e) {
                 $falhas++;
                 Log::error('forja.motor.aviso_celular.empresa_falhou', ['business_id' => $biz, 'erro' => $e->getMessage()]);

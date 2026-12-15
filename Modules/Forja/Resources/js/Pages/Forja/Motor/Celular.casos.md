@@ -63,3 +63,23 @@ Status: 🧪 (`MotorCelularTest.php`)
 ## UC-MOTOR-222 · Desfazer fora da janela, já feita ou de outra empresa é recusado
 Sem o link, desfazer dá 403. Com o link da empresa 1, desfazer tarefa da empresa 2 dá 404 e o lote dela responde "Não achei esse lote para desfazer.", sem mexer na aprovação dela. Ação já feita responde "Esta ação já foi feita: não dá mais para desfazer." no cartão certo. Depois do tempo, responde "O tempo para desfazer acabou. A ação segue na próxima rodada." e a aprovação fica. As duas rotas novas da tela do celular não usam o login do sistema e o lote só aceita UUID.
 Status: 🧪 (`MotorCelularTest.php`)
+
+## UC-MOTOR-455 · A Jana manda o resumo da manhã no app do dono
+Na hora do resumo, no fuso da empresa, uma vez por dia e só com decisão esperando: "Bom dia! N coisas precisam de você hoje. Primeiro: …". Sem valor em reais (aparece na tela bloqueada); o toque abre a conversa com a Jana.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-456 · Decisão urgente nova chega uma vez só no app
+Cartão urgente que ainda não foi ao app vira push "Nova decisão: … Toque para ver.", dentro da faixa 09h–22h. O que já foi no resumo ou num push anterior não repete.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-457 · Sem aparelho, motor desligado ou chave do sistema desligada, nada sai
+Dono sem o app com aviso no aparelho não gera linha nenhuma; motor desligado na empresa ou chave `aviso_dono_app` desligada também não mandam.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-458 · O push vai só ao dono da empresa do cartão
+Cartão da empresa 99 não gera aviso para o dono da 98; o comando do agendador roda o aviso no app mesmo com o WhatsApp desligado na empresa.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-459 · O app registra o aparelho de qualquer usuário pelo token
+`POST /api/app/push/dispositivo` guarda o aparelho com a empresa e o usuário do token, nunca os do corpo; plataforma inválida volta 422 `validacao`; `DELETE` desativa.
+Status: 🧪 (`MotorAvisoAppTest.php`)

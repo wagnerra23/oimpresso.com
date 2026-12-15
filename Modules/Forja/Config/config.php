@@ -94,6 +94,9 @@ return [
         // nenhuma empresa. Sem módulo Whatsapp, o padrão só registra no log (SoRegistraAvisoAoUsuario).
         // Sem env de propósito (config cacheada lê env como null): mudar é mudança de código revisada.
         'aviso_dono_celular'    => true,
+        // Mesma ideia para o push no app do dono (a Jana fala primeiro, D17). Sem chave por empresa: vale
+        // com o motor ligado e o app com aviso no aparelho. Só emergência.
+        'aviso_dono_app'        => true,
         // Check-in: dias (ISO, 1 = segunda) e faixa de horas no fuso da EMPRESA (`business.time_zone`).
         'aviso_dono_horario'    => ['dias' => [1, 2, 3, 4, 5, 6, 7], 'de' => '09:00', 'ate' => '22:00'],
         'aviso_dono_checkin_horas' => 3,   // um check-in por bloco de N horas a partir de `de`
