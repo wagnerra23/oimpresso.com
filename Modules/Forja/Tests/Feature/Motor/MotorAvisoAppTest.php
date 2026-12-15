@@ -88,7 +88,7 @@ function avappNa(int $biz, callable $fn): mixed
 
 beforeEach(function () {
     if (config('database.default') !== 'sqlite') {
-        $this->markTestSkipped('era-sqlite: tabelas sintéticas só no sqlite :memory:');
+        $this->markTestSkipped('tabelas sintéticas só no sqlite :memory:');
     }
     Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC'));
     config([
