@@ -110,6 +110,30 @@ class ImportCompras(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT product_id FROM purchase_lines"), [(10,)])
         self.assertIn("com o tipo da compra  : 4", saida)
 
+    def oimpresso_sem_atualizar(self, tabela_existe):
+        self.oi.ver("ALTER TABLE itens_historico_texto RENAME TO itens_historico_texto_atual")
+        if tabela_existe:
+            self.oi.tabela("itens_historico_texto", [
+                "id INTEGER PRIMARY KEY", "business_id NOT NULL", "transaction_id NOT NULL",
+                "legacy_codigo NOT NULL", "codigo_produto", "descricao NOT NULL", "quantidade NOT NULL DEFAULT 0",
+                "unidade", "valor_unitario", "created_at", "updated_at", "UNIQUE(transaction_id, legacy_codigo)"])
+        self.itens_com_tipo()
+        return rodar("import-compras.py", self.delphi, self.oi, "--alias", "x", "--target-business",
+                     str(BIZ), "--target", "local", "--output-dir", self.dir.name)
+
+    def test_uc_mig_13_falta_a_coluna_do_tipo_para_sem_gravar_nada(self):
+        codigo, saida = self.oimpresso_sem_atualizar(tabela_existe=True)
+        self.assertNotEqual(codigo, 0, saida)
+        self.assertIn("falta a coluna itens_historico_texto.tipo_item: rode as migrations antes", saida)
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(0,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(0,)])
+
+    def test_uc_mig_13_falta_a_tabela_para_sem_gravar_nada(self):
+        codigo, saida = self.oimpresso_sem_atualizar(tabela_existe=False)
+        self.assertNotEqual(codigo, 0, saida)
+        self.assertIn("falta a tabela itens_historico_texto: rode as migrations antes", saida)
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(0,)])
+
     def test_compra_gravada_antes_pela_tabela_antiga_e_reaproveitada(self):
         self.oi.ver("INSERT INTO transactions (id, business_id, location_id, type, status, payment_status, ref_no, "
                     "transaction_date, created_by, final_total, essentials_duration) VALUES (40, 98, 1, 'purchase', 'received', 'due', '7', "

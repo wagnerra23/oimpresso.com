@@ -32,6 +32,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-10 | Estoque inicial | ❓ |
 | UC-MIG-11 | Tipo do item na linha da compra | ✅ no item sem produto |
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
+| UC-MIG-13 | Banco do oimpresso desatualizado | ✅ a carga de compras para sem gravar |
 
 ## UC-MIG-01 · Tipo do item pelo modelo, sem guardar a origem
 - **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão). O nome e o modelo
@@ -129,7 +130,20 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 - **Em aberto:** levar o responsável do aviso até a Fabricação (ex.: botão "Criar receita" no aviso,
   abrindo a Nova receita com o produto já escolhido).
 
+## UC-MIG-13 · Banco do oimpresso desatualizado
+- **Pedido (Maiara 2026-12-15):** a migração tem que dar certo em qualquer banco. Se o banco do
+  oimpresso ainda não recebeu as atualizações que a carga usa, ela não pode seguir pela metade nem
+  perder informação calada.
+- **Aceite (carga de compras):**
+  - Falta a lista de itens sem produto (`itens_historico_texto`) ou a coluna do tipo dela
+    (`tipo_item`, UC-MIG-11): a carga para **antes de gravar qualquer coisa**.
+  - A mensagem diz o que falta e o que fazer ("rode as migrations antes").
+- **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
+  `test_uc_mig_13_falta_a_coluna_do_tipo_para_sem_gravar_nada`,
+  `test_uc_mig_13_falta_a_tabela_para_sem_gravar_nada`. Roda só localmente.
+
 ## Trilha do tempo
+- 2026-12-15 · [M+C] UC-MIG-13: a carga de compras para sem gravar se o banco do oimpresso estiver desatualizado.
 - 2026-12-15 · [M+C] UC-MIG-11 decidido (B) e com teste: coluna `tipo_item` em `itens_historico_texto`.
 - 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;
   08 e 12 decididos em parte; 10 descrito como está hoje.
