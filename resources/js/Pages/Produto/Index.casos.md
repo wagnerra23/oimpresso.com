@@ -110,6 +110,7 @@ last_run_ci: "2026-12-04, nome do produto com prioridade de largura (UC-PIDX-26)
 | UC-PIDX-53 | "Você veio de… / Voltar e usar": outra tela manda procurar um produto e recebe o escolhido de volta | should | `_components/lista/origem-de-busca.ts` + `AvisoDeOrigem.tsx` + `Index.tsx` | `produto-origem-da-busca.test.tsx` (Vitest, Frontend / Vite build) | 🧪 passou (2026-12-04) — o manifesto do CI (`scripts/casos-test-results.json`, gerado em 2026-12-04) marca pass; o Vitest roda no `Frontend / Vite build` (job 145273123302, `main` 6fc6f491a, 2026-12-04, verde) |
 | UC-PIDX-55 | Em janela baixa o painel de filtros nasce recolhido, e a escolha "Recolher"/"Expandir" fica guardada | should | medição em produção (2026-12-04, 1280×800, empresa 1: a lista começava em 740px, nenhum produto sem rolar) + `memory/regras-time.md` ("monitor 1280px — designs precisam caber") | `produto-lista-encaixe.test.tsx` (Vitest, roda no `Frontend / Vite build`) | ⬜ nasce neste PR |
 | UC-PIDX-54 | "Transferir" por local na aba Estoque do painel abre a transferência com o produto e a origem | should | `PainelDetalhe.tsx` + `Index.tsx` (`permissions.transferir`) + `ProductUtil::linhaDoRelatorioEstoque` (`local_id`) + `StockTransferController::origemSugerida` | `produto-transferir.test.tsx` (Vitest) + `MovimentacoesTelasContratoTest` (UC-TRCRT-08, lane Estoque · MySQL) | 🧪 passou (2026-12-04) — Vitest no `Frontend / Vite build` (job 145273123302, `main` 6fc6f491a, 2026-12-04, verde). Fica fora do manifesto, que só lê Pest |
+| UC-PIDX-58 | Avisos "a conferir" da migração: marca na linha, filtro na lista e "Marcar como conferido" no painel | should | `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md` + `App\Domain\Produto\Conferencias` + `ProductController::conferirAviso` + `AvisosAConferir.tsx` | `ProdutoAConferirTest` (lane Estoque · MySQL) + `produto-a-conferir.test.tsx` (Vitest, Frontend / Vite build) | ⬜ nasce neste PR |
 
 > 🔄 **Revalidação G-6 — 2026-10-10 (#9124, lista no desenho do protótipo).** Os 6 contratos
 > **continuam os mesmos**: derivam do SDD, da lista Blade e do Delphi, não da tela de cards. O que
@@ -702,6 +703,13 @@ last_run_ci: "2026-12-04, nome do produto com prioridade de largura (UC-PIDX-26)
 - **Diferença deliberada do protótipo:** o protótipo abre o painel sempre aberto e não guarda a escolha. Em janela de 1100px ou mais segue igual; abaixo disso, nasce recolhido.
 - **Status: ⬜** — nasce neste PR.
 
+## UC-PIDX-58 · Avisos "a conferir" da migração do Delphi · `should`
+- **Persona:** quem cuida do cadastro depois que a empresa veio do Delphi. A carga não decide sozinha o que ficou incompleto ou diferente (sem NCM, fórmula sem lista de materiais, era variação…), então grava um aviso por motivo, e alguém precisa olhar.
+- **Aceite:** Dado um produto com aviso em aberto · Então a linha da lista mostra "A conferir", com a quantidade de avisos no título · E o painel (aba Dados) mostra os avisos em aberto, com o motivo em texto e o detalhe · Quando quem pode editar o produto clica em "Marcar como conferido" · Então o aviso fica conferido, com quem e quando, e continua no painel como histórico · E marcar de novo não muda a data · Dada a empresa com algum aviso em aberto · Então os filtros mostram "A conferir", que deixa na lista só os produtos com aviso em aberto · Quem não pode editar o produto vê os avisos, sem o botão, e o servidor recusa (403) · Aviso de outro produto ou de outra empresa não é marcado (404).
+- **Teste:** [`ProdutoAConferirTest.php`](../../../../tests/Feature/Produto/ProdutoAConferirTest.php) — `UC-PIDX-58` (filtro e contagem, contexto, painel, gravação e repetição, permissão, isolamento por produto e por empresa) + [`produto-a-conferir.test.tsx`](../../../../tests/js/produto-a-conferir.test.tsx) — `UC-PIDX-58` (avisos no painel, botão, histórico, sem permissão, filtro, chip e marca na linha).
+- **Contrato:** decisão de 2026-12-14 da migração do Delphi (`memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md`): o que a carga não decide vira aviso; a pessoa confere e marca, ninguém corrige sozinho. Tabela `product_conferencias` (migration `2026_12_17_120000`), um motivo por produto.
+- **Status: ⬜** — nasce neste PR.
+
 ## Achados de governança (o trio prometia o que não tinha)
 
 > Não são bugs de comportamento — são **contratos frouxos** que deixariam a tela ser promovida
@@ -999,6 +1007,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Opção: Campo "Compra com nota" no lançamento — Sai antes, mas é um campo novo na compra, e o saldo fica tão certo quanto quem marca o campo.
 
 ## Trilha do tempo
+- 2026-12-15 · [M+C] **UC-PIDX-58 (novo):** os avisos "a conferir" que a migração do Delphi grava no produto aparecem na linha ("A conferir"), num filtro da lista e no painel, com "Marcar como conferido" (quem e quando ficam como histórico).
 - 2026-12-06 · [W+C] **UC-PIDX-55 (novo):** em janela com menos de 1100px de altura o painel de filtros nasce recolhido, e a escolha "Recolher"/"Expandir" fica guardada. Origem: medição em produção em 1280×800, com a lista começando em 740px. `last_run` 2026-12-04 → 2026-12-06.
 - 2026-12-04 · [W+C] **UC-PIDX-26, conserto depois do deploy do #11986:** medido em produção (1280px, empresa 1), o nome continuava em uma linha e passou a ser cortado SEM o "…", porque a célula da tabela é `nowrap`. O nome ganha `whitespace-normal`: com ele, medido na mesma página, os nomes longos ocupam duas linhas e terminam em "…". O teste passa a exigir a classe.
 - 2026-12-04 · [W+C] **UC-PIDX-26:** o nome do produto tem prioridade de largura. Produto passa a ser a última coluna a encolher, e o nome quebra em até duas linhas antes do "…". Origem: medição em produção em 1280px (empresa 1), com o nome cortado em 8 a 10 letras. `last_run` 2026-12-02 → 2026-12-04.

@@ -18,6 +18,7 @@ import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { brl, qtdComUnidade } from './formato';
 import { TIPO_ROTULO, dataBr, type LotesDoProdutoNoPainel, type ReceitaDoProdutoNoPainel, oQueE, type AbaDoDetalhe, type DetalheProdutoDados, type PrecoPropostoDoProduto, type RoteiroDoProduto } from './tipos';
 import { ORIGENS_MERCADORIA } from '../origem-mercadoria';
+import AvisosAConferir from './AvisosAConferir';
 
 type Aba = AbaDoDetalhe;
 
@@ -565,6 +566,13 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
             <div className="flex-1 overflow-y-auto bg-[var(--bg-2)] px-5 py-4" data-contract="produto-detalhe">
               {abaAtiva === 'dados' && (
                 <Grid gap={4} className="grid-cols-[1fr_168px]">
+                  {/* UC-PIDX-58: avisos da migração do Delphi, no topo da aba (só quando houver). */}
+                  <AvisosAConferir
+                    produtoId={d.id}
+                    conferencias={d.dados.conferencias ?? []}
+                    podeConferir={podeEditar && !d.excluido}
+                    classeBotao={BOTAO_PEQUENO}
+                  />
                   <div className="pb-drawer-grid">
                     {/* O preço que a venda cobra, com nota ou sem: o com imposto (`sell_price_inc_tax`).
                         É o que o vendedor informa ao cliente. O sem imposto e o imposto só aparecem
