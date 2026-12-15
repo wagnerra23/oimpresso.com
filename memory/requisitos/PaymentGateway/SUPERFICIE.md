@@ -14,9 +14,9 @@ module: PaymentGateway
 >
 > **O que isto é:** o inventário completo das raízes `Modules/PaymentGateway/**` + `resources/js/Pages/PaymentGateway/**` + `resources/js/Pages/Settings/**` (namespaces Inertia `PaymentGateway`, `Settings`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `PaymentGateway` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 198 arquivos em 16 papéis.
+**Total mapeado:** 203 arquivos em 16 papéis.
 
-## Controllers — 15
+## Controllers — 16
 
 - [DataController.php](../../../Modules/PaymentGateway/Http/Controllers/DataController.php)
 - [InstallController.php](../../../Modules/PaymentGateway/Http/Controllers/InstallController.php)
@@ -32,9 +32,10 @@ module: PaymentGateway
 - [InterWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/InterWebhookController.php)
 - [PagarmeWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/PagarmeWebhookController.php)
 - [SicoobApiWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/SicoobApiWebhookController.php)
+- [SicrediApiWebhookController.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/SicrediApiWebhookController.php)
 - [WebhookProcessor.php](../../../Modules/PaymentGateway/Http/Controllers/Webhooks/WebhookProcessor.php)
 
-## Services — 36
+## Services — 37
 
 - [BaixaDeBoletoMigrado.php](../../../Modules/PaymentGateway/Services/BaixaDeBoletoMigrado.php)
 - [BoletosDaVendaParaAnexo.php](../../../Modules/PaymentGateway/Services/BoletosDaVendaParaAnexo.php)
@@ -61,6 +62,7 @@ module: PaymentGateway
 - [InterDriver.php](../../../Modules/PaymentGateway/Services/Drivers/InterDriver.php)
 - [PagarmeDriver.php](../../../Modules/PaymentGateway/Services/Drivers/PagarmeDriver.php)
 - [SicoobApiDriver.php](../../../Modules/PaymentGateway/Services/Drivers/SicoobApiDriver.php)
+- [SicrediApiDriver.php](../../../Modules/PaymentGateway/Services/Drivers/SicrediApiDriver.php)
 - [HealthCheckService.php](../../../Modules/PaymentGateway/Services/HealthCheckService.php)
 - [HttpClientFactory.php](../../../Modules/PaymentGateway/Services/HttpClientFactory.php)
 - [JurosMultaCarteira.php](../../../Modules/PaymentGateway/Services/JurosMultaCarteira.php)
@@ -102,7 +104,7 @@ module: PaymentGateway
 - [RecorrenciaPixAtualizada.php](../../../Modules/PaymentGateway/Events/RecorrenciaPixAtualizada.php)
 - [LancarPagamentoDaCobrancaNaVenda.php](../../../Modules/PaymentGateway/Listeners/LancarPagamentoDaCobrancaNaVenda.php)
 
-## Console / Commands — 9
+## Console / Commands — 10
 
 - [CorrigirStatusVazioCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/CorrigirStatusVazioCobrancasCommand.php)
 - [EmitTrialExpiredCobrancasCommand.php](../../../Modules/PaymentGateway/Console/Commands/EmitTrialExpiredCobrancasCommand.php)
@@ -111,6 +113,7 @@ module: PaymentGateway
 - [RegisterCoraWebhookCommand.php](../../../Modules/PaymentGateway/Console/Commands/RegisterCoraWebhookCommand.php)
 - [RegisterInterWebhookCommand.php](../../../Modules/PaymentGateway/Console/Commands/RegisterInterWebhookCommand.php)
 - [RegisterPermissionsCommand.php](../../../Modules/PaymentGateway/Console/Commands/RegisterPermissionsCommand.php)
+- [RegisterSicrediApiWebhookCommand.php](../../../Modules/PaymentGateway/Console/Commands/RegisterSicrediApiWebhookCommand.php)
 - [RetryOrphanWebhookCommand.php](../../../Modules/PaymentGateway/Console/Commands/RetryOrphanWebhookCommand.php)
 - [RewrapCredentialsCommand.php](../../../Modules/PaymentGateway/Console/Commands/RewrapCredentialsCommand.php)
 
@@ -123,7 +126,7 @@ module: PaymentGateway
 
 - [web.php](../../../Modules/PaymentGateway/Routes/web.php)
 
-## Migrations (schema) — 15
+## Migrations (schema) — 16
 
 - [2026_05_19_120000_create_payment_gateway_credentials_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120000_create_payment_gateway_credentials_table.php)
 - [2026_05_19_120001_create_cobrancas_table.php](../../../Modules/PaymentGateway/Database/Migrations/2026_05_19_120001_create_cobrancas_table.php)
@@ -140,6 +143,7 @@ module: PaymentGateway
 - [2026_10_30_120000_add_cnab_ultimo_numero_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_10_30_120000_add_cnab_ultimo_numero_to_payment_gateway_credentials.php)
 - [2026_11_23_120000_copia_credenciais_rb_para_payment_gateway.php](../../../Modules/PaymentGateway/Database/Migrations/2026_11_23_120000_copia_credenciais_rb_para_payment_gateway.php)
 - [2026_12_15_120000_add_cora_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_120000_add_cora_to_payment_gateway_credentials.php)
+- [2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php](../../../Modules/PaymentGateway/Database/Migrations/2026_12_15_130000_add_sicredi_api_to_payment_gateway_credentials.php)
 
 ## Config — 1
 
@@ -168,9 +172,9 @@ module: PaymentGateway
 - [CnabRetorno.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/CnabRetorno.casos.md)
 - [Index.casos.md](../../../Modules/PaymentGateway/Resources/js/Pages/Settings/PaymentGateways/Index.casos.md)
 
-## Testes (Pest) — 63
+## Testes (Pest) — 64
 
-- 56 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
+- 57 em [Modules/PaymentGateway/Tests/Feature/](../../../Modules/PaymentGateway/Tests/Feature)
 - 1 em [Modules/PaymentGateway/Tests/Feature/Cnab/Drivers/](../../../Modules/PaymentGateway/Tests/Feature/Cnab/Drivers)
 - 6 em [Modules/PaymentGateway/Tests/Feature/Settings/](../../../Modules/PaymentGateway/Tests/Feature/Settings)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
