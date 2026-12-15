@@ -148,6 +148,41 @@ it('US-WA-319 · o job envia ao daemon uma vez só', function () {
     expect(Http::recorded()[0][0]->data()['Phone'])->toBe('5548988887777');
 });
 
+it('nono dígito · "no LID found" no celular com o 9: tenta uma vez sem o 9 e a mensagem sai', function () {
+    config(['whatsapp.whatsmeow.daemon_url' => NOTIF_DAEMON]);
+    Http::fake([NOTIF_DAEMON.'/*' => Http::sequence()
+        ->push(['code' => 500, 'error' => 'error sending message: no LID found for 5548988887777@s.whatsapp.net from server', 'success' => false], 500)
+        ->push(['Details' => 'Sent', 'Id' => 'WAM'.Str::upper(Str::random(8))])]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887777', true);
+    $this->notificador->notificar($this->biz->id, $cliente, 'outbound_default', 'Pedido pronto.');
+    $id = (int) notifMensagens($this->biz->id)->first()->id;
+
+    (new DespacharMensagemDoSistemaJob($this->biz->id, $id))->handle(app(EnvioDeTextoNoCanal::class));
+
+    $enviados = array_map(fn ($r) => $r[0]->data()['Phone'], Http::recorded());
+    expect($enviados)->toBe(['5548988887777', '554888887777'])
+        ->and(DB::table('messages')->where('id', $id)->value('status'))->toBe('sent');
+});
+
+it('nono dígito · outro erro do daemon, ou número sem o 9, não ganha segunda tentativa', function () {
+    config(['whatsapp.whatsmeow.daemon_url' => NOTIF_DAEMON]);
+    Http::fake([NOTIF_DAEMON.'/*' => Http::response(['code' => 500, 'error' => 'not connected', 'success' => false], 500)]);
+    notifCanal($this->biz->id, ['handles_outbound_default' => true]);
+    $cliente = notifContato($this->biz->id, $this->criador->id, '48988887777', true);
+    $this->notificador->notificar($this->biz->id, $cliente, 'outbound_default', 'Pedido pronto.');
+    $id = (int) notifMensagens($this->biz->id)->first()->id;
+
+    (new DespacharMensagemDoSistemaJob($this->biz->id, $id))->handle(app(EnvioDeTextoNoCanal::class));
+
+    expect(count(Http::recorded()))->toBe(1)
+        ->and(DB::table('messages')->where('id', $id)->value('status'))->toBe('failed');
+    expect(EnvioDeTextoNoCanal::semNonoDigito('5548988887777'))->toBe('554888887777')
+        ->and(EnvioDeTextoNoCanal::semNonoDigito('554888887777'))->toBeNull()
+        ->and(EnvioDeTextoNoCanal::semNonoDigito('554833334444'))->toBeNull()
+        ->and(EnvioDeTextoNoCanal::semNonoDigito('14155550123'))->toBeNull();
+});
+
 it('US-WA-319 · anexo sem URL absoluta, de tipo desconhecido ou evento inventado é erro de quem chamou', function () {
     notifCanal($this->biz->id, ['handles_outbound_default' => true]);
     $cliente = notifContato($this->biz->id, $this->criador->id, '48988887777', true);
