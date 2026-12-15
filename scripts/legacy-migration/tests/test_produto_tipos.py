@@ -47,7 +47,6 @@ class TiposEAvisos(unittest.TestCase):
         self.montar([(m, "Nome livre", m) for m in esperado], [(m, "X", m, NCM) for m in esperado], lista=esperado)
         self.rodar()
         self.assertEqual(self.tipos(), esperado)
-        self.assertEqual(self.tipos("tipo_origem_modelo"), {m: m for m in esperado})
         self.assertEqual(self.avisos(), {("VARIACAO", "variacao")})
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products WHERE business_id=99 AND tipo_origem_nome IS NOT NULL"),
                          [(0,)])
@@ -91,7 +90,30 @@ class TiposEAvisos(unittest.TestCase):
         self.montar([(1, "SERVIÇO", None)], [("A", "X", 1, NCM)], com_modelo=False)
         self.rodar()
         self.assertEqual((self.tipos(), self.avisos()), ({"A": None}, {("A", "sem_tipo")}))
-        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": "SERVIÇO"})
+        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": None})
+
+    def test_uc_mig_01_tipo_do_item_e_gravado_e_a_origem_nao(self):
+        # "SERVIÇO" com modelo PRODUTO: o produto fica Produto; o nome e o modelo do Delphi não vão para o produto.
+        self.montar([(1, "SERVIÇO", "PRODUTO"), (2, "Insumos", "MATERIAPRIMA")], [("A", "X", 1, NCM), ("B", "X", 2, NCM)])
+        self.rodar()
+        self.assertEqual(self.tipos(), {"A": "produto", "B": "materia_prima"})
+        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": None, "B": None})
+        self.assertEqual(self.tipos("tipo_origem_modelo"), {"A": None, "B": None})
+
+    def test_uc_mig_01_tipo_nao_decidido_guarda_nome_e_modelo_no_aviso(self):
+        self.montar([(1, "Outro", "INVENTADO")], [("A", "X", 1, NCM)])
+        self.rodar()
+        self.assertEqual(self.tipos(), {"A": None})
+        self.assertEqual(self.oi.ver("SELECT detalhe FROM product_conferencias WHERE motivo='sem_tipo'"),
+                         [("Tipo no Delphi: Outro; modelo: INVENTADO",)])
+
+    def test_uc_mig_01_recarga_nao_apaga_origem_ja_gravada(self):
+        # Produto que já nasceu com a origem (ex.: pelo import-produtos.py) não perde o que tem.
+        self.montar([(1, "SERVIÇO", "PRODUTO")], [("A", "X", 1, NCM)])
+        self.oi.ver("UPDATE products SET tipo_origem_nome='SERVIÇO', tipo_origem_modelo='PRODUTO' WHERE business_id=98")
+        self.rodar()
+        self.assertEqual((self.tipos("tipo_origem_nome"), self.tipos("tipo_origem_modelo")),
+                         ({"A": "SERVIÇO"}, {"A": "PRODUTO"}))
 
     def test_uc_mig_06_troca_de_codigo_segue_a_corrente(self):
         self.montar([(1, "Produto", "PRODUTO")], [("C", "X", 1, NCM)], historico=[
