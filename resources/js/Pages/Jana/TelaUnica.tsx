@@ -258,6 +258,7 @@ export default function TelaUnica(daTela: Props) {
                 estreito
                 onToggle={() => setHistorico(false)}
                 hrefNova="/ia/conversas/nova?volta=unica"
+                urlBusca="/ia/unica/conversas/busca"
               />
             </Inline>
           )}
