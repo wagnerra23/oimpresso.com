@@ -9,7 +9,7 @@ declare(strict_types=1);
  * `/financeiro/unificado?lente=receber&busca={numero}`. A aba "Tela" do painel da Jana abre esse
  * endereço com `lado=1`, num quadro de cerca de 576px. Este teste abre a mesma URL nessa largura e
  * mede o layout resolvido: sem o menu do sistema, sem rolagem lateral na página e nada passando da
- * largura. Tabela que rola dentro do próprio contêiner não conta como vazamento; o que vazar sai
+ * largura. Só tabela larga, dentro de um contêiner que rola e cabe no quadro, não conta como vazamento; o que vazar sai
  * listado pelo nome.
  *
  * Usuário e empresa como o `ConciliacaoIndexTest` (o tenant do VisregTenantSeeder, que tem o
@@ -108,9 +108,11 @@ function talMedir($page): array
         (() => {
           const largura = document.documentElement.clientWidth;
           const rolaPorDentro = (el) => {
-            for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-              const ox = getComputedStyle(a).overflowX;
-              if (ox !== 'visible') return true;
+            // Só tabela larga pode passar da largura, e só se o contêiner que a rola couber no quadro.
+            const tabela = el.closest('table');
+            if (!tabela) return false;
+            for (let a = tabela.parentElement; a && a !== document.body; a = a.parentElement) {
+              if (getComputedStyle(a).overflowX !== 'visible') return a.getBoundingClientRect().right <= largura + 1;
             }
             return false;
           };
