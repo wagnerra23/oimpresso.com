@@ -187,6 +187,55 @@ class BibliotecaDeLeis
     }
 
     /**
+     * Leis que ficam só no sistema VivaFibro, nunca no site ([W] 2026-12-15). Lê
+     * Modules/Associacoes/Resources/dados-leis-vivafibro.php e grava com publicar_site = 0.
+     * Idempotente pela chave: o que a diretoria já editou não é sobrescrito.
+     */
+    public function importarDaVivaFibro(int $businessId): int
+    {
+        $novas = 0;
+        foreach (self::leisDaVivaFibro() as $l) {
+            $chave = self::chaveVivaFibro($l);
+            if (DB::table('assoc_leis')->where('business_id', $businessId)->where('chave', $chave)->exists()) {
+                continue;
+            }
+            DB::table('assoc_leis')->insert([
+                'business_id' => $businessId,
+                'chave' => $chave,
+                'nivel' => $l['nivel'],
+                'uf' => $l['nivel'] === 'federal' ? null : $l['uf'],
+                'cidade' => $l['nivel'] === 'municipal' ? $l['cidade'] : null,
+                'numero' => $l['numero'],
+                'data' => $l['data'] ?: null,
+                'titulo' => $l['titulo'],
+                'resumo' => $l['resumo'] ?: null,
+                'situacao' => in_array($l['situacao'], self::SITUACOES, true) ? $l['situacao'] : 'verificacao',
+                'confianca' => in_array($l['confianca'], self::CONFIANCAS, true) ? $l['confianca'] : 'baixa',
+                'oficial' => $l['oficial'] ?: null,
+                'nota' => $l['nota'] ?: null,
+                'publicar_site' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $novas++;
+        }
+
+        return $novas;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function leisDaVivaFibro(): array
+    {
+        return require __DIR__.'/../Resources/dados-leis-vivafibro.php';
+    }
+
+    /** @param array<string, mixed> $l */
+    public static function chaveVivaFibro(array $l): string
+    {
+        return Str::limit('vf-'.Str::slug($l['nivel'].'-'.($l['uf'] ?? '').'-'.($l['cidade'] ?? '').'-'.$l['numero']), 80, '');
+    }
+
+    /**
      * Leis do Gerente de Associações (export do artifact). Lei que já existe (mesmo número no mesmo
      * nível) só ganha o "como usar" e a confiança; o resto entra novo, fora do site até revisão.
      *
