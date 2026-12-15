@@ -14,7 +14,7 @@ module: Ponto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Ponto/**` + `resources/js/Pages/Ponto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 282 arquivos em 18 papéis.
+**Total mapeado:** 287 arquivos em 18 papéis.
 
 ## Controllers — 18
 
@@ -51,7 +51,7 @@ module: Ponto
 
 - [CheckPontoAccess.php](../../../Modules/Ponto/Http/Middleware/CheckPontoAccess.php)
 
-## Services — 25
+## Services — 26
 
 - [AbasContadoresService.php](../../../Modules/Ponto/Services/AbasContadoresService.php)
 - [AejService.php](../../../Modules/Ponto/Services/AejService.php)
@@ -74,18 +74,20 @@ module: Ponto
 - [FeriasVencendoSinal.php](../../../Modules/Ponto/Services/Motor/FeriasVencendoSinal.php)
 - [PontoComDivergenciaSinal.php](../../../Modules/Ponto/Services/Motor/PontoComDivergenciaSinal.php)
 - [NsrService.php](../../../Modules/Ponto/Services/NsrService.php)
+- [ParametrosDaEmpresa.php](../../../Modules/Ponto/Services/ParametrosDaEmpresa.php)
 - [PisNaoCadastradoException.php](../../../Modules/Ponto/Services/PisNaoCadastradoException.php)
 - [PresencaDoDiaService.php](../../../Modules/Ponto/Services/PresencaDoDiaService.php)
 - [FcmClient.php](../../../Modules/Ponto/Services/Push/FcmClient.php)
 - [ReportService.php](../../../Modules/Ponto/Services/ReportService.php)
 
-## Models / Entities — 13
+## Models / Entities — 14
 
 - [ApuracaoDia.php](../../../Modules/Ponto/Entities/ApuracaoDia.php)
 - [BancoHorasMovimento.php](../../../Modules/Ponto/Entities/BancoHorasMovimento.php)
 - [BancoHorasSaldo.php](../../../Modules/Ponto/Entities/BancoHorasSaldo.php)
 - [Colaborador.php](../../../Modules/Ponto/Entities/Colaborador.php)
 - [Competencia.php](../../../Modules/Ponto/Entities/Competencia.php)
+- [Configuracao.php](../../../Modules/Ponto/Entities/Configuracao.php)
 - [Escala.php](../../../Modules/Ponto/Entities/Escala.php)
 - [EscalaTurno.php](../../../Modules/Ponto/Entities/EscalaTurno.php)
 - [EspelhoCiencia.php](../../../Modules/Ponto/Entities/EspelhoCiencia.php)
@@ -116,7 +118,7 @@ module: Ponto
 
 - [PontoServiceProvider.php](../../../Modules/Ponto/Providers/PontoServiceProvider.php)
 
-## Migrations (schema) — 15
+## Migrations (schema) — 16
 
 - [2026_04_18_000001_create_ponto_colaborador_config_table.php](../../../Modules/Ponto/Database/Migrations/2026_04_18_000001_create_ponto_colaborador_config_table.php)
 - [2026_04_18_000002_create_ponto_reps_table.php](../../../Modules/Ponto/Database/Migrations/2026_04_18_000002_create_ponto_reps_table.php)
@@ -133,6 +135,7 @@ module: Ponto
 - [2026_10_01_000002_create_ponto_push_envios_table.php](../../../Modules/Ponto/Database/Migrations/2026_10_01_000002_create_ponto_push_envios_table.php)
 - [2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php](../../../Modules/Ponto/Database/Migrations/2026_10_08_000001_add_feriado_to_ponto_apuracao_dia.php)
 - [2026_10_26_000001_create_ponto_espelho_ciencias_table.php](../../../Modules/Ponto/Database/Migrations/2026_10_26_000001_create_ponto_espelho_ciencias_table.php)
+- [2026_12_15_000001_create_ponto_configuracoes_table.php](../../../Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php)
 
 ## Seeders — 2
 
@@ -177,9 +180,10 @@ module: Ponto
 - [Index.tsx](../../../resources/js/Pages/Ponto/Relatorios/Index.tsx)
 - [Welcome.tsx](../../../resources/js/Pages/Ponto/Welcome.tsx)
 
-## Componentes / apoio de tela — 12
+## Componentes / apoio de tela — 13
 
 - [FilaMobile.tsx](../../../resources/js/Pages/Ponto/Aprovacoes/_components/FilaMobile.tsx)
+- [EditarParametros.tsx](../../../resources/js/Pages/Ponto/Configuracoes/_components/EditarParametros.tsx)
 - [CienciaEspelho.tsx](../../../resources/js/Pages/Ponto/Mobile/_components/CienciaEspelho.tsx)
 - [Justificar.tsx](../../../resources/js/Pages/Ponto/Mobile/_components/Justificar.tsx)
 - [MeuEspelho.tsx](../../../resources/js/Pages/Ponto/Mobile/_components/MeuEspelho.tsx)
@@ -250,9 +254,9 @@ module: Ponto
 - [Index.casos.md](../../../resources/js/Pages/Ponto/Relatorios/Index.casos.md)
 - [Welcome.casos.md](../../../resources/js/Pages/Ponto/Welcome.casos.md)
 
-## Testes (Pest) — 77
+## Testes (Pest) — 78
 
-- 75 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
+- 76 em [Modules/Ponto/Tests/Feature/](../../../Modules/Ponto/Tests/Feature)
 - 2 em [Modules/Ponto/Tests/Unit/](../../../Modules/Ponto/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 

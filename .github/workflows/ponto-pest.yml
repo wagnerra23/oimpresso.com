@@ -368,6 +368,7 @@ jobs:
             Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php \
             Modules/Ponto/Tests/Feature/CompetenciaAppendOnlyTest.php \
             Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php \
+            Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php \
             Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php \
             Modules/Ponto/Tests/Feature/CrossTenantMarcacaoTest.php \
             Modules/Ponto/Tests/Feature/CustomerJourneyTest.php \

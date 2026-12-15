@@ -1,0 +1,159 @@
+<?php
+
+namespace Modules\Ponto\Services;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Modules\Ponto\Entities\Configuracao;
+
+/**
+ * Parâmetros CLT e de banco de horas do Ponto, por empresa.
+ *
+ * Decisão [W] 2026-12-15 ("Ponto pode editar sim"): a empresa ajusta, na tela de
+ * Configurações, os parâmetros que dependem dela (acordo, convenção, política de RH).
+ * Sem ajuste, vale o padrão de `config/pontowr2.php` — a apuração de quem nunca editou
+ * fica idêntica à de antes.
+ *
+ * Só entram aqui os parâmetros de política da empresa, e cada um com a faixa que a lei
+ * permite: a tela não deixa afrouxar o que a CLT fixa (ex.: tolerância acima de 5 min por
+ * marcação, Art. 58 §1º; interjornada abaixo de 11 h, Art. 66). REP, AFD, imutabilidade,
+ * hash e eSocial são do sistema e seguem só leitura. A hora noturna ficta (52min30s) é
+ * fixada pela lei (Art. 73 §1º) e também fica de fora.
+ *
+ * Registrado como `scoped` no PontoServiceProvider: o cache por instância é limpo a cada
+ * request e a cada job da fila, então um worker longo não lê valor velho.
+ *
+ * Tier 0 (ADR 0093): toda leitura filtra por business_id explícito.
+ */
+class ParametrosDaEmpresa
+{
+    /** chave => [tipo, mínimo, máximo] */
+    public const EDITAVEIS = [
+        'clt.tolerancia_minutos_por_marcacao'     => ['int', 0, 5],
+        'clt.tolerancia_maxima_diaria_minutos'    => ['int', 0, 10],
+        'clt.interjornada_minima_horas'           => ['int', 11, 24],
+        'clt.intrajornada_minima_minutos'         => ['int', 30, 240],
+        'clt.adicional_noturno_percentual'        => ['int', 20, 100],
+        'clt.limite_he_diaria_horas'              => ['int', 0, 2],
+        'clt.adicional_he_percentual'             => ['int', 50, 200],
+        'clt.adicional_dsr_percentual'            => ['int', 100, 200],
+        'banco_horas.habilitado'                  => ['bool', null, null],
+        'banco_horas.prazo_compensacao_meses'     => ['int', 1, 12],
+        'banco_horas.saldo_maximo_horas'          => ['int', 0, 1000],
+        'banco_horas.saldo_minimo_horas'          => ['int', -1000, 0],
+        'banco_horas.multiplicador_credito'       => ['float', 1, 2],
+        'banco_horas.multiplicador_debito'        => ['float', 1, 2],
+        'banco_horas.converter_he_em_bh_default'  => ['bool', null, null],
+    ];
+
+    /** @var array<int, array<string, string>> */
+    private array $cache = [];
+
+    /** Valor vigente para a empresa: o que ela gravou, senão o padrão do sistema. */
+    public function valor(int $businessId, string $chave): mixed
+    {
+        $padrao = config('pontowr2.' . $chave);
+        $tipo = self::EDITAVEIS[$chave][0] ?? null;
+        if ($tipo === null) {
+            return $padrao;
+        }
+
+        $gravado = $this->gravados($businessId)[$chave] ?? null;
+
+        return $gravado === null ? $padrao : self::converte($tipo, $gravado);
+    }
+
+    /** Bloco (`clt` ou `banco_horas`) com os valores vigentes da empresa, para a tela. */
+    public function bloco(int $businessId, string $bloco): array
+    {
+        $vals = (array) config('pontowr2.' . $bloco, []);
+        foreach (array_keys(self::EDITAVEIS) as $chave) {
+            [$b, $k] = explode('.', $chave, 2);
+            if ($b === $bloco) {
+                $vals[$k] = $this->valor($businessId, $chave);
+            }
+        }
+
+        return $vals;
+    }
+
+    /** Chaves que a empresa mudou (para a tela marcar "ajustado pela empresa"). */
+    public function ajustadas(int $businessId): array
+    {
+        return array_keys($this->gravados($businessId));
+    }
+
+    /**
+     * Grava os valores enviados. Valor igual ao padrão do sistema apaga o ajuste (volta a
+     * seguir o padrão). Só chaves de EDITAVEIS; o resto é ignorado. Devolve as chaves mudadas.
+     */
+    public function salvar(int $businessId, array $valores, ?int $usuarioId): array
+    {
+        $mudou = [];
+        DB::transaction(function () use ($businessId, $valores, $usuarioId, &$mudou) {
+            foreach ($valores as $chave => $valor) {
+                if (! isset(self::EDITAVEIS[$chave])) {
+                    continue;
+                }
+                $tipo = self::EDITAVEIS[$chave][0];
+                $novo = self::converte($tipo, (string) $valor);
+                $atual = $this->valor($businessId, $chave);
+                if ($novo == $atual) {
+                    continue;
+                }
+                $mudou[] = $chave;
+                $padrao = config('pontowr2.' . $chave);
+                // SUPERADMIN: filtro explícito por business_id; o scope de sessão não vale no cron/fila.
+                $q = Configuracao::withoutGlobalScopes()->where('business_id', $businessId)->where('chave', $chave);
+                if ($novo == $padrao) {
+                    $q->delete();
+                    continue;
+                }
+                $linha = $q->first() ?? new Configuracao(['business_id' => $businessId, 'chave' => $chave]);
+                $linha->business_id = $businessId;
+                $linha->valor = self::texto($tipo, $novo);
+                $linha->atualizado_por = $usuarioId;
+                $linha->save();
+            }
+        });
+        unset($this->cache[$businessId]);
+
+        if ($mudou) {
+            Log::info('ponto.configuracao.salva', ['business_id' => $businessId, 'user_id' => $usuarioId, 'chaves' => $mudou]);
+        }
+
+        return $mudou;
+    }
+
+    private function gravados(int $businessId): array
+    {
+        if (! isset($this->cache[$businessId])) {
+            $this->cache[$businessId] = Schema::hasTable('ponto_configuracoes')
+                // SUPERADMIN: filtro explícito por business_id; o scope de sessão não vale no cron/fila.
+                ? Configuracao::withoutGlobalScopes()->where('business_id', $businessId)
+                    ->whereIn('chave', array_keys(self::EDITAVEIS))
+                    ->pluck('valor', 'chave')->all()
+                : [];
+        }
+
+        return $this->cache[$businessId];
+    }
+
+    private static function converte(string $tipo, string $v): mixed
+    {
+        return match ($tipo) {
+            'bool'  => in_array(strtolower($v), ['1', 'true', 'sim'], true),
+            'float' => (float) $v,
+            default => (int) $v,
+        };
+    }
+
+    private static function texto(string $tipo, mixed $v): string
+    {
+        return match ($tipo) {
+            'bool'  => $v ? '1' : '0',
+            default => (string) $v,
+        };
+    }
+}

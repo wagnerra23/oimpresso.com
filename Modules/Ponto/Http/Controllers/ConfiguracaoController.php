@@ -9,6 +9,7 @@ use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Ponto\Entities\Rep;
+use Modules\Ponto\Services\ParametrosDaEmpresa;
 
 class ConfiguracaoController extends Controller
 {
@@ -36,14 +37,23 @@ class ConfiguracaoController extends Controller
      *
      * Defendido por `UC-CFGIDX-01` e `UC-CFGIDX-02` (`Configuracoes/Index.casos.md`).
      */
-    public function index(): Response
+    public function index(Request $request, ParametrosDaEmpresa $parametros): Response
     {
         $cfg = config('pontowr2');
+        $businessId = (int) (session('business.id') ?? $request->user()->business_id);
 
         return Inertia::render('Ponto/Configuracoes/Index', [
+            // CLT e banco de horas: o valor vigente DA EMPRESA (o que ela ajustou, senão o padrão
+            // do sistema) — [W] 2026-12-15 "Ponto pode editar sim". O resto segue do sistema.
+            'editavel' => [
+                'pode_editar' => (bool) $request->user()?->can('ponto.configuracoes.manage'),
+                'ajustadas'   => $parametros->ajustadas($businessId),
+                'faixas'      => collect(ParametrosDaEmpresa::EDITAVEIS)
+                    ->map(fn ($f) => ['tipo' => $f[0], 'min' => $f[1], 'max' => $f[2]])->all(),
+            ],
             'config' => [
-                'clt'         => $cfg['clt'] ?? [],
-                'banco_horas' => $cfg['banco_horas'] ?? [],
+                'clt'         => $parametros->bloco($businessId, 'clt'),
+                'banco_horas' => $parametros->bloco($businessId, 'banco_horas'),
                 // `Arr::except` e não uma lista de chaves permitidas: o bloco `rep` ganha
                 // parâmetro novo com alguma frequência, e uma allowlist aqui faria o
                 // parâmetro novo sumir da tela em silêncio. O que não pode passar é o
@@ -57,6 +67,37 @@ class ConfiguracaoController extends Controller
                 'esocial'     => Arr::only($cfg['esocial'] ?? [], ['ambiente', 'eventos', 'tp_amb']),
             ],
         ]);
+    }
+
+    /**
+     * Grava os parâmetros CLT e de banco de horas da empresa ([W] 2026-12-15).
+     * Cada chave tem a faixa que a lei permite (ParametrosDaEmpresa::EDITAVEIS); valor igual
+     * ao padrão do sistema apaga o ajuste. A empresa vem da sessão, nunca do corpo do pedido.
+     */
+    public function update(Request $request, ParametrosDaEmpresa $parametros): RedirectResponse
+    {
+        $regras = [];
+        foreach (ParametrosDaEmpresa::EDITAVEIS as $chave => [$tipo, $min, $max]) {
+            $campo = 'valores.' . str_replace('.', '__', $chave);
+            $regras[$campo] = match ($tipo) {
+                'bool'  => ['sometimes', 'boolean'],
+                'float' => ['sometimes', 'numeric', "between:{$min},{$max}"],
+                default => ['sometimes', 'integer', "between:{$min},{$max}"],
+            };
+        }
+        $dados = $request->validate(['valores' => 'required|array'] + $regras);
+
+        $valores = [];
+        foreach ($dados['valores'] as $campo => $valor) {
+            $valores[str_replace('__', '.', $campo)] = $valor;
+        }
+
+        $businessId = (int) (session('business.id') ?? $request->user()->business_id);
+        $mudou = $parametros->salvar($businessId, $valores, $request->user()?->id);
+
+        return back()->with('success', $mudou
+            ? 'Configuração salva. Vale para as próximas apurações; dias já apurados mudam só se forem reapurados.'
+            : 'Nada mudou.');
     }
 
     public function reps(Request $request): Response

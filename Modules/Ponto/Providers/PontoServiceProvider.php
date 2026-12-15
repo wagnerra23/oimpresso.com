@@ -59,6 +59,8 @@ class PontoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Ponto\FilaGestorPonto::class, \Modules\Ponto\Services\FilaGestorDoApp::class);
 
         $this->app->singleton(\Modules\Ponto\Services\ApuracaoService::class);
+        // Parâmetros por empresa: `scoped` para o cache não sobreviver entre requests/jobs.
+        $this->app->scoped(\Modules\Ponto\Services\ParametrosDaEmpresa::class);
         $this->app->singleton(\Modules\Ponto\Services\BancoHorasService::class);
         $this->app->singleton(\Modules\Ponto\Services\AfdParserService::class);
         $this->app->singleton(\Modules\Ponto\Services\IntercorrenciaService::class);

@@ -13,6 +13,7 @@ use Modules\Ponto\Entities\Escala;
 use Modules\Ponto\Entities\EscalaTurno;
 use Modules\Ponto\Entities\Intercorrencia;
 use Modules\Ponto\Entities\Marcacao;
+use Modules\Ponto\Services\ParametrosDaEmpresa;
 
 class DashboardController extends Controller
 {
@@ -44,8 +45,8 @@ class DashboardController extends Controller
                 // A legenda tem de citar ESSA chave, não a `tolerancia_minutos_por_marcacao`
                 // (5 min, por marcação) que o protótipo usa no rótulo — senão o texto
                 // descreve um número que não é o que a contagem aplicou.
-                'tolerancia_diaria_minutos' => (int) config('pontowr2.clt.tolerancia_maxima_diaria_minutos', 10),
-                'limite_he_diaria_horas'    => (int) config('pontowr2.clt.limite_he_diaria_horas', 2),
+                'tolerancia_diaria_minutos' => (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.tolerancia_maxima_diaria_minutos'),
+                'limite_he_diaria_horas'    => (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.limite_he_diaria_horas'),
             ],
         ]);
     }
@@ -73,7 +74,7 @@ class DashboardController extends Controller
                 ->count('colaborador_config_id'),
             'atrasos_hoje' => ApuracaoDia::where('business_id', $businessId)
                 ->where('data', $hoje)
-                ->where('atraso_minutos', '>', config('pontowr2.clt.tolerancia_maxima_diaria_minutos', 10))
+                ->where('atraso_minutos', '>', (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.tolerancia_maxima_diaria_minutos'))
                 ->count(),
             'faltas_hoje' => ApuracaoDia::where('business_id', $businessId)
                 ->where('data', $hoje)
@@ -305,7 +306,7 @@ class DashboardController extends Controller
         // `ApuracaoService::carregarHorariosPrevistos` usa pra achar o turno do dia.
         $agora      = now();
         $diaSemana  = $agora->dayOfWeek;
-        $tolerancia = (int) config('pontowr2.clt.tolerancia_maxima_diaria_minutos', 10);
+        $tolerancia = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.tolerancia_maxima_diaria_minutos');
 
         return $colaboradores->map(function (Colaborador $c) use ($marcacoesHoje, $hoje, $agora, $diaSemana, $tolerancia) {
             $marcs = $marcacoesHoje->get($c->id, collect());
@@ -371,7 +372,7 @@ class DashboardController extends Controller
         $alertas = [];
 
         // Atrasos > tolerância (hoje)
-        $tolerancia = config('pontowr2.clt.tolerancia_maxima_diaria_minutos', 10);
+        $tolerancia = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.tolerancia_maxima_diaria_minutos');
         $atrasados = ApuracaoDia::where('business_id', $businessId)
             ->where('data', $hoje)
             ->where('atraso_minutos', '>', $tolerancia)

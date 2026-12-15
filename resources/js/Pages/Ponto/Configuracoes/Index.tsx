@@ -15,6 +15,7 @@ import { Clock, FileSpreadsheet, PiggyBank, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
+import { EditarParametros, type Faixa } from './_components/EditarParametros';
 
 // Nomes = os de `Modules/Ponto/Config/config.php` (publicado como `config/pontowr2.php`).
 // Até 2026-09-28 esta tela lia 13 chaves que o config não tem e exibia "—"/"Não" onde havia
@@ -69,6 +70,7 @@ interface EsocialConfig {
 }
 
 interface Props {
+  editavel?: { pode_editar: boolean; ajustadas: string[]; faixas: Record<string, Faixa> };
   config: {
     clt?: CltConfig;
     banco_horas?: BhConfig;
@@ -95,6 +97,27 @@ const BLOCOS = [
   { id: 'cfg-afd', label: 'AFD e eSocial' },
 ];
 
+// Campos editáveis por bloco (US-PONTO-022). Faixas vêm do servidor (ParametrosDaEmpresa::EDITAVEIS).
+const CAMPOS_CLT = [
+  { chave: 'clt.tolerancia_minutos_por_marcacao', rotulo: 'Tolerância por marcação', unidade: 'min', artigo: 'Art. 58 §1º' },
+  { chave: 'clt.tolerancia_maxima_diaria_minutos', rotulo: 'Tolerância máxima diária', unidade: 'min', artigo: 'Art. 58 §1º' },
+  { chave: 'clt.interjornada_minima_horas', rotulo: 'Interjornada mínima', unidade: 'h', artigo: 'Art. 66' },
+  { chave: 'clt.intrajornada_minima_minutos', rotulo: 'Intrajornada mínima', unidade: 'min', artigo: 'Art. 71' },
+  { chave: 'clt.adicional_noturno_percentual', rotulo: 'Adicional noturno', unidade: '%', artigo: 'Art. 73' },
+  { chave: 'clt.limite_he_diaria_horas', rotulo: 'Limite de HE diária', unidade: 'h', artigo: 'Art. 59' },
+  { chave: 'clt.adicional_he_percentual', rotulo: 'Adicional de HE', unidade: '%', artigo: 'Art. 7º XVI CF/88' },
+  { chave: 'clt.adicional_dsr_percentual', rotulo: 'Adicional DSR', unidade: '%', artigo: 'Lei 605/49' },
+];
+const CAMPOS_BH = [
+  { chave: 'banco_horas.habilitado', rotulo: 'Habilitado' },
+  { chave: 'banco_horas.prazo_compensacao_meses', rotulo: 'Prazo de compensação', unidade: 'meses' },
+  { chave: 'banco_horas.saldo_maximo_horas', rotulo: 'Saldo máximo', unidade: 'h' },
+  { chave: 'banco_horas.saldo_minimo_horas', rotulo: 'Saldo mínimo', unidade: 'h' },
+  { chave: 'banco_horas.multiplicador_credito', rotulo: 'Multiplicador crédito', unidade: 'x' },
+  { chave: 'banco_horas.multiplicador_debito', rotulo: 'Multiplicador débito', unidade: 'x' },
+  { chave: 'banco_horas.converter_he_em_bh_default', rotulo: 'Converter HE em BH automaticamente' },
+];
+
 /** 3150 s → "52min30s" (Art. 73 §1º: a hora noturna é contada como 52 min 30 s). */
 function duracaoSegundos(s?: number): string {
   if (s === undefined) return '—';
@@ -103,19 +126,23 @@ function duracaoSegundos(s?: number): string {
   return seg ? `${min}min${String(seg).padStart(2, '0')}s` : `${min}min`;
 }
 
-export default function ConfiguracoesIndex({ config }: Props) {
+export default function ConfiguracoesIndex({ config, editavel }: Props) {
+  const pode = !!editavel?.pode_editar;
+  const faixas = editavel?.faixas ?? {};
+  const ajustada = (chave: string) => (editavel?.ajustadas ?? []).includes(chave);
   return (
     <>
       <div className="mx-auto max-w-6xl p-6 space-y-4">
         {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
         <PontoAreaHeader active="configuracoes" />
         <Inline gap={2} justify="between" wrap>
-          {/* Charter §Non-Goals: a tela não edita parâmetro. Sem este aviso os cards pareciam
-              formulários; o rótulo diz de onde vem o valor e quem altera. */}
+          {/* CLT e banco de horas são da empresa e editáveis por quem tem permissão ([W] 2026-12-15,
+              US-PONTO-022). REP, AFD e eSocial seguem do sistema: o rótulo diz de onde vem e quem altera. */}
           <Inline asChild gap={2} className="text-xs text-muted-foreground">
             <p data-contract="configuracoes-somente-leitura">
-              <Badge variant="outline" className="text-[10px]">Somente leitura</Badge>
-              Valores da configuração do sistema — para alterar, fale com o suporte.
+              <Badge variant="outline" className="text-[10px]">Da sua empresa</Badge>
+              CLT e banco de horas: valores da sua empresa{pode ? '' : ' (quem tem permissão de configurar o Ponto altera)'}.
+              REPs, AFD e eSocial vêm do sistema — para alterar, fale com o suporte.
             </p>
           </Inline>
           <Button asChild variant="outline">
@@ -142,17 +169,22 @@ export default function ConfiguracoesIndex({ config }: Props) {
                 <Clock size={16} aria-hidden /> CLT — tolerâncias e limites
               </CardTitle>
               <CardDescription className="text-xs">Art. 58, 59, 66, 71, 73 · CF/88 · Lei 605/49</CardDescription>
+              {pode && (
+                <Inline justify="end">
+                  <EditarParametros titulo="CLT — tolerâncias e limites" bloco="clt" faixas={faixas} valores={config.clt ?? {}} campos={CAMPOS_CLT} />
+                </Inline>
+              )}
             </CardHeader>
             <CardContent className="text-xs"><dl className="space-y-1.5">
-              <Row label="Tolerância por marcação">{comUnidade(config.clt?.tolerancia_minutos_por_marcacao, 'min')} <small>(Art. 58 §1º)</small></Row>
-              <Row label="Tolerância máxima diária">{comUnidade(config.clt?.tolerancia_maxima_diaria_minutos, 'min')} <small>(Art. 58 §1º)</small></Row>
-              <Row label="Interjornada mínima">{comUnidade(config.clt?.interjornada_minima_horas, 'h')} <small>(Art. 66)</small></Row>
-              <Row label="Intrajornada mínima">{comUnidade(config.clt?.intrajornada_minima_minutos, 'min')} <small>(Art. 71)</small></Row>
+              <Row label="Tolerância por marcação" ajustada={ajustada('clt.tolerancia_minutos_por_marcacao')}>{comUnidade(config.clt?.tolerancia_minutos_por_marcacao, 'min')} <small>(Art. 58 §1º)</small></Row>
+              <Row label="Tolerância máxima diária" ajustada={ajustada('clt.tolerancia_maxima_diaria_minutos')}>{comUnidade(config.clt?.tolerancia_maxima_diaria_minutos, 'min')} <small>(Art. 58 §1º)</small></Row>
+              <Row label="Interjornada mínima" ajustada={ajustada('clt.interjornada_minima_horas')}>{comUnidade(config.clt?.interjornada_minima_horas, 'h')} <small>(Art. 66)</small></Row>
+              <Row label="Intrajornada mínima" ajustada={ajustada('clt.intrajornada_minima_minutos')}>{comUnidade(config.clt?.intrajornada_minima_minutos, 'min')} <small>(Art. 71)</small></Row>
               <Row label="Hora noturna ficta">{duracaoSegundos(config.clt?.hora_noturna_ficta_segundos)} <small>(Art. 73 §1º)</small></Row>
-              <Row label="Adicional noturno">{comUnidade(config.clt?.adicional_noturno_percentual, '%', '')} <small>(Art. 73)</small></Row>
-              <Row label="Limite de HE diária">{comUnidade(config.clt?.limite_he_diaria_horas, 'h')} <small>(Art. 59)</small></Row>
-              <Row label="Adicional de HE">{comUnidade(config.clt?.adicional_he_percentual, '%', '')} <small>(Art. 7º XVI CF/88)</small></Row>
-              <Row label="Adicional DSR">{comUnidade(config.clt?.adicional_dsr_percentual, '%', '')} <small>(Lei 605/49 Art. 9º)</small></Row>
+              <Row label="Adicional noturno" ajustada={ajustada('clt.adicional_noturno_percentual')}>{comUnidade(config.clt?.adicional_noturno_percentual, '%', '')} <small>(Art. 73)</small></Row>
+              <Row label="Limite de HE diária" ajustada={ajustada('clt.limite_he_diaria_horas')}>{comUnidade(config.clt?.limite_he_diaria_horas, 'h')} <small>(Art. 59)</small></Row>
+              <Row label="Adicional de HE" ajustada={ajustada('clt.adicional_he_percentual')}>{comUnidade(config.clt?.adicional_he_percentual, '%', '')} <small>(Art. 7º XVI CF/88)</small></Row>
+              <Row label="Adicional DSR" ajustada={ajustada('clt.adicional_dsr_percentual')}>{comUnidade(config.clt?.adicional_dsr_percentual, '%', '')} <small>(Lei 605/49 Art. 9º)</small></Row>
             </dl></CardContent>
           </Card>
 
@@ -161,15 +193,20 @@ export default function ConfiguracoesIndex({ config }: Props) {
               <CardTitle id="cfg-banco-horas-titulo" className="text-base flex items-center gap-2">
                 <PiggyBank size={16} aria-hidden /> Banco de Horas
               </CardTitle>
+              {pode && (
+                <Inline justify="end">
+                  <EditarParametros titulo="Banco de horas" bloco="banco_horas" faixas={faixas} valores={config.banco_horas ?? {}} campos={CAMPOS_BH} />
+                </Inline>
+              )}
             </CardHeader>
             <CardContent className="text-xs"><dl className="space-y-1.5">
-              <Row label="Habilitado">{simNao(config.banco_horas?.habilitado)}</Row>
-              <Row label="Prazo de compensação">{comUnidade(config.banco_horas?.prazo_compensacao_meses, 'meses')} <small>(Reforma Trabalhista — acordo individual)</small></Row>
-              <Row label="Saldo máximo">{comUnidade(config.banco_horas?.saldo_maximo_horas, 'h')}</Row>
-              <Row label="Saldo mínimo">{comUnidade(config.banco_horas?.saldo_minimo_horas, 'h')}</Row>
-              <Row label="Multiplicador crédito">{comUnidade(config.banco_horas?.multiplicador_credito, 'x', '')}</Row>
-              <Row label="Multiplicador débito">{comUnidade(config.banco_horas?.multiplicador_debito, 'x', '')}</Row>
-              <Row label="Converter HE em BH automaticamente">{simNao(config.banco_horas?.converter_he_em_bh_default)}</Row>
+              <Row label="Habilitado" ajustada={ajustada('banco_horas.habilitado')}>{simNao(config.banco_horas?.habilitado)}</Row>
+              <Row label="Prazo de compensação" ajustada={ajustada('banco_horas.prazo_compensacao_meses')}>{comUnidade(config.banco_horas?.prazo_compensacao_meses, 'meses')} <small>(Reforma Trabalhista — acordo individual)</small></Row>
+              <Row label="Saldo máximo" ajustada={ajustada('banco_horas.saldo_maximo_horas')}>{comUnidade(config.banco_horas?.saldo_maximo_horas, 'h')}</Row>
+              <Row label="Saldo mínimo" ajustada={ajustada('banco_horas.saldo_minimo_horas')}>{comUnidade(config.banco_horas?.saldo_minimo_horas, 'h')}</Row>
+              <Row label="Multiplicador crédito" ajustada={ajustada('banco_horas.multiplicador_credito')}>{comUnidade(config.banco_horas?.multiplicador_credito, 'x', '')}</Row>
+              <Row label="Multiplicador débito" ajustada={ajustada('banco_horas.multiplicador_debito')}>{comUnidade(config.banco_horas?.multiplicador_debito, 'x', '')}</Row>
+              <Row label="Converter HE em BH automaticamente" ajustada={ajustada('banco_horas.converter_he_em_bh_default')}>{simNao(config.banco_horas?.converter_he_em_bh_default)}</Row>
             </dl></CardContent>
           </Card>
 
@@ -233,11 +270,14 @@ ConfiguracoesIndex.layout = (page: ReactNode) => (
 
 // Par rótulo → valor como lista de definição: o leitor de tela anuncia "Tolerância por marcação, 10 min"
 // em vez de dois textos soltos. Os <CardContent> viram <dl> (asChild não existe aqui: o wrapper é div).
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ label, children, ajustada = false }: { label: string; children: React.ReactNode; ajustada?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-2 py-1 border-b border-border last:border-0">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd>{children}</dd>
+      <dd>
+        {children}
+        {ajustada && <Badge variant="secondary" className="ml-1 text-[10px]">ajustado pela empresa</Badge>}
+      </dd>
     </div>
   );
 }
