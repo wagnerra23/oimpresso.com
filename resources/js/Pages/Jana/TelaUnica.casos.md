@@ -275,3 +275,27 @@ A permissão é a da própria tela do módulo, porque é ela que carrega.
 
 **Regressão que defende:** duas telas para o mesmo registro com regras que se separam, ou o quadro abrir endereço de
 fora do sistema.
+
+## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
+Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+
+**Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
+OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
+**Nada é gravado** até a pessoa tocar em Salvar na tela da OS, que é o mesmo botão de avançar etapa; salvar fecha o
+rascunho. Descartar fecha o rascunho e a OS fica como estava; só quem pediu descarta. Um novo pedido para a mesma OS
+substitui o anterior. Se a OS mudou depois que a Jana preencheu, a ficha marca o rascunho como vencido. Marcar como
+entregue gera a venda, por isso a Jana não preenche essa etapa: manda fazer pelo botão da tela.
+
+Falta: os outros registros e campos (prazo, desconto, itens), o aviso ao trocar de conversa com rascunho aberto e o
+banner de Salvar/Descartar na tela da OS.
+
+**Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
+
+## UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
+Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+
+**Aceite:** O rascunho passa pela regra da tela para a pessoa da sessão: sem permissão de mudar a etapa, OS de outra
+empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entregue: a Jana responde o motivo e nada é
+guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o salvar é o endpoint da própria tela.
+
+**Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
