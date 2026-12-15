@@ -506,6 +506,8 @@
     "0497-jana-envio-ao-cliente-com-aprovacao-extensao-0440": "memory/decisions/0497-jana-envio-ao-cliente-com-aprovacao-extensao-0440.md",
     "0498-motor-envio-sem-perguntar-dentro-de-limites-do-dono": "memory/decisions/0498-motor-envio-sem-perguntar-dentro-de-limites-do-dono.md",
     "0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp": "memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md",
+    "0500-motor-de-decisao-muda-da-forja-para-a-jana": "memory/decisions/0500-motor-de-decisao-muda-da-forja-para-a-jana.md",
+    "0501-jana-modulo-nucleo-todo-modulo-se-conecta": "memory/decisions/0501-jana-modulo-nucleo-todo-modulo-se-conecta.md",
     "2026-04-18-session-01": "memory/sessions/2026-04-18-session-01.md",
     "2026-04-18-session-02": "memory/sessions/2026-04-18-session-02.md",
     "2026-04-19-session-03": "memory/sessions/2026-04-19-session-03.md",
@@ -1959,6 +1961,8 @@
     "2026-12-11-auditoria-usabilidade-produto-estoque-suporte": "memory/sessions/2026-12-11-auditoria-usabilidade-produto-estoque-suporte.md",
     "2026-12-11-auditoria-usabilidade-recorrente-suporte": "memory/sessions/2026-12-11-auditoria-usabilidade-recorrente-suporte.md",
     "2026-12-11-auditoria-usabilidade-vendas-suporte": "memory/sessions/2026-12-11-auditoria-usabilidade-vendas-suporte.md",
+    "2026-12-14-1150-onda-f-backend-crm-ponto-rh-relatorios": "memory/handoffs/2026-12-14-1150-onda-f-backend-crm-ponto-rh-relatorios.md",
+    "2026-12-14-agendador-minutos-pulados": "memory/sessions/2026-12-14-agendador-minutos-pulados.md",
     "calculo-total-fatura": "memory/requisitos/Produto/topicos/calculo-total-fatura.md",
     "clientes-rota-livre-smoke": "memory/clientes/rota-livre/SMOKE.md",
     "clientes-wr2-sistemas-smoke": "memory/clientes/wr2-sistemas/SMOKE.md",
@@ -2710,6 +2714,7 @@
     "requisitos-jana-runbook-chat": "memory/requisitos/Jana/RUNBOOK-chat.md",
     "requisitos-jana-runbook-cockpit": "memory/requisitos/Jana/RUNBOOK-cockpit.md",
     "requisitos-jana-runbook-components": "memory/requisitos/Jana/RUNBOOK-components.md",
+    "requisitos-jana-runbook-conectar-modulo": "memory/requisitos/Jana/RUNBOOK-conectar-modulo.md",
     "requisitos-jana-runbook-index": "memory/requisitos/Jana/RUNBOOK-index.md",
     "requisitos-jana-runbook-jana-advisor-clarify": "memory/requisitos/Jana/RUNBOOK-jana-advisor-clarify.md",
     "requisitos-jana-runbook-jana-advisor-proativo": "memory/requisitos/Jana/RUNBOOK-jana-advisor-proativo.md",
@@ -2719,6 +2724,7 @@
     "requisitos-jana-runbook-plataforma": "memory/requisitos/Jana/RUNBOOK-plataforma.md",
     "requisitos-jana-runbook-pro": "memory/requisitos/Jana/RUNBOOK-pro.md",
     "requisitos-jana-runbook-ragas-canary": "memory/requisitos/Jana/RUNBOOK-ragas-canary.md",
+    "requisitos-jana-runbook-tela-unica": "memory/requisitos/Jana/RUNBOOK-tela-unica.md",
     "requisitos-jana-spec-cc-sessions": "memory/requisitos/Jana/SPEC-cc-sessions.md",
     "requisitos-jana-spec-retrieval-tools-mcp-unificado": "memory/requisitos/Jana/SPEC-retrieval-tools-mcp-unificado.md",
     "requisitos-jana-weekly-digest": "memory/requisitos/Jana/WEEKLY-DIGEST.md",
@@ -3379,6 +3385,7 @@
     "memory/decisions/proposals/2026-11-19-produto-rotulo-sku-da-variacao-decisao-w.md",
     "memory/decisions/proposals/2026-11-28-transferencia-consentimento-fhir.md",
     "memory/decisions/proposals/2026-12-01-lista-de-vistas-do-prototipo.md",
+    "memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md",
     "memory/decisions/proposals/OIMPRESSO-INSIGHTS-1PAGER.md",
     "memory/decisions/proposals/PRODUTO-OIMPRESSO-INSIGHTS-MASTER-SPEC.md",
     "memory/decisions/proposals/api-docs-mvp-mubisys.md",
@@ -4859,16 +4866,16 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4853,
-    "resolved": 3250,
-    "unstamped": 1603,
+    "total": 4860,
+    "resolved": 3256,
+    "unstamped": 1604,
     "collisions": 0,
     "by_source": {
-      "unstamped": 1603,
-      "stamped": 1292,
-      "derived-adr": 504,
-      "derived-handoffs": 635,
-      "derived-sessions": 819
+      "unstamped": 1604,
+      "stamped": 1294,
+      "derived-adr": 506,
+      "derived-handoffs": 636,
+      "derived-sessions": 820
     }
   }
 }
