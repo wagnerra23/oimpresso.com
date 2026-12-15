@@ -581,6 +581,17 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Produto/ProdutoAoLadoBrowserTest.php
 
+      # ── E2E — título a receber ao lado da conversa (NASCE ADVISORY) ─────────────────
+      # UC-FUNI-18: /financeiro/unificado?lente=receber&busca=…&lado=1 a 576 px, moldura sem
+      # menu, sem rolagem lateral e sem elemento vazando. Cria e apaga um título marcado
+      # (fin_titulos entra na baseline do Unificado: este step roda depois da captura).
+      # Promoção = 2 verdes que EXECUTARAM; flip [W].
+      - name: E2E de render · título ao lado (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-titulo-ao-lado
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Financeiro/TituloAoLadoBrowserTest.php
+
       # ── E2E — Cliente ao lado da conversa (NASCE ADVISORY) ───────────────────────────
       # UC-CIDX-48: /cliente/{id}?lado=1 a 576 px, moldura sem menu, sem rolagem lateral e
       # sem elemento vazando; com a lista nova ligada o redirecionamento mantém lado=1.
