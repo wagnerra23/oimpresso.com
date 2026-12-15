@@ -77,6 +77,7 @@
 #
 # Comentários começam com # e linhas em branco são ignoradas.
 Modules/Jana/Tests/Feature/Ai/PrUiJudgeAgentTest.php
+Modules/Jana/Tests/Feature/Ai/OpenAiDirectDriverParametrosTest.php
 Modules/Jana/Tests/Feature/Ai/UiJudgeConsensusTest.php
 Modules/Jana/Tests/Feature/Ai/UiJudgeRunMeasurementTest.php
 Modules/Jana/Tests/Feature/Mcp/Ct100CircuitBreakerTest.php
@@ -198,6 +199,7 @@ Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php
 # Onda C · o gerente escreve do jeito do dono (US-FORJA-016, UC-MOTOR-250 a 259).
 Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
+Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 # US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
 tests/Feature/Form
@@ -964,6 +966,8 @@ Modules/Jana/Tests/Feature/ModulosConectadosTest.php
 Modules/Jana/Tests/Feature/TelaUnicaTest.php
 # Contador de decisões no item Jana do menu (UC-SB-23): [T0] só da empresa da sessão, só para o dono.
 Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php
+# Importadores do Delphi (Python): roda scripts/legacy-migration/tests com bancos de mentira.
+tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php
 # Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
 Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 # Título do Financeiro ao lado da conversa da Jana (UC-JUNICA-16): [T0] empresa e permissão.

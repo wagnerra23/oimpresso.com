@@ -35,7 +35,7 @@ Lista navegável de **NFS-e emitidas** (Sistema Nacional NT 2024-001 — substit
 
 ## Non-Goals (PR #2)
 
-- ❌ Drawer detalhe NFS-e — não é necessário (decisão 2026-12-02): as ações XML e PDF na linha cobrem o que a gaveta daria; o hover segue mostrando `error_msg`
+- ~~❌ Drawer detalhe NFS-e — não é necessário (decisão 2026-12-02): as ações XML e PDF na linha cobrem o que a gaveta daria; o hover segue mostrando `error_msg`~~ — revogado em 2026-12-11: pedido de igualar as gavetas de todas as abas do Fiscal ao protótipo, onde a aba NFS-e é a mesma lista (`FxNotasPage`) e abre o `FxNotaDrawer`. A linha abre a gaveta (UC-FNFSE-19); XML e PDF seguem na linha também
 - ❌ Emissão nova — a emissão é feita **só pelas vendas** (decisão 2026-12-02, reafirmada). O botão "Emitir" que a tela ganhou em 2026-11-24 saiu
 - ❌ Cancelamento UI (varia por município — backlog)
 - ~~❌ Download PDF NFS-e~~ — revogado em 2026-12-02: XML e PDF viraram o Goal 8

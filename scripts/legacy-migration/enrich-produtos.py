@@ -5,14 +5,14 @@ Atualiza retroativamente os products + variations + variation_location_details +
 variation_group_prices a partir dos campos completos da tabela PRODUTO Delphi.
 
 Campos atualizados:
-- variations.default_purchase_price (CUSTO_LOJA Delphi)
+- variations.default_purchase_price (CUSTO Delphi; ver lib/saldo_custo.py)
 - variations.default_sell_price (VALOR Delphi)
 - variations.dpp_inc_tax (= default_purchase_price)
 - variations.sell_price_inc_tax (= default_sell_price)
 - variations.profit_percent (MARGEM Delphi)
-- variation_location_details.qty_available (ESTOQUE Delphi)
+- variation_location_details.qty_available (saldo de PRODUTO_ESTOQUE)
 - products.alert_quantity (ESTOQUE_MIN Delphi)
-- products.product_description (HISTORICO Delphi)
+- products.product_description (HISTORICO Delphi, se a coluna existir)
 
 Skip: categorias e tabela de preço — requerem mapping lookups separados.
 
@@ -42,6 +42,7 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.saldo_custo import custo_do_produto, ler_saldos  # noqa: E402
 
 try:
     import pymysql
@@ -49,7 +50,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.1.0"
+IMPORTER_VERSION = "0.2.0"
 
 
 def normalize_decimal(raw) -> float:
@@ -125,7 +126,7 @@ def main() -> int:
         print(f"[Adapter] PRODUTO cols presentes: {len(cols)}")
 
         # Cols canônicas (com fallback NULL quando ausente)
-        wanted = ["CODIGO", "VALOR", "CUSTO_LOJA", "CUSTO_FABR", "CUSTO_MEDIO",
+        wanted = ["CODIGO", "VALOR", "CUSTO", "CUSTO_LOJA", "CUSTO_FABR", "CUSTO_MEDIO",
                   "MARGEM", "VALOR_PRAZO", "MARGEM_PRAZO", "VALORATACADO",
                   "MARGEM_ATACADO", "ESTOQUE", "ESTOQUE_MIN", "ESTOQUE_MAX",
                   "ATIVO", "HISTORICO", "CODNF_NCM"]
@@ -137,8 +138,9 @@ def main() -> int:
                 select_parts.append(f"CAST(NULL AS VARCHAR(1)) AS {c}")
         select_clause = ", ".join(select_parts)
 
-        ativo_where = "WHERE P.ATIVO = 'S'" if "ATIVO" in cols else ""
-        sql = f"SELECT {select_clause} FROM PRODUTO P {ativo_where} ORDER BY P.CODIGO"
+        saldos = ler_saldos(fb_con, cols)
+        # Inativos também: o que não foi importado é pulado adiante, no lookup.
+        sql = f"SELECT {select_clause} FROM PRODUTO P ORDER BY P.CODIGO"
         print(f"\n[Query PRODUTO] {sql[:200]}...")
 
         cur = fb_con.cursor()
@@ -187,13 +189,9 @@ def main() -> int:
                 product_id, variation_id = found
 
                 valor = normalize_decimal(prod.get("VALOR"))
-                custo = normalize_decimal(prod.get("CUSTO_LOJA"))
-                if custo == 0:
-                    custo = normalize_decimal(prod.get("CUSTO_MEDIO"))
-                if custo == 0:
-                    custo = normalize_decimal(prod.get("CUSTO_FABR"))
+                custo = custo_do_produto(prod, cols)
                 margem = normalize_decimal(prod.get("MARGEM"))
-                estoque = normalize_decimal(prod.get("ESTOQUE"))
+                estoque = None if saldos is None else saldos.get(codigo, 0.0)
                 estoque_min = normalize_decimal(prod.get("ESTOQUE_MIN"))
                 descricao = normalize_str(prod.get("HISTORICO"), 500)
 
@@ -215,7 +213,9 @@ def main() -> int:
                         (variation_id, args.location_id),
                     )
                     vld = wcur.fetchone()
-                    if vld:
+                    if estoque is None:
+                        pass  # saldo desconhecido não é zero: não mexe no que está gravado
+                    elif vld:
                         wcur.execute(
                             "UPDATE variation_location_details SET qty_available=%s, updated_at=NOW() WHERE id=%s",
                             (estoque, vld["id"]),
@@ -232,11 +232,13 @@ def main() -> int:
                             )
                         except Exception as e:
                             print(f"  [warn] vld fail prod={product_id}: {e}")
-                    stats["vld_upserts"] += 1
+                    stats["vld_upserts"] += 0 if estoque is None else 1
 
                     # 3. UPDATE products com alert_quantity + product_description
+                    # (sem a coluna HISTORICO no banco, a descrição do oimpresso fica como está)
                     wcur.execute(
-                        "UPDATE products SET alert_quantity=%s, product_description=%s, updated_at=NOW() WHERE id=%s",
+                        "UPDATE products SET alert_quantity=%s, product_description=COALESCE(%s, product_description), "
+                        "updated_at=NOW() WHERE id=%s",
                         (estoque_min, descricao, product_id),
                     )
                     if wcur.rowcount > 0:

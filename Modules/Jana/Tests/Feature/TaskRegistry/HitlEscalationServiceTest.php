@@ -143,6 +143,38 @@ it('NÃO REABRE: cancelled também é decisão humana', function () {
         ->and(McpTask::where('task_id', 'HITL-TESTE-CLASSE')->first()->status)->toBe('cancelled');
 });
 
+it('REABRE episódio novo: fechada antes da última vez que o problema sumiu volta pra blocked', function () {
+    // Incidente 10–14/12/2026: a HITL-LLM-QUOTA de setembro, cancelada, engoliu o aviso da
+    // nova falta de crédito por 4 dias. Fechada em set, resolvida (sonda ok) em dez → reabre.
+    hitlSvc()->escalar('TESTE-CLASSE', 'pendência', 'corpo', 'TeamMcp', 'p2', 'teste');
+    McpTask::where('task_id', 'HITL-TESTE-CLASSE')->update([
+        'status' => 'cancelled', 'updated_at' => now()->subMonths(3),
+    ]);
+
+    $r = hitlSvc()->escalar('TESTE-CLASSE', 'voltou', 'corpo novo', 'TeamMcp', 'p0', 'teste',
+        reabrirSeFechadaAntesDe: now()->subDays(5));
+
+    $task = McpTask::where('task_id', 'HITL-TESTE-CLASSE')->first();
+    expect($r)->not->toBeNull()
+        ->and($task->status)->toBe('blocked')
+        ->and($task->owner)->toBe('wagner')
+        ->and($task->title)->toBe('voltou')
+        ->and($task->priority)->toBe('p0');
+});
+
+it('NÃO REABRE no mesmo episódio: fechada depois da última vez que o problema sumiu fica fechada', function () {
+    hitlSvc()->escalar('TESTE-CLASSE', 'pendência', 'corpo', 'TeamMcp', 'p2', 'teste');
+    McpTask::where('task_id', 'HITL-TESTE-CLASSE')->update([
+        'status' => 'done', 'updated_at' => now()->subDay(),
+    ]);
+
+    $r = hitlSvc()->escalar('TESTE-CLASSE', 'segue', 'corpo', 'TeamMcp', 'p2', 'teste',
+        reabrirSeFechadaAntesDe: now()->subDays(5));
+
+    expect($r)->toBeNull()
+        ->and(McpTask::where('task_id', 'HITL-TESTE-CLASSE')->first()->status)->toBe('done');
+});
+
 it('NÃO REBAIXA: task em tratamento (doing) não volta pra blocked', function () {
     hitlSvc()->escalar('TESTE-CLASSE', 'pendência', 'corpo', 'TeamMcp', 'p2', 'teste');
     McpTask::where('task_id', 'HITL-TESTE-CLASSE')->update(['status' => 'doing']);
