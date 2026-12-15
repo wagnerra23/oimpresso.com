@@ -2239,3 +2239,24 @@ ficou sem transcrição desde 03/12. Medido em produção em 11/12: 1.049 áudio
 4. A tela do canal mostra o uso do mês: áudios e minutos. O preço por minuto é decisão do [W] e não mora no git.
 5. Canal de outra empresa → 404 (Tier 0, ADR 0093).
 
+
+### US-WA-331 · Saída padrão do canal, marcada na criação e na edição
+
+**Implementado em:** `Modules/Whatsapp/Http/Controllers/Admin/ChannelsController.php` · `Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/SaidaPadraoCard.tsx` · `Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/Index.tsx`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php`
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> origem: decisão [W] 2026-12-15 — opção 1, "consertar a tela"
+
+O aviso da Jana ao dono e os convites saem pelo canal com `handles_outbound_default`. Nenhuma tela marcava
+esse campo: o formulário de canal novo não o enviava e não havia edição. Sem ele, o aviso ao dono da empresa 1
+não achava por onde sair.
+
+**Critérios de aceite:**
+1. No cadastro do canal, a opção "Saída padrão" vem marcada quando a empresa ainda não tem nenhuma; sem a
+   opção enviada, o canal nasce padrão se a empresa não tiver outro.
+2. Na Configuração do canal, "Saída padrão" liga e desliga (`PATCH /atendimento/canais/{id}/saida-padrao`,
+   permissão `whatsapp.settings.manage`).
+3. Só um canal por empresa é saída padrão: marcar um desmarca os outros da mesma empresa.
+4. Canal de outra empresa → 404, e nada muda nela (Tier 0, ADR 0093).

@@ -26,6 +26,7 @@ import {
 import ChannelUsersTab from './_components/ChannelUsersTab';
 import BotMenuTab, { type MenuBotPayload } from './_components/BotMenuTab';
 import TranscricaoAudioCard, { type TranscricaoUso } from './_components/TranscricaoAudioCard';
+import SaidaPadraoCard from './_components/SaidaPadraoCard';
 import { saudeLegivel, statusLegivel, tipoLegivel } from './_components/rotulos';
 import { useConfirmarAcao } from '../_components/useConfirmarAcao';
 
@@ -198,6 +199,7 @@ export default function ChannelShow({ channel, users, availableUsers, audit, men
       {activeTab === 'config' && (
         <div className="space-y-4">
           <ConfigTab channel={channel} />
+          <SaidaPadraoCard channelId={channel.id} ligado={channel.handles_outbound_default} />
           <TranscricaoAudioCard
             channelId={channel.id}
             ligado={channel.transcreve_audio}

@@ -82,7 +82,11 @@ class ChannelsController extends Controller
         $channel->handles_repair_status = (bool) ($data['handles_repair_status'] ?? false);
         $channel->handles_billing = (bool) ($data['handles_billing'] ?? false);
         $channel->handles_jana_bot = (bool) ($data['handles_jana_bot'] ?? true);
-        $channel->handles_outbound_default = (bool) ($data['handles_outbound_default'] ?? false);
+        // Saída padrão (decisão [W] 2026-12-15): marcada na criação; sem a opção enviada, o primeiro
+        // canal da empresa sem nenhum padrão já nasce padrão. Só um por empresa (ver marcarSaidaPadrao).
+        $channel->handles_outbound_default = array_key_exists('handles_outbound_default', $data)
+            ? (bool) $data['handles_outbound_default']
+            : ! Channel::query()->where('business_id', $businessId)->where('handles_outbound_default', true)->exists();
         $channel->bot_enabled = (bool) ($data['bot_enabled'] ?? false);
 
         // LGPD obrigatório pra TODOS drivers não-oficiais (Baileys + whatsmeow ADR 0204).
@@ -101,6 +105,9 @@ class ChannelsController extends Controller
         };
 
         $channel->save();
+        if ($channel->handles_outbound_default) {
+            $this->marcarSaidaPadrao($businessId, $channel);
+        }
 
         return back()->with('success', "Canal '{$channel->label}' criado. Status: setup pendente.");
     }
@@ -182,6 +189,44 @@ class ChannelsController extends Controller
         return back()->with('success', $channel->transcreve_audio
             ? 'Transcrição de áudio ligada neste canal. O uso passa a ser cobrado.'
             : 'Transcrição de áudio desligada neste canal.');
+    }
+
+    /**
+     * Saída padrão do canal (decisão [W] 2026-12-15): é por este número que saem os avisos da empresa
+     * (aviso ao dono, convites e o que não tiver canal próprio). Só um canal por empresa: ligar aqui
+     * desliga nos outros canais da mesma empresa. Canal de outra empresa → 404 (ADR 0093).
+     */
+    public function saidaPadrao(Request $request, int $id): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+        $dados = $request->validate(['ligado' => ['required', 'boolean']]);
+
+        $channel = Channel::query()
+            ->where('business_id', $businessId)
+            ->findOrFail($id);
+
+        if ((bool) $dados['ligado']) {
+            $this->marcarSaidaPadrao($businessId, $channel);
+        } else {
+            $channel->handles_outbound_default = false;
+            $channel->save();
+        }
+        Log::info('whatsapp.channel.saida_padrao', ['business_id' => $businessId, 'channel_id' => $channel->id, 'ligado' => (bool) $dados['ligado']]);
+
+        return back()->with('success', (bool) $dados['ligado']
+            ? 'Este canal agora é a saída padrão da empresa.'
+            : 'Este canal deixou de ser a saída padrão.');
+    }
+
+    /** Marca o canal como saída padrão e desmarca os outros canais da mesma empresa. */
+    private function marcarSaidaPadrao(int $businessId, Channel $channel): void
+    {
+        DB::transaction(function () use ($businessId, $channel) {
+            Channel::query()->where('business_id', $businessId)->where('id', '!=', $channel->id)
+                ->where('handles_outbound_default', true)->update(['handles_outbound_default' => false]);
+            $channel->handles_outbound_default = true;
+            $channel->save();
+        });
     }
 
     /**
