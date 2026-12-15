@@ -31,6 +31,7 @@ import {
   rotuloQuando,
 } from '@/Components/cockpit/shared';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
+import { useBuscaNasConversas } from './_components/unica/useBuscaNasConversas';
 import EmptyState from '@/Components/shared/EmptyState';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -493,6 +494,7 @@ export function ConvSidePanel({
   estreito,
   onToggle,
   hrefNova = '/ia/conversas/nova',
+  urlBusca,
 }: {
   fixadas: ConversaResumo[];
   recentes: ConversaResumo[];
@@ -503,12 +505,15 @@ export function ConvSidePanel({
   onToggle: () => void;
   /** Para onde leva "Nova conversa" (a tela única volta para ela mesma). */
   hrefNova?: string;
+  /** Com ele, a busca procura também nas mensagens, no servidor (tela única, UC-JUNICA-21). */
+  urlBusca?: string;
 }) {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<ConvTab>('todas');
   const liveRef = useRef<HTMLSpanElement>(null);
   const buscaRef = useRef<HTMLInputElement>(null);
   const ultimoAnunciado = useRef(activeConvId);
+  const achados = useBuscaNasConversas(urlBusca, query);
 
   const { fixadasShow, recentesShow, visiveis } = useMemo(() => {
     const q = normalizeSearch(query.trim());
@@ -516,13 +521,18 @@ export function ConvSidePanel({
     // `filtro === 'todas' ? t.escopo !== 'arquivadas' : t.escopo === filtro`).
     const keep = (c: ConversaResumo) =>
       (tab === 'arquivadas' ? isArquivada(c) : !isArquivada(c))
-      && (!q || normalizeSearch(c.titulo).includes(q));
+      && (!q || normalizeSearch(c.titulo).includes(q) || !!achados?.has(c.id));
+    // O trecho do que foi dito entra no lugar da última mensagem, para a pessoa ver por que achou.
+    const comTrecho = (c: ConversaResumo): ConversaResumo => {
+      const t = achados?.get(c.id);
+      return t ? { ...c, preview: t } : c;
+    };
 
-    const f = fixadas.filter(keep);
-    const r = recentes.filter(keep);
+    const f = fixadas.filter(keep).map(comTrecho);
+    const r = recentes.filter(keep).map(comTrecho);
     // Ordem visual da lista — é o que J/K percorre.
     return { fixadasShow: f, recentesShow: r, visiveis: [...f, ...r] };
-  }, [fixadas, recentes, query, tab]);
+  }, [fixadas, recentes, query, tab, achados]);
 
   // Região viva: anuncia a troca de conversa pra leitor de tela (clique OU J/K).
   // Guarda por id pra não re-anunciar a mesma conversa em re-render.

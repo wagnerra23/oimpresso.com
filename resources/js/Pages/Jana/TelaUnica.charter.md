@@ -4,7 +4,7 @@ page: /ia/unica
 component: resources/js/Pages/Jana/TelaUnica.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-14"
+last_validated: "2026-12-15"
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-tela-unica.html
@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 8
+charter_version: 9
 permissao: jana.access
 ---
 
@@ -41,6 +41,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
+- "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
@@ -63,6 +64,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Nunca recarregar a tela sozinha para atualizar as tarefas: apagaria o que a pessoa está escrevendo.
 - Nunca dizer por que um registro não abre (não existe, outra empresa ou sem permissão): a resposta é uma só.
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
+- Nunca achar na busca conversa de outra pessoa ou de outra empresa, nem mensagem de sistema.
 
 ## UX Targets
 

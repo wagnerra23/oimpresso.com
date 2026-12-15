@@ -95,6 +95,10 @@ Route::group(
         Route::get('/unica/ficha/{tipo}/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'ficha'])
             ->where(['tipo' => '[a-z_]+', 'id' => '[0-9]{1,18}'])
             ->name('jana.unica.ficha');
+        // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
+        Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
+            ->middleware('throttle:60,1')
+            ->name('jana.unica.conversas.busca');
 
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK
