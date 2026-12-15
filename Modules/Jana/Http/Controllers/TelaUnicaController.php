@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
 use Modules\Jana\Services\BuscaNasConversas;
 use Modules\Jana\Services\Modulos\FichasAoLado;
@@ -43,6 +44,8 @@ class TelaUnicaController extends ChatController
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
                 // Só mostra o botão; quem abre o caixa confere de novo.
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
+                // Botões "abrir ao lado" a partir da resposta (UC-JUNICA-24). Desligada, o servidor nem manda `ligadas`.
+                'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),

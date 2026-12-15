@@ -36,6 +36,7 @@ import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react';
 import { Inline } from '@/Components/layout';
+import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
 
 // ---- Tipos do nosso backend Laravel -----------------------------------
 
@@ -51,6 +52,7 @@ export type CartoesPedidos = { vez: number; ids: number[] };
 
 const NENHUM_PEDIDO: CartoesPedidos = { vez: 0, ids: [] };
 
+
 interface Props {
   conversaId: number;
   mensagensIniciais: MensagemBackend[];
@@ -61,6 +63,9 @@ interface Props {
       quantas mensagens a pessoa mandou nesta visita (quem perguntou quer ler a resposta primeiro) e
       os cartões que o último pedido montou. */
   fimDaConversa?: (enviadas: number, pedidos: CartoesPedidos) => ReactNode;
+  /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
+      Sem esta prop, `ligadas` é ignorado. */
+  registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
   compacto?: boolean;
   belowThread?: ReactNode;
@@ -401,6 +406,7 @@ export function JanaAssistantUiChat({
   mensagensIniciais,
   sugestoesIniciais,
   fimDaConversa,
+  registrosDaResposta,
   compacto = false,
   belowThread,
 }: Props) {
@@ -410,6 +416,7 @@ export function JanaAssistantUiChat({
   const [isRunning, setIsRunning] = useState(false);
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
+  const [citados, setCitados] = useState<RegistroCitado[]>([]);
   const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
@@ -420,6 +427,9 @@ export function JanaAssistantUiChat({
   useEffect(() => {
     setMessages(mensagensIniciais.map(fmtFromBackend));
   }, [mensagensIniciais]);
+
+  // Outra conversa: os registros eram da resposta de lá.
+  useEffect(() => setCitados([]), [conversaId]);
 
   // Cleanup: aborta stream em andamento se user sair da página
   useEffect(
@@ -450,6 +460,7 @@ export function JanaAssistantUiChat({
       const vez = ++ultimaVez.current;
       let montouCartao = false;
       setEnviadas(vez);
+      setCitados([]);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -485,6 +496,7 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
+              if (ev.type === 'end' && registrosDaResposta) setCitados(registrosDoFim(ev.ligadas));
               if (ev.type === 'chunk' && typeof ev.content === 'string') {
                 setMessages((prev) =>
                   prev.map((m) =>
@@ -518,7 +530,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa],
+    [conversaId, fimDaConversa, registrosDaResposta],
   );
 
   const onCancel = useCallback(async () => {
@@ -553,6 +565,7 @@ export function JanaAssistantUiChat({
               AssistantMessage,
             }}
           />
+          {citados.length > 0 && registrosDaResposta?.(citados)}
           {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
         </ThreadPrimitive.Viewport>

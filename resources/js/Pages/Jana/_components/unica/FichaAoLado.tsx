@@ -3,9 +3,11 @@
 // permissão é conferida no servidor, pelo módulo dono.
 
 import { Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import Chart from '@/Components/shared/Chart';
+import SubNav from '@/Components/shared/SubNav';
 import { Button } from '@/Components/ui/button';
 import { brl, type RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
@@ -43,12 +45,53 @@ export function TelasLigadas({ ligadas, onAbrir }: { ligadas: RegistroLigado[]; 
   );
 }
 
+/**
+ * Os registros abertos ao lado, um por aba, na linha do título (protótipo jana-tela-unica, PR #12470).
+ * Quem chama só mostra com duas ou mais. As abas são o `SubNav` do DS; o X fecha a aba à vista.
+ */
+export function AbasAoLado({
+  abas,
+  ativa,
+  onEscolher,
+  onFechar,
+}: {
+  abas: RegistroLigado[];
+  ativa: string;
+  onEscolher: (r: RegistroLigado) => void;
+  onFechar: (r: RegistroLigado) => void;
+}) {
+  const chave = (r: RegistroLigado) => `${r.tipo}-${r.id}`;
+  const aberta = abas.find((r) => chave(r) === ativa);
+  return (
+    <Inline gap={0} className="min-w-0 flex-1" data-contract="abas-ao-lado">
+      <SubNav
+        ariaLabel="Abertos ao lado"
+        className="min-w-0 flex-1 border-b-0"
+        items={abas.map((r) => ({ value: chave(r), label: r.rotulo }))}
+        value={ativa}
+        onChange={(v) => {
+          const r = abas.find((a) => chave(a) === v);
+          if (r) onEscolher(r);
+        }}
+      />
+      {aberta && (
+        <Button variant="ghost" size="sm" onClick={() => onFechar(aberta)} aria-label={`Fechar a aba ${aberta.rotulo}`}>
+          <X className="h-3.5 w-3.5" aria-hidden />
+        </Button>
+      )}
+    </Inline>
+  );
+}
+
 export default function FichaAoLado({
   registro,
+  abas,
   onVoltar,
   onFechar,
 }: {
   registro: RegistroLigado;
+  /** A barra de abas, quando há dois ou mais registros abertos. */
+  abas?: ReactNode;
   /** Havia um painel aberto antes: volta para ele. */
   onVoltar?: () => void;
   onFechar: () => void;
@@ -74,7 +117,7 @@ export default function FichaAoLado({
 
   const ficha = leitura.estado === 'ok' ? leitura.ficha : null;
   return (
-    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar}>
+    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} abas={abas} onVoltar={onVoltar} onFechar={onFechar}>
       <Stack gap={3} className="text-sm" data-contract="ficha-ao-lado">
         {leitura.estado === 'lendo' && <Carregando />}
         {leitura.estado === 'sem' && <p role="status">Não encontrei este registro, ou você não pode vê-lo.</p>}

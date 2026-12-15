@@ -30,7 +30,7 @@ import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
-import FichaAoLado from './_components/unica/FichaAoLado';
+import FichaAoLado, { AbasAoLado, TelasLigadas } from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
@@ -53,7 +53,13 @@ type Props = Partial<PartesDoDono> & {
   podeVerCaixa?: boolean;
   modulos?: ModuloNaJana[];
   ehDono: boolean;
+  /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`). */
+  telasAoLadoNaConversa?: boolean;
 };
+
+/** Registros abertos ao lado ao mesmo tempo, em abas (protótipo, PR #12470). */
+const MAX_ABAS = 3;
+const chaveDe = (r: RegistroLigado) => `${r.tipo}-${r.id}`;
 
 const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'tarefas', rotulo: 'Tarefas', Icone: ListChecks },
@@ -82,8 +88,10 @@ export default function TelaUnica(daTela: Props) {
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono));
-  // Um título (ou outro registro) aberto por cima do painel; não fica guardado.
-  const [ficha, setFicha] = useState<RegistroLigado | null>(null);
+  // Registros (título, OS, cliente...) abertos por cima do painel, em até três abas; não ficam guardados.
+  const [abas, setAbas] = useState<RegistroLigado[]>([]);
+  const [ativa, setAtiva] = useState<string | null>(null);
+  const ficha = abas.find((r) => chaveDe(r) === ativa) ?? null;
   const [historico, setHistorico] = useState(false);
   const { ref, cabe } = useCabeAoLado();
   // Com e sem painel são dois arranjos: cada um guarda a sua medida.
@@ -95,10 +103,31 @@ export default function TelaUnica(daTela: Props) {
   const esperando = totalParaDecidir(props);
   const estado = estadoDaJana(props);
 
+  const fecharFichas = () => {
+    setAbas([]);
+    setAtiva(null);
+  };
   const abrir = (novo: Lado | null) => {
-    setFicha(null);
+    fecharFichas();
     setLado(novo);
     guardarLado(novo);
+  };
+  // Abrir de novo leva à aba que já existe; a quarta fecha a mais antiga.
+  const abrirFicha = (r: RegistroLigado) => {
+    const chave = chaveDe(r);
+    setAbas((antes) => (antes.some((a) => chaveDe(a) === chave) ? antes.map((a) => (chaveDe(a) === chave ? r : a)) : [...antes, r].slice(-MAX_ABAS)));
+    setAtiva(chave);
+  };
+  // O X fecha a aba e mostra a vizinha.
+  const fecharAba = (r: RegistroLigado) => {
+    const chave = chaveDe(r);
+    const n = abas.findIndex((a) => chaveDe(a) === chave);
+    const resto = abas.filter((a) => chaveDe(a) !== chave);
+    setAbas(resto);
+    if (chave === ativa) {
+      const vizinha = resto[Math.min(n, resto.length - 1)];
+      setAtiva(vizinha ? chaveDe(vizinha) : null);
+    }
   };
   const escolherConversa = (id: string) =>
     router.get('/ia/unica', { conversa: id }, {
@@ -108,7 +137,13 @@ export default function TelaUnica(daTela: Props) {
     });
 
   const painel = ficha ? (
-    <FichaAoLado registro={ficha} onVoltar={lado ? () => setFicha(null) : undefined} onFechar={() => abrir(null)} />
+    <FichaAoLado
+      key={chaveDe(ficha)}
+      registro={ficha}
+      abas={abas.length > 1 ? <AbasAoLado abas={abas} ativa={chaveDe(ficha)} onEscolher={(r) => setAtiva(chaveDe(r))} onFechar={fecharAba} /> : undefined}
+      onVoltar={lado ? fecharFichas : undefined}
+      onFechar={() => abrir(null)}
+    />
   ) : lado && (
     <PainelAoLado
       lado={lado}
@@ -119,7 +154,7 @@ export default function TelaUnica(daTela: Props) {
       podeVerCaixa={props.podeVerCaixa}
       modulos={props.modulos}
       onAbrir={abrir}
-      onAbrirFicha={setFicha}
+      onAbrirFicha={abrirFicha}
       onFechar={() => abrir(null)}
     />
   );
@@ -217,10 +252,20 @@ export default function TelaUnica(daTela: Props) {
                   conversaId={conversa.id}
                   mensagensIniciais={mensagens}
                   compacto
+                  registrosDaResposta={
+                    props.telasAoLadoNaConversa
+                      ? (ligadas) => (
+                          <Stack gap={1} className="px-4 pb-3" data-contract="unica-registros-da-resposta">
+                            <p className="text-xs text-muted-foreground">Abrir ao lado</p>
+                            <TelasLigadas ligadas={ligadas} onAbrir={abrirFicha} />
+                          </Stack>
+                        )
+                      : undefined
+                  }
                   fimDaConversa={(enviadas, pedidos) =>
                     ehDono && chegou(props) ? (
                       <>
-                        <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} />
+                        <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={abrirFicha} />
                         <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
                       </>
                     ) : null

@@ -177,3 +177,39 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `AgendaNaTelaUnicaTest`)
 rotinas" com os compromissos de hoje (hora, título, até quando, "O dia todo") antes das rotinas. Compromisso que cruza
 com outro aparece marcado, e a seção já abre. Sem agenda conectada, a seção segue "Lembretes e rotinas" e não aparece
 agenda nenhuma. Só leitura: mudar compromisso é na própria agenda. Quem não é dono não recebe a agenda.
+
+## UC-JUNICA-23 — [T0] Orçamento pela conversa só grava depois do sim
+Status: 🧪 (`OrcamentoPelaConversaTest`)
+
+**Aceite:** Com a chave `useJanaOrcamentoPelaConversa`, o dono pede no chat ("orçamento pro João Silva: 2 banners
+de lona 3x1,5m com ilhós", "quanto fica 10m² de adesivo vinil pra Gráfica Alfa?") e a Jana mostra um cartão com
+cliente, itens, medidas, m² e valor. O valor sai do `OrcamentoCalculator` da Comunicação visual, nunca da IA. Nada
+é gravado até o Sim; o Sim grava o orçamento em rascunho com o mesmo valor do cartão. Depois e Não não gravam. Se o
+preço do cadastro mudou entre o cartão e o Sim, o sim é recusado e nada é gravado. Cliente com homônimo, material não
+achado ou item sem medida vira pergunta, sem cartão. Chave desligada, quem não é dono ou pacote da Comunicação visual
+inativo: sem cartão. Nada é enviado ao cliente.
+
+**Regressão que defende:** a IA inventar preço, gravar sem o sim, gravar valor diferente do mostrado, usar cliente,
+material ou preço de outra empresa, ou uma mensagem sair para o cliente.
+
+## UC-JUNICA-24 — [T0] O registro de que a Jana fala abre ao lado
+Status: 🧪 (`RegistrosCitadosTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+
+**Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, quando as ferramentas do turno devolvem registros (cliente,
+produto, OS, orçamento, título), a resposta mostra "Abrir ao lado" com até 8 botões, com o título da ficha. Clicar
+abre a ficha ao lado sem tirar a conversa. Os registros vêm só do resultado das ferramentas, nunca do texto da IA, e
+cada um é conferido pela mesma porta da ficha: tipo desconhecido, id inexistente, outra empresa ou sem permissão
+ficam de fora, sem dizer por quê. Chave desligada: nenhum botão, e o fim da resposta não leva `ligadas`. Até três
+registros abertos em abas: abrir de novo leva à aba existente, a quarta fecha a mais antiga, o X fecha a aba à vista e
+mostra a vizinha, e a barra só aparece com duas ou mais.
+
+**Regressão que defende:** um botão vindo de número inventado pela IA, ou de registro de outra empresa.
+
+## UC-JUNICA-25 — [T0] O orçamento da gráfica abre ao lado
+Status: 🧪 (`OrcamentoGraficaAoLadoTest` e `tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** O orçamento da Comunicação visual abre ao lado com cliente, itens, m², valor, data, validade e situação,
+e o link `/comunicacao-visual?orcamento={id}`. Abre para quem vê ou cria orçamento (ou superadmin), com o pacote ativo.
+Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a mesma resposta.
+
+**Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
