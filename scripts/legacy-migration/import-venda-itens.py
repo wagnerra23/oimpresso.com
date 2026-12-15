@@ -20,6 +20,8 @@ Decisão [W] 2026-12-15 (1A e 2A, memory/decisions/proposals/
     código do item (trava `uk_tsl_legacy_item`). Nada é pulado em silêncio por ser repetido.
   - Item cujo produto não existe mais (nem pela troca de código registrada em
     product_codigos_anteriores) vai para `itens_historico_texto`, só como texto.
+  - Com --item-sem-produto produto-inativo (UC-MIG-14, para o [W] decidir): o item sem produto,
+    com código ou sem, ganha um cadastro inativo e sem estoque e entra como linha normal da venda.
 
 Idempotência: rodar de novo ATUALIZA a linha do mesmo item do Delphi no lugar (não apaga e recria),
 então as medidas continuam presas à linha. Linhas de cargas antigas, gravadas antes da v0.2 sem o
@@ -59,6 +61,9 @@ except ImportError:
     pass
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.item_sem_cadastro import (  # noqa: E402  (a mesma regra da carga de compras)
+    ler_modelos_de_tipo, ler_unidades, produto_inativo_do_item, tipo_do_item,
+)
 
 try:
     import pymysql
@@ -112,6 +117,10 @@ def main() -> int:
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
+    parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
+    parser.add_argument("--item-sem-produto", choices=["texto", "produto-inativo"], default="texto",
+                        help="texto = só texto (decisão [W] 2A, o padrão); produto-inativo = cria um cadastro "
+                             "inativo por item e grava a linha normal (UC-MIG-14, para decidir)")
     args = parser.parse_args()
 
     if args.target == "prod" and not args.confirm:
@@ -130,6 +139,7 @@ def main() -> int:
         "skipped_no_product": 0, "transactions_processadas": 0, "errors": 0,
         "atualizados": 0, "historico_texto": 0, "antigas_removidas": 0,
         "medidas": 0, "medidas_nao_conferem": 0,
+        "no_cadastro_inativo": 0, "cadastro_inativo_criado": 0,
     }
 
     if args.target == "dry-run":
@@ -220,7 +230,7 @@ def main() -> int:
         # Cols canônicas que tentamos pegar — substitui por NULL quando ausente
         wanted = ["CODIGO", "CODVENDA", "CODPRODUTO", "PRODUTO", "QUANT", "VALOR",
                   "VALOR_PRAZO", "ACRESCIMO_DESCONTO", "UNIDADE",
-                  "VICMS", "VICMSST", "IPI_VIPI", "LARG", "COMP", "QTDADEPECA"]
+                  "VICMS", "VICMSST", "IPI_VIPI", "LARG", "COMP", "QTDADEPECA", "CODPRODUTO_TIPO"]
         select_parts = []
         for c in wanted:
             if not vp_cols_existentes or c in vp_cols_existentes:
@@ -250,6 +260,15 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
 
+        # UC-MIG-14: cadastros inativos de item sem produto, um por código (ou descrição) na carga toda.
+        inativo = args.item_sem_produto == "produto-inativo"
+        modelos_tipo = ler_modelos_de_tipo(fb_con) if inativo else {}
+        cadastros_inativos: dict[str, dict] = {}
+        unidades: dict[str, int] = {}
+        if con is not None and inativo:
+            with con.cursor() as ucur:
+                unidades = ler_unidades(ucur, args.target_business)
+
         try:
             # Agrupa items por venda pra fazer DELETE prévio (replace set-based)
             current_codvenda = None
@@ -265,7 +284,8 @@ def main() -> int:
                 item = dict(zip(col_names, row_tuple))
                 codvenda = str(item.get("CODVENDA") or "").strip()
                 codproduto = str(item.get("CODPRODUTO") or "").strip()
-                if not codvenda or not codproduto:
+                # Sem código de produto o item só entra pelo cadastro inativo (UC-MIG-14).
+                if not codvenda or (not codproduto and not inativo):
                     stats["skipped_no_transaction"] += 1
                     continue
 
@@ -284,7 +304,8 @@ def main() -> int:
                     stats["skipped_no_transaction"] += 1
                     continue
 
-                prod = product_lookup.get(codproduto)
+                prod = product_lookup.get(codproduto) if codproduto else None
+                vira_inativo = prod is None and inativo
                 quantity = normalize_decimal(item.get("QUANT")) or 1.0
                 unit_price = normalize_decimal(item.get("VALOR"))
                 # item_tax simplificado: somatório dos impostos do item / quantidade
@@ -293,12 +314,13 @@ def main() -> int:
                     + normalize_decimal(item.get("VICMSST"))
                     + normalize_decimal(item.get("IPI_VIPI"))
                 ) / max(quantity, 1)
-                medidas, nao_conferiu = medidas_do_item(item, quantity) if prod else (None, False)
+                medidas, nao_conferiu = medidas_do_item(item, quantity) if prod or vira_inativo else (None, False)
                 if nao_conferiu:
                     stats["medidas_nao_conferem"] += 1
 
                 if args.target == "dry-run":
-                    if prod is None:
+                    stats["no_cadastro_inativo"] += int(vira_inativo)
+                    if prod is None and not vira_inativo:
                         stats["historico_texto"] += 1
                     else:
                         stats["inserts"] += 1
@@ -317,6 +339,15 @@ def main() -> int:
                         stats["antigas_removidas"] += max(0, wcur.rowcount)
                         already_cleared.add(tx_id)
                         stats["transactions_processadas"] += 1
+
+                    if vira_inativo:
+                        sku, lookup, criou = produto_inativo_do_item(
+                            wcur, args.target_business, args.created_by, codproduto, item.get("PRODUTO"),
+                            item.get("UNIDADE"), tipo_do_item(item.get("CODPRODUTO_TIPO"), modelos_tipo),
+                            unidades, cadastros_inativos)
+                        prod = (lookup["product_id"], lookup["variation_id"])
+                        stats["no_cadastro_inativo"] += 1
+                        stats["cadastro_inativo_criado"] += int(criou)
 
                     if prod is None:
                         # Regra 5 (2A): produto que não existe mais fica só como texto.
@@ -451,6 +482,9 @@ def main() -> int:
     print(f"  Items atualizados        : {stats['atualizados']}")
     print(f"  Cargas antigas removidas : {stats['antigas_removidas']}")
     print(f"  Só texto (sem produto)   : {stats['historico_texto']}")
+    if args.item_sem_produto == "produto-inativo":
+        print(f"  Item no cadastro inativo : {stats['no_cadastro_inativo']} "
+              f"({stats['cadastro_inativo_criado']} cadastro(s) criado(s))")
     print(f"  Medidas gravadas         : {stats['medidas']}")
     print(f"  Medidas que não conferem : {stats['medidas_nao_conferem']}")
     print(f"  Errors                   : {stats['errors']}")

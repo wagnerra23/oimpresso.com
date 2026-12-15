@@ -60,9 +60,6 @@ Refs:
 from __future__ import annotations
 
 import argparse
-import functools
-import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -84,6 +81,9 @@ except ImportError:
 
 from lib.firebird_reader import firebird_connect  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
+from lib.item_sem_cadastro import (  # noqa: E402  (a mesma regra da carga de vendas)
+    ler_modelos_de_tipo, ler_unidades, produto_inativo_do_item, tipo_do_item,
+)
 
 try:
     import pymysql
@@ -177,113 +177,6 @@ def get_existing_cols(con, table: str) -> set[str]:
         return {d[0] for d in cur.description or []}
     finally:
         cur.close()
-
-
-@functools.lru_cache(maxsize=1)
-def _regra_do_tipo():
-    """A tabela modelo → tipo e a chave() do import-produto-tipos.py: uma regra só para produto e compra."""
-    spec = importlib.util.spec_from_file_location(
-        "import_produto_tipos", Path(__file__).with_name("import-produto-tipos.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.TIPO_DO_MODELO, mod.chave
-
-
-def ler_modelos_de_tipo(con) -> dict[str, str]:
-    """PRODUTO_TIPO.CODIGO → CLASSIFICACAO em maiúsculas; vazio se o banco não tem a tabela ou o modelo."""
-    try:
-        if "CLASSIFICACAO" not in get_existing_cols(con, "PRODUTO_TIPO"):
-            return {}
-    except Exception:  # sem PRODUTO_TIPO nesta versão
-        return {}
-    cur = con.cursor()
-    try:
-        cur.execute("SELECT CODIGO, CLASSIFICACAO FROM PRODUTO_TIPO")
-        return {str(c).strip(): str(m or "").strip().upper() for c, m in cur.fetchall()}
-    finally:
-        cur.close()
-
-
-def tipo_do_item(nfep: dict, modelos: dict[str, str]) -> str | None:
-    """UC-MIG-11: o tipo com que o item foi comprado, pelo modelo do tipo (vale o modelo, UC-MIG-02).
-
-    Item sem tipo no Delphi entra como Produto, como o produto sem tipo (UC-MIG-03, Maiara
-    2026-12-15). Medido nos 5 bancos: quando falta o código do tipo, falta também o texto do tipo
-    na linha, então não há outra fonte. Tipo com modelo desconhecido fica vazio, sem adivinhar.
-    """
-    tipo_do_modelo, _ = _regra_do_tipo()
-    codigo = normalize_str(nfep.get("CODPRODUTO_TIPO"))
-    if not codigo:
-        return "produto"
-    return tipo_do_modelo.get(modelos.get(codigo, ""))
-
-
-def chave_do_item_sem_cadastro(nfep: dict) -> tuple[str, str | None, str]:
-    """UC-MIG-14: (sku, officeimpresso_codigo, nome) do cadastro inativo do item sem produto.
-
-    Com o código do Delphi (que não existe mais na PRODUTO), o cadastro leva esse código e a próxima
-    carga o encontra pelo caminho normal. Sem código, a chave é a descrição: o mesmo item comprado
-    em várias notas vira um cadastro só.
-    """
-    codigo = normalize_str(nfep.get("CODPRODUTO"))
-    descricao = normalize_str(nfep.get("DESCRICAO"), 191)
-    if codigo:
-        return codigo[:191], codigo[:255], descricao or f"Item sem cadastro {codigo}"
-    nome = descricao or "Item sem cadastro"
-    return "SEMCAD-" + hashlib.sha1(nome.upper().encode("utf-8")).hexdigest()[:10], None, nome
-
-
-def ler_unidades(wcur, business_id: int) -> dict[str, int]:
-    """Nome ou sigla da unidade (maiúsculas) → units.id da empresa. Vazio se não der para ler."""
-    try:
-        wcur.execute("SELECT id, actual_name, short_name FROM units WHERE business_id=%s ORDER BY id",
-                     (business_id,))
-        unidades: dict[str, int] = {}
-        for r in wcur.fetchall():
-            for nome in (r["short_name"], r["actual_name"]):
-                unidades.setdefault(str(nome or "").strip().upper(), int(r["id"]))
-        return unidades
-    except Exception:  # sem a tabela de unidades: o cadastro fica sem unidade
-        return {}
-
-
-def produto_inativo_do_item(wcur, business_id: int, created_by: int, nfep: dict, tipo: str | None,
-                            unidades: dict[str, int], criados: dict[str, dict]) -> tuple[str, dict, bool]:
-    """UC-MIG-14: acha ou cria o cadastro inativo do item sem produto. Devolve (sku, lookup, criou).
-
-    O cadastro nasce inativo (fora da venda e da compra) e sem controle de estoque: não mexe em saldo.
-    """
-    sku, codigo, nome = chave_do_item_sem_cadastro(nfep)
-    if sku in criados:
-        return sku, criados[sku], False
-    wcur.execute("SELECT id FROM products WHERE business_id=%s AND sku=%s LIMIT 1", (business_id, sku))
-    existente = wcur.fetchone()
-    criou = existente is None
-    if existente:
-        product_id = int(existente["id"])
-    else:
-        wcur.execute(
-            "INSERT INTO products (business_id, name, type, unit_id, sku, officeimpresso_codigo, is_inactive, "
-            "not_for_selling, enable_stock, alert_quantity, tax_type, tipo_item, created_by, created_at, updated_at) "
-            "VALUES (%s, %s, 'single', %s, %s, %s, 1, 0, 0, 0, 'exclusive', %s, %s, NOW(), NOW())",
-            (business_id, nome, unidades.get((normalize_str(nfep.get("UNIDADE")) or "").upper()), sku, codigo,
-             tipo, created_by),
-        )
-        product_id = wcur.lastrowid
-    wcur.execute("SELECT id, product_variation_id FROM variations WHERE product_id=%s LIMIT 1", (product_id,))
-    var = wcur.fetchone()
-    if var:
-        variation_id, pv_id = int(var["id"]), int(var["product_variation_id"])
-    else:
-        wcur.execute("INSERT INTO product_variations (product_id, name, is_dummy, created_at, updated_at) "
-                     "VALUES (%s, 'DUMMY', 1, NOW(), NOW())", (product_id,))
-        pv_id = wcur.lastrowid
-        wcur.execute("INSERT INTO variations (product_id, product_variation_id, name, sub_sku, default_purchase_price, "
-                     "dpp_inc_tax, profit_percent, default_sell_price, sell_price_inc_tax, created_at, updated_at) "
-                     "VALUES (%s, %s, 'DUMMY', %s, 0, 0, 0, 0, 0, NOW(), NOW())", (product_id, pv_id, sku))
-        variation_id = wcur.lastrowid
-    criados[sku] = {"product_id": product_id, "variation_id": variation_id, "product_variation_id": pv_id}
-    return sku, criados[sku], criou
 
 
 def itens_sao_de_nf_entrada(con) -> bool:
@@ -503,7 +396,7 @@ def map_nfep_to_purchase_line(
             "quantidade": quant,
             "unidade": normalize_str(nfep.get("UNIDADE"), 20),
             "valor_unitario": valor_compra,
-            "tipo_item": tipo_do_item(nfep, modelos or {}),
+            "tipo_item": tipo_do_item(nfep.get("CODPRODUTO_TIPO"), modelos or {}),
         }, audit
 
     data = {
@@ -994,7 +887,8 @@ def main() -> int:
                                 )
                                 if line_audit["status"] == "historico_texto" and args.item_sem_produto == "produto-inativo":
                                     sku, lookup, criou = produto_inativo_do_item(
-                                        wcur, args.target_business, args.created_by, nfep, line_data["tipo_item"],
+                                        wcur, args.target_business, args.created_by, nfep.get("CODPRODUTO"),
+                                        nfep.get("DESCRICAO"), nfep.get("UNIDADE"), line_data["tipo_item"],
                                         unidades, cadastros_inativos)
                                     stats["nfep_cadastro_inativo_criado"] += int(criou)
                                     stats["nfep_no_cadastro_inativo"] += 1

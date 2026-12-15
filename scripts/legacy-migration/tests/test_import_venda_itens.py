@@ -92,6 +92,60 @@ class ImportVendaItens(unittest.TestCase):
         self.rodar()
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(1,)])
 
+    def cadastro_completo(self):
+        """products/variations com as colunas reais, para o importador poder criar cadastro."""
+        for t in ("products", "variations"):
+            self.oi.ver(f"ALTER TABLE {t} RENAME TO {t}_minima")
+        self.oi.tabela("products", colunas_mysql("products") + ["tipo_item"])
+        self.oi.tabela("variations", colunas_mysql("variations"))
+        self.oi.tabela("product_variations", colunas_mysql("product_variations"))
+        self.oi.tabela("units", colunas_mysql("units"))
+        self.oi.ver("INSERT INTO units (id, business_id, actual_name, short_name, allow_decimal, created_by) "
+                    "VALUES (4, 98, 'Hora', 'H', 1, 1)")
+        for pid, biz, sku in ((10, BIZ, "LONA"), (11, BIZ, "PS3"), (20, 99, "PS2")):
+            self.oi.ver(f"INSERT INTO products (id, business_id, name, type, sku, tax_type, created_by) "
+                        f"VALUES ({pid}, {biz}, '{sku}', 'single', '{sku}', 'exclusive', 1)")
+            self.oi.ver(f"INSERT INTO variations (id, product_id, product_variation_id, name) "
+                        f"VALUES ({pid * 10}, {pid}, 1, 'DUMMY')")
+
+    def test_uc_mig_15_item_sem_produto_vira_cadastro_inativo_e_linha_normal(self):
+        self.cadastro_completo()
+        self.delphi.tabela("PRODUTO_TIPO", ["CODIGO", "DESCRICAO", "CLASSIFICACAO"], [(5, "Serviços", "SERVICO")])
+        self.delphi.tabela("VENDA_PRODUTO", COLS_VP + ["CODPRODUTO_TIPO"], [
+            item(1, "LONA", "Lona 440g", 2) + (None,),
+            item(2, "PS2", "Placa PS 2mm", 3) + (None,),       # PS2 só existe em outra empresa
+            item(3, "PS1", "Placa PS antiga", 1) + (None,),    # troca registrada: vai para PS3
+            item(4, None, "Arte final", 1) + (5,),             # sem código no Delphi
+            item(5, "", "arte final", 2) + (5,),               # a mesma descrição: o mesmo cadastro
+            item(6, "PS2", "Placa PS 2mm", 1) + (None,)])
+        codigo, saida = rodar("import-venda-itens.py", self.delphi, self.oi, *ARGS, self.dir.name,
+                              "--item-sem-produto", "produto-inativo")
+        self.assertEqual(codigo, 0, saida)
+        self.assertIn("Item no cadastro inativo : 4 (2 cadastro(s) criado(s))", saida)
+        novos = self.oi.ver("SELECT name, sku, officeimpresso_codigo, is_inactive, enable_stock, tipo_item "
+                            "FROM products WHERE business_id = 98 AND id NOT IN (10, 11) ORDER BY id")
+        self.assertEqual([n[:3] for n in novos][0], ("Placa PS 2mm", "PS2", "PS2"))
+        self.assertEqual([n[0] for n in novos], ["Placa PS 2mm", "Arte final"])
+        self.assertEqual({(n[3], n[4]) for n in novos}, {(1, 0)})  # inativo e sem estoque
+        self.assertEqual([n[5] for n in novos], ["produto", "servico"])
+        self.assertIsNone(novos[1][2])
+        # Toda linha entra com produto, quantidade e preço: o total por produto fecha com a venda.
+        self.assertEqual(self.oi.ver("SELECT COUNT(*), SUM(quantity * unit_price) FROM transaction_sell_lines"),
+                         [(6, 100.0)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(0,)])
+        rodar("import-venda-itens.py", self.delphi, self.oi, *ARGS, self.dir.name, "--item-sem-produto", "produto-inativo")
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products"), [(5,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transaction_sell_lines"), [(6,)])
+
+    def test_uc_mig_15_sem_a_opcao_segue_a_regra_atual(self):
+        self.cadastro_completo()
+        self.itens(item(1, "PS2", "Placa PS 2mm", 3), item(2, None, "Arte final", 1))
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products"), [(3,)])
+        self.assertEqual(self.oi.ver("SELECT codigo_produto FROM itens_historico_texto"), [("PS2",)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transaction_sell_lines"), [(0,)])
+        self.assertIn("Skipped (sem transaction): 1", saida)  # sem código, o item segue de fora
+
     def test_medida_que_nao_confere_com_a_quantidade_nao_e_gravada_e_e_contada(self):
         # Em centímetros, 80 × 120 × 2 não dá 1,92: não é metro.
         self.itens(item(1, "LONA", "Lona 440g", 1.92, 80, 120, 2), item(2, "LONA", "Lona 440g", 1, 1, 1, 1))

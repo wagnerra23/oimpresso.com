@@ -34,6 +34,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
 | UC-MIG-13 | Banco do oimpresso desatualizado | ✅ a carga de compras para sem gravar |
 | UC-MIG-14 | Item de compra sem produto vira cadastro inativo | 🟡 opção pronta, depende do [W] (troca a 2A) |
+| UC-MIG-15 | Item de venda sem produto vira cadastro inativo | 🟡 opção pronta, depende do [W] (troca a 2A) |
 
 ## UC-MIG-01 · Tipo do item pelo modelo
 - **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão).
@@ -116,8 +117,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 - **Relatório:** nenhum relatório lê os itens sem produto hoje (eles só aparecem na própria venda). O
   tipo fica guardado para quando um relatório de compras os incluir (ex.: separar insumo de despesa).
 - **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
-  `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`. Roda só localmente:
-  nenhuma lane do CI roda os testes de `scripts/legacy-migration/`.
+  `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`. No CI, rodam pelo `tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php` (lane PHP / Pest (Unit)).
 
 ## UC-MIG-12 · Composição, Personalizado e Fórmula
 - **No Delphi:** Composição é o produto com lista de materiais (`PRODUTO_COMPOSICAO`). Personalizado é
@@ -140,7 +140,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   - A mensagem diz o que falta e o que fazer ("rode as migrations antes").
 - **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
   `test_uc_mig_13_falta_a_coluna_do_tipo_para_sem_gravar_nada`,
-  `test_uc_mig_13_falta_a_tabela_para_sem_gravar_nada`. Roda só localmente.
+  `test_uc_mig_13_falta_a_tabela_para_sem_gravar_nada`. No CI, rodam pelo `tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php` (lane PHP / Pest (Unit)).
 
 ## UC-MIG-14 · Item de compra sem produto vira cadastro inativo
 - **Problema (UC-MIG-09):** pela regra atual (2A), o item sem produto fica só como texto. O total da nota
@@ -160,15 +160,34 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   - Rodar a carga de novo não cria outro cadastro nem repete a linha.
   - Sem a opção, vale a regra atual (só texto).
 - **Para o [W] decidir:** troca a 2A. Se aprovar, a opção vira o padrão, e o tipo na lista de texto
-  (UC-MIG-11) deixa de ser necessário na compra. A carga das **vendas** precisa da mesma regra (PR à
-  parte). A compra em aberto com item sem produto continua travando a carga (#12526), se essa for a
+  (UC-MIG-11) deixa de ser necessário na compra. A carga das **vendas** tem a mesma regra (UC-MIG-15). A compra em aberto com item sem produto continua travando a carga (#12526), se essa for a
   decisão dele.
 - **Medido:** itens de compra sem produto por banco: 101, 1, 0, 22 e 336.
 - **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
   `test_uc_mig_14_item_sem_produto_vira_cadastro_inativo_e_linha_normal`,
-  `test_uc_mig_14_sem_a_opcao_segue_a_regra_atual_so_texto`. Roda só localmente.
+  `test_uc_mig_14_sem_a_opcao_segue_a_regra_atual_so_texto`. No CI, rodam pelo `tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php` (lane PHP / Pest (Unit)).
+
+## UC-MIG-15 · Item de venda sem produto vira cadastro inativo
+- **Pedido (Maiara 2026-12-15):** o mesmo do UC-MIG-14, na carga das vendas.
+- **Achado:** hoje a carga das vendas **pula sem aviso** o item vendido sem código de produto. Ele não
+  vira linha nem texto, só entra na contagem "Skipped (sem transaction)" do relatório da carga. Esse
+  valor some dos relatórios por produto e também da própria venda no oimpresso.
+- **Aceite (carga de vendas, opção `--item-sem-produto produto-inativo`):**
+  - A regra é a mesma do UC-MIG-14 e vem do mesmo código (`lib/item_sem_cadastro.py`): cadastro
+    inativo e sem estoque, um por código do Delphi ou, sem código, um por descrição.
+  - O item sem código de produto **também** ganha cadastro e entra na venda.
+  - O cadastro leva o tipo do item na venda (`VENDA_PRODUTO.CODPRODUTO_TIPO`, pelo modelo). Item sem
+    tipo entra como Produto.
+  - A troca de código registrada continua indo para o produto novo, sem cadastro inativo.
+  - A linha entra normal, com quantidade, preço e medidas. Rodar de novo não duplica.
+  - Sem a opção, vale a regra atual: o item com código inexistente vira texto, e o item sem código
+    continua de fora.
+- **Teste:** `scripts/legacy-migration/tests/test_import_venda_itens.py` —
+  `test_uc_mig_15_item_sem_produto_vira_cadastro_inativo_e_linha_normal`,
+  `test_uc_mig_15_sem_a_opcao_segue_a_regra_atual`. No CI, rodam pelo `tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php` (lane PHP / Pest (Unit)).
 
 ## Trilha do tempo
+- 2026-12-15 · [M+C] UC-MIG-15: a mesma opção na carga das vendas; o item vendido sem código deixa de ser pulado com ela.
 - 2026-12-15 · [M+C] UC-MIG-14: opção de criar cadastro inativo para o item de compra sem produto (para o [W]).
 - 2026-12-15 · [M+C] UC-MIG-13: a carga de compras para sem gravar se o banco do oimpresso estiver desatualizado.
 - 2026-12-15 · [M+C] UC-MIG-11 decidido (B) e com teste: coluna `tipo_item` em `itens_historico_texto`.
