@@ -11,6 +11,10 @@ Mapping mínimo viable (pra demo + linkage com transaction_sell_lines):
   - PRODUTO.VALOR → products.unit_price (preço default tabela)
   - PRODUTO.UNIDADE → products.unit_id (cada grafia como está; a que falta é criada)
   - PRODUTO.ATIVO='S' → products.not_for_selling=0
+  - PRODUTO.CODPRODUTO_TIPO → PRODUTO_TIPO.CLASSIFICACAO → products.tipo_item, já na criação
+    (o nome e o modelo originais vão para tipo_origem_nome e tipo_origem_modelo). Na recarga o
+    tipo_item não é trocado: alguém pode ter corrigido. Os avisos "a conferir" seguem no
+    import-produto-tipos.py, que roda depois.
 
 Cria também 1 default `variation` por product (DUMMY variation_id 1 padrão UltimatePOS,
 mas precisa criar real per product pra FK do transaction_sell_lines funcionar).
@@ -45,6 +49,7 @@ except ImportError:
 
 from lib.saldo_custo import controla_estoque, ler_saldos  # noqa: E402
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.produto_tipo import campos_do_tipo, ler_tipos  # noqa: E402
 from lib.unidades import garantir_unidades, ler_unidades  # noqa: E402
 
 try:
@@ -66,6 +71,8 @@ PRODUTO_COLS = [
     "ORIGEM_MERCADORIA",
     # Sabor Brasil 2026-11-04: código de barras e CEST vão para a NF-e (UC-FNFE-61/62).
     "CODIGOEAN", "CODNF_CEST",
+    # Tipo do item já na criação (decisão [W] 2026-12-15): PRODUTO_TIPO.CLASSIFICACAO.
+    "CODPRODUTO_TIPO",
 ]
 
 
@@ -200,7 +207,8 @@ def main() -> int:
 
     stats = {"lidos": 0, "inativos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
              "variations_inserts": 0, "variations_existing": 0, "ean_validos": 0, "ean_aplicados": 0, "cest": 0,
-             "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0}
+             "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0,
+             "com_tipo": 0, "sem_tipo": 0}
 
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
         cols_existentes = get_existing_cols(fb_con, "PRODUTO")
@@ -212,6 +220,8 @@ def main() -> int:
         unidades = ler_unidades(fb_con, cols_existentes, args.only_ativo)
         unit_lookup: dict[str, int] = {}
         default_unit: int | None = None
+        # Banco do oimpresso sem a migration 2026_12_17_120000 não tem as colunas do tipo.
+        tem_colunas_tipo = args.target == "dry-run"
         if args.target in ("local", "prod"):
             if pymysql is None:
                 print("[ERRO] pymysql não instalado", file=sys.stderr)
@@ -227,6 +237,12 @@ def main() -> int:
                 unit_lookup, default_unit, stats["unidades_criadas"] = garantir_unidades(
                     tmp_con, args.target_business, {} if args.so_fiscal else unidades, args.created_by)
                 tmp_con.commit()
+                with tmp_con.cursor() as pcur:
+                    try:
+                        pcur.execute("SELECT tipo_item, tipo_origem_nome, tipo_origem_modelo FROM products LIMIT 0")
+                        tem_colunas_tipo = True
+                    except Exception:
+                        print("[AVISO] products sem tipo_item: rode a migration antes; o tipo não será gravado")
             finally:
                 tmp_con.close()
             if default_unit is None:
@@ -236,6 +252,12 @@ def main() -> int:
 
         # Saldo somado de PRODUTO_ESTOQUE; decide o controle de estoque mais abaixo.
         saldos = ler_saldos(fb_con, cols_existentes) or {}
+
+        # Tipo do item: PRODUTO.CODPRODUTO_TIPO → PRODUTO_TIPO.CLASSIFICACAO.
+        tipos = ler_tipos(fb_con) if "CODPRODUTO_TIPO" in cols_existentes else None
+        if tipos is None:
+            print("[AVISO] sem PRODUTO_TIPO ou sem PRODUTO.CODPRODUTO_TIPO: o tipo não será gravado")
+        gravar_tipo = tipos is not None and tem_colunas_tipo and not args.so_fiscal
 
         # Query PRODUTO
         where_clause = "WHERE ATIVO = 'S'" if args.only_ativo and "ATIVO" in cols_existentes else ""
@@ -270,6 +292,9 @@ def main() -> int:
                 prod["ESTOQUE"] = controla_estoque(saldos.get(codigo, 0.0))
 
                 data, valor = map_produto(prod, args.target_business, unit_lookup, default_unit)
+                if gravar_tipo:
+                    data.update(campos_do_tipo(tipos, prod.get("CODPRODUTO_TIPO")))
+                    stats["com_tipo" if data["tipo_item"] else "sem_tipo"] += 1
                 stats["inativos"] += data["is_inactive"]
                 # O código de barras do UltimatePOS é o sub_sku da variação (é por ele que o PDV
                 # lê o leitor e que a NF-e preenche o cEAN). Sem EAN válido fica o código Delphi.
@@ -300,6 +325,9 @@ def main() -> int:
                         if args.so_fiscal:
                             update_fields = {k: v for k, v in update_fields.items()
                                              if k in ("cest", "ncm", "origem_mercadoria")}
+                        # Tipo já gravado não é trocado na recarga: alguém pode ter corrigido.
+                        # Se estiver vazio, o import-produto-tipos.py preenche (COALESCE).
+                        update_fields.pop("tipo_item", None)
                         # Saldo zero não desliga o controle que alguém ligou no oimpresso.
                         if not update_fields.get("enable_stock"):
                             update_fields.pop("enable_stock", None)
@@ -426,6 +454,7 @@ def main() -> int:
     print(f"  Variations INSERT  : {stats['variations_inserts']}")
     print(f"  Variations existing: {stats['variations_existing']}")
     print(f"  Skipped            : {stats['skipped']}")
+    print(f"  Com tipo do item   : {stats['com_tipo']} · sem tipo: {stats['sem_tipo']}")
     print(f"  NCM válido         : {stats['ncm']}")
     print(f"  NCM inválido/vazio : {len(stats['ncm_invalido'])}"
           + (f" ({', '.join(stats['ncm_invalido'][:20])})" if stats['ncm_invalido'] else ""))
