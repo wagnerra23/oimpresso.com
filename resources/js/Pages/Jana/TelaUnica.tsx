@@ -50,6 +50,7 @@ type Props = Partial<PartesDoDono> & {
   sugestoesPendentes?: Sugestao[];
   metas?: Meta[];
   podeGerenciarMetas: boolean;
+  podeVerCaixa?: boolean;
   modulos?: ModuloNaJana[];
   ehDono: boolean;
 };
@@ -115,6 +116,7 @@ export default function TelaUnica(daTela: Props) {
       dono={props}
       metas={props.metas}
       podeGerenciarMetas={props.podeGerenciarMetas}
+      podeVerCaixa={props.podeVerCaixa}
       modulos={props.modulos}
       onAbrir={abrir}
       onAbrirFicha={setFicha}

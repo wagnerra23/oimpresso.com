@@ -85,3 +85,15 @@ it('UC-MOTOR-418 · a OS e a venda da decisão abrem ao lado; o prazo só pesa n
         ->and($tipos(['ordem_id' => 4, 'numero' => 'OP 4', 'pedido_id' => 77]))->toBe([['op', 4, 'OP 4', null]])
         ->and($tipos(['origem' => 'pedido_compra', 'pedido_id' => 77]))->toBe([]);
 });
+
+it('UC-MOTOR-418 · produto e caixa da decisão abrem ao lado; o mesmo produto em dois locais aparece uma vez', function () {
+    $tipos = fn (array $e) => array_map(fn (array $l) => [$l['tipo'], $l['id'], $l['rotulo'], $l['destaque']], TelaDoCartao::ligadas($e));
+
+    expect($tipos(['product_id' => 5, 'produto' => 'Lona']))->toBe([['produto', 5, 'Lona', 'preco']])
+        ->and($tipos(['itens' => [['product_id' => 5, 'produto' => 'Lona'], ['product_id' => 5, 'produto' => 'Lona'], ['product_id' => 6, 'produto' => 'Ilhós']]]))
+        ->toBe([['produto', 5, 'Lona', 'estoque'], ['produto', 6, 'Ilhós', 'estoque']])
+        ->and($tipos(['itens' => 3]))->toBe([])
+        ->and($tipos(['furo' => 100.0, 'horizonte_dias' => 30]))->toBe([['caixa', 30, 'Caixa previsto', 'pior_dia']])
+        ->and($tipos(['descoberto' => 10.0, 'dias_projecao' => 7, 'titulo_id' => 9, 'numero' => '55']))
+        ->toBe([['caixa', 7, 'Caixa previsto', 'pior_dia'], ['titulo', 9, 'Título', 'vencimento']]);
+});

@@ -15,6 +15,7 @@ final class Ficha
      * @param  string  $caminho  onde fica no menu. Ex.: `Finanças › Contas a receber`
      * @param  list<array{chave: string, rotulo: string, valor: string}>  $campos  na ordem de leitura
      * @param  string  $href  endereço interno da tela completa
+     * @param  list<array{rotulo: string, valor: float}>  $serie  valores em reais, dia a dia, para um gráfico; vazio = sem gráfico
      */
     public function __construct(
         public readonly string $caminho,
@@ -22,6 +23,7 @@ final class Ficha
         public readonly array $campos,
         public readonly string $href,
         public readonly string $rotuloDoLink,
+        public readonly array $serie = [],
     ) {}
 
     /**
@@ -40,7 +42,9 @@ final class Ficha
 
     public static function reais(mixed $valor): string
     {
-        return 'R$ '.number_format((float) $valor, 2, ',', '.');
+        $valor = round((float) $valor, 2);
+
+        return ($valor < 0 ? '-' : '').'R$ '.number_format(abs($valor), 2, ',', '.');
     }
 
     /** @return array<string, mixed> */

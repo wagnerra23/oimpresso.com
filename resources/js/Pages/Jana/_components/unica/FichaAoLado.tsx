@@ -1,10 +1,11 @@
-// Um registro de um módulo (título, cliente, venda ou OS) ao lado da conversa, como a "tela ligada" do protótipo:
+// Um registro de um módulo (título, cliente, venda, OS, produto ou o caixa) ao lado da conversa, como a "tela ligada" do protótipo:
 // caminho no menu, campos, o dado que pesou em destaque e o link para a tela de verdade. Só leitura; a
 // permissão é conferida no servidor, pelo módulo dono.
 
 import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
+import Chart from '@/Components/shared/Chart';
 import { Button } from '@/Components/ui/button';
 import { brl, type RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
@@ -15,6 +16,7 @@ type Ficha = {
   campos: { chave: string; rotulo: string; valor: string }[];
   href: string;
   rotuloDoLink: string;
+  serie?: { rotulo: string; valor: number }[];
 };
 type Leitura = { estado: 'lendo' } | { estado: 'sem' } | { estado: 'falhou' } | { estado: 'ok'; ficha: Ficha };
 
@@ -101,6 +103,17 @@ export default function FichaAoLado({
                 </div>
               ))}
             </dl>
+            {ficha.serie && ficha.serie.length > 1 && (
+              <Chart
+                data={ficha.serie.map((p) => ({ label: p.rotulo, value: p.valor }))}
+                height={120}
+                color="var(--color-primary)"
+                referenceLines={ficha.serie.some((p) => p.valor < 0) ? [{ value: 0, label: 'Zero' }] : undefined}
+                formatValue={brl}
+                keyboard
+                ariaLabel="Saldo previsto, dia a dia"
+              />
+            )}
             {ficha.campos.some((c) => c.chave === destaque) && (
               <p className="text-xs text-muted-foreground">O destaque é o dado que a Jana usou nesta decisão.</p>
             )}

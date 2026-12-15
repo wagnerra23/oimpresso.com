@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 18). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 20). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -223,6 +223,33 @@ describe('tela única da Jana', () => {
       expect(f).toHaveBeenCalledWith('/ia/unica/ficha/op/4', expect.anything());
       expect(await screen.findByRole('link', { name: 'Abrir na Produção' })).toBeTruthy();
       expect(document.querySelector('[data-destaque]')?.textContent).toContain('14/12/2026');
+    });
+
+    it('UC-JUNICA-20: a decisão de caixa abre a projeção com o gráfico e o pior dia em destaque', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Finanças › Fluxo de caixa', titulo: 'Caixa dos próximos 30 dias', href: '/financeiro/fluxo', rotuloDoLink: 'Abrir em Fluxo de caixa',
+        campos: [{ chave: 'pior_dia', rotulo: 'Dia mais apertado', valor: '17/12, com 10' }],
+        serie: [{ rotulo: '14/12', valor: 20 }, { rotulo: '15/12', valor: 10 }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      com([cartao(1, { ligadas: [{ tipo: 'caixa', id: 30, rotulo: 'Caixa previsto', valor: null, destaque: 'pior_dia' }] })]);
+      clicar('Caixa previsto');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/caixa/30', expect.anything());
+      expect(await screen.findByRole('group', { name: 'Saldo previsto, dia a dia' })).toBeTruthy();
+      expect(document.querySelector('[data-destaque]')?.textContent).toContain('17/12');
+    });
+
+    it('UC-JUNICA-20: em Metas, o botão do caixa só aparece para quem pode ver o fluxo de caixa', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+      vi.stubGlobal('fetch', f);
+      const { unmount } = montar({ ehDono: false });
+      fireEvent.click(screen.getByRole('button', { name: /^Ajustes/ }));
+      clicar('Metas');
+      expect(screen.queryByRole('button', { name: 'Caixa da semana' })).toBeNull();
+      unmount();
+      montar({ ehDono: false, podeVerCaixa: true }); // volta em Metas: o painel fica guardado
+      clicar('Caixa da semana');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/caixa/7', expect.anything());
     });
 
     it('UC-JUNICA-11: Depois não decide sozinho; adiar e não fazer ficam dentro dele', () => {

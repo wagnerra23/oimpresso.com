@@ -27,9 +27,12 @@ import { Carregando, MolduraDoLado } from './MolduraDoLado';
 import { chegou, type PartesDoDono } from './partesDoDono';
 import TarefasDaJana from './TarefasDaJana';
 
+/** `id` é quantos dias à frente (CaixaAoLado, no Financeiro). */
+const CAIXA_DA_SEMANA: RegistroLigado = { tipo: 'caixa', id: 7, rotulo: 'Caixa da semana', valor: null, destaque: null };
+
 const TITULO: Record<Lado, string> = { tarefas: 'Tarefas', metas: 'Metas', ajustes: 'Ajustes' };
 
-function Metas({ metas, podeGerenciar }: { metas?: Meta[]; podeGerenciar: boolean }) {
+function Metas({ metas, podeGerenciar, onAbrirCaixa }: { metas?: Meta[]; podeGerenciar: boolean; onAbrirCaixa?: () => void }) {
   const [aberta, setAberta] = useState<{ meta: Meta; periodo: string | null } | null>(null);
   const [nova, setNova] = useState(false);
   if (!metas) return <Carregando />;
@@ -48,6 +51,11 @@ function Metas({ metas, podeGerenciar }: { metas?: Meta[]; podeGerenciar: boolea
         {podeGerenciar && (
           <Button size="sm" onClick={() => setNova(true)}>
             Nova meta
+          </Button>
+        )}
+        {onAbrirCaixa && (
+          <Button size="sm" variant="outline" onClick={onAbrirCaixa}>
+            Caixa da semana
           </Button>
         )}
         <Button size="sm" variant="outline" asChild>
@@ -96,6 +104,7 @@ export default function PainelAoLado({
   dono,
   metas,
   podeGerenciarMetas,
+  podeVerCaixa,
   modulos,
   onAbrir,
   onAbrirFicha,
@@ -106,6 +115,7 @@ export default function PainelAoLado({
   dono: Partial<PartesDoDono>;
   metas?: Meta[];
   podeGerenciarMetas: boolean;
+  podeVerCaixa?: boolean;
   /** Módulos que esta pessoa pode configurar; `undefined` = ainda chegando. */
   modulos?: ModuloNaJana[];
   onAbrir: (lado: Lado) => void;
@@ -120,7 +130,13 @@ export default function PainelAoLado({
       onFechar={onFechar}
     >
       {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} /> : <Carregando />)}
-      {lado === 'metas' && <Metas metas={metas} podeGerenciar={podeGerenciarMetas} />}
+      {lado === 'metas' && (
+        <Metas
+          metas={metas}
+          podeGerenciar={podeGerenciarMetas}
+          onAbrirCaixa={podeVerCaixa ? () => onAbrirFicha(CAIXA_DA_SEMANA) : undefined}
+        />
+      )}
       {lado === 'ajustes' && (
         <>
           <Button size="sm" variant="outline" className="mb-2" onClick={() => onAbrir('metas')}>
