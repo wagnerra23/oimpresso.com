@@ -81,6 +81,17 @@ ligação apontar para uma venda de outra empresa (linha corrompida), a ficha n�
 
 Status: 🧪
 
+## UC-CVOSF-08 · A OS abre ao lado da conversa da Jana, sem o menu e cabendo em 576px · `must`
+
+**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada na empresa **Quando** a ficha abre pelo link da Jana
+(`/comunicacao-visual/ordens/{id}`) com `lado=1`, num quadro de 576px **Então** não há o menu do sistema (moldura
+`lado`, UC-SHELL-09), nenhum elemento passa da largura do quadro e não há rolagem lateral; sem erro de JS e sem falha
+crítica ou séria de acessibilidade. É a mesma rota, o mesmo controlador e as mesmas ações da ficha inteira
+(UC-JUNICA-32). Teste: `tests/Browser/ComunicacaoVisual/ComunicacaoVisualTelasBrowserTest.php`, os dois
+`UC-CVOSF-08 …`; na falha, o teste lista o que vazou.
+
+Status: ⬜
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` Imprimir a ficha da OS para a produção (folha de produção em PDF), no mesmo padrão do PDF do orçamento.
@@ -88,3 +99,4 @@ Status: 🧪
 
 ## Trilha do tempo
 - 2026-12-14 · [CC] nasce na onda E (telas da gráfica no ar, parte 1): ficha, apontamento pela tela e Agenda com a OS escolhida.
+- 2026-12-15 · [CC] UC-CVOSF-08: a ficha ao lado da conversa da Jana, medida a 576px (etapa 3 do RUNBOOK-tela-unica §8).

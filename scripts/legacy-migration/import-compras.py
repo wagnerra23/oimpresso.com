@@ -1,21 +1,29 @@
 """
-Fase 7 — Importer NOTA_FISCAL_ENTRADA + NF_ENTRADA_PRODUTOS Delphi WR Comercial
+Fase 7 — Importer NF_ENTRADA + NF_ENTRADA_PRODUTOS Delphi WR Comercial
 → transactions(type='purchase') + purchase_lines UltimatePOS.
 
-Lê NOTAS DE ENTRADA do Firebird (Martinho v1404: 15.617 notas + N itens cada)
-e popula `transactions` (cabeçalho, type='purchase') + `purchase_lines` (itens)
-em business alvo do oimpresso (Laravel/MySQL).
+A compra no Delphi fica em NF_ENTRADA; NOTA_FISCAL_ENTRADA é só a caixa de XML recebidos
+da SEFAZ (manifesto). A tabela usada é a dona dos itens (--fonte auto): em todos os bancos
+medidos (Extreme 1545, Sabor Brasil 1514, Produart 1474) é NF_ENTRADA. Um banco usa uma
+tabela só, então a mesma nota não entra duas vezes; compra gravada antes pela tabela antiga
+e ligada à nova (CODNOTA_FISCAL_ENTRADA) é reaproveitada.
+
+Os dados vão como estão: toda nota de NF_ENTRADA entra, de qualquer tipo. O tipo do Delphi
+vai em transactions.sub_type (um para um, ver SUB_TYPE_POR_TIPO) e DT_FATURAMENTO em
+invoiced_at. Finalizada → status received; aberta → pending; inativa (ATIVO='N') → draft.
+Item cujo produto não existe vai para itens_historico_texto (decisão [W] 2026-12-15, 2A).
 
 UPSERT idempotente via (business_id, ref_no=NOTA_FISCAL_ENTRADA.CODIGO).
 purchase_lines re-criadas (DELETE + INSERT) por transaction_id pra
 preservar atomicidade quando NF tem itens corrigidos legacy.
 
 Lookups necessários (resolvidos via MySQL alvo, biz=N):
-   - contact_id   : via contacts.cpf_cnpj = NF_CNPJCPF_EMITENTE normalizado
+   - contact_id   : via contacts.officeimpresso_codigo = PESSOA_RESPONSAVEL_CODIGO (NF_ENTRADA),
+                    depois contacts.cpf_cnpj = CNPJ do emitente normalizado
                     fallback: contacts.name = NF_RAZAOSOCIAL_EMITENTE (heurístico)
                     skip: se nenhum match → skip + log (Wagner roda import-contacts-fornecedores antes)
    - product_id   : via products.officeimpresso_codigo = CODPRODUTO (do NF_ENTRADA_PRODUTOS)
-                    skip linha: se sem match → log warn
+                    sem match → itens_historico_texto (só texto)
    - variation_id : via variations.product_id = ^ AND product_variation_id = ^
 
 Multi-tenant Tier 0 (ADR 0093): impõe `business_id` em todos INSERT/UPDATE.
@@ -79,7 +87,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.2.0"  # bump: --delta-since-last-sync
+IMPORTER_VERSION = "0.3.0"  # bump: lê NF_ENTRADA; item sem produto vira texto
 LEGACY_SOURCE = "wr-comercial-delphi"
 SYNC_TYPE_DEFAULT = "compras"
 
@@ -119,9 +127,42 @@ NFEP_COLS = [
     "NF_CFOP",                   # metadata
     "DESCRICAO",                 # metadata fallback (caso CODPRODUTO ausente)
     "NF_CSTICMS",                # metadata
+    "UNIDADE",                   # itens_historico_texto.unidade
 ]
 
 PII_FIELDS_NFE = {"NF_CNPJCPF_EMITENTE", "NF_CHAVE", "NF_RAZAOSOCIAL_EMITENTE"}
+
+# NF_ENTRADA é a compra no Delphi; NOTA_FISCAL_ENTRADA é só a caixa de XML recebidos da SEFAZ.
+# Cada coluna de NF_ENTRADA vira o nome que map_nfe_to_transaction já entende.
+NF_ENTRADA_COMO_NFE = {
+    "CODIGO": "CODIGO", "NUN_NF": "NF_NUMERO", "NF_CHAVE": "NF_CHAVE", "DT_NOTA": "NF_DT_EMISSAO",
+    "DATA": "DT_RECEBIMENTO", "TOTAL": "NF_TOTAL", "VDESC": "NF_VDESCONTO", "NF_VFRETE": "NF_VFRETE",
+    "OBSERVACAO": "OBSERVACAO", "ATIVO": "ATIVO", "DT_ALTERACAO": "DT_ALTERACAO", "TIPO": "TIPO",
+    "DT_FATURAMENTO": "DT_FATURAMENTO", "PESSOA_RESPONSAVEL_CODIGO": "PESSOA_CODIGO",
+    "CODNOTA_FISCAL_ENTRADA": "CODNOTA_FISCAL_ENTRADA",
+}
+# Os dados vão como estão: toda nota de NF_ENTRADA entra, de qualquer tipo, ativa ou não.
+# O tipo do Delphi (lista fixa da tela de compra) vira transactions.sub_type, um para um,
+# para a nota poder ser separada depois sem perder o que ela era.
+SUB_TYPE_POR_TIPO = {
+    "NOTA FISCAL": "nota_fiscal", "NOTA SIMPLES": "nota_simples", "ENTRADA DE MERCADORIA": "entrada",
+    "SAÍDA DE MERCADORIA": "saida", "TRANSFERÊNCIA": "transferencia", "CONHECIMENTO DE TRANSPORTE": "cte",
+    "NOTA DE SERVIÇO DE TRANSPORTE": "nfs_transporte", "SOLICITAÇÃO DE COMPRA": "solicitacao",
+    "COTAÇÃO DE COMPRA": "cotacao", "REMESSA DE CONSERTO": "remessa_conserto",
+    "RETORNO DE CONSERTO": "retorno_conserto", "DEVOLUÇÃO": "devolucao",
+}
+
+
+def sub_type_da_nota(tipo) -> str | None:
+    """TIPO do Delphi → sub_type. Tipo fora da lista vai como está (cabe 20 caracteres)."""
+    t = (tipo or "").strip().upper()
+    return SUB_TYPE_POR_TIPO.get(t, t[:20] or None)
+
+
+def nf_entrada_como_nfe(nf: dict) -> dict:
+    return {novo: nf.get(antigo) for antigo, novo in NF_ENTRADA_COMO_NFE.items()} | {
+        "NF_CNPJCPF_EMITENTE": nf.get("PS_CNPJCPF"), "NF_RAZAOSOCIAL_EMITENTE": nf.get("PS_RAZAOSOCIAL"),
+    }
 
 
 def get_existing_cols(con, table: str) -> set[str]:
@@ -134,11 +175,7 @@ def get_existing_cols(con, table: str) -> set[str]:
 
 
 def itens_sao_de_nf_entrada(con) -> bool:
-    """True se metade ou mais dos itens de compra se liga a NF_ENTRADA.
-
-    Em parte dos bancos a compra fica em NF_ENTRADA, e NOTA_FISCAL_ENTRADA guarda só a nota
-    eletrônica recebida. Ler a segunda gravaria compras com valor errado e sem itens.
-    """
+    """True se metade ou mais dos itens de compra se liga a NF_ENTRADA (a fonte das compras)."""
     try:
         get_existing_cols(con, "NF_ENTRADA")
     except Exception:  # a tabela não existe nesta versão do Delphi
@@ -150,6 +187,18 @@ def itens_sao_de_nf_entrada(con) -> bool:
         cur.execute("SELECT COUNT(*) FROM NF_ENTRADA_PRODUTOS P WHERE EXISTS "
                     "(SELECT 1 FROM NF_ENTRADA N WHERE N.CODIGO = P.CODNF_ENTRADA)")
         return total > 0 and cur.fetchone()[0] * 2 >= total
+    finally:
+        cur.close()
+
+
+def ler_itens(con, cols_presentes: set[str], codigo) -> list[dict]:
+    """Itens de NF_ENTRADA_PRODUTOS de uma nota."""
+    cur = con.cursor()
+    try:
+        cur.execute(f"SELECT {build_adapted_select(cols_presentes, NFEP_COLS, alias='I')} "
+                    "FROM NF_ENTRADA_PRODUTOS I WHERE I.CODNF_ENTRADA = ?", (codigo,))
+        nomes = [d[0] for d in cur.description]
+        return [dict(zip(nomes, r)) for r in cur.fetchall()]
     finally:
         cur.close()
 
@@ -208,6 +257,11 @@ def redact_cnpj_prefix(cnpj: str | None) -> str | None:
 
 def derive_status(nfe: dict) -> str:
     """NF_SITUACAO / SITUACAO Delphi → transactions.status."""
+    if "DT_FATURAMENTO" in nfe:  # NF_ENTRADA
+        if (nfe.get("ATIVO") or "S").strip().upper() == "N":  # "Excluir" no Delphi só marca ATIVO='N'
+            return "draft"  # como a venda inativa (import-vendas)
+        # finalizada no Delphi = estoque e financeiro lançados
+        return "received" if nfe["DT_FATURAMENTO"] else "pending"
     situ = (nfe.get("NF_SITUACAO") or nfe.get("SITUACAO") or "").upper()
     if "CANCEL" in situ or "INATIVO" in situ:
         return "draft"
@@ -228,16 +282,21 @@ def map_nfe_to_transaction(
     contact_lookup_name: dict[str, int],
     created_by: int,
     default_location_id: int,
+    contact_lookup_codigo: dict[str, int] | None = None,
 ) -> tuple[dict, dict]:
-    """NOTA_FISCAL_ENTRADA Delphi → transactions(type='purchase') row."""
+    """NOTA_FISCAL_ENTRADA (ou NF_ENTRADA já convertida) Delphi → transactions(type='purchase') row."""
     legacy_id = str(nfe["CODIGO"]).strip()
     cnpj_norm = normalize_cpf_cnpj(nfe.get("NF_CNPJCPF_EMITENTE"))
     razao = normalize_str(nfe.get("NF_RAZAOSOCIAL_EMITENTE"), 255)
+    pessoa = normalize_str(nfe.get("PESSOA_CODIGO"))
 
-    # Lookup contact_id: prio CNPJ, fallback razao social
+    # Lookup contact_id: prio código da PESSOAS, depois CNPJ, fallback razao social
     contact_id = None
     contact_match_kind = "none"
-    if cnpj_norm and cnpj_norm in contact_lookup_cnpj:
+    if pessoa and pessoa in (contact_lookup_codigo or {}):
+        contact_id = contact_lookup_codigo[pessoa]
+        contact_match_kind = "codigo"
+    elif cnpj_norm and cnpj_norm in contact_lookup_cnpj:
         contact_id = contact_lookup_cnpj[cnpj_norm]
         contact_match_kind = "cnpj"
     elif razao:
@@ -270,7 +329,9 @@ def map_nfe_to_transaction(
         "total_before_tax": final_total,
         "discount_amount": discount,
         "shipping_charges": frete,
-        "additional_notes": normalize_str(nfe.get("OBSERVACAO"), 1000),
+        "additional_notes": normalize_str(nfe.get("OBSERVACAO")),  # TEXT: vai inteira
+        "sub_type": sub_type_da_nota(nfe.get("TIPO")),
+        "invoiced_at": nfe.get("DT_FATURAMENTO"),
         "created_by": created_by,
         # NOT NULL no schema UltimatePOS — fallbacks seguros
         "essentials_duration": 0,
@@ -318,18 +379,18 @@ def map_nfep_to_purchase_line(
         "descricao_fallback": normalize_str(nfep.get("DESCRICAO"), 100),
     }
 
-    if not cod_produto:
-        audit["status"] = "skipped_sem_codproduto"
-        return None, audit
-
-    lookup = product_lookup.get(cod_produto)
+    lookup = product_lookup.get(cod_produto) if cod_produto else None
     if not lookup:
-        audit["status"] = "skipped_produto_nao_encontrado"
-        return None, audit
-
-    if quant <= 0:
-        audit["status"] = "skipped_quant_zero"
-        return None, audit
+        # Decisão [W] 2026-12-15 (2A): item sem produto fica só como texto, fora de purchase_lines.
+        audit["status"] = "historico_texto"
+        return {
+            "legacy_codigo": str(nfep.get("CODIGO") or "").strip()[:40],
+            "codigo_produto": cod_produto,
+            "descricao": (normalize_str(nfep.get("DESCRICAO"), 255) or cod_produto or ""),
+            "quantidade": quant,
+            "unidade": normalize_str(nfep.get("UNIDADE"), 20),
+            "valor_unitario": valor_compra,
+        }, audit
 
     data = {
         "transaction_id": transaction_id,
@@ -396,8 +457,8 @@ def main() -> int:
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     parser.add_argument("--only-ativo", action="store_true", help="Filtra ATIVO='S'")
-    parser.add_argument("--conferir-tabela", action="store_true",
-                        help="Para com código 6, sem gravar, se os itens pertencem a NF_ENTRADA")
+    parser.add_argument("--fonte", choices=["auto", "nf_entrada", "nota_fiscal_entrada"], default="auto",
+                        help="Tabela das compras. auto = NF_ENTRADA quando os itens são dela (o normal)")
     parser.add_argument("--skip-lines", action="store_true", help="Importa só cabeçalhos (sem purchase_lines)")
     parser.add_argument(
         "--delta-since-last-sync",
@@ -438,8 +499,10 @@ def main() -> int:
         "nfe_sem_contact": 0,
         "nfep_lidos": 0,
         "nfep_inserts": 0,
-        "nfep_skipped_sem_produto": 0,
-        "nfep_skipped_quant_zero": 0,
+        "nfep_historico_texto": 0,
+        "nfe_adotadas": 0,
+        "nfe_por_tipo": {},
+        "nfe_inativas": 0,
         "errors": 0,
     }
 
@@ -463,6 +526,7 @@ def main() -> int:
     # Carrega lookups MySQL (somente local/prod)
     contact_lookup_cnpj: dict[str, int] = {}
     contact_lookup_name: dict[str, int] = {}
+    contact_lookup_codigo: dict[str, int] = {}
     product_lookup: dict[str, dict] = {}
 
     if args.target in ("local", "prod"):
@@ -479,10 +543,12 @@ def main() -> int:
         try:
             with lookup_con.cursor() as cur:
                 cur.execute(
-                    "SELECT id, cpf_cnpj, name FROM contacts WHERE business_id=%s",
+                    "SELECT id, cpf_cnpj, name, officeimpresso_codigo FROM contacts WHERE business_id=%s",
                     (args.target_business,),
                 )
                 for r in cur.fetchall():
+                    if r["officeimpresso_codigo"]:
+                        contact_lookup_codigo[str(r["officeimpresso_codigo"]).strip()] = int(r["id"])
                     if r["cpf_cnpj"]:
                         digits = re.sub(r"\D", "", str(r["cpf_cnpj"]))
                         if digits:
@@ -510,6 +576,7 @@ def main() -> int:
                     }
         finally:
             lookup_con.close()
+        print(f"[Contact lookup COD]  {len(contact_lookup_codigo)} entries")
         print(f"[Contact lookup CNPJ] {len(contact_lookup_cnpj)} entries")
         print(f"[Contact lookup NAME] {len(contact_lookup_name)} entries")
         print(f"[Product lookup]      {len(product_lookup)} produtos")
@@ -518,7 +585,8 @@ def main() -> int:
         if not contact_lookup_cnpj and not contact_lookup_name:
             print("[WARN] Nenhum contact em biz — fornecedores precisam estar criados antes!")
     else:
-        print("[Lookups] dry-run · simulados vazios (contact_id e product_id ficarão NULL no preview)")
+        print("[Lookups] dry-run · fornecedor não é resolvido; produto = código existente na PRODUTO do Delphi "
+              "(o import-produtos traz todos, inclusive inativos)")
 
     # Delta-since-last-sync — lê checkpoint MySQL ANTES de Firebird
     delta_since: datetime | None = None
@@ -547,15 +615,39 @@ def main() -> int:
 
     print("\n[Firebird] Conectando...")
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
-        if args.conferir_tabela and itens_sao_de_nf_entrada(fb_con):
-            print("[ERRO] Neste banco as compras estão em NF_ENTRADA, e este importador lê "
-                  "NOTA_FISCAL_ENTRADA. Nada foi gravado.", file=sys.stderr)
-            return 6
+        # Uma tabela só por banco: a dona dos itens. Assim a mesma nota nunca entra duas vezes.
+        fonte = args.fonte
+        if fonte == "auto":
+            fonte = "nf_entrada" if itens_sao_de_nf_entrada(fb_con) else "nota_fiscal_entrada"
+        tabela = "NF_ENTRADA" if fonte == "nf_entrada" else "NOTA_FISCAL_ENTRADA"
+        cols_canonicas = list(NF_ENTRADA_COMO_NFE) if fonte == "nf_entrada" else NFE_COLS
+        col_data = "DT_NOTA" if fonte == "nf_entrada" else "NF_DT_EMISSAO"
+        print(f"[Fonte] {tabela}")
+
+        # Nota já importada pela tabela antiga: a compra é reaproveitada, não duplicada.
+        antigo_por_codigo: dict[str, str] = {}
+        if fonte == "nf_entrada":
+            try:
+                if "CODNF_ENTRADA" in get_existing_cols(fb_con, "NOTA_FISCAL_ENTRADA"):
+                    cur_v = fb_con.cursor()
+                    cur_v.execute("SELECT CODIGO, CODNF_ENTRADA FROM NOTA_FISCAL_ENTRADA "
+                                  "WHERE CODNF_ENTRADA IS NOT NULL")
+                    for antigo, novo in cur_v.fetchall():
+                        antigo_por_codigo[str(novo).strip()] = str(antigo).strip()
+                    cur_v.close()
+            except Exception:  # sem a caixa de XML nesta versão
+                pass
+
+        if args.target == "dry-run":
+            cur_p = fb_con.cursor()
+            cur_p.execute("SELECT CODIGO FROM PRODUTO")
+            product_lookup = {str(c).strip(): {"product_id": 0, "variation_id": 0} for (c,) in cur_p.fetchall()}
+            cur_p.close()
 
         # Adapter NFE
-        cols_existentes_nfe = get_existing_cols(fb_con, "NOTA_FISCAL_ENTRADA")
-        cols_ausentes_nfe = [c for c in NFE_COLS if c not in cols_existentes_nfe]
-        print(f"[Adapter] NOTA_FISCAL_ENTRADA cols presentes: {len(cols_existentes_nfe)} · ausentes: {len(cols_ausentes_nfe)}")
+        cols_existentes_nfe = get_existing_cols(fb_con, tabela)
+        cols_ausentes_nfe = [c for c in cols_canonicas if c not in cols_existentes_nfe]
+        print(f"[Adapter] {tabela} cols presentes: {len(cols_existentes_nfe)} · ausentes: {len(cols_ausentes_nfe)}")
         if cols_ausentes_nfe:
             print(f"          Ausentes (NULL): {cols_ausentes_nfe}")
 
@@ -563,7 +655,7 @@ def main() -> int:
         has_dt_alteracao_nfe = "DT_ALTERACAO" in cols_existentes_nfe
         if delta_active and not has_dt_alteracao_nfe:
             print(
-                "[delta WARN] NOTA_FISCAL_ENTRADA não tem DT_ALTERACAO — fallback FULL SYNC",
+                f"[delta WARN] {tabela} não tem DT_ALTERACAO — fallback FULL SYNC",
                 file=sys.stderr,
             )
             delta_active = False
@@ -578,11 +670,11 @@ def main() -> int:
         # Query NFE
         where_parts_nfe = []
         params_nfe: list = []
-        if args.start_date and "NF_DT_EMISSAO" in cols_existentes_nfe:
-            where_parts_nfe.append("P.NF_DT_EMISSAO >= ?")
+        if args.start_date and col_data in cols_existentes_nfe:
+            where_parts_nfe.append(f"P.{col_data} >= ?")
             params_nfe.append(args.start_date)
-        if args.end_date and "NF_DT_EMISSAO" in cols_existentes_nfe:
-            where_parts_nfe.append("P.NF_DT_EMISSAO <= ?")
+        if args.end_date and col_data in cols_existentes_nfe:
+            where_parts_nfe.append(f"P.{col_data} <= ?")
             params_nfe.append(args.end_date + " 23:59:59")
         if args.only_ativo and "ATIVO" in cols_existentes_nfe:
             where_parts_nfe.append("P.ATIVO = 'S'")
@@ -591,15 +683,25 @@ def main() -> int:
             params_nfe.append(sc.format_firebird_timestamp(delta_since))
         where_clause_nfe = ("WHERE " + " AND ".join(where_parts_nfe)) if where_parts_nfe else ""
 
-        select_nfe = build_adapted_select(cols_existentes_nfe, NFE_COLS, alias="P")
+        select_nfe = build_adapted_select(cols_existentes_nfe, cols_canonicas, alias="P")
+        # Fornecedor: CNPJ e razão da PESSOAS, lidos uma vez (junção por CAST não usa índice).
+        pessoas: dict[str, tuple] = {}
+        if fonte == "nf_entrada":
+            try:
+                cur_ps = fb_con.cursor()
+                cur_ps.execute("SELECT CODIGO, CNPJCPF, RAZAOSOCIAL FROM PESSOAS")
+                pessoas = {str(c).strip(): (cnpj, razao) for c, cnpj, razao in cur_ps.fetchall()}
+                cur_ps.close()
+            except Exception:  # sem PESSOAS: o fornecedor sai só pelo código
+                pass
         first_clause = f"FIRST {args.limit}" if args.limit > 0 else ""
         sql_nfe = f"""
             SELECT {first_clause} {select_nfe}
-            FROM NOTA_FISCAL_ENTRADA P
+            FROM {tabela} P
             {where_clause_nfe}
             ORDER BY P.CODIGO
         """
-        print(f"\n[Query NOTA_FISCAL_ENTRADA] {sql_nfe.strip()[:200]}...")
+        print(f"\n[Query {tabela}] {sql_nfe.strip()[:200]}...")
         cur_nfe = fb_con.cursor()
         cur_nfe.execute(sql_nfe, tuple(params_nfe))
         col_names_nfe = [d[0] for d in cur_nfe.description]
@@ -617,6 +719,14 @@ def main() -> int:
             )
             cols_reais_tx = get_writable_cols(con, "transactions")
             cols_reais_pl = get_writable_cols(con, "purchase_lines")
+            if not args.skip_lines:
+                try:
+                    get_writable_cols(con, "itens_historico_texto")
+                except Exception:
+                    print("[ERRO] falta a tabela itens_historico_texto: rode as migrations antes. "
+                          "Nada foi gravado.", file=sys.stderr)
+                    con.close()
+                    return 7
             print(f"[Schema] transactions cols reais: {len(cols_reais_tx)}")
             print(f"[Schema] purchase_lines cols reais: {len(cols_reais_pl)}")
 
@@ -626,17 +736,24 @@ def main() -> int:
                 stats["nfe_lidas"] += 1
                 nfe = dict(zip(col_names_nfe, row_nfe))
 
-                ativo = (nfe.get("ATIVO") or "S").upper()
-                if ativo == "N":
+                if fonte == "nf_entrada":
+                    tipo = (nfe.get("TIPO") or "").strip() or "(vazio)"
+                    stats["nfe_por_tipo"][tipo] = stats["nfe_por_tipo"].get(tipo, 0) + 1
+                    stats["nfe_inativas"] += (nfe.get("ATIVO") or "S").strip().upper() == "N"
+                    ps = pessoas.get(str(nfe.get("PESSOA_RESPONSAVEL_CODIGO") or "").strip(), (None, None))
+                    nfe = nf_entrada_como_nfe(nfe | {"PS_CNPJCPF": ps[0], "PS_RAZAOSOCIAL": ps[1]})
+                elif (nfe.get("ATIVO") or "S").upper() == "N":
                     stats["nfe_skipped_inativo"] += 1
                     continue
 
                 tx_data, tx_audit = map_nfe_to_transaction(
                     nfe, args.target_business, contact_lookup_cnpj, contact_lookup_name,
-                    args.created_by, args.location_default,
+                    args.created_by, args.location_default, contact_lookup_codigo,
                 )
 
-                if tx_audit["contact_match_kind"] == "cnpj":
+                if tx_audit["contact_match_kind"] == "codigo":
+                    stats["nfe_com_contact_codigo"] = stats.get("nfe_com_contact_codigo", 0) + 1
+                elif tx_audit["contact_match_kind"] == "cnpj":
                     stats["nfe_com_contact_cnpj"] += 1
                 elif tx_audit["contact_match_kind"] == "name_fallback":
                     stats["nfe_com_contact_name"] += 1
@@ -659,20 +776,13 @@ def main() -> int:
                     dry_run_lines.append("")
                     stats["nfe_inserts"] += 1
 
-                    # Em dry-run, contar quantos itens existem (consulta paralela rápida)
+                    # Em dry-run, cada item é classificado contra os códigos da PRODUTO do Delphi.
                     if not args.skip_lines:
-                        cur_items_count = fb_con.cursor()
-                        try:
-                            cur_items_count.execute(
-                                "SELECT COUNT(*) FROM NF_ENTRADA_PRODUTOS WHERE CODNF_ENTRADA = ?",
-                                (nfe["CODIGO"],),
-                            )
-                            items_count = cur_items_count.fetchone()[0] or 0
-                            stats["nfep_lidos"] += items_count
-                            # Estimativa: assume todos linkam (best case)
-                            stats["nfep_inserts"] += items_count
-                        finally:
-                            cur_items_count.close()
+                        for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"]):
+                            stats["nfep_lidos"] += 1
+                            _, line_audit = map_nfep_to_purchase_line(nfep, 0, product_lookup)
+                            chave = {"ok": "nfep_inserts", "historico_texto": "nfep_historico_texto"}[line_audit["status"]]
+                            stats[chave] += 1
                 else:
                     # contact_id é NOT NULL FK em transactions — skip se NULL
                     if tx_data["contact_id"] is None:
@@ -692,12 +802,22 @@ def main() -> int:
                             (args.target_business, tx_data["ref_no"]),
                         )
                         existing = wcur.fetchone()
+                        adotar = False
+                        antigo = normalize_str(nfe.get("CODNOTA_FISCAL_ENTRADA")) or antigo_por_codigo.get(tx_data["ref_no"])
+                        if not existing and fonte == "nf_entrada" and antigo:
+                            wcur.execute(
+                                "SELECT id FROM transactions WHERE business_id=%s AND ref_no=%s AND type='purchase' LIMIT 1",
+                                (args.target_business, str(antigo).split(".")[0]),
+                            )
+                            existing = wcur.fetchone()
+                            adotar = existing is not None
                         if existing:
                             transaction_id = int(existing["id"])
                             update_fields = {
                                 k: v for k, v in tx_filtered.items()
-                                if k not in ("business_id", "type", "ref_no", "created_by")
+                                if k not in ("business_id", "type", "created_by") and (adotar or k != "ref_no")
                             }
+                            stats["nfe_adotadas"] += 1 if adotar else 0
                             if update_fields:
                                 # CINTO+SUSPENSÓRIO Tier 0 (ADR 0093): AND business_id=%s
                                 # previne cross-business contamination (incidente 2026-05-14 ROTA LIVRE).
@@ -728,47 +848,42 @@ def main() -> int:
                                 "DELETE FROM purchase_lines WHERE transaction_id=%s",
                                 (transaction_id,),
                             )
+                            wcur.execute(
+                                "DELETE FROM itens_historico_texto WHERE transaction_id=%s AND business_id=%s",
+                                (transaction_id, args.target_business),
+                            )
 
-                            # Lê itens NF_ENTRADA_PRODUTOS
-                            select_nfep = build_adapted_select(cols_existentes_nfep, NFEP_COLS, alias="I")
-                            sql_items = f"""
-                                SELECT {select_nfep}
-                                FROM NF_ENTRADA_PRODUTOS I
-                                WHERE I.CODNF_ENTRADA = ?
-                            """
-                            cur_items = fb_con.cursor()
-                            try:
-                                cur_items.execute(sql_items, (nfe["CODIGO"],))
-                                col_names_nfep = [d[0] for d in cur_items.description]
-                                for row_item in cur_items:
-                                    stats["nfep_lidos"] += 1
-                                    nfep = dict(zip(col_names_nfep, row_item))
-                                    line_data, line_audit = map_nfep_to_purchase_line(
-                                        nfep, transaction_id, product_lookup,
-                                    )
-                                    if line_audit["status"] == "skipped_sem_codproduto":
-                                        continue
-                                    if line_audit["status"] == "skipped_produto_nao_encontrado":
-                                        stats["nfep_skipped_sem_produto"] += 1
-                                        continue
-                                    if line_audit["status"] == "skipped_quant_zero":
-                                        stats["nfep_skipped_quant_zero"] += 1
-                                        continue
-
-                                    line_filtered = filter_to_schema(line_data, cols_reais_pl)
-                                    line_filtered = {k: v for k, v in line_filtered.items() if v is not None}
-                                    cols_pl = list(line_filtered.keys())
-                                    placeholders_pl = ", ".join(["%s"] * len(cols_pl))
+                            for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"]):
+                                stats["nfep_lidos"] += 1
+                                line_data, line_audit = map_nfep_to_purchase_line(
+                                    nfep, transaction_id, product_lookup,
+                                )
+                                if line_audit["status"] == "historico_texto":
+                                    h = line_data
                                     wcur.execute(
-                                        f"INSERT INTO purchase_lines ({', '.join(cols_pl)}, created_at, updated_at) "
-                                        f"VALUES ({placeholders_pl}, NOW(), NOW())",
-                                        tuple(line_filtered.values()),
+                                        "INSERT INTO itens_historico_texto (business_id, transaction_id, "
+                                        "legacy_codigo, codigo_produto, descricao, quantidade, unidade, "
+                                        "valor_unitario, created_at, updated_at) "
+                                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())",
+                                        (args.target_business, transaction_id, h["legacy_codigo"],
+                                         h["codigo_produto"], h["descricao"], h["quantidade"],
+                                         h["unidade"], h["valor_unitario"]),
                                     )
-                                    stats["nfep_inserts"] += 1
-                                    if len(audit_records_nfep) < 500:
-                                        audit_records_nfep.append(line_audit)
-                            finally:
-                                cur_items.close()
+                                    stats["nfep_historico_texto"] += 1
+                                    continue
+
+                                line_filtered = filter_to_schema(line_data, cols_reais_pl)
+                                line_filtered = {k: v for k, v in line_filtered.items() if v is not None}
+                                cols_pl = list(line_filtered.keys())
+                                placeholders_pl = ", ".join(["%s"] * len(cols_pl))
+                                wcur.execute(
+                                    f"INSERT INTO purchase_lines ({', '.join(cols_pl)}, created_at, updated_at) "
+                                    f"VALUES ({placeholders_pl}, NOW(), NOW())",
+                                    tuple(line_filtered.values()),
+                                )
+                                stats["nfep_inserts"] += 1
+                                if len(audit_records_nfep) < 500:
+                                    audit_records_nfep.append(line_audit)
 
                     batch_count += 1
                     if batch_count >= args.batch_size:
@@ -832,8 +947,9 @@ def main() -> int:
             "limit": args.limit, "only_ativo": args.only_ativo,
             "skip_lines": args.skip_lines,
         },
+        "fonte": tabela,
         "adapter": {
-            "nfe_cols_canonicas_pedidas": len(NFE_COLS),
+            "nfe_cols_canonicas_pedidas": len(cols_canonicas),
             "nfe_cols_ausentes": cols_ausentes_nfe,
             "nfep_cols_canonicas_pedidas": len(NFEP_COLS),
             "nfep_cols_ausentes": cols_ausentes_nfep,
@@ -853,7 +969,13 @@ def main() -> int:
     print(f"[Audit JSON] {audit_path}")
 
     print("\n== Relatório ==")
+    print(f"  Fonte                   : {tabela}")
     print(f"  NFE lidas               : {stats['nfe_lidas']}")
+    for tipo, n in sorted(stats["nfe_por_tipo"].items()):
+        print(f"    tipo {tipo}: {n}")
+    if stats["nfe_por_tipo"]:
+        print(f"    inativas (entram como draft): {stats['nfe_inativas']}")
+    print(f"    com contact (código)  : {stats.get('nfe_com_contact_codigo', 0)}")
     print(f"    com contact (CNPJ)    : {stats['nfe_com_contact_cnpj']}")
     print(f"    com contact (NAME)    : {stats['nfe_com_contact_name']}")
     print(f"    sem contact           : {stats['nfe_sem_contact']}")
@@ -863,8 +985,8 @@ def main() -> int:
     print(f"  NFE skipped (inativo)   : {stats['nfe_skipped_inativo']}")
     print(f"  NF_ENTRADA_PRODUTOS lid : {stats['nfep_lidos']}")
     print(f"  purchase_lines INSERT   : {stats['nfep_inserts']}")
-    print(f"  skipped (sem produto)   : {stats['nfep_skipped_sem_produto']}")
-    print(f"  skipped (quant zero)    : {stats['nfep_skipped_quant_zero']}")
+    print(f"  só texto (sem produto)  : {stats['nfep_historico_texto']}")
+    print(f"  NFE reaproveitada (tabela antiga): {stats['nfe_adotadas']}")
     print(f"  Errors                  : {stats['errors']}")
     print(f"\n[OK] Compras concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0
