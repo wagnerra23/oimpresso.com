@@ -970,3 +970,5 @@ Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 Modules/Jana/Tests/Feature/FichaAoLadoTest.php
 # Cliente ao lado da conversa da Jana (UC-JUNICA-17): [T0] empresa, permissão e "só os próprios".
 Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
+# Venda e OS ao lado da conversa da Jana (UC-JUNICA-18): [T0] empresa, local, pacote, permissão e "só as próprias".
+Modules/Jana/Tests/Feature/VendaEOsAoLadoTest.php

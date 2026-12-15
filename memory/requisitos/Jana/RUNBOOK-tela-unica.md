@@ -169,7 +169,8 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 `/ia/unica` com a chave `useV2JanaTelaUnica` desligada (#12397) e contador no menu. Falta nela: ligar a chave na
 empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Etapa 3 construída: "cobra o João" e
 recado montam a decisão na conversa (UC-JUNICA-15), e o histórico das duas conversas é um só (UC-MOTOR-417). Etapa 4
-começada: o título (UC-JUNICA-16) e o cliente (UC-JUNICA-17) abrem ao lado; faltam OS, venda, produto e o caixa da semana.
+começada: o título (UC-JUNICA-16), o cliente (UC-JUNICA-17), a venda e a OS (UC-JUNICA-18) abrem ao lado; faltam
+produto e o caixa da semana.
 
 ### Módulos ajustados
 
