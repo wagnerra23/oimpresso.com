@@ -78,6 +78,11 @@ Nenhuma query enxerga outro `business_id` ([ADR 0093]) e um GET em `/financeiro/
 Status: 🧪 (`DevolucaoSetoresOnda4Test` — `tests/Feature/Domain/Devolucao/`, lane Domain · Pest)
 Dado uma venda de 1.500,00 agrupada com a devolução de 250,00 (as duas quitadas por compensação) e o cliente pagando a parcela nova de 1.250,00 em dinheiro · Então o Realizado do mês soma +1.250,00 nas entradas e 0,00 nas saídas · Baixa com meio `compensacao` não é dinheiro e fica fora · Uma baixa de 100,00 que foi estornada (−100,00) sai junto com o estorno (antes a original ficava e só o estorno saía) · A baixa de outra empresa não aparece · Vale também para o histórico do Fluxo projetado · Só leitura: nenhum lançamento muda.
 
+## UC-FLX-09 — O caixa aberto ao lado da conversa da Jana `[should]`
+Status: ⬜ — medição na primeira rodada do CI (`tests/Browser/Financeiro/FluxoIndexTest.php`, step "E2E de render · Financeiro/Fluxo" em `visual-regression.yml`)
+Dado a chave `useJanaTelasAoLadoNaConversa` ligada · Quando a Jana (ou a pessoa) abre o link da ficha do caixa, `/financeiro/fluxo`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então o Fluxo de caixa abre sem o menu do sistema, a projeção monta, a página não rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de JavaScript nem violação de acessibilidade.
+**Âncora:** `Modules/Financeiro/Services/Jana/CaixaAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
+
 ## Backlog de casos (sem id — entram quando tiverem teste)
 - **[BACKLOG] Empty state dos próximos eventos** — sem eventos em 7 dias, a tabela mostra "Nenhum evento programado nos próximos 7 dias." (hoje sem asserção).
 - **[BACKLOG] Tooltip de barra** — hover exibe `data · saldo acumulado` (visual, sem prova).
