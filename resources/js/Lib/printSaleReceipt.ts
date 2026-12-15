@@ -5,7 +5,7 @@
 //   - Devolve {receipt:{html_content}} com HTML baseado em Bootstrap 3 (col-xs-12,
 //     pull-left, text-center) + classes da app legacy (.print_section, .invoice).
 //   - Usar `window.open()` puro descarrega o CSS → layout fica quebrado.
-//   - Em vez disso, criamos um <iframe> fora da viewport carregando `/css/app.css`
+//   - Em vez disso, criamos um <iframe> fora da viewport carregando `/recibo-legado/app.css`
 //     (tem `@media print { .print_section { display: inline !important } }` + classes
 //     Bootstrap 3 legacy + invoice CSS) e injetamos o html_content dentro da section
 //     `#receipt_section`. O `load` do iframe AGUARDA os <link> de CSS — só então
@@ -81,9 +81,15 @@ const IFRAME_ID = 'sale-receipt-print-iframe';
  *  com os <link> de CSS — o html_content do recibo entra na section #receipt_section. */
 function buildReceiptDocument({ htmlContent, title }: RenderArgs): string {
   // Stylesheets do legacy que dão Bootstrap 3 + .print_section + .invoice CSS.
-  // (`/css/app.css` linha 703-719: .print_section{display:none} + @media print { display:inline !important }).
-  // Também carrega init.css (resets) e tailwind/app.css (utilitários tw-* usados em alguns templates).
-  const stylesheets = ['/css/app.css', '/css/init.css', '/css/tailwind/app.css']
+  // (`app.css` linha 703-719: .print_section{display:none} + @media print { display:inline !important }).
+  // Também carrega init.css (resets) e tailwind-app.css (utilitários tw-* usados em alguns templates).
+  //
+  // FIX 2026-12-15: eram `/css/app.css`, `/css/init.css` e `/css/tailwind/app.css`, que nenhum
+  // build gera (`public/css/` é gitignored e o deploy só publica `tailwind.css`): existiam só no
+  // servidor, sobra de build antigo, e davam 404 no CI. `public/recibo-legado/` guarda os MESMOS
+  // bytes servidos em produção nessa data, versionados. A pasta tem a mesma profundidade de
+  // `/css/`, então os `url(../fonts/…)` e `url(../img/…)` de dentro deles resolvem igual.
+  const stylesheets = ['/recibo-legado/app.css', '/recibo-legado/init.css', '/recibo-legado/tailwind-app.css']
     .map((href) => `<link rel="stylesheet" href="${href}">`)
     .join('');
 

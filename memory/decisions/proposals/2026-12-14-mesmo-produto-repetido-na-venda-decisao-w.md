@@ -1,6 +1,7 @@
 ---
 title: "Migração do Delphi: o mesmo produto repetido na venda e o item de produto que não existe mais"
-status: proposto
+status: aceito
+decidido: "2026-12-15 — [W] respondeu 1A e 2A (confirmado por [M] na conversa)"
 date: "2026-12-14"
 owners: [W]
 proposed_by: Claude Code, a pedido de [M]
@@ -10,7 +11,12 @@ related_adrs: [203, 448]
 
 # O mesmo produto duas vezes na venda, e o item sem produto
 
-São duas decisões. Nada foi alterado no sistema: este PR traz só um teste e este documento.
+> **Decidido em 2026-12-15: 1A e 2A.** O [W] respondeu "sim" às duas recomendações, e a [M] confirmou
+> que a resposta é dele. O mesmo produto pode repetir na venda, com uma trava que barra só item do Delphi
+> importado em dobro. O item cujo produto não existe mais fica numa tabela de histórico só de texto.
+> O PR do banco troca a trava, corrige a reserva de estoque e cria a tabela. O PR do importador vem depois.
+
+São duas decisões. Na proposta, nada foi alterado no sistema: aquele PR trazia só um teste e este documento.
 
 | | Pergunta | Recomendação |
 |---|---|---|
