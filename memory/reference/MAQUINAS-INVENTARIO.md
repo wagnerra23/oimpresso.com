@@ -18,7 +18,7 @@ lifecycle: ativo
 > - Hooks → `.claude/hooks/_HOOKS-INDEX.md` · Skills → `.claude/skills/_SKILLS-INDEX.md`
 > - Gates/Workflows → `scripts/governance/gates-registry.json` · Required → `governance/required-checks-baseline.json`
 
-## 1. Workflows / Gates de CI — 174 (48 contexts required)
+## 1. Workflows / Gates de CI — 176 (48 contexts required)
 
 > `Invocador` = gatilho `on:` do YAML · `Documento` = doc canônico de maior precedência que o cita.
 > **Evidência não é derivável aqui** (medido: 0 de 123): o `gate-selftest` prova que o SCRIPT morde,
@@ -118,6 +118,7 @@ lifecycle: ativo
 | `jana-aviso-dono-teste-biz1.yml` | push | — | Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a c… |
 | `jana-conversas-gate.yml` | pr+push+manual | `memory/licoes-rejeitadas.md` +3 | Jana Conversas — histórico do chat (filtro real · J/K · ⌘⇧H · aria-live) |
 | `jana-dono-confere-biz1.yml` | push | — | Jana — confere só lendo quem é o dono da empresa 1 para a Jana (business.owner_id, ativo, login liberado, papel Admin#1) quando o arquivo chega ao main; não grava nada |
+| `jana-dono-troca-biz1.yml` | push | — | Jana — troca business.owner_id da empresa 1 de 1 para 635 (Wagner-01), confere que a Jana reconhece o dono e manda um único aviso de teste ao celular dele; nunca a client… |
 | `jana-envio-cliente-liga-biz1.yml` | push | — | Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia quando o arquivo chega ao main; c… |
 | `jana-logica-pura-pest.yml` | pr+manual | `memory/requisitos/Jana/AUDIT-GAPS-2026-08-10.md` +5 | Jana lógica pura Pest (event-time + histórico + audit-chain · funde 3 lanes Unit · ADR 0294/0295) |
 | `jana-modelo-smoke.yml` | push+manual | — | Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica… |

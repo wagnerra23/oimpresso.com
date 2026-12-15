@@ -1013,6 +1013,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15: smoke da onda F nas empresas 98/99 ficou aberto por falta de login (handoff 2026-12-14-1150); a sessão não tem SSH nem login"
+    },
+    "jana-dono-troca-biz1.yml": {
+      "nome": "Jana — troca business.owner_id da empresa 1 de 1 para 635 (Wagner-01), confere que a Jana reconhece o dono e manda um único aviso de teste ao celular dele; nunca a cliente",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-15: o Wagner-01 vira o dono da empresa 1; só esta troca; a sessão não tem SSH"
     }
   }
 }
