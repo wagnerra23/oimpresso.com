@@ -19,6 +19,8 @@ related:
 
 **Uniafibro-SC** = União das Associações de Fibromiálgicos de Santa Catarina. Em formação (sem CNPJ próprio). Agrega **7 associações** + grupos/núcleos locais, em 4 das 6 mesorregiões de SC.
 
+> **Atualização 15/12/2026 ([W]):** **Giselli Cunha** (AGFESC) é a **presidente da Uniafibro-SC**.
+
 > **Atualização 24/11/2026 ([W]):** a Uniafibro-SC terá **CNPJ novo, próprio**. Não herda o CNPJ da AGFESC.
 > O estatuto revisado (versão de 24/11/2026) ainda diz o contrário no Art. 1º ("nova denominação da AGFESC,
 > inscrita no CNPJ…") e trata a reforma como conversão da AGFESC (Art. 88). Esses artigos precisam ser
@@ -91,7 +93,7 @@ Fora da rede: **ACPFA** (Joinville, @acpfa.sc) — decisão [W] 23/11/2026.
 - **Associações merge-train** — Onda 2 seed opcional pode popular as 6 associações (não a Capivari, que fica como grupo em adesão). Precisa emenda ADR 0451 D3 explicitando enum (feita no PR da Onda 1).
 - **Captação de Recursos** — enum `tipo_projeto` deve cobrir: emenda_parlamentar (R$ [redacted Tier 0] SC), fundo_municipal (Tubarão idosos/PcD), cooperacao_universidade (FURB, Unisul, Univinte, Uniasselvi), acordo_cooperacao (artigo 14.133/21), convenio_sus, voluntariado, cessao_imovel_iptu (AREFI Kit Sede), plano_captacao_rede.
 - **Uniafibro direitos** — Pode pular pesquisa; usar como base as 4 `pesquisa-fibro-*.md` da pasta local Wagner (`09 Pesquisas (leis, direitos, atendimento SC)`). Os conteúdos já estão validados com fonte + ano.
-- **Data readiness Uniafibro** — Quando empresa for criada no superadmin, usar AREFI como template de estrutura (estatuto completo disponível). Representante institucional da rede = Giselli Cunha (AGFESC).
+- **Data readiness Uniafibro** — Quando empresa for criada no superadmin, usar AREFI como template de estrutura (estatuto completo disponível). Representante institucional da rede = Giselli Cunha (AGFESC). Presidente da Uniafibro-SC ([W] 15/12/2026).
 
 ## Pendências pra Wagner
 
