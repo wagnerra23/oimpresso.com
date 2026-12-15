@@ -50,6 +50,9 @@ beforeEach(function () {
     ]);
     $this->cred = ($this->credCora)($this->biz);
 
+    // A credencial é única por empresa + gateway + ambiente: os casos mudam a config desta.
+    $this->comToken = fn () => tap($this->cred)->update(['config_json' => ['client_id' => 'int-cora-98', 'webhook_token' => 'tok-98']]);
+
     $this->auth = ['*/token' => Http::response(['access_token' => 'cora-jwt', 'expires_in' => 86400, 'token_type' => 'Bearer'], 200)];
 
     $this->avisar = fn (int $biz, string $query, string $tipo = 'invoice.PAID', string $inv = 'inv_teste98') => $this->call(
@@ -183,7 +186,7 @@ it('cancelar faz DELETE e traduz o PAY-0005 de boleto pago', function () {
 });
 
 it('credencial de outro gateway ou sem client_id é recusada', function () {
-    $semId = ($this->credCora)($this->biz, 'sandbox', ['outro' => 'x']);
+    $semId = tap($this->cred)->update(['config_json' => ['outro' => 'x']]);
 
     expect(fn () => (new CoraDriver())->consultar((object) ['gateway_external_id' => 'inv_x'], $semId))
         ->toThrow(CredentialMisconfiguredException::class, 'client_id');
@@ -191,7 +194,7 @@ it('credencial de outro gateway ou sem client_id é recusada', function () {
 
 it('aviso de pago com o token certo é guardado e manda conferir no banco, sem ler valor do aviso', function () {
     Queue::fake();
-    $cred = ($this->credCora)($this->biz, 'sandbox', ['client_id' => 'int-cora-98', 'webhook_token' => 'tok-98']);
+    $cred = ($this->comToken)();
     $cob = DB::table('cobrancas')->insertGetId([
         'business_id' => $this->biz, 'payment_gateway_credential_id' => $cred->id, 'gateway_external_id' => 'inv_teste98', 'tipo' => 'boleto',
         'status' => 'emitida', 'valor_centavos' => 20000, 'vencimento' => '2027-01-10', 'payer_name' => 'Pagador Cora',
@@ -212,22 +215,19 @@ it('aviso de pago com o token certo é guardado e manda conferir no banco, sem l
 });
 
 it('aviso sem token, com token errado ou com credencial sem token cadastrado é recusado', function () {
-    ($this->credCora)($this->biz, 'sandbox', ['client_id' => 'int-cora-98', 'webhook_token' => 'tok-98']);
+    // Sem webhook_token cadastrado, nenhum aviso é aceito — nem com token qualquer.
+    ($this->avisar)($this->biz, '?token=qualquer')->assertStatus(401);
 
+    ($this->comToken)();
     ($this->avisar)($this->biz, '')->assertStatus(401);
     ($this->avisar)($this->biz, '?token=errado')->assertStatus(401);
-
-    // A credencial do beforeEach não tem webhook_token: sozinha, não aceita aviso nenhum.
-    DB::table('payment_gateway_credentials')->where('business_id', $this->biz)->where('gateway_key', 'cora')
-        ->where('id', '!=', $this->cred->id)->update(['ativo' => false]);
-    ($this->avisar)($this->biz, '?token=')->assertStatus(401);
 
     expect(GatewayWebhookEvent::withoutGlobalScopes()->where('business_id', $this->biz)->count())->toBe(0);
 });
 
 it('[T0] o token da empresa 99 não abre a URL da empresa 98', function () {
     ($this->credCora)($this->outra, 'sandbox', ['client_id' => 'int-cora-99', 'webhook_token' => 'tok-99']);
-    ($this->credCora)($this->biz, 'sandbox', ['client_id' => 'int-cora-98', 'webhook_token' => 'tok-98']);
+    ($this->comToken)();
 
     ($this->avisar)($this->biz, '?token=tok-99')->assertStatus(401);
 
