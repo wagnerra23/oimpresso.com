@@ -81,6 +81,15 @@ ligação apontar para uma venda de outra empresa (linha corrompida), a ficha n�
 
 Status: 🧪
 
+## UC-CVOSF-08 · A etapa que a Jana preencheu espera a pessoa salvar na ficha · `should` `[T0]`
+
+**Dado** que a Jana preencheu pela conversa a próxima etapa da OS (UC-JUNICA-34) **Quando** a pessoa abre a ficha
+**Então** vê "A Jana preencheu, falta você salvar" com a etapa de → para. **Salvar** é o mesmo avançar etapa da tela,
+com o id do rascunho; o servidor confere de novo permissão e etapa. **Descartar** fecha o rascunho e a OS fica como
+estava. Se a OS mudou depois que a Jana preencheu, o aviso diz isso e só oferece Descartar.
+
+Status: 🧪 (`tests/js/cv-ordem-rascunho-jana.test.tsx` e `OsRascunhoDaJanaTest`)
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` Imprimir a ficha da OS para a produção (folha de produção em PDF), no mesmo padrão do PDF do orçamento.
@@ -88,3 +97,4 @@ Status: 🧪
 
 ## Trilha do tempo
 - 2026-12-14 · [CC] nasce na onda E (telas da gráfica no ar, parte 1): ficha, apontamento pela tela e Agenda com a OS escolhida.
+- 2026-12-15 · [CC] UC-CVOSF-08: o rascunho da Jana aparece na ficha com Salvar e Descartar.
