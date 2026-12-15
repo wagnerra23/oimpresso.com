@@ -1,0 +1,107 @@
+"""import-compras.py lendo NF_ENTRADA (a compra no Delphi), com dados fictícios.
+
+NOTA_FISCAL_ENTRADA é só a caixa de XML recebidos; os itens de NF_ENTRADA_PRODUTOS
+apontam para NF_ENTRADA.
+"""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from falsos import Banco, colunas_mysql, rodar  # noqa: E402
+
+BIZ = 98
+COLS_NF = ["CODIGO", "TIPO", "ATIVO", "NUN_NF", "DT_NOTA", "DATA", "TOTAL", "VDESC", "NF_VFRETE", "OBSERVACAO",
+           "NF_CHAVE", "DT_ALTERACAO", "DT_FATURAMENTO", "PESSOA_RESPONSAVEL_CODIGO", "CODNOTA_FISCAL_ENTRADA"]
+COLS_ITEM = ["CODIGO", "CODNF_ENTRADA", "CODPRODUTO", "QUANT", "VALOR_COMPRA", "TOTAL_COMPRA", "DESCRICAO", "UNIDADE"]
+
+
+def nota(codigo, tipo="NOTA FISCAL", ativo="S", finalizada=True, antiga=None):
+    return (codigo, tipo, ativo, 100, "2026-11-02", "2026-11-03", 50, 0, 0, None, None, None,
+            "2026-11-04" if finalizada else None, "21", antiga)
+
+
+class ImportCompras(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.delphi = Banco(mysql=False)
+        self.delphi.tabela("NOTA_FISCAL_ENTRADA", ["CODIGO", "ATIVO", "CODNF_ENTRADA"], [(7, "S", None)])
+        self.delphi.tabela("PESSOAS", ["CODIGO", "CNPJCPF", "RAZAOSOCIAL"], [(21, None, "Fornecedor Fictício")])
+        self.oi = Banco(mysql=True)
+        self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "cpf_cnpj", "name", "officeimpresso_codigo"],
+                       [(5, BIZ, None, "Fornecedor Fictício", "21"), (6, 99, None, "Outra empresa", "22")])
+        self.oi.tabela("products", ["id INTEGER PRIMARY KEY", "business_id", "officeimpresso_codigo", "deleted_at"],
+                       [(10, BIZ, "LONA", None), (20, 99, "PS2", None)])
+        self.oi.tabela("variations", ["id INTEGER PRIMARY KEY", "product_id", "product_variation_id"],
+                       [(100, 10, 1), (200, 20, 1)])
+        self.oi.tabela("transactions", colunas_mysql("transactions"))
+        self.oi.tabela("purchase_lines", colunas_mysql("purchase_lines"))
+        self.oi.tabela("itens_historico_texto", [
+            "id INTEGER PRIMARY KEY", "business_id NOT NULL", "transaction_id NOT NULL", "legacy_codigo NOT NULL",
+            "codigo_produto", "descricao NOT NULL", "quantidade NOT NULL DEFAULT 0", "unidade", "valor_unitario",
+            "created_at", "updated_at", "UNIQUE(transaction_id, legacy_codigo)"])
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def banco(self, notas, itens):
+        self.delphi.tabela("NF_ENTRADA", COLS_NF, notas)
+        self.delphi.tabela("NF_ENTRADA_PRODUTOS", COLS_ITEM, itens)
+
+    def rodar(self, *extra):
+        codigo, saida = rodar("import-compras.py", self.delphi, self.oi, "--alias", "x", "--target-business",
+                              str(BIZ), "--target", "local", "--output-dir", self.dir.name, *extra)
+        self.assertEqual(codigo, 0, saida)
+        return saida
+
+    def test_toda_nota_entra_como_esta_com_tipo_e_situacao(self):
+        self.banco([nota("1-1"), nota("2-1", finalizada=False), nota("3-1", tipo="CONHECIMENTO DE TRANSPORTE"),
+                    nota("4-1", ativo="N"), nota("5-1", tipo="SAÍDA DE MERCADORIA"), nota("6-1", tipo="TIPO NOVO")],
+                   [(1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2"), (2, "3-1", "LONA", 1, 5, 5, "Frete", "UN")])
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT ref_no, sub_type, status, invoiced_at, contact_id FROM transactions "
+                                     "WHERE business_id = 98 AND type = 'purchase' ORDER BY ref_no"),
+                         [("1-1", "nota_fiscal", "received", "2026-11-04", 5), ("2-1", "nota_fiscal", "pending", None, 5),
+                          ("3-1", "cte", "received", "2026-11-04", 5), ("4-1", "nota_fiscal", "draft", "2026-11-04", 5),
+                          ("5-1", "saida", "received", "2026-11-04", 5), ("6-1", "TIPO NOVO", "received", "2026-11-04", 5)])
+        self.assertEqual(self.oi.ver("SELECT product_id, variation_id, quantity FROM purchase_lines ORDER BY id"),
+                         [(10, 100, 2.0), (10, 100, 1.0)])
+        self.assertIn("Fonte                   : NF_ENTRADA", saida)
+        self.assertIn("tipo CONHECIMENTO DE TRANSPORTE: 1", saida)
+        self.assertIn("inativas (entram como draft): 1", saida)
+
+    def test_item_sem_produto_vai_para_o_historico_e_rodar_de_novo_nao_duplica(self):
+        # PS2 existe só em OUTRA empresa: não pode ser usado aqui.
+        self.banco([nota("1-1")], [(1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2"),
+                                   (2, "1-1", "PS2", 3, 4, 12, "Placa PS 2mm", "UN"),
+                                   (3, "1-1", None, 1, 7, 7, None, None),
+                                   (4, "1-1", "LONA", 0, 10, 0, "Lona 440g", "M2")])
+        saida = self.rodar()
+        self.assertIn("só texto (sem produto)  : 2", saida)
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(1,)])
+        # Quantidade zero no Delphi vai como está.
+        self.assertEqual(self.oi.ver("SELECT quantity FROM purchase_lines ORDER BY id"), [(2.0,), (0.0,)])
+        self.assertEqual(self.oi.ver("SELECT business_id, legacy_codigo, codigo_produto, descricao, quantidade, unidade "
+                                     "FROM itens_historico_texto ORDER BY legacy_codigo"),
+                         [(BIZ, "2", "PS2", "Placa PS 2mm", 3.0, "UN"), (BIZ, "3", None, "", 1.0, None)])
+
+    def test_compra_gravada_antes_pela_tabela_antiga_e_reaproveitada(self):
+        self.oi.ver("INSERT INTO transactions (id, business_id, location_id, type, status, payment_status, ref_no, "
+                    "transaction_date, created_by, final_total, essentials_duration) VALUES (40, 98, 1, 'purchase', 'received', 'due', '7', "
+                    "'2026-11-02', 1, 50, 0)")
+        self.banco([nota("1-1", antiga=7)], [(1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2")])
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT id, ref_no FROM transactions"), [(40, "1-1")])
+        self.assertIn("NFE reaproveitada (tabela antiga): 1", saida)
+
+    def test_banco_com_itens_na_tabela_antiga_continua_lendo_a_antiga(self):
+        self.banco([nota("1-1")], [(1, "7", "LONA", 2, 10, 20, "Lona 440g", "M2")])
+        saida = self.rodar()
+        self.assertIn("Fonte                   : NOTA_FISCAL_ENTRADA", saida)
+        self.assertEqual(self.oi.ver("SELECT ref_no FROM transactions"), [])  # sem fornecedor: pulada, como antes
+
+
+if __name__ == "__main__":
+    unittest.main()
