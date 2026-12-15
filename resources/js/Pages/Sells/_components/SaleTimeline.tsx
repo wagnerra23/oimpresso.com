@@ -8,6 +8,7 @@
 //       PR P4 #2026-05-26 backend timelineUnified() + r4 visual-comparison gap #11.
 
 import { useCallback, useEffect, useState } from 'react';
+import { Inline } from '@/Components/layout';
 import {
   ArrowRight,
   Clock,
@@ -489,15 +490,16 @@ function LinhaDoTempo({ events }: { events: UnifiedEvent[] }) {
           const quem = ev.user?.name ?? null;
           const sub = [ev.description, quem ? `por ${quem}` : null].filter(Boolean).join(' · ');
           return (
-            <li key={`${ev.type}-${idx}-${ev.occurred_at ?? ''}`} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-3 pb-3.5 pt-1.5">
+            <Inline asChild align="start" gap={3} key={`${ev.type}-${idx}-${ev.occurred_at ?? ''}`}>
+            <li className="relative pb-3.5 pt-1.5">
               <span
                 aria-hidden="true"
-                className={`relative z-[1] inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border-[1.5px] ${TONE_ANEL[ev.tone] ?? TONE_ANEL.neutral}`}
+                className={`relative z-[1] mr-0.5 inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border-[1.5px] ${TONE_ANEL[ev.tone] ?? TONE_ANEL.neutral}`}
               >
                 <Icon size={14} />
               </span>
-              <div className="min-w-0 pt-[5px]">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <div className="min-w-0 flex-1 pt-[5px]">
+                <Inline wrap align="baseline" justify="between" gap={0} className="gap-x-3">
                   <b className="text-[13.5px] font-semibold text-foreground">{ev.title}</b>
                   {valida && (
                     <span className="whitespace-nowrap text-[11.5px] tabular-nums text-muted-foreground">
@@ -507,10 +509,11 @@ function LinhaDoTempo({ events }: { events: UnifiedEvent[] }) {
                       </small>
                     </span>
                   )}
-                </div>
+                </Inline>
                 {sub && <small className="mt-[3px] block text-xs leading-[1.4] text-muted-foreground">{sub}</small>}
               </div>
             </li>
+            </Inline>
           );
         })}
       </ol>

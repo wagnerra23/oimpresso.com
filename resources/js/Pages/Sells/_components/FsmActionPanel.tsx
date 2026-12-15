@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { Label } from '@/Components/ui/label';
+import { Inline, Stack } from '@/Components/layout';
 
 interface FsmStage {
   key: string;
@@ -373,12 +374,12 @@ function ConfirmarTransicao({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
-        <div className="flex items-center justify-between">
+        <Inline justify="between">
           <h3 className="font-semibold text-sm">Confirmar: {action.label}</h3>
           <Button variant="ghost" size="sm" onClick={onCancel} disabled={executing} aria-label="Fechar">
             <X size={16} />
           </Button>
-        </div>
+        </Inline>
 
         <div className="text-xs text-muted-foreground space-y-1">
           {action.is_critical && (
@@ -415,7 +416,7 @@ function ConfirmarTransicao({
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <Inline justify="end" gap={2} className="pt-1">
           <Button variant="outline" size="sm" onClick={onCancel} disabled={executing}>
             Cancelar
           </Button>
@@ -437,7 +438,7 @@ function ConfirmarTransicao({
               </>
             )}
           </Button>
-        </div>
+        </Inline>
       </div>
     </div>
   );
@@ -474,10 +475,12 @@ function EtapaPainel({
   if (loading) {
     return (
       <section className={caixa} aria-label="Etapa da venda" aria-busy="true">
-        <span className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          Carregando a etapa…
-        </span>
+        <Inline asChild gap={2}>
+          <span className="text-xs text-muted-foreground">
+            <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+            Carregando a etapa…
+          </span>
+        </Inline>
       </section>
     );
   }
@@ -508,7 +511,7 @@ function EtapaPainel({
 
   return (
     <section className={caixa} aria-label={'Etapa do processo ' + (data.process?.name ?? 'da venda')}>
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <Inline wrap align="baseline" gap={1} className="gap-x-2">
         <span className={rotulo}>Etapa</span>
         <b className="text-[13.5px] font-semibold">{atual?.name ?? '—'}</b>
         {data.process?.name && <span className="text-muted-foreground">{data.process.name}</span>}
@@ -518,7 +521,7 @@ function EtapaPainel({
         >
           Regras desta etapa
         </a>
-      </div>
+      </Inline>
 
       {trilha.length > 0 && (
         <ol className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="Etapas do processo">
@@ -554,9 +557,9 @@ function EtapaPainel({
       )}
 
       {visiveis.length > 0 && (
-        <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+        <Stack className="gap-1.5 border-t border-border pt-2.5">
           <span className={rotulo}>O que pode acontecer daqui</span>
-          <div className="flex flex-wrap gap-1.5">
+          <Inline wrap className="gap-1.5">
             {visiveis.map((a) => (
               <button
                 key={a.key}
@@ -576,8 +579,8 @@ function EtapaPainel({
                 {a.has_side_effect && <Zap size={11} className="opacity-70" aria-label="dispara efeitos" />}
               </button>
             ))}
-          </div>
-        </div>
+          </Inline>
+        </Stack>
       )}
 
       {visiveis.length === 0 && !fimX && !atual?.is_terminal && (

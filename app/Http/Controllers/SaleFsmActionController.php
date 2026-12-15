@@ -116,7 +116,9 @@ class SaleFsmActionController extends Controller
                 'is_terminal' => (bool) $currentStage?->is_terminal,
                 'is_cancelled' => (bool) ($currentStage?->is_cancelled ?? false),
             ],
-            'process' => $currentStage?->process ? ['name' => $currentStage->process->name] : null,
+            'process' => ($processo = $currentStage?->process) instanceof SaleProcess
+                ? ['name' => $processo->getAttribute('name')]
+                : null,
             'stages' => $etapas,
             'actions' => $payload,
             'in_pipeline' => true,
