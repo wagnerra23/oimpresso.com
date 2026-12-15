@@ -177,3 +177,19 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `AgendaNaTelaUnicaTest`)
 rotinas" com os compromissos de hoje (hora, título, até quando, "O dia todo") antes das rotinas. Compromisso que cruza
 com outro aparece marcado, e a seção já abre. Sem agenda conectada, a seção segue "Lembretes e rotinas" e não aparece
 agenda nenhuma. Só leitura: mudar compromisso é na própria agenda. Quem não é dono não recebe a agenda.
+
+## UC-JUNICA-23 — Os registros abertos ao lado ficam em abas, por conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Cada registro aberto ao lado da conversa (título, cliente, venda, OS, produto, caixa) vira uma aba. A
+barra aparece com duas abas ou mais e ocupa a linha do título do painel, sem repetir o nome. No máximo três: a quarta
+tira a mais antiga. Abrir de novo um registro que já tem aba leva a ela, sem abrir outra. Fechar a aba à vista mostra
+a vizinha. Cada conversa guarda as suas abas: trocar de conversa mostra as dela e voltar traz de volta as da primeira.
+Pelo teclado, só a aba à vista entra no Tab, as setas trocam de aba e Delete fecha. No celular, as abas viram um menu
+com o nome da aba à vista. As abas ficam só na tela: nada vai ao servidor.
+
+## UC-JUNICA-24 — O painel ao lado pelo teclado
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnicaBrowserTest.php`)
+
+**Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel. Esc fecha o painel e devolve
+o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está.

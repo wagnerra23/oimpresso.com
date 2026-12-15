@@ -6,9 +6,9 @@
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
-import { Head, router } from '@inertiajs/react';
-import { History, ListChecks, Menu, Settings } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -22,12 +22,14 @@ import {
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Components/ui/resizable';
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { cn } from '@/Lib/utils';
 import type { RegistroLigado } from '../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
-import { JanaConversaHeader } from './_components/JanaConversaHeader';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
+import AbasDoLado from './_components/unica/AbasDoLado';
+import { abrirAba, ativaDe, esconder, fecharAba, SEM_ABAS, type AbasDaConversa } from './_components/unica/abas';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FichaAoLado from './_components/unica/FichaAoLado';
@@ -82,8 +84,15 @@ export default function TelaUnica(daTela: Props) {
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono));
-  // Um título (ou outro registro) aberto por cima do painel; não fica guardado.
-  const [ficha, setFicha] = useState<RegistroLigado | null>(null);
+  // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
+  const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
+  const minhas = abasPor[conversa.id] ?? SEM_ABAS;
+  const ficha = ativaDe(minhas);
+  const mudarAbas = (f: (e: AbasDaConversa) => AbasDaConversa) =>
+    setAbasPor((m) => ({ ...m, [conversa.id]: f(m[conversa.id] ?? SEM_ABAS) }));
+  // Teclado (UC-JUNICA-24): abrir leva o foco ao painel; fechar devolve a quem abriu.
+  const [focoVez, setFocoVez] = useState(0);
+  const voltaFoco = useRef<HTMLElement | null>(null);
   const [historico, setHistorico] = useState(false);
   const { ref, cabe } = useCabeAoLado();
   // Com e sem painel são dois arranjos: cada um guarda a sua medida.
@@ -95,11 +104,31 @@ export default function TelaUnica(daTela: Props) {
   const esperando = totalParaDecidir(props);
   const estado = estadoDaJana(props);
 
+  const lembrarDeOnde = () => {
+    if (!lado && !ficha && document.activeElement instanceof HTMLElement) voltaFoco.current = document.activeElement;
+  };
   const abrir = (novo: Lado | null) => {
-    setFicha(null);
+    if (novo) lembrarDeOnde();
+    mudarAbas(esconder);
     setLado(novo);
     guardarLado(novo);
+    if (novo) setFocoVez((v) => v + 1);
   };
+  const setFicha = (r: RegistroLigado) => {
+    lembrarDeOnde();
+    mudarAbas((e) => abrirAba(e, r));
+    setFocoVez((v) => v + 1);
+  };
+  const aberto = Boolean(lado || ficha);
+  const estavaAberto = useRef(aberto);
+  useEffect(() => {
+    if (estavaAberto.current && !aberto) {
+      const alvo = voltaFoco.current?.isConnected ? voltaFoco.current : document.querySelector<HTMLElement>('[aria-controls="jana-lado"]');
+      alvo?.focus({ preventScroll: true });
+      voltaFoco.current = null;
+    }
+    estavaAberto.current = aberto;
+  }, [aberto]);
   const escolherConversa = (id: string) =>
     router.get('/ia/unica', { conversa: id }, {
       preserveScroll: true,
@@ -108,7 +137,29 @@ export default function TelaUnica(daTela: Props) {
     });
 
   const painel = ficha ? (
-    <FichaAoLado registro={ficha} onVoltar={lado ? () => setFicha(null) : undefined} onFechar={() => abrir(null)} />
+    <FichaAoLado
+      registro={ficha}
+      focoVez={focoVez}
+      onVoltar={lado ? () => mudarAbas(esconder) : undefined}
+      onFechar={() => abrir(null)}
+      abas={
+        minhas.abas.length > 1 ? (
+          <AbasDoLado
+            abas={minhas.abas}
+            ativa={minhas.ativa}
+            estreito={!cabe}
+            onEscolher={(k) => {
+              mudarAbas((e) => ({ ...e, ativa: k }));
+              setFocoVez((v) => v + 1);
+            }}
+            onFechar={(k) => {
+              mudarAbas((e) => fecharAba(e, k));
+              setFocoVez((v) => v + 1);
+            }}
+          />
+        ) : undefined
+      }
+    />
   ) : lado && (
     <PainelAoLado
       lado={lado}
@@ -121,6 +172,7 @@ export default function TelaUnica(daTela: Props) {
       onAbrir={abrir}
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
+      focoVez={focoVez}
     />
   );
   const botoes = BOTOES.filter((b) => ehDono || b.lado !== 'tarefas');
@@ -143,26 +195,45 @@ export default function TelaUnica(daTela: Props) {
     >
       <Head title="Jana" />
       <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
-        <Inline asChild gap={2} className="shrink-0 border-b border-border px-3 py-1.5">
+        {/* Medidas do protótipo (barra de 46 px, ícones de 18 px, nome da conversa na própria barra). */}
+        <Inline asChild gap={2} className={cn('shrink-0 border-b border-border', cabe ? 'min-h-11.5 gap-2.5 py-1 pl-4 pr-2.5' : 'min-h-14 py-0.5 pl-3 pr-1.5')}>
           <header data-contract="unica-topo">
             {cabe && (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label="Conversas"
-                title="Conversas"
-                aria-expanded={historico}
-                onClick={() => setHistorico((v) => !v)}
-              >
-                <History className="h-4 w-4" aria-hidden />
-              </Button>
+              <Inline gap={0} className="-ml-2 gap-0.5">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn('text-muted-foreground', historico && 'bg-primary/10 text-primary')}
+                  aria-label="Conversas"
+                  title="Conversas"
+                  aria-expanded={historico}
+                  onClick={() => setHistorico((v) => !v)}
+                >
+                  <History className="size-4.5" aria-hidden />
+                </Button>
+                <Button variant="ghost" size="icon" className="text-muted-foreground" asChild>
+                  <Link href="/ia/conversas/nova?volta=unica" aria-label="Nova conversa" title="Nova conversa">
+                    <SquarePen className="size-4.5" aria-hidden />
+                  </Link>
+                </Button>
+              </Inline>
             )}
-            <h1 className="text-sm font-semibold">Jana</h1>
+            <span aria-hidden className="grid size-6.5 shrink-0 place-items-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+              J
+            </span>
+            <h1 className="text-[length:var(--fs-5)] font-semibold">Jana</h1>
+            {cabe && (
+              <span className="min-w-0 max-w-[34ch] truncate font-medium text-muted-foreground before:mr-2 before:opacity-60 before:content-['/']">
+                {conversa.titulo}
+                {conversa.status === 'arquivada' && <span className="ml-2 text-[length:var(--fs-3)]">(arquivada)</span>}
+              </span>
+            )}
             {/* Estreito, só a pausa: a frase inteira empurrava Ajustes para fora da tela. */}
             {estado && (cabe || !estado.ligado) && (
-              <Badge variant={estado.ligado ? 'neutral' : 'warning'} data-contract="unica-estado">
+              <span data-contract="unica-estado" className="flex shrink-0 items-center gap-1.75 whitespace-nowrap text-[length:var(--fs-3)] text-muted-foreground">
+                <span aria-hidden className={cn('size-1.75 rounded-full', estado.ligado ? 'bg-success' : 'bg-muted-foreground')} />
                 {estado.texto}
-              </Badge>
+              </span>
             )}
             {cabe ? (
               <Inline gap={1} className="ml-auto" role="group" aria-label="Abrir ao lado">
@@ -171,16 +242,19 @@ export default function TelaUnica(daTela: Props) {
                   return (
                     <Button
                       key={l}
-                      variant={ativo ? 'secondary' : 'ghost'}
+                      variant="ghost"
                       size="sm"
+                      className={cn('h-9 gap-1.75 rounded-lg px-3 font-medium text-muted-foreground', ativo && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary')}
                       aria-expanded={ativo}
                       aria-controls="jana-lado"
                       aria-label={nome(l, rotulo)}
                       onClick={() => abrir(ativo ? null : l)}
                     >
-                      <Icone className="h-4 w-4" aria-hidden />
+                      <Icone className="size-4.5" aria-hidden />
                       <span>{rotulo}</span>
-                      {l === 'tarefas' && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+                      {l === 'tarefas' && esperando > 0 && (
+                        <Badge className="h-4.75 min-w-4.75 rounded-full px-1.25 text-[length:var(--fs-3)]">{esperando}</Badge>
+                      )}
                     </Button>
                   );
                 })}
@@ -212,7 +286,6 @@ export default function TelaUnica(daTela: Props) {
           <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>
             <ResizablePanel id="conversa" minSize="35%">
               <Stack gap={0} className="h-full min-h-0">
-                {cabe && <JanaConversaHeader titulo={conversa.titulo} status={conversa.status} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   mensagensIniciais={mensagens}

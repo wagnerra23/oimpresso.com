@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 22). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 24). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -190,6 +190,73 @@ describe('tela única da Jana', () => {
         expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(5);
         clicar('Mais 2');
         expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(7);
+      });
+    });
+
+    describe('UC-JUNICA-23: os registros abertos ao lado ficam em abas, por conversa', () => {
+      const reg = (id: number) => ({ tipo: 'titulo', id, rotulo: `Título ${id}`, valor: 100 + id, destaque: null });
+      const fichas = () => {
+        const f = vi.fn((url: string) => Promise.resolve({
+          ok: true, status: 200,
+          json: async () => ({ caminho: 'Finanças', titulo: `Ficha ${url.split('/').pop()}`, href: '/x', rotuloDoLink: 'Abrir', campos: [] }),
+        }));
+        vi.stubGlobal('fetch', f);
+      };
+      const tocar = (id: number) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Título ${id} de`) }));
+      const abas = () => screen.queryAllByRole('tab').map((t) => t.textContent + (t.getAttribute('aria-selected') === 'true' ? '*' : ''));
+      const props = (conversa: number) => ({ ...dono, envioLigado: true, propostas: [cartao(1, { ligadas: [1, 2, 3, 4].map(reg) })], conversa: { id: conversa, titulo: 'C', status: 'ativa' } });
+      const tela = (conversa: number) => <TelaUnica {...(base as never)} {...(props(conversa) as never)} />;
+
+      it('até três, na linha do título: a quarta tira a mais antiga e o mesmo registro volta à aba que já existe', async () => {
+        fichas();
+        render(tela(1));
+        tocar(1);
+        expect(abas()).toEqual([]);
+        [2, 3, 4].forEach(tocar);
+        expect(abas()).toEqual(['Título 2', 'Título 3', 'Título 4*']);
+        expect(screen.getByRole('tablist', { name: 'Abertos ao lado' })).toBeTruthy();
+        tocar(3);
+        expect(abas()).toEqual(['Título 2', 'Título 3*', 'Título 4']);
+        expect(await screen.findByRole('complementary', { name: 'Ficha 3' })).toBeTruthy();
+      });
+
+      it('fechar a aba à vista mostra a vizinha; com uma só, a barra some', async () => {
+        fichas();
+        render(tela(1));
+        tocar(1);
+        tocar(2);
+        fireEvent.click(document.querySelector('[data-fechar-aba="titulo-2"]')!);
+        expect(abas()).toEqual([]);
+        expect(await screen.findByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+      });
+
+      it('pelo teclado: só a aba à vista entra no Tab, as setas trocam e Delete fecha', () => {
+        fichas();
+        render(tela(1));
+        [1, 2, 3].forEach(tocar);
+        expect(screen.getAllByRole('tab').map((t) => t.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+        fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'ArrowRight' });
+        expect(abas()).toEqual(['Título 1*', 'Título 2', 'Título 3']);
+        fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'ArrowLeft' });
+        expect(abas()).toEqual(['Título 1', 'Título 2', 'Título 3*']);
+        fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'Delete' });
+        expect(abas()).toEqual(['Título 1', 'Título 2*']);
+        expect(screen.getByRole('tabpanel').id).toBe('jana-lado-conteudo');
+      });
+
+      it('cada conversa guarda as suas abas, como cada sessão no Claude Code', () => {
+        fichas();
+        const { rerender } = render(tela(1));
+        tocar(1);
+        tocar(2);
+        rerender(tela(2));
+        expect(abas()).toEqual([]);
+        expect(screen.queryByRole('complementary')).toBeNull();
+        tocar(3);
+        tocar(4);
+        expect(abas()).toEqual(['Título 3', 'Título 4*']);
+        rerender(tela(1));
+        expect(abas()).toEqual(['Título 1', 'Título 2*']);
       });
     });
 
@@ -443,6 +510,28 @@ describe('tela única da Jana', () => {
       expect(f).toHaveBeenCalledTimes(1);
       expect(screen.getByText('Pedido de lona')).toBeTruthy();
       expect(screen.queryByText('Conversa de hoje')).toBeNull();
+    });
+  });
+
+  describe('UC-JUNICA-24: o painel pelo teclado', () => {
+    it('abrir leva o foco ao painel; Esc fecha e devolve o foco a quem abriu', () => {
+      montar(dono);
+      const botao = screen.getByRole('button', { name: 'Tarefas, 3 para decidir' });
+      botao.focus();
+      fireEvent.click(botao);
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tarefas' }));
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(screen.queryByRole('complementary')).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }));
+    });
+
+    it('abrir a página com o painel guardado não tira o foco de onde está', () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      cleanup();
+      montar(dono);
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      expect(document.activeElement).toBe(document.body);
     });
   });
 

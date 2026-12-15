@@ -109,6 +109,7 @@ export default function PainelAoLado({
   onAbrir,
   onAbrirFicha,
   onFechar,
+  focoVez,
 }: {
   lado: Lado;
   ehDono: boolean;
@@ -121,9 +122,11 @@ export default function PainelAoLado({
   onAbrir: (lado: Lado) => void;
   onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
+  focoVez?: number;
 }) {
   return (
     <MolduraDoLado
+      focoVez={focoVez}
       titulo={TITULO[lado]}
       voltarPara="Ajustes"
       onVoltar={lado === 'metas' ? () => onAbrir('ajustes') : undefined}
