@@ -1500,6 +1500,19 @@ Status: 🧪
 
 ---
 
+## UC-CVSAL-08 · O orçamento reaberto ao lado da conversa · `should`
+
+**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um orçamento salvo da empresa **Quando** a Jana (ou a
+pessoa) abre o link da ficha do orçamento, `/comunicacao-visual?orcamento={id}`, com `lado=1`, no quadro de cerca
+de 576px ao lado da conversa **Então** a calculadora reabre o orçamento com o item dele, sem o menu do sistema; a
+página não rola de lado e nada passa da largura (contêiner que rola por dentro não conta); sem erro de JavaScript
+nem violação de acessibilidade.
+
+Âncora: `Modules/ComunicacaoVisual/Services/Jana/OrcamentoAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php`
+· RUNBOOK-tela-unica §8. Teste: `tests/Browser/ComunicacaoVisual/ComunicacaoVisualTelasBrowserTest.php` —
+`UC-CVSAL-08 …` (step advisory "E2E de comportamento · ComunicacaoVisual" do `visual-regression.yml`).
+Status: ⬜ — medição na primeira rodada do CI.
+
 ## Backlog — prosa honesta, sem id (ainda não é UC)
 
 > Cada item aqui tem contrato em **uma fonte só**, ou não tem código. Vira UC quando ganhar

@@ -12,6 +12,7 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
+use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
 use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
@@ -192,6 +193,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $rascunho;
         }
 
+        $abrir = $this->toolDeAbrir($businessId);
+        if ($abrir !== null) {
+            $tools[] = $abrir;
+        }
+
         return $tools;
     }
 
@@ -232,6 +238,25 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
         try {
             return PreencherAoLadoTool::ligada($businessId) ? new PreencherAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-31 — a pessoa pede um registro e a tela dele abre ao lado. Só com as telas ao lado
+     * ligadas na empresa e usuário na conversa; quem acha e confere a permissão é o módulo dono.
+     */
+    protected function toolDeAbrir(int $businessId): ?AbrirAoLadoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return AbrirAoLadoTool::disponivel($businessId) ? new AbrirAoLadoTool($businessId, $userId) : null;
         } catch (\Throwable $e) {
             report($e);
 
@@ -307,6 +332,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temConsulta = false;
         $temOrcamento = false;
         $temRascunho = false;
+        $temAbrir = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -314,6 +340,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temOrcamento = true;
             } elseif ($tool instanceof PreencherAoLadoTool) {
                 $temRascunho = true;
+            } elseif ($tool instanceof AbrirAoLadoTool) {
+                $temAbrir = true;
             } else {
                 $temConsulta = true;
             }
@@ -362,6 +390,17 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ferramenta de preencher com as palavras dela. Ela abre a tela do registro ao lado, com o antes e
             o depois marcados. NUNCA diga que mudou ou salvou: diga o que preencheu e que ela confere e toca
             em Salvar. Se a ferramenta devolver erro, repasse com as palavras dela.
+            PROMPT;
+        }
+
+        // UC-JUNICA-31 — só quando a tool de abrir foi de fato declarada (telas ao lado + usuário).
+        if ($temAbrir) {
+            $partes[] = <<<PROMPT
+            ABRIR UM REGISTRO AO LADO (só mostra, não muda nada):
+            Quando a pessoa pedir para ver, abrir ou mostrar um registro (ex.: "mostra a OS 123"), use a
+            ferramenta de abrir com as palavras dela. Se vier um só, a tela já abriu ao lado: diga isso em uma
+            frase. Se vierem vários, pergunte qual, com a lista; nunca escolha por ela. Se não encontrar,
+            diga só que não encontrou, sem supor o motivo.
             PROMPT;
         }
 
