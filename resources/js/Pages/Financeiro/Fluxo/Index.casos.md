@@ -51,6 +51,12 @@ Quando qualquer dia projetado cai abaixo da margem · Então a barra do dia muda
 Status: 🧪 (`FluxoControllerTest` — clamp `?dias=N` 7..60, default 35)
 Quando `?dias` vem fora de 7..60 (ou ausente) · Então o servidor clampa e a tela segue coerente com o rótulo do header.
 
+## UC-FLX-08 — O previsto entra no dia do vencimento `[valor]`
+Status: 🧪 (`FluxoCaixaPrevistosTest`)
+Dado saldo de 1.000, um a receber de 300 que vence hoje e um a pagar de 700 que vence amanhã · Quando Eliana abre o Projetado · Então hoje fecha em 1.300 e amanhã em 600, com cada título no seu dia.
+**Pronto quando:** a tela e o aviso de furo de caixa do motor chegam ao mesmo saldo final e ao mesmo pior dia.
+**Regressão que defende:** comparar data com texto fazia todo dia sair sem movimento, e a projeção repetia um saldo só.
+
 ## UC-FLX-04 — Realizado mostra 12 meses confirmados
 Status: 🧪 (`FluxoRealizadoControllerTest` — payload canon + 12 meses + shape por mês, pelo defer e pelo partial da troca de aba · render em `tests/Browser/Financeiro/FluxoIndexTest.php`)
 Quando Eliana troca pra aba **Realizado** · Então vê Saldo 12M, Entradas, Saídas e Baixas registradas, barras gêmeas entrada×saída por mês (mês atual destacado) e a tabela "Detalhe por mês" com linha total.

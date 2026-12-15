@@ -57,8 +57,8 @@ export type AcaoDaConversa =
   | { tipo: 'perguntar'; rotulo: string; pergunta: string }
   | { tipo: 'abrir'; rotulo: string; href: string };
 
-// `destaque` é a chave do campo da ficha que o motor usou.
-export type RegistroLigado = { tipo: string; id: number; rotulo: string; valor: number; destaque: string };
+// `destaque` é a chave do campo da ficha que o motor usou, quando houve um.
+export type RegistroLigado = { tipo: string; id: number; rotulo: string; valor: number | null; destaque: string | null };
 
 export type Cartao = {
   id: number;
