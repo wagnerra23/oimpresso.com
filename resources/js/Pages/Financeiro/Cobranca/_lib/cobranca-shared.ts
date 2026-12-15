@@ -11,6 +11,8 @@ export type GatewayKey =
   | 'inter' | 'c6' | 'asaas' | 'bcb_pix' | 'pagarme'
   // Onda 4f.sicoob_api — US-FIN-044 (Wagner 2026-05-27, biz=4 ROTA LIVRE Lea)
   | 'sicoob_api'
+  // Cora Integração Direta (mTLS · boleto v2 com Pix) — [W] 2026-12-15
+  | 'cora'
   // CNAB drivers (Onda 4f.cnab — ADR 0170-bancos-nativos-top5-drivers-separados v3 Wagner 2026-05-26)
   | 'bradesco_cnab' | 'itau_cnab' | 'bb_cnab' | 'santander_cnab' | 'caixa_cnab'
   | 'sicoob_cnab' | 'ailos_cnab' | 'sicredi_cnab' | 'cresol_cnab' | 'banrisul_cnab' | 'btg_cnab';
@@ -211,6 +213,24 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
     ],
     recommendedFor: 'PJ cooperativada Sicoob · webhook real-time pra reconciliação',
     credentialSource: { url: 'https://developers.sicoob.com.br', label: 'Sicoob Developer Portal → Cobrança Bancária v3' },
+  },
+  cora: {
+    key: 'cora', nome: 'Cora', sigla: 'CO',
+    dot: 'bg-pink-600', bg: 'bg-pink-50', fg: 'text-pink-700', border: 'border-pink-200',
+    tipos: ['boleto'],
+    ambientes: ['sandbox', 'production'],
+    cred: 'Integração Direta · client_id + certificado e chave (mTLS) · sem client secret',
+    pricing: {
+      boleto: 'conforme o plano da conta Cora',
+    },
+    requirements: [
+      'Conta PJ Cora',
+      'Integração Direta criada no app Cora (Integrações via APIs)',
+      'Certificado e chave gerados pela Cora — um par para stage e outro para produção',
+      'Boleto mínimo de R$ 5,00 · Pix no boleto exige chave Pix cadastrada na Cora',
+    ],
+    recommendedFor: 'Conta PJ Cora · boleto com Pix e aviso de pagamento',
+    credentialSource: { url: 'https://developers.cora.com.br/docs/instrucoes-iniciais', label: 'Cora → Integrações via APIs → Integração Direta' },
   },
   pagarme: {
     key: 'pagarme', nome: 'Pagar.me', sigla: 'PG',

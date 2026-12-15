@@ -350,6 +350,36 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                   />
                 </Field>
               </div>}
+              {d.key === 'cora' && <>
+                <Field label="Client ID">
+                  <input
+                    value={config.client_id ?? ''}
+                    onChange={e => setConfigField('client_id', e.target.value)}
+                    placeholder="int-…"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField
+                    label="Certificado .pem"
+                    accept=".pem,.crt,.cer"
+                    onFile={setCertFile}
+                    selectedFileName={certFile?.name}
+                    hint="certificate.pem da Cora"
+                  />
+                  <FileField
+                    label="Chave .key"
+                    accept=".key,.pem"
+                    onFile={setKeyFile}
+                    selectedFileName={keyFile?.name}
+                    hint="private-key.key · nunca exibida"
+                  />
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.
+                  Depois de salvar, o aviso de pagamento é cadastrado com <span className="font-mono">paymentgateway:cora:register-webhook</span>.
+                </div>
+              </>}
               {d.key === 'bcb_pix' && <>
                 <Field label="CNPJ recebedor">
                   <input

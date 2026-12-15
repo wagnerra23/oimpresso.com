@@ -463,6 +463,16 @@ function DrawerGateway({ gateway, onClose }) {
                   <Field label="Código cliente"><input defaultValue="4892331" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
                 </div>
               )}
+              {d.key === 'cora' && (
+                <>
+                  <Field label="Client ID"><input defaultValue="int-cora-oimpresso" className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono" /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <FileField label="Certificado .pem" hint="certificate.pem da Cora" />
+                    <FileField label="Chave .key" hint="private-key.key · nunca exibida" />
+                  </div>
+                  <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.</div>
+                </>
+              )}
               {d.key === 'asaas' && (
                 <Field label="API Key">
                   <div className="flex gap-2">
@@ -761,6 +771,14 @@ function SheetNovoGateway({ onClose }) {
                 <Field label="Conta"><input className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
                 <Field label="Código cliente"><input className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
               </div>}
+              {d?.key === 'cora' && <>
+                <Field label="Client ID"><input placeholder="int-…" className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono" /></Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField label="Certificado .pem" />
+                  <FileField label="Chave .key" />
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.</div>
+              </>}
               {d?.key === 'bcb_pix' && <>
                 <Field label="CNPJ recebedor"><input placeholder="12.345.678/0001-90" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
                 <div className="grid grid-cols-2 gap-3">
