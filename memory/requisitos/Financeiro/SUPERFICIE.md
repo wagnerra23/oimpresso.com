@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 525 arquivos em 21 papéis.
+**Total mapeado:** 526 arquivos em 21 papéis.
 
 ## Controllers — 26
 
@@ -62,7 +62,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 47
+## Services — 48
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -87,6 +87,7 @@ module: Financeiro
 - [AsaasPixAutomaticoService.php](../../../Modules/Financeiro/Services/Integrations/AsaasPixAutomaticoService.php)
 - [PluggyBankSyncService.php](../../../Modules/Financeiro/Services/Integrations/PluggyBankSyncService.php)
 - [PluggyClient.php](../../../Modules/Financeiro/Services/Integrations/PluggyClient.php)
+- [CaixaAoLado.php](../../../Modules/Financeiro/Services/Jana/CaixaAoLado.php)
 - [TituloAoLado.php](../../../Modules/Financeiro/Services/Jana/TituloAoLado.php)
 - [LancamentoDeTitulo.php](../../../Modules/Financeiro/Services/LancamentoDeTitulo.php)
 - [LembretesCobrancaService.php](../../../Modules/Financeiro/Services/LembretesCobrancaService.php)

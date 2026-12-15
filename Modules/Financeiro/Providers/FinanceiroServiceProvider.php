@@ -138,8 +138,8 @@ class FinanceiroServiceProvider extends ServiceProvider
             \Modules\Financeiro\Services\Motor\ExtratoSemConciliarSinal::class,
         ], \App\Contracts\Motor\SinaisDoModulo::TAG);
 
-        // ADR 0501: o título abre ao lado da conversa da Jana.
-        $this->app->tag([\Modules\Financeiro\Services\Jana\TituloAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // ADR 0501: o título e o caixa previsto abrem ao lado da conversa da Jana.
+        $this->app->tag([\Modules\Financeiro\Services\Jana\TituloAoLado::class, \Modules\Financeiro\Services\Jana\CaixaAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
     }
 
     /**

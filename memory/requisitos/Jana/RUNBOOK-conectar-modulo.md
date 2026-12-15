@@ -33,7 +33,7 @@ dado é sempre o módulo.**
 | **Avisar** | O módulo conta o que pede atenção | `App\Contracts\Motor\SinaisDoModulo` | Pronto, 7 módulos usam |
 | **Fazer** | O sim do dono executa algo no módulo | `AcaoExecutavel`, hoje dentro do motor | Vira contrato do núcleo na mudança do motor |
 | **Responder** | A conversa lê dados do módulo | `FerramentaDeLeitura`, hoje dentro do motor | Idem |
-| **Abrir ao lado** | Um registro do módulo abre junto da conversa | `App\Contracts\Jana\FichaAoLado` | Pronto, título, cliente, venda e OS usam |
+| **Abrir ao lado** | Um registro do módulo abre junto da conversa | `App\Contracts\Jana\FichaAoLado` | Pronto, título, cliente, venda, OS, produto e caixa usam |
 
 Só o primeiro é obrigatório. Os outros entram quando o módulo tem o que avisar, fazer, responder ou mostrar.
 
