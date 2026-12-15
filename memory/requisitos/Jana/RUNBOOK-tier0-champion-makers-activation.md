@@ -58,7 +58,7 @@ php artisan config:clear
 
 ## TAREFA 2 — Apertar o gate RAGAS (cadência real + thresholds)
 
-**Estado:** `.github/workflows/jana-ragas-gate.yml` roda **mock default** (zero custo CI), real só via secret. Cron weekly (`0 8 * * 1`). Thresholds: faithfulness ≥ 0.80, relevancy ≥ 0.75. Golden expandido pra 115 casos (#2071).
+**Estado:** `.github/workflows/jana-ragas-gate.yml` roda **mock default** (zero custo CI), real só via secret. Cron weekly (`0 8 * * 1`). Thresholds: faithfulness ≥ 0.80, relevancy ≥ 0.65 (era 0.75; baixado por [W] em 2026-12-15 quando o juiz passou a ser o gpt-6-luna, que pontua relevância mais duro). Golden expandido pra 115 casos (#2071).
 
 **Flip — passo 1: ligar real mode (custo ~R$ [redacted Tier 0]/mês per-PR Jana ou ~R$ [redacted Tier 0]/mês weekly):**
 ```bash
