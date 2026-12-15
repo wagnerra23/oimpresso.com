@@ -223,6 +223,13 @@ function itemDoOrcamento(i: OrcamentoTela['itens'][number]): ItemUI {
 
 /** Chamada às APIs do módulo; erro vira Error com a mensagem do servidor em PT-BR.
  *  FormData vai como multipart (o navegador põe o boundary); o resto, JSON. */
+/** Erro da API com o status e o corpo: o Salvar do rascunho da Jana lê o 409 de valor mudado (UC-JUNICA-36). */
+class ErroDaApi extends Error {
+  constructor(message: string, readonly status: number, readonly dados: Record<string, unknown> | null) {
+    super(message);
+  }
+}
+
 async function chamarApi(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: unknown): Promise<unknown> {
   const csrf =
     (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
@@ -239,9 +246,11 @@ async function chamarApi(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: 
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(
+    throw new ErroDaApi(
       (data && (data.message as string)) ||
         `Não consegui falar com o servidor agora (erro ${res.status}). Confira as medidas e tente de novo.`,
+      res.status,
+      data,
     );
   }
   return data;
@@ -493,17 +502,18 @@ export default function Index({
 
   // Confere no servidor (authoritative): o backend recalcula área/subtotal/total
   // e respeita business_id. Se bater com o preview local, dá confiança pra Larissa.
-  // Devolve se conferiu: "Salvar" confere antes de gravar e só grava se a conferência passou.
-  async function conferirNoServidor(): Promise<boolean> {
+  // Devolve o cálculo conferido (ou null): "Salvar" confere antes de gravar e só grava se a conferência passou.
+  async function conferirNoServidor(): Promise<ServerResult | null> {
     setConferindo(true);
     setErro(null);
     setConferido(null);
     try {
-      setConferido((await chamarApi('POST', '/comunicacao-visual/api/calcular', montarPayload())) as ServerResult);
-      return true;
+      const resultado = (await chamarApi('POST', '/comunicacao-visual/api/calcular', montarPayload())) as ServerResult;
+      setConferido(resultado);
+      return resultado;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao conferir no servidor.');
-      return false;
+      return null;
     } finally {
       setConferindo(false);
     }
@@ -605,7 +615,8 @@ export default function Index({
     // UC-CVSAL-07: sem conferência na tela, "Salvar" confere primeiro (mesmo payload, mesmo
     // cálculo do servidor) e só grava se ela passou. A pessoa vê o total oficial e não precisa do
     // clique a mais em "Conferir no servidor" (atrito T4 da medição por tarefa, 2026-12-14).
-    if (!conferido && !(await conferirNoServidor())) return;
+    const visto = conferido ?? (await conferirNoServidor());
+    if (!visto) return;
     setSalvando(true);
     setErro(null);
     try {
@@ -613,7 +624,8 @@ export default function Index({
         salvo ? 'PUT' : 'POST',
         salvo ? `/comunicacao-visual/api/orcamentos/${salvo.id}` : '/comunicacao-visual/api/orcamentos',
         // UC-JUNICA-39: o 1º Salvar leva o id do rascunho da Jana, que o servidor fecha.
-        !salvo && rascunho ? { ...montarPayload(), rascunho: rascunho.id } : montarPayload(),
+        // UC-JUNICA-36: e o total que a tela mostrou; se o servidor calcular outro, nada é gravado.
+        !salvo && rascunho ? { ...montarPayload(), rascunho: rascunho.id, total_mostrado: visto.total } : montarPayload(),
       )) as { id: number; numero: string; status: string };
       setSalvo({ id: data.id, numero: data.numero, status: data.status });
       setRascunho(null);
@@ -624,6 +636,10 @@ export default function Index({
       window.history.replaceState(window.history.state, '', `/comunicacao-visual?orcamento=${data.id}`);
       router.reload({ only: ['recentes'] });
     } catch (e) {
+      // UC-JUNICA-36: o valor mudou entre mostrar e salvar; a tela passa a mostrar o novo cálculo.
+      if (e instanceof ErroDaApi && e.status === 409 && e.dados?.recalculado) {
+        setConferido(e.dados.recalculado as ServerResult);
+      }
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao salvar o orçamento.');
     } finally {
       setSalvando(false);

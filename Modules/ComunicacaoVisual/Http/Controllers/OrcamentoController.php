@@ -94,9 +94,31 @@ class OrcamentoController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        // UC-JUNICA-36: o orçamento que a Jana preencheu grava exatamente o total que a tela mostrou. Se o
+        // cadastro mudou entre mostrar e salvar (acabamento, mínimo, emenda), nada é gravado: a tela recebe o
+        // novo cálculo e a pessoa salva de novo, vendo o antes → depois.
+        $rascunho = $request->integer('rascunho');
+        if ($rascunho > 0 && $request->filled('total_mostrado')) {
+            $mostrado = round((float) $request->validate(['total_mostrado' => ['numeric']])['total_mostrado'], 2);
+            $agora = round((float) $calculado['total'], 2);
+            if (abs($agora - $mostrado) >= 0.005) {
+                $reais = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
+                if (self::podeVerCusto()) {
+                    $calculado = app(MargemDoOrcamento::class)->aplicar($this->businessId(), $calculado);
+                }
+
+                return response()->json([
+                    'message' => "O valor mudou desde que a tela mostrou: era {$reais($mostrado)} e agora é {$reais($agora)}. "
+                        .'Nada foi gravado. Confira o novo total e salve de novo.',
+                    'era' => $mostrado,
+                    'agora' => $agora,
+                    'recalculado' => $calculado,
+                ], 409);
+            }
+        }
+
         $orcamento = $this->gravador->gravar($this->businessId(), $calculado);
         // UC-JUNICA-39: salvou o orçamento que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
-        $rascunho = $request->integer('rascunho');
         if ($rascunho > 0) {
             app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
                 $this->businessId(), (int) auth()->id(), $rascunho, 'salvo', \Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana::TIPO, 0,
