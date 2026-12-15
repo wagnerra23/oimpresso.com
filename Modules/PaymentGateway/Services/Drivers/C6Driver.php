@@ -305,6 +305,47 @@ class C6Driver implements PaymentDriverContract
     }
 
     /**
+     * Lançamentos do extrato da conta (API Saldo & Extrato v2.0.1, `GET /v1/statement/`).
+     * O C6 aceita no máximo 30 dias por consulta: o período é quebrado em janelas.
+     * Cada lançamento: reference (chave estável de conciliação), entry_date, amount (texto,
+     * sempre positivo), operation_type INCOMING|OUTGOING, transaction_type, title, description.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function extrato(object $cred, \DateTimeInterface $de, \DateTimeInterface $ate): array
+    {
+        $this->assertCredential($cred);
+
+        $lancamentos = [];
+        $inicio = \DateTimeImmutable::createFromInterface($de)->setTime(0, 0);
+        $fim = \DateTimeImmutable::createFromInterface($ate)->setTime(0, 0);
+
+        while ($inicio <= $fim) {
+            $fimJanela = min($inicio->modify('+29 days'), $fim);
+
+            $response = HttpClientFactory::send(fn () => $this->client($cred)
+                ->get('/v1/statement/', [
+                    'start_date' => $inicio->format('Y-m-d'),
+                    'end_date'   => $fimJanela->format('Y-m-d'),
+                ]));
+
+            if ($response->failed()) {
+                throw new GatewayUnavailableException("C6 extrato falhou ({$response->status()})");
+            }
+
+            foreach ((array) $response->json('entries', []) as $l) {
+                if (is_array($l)) {
+                    $lancamentos[] = $l;
+                }
+            }
+
+            $inicio = $fimJanela->modify('+1 day');
+        }
+
+        return $lancamentos;
+    }
+
+    /**
      * `external_reference_id` determinístico: 26 caracteres [A-Z0-9] tirados do hash da chave de
      * idempotência. A mesma emissão reenviada leva a mesma referência e o C6 recusa a duplicata.
      */
