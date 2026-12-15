@@ -65,6 +65,7 @@ module: Financeiro
 ## Services — 45
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
+- [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
 - [InterPagadorBanco.php](../../../Modules/Financeiro/Services/Banking/InterPagadorBanco.php)
 - [BoletoOcrService.php](../../../Modules/Financeiro/Services/BoletoOcrService.php)
 - [BoletoPdfDosTitulos.php](../../../Modules/Financeiro/Services/BoletoPdfDosTitulos.php)
