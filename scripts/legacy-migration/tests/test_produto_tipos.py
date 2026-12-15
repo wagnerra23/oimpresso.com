@@ -13,7 +13,7 @@ class TiposEAvisos(unittest.TestCase):
         self.delphi, self.oi = Banco(mysql=False), Banco(mysql=True)
         self.delphi.tabela("PRODUTO_TIPO", ["CODIGO", "DESCRICAO"] + ["CLASSIFICACAO"] * com_modelo,
                            [t if com_modelo else t[:2] for t in tipos])
-        self.delphi.tabela("PRODUTO", ["CODIGO", "DESCRICAO", "CODPRODUTO_TIPO", "CODNF_NCM"], produtos)
+        self.delphi.tabela("PRODUTO", ["CODIGO", "DESCRICAO", "CODPRODUTO_TIPO", "CODNF_NCM"], produtos)  # NCM fica no banco: não pode gerar aviso
         self.delphi.tabela("PRODUTO_COMPOSICAO", ["CODPRODUTO"], [(c,) for c in lista])
         self.delphi.tabela("HISTORICO", ["TABELA", "OBS", "DATA", "HORA"], historico)
         self.oi.tabela("products", colunas_mysql("products") + ["tipo_item", "tipo_origem_nome", "tipo_origem_modelo"])
@@ -47,10 +47,20 @@ class TiposEAvisos(unittest.TestCase):
         self.montar([(m, "Nome livre", m) for m in esperado], [(m, "X", m, NCM) for m in esperado], lista=esperado)
         self.rodar()
         self.assertEqual(self.tipos(), esperado)
-        self.assertEqual(self.tipos("tipo_origem_modelo"), {m: m for m in esperado})
         self.assertEqual(self.avisos(), {("VARIACAO", "variacao")})
-        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products WHERE business_id=99 AND tipo_origem_nome IS NOT NULL"),
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products WHERE business_id=99 AND tipo_item IS NOT NULL"),
                          [(0,)])
+
+    def test_uc_mig_01_nome_e_modelo_do_delphi_nao_sao_gravados(self):
+        self.montar([(1, "SERVIÇO", "PRODUTO")], [("A", "X", 1, NCM)])
+        self.rodar()
+        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": None})
+        self.assertEqual(self.tipos("tipo_origem_modelo"), {"A": None})
+
+    def test_uc_mig_05_ncm_invalido_nao_gera_aviso(self):
+        self.montar([(1, "Produto", "PRODUTO")], [("A", "X", 1, ""), ("B", "X", 1, "0"), ("C", "X", 1, "00000000")])
+        self.rodar()
+        self.assertEqual(self.avisos(), set())
 
     def test_um_aviso_para_cada_motivo(self):
         self.montar([(1, "SERVIÇO", "PRODUTO"), (2, "Fórmula", "PRODUTO"), (3, "Matéria-prima", "MATERIAPRIMA"),
@@ -59,7 +69,7 @@ class TiposEAvisos(unittest.TestCase):
                      ("D", "X", 4, NCM), ("E", "X", None, NCM), ("F", "X", 5, NCM), ("G", "Com lista", 2, NCM)], lista=["G"])
         self.rodar()
         self.assertEqual(self.avisos(), {
-            ("A", "tipo_nome_diverge"), ("B", "formula_sem_composicao"), ("C", "sem_nome"), ("C", "sem_ncm"),
+            ("A", "tipo_nome_diverge"), ("B", "formula_sem_composicao"), ("C", "sem_nome"),
             ("D", "sem_tipo"), ("E", "sem_tipo"), ("F", "formula_sem_composicao")})
         self.assertEqual(self.tipos()["A"], "produto")  # vale o modelo, mesmo chamado "Serviço"
         self.assertIsNone(self.tipos()["D"])
@@ -68,9 +78,9 @@ class TiposEAvisos(unittest.TestCase):
         self.montar([(1, "SERVIÇO", None)], [("A", "X", 1, NCM)], com_modelo=False)
         self.rodar()
         self.assertEqual((self.tipos(), self.avisos()), ({"A": None}, {("A", "sem_tipo")}))
-        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": "SERVIÇO"})
+        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": None})
 
-    def test_troca_de_codigo_segue_a_corrente(self):
+    def test_uc_mig_06_troca_de_codigo_segue_a_corrente(self):
         self.montar([(1, "Produto", "PRODUTO")], [("C", "X", 1, NCM)], historico=[
             ("PRODUTO", "CODIGO||B||C", "2024-02-01", "10:00"), ("PRODUTO", "CODIGO||A||B", "2023-01-01", "10:00"),
             ("PRODUTO", "CODIGO||||C", "2022-01-01", "10:00"), ("PRODUTO", "VALOR||1||2", "2022-01-01", "10:00"),

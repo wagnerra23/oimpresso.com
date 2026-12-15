@@ -3,10 +3,15 @@ Tipo do item, avisos "a conferir" e códigos anteriores dos produtos do Delphi.
 
 Regras: memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md
   - tipo_item sai do MODELO (PRODUTO_TIPO.CLASSIFICACAO), nunca do nome (DESCRICAO, texto livre).
-  - Nome e modelo originais ficam em tipo_origem_nome e tipo_origem_modelo.
+  - O nome e o modelo do Delphi servem só para decidir o tipo e o aviso: não são gravados
+    (revisão da Maiara em 2026-12-15, UC-MIG-01). As colunas tipo_origem_* ficam vazias.
+  - NCM inválido não gera aviso: a lista de produtos já filtra "sem NCM válido" e corrige em lote
+    (UC-PIDX-42; revisão da Maiara em 2026-12-15, UC-MIG-05).
   - O que parece errado vem como está e ganha um aviso em product_conferencias, um por motivo.
   - Banco sem CLASSIFICACAO, ou modelo desconhecido: tipo vazio e aviso, sem adivinhar.
-  - Troca de código (HISTORICO.OBS 'CODIGO||ANTIGO||NOVO') vai para product_codigos_anteriores.
+  - Troca de código (HISTORICO.OBS 'CODIGO||ANTIGO||NOVO') vai para product_codigos_anteriores, que
+    só serve de de-para para a carga das vendas ligar o código antigo ao produto novo (UC-MIG-06).
+    Não aparece em tela.
 
 Rodar DEPOIS de import-produtos.py. Na recarga, tipo já preenchido e aviso já gravado ficam como
 estão: alguém pode ter corrigido ou conferido. Multi-tenant Tier 0 (ADR 0093).
@@ -57,15 +62,12 @@ def chave(nome: str) -> str:
     return "".join(c for c in sem_acento if c.isascii() and c.isalnum()).removesuffix("S")
 
 
-def classificar(nome: str, modelo: str, descricao: str, ncm: str, tem_lista: bool) -> tuple[str | None, dict[str, str]]:
+def classificar(nome: str, modelo: str, descricao: str, tem_lista: bool) -> tuple[str | None, dict[str, str]]:
     """Devolve (tipo_item, {motivo do aviso: detalhe})."""
     tipo = TIPO_DO_MODELO.get(modelo)
     avisos: dict[str, str] = {}
     if not descricao:
         avisos["sem_nome"] = "Veio do Delphi sem descrição"
-    digitos = "".join(c for c in ncm if c.isdigit())
-    if len(digitos) != 8 or digitos == "00000000":
-        avisos["sem_ncm"] = f"NCM no Delphi: {ncm or '(vazio)'}"
     if tipo is None:
         avisos["sem_tipo"] = f"Tipo no Delphi: {nome or '(vazio)'}; modelo: {modelo or '(vazio)'}"
     if not tem_lista and (chave(nome) == "FORMULA" or modelo in ("COMPOSICAO", "PERSONALIZADO")):
@@ -101,9 +103,9 @@ def ler(fb_con) -> tuple[dict, dict]:
     tipos = {txt(c): (txt(d), txt(m).upper()) for c, d, m in linhas(f"SELECT CODIGO, DESCRICAO, {modelo} FROM PRODUTO_TIPO")}
     com_lista = {txt(r[0]) for r in linhas("SELECT DISTINCT CODPRODUTO FROM PRODUTO_COMPOSICAO")}
     produtos = {}
-    for cod, desc, tipo, ncm in linhas("SELECT CODIGO, DESCRICAO, CODPRODUTO_TIPO, CODNF_NCM FROM PRODUTO"):
+    for cod, desc, tipo in linhas("SELECT CODIGO, DESCRICAO, CODPRODUTO_TIPO FROM PRODUTO"):
         nome, mod = tipos.get(txt(tipo), ("", ""))
-        produtos[txt(cod)] = (nome, mod, *classificar(nome, mod, txt(desc), txt(ncm), txt(cod) in com_lista))
+        produtos[txt(cod)] = (nome, mod, *classificar(nome, mod, txt(desc), txt(cod) in com_lista))
     trocas = []
     for obs, data in linhas("SELECT OBS, DATA FROM HISTORICO WHERE TABELA = 'PRODUTO' ORDER BY DATA, HORA"):
         for linha in txt(obs).splitlines():
@@ -123,14 +125,13 @@ def gravar(con, biz: int, produtos: dict, anteriores: dict, stats: Counter) -> N
         avisados = {(int(r["product_id"]), r["motivo"]) for r in cur.fetchall()}
         cur.execute("SELECT product_id, codigo FROM product_codigos_anteriores WHERE business_id=%s", (biz,))
         ja = {(int(r["product_id"]), txt(r["codigo"]).upper()) for r in cur.fetchall()}
-        for cod, (nome, modelo, tipo, avisos) in produtos.items():
+        for cod, (_nome, _modelo, tipo, avisos) in produtos.items():
             pid = ids.get(cod)
             if pid is None:
                 stats["sem produto no oimpresso"] += 1
                 continue
-            cur.execute("UPDATE products SET tipo_item=COALESCE(tipo_item, %s), tipo_origem_nome=%s, "
-                        "tipo_origem_modelo=%s, updated_at=NOW() WHERE id=%s AND business_id=%s",
-                        (tipo, nome[:60] or None, modelo[:50] or None, pid, biz))
+            cur.execute("UPDATE products SET tipo_item=COALESCE(tipo_item, %s), updated_at=NOW() "
+                        "WHERE id=%s AND business_id=%s", (tipo, pid, biz))
             for motivo, detalhe in avisos.items():
                 if (pid, motivo) not in avisados:
                     cur.execute("INSERT INTO product_conferencias (business_id, product_id, motivo, detalhe, "
