@@ -8,6 +8,8 @@ name: Jana — liga o envio ao cliente na empresa 1
 # fontes do motor proporiam hoje na empresa 1 (sem nomes nem valores no log).
 # Travado: a empresa está escrita no script, sem input. Roda uma vez quando este arquivo chega ao main.
 # Rollback: o dono desliga na tela "Decisões do dia".
+# 2026-12-15: a 1ª rodada (run 49433315469) foi cancelada no limite de 140 min esperando o deploy;
+# este comentário só faz a rodada acontecer de novo, com o commit já no servidor.
 
 on:
   push:
