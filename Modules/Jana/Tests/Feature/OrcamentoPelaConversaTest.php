@@ -609,10 +609,11 @@ it('UC-JUNICA-39 · [T0] com a calculadora ao lado, o pedido guarda o rascunho e
             ->and(opcGravados(98))->toBe(0);
 
         // O rascunho guarda só ids, medidas e quantidades: o preço que a IA mandou (1,00) não entra.
+        // Gravado em JSON, 3.0 m volta como 3 (sem casa decimal): a medida é a mesma.
         $itens = json_decode((string) $rascunho->campos, true)[0]['itens'];
         expect(json_decode((string) $rascunho->campos, true)[0]['cliente_id'])->toBe(30)
             ->and($itens)->toBe([[
-                'material_id' => 1, 'descricao' => 'Banner', 'largura_m' => 3.0, 'altura_m' => 1.5, 'quantidade' => 2,
+                'material_id' => 1, 'descricao' => 'Banner', 'largura_m' => 3, 'altura_m' => 1.5, 'quantidade' => 2,
                 'acabamentos' => [['acabamento_id' => 1]],
             ]]);
 
