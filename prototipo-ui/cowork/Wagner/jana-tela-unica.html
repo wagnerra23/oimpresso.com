@@ -76,6 +76,10 @@ h1{font-size:var(--t3);font-weight:600}
 .abre button{display:flex;align-items:center;gap:7px;border:0;background:none;border-radius:8px;min-height:36px;padding:4px 11px;color:var(--text-dim);font-weight:500;white-space:nowrap}
 .abre button:hover{background:var(--bg-2);color:var(--text)}
 .abre button[aria-expanded=true]{background:var(--accent-soft);color:var(--accent-tx)}
+/* só o ícone ([W] 2026-12-15: "ícones, e as abas no final"); o nome segue no title e no aria-label */
+.abre button{position:relative;width:36px;padding:0;justify-content:center}
+.abre button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.abre button b{position:absolute;top:0;right:-3px;min-width:16px;line-height:16px;padding:0 4px}
 .abre svg{width:17px;height:17px}
 .abre b{background:var(--accent);color:var(--accent-fg);border-radius:99px;min-width:19px;text-align:center;padding:0 5px;font-size:var(--t1);font-weight:600;line-height:19px}
 .abre #ab-menu{display:none}
@@ -204,6 +208,13 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .aba.on{background:var(--bg-2);box-shadow:inset 0 -2px 0 var(--accent)}.aba.on>button:first-child{color:var(--text);font-weight:600}
 .aba>button:hover{color:var(--text)}
 .abas-m{display:none;flex:1;min-width:0}
+/* as abas sobem para a barra de cima ([W] 2026-12-15: "venda, produção ou compra vão precisar de cada milímetro"):
+   o painel que mostra um registro fica sem linha de título; no celular a linha volta, com o seletor */
+.top .abas{flex:0 1 auto;max-width:46%;margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
+.top .abas[hidden]{display:none}
+.top .aba{flex:1 1 0;max-width:170px;min-width:72px}
+.so-leitor+.lt.reg+.lc{padding-top:12px}.top .aba>button{min-height:44px}.top .aba>button+button{width:28px;min-height:44px}
+.lt.reg{display:none}
 .lc{flex:1;overflow-y:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;display:grid;gap:10px;align-content:start}
 .lado .campo{background:none;border-radius:8px;padding:2px}
 .lado .campo input{font-size:var(--t2)}
@@ -292,7 +303,7 @@ th{color:var(--text-dim);font-weight:500}
 .ficha dt{color:var(--text-dim)}.ficha dd{font-weight:500}
 /* o menu deste arquivo aberto sozinho; no sistema quem manda é o menu do sistema */
 @media(max-width:1180px){.app{grid-template-columns:58px minmax(0,1fr)}.emp,.sb a span,.sb .g,.sb hr{display:none}.sb a{justify-content:center;position:relative;min-height:44px}.sb a b{position:absolute;top:0;right:0;margin:0}.sb{padding-inline:6px}}
-@media(max-width:600px){.abas{display:none}.abas-m{display:block}.app{grid-template-columns:minmax(0,1fr)}.sb{display:none}}
+@media(max-width:600px){.abas{display:none}.abas-m{display:block}.lt.reg{display:flex}.app{grid-template-columns:minmax(0,1fr)}.sb{display:none}}
 /* sem espaço para os dois: o painel cobre a conversa */
 @container jana (max-width:679px){.lado,.lado.larga{position:absolute;inset:0;width:100%;border:0;z-index:3}.divisa{display:none}}
 @container jana (max-width:999px){.hs{position:absolute;inset:0 auto 0 0;width:min(320px,100%);z-index:4;box-shadow:18px 0 40px -18px rgb(0 0 0/.5)}}
@@ -322,7 +333,7 @@ th{color:var(--text-dim);font-weight:500}
   <div class="g">Cadastro <span>›</span></div><div class="g">Comercial <span>›</span></div><div class="g">Finanças <span>›</span></div><div class="g">Fiscal <span>›</span></div><div class="g">Produção <span>›</span></div><div class="g">Estoque <span>›</span></div><div class="g">RH <span>›</span></div><div class="g">Sistema <span>›</span></div>
 </nav>
 <div class="main">
-  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas"></button><button data-a="novac" aria-label="Nova conversa" title="Nova conversa"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div></header>
+  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas"></button><button data-a="novac" aria-label="Nova conversa" title="Nova conversa"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
   <div class="corpo"><nav class="hs" id="hs" aria-label="Conversas" hidden></nav><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><div class="divisa" id="divisa" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="lado" aria-label="Largura do painel" title="Arraste para dividir. Dois cliques voltam ao padrão."></div><aside class="lado" id="lado" hidden></aside></div>
 </div>
 </div>
@@ -427,9 +438,10 @@ const fila=()=>abertas().filter(d=>aqui(d.id));
 /* a mensagem entra no assunto da decisão; sem decisão, no assunto aberto */
 const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>c.as=c.as||dono(c.ap??(c.ids?.length===1?c.ids[0]:-1))||as);CHAT.push(...m);const A=assunto(as),u=m.find(c=>c.eu&&c.as===as);if(A.nova&&u){A.n=u.eu;A.nova=0;}};
 const diz=t=>{$('#live').textContent=t;};
+const emReg=()=>!!pn&&/^(tela|doc)/.test(sub||'');
 const topo=()=>{const n=abertas().length,an=TAR.filter(x=>!x.off).length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
  $('#st').textContent=pausa?'Em pausa':an?'Trabalhando em '+pl(an,'tarefa','tarefas'):'Sem tarefas agora';$('#st').classList.toggle('off',pausa||!an);
- $('#abre').innerHTML=LADO.map(([k,l,i])=>`<button id="ab-${k}" data-pn="${k}" aria-expanded="${pn===k}" aria-controls="lado" aria-label="${l}${conta(k)?', '+conta(k)+(k==='tarefas'?' esperando você':' para ver'):''}" title="${l}">${ic(i)}<span>${l}</span>${conta(k)?`<b aria-hidden="true">${conta(k)}</b>`:''}</button>`).join('')+`<button id="ab-menu" data-pn="menu" aria-expanded="${!!pn}" aria-controls="lado" aria-label="Abrir o resto${n?`, ${n} esperando você`:''}" title="Mais">${ic('M4 7h16M4 12h16M4 17h16')}${n?`<b aria-hidden="true">${n}</b>`:''}</button>`;};
+ $('#abre').innerHTML=LADO.map(([k,l,i])=>`<button id="ab-${k}" data-pn="${k}" aria-expanded="${pn===k&&!emReg()}" aria-controls="lado" aria-label="${l}${conta(k)?', '+conta(k)+(k==='tarefas'?' esperando você':' para ver'):''}" title="${l}">${ic(i)}<span>${l}</span>${conta(k)?`<b aria-hidden="true">${conta(k)}</b>`:''}</button>`).join('')+`<button id="ab-menu" data-pn="menu" aria-expanded="${!!pn}" aria-controls="lado" aria-label="Abrir o resto${n?`, ${n} esperando você`:''}" title="Mais">${ic('M4 7h16M4 12h16M4 17h16')}${n?`<b aria-hidden="true">${n}</b>`:''}</button>`;};
 const conta=k=>k==='tarefas'?abertas().length:k==='prontos'?DOCS.filter(d=>d.nv).length:0;
 const volteFoco=k=>[$('#ab-'+k),$('#ab-menu'),$('#q')].find(x=>x?.offsetParent)?.focus({preventScroll:true});
 
@@ -547,12 +559,14 @@ const val=(v,u)=>u==='R$'?'R$ '+v.toLocaleString('pt-BR'):v+'%';
 const obs=m=>m.at>=m.al?'Meta batida':m.u==='R$'?`Faltam ${val(m.al-m.at,'R$')}. Dá ${val(Math.ceil((m.al-m.at)/17/10)*10,'R$')} por dia até o dia 31`:m.o||'Começo a medir hoje';
 const grafico=()=>{const W=350,H=132,x=i=>18+i*(W-36)/6,y=v=>H-20-v*3.9,p=CX.map(([,v],i)=>x(i).toFixed(1)+' '+y(v).toFixed(1));
  return `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo previsto do caixa: 18 mil hoje, 6 mil na quinta, 25 mil no domingo"><path d="M${x(0)} ${H-20}L${p.join('L')}L${x(6)} ${H-20}Z" fill="var(--accent-soft)"/><path d="M${p.join('L')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(3)}" cy="${y(6.2)}" r="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/><text class="f1" x="${x(3)}" y="${y(6.2)-14}" text-anchor="middle">R$ 6.200</text>${CX.map(([d],i)=>`<text x="${x(i)}" y="${H-3}" text-anchor="middle"${i===3?' class="f1"':''}>${d}</text>`).join('')}</svg>`;};
-const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||''),y=e.querySelector('.lc')?.scrollTop||0;e.hidden=!pn;e.classList.toggle('novo',!!pn&&!era);e.dataset.k=pn?k:'';if(!pn){e.innerHTML='';return;}
+const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||''),y=e.querySelector('.lc')?.scrollTop||0;e.hidden=!pn;e.classList.toggle('novo',!!pn&&!era);e.dataset.k=pn?k:'';if(!pn){e.innerHTML='';abasTopo();return;}
  const [v,i,j]=sub?sub.split('|'):[pn],[t,c]=P[v](i,j);e.classList.toggle('larga',/^(dec|tela|tarefa|doc)/.test(sub||''));e.setAttribute('aria-label',t.replace(/&#\d+;/g,''));
  const reg=/^(tela|doc)/.test(sub||''),nome=t.replace(/&#\d+;/g,'');if(reg){const n=AB().findIndex(x=>x.ch===nome);if(n<0){AB().push({ch:nome,pn,sub,t});if(AB().length>3)AB().shift();}else Object.assign(AB()[n],{pn,sub,t});ON_DE[as]=nome;}
- const ativa=reg?nome:'',comAbas=reg&&AB().length>1,abas=comAbas?`<div class="abas" role="tablist" aria-label="Abertos ao lado">${AB().map((x,n)=>`<div class="aba${x.ch===ativa?' on':''}"><button role="tab" aria-selected="${x.ch===ativa}" data-aba="${n}" title="${esc(x.ch)}">${x.t}</button><button data-abax="${n}" aria-label="Fechar ${esc(x.ch)}">${ic(X)}</button></div>`).join('')}</div><select class="cp abas-m" data-abasel aria-label="Abertos ao lado">${AB().map((x,n)=>`<option value="${n}"${x.ch===ativa?' selected':''}>${x.t}</option>`).join('')}</select>`:'';
- e.innerHTML=`<div class="lt${comAbas?' com-abas':''}">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}<h2 tabindex="-1" id="lh"${comAbas?' class="so-leitor"':''}>${t}</h2>${abas}<button data-a="fecha" aria-label="Fechar o painel">${ic(X)}</button></div><div class="lc">${c}</div>`;
- if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)$('#lh').focus({preventScroll:true});};
+ const ativa=reg?nome:'',abas=reg?`<select class="cp abas-m" data-abasel aria-label="Abertos ao lado">${AB().map((x,n)=>`<option value="${n}"${x.ch===ativa?' selected':''}>${x.t}</option>`).join('')}</select>`:'';
+ e.innerHTML=`${reg?`<h2 tabindex="-1" id="lh" class="so-leitor">${t}</h2>`:''}<div class="lt${reg?' reg':''}">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}${reg?'':`<h2 tabindex="-1" id="lh">${t}</h2>`}${abas}<button data-a="fecha" aria-label="Fechar o painel">${ic(X)}</button></div><div class="lc">${c}</div>`;
+ abasTopo();if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)$('#lh').focus({preventScroll:true});};
+/* as abas ficam na barra de cima; a ativa é o registro que o painel mostra agora */
+const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>`<div class="aba${x.ch===on?' on':''}"><button data-aba="${n}" aria-controls="lado"${x.ch===on?' aria-current="true"':''} title="${esc(x.ch)}">${x.t}</button><button data-abax="${n}" aria-label="Fechar ${esc(x.ch)}" title="Fechar">${ic(X)}</button></div>`).join('');};
 const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;mEd=memEd=-1;topo();painel(true);};
 const tudo=(f,r)=>{topo();conversa(f,r);painel();};
 /* no celular o painel cobre a conversa: voltar a ela fecha o painel */
@@ -618,8 +632,8 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  const b=e.target.closest('button');if(menu&&!e.target.closest('#faz')&&b?.dataset.a!=='mais'){menu=false;conversa();if(!b)return;}if(!b)return;const s=b.dataset,d=DEC[atual],a=s.a;
  if(s.rota)window.__go(s.rota);
  else if(s.pn){if(s.pn==='ag'){ABER.add('ag');abrir('tarefas');$('[data-aj=ag]').scrollIntoView({block:'start'});}else if(s.pn==='conferir')abrir('tarefas','conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();volteFoco(s.pn);}else abrir(s.pn);}
- else if(s.aba!==undefined){const x=AB()[+s.aba];abrir(x.pn,x.sub);}
- else if(s.abax!==undefined){const n=+s.abax,era=AB()[n].ch===pn+'#'+sub;AB().splice(n,1);if(era){const x=AB()[Math.min(n,AB().length-1)];x?abrir(x.pn,x.sub):abrir(pn);}else painel();$('[data-aba]')?.focus();}
+ else if(s.aba!==undefined){const x=AB()[+s.aba];if(emReg()&&x.ch===ON_DE[as])$('[data-a=fecha]').click();else abrir(x.pn,x.sub);}
+ else if(s.abax!==undefined){const n=+s.abax,era=emReg()&&AB()[n].ch===ON_DE[as];AB().splice(n,1);if(era){const x=AB()[Math.min(n,AB().length-1)];x?abrir(x.pn,x.sub):abrir(pn);}else painel();$('[data-aba]')?.focus();}
  else if(s.sub){if(s.sub.startsWith('tela'))volta=sub;abrir(pn||'tarefas',s.sub);}
  else if(s.doc!==undefined){DOCS[s.doc].nv=0;abrir(pn==='tarefas'?'tarefas':'prontos','doc|'+s.doc);conversa();}
  else if(a==='fecha'){const k=pn;pn='';sub=null;ON_DE[as]=null;topo();painel();volteFoco(k);}
