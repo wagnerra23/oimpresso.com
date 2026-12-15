@@ -89,6 +89,8 @@ const DRIVERS = {
              tipos:['boleto','pix_cob','card'], ambientes:['sandbox','production'], cred:'api_key + webhook_secret' },
   bcb_pix: { key:'bcb_pix', nome:'BCB · PIX Automático', sigla:'BC', dot:'bg-emerald-600', bg:'bg-emerald-50', fg:'text-emerald-700', border:'border-emerald-200',
              tipos:['pix_recv'], ambientes:['sandbox','production'], cred:'mTLS BCB + CNPJ recebedor homologado · Resolução BCB 380/2024' },
+  cora:    { key:'cora',    nome:'Cora',         sigla:'CO', dot:'bg-pink-600',    bg:'bg-pink-50',    fg:'text-pink-700',    border:'border-pink-200',
+             tipos:['boleto'], ambientes:['sandbox','production'], cred:'Integração Direta · client_id + certificado e chave (mTLS) · sem client secret' },
 };
 
 const TIPOS = {
