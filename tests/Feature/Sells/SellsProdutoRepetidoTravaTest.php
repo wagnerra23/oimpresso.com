@@ -11,21 +11,21 @@ use Spatie\Permission\Models\Permission;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Retrato do comportamento ATUAL: a venda com o mesmo produto em duas medidas.
+ * A venda com o mesmo produto em duas medidas (decisão [W] 2026-12-15, "1A").
  *
  * Em gráfica é comum vender a mesma lona em dois tamanhos na mesma venda. A Venda V3 abre uma linha
- * para cada medida (`linhaParaSomar`, config-business-dominio.ts) e posta em `/pos`. Só que
- * `transaction_sell_lines` tem a trava única `uk_tsl_dup_prevent` (venda + produto + variação).
+ * para cada medida (`linhaParaSomar`, config-business-dominio.ts) e posta em `/pos`. Até a decisão,
+ * a trava única `uk_tsl_dup_prevent` (venda + produto + variação) recusava a venda inteira, com
+ * mensagem genérica. A migration 2026_12_18_110000 trocou essa trava por `uk_tsl_legacy_item`, que
+ * barra só o mesmo item do Delphi importado duas vezes na mesma venda.
  *
  * O controle (dois produtos diferentes, mesmas medidas e mesmos números) prova que o payload é bom:
- * o que muda entre os dois testes é só o produto ser o mesmo.
+ * o que muda entre os dois primeiros testes é só o produto ser o mesmo.
  *
- * ⚠️ Este teste NÃO diz que recusar é o certo. A decisão está em
- * memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md. Se o [W]
- * aprovar a retirada da trava, o PR do banco troca a expectativa do segundo teste no mesmo commit.
+ * Proposta e decisão: memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md.
  *
  * Conta à mão: 2 peças de 1,20 × 0,80 = 1,92 m² · 1 peça de 3,00 × 1,00 = 3,00 m² · 4,92 m² × 10 = 49,20.
- * Estoque 10: sobram 8,08 e 7,00 no controle; na venda recusada continua 10.
+ * Estoque 10: no controle sobram 8,08 e 7,00; com o mesmo produto sobra 10 − 4,92 = 5,08.
  *
  * Tenant 98 (ADR 0358). Nunca biz=4. MySQL-only: lane `Pest (Sells · MySQL)`.
  */
@@ -134,21 +134,43 @@ it('controle · dois produtos diferentes com medidas diferentes: a venda grava a
     }
 })->with(['venda' => 'final', 'orçamento' => 'quotation']);
 
-it('hoje · o MESMO produto em duas medidas: a venda inteira é recusada pela trava do banco, com mensagem genérica', function (string $status) {
+it('o MESMO produto em duas medidas: a venda grava as duas linhas, as medidas e baixa a soma', function (string $status) {
     $lona = vprProduto($this);
-    $vendasAntes = DB::table('transactions')->where('business_id', $this->bizId)->where('type', 'sell')->count();
 
-    $resposta = $this->post('/pos', vprPayload($this, $lona, $lona, $status));
+    $this->post('/pos', vprPayload($this, $lona, $lona, $status));
 
-    // Nada ficou gravado: nem a venda, nem a primeira linha, nem baixa de estoque.
-    expect(DB::table('transaction_sell_lines')->where('product_id', $lona->productId)->count())->toBe(0);
-    expect(DB::table('transactions')->where('business_id', $this->bizId)->where('type', 'sell')->count())->toBe($vendasAntes);
-    expect((float) EstoqueFixture::currentStock($lona, 0, $this->locationId))->toBe(10.0);
-
-    // O motivo é a trava, e não outra validação.
-    expect(implode("\n", (array) $this->logs))->toContain('uk_tsl_dup_prevent');
-
-    // Quem vende vê só a mensagem genérica, sem saber que o problema é o produto repetido.
-    $resposta->assertRedirect();
-    $resposta->assertSessionHasErrors(['venda' => trans('messages.something_went_wrong')]);
+    $vendaId = DB::table('transaction_sell_lines')->where('product_id', $lona->productId)->value('transaction_id');
+    \PHPUnit\Framework\Assert::assertNotNull($vendaId, 'a venda com o produto repetido não gravou: '.implode(' | ', (array) $this->logs));
+    expect(DB::table('transaction_sell_lines')->where('transaction_id', $vendaId)->where('product_id', $lona->productId)
+        ->orderBy('id')->pluck('quantity')->map(fn ($v) => (float) $v)->all())->toBe([1.92, 3.0]);
+    expect((float) DB::table('transactions')->where('id', $vendaId)->value('final_total'))->toBe(49.2);
+    expect(DB::table('sell_line_producao')->where('business_id', $this->bizId)->where('transaction_id', $vendaId)
+        ->orderBy('transaction_sell_line_id')->pluck('area')->map(fn ($v) => (float) $v)->all())->toBe([1.92, 3.0]);
+    if ($status === 'final') {
+        expect(round((float) EstoqueFixture::currentStock($lona, 0, $this->locationId), 4))->toBe(5.08);
+    } else {
+        expect((float) EstoqueFixture::currentStock($lona, 0, $this->locationId))->toBe(10.0);
+    }
 })->with(['venda' => 'final', 'orçamento' => 'quotation']);
+
+it('a trava nova barra o mesmo item do Delphi gravado duas vezes na mesma venda, e só ele', function () {
+    $lona = vprProduto($this);
+    $ids = EstoqueFixture::saleWithLine($lona, 0, $this->locationId, 1);
+    $linha = fn (?string $legado) => [
+        'transaction_id' => $ids['transaction_id'], 'product_id' => $lona->productId,
+        'variation_id' => $lona->variations[0]['variation_id'], 'quantity' => 1, 'quantity_returned' => 0,
+        'unit_price' => 10, 'unit_price_inc_tax' => 10, 'item_tax' => 0, 'legacy_codigo' => $legado,
+        'created_at' => now(), 'updated_at' => now(),
+    ];
+
+    // Linhas sem código de origem (criadas no oimpresso) repetem à vontade.
+    DB::table('transaction_sell_lines')->insert($linha(null));
+    // Itens diferentes do Delphi, mesmo produto: gravam.
+    DB::table('transaction_sell_lines')->insert($linha('VP-1'));
+    DB::table('transaction_sell_lines')->insert($linha('VP-2'));
+    expect(DB::table('transaction_sell_lines')->where('transaction_id', $ids['transaction_id'])->count())->toBe(4);
+
+    // O mesmo item do Delphi de novo: recusado pela trava nova.
+    expect(fn () => DB::table('transaction_sell_lines')->insert($linha('VP-1')))
+        ->toThrow(\Illuminate\Database\QueryException::class, 'uk_tsl_legacy_item');
+});
