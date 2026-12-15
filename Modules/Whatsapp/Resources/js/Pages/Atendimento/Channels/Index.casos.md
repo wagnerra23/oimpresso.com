@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a porta de entrada do atendimento — sem canal pareado a caixa fica vazia; e é tela de gestão, então mutar canal de outro business é vazamento Tier 0.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Canais (lista)
@@ -55,6 +55,15 @@ last_run: "2026-12-06"
 - **Regressão que defende:** charter Anti-hook *"Mutar canal alheio (`business_id != session`)"* · Tier 0.
 - **Status: 🧪** — passou na lane sqlite do PR #8327 (run 36801547031); ✅ com o manifesto regravado.
 
+
+---
+
+## UC-CNL-05 · Ao criar um canal escolho se ele é a saída padrão
+- **Persona:** dono ou gestor cadastrando o WhatsApp da empresa.
+- **Aceite:** Dado uma empresa sem saída padrão · Quando crio um canal · Então ele já nasce saída padrão (a opção vem marcada); com saída padrão já definida, o canal novo só vira padrão se eu marcar, e aí o anterior deixa de ser; nada muda em outra empresa.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php` — `UC-CNL-05 · US-WA-331 · ...`.
+- **Fonte:** decisão [W] 2026-12-15 ("se a empresa tiver só um WhatsApp, ele vira o padrão sozinho").
+- **Status: 🧪**
 ---
 
 ## Backlog (prosa, sem UC — não há teste que os cite)
