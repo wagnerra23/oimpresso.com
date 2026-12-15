@@ -19,7 +19,9 @@ use Modules\Jana\Ai\Tools\BriefDiario\TicketsTopTool;
 use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
 use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
+use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
 use Stringable;
 
@@ -114,6 +116,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $partes[] = trim($this->memoriaContexto);
         }
 
+        // UC-JUNICA-33 — o que a pessoa salvou na tela ao lado desde a última resposta.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $partes[] = $salvo;
+        }
+
         return implode("\n\n", $partes);
     }
 
@@ -180,6 +187,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $orcamento;
         }
 
+        $rascunho = $this->toolDoRascunho($businessId);
+        if ($rascunho !== null) {
+            $tools[] = $rascunho;
+        }
+
         return $tools;
     }
 
@@ -205,6 +217,26 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
 
         return $this->orcamentoDisponivel ? new OrcamentoPelaConversaTool($businessId, $userId) : null;
+    }
+
+    /**
+     * Etapa 2 da tela única (UC-JUNICA-34) — a Jana preenche a mudança e a pessoa salva na tela ao lado.
+     * Só com a chave `useJanaRascunhoAoLado` e as telas ao lado ligadas na empresa, e com usuário na
+     * conversa. A permissão de mudar o registro é conferida pelo módulo dono, para esta pessoa.
+     */
+    protected function toolDoRascunho(int $businessId): ?PreencherAoLadoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return PreencherAoLadoTool::ligada($businessId) ? new PreencherAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /**
@@ -274,11 +306,14 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temMotor = false;
         $temConsulta = false;
         $temOrcamento = false;
+        $temRascunho = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
             } elseif ($tool instanceof OrcamentoPelaConversaTool) {
                 $temOrcamento = true;
+            } elseif ($tool instanceof PreencherAoLadoTool) {
+                $temRascunho = true;
             } else {
                 $temConsulta = true;
             }
@@ -316,6 +351,17 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             área em m²), quantidade e acabamentos. NUNCA invente nem calcule preço: o valor vem da
             ferramenta. Se ela devolver uma pergunta, repasse ao dono. O orçamento só é gravado depois
             do sim dele no cartão; nunca diga que gravou, enviou ou mandou o orçamento ao cliente.
+            PROMPT;
+        }
+
+        // Etapa 2 da tela única — só quando a tool de preencher foi de fato declarada (chave + usuário).
+        if ($temRascunho) {
+            $partes[] = <<<PROMPT
+            MUDAR UM REGISTRO (você preenche, a pessoa salva):
+            Quando a pessoa pedir para mudar um registro (ex.: mandar uma OS para a próxima etapa), use a
+            ferramenta de preencher com as palavras dela. Ela abre a tela do registro ao lado, com o antes e
+            o depois marcados. NUNCA diga que mudou ou salvou: diga o que preencheu e que ela confere e toca
+            em Salvar. Se a ferramenta devolver erro, repasse com as palavras dela.
             PROMPT;
         }
 
@@ -515,6 +561,32 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $lastIdx = count($blocks) - 1;
         $blocks[$lastIdx]['cache_control'] = PromptCacheConfig::cacheControlMarker();
 
+        // UC-JUNICA-33 — muda a cada salvar: vai DEPOIS do marcador, fora do prefixo cacheado.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $blocks[] = ['type' => 'text', 'text' => $salvo];
+        }
+
         return $blocks;
+    }
+
+    /**
+     * O que a pessoa salvou na tela ao lado depois da última resposta (UC-JUNICA-33), para a Jana usar o dado
+     * novo e não o de antes. Vazio quando não houve nada.
+     */
+    protected function salvoAoLado(): string
+    {
+        try {
+            $notas = MudouAoLado::desdeAUltimaResposta($this->conversa);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '';
+        }
+        if ($notas === []) {
+            return '';
+        }
+
+        return "SALVO PELA PESSOA NA TELA AO LADO DEPOIS DA SUA ÚLTIMA RESPOSTA (já gravado pelo módulo; use estes valores, não os de antes):\n- "
+            .implode("\n- ", $notas);
     }
 }

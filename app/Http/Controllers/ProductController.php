@@ -309,6 +309,8 @@ class ProductController extends Controller
                     'rotulos_campos' => $this->rotulosCamposProduto(),
                     // UC-PIDX-31: o filtro "Natureza fiscal" só existe com o módulo Fiscal.
                     'natureza_fiscal' => app()->bound(\App\Contracts\Fiscal\NaturezaDoProduto::class),
+                    // UC-PIDX-58: o filtro "A conferir" só aparece em empresa com aviso em aberto.
+                    'a_conferir' => \App\Domain\Produto\Conferencias::temPendentes((int) $business_id),
                     // UC-PIDX-44 (CV1): as opções do filtro "Uso". "Material" só com a Fabricação (receitas) e
                     // "Serviço" só com o módulo Fiscal (natureza); com uma opção só, a tela não mostra o filtro.
                     'usos' => array_values(array_filter([
@@ -514,6 +516,11 @@ class ProductController extends Controller
             $products->where(fn ($w) => $w->whereRaw("products.ncm NOT REGEXP '^[0-9]{8}$'")->orWhere('products.ncm', '00000000'));
         }
 
+        // UC-PIDX-58: só produtos com aviso "a conferir" em aberto (migração do Delphi).
+        if (! empty($f['a_conferir']) && \App\Domain\Produto\Conferencias::disponivel()) {
+            \App\Domain\Produto\Conferencias::filtrarPendentes($products);
+        }
+
         // UC-PIDX-44 (CV1): "Uso". Material = o produto que entra como insumo em alguma receita da Fabricação;
         // Serviço = natureza fiscal "servico" decidida pelo contador (UC-PIDX-31); Para vender = nem um nem
         // outro. Sem o módulo de onde vem a lista, aquela opção não filtra nada (a tela nem a oferece).
@@ -603,6 +610,8 @@ class ProductController extends Controller
             'abaixo_do_alerta' => request()->boolean('abaixo_do_alerta'),
             // UC-PIDX-42: "Falta NCM", e o link do card de Saúde fiscal (produto_sem_ncm). Só a lista React manda.
             'falta_ncm' => request()->boolean('falta_ncm'),
+            // UC-PIDX-58: só produtos com aviso "a conferir" em aberto. Só a lista React manda.
+            'a_conferir' => request()->boolean('a_conferir'),
             // UC-PIDX-44 (CV1): "Uso" — Para vender, Material ou Serviço. Só a lista React manda.
             'uso' => in_array(request()->input('uso'), ['vender', 'material', 'servico'], true) ? (string) request()->input('uso') : null,
             // Aba ativa (protótipo: "Todos os produtos" | "Relatório de estoque") e a página da aba de estoque.
@@ -934,6 +943,11 @@ class ProductController extends Controller
                 'nao_para_venda' => (bool) $produto->not_for_selling,
                 'garantia' => $garantia ? (string) $garantia->display_name : null,
                 'tempo_preparo' => $preparo !== null ? (int) $preparo : null,
+                // UC-PIDX-56: o tipo do item e como o tipo veio do Delphi (null quando não veio).
+                'tipo_item' => \App\Domain\Produto\TipoDoItem::normalizar($produto->getAttribute('tipo_item')),
+                'tipo_origem' => \App\Domain\Produto\TipoDoItem::origem($produto->getAttribute('tipo_origem_nome'), $produto->getAttribute('tipo_origem_modelo')),
+                // UC-PIDX-58: os avisos "a conferir", em aberto primeiro e os conferidos como histórico.
+                'conferencias' => \App\Domain\Produto\Conferencias::doProduto($business_id, $id),
                 'descricao' => trim(strip_tags((string) ($produto->product_description ?? ''))),
                 'campos' => $campos,
             ],
@@ -1784,6 +1798,8 @@ class ProductController extends Controller
             : [];
 
         $idsDaPagina = array_values(array_map('intval', $pagina->getCollection()->pluck('id')->all()));
+        // UC-PIDX-58: quantos avisos "a conferir" em aberto cada produto da página tem.
+        $aConferir = \App\Domain\Produto\Conferencias::pendentesPorProduto($business_id, $idsDaPagina);
         // UC-PIDX-30: requisição de compra aberta (sem permissão de ver requisições a chave não vem).
         $requisicoes = $this->requisicoesAbertasDosProdutos($business_id, $idsDaPagina);
 
@@ -1810,7 +1826,7 @@ class ProductController extends Controller
         // UC-PIDX-39 (CV2): a unidade maior em que o material também é contado (ex.: Rolo = 80 m²).
         $embalagens = $this->embalagensDosProdutos($business_id, $pagina->getCollection());
 
-        $pagina->through(function ($row) use ($podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens) {
+        $pagina->through(function ($row) use ($podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens, $aConferir) {
             $controla = (bool) $row->enable_stock;
             $estoque = $controla ? (float) ($row->current_stock ?? 0) : null;
             $alerta = $row->alert_quantity === null ? null : (float) $row->alert_quantity;
@@ -1867,6 +1883,9 @@ class ProductController extends Controller
             }
             if ($naturezas !== null) {
                 $linha['natureza_fiscal'] = $naturezas[(int) $row->id]['natureza'] ?? 'mercadoria';
+            }
+            if (isset($aConferir[(int) $row->id])) {
+                $linha['a_conferir'] = $aConferir[(int) $row->id];
             }
             if ($podeVerCusto) {
                 $linha['compra_min'] = (float) $row->min_purchase_price;
@@ -2336,6 +2355,18 @@ class ProductController extends Controller
      * Fora do `try` de store()/update(): o `catch (\Exception)` deles engoliria a
      * ValidationException num redirect genérico. Ausente ou vazia ⇒ não valida e não grava.
      */
+    /**
+     * Tipo do item (`products.tipo_item`). Só a tela React manda o campo, e só quando a pessoa mexe
+     * nele: vazio é "não informado"; fora da lista é recusado. Fora do `try`, como a origem.
+     */
+    protected function validarTipoDoItem(Request $request): void
+    {
+        $request->validate(
+            ['tipo_item' => ['sometimes', 'nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Domain\Produto\TipoDoItem::OPCOES))]],
+            ['tipo_item.in' => 'Escolha um tipo do item da lista.'],
+        );
+    }
+
     protected function validarOrigemMercadoria(Request $request): void
     {
         $request->validate(
@@ -2631,6 +2662,24 @@ class ProductController extends Controller
         $this->registrarArmazenagem($product, $antes);
 
         return back()->with('status', ['success' => 1, 'msg' => 'Locais de armazenagem salvos.']);
+    }
+
+    /**
+     * UC-PIDX-58: marca um aviso "a conferir" do produto como conferido (quem e quando). Só
+     * `product.update`; aviso de outro produto ou de outra empresa: 404 (Tier 0). O aviso fica como
+     * histórico, e conferir de novo não muda quem conferiu.
+     */
+    public function conferirAviso(Request $request, $id, $conferencia)
+    {
+        if (! auth()->user()->can('product.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+        $business_id = (int) $request->session()->get('user.business_id');
+        $product = Product::where('business_id', $business_id)->where('id', $id)->firstOrFail();
+        $ok = \App\Domain\Produto\Conferencias::conferir($business_id, (int) $product->id, (int) $conferencia, (int) auth()->id());
+        abort_unless($ok, 404);
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Aviso marcado como conferido.']);
     }
 
     /**
@@ -3206,6 +3255,10 @@ class ProductController extends Controller
                     'tax' => $product->tax,
                     'taxType' => $product->tax_type ?? 'exclusive',
                     'origemMercadoria' => (int) ($product->origem_mercadoria ?? 0),
+                    // UC-PEDIT-37: o tipo do item (null = não informado) e, só leitura, como o tipo
+                    // veio do Delphi (null quando o produto não veio de lá).
+                    'tipoItem' => \App\Domain\Produto\TipoDoItem::normalizar($product->getAttribute('tipo_item')),
+                    'tipoOrigem' => \App\Domain\Produto\TipoDoItem::origem($product->getAttribute('tipo_origem_nome'), $product->getAttribute('tipo_origem_modelo')),
                     'ncm' => (string) ($product->ncm ?? ''),
                     'cest' => (string) ($product->cest ?? ''),
                     'pesoLiquido' => $product->peso_liquido ?? null,
@@ -3317,6 +3370,7 @@ class ProductController extends Controller
         abort_if($alvo->estaExcluido(), 409, Product::MSG_EXCLUIDO);
 
         $this->validarOrigemMercadoria($request);
+        $this->validarTipoDoItem($request);
         $this->validarNcm($request);
         $this->validarCest($request);
         $this->validarPesoEDimensoes($request);
@@ -3361,6 +3415,10 @@ class ProductController extends Controller
             // pode zerar a origem que alguém escolheu na tela React).
             if ($request->filled('origem_mercadoria')) {
                 $product->origem_mercadoria = (int) $request->input('origem_mercadoria');
+            }
+            // Tipo do item: só muda quando o campo vem (o Blade não manda). Vazio = não informado.
+            if ($request->has('tipo_item')) {
+                $product->setAttribute('tipo_item', \App\Domain\Produto\TipoDoItem::normalizar($request->input('tipo_item')));
             }
             // NCM (UC-PEDIT-11): só muda quando o campo vem. O Blade não manda, e a tela React só
             // manda quando a pessoa mexeu no NCM. Vazio é "sem NCM": volta ao '0' da coluna.

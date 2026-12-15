@@ -457,11 +457,15 @@ function DrawerGateway({ gateway, onClose }) {
                 </>
               )}
               {d.key === 'c6' && (
-                <div className="grid grid-cols-3 gap-3">
-                  <Field label="Agência"><input defaultValue="0001" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
-                  <Field label="Conta"><input defaultValue="12440-3" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
-                  <Field label="Código cliente"><input defaultValue="4892331" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
-                </div>
+                <>
+                  <Field label="Client ID"><input defaultValue="c6-parceiro-oimpresso" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
+                  <Field label="Client Secret"><input type="password" defaultValue="•••••••••••••••• (criptografado)" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <FileField label="Certificado .crt" hint="o arquivo do C6 vem sem extensão: renomeie para .crt" />
+                    <FileField label="Chave .key" hint="renomeie para .key · nunca exibida" />
+                  </div>
+                  <Field label="Chave Pix aleatória (opcional)"><input placeholder="cadastrada no C6 · põe o Pix no boleto" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
+                </>
               )}
               {d.key === 'asaas' && (
                 <Field label="API Key">
@@ -756,11 +760,15 @@ function SheetNovoGateway({ onClose }) {
                 <Field label="API Key"><input type="password" placeholder="$aact_..." className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
                 <Field label="Webhook secret"><input type="password" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
               </>}
-              {d?.key === 'c6' && <div className="grid grid-cols-3 gap-3">
-                <Field label="Agência"><input className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
-                <Field label="Conta"><input className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
-                <Field label="Código cliente"><input className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
-              </div>}
+              {d?.key === 'c6' && <>
+                <Field label="Client ID"><input className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
+                <Field label="Client Secret"><input type="password" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField label="Certificado .crt" />
+                  <FileField label="Chave .key" />
+                </div>
+                <Field label="Chave Pix aleatória (opcional)"><input className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono" /></Field>
+              </>}
               {d?.key === 'bcb_pix' && <>
                 <Field label="CNPJ recebedor"><input placeholder="12.345.678/0001-90" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
                 <div className="grid grid-cols-2 gap-3">

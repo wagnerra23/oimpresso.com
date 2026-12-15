@@ -4,6 +4,7 @@ namespace Modules\Jana\Http\Controllers;
 
 use App\Contracts\Motor\TelaDoDono;
 use App\Services\FeatureFlagService;
+use App\Services\Jana\RascunhosAoLado;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,6 +15,7 @@ use Modules\Jana\Services\BuscaNasConversas;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 
 /**
  * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
@@ -74,6 +76,43 @@ class TelaUnicaController extends ChatController
         abort_if($ficha === null, 404);
 
         return response()->json($ficha->paraTela());
+    }
+
+    /**
+     * A pessoa salvou na tela ao lado: a conversa recebe a linha do que mudou (UC-JUNICA-33). O "depois" é a
+     * ficha relida agora pelo módulo dono, com a permissão da pessoa; conversa e registro só os dela.
+     */
+    public function mudouAoLado(Request $request, FichasAoLado $fichas, MudouAoLado $mudou, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(RegistrosCitados::ligada($businessId), 404);
+        $dados = $request->validate([
+            'tipo' => ['required', 'string', 'max:40'],
+            'registro' => ['required', 'integer', 'min:1'],
+            'antes' => ['present', 'array', 'max:40'],
+            'antes.*.chave' => ['required', 'string', 'max:60'],
+            'antes.*.valor' => ['present', 'nullable', 'string', 'max:500'],
+        ]);
+        $conversa = Conversa::where('business_id', $businessId)->where('user_id', auth()->id())->findOrFail($id);
+        $ficha = $fichas->abrir($request->user(), $businessId, $dados['tipo'], (int) $dados['registro']);
+        abort_if($ficha === null, 404);
+
+        $antes = array_map(fn (array $c) => ['chave' => $c['chave'], 'valor' => (string) ($c['valor'] ?? '')], $dados['antes']);
+        $linha = $mudou->registrar($conversa, $ficha, $antes);
+
+        return response()->json(['linha' => $linha, 'ficha' => $ficha->paraTela()], $linha === null ? 200 : 201);
+    }
+
+    /**
+     * Descartar o rascunho da Jana (UC-JUNICA-34): só o aberto da própria pessoa, na própria empresa.
+     * O registro não muda. Não é dela, de outra empresa ou já fechado: 404, sem dizer qual.
+     */
+    public function descartarRascunho(Request $request, RascunhosAoLado $rascunhos, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless($businessId > 0 && $rascunhos->fechar($businessId, (int) auth()->id(), $id, 'descartado'), 404);
+
+        return response()->json(['ok' => true]);
     }
 
     /** "Procurar conversas": título e mensagens, só da própria pessoa na própria empresa. */
