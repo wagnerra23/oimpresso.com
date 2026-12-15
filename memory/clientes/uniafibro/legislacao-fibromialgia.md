@@ -101,7 +101,7 @@ listadas.
 | Lei 11.281/2024 | Prioridade (filas, estacionamento, eventos, assento no transporte); carteira grátis, válida 5 anos, emitida em 30 dias | Em vigor desde 30/07/2024 | Ver. Josimar Pereira (Mamá) | 🟢 [CMF](https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/99445) |
 | Lei 11.252/2024 | Mesmos direitos da pessoa com deficiência no município | Em vigor desde 10/06/2024 | Ver. Gabriel Meurer | 🟢 [CMF](https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/98663) |
 | Lei 10.941/2022 | Dia Municipal, 12 de maio | Em vigor desde 16/12/2022 | Ver. Afrânio Boppré | 🟢 [CMF](https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/88239) |
-| Ato da Presidência 013/2021 | Frente Parlamentar da Fibromialgia | Criada em 16/02/2021 | Ver. Josimar Pereira (Mamá) | 🟢 |
+| Ato da Presidência 013/2021 | Frente Parlamentar da Fibromialgia (não cria direito; é canal na Câmara) | Criada em 16/02/2021, na legislatura 2021–2024; **confirmar se foi recriada em 2025** antes de citar | Ver. Josimar Pereira (Mamá) | 🟢 |
 | [PL 20.058/2026](https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/117305) | Amplia a Lei 11.281 | Parecer da Procuradoria em 28/08/2026 | Ver. João Padilha | 🟢 |
 
 Em 2025 a vereadora Ingrid Sateré Mawé pediu audiência pública sobre a regulamentação da Lei 15.176

@@ -480,7 +480,7 @@ return [
         'nivel' => 'municipal', 'uf' => 'SC', 'cidade' => 'Florianópolis', 'numero' => 'Ato da Presidência 013/2021', 'data' => '16/02/2021',
         'titulo' => 'Frente Parlamentar da Fibromialgia',
         'resumo' => 'Cria a Frente Parlamentar da Fibromialgia na Câmara.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.cmf.sc.gov.br/', 'nota' => 'Conferido em 15/12/2026',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.cmf.sc.gov.br/', 'nota' => 'Conferido em 15/12/2026. Criada na legislatura 2021–2024: confirmar com o gabinete do Ver. Josimar Pereira (Mamá) se foi recriada em 2025 antes de citar',
     ],
     [
         'nivel' => 'municipal', 'uf' => 'SC', 'cidade' => 'Palhoça', 'numero' => 'Lei 5.426', 'data' => '2024',
