@@ -63,7 +63,7 @@ Não há isenção de IR para fibromialgia: a Lei 7.713/1988 não foi alterada.
 | Deliberações 451 e 452/CIB/2024 | Cofinanciamento dos serviços de reabilitação por macrorregião (451) e das equipes de APS para dor crônica (452, retificada em 08/05/2025) | Vigentes | CIB/SES-SC | 🟢 resposta SES |
 | Nota Técnica 01/2025 DAPS/GAPPS | Dor crônica na APS, com foco nas práticas integrativas | Vigente | SES-SC | 🟢 resposta SES |
 | Nota Técnica Conjunta 001/2026 SES/FCEE (27/10/2026) | Avaliação na APS (eSF com eMulti), no mínimo 2 profissionais de áreas diferentes, um médico; Laudo de Avaliação Biopsicossocial (IFBr-M/CIF); impedimento de longo prazo de pelo menos 2 anos | Vigente | SES e FCEE | 🟢 [FCEE](https://www.fcee.sc.gov.br/informacoes/legislacao/2483-nota-tecnica-conjunta-n-001-2026-ses-e-fcee/file) |
-| Lei 19.136/2024 (19/12/2024) | Cannabis medicinal pelo SUS estadual para patologias em que comprovadamente funcione. **O texto não cita fibromialgia** (só a Agência Alesc liga as duas) | Vigente 90 dias após a publicação; regulamento: Decreto 988/2025 (não lido) | Dep. Paulinha | 🟢 [SES](https://www.saude.sc.gov.br/index.php/pt/legislacao/legislacao-geral/leis/lei-n-19-136-de-19-12-2024/download) |
+| Lei 19.136/2024 (19/12/2024) | Cannabis medicinal pelo SUS estadual para patologias em que comprovadamente funcione. **O texto não cita fibromialgia** (só a Agência Alesc liga as duas) e não traz lista de doenças | Vigente 90 dias após a publicação. O **Decreto 988/2025** (15/05/2025) deixa o acesso para portaria da SES. Pela imprensa, a portaria só atende epilepsia, síndromes epilépticas e esclerose tuberosa: **fibromialgia e dor crônica ficaram de fora**, e associações com autorização judicial também. Ampliar indicação tem processo próprio na SES (Nota Informativa 01/2025 DIAF/SAS/SES). Texto do decreto e da portaria não lidos; situação em 2026 não confirmada | Dep. Paulinha | 🟢 lei [SES](https://www.saude.sc.gov.br/index.php/pt/legislacao/legislacao-geral/leis/lei-n-19-136-de-19-12-2024/download) · 🟡 decreto [LegisWeb](https://www.legisweb.com.br/legislacao/?id=478145) · [SES canabidiol](https://saude.sc.gov.br/index.php/pt/servicos/assistencia-farmaceutica-diaf/componente-especializado-da-assistencia-farmaceutica-ceaf/protocolo-de-uso/canabidiol) · [ND Mais](https://ndmais.com.br/saude/deputados-criticam-decreto-de-fornecimento-gratuito-de-medicamentos-a-base-de-canabidiol-em-sc/) |
 | Lei 19.406/2025 (PL 108/2025) | Utilidade pública da ACPFA (Joinville) | Lei de 20/08/2025, DOE 22.581 de 21/08/2025 | Dep. Maurício Peixer | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/zeLO6/tramitacoes) |
 | Lei 19.025/2024 (PL 113/2024) | Utilidade pública da AFICOR (Concórdia) | Lei de 24/07/2024, DOE 22.317 de 26/07/2024 | Dep. Neodi Saretta | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/NOD6a/tramitacoes) |
 | Lei 16.836/2015 (PL 086/2015) | Dia Estadual de Conscientização, 12 de maio | **Revogada por consolidação.** O calendário oficial vigente é a **Lei 18.531/2022** (as Leis 18.862 e 19.417 alteram o anexo dela); não foi confirmado se o 12 de maio está lá | Dep. Jean Kuhlmann | 🟢 Agência Alesc |
@@ -171,7 +171,7 @@ municipal não achada. Projetos estaduais em 2026: nenhum achado.
 
 1. Palhoça 5.426/2024 e projetos de Biguaçu: os sites das Câmaras (cmp.sc.gov.br, cmb.sc.gov.br) não abriram na pesquisa.
 2. São José: o Decreto 19.347/2023 e o prazo de até 30 dias (digital e física) aparecem numa página da Prefeitura; o órgão emissor segue sem confirmação. PL 160/2025: não se sabe se virou lei.
-3. SC: se o 12 de maio está no anexo da Lei 18.531/2022; texto do Decreto 988/2025 (cannabis); data do Decreto 798/2024; se houve recurso ao STF contra o acórdão da ADI da Lei 18.928.
+3. SC: se o 12 de maio está no anexo da Lei 18.531/2022; texto do Decreto 988/2025 e da portaria da SES que lista as doenças atendidas com cannabis, e se mudou em 2026 (caminho para incluir a fibromialgia: pedido de ampliação na SES com estudo publicado); data do Decreto 798/2024; se houve recurso ao STF contra o acórdão da ADI da Lei 18.928.
 4. Risco jurídico: as Leis 6.391/2024 (São José) e 11.252/2024 (Florianópolis) dão direitos de PcD no município. A lei de Joinville caiu no TJSC; não foi achada ação contra estas duas, mas a busca não foi aprofundada.
 5. Federal: conferir no Planalto as Leis 15.422/2026 e 14.624/2023 (estão como "em verificação" na biblioteca).
 6. A Agência Alesc atribui à Lei 18.862 o projeto e o Diário Oficial da 19.406. Vale o e-Legis: PL 104/2023, DOE 22.195-A.
@@ -401,6 +401,10 @@ Versões antigas das seções revisadas, como estavam. Servem para saber o que j
 | [PL 108/2019](https://portalelegis.alesc.sc.gov.br/proposicoes/zwpaK/tramitacoes) | Atendimento prioritário | Parado na Comissão de Trabalho desde 2019 | Dep. Jerry Comper |
 | [PL 622/2025](https://portalelegis.alesc.sc.gov.br/proposicoes/KAlgn/tramitacoes) | Jornada reduzida para servidor estadual | Arquivado em 22/10/2025 (parecer contrário da CCJ) | Dep. Maurício Peixer |
 | PL 328/2023 · PL 185/2023 | Carteira estadual | Arquivados (resolvido pela Lei 18.928) | Dep. Lucas Neves · dep. Maurício Peixer |
+
+#### SC — Lei 19.136/2024, linha da seção 2 antes de 15/12/2026 (decreto ainda não pesquisado)
+
+| Lei 19.136/2024 (19/12/2024) | Cannabis medicinal pelo SUS estadual para patologias em que comprovadamente funcione. **O texto não cita fibromialgia** (só a Agência Alesc liga as duas) | Vigente 90 dias após a publicação; regulamento: Decreto 988/2025 (não lido) | Dep. Paulinha | 🟢 SES |
 
 #### MS — versão 1 (levantamento da AFIBROVIDAMS, antes da revisão de 15/12/2026)
 
