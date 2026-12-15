@@ -64,4 +64,30 @@ describe('registros da resposta no chat da Jana', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeTruthy());
     expect(visto).not.toHaveBeenCalled();
   });
+
+  it('UC-JUNICA-31: um só pedido para abrir (`abrir: true`) abre a tela sozinho; os botões continuam', async () => {
+    stream(fim([
+      { tipo: 'os_grafica', id: 4, rotulo: 'OS 4', abrir: true },
+      { tipo: 'cliente', id: 5, rotulo: 'Fictício' },
+    ]));
+    const abrir = vi.fn();
+    const visto = vi.fn((l: { rotulo: string }[]) => <p>{l.map((r) => r.rotulo).join(',')}</p>);
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto registrosDaResposta={visto} abrirSozinho={abrir} />);
+    await perguntar('mostra a OS 4');
+    await screen.findByText('OS 4,Fictício');
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(abrir).toHaveBeenCalledWith({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true });
+  });
+
+  it('UC-JUNICA-31: vários candidatos (sem `abrir`) só viram botões: a Jana pergunta, a tela não escolhe', async () => {
+    stream(fim([
+      { tipo: 'os_grafica', id: 4, rotulo: 'OS 4' },
+      { tipo: 'os_grafica', id: 9, rotulo: 'OS 4 de 2025', abrir: 'sim' },
+    ]));
+    const abrir = vi.fn();
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto registrosDaResposta={(l) => <p>{l.length} botões</p>} abrirSozinho={abrir} />);
+    await perguntar('mostra a OS 4');
+    await screen.findByText('2 botões');
+    expect(abrir).not.toHaveBeenCalled();
+  });
 });
