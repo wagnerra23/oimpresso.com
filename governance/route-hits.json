@@ -14,32 +14,52 @@
     "sample_rate": 1,
     "rotas": {
         "/": {
-            "hits": 235,
-            "ultima_data": "2026-12-03"
+            "hits": 165,
+            "ultima_data": "2026-12-12"
+        },
+        "associacoes.dossie": {
+            "hits": 11,
+            "ultima_data": "2026-12-09"
+        },
+        "associacoes.lista": {
+            "hits": 2,
+            "ultima_data": "2026-12-09"
         },
         "backup.index": {
-            "hits": 5,
+            "hits": 4,
             "ultima_data": "2026-11-27"
         },
         "business.getRegister": {
-            "hits": 1,
-            "ultima_data": "2026-11-07"
+            "hits": 2,
+            "ultima_data": "2026-12-12"
         },
         "c/blogs": {
-            "hits": 1,
-            "ultima_data": "2026-11-22"
+            "hits": 2,
+            "ultima_data": "2026-12-10"
         },
         "client.index": {
             "hits": 1,
             "ultima_data": "2026-11-19"
         },
         "cliente.autosave.identificacao": {
-            "hits": 1,
-            "ultima_data": "2026-11-25"
+            "hits": 15,
+            "ultima_data": "2026-12-10"
+        },
+        "cliente.autosave.papeis": {
+            "hits": 7,
+            "ultima_data": "2026-12-10"
+        },
+        "cliente.draft.create": {
+            "hits": 5,
+            "ultima_data": "2026-12-10"
+        },
+        "cliente.enderecos.index": {
+            "hits": 5,
+            "ultima_data": "2026-12-10"
         },
         "cliente.index": {
-            "hits": 4,
-            "ultima_data": "2026-12-03"
+            "hits": 85,
+            "ultima_data": "2026-12-14"
         },
         "cliente.lookup.cnpj": {
             "hits": 1,
@@ -50,8 +70,12 @@
             "ultima_data": "2026-11-17"
         },
         "cms.contact.us": {
-            "hits": 5,
-            "ultima_data": "2026-11-25"
+            "hits": 3,
+            "ultima_data": "2026-12-10"
+        },
+        "comunicacao-visual.materiais": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
         },
         "comvis.api.instalacoes.comprovante": {
             "hits": 1,
@@ -70,40 +94,48 @@
             "ultima_data": "2026-11-21"
         },
         "consent.store": {
-            "hits": 4,
+            "hits": 2,
             "ultima_data": "2026-11-20"
         },
         "consulta-os.index": {
-            "hits": 7,
-            "ultima_data": "2026-11-20"
+            "hits": 4,
+            "ultima_data": "2026-12-12"
+        },
+        "contacts.index": {
+            "hits": 2,
+            "ultima_data": "2026-12-10"
+        },
+        "contacts.show": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
         },
         "contacts.store": {
-            "hits": 4,
+            "hits": 1,
             "ultima_data": "2026-11-17"
         },
         "contacts/customers": {
-            "hits": 81,
+            "hits": 18,
             "ultima_data": "2026-11-27"
         },
         "contacts/update-status/{id}": {
-            "hits": 2,
-            "ultima_data": "2026-11-18"
+            "hits": 3,
+            "ultima_data": "2026-12-10"
         },
         "financeiro.caixa.index": {
-            "hits": 1,
-            "ultima_data": "2026-12-03"
+            "hits": 8,
+            "ultima_data": "2026-12-14"
         },
         "financeiro.contas-receber.index": {
-            "hits": 1,
-            "ultima_data": "2026-12-03"
+            "hits": 3,
+            "ultima_data": "2026-12-09"
         },
         "financeiro.unificado.index": {
-            "hits": 1,
-            "ultima_data": "2026-12-03"
+            "hits": 8,
+            "ultima_data": "2026-12-14"
         },
         "financeiro.unificado.saldo-sparkline": {
-            "hits": 1,
-            "ultima_data": "2026-12-03"
+            "hits": 8,
+            "ultima_data": "2026-12-14"
         },
         "fiscal.dfe.index": {
             "hits": 1,
@@ -117,17 +149,13 @@
             "hits": 1,
             "ultima_data": "2026-11-27"
         },
-        "fisio.portal.app": {
-            "hits": 2,
-            "ultima_data": "2026-11-12"
-        },
         "follow-ups.index": {
             "hits": 1,
             "ultima_data": "2026-11-26"
         },
         "get-total-unread": {
-            "hits": 912,
-            "ultima_data": "2026-11-27"
+            "hits": 669,
+            "ultima_data": "2026-12-10"
         },
         "governance.admin.dashboard.legacy": {
             "hits": 2,
@@ -138,12 +166,16 @@
             "ultima_data": "2026-11-19"
         },
         "home": {
-            "hits": 36,
-            "ultima_data": "2026-12-03"
+            "hits": 31,
+            "ultima_data": "2026-12-14"
         },
         "jana.index": {
-            "hits": 3,
+            "hits": 2,
             "ultima_data": "2026-11-22"
+        },
+        "labels/show": {
+            "hits": 1,
+            "ultima_data": "2026-12-10"
         },
         "leads.index": {
             "hits": 1,
@@ -154,24 +186,20 @@
             "ultima_data": "2026-11-18"
         },
         "login": {
-            "hits": 388,
-            "ultima_data": "2026-12-04"
+            "hits": 391,
+            "ultima_data": "2026-12-14"
         },
         "modules/data/get-pos-details": {
-            "hits": 7,
+            "hits": 5,
             "ultima_data": "2026-11-20"
         },
         "nfe-brasil.api.transactions.emissoes": {
-            "hits": 4,
+            "hits": 3,
             "ultima_data": "2026-11-25"
         },
         "nfe-brasil.api.transactions.nfe-status": {
             "hits": 1,
             "ultima_data": "2026-11-25"
-        },
-        "nfe-brasil.api.transactions.separacao": {
-            "hits": 1,
-            "ultima_data": "2026-11-07"
         },
         "nfe-brasil.certificado.status": {
             "hits": 1,
@@ -193,85 +221,85 @@
             "hits": 1,
             "ultima_data": "2026-11-22"
         },
+        "nucleo-paciente/install": {
+            "hits": 2,
+            "ultima_data": "2026-12-12"
+        },
         "old": {
-            "hits": 5,
+            "hits": 4,
             "ultima_data": "2026-11-27"
         },
         "password.request": {
-            "hits": 4,
-            "ultima_data": "2026-11-17"
+            "hits": 2,
+            "ultima_data": "2026-12-12"
         },
         "ponto.aprovacoes.index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "ponto.banco-horas.index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "ponto.dashboard": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
-        },
-        "ponto.escalas.create": {
-            "hits": 1,
-            "ultima_data": "2026-11-11"
+            "hits": 16,
+            "ultima_data": "2026-12-14"
         },
         "ponto.espelho.index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
-        },
-        "ponto.fechamento": {
-            "hits": 1,
-            "ultima_data": "2026-11-07"
+            "hits": 16,
+            "ultima_data": "2026-12-14"
         },
         "ponto.importacoes.index": {
-            "hits": 3,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "ponto.intercorrencias.index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "ponto.mobile": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "ponto.relatorios.index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "pos.store": {
-            "hits": 29,
+            "hits": 11,
             "ultima_data": "2026-11-27"
         },
         "pos.update": {
-            "hits": 8,
+            "hits": 5,
             "ultima_data": "2026-11-20"
         },
         "pricing": {
             "hits": 3,
-            "ultima_data": "2026-11-20"
+            "ultima_data": "2026-12-09"
         },
-        "producao.ordens.arte.vigente": {
+        "producao.linha.index": {
             "hits": 1,
-            "ultima_data": "2026-11-08"
+            "ultima_data": "2026-12-10"
         },
-        "production.index": {
-            "hits": 5,
-            "ultima_data": "2026-11-12"
-        },
-        "products.edit": {
+        "producao.painel.index": {
             "hits": 1,
-            "ultima_data": "2026-11-12"
+            "ultima_data": "2026-12-10"
+        },
+        "products.create": {
+            "hits": 15,
+            "ultima_data": "2026-12-10"
         },
         "products.index": {
-            "hits": 131,
-            "ultima_data": "2026-11-27"
+            "hits": 87,
+            "ultima_data": "2026-12-10"
         },
         "products.show": {
-            "hits": 14,
+            "hits": 8,
             "ultima_data": "2026-11-20"
+        },
+        "products.store": {
+            "hits": 14,
+            "ultima_data": "2026-12-10"
         },
         "products.unificado.index": {
             "hits": 1,
@@ -281,53 +309,69 @@
             "hits": 1,
             "ultima_data": "2026-11-19"
         },
+        "products/get_variation_template": {
+            "hits": 13,
+            "ultima_data": "2026-12-10"
+        },
         "products/list": {
-            "hits": 146,
+            "hits": 69,
             "ultima_data": "2026-11-27"
+        },
+        "products/product_form_part": {
+            "hits": 14,
+            "ultima_data": "2026-12-10"
         },
         "products/stock-history/{id}": {
             "hits": 2,
             "ultima_data": "2026-11-27"
         },
+        "products/validate_variation_skus": {
+            "hits": 14,
+            "ultima_data": "2026-12-10"
+        },
         "publico.ajuda": {
-            "hits": 1,
-            "ultima_data": "2026-11-25"
+            "hits": 2,
+            "ultima_data": "2026-12-10"
         },
         "publico.privacidade": {
-            "hits": 28,
+            "hits": 12,
             "ultima_data": "2026-11-22"
         },
         "publico.privacidade.fisio": {
-            "hits": 2,
-            "ultima_data": "2026-11-22"
+            "hits": 7,
+            "ultima_data": "2026-12-10"
+        },
+        "purchases.create": {
+            "hits": 6,
+            "ultima_data": "2026-12-10"
+        },
+        "purchases.grade-matrix": {
+            "hits": 14,
+            "ultima_data": "2026-12-10"
         },
         "purchases.index": {
-            "hits": 1,
-            "ultima_data": "2026-11-07"
+            "hits": 8,
+            "ultima_data": "2026-12-10"
+        },
+        "purchases.store": {
+            "hits": 6,
+            "ultima_data": "2026-12-10"
+        },
+        "purchases/get_products": {
+            "hits": 69,
+            "ultima_data": "2026-12-10"
+        },
+        "purchases/get_suppliers": {
+            "hits": 15,
+            "ultima_data": "2026-12-10"
         },
         "recipe.index": {
-            "hits": 6,
+            "hits": 2,
             "ultima_data": "2026-11-22"
         },
         "repair-status": {
-            "hits": 4,
-            "ultima_data": "2026-11-20"
-        },
-        "reports.comissao-por-cliente": {
-            "hits": 2,
-            "ultima_data": "2026-11-12"
-        },
-        "reports/product-sell-grouped-report": {
             "hits": 3,
-            "ultima_data": "2026-11-08"
-        },
-        "reports/product-sell-report": {
-            "hits": 9,
-            "ultima_data": "2026-11-08"
-        },
-        "reports/product-sell-report-with-purchase": {
-            "hits": 3,
-            "ultima_data": "2026-11-08"
+            "ultima_data": "2026-12-12"
         },
         "sell-return.create": {
             "hits": 8,
@@ -342,39 +386,39 @@
             "ultima_data": "2026-11-27"
         },
         "sells-list-json": {
-            "hits": 69,
-            "ultima_data": "2026-12-03"
+            "hits": 35,
+            "ultima_data": "2026-12-14"
         },
         "sells.audit": {
-            "hits": 7,
+            "hits": 5,
             "ultima_data": "2026-11-20"
         },
         "sells.create": {
-            "hits": 31,
-            "ultima_data": "2026-12-03"
+            "hits": 19,
+            "ultima_data": "2026-12-14"
         },
         "sells.edit": {
-            "hits": 25,
+            "hits": 19,
             "ultima_data": "2026-11-20"
         },
         "sells.fsm-actions": {
-            "hits": 8,
+            "hits": 6,
             "ultima_data": "2026-11-20"
         },
         "sells.index": {
-            "hits": 92,
-            "ultima_data": "2026-12-03"
+            "hits": 52,
+            "ultima_data": "2026-12-14"
         },
         "sells.timeline-unified": {
-            "hits": 7,
+            "hits": 5,
             "ultima_data": "2026-11-20"
         },
         "sells/draft-dt": {
-            "hits": 10,
+            "hits": 6,
             "ultima_data": "2026-11-27"
         },
         "sells/drafts": {
-            "hits": 21,
+            "hits": 13,
             "ultima_data": "2026-11-27"
         },
         "sells/pos/get_product_row/{variation_id}/{location_id}": {
@@ -385,16 +429,12 @@
             "hits": 2,
             "ultima_data": "2026-11-20"
         },
-        "sells/{id}/quick-payment": {
-            "hits": 13,
-            "ultima_data": "2026-11-07"
-        },
         "sells/{id}/sheet-data": {
-            "hits": 6,
+            "hits": 4,
             "ultima_data": "2026-11-20"
         },
         "show_invoice": {
-            "hits": 7,
+            "hits": 4,
             "ultima_data": "2026-11-27"
         },
         "site.redirecionar.www-uniafibro-com-br": {
@@ -406,19 +446,19 @@
             "ultima_data": "2026-11-22"
         },
         "uniafibro.home": {
-            "hits": 143,
-            "ultima_data": "2026-12-03"
+            "hits": 68,
+            "ultima_data": "2026-12-10"
         },
         "uniafibro.outros": {
-            "hits": 46,
-            "ultima_data": "2026-11-27"
+            "hits": 44,
+            "ultima_data": "2026-12-09"
         },
         "uniafibro.rede.associacao": {
             "hits": 1,
             "ultima_data": "2026-12-01"
         },
         "uniafibro.www": {
-            "hits": 18,
+            "hits": 4,
             "ultima_data": "2026-11-25"
         },
         "units.index": {
@@ -433,27 +473,83 @@
             "hits": 1,
             "ultima_data": "2026-11-20"
         },
-        "vestuario.remarcacao.index": {
+        "vivafibro.direitos": {
             "hits": 1,
-            "ultima_data": "2026-11-07"
+            "ultima_data": "2026-12-09"
+        },
+        "vivafibro.direitos.pagina": {
+            "hits": 20,
+            "ultima_data": "2026-12-11"
+        },
+        "vivafibro.direitos.pdf": {
+            "hits": 2,
+            "ultima_data": "2026-12-10"
+        },
+        "vivafibro.home": {
+            "hits": 7,
+            "ultima_data": "2026-12-10"
+        },
+        "vivafibro.leis": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
+        },
+        "vivafibro.leis.cidade": {
+            "hits": 2,
+            "ultima_data": "2026-12-09"
+        },
+        "vivafibro.noticias": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
+        },
+        "vivafibro.oportunidades": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
+        },
+        "vivafibro.outros": {
+            "hits": 4,
+            "ultima_data": "2026-12-09"
+        },
+        "vivafibro.rede": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
+        },
+        "vivafibro.rede.associacao": {
+            "hits": 7,
+            "ultima_data": "2026-12-09"
         }
     },
     "pages": {
+        "Associacoes/Dossie": {
+            "hits": 11,
+            "ultima_data": "2026-12-09"
+        },
+        "Associacoes/Index": {
+            "hits": 2,
+            "ultima_data": "2026-12-09"
+        },
+        "Cliente/Index": {
+            "hits": 2,
+            "ultima_data": "2026-12-10"
+        },
+        "Cliente/Show": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
+        },
+        "ComunicacaoVisual/Materiais": {
+            "hits": 1,
+            "ultima_data": "2026-12-09"
+        },
         "ConsultaOs/Index": {
-            "hits": 7,
-            "ultima_data": "2026-11-20"
+            "hits": 4,
+            "ultima_data": "2026-12-12"
         },
         "Financeiro/Caixa/Index": {
-            "hits": 1,
-            "ultima_data": "2026-12-03"
-        },
-        "Financeiro/ContasReceber/Index": {
-            "hits": 1,
-            "ultima_data": "2026-12-03"
+            "hits": 8,
+            "ultima_data": "2026-12-14"
         },
         "Financeiro/Unificado/Index": {
-            "hits": 1,
-            "ultima_data": "2026-12-03"
+            "hits": 8,
+            "ultima_data": "2026-12-14"
         },
         "Fiscal/Dfe": {
             "hits": 1,
@@ -463,20 +559,16 @@
             "hits": 1,
             "ultima_data": "2026-11-27"
         },
-        "Fisio/Public/Portal": {
-            "hits": 2,
-            "ultima_data": "2026-11-12"
-        },
         "Home/Index": {
-            "hits": 36,
-            "ultima_data": "2026-12-03"
+            "hits": 31,
+            "ultima_data": "2026-12-14"
         },
         "Jana/Index": {
-            "hits": 3,
+            "hits": 2,
             "ultima_data": "2026-11-22"
         },
         "Manufacturing/Recipes": {
-            "hits": 6,
+            "hits": 2,
             "ultima_data": "2026-11-22"
         },
         "NfeBrasil/Tributacao/ConfigDefault": {
@@ -496,55 +588,59 @@
             "ultima_data": "2026-11-18"
         },
         "Ponto/Aprovacoes/Index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "Ponto/BancoHoras/Index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "Ponto/Dashboard/Index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
-        },
-        "Ponto/Escalas/Form": {
-            "hits": 1,
-            "ultima_data": "2026-11-11"
+            "hits": 16,
+            "ultima_data": "2026-12-14"
         },
         "Ponto/Espelho/Index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
-        },
-        "Ponto/Fechamento/Index": {
-            "hits": 1,
-            "ultima_data": "2026-11-07"
+            "hits": 16,
+            "ultima_data": "2026-12-14"
         },
         "Ponto/Importacoes/Index": {
-            "hits": 3,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "Ponto/Intercorrencias/Index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "Ponto/Mobile/Index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
         "Ponto/Relatorios/Index": {
-            "hits": 2,
-            "ultima_data": "2026-12-03"
+            "hits": 18,
+            "ultima_data": "2026-12-14"
         },
-        "Produto/Edit": {
+        "Producao/Linha/Index": {
             "hits": 1,
-            "ultima_data": "2026-11-12"
+            "ultima_data": "2026-12-10"
+        },
+        "Producao/Painel/Index": {
+            "hits": 1,
+            "ultima_data": "2026-12-10"
+        },
+        "Produto/Create": {
+            "hits": 15,
+            "ultima_data": "2026-12-10"
+        },
+        "Produto/Etiquetas/Index": {
+            "hits": 1,
+            "ultima_data": "2026-12-10"
         },
         "Produto/Index": {
-            "hits": 131,
-            "ultima_data": "2026-11-27"
+            "hits": 87,
+            "ultima_data": "2026-12-10"
         },
         "Produto/Show": {
-            "hits": 14,
+            "hits": 8,
             "ultima_data": "2026-11-20"
         },
         "Produto/StockHistory": {
@@ -556,56 +652,52 @@
             "ultima_data": "2026-11-27"
         },
         "Sells/Create": {
-            "hits": 31,
-            "ultima_data": "2026-12-03"
+            "hits": 19,
+            "ultima_data": "2026-12-14"
         },
         "Sells/Drafts": {
-            "hits": 21,
+            "hits": 13,
             "ultima_data": "2026-11-27"
         },
         "Sells/Edit": {
-            "hits": 25,
+            "hits": 19,
             "ultima_data": "2026-11-20"
         },
         "Sells/Index": {
-            "hits": 92,
-            "ultima_data": "2026-12-03"
+            "hits": 52,
+            "ultima_data": "2026-12-14"
         },
         "Sells/Show": {
             "hits": 2,
             "ultima_data": "2026-11-20"
         },
         "Site/Blogs": {
-            "hits": 1,
-            "ultima_data": "2026-11-22"
+            "hits": 2,
+            "ultima_data": "2026-12-10"
         },
         "Site/Home": {
-            "hits": 235,
-            "ultima_data": "2026-12-03"
+            "hits": 165,
+            "ultima_data": "2026-12-12"
         },
         "Site/Login": {
-            "hits": 776,
-            "ultima_data": "2026-12-04"
+            "hits": 391,
+            "ultima_data": "2026-12-14"
         },
         "Site/Pricing": {
             "hits": 3,
-            "ultima_data": "2026-11-20"
+            "ultima_data": "2026-12-09"
         },
         "Site/PrivacidadeApp": {
-            "hits": 28,
+            "hits": 12,
             "ultima_data": "2026-11-22"
         },
         "Site/PrivacidadeFisio": {
-            "hits": 2,
-            "ultima_data": "2026-11-22"
+            "hits": 7,
+            "ultima_data": "2026-12-10"
         },
         "Vestuario/Etiquetas/Index": {
             "hits": 1,
             "ultima_data": "2026-11-20"
-        },
-        "Vestuario/Remarcacao/Index": {
-            "hits": 1,
-            "ultima_data": "2026-11-07"
         },
         "governance/Dashboard": {
             "hits": 2,

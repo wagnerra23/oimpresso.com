@@ -50,6 +50,7 @@ Mostrar detalhe completo de uma venda — linhas, pagamentos, frete, atividades 
 - Orçamento aberto (rascunho): faixa com o custo guardado no dia do orçamento ao lado do custo de hoje e as duas margens, e o custo por linha; avisa quando o custo de algum item se afastou mais de 5% (UC-VSHOW-08 · US-SELL-068 · UC-FLX-34). Só para quem tem `view_purchase_price` — sem a permissão, o custo não vai no JSON
 - Seção Entrega na coluna esquerda, junto de Cliente/Veículo, quando o app das lojas gravou o protocolo (`app_entregas`): data, quem recebeu, volumes, itens e a assinatura ou o motivo de não ter. Vem no `detail` deferido, filtrada pelo business da venda (UC-VSHOW-22/23 · US-SELL-073 · UC-FLX-23)
 - Orçamento (rascunho de cotação): faixa dizendo se o cliente abriu o link público, quando (primeira e última) e quantas vezes, ou "ainda não aberto" (UC-VSHOW-20/21 · US-SELL-070 · UC-FLX-04). Venda que não é orçamento não traz a faixa
+- Item de venda importada do Delphi cujo produto não existe mais: aparece na tabela de itens só como texto, com o código e "produto não cadastrado", sem link. Vem no `detail` deferido (`itens_texto`), filtrado pelo business da venda (UC-VSHOW-28 · decisão [W] 2026-12-15, 2A)
 
 ---
 

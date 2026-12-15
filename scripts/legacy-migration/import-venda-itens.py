@@ -11,9 +11,23 @@ Mapping:
   - VENDA_PRODUTO.QUANT → quantity
   - VENDA_PRODUTO.VALOR → unit_price (e unit_price_inc_tax — sem tax detalhado)
   - VENDA_PRODUTO.PICMS+PICMSST+IPI → item_tax (somatório simplificado)
+  - VENDA_PRODUTO.CODIGO → transaction_sell_lines.legacy_codigo (o item do Delphi)
+  - VENDA_PRODUTO.LARG / COMP / QTDADEPECA → sell_line_producao (largura / altura / peças)
 
-Idempotência: DELETE existing rows da transaction antes de re-inserir (replace
-set-based). Re-rodar é safe: limpa e regrava — preserva valores atualizados.
+Decisão [W] 2026-12-15 (1A e 2A, memory/decisions/proposals/
+2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md):
+  - O mesmo produto pode repetir na venda. Cada item do Delphi vira uma linha, reconhecida pelo
+    código do item (trava `uk_tsl_legacy_item`). Nada é pulado em silêncio por ser repetido.
+  - Item cujo produto não existe mais (nem pela troca de código registrada em
+    product_codigos_anteriores) vai para `itens_historico_texto`, só como texto.
+
+Idempotência: rodar de novo ATUALIZA a linha do mesmo item do Delphi no lugar (não apaga e recria),
+então as medidas continuam presas à linha. Linhas de cargas antigas, gravadas antes da v0.2 sem o
+código do item, são apagadas na primeira passada pela venda e regravadas com o código.
+
+Medidas: só são gravadas quando LARG × COMP × QTDADEPECA confere com QUANT (a área que virou a
+quantidade, em metros, como a Venda V3 grava). Medida que não confere fica de fora e é contada no
+relatório: é o sinal de que a unidade no Delphi não é metro.
 
 Multi-tenant Tier 0 (ADR 0093): transaction_id sempre filtrado por
 business_id no lookup. transaction_sell_lines não tem business_id direto.
@@ -52,7 +66,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.1.0"
+IMPORTER_VERSION = "0.2.0"
 LEGACY_SOURCE = "wr-comercial-delphi"
 
 
@@ -63,6 +77,23 @@ def normalize_decimal(raw) -> float:
         return float(raw)
     except (ValueError, TypeError):
         return 0.0
+
+
+def medidas_do_item(item: dict, quantity: float) -> tuple[dict | None, bool]:
+    """Medidas de VENDA_PRODUTO para `sell_line_producao`.
+
+    Devolve (medidas, nao_conferiu). Sem medida, ou com o padrão do cadastro do Delphi
+    (LARG = COMP = 1), não há o que gravar. Quando largura × comprimento × peças não dá a
+    quantidade do item, a unidade não é a esperada (metro): não grava e avisa.
+    """
+    larg = normalize_decimal(item.get("LARG"))
+    comp = normalize_decimal(item.get("COMP"))
+    pecas = normalize_decimal(item.get("QTDADEPECA")) or 1.0
+    if larg <= 0 or comp <= 0 or (larg == 1 and comp == 1):
+        return None, False
+    if abs(larg * comp * pecas - quantity) > max(0.01, 0.001 * abs(quantity)):
+        return None, True
+    return {"pecas": max(1, int(round(pecas))), "altura": comp, "largura": larg, "area": quantity}, False
 
 
 def main() -> int:
@@ -97,6 +128,8 @@ def main() -> int:
     stats = {
         "lidos": 0, "inserts": 0, "skipped_no_transaction": 0,
         "skipped_no_product": 0, "transactions_processadas": 0, "errors": 0,
+        "atualizados": 0, "historico_texto": 0, "antigas_removidas": 0,
+        "medidas": 0, "medidas_nao_conferem": 0,
     }
 
     if args.target == "dry-run":
@@ -141,6 +174,21 @@ def main() -> int:
                             # Primeira variation por product (default)
                             if sku not in product_lookup:
                                 product_lookup[sku] = (int(r["product_id"]), int(r["variation_id"]))
+                    # Regra 5: código trocado no Delphi, com a troca registrada, aponta para o produto novo.
+                    try:
+                        cur.execute(
+                            "SELECT a.codigo, a.product_id, MIN(v.id) AS variation_id "
+                            "FROM product_codigos_anteriores a "
+                            "JOIN variations v ON v.product_id = a.product_id "
+                            "WHERE a.business_id=%s GROUP BY a.codigo, a.product_id",
+                            (args.target_business,),
+                        )
+                        for r in cur.fetchall():
+                            antigo = str(r["codigo"] or "").strip()
+                            if antigo and antigo not in product_lookup:
+                                product_lookup[antigo] = (int(r["product_id"]), int(r["variation_id"]))
+                    except Exception as e:  # tabela ainda não migrada: segue sem as trocas
+                        print(f"[AVISO] trocas de código não lidas: {e}", flush=True)
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -170,9 +218,9 @@ def main() -> int:
             pass
 
         # Cols canônicas que tentamos pegar — substitui por NULL quando ausente
-        wanted = ["CODIGO", "CODVENDA", "CODPRODUTO", "QUANT", "VALOR",
+        wanted = ["CODIGO", "CODVENDA", "CODPRODUTO", "PRODUTO", "QUANT", "VALOR",
                   "VALOR_PRAZO", "ACRESCIMO_DESCONTO", "UNIDADE",
-                  "VICMS", "VICMSST", "IPI_VIPI"]
+                  "VICMS", "VICMSST", "IPI_VIPI", "LARG", "COMP", "QTDADEPECA"]
         select_parts = []
         for c in wanted:
             if not vp_cols_existentes or c in vp_cols_existentes:
@@ -231,13 +279,12 @@ def main() -> int:
                     stats["skipped_no_transaction"] += 1
                     continue
 
-                # Resolve product
-                prod = product_lookup.get(codproduto)
-                if prod is None:
-                    stats["skipped_no_product"] += 1
+                legacy = str(item.get("CODIGO") or "").strip()
+                if not legacy:
+                    stats["skipped_no_transaction"] += 1
                     continue
-                product_id, variation_id = prod
 
+                prod = product_lookup.get(codproduto)
                 quantity = normalize_decimal(item.get("QUANT")) or 1.0
                 unit_price = normalize_decimal(item.get("VALOR"))
                 # item_tax simplificado: somatório dos impostos do item / quantidade
@@ -246,38 +293,109 @@ def main() -> int:
                     + normalize_decimal(item.get("VICMSST"))
                     + normalize_decimal(item.get("IPI_VIPI"))
                 ) / max(quantity, 1)
+                medidas, nao_conferiu = medidas_do_item(item, quantity) if prod else (None, False)
+                if nao_conferiu:
+                    stats["medidas_nao_conferem"] += 1
 
                 if args.target == "dry-run":
-                    stats["inserts"] += 1
+                    if prod is None:
+                        stats["historico_texto"] += 1
+                    else:
+                        stats["inserts"] += 1
+                        stats["medidas"] += 1 if medidas else 0
                     continue
 
                 assert con is not None
                 with con.cursor() as wcur:
-                    # Limpa items prévios da transaction (idempotente — replace set-based)
                     if tx_id not in already_cleared:
+                        # Cargas antigas (antes da v0.2) não guardavam o código do item: saem e
+                        # voltam com ele. As da v0.2 em diante são atualizadas no lugar, abaixo.
                         wcur.execute(
-                            "DELETE FROM transaction_sell_lines WHERE transaction_id=%s",
+                            "DELETE FROM transaction_sell_lines WHERE transaction_id=%s AND legacy_codigo IS NULL",
                             (tx_id,),
                         )
+                        stats["antigas_removidas"] += max(0, wcur.rowcount)
                         already_cleared.add(tx_id)
                         stats["transactions_processadas"] += 1
 
-                    # INSERT IGNORE aproveita UK uk_tsl_dup_prevent
-                    # (transaction_id, product_id, variation_id) — evita dup
-                    # mesmo em re-run ou execução paralela. Mais rápido que SELECT prévio.
-                    wcur.execute(
-                        "INSERT IGNORE INTO transaction_sell_lines "
-                        "(transaction_id, product_id, variation_id, quantity, "
-                        " unit_price, unit_price_inc_tax, item_tax, created_at, updated_at) "
-                        "VALUES (%s, %s, %s, %s, %s, %s, %s, NOW(), NOW())",
-                        (tx_id, product_id, variation_id, quantity,
-                         unit_price, unit_price + item_tax, item_tax),
-                    )
-                    if wcur.rowcount > 0:
-                        stats["inserts"] += 1
+                    if prod is None:
+                        # Regra 5 (2A): produto que não existe mais fica só como texto.
+                        descricao = str(item.get("PRODUTO") or "").strip() or codproduto
+                        unidade = str(item.get("UNIDADE") or "").strip() or None
+                        wcur.execute(
+                            "SELECT id FROM itens_historico_texto WHERE transaction_id=%s AND legacy_codigo=%s",
+                            (tx_id, legacy),
+                        )
+                        existente = wcur.fetchone()
+                        if existente:
+                            wcur.execute(
+                                "UPDATE itens_historico_texto SET codigo_produto=%s, descricao=%s, "
+                                "quantidade=%s, unidade=%s, valor_unitario=%s, updated_at=NOW() WHERE id=%s",
+                                (codproduto, descricao[:255], quantity, unidade, unit_price, existente["id"]),
+                            )
+                        else:
+                            wcur.execute(
+                                "INSERT INTO itens_historico_texto (business_id, transaction_id, legacy_codigo, "
+                                "codigo_produto, descricao, quantidade, unidade, valor_unitario, created_at, updated_at) "
+                                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())",
+                                (args.target_business, tx_id, legacy, codproduto, descricao[:255],
+                                 quantity, unidade, unit_price),
+                            )
+                        stats["historico_texto"] += 1
                     else:
-                        stats.setdefault("skipped_uk_dup", 0)
-                        stats["skipped_uk_dup"] += 1
+                        product_id, variation_id = prod
+                        # O produto voltou a existir (troca registrada depois): sai do histórico.
+                        wcur.execute(
+                            "DELETE FROM itens_historico_texto WHERE transaction_id=%s AND legacy_codigo=%s",
+                            (tx_id, legacy),
+                        )
+                        wcur.execute(
+                            "SELECT id FROM transaction_sell_lines WHERE transaction_id=%s AND legacy_codigo=%s",
+                            (tx_id, legacy),
+                        )
+                        existente = wcur.fetchone()
+                        if existente:
+                            linha_id = int(existente["id"])
+                            wcur.execute(
+                                "UPDATE transaction_sell_lines SET product_id=%s, variation_id=%s, quantity=%s, "
+                                "unit_price=%s, unit_price_inc_tax=%s, item_tax=%s, updated_at=NOW() WHERE id=%s",
+                                (product_id, variation_id, quantity, unit_price,
+                                 unit_price + item_tax, item_tax, linha_id),
+                            )
+                            stats["atualizados"] += 1
+                        else:
+                            wcur.execute(
+                                "INSERT INTO transaction_sell_lines "
+                                "(transaction_id, product_id, variation_id, quantity, "
+                                " unit_price, unit_price_inc_tax, item_tax, legacy_codigo, created_at, updated_at) "
+                                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())",
+                                (tx_id, product_id, variation_id, quantity,
+                                 unit_price, unit_price + item_tax, item_tax, legacy),
+                            )
+                            linha_id = int(wcur.lastrowid)
+                            stats["inserts"] += 1
+
+                        if medidas:
+                            wcur.execute(
+                                "SELECT id FROM sell_line_producao WHERE transaction_sell_line_id=%s",
+                                (linha_id,),
+                            )
+                            existente = wcur.fetchone()
+                            valores = (medidas["pecas"], medidas["altura"], medidas["largura"], medidas["area"])
+                            if existente:
+                                wcur.execute(
+                                    "UPDATE sell_line_producao SET pecas=%s, altura=%s, largura=%s, area=%s, "
+                                    "updated_at=NOW() WHERE id=%s",
+                                    (*valores, existente["id"]),
+                                )
+                            else:
+                                wcur.execute(
+                                    "INSERT INTO sell_line_producao (business_id, transaction_id, "
+                                    "transaction_sell_line_id, pecas, altura, largura, area, created_at, updated_at) "
+                                    "VALUES (%s, %s, %s, %s, %s, %s, %s, NOW(), NOW())",
+                                    (args.target_business, tx_id, linha_id, *valores),
+                                )
+                            stats["medidas"] += 1
 
                 batch_count += 1
                 if batch_count >= BATCH_SIZE:
@@ -330,7 +448,11 @@ def main() -> int:
     print(f"  Transactions processadas : {stats['transactions_processadas']}")
     print(f"  Items INSERT             : {stats['inserts']}")
     print(f"  Skipped (sem transaction): {stats['skipped_no_transaction']}")
-    print(f"  Skipped (sem product)    : {stats['skipped_no_product']}")
+    print(f"  Items atualizados        : {stats['atualizados']}")
+    print(f"  Cargas antigas removidas : {stats['antigas_removidas']}")
+    print(f"  Só texto (sem produto)   : {stats['historico_texto']}")
+    print(f"  Medidas gravadas         : {stats['medidas']}")
+    print(f"  Medidas que não conferem : {stats['medidas_nao_conferem']}")
     print(f"  Errors                   : {stats['errors']}")
     print(f"[OK] VENDA_PRODUTO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0

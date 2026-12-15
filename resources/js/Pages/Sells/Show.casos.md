@@ -133,6 +133,13 @@ last_run: "2026-12-11"
 - **Teste:** `tests/Feature/Sells/SellsShowEntregaContratoTest.php` — `UC-VSHOW-23`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
+## UC-VSHOW-28 · O item da venda importada cujo produto não existe mais aparece como texto · `[T0]` `must`
+- **Persona:** quem abre uma venda antiga trazida do Delphi e precisa ver tudo o que foi vendido, inclusive o item cujo produto já foi apagado.
+- **Aceite:** Dado uma venda sem item em texto · Quando abro `/sells/{id}` · Então `detail.itens_texto` é uma lista vazia. Dado o item "PS2 · Placa PS 2mm · 3 UN" gravado pelo importador em `itens_historico_texto` · Então ele vem em `detail.itens_texto` com código, descrição, quantidade, unidade e valor unitário, não vira linha de venda, e a tela o mostra na tabela de itens com "produto não cadastrado", sem link. Um item em texto de outra empresa apontando para a mesma venda não aparece nem está no JSON.
+- **Âncora:** decisão [W] 2026-12-15, "2A" (`memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md`).
+- **Teste:** `tests/Feature/Sells/SellsShowItensTextoContratoTest.php` — `UC-VSHOW-28`.
+- **Status: 🧪** — roda na lane `sells-pest`.
+
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
 - **Persona:** Wagner — *"o que é negociado nunca é o que é empregado"*: ao reabrir um orçamento, quer ver com que custo ele foi calculado e quanto da margem sobrou com o custo de hoje.
 - **Aceite:** Dado um orçamento (venda em rascunho) cuja linha guardou custo 20,00 no dia, e uma compra recebida hoje a 30,00 · Quando abro `/sells/{id}` com `view_purchase_price` · Então `detail.custo` traz, para a linha, guardado 20,00 e hoje 30,00 marcada como mudou, totais 40,00 → 60,00 e margem 60,0% → 40,0%. Sem a permissão, `detail.custo` é nulo e nenhum custo vai no JSON. Venda finalizada não traz o bloco.
