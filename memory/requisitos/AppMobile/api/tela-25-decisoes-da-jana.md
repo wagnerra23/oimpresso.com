@@ -23,4 +23,9 @@
   `celular`, e o envio ao cliente segue só pelo `AcaoAoCliente`, com as chaves de sempre.
 - Acesso: só o dono da empresa (`DonoDaEmpresa`, a regra do link do celular); os outros → `403 sem_permissao`
   e o app esconde o bloco. Tarefa de outra empresa → `404 nao_encontrado`. Limite de 60 decisões por minuto.
-- Casos: UC-MOTOR-450..454 em `Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.casos.md`.
+`GET /api/app/motor/historico?dias=7|30` → `{ decisoes:[mesmo cartão + status, decidida_em, estado{chave, rotulo, detalhe, proximo, precisa_de_voce}], dias }`
+— o que o dono aprovou, parqueou ou recusou (padrão 7 dias, até 50), com o estado de agora; mesma lista "decididas" da tela do motor.
+
+`POST /api/app/motor/{id}/desfazer` → `{ ok:true, mensagem }` · fora da janela `422 { erro:"decisao", mensagem }` · outra empresa 404.
+
+- Casos: UC-MOTOR-450..454, 460..461 em `Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.casos.md`.

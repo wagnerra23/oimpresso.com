@@ -83,3 +83,11 @@ Status: 🧪 (`MotorAppApiTest.php`)
 ## UC-MOTOR-454 · Dono de outra empresa não decide pelo app
 O dono da empresa 99 tentando decidir uma tarefa da 98 recebe 404 e a lista dele vem vazia; a tarefa da 98 segue proposta.
 Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-460 · O dono vê no app o histórico do que decidiu
+`GET /api/app/motor/historico` traz as aprovadas, parqueadas e recusadas dos últimos 7 dias (`?dias=30` para o mês), as mais recentes primeiro, cada uma com o estado de agora (esperando o cliente, resolvido, parado e por quê, dá para desfazer até…). Proposta não entra; outra empresa não aparece.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-461 · Desfazer pelo app nos primeiros minutos
+`POST /api/app/motor/{id}/desfazer` dentro da janela volta o cartão a proposta e nada sai; fora dela 422 `decisao`. Tarefa de outra empresa é 404 e quem não é dono recebe 403.
+Status: 🧪 (`MotorAppApiTest.php`)

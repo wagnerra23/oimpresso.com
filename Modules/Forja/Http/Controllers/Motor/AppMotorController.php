@@ -14,12 +14,15 @@ use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\EstadoDoCartao;
 use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 
 /**
  * Os cartões do motor no app das lojas (Jana no app: conversa e topo do Início). Contrato:
  * GET  /api/app/motor/cartoes            → { cartoes, hoje, total, envio_ligado, motivos_recusa }
  * POST /api/app/motor/{tarefa}/decidir   → { ok, status, mensagem }
+ * GET  /api/app/motor/historico?dias=7|30 → { decisoes, dias }  (as já decididas, com o estado de cada uma)
+ * POST /api/app/motor/{tarefa}/desfazer  → { ok, mensagem }       (na janela de desfazer, como na web)
  *
  * Mesmo caminho da tela do celular ({@see CelularController}): mesma lista (propostas do grupo
  * tratado, pela nota), mesmo cartão ({@see MotorController::cartao}) e a mesma `DecisaoDoDono`:
@@ -37,6 +40,9 @@ class AppMotorController extends MotorController
 {
     /** Cartões que o app recebe: os do topo da nota, como na tela do celular. */
     public const LIMITE = 30;
+
+    /** Decisões no histórico do app (as mais recentes primeiro). */
+    public const LIMITE_HISTORICO = 50;
 
     public function cartoes(Request $request): JsonResponse
     {
@@ -128,6 +134,58 @@ class AppMotorController extends MotorController
                 default    => MotivoDoNao::textoDaRecusa($t),
             },
         ]);
+    }
+
+    /**
+     * Histórico do dono: o que foi aprovado, parqueado ou recusado, com o estado de cada um (esperando o
+     * cliente, resolvido, parado e por quê, dá para desfazer até…). É a lista "decididas" da tela do motor,
+     * com o mesmo cartão, a mensagem que foi registrada e o mesmo `EstadoDoCartao`.
+     */
+    public function historico(Request $request): JsonResponse
+    {
+        $acesso = $this->acessoDoApp($request);
+        if ($acesso === null) {
+            return self::semPermissao();
+        }
+        $businessId = $acesso['business_id'];
+        $dias = (int) $request->query('dias', 7) === 30 ? 30 : 7;
+
+        return app(ContextoEmpresa::class)->comEmpresa($businessId, function () use ($businessId, $dias): JsonResponse {
+            $tarefas = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->where('grupo', Tarefa::GRUPO_TRATADO)
+                ->whereIn('status', [Tarefa::APROVADA, Tarefa::PARQUEADA, Tarefa::RECUSADA])
+                ->where('decidida_em', '>=', now()->subDays($dias))
+                ->orderByDesc('decidida_em')
+                ->orderByDesc('id')
+                ->limit(self::LIMITE_HISTORICO)
+                ->get();
+            $estados = app(EstadoDoCartao::class)->estados($businessId, $tarefas);
+            $decisoes = $tarefas
+                ->map(fn (Tarefa $t) => $this->cartao($t, $this->mensagemRegistrada($t), $estados[(int) $t->id] ?? null))
+                ->values();
+
+            return response()->json(['decisoes' => $decisoes, 'dias' => $dias])->header('Cache-Control', 'no-store');
+        });
+    }
+
+    /** Desfaz uma aprovação na janela de desfazer (antes de sair). Fora dela, 422 com a frase da regra. */
+    public function desfazerNoApp(Request $request, int $tarefa, DecisaoDoDono $decisao): JsonResponse
+    {
+        $acesso = $this->acessoDoApp($request);
+        if ($acesso === null) {
+            return self::semPermissao();
+        }
+        $businessId = $acesso['business_id'];
+        try {
+            app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => $decisao->desfazer($businessId, $tarefa, $acesso['user_id'], DecisaoDoDono::ORIGEM_CELULAR));
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            return response()->json(['erro' => 'nao_encontrado', 'mensagem' => 'Esta decisão não existe.'], 404);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return response()->json(['erro' => 'decisao', 'mensagem' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['ok' => true, 'mensagem' => self::textoDoDesfeito(null)]);
     }
 
     /** @return array{business_id: int, user_id: int}|null */

@@ -7,3 +7,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/motor/cartoes', [\Modules\Forja\Http\Controllers\Motor\AppMotorController::class, 'cartoes'])->name('motor.cartoes');
 Route::post('/motor/{tarefa}/decidir', [\Modules\Forja\Http\Controllers\Motor\AppMotorController::class, 'decidirNoApp'])
     ->whereNumber('tarefa')->middleware('throttle:60,1')->name('motor.decidir');
+Route::get('/motor/historico', [\Modules\Forja\Http\Controllers\Motor\AppMotorController::class, 'historico'])->name('motor.historico');
+Route::post('/motor/{tarefa}/desfazer', [\Modules\Forja\Http\Controllers\Motor\AppMotorController::class, 'desfazerNoApp'])
+    ->whereNumber('tarefa')->middleware('throttle:60,1')->name('motor.desfazer');

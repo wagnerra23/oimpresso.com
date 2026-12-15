@@ -27,7 +27,7 @@ uses(Tests\TestCase::class);
  *
  * Duas empresas fictícias, 98 e 99 (ADR 0358). Donos: usuário 7 na 98 e 8 na 99 (dublê de
  * DonoDaEmpresa: a lane sqlite não tem as tabelas de papéis). Era-sqlite: tabelas sintéticas.
- * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-450..454).
+ * Casos em Resources/js/Pages/Forja/Motor/Celular.casos.md (UC-MOTOR-450..454, 460..461).
  *
  * @covers-us US-FORJA-013
  */
@@ -291,4 +291,49 @@ it('UC-MOTOR-454 · o dono de outra empresa não decide a tarefa desta: 404 e na
     expect($this->getJson('/api/app/motor/cartoes')->json('cartoes'))->toBe([]);
 
     expect($t->refresh()->status)->toBe(Tarefa::PROPOSTA);
+});
+
+it('UC-MOTOR-460 · o histórico traz o que o dono decidiu, com o estado de cada uma, e 30 dias só quando pede', function () {
+    $aprovada = appMotorTarefa(APPMOTOR_BIZ, 10, [1 => 3000.0]);
+    appMotorComo(7, APPMOTOR_BIZ);
+    $hash = $this->getJson('/api/app/motor/cartoes')->json('cartoes.0.mensagem.hash');
+    $this->postJson('/api/app/motor/'.$aprovada->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => $hash])->assertOk();
+    $antiga = appMotorTarefa(APPMOTOR_BIZ, 11, [2 => 500.0], [
+        'chave' => 'cliente:11', 'status' => Tarefa::RECUSADA, 'decidida_em' => now()->subDays(12), 'motivo' => 'Já falei com ele',
+    ]);
+    appMotorTarefa(APPMOTOR_BIZ, 12, [], ['chave' => 'cliente:12']); // ainda proposta: não entra
+    appMotorTarefa(APPMOTOR_OUTRA, 20, [], ['status' => Tarefa::APROVADA, 'decidida_em' => now()]); // outra empresa
+
+    $r = $this->getJson('/api/app/motor/historico')->assertOk()->assertJsonPath('dias', 7);
+    expect(array_column($r->json('decisoes'), 'id'))->toBe([(int) $aprovada->id])
+        ->and($r->json('decisoes.0.status'))->toBe(Tarefa::APROVADA)
+        ->and($r->json('decisoes.0.estado.chave'))->toBeString()->not->toBe('');
+
+    $r30 = $this->getJson('/api/app/motor/historico?dias=30')->assertOk()->assertJsonPath('dias', 30);
+    expect(array_column($r30->json('decisoes'), 'id'))->toBe([(int) $aprovada->id, (int) $antiga->id])
+        ->and($r30->json('decisoes.1.estado.chave'))->toBe('recusada');
+
+    appMotorComo(8, APPMOTOR_OUTRA);
+    expect(array_column($this->getJson('/api/app/motor/historico')->json('decisoes'), 'id'))->not->toContain((int) $aprovada->id);
+});
+
+it('UC-MOTOR-461 · desfazer pelo app na janela volta o cartão a proposta; de outra empresa é 404 e quem não é dono 403', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    $t = appMotorTarefa(APPMOTOR_BIZ, 10, [1 => 3000.0]);
+    appMotorComo(7, APPMOTOR_BIZ);
+    $hash = $this->getJson('/api/app/motor/cartoes')->json('cartoes.0.mensagem.hash');
+    $this->postJson('/api/app/motor/'.$t->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => $hash])->assertOk();
+    expect($t->refresh()->desfazer_ate)->not->toBeNull();
+
+    appMotorComo(8, APPMOTOR_OUTRA);
+    $this->postJson('/api/app/motor/'.$t->id.'/desfazer')->assertNotFound();
+    appMotorComo(9, APPMOTOR_BIZ);
+    $this->postJson('/api/app/motor/'.$t->id.'/desfazer')->assertForbidden()->assertJsonPath('erro', 'sem_permissao');
+    expect($t->refresh()->status)->toBe(Tarefa::APROVADA);
+
+    appMotorComo(7, APPMOTOR_BIZ);
+    $this->postJson('/api/app/motor/'.$t->id.'/desfazer')->assertOk()->assertJsonPath('ok', true);
+    expect($t->refresh()->status)->toBe(Tarefa::PROPOSTA);
+    // Fora da janela: 422 com a frase da regra.
+    $this->postJson('/api/app/motor/'.$t->id.'/desfazer')->assertStatus(422)->assertJsonPath('erro', 'decisao');
 });
