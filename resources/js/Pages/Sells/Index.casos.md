@@ -247,6 +247,15 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SIDX-12 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`.
 
+## UC-SIDX-13 · Quem só vê as próprias vendas não abre a de outro vendedor trocando o número `[T0]` `[must]`
+- **Persona:** vendedor ou comissionado com "ver só as próprias vendas"; o dono, que deu essa permissão para separar as carteiras.
+- **Como usa:** clica numa linha da lista e a gaveta abre. A gaveta só abre o que a lista mostra a ele, mesmo digitando outro número no endereço.
+- **Aceite:** Dado quem só vê as próprias (`view_own_sell_only`) ou as de comissão (`view_commission_agent_sell`) · Quando abre a venda que criou ou em que é o comissionado · Então a gaveta abre · Quando pede a de outro vendedor da mesma empresa · Então 404, igual à de outra empresa · E detalhe, IA, linha do tempo, auditoria, cobrança, pagamento e criar OS também recusam, sem gravar nada, e o histórico de etapas volta vazio · Dado `direct_sell.view` · Então abre qualquer venda da empresa · Dado `draft.view_all`/`quotation.view_all` · Então rascunho/orçamento de outro abre, como na lista deles.
+- **Locais:** a lista padrão de Vendas não filtra por local permitido, então a gaveta também não filtra (só em rascunho e orçamento, cujas listas filtram).
+- **Âncora de contrato:** recorte de `SellController::inertiaList` e `getDraftDatables`, num lugar só em `Transaction::scopeQueAListaMostraPara` · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/Feature/Sells/SellsGavetaSoAsPropriasContratoTest.php` — os oito `UC-SIDX-13 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SDUP-04 · A venda duplicada mostra na linha de qual venda veio `[must]`
 - **Persona:** vendedor que repete o pedido de um cliente (recompra) — Sabor Brasil, Zoom, Techpress.
 - **Como usa:** no menu ⋮ da linha escolhe **Duplicar**; a venda nova aparece na lista com "Duplicada de #V-150" embaixo do número.

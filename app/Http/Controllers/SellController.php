@@ -2017,6 +2017,7 @@ class SellController extends Controller
             ->where('business_id', $business_id)
             ->where('type', 'sell')
             ->vendaComumOuBonificacao('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (!$sale) {
@@ -2189,6 +2190,7 @@ class SellController extends Controller
             ->where('business_id', $businessId)
             ->where('type', 'sell')
             ->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2376,6 +2378,7 @@ class SellController extends Controller
             ->where('business_id', $business_id)
             ->where('type', 'sell')
             ->vendaComumOuBonificacao('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2585,6 +2588,7 @@ class SellController extends Controller
         $sale = \App\Transaction::where('business_id', $business_id)
             ->where('type', 'sell')
             ->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2692,6 +2696,7 @@ class SellController extends Controller
             ->where('business_id', $business_id)
             ->where('type', 'sell')
             ->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2759,9 +2764,8 @@ class SellController extends Controller
                         $q->whereNull('parent_sell_line_id');
                     }, 'sell_lines.product', 'sell_lines.product.unit', 'sell_lines.product.second_unit', 'sell_lines.variations', 'sell_lines.variations.product_variation', 'payment_lines', 'sell_lines.modifiers', 'sell_lines.lot_details', 'tax', 'sell_lines.sub_unit', 'table', 'service_staff', 'sell_lines.service_staff', 'types_of_service', 'sell_lines.warranties', 'media']);
 
-        if (! auth()->user()->can('sell.view') && ! auth()->user()->can('direct_sell.access') && auth()->user()->can('view_own_sell_only')) {
-            $query->where('transactions.created_by', request()->session()->get('user.id'));
-        }
+        // UC-SIDX-13: mesma regra da lista. `direct_sell.access` é ADICIONAR venda, não ver a dos outros.
+        $query->queAListaMostraPara(auth()->user());
 
         $sell = $query->firstOrFail();
 

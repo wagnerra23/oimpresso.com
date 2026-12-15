@@ -69,6 +69,8 @@ on:
       - 'app/Concerns/CongelaComissaoDoCliente.php'
       - 'database/migrations/2026_10_29_200000_add_comissao_por_cliente_columns.php'
       - 'app/Http/Controllers/SellController.php'
+      - 'app/Http/Controllers/SellAuditController.php'  # UC-SIDX-13
+      - 'app/Http/Controllers/SaleHistoryController.php'  # UC-SIDX-13
       - 'app/Http/Controllers/Api/App/PedidosController.php'
       - 'app/Services/AppLojas/EtiquetaProducao.php'  # QR da OS/etapa (AppProducaoApontamentoContratoTest)
       - 'Modules/Producao/Http/Controllers/Api/AppApontamentoController.php'  # API de apontamento do app
@@ -310,6 +312,8 @@ jobs:
               - 'app/Utils/ProductUtil.php'
               - 'Modules/Repair/Http/Controllers/DataController.php'
               - 'app/Http/Controllers/SellController.php'
+              - 'app/Http/Controllers/SellAuditController.php'  # UC-SIDX-13
+              - 'app/Http/Controllers/SaleHistoryController.php'  # UC-SIDX-13
               - 'app/Http/Controllers/DiscountController.php'
               - 'app/Http/Requests/SalvarDescontoRequest.php'
               - 'database/migrations/2026_10_02_120000_add_discount_view_manage_permissions.php'
@@ -729,6 +733,7 @@ jobs:
             tests/Feature/Sells/SellsSubscriptionsContratoTest.php \
             tests/Feature/Sells/SellsDraftsContratoTest.php \
             tests/Feature/Sells/SellsIndexRascunhosContratoTest.php \
+            tests/Feature/Sells/SellsGavetaSoAsPropriasContratoTest.php \
             tests/Feature/Sells/SellsIndexPilulaNotaContratoTest.php \
             tests/Feature/Sells/SellsDuplicarContratoTest.php \
             tests/Feature/Sells/CatalogoPublicoSituacaoContratoTest.php \
