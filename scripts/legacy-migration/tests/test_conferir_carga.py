@@ -77,6 +77,15 @@ class ConferirCarga(unittest.TestCase):
         self.assertIn("Soma dos itens diverge       : 1", saida)
         self.assertEqual(len(list(Path(self.dir.name).glob("conferencia-carga-*.csv"))), 1)
 
+    def test_centavo_de_arredondamento_por_item_nao_reprova(self):
+        # Venda 1 tem 2 itens: até 0,02 de diferença é arredondamento; 0,03 já não é.
+        self.delphi.ver("UPDATE VENDA_PRODUTO SET VALOR = 4.98 WHERE CODVENDA = '100-1' AND VALOR = 5")
+        self.assertEqual(self.rodar()[0], 0)
+        self.delphi.ver("UPDATE VENDA_PRODUTO SET VALOR = 4.97 WHERE CODVENDA = '100-1' AND VALOR = 4.98")
+        codigo, saida = self.rodar()
+        self.assertEqual(codigo, 7, saida)
+        self.assertIn("Soma dos itens diverge       : 1", saida)
+
     def test_item_de_venda_em_compra_de_outra_empresa_nao_entra(self):
         self.oi.ver("INSERT INTO transactions (id, business_id, ref_no, type) VALUES (60, 99, '100-1', 'purchase')")
         self.linha(60, 1, 5)

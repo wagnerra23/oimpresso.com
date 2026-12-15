@@ -10,7 +10,8 @@ Compara, venda a venda, o que foi gravado no oimpresso com o que está no Delphi
   venda_sem_item     a venda não tem item nenhum (nem linha, nem item só texto), mas no
                      Delphi tem.
   contagem_diverge   o número de itens (linhas + só texto) é diferente do Delphi.
-  soma_diverge       a soma quantidade × preço dos itens é diferente da soma no Delphi.
+  soma_diverge       a soma quantidade × preço dos itens é diferente da soma no Delphi,
+                     além de um centavo de arredondamento por item.
                      O total gravado da venda não entra: ele já vem do Delphi como está.
 
 E conta, sem reprovar:
@@ -120,7 +121,7 @@ def conferir(vendas, itens_oi, em_nao_venda, itens_delphi, tolerancia: float) ->
             continue
         if q_oi != q_de:
             achados.append({**base, "tipo": "contagem_diverge", "detalhe": f"oimpresso {q_oi} · Delphi {q_de}"})
-        if abs(s_oi - s_de) > tolerancia:
+        if round(abs(s_oi - s_de), 2) > round(tolerancia * max(q_oi, q_de), 2):  # centavo de arredondamento por item
             achados.append({**base, "tipo": "soma_diverge", "detalhe": f"diferença {s_oi - s_de:+.2f}"})
     return achados
 
@@ -133,7 +134,7 @@ def main() -> int:
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="prod",
                         help="aceito para o migrar-tudo passar os mesmos argumentos; a conferência só lê")
     parser.add_argument("--confirm", action="store_true", help="aceito e ignorado (só lê)")
-    parser.add_argument("--tolerancia", type=float, default=0.01, help="diferença de soma aceita por venda")
+    parser.add_argument("--tolerancia", type=float, default=0.01, help="diferença de soma aceita por item da venda (arredondamento)")
     parser.add_argument("--output-dir", default=str(Path(__file__).parent / "output"))
     parser.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
     parser.add_argument("--mysql-port", type=int, default=int(os.environ.get("MYSQL_PORT", "3306")))
