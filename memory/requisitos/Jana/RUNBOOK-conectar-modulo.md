@@ -33,7 +33,7 @@ dado é sempre o módulo.**
 | **Avisar** | O módulo conta o que pede atenção | `App\Contracts\Motor\SinaisDoModulo` | Pronto, 7 módulos usam |
 | **Fazer** | O sim do dono executa algo no módulo | `AcaoExecutavel`, hoje dentro do motor | Vira contrato do núcleo na mudança do motor |
 | **Responder** | A conversa lê dados do módulo | `FerramentaDeLeitura`, hoje dentro do motor | Idem |
-| **Abrir ao lado** | Um registro do módulo abre junto da conversa | `App\Contracts\Jana\FichaAoLado` | Pronto, o título do Financeiro usa |
+| **Abrir ao lado** | Um registro do módulo abre junto da conversa | `App\Contracts\Jana\FichaAoLado` | Pronto, o título e o cliente usam |
 
 Só o primeiro é obrigatório. Os outros entram quando o módulo tem o que avisar, fazer, responder ou mostrar.
 
@@ -106,7 +106,7 @@ Antes de conectar um módulo, confira nesta tabela se a função já tem dono. F
 
 ## 5. Abrir ao lado
 
-Exemplo pronto: `Modules/Financeiro/Services/Jana/TituloAoLado.php`.
+Exemplo pronto: `Modules/Financeiro/Services/Jana/TituloAoLado.php`. O que é do núcleo mora em `app/Services/Jana/`, como `ClienteAoLado`.
 
 1. Crie `Modules/<Modulo>/Services/Jana/<Registro>AoLado.php` implementando `FichaAoLado`.
    - `tipo()`: nome curto em minúsculas, que vira o endereço. Ex.: `titulo`.

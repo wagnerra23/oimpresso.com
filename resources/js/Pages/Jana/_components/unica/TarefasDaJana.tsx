@@ -16,7 +16,8 @@ import ResultadoDaSemana from '../../../../../../Modules/Forja/Resources/js/Page
 import ResultadoDoTrabalhoLongo from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ResultadoDoTrabalhoLongo';
 import RotinasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RotinasDoDono';
 import ValoresParaConfirmar from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ValoresParaConfirmar';
-import { brl, type Cartao, type TrabalhoDoGerente } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { brl, type Cartao, type RegistroLigado, type TrabalhoDoGerente } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { TelasLigadas } from './FichaAoLado';
 import { totalParaDecidir, type PartesDoDono } from './partesDoDono';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
@@ -100,7 +101,7 @@ function linhaDoTrabalho(t: TrabalhoDoGerente): string {
   return `${feitos(t)} de ${t.passos.length} etapas · ${t.proxima_acao}`;
 }
 
-export default function TarefasDaJana({ dono }: { dono: PartesDoDono }) {
+export default function TarefasDaJana({ dono, onAbrirFicha }: { dono: PartesDoDono; onAbrirFicha: (r: RegistroLigado) => void }) {
   const [completa, setCompleta] = useState(false);
   const [alvo, setAlvo] = useState<number | null>(null);
 
@@ -150,7 +151,10 @@ export default function TarefasDaJana({ dono }: { dono: PartesDoDono }) {
         >
           {propostas.map((c) => (
             <Linha key={c.id} titulo={c.titulo} valor={c.rs_em_jogo > 0 ? brl(c.rs_em_jogo) : undefined} hoje={ehDeHoje(c)} detalhe={ehDeHoje(c) ? 'Para hoje' : 'Pode esperar'}>
-              <CartaoProposta c={c} envioLigado={dono.envioLigado} motivos={dono.motivosRecusa ?? []} />
+              <Stack gap={2}>
+                <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />
+                <CartaoProposta c={c} envioLigado={dono.envioLigado} motivos={dono.motivosRecusa ?? []} />
+              </Stack>
             </Linha>
           ))}
           {cobram.map((c) => (
