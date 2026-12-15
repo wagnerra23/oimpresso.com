@@ -60,6 +60,8 @@ beforeEach(function () {
 
 afterEach(function () {
     cvbLimpar();
+    // A OS ao lado liga a chave da moldura por stub; sem ele, as outras telas seguem a chave real.
+    app()->forgetInstance(\App\Services\FeatureFlagService::class);
 });
 
 /** Apaga a assinatura e tudo que nasceu do orçamento marcado, inclusive a OS do aceite. */
@@ -179,4 +181,76 @@ it('UC-CVACEP-03 · aceitar pela página mostra a confirmação e vira OS com o 
     $os = DB::table('comvis_os')->where('business_id', CVB_BIZ)->where('orcamento_id', $link['orcamento'])->first();
     expect($os)->not->toBeNull()
         ->and(number_format((float) $os->valor_total, 2, '.', ''))->toBe('300.00');
+});
+
+// ── A OS ao lado da conversa da Jana (UC-CVOSF-08) ─────────────────────
+// A Jana abre a OS pelo link da ficha (`/comunicacao-visual/ordens/{id}`) com `lado=1`, num
+// quadro de cerca de 576px. Mede o layout resolvido: sem o menu do sistema, sem rolagem
+// lateral; o que vazar aparece pelo nome na falha, para o ajuste ir direto ao elemento.
+
+/** OS do tenant 98 nascida do aceite do orçamento marcado (some no cvbLimpar). */
+function cvbOs(): int
+{
+    $link = cvbLinkDeAceite();
+    app(AceiteDoOrcamento::class)->decidir($link['token'], 'aceito');
+
+    return (int) DB::table('comvis_os')->where('business_id', CVB_BIZ)->where('orcamento_id', $link['orcamento'])->value('id');
+}
+
+/** Abre a OS no quadro ao lado, com a chave da moldura ligada por stub. */
+function cvbOsAoLado(int $id)
+{
+    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return $flag === \App\Support\Shell\MolduraAoLado::CHAVE;
+        }
+    });
+
+    $page = visit('/_visreg-login/'.CVB_ADMIN.'?to='.urlencode("/comunicacao-visual/ordens/{$id}?lado=1"))->resize(576, 900);
+    for ($i = 0; $i < 40; $i++) {
+        if ($page->script("!!document.querySelector('[data-contract=\"cabecalho\"]')") === true) {
+            return $page;
+        }
+        $page->wait(0.25);
+    }
+
+    throw new RuntimeException('A OS não montou no quadro ao lado.');
+}
+
+it('UC-CVOSF-08 · a 576px, sem o menu do sistema, a OS cabe sem rolagem lateral', function () {
+    $page = cvbOsAoLado(cvbOs());
+
+    $m = json_decode((string) $page->script(<<<'JS'
+        (() => {
+          const largura = document.documentElement.clientWidth;
+          const vazam = [];
+          for (const el of document.querySelectorAll('body *')) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.right <= largura + 1) continue;
+            const pai = el.parentElement?.getBoundingClientRect();
+            if (pai && pai.right > largura + 1) continue;
+            vazam.push(`${el.tagName.toLowerCase()}${el.dataset.contract ? '[' + el.dataset.contract + ']' : ''}.${String(el.className).slice(0, 60)} → ${Math.round(r.right)}`);
+            if (vazam.length >= 8) break;
+          }
+          return JSON.stringify({
+            moldura: document.querySelector('[data-moldura]')?.getAttribute('data-moldura') ?? null,
+            menu: !!document.querySelector('aside.sb'),
+            rolagem: document.documentElement.scrollWidth > largura,
+            vazam,
+          });
+        })()
+    JS), true);
+
+    expect($m['moldura'])->toBe('lado')
+        ->and($m['menu'])->toBeFalse()
+        ->and($m['vazam'])->toBe([])
+        ->and($m['rolagem'])->toBeFalse();
+});
+
+it('UC-CVOSF-08 · a OS ao lado abre sem erro de JS e no axe', function () {
+    cvbOsAoLado(cvbOs())->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });
