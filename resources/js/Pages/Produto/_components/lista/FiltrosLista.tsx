@@ -108,7 +108,7 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
         </div>
         {aberto && (
           <div className="pb-grid c4">
-            <Campo container={container} rotulo="Tipo de produto" valor={filtros.type} opcoes={TIPOS_PRODUTO} vazio="Todos" aoMudar={campo('type')} />
+            <Campo container={container} rotulo="Estrutura" valor={filtros.type} opcoes={TIPOS_PRODUTO} vazio="Todos" aoMudar={campo('type')} />
             <Campo container={container} rotulo="Categoria" valor={filtros.category_id} opcoes={opcoes.categorias} vazio="Todas" aoMudar={campo('category_id')} />
             <Campo container={container} rotulo="Unidade" valor={filtros.unit_id} opcoes={opcoes.unidades} vazio="Todas" aoMudar={campo('unit_id')} />
             {/* Só com alíquota cadastrada: sem ela não há imposto para filtrar (decisão [F] 2026-10-26). */}

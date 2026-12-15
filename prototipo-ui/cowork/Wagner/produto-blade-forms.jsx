@@ -331,7 +331,7 @@ function FormProduto({ produto, onSair, onIr, avisar }) {
                   ? "Exemplo: venda de R$ 100,00 → o cliente paga R$ " + (100 * (1 + rate / 100)).toFixed(2).replace(".", ",") + "."
                   : "Exemplo: venda de R$ 100,00 → o cliente paga R$ 100,00, com R$ " + (100 - 100 / (1 + rate / 100)).toFixed(2).replace(".", ",") + " de " + sigla + " dentro."}</em>
               </div>}
-          <Fld label="Tipo de produto" req dica="Único, variável (grade) ou composição (kit).">
+          <Fld label="Estrutura" req dica="Único, variável (grade) ou composição (kit). Não é o tipo do item (produto, serviço, matéria-prima…).">
             <Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} />
           </Fld>
           <Fld label={<>Método de custo<Novo t="novo nesta tela" /></>} dica="Vale quando a empresa escolheu “por insumo” em Fluxos → Compra. Vale para todas as variações do produto.">

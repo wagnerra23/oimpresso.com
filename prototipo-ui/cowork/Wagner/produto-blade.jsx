@@ -244,7 +244,7 @@ function Filtros({ f, setF }) {
       </div>
       {aberto &&
         <div className="pb-grid c4">
-          <Fld label="Tipo de produto"><Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} vazio="Todos" /></Fld>
+          <Fld label="Estrutura"><Sel value={f.type} onChange={set("type")} options={[{ id: "single", name: "Único" }, { id: "variable", name: "Variável" }, { id: "combo", name: "Composição" }]} vazio="Todos" /></Fld>
           <Fld label="Categoria"><Sel value={f.cat} onChange={set("cat")} options={CATEGORIES} vazio="Todas" /></Fld>
           <Fld label="Unidade"><Sel value={f.unit} onChange={set("unit")} options={UNITS.map((u) => u.short)} vazio="Todas" /></Fld>
           <Fld label="Imposto"><Sel value={f.tax} onChange={set("tax")} options={TAXES.map((t) => t.name)} vazio="Todos" /></Fld>
@@ -263,7 +263,7 @@ function Filtros({ f, setF }) {
 // Colunas configuráveis — o `columnDefs`/`visible` do DataTable virou menu de colunas.
 const PB_COLS = [
   { id: "imagem", l: "Imagem" }, { id: "locais", l: "Locais" }, { id: "compra", l: "Preço de compra un." },
-  { id: "venda", l: "Preço de venda" }, { id: "estoque", l: "Estoque atual" }, { id: "tipo", l: "Tipo" },
+  { id: "venda", l: "Preço de venda" }, { id: "estoque", l: "Estoque atual" }, { id: "tipo", l: "Estrutura" },
   { id: "categoria", l: "Categoria" }, { id: "marca", l: "Marca" }, { id: "imposto", l: "Imposto" },
   { id: "sku", l: "SKU" }, { id: "serie", l: "IMEI / série" }, ...(CAMPOS_PERSONALIZADOS[1] ? [{ id: "cf1", l: CAMPOS_PERSONALIZADOS[1] }] : []), // D7: rótulo do negócio; vazio = oculto
 ];
@@ -317,7 +317,7 @@ function ListaProdutos({ rows, sel, setSel, onAcao, densa, cols, selSeq }) {
     { key: "compra", label: "Preço de compra un.", align: "right", sortable: true, col: "compra", width: 150, sortValue: (r) => r._p.variations[0].dpp },
     { key: "venda", label: "Preço de venda", align: "right", sortable: true, col: "venda", width: 150, sortValue: (r) => r._p.variations[0].dsp },
     { key: "estoque", label: "Estoque atual", align: "right", sortable: true, col: "estoque", width: 130, sortValue: (r) => (r._p.stockOn ? r._p.stock : -1) },
-    { key: "tipo", label: "Tipo", sortable: true, col: "tipo", width: 110, sortValue: (r) => TYPE_LABEL[r._p.type] },
+    { key: "tipo", label: "Estrutura", sortable: true, col: "tipo", width: 110, sortValue: (r) => TYPE_LABEL[r._p.type] },
     { key: "categoria", label: "Categoria", sortable: true, col: "categoria", width: 160, sortValue: (r) => r._p.cat },
     { key: "marca", label: "Marca", sortable: true, col: "marca", width: 120, sortValue: (r) => r._p.brand },
     { key: "imposto", label: "Imposto", col: "imposto", width: 110 },

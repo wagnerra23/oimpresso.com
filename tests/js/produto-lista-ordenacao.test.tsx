@@ -34,7 +34,7 @@ vi.mock('@inertiajs/react', () => ({ router: { get: vi.fn(), visit: vi.fn() } })
 /** As chaves de `$ordenaveis` em ProductController::buildProdutoListaPaginada (compra/venda só com a permissão). */
 const CHAVES_DO_SERVIDOR = ['produto', 'estoque', 'tipo', 'categoria', 'marca', 'imposto', 'sku', 'compra', 'venda'];
 
-const ORDENAVEIS = ['Produto', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'SKU'];
+const ORDENAVEIS = ['Produto', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Estrutura', 'Categoria', 'Marca', 'SKU'];
 const NAO_ORDENAVEIS = ['Ação', 'Imagem', 'Locais', 'Imposto', 'IMEI / série'];
 
 const linha = (id: number, nome: string, estoque: number): LinhaProduto => ({

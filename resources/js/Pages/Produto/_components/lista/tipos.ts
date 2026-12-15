@@ -531,7 +531,7 @@ export function colunasOpcionais(rotulos: Record<string, string | null>, temAliq
     { id: 'venda', rotulo: 'Preço de venda', padrao: true },
     { id: 'estoque', rotulo: 'Estoque atual', padrao: true },
     // UC-PIDX-46 (resto da CV1): o Tipo sai do padrão — o painel já diz o que é; segue no menu Colunas.
-    { id: 'tipo', rotulo: 'Tipo', padrao: false },
+    { id: 'tipo', rotulo: 'Estrutura', padrao: false },
     { id: 'categoria', rotulo: 'Categoria', padrao: true },
     { id: 'marca', rotulo: 'Marca', padrao: true },
     ...(temAliquota ? [{ id: 'imposto', rotulo: 'Imposto', padrao: false }] : []),
@@ -613,7 +613,7 @@ export type ChipDeFiltro = { chave: keyof FiltrosLista; rotulo: string; valor?: 
 export function chipsDosFiltros(f: FiltrosLista, o: OpcoesLista): ChipDeFiltro[] {
   const nome = (lista: Opcao[] | null, id: string | null) => (lista ?? []).find((x) => x.id === id)?.nome ?? id ?? '';
   const out: ChipDeFiltro[] = [];
-  if (f.type) out.push({ chave: 'type', rotulo: 'Tipo', valor: nome(TIPOS_PRODUTO, f.type) });
+  if (f.type) out.push({ chave: 'type', rotulo: 'Estrutura', valor: nome(TIPOS_PRODUTO, f.type) });
   if (f.category_id) out.push({ chave: 'category_id', rotulo: 'Categoria', valor: nome(o.categorias, f.category_id) });
   if (f.unit_id) out.push({ chave: 'unit_id', rotulo: 'Unidade', valor: nome(o.unidades, f.unit_id) });
   if (f.tax_id) out.push({ chave: 'tax_id', rotulo: 'Alíquota de imposto', valor: nome(o.impostos, f.tax_id) });

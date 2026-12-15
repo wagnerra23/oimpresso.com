@@ -258,7 +258,7 @@ export function colunasDaLista({ visiveis, densa, permissions, contexto, aoEscol
   if (v('tipo')) {
     out.push({
       id: 'tipo',
-      header: 'Tipo',
+      header: 'Estrutura',
       enableSorting: true,
       accessorFn: (l) => l.tipo,
       meta: { width: 110 },

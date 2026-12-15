@@ -130,7 +130,7 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
           </div>
         )}
         <div>
-          <Label htmlFor="type">{novo ? 'Tipo de produto *' : 'Tipo de produto'}</Label>
+          <Label htmlFor="type">{novo ? 'Estrutura *' : 'Estrutura'}</Label>
           {novo ? (
             <Select value={data.type} onValueChange={(v) => definir('type', v as TipoProduto)}>
               <SelectTrigger id="type">
@@ -148,7 +148,7 @@ export function BlocoImpostosPrecos({ modo, data, definir, opcoes, tipoAtual, pr
             <>
               <Input id="type" value={tipoAtual} disabled aria-disabled="true" />
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Tipo não pode ser alterado após criação.
+                A estrutura não pode ser alterada depois de criar o produto.
               </p>
             </>
           )}

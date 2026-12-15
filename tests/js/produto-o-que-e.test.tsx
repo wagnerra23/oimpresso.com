@@ -101,7 +101,7 @@ describe('UC-PIDX-46 · "O que é" no painel', () => {
 describe('UC-PIDX-46 · a coluna Tipo sai do padrão da lista', () => {
   it('Tipo existe no menu Colunas, mas nasce desligada; as outras do padrão seguem ligadas', () => {
     const cols = colunasOpcionais({});
-    expect(cols.find((c) => c.id === 'tipo')).toEqual({ id: 'tipo', rotulo: 'Tipo', padrao: false });
+    expect(cols.find((c) => c.id === 'tipo')).toEqual({ id: 'tipo', rotulo: 'Estrutura', padrao: false });
     expect(cols.filter((c) => c.padrao).map((c) => c.id)).toEqual(['imagem', 'locais', 'compra', 'venda', 'estoque', 'categoria', 'marca', 'sku']);
   });
 });

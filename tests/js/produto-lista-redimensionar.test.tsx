@@ -47,8 +47,8 @@ const CONTEXTO = { empresa: 'Empresa de teste', grupos_de_preco: 1, emite_nota: 
  */
 // O Tipo também estava ligado na medição; desde o UC-PIDX-46 ele nasce desligado e é ligado aqui.
 const COM_IMPOSTO = { ...visibilidadePadrao(colunasOpcionais({})), tipo: true, imposto: true };
-const PADRAO = ['Ação', 'Imagem', 'Produto', 'Locais', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'Imposto', 'SKU'];
-const COM_ALCA = ['Produto', 'Locais', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Tipo', 'Categoria', 'Marca', 'Imposto'];
+const PADRAO = ['Ação', 'Imagem', 'Produto', 'Locais', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Estrutura', 'Categoria', 'Marca', 'Imposto', 'SKU'];
+const COM_ALCA = ['Produto', 'Locais', 'Preço de compra un.', 'Preço de venda', 'Estoque atual', 'Estrutura', 'Categoria', 'Marca', 'Imposto'];
 const SEM_ALCA = ['Ação', 'Imagem', 'SKU'];
 
 /**
