@@ -49,6 +49,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
+- No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.

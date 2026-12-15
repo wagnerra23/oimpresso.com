@@ -16,6 +16,8 @@ declare(strict_types=1);
  *     lateral da página e sem violação axe CRITICAL ou SERIOUS (level 1).
  *   - UC-JUNICA-24: abrir Ajustes leva o foco ao título do painel; Esc fecha e devolve o foco
  *     ao botão que abriu.
+ *   - UC-JUNICA-40: no celular (375 px) Ajustes abre por cima da conversa, sem rolagem lateral e
+ *     no axe; "Voltar à conversa" fecha e o texto já digitado na caixa da conversa continua lá.
  *
  * ── DADO ──────────────────────────────────────────────────────────────────────
  * Tenant fictício 98 (VisregEmptyTenantSeeder): o usuário 98 tem `Admin#98`, que é o dono para
@@ -134,4 +136,32 @@ it('UC-JUNICA-24 · Ajustes pelo teclado: o foco vai ao painel e Esc devolve ao 
 
     expect($page->script('!!document.querySelector(\'[data-contract="unica-lado"]\')'))->toBeFalse()
         ->and($page->script('document.activeElement?.getAttribute("aria-label")'))->toBe('Ajustes');
+});
+
+it('UC-JUNICA-40 · no celular a tela cobre a conversa e "Voltar à conversa" guarda o que foi digitado', function () {
+    $page = jtuAbrir(375, 812);
+    // Digita como o React vê (setter nativo + input): a caixa é da lib do chat.
+    $page->script(<<<'JS'
+        (() => {
+            const ta = document.querySelector('textarea');
+            const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+            set.call(ta, 'rascunho do celular');
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+        })()
+        JS);
+    $page->click('header [aria-haspopup="menu"]');
+    $page->wait(0.2);
+    $page->click('Ajustes');
+    $page->wait(0.3);
+
+    expect($page->script('(() => { const l = document.querySelector(\'[data-contract="unica-lado"]\'); return !!l && Math.round(l.getBoundingClientRect().width) >= 370; })()'))->toBeTrue()
+        ->and($page->script('!!document.querySelector(\'[data-contract="voltar-a-conversa"]\')'))->toBeTrue()
+        ->and(jtuCabe($page))->toBe('cabe');
+    $page->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
+
+    $page->click('[data-contract="voltar-a-conversa"]');
+    $page->wait(0.2);
+
+    expect($page->script('!!document.querySelector(\'[data-contract="unica-lado"]\')'))->toBeFalse()
+        ->and($page->script('document.querySelector("textarea")?.value'))->toBe('rascunho do celular');
 });

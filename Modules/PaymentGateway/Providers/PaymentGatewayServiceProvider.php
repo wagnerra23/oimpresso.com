@@ -40,6 +40,7 @@ class PaymentGatewayServiceProvider extends ServiceProvider
                 \Modules\PaymentGateway\Console\Commands\RewrapCredentialsCommand::class,
                 \Modules\PaymentGateway\Console\Commands\RegisterInterWebhookCommand::class,
                 \Modules\PaymentGateway\Console\Commands\RegisterC6WebhookCommand::class,
+                \Modules\PaymentGateway\Console\Commands\RegisterCoraWebhookCommand::class,
                 \Modules\PaymentGateway\Console\Commands\InterReconcilePixCommand::class,
                 \Modules\PaymentGateway\Console\Commands\InterImportarRecebimentosCommand::class,
                 \Modules\PaymentGateway\Console\Commands\CorrigirStatusVazioCobrancasCommand::class,

@@ -413,8 +413,8 @@ return [
     [
         'nivel' => 'estadual', 'uf' => 'SC', 'cidade' => null, 'numero' => 'Lei 19.136', 'data' => '19/12/2024',
         'titulo' => 'Cannabis medicinal no SUS estadual',
-        'resumo' => 'Cannabis medicinal pelo SUS estadual para patologias em que comprovadamente funcione. O texto não cita fibromialgia. Regulamento: Decreto 988/2025, que deixa o acesso para portaria da SES; pela imprensa, só epilepsia, síndromes epilépticas e esclerose tuberosa são atendidas, e a fibromialgia ficou de fora. Ampliar indicação tem processo próprio na SES.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.saude.sc.gov.br/index.php/pt/legislacao/legislacao-geral/leis/lei-n-19-136-de-19-12-2024/download', 'nota' => 'Lei lida em 15/12/2026; decreto e portaria só pela imprensa',
+        'resumo' => 'Cannabis medicinal grátis pelo SUS estadual para doenças em que comprovadamente funcione; sem lista de doenças. Hoje o canabidiol sai só pelo protocolo de epilepsia farmacorresistente. A fibromialgia não foi excluída: ainda não foi pedida. Doença nova entra por pedido à Comissão de Trabalho da SES, com estudos de eficácia e segurança; só médico, instituição de pesquisa ou associação científica pode pedir.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.saude.sc.gov.br/index.php/pt/legislacao/legislacao-geral/leis/lei-n-19-136-de-19-12-2024/download', 'nota' => 'Lei e Nota Informativa 01/2025 DIAF/SAS/SES lidas em 15/12/2026; Decreto 988/2025 não lido',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'SC', 'cidade' => null, 'numero' => 'Lei 19.406', 'data' => '20/08/2025 (DOE 21/08/2025)',
