@@ -192,14 +192,17 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .lt button:first-child{margin-left:-10px}
 .lt svg{width:18px;height:18px}
 /* abas do que está aberto ao lado (até 3, como no Claude); no celular viram um menu */
-.abas{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--border);overflow:hidden}
+.abas{display:flex;gap:2px;flex:1;min-width:0;align-self:stretch;align-items:flex-end;overflow:hidden}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .aba{display:flex;align-items:center;min-width:0;max-width:33%;border-radius:8px 8px 0 0}
+.lt .aba>button{margin:0;width:auto;height:auto;display:block;border-radius:0}
+.lt .aba>button+button{width:28px;display:grid}
 .aba>button{border:0;background:none;color:var(--text-dim);font:inherit;font-size:var(--t1);padding:8px 4px 8px 10px;min-height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .aba>button+button{padding:0;width:28px;flex:none;display:grid;place-items:center}
 .aba>button+button svg{width:14px;height:14px}
 .aba.on{background:var(--bg-2);box-shadow:inset 0 -2px 0 var(--accent)}.aba.on>button:first-child{color:var(--text);font-weight:600}
 .aba>button:hover{color:var(--text)}
-.abas-m{display:none;margin:0 12px 8px;width:calc(100% - 24px)}
+.abas-m{display:none;flex:1;min-width:0}
 .lc{flex:1;overflow-y:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;display:grid;gap:10px;align-content:start}
 .lado .campo{background:none;border-radius:8px;padding:2px}
 .lado .campo input{font-size:var(--t2)}
@@ -528,9 +531,9 @@ const grafico=()=>{const W=350,H=132,x=i=>18+i*(W-36)/6,y=v=>H-20-v*3.9,p=CX.map
  return `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo previsto do caixa: 18 mil hoje, 6 mil na quinta, 25 mil no domingo"><path d="M${x(0)} ${H-20}L${p.join('L')}L${x(6)} ${H-20}Z" fill="var(--accent-soft)"/><path d="M${p.join('L')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(3)}" cy="${y(6.2)}" r="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/><text class="f1" x="${x(3)}" y="${y(6.2)-14}" text-anchor="middle">R$ 6.200</text>${CX.map(([d],i)=>`<text x="${x(i)}" y="${H-3}" text-anchor="middle"${i===3?' class="f1"':''}>${d}</text>`).join('')}</svg>`;};
 const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||''),y=e.querySelector('.lc')?.scrollTop||0;e.hidden=!pn;e.classList.toggle('novo',!!pn&&!era);e.dataset.k=pn?k:'';if(!pn){e.innerHTML='';return;}
  const [v,i,j]=sub?sub.split('|'):[pn],[t,c]=P[v](i,j);e.classList.toggle('larga',/^(dec|tela|tarefa|doc)/.test(sub||''));e.setAttribute('aria-label',t.replace(/&#\d+;/g,''));
- const reg=/^(tela|doc|dec)/.test(sub||'');if(reg){const ch=pn+'#'+sub,n=AB().findIndex(x=>x.ch===ch);if(n<0){AB().push({ch,pn,sub,t});if(AB().length>3)AB().shift();}else AB()[n].t=t;ON_DE[as]=ch;}
- const ativa=reg?pn+'#'+sub:'',barra=AB().length>1?`<div class="abas" role="tablist" aria-label="Abertos ao lado">${AB().map((x,n)=>`<div class="aba${x.ch===ativa?' on':''}"><button role="tab" aria-selected="${x.ch===ativa}" data-aba="${n}" title="${esc(x.t.replace(/&#\d+;/g,''))}">${x.t}</button><button data-abax="${n}" aria-label="Fechar ${esc(x.t.replace(/&#\d+;/g,''))}">${ic(X)}</button></div>`).join('')}</div><select class="cp abas-m" data-abasel aria-label="Abertos ao lado">${AB().map((x,n)=>`<option value="${n}"${x.ch===ativa?' selected':''}>${x.t}</option>`).join('')}${ativa?'':'<option selected disabled>Abertos ('+AB().length+')</option>'}</select>`:'';
- e.innerHTML=`<div class="lt">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}<h2 tabindex="-1" id="lh">${t}</h2><button data-a="fecha" aria-label="Fechar">${ic(X)}</button></div>${barra}<div class="lc">${c}</div>`;
+ const reg=/^(tela|doc)/.test(sub||''),nome=t.replace(/&#\d+;/g,'');if(reg){const n=AB().findIndex(x=>x.ch===nome);if(n<0){AB().push({ch:nome,pn,sub,t});if(AB().length>3)AB().shift();}else Object.assign(AB()[n],{pn,sub,t});ON_DE[as]=nome;}
+ const ativa=reg?nome:'',comAbas=reg&&AB().length>1,abas=comAbas?`<div class="abas" role="tablist" aria-label="Abertos ao lado">${AB().map((x,n)=>`<div class="aba${x.ch===ativa?' on':''}"><button role="tab" aria-selected="${x.ch===ativa}" data-aba="${n}" title="${esc(x.ch)}">${x.t}</button><button data-abax="${n}" aria-label="Fechar ${esc(x.ch)}">${ic(X)}</button></div>`).join('')}</div><select class="cp abas-m" data-abasel aria-label="Abertos ao lado">${AB().map((x,n)=>`<option value="${n}"${x.ch===ativa?' selected':''}>${x.t}</option>`).join('')}</select>`:'';
+ e.innerHTML=`<div class="lt${comAbas?' com-abas':''}">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}<h2 tabindex="-1" id="lh"${comAbas?' class="so-leitor"':''}>${t}</h2>${abas}<button data-a="fecha" aria-label="Fechar o painel">${ic(X)}</button></div><div class="lc">${c}</div>`;
  if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)$('#lh').focus({preventScroll:true});};
 const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;mEd=memEd=-1;topo();painel(true);};
 const tudo=(f,r)=>{topo();conversa(f,r);painel();};
