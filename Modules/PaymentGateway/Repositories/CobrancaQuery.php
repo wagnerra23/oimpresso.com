@@ -149,7 +149,7 @@ class CobrancaQuery
     /**
      * Gateways configurados pro filtro dropdown.
      *
-     * @return Collection<int, array{key: string, nome: string, ambiente: string, ativo: bool}>
+     * @return Collection<int, array{id: int, key: string, nome: string, ambiente: string, ativo: bool}>
      */
     public function gateways(int $businessId): Collection
     {
