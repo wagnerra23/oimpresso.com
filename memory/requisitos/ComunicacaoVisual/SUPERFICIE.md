@@ -59,6 +59,7 @@ module: ComunicacaoVisual
 - [OrcamentoAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/OrcamentoAoLado.php)
 - [OrcamentoNovoDaJana.php](../../../Modules/ComunicacaoVisual/Services/Jana/OrcamentoNovoDaJana.php)
 - [OsAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/OsAoLado.php)
+- [OsEncontradaAoLado.php](../../../Modules/ComunicacaoVisual/Services/Jana/OsEncontradaAoLado.php)
 - [MargemDoOrcamento.php](../../../Modules/ComunicacaoVisual/Services/MargemDoOrcamento.php)
 - [InstalacaoEmRiscoSinal.php](../../../Modules/ComunicacaoVisual/Services/Motor/InstalacaoEmRiscoSinal.php)
 - [OrcamentoCalculator.php](../../../Modules/ComunicacaoVisual/Services/OrcamentoCalculator.php)
