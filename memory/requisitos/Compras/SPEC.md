@@ -793,6 +793,22 @@ Como dono de uma empresa, quero que a compra feita a partir de um pedido de comp
 - [x] Linha de pedido de outra empresa = 422, `po_quantity_purchased` alheio intacto
 - [x] Pedido da própria empresa segue recebendo: 4 de 10 deixa o pedido `partial` (controle positivo)
 
+### US-COM-035 · Marca "a conferir" na compra do Delphi ligada ao produto errado — **P1**
+
+> owner: maiara · priority: p1 · estimate: 4h · status: todo · type: story
+> blocked_by: —
+
+Regra 4 da decisão aceita `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md` (#12388).
+
+**Implementado em:** _pendente_ — US aberta: o importador de compras do Delphi (#12500) traz a nota como está, mas a tabela `compras_produto_fornecedor` ainda não tem a marca "a conferir".
+
+- A tabela `compras_produto_fornecedor` (e o item de compra importado) ganha a marca "a conferir", com quem conferiu e quando.
+- O importador de compras (`scripts/legacy-migration`, NF_ENTRADA, #12500) grava a marca quando a descrição da nota não bate com o produto ligado (604 itens no cliente A; amostra 44/45 errados).
+- O selo "a conferir" aparece no item da compra e no cadastro do produto; conferir em um lugar some do outro.
+- Trocar o produto da compra mostra antes→depois de custo e estoque e só grava com confirmação (regra mestre de valor/estoque).
+- Recarga do importador não desfaz o que alguém conferiu.
+- Teste: marca gravada no tenant 98, invisível em outra empresa; recarga preserva a conferência.
+
 ### 9.1 Seguradas (feature-wish ADR 0105 — NÃO no backlog ativo)
 
 Sem dor reportada por cliente / sinal qualificado, estas **não** viram US ativa (ADR 0105 — cliente como sinal). Ficam catalogadas como wish, reabrem com sinal:

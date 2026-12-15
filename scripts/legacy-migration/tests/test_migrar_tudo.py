@@ -66,6 +66,16 @@ class MigrarTudo(unittest.TestCase):
         self.assertEqual(self.rodar("--target", "local")[0], 5)
         self.assertEqual(self.rodar("--target", "local", "--location-id", "9")[0], 0)
 
+    def test_conferencia_roda_por_ultimo_e_reprova_a_carga(self):
+        rc, saida = self.rodar("--target", "local")
+        self.assertEqual(rc, 0, saida)
+        self.assertEqual(list(self.filhos)[-1], "conferir-carga.py")
+        rc, saida = self.rodar("--target", "local", falha="conferir-carga.py")
+        self.assertEqual(rc, 9, saida)
+        self.assertIn("não confere com o Delphi", saida)
+        self.rodar()
+        self.assertNotIn("conferir-carga.py", self.filhos)
+
     def test_dry_run_nao_chama_quem_so_sabe_gravar(self):
         rc, saida = self.rodar()
         self.assertEqual(rc, 0, saida)

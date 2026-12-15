@@ -149,11 +149,11 @@ class CobrancaQuery
     /**
      * Gateways configurados pro filtro dropdown.
      *
-     * @return Collection<int, array{key: string, nome: string, ambiente: string, ativo: bool}>
+     * @return Collection<int, array{id: int, key: string, nome: string, ambiente: string, ativo: bool}>
      */
     public function gateways(int $businessId): Collection
     {
-        return PaymentGatewayCredential::query()
+        $gateways = PaymentGatewayCredential::query()
             ->where('business_id', $businessId)
             ->orderBy('gateway_key')
             ->get()
@@ -164,6 +164,11 @@ class CobrancaQuery
                 'ambiente' => $c->ambiente,
                 'ativo' => (bool) $c->ativo,
             ]);
+
+        // O Larastan infere `key` como a união literal do ENUM gateway_key, e o template da
+        // Collection não é covariante: sem o @var, cada driver novo no enum vira "regressão".
+        /** @var Collection<int, array{id: int, key: string, nome: string, ambiente: string, ativo: bool}> $gateways */
+        return $gateways;
     }
 
     /**
