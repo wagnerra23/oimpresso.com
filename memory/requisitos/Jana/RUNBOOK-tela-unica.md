@@ -128,7 +128,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | WhatsApp ao cliente | Desligada por empresa | O dono ligar. Só cobrança e lembrete saem hoje |
 | Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" não existe |
 | Agenda do dia | Desligada | Credencial Google ou Microsoft; lista na tela; instalações e entregas |
-| Conversa única | Parcial | Há duas (`jana_conversas`, `forja_motor_conversas`) |
+| Conversa única | Pronta | Falta a pergunta feita pelo WhatsApp do dono, que ainda não entra no histórico |
 | Jana criar cartão na conversa | Parcial | Liberar as intenções no contrato; evento de cartão no streaming |
 | "Depois" com data | Parcial | Gravar a data; hoje volta em cerca de 7 dias |
 | Abrir telas ao lado | Parcial | Gavetas reaproveitáveis de título, cliente, OS, venda e produto |
@@ -167,8 +167,8 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 
 **Estado em 2026-12-14.** Etapa 1 no main (#12390, #12391). Etapa 2 construída: peças (#12396), tela em
 `/ia/unica` com a chave `useV2JanaTelaUnica` desligada (#12397) e contador no menu. Falta nela: ligar a chave na
-empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Etapa 3 começada: "cobra o João" e
-recado montam a decisão na conversa (UC-JUNICA-15). Falta nela juntar o histórico das duas conversas.
+empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Etapa 3 construída: "cobra o João" e
+recado montam a decisão na conversa (UC-JUNICA-15), e o histórico das duas conversas é um só (UC-MOTOR-417).
 
 ### Módulos ajustados
 

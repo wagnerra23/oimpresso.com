@@ -51,11 +51,7 @@ class ChatController extends Controller
     /** A conversa aberta da pessoa; sem nenhuma, cria uma já com o resumo de boas-vindas. */
     protected function conversaAtiva($businessId, $userId): Conversa
     {
-        $conversa = Conversa::where('user_id', $userId)
-            ->where('business_id', $businessId)
-            ->where('status', 'ativa')
-            ->latest('iniciada_em')
-            ->first();
+        $conversa = Conversa::abertaDe((int) $businessId, (int) $userId);
 
         if (! $conversa) {
             $conversa = Conversa::create([
@@ -134,7 +130,7 @@ class ChatController extends Controller
      */
     protected function buildMensagensPayload(Conversa $conversa)
     {
-        return $conversa->mensagens()->orderBy('created_at')->get();
+        return $conversa->mensagens()->orderBy('created_at')->orderBy('id')->get();
     }
 
     /**

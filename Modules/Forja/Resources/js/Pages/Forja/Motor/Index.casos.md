@@ -327,7 +327,7 @@ Pergunta vazia ou com mais de 500 caracteres é recusada (422 na rota). Cada usu
 Status: 🧪 (`MotorConversaTest.php`)
 
 ## UC-MOTOR-89 · Pergunta fora do repertório e histórico gravado
-Pergunta que não casa com nenhuma intenção recebe a lista do que o motor sabe responder, sem fonte. Cada troca fica em `forja_motor_conversas` com empresa, usuário, pergunta, resposta, fontes e quem redigiu; a tela mostra as últimas 10 trocas da empresa.
+Pergunta que não casa com nenhuma intenção recebe a lista do que o motor sabe responder, sem fonte. Cada troca fica na conversa da pessoa com a Jana (UC-MOTOR-417), com fontes e quem redigiu; a tela mostra as últimas 10 trocas.
 Status: 🧪 (`MotorConversaTest.php`; a exibição na tela não tem teste de navegador)
 
 ## UC-MOTOR-94 · "Não cobra mais o João" cria a regra do dono
@@ -1131,6 +1131,10 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-416 · "Cobra o João" pela Jana monta o cartão
 Pedido de cobrança de um cliente ou de recado, feito na conversa da Jana, monta a mesma proposta de "Pergunte ao motor" e diz qual cartão é. Pedir de novo aponta para o mesmo cartão. Só o dono monta, e só acha cliente da própria empresa. Nada é aprovado nem enviado. O MCP continua só lendo.
 Status: 🧪 (`MotorGerenteTarefasTest.php` e `Modules/Jana/Tests/Feature/Ai/ChatCopilotoAgentToolsTest.php`)
+
+## UC-MOTOR-417 · [T0] Uma conversa só com a Jana
+O que o dono pergunta em "Pergunte ao motor" entra na conversa que ele tem aberta com a Jana, e a tela do motor mostra as últimas 10 trocas dessa mesma conversa. A conversa é da pessoa: nem outro usuário da empresa, nem a mesma pessoa em outra empresa, vê. Texto que veio de fora (e-mail, agenda) vai marcado como dado quando a IA lê o histórico. As perguntas antigas foram copiadas para a conversa "Perguntas ao motor" de cada pessoa; a tabela antiga ficou como estava.
+Status: 🧪 (`MotorConversaTest.php`)
 
 ## UC-MOTOR-430 · Sem a chave da empresa, o aviso de atraso aprovado não sai
 Etapa 5 da tela única da Jana. O aviso de OS atrasada (`avisar_atraso_os`) fica fora da lista fixa de envio. Com a chave `janaSimAvisoAtrasoOs` desligada na empresa (o padrão), o cartão aprovado fecha "preparada sem envio", com o motivo "Esta ação ainda não manda mensagem ao cliente", e nada vai para o cliente.

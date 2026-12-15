@@ -110,6 +110,8 @@ class JanaServiceProvider extends ServiceProvider
     {
         // Chat com a Jana do app das lojas (tela 25): implementa o contrato do núcleo.
         $this->app->bind(\App\Contracts\Chat\ChatAssistente::class, \Modules\Jana\Services\ChatDoApp::class);
+        // O que o dono pergunta na tela do motor fica na conversa dele com a Jana (UC-MOTOR-417).
+        $this->app->bind(\App\Contracts\Motor\HistoricoDaConversa::class, \Modules\Jana\Services\HistoricoNaConversaDaJana::class);
         $this->app->singleton(\Modules\Jana\Services\SuggestionEngine::class);
         $this->app->singleton(\Modules\Jana\Services\ApuracaoService::class);
         $this->app->singleton(\Modules\Jana\Services\ContextSnapshotService::class);

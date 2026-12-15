@@ -353,11 +353,12 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ->mensagens()
             ->whereIn('role', ['user', 'assistant'])
             ->orderByDesc('created_at')
+            ->orderByDesc('id') // a troca do motor grava as duas no mesmo segundo
             ->limit($limite)
             ->get()
             ->reverse()
             ->values()
-            ->map(fn ($m) => new Message($m->role, $m->content))
+            ->map(fn ($m) => new Message($m->role, $m->motor['para_ia'] ?? $m->content))
             ->all();
 
         // Injeta summary como system message no início (se existir)
