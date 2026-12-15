@@ -174,8 +174,19 @@ interface PesquisaEntrega {
   atendimento: { id: number; titulo: string; status: string; url: string | null } | null;
 }
 
+/** UC-VSHOW-28 · item de venda importada cujo produto não existe mais: só texto, sem link. */
+interface ItemSoTexto {
+  id: number;
+  codigo: string | null;
+  descricao: string;
+  quantidade: number;
+  unidade: string | null;
+  valor_unitario: number | null;
+}
+
 interface ShowDetail {
   lines: SaleLine[];
+  itens_texto?: ItemSoTexto[];
   custo?: CustoOrcamento | null;
   entrega?: EntregaVenda | null;
   acesso?: AcessoOrcamento | null;
@@ -918,6 +929,7 @@ interface ShowDetailSectionsProps {
 
 function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDetailSectionsProps) {
   if (!detail) return <DetailSkeleton />;
+  const itensTexto = detail.itens_texto ?? [];
 
   return (
     <>
@@ -926,11 +938,13 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
         <div className="flex items-center gap-2 px-5 py-3 border-b border-border bg-muted/30">
           <Package className="h-4 w-4 text-muted-foreground" />
           <h2 className="font-semibold text-sm">Itens da venda</h2>
-          <span className="ml-auto text-xs text-muted-foreground">{detail.lines.length} item(s)</span>
+          <span className="ml-auto text-xs text-muted-foreground">
+            {detail.lines.length + itensTexto.length} item(s)
+          </span>
         </div>
         {detail.acesso && <AcessoDoOrcamento acesso={detail.acesso} />}
         {detail.custo && <CustoDoOrcamento custo={detail.custo} />}
-        {detail.lines.length === 0 ? (
+        {detail.lines.length === 0 && itensTexto.length === 0 ? (
           <EmptyState
             icon="package"
             title="Nenhum item"
@@ -971,6 +985,26 @@ function ShowDetailSections({ detail, headline, timelineRefreshKey = 0 }: ShowDe
                   </td>
                   <td className="px-5 py-3 text-right tabular-nums font-semibold">
                     {formatBRL(line.subtotal)}
+                  </td>
+                </tr>
+              ))}
+              {itensTexto.map((item) => (
+                <tr key={`texto-${item.id}`} className="border-t border-border" data-item-so-texto>
+                  <td className="px-5 py-3">
+                    <div className="font-medium">{item.descricao}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {item.codigo ? `${item.codigo} · ` : ''}produto não cadastrado
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {item.quantidade} {item.unidade ?? ''}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {item.valor_unitario !== null ? formatBRL(item.valor_unitario) : '—'}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">—</td>
+                  <td className="px-5 py-3 text-right tabular-nums font-semibold">
+                    {item.valor_unitario !== null ? formatBRL(item.valor_unitario * item.quantidade) : '—'}
                   </td>
                 </tr>
               ))}
