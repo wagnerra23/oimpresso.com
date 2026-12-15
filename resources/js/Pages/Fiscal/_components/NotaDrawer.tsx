@@ -155,6 +155,9 @@ function SefazActionCard({ cstat }: { cstat: number }) {
   );
 }
 
+/** Situações em que a SEFAZ não aceitou a nota: mostram o motivo em vermelho e oferecem Retransmitir. */
+const NOTA_RECUSADA = ['rejeitada', 'denegada', 'erro_envio'];
+
 export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProps) {
   // Carta de correção, Cancelar e Retransmitir: o mesmo código da gaveta da aba Notas fiscais.
   const acoes = useAcoesNota(
@@ -215,7 +218,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
                 Cancelar nota
               </Button>
             )}
-            {['rejeitada', 'denegada', 'erro_envio'].includes(nota.status) && (
+            {NOTA_RECUSADA.includes(nota.status) && (
               <Button
                 type="button"
                 {...btnProps('primary')}
@@ -231,9 +234,11 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
       >
         <section className="fx-drawer-sec">
           <div className="fx-drawer-status-row">
+            {/* Forma do `FxNotaDrawer` do protótipo: um texto só, situação primeiro e o código depois
+                ("Autorizada · cstat 100"). O texto segue o oficial da SEFAZ, não o apelido do
+                protótipo (UC-FNFE-03). Até 2026-12-15 era código em destaque + rótulo. */}
             <span className={`fx-sefaz ${sefaz.tone}`} title={sefaz.hint}>
-              <span className="code">{nota.cstat || '—'}</span>
-              <span className="lbl">{sefaz.label}</span>
+              {sefaz.label}{nota.cstat ? ` · cstat ${nota.cstat}` : ''}
             </span>
             {cancel && (
               <span className={`fx-timepill u-${cancel.urgency}`}>
@@ -249,7 +254,9 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
             )}
           </div>
           <p className="fx-drawer-hint">{sefaz.hint}</p>
-          {nota.motivo && (
+          {/* Caixa vermelha só para nota recusada, como o `n.rejMsg` do protótipo. Na autorizada o
+              `motivo` é o "Autorizado o uso da NF-e" da SEFAZ, e aparecia em vermelho como erro. */}
+          {nota.motivo && NOTA_RECUSADA.includes(nota.status) && (
             <div className="fx-drawer-rej">↳ {nota.motivo}</div>
           )}
         </section>
