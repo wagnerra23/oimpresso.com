@@ -11,6 +11,7 @@ import { Button } from '@/Components/ui/button';
 import { brl } from './motor';
 import type { RegistroLigado } from './motor';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
+import type { RegistroAberto } from './abas';
 import { enderecoDoLado } from './telaDoLado';
 
 type Ficha = {
@@ -56,7 +57,8 @@ export default function FichaAoLado({
   focoVez,
   comTela = false,
 }: {
-  registro: RegistroLigado;
+  /** Com `naTela`, abre direto na tela (o registro que a pessoa pediu); sem, no resumo. */
+  registro: RegistroAberto;
   /** Havia um painel aberto antes: volta para ele. */
   onVoltar?: () => void;
   onFechar: () => void;
@@ -71,11 +73,13 @@ export default function FichaAoLado({
   const [vista, setVista] = useState<Vista>('resumo');
   const [vez, setVez] = useState(0);
   const { tipo, id, destaque } = registro;
+  const pedidaNaTela = registro.naTela === true;
 
   useEffect(() => {
     const parar = new AbortController();
     setLeitura({ estado: 'lendo' });
-    setVista('resumo');
+    // Trocar de registro volta ao resumo (UC-JUNICA-32); o que a pessoa pediu na conversa abre na tela (UC-JUNICA-31).
+    setVista(pedidaNaTela ? 'tela' : 'resumo');
     fetch(`/ia/unica/ficha/${tipo}/${id}`, {
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       signal: parar.signal,
@@ -86,7 +90,7 @@ export default function FichaAoLado({
         if (!parar.signal.aborted) setLeitura(nova);
       });
     return () => parar.abort();
-  }, [tipo, id, vez]);
+  }, [tipo, id, vez, pedidaNaTela]);
 
   const ficha = leitura.estado === 'ok' ? leitura.ficha : null;
   const tela = comTela && ficha ? enderecoDoLado(ficha.href) : null;

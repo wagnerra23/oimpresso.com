@@ -65,3 +65,25 @@ describe('UC-JUNICA-32: a tela ao lado é a mesma tela do sistema', () => {
     expect(document.querySelector('iframe')).toBeNull();
   });
 });
+
+describe('UC-JUNICA-31: o registro pedido na conversa abre direto na tela', () => {
+  it('com naTela abre no quadro; sem a chave, ou com link para fora, fica no resumo', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => fichaCom('/producao/os/4') }));
+    render(<FichaAoLado registro={{ ...registro, naTela: true }} onFechar={() => {}} comTela />);
+    expect(((await screen.findByTitle('Tela de OS 4')) as HTMLIFrameElement).getAttribute('src')).toBe('/producao/os/4?lado=1');
+    expect(screen.queryByText('18/12')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resumo' }));
+    expect(screen.getByText('18/12')).toBeTruthy();
+    cleanup();
+
+    render(<FichaAoLado registro={{ ...registro, naTela: true }} onFechar={() => {}} />);
+    await screen.findByText('18/12');
+    expect(document.querySelector('iframe')).toBeNull();
+    cleanup();
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => fichaCom('//mal.example/os') }));
+    render(<FichaAoLado registro={{ ...registro, naTela: true }} onFechar={() => {}} comTela />);
+    await screen.findByText('18/12');
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+});
