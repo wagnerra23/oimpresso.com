@@ -390,3 +390,9 @@ toContain('"R$ 35,00"')
 getByText('R$ 565,00')
 getByTestId('pv-total-pagina').textContent).toBe('R$ 20,00')
 getByText('R$ 585,00')
+# Jana orçamento pela conversa e orçamento ao lado (2026-12-15, PR #12480): vetores de asserção de fixture fictícia do tenant 98.
+'valor' => 'R$ 1.234,50'
+9 m² × R$ 50,00 = 450,00
+toContain('R$ 50,00/m² = R$ 450,00')
+toContain('Total: R$ 541,60')
+toContain('Total: R$ 451,60')
