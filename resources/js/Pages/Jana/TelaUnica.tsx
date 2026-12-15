@@ -32,6 +32,7 @@ import AbasDoLado from './_components/unica/AbasDoLado';
 import { abrirAba, ativaDe, esconder, fecharAba, SEM_ABAS, type AbasDaConversa } from './_components/unica/abas';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
+import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
@@ -54,10 +55,12 @@ type Props = Partial<PartesDoDono> & {
   podeGerenciarMetas: boolean;
   podeVerCaixa?: boolean;
   modulos?: ModuloNaJana[];
+  /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
+  iaFora?: IaFora | null;
   ehDono: boolean;
 };
 
-/** Atalho de cada botão do lado (UC-JUNICA-26); quem não tem atalho fica sem. */
+/** Atalho de cada botão do lado (UC-JUNICA-27); quem não tem atalho fica sem. */
 const ATALHO: Partial<Record<Lado, string>> = { tarefas: 'Alt+Shift+T', ajustes: 'Alt+Shift+A' };
 
 const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
@@ -165,7 +168,7 @@ export default function TelaUnica(daTela: Props) {
     };
   }, [historico]);
 
-  // Atalhos (UC-JUNICA-26): Alt+Shift+T abre Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre
+  // Atalhos (UC-JUNICA-27): Alt+Shift+T abre Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre
   // as conversas. Com modificador, para não roubar letra de quem digita (WCAG 2.1.4).
   const atalhos = useRef<(codigo: string) => boolean>(() => false);
   atalhos.current = (codigo) => {
@@ -380,6 +383,11 @@ export default function TelaUnica(daTela: Props) {
             )}
           </header>
         </Inline>
+        {props.iaFora && (
+          <div className="shrink-0 px-3 pt-2">
+            <FaixaIaFora iaFora={props.iaFora} />
+          </div>
+        )}
 
         <div className="relative min-h-0 flex-1">
           <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>

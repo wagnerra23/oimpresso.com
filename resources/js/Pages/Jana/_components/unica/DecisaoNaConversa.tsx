@@ -201,7 +201,7 @@ function Decisao({
           </Inline>
         )}
 
-        {/* O registro em que a decisão se apoia fica à vista: abre ao lado, numa aba (UC-JUNICA-25). */}
+        {/* O registro em que a decisão se apoia fica à vista: abre ao lado, numa aba (UC-JUNICA-26). */}
         <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />
         <details className="text-xs text-muted-foreground">
           <summary className="cursor-pointer">Ver detalhes</summary>

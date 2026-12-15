@@ -334,7 +334,11 @@ class LaravelAiSdkDriver implements AiAdapter
             // já é truncado a 100 chars, mas reservamos PiiRedactor canônico.
             $sanitizado = $this->redactErrorMessage($e);
             Log::channel('copiloto-ai')->error('responderChatStream error: ' . $sanitizado);
-            yield "\n\n_(Erro de IA: " . mb_substr($sanitizado, 0, 100) . ")_";
+            // IA de fora recusando ou sumindo: a conversa diz que não consegue responder agora,
+            // em vez do erro técnico (incidente 10/12/2026). Defeito nosso segue mostrando o erro.
+            yield \Modules\Jana\Services\IaFora\MonitorDaIa::ehFalhaDoProvedor($e)
+                ? "\n\n" . \Modules\Jana\Services\IaFora\MonitorDaIa::MENSAGEM_NA_CONVERSA
+                : "\n\n_(Erro de IA: " . mb_substr($sanitizado, 0, 100) . ")_";
         }
     }
 
@@ -487,7 +491,9 @@ class LaravelAiSdkDriver implements AiAdapter
                 error: $e,
             );
 
-            return 'Estou sem conexão com IA no momento. Você quer criar a meta manualmente?';
+            return \Modules\Jana\Services\IaFora\MonitorDaIa::ehFalhaDoProvedor($e)
+                ? \Modules\Jana\Services\IaFora\MonitorDaIa::MENSAGEM_NA_CONVERSA
+                : 'Estou sem conexão com IA no momento. Você quer criar a meta manualmente?';
         }
     }
 

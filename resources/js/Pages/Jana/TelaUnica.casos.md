@@ -199,13 +199,25 @@ o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não 
 vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. Na tela estreita, enquanto
 o painel ou as conversas cobrem a conversa, ela sai do Tab e do leitor de tela.
 
-## UC-JUNICA-25 — O registro da decisão fica à vista
+## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
+Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Enquanto o monitor da IA (`MonitorDaIa`) diz que ela está fora, a tela mostra logo abaixo da barra uma
+faixa de aviso: "A Jana não consegue responder agora", desde quando (hoje, ontem ou a data, com a hora) e o motivo em
+palavras simples (falta de crédito, chave recusada ou fora do ar). Aparece para todos que usam a tela, dono ou não:
+é o estado da conta da IA e não leva dado da empresa. Com a IA respondendo, a prop vem `null` e não há faixa. A faixa
+some sozinha na próxima abertura da tela depois que a IA volta; a tela não recarrega sozinha para isso.
+
+**Regressão que defende:** 10/12 a 14/12/2026, a IA ficou sem crédito e a conversa só falhava, sem ninguém na tela
+saber por quê.
+
+## UC-JUNICA-26 — O registro da decisão fica à vista
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Na decisão dentro da conversa, os registros em que ela se apoia (título, cliente, venda, OS) aparecem
 como botões à vista, sem abrir "Ver detalhes". Tocar num deles abre o registro ao lado, numa aba.
 
-## UC-JUNICA-26 — Atalhos de teclado
+## UC-JUNICA-27 — Atalhos de teclado
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Alt+Shift+T abre e fecha Tarefas, Alt+Shift+A abre Ajustes e Alt+Shift+C abre as conversas. Sem o

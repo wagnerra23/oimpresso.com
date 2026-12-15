@@ -3,14 +3,16 @@ title: "Lei estadual de Santa Catarina"
 resumo: "O que vale em SC: a fibromialgia na lei estadual da pessoa com deficiência, a carteira catarinense (CIPF) e a decisão do Tribunal de Justiça."
 secao: direitos
 ordem: 2
-updated_at: "2026-11-30"
+updated_at: "2026-12-15"
 disclaimer_version: 2
 fontes:
   - titulo: "Lei estadual 18.928/2024 — texto sancionado (Alesc)"
     url: "https://portalelegis.alesc.sc.gov.br/documentos/K9XMa"
   - titulo: "Lei estadual 17.292/2017 — direitos da pessoa com deficiência em SC (SEF/SC)"
     url: "https://legislacao.sef.sc.gov.br/html/leis/2017/Lei_17_17292.htm"
-  - titulo: "TJSC, 10/06/2026 — decisão sobre a Lei 18.928/2024"
+  - titulo: "TJSC, acórdão de 20/05/2026 — ADI da Lei 18.928/2024 (cópia na Alesc)"
+    url: "https://portalelegis.alesc.sc.gov.br/documentos/djkGk"
+  - titulo: "TJSC, notícia de 10/06/2026 — decisão sobre a Lei 18.928/2024"
     url: "https://www.tjsc.jus.br/web/imprensa/-/tj-valida-lei-sobre-fibromialgia-e-autoriza-criacao-de-carteira-de-identificacao-em-sc"
   - titulo: "FCEE — Carteira de Identificação da Pessoa com Fibromialgia"
     url: "https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia"
@@ -38,8 +40,8 @@ reúne os direitos da pessoa com deficiência em SC. Ela fez duas coisas:
 
 ## O que decidiu o Tribunal de Justiça (2026)
 
-Em 10 de junho de 2026, o Órgão Especial do
-[Tribunal de Justiça de SC](https://www.tjsc.jus.br/web/imprensa/-/tj-valida-lei-sobre-fibromialgia-e-autoriza-criacao-de-carteira-de-identificacao-em-sc)
+Em 20 de maio de 2026, o Órgão Especial do
+[Tribunal de Justiça de SC](https://portalelegis.alesc.sc.gov.br/documentos/djkGk)
 julgou a ação do Ministério Público contra a lei (ADI 5033647-81.2025.8.24.0000). A decisão foi
 unânime:
 

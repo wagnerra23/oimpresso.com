@@ -10,6 +10,7 @@ use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\ApuracaoService;
 use Modules\Jana\Services\BuscaNasConversas;
+use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
 
@@ -40,6 +41,8 @@ class TelaUnicaController extends ChatController
                 'conversa'           => $conversa->only(['id', 'titulo', 'status']),
                 'mensagens'          => $this->buildMensagensPayload($conversa),
                 'sugestoesPendentes' => $this->buildSugestoesPendentesPayload($conversa),
+                // A IA não está respondendo: a tela mostra a faixa. Só leitura de cache, vai junto.
+                'iaFora'             => $this->iaFora(),
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
                 // Só mostra o botão; quem abre o caixa confere de novo.
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
@@ -79,6 +82,19 @@ class TelaUnicaController extends ChatController
         return response()->json([
             'conversas' => $busca->procurar($businessId, (int) auth()->id(), (string) $request->query('q', '')),
         ]);
+    }
+
+    /**
+     * Motivo e começo da queda, ou null com a IA respondendo. O estado é da conta da IA, não da
+     * empresa: não leva dado de negócio, e quem não é dono recebe igual (a conversa para para todos).
+     *
+     * @return array{motivo: string, desde: string}|null
+     */
+    private function iaFora(): ?array
+    {
+        $estado = app(MonitorDaIa::class)->estado();
+
+        return $estado === null ? null : ['motivo' => $estado['motivo'], 'desde' => $estado['desde']];
     }
 
     public static function ligada(int $businessId): bool

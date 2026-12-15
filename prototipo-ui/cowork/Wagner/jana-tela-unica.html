@@ -66,6 +66,9 @@ small{font-size:var(--t1);color:var(--text-dim)}
 
 .main{display:flex;flex-direction:column;height:100%;overflow:hidden;container:jana/inline-size}
 .top{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 max(10px,env(safe-area-inset-right,0px)) 0 16px}
+/* IA fora: faixa logo abaixo da barra enquanto a IA não responde (abra com ?iafora). */
+.fora{display:grid;gap:2px;margin:8px 12px 0;padding:10px 14px;border:1px solid color-mix(in oklch,var(--warn) 40%,transparent);border-radius:8px;background:color-mix(in oklch,var(--warn) 10%,var(--bg));font-size:var(--t2)}
+.fora strong{font-weight:500}.fora span{color:var(--text-dim)}
 .av{width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:600;flex:none}
 h1{font-size:var(--t3);font-weight:600}
 .st{display:flex;align-items:center;gap:7px;font-size:var(--t1);color:var(--text-dim);white-space:nowrap}
@@ -335,6 +338,7 @@ th{color:var(--text-dim);font-weight:500}
 </nav>
 <div class="main">
   <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas"></button><button data-a="novac" aria-label="Nova conversa" title="Nova conversa"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
+  <div class="fora" id="fora" role="alert" hidden><strong>A Jana não consegue responder agora</strong><span>A IA que ela usa parou de responder hoje às 14:05, por falta de crédito na conta da IA. Quando ela voltar, a Jana responde de novo.</span></div>
   <div class="corpo"><nav class="hs" id="hs" aria-label="Conversas" hidden></nav><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><div class="divisa" id="divisa" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="lado" aria-label="Largura do painel" title="Arraste para dividir. Dois cliques voltam ao padrão."></div><aside class="lado" id="lado" hidden></aside></div>
 </div>
 </div>
@@ -343,6 +347,7 @@ th{color:var(--text-dim);font-weight:500}
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+if(new URLSearchParams(location.search).has('iafora'))$('#fora').hidden=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ic=(p,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
 const REL='M12 7v5l3 2M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0',SOBE='M12 19V5M6 11l6-6 6 6',MAIS='M12 5v14M5 12h14',X='M7 7l10 10M17 7L7 17',BAL='M4 5h16v11H9l-5 4z';

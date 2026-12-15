@@ -66,10 +66,11 @@ Fora da rede: **ACPFA** (Joinville, @acpfa.sc) — decisão [W] 23/11/2026.
 - **Plano de Captação Associação Fibromialgia** (rede AGFESC)
 - **AREFI Kit Sede** — cessão de imóvel, IPTU e custeio (versão Indaial)
 
-## Base legal (resumo — ver pesquisas .md na pasta local)
+## Base legal (resumo — lista completa em [legislacao-fibromialgia.md](legislacao-fibromialgia.md))
 
 - **Federal:** Lei 14.705/2023 (atendimento SUS fibromialgia/dor crônica/SDRC), Lei 15.176/2025 (equiparação PcD via biopsicossocial), LBI 13.146/2015, LC 142/2013, BPC/LOAS
-- **SC estadual:** Lei 18.862/2024 (Maio Roxo, mês fibromialgia), Lei 18.928/2024 (CIPF — Carteira Catarinense PcF emitida pela FCEE)
+- **SC estadual:** Lei 18.862/2024 (Maio Roxo, mês fibromialgia), Lei 18.928/2024 (CIPF — Carteira Catarinense PcF emitida pela FCEE; TJSC: análise individual), Lei 18.162/2021 (Programa Estadual de Cuidados), Lei 19.417/2025 (semana da dor crônica)
+- **São José (AFASJ):** Lei 6.241/2023 (CIPFIBRO, Decreto 19.347/2023), Lei 6.391/2024 (PcD municipal), Lei 5.400/2014 (semana municipal)
 - **Criciúma municipal:** Lei 7.764/2020 (atendimento preferencial + estacionamento + ônibus), Lei 8.394/2023 (PcD municipal, ampliada pra esclerose múltipla) — envolveu Giselli Cunha em Tribuna Livre 30/05/2023
 
 ## Estrutura técnica no sistema

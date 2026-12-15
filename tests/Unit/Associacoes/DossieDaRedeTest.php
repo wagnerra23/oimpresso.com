@@ -31,6 +31,34 @@ it('UC-LEIS-02 lei municipal vai para o site com o slug da cidade', function () 
     expect(BibliotecaDeLeis::paraSite(['nivel' => 'federal', 'numero' => 'Lei 1', 'titulo' => 'T']))->not->toHaveKey('cidade');
 });
 
+it('UC-LEIS-03 lei da VivaFibro fica só no sistema, nunca no site', function () {
+    $leis = BibliotecaDeLeis::leisDaVivaFibro();
+    expect($leis)->not->toBeEmpty();
+
+    $site = [];
+    foreach ((require dirname(__DIR__, 3).'/resources/uniafibro/rede.php')['leis'] as $l) {
+        $site[] = $l['nivel'].'|'.$l['numero'];
+    }
+
+    $chaves = [];
+    foreach ($leis as $l) {
+        $quem = $l['numero'];
+        expect(in_array($l['nivel'], ['federal', 'estadual', 'municipal'], true))->toBeTrue("nível inválido: {$quem}");
+        expect(in_array($l['situacao'], BibliotecaDeLeis::SITUACOES, true))->toBeTrue("situação inválida: {$quem}");
+        expect(in_array($l['confianca'], BibliotecaDeLeis::CONFIANCAS, true))->toBeTrue("confiança inválida: {$quem}");
+        if ($l['nivel'] === 'federal') {
+            expect($l['uf'])->toBeNull();
+        } else {
+            expect((bool) preg_match('/^[A-Z]{2}$/', (string) $l['uf']))->toBeTrue("UF inválida: {$quem}");
+        }
+        expect($l['nivel'] === 'municipal' ? (string) $l['cidade'] !== '' : $l['cidade'] === null)->toBeTrue("cidade incoerente: {$quem}");
+        expect($l['oficial'] === '' || str_starts_with($l['oficial'], 'https://'))->toBeTrue("link sem https: {$quem}");
+        expect(in_array($l['nivel'].'|'.$l['numero'], $site, true))->toBeFalse("está no site: {$quem}");
+        $chaves[] = BibliotecaDeLeis::chaveVivaFibro($l);
+    }
+    expect(count(array_unique($chaves)))->toBe(count($chaves));
+});
+
 it('UC-DOSSIE-01 calcula os prazos do MROSC (Município 1, DF 2, Estado e União 3 anos de CNPJ)', function () {
     $m = DossieController::mrosc(CarbonImmutable::parse('2024-03-12'), CarbonImmutable::parse('2026-12-02'));
     expect(array_column($m, 'ente'))->toBe(['Município', 'Distrito Federal', 'Estado', 'União'])

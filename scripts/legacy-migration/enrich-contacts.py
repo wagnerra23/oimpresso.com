@@ -151,7 +151,7 @@ def main():
                         " name=COALESCE(NULLIF(%s,''), name), supplier_business_name=%s, fantasia=%s, nome_fantasia=%s, "
                         " inscricao_estadual=%s, ie=%s, contato=%s, "
                         " rua=%s, neighborhood=%s, "
-                        " mobile=%s, tel2=%s, landline=%s, "
+                        " mobile=COALESCE(%s, mobile), tel2=%s, landline=%s, "
                         " email=%s, "
                         " state=%s, "
                         " obs_comercial=%s, "
