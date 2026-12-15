@@ -139,6 +139,28 @@ class Titulo extends Model
         return $this->hasMany(TituloRateio::class, 'titulo_id');
     }
 
+    /**
+     * Os tipos de título que a pessoa pode ver: regra única da Visão Unificada e da ficha ao lado da
+     * conversa da Jana. Quem tem o painel sem nenhuma das duas permissões vê os dois tipos.
+     *
+     * @return list<'receber'|'pagar'>
+     */
+    public static function tiposVisiveisPara(?\Illuminate\Contracts\Auth\Access\Authorizable $u): array
+    {
+        $tipos = [];
+        if ($u?->can('financeiro.contas_receber.view')) {
+            $tipos[] = 'receber';
+        }
+        if ($u?->can('financeiro.contas_pagar.view')) {
+            $tipos[] = 'pagar';
+        }
+        if ($tipos === [] && $u?->can('financeiro.dashboard.view')) {
+            $tipos = ['receber', 'pagar'];
+        }
+
+        return $tipos;
+    }
+
     /** Mensagem única de "não cancela com pagamento" (decisão [W] 2026-12-10). */
     public const MSG_CANCELAR_COM_BAIXA = 'Este título tem pagamento registrado. Estorne o pagamento antes de cancelar.';
 

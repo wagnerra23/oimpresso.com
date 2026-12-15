@@ -6,7 +6,6 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, Link } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from '../_components/AbasVendas';
@@ -20,6 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import EditarRemessaSheet from './_components/EditarRemessaSheet';
+import BotaoAcoesLinha from '../_components/BotaoAcoesLinha';
 
 type Opcoes = Record<string, string>;
 
@@ -216,7 +216,7 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
           {estado === 'pronto' && linhas.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+                <thead className="bg-[var(--bg-2)] text-xs uppercase tracking-wide text-muted-foreground">
                   <tr className="border-b border-border text-left">
                     <th className="px-3 py-2 font-medium">Ação</th>
                     <th className="px-3 py-2 font-medium">Data</th>
@@ -237,7 +237,7 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
                       <td className="px-3 py-2">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" aria-label={`Ações da remessa ${r.fatura}`}><MoreHorizontal className="h-4 w-4" /></Button>
+                            <BotaoAcoesLinha aria-label={`Ações da remessa ${r.fatura}`} />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="start">
                             <DropdownMenuItem onSelect={() => setAlvo(r)}>Editar remessa</DropdownMenuItem>

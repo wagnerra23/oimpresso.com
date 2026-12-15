@@ -53,6 +53,7 @@ final class RelatorioMensal
         'manifestar_nota_recebida' => 'Manifestar nota de fornecedor',             // onda D
         'ajustar_ponto'            => 'Ajustar ponto',                             // onda D
         'programar_ferias'         => 'Marcar férias',                             // onda D
+        'aprovar_pagamento'        => 'Aprovar pagamento de título no Financeiro', // etapa 5 da tela única
     ];
 
     private const MESES = [1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];

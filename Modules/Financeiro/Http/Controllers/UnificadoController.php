@@ -21,6 +21,7 @@ use Modules\Financeiro\Models\PlanoConta;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Models\TituloComment;
+use Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo;
 use Modules\Financeiro\Services\BoletoOcrService;
 use Modules\Financeiro\Services\LembretesCobrancaService;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
@@ -73,19 +74,7 @@ class UnificadoController extends Controller
      */
     private function tiposVisiveis(Request $request): array
     {
-        $u = $request->user();
-        $tipos = [];
-        if ($u?->can('financeiro.contas_receber.view')) {
-            $tipos[] = 'receber';
-        }
-        if ($u?->can('financeiro.contas_pagar.view')) {
-            $tipos[] = 'pagar';
-        }
-        if ($tipos === [] && $u?->can('financeiro.dashboard.view')) {
-            $tipos = ['receber', 'pagar'];
-        }
-
-        return $tipos;
+        return Titulo::tiposVisiveisPara($request->user());
     }
 
     /** 403 quando o título é de um tipo que a pessoa não pode ver. */
@@ -2342,35 +2331,21 @@ class UnificadoController extends Controller
      * Aprovar título (Wagner ou owner de permissão `financeiro.titulo.aprovar`).
      * POST /financeiro/unificado/{id}/aprovar
      */
-    public function aprovar(Request $request, int $id): RedirectResponse
+    public function aprovar(Request $request, int $id, AprovacaoDePagamentoDoTitulo $aprovacao): RedirectResponse
     {
         // US-FIN-028 (Onda 22) — gate Spatie. Solicitar continua aberto (qualquer
         // user do biz solicita), aprovar/rejeitar precisa permissão dedicada.
-        abort_unless(
-            $request->user()?->can('financeiro.titulo.aprovar') || $request->user()?->can('superadmin'),
-            403,
-            'Sem permissão pra aprovar títulos financeiros.'
-        );
+        // A regra mora no serviço (dono único: esta tela e o cartão da Jana).
+        $user = $request->user();
+        abort_unless($user instanceof \App\User && $aprovacao->podeAprovar($user), 403, AprovacaoDePagamentoDoTitulo::SEM_PERMISSAO);
 
         $businessId = (int) session('user.business_id');
-        $userId = $request->user()?->id;
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $r = $aprovacao->aprovarComo($businessId, $id, $user);
+        abort_unless($r['encontrado'], 404);
 
-        if ($titulo->aprovacao_status !== 'pendente') {
-            return back()->with('error', 'Só títulos pendentes podem ser aprovados.');
-        }
-
-        // forceFill: as colunas de aprovação não estão no $fillable do Titulo (de propósito —
-        // nenhum form deve gravá-las), então update() as descartava EM SILÊNCIO e o fluxo de
-        // aprovação nunca persistia (medido 2026-11-05, Onda22AnexosPillPermissionTest).
-        $titulo->forceFill([
-            'aprovacao_status' => 'aprovado',
-            'aprovado_by' => $userId,
-            'aprovado_at' => now(),
-            'aprovacao_motivo' => null,
-        ])->save();
-
-        return back()->with('success', 'Título aprovado.');
+        return $r['aprovado']
+            ? back()->with('success', 'Título aprovado.')
+            : back()->with('error', (string) $r['motivo']);
     }
 
     /**

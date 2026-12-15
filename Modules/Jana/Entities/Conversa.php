@@ -46,6 +46,16 @@ class Conversa extends Model
             ->dontSubmitEmptyLogs();
     }
 
+    /** A conversa aberta da pessoa: a ativa que começou por último. É a que a tela abre. */
+    public static function abertaDe(int $businessId, int $userId): ?self
+    {
+        return self::where('user_id', $userId)
+            ->where('business_id', $businessId)
+            ->where('status', 'ativa')
+            ->latest('iniciada_em')
+            ->first();
+    }
+
     public function mensagens(): HasMany
     {
         return $this->hasMany(Mensagem::class, 'conversa_id');
