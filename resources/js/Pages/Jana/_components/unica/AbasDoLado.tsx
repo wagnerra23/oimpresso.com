@@ -24,12 +24,15 @@ export default function AbasDoLado({
   estreito,
   onEscolher,
   onFechar,
+  onEsc,
 }: {
   abas: RegistroLigado[];
   ativa: string | null;
   estreito: boolean;
   onEscolher: (chave: string) => void;
   onFechar: (chave: string) => void;
+  /** Esc com o foco numa aba: fecha o painel (largo, as abas ficam fora dele). */
+  onEsc?: () => void;
 }) {
   const primeira = abas[0];
   if (!primeira) return null;
@@ -97,6 +100,11 @@ export default function AbasDoLado({
             )}
             onClick={() => onEscolher(k)}
             onKeyDown={(e) => {
+              if (e.key === 'Escape' && onEsc) {
+                e.preventDefault();
+                onEsc();
+                return;
+              }
               if (e.key !== 'Delete') return;
               e.preventDefault();
               onFechar(k);

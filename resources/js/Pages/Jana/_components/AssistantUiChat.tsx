@@ -64,6 +64,9 @@ interface Props {
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
   compacto?: boolean;
   belowThread?: ReactNode;
+  /** Enquanto a IA não responde (a faixa da tela única avisa o porquê): o campo e os chips ficam
+      travados, para a pessoa não escrever algo que vai falhar (UC-JUNICA-25). */
+  semResposta?: boolean;
 }
 
 // ---- Mensagem interna ----------------------------------------------------
@@ -357,17 +360,25 @@ function useAtalhoFocoComposer(alvoRef: RefObject<HTMLDivElement | null>) {
   }, [alvoRef]);
 }
 
-function Composer({ compacto }: { compacto: boolean }) {
+function Composer({ compacto, semResposta = false }: { compacto: boolean; semResposta?: boolean }) {
   // No celular, focar sozinho abre o teclado por cima da decisão que a pessoa veio ver.
   const focar = !compacto || (typeof window !== 'undefined' && window.innerWidth >= 768);
   return (
     <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background">
       <ComposerPrimitive.Input
-        autoFocus={focar}
+        autoFocus={focar && !semResposta}
         rows={1}
-        placeholder={compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
+        disabled={semResposta}
+        placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
         className="min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
       />
+      {semResposta ? (
+        <Inline asChild gap={0} justify="center" className="h-9 w-9 rounded-lg bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" disabled aria-label="Enviar">
+            <ArrowUp className="h-4 w-4" />
+          </button>
+        </Inline>
+      ) : (
       <ThreadPrimitive.If running={false}>
         <ComposerPrimitive.Send asChild>
           <button
@@ -379,6 +390,7 @@ function Composer({ compacto }: { compacto: boolean }) {
           </button>
         </ComposerPrimitive.Send>
       </ThreadPrimitive.If>
+      )}
       <ThreadPrimitive.If running>
         <ComposerPrimitive.Cancel asChild>
           <button
@@ -403,6 +415,7 @@ export function JanaAssistantUiChat({
   fimDaConversa,
   compacto = false,
   belowThread,
+  semResposta = false,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -437,6 +450,7 @@ export function JanaAssistantUiChat({
         return;
       }
       const userText = part.text;
+      if (semResposta) return;
 
       const userMsgId = newId();
       const assistantMsgId = newId();
@@ -518,7 +532,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa],
+    [conversaId, fimDaConversa, semResposta],
   );
 
   const onCancel = useCallback(async () => {
@@ -570,10 +584,10 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
-          <Composer compacto={compacto} />
+          <Composer compacto={compacto} semResposta={semResposta} />
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
               aparece é o `QuickPrompts`, como na âncora. */}
-          {(compacto || hasUserMessage) && <SugestoesRapidas />}
+          {(compacto || hasUserMessage) && !semResposta && <SugestoesRapidas />}
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

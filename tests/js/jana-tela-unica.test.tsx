@@ -11,11 +11,12 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode }) => {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode; semResposta?: boolean }) => {
     const [enviadas, setEnviadas] = useState(0);
     const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
     return (
       <div data-testid="chat-da-jana">
+        <textarea aria-label="Mensagem para a Jana" disabled={semResposta} />
         <button type="button" onClick={() => setEnviadas((n) => n + 1)}>Mandar pergunta</button>
         <button type="button" onClick={() => { setEnviadas(enviadas + 1); setPedidos({ vez: enviadas + 1, ids: [2] }); }}>Pedir cobrança</button>
         {fimDaConversa?.(enviadas, pedidos)}
@@ -242,6 +243,16 @@ describe('tela única da Jana', () => {
         fireEvent.click(screen.getByRole('tab', { name: /Título 1/ }));
         expect(screen.queryByRole('complementary')).toBeNull();
         expect(abas()).toEqual(['Título 1']);
+      });
+
+      it('largo, abrir leva o foco à aba à vista (o título é só do leitor de tela) e Esc nela fecha o painel', async () => {
+        fichas();
+        render(tela(1));
+        tocar(1);
+        const aba = screen.getByRole('tab', { selected: true });
+        await waitFor(() => expect(document.activeElement).toBe(aba));
+        fireEvent.keyDown(aba, { key: 'Escape' });
+        expect(screen.queryByRole('complementary')).toBeNull();
       });
 
       it('os botões de cima mostram o nome sem abas e ficam só com o ícone quando há abas', () => {
@@ -561,6 +572,14 @@ describe('tela única da Jana', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Conversas' }));
     });
 
+    it('largo, as conversas abrem por cima e a conversa sai do Tab até fecharem', async () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).not.toBeNull();
+      fireEvent.keyDown(await screen.findByRole('searchbox', { name: 'Buscar conversas' }), { key: 'Escape' });
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();
+    });
+
     it('estreito, com o painel por cima, a conversa sai do Tab e do leitor de tela', () => {
       largura = 375;
       window.innerWidth = 375;
@@ -662,6 +681,14 @@ describe('tela única da Jana', () => {
         expect(faixa.textContent).toContain('por falta de crédito na conta da IA');
         cleanup();
       }
+    });
+
+    it('com a IA fora o campo de mensagem fica travado; com ela respondendo, livre', () => {
+      montar({ ...dono, iaFora: { motivo: 'sem_credito', desde: new Date().toISOString() } });
+      expect((screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement).disabled).toBe(true);
+      cleanup();
+      montar({ ...dono, iaFora: null });
+      expect((screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement).disabled).toBe(false);
     });
 
     it('com a IA respondendo não há faixa', () => {

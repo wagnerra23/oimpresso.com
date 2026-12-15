@@ -366,6 +366,7 @@ export default function TelaUnica(daTela: Props) {
                 abas={minhas.abas}
                 ativa={minhas.ativa}
                 estreito={false}
+                onEsc={() => abrir(null)}
                 onEscolher={(k) => {
                   if (k === minhas.ativa) {
                     mudarAbas(esconder);
@@ -392,10 +393,12 @@ export default function TelaUnica(daTela: Props) {
         <div className="relative min-h-0 flex-1">
           <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>
             <ResizablePanel id="conversa" minSize="35%">
-              {/* Estreito, painel ou histórico cobrem a conversa: ela sai do Tab e do leitor de tela. */}
-              <Stack gap={0} inert={!cabe && (aberto || historico)} className="h-full min-h-0">
+              {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
+                  cima nos dois tamanhos) e, no estreito, também o painel. */}
+              <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
+                  semResposta={Boolean(props.iaFora)}
                   mensagensIniciais={mensagens}
                   compacto
                   fimDaConversa={(enviadas, pedidos) =>

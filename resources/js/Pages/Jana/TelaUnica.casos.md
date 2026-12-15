@@ -194,10 +194,12 @@ com o nome da aba à vista. As abas ficam só na tela: nada vai ao servidor.
 ## UC-JUNICA-24 — O painel ao lado pelo teclado
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnicaBrowserTest.php`)
 
-**Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel. Esc fecha o painel e devolve
+**Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel (no computador, ao abrir um registro,
+o foco vai à aba à vista na barra de cima, que é o que se vê). Esc fecha o painel, também com o foco na aba, e devolve
 o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está. O mesmo
-vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. Na tela estreita, enquanto
-o painel ou as conversas cobrem a conversa, ela sai do Tab e do leitor de tela.
+vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. As conversas abrem por cima da
+conversa nos dois tamanhos e, enquanto estão abertas, a conversa sai do Tab e do leitor de tela; na tela estreita o
+mesmo vale para o painel.
 
 ## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
 Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
@@ -205,7 +207,7 @@ Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
 **Aceite:** Enquanto o monitor da IA (`MonitorDaIa`) diz que ela está fora, a tela mostra logo abaixo da barra uma
 faixa de aviso: "A Jana não consegue responder agora", desde quando (hoje, ontem ou a data, com a hora) e o motivo em
 palavras simples (falta de crédito, chave recusada ou fora do ar). Aparece para todos que usam a tela, dono ou não:
-é o estado da conta da IA e não leva dado da empresa. Com a IA respondendo, a prop vem `null` e não há faixa. A faixa
+é o estado da conta da IA e não leva dado da empresa. Enquanto a faixa aparece, o campo de mensagem fica travado ("A Jana não está respondendo agora") e os atalhos de pergunta somem, para a pessoa não escrever algo que vai falhar. Com a IA respondendo, a prop vem `null`, não há faixa e o campo fica livre. A faixa
 some sozinha na próxima abertura da tela depois que a IA volta; a tela não recarrega sozinha para isso.
 
 **Regressão que defende:** 10/12 a 14/12/2026, a IA ficou sem crédito e a conversa só falhava, sem ninguém na tela
