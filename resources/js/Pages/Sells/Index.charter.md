@@ -52,7 +52,7 @@ Tela cockpit central de operação comercial — lista vendas (pedidos · fatura
 - **Toolbar linha 2:** tabs Visão (Todas/Paga/Pendente/Faturada/Cancelada) + segmented control Operacional/Financeira/Produção + busca + Filtros avançados + Imprimir caixa + Visões ▾ dropdown
 - **Tabela 10 colunas exibe 50 vendas:** checkbox + Venda(#) + Data + Cliente + Atendido por + Origem (Balcão/Oficina/Online — ADR 0192) + Pipeline dots (FSM ADR 0143) + Fiscal badges (NF-e SEFAZ) + Pagamento (método + parcelas + SLA pill) + Total + Status
 - **Menu "Ações" por linha (kebab ⋮ · `AcoesDaVenda` em `SellsTabelaUnificada`; até 2026-11-12 se chamava `ActionsMenu`):** Ver detalhes (abre drawer) · Editar · Adicionar pagamento (só se `payment_status !== 'paid'`) · Imprimir nota · **Devolução** (`/sell-return/add/{id}` — venda retorno → retorno da peça pro estoque, rota Blade) · Excluir (`variant=destructive`, DELETE `/sells/{id}` com CSRF + confirm). Paridade com o menu Blade legado; ações enforçadas no backend (403/permissão). **Restaurado do commit `d6f4dddcdc`, perdido no rewrite Cowork #1032** (PR #3494)
-- **Drawer SaleSheet 480px lateral** ao clicar linha — KV grid + Cliente + Produtos(N) + Pagamentos(M) + MENSAGEM WHATSAPP 3-tab (Confirmação/Retirada/Cobrança PR #1638) + FISCAL section + PIPELINE FSM (VdNextActionPanel emojis canon Cowork PR #1641) + ORDEM DE SERVIÇO cross-module + HISTÓRICO append-only + Footer ações + botão "+IA" da Jana
+- **Drawer SaleSheet 560px lateral** ao clicar linha — gabarito do protótipo (`vendas-page.jsx` VendaDetailDrawer, 2026-12-15): cabeçalho com nº · cliente · data e local · total · situação · Editar; **painel Etapa** no topo (processo, trilha de etapas, "O que pode acontecer daqui" executável, link Regras desta etapa — `FsmActionPanel variante="etapa"`, UC-SIDX-16/17); produção da venda (CartaoDoGerente · ProducaoDaVenda · FaturarReceber); **abas** Itens(N) (cartões + Total + Observações + Ordem de Serviço) · Fiscal (FISCAL section) · Pagamento (resumo Total/Pago/Saldo + pagamentos + MENSAGEM WHATSAPP 3-tab PR #1638) · Timeline (HISTÓRICO append-only + trilha de auditoria) · ✦ IA (Jana); footer ações
 - **Emit modais single (PR #1644):** VdNfeEmitModal + VdNfseEmitModal abrem do drawer FISCAL section
 - **VdBulkEmitModal fullscreen (PR #1644 + #1648 z-index 100):** BulkActionBar floating ao selecionar múltiplas linhas → "Emitir NF-e em lote" abre modal com progress tricolor pending → running → ok|bad
 - **Saved view "Aguardando faturamento" (PR #1644):** filtra cliente-side `payment_status !== 'paid' && fiscal_status === null` — receita batch noturno faturamento
@@ -78,7 +78,6 @@ Tela cockpit central de operação comercial — lista vendas (pedidos · fatura
 - ❌ NÃO real-time updates (WebSocket/Centrifugo) — backlog
 - ❌ NÃO migrar `index()` Blade view por completo — fallback `request()->ajax()` mantido pra DataTables legacy
 - ❌ NÃO `/sells/create` Cowork — `vendas-create-completo.jsx` 683 LOC 3 verticais é Onda 7 candidata
-- ❌ NÃO tabs estruturadas no SaleSheet drawer (Itens/Fiscal/Pagamento/Timeline/✦ IA) — gap catalogado pós-screenshot Wagner; refator futuro (Onda 2.7 candidata)
 
 ---
 
@@ -114,7 +113,7 @@ Tela cockpit central de operação comercial — lista vendas (pedidos · fatura
 ## Sub-components
 
 - `resources/js/Pages/Sells/Index.tsx` — page raiz (1698 LOC)
-- `resources/js/Pages/Sells/_components/SaleSheet.tsx` — drawer 480px
+- `resources/js/Pages/Sells/_components/SaleSheet.tsx` — drawer 560px (cabeçalho + painel Etapa + abas, protótipo `vendas-page.jsx`)
 - `resources/js/Pages/Sells/_components/SaleMessagePreview.tsx` — preview WhatsApp 3-tab (PR #1638)
 - `resources/js/Pages/Sells/_components/SaleTimeline.tsx` — histórico append-only
 - `resources/js/Pages/Sells/_components/VdNextActionPanel.tsx` — FSM cockpit emojis canon Cowork (PR #1641, override aprovado #1641-4545772140)

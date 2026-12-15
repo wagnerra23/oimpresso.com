@@ -5,8 +5,17 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-15"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-15 (G-6), 2ª: `SaleSheet.tsx` reescrita na forma do protótipo (cabeçalho, painel Etapa,
+abas Itens/Fiscal/Pagamento/Timeline/✦ IA, itens em cartões com lápis para o Editar) e `SaleTimeline.tsx` ganhou a
+variante "linha". Dados, ações e valores não mudam: o total continua o `final_total` do backend e as ações de etapa
+seguem pelo mesmo endpoint. UC-SIDX-11 reexecutado (Vitest verde); nasce UC-SIDX-17. -->
+
+<!-- REVALIDAÇÃO 2026-12-15 (G-6): o endpoint das ações de etapa (`SaleFsmActionController::actions`) passou a
+devolver o processo e a trilha de etapas, e `FsmActionPanel.tsx` ganhou a variante "etapa" (ainda sem uso; o layout
+lista segue na gaveta e no Repair/Show). Nada muda na tela; nasce UC-SIDX-16. -->
 
 <!-- REVALIDAÇÃO 2026-12-07 (G-6): `Index.tsx` mudou só num comentário (renumeração UC-SIDX-09 → UC-SIDX-10,
 id repetido). `SellsTabelaUnificada.tsx` ganhou caption, scope e aria-busy (UC-SIDX-12) e `SaleSheet.tsx` o título
@@ -301,6 +310,26 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) · US-SELL-COWORK-R4-C1 (503 no lugar do erro) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Sells/SellsTranscriptSoAsPropriasContratoTest.php` — os `UC-SIDX-15 …` (lane `Sells · Pest (MySQL)`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
+## UC-SIDX-16 · A gaveta sabe o processo e a ordem das etapas da venda `[must]`
+- **Persona:** vendedor ou gerente que abre a venda e quer ver em que ponto do fluxo ela está e o que vem depois.
+- **Como usa:** abre a gaveta; o painel Etapa mostra o nome do processo e a trilha das etapas, com a atual destacada.
+- **Aceite:** Dado uma venda no pipeline · Quando a gaveta pede as ações da etapa · Então recebe o nome do processo e as etapas na ordem do processo (`sort_order`, depois `id`) · E a etapa lateral de perda/cancelamento vem marcada (`is_cancelled`), para ficar fora da trilha.
+- **Âncora de contrato:** `SaleFsmActionController::actions` (campos `process`, `stages`, `current_stage.is_cancelled`) · [ADR 0143](../../../../memory/decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md) · protótipo `fsm-etapa.jsx` (`OiEtapaPainel`).
+- **Teste:** `tests/Feature/Sells/FsmMarcarPerdidoContratoTest.php` — `UC-SIDX-16 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
+## UC-SIDX-17 · A gaveta da venda segue o protótipo: cabeçalho, Etapa e abas `[must]`
+- **Persona:** vendedor que confere a venda antes de faturar ou cobrar.
+- **Como usa:** clica na linha; vê no alto o nº, o cliente e o total; logo abaixo a etapa; e troca entre Itens, Fiscal, Pagamento, Timeline e ✦ IA sem rolar a gaveta inteira.
+- **Aceite:** Dado uma venda com 2 itens no pipeline · Quando abro a gaveta · Então o cabeçalho mostra o nº e o cliente, e a gaveta continua se chamando "Venda <nº>" · E a trilha mostra as etapas do processo na ordem, sem a lateral de perda · E as abas são Itens(2) · Fiscal · Pagamento · Timeline · ✦ IA, abrindo em Itens com os itens em cartões · E cada item tem um lápis que abre a tela Editar da venda · Quando vou em Pagamento · Então vejo o saldo e os itens saem de vista · Quando vou em Timeline · Então vejo a linha do tempo do protótipo, do evento mais antigo pro mais novo.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/vendas-page.jsx` (`VendaDetailDrawer`) + `fsm-etapa.jsx` · eixo FORMA, [ADR UI-0029](../../../../memory/requisitos/_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md).
+- **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os `UC-SIDX-17 …` (Vitest do `Frontend / Vite build`).
+- **Status: ⬜** — contrato nasce neste PR (4/4 verdes no Vitest local em 2026-12-15); veredito pendente da lane.
 
 ---
 

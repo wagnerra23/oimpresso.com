@@ -44,6 +44,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
 import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
+import { abrirAba, chaveDe, esconder, fecharAba, reabrir, SEM_ABAS } from '@/Pages/Jana/_components/unica/abas';
 import { registrosDoFim } from '@/Pages/Jana/_components/registrosDaResposta';
 import { quandoParou } from '@/Pages/Jana/_components/unica/quandoParou';
 
@@ -761,6 +762,81 @@ describe('tela única da Jana', () => {
         { id: 3, rotulo: 'X' },
         null,
       ])).toEqual([{ tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: null, destaque: null }]);
+    });
+
+    describe('UC-JUNICA-40: no celular a tela cobre a conversa', () => {
+      const celular = () => {
+        largura = 375;
+        window.innerWidth = 375;
+      };
+
+      it('estreito, a tela abre por cima, a conversa fica viva por baixo e "Voltar à conversa" guarda o que foi digitado', async () => {
+        responde();
+        celular();
+        montar({ ehDono: false, telasAoLadoNaConversa: true });
+        const conversa = screen.getByTestId('chat-da-jana');
+        const caixa = screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement;
+        fireEvent.change(caixa, { target: { value: 'e o prazo da OS 4?' } });
+        tocar('Resposta com registros');
+        tocar('OS 4');
+        const lado = await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' });
+        // Por cima: fora do painel redimensionável, e a conversa sai do Tab e do leitor de tela sem desmontar.
+        expect(lado.closest('.absolute.inset-0')).not.toBeNull();
+        expect(conversa.closest('[inert]')).not.toBeNull();
+        expect(screen.queryByRole('button', { name: 'Fechar Ficha de os_grafica 4' })).toBeNull();
+        tocar('Voltar à conversa');
+        expect(screen.queryByRole('complementary')).toBeNull();
+        expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+        expect(conversa.closest('[inert]')).toBeNull();
+        expect((screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement).value).toBe('e o prazo da OS 4?');
+      });
+
+      it('a tela escondida continua aberta: "Tela" volta à última vista, sem buscar de novo à toa', async () => {
+        const f = responde();
+        celular();
+        montar({ ehDono: false, telasAoLadoNaConversa: true });
+        expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
+        tocar('Resposta com registros');
+        tocar('OS 4');
+        await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' });
+        tocar('Voltar à conversa');
+        tocar('Fictício');
+        await screen.findByRole('complementary', { name: 'Ficha de cliente 5' });
+        tocar('Voltar à conversa');
+        // Duas abertas; a última vista era o cliente.
+        tocar('Voltar à tela. Abertas: 2');
+        expect(await screen.findByRole('complementary', { name: 'Ficha de cliente 5' })).toBeTruthy();
+        expect(f).toHaveBeenCalledTimes(3);
+        // Com a tela à vista, o botão some (ela já está aberta).
+        expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
+      });
+
+      it('"Tela" volta à que estava à vista, não à mais recente; se ela foi fechada, à mais recente', () => {
+        const reg = (tipo: string, id: number) => ({ tipo, id, rotulo: `${tipo} ${id}`, valor: null, destaque: null });
+        const os = reg('os_grafica', 4);
+        const cli = reg('cliente', 5);
+        // Abertas a OS e o cliente; a pessoa volta para a OS e então para a conversa.
+        let e = abrirAba(abrirAba(SEM_ABAS, os), cli);
+        e = esconder({ ...e, ativa: chaveDe(os) });
+        expect(e.ativa).toBeNull();
+        expect(reabrir(e).ativa).toBe(chaveDe(os));
+        // Esconder de novo, já escondida, não esquece qual era.
+        expect(reabrir(esconder(e)).ativa).toBe(chaveDe(os));
+        // A OS foi fechada: volta à mais recente que sobrou.
+        expect(reabrir(fecharAba(e, chaveDe(os))).ativa).toBe(chaveDe(cli));
+        expect(reabrir(SEM_ABAS)).toBe(SEM_ABAS);
+      });
+
+      it('largo, nada muda: o painel fica ao lado e fecha pelo X', async () => {
+        responde();
+        montar({ ehDono: false, telasAoLadoNaConversa: true });
+        tocar('Resposta com registros');
+        tocar('OS 4');
+        const lado = await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' });
+        expect(lado.closest('.absolute.inset-0')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Voltar à conversa' })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
+      });
     });
   });
 

@@ -8,11 +8,16 @@ declare(strict_types=1);
  * Drawer lateral direito pro detalhe da venda. Cockpit Pattern V2 canon (ADR 0110).
  *
  * Anti-regressão das partes obrigatórias (ADR 0110 §Drawer SaleSheet pattern):
- *   - <Sheet> shadcn side="right" w-xl
- *   - 4 mini KPIs grid grid-cols-4 (Itens/Valor/Pago/Saldo)
+ *   - <Sheet> shadcn side="right", 560px (gabarito do protótipo `vendas-page.jsx`)
+ *   - Cabeçalho do protótipo: nº · cliente · data · total · situação · Editar
+ *   - Painel Etapa no topo (FsmActionPanel variante="etapa") + abas Itens/Fiscal/Pagamento/Timeline/✦ IA
  *   - Sections com heading text-[10px] uppercase
- *   - Footer ações (Imprimir + Editar)
+ *   - Footer ações (Imprimir …) — Editar subiu para o cabeçalho
  *   - Endpoint REST: GET /sells/{id}/sheet-data
+ *
+ * 2026-12-15 — forma reescrita para o protótipo (regra de precedência do eixo FORMA, ADR UI-0029):
+ * os 4 mini-KPIs saíram (Total/Pago/Saldo vivem no resumo da aba Pagamento) e a tabela de
+ * produtos virou cartões "Itens da venda". Asserções da forma antiga reescritas, não desligadas.
  *
  * ── QUARENTENA GRANULAR legacy-quarantine (SDD F2b · 2026-06-13) ─────────────
  * quarantine-reason: snapshot estrutural SUPERSEDED — APENAS o it() "aborta fetch
@@ -38,11 +43,11 @@ it('SaleSheet componente existe', function () {
     expect(file_exists(base_path(SALE_SHEET_PATH_T)))->toBeTrue();
 });
 
-it('SaleSheet usa Sheet shadcn (side=right + w-xl) — ADR 0110 §Drawer', function () {
+it('SaleSheet usa Sheet shadcn (side=right + 560px do protótipo) — ADR 0110 §Drawer', function () {
     $source = readSheet();
     expect($source)->toContain('@/Components/ui/sheet');
     expect($source)->toContain('side="right"');
-    expect($source)->toMatch('/sm:max-w-xl/');
+    expect($source)->toContain('sm:max-w-[560px]');
 });
 
 it('SaleSheet props canônicas (saleId + open + onOpenChange)', function () {
@@ -54,20 +59,31 @@ it('SaleSheet props canônicas (saleId + open + onOpenChange)', function () {
 
 // ─── Cockpit Pattern V2 §Drawer §4 mini KPIs ─────────────────────────────────
 
-it('SaleSheet tem 4 mini-KPIs grid grid-cols-4 (Itens/Valor/Pago/Saldo)', function () {
+it('SaleSheet resume Total/Pago/Saldo/Forma/Status na aba Pagamento (protótipo .vd-pay-meta)', function () {
     $source = readSheet();
-    expect($source)->toContain('grid-cols-4');
-    expect($source)->toContain('MiniKpi');
-    expect($source)->toContain("label=\"Itens\"");
-    expect($source)->toContain("label=\"Valor\"");
-    expect($source)->toContain("label=\"Pago\"");
-    expect($source)->toContain("label=\"Saldo\"");
+    expect($source)->not->toContain('MiniKpi');
+    foreach (['Total', 'Pago', 'Saldo', 'Forma', 'Status'] as $rotulo) {
+        expect($source)->toContain('<dt className="text-muted-foreground">' . $rotulo . '</dt>');
+    }
 });
 
-it('SaleSheet MiniKpi tem 3 tones canon (neutral/success/warning)', function () {
+it('SaleSheet tem abas Itens/Fiscal/Pagamento/Timeline/✦ IA pelo SubNav do DS', function () {
     $source = readSheet();
-    expect($source)->toContain("'success'");
-    expect($source)->toContain("'warning'");
+    expect($source)->toContain("import SubNav from '@/Components/shared/SubNav'");
+    foreach (["{ key: 'itens', label: 'Itens' }", "{ key: 'fiscal', label: 'Fiscal' }", "{ key: 'pagamento', label: 'Pagamento' }", "{ key: 'timeline', label: 'Timeline' }", "{ key: 'ia', label: '✦ IA' }"] as $aba) {
+        expect($source)->toContain($aba);
+    }
+    expect($source)->toContain('role="tabpanel"');
+});
+
+it('SaleSheet abre o painel Etapa no topo, no lugar da antiga seção "Pipeline FSM"', function () {
+    $source = readSheet();
+    expect($source)->toContain('variante="etapa"');
+    expect($source)->not->toContain('<Section title="Pipeline FSM"');
+});
+
+it('SaleSheet badges de situação seguem com os tons canon (emerald/amber)', function () {
+    $source = readSheet();
     expect($source)->toMatch('/border-emerald-(200|900)/');
     expect($source)->toMatch('/border-amber-(200|900)/');
 });
@@ -78,9 +94,9 @@ it('SaleSheet calcula saldoDevedor (final_total - total_paid)', function () {
     expect($source)->toMatch('/final_total\\s*-\\s*data\\.total_paid/');
 });
 
-it('SaleSheet aplica tone warning quando saldoDevedor > 0 (Cockpit canon §Cores)', function () {
+it('SaleSheet pinta o saldo de aviso quando saldoDevedor > 0 (Cockpit canon §Cores)', function () {
     $source = readSheet();
-    expect($source)->toMatch('/saldoDevedor\\s*>\\s*0\\s*\\?\\s*[\'"]warning[\'"]/');
+    expect($source)->toMatch('/saldoDevedor\\s*>\\s*0\\s*\\?\\s*[\'"]text-warning-fg[\'"]/');
 });
 
 // ─── Cockpit Pattern V2 §Drawer §Sections ────────────────────────────────────
@@ -93,11 +109,11 @@ it('SaleSheet tem Section component com heading text-[10px] uppercase tracking-w
     expect($source)->toContain('tracking-widest');
 });
 
-it('SaleSheet tem 3 sections obrigatórias (Cliente / Produtos / Pagamentos)', function () {
+it('SaleSheet tem as sections obrigatórias (Itens da venda / Pagamentos) e o cliente no cabeçalho', function () {
     $source = readSheet();
-    expect($source)->toContain('Cliente');
-    expect($source)->toMatch('/Produtos\\s*\\(\\$/');
-    expect($source)->toMatch('/Pagamentos\\s*\\(\\$/');
+    expect($source)->toContain('Cliente não informado');
+    expect($source)->toContain('<Section title="Itens da venda">');
+    expect($source)->toMatch('/Pagamentos\\s*\\(\\{/');
 });
 
 it('SaleSheet renderiza customer com mobile + email + local + data (ADR 0110 §Drawer §Cliente)', function () {
@@ -108,12 +124,14 @@ it('SaleSheet renderiza customer com mobile + email + local + data (ADR 0110 §D
     expect($source)->toContain('formatDate');
 });
 
-it('SaleSheet renderiza tabela de produtos (qtde + subtotal)', function () {
+it('SaleSheet renderiza os itens em cartões (nome · sku · qtd × · unitário · subtotal)', function () {
     $source = readSheet();
     expect($source)->toContain('lines.map');
     expect($source)->toContain('product_name');
     expect($source)->toContain('product_sku');
-    expect($source)->toContain('subtotal');
+    expect($source)->toContain('formatQtd(l.quantity)}×');
+    expect($source)->toContain('formatBRL(l.unit_price)');
+    expect($source)->toContain('formatBRL(l.subtotal)');
 });
 
 it('SaleSheet renderiza timeline de pagamentos com ✓ verde (CheckCircle2 emerald)', function () {
@@ -144,7 +162,7 @@ it('SaleSheet badges canônicas (paid=emerald, due=amber, partial=blue)', functi
 
 // ─── Cockpit Pattern V2 §Drawer §Footer ações ────────────────────────────────
 
-it('SaleSheet footer sticky com Imprimir + Editar (ADR 0110 §Drawer §Footer)', function () {
+it('SaleSheet tem Imprimir no rodapé e Editar no cabeçalho (ADR 0110 §Drawer §Footer + protótipo)', function () {
     $source = readSheet();
     expect($source)->toContain('Imprimir');
     expect($source)->toContain('Editar');
