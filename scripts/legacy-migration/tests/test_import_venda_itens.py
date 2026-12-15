@@ -27,7 +27,7 @@ class ImportVendaItens(unittest.TestCase):
         self.delphi = Banco(mysql=False)
         self.delphi.tabela("VENDA", ["CODIGO", "DT_EMISSAO"], [("V1", "2026-12-01")])
         self.oi = Banco(mysql=True)
-        self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"], [(1, BIZ, "V1")])
+        self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no", "type"], [(1, BIZ, "V1", "sell")])
         self.oi.tabela("products", ["id INTEGER PRIMARY KEY", "business_id", "sku"],
                        [(10, BIZ, "LONA"), (11, BIZ, "PS3"), (20, 99, "PS2")])
         self.oi.tabela("variations", ["id INTEGER PRIMARY KEY", "product_id"], [(100, 10), (110, 11), (200, 20)])
@@ -100,6 +100,13 @@ class ImportVendaItens(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM sell_line_producao"), [(0,)])
         # O padrão do cadastro (1 × 1) não é medida e não conta como erro.
         self.assertIn("Medidas que não conferem : 1", saida)
+
+    def test_compra_com_o_mesmo_numero_nao_recebe_item_de_venda(self):
+        # No Delphi venda e compra têm numeração própria: o mesmo número pode existir nas duas.
+        self.oi.ver("INSERT INTO transactions (id, business_id, ref_no, type) VALUES (2, 98, 'V1', 'purchase')")
+        self.itens(item(1, "LONA", "Lona 440g", 2))
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT transaction_id FROM transaction_sell_lines"), [(1,)])
 
 
 if __name__ == "__main__":
