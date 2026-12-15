@@ -222,6 +222,7 @@ authority: generated
 | UC-JUNICA-29 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-30 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-32 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-33 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-34 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-35 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-37 | TelaUnica | 🧪 aguarda veredito da lane |
