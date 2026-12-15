@@ -132,7 +132,6 @@ NFEP_COLS = [
     "NF_CSTICMS",                # metadata
     "UNIDADE",                   # itens_historico_texto.unidade
     "CODPRODUTO_TIPO",           # FK → PRODUTO_TIPO.CODIGO (tipo do item na compra, UC-MIG-11)
-    "PRODUTO_TIPO",              # texto do tipo, quando não há o código
 ]
 
 PII_FIELDS_NFE = {"NF_CNPJCPF_EMITENTE", "NF_CHAVE", "NF_RAZAOSOCIAL_EMITENTE"}
@@ -207,14 +206,15 @@ def ler_modelos_de_tipo(con) -> dict[str, str]:
 def tipo_do_item(nfep: dict, modelos: dict[str, str]) -> str | None:
     """UC-MIG-11: o tipo com que o item foi comprado, pelo modelo do tipo (vale o modelo, UC-MIG-02).
 
-    Sem o código do tipo, usa o texto PRODUTO_TIPO da linha quando ele é o nome de um modelo.
+    Item sem tipo no Delphi entra como Produto, como o produto sem tipo (UC-MIG-03, Maiara
+    2026-12-15). Medido nos 5 bancos: quando falta o código do tipo, falta também o texto do tipo
+    na linha, então não há outra fonte. Tipo com modelo desconhecido fica vazio, sem adivinhar.
     """
-    tipo_do_modelo, chave = _regra_do_tipo()
+    tipo_do_modelo, _ = _regra_do_tipo()
     codigo = normalize_str(nfep.get("CODPRODUTO_TIPO"))
-    if codigo and codigo in modelos:
-        return tipo_do_modelo.get(modelos[codigo])
-    texto = normalize_str(nfep.get("PRODUTO_TIPO"))
-    return tipo_do_modelo.get(chave(texto)) if texto else None
+    if not codigo:
+        return "produto"
+    return tipo_do_modelo.get(modelos.get(codigo, ""))
 
 
 def itens_sao_de_nf_entrada(con) -> bool:
@@ -757,7 +757,6 @@ def main() -> int:
         con = None
         cols_reais_tx: set[str] = set()
         cols_reais_pl: set[str] = set()
-        hist_tem_tipo = False
         if args.target in ("local", "prod"):
             con = pymysql.connect(
                 host=args.mysql_host, port=args.mysql_port,
@@ -769,7 +768,7 @@ def main() -> int:
             cols_reais_pl = get_writable_cols(con, "purchase_lines")
             if not args.skip_lines:
                 try:
-                    hist_tem_tipo = "tipo_item" in get_writable_cols(con, "itens_historico_texto")
+                    get_writable_cols(con, "itens_historico_texto")
                 except Exception:
                     print("[ERRO] falta a tabela itens_historico_texto: rode as migrations antes. "
                           "Nada foi gravado.", file=sys.stderr)
@@ -907,9 +906,7 @@ def main() -> int:
                                     nfep, transaction_id, product_lookup, modelos_tipo,
                                 )
                                 if line_audit["status"] == "historico_texto":
-                                    h = dict(line_data)
-                                    if not hist_tem_tipo:  # banco sem a coluna nova: grava como antes
-                                        h.pop("tipo_item")
+                                    h = line_data
                                     cols_h = ["business_id", "transaction_id", *h.keys()]
                                     wcur.execute(
                                         f"INSERT INTO itens_historico_texto ({', '.join(cols_h)}, created_at, updated_at) "

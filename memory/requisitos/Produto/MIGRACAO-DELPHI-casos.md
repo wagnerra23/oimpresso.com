@@ -107,15 +107,15 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 - **Aceite:**
   - O tipo sai do modelo do tipo do item (`CODPRODUTO_TIPO` → `PRODUTO_TIPO.CLASSIFICACAO`): vale o
     modelo, como no UC-MIG-02. Tipo chamado "SERVIÇO" com modelo Produto grava `produto`.
-  - Sem o código do tipo, vale o texto `PRODUTO_TIPO` da linha, se for o nome de um modelo.
-  - Sem nenhum dos dois, ou com modelo desconhecido, o tipo fica vazio.
+  - Item sem tipo no Delphi entra como Produto, como o produto sem tipo (UC-MIG-03; Maiara
+    2026-12-15: "todo produto sem tipo entra como PRODUTO"). Medido: banco 5 tem 207 itens sem
+    produto e sem tipo, e nenhum banco tem o texto do tipo na linha sem o código, então não há outra
+    fonte. Modelo desconhecido fica vazio, sem adivinhar.
   - A carga mostra quantos itens sem produto vieram com tipo.
-  - Banco que ainda não rodou a migration grava o item como antes, sem o tipo.
 - **Relatório:** nenhum relatório lê os itens sem produto hoje (eles só aparecem na própria venda). O
   tipo fica guardado para quando um relatório de compras os incluir (ex.: separar insumo de despesa).
 - **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
-  `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`,
-  `test_uc_mig_11_banco_sem_a_coluna_nova_grava_o_item_como_antes`. Esses testes rodam só localmente:
+  `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`. Roda só localmente:
   nenhuma lane do CI roda os testes de `scripts/legacy-migration/`.
 
 ## UC-MIG-12 · Composição, Personalizado e Fórmula
