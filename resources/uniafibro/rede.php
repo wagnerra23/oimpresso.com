@@ -334,6 +334,7 @@ return [
         'indaial' => ['nome' => 'Indaial', 'associacao' => 'arefi'],
         'gaspar' => ['nome' => 'Gaspar', 'associacao' => 'afagas'],
         'sao-jose' => ['nome' => 'São José', 'associacao' => 'afasj'],
+        'florianopolis' => ['nome' => 'Florianópolis', 'associacao' => 'afasj'],
     ],
 
     // nivel: federal | estadual | municipal (com 'cidade'). situacao: vigor | verificacao.
@@ -476,6 +477,34 @@ return [
             'titulo' => 'Semana Municipal da Fibromialgia',
             'resumo' => 'Institui a Semana Municipal de Conscientização sobre a Fibromialgia, na semana de 12 de maio.',
             'situacao' => 'vigor', 'oficial' => 'https://www.cmsj.sc.gov.br/proposicoes/pesquisa/0/1/0/30300',
+            'guia' => '', 'nota' => 'Conferida no site da Câmara em 15/12/2026',
+        ],
+        [
+            'nivel' => 'municipal', 'cidade' => 'florianopolis', 'numero' => 'Lei 11.252', 'data' => '10/06/2024',
+            'titulo' => 'Pessoa com deficiência no município',
+            'resumo' => 'A pessoa com fibromialgia tem os mesmos direitos da pessoa com deficiência em Florianópolis.',
+            'situacao' => 'vigor', 'oficial' => 'https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/98663',
+            'guia' => 'leis-municipais', 'nota' => 'Conferida no site da Câmara em 15/12/2026',
+        ],
+        [
+            'nivel' => 'municipal', 'cidade' => 'florianopolis', 'numero' => 'Lei 11.281', 'data' => '30/07/2024',
+            'titulo' => 'Prioridade e carteira municipal',
+            'resumo' => 'Atendimento prioritário em filas, estacionamento, eventos e assento no transporte. A carteira é gratuita, emitida em até 30 dias e vale 5 anos.',
+            'situacao' => 'vigor', 'oficial' => 'https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/99445',
+            'guia' => 'leis-municipais', 'nota' => 'Conferida no site da Câmara em 15/12/2026',
+        ],
+        [
+            'nivel' => 'municipal', 'cidade' => 'florianopolis', 'numero' => 'Lei 11.485', 'data' => '14/11/2025',
+            'titulo' => 'Amplia para fadiga crônica e dor regional complexa',
+            'resumo' => 'Estende os direitos da Lei 11.252 às pessoas com síndrome da fadiga crônica e síndrome da dor regional complexa.',
+            'situacao' => 'vigor', 'oficial' => 'https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/111448',
+            'guia' => 'leis-municipais', 'nota' => 'Conferida no site da Câmara em 15/12/2026',
+        ],
+        [
+            'nivel' => 'municipal', 'cidade' => 'florianopolis', 'numero' => 'Lei 10.941', 'data' => '16/12/2022',
+            'titulo' => 'Dia Municipal da Fibromialgia',
+            'resumo' => 'Institui o Dia Municipal de Conscientização sobre a Fibromialgia, em 12 de maio.',
+            'situacao' => 'vigor', 'oficial' => 'https://www.cmf.sc.gov.br/proposicoes/pesquisa/0/1/0/88239',
             'guia' => '', 'nota' => 'Conferida no site da Câmara em 15/12/2026',
         ],
     ],

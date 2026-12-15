@@ -73,7 +73,7 @@ Não há isenção de IR para fibromialgia: a Lei 7.713/1988 não foi alterada.
 
 ## 3. Grande Florianópolis
 
-### Florianópolis (sem associação da rede; a AFASJ é a mais próxima)
+### Florianópolis (sem associação própria; no site aparece como cidade atendida pela AFASJ, decisão [W] 15/12/2026)
 
 | Norma | O que garante | Situação | Autoria | Conf. |
 |---|---|---|---|---|
