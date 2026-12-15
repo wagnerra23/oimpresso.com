@@ -2891,6 +2891,8 @@ class SellController extends Controller
                             'unit' => optional(optional($line->product)->unit)->short_name ?? '',
                         ];
                     })->values()->toArray(),
+                    // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).
+                    'itens_texto' => $this->itensSoTextoDaVenda($sell),
                     // UC-FLX-34: custo guardado × custo de hoje no orçamento aberto (nulo fora dele).
                     'custo' => $this->custoDoOrcamento($sell),
                     // US-PROD-024: margem da venda finalizada pelo custo médio do momento da venda (nulo sem flag ou sem view_purchase_price).
@@ -4349,6 +4351,36 @@ class SellController extends Controller
      * cotação), que é o mesmo recorte que o QuoteAccessRecorder grava. A linha é lida pelo
      * business da venda, que o show() já restringiu ao business do usuário.
      */
+    /**
+     * Itens da venda cujo produto não existe mais, guardados só como texto pelo importador do Delphi
+     * em `itens_historico_texto` (decisão [W] 2026-12-15, 2A · UC-VSHOW-28). Lista vazia quando não há.
+     * Tier 0 (ADR 0093): filtrado pelo business_id da venda.
+     *
+     * @return list<array{id:int, codigo:?string, descricao:string, quantidade:float, unidade:?string, valor_unitario:?float}>
+     */
+    private function itensSoTextoDaVenda(Transaction $sell): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('itens_historico_texto')) {
+            return [];
+        }
+
+        return DB::table('itens_historico_texto')
+            ->where('business_id', (int) $sell->business_id)
+            ->where('transaction_id', (int) $sell->id)
+            ->orderBy('id')
+            ->get(['id', 'codigo_produto', 'descricao', 'quantidade', 'unidade', 'valor_unitario'])
+            ->map(fn ($i) => [
+                'id' => (int) $i->id,
+                'codigo' => $i->codigo_produto !== null ? (string) $i->codigo_produto : null,
+                'descricao' => (string) $i->descricao,
+                'quantidade' => (float) $i->quantidade,
+                'unidade' => $i->unidade !== null ? (string) $i->unidade : null,
+                'valor_unitario' => $i->valor_unitario !== null ? (float) $i->valor_unitario : null,
+            ])
+            ->values()
+            ->all();
+    }
+
     private function acessoDoOrcamento(Transaction $sell): ?array
     {
         if ($sell->status !== 'draft' || $sell->sub_status !== 'quotation') {
