@@ -265,7 +265,7 @@ it('UC-CVOSF-08 · a OS ao lado abre sem erro de JS e no axe', function () {
 // ── O orçamento ao lado da conversa da Jana (UC-CVSAL-08) ─────────────────
 // A ficha do orçamento leva a `/comunicacao-visual?orcamento={id}`: a calculadora reabre o
 // orçamento. No quadro de 576px, sem o menu, ela tem de caber; o que vazar sai pelo nome.
-// Elemento dentro de contêiner que rola por dentro (tabela larga) não conta.
+// Só tabela larga dentro de contêiner que rola e cabe no quadro não conta.
 
 /** Moldura, menu, rolagem lateral e o que passa da largura fora de contêiner com rolagem. */
 function cvbMedirAoLado($page): array
@@ -274,8 +274,11 @@ function cvbMedirAoLado($page): array
         (() => {
           const largura = document.documentElement.clientWidth;
           const rolaPorDentro = (el) => {
-            for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-              if (getComputedStyle(a).overflowX !== 'visible') return true;
+            // Só tabela larga pode passar da largura, e só se o contêiner que a rola couber no quadro.
+            const tabela = el.closest('table');
+            if (!tabela) return false;
+            for (let a = tabela.parentElement; a && a !== document.body; a = a.parentElement) {
+              if (getComputedStyle(a).overflowX !== 'visible') return a.getBoundingClientRect().right <= largura + 1;
             }
             return false;
           };
