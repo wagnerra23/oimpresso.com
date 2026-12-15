@@ -116,6 +116,7 @@ def main() -> int:
     parser.add_argument("--skip-empresas", action="store_true")
     parser.add_argument("--skip-contacts", action="store_true")
     parser.add_argument("--skip-produtos", action="store_true")
+    parser.add_argument("--skip-produto-tipos", action="store_true")
     parser.add_argument("--skip-vendas", action="store_true")
     parser.add_argument("--skip-venda-itens", action="store_true")
     parser.add_argument("--skip-produto-fornecedor", action="store_true")
@@ -221,6 +222,13 @@ def main() -> int:
             rc = run_script("import-produtos.py", base_args() + ["--incluir-inativos"], env)
             if rc != 0:
                 print(f"❌ produtos falhou rc={rc}", file=sys.stderr)
+                return rc
+
+        # 4b) Tipo do item, avisos "a conferir" e códigos anteriores (precisa de produtos)
+        if not args.skip_produto_tipos:
+            rc = run_script("import-produto-tipos.py", base_args(), env)
+            if rc != 0:
+                print(f"❌ produto-tipos falhou rc={rc}", file=sys.stderr)
                 return rc
 
         # 5) Vendas → transactions (ref_no=CODPEDIDO — usado por financeiro/nfe/itens lookups)
