@@ -995,6 +995,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-14: envio ao cliente na empresa 1 para teste com números de teste; cada mensagem só sai com o sim do dono no cartão; a sessão não tem SSH"
+    },
+    "jana-dono-confere-biz1.yml": {
+      "nome": "Jana — confere só lendo quem é o dono da empresa 1 para a Jana (business.owner_id, ativo, login liberado, papel Admin#1) quando o arquivo chega ao main; não grava nada",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15: avisos no WhatsApp do dono (#12435) parados por dono não reconhecido; a sessão não tem SSH"
     }
   }
 }
