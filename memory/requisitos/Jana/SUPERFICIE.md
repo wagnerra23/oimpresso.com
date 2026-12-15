@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 629 arquivos em 19 papéis.
+**Total mapeado:** 631 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -378,10 +378,10 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 210
+## Testes (Pest) — 211
 
 - 49 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
-- 12 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
+- 13 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
 - 2 em [Modules/Jana/Tests/Feature/Backlinks/](../../../Modules/Jana/Tests/Feature/Backlinks)
@@ -407,7 +407,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 108
+## Demais arquivos (manifestos, docs, assets e misc) — 109
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -512,6 +512,7 @@ module: Jana
 - [lado.ts](../../../resources/js/Pages/Jana/_components/unica/lado.ts)
 - [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)
 - [planilha.ts](../../../resources/js/Pages/Jana/_components/unica/planilha.ts)
+- [quandoParou.ts](../../../resources/js/Pages/Jana/_components/unica/quandoParou.ts)
 - [terminadas.ts](../../../resources/js/Pages/Jana/_components/unica/terminadas.ts)
 - [useBuscaNasConversas.ts](../../../resources/js/Pages/Jana/_components/unica/useBuscaNasConversas.ts)
 - [useTrabalhosVivos.ts](../../../resources/js/Pages/Jana/_components/unica/useTrabalhosVivos.ts)

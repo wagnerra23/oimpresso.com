@@ -27,7 +27,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
 import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
-import { quandoParou } from '@/Pages/Jana/_components/unica/FaixaIaFora';
+import { quandoParou } from '@/Pages/Jana/_components/unica/quandoParou';
 
 const base = {
   businessNome: 'Empresa', businesses: [], usuarioNome: 'Teste', usuarioNomeCurto: 'T', usuarioEmail: '',

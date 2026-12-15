@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
 last_run: "2026-12-14"
-last_run_ci: "revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
+last_run_ci: "revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
 
@@ -285,6 +285,16 @@ processando, e "canceladas" a cancelada; sem chip vêm as cinco, da mais nova pa
 - **Teste:** `it('UC-FNFSE-17 · o XML baixa só a nota da empresa, e só quando é o XML da nota')`.
 - **Status:** 🧪 veredito pendente da lane.
 
+## UC-FNFSE-19 — Clicar na linha abre a gaveta da NFS-e, na forma do protótipo `[must]`
+
+**Dado** a lista de NFS-e com uma nota autorizada com XML e PDF e uma rejeitada sem arquivos
+**Quando** a pessoa clica na linha, ou dá Enter na linha focada
+**Então** abre a gaveta daquela nota, na forma do `FxNotaDrawer` do protótipo (`fiscal-page.jsx`): título "NFS-e {número}", situação, motivo da rejeição quando houver, seção "Tomador e serviço" (tomador, documento, município, código de serviço LC 116, ISS, valor total) e rodapé Baixar XML · Baixar PDF com os mesmos links da linha (UC-FNFSE-16), desabilitados quando a nota não os tem. Clicar em XML ou PDF na linha não abre a gaveta.
+
+- **Por que existe:** até 2026-12-11 a aba não tinha gaveta (Non-Goal de 2026-12-02, revogado no charter); a gaveta da NFS-e na aba Notas fiscais tinha "Reconsultar prefeitura" e "Cancelar" desabilitados, que o protótipo da NFS-e não tem.
+- **Teste:** `tests/js/fiscal-nfse-drawer.test.tsx` — `UC-FNFSE-19 · …` (4 casos). Mordida: sem a gaveta na página, os 4 falham.
+- **Status:** 🧪 verde local (vitest); veredito da lane vitest do Fiscal pendente do CI deste PR.
+
 ---
 
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
@@ -337,6 +347,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 3. ⛔ **Nunca local** ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
 ## Trilha do tempo
+- 2026-12-14 · [F+C] `UC-FNFSE-19` — a linha abre a gaveta da NFS-e, na forma do protótipo. Nasceu como 18 no branch e foi renumerado: o 18 foi usado no mesmo dia pela entrada de menu.
 - 2026-12-14 · [C] Onda E: `UC-FNFSE-18` — entrada "Notas de serviço" no menu Fiscal. Os UC-FNFSE-01..17 não mudam.
 - 2026-10-30 · [W+C] Decisão pendente D-21 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.
 - 2026-09-04 · [C] `UC-FNFSE-05` — a tela ganha o controle de densidade, que nasce

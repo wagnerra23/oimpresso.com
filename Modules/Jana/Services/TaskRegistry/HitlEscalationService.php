@@ -48,6 +48,16 @@ use Modules\Jana\Entities\Mcp\McpTaskEvent;
  * O último caso é o que separa transporte de teimosia: um sentinela que reabre
  * o que o dono fechou é pior que um que não avisa.
  *
+ * ── EXCEÇÃO: PROBLEMA QUE VOLTA (episódio novo) ────────────────────────────
+ * Fechar resolve o episódio, não o tema. A conta da OpenAI ficou sem crédito em
+ * set/2026, a task HITL-LLM-QUOTA foi cancelada, e de 10/12 a 14/12 a conta zerou
+ * de novo: o sentinela detectou "sem-credito" ~15×/dia e o aviso foi suprimido
+ * todas as vezes, porque a task de setembro seguia fechada. Ninguém soube por 4 dias.
+ * Quem chama pode passar `reabrirSeFechadaAntesDe`: o instante em que o sentinela
+ * viu o problema RESOLVIDO pela última vez. Task fechada ANTES disso é de um
+ * episódio anterior e reabre; fechada DEPOIS (o dono fechou durante este episódio)
+ * continua fechada.
+ *
  * ── TIER 0 ──────────────────────────────────────────────────────────────────
  * `mcp_tasks` é tabela de GOVERNANÇA (sem `business_id` — verificado na
  * migration `2026_04_30_180001`), não de negócio. Nenhum dado de tenant passa
@@ -80,6 +90,8 @@ final class HitlEscalationService
      * @param  string $modulo    módulo de origem (só rótulo).
      * @param  string $prioridade p0..p3.
      * @param  string $origem    quem escalou (nome do command) — vai pro evento de auditoria.
+     * @param  \DateTimeInterface|null $reabrirSeFechadaAntesDe  última vez que o sentinela viu
+     *                           o problema resolvido; task fechada antes disso reabre (ver docblock).
      * @return McpTask|null      a task viva, ou null quando o humano já fechou o assunto.
      */
     public function escalar(
@@ -89,6 +101,7 @@ final class HitlEscalationService
         string $modulo,
         string $prioridade = 'p2',
         string $origem = 'sentinela',
+        ?\DateTimeInterface $reabrirSeFechadaAntesDe = null,
     ): ?McpTask {
         // FAIL-OPEN (mesma doutrina dos hooks): o transporte NUNCA derruba o sentinela.
         // Se `mcp_tasks` não existe (lane sqlite de teste, instalação parcial, ambiente
@@ -108,6 +121,30 @@ final class HitlEscalationService
 
         if ($task === null) {
             return $this->criar($taskId, $titulo, $descricao, $modulo, $prioridade, $origem);
+        }
+
+        if (in_array($task->status, self::FECHADOS, true)
+            && $reabrirSeFechadaAntesDe !== null
+            && $task->updated_at !== null
+            && $task->updated_at->lessThan($reabrirSeFechadaAntesDe)) {
+            $estavaEm = $task->status;
+            $task->update([
+                'status' => 'blocked',
+                'owner' => 'wagner',
+                'title' => $titulo,
+                'description' => $descricao,
+                'priority' => $this->prioridadeValida($prioridade),
+            ]);
+
+            McpTaskEvent::log($taskId, 'status_changed', $estavaEm, 'blocked', $origem, 'HITL reaberto: o problema voltou depois de resolvido');
+
+            Log::channel('single')->warning('hitl.escalation.reaberta_episodio_novo', [
+                'task_id' => $taskId,
+                'estava' => $estavaEm,
+                'origem' => $origem,
+            ]);
+
+            return $task->refresh();
         }
 
         if (in_array($task->status, self::FECHADOS, true)) {
