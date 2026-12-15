@@ -242,7 +242,7 @@ Comunicação visual preenchida quando ela couber ao lado.
 
 ## 8. Telas ao lado de verdade — etapas
 
-Casos de uso: UC-JUNICA-31 a 40 (previstos, abaixo). Cada tela adaptada ganha o caso
+Casos de uso: UC-JUNICA-31 a 40 (previstos, abaixo; o 32 já está no contrato). Cada tela adaptada ganha o caso
 "abre ao lado" no `.casos.md` dela, e o teste que ela já tem passa a rodar também no modo lateral: um teste por tela,
 não um por tela e outro por painel.
 
@@ -282,11 +282,8 @@ possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não p
 **Regressão que defende:** abrir registro de outra empresa, ou a Jana "adivinhar" um registro quando havia dúvida.
 
 #### UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
-**Aceite:** A lateral mostra a tela real do módulo (a mesma rota, o mesmo controlador, as mesmas funções), cabendo
-em cerca de 45% de uma tela de 1280px. Não existe uma segunda tela nem um resumo com outras regras. O que não cabe
-ao lado (relatório largo, impressão) tem "Abrir a tela inteira". O teste que a tela já tem roda também no modo lateral.
-
-**Regressão que defende:** duas telas para o mesmo registro, com funções e regras que se separam com o tempo.
+Construído: "Resumo | Tela" no registro ao lado (contrato em `TelaUnica.casos.md`). Falta por tela, na etapa 3:
+caber em cerca de 45% de uma tela de 1280px e o teste que a tela já tem rodar também no modo lateral.
 
 #### UC-JUNICA-33 — [T0] A pessoa edita ao lado e a conversa sabe o que mudou
 **Aceite:** A pessoa muda um campo na tela ao lado e salva. A gravação é a da tela (mesma validação, mesma

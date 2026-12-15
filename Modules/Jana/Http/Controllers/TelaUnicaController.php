@@ -4,6 +4,7 @@ namespace Modules\Jana\Http\Controllers;
 
 use App\Contracts\Motor\TelaDoDono;
 use App\Services\FeatureFlagService;
+use App\Services\Jana\RascunhosAoLado;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -74,6 +75,18 @@ class TelaUnicaController extends ChatController
         abort_if($ficha === null, 404);
 
         return response()->json($ficha->paraTela());
+    }
+
+    /**
+     * Descartar o rascunho da Jana (UC-JUNICA-34): só o aberto da própria pessoa, na própria empresa.
+     * O registro não muda. Não é dela, de outra empresa ou já fechado: 404, sem dizer qual.
+     */
+    public function descartarRascunho(Request $request, RascunhosAoLado $rascunhos, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless($businessId > 0 && $rascunhos->fechar($businessId, (int) auth()->id(), $id, 'descartado'), 404);
+
+        return response()->json(['ok' => true]);
     }
 
     /** "Procurar conversas": título e mensagens, só da própria pessoa na própria empresa. */
