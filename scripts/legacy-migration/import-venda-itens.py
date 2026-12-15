@@ -154,8 +154,9 @@ def main() -> int:
             try:
                 with tmp_con.cursor() as cur:
                     cur.execute(
+                        # Só venda: compra com o mesmo número não pode receber item de venda.
                         "SELECT id, ref_no FROM transactions "
-                        "WHERE business_id=%s AND ref_no IS NOT NULL",
+                        "WHERE business_id=%s AND ref_no IS NOT NULL AND type='sell'",
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
