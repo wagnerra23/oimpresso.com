@@ -91,6 +91,18 @@ final class DisconnectingChatController extends ChatController
     }
 }
 
+/** Controller de teste: guarda os eventos em vez de escrever. */
+final class RecordingChatController extends ChatController
+{
+    /** @var list<array<string, mixed>> */
+    public array $eventos = [];
+
+    protected function enviarEvento(array $payload): void
+    {
+        $this->eventos[] = $payload;
+    }
+}
+
 function streamOutcome(
     string $path = 'llm',
     string $status = 'ok',
@@ -267,6 +279,18 @@ it('mantém uma raiz ativa nos chunks e persiste resultado completo sem PII em a
     });
     expect(json_encode($events))->not->toContain($cpf);
 });
+
+// Um pedido por teste: a rota guarda o controller do primeiro.
+it('UC-JUNICA-15: o fim do fluxo diz quais cartões o motor montou, e vem vazio quando não montou', function (array $extra, array $cartoes) {
+    app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['Pronto.'], streamOutcome() + $extra));
+    app()->instance(ChatController::class, $controller = app(RecordingChatController::class));
+    consumeObservedStream($this, $this->user, $this->conversa, 'cobra o João');
+
+    expect(collect($controller->eventos)->last())->toMatchArray(['type' => 'end', 'cartoes' => $cartoes]);
+})->with([
+    'montou' => [['cartoes' => [7]], [7]],
+    'não montou' => [[], []],
+]);
 
 it('cache hit produz somente raiz Langfuse, sem generation inventada', function () {
     app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(

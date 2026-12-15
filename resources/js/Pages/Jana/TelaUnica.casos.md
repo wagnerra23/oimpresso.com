@@ -108,3 +108,21 @@ da empresa da sessão. O aviso entra abaixo da decisão aberta, com o resultado 
 Lembrete e tarefa que a própria pessoa encerrou não viram aviso.
 
 **Regressão que defende:** a atualização apagar o que a pessoa está escrevendo, ou entregar tarefas a quem não é dono.
+
+## UC-JUNICA-15 — [T0] Pedir na conversa monta a decisão ali mesmo
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, `ChatStreamObservabilityTest` e `MotorGerenteTarefasTest`)
+
+**Aceite:** "Cobra o João" ou "avisa o João da produção que..." monta um cartão, que abre logo abaixo da resposta,
+na frente da fila, com Sim, Editar e Depois. Nada sai antes do sim. A próxima pergunta recolhe o cartão. Qual
+cartão abrir vem do motor, nunca do texto da IA; quem não é dono não monta nada.
+
+**Regressão que defende:** mandar o dono para outra tela, ou a resposta dizer "pronto" sem existir cartão.
+
+## UC-JUNICA-16 — [T0] O título abre ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `FichaAoLadoTest`)
+
+**Aceite:** Em "Ver detalhes" da decisão, cada título que pesou abre ao lado, com o dado usado em destaque e o
+link para a tela do Financeiro. A conversa continua no lugar; "Voltar" traz o painel que estava aberto. Só
+mostra o que a pessoa já podia ver na Visão Unificada, na empresa da sessão; fora disso a resposta é uma só.
+
+**Regressão que defende:** mostrar título de outra empresa ou a quem só pode ver o outro tipo de conta.
