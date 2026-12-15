@@ -27,7 +27,7 @@
   "stats": {
     "modules": 52,
     "nodes": 1411,
-    "edges": 1910,
+    "edges": 1912,
     "by_node_type": {
       "module": 63,
       "table": 179,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 871,
-      "dependsOn": 239,
-      "delegatesTo": 191,
+      "dependsOn": 240,
+      "delegatesTo": 192,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 94,
@@ -16416,6 +16416,13 @@
     },
     {
       "from": "module:Forja",
+      "to": "module:ComunicacaoVisual",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Orçamento pela conversa (cálculo pelo OrcamentoCalculator, gravação só depois do sim e liberação do pacote)"
+    },
+    {
+      "from": "module:Forja",
       "to": "module:Financeiro",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -16455,6 +16462,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Regra de estoque mínimo (quantidade sugerida e última compra) do rascunho de requisição do motor"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:ComunicacaoVisual",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Orçamento pela conversa (cálculo pelo OrcamentoCalculator, gravação só depois do sim e liberação do pacote)"
     },
     {
       "from": "module:Forja",

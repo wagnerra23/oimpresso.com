@@ -16,6 +16,7 @@ use Modules\Jana\Entities\MetaFonte;
 use Modules\Jana\Entities\MetaPeriodo;
 use Modules\Jana\Entities\Sugestao;
 use Modules\Jana\Jobs\ApurarMetaJob;
+use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\BriefDiarioChatTrigger;
 use Modules\Jana\Services\ChatTurnoService;
 use Modules\Jana\Services\ContextSnapshotService;
@@ -425,6 +426,29 @@ class ChatController extends Controller
     }
 
     /**
+     * Os registros de que a resposta falou, para abrir ao lado na tela única (UC-JUNICA-29). Vêm do
+     * resultado das ferramentas do turno, conferidos pela porta das fichas; chave desligada = nem a chave
+     * `ligadas` vai no evento.
+     *
+     * @param  list<array{tipo: string, id: int}>  $citados
+     * @return array{ligadas?: list<array<string, mixed>>}
+     */
+    private function ligadasDoTurno(mixed $usuario, int $businessId, array $citados): array
+    {
+        if (! $usuario instanceof \Illuminate\Contracts\Auth\Access\Authorizable || ! RegistrosCitados::ligada($businessId)) {
+            return [];
+        }
+        try {
+            return ['ligadas' => app(RegistrosCitados::class)->conferir($usuario, $businessId, $citados)];
+        } catch (\Throwable $e) {
+            // Os botões são um atalho: falhar aqui não pode derrubar a resposta já mostrada.
+            \Illuminate\Support\Facades\Log::channel('copiloto-ai')->warning('RegistrosCitados: '.$e->getMessage());
+
+            return ['ligadas' => []];
+        }
+    }
+
+    /**
      * Variante streaming SSE do `send()`. UX token-por-token (sem freeze).
      *
      * Protocolo SSE custom (linha-a-linha JSON):
@@ -452,7 +476,9 @@ class ChatController extends Controller
         $businessId = (int) $conversa->business_id;
         $userId = (int) $conversa->user_id;
 
-        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId) {
+        $usuario = $request->user();
+
+        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario) {
             $startedAt = microtime(true);
             $traceId = $this->langfuse->startTrace([
                 'name' => 'jana-chat-stream',
@@ -484,6 +510,8 @@ class ChatController extends Controller
                 ], function () use (
                     $conversa,
                     $userInput,
+                    $businessId,
+                    $usuario,
                     &$result,
                     &$path,
                     &$errorClass,
@@ -586,7 +614,7 @@ class ChatController extends Controller
                             'chars' => mb_strlen($textoCompleto),
                             // Cartões que o motor montou por este pedido: a tela única os mostra na conversa.
                             'cartoes' => $outcome['cartoes'] ?? [],
-                        ]);
+                        ] + $this->ligadasDoTurno($usuario, $businessId, $outcome['citados'] ?? []));
                     }
 
                     OtelHelper::annotateCurrent([

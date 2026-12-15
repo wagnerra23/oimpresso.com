@@ -368,6 +368,8 @@ class AppServiceProvider extends ServiceProvider
         // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
         $this->app->bindIf(\App\Contracts\Motor\TelaDoDono::class, \App\Contracts\Motor\Nulo\SemTelaDoDono::class);
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
+        // Orçamento pela conversa (RUNBOOK-tela-unica, etapa 7): a Forja monta o cartão; sem ela, ninguém pede.
+        $this->app->bindIf(\App\Contracts\Motor\OrcamentoNaConversa::class, \App\Contracts\Motor\Nulo\SemOrcamentoNaConversa::class);
         // Memória única do dono (UC-MEM-11): a conversa da Jana lê o que ele disse e guarda como
         // palpite o que deduzir. Sem implementação, a Jana segue só com a memória dela.
         $this->app->bindIf(\App\Contracts\Motor\MemoriaDoDono::class, \App\Contracts\Motor\Nulo\SemMemoriaDoDono::class);

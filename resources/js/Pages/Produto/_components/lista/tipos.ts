@@ -4,6 +4,7 @@
 
 import type { PaginatorShape } from '@/Components/shared/DataTable';
 import { brl, qtdComUnidade } from './formato';
+import type { TipoDeOrigem } from '../tipo-do-item';
 
 export type TipoProduto = 'single' | 'variable' | 'combo' | string;
 
@@ -266,6 +267,9 @@ export interface DetalheProdutoDados {
     nao_para_venda: boolean;
     garantia: string | null;
     tempo_preparo: number | null;
+    /** UC-PIDX-56: o tipo do item (null = não informado) e como o tipo veio do Delphi. */
+    tipo_item?: string | null;
+    tipo_origem?: TipoDeOrigem | null;
     /** UC-PIDX-57: os códigos que o produto já teve (migração do Delphi); data da troca em aaaa-mm-dd. */
     codigos_anteriores?: Array<{ codigo: string; trocado_em: string | null }>;
     descricao: string;

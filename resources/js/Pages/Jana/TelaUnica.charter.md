@@ -53,6 +53,9 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.
 - Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
+- Quando a resposta da Jana fala de um registro (OS, orçamento, cliente, título), a conversa oferece abri-lo ao lado. Os registros vêm do resultado das ferramentas do turno, nunca do texto da IA, e só aparecem os que a pessoa pode abrir. Atrás da chave `useJanaTelasAoLadoNaConversa`.
+- O orçamento da gráfica abre ao lado com cliente, itens, m², valor, data, validade e situação.
+- Até três registros abertos ao lado, em abas na linha do título: abrir de novo leva à aba que existe, a quarta fecha a mais antiga, o X fecha a aba à vista e mostra a vizinha. A barra só aparece com duas ou mais.
 - Enquanto a IA não responde, uma faixa logo abaixo da barra diz que a Jana não consegue responder e desde quando.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 
@@ -69,6 +72,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Nunca salvar sem o sim um ajuste que mexe em preço, estoque ou algo que sai da empresa.
 - Nunca recarregar a tela sozinha para atualizar as tarefas: apagaria o que a pessoa está escrevendo.
 - Nunca dizer por que um registro não abre (não existe, outra empresa ou sem permissão): a resposta é uma só.
+- Nunca tirar do texto da resposta da IA o registro a oferecer ao lado: só do resultado das ferramentas, conferido pela porta das fichas.
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 - Nunca achar na busca conversa de outra pessoa ou de outra empresa, nem mensagem de sistema.
 - Nunca mudar a agenda do dono pela tela única: a agenda é só leitura.

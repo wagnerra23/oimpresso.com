@@ -80,6 +80,8 @@ export interface CamposProduto extends Record<CampoPersonalizado, string> {
   tax: number | string;
   tax_type: 'inclusive' | 'exclusive';
   origem_mercadoria: number;
+  /** UC-PEDIT-37: o tipo do item ('' = não informado). Só o Editar tem o campo, e só o envia quando muda. */
+  tipo_item?: string;
   /** O NCM, só dígitos (ncm.ts). O Editar só o envia quando a pessoa mexeu nele. */
   ncm?: string;
   /** O CEST, só dígitos (cest.ts). O Editar só o envia quando a pessoa mexeu nele. */
@@ -124,6 +126,7 @@ export type ErrosProduto = Partial<
     | 'product_variation'
     | 'unit_id'
     | 'origem_mercadoria'
+    | 'tipo_item'
     | 'ncm'
     | 'cest'
     | 'peso_liquido'

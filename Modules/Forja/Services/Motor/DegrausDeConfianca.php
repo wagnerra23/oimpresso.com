@@ -17,6 +17,7 @@ use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
 use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
+use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Jana\Entities\AcaoAprovacao;
 
 /**
@@ -109,7 +110,7 @@ class DegrausDeConfianca
     public function podeFazerSozinho(string $acao): bool
     {
         $executavel = $this->executor->acao($acao);
-        if ($executavel === null || $executavel instanceof AcaoAPessoa || $executavel instanceof AprovarPagamentoAcao) {
+        if ($executavel === null || $executavel instanceof AcaoAPessoa || $executavel instanceof AprovarPagamentoAcao || $executavel instanceof OrcamentoPelaConversaAcao) {
             return false;
         }
 

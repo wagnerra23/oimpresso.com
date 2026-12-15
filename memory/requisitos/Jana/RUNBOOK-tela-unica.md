@@ -144,7 +144,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
-| Orçamento pela conversa | Não existe | O cálculo existe na Comunicação Visual; falta a ferramenta da Jana |
+| Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
 | Prontos com versões | Não existe | Tabela, versões e editor |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
@@ -171,6 +171,13 @@ empresa 1 e conferir a tela, o contador e o botão de pausa com dados reais. Eta
 recado montam a decisão na conversa (UC-JUNICA-15), e o histórico das duas conversas é um só (UC-MOTOR-417). Etapa 4
 começada: o título (UC-JUNICA-16), o cliente (UC-JUNICA-17), a venda e a OS (UC-JUNICA-18), o
 produto (UC-JUNICA-19) e o caixa previsto (UC-JUNICA-20) abrem ao lado, a busca acha a conversa pelo que foi dito (UC-JUNICA-21) e a agenda de hoje do dono aparece em Tarefas (UC-JUNICA-22). Entregas de OS e instalações na agenda ficam para quando esses módulos se conectarem.
+
+**Estado em 2026-12-15.** Etapa 4: o registro de que a Jana fala na resposta abre ao lado (UC-JUNICA-29), com até
+três em abas, e o orçamento da gráfica abre ao lado (UC-JUNICA-30), atrás da chave `useJanaTelasAoLadoNaConversa`.
+Etapa 7 começada: orçamento de gráfica pela conversa, gravado em rascunho só depois do sim (UC-JUNICA-28), atrás da
+chave `useJanaOrcamentoPelaConversa`. As duas chaves ligam só na empresa 1 pelo workflow
+`jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. A resposta do motor cita o cliente, os títulos e a OS de cada cartão,
+então os botões saem também para título e OS. Falta: abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
 
 ### Módulos ajustados
 
@@ -208,3 +215,128 @@ Ponto só fornece sinais (férias e divergência) e não muda.
   `Modules/Jana/Motor` sem esperar a etapa 8, só mudança de pasta, sem renomear as tabelas `forja_motor_*`.
 - Quem usa: só o dono, ou a equipe também, cada um com o que pode ver? Recomendação: começar pelo dono.
 - Plano: a Jana entra em todos os pacotes ou só no Jana Pro?
+- ~~Quem confirma a mudança feita pelo chat~~ **decidido em 2026-12-15:** "o formulário preenchido esperando salvar,
+  como o Claude Code". A Jana preenche a tela ao lado e a pessoa salva ou descarta (§7 e §8).
+
+## 7. Papéis (decisão de [W] em 2026-12-15)
+
+[W]: "software do futuro vai ser só chat, módulo base e representação ao lado. Hoje ainda vai precisar das telas,
+mas ela vai ter que se adaptar para aparecer ao lado do chat: a pessoa pede, o chat encontra, abre e modifica ao
+lado" — "a pessoa ou o próprio chat" — "o formulário preenchido esperando salvar, como o Claude Code".
+
+| Papel | Faz | Não faz |
+|---|---|---|
+| **Pessoa** (dono ou usuário) | Pede no chat, vê a tela ao lado, edita, **Salva** ou **Descarta**. É a única que confirma uma mudança. | — |
+| **Jana** (o chat) | Entende o pedido, encontra o registro, abre a tela ao lado e **preenche o formulário** como rascunho, com o antes → depois marcado. Explica o que mudou e por quê. | Não salva. Não calcula valor nem estoque. Não vê nem preenche o que a pessoa não pode. Não grava por outro caminho que não o do módulo. |
+| **Módulo** (a base) | É dono do dado e da regra: confere empresa e permissão no servidor, valida, calcula preço, total e estoque, e grava. Um só caminho de gravação para a pessoa e para a Jana. | Não confia no que chega do navegador nem da IA: recalcula. |
+| **Tela ao lado** (a representação) | A **mesma tela do sistema**, no modo lateral: mostra o registro, recebe o rascunho da Jana, marca os campos alterados, tem Salvar e Descartar e avisa o chat quando salva. | Não é uma segunda tela nem um resumo: as funções são as da tela. O que não couber ao lado abre a tela inteira. |
+| **Moldura lateral** (`/ia/unica`) | Abre a tela por tipo e id, até três em abas, guardadas por conversa; recarrega depois de salvar e conta à conversa o que mudou. | Não tem regra de negócio. |
+| **Cartão de decisão** (motor) | Fica para o que **não tem tela**: cobrança e recado, ações em lote, trabalho em segundo plano. | Não substitui a tela quando ela existe. |
+
+**Regra única de salvar:** quem salva é sempre a pessoa, na tela ao lado. Mudança que mexe em valor, estoque,
+envio a cliente ou que não tem volta mostra o antes → depois do módulo (regra mestre) antes do Salvar.
+
+**A ficha resumo de hoje** (§4 etapa 4) vira só o estado "carregando" da tela, e sai de cada tipo quando a tela
+dele couber ao lado. O orçamento pela conversa (UC-JUNICA-28, hoje um cartão) passa a abrir a calculadora da
+Comunicação visual preenchida quando ela couber ao lado.
+
+## 8. Telas ao lado de verdade — etapas
+
+Casos de uso: UC-JUNICA-31 a 40 (previstos, abaixo; o 32 já está no contrato). Cada tela adaptada ganha o caso
+"abre ao lado" no `.casos.md` dela, e o teste que ela já tem passa a rodar também no modo lateral: um teste por tela,
+não um por tela e outro por painel.
+
+1. **Moldura:** abrir a tela real por tipo e id na lateral (modo lateral, sem o menu do sistema), abas por conversa,
+   recarregar e avisar o chat depois de salvar (UC-JUNICA-31, 33, 40; as abas por conversa já são o UC-JUNICA-23).
+2. **Rascunho da Jana:** a ferramenta preenche o formulário pela regra do módulo, com o antes → depois, e espera
+   Salvar (UC-JUNICA-34, 35, 36, 37).
+3. **Telas, uma por PR, na ordem do que a Jana mais cita:** venda e orçamento (já abre em gaveta por
+   `/sells?open=`), OS da gráfica, cliente, título a receber e a pagar, orçamento da gráfica (UC-JUNICA-32).
+4. **Desfazer e conflito** onde o módulo permite (UC-JUNICA-37, 38).
+5. **Cartão só para o que não tem tela** (UC-JUNICA-39).
+
+**Custo (pergunta de [W] em 2026-12-15: "refazer duas vendas ou duas compras inteiras vai custar caro?").** Não se
+refaz tela nenhuma. A tela ao lado é a **mesma rota** do módulo carregada num quadro sem menu (`?lado=1`); dentro do
+quadro a largura é a do painel, e as telas que já se ajustam ao celular se ajustam ali. O que se constrói uma vez só,
+para todas as telas: a moldura sem menu (etapa 1) e a proposta da Jana guardada no servidor que o formulário lê e
+destaca (etapa 2). O que cada tela paga: caber em cerca de 576 px e ler a proposta no próprio formulário; o salvar,
+as regras e os testes continuam os dela. Pesquisa e medição no código em
+[`2026-12-15-arte-registro-ao-lado-da-conversa.md`](../../sessions/2026-12-15-arte-registro-ao-lado-da-conversa.md).
+
+### Casos previstos (UC-JUNICA-31 a 40)
+
+Ids reservados. Cada caso passa para `resources/js/Pages/Jana/TelaUnica.casos.md` no PR que o constrói, junto com o
+teste que o cita; o `casos-gate` não aceita caso no contrato sem teste.
+
+> **UC-JUNICA-31 a 40: telas ao lado de verdade** (decisão de [W] em 2026-12-15, papéis no `RUNBOOK-tela-unica.md` §7).
+> A pessoa pede, a Jana encontra e abre a **mesma tela do sistema** ao lado; a pessoa ou a Jana modificam ali. A Jana
+> preenche o formulário e espera a pessoa **Salvar**, como o Claude Code mostra a mudança e espera o aceite. Ainda
+> não construídos.
+
+#### UC-JUNICA-31 — [T0] Pedir no chat abre a tela do registro ao lado
+**Aceite:** A pessoa pede ("abre o orçamento do João", "mostra a OS 123") e a Jana encontra o registro pela busca do
+módulo dono e abre a tela dele ao lado da conversa, no modo lateral, sem o menu do sistema. Mais de um registro
+possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não pode ver, de outra empresa ou inexistente:
+"não encontrei", sem dizer qual motivo. Abrir não muda nada.
+
+**Regressão que defende:** abrir registro de outra empresa, ou a Jana "adivinhar" um registro quando havia dúvida.
+
+#### UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
+Construído: "Resumo | Tela" no registro ao lado (contrato em `TelaUnica.casos.md`). Falta por tela, na etapa 3:
+caber em cerca de 45% de uma tela de 1280px e o teste que a tela já tem rodar também no modo lateral.
+
+#### UC-JUNICA-33 — [T0] A pessoa edita ao lado e a conversa sabe o que mudou
+**Aceite:** A pessoa muda um campo na tela ao lado e salva. A gravação é a da tela (mesma validação, mesma
+permissão, mesma auditoria). Depois de salvar, a tela recarrega e a conversa recebe uma linha curta do que mudou
+("Prazo da OS 123: 18/12 → 20/12"), que a Jana usa na próxima resposta.
+
+**Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
+
+#### UC-JUNICA-34 — [T0] A Jana preenche o formulário e espera a pessoa salvar
+**Aceite:** A pessoa pede uma mudança ("muda o prazo da OS 123 para sexta", "põe 10% de desconto no orçamento do
+João"). A Jana abre a tela ao lado com o formulário já preenchido, cada campo alterado marcado com o valor de antes e
+o novo, e uma linha dizendo o que ela mudou. **Nada é gravado** até a pessoa tocar em **Salvar**. **Descartar** volta
+tudo ao que estava. A pessoa pode ajustar o rascunho à mão antes de salvar. Trocar de conversa ou fechar a aba com
+rascunho aberto pergunta antes.
+
+**Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
+
+#### UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
+**Aceite:** O rascunho passa pela mesma regra da tela para a pessoa da sessão: campo que ela não pode editar não é
+preenchido, e a Jana diz que esse ela não pode mudar. Registro de outra empresa nunca abre. A permissão é conferida
+no servidor ao preencher e de novo ao salvar.
+
+**Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
+
+#### UC-JUNICA-36 — [T0] Valor e estoque: o módulo calcula, a IA não
+**Aceite:** Em mudança que mexe em valor ou estoque, a Jana preenche só as entradas (item, quantidade, medida,
+desconto); total, preço, imposto e saldo são calculados pelo módulo antes de aparecer na tela, com o antes → depois.
+Salvar grava exatamente o que foi mostrado. Se o cadastro mudou entre mostrar e salvar, a tela avisa, recalcula e
+pede para salvar de novo. Envio a cliente nunca sai do salvar sem dizer isso no botão.
+
+**Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
+
+#### UC-JUNICA-37 — Outro mudou o registro enquanto o rascunho esperava
+**Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: a tela mostra
+o que mudou e pede para refazer o rascunho sobre o registro novo.
+
+**Regressão que defende:** apagar sem aviso a mudança de um colega.
+
+#### UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
+**Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar (como a mensagem hoje,
+5 min). Onde não há volta (nota emitida, mensagem enviada), o botão Salvar diz isso antes.
+
+**Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
+
+#### UC-JUNICA-39 — O cartão fica para o que não tem tela
+**Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
+15). Mudança num registro que tem tela ao lado é sempre o formulário (UC-JUNICA-34). O orçamento pela conversa
+(UC-JUNICA-28) passa a abrir a calculadora da Comunicação visual preenchida quando ela couber ao lado.
+
+**Regressão que defende:** dois jeitos de confirmar a mesma mudança.
+
+#### UC-JUNICA-40 — No celular a tela cobre a conversa
+**Aceite:** Estreito, a tela ao lado abre por cima da conversa, que continua viva por baixo; "Voltar à conversa" não
+perde o rascunho.
+
+**Regressão que defende:** a tela espremida ao lado da conversa num celular.

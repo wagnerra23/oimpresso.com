@@ -9,6 +9,7 @@ use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\EmailEAgenda\DadoDeFora;
 
 /**
@@ -119,7 +120,60 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
         }
 
         // A resposta vai a um modelo (a Jana): assunto de e-mail e título de compromisso vão marcados como dado (onda C).
-        return ['resposta' => DadoDeFora::paraIa($r['resposta']), 'acoes' => $acoes, 'atendida' => true, 'cartoes' => $montaCartao ? self::cartoesDasFontes($r['fontes']) : []];
+        return [
+            'resposta' => DadoDeFora::paraIa($r['resposta']),
+            'acoes' => $acoes,
+            'atendida' => true,
+            'cartoes' => $montaCartao ? self::cartoesDasFontes($r['fontes']) : [],
+            'registros' => self::registrosCitados($businessId, $r['registros'] ?? [], $r['fontes']),
+        ];
+    }
+
+    /** No máximo quantos registros a resposta cita; a Jana ainda corta em {@see \Modules\Jana\Services\Ai\RegistrosCitados::MAXIMO}. */
+    private const REGISTROS_CITADOS = 12;
+
+    /**
+     * Os registros de que a resposta fala, para a Jana oferecer "abrir ao lado" (UC-JUNICA-29): os
+     * que a consulta trouxe (cliente e títulos dos maiores vencidos) e, de cada cartão citado, os
+     * registros que ele usou (OS, título, venda, cliente, produto), os mesmos do cartão na tela
+     * ({@see TelaDoCartao::ligadas}). Só ids da própria empresa; quem abre confere de novo empresa e
+     * permissão. Sem tela própria (o caixa previsto) fica de fora.
+     *
+     * @param  list<array<string, mixed>>  $daResposta
+     * @param  list<array{tipo: string, id: int|string}>  $fontes
+     * @return list<array{tipo: string, id: int}>
+     */
+    private static function registrosCitados(int $businessId, array $daResposta, array $fontes): array
+    {
+        $tarefas = array_slice(self::cartoesDasFontes($fontes), 0, self::REGISTROS_CITADOS);
+        $doCartao = [];
+        if ($tarefas !== []) {
+            $explicacoes = app(ContextoEmpresa::class)->comEmpresa($businessId, fn () => Tarefa::query()
+                ->where('business_id', $businessId)
+                ->whereIn('id', $tarefas)
+                ->get(['id', 'explicacao'])
+                ->keyBy('id'));
+            foreach ($tarefas as $id) {
+                $t = $explicacoes->get($id);
+                if ($t !== null) {
+                    foreach (TelaDoCartao::ligadas((array) $t->explicacao) as $l) {
+                        $doCartao[] = ['tipo' => $l['tipo'], 'id' => (int) $l['id']];
+                    }
+                }
+            }
+        }
+
+        $saida = [];
+        foreach ([...$daResposta, ...$doCartao] as $r) {
+            $tipo = (string) ($r['tipo'] ?? '');
+            $id = (int) ($r['id'] ?? 0);
+            if ($tipo === '' || $tipo === 'caixa' || $id <= 0) {
+                continue;
+            }
+            $saida["{$tipo}:{$id}"] ??= ['tipo' => $tipo, 'id' => $id];
+        }
+
+        return array_slice(array_values($saida), 0, self::REGISTROS_CITADOS);
     }
 
     /**
@@ -151,10 +205,10 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
 
     /**
      * @param  list<array{rotulo: string, url: string}>  $acoes
-     * @return array{resposta: string, acoes: list<array{rotulo: string, url: string}>, atendida: bool, cartoes: list<int>}
+     * @return array{resposta: string, acoes: list<array{rotulo: string, url: string}>, atendida: bool, cartoes: list<int>, registros: list<array{tipo: string, id: int}>}
      */
     private static function naoAtendida(string $resposta, array $acoes): array
     {
-        return ['resposta' => $resposta, 'acoes' => $acoes, 'atendida' => false, 'cartoes' => []];
+        return ['resposta' => $resposta, 'acoes' => $acoes, 'atendida' => false, 'cartoes' => [], 'registros' => []];
     }
 }

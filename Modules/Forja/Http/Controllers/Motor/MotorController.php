@@ -27,6 +27,7 @@ use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
@@ -125,8 +126,8 @@ class MotorController extends Controller
             ->where('business_id', $businessId)
             ->where('status', Tarefa::PROPOSTA)
             ->where('grupo', Tarefa::GRUPO_TRATADO)
-            // Recado pedido pelo dono não tem nota (não é aposta do motor): vem primeiro, para ele achar.
-            ->orderByRaw('CASE WHEN acao_tipo = ? THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO])
+            // Recado e orçamento pedidos pelo dono não têm nota (não são aposta do motor): vêm primeiro, para ele achar.
+            ->orderByRaw('CASE WHEN acao_tipo IN (?, ?) THEN 0 ELSE 1 END', [MensagemAPessoaAcao::ACAO, OrcamentoPelaConversaAcao::ACAO])
             ->orderByDesc('pontuacao')
             ->orderBy('id')
             ->limit(50)
@@ -418,6 +419,9 @@ class MotorController extends Controller
             return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
         }
         $this->tarefaDoGerenteAnda($businessId, [(int) $t->id]);
+        if ($dados['decisao'] === 'aprovar' && (string) $t->acao_tipo === OrcamentoPelaConversaAcao::ACAO) {
+            return back()->with('status', $this->orcamentoGravadoNoSim($businessId, $t, (int) $request->user()->id));
+        }
 
         return back()->with('status', ['success' => 1, 'msg' => match ($dados['decisao']) {
             'aprovar'  => $this->textoDaAprovacao($businessId, $t),
@@ -928,7 +932,7 @@ class MotorController extends Controller
     protected function mensagemDoCartao(int $businessId, Tarefa $t): ?array
     {
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);
-        if ($acao instanceof RascunhoDoGerente) {
+        if ($acao instanceof RascunhoDoGerente || $acao instanceof OrcamentoPelaConversaAcao) {
             return $this->rascunhoDoCartao($businessId, $t, $acao);
         }
         if (! ExecutorDeAcoes::mandaMensagem($acao)) {
@@ -1021,7 +1025,7 @@ class MotorController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function rascunhoDoCartao(int $businessId, Tarefa $t, RascunhoDoGerente $acao): array
+    private function rascunhoDoCartao(int $businessId, Tarefa $t, RascunhoDoGerente|OrcamentoPelaConversaAcao $acao): array
     {
         try {
             $p = $acao->preparar($businessId, $t);
@@ -1036,7 +1040,8 @@ class MotorController extends Controller
 
         return [
             'status'   => RascunhoDoGerente::NO_CARTAO,
-            'canal'    => 'Rascunho interno',
+            // Orçamento pela conversa (etapa 7): o cartão diz onde fica; o sim grava, nada sai da empresa.
+            'canal'    => $acao instanceof OrcamentoPelaConversaAcao ? 'Orçamento em rascunho na Comunicação Visual' : 'Rascunho interno',
             'texto'    => (string) $p['mensagem'],
             'hash'     => (string) $p['hash'],
             'na_lista' => false,
@@ -1083,6 +1088,26 @@ class MotorController extends Controller
     }
 
     /** O que aconteceu ao aprovar, sem prometer envio que não vai acontecer. */
+    /**
+     * Orçamento pela conversa (etapa 7 da tela única): o sim grava na hora, sem esperar a rodada.
+     * O executor confere recibo, pausa e o hash do que o dono viu; preço mudado = nada gravado.
+     *
+     * @return array{success: int, msg: string}
+     */
+    private function orcamentoGravadoNoSim(int $businessId, Tarefa $t, int $userId): array
+    {
+        try {
+            $r = app(\Modules\Forja\Services\Motor\Orcamentos\OrcamentoPedidoPeloDono::class)->gravarAposSim($businessId, $t, $userId);
+        } catch (\Throwable $e) {
+            Log::warning('forja.motor.orcamento_conversa.gravar_falhou', ['business_id' => $businessId, 'tarefa_id' => $t->id, 'erro' => $e->getMessage()]);
+
+            return ['success' => 0, 'msg' => 'Aprovada, mas não deu para gravar o orçamento agora: ele é gravado na próxima rodada. Nada foi enviado ao cliente.'];
+        }
+        $ok = ($r['status'] ?? null) === OrcamentoPelaConversaAcao::GRAVADO;
+
+        return ['success' => $ok ? 1 : 0, 'msg' => (string) ($r['motivo'] ?? ($ok ? 'Orçamento gravado.' : 'Nada foi gravado.'))];
+    }
+
     protected function textoDaAprovacao(int $businessId, Tarefa $t): string
     {
         $acao = app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo);

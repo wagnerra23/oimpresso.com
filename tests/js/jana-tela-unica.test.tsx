@@ -11,14 +11,26 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode; semResposta?: boolean }) => {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta }: {
+    fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
+    semResposta?: boolean;
+    registrosDaResposta?: (l: { tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]) => React.ReactNode;
+  }) => {
     const [enviadas, setEnviadas] = useState(0);
     const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
+    // O `ligadas` do fim do stream, já filtrado pelo chat (o filtro é testado à parte, em registrosDoFim).
+    const [citados, setCitados] = useState<{ tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]>([]);
+    const responder = (regs: [string, number, string][]) =>
+      setCitados(regs.map(([tipo, id, rotulo]) => ({ tipo, id, rotulo, valor: null, destaque: null })));
     return (
       <div data-testid="chat-da-jana">
         <textarea aria-label="Mensagem para a Jana" disabled={semResposta} />
         <button type="button" onClick={() => setEnviadas((n) => n + 1)}>Mandar pergunta</button>
         <button type="button" onClick={() => { setEnviadas(enviadas + 1); setPedidos({ vez: enviadas + 1, ids: [2] }); }}>Pedir cobrança</button>
+        <button type="button" onClick={() => responder([['orcamento_grafica', 12, 'Orçamento 12'], ['os_grafica', 4, 'OS 4'], ['cliente', 5, 'Fictício'], ['titulo', 7, 'Título 7']])}>
+          Resposta com registros
+        </button>
+        {citados.length > 0 && registrosDaResposta?.(citados)}
         {fimDaConversa?.(enviadas, pedidos)}
       </div>
     );
@@ -28,6 +40,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
 import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
+import { registrosDoFim } from '@/Pages/Jana/_components/registrosDaResposta';
 import { quandoParou } from '@/Pages/Jana/_components/unica/quandoParou';
 
 const base = {
@@ -665,6 +678,50 @@ describe('tela única da Jana', () => {
       abrirTarefas({ agenda: { compromissos: [] } });
       expect(screen.getByText('Agenda e rotinas (0)').closest('details')!.open).toBe(false);
       expect(screen.getByText('Nada marcado hoje.')).toBeTruthy();
+    });
+  });
+
+  describe('UC-JUNICA-29 e 30: o registro de que a Jana fala abre ao lado', () => {
+    const ficha = (titulo: string) => ({ caminho: 'Algum lugar', titulo, href: '/x', rotuloDoLink: 'Abrir', campos: [] });
+    const responde = () => {
+      const f = vi.fn().mockImplementation(async (url: string) => ({ ok: true, status: 200, json: async () => ficha(`Ficha de ${url.split('/').slice(-2).join(' ')}`) }));
+      vi.stubGlobal('fetch', f);
+      return f;
+    };
+    const tocar = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('chave ligada: a resposta mostra os registros e o clique abre a ficha pela rota que confere a permissão', async () => {
+      const f = responde();
+      montar({ ehDono: false, telasAoLadoNaConversa: true });
+      expect(screen.queryByRole('group', { name: 'Telas ligadas' })).toBeNull();
+      tocar('Resposta com registros');
+      expect(screen.getByText('Abrir ao lado')).toBeTruthy();
+      const conversa = screen.getByTestId('chat-da-jana');
+      tocar('Orçamento 12');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/orcamento_grafica/12', expect.anything());
+      expect(await screen.findByRole('complementary', { name: 'Ficha de orcamento_grafica 12' })).toBeTruthy();
+      expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+      // Entra como aba, como qualquer registro aberto ao lado (UC-JUNICA-23).
+      expect(screen.getByRole('tab', { name: /Orçamento 12/ })).toBeTruthy();
+    });
+
+    it('chave desligada: nenhum botão a partir da resposta', () => {
+      montar({ ehDono: false });
+      tocar('Resposta com registros');
+      expect(screen.queryByText('Abrir ao lado')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Orçamento 12' })).toBeNull();
+    });
+
+    it('o chat só aceita registro com tipo, id inteiro positivo e rótulo; valor e destaque nunca vêm do stream', () => {
+      expect(registrosDoFim(undefined)).toEqual([]);
+      expect(registrosDoFim([
+        { tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: 999, destaque: 'valor' },
+        { tipo: 'cliente', id: '5', rotulo: 'X' },
+        { tipo: 'cliente', id: 0, rotulo: 'X' },
+        { tipo: 'cliente', id: 1.5, rotulo: 'X' },
+        { id: 3, rotulo: 'X' },
+        null,
+      ])).toEqual([{ tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: null, destaque: null }]);
     });
   });
 

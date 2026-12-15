@@ -52,7 +52,8 @@ interface AiAdapter
      *   recall_count: int,
      *   jobs_dispatched: int,
      *   error_class: class-string<\Throwable>|null,
-     *   cartoes?: list<int>
+     *   cartoes?: list<int>,
+     *   citados?: list<array{tipo: string, id: int}>
      * }
      */
     public function ultimoResultadoStream(): array;
