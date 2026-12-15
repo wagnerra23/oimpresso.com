@@ -54,8 +54,9 @@ final class RegistrosCitados
      *
      * Toda ferramenta pode declarar o que citou numa chave `registros`: `[{tipo, id}]` (é o
      * caminho para ferramentas novas). As de antes da convenção são lidas pelo formato delas.
+     * Uma chave `abrir`: `{tipo, id}` é o registro que a pessoa pediu para ver, e a tela abre sozinha.
      *
-     * @return list<array{tipo: string, id: int}>
+     * @return list<array{tipo: string, id: int, abrir?: true}>
      */
     public static function doResultado(string $ferramenta, mixed $resultado): array
     {
@@ -74,6 +75,13 @@ final class RegistrosCitados
             }
         };
         $linhas = fn (mixed $v): array => is_array($v) ? array_values(array_filter($v, 'is_array')) : [];
+
+        // `abrir`: a pessoa pediu este registro e ele é um só (UC-JUNICA-31); a tela abre sozinha.
+        $abrir = $r['abrir'] ?? null;
+        if (is_array($abrir) && is_string($abrir['tipo'] ?? null) && preg_match('/^[a-z][a-z_]{0,39}$/', $abrir['tipo']) === 1
+            && is_int($abrir['id'] ?? null) && $abrir['id'] > 0) {
+            $achados[] = ['tipo' => $abrir['tipo'], 'id' => $abrir['id'], 'abrir' => true];
+        }
 
         foreach ($linhas($r['registros'] ?? null) as $reg) {
             if (is_string($reg['tipo'] ?? null) && preg_match('/^[a-z][a-z_]{0,39}$/', $reg['tipo']) === 1) {
@@ -110,12 +118,14 @@ final class RegistrosCitados
      * Os candidatos que esta pessoa abre agora, na forma de `RegistroLigado` da tela.
      *
      * @param  list<array<string, mixed>>  $candidatos  vêm da IA ou da ferramenta: conferidos aqui
-     * @return list<array{tipo: string, id: int, rotulo: string, valor: null, destaque: null}>
+     * @return list<array{tipo: string, id: int, rotulo: string, valor: null, destaque: null, abrir?: true}>
      */
     public function conferir(Authorizable $usuario, int $businessId, array $candidatos): array
     {
         $vistos = [];
         $ligadas = [];
+        // O pedido para abrir vem antes: o mesmo registro citado por outra ferramenta não o apaga.
+        usort($candidatos, fn ($a, $b) => (($b['abrir'] ?? false) === true) <=> (($a['abrir'] ?? false) === true));
         foreach ($candidatos as $c) {
             $tipo = (string) ($c['tipo'] ?? '');
             $id = (int) ($c['id'] ?? 0);
@@ -129,7 +139,8 @@ final class RegistrosCitados
             }
             $ficha = $this->fichas->abrir($usuario, $businessId, $tipo, $id);
             if ($ficha !== null) {
-                $ligadas[] = ['tipo' => $tipo, 'id' => $id, 'rotulo' => $ficha->titulo, 'valor' => null, 'destaque' => null];
+                $ligadas[] = ['tipo' => $tipo, 'id' => $id, 'rotulo' => $ficha->titulo, 'valor' => null, 'destaque' => null]
+                    + (($c['abrir'] ?? false) === true ? ['abrir' => true] : []);
             }
         }
 
