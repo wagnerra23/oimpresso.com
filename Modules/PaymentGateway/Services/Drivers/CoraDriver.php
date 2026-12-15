@@ -35,7 +35,7 @@ use Modules\PaymentGateway\Services\HttpClientFactory;
  *     client_id — não há client_secret), válido por 24 h.
  *   - Cobrança: POST /v2/invoices (header Idempotency-Key obrigatório) · GET /v2/invoices/{id} ·
  *     DELETE /v2/invoices/{id} (204; boleto pago ou em pagamento devolve 422 PAY-0005).
- *   - Valores em CENTAVOS inteiros (mínimo R$ 5,00 por boleto).
+ *   - Valores em CENTAVOS inteiros (mínimo de 500 centavos, 5 reais, por boleto).
  *   - Aviso (webhook): POST sem corpo, só com os headers `webhook-event-id`, `webhook-event-type`
  *     (ex. `invoice.PAID`) e `webhook-resource-id` (o `inv_...`). Não é assinado: serve de gatilho
  *     para consultar a cobrança, nunca de fonte do valor.
@@ -53,7 +53,7 @@ class CoraDriver implements PaymentDriverContract
 
     private const HOST_STAGE = 'https://matls-clients.api.stage.cora.com.br';
 
-    /** Menor boleto aceito pela Cora (R$ 5,00). */
+    /** Menor boleto aceito pela Cora (500 centavos). */
     public const MINIMO_CENTAVOS = 500;
 
     /** @var array<string, string> */
@@ -270,7 +270,7 @@ class CoraDriver implements PaymentDriverContract
     private function buildPayload(EmitirCobrancaInput $input): array
     {
         if ($input->valorCentavos < self::MINIMO_CENTAVOS) {
-            throw new InvalidPayerException('Cora não emite boleto abaixo de R$ 5,00.');
+            throw new InvalidPayerException('Cora não emite boleto abaixo de 5 reais.');
         }
         if ((int) ($input->desconto['valor_centavos'] ?? 0) > 0) {
             throw new DriverNotSupportedException(
