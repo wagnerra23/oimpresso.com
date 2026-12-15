@@ -3,8 +3,7 @@ Tipo do item, avisos "a conferir" e códigos anteriores dos produtos do Delphi.
 
 Regras: memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md
   - tipo_item sai do MODELO (PRODUTO_TIPO.CLASSIFICACAO), nunca do nome (DESCRICAO, texto livre).
-  - O nome e o modelo do Delphi servem só para decidir o tipo e o aviso: não são gravados
-    (revisão da Maiara em 2026-12-15, UC-MIG-01). As colunas tipo_origem_* ficam vazias.
+  - Nome e modelo originais ficam em tipo_origem_nome e tipo_origem_modelo (UC-MIG-01).
   - NCM inválido não gera aviso: a lista de produtos já filtra "sem NCM válido" e corrige em lote
     (UC-PIDX-42; revisão da Maiara em 2026-12-15, UC-MIG-05).
   - O que parece errado vem como está e ganha um aviso em product_conferencias, um por motivo.
@@ -141,13 +140,14 @@ def gravar(con, biz: int, produtos: dict, anteriores: dict, stats: Counter) -> N
         avisados = {(int(r["product_id"]), r["motivo"]) for r in cur.fetchall()}
         cur.execute("SELECT product_id, codigo FROM product_codigos_anteriores WHERE business_id=%s", (biz,))
         ja = {(int(r["product_id"]), txt(r["codigo"]).upper()) for r in cur.fetchall()}
-        for cod, (_nome, _modelo, tipo, avisos) in produtos.items():
+        for cod, (nome, modelo, tipo, avisos) in produtos.items():
             pid = ids.get(cod)
             if pid is None:
                 stats["sem produto no oimpresso"] += 1
                 continue
-            cur.execute("UPDATE products SET tipo_item=COALESCE(tipo_item, %s), updated_at=NOW() "
-                        "WHERE id=%s AND business_id=%s", (tipo, pid, biz))
+            cur.execute("UPDATE products SET tipo_item=COALESCE(tipo_item, %s), tipo_origem_nome=%s, "
+                        "tipo_origem_modelo=%s, updated_at=NOW() WHERE id=%s AND business_id=%s",
+                        (tipo, nome[:60] or None, modelo[:50] or None, pid, biz))
             for motivo, detalhe in avisos.items():
                 if (pid, motivo) not in avisados:
                     cur.execute("INSERT INTO product_conferencias (business_id, product_id, motivo, detalhe, "

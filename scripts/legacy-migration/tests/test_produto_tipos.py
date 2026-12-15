@@ -47,15 +47,10 @@ class TiposEAvisos(unittest.TestCase):
         self.montar([(m, "Nome livre", m) for m in esperado], [(m, "X", m, NCM) for m in esperado], lista=esperado)
         self.rodar()
         self.assertEqual(self.tipos(), esperado)
+        self.assertEqual(self.tipos("tipo_origem_modelo"), {m: m for m in esperado})
         self.assertEqual(self.avisos(), {("VARIACAO", "variacao")})
-        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products WHERE business_id=99 AND tipo_item IS NOT NULL"),
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products WHERE business_id=99 AND tipo_origem_nome IS NOT NULL"),
                          [(0,)])
-
-    def test_uc_mig_01_nome_e_modelo_do_delphi_nao_sao_gravados(self):
-        self.montar([(1, "SERVIÇO", "PRODUTO")], [("A", "X", 1, NCM)])
-        self.rodar()
-        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": None})
-        self.assertEqual(self.tipos("tipo_origem_modelo"), {"A": None})
 
     def test_uc_mig_05_ncm_invalido_nao_gera_aviso(self):
         self.montar([(1, "Produto", "PRODUTO")], [("A", "X", 1, ""), ("B", "X", 1, "0"), ("C", "X", 1, "00000000")])
@@ -96,7 +91,7 @@ class TiposEAvisos(unittest.TestCase):
         self.montar([(1, "SERVIÇO", None)], [("A", "X", 1, NCM)], com_modelo=False)
         self.rodar()
         self.assertEqual((self.tipos(), self.avisos()), ({"A": None}, {("A", "sem_tipo")}))
-        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": None})
+        self.assertEqual(self.tipos("tipo_origem_nome"), {"A": "SERVIÇO"})
 
     def test_uc_mig_06_troca_de_codigo_segue_a_corrente(self):
         self.montar([(1, "Produto", "PRODUTO")], [("C", "X", 1, NCM)], historico=[
