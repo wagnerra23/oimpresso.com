@@ -35,6 +35,7 @@ use Modules\PaymentGateway\Services\Drivers\AsaasDriver;
 use Modules\PaymentGateway\Services\Drivers\BBApiDriver;
 use Modules\PaymentGateway\Services\Drivers\BcbPixDriver;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
+use Modules\PaymentGateway\Services\Drivers\CoraDriver;
 use Modules\PaymentGateway\Services\Drivers\InterDriver;
 use Modules\PaymentGateway\Services\Drivers\PagarmeDriver;
 use Modules\PaymentGateway\Services\Drivers\SicoobApiDriver;
@@ -78,6 +79,8 @@ class PaymentGatewayService implements PaymentGatewayContract
         'sicoob_api' => SicoobApiDriver::class,
         // US-PG-014: BB pela API Cobrança v2 (decisão [W] 2026-11-18, "vai ser api").
         'bb_api'     => BBApiDriver::class,
+        // Cora Integração Direta (mTLS, boleto v2 com Pix) — [W] 2026-12-15.
+        'cora'       => CoraDriver::class,
 
         // CNAB drivers (file-based — boleto registrado via remessa/retorno)
         // Onda 4f.cnab — clientes emitem boleto dia 1 sem esperar homologação Open API (14-45d)

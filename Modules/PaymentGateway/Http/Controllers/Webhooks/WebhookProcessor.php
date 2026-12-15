@@ -166,8 +166,25 @@ class WebhookProcessor
             'c6'         => $this->validateC6Hmac($request, $config),
             'bcb_pix'    => $this->validateBcbPixMtls($request, $config),
             'sicoob_api' => $this->validateSicoobApiHmac($request, $config),
+            'cora'       => $this->validateCoraToken($request, $config),
             default      => false, // gateway desconhecido → fail-secure
         };
+    }
+
+    /**
+     * Cora — o aviso não é assinado nem tem corpo (só headers). A única prova de origem é o token
+     * aleatório que vai na URL cadastrada (`?token=`, gravado pelo comando de cadastro). Sem token
+     * na credencial, nenhum aviso é aceito.
+     */
+    private function validateCoraToken(Request $request, array $config): bool
+    {
+        $esperado = (string) ($config['webhook_token'] ?? '');
+        $recebido = (string) $request->query('token', '');
+        if ($esperado === '' || $recebido === '') {
+            return false;
+        }
+
+        return hash_equals($esperado, $recebido);
     }
 
     /**
