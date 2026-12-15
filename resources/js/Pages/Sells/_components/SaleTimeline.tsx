@@ -8,6 +8,7 @@
 //       PR P4 #2026-05-26 backend timelineUnified() + r4 visual-comparison gap #11.
 
 import { useCallback, useEffect, useState } from 'react';
+import { Inline } from '@/Components/layout';
 import {
   ArrowRight,
   Clock,
@@ -101,6 +102,12 @@ interface Props {
    * Trigger pra re-fetch (incrementa quando ação externa cria evento novo).
    */
   refreshKey?: number;
+  /**
+   * Só no mode="unified". 'cartao' (padrão) = cartões com avatar, como na tela cheia da venda.
+   * 'linha' = linha do tempo do protótipo (`vendas-flow.jsx` VdRichTimeline): eixo vertical,
+   * ícone redondo com a cor do evento, mais antigo primeiro. Usada na gaveta (UC-SIDX-17).
+   */
+  variante?: 'cartao' | 'linha';
 }
 
 // ─── Helpers visuais ───────────────────────────────────────────────────
@@ -196,7 +203,7 @@ const avatarColor = (name: string | null): string => {
 
 // ─── Componente ────────────────────────────────────────────────────────
 
-export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey = 0 }: Props) {
+export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey = 0, variante = 'cartao' }: Props) {
   const [items, setItems] = useState<TimelineItem[]>([]);
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -316,6 +323,8 @@ export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey
         </div>
       );
     }
+
+    if (variante === 'linha') return <LinhaDoTempo events={events} />;
 
     return (
       <ol className="sb-timeline-unified relative space-y-3">
@@ -455,3 +464,59 @@ export default function SaleTimeline({ saleId, enabled, mode = 'fsm', refreshKey
 }
 
 export type { UnifiedEvent, UnifiedResponse, UnifiedEventType, UnifiedTone, UnifiedIcon };
+
+// ─── Variante "linha" (gaveta da venda · protótipo VdRichTimeline) ─────
+
+/** Anel do ícone por tom do evento — tokens semânticos, nunca cor crua. */
+const TONE_ANEL: Record<UnifiedTone, string> = {
+  blue: 'border-primary bg-primary/10 text-primary',
+  green: 'border-success bg-success-soft text-success-fg',
+  amber: 'border-warning bg-warning-soft text-warning-fg',
+  red: 'border-destructive bg-destructive-soft text-destructive',
+  neutral: 'border-border bg-muted text-muted-foreground',
+};
+
+function LinhaDoTempo({ events }: { events: UnifiedEvent[] }) {
+  // O endpoint devolve do mais novo pro mais antigo; o protótipo lê de cima pra baixo na ordem em que aconteceu.
+  const ordenados = [...events].reverse();
+  return (
+    <div className="sb-timeline-linha py-1">
+      <h3 className="mb-3.5 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground">Linha do tempo</h3>
+      <ol className="relative m-0 list-none p-0 before:absolute before:left-[14px] before:top-1.5 before:bottom-1.5 before:w-0.5 before:rounded-[1px] before:bg-muted">
+        {ordenados.map((ev, idx) => {
+          const Icon = ICON_MAP[ev.icon] ?? FileText;
+          const d = ev.occurred_at ? new Date(ev.occurred_at) : null;
+          const valida = d != null && !Number.isNaN(d.getTime());
+          const quem = ev.user?.name ?? null;
+          const sub = [ev.description, quem ? `por ${quem}` : null].filter(Boolean).join(' · ');
+          return (
+            <Inline asChild align="start" gap={3} key={`${ev.type}-${idx}-${ev.occurred_at ?? ''}`}>
+            <li className="relative pb-3.5 pt-1.5">
+              <span
+                aria-hidden="true"
+                className={`relative z-[1] mr-0.5 inline-flex size-[30px] shrink-0 items-center justify-center rounded-full border-[1.5px] ${TONE_ANEL[ev.tone] ?? TONE_ANEL.neutral}`}
+              >
+                <Icon size={14} />
+              </span>
+              <div className="min-w-0 flex-1 pt-[5px]">
+                <Inline wrap align="baseline" justify="between" gap={0} className="gap-x-3">
+                  <b className="text-[13.5px] font-semibold text-foreground">{ev.title}</b>
+                  {valida && (
+                    <span className="whitespace-nowrap text-[11.5px] tabular-nums text-muted-foreground">
+                      {d!.toLocaleDateString('pt-BR')}
+                      <small className="ml-1 opacity-70">
+                        {d!.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                      </small>
+                    </span>
+                  )}
+                </Inline>
+                {sub && <small className="mt-[3px] block text-xs leading-[1.4] text-muted-foreground">{sub}</small>}
+              </div>
+            </li>
+            </Inline>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
