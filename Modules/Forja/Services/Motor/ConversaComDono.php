@@ -155,7 +155,7 @@ class ConversaComDono
      * `$criaParaODono`: o canal deixa o dono pedir ao gerente (lembrete, rotina, vigia, tarefa).
      * A tela e a Jana passam true; a leitura do MCP fica no padrão (só lê).
      *
-     * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, acoes: list<array<string, int|string>>}
+     * @return array{resposta: string, fontes: list<array{tipo: string, id: int|string}>, redigido_por: string, acoes: list<array<string, int|string>>, registros?: list<array{tipo: string, id: int}>}
      */
     public function responder(int $businessId, string $pergunta, ?CarbonImmutable $hoje = null, ?int $userId = null, bool $criaParaODono = false): array
     {
@@ -198,7 +198,7 @@ class ConversaComDono
         $extras = $r[2] ?? [];
         // Registros citados na resposta (cliente, título...), para a Jana oferecer "abrir ao lado".
         // Só ids que a própria consulta da empresa trouxe; quem abre confere empresa e permissão.
-        $registros = array_values($r[3] ?? []);
+        $registros = $r[3] ?? [];
 
         [$resposta, $redigidoPor] = $this->talvezReescrever($businessId, $intencao, $resposta);
 

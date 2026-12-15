@@ -139,7 +139,7 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
      * ({@see TelaDoCartao::ligadas}). Só ids da própria empresa; quem abre confere de novo empresa e
      * permissão. Sem tela própria (o caixa previsto) fica de fora.
      *
-     * @param  list<array{tipo: string, id: int}>  $daResposta
+     * @param  list<array<string, mixed>>  $daResposta
      * @param  list<array{tipo: string, id: int|string}>  $fontes
      * @return list<array{tipo: string, id: int}>
      */

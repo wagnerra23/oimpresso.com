@@ -109,7 +109,7 @@ final class RegistrosCitados
     /**
      * Os candidatos que esta pessoa abre agora, na forma de `RegistroLigado` da tela.
      *
-     * @param  list<array{tipo: string, id: int}>  $candidatos
+     * @param  list<array<string, mixed>>  $candidatos  vêm da IA ou da ferramenta: conferidos aqui
      * @return list<array{tipo: string, id: int, rotulo: string, valor: null, destaque: null}>
      */
     public function conferir(Authorizable $usuario, int $businessId, array $candidatos): array

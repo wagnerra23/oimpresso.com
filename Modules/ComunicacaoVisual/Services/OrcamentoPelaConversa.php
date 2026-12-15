@@ -87,8 +87,7 @@ class OrcamentoPelaConversa
         }
 
         $saida = [];
-        foreach (array_values($itens) as $n => $item) {
-            $item = is_array($item) ? $item : [];
+        foreach ($itens as $n => $item) {
             $rotulo = count($itens) > 1 ? 'No item '.($n + 1).': ' : '';
 
             $falado = trim((string) ($item['material'] ?? ''));
@@ -248,8 +247,10 @@ class OrcamentoPelaConversa
      * Itens do catálogo cujo nome tem TODAS as palavras faladas (palavra inteira, sem acento, plural
      * simples). Nome exato vence.
      *
-     * @param  list<array{id: int, nome: string}>  $catalogo
-     * @return list<array{id: int, nome: string}>
+     * @template T of array{id: int, nome: string}
+     *
+     * @param  list<T>  $catalogo
+     * @return list<T>
      */
     public static function procurar(array $catalogo, string $falado): array
     {
