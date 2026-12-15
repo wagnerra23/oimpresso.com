@@ -130,16 +130,13 @@ class ParametrosDaEmpresa
 
     private function gravados(int $businessId): array
     {
-        if (! isset($this->cache[$businessId])) {
-            $this->cache[$businessId] = Schema::hasTable('ponto_configuracoes')
-                // SUPERADMIN: filtro explícito por business_id; o scope de sessão não vale no cron/fila.
-                ? Configuracao::withoutGlobalScopes()->where('business_id', $businessId)
-                    ->whereIn('chave', array_keys(self::EDITAVEIS))
-                    ->pluck('valor', 'chave')->all()
-                : [];
-        }
-
-        return $this->cache[$businessId];
+        // Cache por empresa dentro da requisição (não é fallback: a leitura sempre acontece uma vez).
+        return $this->cache[$businessId] ??= Schema::hasTable('ponto_configuracoes')
+            // SUPERADMIN: filtro explícito por business_id; o scope de sessão não vale no cron/fila.
+            ? Configuracao::withoutGlobalScopes()->where('business_id', $businessId)
+                ->whereIn('chave', array_keys(self::EDITAVEIS))
+                ->pluck('valor', 'chave')->all()
+            : [];
     }
 
     private static function converte(string $tipo, string $v): mixed

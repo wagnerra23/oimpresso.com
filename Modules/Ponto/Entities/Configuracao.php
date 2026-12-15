@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Valor de parâmetro do Ponto que a empresa mudou (o resto vem de config/pontowr2.php).
  * Tier 0 (ADR 0093): HasBusinessScope. Quem lê e grava: Services/ParametrosDaEmpresa.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property string $chave
+ * @property string $valor
+ * @property int|null $atualizado_por
  */
 class Configuracao extends Model
 {
