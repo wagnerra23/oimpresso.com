@@ -1,0 +1,71 @@
+# Gerado por screen-qa-specialist (agente LLM-as-judge, método SCREEN-GRADE-16).
+# A nota 16-dim é LLM-as-judge — NÃO editar à mão.
+# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Graduado só por leitura de código, charter, casos e testes: a tela NÃO foi vista renderizada
+# (fica atrás da chave useV2JanaTelaUnica, ligada só na empresa 1 em produção).
+screen: Jana/TelaUnica
+path: resources/js/Pages/Jana/TelaUnica.tsx
+archetype: chat
+golden: Atendimento/CaixaUnificada/Index   # irmão de arquétipo chat com nota Leader (92)
+persona: misto   # personas-por-modulo.yml: jana.primary = depends_on_business; o dono decide aqui
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação (1ª nota)
+peso_real: 0.95         # vira a entrada da Jana na troca geral (etapa 8); hoje só a empresa 1 usa
+source: screen-qa-2026-12-15
+graded_at: "2026-12-15"
+resumo: "Conversa no centro com a decisão dentro dela, uma por vez (Sim/Editar/Depois pela rota do motor, com hash do texto visto), Tarefas em duas listas, Ajustes dos módulos com confirmação no que mexe em preço/estoque, e fichas de 6 tipos de registro abrindo ao lado com o dado que pesou em destaque. Montagem do dono e módulos em Inertia::defer, tarefas por polling sem recarregar. Trio completo e 20 UCs ligados a teste. Puxam para baixo: nenhum foco gerenciado ao abrir/fechar painel, ficha e histórico (nem Esc), Metas escondida dentro de Ajustes, rampa de texto um degrau abaixo da do protótipo (declarado no código, não medido renderizado), imports profundos em Forja e MetaCard tirado de outra Page, e zero prova de runtime: sem E2E, sem axe, sem baseline visual, charter draft sem smoke."
+dimensoes: { density: 82, discoverability: 74, speed_to_task: 88, error_recovery: 86, cognitive_load: 85, aesthetic_usability: 78, affordance: 76, brand_confidence: 80, mobile_fit: 74, a11y_wcag: 70, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 80, microcopy: 90, internal_consistency: 76, preflight_conformance: 66 }
+gaps:
+  - dim: "A11y-WCAG"
+    best_of_class: "Linear e o Radix Dialog/Sheet: abrir um painel leva o foco ao título ou ao primeiro controle, Esc fecha e o foco volta ao botão que abriu"
+    fix: "Ao abrir Tarefas/Ajustes/Metas, uma ficha ou o histórico, mover o foco para o h2 do MolduraDoLado (tabIndex -1) e devolvê-lo ao botão de origem ao fechar; Esc fecha ficha, painel e histórico; no modo estreito o painel que cobre a conversa deixa a conversa inert. Hoje não há nenhum focus() nem tratamento de Escape em TelaUnica.tsx nem em _components/unica/ (grep)."
+    esforco: baixo
+    origin: screen-qa-2026-12-15 (TelaUnica.tsx + _components/unica/*.tsx)
+  - dim: "Pre-Flight-conformance"
+    best_of_class: "Atendimento/CaixaUnificada (92): scorecard + E2E + smoke datado travam a nota; Soundcheck/Cortex exigem a checagem rodando em produção"
+    fix: "tests/Browser/Jana/TelaUnicaTest.php (Pest 4 Browser) em 1280 e 1440, tenant 98, com axe sem violação crítica e os caminhos do dono (decidir na conversa, abrir Tarefas, abrir ficha, estreito < 680 px); smoke em produção na empresa 1 com campo smoke: datado no charter para sair de draft. screen:files hoje: e2e ausente, visual-comparison ausente, proto-baseline ausente, PODE LIGAR = não."
+    esforco: medio
+    origin: screen-qa-2026-12-15 (npm run screen:files Jana/TelaUnica)
+  - dim: "Discoverability"
+    best_of_class: "Claude Duet / ChatGPT Projects: o que a pessoa usa todo dia fica a um clique, e o que fica escondido tem atalho de teclado anunciado"
+    fix: "Metas só abre pelo link da abertura (some depois da primeira mensagem) ou dentro de Ajustes — é decisão do charter, então o ajuste é de achabilidade: atalho de teclado para Tarefas/Ajustes/Conversas e rótulo visível no ícone do histórico em largura de computador (hoje só title)."
+    esforco: baixo
+    origin: TelaUnica.charter.md Goals (Metas pela conversa e por Ajustes)
+  - dim: "Information-hierarchy"
+    best_of_class: "O próprio protótipo jana-tela-unica.html: rampa t3 15px na conversa, t4 18px no título da decisão, t5 22px na abertura"
+    fix: "No código a conversa (Fala) usa text-sm (14px), o título da decisão text-base (16px) e o h1 da barra text-sm (14px), contra 15/18/15 px declarados no CSS do protótipo. Antes de mudar, medir os dois renders com getComputedStyle (design-diff --compare); a diferença acima é só de valor declarado."
+    esforco: baixo
+    origin: prototipo-ui/cowork/Wagner/jana-tela-unica.html (:root --fs-*)
+  - dim: "Internal-consistency"
+    best_of_class: "Módulos de referência (Repair, Forja) expõem peças compartilhadas por um índice do próprio módulo, não por caminho relativo de seis níveis"
+    fix: "12+ imports '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/*' e MetaCard importado da Page Jana/Index; dois <button> crus (link 'Como estão as metas' e a Linha de Tarefas) e <details>/<summary> crus fora de @/Components/ui. Centralizar num barrel do motor e mover MetaCard para _components."
+    esforco: medio
+    origin: screen-qa-2026-12-15 (PainelAoLado.tsx, DecisaoNaConversa.tsx, TarefasDaJana.tsx)
+  - dim: "Affordance"
+    best_of_class: "Stripe Dashboard: o motivo de uma decisão fica visível ao lado dela, não atrás de um disclosure de texto pequeno"
+    fix: "As telas ligadas (o registro que pesou) só aparecem dentro de 'Ver detalhes' (summary text-xs). Trazer o primeiro registro ligado para fora do disclosure, como botão, e deixar o resto dentro."
+    esforco: baixo
+    origin: DecisaoNaConversa.tsx (bloco details 'Ver detalhes')
+  - dim: "Mobile-fit"
+    best_of_class: "WhatsApp Web/Claude móvel: painel que cobre a conversa tem voltar visível no topo e o campo de digitar não perde o rascunho"
+    fix: "Lógica existe (container < 680 px, menu único, alvos min-h-11), mas nada foi visto em 375 px. Incluir 375 px no E2E e conferir scrollWidth <= clientWidth (UX Target do charter)."
+    esforco: baixo
+    origin: TelaUnica.charter.md UX Targets
+casos_coverage:
+  fonte: resources/js/Pages/Jana/TelaUnica.casos.md
+  guard: scripts/casos-coverage-guard.mjs
+  ucs_declarados: 20
+  ucs_com_teste_ligado: 20     # screen:files: UC-JUNICA-01..20 todos com teste citando o id
+  status_no_casos: "20 🧪 · 0 ✅"
+  cobertura_uc: "0%"           # % com Status ✅ no casos.md (nenhum promovido ainda)
+d1_calculo:
+  aplica: false                # mostra valores vindos do servidor (brl), não calcula total/estoque na tela
+  nivel: "n/a"
+  provas: { property: false, golden: false, cross_check: false }
+nao_visto_renderizado:
+  - "Toda a tela: atrás de useV2JanaTelaUnica (empresa 1 em produção); nenhum screenshot, console ou perf coletado"
+  - "Caber em 1280 px com o painel aberto e em 375 px sem rolagem lateral (UX Targets do charter)"
+  - "Contraste e foco visível; nenhum axe rodado"
+  - "Igualdade de forma com o protótipo: só valores declarados no CSS foram comparados, não computados"
+  - "Comportamento real do arraste da divisa e da medida guardada"
