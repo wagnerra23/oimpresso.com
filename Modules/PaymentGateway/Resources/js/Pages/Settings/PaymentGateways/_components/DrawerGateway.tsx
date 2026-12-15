@@ -439,10 +439,10 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                       value={config.pix_chave_evp ?? ''}
                       onChange={e => setConfigField('pix_chave_evp', e.target.value)}
                       placeholder="cadastrada no C6 · põe o Pix no boleto"
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
                     />
                   </Field>
-                  <div className="bg-stone-50 border border-stone-200 rounded p-2.5 text-[10.5px] text-stone-700">
+                  <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
                     O C6 exige o certificado em toda chamada, inclusive no sandbox. Carteira 21 no sandbox e 15 em produção.
                   </div>
                 </>
