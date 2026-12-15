@@ -15,6 +15,7 @@ use Modules\Jana\Services\BuscaNasConversas;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 
 /**
  * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
@@ -75,6 +76,31 @@ class TelaUnicaController extends ChatController
         abort_if($ficha === null, 404);
 
         return response()->json($ficha->paraTela());
+    }
+
+    /**
+     * A pessoa salvou na tela ao lado: a conversa recebe a linha do que mudou (UC-JUNICA-33). O "depois" é a
+     * ficha relida agora pelo módulo dono, com a permissão da pessoa; conversa e registro só os dela.
+     */
+    public function mudouAoLado(Request $request, FichasAoLado $fichas, MudouAoLado $mudou, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(RegistrosCitados::ligada($businessId), 404);
+        $dados = $request->validate([
+            'tipo' => ['required', 'string', 'max:40'],
+            'registro' => ['required', 'integer', 'min:1'],
+            'antes' => ['present', 'array', 'max:40'],
+            'antes.*.chave' => ['required', 'string', 'max:60'],
+            'antes.*.valor' => ['present', 'nullable', 'string', 'max:500'],
+        ]);
+        $conversa = Conversa::where('business_id', $businessId)->where('user_id', auth()->id())->findOrFail($id);
+        $ficha = $fichas->abrir($request->user(), $businessId, $dados['tipo'], (int) $dados['registro']);
+        abort_if($ficha === null, 404);
+
+        $antes = array_map(fn (array $c) => ['chave' => $c['chave'], 'valor' => (string) ($c['valor'] ?? '')], $dados['antes']);
+        $linha = $mudou->registrar($conversa, $ficha, $antes);
+
+        return response()->json(['linha' => $linha, 'ficha' => $ficha->paraTela()], $linha === null ? 200 : 201);
     }
 
     /**

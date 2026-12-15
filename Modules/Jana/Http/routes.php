@@ -104,6 +104,9 @@ Route::group(
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')
             ->name('jana.unica.conversas.busca');
+        // UC-JUNICA-33: salvou na tela ao lado, a conversa recebe a linha do que mudou.
+        Route::post('/unica/conversas/{id}/mudou-ao-lado', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'mudouAoLado'])
+            ->whereNumber('id')->name('jana.unica.mudou-ao-lado');
 
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK
