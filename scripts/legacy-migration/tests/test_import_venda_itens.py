@@ -101,6 +101,15 @@ class ImportVendaItens(unittest.TestCase):
         # O padrão do cadastro (1 × 1) não é medida e não conta como erro.
         self.assertIn("Medidas que não conferem : 1", saida)
 
+    def test_quantidade_zero_vai_como_esta_e_e_contada(self):
+        # Antes virava 1: inventava uma unidade vendida.
+        self.itens(item(1, "LONA", "Lona 440g", 0), item(2, "PS2", "Placa PS 2mm", 0), item(3, "LONA", "Lona 440g", 2))
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT legacy_codigo, quantity FROM transaction_sell_lines ORDER BY legacy_codigo"),
+                         [("1", 0.0), ("3", 2.0)])
+        self.assertEqual(self.oi.ver("SELECT legacy_codigo, quantidade FROM itens_historico_texto"), [("2", 0.0)])
+        self.assertIn("Quantidade zero (como está): 2", saida)
+
 
 def vp(codigo, venda, produto, quant, unidade="M2", larg=None, comp=None, pecas=None):
     return (codigo, venda, produto, "Item", quant, 10, None, None, unidade, 0, 0, 0, larg, comp, pecas)
