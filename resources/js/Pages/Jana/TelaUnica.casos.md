@@ -312,3 +312,15 @@ recusa rascunho que não é aberto da própria pessoa, ou etapa diferente da que
 Falta: os outros registros e campos, quando tiverem rascunho.
 
 **Regressão que defende:** apagar sem aviso a mudança de um colega.
+
+## UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
+Status: 🧪 parcial: só a etapa da OS da gráfica, que não tem volta (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`)
+
+**Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar. Onde não há volta, o
+Salvar diz isso antes: o módulo marca o campo com `sem_volta` e a frase aparece na resposta da Jana e no aviso da ficha,
+acima do Salvar. A etapa da OS só avança pela tela (`OrdemController::proximas`), então a frase é "Depois de salvar, a
+OS não volta para Produção: a tela só avança etapa"; o teste confere que a tela de fato recusa voltar.
+
+Falta: o "Desfazer" na conversa, quando houver um registro cuja tela sabe voltar. Hoje nenhum registro com rascunho sabe.
+
+**Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.

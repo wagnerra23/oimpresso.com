@@ -111,6 +111,26 @@ describe('Ficha da OS · rascunho da Jana', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it('UC-JUNICA-38 · o que não tem volta aparece antes do Salvar; no vencido, não', () => {
+    const semVolta = 'Depois de salvar, a OS não volta para Produção: a tela só avança etapa.';
+    const comFrase = (vencido: boolean): RascunhoJana => ({
+      ...rascunho(vencido),
+      campos: [{ ...rascunho().campos[0], sem_volta: semVolta }],
+    });
+    const { unmount } = render(ficha(comFrase(false)));
+    expect(document.querySelector('[data-contract="rascunho-sem-volta"]')?.textContent).toBe(semVolta);
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeTruthy();
+    unmount();
+
+    render(ficha(comFrase(true)));
+    expect(document.querySelector('[data-contract="rascunho-sem-volta"]')).toBeNull();
+  });
+
+  it('UC-JUNICA-38 · sem `sem_volta`, a ficha não inventa aviso', () => {
+    render(ficha(rascunho()));
+    expect(document.querySelector('[data-contract="rascunho-sem-volta"]')).toBeNull();
+  });
+
   it('UC-CVOSF-09 · sem rascunho, a ficha não mostra o aviso', () => {
     render(ficha(null));
 

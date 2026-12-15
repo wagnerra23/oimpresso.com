@@ -18,6 +18,9 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
  *    mudar não entra; valor que a regra do módulo recusa volta como `erro`, com a frase da tela.
  *  - NÃO GRAVA NADA: devolve a proposta. Quem grava é a tela, pelo caminho de sempre.
  *  - Valor e estoque, se um dia entrarem, são calculados pelo módulo, nunca vindos do pedido.
+ *  - DIZ ANTES O QUE NÃO TEM VOLTA (UC-JUNICA-38): campo que a tela não sabe desfazer depois de salvo
+ *    leva `sem_volta` com a frase para a pessoa ler antes de tocar em Salvar. Sem a chave, o módulo
+ *    está dizendo que a tela sabe voltar.
  */
 interface PreencheAoLado
 {
@@ -42,7 +45,7 @@ interface PreencheAoLado
      * qual dos três. Pedido que a regra recusa: `erro` com o motivo da tela.
      *
      * @param  array<string, mixed>  $pedido  o que a Jana pediu, campo => valor novo
-     * @return array{ok: true, campos: list<array{campo: string, rotulo: string, de: string|null, para: string, de_rotulo: string, para_rotulo: string}>}|array{ok: false, erro: string}
+     * @return array{ok: true, campos: list<array{campo: string, rotulo: string, de: string|null, para: string, de_rotulo: string, para_rotulo: string, sem_volta?: string}>}|array{ok: false, erro: string}
      */
     public function propor(Authorizable $usuario, int $businessId, int $id, array $pedido): array;
 }

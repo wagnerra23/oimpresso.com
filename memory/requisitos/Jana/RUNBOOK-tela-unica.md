@@ -332,6 +332,10 @@ grava. A ficha recarrega e mostra o rascunho vencido.
 
 **Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
 
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o contrato `PreencheAoLado` ganhou `sem_volta` por campo. A etapa
+da OS só avança pela tela, então leva a frase, que a Jana diz e a ficha mostra acima do Salvar. "Desfazer" na conversa
+fica para o primeiro registro cuja tela saiba voltar.
+
 #### UC-JUNICA-39 — O cartão fica para o que não tem tela
 **Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
 15). Mudança num registro que tem tela ao lado é sempre o formulário (UC-JUNICA-34). O orçamento pela conversa
