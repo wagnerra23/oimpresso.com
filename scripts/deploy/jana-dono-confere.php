@@ -31,6 +31,7 @@ $descreve = function (?User $u) use ($admins): ?array {
     return [
         'id'              => (int) $u->id,
         'nome'            => trim((string) $u->first_name . ' ' . (string) $u->last_name),
+        'login'           => (string) $u->username,
         'business_id'     => (int) $u->business_id,
         'status'          => (string) $u->status,
         'allow_login'     => (int) $u->allow_login,
@@ -52,6 +53,9 @@ if ($owner === null) {
     if (! $owner->hasRole('Admin#' . EMPRESA)) $falta[] = 'sem o papel Admin#1';
 }
 
+// Login que o [W] diz ser o dele (2026-12-15): qual id tem, e se é o dono cadastrado.
+$loginDoWagner = User::query()->where('username', 'Wagner-01')->first();
+
 // Superadmins com usuário na empresa 1 (candidatos óbvios a "o usuário do Wagner").
 $superDaEmpresa = User::query()->where('business_id', EMPRESA)->whereIn('username', $admins ?: ['__nenhum__'])->get();
 
@@ -61,5 +65,7 @@ echo json_encode([
     'owner_id'         => $ownerId,
     'dono_cadastrado'  => $descreve($owner),
     'falta'            => $falta,
+    'login_wagner_01'  => $descreve($loginDoWagner),
+    'wagner_01_e_o_owner' => $loginDoWagner !== null && (int) $loginDoWagner->id === $ownerId,
     'superadmins_na_empresa_1' => $superDaEmpresa->map($descreve)->values()->all(),
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
