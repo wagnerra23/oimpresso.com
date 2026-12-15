@@ -898,6 +898,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::patch('/products/{id}/armazenagem', [ProductController::class, 'atualizarArmazenagem'])->whereNumber('id');
     // UC-PEDIT-29: imagem e folheto do produto, gravados na hora pelo Editar React.
     Route::post('/products/{id}/midia', [ProductController::class, 'atualizarMidia'])->whereNumber('id');
+    // UC-PIDX-58: marca um aviso "a conferir" do produto como conferido (product.update no controller).
+    Route::post('/products/{id}/conferencias/{conferencia}/conferir', [ProductController::class, 'conferirAviso'])
+        ->whereNumber('id')->whereNumber('conferencia');
     Route::get('/delete-media/{media_id}', [ProductController::class, 'deleteMedia']);
     Route::post('/products/mass-deactivate', [ProductController::class, 'massDeactivate']);
     Route::get('/products/activate/{id}', [ProductController::class, 'activate']);
