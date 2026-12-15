@@ -63,3 +63,23 @@ Status: 🧪 (`MotorCelularTest.php`)
 ## UC-MOTOR-222 · Desfazer fora da janela, já feita ou de outra empresa é recusado
 Sem o link, desfazer dá 403. Com o link da empresa 1, desfazer tarefa da empresa 2 dá 404 e o lote dela responde "Não achei esse lote para desfazer.", sem mexer na aprovação dela. Ação já feita responde "Esta ação já foi feita: não dá mais para desfazer." no cartão certo. Depois do tempo, responde "O tempo para desfazer acabou. A ação segue na próxima rodada." e a aprovação fica. As duas rotas novas da tela do celular não usam o login do sistema e o lote só aceita UUID.
 Status: 🧪 (`MotorCelularTest.php`)
+
+## UC-MOTOR-450 · O app das lojas recebe os cartões do dono, só da empresa dele
+`GET /api/app/motor/cartoes`, com o token do app, devolve ao dono as propostas da empresa do usuário do token, na ordem da nota, com o mesmo cartão da tela do celular: a mensagem pronta (celular mascarado) e os registros ligados (cliente e títulos). Diz quantas são de hoje (aviso imediato ou no resumo) e o total. Nenhum cartão de outra empresa vem junto. O orçamento pedido pela conversa fica fora (o "sim" dele grava o orçamento e segue no computador).
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-451 · No app, quem não é dono não vê nem decide
+Usuário que não é dono recebe 403 `sem_permissao` nas duas rotas do app, e a tarefa continua proposta. O app esconde o bloco da Jana nesse caso.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-452 · Aprovar pelo app é a mesma decisão do celular
+`POST /api/app/motor/{id}/decidir` com o hash do texto que o dono viu aprova pela mesma `DecisaoDoDono`: a tarefa fica aprovada pelo dono e o recibo guarda o texto, o hash e a origem "celular". A resposta traz a frase de sempre ("Aprovada. A mensagem sai…").
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-453 · Hash velho ou decisão inválida não aprovam pelo app
+Hash diferente do texto montado agora volta 422 `decisao`; decisão fora de aprovar/parquear/recusar volta 422 `validacao`. Nos dois casos a tarefa segue proposta.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-454 · Dono de outra empresa não decide pelo app
+O dono da empresa 99 tentando decidir uma tarefa da 98 recebe 404 e a lista dele vem vazia; a tarefa da 98 segue proposta.
+Status: 🧪 (`MotorAppApiTest.php`)
