@@ -1002,6 +1002,12 @@
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15: avisos no WhatsApp do dono (#12435) parados por dono não reconhecido; a sessão não tem SSH"
     },
+    "jana-aviso-dono-teste-biz1.yml": {
+      "nome": "Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a cliente",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15: mandar o teste do aviso da Jana direto para o celular dele; a sessão não tem SSH"
+    },
     "onda-f-smoke-98-99.yml": {
       "nome": "Onda F — smoke só leitura (só GET, por dentro do Laravel) das telas de CRM, Ponto, RH e Relatórios nas empresas de teste 98 e 99 quando o arquivo chega ao main; não grava nada",
       "classe": "automacao",

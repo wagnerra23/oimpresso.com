@@ -4,6 +4,7 @@ name: Jana — confere só lendo o dono da empresa 1
 # um dono na empresa 1. Roda scripts/deploy/jana-dono-confere.php (só leitura): quem está em
 # business.owner_id, se é ativo, se tem login liberado e se tem o papel Admin#1. Não grava nada,
 # não imprime e-mail nem telefone. Roda uma vez quando este arquivo chega ao main.
+# 2026-12-15: também confere qual id tem o login Wagner-01, que o [W] diz ser o dele.
 
 on:
   push:
