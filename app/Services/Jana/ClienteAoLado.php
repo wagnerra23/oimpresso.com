@@ -57,10 +57,7 @@ final class ClienteAoLado implements FichaAoLado
         return new Ficha(
             caminho: 'Cadastro › Clientes',
             titulo: trim((string) ($c->name ?: $c->supplier_business_name)) ?: 'Cliente',
-            campos: array_values(array_map(
-                fn (array $l) => ['chave' => $l[0], 'rotulo' => $l[1], 'valor' => $l[2]],
-                array_filter($campos, fn (array $l) => trim($l[2]) !== ''),
-            )),
+            campos: Ficha::campos($campos),
             href: "/cliente/{$id}",
             rotuloDoLink: 'Abrir em Clientes',
         );

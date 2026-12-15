@@ -1,4 +1,4 @@
-// Um registro de um módulo (título ou cliente) ao lado da conversa, como a "tela ligada" do protótipo:
+// Um registro de um módulo (título, cliente, venda ou OS) ao lado da conversa, como a "tela ligada" do protótipo:
 // caminho no menu, campos, o dado que pesou em destaque e o link para a tela de verdade. Só leitura; a
 // permissão é conferida no servidor, pelo módulo dono.
 

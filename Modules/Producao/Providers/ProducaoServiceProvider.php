@@ -105,6 +105,8 @@ class ProducaoServiceProvider extends ServiceProvider
         // US-SELL-083 · a gaveta da venda (núcleo) mostra as OS da venda, a prova e o material, só leitura.
         $this->app->bind(\App\Contracts\Producao\ProducaoDaVenda::class, \Modules\Producao\Services\ProducaoDaVendaService::class);
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê a arte parada e o refugo por contrato do núcleo.
+        // ADR 0501: a OS por item abre ao lado da conversa da Jana.
+        $this->app->tag([\Modules\Producao\Services\Jana\OrdemAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         $this->app->tag([
             \Modules\Producao\Services\Motor\ArteEsperandoClienteSinal::class,
             \Modules\Producao\Services\Motor\RefugoAcimaDoNormalSinal::class,

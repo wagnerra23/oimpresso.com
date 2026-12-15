@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-15"
 ---
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -135,3 +135,12 @@ primeira e última compra e a observação comercial; campo vazio não aparece. 
 abre os próprios. Outra empresa, sem permissão ou só fornecedor: a mesma resposta, sem dizer qual.
 
 **Regressão que defende:** mostrar cliente de outra empresa, ou de outro vendedor a quem só vê os próprios.
+
+## UC-JUNICA-18 — [T0] A venda e a OS abrem ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `VendaEOsAoLadoTest`)
+
+**Aceite:** Da decisão, a pessoa abre ao lado a venda (ou o orçamento), a OS da produção ou a OS da gráfica, com o prazo
+em destaque na OS atrasada. Cada uma segue a regra da tela dela: empresa, local, pacote, permissão e "só as próprias
+vendas". Fora disso a resposta é uma só.
+
+**Regressão que defende:** mostrar venda ou OS de outra empresa, ou venda de outro vendedor a quem só vê as próprias.

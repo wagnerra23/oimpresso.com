@@ -24,6 +24,25 @@ final class Ficha
         public readonly string $rotuloDoLink,
     ) {}
 
+    /**
+     * Monta `$campos` a partir de linhas `[chave, rótulo, valor]`, sem as de valor vazio.
+     *
+     * @param  list<array{string, string, string}>  $linhas
+     * @return list<array{chave: string, rotulo: string, valor: string}>
+     */
+    public static function campos(array $linhas): array
+    {
+        return array_values(array_map(
+            fn (array $l) => ['chave' => $l[0], 'rotulo' => $l[1], 'valor' => $l[2]],
+            array_filter($linhas, fn (array $l) => trim($l[2]) !== ''),
+        ));
+    }
+
+    public static function reais(mixed $valor): string
+    {
+        return 'R$ '.number_format((float) $valor, 2, ',', '.');
+    }
+
     /** @return array<string, mixed> */
     public function paraTela(): array
     {
