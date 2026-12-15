@@ -109,6 +109,7 @@ last_run_ci: "2026-12-04, nome do produto com prioridade de largura (UC-PIDX-26)
 | UC-PIDX-52 | "Transferir entre locais" no menu da linha abre a transferência de estoque com o produto | should | `AcoesProduto.tsx` + `Index.tsx` + `ProductController@index` (`permissions.transferir`) + `StockTransferController::produtoSugerido` | `produto-transferir.test.tsx` (Vitest, Frontend / Vite build) + `MovimentacoesTelasContratoTest` (UC-TRCRT-07, lane Estoque · MySQL) | 🧪 passou (2026-12-04) — Vitest no `Frontend / Vite build` (job 145273123302, `main` 6fc6f491a, 2026-12-04, verde). Fica fora do manifesto, que só lê Pest |
 | UC-PIDX-53 | "Você veio de… / Voltar e usar": outra tela manda procurar um produto e recebe o escolhido de volta | should | `_components/lista/origem-de-busca.ts` + `AvisoDeOrigem.tsx` + `Index.tsx` | `produto-origem-da-busca.test.tsx` (Vitest, Frontend / Vite build) | 🧪 passou (2026-12-04) — o manifesto do CI (`scripts/casos-test-results.json`, gerado em 2026-12-04) marca pass; o Vitest roda no `Frontend / Vite build` (job 145273123302, `main` 6fc6f491a, 2026-12-04, verde) |
 | UC-PIDX-55 | Em janela baixa o painel de filtros nasce recolhido, e a escolha "Recolher"/"Expandir" fica guardada | should | medição em produção (2026-12-04, 1280×800, empresa 1: a lista começava em 740px, nenhum produto sem rolar) + `memory/regras-time.md` ("monitor 1280px — designs precisam caber") | `produto-lista-encaixe.test.tsx` (Vitest, roda no `Frontend / Vite build`) | ⬜ nasce neste PR |
+| UC-PIDX-57 | A busca da lista acha o produto pelo código que ele já teve (migração do Delphi); quem tem hoje o código vem antes de quem só já o teve; a linha diz "antes <código>"; o painel lista os códigos anteriores com a data da troca | should `[T0]` | regra 5 de `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md` + ADR 0093 | `ProdutoCodigosAnterioresTest` (Pest) + `produto-codigos-anteriores.test.tsx` (Vitest) | ⬜ nasce neste PR |
 | UC-PIDX-54 | "Transferir" por local na aba Estoque do painel abre a transferência com o produto e a origem | should | `PainelDetalhe.tsx` + `Index.tsx` (`permissions.transferir`) + `ProductUtil::linhaDoRelatorioEstoque` (`local_id`) + `StockTransferController::origemSugerida` | `produto-transferir.test.tsx` (Vitest) + `MovimentacoesTelasContratoTest` (UC-TRCRT-08, lane Estoque · MySQL) | 🧪 passou (2026-12-04) — Vitest no `Frontend / Vite build` (job 145273123302, `main` 6fc6f491a, 2026-12-04, verde). Fica fora do manifesto, que só lê Pest |
 
 > 🔄 **Revalidação G-6 — 2026-10-10 (#9124, lista no desenho do protótipo).** Os 6 contratos
@@ -702,6 +703,14 @@ last_run_ci: "2026-12-04, nome do produto com prioridade de largura (UC-PIDX-26)
 - **Diferença deliberada do protótipo:** o protótipo abre o painel sempre aberto e não guarda a escolha. Em janela de 1100px ou mais segue igual; abaixo disso, nasce recolhido.
 - **Status: ⬜** — nasce neste PR.
 
+## UC-PIDX-57 · Achar o produto pelo código que ele já teve · `should` `[T0]`
+- **Persona:** quem migrou do Delphi e ainda lembra (ou tem em nota antiga) o código de antes da troca.
+- **Aceite:** Dado um produto que já teve o código LN10 (troca registrada no Delphi) · Quando a pessoa busca "LN10" na lista · Então o produto aparece, com "antes LN10" ao lado do nome · Dado que outro produto tem hoje o código LN10 · Então esse vem primeiro, e o que só já teve vem depois · Dado um produto de outra empresa com o mesmo código antigo · Então ele não aparece · Quando abre o painel do produto · Então "Códigos anteriores" lista os códigos, o mais recente primeiro, com "(até dd/mm/aaaa)" quando a data da troca é conhecida · Produto sem código anterior não mostra a linha.
+- **Teste:** [`ProdutoCodigosAnterioresTest`](../../../../tests/Feature/Produto/ProdutoCodigosAnterioresTest.php) — `UC-PIDX-57` (busca, ordem, outra empresa, painel) · [`produto-codigos-anteriores.test.tsx`](../../../../tests/js/produto-codigos-anteriores.test.tsx) — `UC-PIDX-57` (a marca na linha e o painel).
+- **Contrato:** regra 5 da decisão aceita em 2026-12-14 ([proposta](../../../../memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md)): "No cadastro do produto: mostra código anterior e a data" e "Na busca, o código atual vem primeiro, porque um código antigo pode hoje ser de outro produto". Produto sem código anterior: a busca e a ordem não mudam.
+- **Fora daqui:** a busca de produto da venda e da compra (cada tela no seu PR; a venda é do [W]).
+- **Status: ⬜** — nasce neste PR.
+
 ## Achados de governança (o trio prometia o que não tinha)
 
 > Não são bugs de comportamento — são **contratos frouxos** que deixariam a tela ser promovida
@@ -999,6 +1008,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
   - Opção: Campo "Compra com nota" no lançamento — Sai antes, mas é um campo novo na compra, e o saldo fica tão certo quanto quem marca o campo.
 
 ## Trilha do tempo
+- 2026-12-15 · [M+C] **UC-PIDX-57 (novo):** busca pelo código anterior (`product_codigos_anteriores`), com o código atual primeiro, a marca "antes <código>" na linha e a lista de códigos no painel.
 - 2026-12-06 · [W+C] **UC-PIDX-55 (novo):** em janela com menos de 1100px de altura o painel de filtros nasce recolhido, e a escolha "Recolher"/"Expandir" fica guardada. Origem: medição em produção em 1280×800, com a lista começando em 740px. `last_run` 2026-12-04 → 2026-12-06.
 - 2026-12-04 · [W+C] **UC-PIDX-26, conserto depois do deploy do #11986:** medido em produção (1280px, empresa 1), o nome continuava em uma linha e passou a ser cortado SEM o "…", porque a célula da tabela é `nowrap`. O nome ganha `whitespace-normal`: com ele, medido na mesma página, os nomes longos ocupam duas linhas e terminam em "…". O teste passa a exigir a classe.
 - 2026-12-04 · [W+C] **UC-PIDX-26:** o nome do produto tem prioridade de largura. Produto passa a ser a última coluna a encolher, e o nome quebra em até duas linhas antes do "…". Origem: medição em produção em 1280px (empresa 1), com o nome cortado em 8 a 10 letras. `last_run` 2026-12-02 → 2026-12-04.

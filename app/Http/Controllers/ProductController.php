@@ -632,9 +632,11 @@ class ProductController extends Controller
     protected function aplicarBuscaListaProdutos($query, string $busca): void
     {
         $termos = preg_split('/\s+/u', $busca, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // UC-PIDX-57: também o código que o produto já teve (migração do Delphi).
+        $comAnteriores = \App\Domain\Produto\CodigosAnteriores::disponivel();
         foreach ($termos as $termo) {
             $like = '%' . addcslashes($termo, chr(92) . '%_') . '%';
-            $query->where(function ($q) use ($like) {
+            $query->where(function ($q) use ($like, $comAnteriores) {
                 $q->where('products.name', 'like', $like)
                     ->orWhere('products.sku', 'like', $like)
                     ->orWhereHas('variations', function ($v) use ($like) {
@@ -645,6 +647,9 @@ class ProductController extends Controller
                     ->orWhere('brands.name', 'like', $like);
                 for ($i = 1; $i <= 7; $i++) {
                     $q->orWhere('products.product_custom_field' . $i, 'like', $like);
+                }
+                if ($comAnteriores) {
+                    \App\Domain\Produto\CodigosAnteriores::casaNaBusca($q, $like);
                 }
             });
         }
@@ -934,6 +939,8 @@ class ProductController extends Controller
                 'nao_para_venda' => (bool) $produto->not_for_selling,
                 'garantia' => $garantia ? (string) $garantia->display_name : null,
                 'tempo_preparo' => $preparo !== null ? (int) $preparo : null,
+                // UC-PIDX-57: os códigos que o produto já teve (migração do Delphi), com a data da troca.
+                'codigos_anteriores' => \App\Domain\Produto\CodigosAnteriores::doProduto($business_id, $id),
                 'descricao' => trim(strip_tags((string) ($produto->product_description ?? ''))),
                 'campos' => $campos,
             ],
@@ -1763,6 +1770,10 @@ class ProductController extends Controller
             $ordenaveis['venda'] = 'max_price';
         }
         $coluna = $ordenaveis[$f['sort']] ?? 'products.name';
+        // UC-PIDX-57: quem tem hoje o código digitado vem antes de quem só já o teve.
+        if (\App\Domain\Produto\CodigosAnteriores::disponivel()) {
+            \App\Domain\Produto\CodigosAnteriores::ordenarCodigoAtualPrimeiro($query, $f['q']);
+        }
         $query->orderBy($coluna, $f['dir']);
         if ($coluna !== 'products.name') {
             $query->orderBy('products.name');
@@ -1784,6 +1795,8 @@ class ProductController extends Controller
             : [];
 
         $idsDaPagina = array_values(array_map('intval', $pagina->getCollection()->pluck('id')->all()));
+        // UC-PIDX-57: o código anterior que fez o produto aparecer na busca.
+        $achadosPorCodigoAnterior = \App\Domain\Produto\CodigosAnteriores::achadosNaBusca($business_id, $idsDaPagina, $f['q']);
         // UC-PIDX-30: requisição de compra aberta (sem permissão de ver requisições a chave não vem).
         $requisicoes = $this->requisicoesAbertasDosProdutos($business_id, $idsDaPagina);
 
@@ -1810,7 +1823,7 @@ class ProductController extends Controller
         // UC-PIDX-39 (CV2): a unidade maior em que o material também é contado (ex.: Rolo = 80 m²).
         $embalagens = $this->embalagensDosProdutos($business_id, $pagina->getCollection());
 
-        $pagina->through(function ($row) use ($podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens) {
+        $pagina->through(function ($row) use ($podeVerCusto, $podeVerPreco, $is_woocommerce, $propostas, $requisicoes, $naturezas, $saldosDasVariacoes, $separados, $embalagens, $achadosPorCodigoAnterior) {
             $controla = (bool) $row->enable_stock;
             $estoque = $controla ? (float) ($row->current_stock ?? 0) : null;
             $alerta = $row->alert_quantity === null ? null : (float) $row->alert_quantity;
@@ -1867,6 +1880,9 @@ class ProductController extends Controller
             }
             if ($naturezas !== null) {
                 $linha['natureza_fiscal'] = $naturezas[(int) $row->id]['natureza'] ?? 'mercadoria';
+            }
+            if (isset($achadosPorCodigoAnterior[(int) $row->id])) {
+                $linha['codigo_anterior'] = $achadosPorCodigoAnterior[(int) $row->id];
             }
             if ($podeVerCusto) {
                 $linha['compra_min'] = (float) $row->min_purchase_price;

@@ -47,6 +47,8 @@ export interface LinhaProduto {
   requisicao?: RequisicaoAberta | null;
   /** Natureza fiscal decidida pelo contador (UC-PIDX-31). Ausente = sem o módulo Fiscal. */
   natureza_fiscal?: NaturezaFiscal;
+  /** UC-PIDX-57: o código que o produto já teve e que casou com a busca (só vem quando casou). */
+  codigo_anterior?: string;
   /**
    * Saldo de cada variação (UC-PIDX-37 · D7). Só vem em produto variável que controla estoque;
    * a soma é o `estoque` da linha (mesma conta no servidor).
@@ -264,6 +266,8 @@ export interface DetalheProdutoDados {
     nao_para_venda: boolean;
     garantia: string | null;
     tempo_preparo: number | null;
+    /** UC-PIDX-57: os códigos que o produto já teve (migração do Delphi); data da troca em aaaa-mm-dd. */
+    codigos_anteriores?: Array<{ codigo: string; trocado_em: string | null }>;
     descricao: string;
     campos: Array<{ rotulo: string; valor: string }>;
   };

@@ -575,6 +575,17 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                       <Dt rotulo="Imposto aplicável" valor={[d.dados.imposto, tipoDeImposto(d.dados.tipo_imposto)].filter(Boolean).join(' · ')} />
                     )}
                     <Dt rotulo="SKU" valor={d.sku} />
+                    {/* UC-PIDX-57: os códigos que o produto já teve, com a data da troca quando houver. */}
+                    {(d.dados.codigos_anteriores ?? []).length > 0 && (
+                      <div data-contract="produto-detalhe-codigos-anteriores">
+                        <Dt
+                          rotulo="Códigos anteriores"
+                          valor={(d.dados.codigos_anteriores ?? [])
+                            .map((c) => (c.trocado_em ? `${c.codigo} (até ${dataBr(c.trocado_em)})` : c.codigo))
+                            .join(', ')}
+                        />
+                      </div>
+                    )}
                     <Dt rotulo="Tipo de código de barras" valor={d.dados.codigo_de_barras} />
                     <Dt rotulo="Unidade" valor={d.dados.unidade} />
                     <Dt rotulo="Marca" valor={d.dados.marca} />

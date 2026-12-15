@@ -112,6 +112,16 @@ export function colunasDaLista({ visiveis, densa, permissions, contexto, aoEscol
               Fiscal a decidir
             </span>
           )}
+          {/* UC-PIDX-57: o produto apareceu porque já teve o código buscado. */}
+          {row.original.codigo_anterior && (
+            <span
+              className="shrink-0 text-[11px] text-[var(--text-mute)]"
+              title={`Achado pelo código anterior ${row.original.codigo_anterior}`}
+              data-contract="produto-lista-codigo-anterior"
+            >
+              antes {row.original.codigo_anterior}
+            </span>
+          )}
           {row.original.woocommerce_sync === true && (
             <Globe
               size={12}
