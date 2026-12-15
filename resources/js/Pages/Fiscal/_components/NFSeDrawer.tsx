@@ -7,6 +7,12 @@
 // ciclo de vida mais curto.
 //
 // Refactor onda 1 (2026-05-26): shell migrado pra <DrawerBase> compartilhado.
+//
+// 2026-12-11: forma do `FxNotaDrawer` do protótipo (fiscal-page.jsx), que a NFS-e usa com o
+// ramo `kind === "nfse"`: título "NFS-e {número}" com tomador e data embaixo, pílula de situação,
+// seção "Tomador e serviço" e rodapé Baixar XML · Baixar PDF. Saíram "Reconsultar prefeitura" e
+// "Cancelar", que eram botões desabilitados ("Em breve") e não existem no protótipo da NFS-e.
+// Os downloads são os mesmos da linha da lista (UC-FCKP-26 / aba NFS-e).
 
 import { brl, formatDoc } from '../_lib/fiscal-helpers';
 import { btnProps } from '../_lib/botao-fiscal';
@@ -19,7 +25,7 @@ export type NFSeStatus = 'autorizada' | 'processando' | 'rejeitada' | 'cancelada
 export interface NFSeDrawerData {
   id: string | number;
   num: string;
-  competencia: string; // ex "05/2026"
+  competencia?: string | null; // ex "05/2026"
   tomador: string;
   cnpj?: string | null;
   cpf?: string | null;
@@ -31,6 +37,10 @@ export interface NFSeDrawerData {
   status: NFSeStatus;
   rejMsg?: string | null;
   value: number;
+  /** Download do XML da nota; null quando não há XML ou sem `nfse.view`. */
+  xmlUrl?: string | null;
+  /** PDF da nota (link do provedor); null quando o provedor não devolveu PDF. */
+  pdfUrl?: string | null;
 }
 
 interface NFSeDrawerProps {
@@ -63,31 +73,31 @@ export default function NFSeDrawer({ nota, onClose }: NFSeDrawerProps) {
       onClose={onClose}
       ariaLabel={`Detalhe NFS-e ${nota.num}`}
       header={
-        <div>
-          <small>NFS-e · Sistema Nacional · LC 214/2025</small>
-          <h2>NFSe {nota.num}</h2>
-          <code className="fx-drawer-key">cód. serviço {nota.codServ} · {nota.competencia}</code>
+        <div className="fx-drawer-titulo">
+          <h2>NFS-e {nota.num}</h2>
+          <p>{nota.tomador} · {nota.when}</p>
         </div>
       }
       footer={
         <>
-          <Button type="button" {...btnProps('ghost')} disabled title="Em breve">
-            Reconsultar prefeitura
-          </Button>
-          <div className="fx-drawer-f-r">
-            <Button type="button" {...btnProps('ghost')} disabled title="Download XML">XML</Button>
-            <Button type="button" {...btnProps('ghost')} disabled title="Download DANFSe">DANFSe</Button>
-            {nota.status === 'autorizada' && (
-              <Button type="button" {...btnProps('danger')} disabled title="Em breve">
-                Cancelar
-              </Button>
-            )}
-          </div>
+          {nota.xmlUrl ? (
+            <Button asChild {...btnProps('ghost')}>
+              <a href={nota.xmlUrl}>Baixar XML</a>
+            </Button>
+          ) : (
+            <Button type="button" {...btnProps('ghost')} disabled title="Sem XML desta nota, ou sem permissão para baixar">Baixar XML</Button>
+          )}
+          {nota.pdfUrl ? (
+            <Button asChild {...btnProps('ghost')}>
+              <a href={nota.pdfUrl} target="_blank" rel="noopener noreferrer">Baixar PDF</a>
+            </Button>
+          ) : (
+            <Button type="button" {...btnProps('ghost')} disabled title="O provedor não devolveu o PDF desta nota">Baixar PDF</Button>
+          )}
         </>
       }
     >
       <section className="fx-drawer-sec">
-        <h4>Status prefeitura</h4>
         <div className="fx-drawer-status-row">
           <span className={`fx-sefaz ${tone}`}>
             <span className="lbl">{STATUS_LABEL[nota.status]}</span>
@@ -97,24 +107,24 @@ export default function NFSeDrawer({ nota, onClose }: NFSeDrawerProps) {
       </section>
 
       <section className="fx-drawer-sec">
-        <h4>Operação</h4>
+        <h4>Tomador e serviço</h4>
         <dl className="fx-kv">
-          <dt>Tomador</dt>
-          <dd><b>{nota.tomador}</b></dd>
-          <dt>{nota.cnpj ? 'CNPJ' : 'CPF'}</dt>
-          <dd className="fx-mono">{formatDoc(nota.cnpj, nota.cpf)}</dd>
-          <dt>Município</dt>
-          <dd>{nota.municipio} · {nota.iss}% ISS</dd>
+          <dt>Tomador</dt><dd>{nota.tomador}</dd>
+          <dt>Documento</dt><dd className="fx-mono">{formatDoc(nota.cnpj, nota.cpf)}</dd>
+          <dt>Município</dt><dd>{nota.municipio || '—'}</dd>
           {nota.ref && (
             <>
-              <dt>Referência</dt>
-              <dd>{nota.ref}</dd>
+              <dt>Origem</dt><dd>{nota.ref}</dd>
             </>
           )}
-          <dt>Emissão</dt>
-          <dd>{nota.when}</dd>
-          <dt>Valor</dt>
-          <dd className="fx-strong">{brl(nota.value)}</dd>
+          <dt>Cód. serviço</dt><dd>{nota.codServ ? `${nota.codServ} · LC 116` : '—'}</dd>
+          <dt>ISS</dt><dd>{nota.iss}%</dd>
+          {nota.competencia && (
+            <>
+              <dt>Competência</dt><dd>{nota.competencia}</dd>
+            </>
+          )}
+          <dt>Valor total</dt><dd className="fx-strong">{brl(nota.value)}</dd>
         </dl>
       </section>
     </DrawerBase>

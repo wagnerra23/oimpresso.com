@@ -368,6 +368,7 @@ jobs:
             Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php \
             Modules/Ponto/Tests/Feature/CompetenciaAppendOnlyTest.php \
             Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php \
+            Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php \
             Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php \
             Modules/Ponto/Tests/Feature/CrossTenantMarcacaoTest.php \
             Modules/Ponto/Tests/Feature/CustomerJourneyTest.php \
@@ -378,6 +379,7 @@ jobs:
             Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php \
             Modules/Ponto/Tests/Feature/EscalaIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/EscalaRemocaoContratoTest.php \
+            Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php \
             Modules/Ponto/Tests/Feature/EspelhoCienciaContratoTest.php \
             Modules/Ponto/Tests/Feature/EspelhoContratoTest.php \
             Modules/Ponto/Tests/Feature/EspelhoTest.php \

@@ -8,6 +8,8 @@ Ordem canônica (dependências FK):
   4. VENDAS         → transactions (ref_no = CODPEDIDO Delphi)
   5. FINANCEIRO     → fin_titulos + fin_titulo_baixas (lookup transactions + accounts)
   6. NOTAS_FISCAIS  → nfe_emissoes (lookup transactions via CODVENDA)
+  7. COMPLEMENTOS   → cadastro de contatos, preços e categorias, estoque e compras
+                      (ver complementos(); um que falha não impede os outros)
 
 Fluxo de conexão:
   - target=prod: abre SSH tunnel 127.0.0.1:33069 → Hostinger MySQL, lê
@@ -106,6 +108,51 @@ def run_script(name: str, args: list[str], env: dict) -> int:
     return r.returncode
 
 
+def achar_local(business_id: int, pedido: int | None, env: dict) -> int | None:
+    """Local de estoque da empresa. None quando não dá para saber: nunca usar o local de outra."""
+    import pymysql.cursors
+    con = pymysql.connect(
+        host=env["MYSQL_HOST"], port=int(env["MYSQL_PORT"]), user=env["MYSQL_USER"],
+        password=env["MYSQL_PASSWORD"], database=env["MYSQL_DATABASE"], charset="utf8mb4",
+        cursorclass=pymysql.cursors.DictCursor)
+    try:
+        with con.cursor() as cur:
+            cur.execute("SELECT id FROM business_locations WHERE business_id=%s AND deleted_at IS NULL", (business_id,))
+            locais = [int(r["id"]) for r in cur.fetchall()]
+    finally:
+        con.close()
+    if pedido is not None:
+        return pedido if pedido in locais else None
+    return locais[0] if len(locais) == 1 else None
+
+
+def complementos(args, base: list[str], datas: list[str], limite: list[str], local: int | None) -> list[tuple]:
+    """Passos depois da carga principal, na ordem: [(script, argumentos, grava só de verdade?)].
+
+    - contatos: v1 grava officeimpresso_codigo, que tipos e mensagem usam; a mensagem limpa o que a v2 truncou;
+    - estoque vem depois de enrich-produtos, que também grava saldo: vale o de PRODUTO_ESTOQUE;
+    - compras vem por último: precisa de contatos e produtos.
+    O passo marcado True não tem modo de teste e é pulado no dry-run.
+    """
+    passos: list[tuple] = []
+    if not args.skip_enrich:
+        passos += [
+            ("enrich-contacts.py", base, True),
+            ("enrich-contacts-v2.py", base, True),
+            ("enrich-tipos.py", base, True),
+            # Não aceita --target: usa o MySQL que este script passou pelo ambiente.
+            ("enrich-mensagem-venda.py", base[:4] + ["--confirm"], True),
+            ("enrich-produtos.py", base + ["--location-id", str(local)], True),
+            ("enrich-produtos-completo.py", base + ["--nomes-tabela", ""], True),
+        ]
+    no_local = ["--location-default", str(local)] if local else []
+    if not args.skip_estoque:
+        passos.append(("import-estoque.py", base + limite + no_local, False))
+    if not args.skip_compras:
+        passos.append(("import-compras.py", base + datas + limite + no_local + ["--conferir-tabela"], False))
+    return passos
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
@@ -116,10 +163,17 @@ def main() -> int:
     parser.add_argument("--skip-empresas", action="store_true")
     parser.add_argument("--skip-contacts", action="store_true")
     parser.add_argument("--skip-produtos", action="store_true")
+    parser.add_argument("--skip-produto-tipos", action="store_true")
     parser.add_argument("--skip-vendas", action="store_true")
     parser.add_argument("--skip-venda-itens", action="store_true")
+    parser.add_argument("--skip-produto-fornecedor", action="store_true")
     parser.add_argument("--skip-financeiro", action="store_true")
     parser.add_argument("--skip-notas-fiscais", action="store_true")
+    parser.add_argument("--skip-enrich", action="store_true", help="Pula todos os enrich-*.py")
+    parser.add_argument("--skip-estoque", action="store_true")
+    parser.add_argument("--skip-compras", action="store_true")
+    parser.add_argument("--location-id", type=int,
+                        help="Local do estoque e das compras (obrigatório se a empresa tem mais de um)")
     parser.add_argument("--reset-placeholders", action="store_true", default=True,
                         help="default True — soft-delete placeholders biz alvo (Wagner '2 a')")
     parser.add_argument("--only-ativo", action="store_true", default=True,
@@ -207,6 +261,14 @@ def main() -> int:
                 print(f"❌ empresas falhou rc={rc}", file=sys.stderr)
                 return rc
 
+        # Local do estoque e das compras: conferido cedo, antes da parte demorada
+        local = None
+        if args.target != "dry-run" and not (args.skip_enrich and args.skip_estoque and args.skip_compras):
+            local = achar_local(args.target_business, args.location_id, env)
+            if local is None:
+                print("❌ informe --location-id com um local desta empresa (estoque e compras)", file=sys.stderr)
+                return 5
+
         # 3) Contacts → contacts (dedup CNPJ extraído de VENDA)
         if not args.skip_contacts:
             rc = run_script("import-contacts-from-venda.py", base_args() + date_args(), env)
@@ -216,9 +278,17 @@ def main() -> int:
 
         # 4) Produtos → products + variations (sem filtro de data — catálogo é global)
         if not args.skip_produtos:
-            rc = run_script("import-produtos.py", base_args(), env)
+            # Inativos vão junto: venda e compra antigas apontam para eles e perderiam o item.
+            rc = run_script("import-produtos.py", base_args() + ["--incluir-inativos"], env)
             if rc != 0:
                 print(f"❌ produtos falhou rc={rc}", file=sys.stderr)
+                return rc
+
+        # 4b) Tipo do item, avisos "a conferir" e códigos anteriores (precisa de produtos)
+        if not args.skip_produto_tipos:
+            rc = run_script("import-produto-tipos.py", base_args(), env)
+            if rc != 0:
+                print(f"❌ produto-tipos falhou rc={rc}", file=sys.stderr)
                 return rc
 
         # 5) Vendas → transactions (ref_no=CODPEDIDO — usado por financeiro/nfe/itens lookups)
@@ -233,6 +303,13 @@ def main() -> int:
             rc = run_script("import-venda-itens.py", base_args() + date_args() + limit_arg(), env)
             if rc != 0:
                 print(f"❌ venda-itens falhou rc={rc}", file=sys.stderr)
+                return rc
+
+        # 6b) Código do produto no fornecedor e aviso de unidade de compra (precisa de produtos)
+        if not args.skip_produto_fornecedor:
+            rc = run_script("import-produto-fornecedor.py", base_args(), env)
+            if rc != 0:
+                print(f"❌ produto-fornecedor falhou rc={rc}", file=sys.stderr)
                 return rc
 
         # 7) Financeiro → fin_titulos + fin_titulo_baixas
@@ -251,6 +328,19 @@ def main() -> int:
             if rc != 0:
                 print(f"❌ notas-fiscais falhou rc={rc}", file=sys.stderr)
                 return rc
+
+        # 9) Complementos: um que falha não impede os outros, mas o comando termina com erro
+        falhas = []
+        for script, cmd, so_grava in complementos(args, base_args(), date_args(), limit_arg(), local):
+            if so_grava and args.target == "dry-run":
+                print(f"⏭️  {script}: sem modo de teste, pulado no dry-run")
+                continue
+            rc = run_script(script, cmd, env)
+            if rc != 0:
+                falhas.append(f"{script} (rc={rc})")
+        if falhas:
+            print(f"❌ Carga principal feita, mas faltou: {', '.join(falhas)}", file=sys.stderr)
+            return 6
 
         print(f"\n🎉 Migração concluída (target={args.target}, biz={args.target_business})")
         return 0

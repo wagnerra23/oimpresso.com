@@ -18,6 +18,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Switch } from '@/Components/ui/switch';
 import { Inline } from '@/Components/layout';
+import { TurnosEditor } from './_components/TurnosEditor';
 import {
   Select,
   SelectContent,
@@ -47,8 +48,6 @@ interface Escala {
 }
 
 interface Props { escala: Escala | null; }
-
-const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 export default function EscalaForm({ escala }: Props) {
   const isEdit = !!escala;
@@ -94,7 +93,7 @@ export default function EscalaForm({ escala }: Props) {
             <CardHeader>
               <CardTitle className="text-base">Dados da escala</CardTitle>
               <CardDescription className="text-xs">
-                Defina nome, tipo e cargas. Depois de salvar você pode configurar os turnos por dia da semana.
+                Defina nome, tipo e cargas. Depois de salvar, configure os turnos por dia da semana logo abaixo.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -156,45 +155,6 @@ export default function EscalaForm({ escala }: Props) {
             </CardContent>
           </Card>
 
-          {isEdit && escala!.turnos && (
-            <Card className="mt-4">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Turnos por dia da semana</CardTitle>
-                <CardDescription className="text-xs">
-                  Turnos cadastrados nesta escala. A edição dos turnos ainda não é feita por esta tela.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {escala!.turnos.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Nenhum turno configurado ainda.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead className="text-muted-foreground">
-                        <tr>
-                          <th scope="col" className="text-left p-2 font-medium">Dia</th>
-                          <th scope="col" className="text-left p-2 font-medium">Entrada</th>
-                          <th scope="col" className="text-left p-2 font-medium">Almoço</th>
-                          <th scope="col" className="text-left p-2 font-medium">Saída</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {escala!.turnos.map((t) => (
-                          <tr key={t.id}>
-                            <td className="p-2 font-medium">{DIAS[t.dia_semana] ?? t.dia_semana}</td>
-                            <td className="p-2 font-mono">{t.entrada ?? '—'}</td>
-                            <td className="p-2 font-mono">{t.almoco_inicio ?? '—'} – {t.almoco_fim ?? '—'}</td>
-                            <td className="p-2 font-mono">{t.saida ?? '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
           <div className="flex justify-end gap-2 mt-4">
             <Button type="button" variant="outline" asChild>
               <a href="/ponto/escalas">Cancelar</a>
@@ -205,6 +165,8 @@ export default function EscalaForm({ escala }: Props) {
             </Button>
           </div>
         </form>
+
+        {isEdit && <TurnosEditor escalaId={escala!.id} turnos={escala!.turnos ?? []} />}
       </div>
     </>
   );

@@ -5,9 +5,13 @@ namespace Modules\Ponto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Ponto\Entities\Escala;
+use Modules\Ponto\Entities\EscalaTurno;
 use Modules\Ponto\Http\Requests\StoreEscalaRequest;
 
 class EscalaController extends Controller
@@ -69,7 +73,7 @@ class EscalaController extends Controller
 
     public function edit(int $id): Response
     {
-        $escala = Escala::with('turnos')->findOrFail($id);
+        $escala = Escala::with(['turnos' => fn ($q) => $q->orderBy('dia_semana')->orderBy('id')])->findOrFail($id);
         return Inertia::render('Ponto/Escalas/Form', [
             'escala' => [
                 'id'                    => $escala->id,
@@ -89,10 +93,10 @@ class EscalaController extends Controller
                 'turnos'                => $escala->turnos->map(fn ($t) => [
                     'id'                 => $t->id,
                     'dia_semana'         => $t->dia_semana,
-                    'entrada'            => $t->hora_entrada,
-                    'saida'              => $t->hora_saida,
-                    'almoco_inicio'      => $t->hora_almoco_inicio,
-                    'almoco_fim'         => $t->hora_almoco_fim,
+                    'entrada'            => self::hhmm($t->hora_entrada),
+                    'saida'              => self::hhmm($t->hora_saida),
+                    'almoco_inicio'      => self::hhmm($t->hora_almoco_inicio),
+                    'almoco_fim'         => self::hhmm($t->hora_almoco_fim),
                 ])->toArray(),
             ],
         ]);
@@ -120,6 +124,81 @@ class EscalaController extends Controller
         $escala = Escala::findOrFail($id);
         $escala->update($request->validated());
         return back()->with('success', 'Escala atualizada.');
+    }
+
+    /**
+     * D-ESC-TURNOS ([W] 2026-09-14 "turnos editáveis"; escopo liberado pelo [W] em 2026-12-15).
+     *
+     * Troca o conjunto de turnos da escala de uma vez: o que vem no pedido é o que fica.
+     * Um turno por dia da semana (a tabela não tem outra chave de dia). Almoço é opcional,
+     * mas vem em par; num turno diurno ele cabe dentro do expediente. Turno que vira a noite
+     * (saída antes da entrada, ex.: 12x36 das 19h às 07h) é aceito.
+     *
+     * Tier 0: a escala é buscada pelo escopo do business (HasBusinessScope) — escala de outra
+     * empresa dá 404 antes de qualquer gravação. O turno herda o isolamento pela escala.
+     */
+    public function turnos(Request $request, int $id): RedirectResponse
+    {
+        $escala = Escala::findOrFail($id);
+
+        $dados = $request->validate([
+            'turnos'                 => 'present|array|max:7',
+            'turnos.*.dia_semana'    => 'required|integer|between:0,6|distinct',
+            'turnos.*.entrada'       => 'required|date_format:H:i',
+            'turnos.*.saida'         => 'required|date_format:H:i|different:turnos.*.entrada',
+            'turnos.*.almoco_inicio' => 'nullable|required_with:turnos.*.almoco_fim|date_format:H:i',
+            'turnos.*.almoco_fim'    => 'nullable|required_with:turnos.*.almoco_inicio|date_format:H:i',
+        ], [
+            'turnos.*.dia_semana.distinct' => 'Cada dia da semana pode ter um turno só.',
+            'turnos.*.saida.different'     => 'A saída precisa ser diferente da entrada.',
+            'turnos.*.almoco_inicio.required_with' => 'Informe o início do almoço junto com o fim.',
+            'turnos.*.almoco_fim.required_with'    => 'Informe o fim do almoço junto com o início.',
+        ]);
+
+        $erros = [];
+        foreach ($dados['turnos'] as $i => $t) {
+            $ini = $t['almoco_inicio'] ?? null;
+            $fim = $t['almoco_fim'] ?? null;
+            if ($ini === null || $fim === null) {
+                continue;
+            }
+            if ($fim <= $ini) {
+                $erros["turnos.{$i}.almoco_fim"] = 'O fim do almoço precisa ser depois do início.';
+            } elseif ($t['saida'] > $t['entrada'] && ($ini <= $t['entrada'] || $fim >= $t['saida'])) {
+                $erros["turnos.{$i}.almoco_inicio"] = 'O almoço precisa ficar dentro do expediente.';
+            }
+        }
+        if ($erros) {
+            throw ValidationException::withMessages($erros);
+        }
+
+        DB::transaction(function () use ($escala, $dados) {
+            EscalaTurno::where('escala_id', $escala->id)->delete();
+            foreach ($dados['turnos'] as $t) {
+                EscalaTurno::create([
+                    'escala_id'          => $escala->id,
+                    'dia_semana'         => (int) $t['dia_semana'],
+                    'hora_entrada'       => $t['entrada'],
+                    'hora_almoco_inicio' => $t['almoco_inicio'] ?? null,
+                    'hora_almoco_fim'    => $t['almoco_fim'] ?? null,
+                    'hora_saida'         => $t['saida'],
+                ]);
+            }
+        });
+
+        Log::info('ponto.escala.turnos', [
+            'business_id' => $escala->business_id,
+            'escala_id'   => $escala->id,
+            'user_id'     => $request->user()?->id,
+            'turnos'      => count($dados['turnos']),
+        ]);
+
+        return back()->with('success', 'Turnos da escala salvos.');
+    }
+
+    private static function hhmm(?string $hora): ?string
+    {
+        return $hora === null ? null : substr($hora, 0, 5);
     }
 
     /**

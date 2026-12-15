@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\ApuracaoService;
+use Modules\Jana\Services\BuscaNasConversas;
 use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
 
@@ -67,6 +68,17 @@ class TelaUnicaController extends ChatController
         abort_if($ficha === null, 404);
 
         return response()->json($ficha->paraTela());
+    }
+
+    /** "Procurar conversas": título e mensagens, só da própria pessoa na própria empresa. */
+    public function buscarConversas(Request $request, BuscaNasConversas $busca): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(self::ligada($businessId), 404);
+
+        return response()->json([
+            'conversas' => $busca->procurar($businessId, (int) auth()->id(), (string) $request->query('q', '')),
+        ]);
     }
 
     public static function ligada(int $businessId): bool

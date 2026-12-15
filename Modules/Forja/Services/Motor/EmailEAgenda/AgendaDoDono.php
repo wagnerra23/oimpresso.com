@@ -103,6 +103,50 @@ class AgendaDoDono
     }
 
     /**
+     * A agenda de hoje na tela única da Jana (UC-JUNICA-22), em Tarefas. `null` quando o dono não
+     * conectou agenda: a tela não mostra o que não existe. Título é dado de fora, só para mostrar.
+     *
+     * @return array{compromissos: list<array{hora: ?string, ate: ?string, titulo: string, choque: bool}>}|null
+     */
+    public function paraTela(int $businessId, CarbonImmutable $dia): ?array
+    {
+        try {
+            if ($this->contasComAgenda($businessId) === []) {
+                return null;
+            }
+            $hoje = $this->hoje($businessId, $dia);
+        } catch (\Throwable $e) {
+            Log::warning('forja.motor.email_agenda.tela_falhou', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
+
+        return ['compromissos' => self::linhasDaTela($hoje)];
+    }
+
+    /**
+     * Puro PHP: cada compromisso com a hora e se cruza com outro.
+     *
+     * @param  list<array{inicio: CarbonImmutable, fim: ?CarbonImmutable, titulo: string, dia_inteiro: bool}>  $hoje
+     * @return list<array{hora: ?string, ate: ?string, titulo: string, choque: bool}>
+     */
+    public static function linhasDaTela(array $hoje): array
+    {
+        $chocam = [];
+        foreach (self::choques($hoje) as [$a, $b]) {
+            $chocam[spl_object_id($a['inicio'])] = true;
+            $chocam[spl_object_id($b['inicio'])] = true;
+        }
+
+        return array_map(static fn (array $c): array => [
+            'hora'   => $c['dia_inteiro'] ? null : $c['inicio']->format('H:i'),
+            'ate'    => $c['dia_inteiro'] || $c['fim'] === null ? null : $c['fim']->format('H:i'),
+            'titulo' => $c['titulo'],
+            'choque' => isset($chocam[spl_object_id($c['inicio'])]),
+        ], $hoje);
+    }
+
+    /**
      * As linhas do resumo da manhã. Vazio quando o dono não conectou agenda (o resumo fica como era).
      *
      * @return list<string>

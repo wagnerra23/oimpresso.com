@@ -5,6 +5,7 @@ namespace Modules\Ponto\Services;
 use Carbon\Carbon;
 use Modules\Ponto\Entities\ApuracaoDia;
 use Modules\Ponto\Entities\Colaborador;
+use Modules\Ponto\Services\ParametrosDaEmpresa;
 
 /**
  * Painel de Conformidade CLT — as 7 verificações da competência (thread 05 do playbook Ponto).
@@ -64,9 +65,9 @@ class ConformidadeService
             ->get()
             ->keyBy('id');
 
-        $interMin = (int) config('pontowr2.clt.interjornada_minima_horas', 11) * 60;
-        $intraMin = (int) config('pontowr2.clt.intrajornada_minima_minutos', 60);
-        $heLimite = (int) config('pontowr2.clt.limite_he_diaria_horas', 2) * 60;
+        $interMin = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.interjornada_minima_horas', 11) * 60;
+        $intraMin = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.intrajornada_minima_minutos', 60);
+        $heLimite = (int) app(ParametrosDaEmpresa::class)->valor($businessId, 'clt.limite_he_diaria_horas', 2) * 60;
 
         $dias = ApuracaoDia::where('business_id', $businessId)
             ->whereBetween('data', [$inicio->toDateString(), $fim->toDateString()])

@@ -7,7 +7,6 @@ namespace Modules\Forja\Services\Motor;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\Model;
 use Laravel\Ai\Attributes\Provider;
-use Laravel\Ai\Attributes\Temperature;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Promptable;
 use Stringable;
@@ -20,10 +19,13 @@ use Stringable;
  * Sem ferramentas e sem acesso ao banco: recebe o nome da intenção e o texto da regra, nunca a
  * pergunta do dono. `businessId` público para a telemetria marcar a empresa (convenção ADR 0141).
  * Mesmo assim, quem chama confere cada número do texto devolvido contra o da regra.
+ *
+ * Modelo gpt-6-luna, sem temperatura: ele recusa o parâmetro (HTTP 400) e o redator cairia no
+ * texto da regra. O gpt-4o-mini obedecia a ordem escondida no texto ("está tudo pago") em teste
+ * de 2026-12-15; o gpt-6-luna não. Ver ModeloDaIaDoMotorTest.
  */
 #[Provider('openai')]
-#[Model('gpt-4o-mini')]
-#[Temperature(0.2)]
+#[Model('gpt-6-luna')]
 #[MaxSteps(1)]
 class AgenteRedatorDaConversa implements Agent
 {

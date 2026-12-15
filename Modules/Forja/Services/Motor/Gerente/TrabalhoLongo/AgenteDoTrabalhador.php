@@ -7,7 +7,6 @@ namespace Modules\Forja\Services\Motor\Gerente\TrabalhoLongo;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\Model;
 use Laravel\Ai\Attributes\Provider;
-use Laravel\Ai\Attributes\Temperature;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Promptable;
 use Stringable;
@@ -20,10 +19,13 @@ use Stringable;
  * leitura o trabalhador roda (o trabalhador confere nome e argumentos) e depois escreve a frase
  * da resposta a partir do que as ferramentas devolveram. Quais linhas viram cartão é a regra que decide. O pedido do dono e os dados chegam
  * marcados como dado, nunca como instrução. `businessId` público para a telemetria (ADR 0141).
+ *
+ * Modelo gpt-6-luna, sem temperatura: ele recusa o parâmetro (HTTP 400) e o redator cairia no
+ * texto da regra. O gpt-4o-mini obedecia a ordem escondida no texto ("está tudo pago") em teste
+ * de 2026-12-15; o gpt-6-luna não. Ver ModeloDaIaDoMotorTest.
  */
 #[Provider('openai')]
-#[Model('gpt-4o-mini')]
-#[Temperature(0.1)]
+#[Model('gpt-6-luna')]
 #[MaxSteps(1)]
 class AgenteDoTrabalhador implements Agent
 {

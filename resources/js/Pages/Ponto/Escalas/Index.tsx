@@ -265,8 +265,8 @@ export default function EscalasIndex({ escalas }: Props) {
             <Alert role="note" className="border-info/25 bg-info/5">
               <Info aria-hidden />
               <AlertDescription>
-                A gestão detalhada de turnos por dia da semana (entrada, saída para almoço, retorno, saída) é
-                leitura aqui e edição em fase posterior — igual ao Blade de origem.
+                Os turnos por dia da semana (entrada, saída para almoço, retorno, saída) são editados na
+                tela de cada escala: abra a escala pelo nome.
               </AlertDescription>
             </Alert>
           </div>

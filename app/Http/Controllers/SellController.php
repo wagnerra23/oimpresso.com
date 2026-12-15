@@ -3967,13 +3967,16 @@ class SellController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        try {
-            $business_id = request()->session()->get('user.business_id');
-            $user_id = request()->session()->get('user.id');
+        $business_id = request()->session()->get('user.business_id');
+        $user_id = request()->session()->get('user.id');
 
-            $transaction = Transaction::where('business_id', $business_id)
-                            ->where('type', 'sell')
-                            ->findorfail($id);
+        // Fora do try: recusar a venda não pode chamar rollBack de uma transação que não abriu.
+        $transaction = Transaction::where('business_id', $business_id)
+                        ->where('type', 'sell')
+                        ->queAListaMostraPara(auth()->user()) // UC-SIDX-14: só copia o que a lista mostra
+                        ->findorfail($id);
+
+        try {
             $duplicate_transaction_data = [];
             foreach ($transaction->toArray() as $key => $value) {
                 if (! in_array($key, ['id', 'created_at', 'updated_at'])) {

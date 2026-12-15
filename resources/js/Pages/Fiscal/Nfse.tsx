@@ -18,6 +18,7 @@ import { FileText, Search } from 'lucide-react';
 import { useState } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
+import NFSeDrawer, { type NFSeDrawerData } from './_components/NFSeDrawer';
 import FxShell from './_components/FxShell';
 import { chipCount, chipProps } from './_lib/chip-filtro';
 import { brl, formatDoc } from './_lib/fiscal-helpers';
@@ -80,7 +81,36 @@ const STATUS_LABEL: Record<string, { label: string; tone: 'ok' | 'warn' | 'bad' 
   cancelled:  { label: 'Cancelada', tone: 'bad' },
 };
 
+// Situação da NFS-e (nfse_emissoes.status) → a do drawer.
+const DRAWER_STATUS: Record<string, NFSeDrawerData['status']> = {
+  authorized: 'autorizada',
+  rejected: 'rejeitada',
+  pending: 'processando',
+  sent: 'processando',
+  cancelled: 'cancelada',
+};
+
+function paraDrawer(n: NfseRow): NFSeDrawerData {
+  return {
+    id: n.id,
+    num: n.num,
+    tomador: n.tomador,
+    cnpj: n.documentoTomador,
+    cpf: null,
+    municipio: n.municipio ?? '',
+    iss: n.aliquotaIss,
+    codServ: n.codServico ?? '',
+    when: n.when ?? '—',
+    status: DRAWER_STATUS[n.status] ?? 'processando',
+    rejMsg: n.errorMsg,
+    value: n.valueServico,
+    xmlUrl: n.xmlUrl,
+    pdfUrl: n.pdfUrl,
+  };
+}
+
 export default function Nfse({ filters: initialFilters, counts, rows }: NfseProps) {
+  const [aberta, setAberta] = useState<NfseRow | null>(null);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [density, setDensity] = useDensidadeFiscal();
   const dataRows: NfseRow[] = rows?.data ?? [];
@@ -222,7 +252,19 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
                   {dataRows.map((n) => {
                     const stMeta = STATUS_LABEL[n.status] ?? { label: n.status, tone: 'warn' as const };
                     return (
-                      <tr key={n.id} title={n.errorMsg ?? undefined}>
+                      <tr
+                        key={n.id}
+                        title={n.errorMsg ?? undefined}
+                        className={aberta?.id === n.id ? 'sel' : undefined}
+                        tabIndex={0}
+                        aria-label={`Abrir NFS-e ${n.num} · ${n.tomador || '—'}`}
+                        onClick={() => setAberta(n)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' && e.key !== ' ') return;
+                          e.preventDefault();
+                          setAberta(n);
+                        }}
+                      >
                         <td className="fx-mono">
                           <b>{n.num}</b>
                           {n.codigoVerificacao && <small>{n.codigoVerificacao}</small>}
@@ -246,8 +288,8 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
                         <td className="fx-mono fx-strong" style={{ textAlign: 'right' }}>
                           {(n.xmlUrl || n.pdfUrl) && (
                             <span className="fx-row-actions" style={{ marginRight: 8 }}>
-                              {n.xmlUrl && <a className="fx-row-act" href={n.xmlUrl} title="Baixar XML">XML</a>}
-                              {n.pdfUrl && <a className="fx-row-act" href={n.pdfUrl} target="_blank" rel="noopener noreferrer" title="Abrir PDF">PDF</a>}
+                              {n.xmlUrl && <a className="fx-row-act" href={n.xmlUrl} title="Baixar XML" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>XML</a>}
+                              {n.pdfUrl && <a className="fx-row-act" href={n.pdfUrl} target="_blank" rel="noopener noreferrer" title="Abrir PDF" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>PDF</a>}
                             </span>
                           )}
                           {brl(n.valueServico)}
@@ -268,6 +310,7 @@ export default function Nfse({ filters: initialFilters, counts, rows }: NfseProp
           )}
         </Deferred>
       </FxShell>
+      <NFSeDrawer nota={aberta ? paraDrawer(aberta) : null} onClose={() => setAberta(null)} />
     </AppShellV2>
   );
 }

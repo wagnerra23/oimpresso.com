@@ -66,7 +66,7 @@ try:
 except ImportError:
     pass
 
-from lib.firebird_reader import firebird_connect, query  # noqa: E402
+from lib.firebird_reader import firebird_connect  # noqa: E402
 from lib import sync_checkpoint as sc  # noqa: E402
 
 try:

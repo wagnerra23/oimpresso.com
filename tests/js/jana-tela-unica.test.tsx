@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 20). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 22). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -400,6 +400,86 @@ describe('tela única da Jana', () => {
       montar({ ehDono: false, modulos: [] });
       fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
       expect(screen.queryByText('Módulos')).toBeNull();
+    });
+  });
+
+  describe('UC-JUNICA-21: procurar conversas', () => {
+    const conv = (id: string, titulo: string, preview: string | null = null) => ({ id, titulo, unread: 0, origem: 'COPI', status: 'ativa', ativa: false, preview, ultima_em: null });
+    const conversas = { fixadas: [], rotinas: [], recentes: [conv('1', 'Conversa de hoje', 'Faltam dois títulos.'), conv('2', 'Cobrança da Escola'), conv('3', 'Pedido de lona')] };
+    const abrir = () => {
+      montar({ conversas });
+      fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+      return screen.getByRole('searchbox', { name: 'Buscar conversas' });
+    };
+
+    it('acha pelo que foi dito, no servidor, e mostra o trecho', async () => {
+      vi.useFakeTimers();
+      const f = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ conversas: [{ id: '1', titulo: 'Conversa de hoje', trecho: '…receber da Escola este mês?' }, { id: '2', titulo: 'Cobrança da Escola', trecho: null }] }) });
+      vi.stubGlobal('fetch', f);
+      const campo = abrir();
+      fireEvent.change(campo, { target: { value: 'escola' } });
+      // Antes da resposta, só o título casa.
+      expect(screen.queryByText('Conversa de hoje')).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+      vi.useRealTimers();
+      expect(f).toHaveBeenCalledWith('/ia/unica/conversas/busca?q=escola', expect.anything());
+      expect(screen.getByText('Conversa de hoje')).toBeTruthy();
+      expect(screen.getByText('…receber da Escola este mês?')).toBeTruthy();
+      expect(screen.getByText('Cobrança da Escola')).toBeTruthy();
+      expect(screen.queryByText('Pedido de lona')).toBeNull();
+    });
+
+    it('uma letra só procura pelo título, sem ir ao servidor; sem resposta, fica o título', async () => {
+      vi.useFakeTimers();
+      const f = vi.fn().mockRejectedValue(new Error('fora do ar'));
+      vi.stubGlobal('fetch', f);
+      const campo = abrir();
+      fireEvent.change(campo, { target: { value: 'p' } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      expect(f).not.toHaveBeenCalled();
+      fireEvent.change(campo, { target: { value: 'lona' } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      vi.useRealTimers();
+      expect(f).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Pedido de lona')).toBeTruthy();
+      expect(screen.queryByText('Conversa de hoje')).toBeNull();
+    });
+  });
+
+  describe('UC-JUNICA-22: a agenda de hoje em Tarefas', () => {
+    const abrirTarefas = (p: object) => {
+      montar({ ...dono, ...p });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    };
+
+    it('com agenda conectada, mostra hora, compromisso e o choque, já aberta', () => {
+      abrirTarefas({
+        agenda: {
+          compromissos: [
+            { hora: '09:00', ate: '10:00', titulo: 'Reunião fictícia', choque: false },
+            { hora: '14:00', ate: null, titulo: 'Instalação fictícia', choque: true },
+            { hora: null, ate: null, titulo: 'Feriado fictício', choque: false },
+          ],
+        },
+      });
+      const secao = screen.getByText('Agenda e rotinas (3)').closest('details')!;
+      expect(secao.open).toBe(true);
+      const agenda = screen.getByRole('list', { name: 'Agenda de hoje' });
+      expect(agenda.textContent).toContain('09:00 · Reunião fictícia');
+      expect(agenda.textContent).toContain('Até 10:00');
+      expect(agenda.textContent).toContain('Cruza com outro compromisso');
+      expect(agenda.textContent).toContain('O dia todo');
+    });
+
+    it('sem agenda conectada não mostra agenda; sem choque fica fechada', () => {
+      abrirTarefas({ agenda: null });
+      expect(screen.queryByText(/Agenda e rotinas/)).toBeNull();
+      expect(screen.getByText('Lembretes e rotinas (0)')).toBeTruthy();
+      cleanup();
+      window.localStorage.clear();
+      abrirTarefas({ agenda: { compromissos: [] } });
+      expect(screen.getByText('Agenda e rotinas (0)').closest('details')!.open).toBe(false);
+      expect(screen.getByText('Nada marcado hoje.')).toBeTruthy();
     });
   });
 });
