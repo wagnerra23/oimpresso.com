@@ -125,18 +125,29 @@ O cadastro com link oficial de Criciúma, Tubarão e Laguna está em `resources/
 
 ## 5. Mato Grosso do Sul (referência de outro estado)
 
-Útil como modelo: MS já tem o **fluxo estadual** de avaliação e laudo no SUS, que SC organiza pela Nota Técnica 001/2026.
+Revisado em 15/12/2026 contra o levantamento da AFIBROVIDAMS. Nenhum site oficial de MS abriu nesta sessão, então
+tudo é 🟡 (trecho de busca). **Nota 7/10:** a lei de PcD exige os requisitos da LBI (desenho seguro, igual ao de MG e
+ao da lei federal) e o estado tem o fluxo de laudo no SUS; falta carteira estadual.
 
-| Norma | O que garante | Autoria |
-|---|---|---|
-| Resolução CIB/SES-MS nº 1.365/2026 | Fluxo estadual de atendimento, avaliação, laudo e reabilitação (DOE 17/09/2026) | CIB/SES-MS |
-| Lei 6.468/2025 | Reconhecimento como PcD, com enquadramento na LBI | Dep. Lucas de Lima |
-| Lei 6.463/2025 | Cordão borboleta roxa | A confirmar |
-| Lei 6.173/2023 | Diretrizes estaduais de atendimento | A confirmar |
-| Lei 5.951/2022 | Política da fadiga crônica e comorbidades | A confirmar |
-| Lei 5.450/2019 | Fibromialgia no atendimento prioritário | Dep. Pedro Kemp |
-| Lei 3.530/2008 | Atendimento prioritário (lei-base) | Dep. Professor Rinaldo |
-| Campo Grande: Leis 7.311/2024, 6.702/2021, 6.491/2020 | PcD no município; fila e vaga; cartão online | Ver. Ronilço Guerreiro (as duas primeiras) |
+| Norma | O que garante | Autoria | Revisão |
+|---|---|---|---|
+| Resolução CIB/SES-MS nº 1.365/2026 | Fluxo estadual de atendimento, avaliação, laudo, **caracterização de deficiência** e reabilitação; vale também para fadiga crônica e dor regional complexa. Não cria carteira | CIB/SES-MS | Confirmada; *ad referendum*, DOE nº 12.281 (set/2026), homologada na 400ª reunião da CIB. A data 17/09 não foi confirmada |
+| Lei 6.468/2025 (PL 157/2024) | A pessoa com fibromialgia **"poderá"** ser reconhecida como PcD **desde que** atenda aos requisitos da LBI. Em vigor desde 03/09/2025 | Dep. Lucas de Lima | Confirmada. Sem ADI achada; o TJMS já a aplicou num mandado de segurança de concurso da Polícia Civil |
+| Lei 3.530/2008 (24/06/2008) | Prioridade em estabelecimentos comerciais e de serviços | A confirmar | Data confirmada. A fibromialgia entrou pela **Lei 5.450, de 09/12/2019**. A autoria de Professor Rinaldo (3.530) e de Pedro Kemp (5.450) não se confirmou |
+| Campo Grande: Lei 6.491/2020 | Prioridade em locais públicos e privados e uso das vagas de idosos e gestantes | A confirmar | Corrigida: o cartão é o meio de usar o direito, não o objeto da lei. A carteirinha sai pela Sesau, no Portal Cuida Mais (laudo com CID + comprovante de residência) |
+| Campo Grande: Lei 6.702/2021 | Citada como base da carteirinha | A confirmar | Número confirmado; conteúdo não |
+| Campo Grande: PcD no município (2024) | Reconhecimento como deficiência | A confirmar | A imprensa confirma o reconhecimento desde 2024, mas **não o número 7.311** nem a autoria |
+| Campo Grande: lei de 2026 | Campanha sobre fibromialgia no mercado de trabalho | Ver. Neto Santos, com Ronilço Guerreiro | Sancionada e publicada no Diogrande; número a confirmar |
+| Caarapó: Lei 1.610/2024 (11/06/2024) | Carteira municipal, regulamentada pelo Decreto 232/2025, emitida pela Secretaria de Saúde | — | Nova |
+| Naviraí: Lei 2.305/2020 | Prioridade com cartão de identificação | — | Nova |
+
+**Tiradas por não terem sido localizadas** (estavam no levantamento de terceiros): Lei 6.463/2025 (cordão borboleta
+roxa: os resultados são de MT, PR, TO e SP), Lei 6.173/2023 (diretrizes: o conteúdo coincide com a Lei federal
+14.705/2023) e Lei 5.951/2022 (fadiga crônica: os resultados são de PLs de MT). Cuidado: a Lei MS 6.425/2025 é da
+neurofibromatose, não de fibromialgia.
+
+**Não existe carteira estadual em MS**: só municipais (Campo Grande, Caarapó, Naviraí). Dourados e Três Lagoas: lei
+municipal não achada. Projetos estaduais em 2026: nenhum achado.
 
 ## 6. Pendências
 
@@ -186,8 +197,8 @@ com análise individual. Não achei ADI contra lei de fibromialgia nos outros es
 | SP | 2 | Só o Dia Estadual (Lei 15.461/2014) | Equiparação vetada (PL 1.573/2023) |
 | DF | 2 | Prioridade (Lei 6.801/2019) | Equiparação (Lei 7.336/2023) suspensa pelo TJDFT |
 
-**Para comparar:** SC tem a equiparação já validada pelo TJSC e a carteira estadual (FCEE); MS tem o fluxo estadual
-de laudo no SUS (Resolução CIB 1.365/2026). Os dois estão nas seções 2 e 5 e serão revisados.
+**Para comparar:** SC tem a equiparação já validada pelo TJSC e a carteira estadual (FCEE), na seção 2. MS (nota 7)
+tem a equiparação condicionada à LBI e o fluxo estadual de laudo no SUS, na seção 5, revisada em 15/12/2026.
 
 **O que tem mais valor em todo o país:** carteira com decreto e órgão emissor (TO, SE, PE, AC), laudo sem prazo
 (MA, PA), fluxo de avaliação no SUS (MS, RS) e equiparação que exige avaliação, como a federal (MG). Equiparação
