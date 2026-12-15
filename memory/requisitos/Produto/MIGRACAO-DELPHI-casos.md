@@ -20,7 +20,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 
 | UC | O quê | Status |
 |---|---|---|
-| UC-MIG-01 | Tipo do item sai do modelo do Delphi; nome e modelo de lá não são gravados | ✅ importador · 🟡 tirar "Veio do Delphi como" da tela |
+| UC-MIG-01 | Tipo do item sai do modelo do Delphi; guardar ou não o nome e o modelo de lá | ✅ tipo pelo modelo · ❓ guardar a origem (PR próprio) |
 | UC-MIG-02 | Tipo chamado de um jeito e com modelo de outro | ✅ |
 | UC-MIG-03 | Produto sem tipo no Delphi | ✅ |
 | UC-MIG-04 | Corrigir no Delphi antes da carga, não por aviso | ✅ (é o UC-MIG-02) |
@@ -34,13 +34,12 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
 | UC-MIG-13 | Banco do oimpresso desatualizado | ✅ a carga de compras para sem gravar |
 
-## UC-MIG-01 · Tipo do item pelo modelo, sem guardar a origem
-- **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão). O nome e o modelo
-  do Delphi não são gravados no produto (`tipo_origem_nome` e `tipo_origem_modelo` ficam vazios).
-- **Teste:** `scripts/legacy-migration/tests/test_produto_tipos.py` — `test_cada_modelo_vira_o_tipo_combinado`,
-  `test_uc_mig_01_nome_e_modelo_do_delphi_nao_sao_gravados`.
-- **Falta:** tirar a linha "Veio do Delphi como" do painel e do Editar (UC-PIDX-56, UC-PEDIT-37). As
-  colunas saem do banco depois, numa migration aprovada pelo [W].
+## UC-MIG-01 · Tipo do item pelo modelo
+- **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão).
+- **Teste:** `scripts/legacy-migration/tests/test_produto_tipos.py` — `test_cada_modelo_vira_o_tipo_combinado`.
+- **Em aberto:** guardar ou não o nome e o modelo do Delphi no produto (`tipo_origem_nome`,
+  `tipo_origem_modelo`). Neste PR o importador continua gravando, como no main. A questão está
+  detalhada num PR próprio, a pedido da Maiara (2026-12-15).
 
 ## UC-MIG-02 · Nome do tipo diferente do modelo
 - **Situação:** no Delphi, o tipo tem um nome livre ("SERVIÇO") e um modelo fixo (`PRODUTO`). O Delphi
@@ -145,6 +144,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 ## Trilha do tempo
 - 2026-12-15 · [M+C] UC-MIG-13: a carga de compras para sem gravar se o banco do oimpresso estiver desatualizado.
 - 2026-12-15 · [M+C] UC-MIG-11 decidido (B) e com teste: coluna `tipo_item` em `itens_historico_texto`.
+- 2026-12-15 · [M+C] UC-MIG-01: guardar a origem volta a ficar em aberto e sai para um PR próprio; o importador continua gravando, como no main.
 - 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;
   08 e 12 decididos em parte; 10 descrito como está hoje.
 - 2026-12-15 · [M+C] nasce com a revisão da Maiara: UC-MIG-01, 05 e 06 decididos e com teste no importador.
