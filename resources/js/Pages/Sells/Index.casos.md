@@ -845,3 +845,10 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 - **Âncora de contrato:** `App\Services\Sells\PagamentoDaVendaPeloFinanceiro` (só grava a situação, pela mais avançada entre Financeiro e núcleo, por UPDATE direto sem evento de modelo) · chamado por `UnificadoController::baixar` e pela baixa em lote · `TransactionUtil::updatePaymentStatus` mantém a situação que o Financeiro gravou e ainda sustenta. Fecha a lacuna do passo 8 do UC-V421.
 - **Teste:** `tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php` — os cinco `UC-SH-19 …`; e o passo 8 do `GraficaVirtualJornadaTest.php` (UC-V421).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SH-20 · A venda abre ao lado da conversa da Jana, sem o menu e cabendo em 576px `[must]`
+- **Persona:** quem conversa com a Jana na tela única e pede para ver a venda de que ela fala.
+- **Como usa:** no registro aberto ao lado, troca "Resumo" por "Tela"; aparece esta tela, pelo link da ficha (`/sells?open={id}`) com `lado=1`, num quadro de cerca de 576px.
+- **Aceite:** Dado a chave `useJanaTelasAoLadoNaConversa` ligada na empresa · Quando a tela abre com `lado=1` a 576px · Então não há o menu do sistema (moldura `lado`, UC-SHELL-09) · E a gaveta da venda abre sozinha, inteira na largura do quadro · E não há rolagem lateral · E não há erro de JS nem falha crítica ou séria de acessibilidade. Mesma rota, mesmo controlador e mesma gravação da tela inteira (UC-JUNICA-32).
+- **Teste:** `tests/Browser/Sells/VendaAoLadoBrowserTest.php` — os dois `UC-SH-20 …` (step "E2E de render · venda ao lado" do `visual-regression.yml`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
