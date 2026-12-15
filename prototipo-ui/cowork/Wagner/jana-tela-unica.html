@@ -192,6 +192,18 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .lt button:hover{background:var(--bg-2);color:var(--text)}
 .lt button:first-child{margin-left:-10px}
 .lt svg{width:18px;height:18px}
+/* abas do que está aberto ao lado (até 3, como no Claude); no celular viram um menu */
+.abas{display:flex;gap:2px;flex:1;min-width:0;align-self:stretch;align-items:flex-end;overflow:hidden}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.aba{display:flex;align-items:center;min-width:0;max-width:33%;border-radius:8px 8px 0 0}
+.lt .aba>button{margin:0;width:auto;height:auto;display:block;border-radius:0}
+.lt .aba>button+button{width:28px;display:grid}
+.aba>button{border:0;background:none;color:var(--text-dim);font:inherit;font-size:var(--t1);padding:8px 4px 8px 10px;min-height:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.aba>button+button{padding:0;width:28px;flex:none;display:grid;place-items:center}
+.aba>button+button svg{width:14px;height:14px}
+.aba.on{background:var(--bg-2);box-shadow:inset 0 -2px 0 var(--accent)}.aba.on>button:first-child{color:var(--text);font-weight:600}
+.aba>button:hover{color:var(--text)}
+.abas-m{display:none;flex:1;min-width:0}
 .lc{flex:1;overflow-y:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));scrollbar-width:thin;display:grid;gap:10px;align-content:start}
 .lado .campo{background:none;border-radius:8px;padding:2px}
 .lado .campo input{font-size:var(--t2)}
@@ -280,7 +292,7 @@ th{color:var(--text-dim);font-weight:500}
 .ficha dt{color:var(--text-dim)}.ficha dd{font-weight:500}
 /* o menu deste arquivo aberto sozinho; no sistema quem manda é o menu do sistema */
 @media(max-width:1180px){.app{grid-template-columns:58px minmax(0,1fr)}.emp,.sb a span,.sb .g,.sb hr{display:none}.sb a{justify-content:center;position:relative;min-height:44px}.sb a b{position:absolute;top:0;right:0;margin:0}.sb{padding-inline:6px}}
-@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr)}.sb{display:none}}
+@media(max-width:600px){.abas{display:none}.abas-m{display:block}.app{grid-template-columns:minmax(0,1fr)}.sb{display:none}}
 /* sem espaço para os dois: o painel cobre a conversa */
 @container jana (max-width:679px){.lado,.lado.larga{position:absolute;inset:0;width:100%;border:0;z-index:3}.divisa{display:none}}
 @container jana (max-width:999px){.hs{position:absolute;inset:0 auto 0 0;width:min(320px,100%);z-index:4;box-shadow:18px 0 40px -18px rgb(0 0 0/.5)}}
@@ -393,7 +405,7 @@ const MEM=['Não cobrar às segundas-feiras antes das 10h','Entrega no centro s�
 const AV=[['Resumo da manhã no WhatsApp, às 6h',true],['Quando surgir algo urgente',true],['Quando uma tarefa terminar',true]];
 
 /* pn = painel aberto · sub = detalhe dentro dele · segue = a pessoa quis ver o que não é para hoje */
-let pn='',sub=null,volta=null,atual=0,modo='',segue=false,aviso=false,rasc='',visto=-1,pausa=false,seq=0,mEd=-1,memEd=-1,docEd=false,menu=false;
+let ABAS_DE={},ON_DE={},pn='',sub=null,volta=null,atual=0,modo='',segue=false,aviso=false,rasc='',visto=-1,pausa=false,seq=0,mEd=-1,memEd=-1,docEd=false,menu=false;
 /* conversas por assunto: cada uma guarda as suas mensagens, as suas decisões e o que foi combinado só nela */
 const ASS=[
  {k:'tudo',n:'Tudo'},
@@ -404,6 +416,8 @@ const ASS=[
 /* cada conversa anterior abre inteira e continua de onde parou; "h" separa conversa de assunto */
 HIST.forEach((h,i)=>ASS.push({k:'h'+i,n:h[1],h:1,dia:h[0]}));
 const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 16zM13 7l4 4';
+/* cada conversa guarda as próprias abas, como cada sessão no Claude Code */
+const AB=()=>ABAS_DE[as]||(ABAS_DE[as]=[]);
 let as='tudo',novoAs=false,hAb=false,bus='';
 const assunto=k=>ASS.find(a=>a.k===k),dono=i=>ASS.find(a=>a.d?.includes(+i))?.k,aqui=i=>as==='tudo'||dono(i)===as;
 const CHAT=HIST.flatMap((h,i)=>[{eu:h[1],as:'h'+i},{j:h[2],as:'h'+i}]),CHEGOU=[],ABER=new Set(['faz','pla']);let PLANO='basica';
@@ -459,7 +473,7 @@ const sobre=A=>{if(A.h)return A.nova?'<div class="manha"><h2>O que vamos resolve
  <p>${n?`${pl(n,'decisão espera','decisões esperam')} você neste assunto.`:A.meu&&!A.mem.length?'Assunto novo. O que você disser aqui fica guardado só aqui.':'Nada esperando você neste assunto.'}</p>
  ${A.mem.length?`<div><p class="gp">O que combinamos aqui</p>${A.mem.map((m,i)=>`<div class="row"><span>${esc(m)}</span><button class="lk" data-asm="${i}" aria-label="Esquecer: ${esc(m)}">Esquecer</button></div>`).join('')}</div>`:''}
  ${u?`<p class="dim">Última conversa, ${u[0].toLowerCase()}: “${u[1]}” ${u[2]}</p>`:''}<p class="dim">Para guardar algo neste assunto, diga "lembre que…".</p></div>`;};
-const trocar=k=>{as=assunto(k)?k:'tudo';novoAs=false;modo='';if(/^(dec|tela)/.test(sub||''))sub=null;if(sobrepoe())hAb=false;praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
+const trocar=k=>{as=assunto(k)?k:'tudo';novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}if(sobrepoe())hAb=false;praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
 const FAZ=[['Mandar foto de nota','Ela lê e prepara o lançamento','M4 7h4l2-3h4l2 3h4v12H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7','foto'],['Fazer um orçamento','Banner, adesivo, cartão','M6 3h9l4 4v14H6zM9 12h7M9 16h7','q:Faça um orçamento de banner 3 x 1 m'],['Fazer um relatório','Vendas, caixa, atrasos','M4 4v16h16M9 16v-4M13 16V9M17 16V6','q:Faça um relatório das vendas do mês'],['Criar um lembrete','Uma vez ou todo mês',REL,'t:Me lembre de '],['Criar uma regra','O que ela faz sem perguntar','M5 12l5 5 9-10','t:Pode cobrar até 500 sem me perguntar'],['Pedir uma tarefa','Levantar, comparar, preparar','M4 6h16M4 12h16M4 18h10','tarefa']];
 const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=CHAT.filter(c=>as==='tudo'?!assunto(c.as)?.h:c.as===as),falou=ms.some(c=>c.eu),A=assunto(as);
  $('#chat').innerHTML=`<div class="thread${n?' com-cartao':''}" id="th"><div class="in">${as==='tudo'?manha():sobre(A)}${pausa?`<div class="feito">${NADA}<span>Estou em pausa: respondo, mas não faço nada sozinha.</span><button class="lk" data-a="acordar">Voltar a trabalhar</button></div>`:''}${ms.map(bolha).join('')}${A.h?'':cartao()}${CHEGOU.filter(c=>as==='tudo'?!assunto(c.as)?.h:c.as===as).map(bolha).join('')}</div></div>
@@ -535,7 +549,9 @@ const grafico=()=>{const W=350,H=132,x=i=>18+i*(W-36)/6,y=v=>H-20-v*3.9,p=CX.map
  return `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo previsto do caixa: 18 mil hoje, 6 mil na quinta, 25 mil no domingo"><path d="M${x(0)} ${H-20}L${p.join('L')}L${x(6)} ${H-20}Z" fill="var(--accent-soft)"/><path d="M${p.join('L')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(3)}" cy="${y(6.2)}" r="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/><text class="f1" x="${x(3)}" y="${y(6.2)-14}" text-anchor="middle">R$ 6.200</text>${CX.map(([d],i)=>`<text x="${x(i)}" y="${H-3}" text-anchor="middle"${i===3?' class="f1"':''}>${d}</text>`).join('')}</svg>`;};
 const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||''),y=e.querySelector('.lc')?.scrollTop||0;e.hidden=!pn;e.classList.toggle('novo',!!pn&&!era);e.dataset.k=pn?k:'';if(!pn){e.innerHTML='';return;}
  const [v,i,j]=sub?sub.split('|'):[pn],[t,c]=P[v](i,j);e.classList.toggle('larga',/^(dec|tela|tarefa|doc)/.test(sub||''));e.setAttribute('aria-label',t.replace(/&#\d+;/g,''));
- e.innerHTML=`<div class="lt">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}<h2 tabindex="-1" id="lh">${t}</h2><button data-a="fecha" aria-label="Fechar">${ic(X)}</button></div><div class="lc">${c}</div>`;
+ const reg=/^(tela|doc)/.test(sub||''),nome=t.replace(/&#\d+;/g,'');if(reg){const n=AB().findIndex(x=>x.ch===nome);if(n<0){AB().push({ch:nome,pn,sub,t});if(AB().length>3)AB().shift();}else Object.assign(AB()[n],{pn,sub,t});ON_DE[as]=nome;}
+ const ativa=reg?nome:'',comAbas=reg&&AB().length>1,abas=comAbas?`<div class="abas" role="tablist" aria-label="Abertos ao lado">${AB().map((x,n)=>`<div class="aba${x.ch===ativa?' on':''}"><button role="tab" aria-selected="${x.ch===ativa}" data-aba="${n}" title="${esc(x.ch)}">${x.t}</button><button data-abax="${n}" aria-label="Fechar ${esc(x.ch)}">${ic(X)}</button></div>`).join('')}</div><select class="cp abas-m" data-abasel aria-label="Abertos ao lado">${AB().map((x,n)=>`<option value="${n}"${x.ch===ativa?' selected':''}>${x.t}</option>`).join('')}</select>`:'';
+ e.innerHTML=`<div class="lt${comAbas?' com-abas':''}">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}<h2 tabindex="-1" id="lh"${comAbas?' class="so-leitor"':''}>${t}</h2>${abas}<button data-a="fecha" aria-label="Fechar o painel">${ic(X)}</button></div><div class="lc">${c}</div>`;
  if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)$('#lh').focus({preventScroll:true});};
 const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;mEd=memEd=-1;topo();painel(true);};
 const tudo=(f,r)=>{topo();conversa(f,r);painel();};
@@ -602,9 +618,11 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  const b=e.target.closest('button');if(menu&&!e.target.closest('#faz')&&b?.dataset.a!=='mais'){menu=false;conversa();if(!b)return;}if(!b)return;const s=b.dataset,d=DEC[atual],a=s.a;
  if(s.rota)window.__go(s.rota);
  else if(s.pn){if(s.pn==='ag'){ABER.add('ag');abrir('tarefas');$('[data-aj=ag]').scrollIntoView({block:'start'});}else if(s.pn==='conferir')abrir('tarefas','conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();volteFoco(s.pn);}else abrir(s.pn);}
+ else if(s.aba!==undefined){const x=AB()[+s.aba];abrir(x.pn,x.sub);}
+ else if(s.abax!==undefined){const n=+s.abax,era=AB()[n].ch===pn+'#'+sub;AB().splice(n,1);if(era){const x=AB()[Math.min(n,AB().length-1)];x?abrir(x.pn,x.sub):abrir(pn);}else painel();$('[data-aba]')?.focus();}
  else if(s.sub){if(s.sub.startsWith('tela'))volta=sub;abrir(pn||'tarefas',s.sub);}
  else if(s.doc!==undefined){DOCS[s.doc].nv=0;abrir(pn==='tarefas'?'tarefas':'prontos','doc|'+s.doc);conversa();}
- else if(a==='fecha'){const k=pn;pn='';sub=null;topo();painel();volteFoco(k);}
+ else if(a==='fecha'){const k=pn;pn='';sub=null;ON_DE[as]=null;topo();painel();volteFoco(k);}
  else if(a==='sobe'){abrir(pn,sub?.startsWith('tela')?volta:null);conversa();}
  else if(s.ir!==undefined){atual=+s.ir;segue=true;if(!aqui(atual))as='tudo';modo='';if(cobre())praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
@@ -648,6 +666,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
 });
 document.addEventListener('input',e=>{if(e.target.id==='q')rasc=e.target.value;if(e.target.id==='bh'){bus=e.target.value;lista();}});
 document.addEventListener('change',e=>{const x=e.target,s=x.dataset;
+ if(s.abasel!==undefined){const y=AB()[+x.value];if(y)abrir(y.pn,y.sub);}
  if(s.pode!==undefined){PV[+s.pode]=+x.value;painel();$(`[data-pode="${s.pode}"]`).focus();}
  if(s.av!==undefined){AV[+s.av][1]=x.checked;painel();$(`[data-av="${s.av}"]`).focus();}
  if(s.pausa!==undefined){pausa=!x.checked;tudo();$('[data-pausa]').focus();}
