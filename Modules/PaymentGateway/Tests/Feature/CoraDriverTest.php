@@ -139,7 +139,7 @@ it('produção usa o host de produção da Integração Direta', function () {
     Http::assertSent(fn (Request $req) => $req->url() === 'https://matls-clients.api.cora.com.br/v2/invoices/inv_x');
 });
 
-it('boleto abaixo de R$ 5,00 e desconto de pontualidade são recusados antes de chamar a Cora', function () {
+it('boleto abaixo de 5 reais e desconto de pontualidade são recusados antes de chamar a Cora', function () {
     Http::fake($this->auth);
 
     expect(fn () => (new CoraDriver())->emitirBoleto(coraInput(['valorCentavos' => 499]), $this->cred))
