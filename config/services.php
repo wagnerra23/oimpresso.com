@@ -64,6 +64,15 @@ return [
         'api_key' => env('OPENAI_API_KEY'),
     ],
 
+    // Jana: aviso de IA fora ao dono da conta da OpenAI (Modules/Jana/Services/IaFora).
+    // Vazio = primeiro usuário de ADMINISTRATOR_USERNAMES. Regras fixas em copiloto.ia_fora.
+    'jana_ia_fora' => [
+        'ligado' => env('JANA_IA_FORA_LIGADO', true),
+        'avisar_user_id' => env('JANA_IA_FORA_AVISAR_USER_ID'),
+        'avisar_business_id' => env('JANA_IA_FORA_AVISAR_BUSINESS_ID'),
+        'avisar_email' => env('JANA_IA_FORA_AVISAR_EMAIL'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | GitHub API — PAT pra GitMainResolver (drift/stale guard handoff, ADR 0283)
