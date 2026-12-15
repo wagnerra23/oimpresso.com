@@ -1001,6 +1001,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15: avisos no WhatsApp do dono (#12435) parados por dono não reconhecido; a sessão não tem SSH"
+    },
+    "jana-aviso-dono-teste-biz1.yml": {
+      "nome": "Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a cliente",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15: mandar o teste do aviso da Jana direto para o celular dele; a sessão não tem SSH"
     }
   }
 }
