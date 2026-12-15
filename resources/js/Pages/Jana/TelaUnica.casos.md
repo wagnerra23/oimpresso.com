@@ -264,6 +264,20 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
+## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
+Status: 🧪 parcial: só a OS da gráfica (`AbrirOsAoLadoPelaJanaTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+
+**Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
+procura pelo módulo dono do registro (pelo número ou pelo nome do cliente do orçamento de origem). Um registro só: ele
+abre ao lado sozinho, no fim da resposta, sem a pessoa tocar em nada. Mais de um (o mesmo número em anos diferentes,
+ou vários do mesmo cliente): nada abre, a Jana pergunta qual e a lista curta (até cinco) vira botões. Nenhum, de outra
+empresa ou sem permissão: "não encontrei", sem dizer o motivo. Cada candidato passa pela mesma ficha do painel antes de
+aparecer, e de novo no fim da resposta. Abrir não muda nada. Chave desligada: a ferramenta nem entra na conversa.
+
+Falta: os outros tipos (orçamento da gráfica, venda, cliente) e abrir direto em "Tela" em vez do "Resumo".
+
+**Regressão que defende:** abrir registro de outra empresa, ou a Jana escolher um registro quando havia dúvida.
+
 ## UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Status: 🧪 (`tests/js/jana-ficha-tela-ao-lado.test.tsx`, `tests/js/shell-moldura-ao-lado.test.tsx` e `MolduraAoLadoTest`)
 
@@ -312,3 +326,16 @@ empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entreg
 guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o salvar é o endpoint da própria tela.
 
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
+
+## UC-JUNICA-40 — No celular a tela cobre a conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnicaBrowserTest.php`, os `UC-JUNICA-40 …`)
+
+**Aceite:** Estreito (o espaço da conversa não cabe dois lados), o que abre ao lado (registro, Tarefas, Ajustes, Metas)
+abre por cima da conversa, na largura toda e sem rolagem lateral. A conversa continua montada por baixo, fora do Tab e
+do leitor de tela enquanto está coberta. O fechar do painel diz para onde leva: **Voltar à conversa**, e o que a pessoa
+já tinha digitado na caixa da conversa continua lá. Os registros abertos não se perdem: com a conversa à vista, a barra
+de cima mostra **Tela**, que volta à última tela vista (se ela foi fechada, à mais recente). Largo, nada muda: o painel
+fica ao lado e fecha pelo X.
+
+**Regressão que defende:** a tela espremida ao lado da conversa num celular, ou voltar à conversa e perder o que foi
+digitado ou a tela que estava aberta.

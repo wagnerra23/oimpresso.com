@@ -102,6 +102,7 @@ export default function PainelAoLado({
   onAbrirFicha,
   onFechar,
   focoVez,
+  porCima = false,
 }: {
   lado: Lado;
   ehDono: boolean;
@@ -115,6 +116,8 @@ export default function PainelAoLado({
   onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
   focoVez?: number;
+  /** Celular: cobre a conversa (UC-JUNICA-40). */
+  porCima?: boolean;
 }) {
   return (
     <MolduraDoLado
@@ -123,6 +126,7 @@ export default function PainelAoLado({
       voltarPara="Ajustes"
       onVoltar={lado === 'metas' ? () => onAbrir('ajustes') : undefined}
       onFechar={onFechar}
+      porCima={porCima}
     >
       {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} /> : <Carregando />)}
       {lado === 'metas' && (
