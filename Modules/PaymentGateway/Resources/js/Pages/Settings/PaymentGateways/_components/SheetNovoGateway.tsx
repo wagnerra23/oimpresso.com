@@ -327,29 +327,80 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                   />
                 </Field>
               </>}
-              {d.key === 'c6' && <div className="grid grid-cols-3 gap-3">
-                <Field label="Agência">
+              {d.key === 'c6' && <>
+                <Field label="Client ID">
                   <input
-                    value={config.agencia ?? ''}
-                    onChange={e => setConfigField('agencia', e.target.value)}
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                    value={config.client_id ?? ''}
+                    onChange={e => setConfigField('client_id', e.target.value)}
+                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
                   />
                 </Field>
-                <Field label="Conta">
+                <Field label="Client Secret">
                   <input
-                    value={config.conta ?? ''}
-                    onChange={e => setConfigField('conta', e.target.value)}
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                    type="password"
+                    value={config.client_secret ?? ''}
+                    onChange={e => setConfigField('client_secret', e.target.value)}
+                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
                   />
                 </Field>
-                <Field label="Código cliente">
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField
+                    label="Certificado .crt"
+                    accept=".crt,.pem,.cer"
+                    onFile={setCertFile}
+                    selectedFileName={certFile?.name}
+                    hint="O arquivo do C6 vem sem extensão: renomeie para .crt"
+                  />
+                  <FileField
+                    label="Chave .key"
+                    accept=".key,.pem"
+                    onFile={setKeyFile}
+                    selectedFileName={keyFile?.name}
+                    hint="Renomeie para .key · nunca exibida"
+                  />
+                </div>
+                <Field label="Chave Pix aleatória (opcional)">
                   <input
-                    value={config.codigo_cliente ?? ''}
-                    onChange={e => setConfigField('codigo_cliente', e.target.value)}
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                    value={config.pix_chave_evp ?? ''}
+                    onChange={e => setConfigField('pix_chave_evp', e.target.value)}
+                    placeholder="cadastrada no C6 · põe o Pix no boleto"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
                   />
                 </Field>
-              </div>}
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  O C6 exige o certificado em toda chamada, inclusive no sandbox. Carteira 21 no sandbox e 15 em produção.
+                </div>
+              </>}
+              {d.key === 'cora' && <>
+                <Field label="Client ID">
+                  <input
+                    value={config.client_id ?? ''}
+                    onChange={e => setConfigField('client_id', e.target.value)}
+                    placeholder="int-…"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField
+                    label="Certificado .pem"
+                    accept=".pem,.crt,.cer"
+                    onFile={setCertFile}
+                    selectedFileName={certFile?.name}
+                    hint="certificate.pem da Cora"
+                  />
+                  <FileField
+                    label="Chave .key"
+                    accept=".key,.pem"
+                    onFile={setKeyFile}
+                    selectedFileName={keyFile?.name}
+                    hint="private-key.key · nunca exibida"
+                  />
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.
+                  Depois de salvar, o aviso de pagamento é cadastrado com <span className="font-mono">paymentgateway:cora:register-webhook</span>.
+                </div>
+              </>}
               {d.key === 'bcb_pix' && <>
                 <Field label="CNPJ recebedor">
                   <input
