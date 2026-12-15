@@ -126,3 +126,12 @@ link para a tela do Financeiro. A conversa continua no lugar; "Voltar" traz o pa
 mostra o que a pessoa já podia ver na Visão Unificada, na empresa da sessão; fora disso a resposta é uma só.
 
 **Regressão que defende:** mostrar título de outra empresa ou a quem só pode ver o outro tipo de conta.
+
+## UC-JUNICA-17 — [T0] O cliente abre ao lado da conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `ClienteAoLadoTest`)
+
+**Aceite:** Pela decisão na conversa e pela lista de Tarefas, o cliente abre ao lado com contato, celular, cidade,
+primeira e última compra e a observação comercial; campo vazio não aparece. Quem só vê os próprios clientes só
+abre os próprios. Outra empresa, sem permissão ou só fornecedor: a mesma resposta, sem dizer qual.
+
+**Regressão que defende:** mostrar cliente de outra empresa, ou de outro vendedor a quem só vê os próprios.
