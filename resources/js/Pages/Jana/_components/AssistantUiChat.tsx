@@ -66,6 +66,8 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
+  /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
+  abrirSozinho?: (registro: RegistroCitado) => void;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
   compacto?: boolean;
   belowThread?: ReactNode;
@@ -419,6 +421,7 @@ export function JanaAssistantUiChat({
   sugestoesIniciais,
   fimDaConversa,
   registrosDaResposta,
+  abrirSozinho,
   compacto = false,
   belowThread,
   semResposta = false,
@@ -430,6 +433,8 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const abrirPedido = useRef(abrirSozinho);
+  abrirPedido.current = abrirSozinho;
   const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
@@ -510,7 +515,12 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
-              if (ev.type === 'end' && registrosDaResposta) setCitados(registrosDoFim(ev.ligadas));
+              if (ev.type === 'end' && registrosDaResposta) {
+                const ligadas = registrosDoFim(ev.ligadas);
+                setCitados(ligadas);
+                const pedido = ligadas.find((r) => r.abrir);
+                if (pedido) abrirPedido.current?.(pedido);
+              }
               if (ev.type === 'chunk' && typeof ev.content === 'string') {
                 setMessages((prev) =>
                   prev.map((m) =>
