@@ -952,6 +952,8 @@ tests/Unit/TransactionPrazoTextoTest.php
 Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
 # US-FORJA-014 onda D parte 2 — ações das revisões (recados por chave, rascunhos internos), empresas 98/99 sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
+# Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.
+Modules/Forja/Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php
 # Agendador: worker em segundo plano solta a trava do cron do hPanel (incidente 2026-12-14). Sem banco.
 tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php
 # Agendador: rotina diária que perdeu o minuto roda depois, uma vez só, e o vigia acusa a que não começou.
