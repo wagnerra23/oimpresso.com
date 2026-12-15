@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-15"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-15 (G-6): o endpoint das ações de etapa (`SaleFsmActionController::actions`) passou a
+devolver o processo e a trilha de etapas, e `FsmActionPanel.tsx` ganhou a variante "etapa" (ainda sem uso; o layout
+lista segue na gaveta e no Repair/Show). Nada muda na tela; nasce UC-SIDX-16. -->
 
 <!-- REVALIDAÇÃO 2026-12-07 (G-6): `Index.tsx` mudou só num comentário (renumeração UC-SIDX-09 → UC-SIDX-10,
 id repetido). `SellsTabelaUnificada.tsx` ganhou caption, scope e aria-busy (UC-SIDX-12) e `SaleSheet.tsx` o título
@@ -300,6 +304,16 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Aceite:** Dado a própria venda · Quando pede o PDF · Então recebe o PDF, ou 503 `browsershot_not_installed` onde o gerador não existe, nunca erro 500 · Dado quem só vê as próprias ou as de comissão · Quando pede a de outro vendedor · Então 404 · E a de outra empresa é 404 para todos · Dado `direct_sell.view` · Então qualquer venda da empresa passa.
 - **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) · US-SELL-COWORK-R4-C1 (503 no lugar do erro) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Teste:** `tests/Feature/Sells/SellsTranscriptSoAsPropriasContratoTest.php` — os `UC-SIDX-15 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
+## UC-SIDX-16 · A gaveta sabe o processo e a ordem das etapas da venda `[must]`
+- **Persona:** vendedor ou gerente que abre a venda e quer ver em que ponto do fluxo ela está e o que vem depois.
+- **Como usa:** abre a gaveta; o painel Etapa mostra o nome do processo e a trilha das etapas, com a atual destacada.
+- **Aceite:** Dado uma venda no pipeline · Quando a gaveta pede as ações da etapa · Então recebe o nome do processo e as etapas na ordem do processo (`sort_order`, depois `id`) · E a etapa lateral de perda/cancelamento vem marcada (`is_cancelled`), para ficar fora da trilha.
+- **Âncora de contrato:** `SaleFsmActionController::actions` (campos `process`, `stages`, `current_stage.is_cancelled`) · [ADR 0143](../../../../memory/decisions/0143-fsm-pipeline-live-prod-marco-2026-05-12.md) · protótipo `fsm-etapa.jsx` (`OiEtapaPainel`).
+- **Teste:** `tests/Feature/Sells/FsmMarcarPerdidoContratoTest.php` — `UC-SIDX-16 …` (lane `Sells · Pest (MySQL)`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---

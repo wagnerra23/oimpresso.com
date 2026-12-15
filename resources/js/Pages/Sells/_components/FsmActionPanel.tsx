@@ -1,7 +1,7 @@
 // Wire-up UI FSM — botões dinâmicos no drawer SaleSheet pra executar transições FSM.
 // Refs: PR #637 (backend SaleFsmActionController), ADR 0129 §Service.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -21,6 +21,16 @@ interface FsmStage {
   name: string;
   color: string | null;
   is_terminal?: boolean;
+  /** Etapa final fora dos passos (Cancelado, Perdido). Ausente em backend antigo = false. */
+  is_cancelled?: boolean;
+}
+
+/** Etapa do processo na trilha do painel "Etapa" (UC-SIDX-16). */
+interface FsmTrilhaStage {
+  key: string;
+  name: string;
+  is_terminal: boolean;
+  is_cancelled: boolean;
 }
 
 interface FsmAction {
@@ -40,6 +50,9 @@ interface ActionsResponse {
   current_stage: FsmStage | null;
   actions: FsmAction[];
   in_pipeline: boolean;
+  /** Processo da venda e trilha de etapas na ordem (UC-SIDX-16). Ausentes em backend antigo. */
+  process?: { name: string } | null;
+  stages?: FsmTrilhaStage[];
 }
 
 interface Props {
@@ -47,6 +60,12 @@ interface Props {
   enabled: boolean;
   /** Callback chamado após transição bem-sucedida — drawer pai refresh sheet-data + history */
   onTransition?: () => void;
+  /**
+   * 'lista' (padrão) = layout antigo, usado em Repair/Show.
+   * 'etapa' = painel "Etapa" do protótipo (`prototipo-ui/cowork/Wagner/fsm-etapa.jsx`), usado no
+   * topo da gaveta da venda: etapa atual + processo, trilha, "O que pode acontecer daqui".
+   */
+  variante?: 'lista' | 'etapa';
 }
 
 const STAGE_COLOR_MAP: Record<string, string> = {
@@ -144,7 +163,7 @@ function StartPipelineEmptyState({ saleId, onStarted }: { saleId: number; onStar
   );
 }
 
-export default function FsmActionPanel({ saleId, enabled, onTransition }: Props) {
+export default function FsmActionPanel({ saleId, enabled, onTransition, variante = 'lista' }: Props) {
   const [data, setData] = useState<ActionsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -237,6 +256,31 @@ export default function FsmActionPanel({ saleId, enabled, onTransition }: Props)
     await doExecute(confirmAction.key, payload);
   };
 
+  const modal = confirmAction && (
+    <ConfirmarTransicao
+      action={confirmAction}
+      motivo={motivo}
+      setMotivo={setMotivo}
+      executing={executing}
+      onCancel={closeModal}
+      onConfirm={confirmExecute}
+    />
+  );
+
+  if (variante === 'etapa') {
+    return (
+      <EtapaPainel
+        loading={loading}
+        error={error}
+        data={data}
+        executing={executing}
+        onExecutar={executeAction}
+        semPipeline={<StartPipelineEmptyState saleId={saleId} onStarted={fetchActions} />}
+        modal={modal}
+      />
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -305,80 +349,254 @@ export default function FsmActionPanel({ saleId, enabled, onTransition }: Props)
         </p>
       )}
 
-      {/* Modal confirmação */}
-      {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-sm">
-                Confirmar: {confirmAction.label}
-              </h3>
-              <Button variant="ghost" size="sm" onClick={closeModal} disabled={executing}>
-                <X size={16} />
-              </Button>
-            </div>
+      {modal}
+    </div>
+  );
+}
 
-            <div className="text-xs text-muted-foreground space-y-1">
-              {confirmAction.is_critical && (
-                <p className="text-warning flex items-center gap-1">
-                  <AlertTriangle size={12} />
-                  Ação crítica — requer autorização explícita
-                </p>
-              )}
-              {confirmAction.has_side_effect && (
-                <p className="flex items-center gap-1">
-                  <Zap size={12} />
-                  Esta ação dispara efeitos colaterais (estoque, NFe, boletos, notificação)
-                </p>
-              )}
-              {confirmAction.target_stage && (
-                <p>
-                  Move estágio pra: <strong>{confirmAction.target_stage.name}</strong>
-                </p>
-              )}
-            </div>
+/** Confirmação de transição — mesmo modal dos dois layouts (motivo obrigatório/recomendado/opcional). */
+function ConfirmarTransicao({
+  action,
+  motivo,
+  setMotivo,
+  executing,
+  onCancel,
+  onConfirm,
+}: {
+  action: FsmAction;
+  motivo: string;
+  setMotivo: (v: string) => void;
+  executing: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-sm">Confirmar: {action.label}</h3>
+          <Button variant="ghost" size="sm" onClick={onCancel} disabled={executing} aria-label="Fechar">
+            <X size={16} />
+          </Button>
+        </div>
 
-            <div className="space-y-1">
-              <Label htmlFor="motivo" className="text-xs">
-                Motivo {confirmAction.exige_motivo ? '(obrigatório)' : confirmAction.is_critical ? '(recomendado)' : '(opcional)'}
-              </Label>
-              <Textarea
-                id="motivo"
-                value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
-                placeholder="Ex: Cliente solicitou via WhatsApp 14h32"
-                rows={2}
-                disabled={executing}
-                className="text-xs"
-              />
-            </div>
+        <div className="text-xs text-muted-foreground space-y-1">
+          {action.is_critical && (
+            <p className="text-warning flex items-center gap-1">
+              <AlertTriangle size={12} />
+              Ação crítica — requer autorização explícita
+            </p>
+          )}
+          {action.has_side_effect && (
+            <p className="flex items-center gap-1">
+              <Zap size={12} />
+              Esta ação dispara efeitos colaterais (estoque, NFe, boletos, notificação)
+            </p>
+          )}
+          {action.target_stage && (
+            <p>
+              Move estágio pra: <strong>{action.target_stage.name}</strong>
+            </p>
+          )}
+        </div>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <Button variant="outline" size="sm" onClick={closeModal} disabled={executing}>
-                Cancelar
-              </Button>
-              <Button
-                variant={confirmAction.is_critical ? 'destructive' : 'default'}
-                size="sm"
-                onClick={confirmExecute}
-                disabled={executing || (Boolean(confirmAction.exige_motivo) && motivo.trim() === '')}
+        <div className="space-y-1">
+          <Label htmlFor="motivo" className="text-xs">
+            Motivo {action.exige_motivo ? '(obrigatório)' : action.is_critical ? '(recomendado)' : '(opcional)'}
+          </Label>
+          <Textarea
+            id="motivo"
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Ex: Cliente solicitou via WhatsApp 14h32"
+            rows={2}
+            disabled={executing}
+            className="text-xs"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <Button variant="outline" size="sm" onClick={onCancel} disabled={executing}>
+            Cancelar
+          </Button>
+          <Button
+            variant={action.is_critical ? 'destructive' : 'default'}
+            size="sm"
+            onClick={onConfirm}
+            disabled={executing || (Boolean(action.exige_motivo) && motivo.trim() === '')}
+          >
+            {executing ? (
+              <>
+                <Loader2 size={12} className="mr-1 animate-spin" />
+                Executando…
+              </>
+            ) : (
+              <>
+                <Check size={12} className="mr-1" />
+                Confirmar
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Painel "Etapa" da gaveta da venda — porte do `OiEtapaPainel` do protótipo
+ * (`prototipo-ui/cowork/Wagner/fsm-etapa.jsx` + `fsm-etapa.css`), com dado real do motor FSM:
+ * etapa atual + processo + "Regras desta etapa" · trilha das etapas (as finais fora dos passos,
+ * como Cancelado e Perdido, só aparecem quando são a atual) · "O que pode acontecer daqui" com
+ * as ações que o usuário pode executar. As ações seguem executáveis aqui (o protótipo, em modo
+ * leitura, só lista): na produção este é o único lugar da gaveta que move a venda de etapa.
+ */
+function EtapaPainel({
+  loading,
+  error,
+  data,
+  executing,
+  onExecutar,
+  semPipeline,
+  modal,
+}: {
+  loading: boolean;
+  error: string | null;
+  data: ActionsResponse | null;
+  executing: boolean;
+  onExecutar: (a: FsmAction) => void;
+  semPipeline: ReactNode;
+  modal: ReactNode;
+}) {
+  const rotulo = 'text-[10.5px] font-semibold uppercase tracking-[0.05em] text-muted-foreground';
+  const caixa = 'flex flex-col gap-2.5 rounded-lg border border-border bg-card px-3.5 py-3 text-[12.5px] text-foreground';
+
+  if (loading) {
+    return (
+      <section className={caixa} aria-label="Etapa da venda" aria-busy="true">
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+          Carregando a etapa…
+        </span>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className={caixa} aria-label="Etapa da venda">
+        <p className="m-0 text-xs text-muted-foreground">{error}</p>
+      </section>
+    );
+  }
+
+  if (!data || !data.in_pipeline) {
+    return (
+      <section className={caixa} aria-label="Etapa da venda">
+        <span className={rotulo}>Etapa</span>
+        {semPipeline}
+      </section>
+    );
+  }
+
+  const atual = data.current_stage;
+  const fimX = Boolean(atual?.is_cancelled);
+  const trilha = (data.stages ?? []).filter((s) => !s.is_cancelled || s.key === atual?.key);
+  const idx = trilha.findIndex((s) => s.key === atual?.key);
+  const visiveis = data.actions.filter((a) => a.can_execute);
+  const ocultas = data.actions.length - visiveis.length;
+
+  return (
+    <section className={caixa} aria-label={'Etapa do processo ' + (data.process?.name ?? 'da venda')}>
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className={rotulo}>Etapa</span>
+        <b className="text-[13.5px] font-semibold">{atual?.name ?? '—'}</b>
+        {data.process?.name && <span className="text-muted-foreground">{data.process.name}</span>}
+        <a
+          href="/fluxos"
+          className="ml-auto rounded px-1 py-0.5 text-[11.5px] font-medium text-primary hover:underline underline-offset-[3px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          Regras desta etapa
+        </a>
+      </div>
+
+      {trilha.length > 0 && (
+        <ol className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="Etapas do processo">
+          {trilha.map((s, i) => {
+            const agora = i === idx;
+            const feito = !fimX && idx >= 0 && i < idx;
+            return (
+              <li
+                key={s.key}
+                aria-current={agora ? 'step' : undefined}
+                className={
+                  'whitespace-nowrap rounded-full border px-2 py-0.5 text-[11.5px] ' +
+                  (agora && !fimX
+                    ? 'border-primary bg-primary font-semibold text-primary-foreground'
+                    : agora && fimX
+                      ? 'border-destructive font-semibold text-destructive'
+                      : feito
+                        ? 'border-primary/30 text-foreground/80'
+                        : 'border-border text-muted-foreground')
+                }
               >
-                {executing ? (
-                  <>
-                    <Loader2 size={12} className="mr-1 animate-spin" />
-                    Executando…
-                  </>
-                ) : (
-                  <>
-                    <Check size={12} className="mr-1" />
-                    Confirmar
-                  </>
-                )}
-              </Button>
-            </div>
+                {s.name}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {fimX && (
+        <p className="m-0 text-destructive">
+          Encerrado em <b>{atual?.name}</b> — nenhuma ação sai daqui.
+        </p>
+      )}
+
+      {visiveis.length > 0 && (
+        <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+          <span className={rotulo}>O que pode acontecer daqui</span>
+          <div className="flex flex-wrap gap-1.5">
+            {visiveis.map((a) => (
+              <button
+                key={a.key}
+                type="button"
+                onClick={() => onExecutar(a)}
+                disabled={executing}
+                title={a.target_stage ? `Leva a venda para ${a.target_stage.name}` : 'Ação que não muda a etapa'}
+                className={
+                  'inline-flex min-h-[28px] items-center gap-1 rounded-md border px-2.5 text-[12.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' +
+                  (a.is_critical
+                    ? 'border-destructive/40 text-destructive hover:bg-destructive/10'
+                    : 'border-border text-foreground/80 hover:border-primary hover:text-primary')
+                }
+              >
+                {a.label}
+                {a.target_stage ? ` → ${a.target_stage.name}` : ''}
+                {a.has_side_effect && <Zap size={11} className="opacity-70" aria-label="dispara efeitos" />}
+              </button>
+            ))}
           </div>
         </div>
       )}
-    </div>
+
+      {visiveis.length === 0 && !fimX && !atual?.is_terminal && (
+        <p className="m-0 text-muted-foreground">Nenhuma ação nesta etapa.</p>
+      )}
+      {visiveis.length === 0 && !fimX && atual?.is_terminal && (
+        <p className="m-0 text-muted-foreground">
+          Fluxo concluído em <b>{atual.name}</b>.
+        </p>
+      )}
+
+      {ocultas > 0 && (
+        <p className="m-0 flex items-center gap-1 text-[11.5px] text-muted-foreground">
+          <CircleSlash size={12} aria-hidden="true" />
+          {ocultas} ação(ões) oculta(s) por falta de permissão
+        </p>
+      )}
+
+      {modal}
+    </section>
   );
 }

@@ -90,6 +90,23 @@ class SaleFsmActionController extends Controller
             ];
         });
 
+        // Painel "Etapa" do drawer (protótipo fsm-etapa.jsx): a trilha mostra todas as etapas do
+        // processo da venda, na ordem. Escopo de empresa vem da própria venda (a etapa atual dela
+        // aponta o processo), então não há leitura de processo de outra empresa.
+        $etapas = $currentStage
+            ? SaleProcessStage::where('process_id', $currentStage->process_id)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->map(fn (SaleProcessStage $s) => [
+                    'key' => $s->key,
+                    'name' => $s->name,
+                    'is_terminal' => (bool) $s->is_terminal,
+                    'is_cancelled' => (bool) ($s->is_cancelled ?? false),
+                ])
+                ->values()
+            : collect();
+
         return response()->json([
             'transaction_id' => $id,
             'current_stage' => [
@@ -97,7 +114,10 @@ class SaleFsmActionController extends Controller
                 'name' => $currentStage?->name,
                 'color' => $currentStage?->color,
                 'is_terminal' => (bool) $currentStage?->is_terminal,
+                'is_cancelled' => (bool) ($currentStage?->is_cancelled ?? false),
             ],
+            'process' => $currentStage?->process ? ['name' => $currentStage->process->name] : null,
+            'stages' => $etapas,
             'actions' => $payload,
             'in_pipeline' => true,
         ]);
