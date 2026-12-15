@@ -200,6 +200,12 @@ function cvbOs(): int
 /** Abre a OS no quadro ao lado, com a chave da moldura ligada por stub. */
 function cvbOsAoLado(int $id)
 {
+    return cvbAoLado("/comunicacao-visual/ordens/{$id}", 'cabecalho');
+}
+
+/** Abre a rota com `lado=1` no quadro de 576px (chave da moldura por stub) e espera a seção. */
+function cvbAoLado(string $rota, string $secao)
+{
     app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
     {
         public function __construct() {}
@@ -210,15 +216,16 @@ function cvbOsAoLado(int $id)
         }
     });
 
-    $page = visit('/_visreg-login/'.CVB_ADMIN.'?to='.urlencode("/comunicacao-visual/ordens/{$id}?lado=1"))->resize(576, 900);
+    $alvo = $rota.(str_contains($rota, '?') ? '&' : '?').'lado=1';
+    $page = visit('/_visreg-login/'.CVB_ADMIN.'?to='.urlencode($alvo))->resize(576, 900);
     for ($i = 0; $i < 40; $i++) {
-        if ($page->script("!!document.querySelector('[data-contract=\"cabecalho\"]')") === true) {
+        if ($page->script("!!document.querySelector('[data-contract=\"{$secao}\"]')") === true) {
             return $page;
         }
         $page->wait(0.25);
     }
 
-    throw new RuntimeException('A OS não montou no quadro ao lado.');
+    throw new RuntimeException("{$rota} não montou ({$secao}) no quadro ao lado.");
 }
 
 it('UC-CVOSF-08 · a 576px, sem o menu do sistema, a OS cabe sem rolagem lateral', function () {
@@ -253,4 +260,60 @@ it('UC-CVOSF-08 · a 576px, sem o menu do sistema, a OS cabe sem rolagem lateral
 
 it('UC-CVOSF-08 · a OS ao lado abre sem erro de JS e no axe', function () {
     cvbOsAoLado(cvbOs())->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
+});
+
+// ── O orçamento ao lado da conversa da Jana (UC-CVSAL-08) ─────────────────
+// A ficha do orçamento leva a `/comunicacao-visual?orcamento={id}`: a calculadora reabre o
+// orçamento. No quadro de 576px, sem o menu, ela tem de caber; o que vazar sai pelo nome.
+// Elemento dentro de contêiner que rola por dentro (tabela larga) não conta.
+
+/** Moldura, menu, rolagem lateral e o que passa da largura fora de contêiner com rolagem. */
+function cvbMedirAoLado($page): array
+{
+    return json_decode((string) $page->script(<<<'JS'
+        (() => {
+          const largura = document.documentElement.clientWidth;
+          const rolaPorDentro = (el) => {
+            for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+              if (getComputedStyle(a).overflowX !== 'visible') return true;
+            }
+            return false;
+          };
+          const vazam = [];
+          for (const el of document.querySelectorAll('body *')) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.right <= largura + 1) continue;
+            const pai = el.parentElement?.getBoundingClientRect();
+            if (pai && pai.right > largura + 1) continue;
+            if (rolaPorDentro(el)) continue;
+            vazam.push(`${el.tagName.toLowerCase()}${el.dataset.contract ? '[' + el.dataset.contract + ']' : ''}.${String(el.className).slice(0, 60)} → ${Math.round(r.right)}`);
+            if (vazam.length >= 8) break;
+          }
+          return JSON.stringify({
+            moldura: document.querySelector('[data-moldura]')?.getAttribute('data-moldura') ?? null,
+            menu: !!document.querySelector('aside.sb'),
+            rolagem: document.documentElement.scrollWidth > largura,
+            item: document.body.innerText.includes('Banner fachada E2E')
+              || [...document.querySelectorAll('input,textarea')].some((i) => (i.value || '').includes('Banner fachada E2E')),
+            vazam,
+          });
+        })()
+    JS), true);
+}
+
+it('UC-CVSAL-08 · o orçamento reaberto ao lado: sem menu, com o item, cabe em 576px', function () {
+    $link = cvbLinkDeAceite();
+    $m = cvbMedirAoLado(cvbAoLado("/comunicacao-visual?orcamento={$link['orcamento']}", 'calculadora'));
+
+    expect($m['moldura'])->toBe('lado')
+        ->and($m['menu'])->toBeFalse()
+        ->and($m['item'])->toBeTrue()
+        ->and($m['vazam'])->toBe([])
+        ->and($m['rolagem'])->toBeFalse();
+});
+
+it('UC-CVSAL-08 · o orçamento ao lado abre sem erro de JS e no axe', function () {
+    $link = cvbLinkDeAceite();
+    cvbAoLado("/comunicacao-visual?orcamento={$link['orcamento']}", 'calculadora')
+        ->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });
