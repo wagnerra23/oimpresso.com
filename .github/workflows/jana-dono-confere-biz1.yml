@@ -17,6 +17,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   ligar:
@@ -54,17 +55,26 @@ jobs:
           done; echo
           "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" || echo "warm-up SSH frio"
 
-      # Espera até 60 min: o deploy de a73d5e51 levou 38 min e a 1ª rodada (15 min) desistiu antes.
-      - name: Espera o deploy deste commit chegar ao servidor
+      # Espera pelo GitHub (sem SSH): o laço de SSH a cada 30 s dava "Connection timed out" em toda
+      # tentativa depois do warm-up (run 49433315469), embora o deploy tivesse terminado com sucesso.
+      - name: Espera o deploy deste commit terminar (pela API do GitHub)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          for i in $(seq 1 240); do
-            if "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $GITHUB_SHA HEAD"; then
-              echo "commit $GITHUB_SHA presente no servidor"; exit 0
-            fi
-            echo "ainda não chegou ($i/240)"; sleep 30
+          set -uo pipefail
+          for i in $(seq 1 80); do
+            c=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy.yml/runs?head_sha=$GITHUB_SHA&per_page=5" \
+                  --jq '[.workflow_runs[] | select(.conclusion=="success")] | length' 2>/dev/null || echo 0)
+            if [ "${c:-0}" -gt 0 ]; then echo "deploy de $GITHUB_SHA terminou com sucesso"; exit 0; fi
+            echo "deploy ainda não terminou ($i/80)"; sleep 90
           done
-          echo "::error::o commit não chegou ao servidor em 120 min — deploy não rodou"; exit 2
+          echo "::error::o deploy deste commit não terminou com sucesso em 120 min"; exit 2
+
+      - name: Confere uma vez que o commit está no servidor
+        run: |
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && git merge-base --is-ancestor $GITHUB_SHA HEAD" \
+            && echo "commit $GITHUB_SHA presente no servidor" \
+            || { echo "::error::deploy terminou mas o commit não está no HEAD do servidor"; exit 2; }
 
       - name: Confere o dono (só leitura)
         run: |
