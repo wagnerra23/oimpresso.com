@@ -342,6 +342,8 @@ o que mudou e pede para refazer o rascunho sobre o registro novo.
 
 **Regressão que defende:** dois jeitos de confirmar a mesma mudança.
 
+> **2026-12-15:** entregue. O orçamento pela conversa abre a calculadora preenchida ao lado no lugar do cartão; o caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-39).
+
 _2026-12-15 · primeira metade:_ a calculadora da gráfica abre preenchida por um rascunho da Jana
 (`/comunicacao-visual?rascunho={id}`, tipo `orcamento_grafica_novo`), com o preço por m² do cadastro de agora; o
 Salvar é o de sempre e fecha o rascunho. A segunda metade troca o cartão do UC-JUNICA-28 por esse rascunho aberto ao

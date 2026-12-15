@@ -190,3 +190,31 @@ it('UC-JUNICA-36 · sem rascunho da Jana o Salvar de sempre não muda: o total m
     cvnComo($this, $this->operador)->postJson('/comunicacao-visual/api/orcamentos', $payload + ['total_mostrado' => 1])
         ->assertStatus(201);
 });
+
+it('UC-JUNICA-39 [T0] · o rascunho que a Jana guarda abre ao lado só para quem pediu, sem valor, e leva à calculadora', function () {
+    $mat = ($this->material)($this->biz->id, 60.00);
+    $cli = ($this->contato)($this->biz->id);
+    // Como o orçamento pela conversa guarda: a saída do resolver, com o nome do material e sem preço.
+    $id = app(OrcamentoNovoDaJana::class)->guardar($this->biz->id, $this->operador->id, $cli, [
+        ['material_id' => $mat, 'material' => 'Lona', 'descricao' => 'Banner', 'largura_m' => 3.0, 'altura_m' => 1.5, 'quantidade' => 2, 'por_area' => false, 'acabamentos' => []],
+    ], 'Pedido na conversa');
+    $fichas = app(\Modules\Jana\Services\Modulos\FichasAoLado::class);
+    $colega = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->biz);
+    $soVer = $this->usuarioComPermissoes(['comvis.orcamento.view'], $this->biz);
+    $daOutra = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->outra);
+
+    $ficha = $fichas->abrir($this->operador, $this->biz->id, OrcamentoNovoDaJana::TIPO, $id);
+    $campos = collect($ficha->campos)->pluck('valor', 'chave')->all();
+    expect($ficha->href)->toBe("/comunicacao-visual?rascunho={$id}")
+        ->and($campos['cliente'])->toBe('Cliente fictício JANA')
+        ->and($campos['area'])->toBe('9,00 m²')
+        ->and($campos)->not->toHaveKey('valor')
+        ->and($fichas->abrir($colega, $this->biz->id, OrcamentoNovoDaJana::TIPO, $id))->toBeNull()
+        ->and($fichas->abrir($soVer, $this->biz->id, OrcamentoNovoDaJana::TIPO, $id))->toBeNull()
+        ->and($fichas->abrir($daOutra, $this->outra->id, OrcamentoNovoDaJana::TIPO, $id))->toBeNull();
+
+    // A calculadora abre com o mesmo rascunho, o preço do cadastro e nada gravado.
+    $tela = cvnTela($this, $this->operador, $id);
+    expect($tela['itens'][0])->toMatchArray(['material_id' => $mat, 'largura_m' => 3.0, 'altura_m' => 1.5, 'quantidade' => 2, 'preco_unitario_m2' => 60.0])
+        ->and(DB::table('jana_rascunhos')->where('id', $id)->value('estado'))->toBe('aberto');
+});

@@ -566,3 +566,69 @@ it('UC-JUNICA-28 · [T0] a ferramenta usa empresa e usuário da conversa, ignora
     expect($regra->podeUsar('quanto fica 10m² de adesivo vinil pra Gráfica Alfa?'))->toBeFalse()
         ->and($regra->podeGuardar('qualquer frase', [(object) ['name' => 'OrcamentoPelaConversaTool']]))->toBeFalse();
 });
+
+/** Dublê do GrowthBook com a calculadora ao lado ligada (UC-JUNICA-39): as chaves do orçamento, da tela e do rascunho. */
+function opcChaveAoLado(array $empresas): void
+{
+    app()->instance(FeatureFlagService::class, new class($empresas) extends FeatureFlagService
+    {
+        public function __construct(private array $empresas) {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return in_array($flag, [
+                OrcamentoNaConversa::CHAVE,
+                \Modules\Jana\Http\Controllers\TelaUnicaController::CHAVE,
+                \Modules\Jana\Services\Ai\RegistrosCitados::CHAVE,
+                \Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool::CHAVE,
+            ], true) && in_array((int) ($attrs['business_id'] ?? 0), $this->empresas, true);
+        }
+    });
+}
+
+it('UC-JUNICA-39 · [T0] com a calculadora ao lado, o pedido guarda o rascunho e abre a calculadora: sem cartão e nada gravado', function () {
+    $tabela = require base_path('database/migrations/2026_12_19_100000_create_jana_rascunhos_table.php');
+    $tabela->up();
+    try {
+        opcChaveAoLado([98]);
+        $json = (string) (new OrcamentoPelaConversaTool(98, 7))->handle(new ToolRequest([
+            'cliente' => 'João Silva',
+            'itens'   => [['material' => 'lona', 'descricao' => 'Banner', 'largura_m' => 3, 'altura_m' => 1.5, 'quantidade' => 2, 'acabamentos' => ['ilhós'], 'preco_unitario_m2' => 1.0]],
+        ]));
+        $r = json_decode($json, true);
+
+        $rascunho = DB::table('jana_rascunhos')->where('business_id', 98)->where('user_id', 7)->where('estado', 'aberto')->first();
+        expect($r['cartoes'])->toBe([])
+            ->and($r['abrir'])->toBe(['tipo' => 'orcamento_grafica_novo', 'id' => (int) $rascunho->id])
+            ->and($r['resposta'])->toContain('João Silva')->toContain('Nada foi gravado')->not->toContain('R$')
+            ->and($r['lembrete'])->toContain('calculadora ao lado')
+            // A conversa abre a calculadora sozinha: o `abrir` é lido do resultado da ferramenta, não do texto da IA.
+            ->and(\Modules\Jana\Services\Ai\RegistrosCitados::doResultado('OrcamentoPelaConversaTool', $json))
+            ->toBe([['tipo' => 'orcamento_grafica_novo', 'id' => (int) $rascunho->id, 'abrir' => true]])
+            ->and(Tarefa::query()->count())->toBe(0)
+            ->and(opcGravados(98))->toBe(0);
+
+        // O rascunho guarda só ids, medidas e quantidades: o preço que a IA mandou (1,00) não entra.
+        $itens = json_decode((string) $rascunho->campos, true)[0]['itens'];
+        expect(json_decode((string) $rascunho->campos, true)[0]['cliente_id'])->toBe(30)
+            ->and($itens)->toBe([[
+                'material_id' => 1, 'descricao' => 'Banner', 'largura_m' => 3.0, 'altura_m' => 1.5, 'quantidade' => 2,
+                'acabamentos' => [['acabamento_id' => 1]],
+            ]]);
+
+        // Dois caminhos para o mesmo valor: a calculadora (itens do rascunho + preço do cadastro de agora, como a tela
+        // manda ao conferir) dá o total que o cartão daria. À mão: 9 m² × 50,00 + 2 ilhós × 0,80 = 451,60.
+        $naTela = app(\Modules\ComunicacaoVisual\Services\OrcamentoCalculator::class)->calcular([
+            'data_emissao' => now()->toDateString(), 'data_validade' => null, 'contato_id' => 30, 'vendedor_id' => 7, 'observacoes' => null,
+            'itens' => array_map(fn (array $i) => $i + ['preco_unitario_m2' => 50.00], $itens),
+        ], 98);
+        $cv = app(OrcamentoPelaConversa::class);
+        expect($naTela['total'])->toBe(451.6)
+            ->and($cv->calcular(98, 30, 7, $cv->resolver(98, opcBanners()['itens'])['itens'])['total'])->toBe($naTela['total']);
+
+        // Só na empresa com as chaves: na 99 segue o cartão.
+        expect(opcMontarCartao(99, 9, ['cliente' => 'João Silva', 'itens' => [['material' => 'lona', 'largura_m' => 1, 'altura_m' => 1]]])['cartoes'])->toHaveCount(1);
+    } finally {
+        $tabela->down();
+    }
+});
