@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 10
+charter_version: 11
 permissao: jana.access
 ---
 
@@ -49,6 +49,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.
 - Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
+- Enquanto a IA não responde, uma faixa logo abaixo da barra diz que a Jana não consegue responder e desde quando.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 
 ## Non-Goals
