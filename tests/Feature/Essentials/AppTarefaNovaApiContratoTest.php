@@ -122,16 +122,25 @@ it('Tier 0: com permissão, a lista de responsáveis só traz gente da empresa d
     expect($ids)->toContain((int) $eu->id)->and($ids)->not->toContain((int) $intruso->id);
 });
 
-it('título curto ou prazo fora do formato → 422; empresa sem o módulo de tarefas → 403', function () {
+it('título curto ou prazo fora do formato → 422', function () {
     $eu = appNovaUsuario((int) $this->tenant->id, 'Ana');
     Passport::actingAs($eu, [], 'api');
 
     $this->postJson('/api/app/tarefas', ['titulo' => 'ab'])->assertStatus(422);
     $this->postJson('/api/app/tarefas', ['titulo' => 'Tarefa válida', 'prazo' => '15/12/2026'])->assertStatus(422);
+});
 
+it('empresa sem o módulo de tarefas → 403 e nada gravado', function () {
+    // O mock troca ANTES da primeira requisição: a rota guarda o controller (e o ModuleUtil
+    // do construtor) depois da primeira chamada, e uma troca no meio do teste não teria efeito.
     $mu = Mockery::mock(ModuleUtil::class)->makePartial();
     $mu->shouldReceive('hasThePermissionInSubscription')->andReturn(false);
     app()->instance(ModuleUtil::class, $mu);
+    $eu = appNovaUsuario((int) $this->tenant->id, 'Ana');
+    Passport::actingAs($eu, [], 'api');
+    $antes = DB::table('essentials_to_dos')->where('business_id', (int) $this->tenant->id)->count();
+
     $this->postJson('/api/app/tarefas', ['titulo' => 'Tarefa válida'])->assertForbidden()->assertJsonPath('erro', 'sem_permissao');
+    expect(DB::table('essentials_to_dos')->where('business_id', (int) $this->tenant->id)->count())->toBe($antes);
     $this->getJson('/api/app/tarefas/responsaveis')->assertForbidden();
 });
