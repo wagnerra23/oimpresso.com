@@ -5,7 +5,8 @@ import type { RegistroLigado } from './motor';
 
 export const MAX_ABAS = 3;
 
-export type AbasDaConversa = { abas: RegistroLigado[]; ativa: string | null };
+/** `ultima`: a aba que estava à vista antes de esconder, para o celular voltar a ela (UC-JUNICA-40). */
+export type AbasDaConversa = { abas: RegistroLigado[]; ativa: string | null; ultima?: string | null };
 
 export const SEM_ABAS: AbasDaConversa = { abas: [], ativa: null };
 
@@ -29,6 +30,12 @@ export function fecharAba(e: AbasDaConversa, k: string): AbasDaConversa {
 }
 
 /** Tira o registro da vista (voltar, fechar o painel, abrir Tarefas) sem perder as abas. */
-export const esconder = (e: AbasDaConversa): AbasDaConversa => ({ ...e, ativa: null });
+export const esconder = (e: AbasDaConversa): AbasDaConversa => ({ ...e, ativa: null, ultima: e.ativa ?? e.ultima ?? null });
+
+/** Volta à tela escondida: a última que estava à vista, ou a mais recente se ela já foi fechada (UC-JUNICA-40). */
+export function reabrir(e: AbasDaConversa): AbasDaConversa {
+  const ultima = e.abas.find((a) => chaveDe(a) === e.ultima) ?? e.abas[e.abas.length - 1];
+  return ultima ? { ...e, ativa: chaveDe(ultima) } : e;
+}
 
 export const ativaDe = (e: AbasDaConversa) => e.abas.find((a) => chaveDe(a) === e.ativa) ?? null;

@@ -348,3 +348,5 @@ fica para o primeiro registro cuja tela saiba voltar.
 perde o rascunho.
 
 **Regressão que defende:** a tela espremida ao lado da conversa num celular.
+
+> **2026-12-15:** entregue. O caso vivo, com o botão "Tela" que volta à tela escondida, está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-40).
