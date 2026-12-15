@@ -5,7 +5,7 @@
 > chat web (`/ia/unica`) no chat do app, com aprovação pelo celular.
 
 `GET /api/app/motor/cartoes` →
-`200 { cartoes:[Cartao], hoje:int, total:int, envio_ligado:bool, motivos_recusa:[{ chave, rotulo }] }`.
+`200 { cartoes:[Cartao], hoje:int, total:int, envio_ligado:bool, hora_resumo:"HH:MM", motivos_recusa:[{ chave, rotulo }] }` (`hora_resumo`: o app agenda nela a notificação local do resumo, ADR 0428).
 
 - `Cartao` é o mesmo da tela do motor (`MotorController::cartao`): `id`, `titulo`, `acao`, `cliente`,
   `cliente_id`, `rs_em_jogo`, `aviso` (`imediato`|`resumo`|`lista`), `mensagem` (`status`, `texto`, `hash`,

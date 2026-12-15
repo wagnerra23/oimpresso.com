@@ -231,6 +231,7 @@ it('UC-MOTOR-450 · o dono recebe só os cartões da empresa dele, com a mensage
 
     expect($r->json('total'))->toBe(2)
         ->and($r->json('hoje'))->toBe(1)
+        ->and($r->json('hora_resumo'))->toMatch('/^\d{2}:\d{2}$/')
         ->and($r->json('cartoes.0.id'))->toBe((int) $t->id)
         ->and($r->json('cartoes.0.mensagem.status'))->toBe('pronto')
         ->and($r->json('cartoes.0.mensagem.destinatario.celular'))->toBe('(••) •••••-1234')

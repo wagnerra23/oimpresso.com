@@ -19,7 +19,7 @@ use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 
 /**
  * Os cartões do motor no app das lojas (Jana no app: conversa e topo do Início). Contrato:
- * GET  /api/app/motor/cartoes            → { cartoes, hoje, total, envio_ligado, motivos_recusa }
+ * GET  /api/app/motor/cartoes            → { cartoes, hoje, total, envio_ligado, hora_resumo, motivos_recusa }
  * POST /api/app/motor/{tarefa}/decidir   → { ok, status, mensagem, desfazer_ate }
  * GET  /api/app/motor/historico?dias=7|30 → { decisoes, dias }  (as já decididas, com o estado de cada uma)
  * POST /api/app/motor/{tarefa}/desfazer  → { ok, mensagem }       (na janela de desfazer, como na web)
@@ -74,6 +74,10 @@ class AppMotorController extends MotorController
                 'hoje'           => $cartoes->filter(static fn (array $c): bool => in_array($c['aviso'], ['imediato', 'resumo'], true))->count(),
                 'total'          => $total,
                 'envio_ligado'   => app(ChaveDeEnvio::class)->ligado($businessId),
+                // Hora do resumo da manhã (HH:MM, fuso da empresa): o app agenda a notificação local nela (ADR 0428).
+                'hora_resumo'    => \Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular::horaDoResumo(
+                    \Modules\Forja\Entities\Motor\Politica::query()->where('business_id', $businessId)->value('hora_resumo')
+                ),
                 'motivos_recusa' => array_map(fn (string $k, string $v) => ['chave' => $k, 'rotulo' => $v], array_keys(DecisaoDoDono::MOTIVOS), DecisaoDoDono::MOTIVOS),
             ], 200, ['Cache-Control' => 'no-store']);
         });
