@@ -1025,6 +1025,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-15: rodar o teste das telas da onda F fora de produção; prod não tem usuário em 98/99 e o staging do CT 100 não é alcançável desta sessão"
+    },
+    "ponto-prod-check.yml": {
+      "nome": "Ponto — conferência só leitura em produção (tabela nova, padrão sem ajuste, bundle e telas GET por dentro do Laravel como usuário em memória da empresa 98) quando o arquivo chega ao main; não grava nada",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15 'confere as telas do Ponto em produção' após #12460/#12462; a sessão não tem SSH nem login e a empresa 98 não tem usuário em produção"
     }
   }
 }
