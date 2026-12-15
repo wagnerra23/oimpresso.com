@@ -78,7 +78,7 @@ function coraInput(array $extra = []): EmitirCobrancaInput
         'idempotencyKey' => 'sale:cora-001',
         'multa'          => ['percentual' => 2],
         'juros'          => ['percentual' => 1],
-        'meta'           => ['payer_cpf_cnpj' => '529.982.247-25', 'payer_name' => 'Maria Teste', 'payer_email' => 'maria@exemplo.test'],
+        'meta'           => ['payer_cpf_cnpj' => '529.982.247-25', 'payer_name' => 'Maria Teste', 'payer_email' => 'maria@exemplo.test'], // pii-allowlist — CPF fictício de teste (dígito verificador válido, gerado)
     ], $extra));
 }
 
