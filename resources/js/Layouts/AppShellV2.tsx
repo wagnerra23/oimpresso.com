@@ -86,6 +86,7 @@ const TOPNAV_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 import { useAutoModuleNav } from '@/Hooks/usePageProps';
+import { avisarQueAtualizou } from '@/Lib/tela-ao-lado';
 import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
@@ -277,6 +278,11 @@ export default function AppShellV2({
       const visita = evento.detail.visit;
       visita.headers = { ...visita.headers, 'X-Moldura': 'lado' };
     });
+  }, [aoLado]);
+  // Salvou e recarregou dentro do quadro: avisa o painel, que conta à conversa o que mudou (UC-JUNICA-33).
+  useEffect(() => {
+    if (!aoLado) return undefined;
+    return router.on('success', () => avisarQueAtualizou());
   }, [aoLado]);
   // [W] 2026-11-19: os itens de admin de plataforma (Módulos, Backup, CMS...)
   // viram sub-itens do "Super Admin" da PLATAFORMA. Os que sobram (sem o item
