@@ -467,7 +467,7 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 
 > owner: — · priority: p1 · estimate: 4h · type: story
 
-**Implementado em:** `Modules/Ponto/Http/Controllers/EscalaController.php` · `resources/js/Pages/Ponto/Escalas/_components/TurnosEditor.tsx` · `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php` — `PUT /ponto/escalas/{id}/turnos` troca o conjunto de turnos; editor na edição da escala (UC-ESCF-04..06)
+**Implementado em:** `Modules/Ponto/Http/Controllers/EscalaController.php` · `resources/js/Pages/Ponto/Escalas/_components/TurnosEditor.tsx` · `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php` — troca o conjunto de turnos da escala; editor na edição (UC-ESCF-04..06)
 **Testado em:** `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php`
 
 **Como** gestor de RH,

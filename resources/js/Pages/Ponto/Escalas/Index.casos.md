@@ -18,6 +18,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 >
 > **Status:** ✅ verde na lane · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ vermelho.
 
+> **2026-12-14 (US-PONTO-021):** a nota da lista deixou de dizer que os turnos são "leitura aqui e edição em fase posterior"; agora aponta para o editor na tela da escala (`Form.casos.md` UC-ESCF-04..06). Nenhum UC desta lista mudou.
+
 ## Rastreabilidade
 
 | UC | Caso de uso | Prio | Âncora | Teste | Status |

@@ -266,7 +266,7 @@ export default function EscalasIndex({ escalas }: Props) {
               <Info aria-hidden />
               <AlertDescription>
                 Os turnos por dia da semana (entrada, saída para almoço, retorno, saída) são editados na
-                tela de cada escala: clique no nome da escala.
+                tela de cada escala: abra a escala pelo nome.
               </AlertDescription>
             </Alert>
           </div>

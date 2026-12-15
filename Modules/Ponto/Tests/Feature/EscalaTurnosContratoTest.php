@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Ponto\Entities\Escala;
 use Modules\Ponto\Tests\Feature\PontoTestCase;
-use Tests\Support\WithSeededTenant;
 
 uses(PontoTestCase::class);
 
@@ -17,13 +16,17 @@ uses(PontoTestCase::class);
  *
  *   Escalas/Form.casos.md → UC-ESCF-04..06
  *
- * Empresa de teste 98 (WithSeededTenant::SEEDED_TENANT_ID) e o adversário fictício 99
+ * Empresa de teste 98 (tenant semeado pelo pest-mysql-setup) e o adversário fictício 99
  * (PontoTestCase::BIZ_ALHEIO_FICTICIO). Nunca 1 nem 4.
  *
  * Asserts sobre o ESTADO GRAVADO em `ponto_escala_turnos`, não sobre o status HTTP.
  *
+ * @covers-us US-PONTO-021
+ *
  * @see \Modules\Ponto\Http\Controllers\EscalaController::turnos
  */
+
+const ESCT_BIZ_TESTE = 98;
 
 const ESCT_MARCADOR = 'SDD-ESCTURNOS-CONTRATO';
 
@@ -67,7 +70,7 @@ function esctTurnos(int $escalaId): array
 beforeEach(function () {
     esctPrecisaDe();
 
-    $this->business = Business::query()->whereKey(WithSeededTenant::SEEDED_TENANT_ID)->first();
+    $this->business = Business::query()->whereKey(ESCT_BIZ_TESTE)->first();
     if (! $this->business) {
         $this->markTestSkipped('Empresa de teste 98 ausente (seed do pest-mysql-setup).');
     }
