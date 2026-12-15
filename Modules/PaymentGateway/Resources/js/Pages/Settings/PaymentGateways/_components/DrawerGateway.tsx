@@ -401,29 +401,51 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                 </>
               )}
               {d.key === 'c6' && (
-                <div className="grid grid-cols-3 gap-3">
-                  <Field label="Agência">
+                <>
+                  <Field label="Client ID (atualizar)">
                     <input
-                      value={config.agencia ?? ''}
-                      onChange={e => setConfigField('agencia', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      value={config.client_id ?? ''}
+                      onChange={e => setConfigField('client_id', e.target.value)}
+                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
                     />
                   </Field>
-                  <Field label="Conta">
+                  <Field label="Client Secret (atualizar)">
                     <input
-                      value={config.conta ?? ''}
-                      onChange={e => setConfigField('conta', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      type="password"
+                      value={config.client_secret ?? ''}
+                      onChange={e => setConfigField('client_secret', e.target.value)}
+                      placeholder="•••••••••••••••• (digite novo pra trocar)"
+                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
                     />
                   </Field>
-                  <Field label="Código cliente">
+                  <div className="grid grid-cols-2 gap-3">
+                    <FileField
+                      label="Certificado .crt (substituir)"
+                      accept=".crt,.pem,.cer"
+                      onFile={setCertFile}
+                      selectedFileName={certFile?.name}
+                      hint="O arquivo do C6 vem sem extensão: renomeie para .crt"
+                    />
+                    <FileField
+                      label="Chave .key (substituir)"
+                      accept=".key,.pem"
+                      onFile={setKeyFile}
+                      selectedFileName={keyFile?.name}
+                      hint="Renomeie para .key · nunca exibida"
+                    />
+                  </div>
+                  <Field label="Chave Pix aleatória (opcional)">
                     <input
-                      value={config.codigo_cliente ?? ''}
-                      onChange={e => setConfigField('codigo_cliente', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      value={config.pix_chave_evp ?? ''}
+                      onChange={e => setConfigField('pix_chave_evp', e.target.value)}
+                      placeholder="cadastrada no C6 · põe o Pix no boleto"
+                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
                     />
                   </Field>
-                </div>
+                  <div className="bg-stone-50 border border-stone-200 rounded p-2.5 text-[10.5px] text-stone-700">
+                    O C6 exige o certificado em toda chamada, inclusive no sandbox. Carteira 21 no sandbox e 15 em produção.
+                  </div>
+                </>
               )}
               {d.key === 'asaas' && (
                 <Field label="API Key (atualizar)">

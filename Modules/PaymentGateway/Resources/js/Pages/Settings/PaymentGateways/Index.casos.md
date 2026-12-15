@@ -111,6 +111,13 @@ last_run: "2026-12-09"
 - **Regressão que defende:** qualquer usuário logado trocando `api_key`/`webhook_secret`, apagando credencial ou subindo retorno CNAB que dá baixa em cobrança (auditoria L0, 2026-11-19).
 - **Status: 🧪** sem veredito.
 
+## UC-PGSET-09 · Cadastrar o C6 com as credenciais da API
+- **Persona:** dono da empresa que recebeu do C6 o acesso de parceiro (client_id, client_secret, certificado e chave) e quer emitir boleto com Pix pelo C6.
+- **Aceite:** Dado o wizard Novo gateway com o driver C6 · Quando chego nas credenciais · Então o formulário pede Client ID, Client Secret (campo de senha), certificado .crt, chave .key e chave Pix aleatória opcional, e não pede agência/conta/código do cliente; ao criar, os campos vão em `config_json` e os dois arquivos em `cert_file`/`key_file`.
+- **Teste:** `tests/js/paymentgateway-c6-credencial.test.tsx` — `UC-PGSET-09 — credencial do C6` (2 casos; falha com o formulário antigo).
+- **Regressão que defende:** voltar a pedir os campos do CNAB para o C6, o que deixa a credencial sem como autenticar na API.
+- **Status: 🧪** sem veredito.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -128,6 +135,7 @@ last_run: "2026-12-09"
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-15 · [W+C] Driver C6 pela API oficial (Bolepix v2, mTLS): as credenciais do C6 no wizard e no painel passam a ser client_id/secret + certificado + chave Pix; novo `UC-PGSET-09` com teste de tela.
 - 2026-11-19 · [CC] Auditoria PaymentGateway lote 4.1: status dos 7 UC de 🧪 para ✅ pelo veredito do run 43956364526 (a lane de PR roda o contrato desde 2026-10-28); E2E de navegador + axe criado para os 7.
 - 2026-11-19 · [CC] Auditoria PaymentGateway L0: grupo de rotas `settings.` passa a exigir `can:business_settings.access`; novo `UC-PGSET-08` com teste de 403 + controle positivo por verbo.
 - 2026-09-23 · [CL] Prontidão thread 05: 5 bullets do backlog + 2 anti-hooks do charter promovidos a `UC-PGSET-01..07`, citados por `tests/Feature/PaymentGateway/PaymentGatewaysSettingsContratoTest.php` (tenant 98). Health check, ações de linha, wizard e warn PesaPal seguem no backlog.
