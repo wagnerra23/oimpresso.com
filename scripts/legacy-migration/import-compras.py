@@ -8,9 +8,9 @@ medidos (Extreme 1545, Sabor Brasil 1514, Produart 1474) é NF_ENTRADA. Um banco
 tabela só, então a mesma nota não entra duas vezes; compra gravada antes pela tabela antiga
 e ligada à nova (CODNOTA_FISCAL_ENTRADA) é reaproveitada.
 
-De NF_ENTRADA entram NOTA FISCAL, NOTA SIMPLES e ENTRADA DE MERCADORIA, ativas. O resto
-(CT-e, serviço de transporte, saída, inativas...) fica fora e é contado no relatório.
-Finalizada no Delphi (DT_FATURAMENTO) → status received; aberta → pending.
+Os dados vão como estão: toda nota de NF_ENTRADA entra, de qualquer tipo. O tipo do Delphi
+vai em transactions.sub_type (um para um, ver SUB_TYPE_POR_TIPO) e DT_FATURAMENTO em
+invoiced_at. Finalizada → status received; aberta → pending; inativa (ATIVO='N') → draft.
 Item cujo produto não existe vai para itens_historico_texto (decisão [W] 2026-12-15, 2A).
 
 UPSERT idempotente via (business_id, ref_no=NOTA_FISCAL_ENTRADA.CODIGO).
@@ -141,18 +141,22 @@ NF_ENTRADA_COMO_NFE = {
     "DT_FATURAMENTO": "DT_FATURAMENTO", "PESSOA_RESPONSAVEL_CODIGO": "PESSOA_CODIGO",
     "CODNOTA_FISCAL_ENTRADA": "CODNOTA_FISCAL_ENTRADA",
 }
-# O próprio Delphi trata estes tipos como compra (finaliza no estoque e no financeiro).
-# CT-e, serviço de transporte, saída, transferência, conserto, devolução, solicitação e
-# cotação ficam fora e são contados: a regra deles é decisão do [W].
-TIPOS_COMPRA = {"NOTA FISCAL", "NOTA SIMPLES", "ENTRADA DE MERCADORIA"}
+# Os dados vão como estão: toda nota de NF_ENTRADA entra, de qualquer tipo, ativa ou não.
+# O tipo do Delphi (lista fixa da tela de compra) vira transactions.sub_type, um para um,
+# para a nota poder ser separada depois sem perder o que ela era.
+SUB_TYPE_POR_TIPO = {
+    "NOTA FISCAL": "nota_fiscal", "NOTA SIMPLES": "nota_simples", "ENTRADA DE MERCADORIA": "entrada",
+    "SAÍDA DE MERCADORIA": "saida", "TRANSFERÊNCIA": "transferencia", "CONHECIMENTO DE TRANSPORTE": "cte",
+    "NOTA DE SERVIÇO DE TRANSPORTE": "nfs_transporte", "SOLICITAÇÃO DE COMPRA": "solicitacao",
+    "COTAÇÃO DE COMPRA": "cotacao", "REMESSA DE CONSERTO": "remessa_conserto",
+    "RETORNO DE CONSERTO": "retorno_conserto", "DEVOLUÇÃO": "devolucao",
+}
 
 
-def motivo_fora(nf: dict) -> str | None:
-    """None se a nota de NF_ENTRADA entra como compra; senão, o motivo de ficar fora."""
-    if (nf.get("ATIVO") or "S").strip().upper() == "N":  # "Excluir" no Delphi só marca ATIVO='N'
-        return "inativa"
-    tipo = (nf.get("TIPO") or "").strip().upper()
-    return None if tipo in TIPOS_COMPRA else f"tipo {tipo or '(vazio)'}"
+def sub_type_da_nota(tipo) -> str | None:
+    """TIPO do Delphi → sub_type. Tipo fora da lista vai como está (cabe 20 caracteres)."""
+    t = (tipo or "").strip().upper()
+    return SUB_TYPE_POR_TIPO.get(t, t[:20] or None)
 
 
 def nf_entrada_como_nfe(nf: dict) -> dict:
@@ -253,7 +257,10 @@ def redact_cnpj_prefix(cnpj: str | None) -> str | None:
 
 def derive_status(nfe: dict) -> str:
     """NF_SITUACAO / SITUACAO Delphi → transactions.status."""
-    if "DT_FATURAMENTO" in nfe:  # NF_ENTRADA: finalizada no Delphi = estoque e financeiro lançados
+    if "DT_FATURAMENTO" in nfe:  # NF_ENTRADA
+        if (nfe.get("ATIVO") or "S").strip().upper() == "N":  # "Excluir" no Delphi só marca ATIVO='N'
+            return "draft"  # como a venda inativa (import-vendas)
+        # finalizada no Delphi = estoque e financeiro lançados
         return "received" if nfe["DT_FATURAMENTO"] else "pending"
     situ = (nfe.get("NF_SITUACAO") or nfe.get("SITUACAO") or "").upper()
     if "CANCEL" in situ or "INATIVO" in situ:
@@ -322,7 +329,9 @@ def map_nfe_to_transaction(
         "total_before_tax": final_total,
         "discount_amount": discount,
         "shipping_charges": frete,
-        "additional_notes": normalize_str(nfe.get("OBSERVACAO"), 1000),
+        "additional_notes": normalize_str(nfe.get("OBSERVACAO")),  # TEXT: vai inteira
+        "sub_type": sub_type_da_nota(nfe.get("TIPO")),
+        "invoiced_at": nfe.get("DT_FATURAMENTO"),
         "created_by": created_by,
         # NOT NULL no schema UltimatePOS — fallbacks seguros
         "essentials_duration": 0,
@@ -370,10 +379,6 @@ def map_nfep_to_purchase_line(
         "descricao_fallback": normalize_str(nfep.get("DESCRICAO"), 100),
     }
 
-    if quant <= 0:
-        audit["status"] = "skipped_quant_zero"
-        return None, audit
-
     lookup = product_lookup.get(cod_produto) if cod_produto else None
     if not lookup:
         # Decisão [W] 2026-12-15 (2A): item sem produto fica só como texto, fora de purchase_lines.
@@ -381,7 +386,7 @@ def map_nfep_to_purchase_line(
         return {
             "legacy_codigo": str(nfep.get("CODIGO") or "").strip()[:40],
             "codigo_produto": cod_produto,
-            "descricao": (normalize_str(nfep.get("DESCRICAO"), 255) or cod_produto or "(sem descrição)"),
+            "descricao": (normalize_str(nfep.get("DESCRICAO"), 255) or cod_produto or ""),
             "quantidade": quant,
             "unidade": normalize_str(nfep.get("UNIDADE"), 20),
             "valor_unitario": valor_compra,
@@ -494,10 +499,10 @@ def main() -> int:
         "nfe_sem_contact": 0,
         "nfep_lidos": 0,
         "nfep_inserts": 0,
-        "nfep_skipped_quant_zero": 0,
         "nfep_historico_texto": 0,
         "nfe_adotadas": 0,
-        "nfe_fora": {},
+        "nfe_por_tipo": {},
+        "nfe_inativas": 0,
         "errors": 0,
     }
 
@@ -732,10 +737,9 @@ def main() -> int:
                 nfe = dict(zip(col_names_nfe, row_nfe))
 
                 if fonte == "nf_entrada":
-                    motivo = motivo_fora(nfe)
-                    if motivo:
-                        stats["nfe_fora"][motivo] = stats["nfe_fora"].get(motivo, 0) + 1
-                        continue
+                    tipo = (nfe.get("TIPO") or "").strip() or "(vazio)"
+                    stats["nfe_por_tipo"][tipo] = stats["nfe_por_tipo"].get(tipo, 0) + 1
+                    stats["nfe_inativas"] += (nfe.get("ATIVO") or "S").strip().upper() == "N"
                     ps = pessoas.get(str(nfe.get("PESSOA_RESPONSAVEL_CODIGO") or "").strip(), (None, None))
                     nfe = nf_entrada_como_nfe(nfe | {"PS_CNPJCPF": ps[0], "PS_RAZAOSOCIAL": ps[1]})
                 elif (nfe.get("ATIVO") or "S").upper() == "N":
@@ -777,8 +781,7 @@ def main() -> int:
                         for nfep in ler_itens(fb_con, cols_existentes_nfep, nfe["CODIGO"]):
                             stats["nfep_lidos"] += 1
                             _, line_audit = map_nfep_to_purchase_line(nfep, 0, product_lookup)
-                            chave = {"ok": "nfep_inserts", "historico_texto": "nfep_historico_texto",
-                                     "skipped_quant_zero": "nfep_skipped_quant_zero"}[line_audit["status"]]
+                            chave = {"ok": "nfep_inserts", "historico_texto": "nfep_historico_texto"}[line_audit["status"]]
                             stats[chave] += 1
                 else:
                     # contact_id é NOT NULL FK em transactions — skip se NULL
@@ -855,9 +858,6 @@ def main() -> int:
                                 line_data, line_audit = map_nfep_to_purchase_line(
                                     nfep, transaction_id, product_lookup,
                                 )
-                                if line_audit["status"] == "skipped_quant_zero":
-                                    stats["nfep_skipped_quant_zero"] += 1
-                                    continue
                                 if line_audit["status"] == "historico_texto":
                                     h = line_data
                                     wcur.execute(
@@ -971,8 +971,10 @@ def main() -> int:
     print("\n== Relatório ==")
     print(f"  Fonte                   : {tabela}")
     print(f"  NFE lidas               : {stats['nfe_lidas']}")
-    for motivo, n in sorted(stats["nfe_fora"].items()):
-        print(f"    fora ({motivo}): {n}")
+    for tipo, n in sorted(stats["nfe_por_tipo"].items()):
+        print(f"    tipo {tipo}: {n}")
+    if stats["nfe_por_tipo"]:
+        print(f"    inativas (entram como draft): {stats['nfe_inativas']}")
     print(f"    com contact (código)  : {stats.get('nfe_com_contact_codigo', 0)}")
     print(f"    com contact (CNPJ)    : {stats['nfe_com_contact_cnpj']}")
     print(f"    com contact (NAME)    : {stats['nfe_com_contact_name']}")
@@ -984,7 +986,6 @@ def main() -> int:
     print(f"  NF_ENTRADA_PRODUTOS lid : {stats['nfep_lidos']}")
     print(f"  purchase_lines INSERT   : {stats['nfep_inserts']}")
     print(f"  só texto (sem produto)  : {stats['nfep_historico_texto']}")
-    print(f"  skipped (quant zero)    : {stats['nfep_skipped_quant_zero']}")
     print(f"  NFE reaproveitada (tabela antiga): {stats['nfe_adotadas']}")
     print(f"  Errors                  : {stats['errors']}")
     print(f"\n[OK] Compras concluido (v{IMPORTER_VERSION}, target={args.target})")

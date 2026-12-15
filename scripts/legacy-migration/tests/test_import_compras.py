@@ -55,34 +55,37 @@ class ImportCompras(unittest.TestCase):
         self.assertEqual(codigo, 0, saida)
         return saida
 
-    def test_le_nf_entrada_e_deixa_fora_ct_e_e_inativa_contando(self):
+    def test_toda_nota_entra_como_esta_com_tipo_e_situacao(self):
         self.banco([nota("1-1"), nota("2-1", finalizada=False), nota("3-1", tipo="CONHECIMENTO DE TRANSPORTE"),
-                    nota("4-1", ativo="N"), nota("5-1", tipo="NOTA SIMPLES")],
+                    nota("4-1", ativo="N"), nota("5-1", tipo="SAÍDA DE MERCADORIA"), nota("6-1", tipo="TIPO NOVO")],
                    [(1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2"), (2, "3-1", "LONA", 1, 5, 5, "Frete", "UN")])
         saida = self.rodar()
-        self.assertEqual(self.oi.ver("SELECT business_id, type, ref_no, status, contact_id FROM transactions ORDER BY ref_no"),
-                         [(BIZ, "purchase", "1-1", "received", 5), (BIZ, "purchase", "2-1", "pending", 5),
-                          (BIZ, "purchase", "5-1", "received", 5)])
-        self.assertEqual(self.oi.ver("SELECT product_id, variation_id, quantity FROM purchase_lines"), [(10, 100, 2.0)])
+        self.assertEqual(self.oi.ver("SELECT ref_no, sub_type, status, invoiced_at, contact_id FROM transactions "
+                                     "WHERE business_id = 98 AND type = 'purchase' ORDER BY ref_no"),
+                         [("1-1", "nota_fiscal", "received", "2026-11-04", 5), ("2-1", "nota_fiscal", "pending", None, 5),
+                          ("3-1", "cte", "received", "2026-11-04", 5), ("4-1", "nota_fiscal", "draft", "2026-11-04", 5),
+                          ("5-1", "saida", "received", "2026-11-04", 5), ("6-1", "TIPO NOVO", "received", "2026-11-04", 5)])
+        self.assertEqual(self.oi.ver("SELECT product_id, variation_id, quantity FROM purchase_lines ORDER BY id"),
+                         [(10, 100, 2.0), (10, 100, 1.0)])
         self.assertIn("Fonte                   : NF_ENTRADA", saida)
-        self.assertIn("fora (tipo CONHECIMENTO DE TRANSPORTE): 1", saida)
-        self.assertIn("fora (inativa): 1", saida)
+        self.assertIn("tipo CONHECIMENTO DE TRANSPORTE: 1", saida)
+        self.assertIn("inativas (entram como draft): 1", saida)
 
     def test_item_sem_produto_vai_para_o_historico_e_rodar_de_novo_nao_duplica(self):
         # PS2 existe só em OUTRA empresa: não pode ser usado aqui.
         self.banco([nota("1-1")], [(1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2"),
                                    (2, "1-1", "PS2", 3, 4, 12, "Placa PS 2mm", "UN"),
-                                   (3, "1-1", None, 1, 7, 7, "Item digitado", None),
+                                   (3, "1-1", None, 1, 7, 7, None, None),
                                    (4, "1-1", "LONA", 0, 10, 0, "Lona 440g", "M2")])
         saida = self.rodar()
         self.assertIn("só texto (sem produto)  : 2", saida)
-        self.assertIn("skipped (quant zero)    : 1", saida)
         self.rodar()
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(1,)])
-        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM purchase_lines"), [(1,)])
+        # Quantidade zero no Delphi vai como está.
+        self.assertEqual(self.oi.ver("SELECT quantity FROM purchase_lines ORDER BY id"), [(2.0,), (0.0,)])
         self.assertEqual(self.oi.ver("SELECT business_id, legacy_codigo, codigo_produto, descricao, quantidade, unidade "
                                      "FROM itens_historico_texto ORDER BY legacy_codigo"),
-                         [(BIZ, "2", "PS2", "Placa PS 2mm", 3.0, "UN"), (BIZ, "3", None, "Item digitado", 1.0, None)])
+                         [(BIZ, "2", "PS2", "Placa PS 2mm", 3.0, "UN"), (BIZ, "3", None, "", 1.0, None)])
 
     def test_compra_gravada_antes_pela_tabela_antiga_e_reaproveitada(self):
         self.oi.ver("INSERT INTO transactions (id, business_id, location_id, type, status, payment_status, ref_no, "
