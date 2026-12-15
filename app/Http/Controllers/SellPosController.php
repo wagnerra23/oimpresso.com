@@ -2392,6 +2392,7 @@ class SellPosController extends Controller
 
                 $transaction = Transaction::where('business_id', $business_id)
                     ->where('id', $transaction_id)
+                    ->queImprimePara(auth()->user()) // UC-SIDX-14
                     ->with(['location'])
                     ->first();
 
@@ -2557,6 +2558,7 @@ class SellPosController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $transaction = Transaction::where('business_id', $business_id)
+                ->queImprimePara(auth()->user()) // UC-SIDX-14: o link público mostra a venda inteira
                 ->findorfail($id);
             $url = $this->transactionUtil->getInvoiceUrl($id, $business_id);
 
@@ -3536,6 +3538,17 @@ class SellPosController extends Controller
     }
 
     /**
+     * UC-SIDX-14 — 404 se a venda é de outra empresa ou se a pessoa não a vê. O
+     * `getPdfContentsForGivenTransaction` busca só pelo id, sem empresa nem dono: quem confere é aqui.
+     */
+    private function exigirVendaQueImprime($business_id, $id): void
+    {
+        Transaction::where('business_id', $business_id)
+            ->queImprimePara(auth()->user())
+            ->findOrFail($id);
+    }
+
+    /**
      * download pdf for given transaction
      */
     public function downloadPdf($id)
@@ -3546,6 +3559,7 @@ class SellPosController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
+        $this->exigirVendaQueImprime($business_id, $id);
         $receipt_contents = $this->transactionUtil->getPdfContentsForGivenTransaction($business_id, $id);
         $receipt_details = $receipt_contents['receipt_details'];
         $location_details = $receipt_contents['location_details'];
@@ -3591,6 +3605,7 @@ class SellPosController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
         $sub_status = !empty(request()->input('sub_status')) ? request()->input('sub_status') : '';
+        $this->exigirVendaQueImprime($business_id, $id);
         $receipt_contents = $this->transactionUtil->getPdfContentsForGivenTransaction($business_id, $id);
         $receipt_details = $receipt_contents['receipt_details'];
         $location_details = $receipt_contents['location_details'];
@@ -3630,6 +3645,7 @@ class SellPosController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
+        $this->exigirVendaQueImprime($business_id, $id);
         $receipt_contents = $this->transactionUtil->getPdfContentsForGivenTransaction($business_id, $id);
         $receipt_details = $receipt_contents['receipt_details'];
         $location_details = $receipt_contents['location_details'];

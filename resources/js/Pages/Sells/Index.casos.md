@@ -247,6 +247,23 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Teste:** `tests/js/sells-index-tabela-acessivel.test.tsx` — `UC-SIDX-12 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; local 2026-12-07: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`.
 
+## UC-SIDX-13 · Quem só vê as próprias vendas não abre a de outro vendedor trocando o número `[T0]` `[must]`
+- **Persona:** vendedor ou comissionado com "ver só as próprias vendas"; o dono, que deu essa permissão para separar as carteiras.
+- **Como usa:** clica numa linha da lista e a gaveta abre. A gaveta só abre o que a lista mostra a ele, mesmo digitando outro número no endereço.
+- **Aceite:** Dado quem só vê as próprias (`view_own_sell_only`) ou as de comissão (`view_commission_agent_sell`) · Quando abre a venda que criou ou em que é o comissionado · Então a gaveta abre · Quando pede a de outro vendedor da mesma empresa · Então 404, igual à de outra empresa · E detalhe, IA, linha do tempo, auditoria, cobrança, pagamento e criar OS também recusam, sem gravar nada, e o histórico de etapas volta vazio · Dado `direct_sell.view` · Então abre qualquer venda da empresa · Dado `draft.view_all`/`quotation.view_all` · Então rascunho/orçamento de outro abre, como na lista deles.
+- **Locais:** a lista padrão de Vendas não filtra por local permitido, então a gaveta também não filtra (só em rascunho e orçamento, cujas listas filtram).
+- **Âncora de contrato:** recorte de `SellController::inertiaList` e `getDraftDatables`, num lugar só em `Transaction::scopeQueAListaMostraPara` · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/Feature/Sells/SellsGavetaSoAsPropriasContratoTest.php` — os oito `UC-SIDX-13 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-SIDX-14 · Quem só vê as próprias vendas não imprime, não baixa e não copia a de outro vendedor `[T0]` `[must]`
+- **Persona:** vendedor ou comissionado com "ver só as próprias vendas"; o caixa, que imprime o recibo logo depois de vender.
+- **Como usa:** clica em imprimir na linha, na gaveta ou no POS. Trocar o número no endereço não entrega o recibo de outro vendedor.
+- **Aceite:** Dado quem só vê as próprias ou as de comissão · Quando imprime a venda que criou ou em que é o comissionado · Então o recibo sai · Quando pede a de outro vendedor · Então a resposta é a mesma de uma venda que não existe, sem recibo · E o PDF, o link público e Duplicar respondem 404, sem gravar cópia · Dado quem não tem permissão de "só as próprias" (caixa de POS) · Então imprime como antes · Dado o comissionado que lançou a venda para outro · Então imprime, porque o POS a lista para ele · Dado `repair.view` · Então imprime o reparo de qualquer pessoa, como na lista de reparos · E a venda de outra empresa não sai para ninguém, nem no PDF.
+- **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) com as telas que também imprimem, em `Transaction::scopeQueImprimePara` · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/Feature/Sells/SellsImpressaoSoAsPropriasContratoTest.php` — os `UC-SIDX-14 …` (lane `Sells · Pest (MySQL)`).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
 ## UC-SDUP-04 · A venda duplicada mostra na linha de qual venda veio `[must]`
 - **Persona:** vendedor que repete o pedido de um cliente (recompra) — Sabor Brasil, Zoom, Techpress.
 - **Como usa:** no menu ⋮ da linha escolhe **Duplicar**; a venda nova aparece na lista com "Duplicada de #V-150" embaixo do número.
@@ -273,6 +290,16 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Aceite:** Dado uma venda de outra empresa · Quando peço para duplicá-la · Então a resposta é 404 e nada é gravado · E Dado um vínculo gravado à força entre empresas · Quando abro o drawer · Então nem a origem nem a cópia da outra empresa aparecem. Controle positivo no mesmo teste: a venda da própria empresa duplica.
 - **Âncora de contrato:** [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) — `App\Transaction` não tem global scope, então a consulta do vínculo filtra `business_id` nos dois lados.
 - **Teste:** `tests/Feature/Sells/SellsDuplicarContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`) — `UC-SDUP-06 [T0] …`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+---
+
+## UC-SIDX-15 · O PDF do transcript responde, e só para quem vê a venda `[T0]` `[must]`
+- **Persona:** vendedor que manda o resumo da venda ao cliente; o dono, que separa as carteiras.
+- **Como usa:** na gaveta abre o Transcript e clica em "Baixar PDF". Sem o gerador de PDF no servidor, a tela esconde o botão e fica o Imprimir.
+- **Aceite:** Dado a própria venda · Quando pede o PDF · Então recebe o PDF, ou 503 `browsershot_not_installed` onde o gerador não existe, nunca erro 500 · Dado quem só vê as próprias ou as de comissão · Quando pede a de outro vendedor · Então 404 · E a de outra empresa é 404 para todos · Dado `direct_sell.view` · Então qualquer venda da empresa passa.
+- **Âncora de contrato:** UC-SIDX-13 (`Transaction::scopeQueAListaMostraPara`) · US-SELL-COWORK-R4-C1 (503 no lugar do erro) · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
+- **Teste:** `tests/Feature/Sells/SellsTranscriptSoAsPropriasContratoTest.php` — os `UC-SIDX-15 …` (lane `Sells · Pest (MySQL)`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---

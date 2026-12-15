@@ -47,7 +47,7 @@ last_run: "2026-12-11"
 
 ## UC-VSHOW-03 · Vendedor com acesso restrito só abre as próprias vendas
 - **Persona:** vendedor com comissão — vê o que vendeu, não a carteira dos colegas.
-- **Aceite:** Dado um usuário que tem **apenas** `view_own_sell_only` · Quando abro uma venda criada por OUTRO usuário do mesmo business · Então recebo 404 (a venda não é resolvida pra mim).
+- **Aceite:** Dado um usuário que tem **apenas** `view_own_sell_only` · Quando abro uma venda criada por OUTRO usuário do mesmo business · Então recebo 404 (a venda não é resolvida pra mim). Ter também `direct_sell.access` (adicionar venda) não muda isso: vale a regra da lista (UC-SIDX-13 de `Index.casos.md`).
 - **Âncora:** `Show.charter.md` §Goals (mesma linha do gate) + `RUNBOOK-show.md` §2 (a restrição `created_by` faz parte da policy legacy preservada na migração).
 - **Teste:** `tests/Feature/Sells/SellsShowContratoTest.php` — pré-condições provam que o user tem SÓ a permissão restrita e que a venda é mesmo de outro criador.
 - **Status: 🧪** — mesma condição do UC-VSHOW-01.

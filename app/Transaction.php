@@ -419,6 +419,90 @@ class Transaction extends Model
         return self::filtrarVendaComumOuBonificacao($query, $coluna);
     }
 
+    /** Permissões que limitam a pessoa às vendas dela (criadas por ela / comissão dela). */
+    private const VE_AS_QUE_CRIOU = ['view_own_sell_only', 'access_own_shipping'];
+
+    private const VE_AS_DE_COMISSAO = ['view_commission_agent_sell', 'access_commission_agent_shipping'];
+
+    /**
+     * A lista de Vendas mostra a esta pessoa só as vendas dela? `direct_sell.view` vê tudo. Quem não
+     * tem nenhuma das permissões de "só as próprias" (caixa de POS, por exemplo) não é limitado aqui:
+     * quem decide é a permissão de cada rota.
+     */
+    public static function soVeAsPropriasVendas($user): bool
+    {
+        return $user !== null
+            && ! $user->can('direct_sell.view')
+            && $user->hasAnyPermission([...self::VE_AS_QUE_CRIOU, ...self::VE_AS_DE_COMISSAO]);
+    }
+
+    /**
+     * UC-SIDX-13 — abrir a venda pelo número segue a regra da lista (`SellController::inertiaList`):
+     * quem só vê as próprias recebe só as que criou ou em que é o comissionado. Rascunho e orçamento
+     * seguem as listas deles (`getDraftDatables`: `draft.view_*`, `quotation.view_*` e locais).
+     * NÃO filtra empresa: o `business_id` continua na consulta de quem chama (ADR 0093).
+     */
+    public function scopeQueAListaMostraPara($query, $user)
+    {
+        if (! self::soVeAsPropriasVendas($user)) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            if ($user->hasAnyPermission(self::VE_AS_QUE_CRIOU)) {
+                $q->orWhere('transactions.created_by', $user->id);
+            }
+            if ($user->hasAnyPermission(self::VE_AS_DE_COMISSAO)) {
+                $q->orWhere('transactions.commission_agent', $user->id);
+            }
+            foreach (['draft' => null, 'quotation' => 'quotation'] as $lista => $subStatus) {
+                $todos = $user->can("{$lista}.view_all");
+                if (! $todos && ! $user->can("{$lista}.view_own")) {
+                    continue;
+                }
+                $q->orWhere(function ($r) use ($user, $todos, $subStatus) {
+                    $r->where('transactions.status', 'draft');
+                    if ($subStatus !== null) {
+                        $r->where('transactions.sub_status', $subStatus);
+                    }
+                    if (! $todos) {
+                        $r->where('transactions.created_by', $user->id);
+                    }
+                    $locais = $user->permitted_locations();
+                    if ($locais !== 'all') {
+                        $r->whereIn('transactions.location_id', $locais);
+                    }
+                });
+            }
+        });
+    }
+
+    /**
+     * UC-SIDX-14 — imprimir, baixar o PDF e pegar o link público seguem a regra da lista, mais o que
+     * as outras telas com botão de imprimir mostram à pessoa: no POS, o que ela mesma lançou
+     * (`SellPosController::getRecentTransactions`, inclusive o comissionado que vendeu para outro);
+     * no reparo, `repair.view` ou `repair.view_own` (`RepairController::index`).
+     * NÃO filtra empresa: o `business_id` continua na consulta de quem chama (ADR 0093).
+     */
+    public function scopeQueImprimePara($query, $user)
+    {
+        if (! self::soVeAsPropriasVendas($user)) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where(fn ($lista) => $lista->queAListaMostraPara($user))
+                ->orWhere('transactions.created_by', $user->id);
+
+            if ($user->can('repair.view')) {
+                $q->orWhere('transactions.sub_type', 'repair');
+            } elseif ($user->can('repair.view_own')) {
+                $q->orWhere(fn ($r) => $r->where('transactions.sub_type', 'repair')
+                    ->where('transactions.res_waiter_id', $user->id));
+            }
+        });
+    }
+
     /**
      * Tira a bonificação de onde a venda conta como receita ou dívida (faturamento, saldo em
      * aberto do cliente, relatórios de venda e lucro). Reparo e os outros tipos continuam.

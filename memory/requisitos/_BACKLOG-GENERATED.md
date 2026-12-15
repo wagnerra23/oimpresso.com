@@ -2,14 +2,14 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1231 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1232 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
 | Módulo | Abertas | doing | review | blocked | todo/backlog |
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 84 | 2 | 0 | 0 | 82 |
-| [`Whatsapp`](#whatsapp) | 79 | 0 | 0 | 0 | 79 |
+| [`Whatsapp`](#whatsapp) | 80 | 0 | 0 | 0 | 80 |
 | [`Sells`](#sells) | 78 | 6 | 0 | 0 | 72 |
 | [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
@@ -259,6 +259,7 @@
 - **US-WA-328** — Tela de configurar a régua de relacionamento da empresa
 - **US-WA-329** — Instagram Direct, Messenger e e-mail na mesma Caixa Unificada
 - **US-WA-330** — Transcrição de áudio por canal de atendimento, com uso para cobrança
+- **US-WA-331** — Saída padrão do canal, marcada na criação e na edição
 
 ## Sells
 
