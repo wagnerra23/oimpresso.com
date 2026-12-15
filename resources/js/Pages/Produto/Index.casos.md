@@ -702,6 +702,13 @@ last_run_ci: "2026-12-04, nome do produto com prioridade de largura (UC-PIDX-26)
 - **Diferença deliberada do protótipo:** o protótipo abre o painel sempre aberto e não guarda a escolha. Em janela de 1100px ou mais segue igual; abaixo disso, nasce recolhido.
 - **Status: ⬜** — nasce neste PR.
 
+## UC-PIDX-56 · O produto aberto ao lado da conversa · `should`
+- **Persona:** quem conversa com a Jana e pede para ver um produto sem sair do chat.
+- **Aceite:** Dada a chave `useJanaTelasAoLadoNaConversa` ligada · Quando a Jana (ou a pessoa) abre o link da ficha do produto, `/products?ver={id}`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então a lista abre sem o menu do sistema, com o painel de detalhe carregado no produto · E a página não rola de lado e nada passa da largura (só tabela larga dentro de um contêiner que rola e cabe no quadro não conta) · E sem erro de JavaScript nem violação de acessibilidade.
+- **Âncora:** `app/Services/Jana/ProdutoAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
+- **Teste:** `tests/Browser/Produto/ProdutoAoLadoBrowserTest.php` (step advisory "E2E de render · produto ao lado" em `visual-regression.yml`) — `UC-PIDX-56 …`.
+- **Status: ⬜** — medição na primeira rodada do CI.
+
 ## Achados de governança (o trio prometia o que não tinha)
 
 > Não são bugs de comportamento — são **contratos frouxos** que deixariam a tela ser promovida
