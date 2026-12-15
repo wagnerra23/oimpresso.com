@@ -263,3 +263,15 @@ e o link `/comunicacao-visual?orcamento={id}`. Abre para quem vê ou cria orçam
 Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a mesma resposta.
 
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
+
+## UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
+Status: 🧪 (`tests/js/jana-ficha-tela-ao-lado.test.tsx`, `tests/js/shell-moldura-ao-lado.test.tsx` e `MolduraAoLadoTest`)
+
+**Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, o registro aberto ao lado tem "Resumo | Tela". Tela mostra a
+tela real do módulo: a mesma rota do link da ficha, com `lado=1`, num quadro que o servidor serve sem o menu do sistema
+(UC-SHELL-09). Abaixo dela, "Abrir a tela inteira" leva à mesma rota sem o quadro. Resumo volta para a ficha. Trocar de
+registro volta para o Resumo. Só endereço interno vira quadro; link para fora, ou chave desligada, fica só no Resumo.
+A permissão é a da própria tela do módulo, porque é ela que carrega.
+
+**Regressão que defende:** duas telas para o mesmo registro com regras que se separam, ou o quadro abrir endereço de
+fora do sistema.
