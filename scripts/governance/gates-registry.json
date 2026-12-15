@@ -1007,6 +1007,12 @@
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "pedido [W] 2026-12-15: mandar o teste do aviso da Jana direto para o celular dele; a sessão não tem SSH"
+    },
+    "onda-f-smoke-98-99.yml": {
+      "nome": "Onda F — smoke só leitura (só GET, por dentro do Laravel) das telas de CRM, Ponto, RH e Relatórios nas empresas de teste 98 e 99 quando o arquivo chega ao main; não grava nada",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15: smoke da onda F nas empresas 98/99 ficou aberto por falta de login (handoff 2026-12-14-1150); a sessão não tem SSH nem login"
     }
   }
 }
