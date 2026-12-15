@@ -3,6 +3,7 @@
 namespace Modules\Jana\Ai\Agents;
 
 use App\Contracts\Motor\ConversaDoMotor;
+use App\Contracts\Motor\OrcamentoNaConversa;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasProviderOptions;
@@ -17,6 +18,7 @@ use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
 use Modules\Jana\Ai\Tools\BriefDiario\TicketsTopTool;
 use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
 use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
+use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Support\ContextoNegocio;
 use Stringable;
@@ -69,6 +71,9 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 
     /** Resultado da conferência "o usuário da conversa é o dono?" (UC-MOTOR-179), uma vez por agente. */
     private ?bool $motorDisponivel = null;
+
+    /** Resultado da conferência "pode pedir orçamento pela conversa?" (etapa 7), uma vez por agente. */
+    private ?bool $orcamentoDisponivel = null;
 
     public function __construct(
         public Conversa $conversa,
@@ -170,7 +175,36 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $motor;
         }
 
+        $orcamento = $this->toolDoOrcamento($businessId);
+        if ($orcamento !== null) {
+            $tools[] = $orcamento;
+        }
+
         return $tools;
+    }
+
+    /**
+     * Etapa 7 da tela única — orçamento de gráfica pela conversa. Só para o DONO e só com a chave
+     * `useJanaOrcamentoPelaConversa` da empresa ligada (o contrato confere as duas; sem a Forja, o
+     * padrão vazio diz que ninguém pede). `businessId` e `userId` saem da conversa, nunca do LLM.
+     * O pedido só monta o cartão: o orçamento é gravado no sim do dono, e nada sai para o cliente.
+     */
+    protected function toolDoOrcamento(int $businessId): ?OrcamentoPelaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        if ($this->orcamentoDisponivel === null) {
+            try {
+                $this->orcamentoDisponivel = app(OrcamentoNaConversa::class)->disponivelPara($businessId, $userId);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->orcamentoDisponivel = false;
+            }
+        }
+
+        return $this->orcamentoDisponivel ? new OrcamentoPelaConversaTool($businessId, $userId) : null;
     }
 
     /**
@@ -239,9 +273,12 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $partes = [$base];
         $temMotor = false;
         $temConsulta = false;
+        $temOrcamento = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
+            } elseif ($tool instanceof OrcamentoPelaConversaTool) {
+                $temOrcamento = true;
             } else {
                 $temConsulta = true;
             }
@@ -267,6 +304,18 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             mandar um recado, repasse o pedido com as palavras dele: o motor monta o cartão. Só diga
             que o cartão está pronto se a ferramenta devolveu o cartão. Quem aprova é o dono, no cartão:
             NUNCA diga que você aprovou, enviou ou cobrou alguma coisa.
+            PROMPT;
+        }
+
+        // Etapa 7 da tela única — só quando a tool do orçamento foi de fato declarada (dono + chave).
+        if ($temOrcamento) {
+            $partes[] = <<<PROMPT
+            ORÇAMENTO DE GRÁFICA (nunca grava nem envia sozinho):
+            Quando o dono pedir orçamento ou perguntar quanto fica um serviço de gráfica para um cliente,
+            use a ferramenta de orçamento com as palavras dele: cliente, material, medidas em metros (ou a
+            área em m²), quantidade e acabamentos. NUNCA invente nem calcule preço: o valor vem da
+            ferramenta. Se ela devolver uma pergunta, repasse ao dono. O orçamento só é gravado depois
+            do sim dele no cartão; nunca diga que gravou, enviou ou mandou o orçamento ao cliente.
             PROMPT;
         }
 

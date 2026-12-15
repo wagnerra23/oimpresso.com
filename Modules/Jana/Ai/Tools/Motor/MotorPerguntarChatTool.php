@@ -72,6 +72,12 @@ class MotorPerguntarChatTool implements Tool, DeclaraPermissao
     }
 
     /**
+     * Ferramentas do chat que montam cartão do motor: esta e o orçamento pela conversa (etapa 7 da
+     * tela única), que devolve `cartoes` no mesmo formato.
+     */
+    public const FERRAMENTAS_COM_CARTAO = [self::class, \Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool::class];
+
+    /**
      * Os cartões que o motor montou nesta chamada, lidos do resultado da ferramenta (nunca do texto
      * da IA), para a tela mostrar cada um na conversa.
      *
@@ -79,7 +85,7 @@ class MotorPerguntarChatTool implements Tool, DeclaraPermissao
      */
     public static function cartoesDoResultado(string $ferramenta, mixed $resultado): array
     {
-        if ($ferramenta !== class_basename(self::class) || ! is_string($resultado)) {
+        if (! in_array($ferramenta, array_map('class_basename', self::FERRAMENTAS_COM_CARTAO), true) || ! is_string($resultado)) {
             return [];
         }
         $r = json_decode($resultado, true);

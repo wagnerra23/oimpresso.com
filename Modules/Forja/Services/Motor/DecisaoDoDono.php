@@ -16,6 +16,7 @@ use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
+use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
 use Modules\Forja\Services\Motor\Memoria\MotivoDoNao;
 use Modules\Forja\Services\Motor\Escrita\JeitoDoDono;
@@ -439,7 +440,7 @@ final class DecisaoDoDono
     private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
-        if ($acao instanceof RascunhoDoGerente || $acao instanceof AprovarPagamentoAcao) {
+        if ($acao instanceof RascunhoDoGerente || $acao instanceof AprovarPagamentoAcao || $acao instanceof OrcamentoPelaConversaAcao) {
             return $this->rascunhoVisto($businessId, $tarefa, $acao, $preparadoHash);
         }
         if (! ExecutorDeAcoes::mandaMensagem($acao)) {
@@ -516,10 +517,18 @@ final class DecisaoDoDono
      *
      * @throws \DomainException rascunho diferente do que o dono viu
      */
-    private function rascunhoVisto(int $businessId, Tarefa $tarefa, RascunhoDoGerente|AprovarPagamentoAcao $acao, ?string $preparadoHash): array
+    private function rascunhoVisto(int $businessId, Tarefa $tarefa, RascunhoDoGerente|AprovarPagamentoAcao|OrcamentoPelaConversaAcao $acao, ?string $preparadoHash): array
     {
+        if ($acao instanceof OrcamentoPelaConversaAcao && ($preparadoHash === null || $preparadoHash === '')) {
+            // Orçamento pela conversa: o sim vale só para o valor que o dono viu no cartão (sem lote às cegas).
+            throw new \DomainException(OrcamentoPelaConversaAcao::SEM_SIM_NO_CARTAO);
+        }
         $base = $acao->preparar($businessId, $tarefa);
-        $envio = $acao instanceof AprovarPagamentoAcao ? 'aprovação no Financeiro: nada é pago' : 'rascunho interno: nada sai da empresa';
+        $envio = match (true) {
+            $acao instanceof AprovarPagamentoAcao      => 'aprovação no Financeiro: nada é pago',
+            $acao instanceof OrcamentoPelaConversaAcao => 'orçamento em rascunho na Comunicação Visual: nada sai da empresa',
+            default                                    => 'rascunho interno: nada sai da empresa',
+        };
         if (($base['status'] ?? null) !== 'pronto') {
             return ['previa' => $tarefa->titulo, 'contexto' => ['preparado_status' => (string) ($base['status'] ?? 'dispensada'), 'preparado_motivo' => $base['motivo'] ?? null, 'envio' => $envio]];
         }

@@ -976,9 +976,15 @@ Modules/Jana/Tests/Feature/FichaAoLadoTest.php
 Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
 # Venda e OS ao lado da conversa da Jana (UC-JUNICA-18): [T0] empresa, local, pacote, permissão e "só as próprias".
 Modules/Jana/Tests/Feature/VendaEOsAoLadoTest.php
+# Orçamento da gráfica ao lado da conversa da Jana (UC-JUNICA-30): [T0] empresa, permissão, pacote e cliente da mesma empresa.
+Modules/Jana/Tests/Feature/OrcamentoGraficaAoLadoTest.php
+# Registro de que a Jana fala abre ao lado (UC-JUNICA-29): só do resultado das ferramentas, [T0] conferido pela porta das fichas, atrás de chave.
+Modules/Jana/Tests/Feature/RegistrosCitadosTest.php
 # Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
 Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 # Produto e caixa previsto ao lado da conversa da Jana (UC-JUNICA-19 e 20): [T0] empresa, local, preço, custo e permissão.
 Modules/Jana/Tests/Feature/ProdutoECaixaAoLadoTest.php
 Modules/Jana/Tests/Feature/BuscaNasConversasTest.php
 Modules/Forja/Tests/Feature/Motor/AgendaNaTelaUnicaTest.php
+# Orçamento pela conversa (UC-JUNICA-28, etapa 7): [T0] o valor é do cálculo da CV, só grava no sim do dono e nada sai ao cliente, empresas 98/99.
+Modules/Jana/Tests/Feature/OrcamentoPelaConversaTest.php

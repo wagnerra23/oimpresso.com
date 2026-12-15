@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 608 arquivos em 16 papéis.
+**Total mapeado:** 610 arquivos em 16 papéis.
 
 ## Controllers — 27
 
@@ -72,7 +72,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 181
+## Services — 183
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -110,6 +110,7 @@ module: Forja
 - [ListaDeLigacaoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/ListaDeLigacaoAcao.php)
 - [MensagemAPessoaAcao.php](../../../Modules/Forja/Services/Motor/Acoes/MensagemAPessoaAcao.php)
 - [MensagemDoDono.php](../../../Modules/Forja/Services/Motor/Acoes/MensagemDoDono.php)
+- [OrcamentoPelaConversaAcao.php](../../../Modules/Forja/Services/Motor/Acoes/OrcamentoPelaConversaAcao.php)
 - [PedirProrrogacaoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/PedirProrrogacaoAcao.php)
 - [PropostaDePrecoOrcamentoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/PropostaDePrecoOrcamentoAcao.php)
 - [PropostaDePrecoProdutoAcao.php](../../../Modules/Forja/Services/Motor/Acoes/PropostaDePrecoProdutoAcao.php)
@@ -223,6 +224,7 @@ module: Forja
 - [MemoriaDoDonoParaJana.php](../../../Modules/Forja/Services/Motor/Memoria/MemoriaDoDonoParaJana.php)
 - [MemoriaPelaConversa.php](../../../Modules/Forja/Services/Motor/Memoria/MemoriaPelaConversa.php)
 - [MotivoDoNao.php](../../../Modules/Forja/Services/Motor/Memoria/MotivoDoNao.php)
+- [OrcamentoPedidoPeloDono.php](../../../Modules/Forja/Services/Motor/Orcamentos/OrcamentoPedidoPeloDono.php)
 - [PainelDoDono.php](../../../Modules/Forja/Services/Motor/PainelDoDono.php)
 - [PesosEntreEmpresas.php](../../../Modules/Forja/Services/Motor/PesosEntreEmpresas.php)
 - [PrevisaoDeAtraso.php](../../../Modules/Forja/Services/Motor/PrevisaoDeAtraso.php)
