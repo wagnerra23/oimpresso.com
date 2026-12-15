@@ -79,6 +79,9 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-CMP-06 | Nota **aberta** (sem `DT_FATURAMENTO`, não inativa) com item sem código, ou com código que não existe na `PRODUTO`, **para a migração inteira** antes de gravar qualquer coisa. A lista completa vai para um CSV. Resolve-se no Delphi: vincular o produto, ou faturar ou cancelar a nota | `test_import_compras.py::test_nota_aberta_com_item_sem_produto_bloqueia_e_nao_grava_nada` · `test_so_conferir_nao_grava_e_diz_ok_quando_nao_ha_pendencia` · `test_migrar_tudo.py::test_nota_aberta_sem_produto_para_tudo_antes_de_gravar` (#12526) | 🟡 |
 | UC-MIG-CMP-07 | Compra ligada ao produto errado (a descrição da nota não bate com o produto) vem como está, marcada "a conferir" (regra 4) | — (US-COM-035) | ❌ |
 | UC-MIG-CMP-08 | Um cartão da Jana por empresa resume as compras a conferir, e a Jana não corrige sozinha | — (US-COPI-153) | ❌ |
+| UC-MIG-CMP-09 | Nota que não é compra (cotação, solicitação, saída, transferência, devolução, remessa) **não soma como compra recebida** no estoque do Lucro/Prejuízo, nas compras a pagar e no relatório por fornecedor. Hoje entra como `purchase` e os relatórios somam sem olhar `sub_type`. **Falta a decisão do [W]:** fica fora de `purchase`, ou os relatórios passam a filtrar | — | ❌ |
+| UC-MIG-CMP-10 | A situação de pagamento da compra vem do Delphi. Hoje toda compra importada fica "a pagar" (`payment_status='due'`), mesmo a já paga | — | ❌ |
+| UC-MIG-CMP-11 | Nota sem data de emissão nem de recebimento **não vira compra de hoje**: fica sem data e com aviso "a conferir". Hoje recebe a data da carga e infla o mês corrente | — | ❌ |
 
 ## Venda
 
@@ -90,13 +93,39 @@ O `migrar-tudo.py` roda, nesta ordem:
 | UC-MIG-VND-04 | Item cujo produto não existe mais fica só como texto e aparece na venda como "produto não cadastrado" (decisão 2A, UC-VSHOW-28). Item em texto de outra empresa não aparece | `test_import_venda_itens.py::test_produto_que_nao_existe_mais_fica_so_como_texto` · `tests/Feature/Sells/SellsShowItensTextoContratoTest.php` | ✅ |
 | UC-MIG-VND-05 | Uma medida que não confere com a quantidade não é gravada, só contada | `test_import_venda_itens.py::test_medida_que_nao_confere_com_a_quantidade_nao_e_gravada_e_e_contada` | ✅ |
 | UC-MIG-VND-06 | O mesmo produto em duas linhas reserva a soma das duas no estoque | `tests/Feature/Estoque/ReservaDaVendaContratoTest.php` ("o mesmo produto em duas linhas reserva a soma…") | ✅ |
-| UC-MIG-VND-07 | O código trocado (regra 5) liga o item ao produto novo quando a troca está registrada. Sem registro, fica só o texto | o histórico só texto está provado (VND-04); a ligação pela troca de código, não | ❌ |
+| UC-MIG-VND-07 | O código trocado (regra 5) liga o item ao produto novo quando a troca está registrada. Sem registro, fica só o texto | `test_import_venda_itens.py::test_produto_que_nao_existe_mais_fica_so_como_texto` (PS1 → produto 11 pela troca; PS2 sem troca vai para o texto) | ✅ |
 | UC-MIG-VND-08 | O cabeçalho da venda (`import-vendas`) entra como está, de forma idempotente por `ref_no` | — | ❌ |
+| UC-MIG-VND-09 | Quantidade zero no Delphi vem **zero**, contada no relatório. Antes virava 1 e inventava uma unidade vendida | `test_import_venda_itens.py::test_quantidade_zero_vai_como_esta_e_e_contada` (#12528) | 🟡 |
+| UC-MIG-VND-10 | O item se liga à venda **só pelo número exato** (`VENDA.CODIGO = VENDA_PRODUTO.CODVENDA`). Item cuja venda não foi importada é pulado e listado; nunca cai na venda de número parecido (`1-2` → `1`) | `test_import_venda_itens.py::test_item_sem_a_venda_dele_nao_cai_na_venda_de_codigo_parecido` (#12529) | 🟡 |
+| UC-MIG-VND-11 | Venda e nota de entrada têm numeração própria no Delphi: o mesmo número existe nas duas. O item de venda só vai para **venda** (`type='sell'`), e o cabeçalho da venda nunca atualiza uma compra | `test_import_venda_itens.py::test_compra_com_o_mesmo_numero_nao_recebe_item_de_venda` (#12530); o lado do `import-vendas` não tem teste | 🟡 |
+| UC-MIG-VND-12 | Preencher **só as vendas sem nenhum item** (`--so-vendas-sem-itens`): as que já têm item nem são visitadas, e o dry-run lê o banco para contar o que de fato entraria | `test_import_venda_itens.py::test_so_vendas_sem_itens_nao_toca_venda_que_ja_tem_item` · `test_so_vendas_sem_itens_no_dry_run_le_o_banco_e_nao_grava` (#12535) | 🟡 |
+
+## Financeiro e notas fiscais
+
+| UC | Regra | Teste | |
+|---|---|---|---|
+| UC-MIG-FIN-01 | O título do Financeiro se liga à transação pelo número exato **e pelo tipo certo** (a receber → venda; a pagar → compra), sem cortar o "-N". Hoje `import-financeiro.py` busca só pelo número e ainda tenta sem o sufixo. Antes de filtrar, confirmar de onde vem o `CODPEDIDO` do título a pagar | — | ❌ |
+| UC-MIG-NFE-01 | A NF-e se liga à venda pelo número exato e por `type='sell'`. Hoje `import-notas-fiscais.py` busca só pelo número | — | ❌ |
+
+## Conferência e correção depois da carga
+
+A carga de junho do 164 pendurou itens de venda em compras de mesmo número, porque a busca não olhava o tipo (UC-MIG-VND-11). Isso foi medido e corrigido em 2026-12-15. Estes casos cobrem a correção e a conferência que devia ter pegado o erro.
+
+| UC | Regra | Teste | |
+|---|---|---|---|
+| UC-MIG-POS-01 | Item de venda pendurado numa compra recebe uma decisão. A **cópia** de item que a venda já tem sai. O item que **falta** na venda vai para ela se o Delphi confirmar (número, código, quantidade). Sem confirmação, sem venda importada ou com venda ambígua, **fica** | `test_corrigir_itens_venda_em_compra.py::test_grava_apaga_a_copia_move_o_que_falta_e_nao_toca_o_resto` (#12533) | 🟡 |
+| UC-MIG-POS-02 | Cada item do Delphi confirma **um** item só: a segunda cópia do mesmo item nunca duplica a venda | `test_corrigir_itens_venda_em_compra.py::test_segunda_copia_do_mesmo_item_nao_vai_para_a_venda` (#12533) | 🟡 |
+| UC-MIG-POS-03 | A correção só toca compras da empresa alvo; outra empresa com o mesmo número fica intocada. É dry-run por padrão. Ao gravar, faz backup das linhas e usa uma transação que se desfaz se a contagem não bater. Rodar de novo não acha mais nada | `test_corrigir_itens_venda_em_compra.py::test_dry_run_decide_mas_nao_grava` · `test_grava_apaga_a_copia_move_o_que_falta_e_nao_toca_o_resto` (#12533) | 🟡 |
+| UC-MIG-POS-04 | Item de venda cuja venda nunca foi importada só sai da compra quando pedido (`--remover-sem-venda`): ele continua no Delphi e volta quando a venda for importada | `test_corrigir_itens_venda_em_compra.py::test_sem_venda_so_sai_quando_pedido` (#12533) | 🟡 |
+| UC-MIG-POS-05 | **Conferência automática no fim do `migrar-tudo`.** Falha a carga e lista os casos: item de venda em transação que não é venda, venda sem item que tem item no Delphi, soma dos itens × total da venda diferente do que o Delphi tem, compra e venda com o mesmo número | — | ❌ |
+| UC-MIG-POS-06 | O dry-run de **todo** importador lê o oimpresso (só leitura) e diz o que entraria, o que seria atualizado e o que seria pulado. Hoje só o `import-venda-itens` com `--so-vendas-sem-itens` faz isso; os outros contam sem conectar | parcial: UC-MIG-VND-12 | ❌ |
 
 ## O que falta provar
 
 - **Ligar os testes Python ao CI.** Hoje eles só rodam à mão. Um importador quebrado chega ao `main` com CI verde.
 - **UC-MIG-PRD-15:** receita na Fabricação a partir da lista de materiais.
 - **UC-MIG-CMP-07 e 08:** US-COM-035 e US-COPI-153.
-- **UC-MIG-VND-07:** item de venda ligado ao produto novo pela troca de código.
-- **UC-MIG-VND-08:** o cabeçalho da venda não tem teste.
+- **UC-MIG-CMP-09:** decisão do [W] sobre as notas que não são compra. CMP-10 e CMP-11 vêm depois dela.
+- **UC-MIG-VND-08 e o lado `import-vendas` do VND-11:** o cabeçalho da venda não tem teste.
+- **UC-MIG-FIN-01 e UC-MIG-NFE-01:** a mesma busca sem tipo, no Financeiro e nas notas fiscais.
+- **UC-MIG-POS-05 e 06:** a conferência depois da carga e o dry-run que lê o banco.
