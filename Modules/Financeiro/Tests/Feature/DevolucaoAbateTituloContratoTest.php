@@ -28,6 +28,9 @@ uses(Tests\TestCase::class);
  * Casos: UC-FDEV-01 · UC-FDEV-02 · UC-FDEV-03 · UC-FDEV-04 · UC-FDEV-05 · UC-FDEV-06 · UC-FDEV-07
  */
 beforeEach(function () {
+    // Regime das devoluções gravadas ANTES de 2026-12-10: abatem a parcela da venda. A regra nova
+    // (sem escolha vira parcela a pagar, decisão do Luiz) está em DevolucaoSemEscolhaAPagarContratoTest.
+    config(['financeiro.devolucao_a_pagar_desde' => '2999-01-01']);
     if (DB::connection()->getDriverName() === 'sqlite') {
         $this->markTestSkipped('Financeiro usa schema MySQL.');
     }

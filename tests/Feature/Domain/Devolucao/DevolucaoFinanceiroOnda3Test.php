@@ -32,6 +32,7 @@ use Tests\Support\EstoqueFixture;
  *   reembolso ao cliente pela gaveta (o modal antigo foi aposentado) ............... UC-FDEV-17
  *   boleto da parcela agrupada: marcado e cancelado pelo botão ..................... UC-FDEV-18
  *   Tier 0: nada do 98 toca o 99 ................................................... UC-FDEV-19
+ *   decisão 4: o abater agrupa sozinho; boleto trava; quitada; antiga; Tier 0 ...... UC-FDEV-20..24
  *   telas: registro (UC-DVREG-12), gaveta (UC-DVOC-27 reembolso, UC-DVOC-28 boleto), validade (UC-DVDES-04)
  *
  * Decisões do Luiz (2026-12-08): caixa fechado = prazo de edição da empresa
@@ -43,6 +44,12 @@ use Tests\Support\EstoqueFixture;
  * UC-FDEV-08/09/10/16/18 foram reescritos para isso; a baixa automática da onda 3 só segue no caminho
  * sem escolha (tela antiga, API) e nas ocorrências "abater" gravadas antes.
  *
+ * Decisão 4 do Luiz (2026-12-10): o "abater" escolhido daqui em diante AGRUPA SOZINHO no
+ * recebimento — as parcelas a receber em aberto, da que vence antes, até cobrir o valor. A tela
+ * mostra a prévia (UC-DVREG-26). Parcela com boleto registrado no banco trava: não agrupa e avisa
+ * (UC-COB-08). Venda quitada: abater bloqueado. Escolha gravada antes: segue à mão.
+ * UC-FDEV-08/09/10/16/18 foram reescritos para isso.
+ *
  * Tenants: 98 (dono) × 99 (vítima). Nunca biz=4.
  *
  * REGRA MESTRE — CONTA À MÃO (independente do código):
@@ -52,17 +59,18 @@ use Tests\Support\EstoqueFixture;
  *   devolver 2 un = 2 × 10,00 = 20,00 · estoque 5 + 2 = 7 · devolvido 2 · sell_return 20,00
  *
  *   UC-FDEV-08 · V a prazo em 3 parcelas abertas: P1 20,00 (vence em 30 dias) · P2 15,00 (60) ·
- *     P3 15,00 (90) = 50,00. "Abater" 20,00 (2026-12-09):
- *       parcela a pagar PD 20,00 (compensação, vence hoje) · P1 20 · P2 15 · P3 15 NÃO mexem
- *       a receber da venda 50,00 (igual) · a devolução fica paga pela PD: 20,00 "other" PD-DV-x
- *       Financeiro agrupa P1 + P2 + PD: +20,00 + 15,00 − 20,00 = +15,00 → parcela nova G a receber
- *       15,00, vencendo com P1 (30 dias) · P1 0 · P2 0 · PD 0 · P3 15
- *       o cliente deve 15,00 (P3) + 15,00 (G) = 30,00 = 50,00 − 20,00
+ *     P3 15,00 (90) = 50,00. "Abater" 20,00 (decisão 4, 2026-12-10):
+ *       parcela a pagar PD 20,00 (compensação, vence com P1 — decisão 8) · a devolução fica paga pela PD: 20,00
+ *       "other" PD-DV-x · agrupa sozinho P1 (a escolhida: a próxima em aberto) + PD:
+ *       +20,00 − 20,00 = 0,00 → sem parcela nova · P1 0 · PD 0 · P2 15 · P3 15 não mexem
+ *       o cliente deve 15,00 (P2) + 15,00 (P3) = 30,00 = 50,00 − 20,00
  *   UC-FDEV-09 · V com 35,00 pagos no caixa e 15,00 numa parcela P 15,00. "Abater" 20,00:
- *       PD 20,00 · P 15,00 (não mexe) · sem crédito: saldo 0,00 · agrupar P + PD:
- *       +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00 ao cliente · P 0 · PD 0
+ *       PD 20,00 · sem crédito: saldo 0,00 · agrupa sozinho P + PD:
+ *       +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00 ao cliente, vencendo com P (30 dias,
+ *       decisão 8: a PD vence com a parcela escolhida) · P 0 · PD 0
  *   UC-FDEV-10 · prazo de edição 30 dias, venda de 40 dias atrás → caixa fechado: o abater SEGUE
- *       liberado (a parcela não muda) · P1 25,00 · P2 25,00 intactas · PD 20,00 · estoque 7
+ *       liberado · PD 20,00 · agrupa sozinho P1 + PD: +25,00 − 20,00 = +5,00 a receber, vencendo
+ *       com P1 · P1 0 · P2 25,00 intacta · a receber P2 25,00 + G 5,00 = 30,00 · estoque 7
  *   UC-FDEV-11 · crédito 20,00 (saldo 0 → 20,00) · o cliente paga 8,00 com o saldo noutra venda:
  *       saldo 20,00 − 8,00 = 12,00 · usado 8,00 · no dia seguinte ao vencimento o que sobra sai:
  *       20,00 − 8,00 = 12,00 vencido · saldo 12,00 − 12,00 = 0,00 (a simulação não mexe)
@@ -76,15 +84,16 @@ use Tests\Support\EstoqueFixture;
  *       Cartão de 10,00 só: estorno de 20,00 recusado (passa do cartão).
  *   UC-FDEV-15 · venda sem nota: "cobrar normalmente" → 20,00 "other" na devolução, parcelas 50,00
  *       intactas · com NF-e autorizada a opção some e o POST é recusado
- *   UC-FDEV-16 · "abater" 20,00 + agrupar P1 (20,00) + PD (20,00) = saldo 0,00 (sem parcela nova):
+ *   UC-FDEV-16 · "abater" 20,00 agrupa sozinho P1 (20,00) + PD (20,00) = saldo 0,00 (sem parcela nova):
  *       cancelar a ocorrência é recusado (agrupada) · desfazer: P1 0 → 20,00, PD 0 → 20,00 ·
  *       cancelar: PD cancelada, estoque 7 → 5, parcelas 20 + 15 + 15 = 50,00 · crédito 20,00 sem
  *       uso: cancelar tira do saldo (20,00 → 0) · crédito com 8,00 usados: recusado, saldo 12,00
  *   UC-FDEV-17 · sem parcela e sem escolha (caminho antigo): a pagar 20,00 · reembolso de 25,00
  *       recusado · 12,00 em dinheiro: a pagar 20,00 − 12,00 = 8,00 · mais 8,00: a pagar 0, "paid"
- *   UC-FDEV-18 · P2 com boleto de 15,00 (1500 centavos): "abater" 20,00 não mexe em P2 (sem
- *       marca) · agrupar P2 + PD: +15,00 − 20,00 = −5,00 → P2 aberto 0 ≠ 15,00 → marcada "boleto a
- *       reemitir" (15,00 → 0,00); o botão cancela o boleto antigo no banco (gateway falso), não há
+ *   UC-FDEV-18/21 · P1 com boleto de 20,00 (2000 centavos) registrado no banco: "abater" 20,00 NÃO
+ *       agrupa sozinho (trava, UC-COB-08) · P1 20 · PD 20 · aviso "boleto registrado no banco" · o
+ *       Financeiro agrupa P1 + PD: +20,00 − 20,00 = 0,00 → P1 aberto 0 ≠ 20,00 → marcada "boleto a
+ *       reemitir" (20,00 → 0,00); o botão cancela o boleto antigo no banco (gateway falso), não há
  *       valor a cobrar em boleto, e a marca sai
  *
  * Depois de cada gravação o estoque segue a conta de cima. Não roda local (proibicoes.md: Pest só
@@ -322,6 +331,17 @@ function dfoParcelaAPagar(object $t, int $ocorrenciaId): ?object
     return DB::table('fin_titulos')->where('business_id', $t->bizId)->where('origem_chave', 'devolucao_venda:' . $ocorrenciaId)->first();
 }
 
+/**
+ * Decisão 4 (2026-12-10): o agrupamento que o recebimento fez sozinho com o título `$tituloId`, no
+ * formato do agrupar() (agrupamento_id, numero, saldo, titulo_id). Null se não agrupou.
+ */
+function dfoGrupo(object $t, int $tituloId): ?array
+{
+    $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->doTitulo($t->bizId, $tituloId);
+
+    return $g === null ? null : ['agrupamento_id' => $g['id'], 'numero' => $g['numero'], 'saldo' => $g['saldo'], 'titulo_id' => $g['titulo_id']];
+}
+
 /** O Financeiro agrupa as parcelas (AgrupamentoDeTitulos), como o botão Agrupar da Visão Unificada. */
 function dfoAgrupar(object $t, array $ids): array
 {
@@ -388,7 +408,7 @@ afterEach(function () {
 
 // ── Abater ──────────────────────────────────────────────────────────────────────────────────
 
-it('UC-FDEV-08 UC-DVREG-12 [V0][E0] abater 20,00 gera parcela a pagar 20,00; as parcelas da venda não mudam; agrupar P1 + P2 + PD = 15,00 a receber', function () {
+it('UC-FDEV-08 UC-DVREG-12 UC-DVREG-26 [V0][E0] abater 20,00 gera parcela a pagar 20,00 e agrupa sozinho com a parcela mais próxima: P1 20,00 − 20,00 = 0,00; P2 e P3 não mudam', function () {
     dfoExigeAgrupamento();
     dfoVendaAPrazo($this);
     $p1 = dfoParcela($this, 1, 3, 20.00, 30);
@@ -407,80 +427,73 @@ it('UC-FDEV-08 UC-DVREG-12 [V0][E0] abater 20,00 gera parcela a pagar 20,00; as 
 
     $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
 
-    // A parcela da venda NÃO muda: nenhuma baixa nela, a receber 50,00 nos dois caminhos.
-    expect(dfoAbertos($this, [$p1, $p2, $p3]))->toBe([$p1 => 20.0, $p2 => 15.0, $p3 => 15.0])
-        ->and(dfoAReceberDaVenda($this))->toBe(50.0)
-        ->and(DB::table('fin_titulo_baixas')->whereIn('titulo_id', [$p1, $p2, $p3])->count())->toBe(0);
-    // A nota de entrada vira a parcela a pagar de 20,00, data de hoje, ligada à ocorrência.
+    // A nota de entrada vira a parcela a pagar de 20,00, ligada à ocorrência. Decisão 8
+    // (2026-12-10, UC-MM-03): vence com a próxima parcela em aberto (P1, 30 dias) e agrupa com ela.
     $pd = dfoParcelaAPagar($this, (int) $oc['id']);
     expect($pd)->not->toBeNull()
         ->and($pd->tipo)->toBe('pagar')
         ->and((int) $pd->cliente_id)->toBe($this->cliente)
         ->and(round((float) $pd->valor_total, 2))->toBe(20.0)
-        ->and(round((float) $pd->valor_aberto, 2))->toBe(20.0)
         ->and((string) $pd->forma_pagamento)->toBe('compensacao')
-        ->and((string) $pd->vencimento)->toBe(Carbon::today()->toDateString());
+        ->and((string) $pd->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString());
+    // Decisão 4: agrupa sozinho P1 (a escolhida) + PD: +20,00 − 20,00 = 0,00,
+    // sem parcela nova. Os valores de sempre ficam (valor_total); o aberto vai a 0 pela compensação.
+    $g = dfoGrupo($this, (int) $pd->id);
+    expect($g)->not->toBeNull()
+        ->and($g['saldo'])->toBe(round(20.00 - 20.00, 2))
+        ->and($g['titulo_id'])->toBeNull()
+        ->and(dfoAbertos($this, [$p1, $p2, $p3, (int) $pd->id]))->toBe([$p1 => 0.0, $p2 => 15.0, $p3 => 15.0, (int) $pd->id => 0.0])
+        ->and(round((float) DB::table('fin_titulos')->where('id', $p1)->value('valor_total'), 2))->toBe(20.0)
+        ->and(DB::table('fin_titulo_baixas')->whereIn('titulo_id', [$p2, $p3])->count())->toBe(0);
+    // Prova dupla: o cliente deve P2 15,00 + P3 15,00 = 30,00 = 50,00 − 20,00.
+    expect(dfoAReceberDaVenda($this))->toBe(round(50.00 - 20.00, 2));
     expect(dfoPagamentos($this))->toBe([['other', 20.0, 'PD-' . $oc['numero']]])
         ->and(dfoSaldo($this))->toBe('0.0000')
         ->and(dfoCredito($this, (int) $oc['id']))->toBeNull();
     $o = DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail($oc['id']);
     expect($o->financeiro_opcao)->toBe('abater')
         ->and($o->financeiro_dados['modelo'])->toBe('agrupar')
-        ->and((int) $o->financeiro_titulo_id)->toBe((int) $pd->id)
-        ->and(count($o->financeiro_dados['agrupar_com']))->toBe(3);
+        ->and($o->financeiro_dados['agrupar_sozinho'])->toBeTrue()
+        ->and((int) $o->financeiro_dados['parcela_titulo_id'])->toBe($p1)
+        ->and($o->financeiro_dados['agrupado_em'])->toBe($g['numero'])
+        ->and($o->financeiro_dados['agrupar_com'])->toBe([(string) DB::table('fin_titulos')->where('id', $p1)->value('numero')])
+        ->and((int) $o->financeiro_titulo_id)->toBe((int) $pd->id);
     $d = dfoDetalhe($this, (int) $oc['id']);
     expect($d['financeiro']['escolha']['modelo'])->toBe('agrupar')
-        ->and($d['financeiro']['escolha']['agrupamento'])->toBeNull()
+        ->and($d['financeiro']['escolha']['agrupamento']['numero'])->toBe($g['numero'])
+        ->and((float) $d['financeiro']['escolha']['agrupamento']['saldo'])->toBe(0.0)
         ->and((float) $d['financeiro']['a_pagar_ao_cliente'])->toBe(0.0);
-    expect(dfoRetrato($this))->toBe($this->depois);
-
-    // O Financeiro agrupa P1 + P2 + PD: +20,00 + 15,00 − 20,00 = +15,00 a receber.
-    $g = dfoAgrupar($this, [$p1, $p2, (int) $pd->id]);
-    expect($g['saldo'])->toBe(15.0)->and($g['titulo_id'])->not->toBeNull();
-    $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
-    expect($novo->tipo)->toBe('receber')
-        ->and(round((float) $novo->valor_total, 2))->toBe(15.0)
-        ->and((int) $novo->cliente_id)->toBe($this->cliente)
-        ->and((string) $novo->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString());
-    // As originais ficam com o valor de sempre (valor_total) e aberto 0 pela baixa de compensação.
-    expect(dfoAbertos($this, [$p1, $p2, $p3, (int) $pd->id]))->toBe([$p1 => 0.0, $p2 => 0.0, $p3 => 15.0, (int) $pd->id => 0.0])
-        ->and(round((float) DB::table('fin_titulos')->where('id', $p1)->value('valor_total'), 2))->toBe(20.0);
-    // Prova dupla: o cliente deve P3 15,00 + G 15,00 = 30,00 = 50,00 − 20,00.
-    expect(round(dfoAReceberDaVenda($this) + (float) $novo->valor_aberto, 2))->toBe(round(50.00 - 20.00, 2));
-    expect(DB::table('fin_titulo_agrupamento_itens')->where('business_id', $this->bizId)->where('agrupamento_id', $g['agrupamento_id'])->count())->toBe(3);
-    $d = dfoDetalhe($this, (int) $oc['id']);
-    expect($d['financeiro']['escolha']['agrupamento']['numero'])->toBe($g['numero'])
-        ->and((float) $d['financeiro']['escolha']['agrupamento']['saldo'])->toBe(15.0);
     expect(dfoRetrato($this))->toBe($this->depois);
 });
 
-it('UC-FDEV-09 [V0] abater mais que o aberto: parcela a pagar do valor inteiro; agrupada, sobra 5,00 a pagar ao cliente', function () {
+it('UC-FDEV-09 UC-DVREG-26 [V0] abater mais que o aberto: parcela a pagar do valor inteiro; agrupada sozinha, sobra 5,00 a pagar ao cliente, vencendo com P', function () {
     dfoExigeAgrupamento();
     dfoVendaAPrazo($this);
     $p = dfoParcela($this, 1, 1, 15.00, 30);
 
     $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
 
-    // 20,00 vira parcela a pagar inteira; P 15,00 não mexe; sem crédito.
+    // 20,00 vira parcela a pagar inteira; sem crédito.
     $pd = dfoParcelaAPagar($this, (int) $oc['id']);
     expect(round((float) $pd->valor_total, 2))->toBe(20.0)
-        ->and(dfoAbertos($this, [$p]))->toBe([$p => 15.0])
         ->and(dfoSaldo($this))->toBe('0.0000')
         ->and(dfoCredito($this, (int) $oc['id']))->toBeNull();
 
-    // Agrupar P + PD: +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00.
-    $g = dfoAgrupar($this, [$p, (int) $pd->id]);
+    // Agrupada sozinha P + PD: +15,00 − 20,00 = −5,00 → parcela nova a pagar 5,00, vencendo com P
+    // (a PD vence com a parcela escolhida — decisão 8).
+    $g = dfoGrupo($this, (int) $pd->id);
     $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
     expect($g['saldo'])->toBe(-5.0)
         ->and($novo->tipo)->toBe('pagar')
         ->and(round((float) $novo->valor_total, 2))->toBe(5.0)
         ->and(round(15.00 - 20.00, 2))->toBe(-1 * round((float) $novo->valor_total, 2))
+        ->and((string) $novo->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString())
         ->and(dfoAbertos($this, [$p, (int) $pd->id]))->toBe([$p => 0.0, (int) $pd->id => 0.0]);
     expect(dfoRetrato($this))->toBe($this->depois);
 });
 
-it('UC-FDEV-10 [V0][E0] caixa fechado não bloqueia mais o abater: a parcela da venda não muda', function () {
-    dfoExigeFinanceiro();
+it('UC-FDEV-10 UC-DVREG-26 [V0][E0] caixa fechado não bloqueia o abater: agrupa sozinho P1 25,00 − 20,00 = 5,00 a receber; P2 não muda', function () {
+    dfoExigeAgrupamento();
     dfoVendaAPrazo($this);
     $p1 = dfoParcela($this, 1, 2, 25.00, 30);
     $p2 = dfoParcela($this, 2, 2, 25.00, 60);
@@ -496,9 +509,18 @@ it('UC-FDEV-10 [V0][E0] caixa fechado não bloqueia mais o abater: a parcela da 
 
     $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
 
-    expect(dfoAbertos($this, [$p1, $p2]))->toBe([$p1 => 25.0, $p2 => 25.0])
-        ->and(dfoAReceberDaVenda($this))->toBe(50.0)
-        ->and(round((float) dfoParcelaAPagar($this, (int) $oc['id'])->valor_total, 2))->toBe(20.0);
+    $pd = dfoParcelaAPagar($this, (int) $oc['id']);
+    $g = dfoGrupo($this, (int) $pd->id);
+    $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
+    // A parcela nova vence com P1 (a mais próxima); P1 mantém o valor de sempre, com aberto 0.
+    expect(round((float) $pd->valor_total, 2))->toBe(20.0)
+        ->and($g['saldo'])->toBe(round(25.00 - 20.00, 2))
+        ->and($novo->tipo)->toBe('receber')
+        ->and((string) $novo->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString())
+        ->and(dfoAbertos($this, [$p1, $p2]))->toBe([$p1 => 0.0, $p2 => 25.0])
+        ->and(round((float) DB::table('fin_titulos')->where('id', $p1)->value('valor_total'), 2))->toBe(25.0);
+    // Prova dupla: P2 25,00 + G 5,00 = 30,00 = 50,00 − 20,00.
+    expect(round(dfoAReceberDaVenda($this) + (float) $novo->valor_aberto, 2))->toBe(round(50.00 - 20.00, 2));
     expect(dfoRetrato($this))->toBe($this->depois);
 });
 
@@ -681,8 +703,8 @@ it('UC-FDEV-16 [V0][E0] abater agrupado: cancelar é recusado até o Financeiro 
     $p3 = dfoParcela($this, 3, 3, 15.00, 90);
     $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
     $pd = dfoParcelaAPagar($this, (int) $oc['id']);
-    // +20,00 − 20,00 = 0,00: o grupo fecha as duas sem parcela nova.
-    $g = dfoAgrupar($this, [$p1, (int) $pd->id]);
+    // Decisão 4: agrupada sozinha, +20,00 − 20,00 = 0,00: o grupo fecha as duas sem parcela nova.
+    $g = dfoGrupo($this, (int) $pd->id);
     expect($g['saldo'])->toBe(0.0)->and($g['titulo_id'])->toBeNull()
         ->and(dfoAbertos($this, [$p1, (int) $pd->id]))->toBe([$p1 => 0.0, (int) $pd->id => 0.0]);
 
@@ -778,7 +800,7 @@ it('UC-FDEV-17 o modal antigo "Pagar devolução" do contato leva para a gaveta 
 
 // ── Boleto ──────────────────────────────────────────────────────────────────────────────────
 
-it('UC-FDEV-18 UC-DVOC-28 a parcela com boleto agrupada fica marcada; o botão cancela o boleto antigo e tira a marca', function () {
+it('UC-FDEV-18 UC-FDEV-21 UC-DVOC-28 UC-DVREG-26 parcela com boleto registrado não agrupa sozinha (avisa); agrupada pelo Financeiro fica marcada; o botão cancela o boleto antigo e tira a marca', function () {
     dfoExigeAgrupamento();
     if (! Schema::hasTable('cobrancas') || ! interface_exists(\Modules\PaymentGateway\Contracts\PaymentGatewayContract::class)) {
         $this->markTestSkipped('PaymentGateway ausente nesta lane.');
@@ -787,39 +809,48 @@ it('UC-FDEV-18 UC-DVOC-28 a parcela com boleto agrupada fica marcada; o botão c
     $p1 = dfoParcela($this, 1, 3, 20.00, 30);
     $p2 = dfoParcela($this, 2, 3, 15.00, 60);
     $p3 = dfoParcela($this, 3, 3, 15.00, 90);
+    // A parcela mais próxima (P1, a que o agrupamento pegaria) tem boleto de 20,00 no banco.
     DB::table('cobrancas')->insert([
-        'business_id' => $this->bizId, 'tipo' => 'boleto', 'status' => 'emitida', 'valor_centavos' => 1500,
-        'vencimento' => Carbon::today()->addDays(60)->toDateString(), 'descricao' => 'Parcela 2',
-        'idempotency_key' => 'dfo-' . uniqid(), 'origem_type' => 'fin_titulo', 'origem_id' => $p2,
+        'business_id' => $this->bizId, 'tipo' => 'boleto', 'status' => 'emitida', 'valor_centavos' => 2000,
+        'vencimento' => Carbon::today()->addDays(30)->toDateString(), 'descricao' => 'Parcela 1',
+        'idempotency_key' => 'dfo-' . uniqid(), 'origem_type' => 'fin_titulo', 'origem_id' => $p1,
         'created_at' => now(), 'updated_at' => now(),
     ]);
+    // A prévia da tela recebe a marca do boleto (é dela que sai o aviso).
+    $parcelasDaTela = collect(dfoSituacao($this)['parcelas'])->keyBy('titulo_id');
+    expect($parcelasDaTela[$p1]['boleto'])->toBeTrue()->and($parcelasDaTela[$p2]['boleto'])->toBeFalse();
 
     $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
-    // O abater não mexe em P2: sem marca.
-    $meta = json_decode((string) DB::table('fin_titulos')->where('id', $p2)->value('metadata'), true) ?? [];
-    expect(dfoAbertos($this, [$p1, $p2, $p3]))->toBe([$p1 => 20.0, $p2 => 15.0, $p3 => 15.0])
+    // Trava (UC-COB-08): não agrupa sozinho; nada muda nas parcelas e fica o aviso para o Financeiro.
+    $pd = dfoParcelaAPagar($this, (int) $oc['id']);
+    $meta = json_decode((string) DB::table('fin_titulos')->where('id', $p1)->value('metadata'), true) ?? [];
+    $o = DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail($oc['id']);
+    expect(dfoAbertos($this, [$p1, $p2, $p3, (int) $pd->id]))->toBe([$p1 => 20.0, $p2 => 15.0, $p3 => 15.0, (int) $pd->id => 20.0])
+        ->and(dfoGrupo($this, (int) $pd->id))->toBeNull()
+        ->and($o->financeiro_dados)->not->toHaveKey('agrupado_em')
+        ->and($o->financeiro_dados['agrupamento_pendente'])->toContain('boleto registrado no banco')
         ->and($meta)->not->toHaveKey('boleto_a_reemitir');
 
-    // Agrupar P2 + PD: P2 fica com aberto 0 ≠ boleto 15,00 → marcada.
-    dfoAgrupar($this, [$p2, (int) dfoParcelaAPagar($this, (int) $oc['id'])->id]);
-    $meta = json_decode((string) DB::table('fin_titulos')->where('id', $p2)->value('metadata'), true);
-    expect((float) $meta['boleto_a_reemitir']['valor_boleto'])->toBe(15.0)
+    // O Financeiro agrupa P1 + PD: P1 fica com aberto 0 ≠ boleto 20,00 → marcada.
+    dfoAgrupar($this, [$p1, (int) $pd->id]);
+    $meta = json_decode((string) DB::table('fin_titulos')->where('id', $p1)->value('metadata'), true);
+    expect((float) $meta['boleto_a_reemitir']['valor_boleto'])->toBe(20.0)
         ->and((float) $meta['boleto_a_reemitir']['valor_aberto'])->toBe(0.0);
     $parcelas = collect(dfoDetalhe($this, (int) $oc['id'])['financeiro']['parcelas'])->keyBy('titulo_id');
-    expect($parcelas[$p2]['boleto_a_reemitir'])->not->toBeNull()
-        ->and($parcelas[$p1]['boleto_a_reemitir'])->toBeNull();
+    expect($parcelas[$p1]['boleto_a_reemitir'])->not->toBeNull()
+        ->and($parcelas[$p2]['boleto_a_reemitir'])->toBeNull();
 
     // Gateway falso: o boleto antigo é cancelado no "banco" uma vez; não há valor a cobrar em boleto.
     $this->mock(\Modules\PaymentGateway\Contracts\PaymentGatewayContract::class, function ($m) {
         $m->shouldReceive('cancelar')->once();
         $m->shouldReceive('for')->never();
     });
-    $this->withHeaders(dfoJson())->post("/vendas/devolucoes/{$oc['id']}/boleto/{$p2}")
+    $this->withHeaders(dfoJson())->post("/vendas/devolucoes/{$oc['id']}/boleto/{$p1}")
         ->assertJsonPath('mensagem', fn ($msg) => str_contains($msg, 'Boleto antigo cancelado'));
-    $meta = json_decode((string) DB::table('fin_titulos')->where('id', $p2)->value('metadata'), true);
+    $meta = json_decode((string) DB::table('fin_titulos')->where('id', $p1)->value('metadata'), true);
     expect($meta)->not->toHaveKey('boleto_a_reemitir');
     // O valor da parcela não muda com o botão.
-    expect(dfoAbertos($this, [$p2]))->toBe([$p2 => 0.0]);
+    expect(dfoAbertos($this, [$p1]))->toBe([$p1 => 0.0]);
 });
 
 it('UC-FDEV-18 [T0] reemitir com conta Inter: o boleto novo sai com o valor aberto e a chave "-r" conta só as cobranças do título nesta empresa', function () {
@@ -932,4 +963,123 @@ it('UC-DVDES-04 a validade do crédito (meses) é da empresa: 12 meses no 98 nã
     expect((int) $s['credito']['meses'])->toBe(12)
         ->and($s['credito']['vence_em'])->toBe(Carbon::today()->addMonthsNoOverflow(12)->toDateString());
     expect(app(\App\Domain\Devolucao\Services\CreditoDoCliente::class)->meses($this->outroBizId))->toBe(6);
+});
+
+// ── Decisão 4 (2026-12-10): o abater agrupa sozinho ─────────────────────────────────────────
+//
+// CONTA À MÃO · V 50,00 em P1 30,00 (vence em 30 dias) + P2 20,00 (60) · "abater" 2 un = 20,00:
+//   parcelas da mais próxima até cobrir 20,00 → só P1 (30,00 ≥ 20,00)
+//   G = +30,00 − 20,00 = +10,00 a receber, vencendo com P1 (30 dias) · P1 0 · PD 0 · P2 20,00
+//   o cliente deve P2 20,00 + G 10,00 = 30,00 = 50,00 − 20,00
+
+it('UC-FDEV-20 UC-DVREG-26 [V0][E0] parcela em aberto: agrupa sozinho P1 30,00 − 20,00 = 10,00 a receber, vencendo com P1', function () {
+    dfoExigeAgrupamento();
+    dfoVendaAPrazo($this);
+    $p1 = dfoParcela($this, 1, 2, 30.00, 30);
+    $p2 = dfoParcela($this, 2, 2, 20.00, 60);
+    $n1 = (string) DB::table('fin_titulos')->where('id', $p1)->value('numero');
+
+    // Sem escolher, o abatimento sai da próxima parcela em aberto (P1 — decisão 8) e agrupa com ela.
+
+    $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
+
+    $pd = dfoParcelaAPagar($this, (int) $oc['id']);
+    $g = dfoGrupo($this, (int) $pd->id);
+    $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
+    // Caminho (a) conta à mão · (b) parcela nova · (c) saldo do grupo.
+    expect(round(30.00 - 20.00, 2))->toBe(10.0)
+        ->and(round((float) $novo->valor_total, 2))->toBe(10.0)
+        ->and($g['saldo'])->toBe(10.0)
+        ->and($novo->tipo)->toBe('receber')
+        ->and((int) $novo->cliente_id)->toBe($this->cliente)
+        ->and((string) $novo->vencimento)->toBe(Carbon::today()->addDays(30)->toDateString());
+    expect(dfoAbertos($this, [$p1, $p2, (int) $pd->id]))->toBe([$p1 => 0.0, $p2 => 20.0, (int) $pd->id => 0.0])
+        ->and(round(dfoAReceberDaVenda($this) + (float) $novo->valor_aberto, 2))->toBe(round(50.00 - 20.00, 2));
+    $o = DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail($oc['id']);
+    expect($o->financeiro_dados['agrupado_em'])->toBe($g['numero'])
+        ->and($o->financeiro_dados['agrupar_com'])->toBe([$n1])
+        ->and($o->financeiro_dados)->not->toHaveKey('agrupamento_pendente');
+    expect(dfoRetrato($this))->toBe($this->depois);
+});
+
+it('UC-FDEV-22 UC-DVREG-26 [V0] venda quitada: o abater continua bloqueado e nada muda', function () {
+    dfoExigeAgrupamento();
+    $p1 = dfoParcela($this, 1, 1, 50.00, 30);
+    DB::table('fin_titulos')->where('id', $p1)->update(['valor_aberto' => 0, 'status' => 'quitado']);
+    $grupos = DB::table('fin_titulo_agrupamentos')->where('business_id', $this->bizId)->count();
+
+    $abater = collect(dfoSituacao($this)['opcoes'])->keyBy('valor')['abater'];
+    expect($abater['bloqueio'])->toBe('Não há parcela em aberto.');
+
+    dfoConcluir($this, 2, ['opcao' => 'abater'])->assertStatus(422);
+    expect(dfoRetrato($this))->toBe($this->antes)
+        ->and(dfoAbertos($this, [$p1]))->toBe([$p1 => 0.0])
+        ->and(DB::table('fin_titulo_agrupamentos')->where('business_id', $this->bizId)->count())->toBe($grupos)
+        ->and(dfoPagamentos($this))->toBe([]);
+});
+
+it('UC-FDEV-23 UC-DVREG-26 [V0] escolha gravada antes (sem agrupar_sozinho) segue à mão; a nova agrupa e não toca a antiga', function () {
+    dfoExigeAgrupamento();
+    dfoVendaAPrazo($this);
+    $p1 = dfoParcela($this, 1, 2, 30.00, 30);
+    $p2 = dfoParcela($this, 2, 2, 20.00, 60);
+    $svc = app(OcorrenciaDevolucaoVenda::class);
+    // Chamada direta ao serviço (fora de uma requisição): o número da devolução lê a sessão da requisição.
+    request()->setLaravelSession(app('session')->driver());
+
+    // Ocorrência registrada antes da decisão 4 (escolha "abater" sem o campo), recebida agora.
+    $antiga = $svc->criarRascunho($this->bizId, $this->venda['transaction_id'],
+        [['sell_line_id' => $this->venda['sell_line_id'], 'quantidade' => 2, 'motivo' => 'desistencia']],
+        ['created_by' => (int) $this->usuario->id]);
+    $svc->confirmar($this->bizId, (int) $antiga->id);
+    DB::table('devolucao_ocorrencias')->where('business_id', $this->bizId)->where('id', $antiga->id)
+        ->update(['financeiro_opcao' => 'abater', 'financeiro_dados' => json_encode(['valor' => 20.0])]);
+    $svc->receber($this->bizId, (int) $antiga->id);
+
+    $pdAntiga = dfoParcelaAPagar($this, (int) $antiga->id);
+    expect(round((float) $pdAntiga->valor_total, 2))->toBe(20.0)
+        ->and(dfoGrupo($this, (int) $pdAntiga->id))->toBeNull()
+        ->and(dfoAbertos($this, [$p1, $p2, (int) $pdAntiga->id]))->toBe([$p1 => 30.0, $p2 => 20.0, (int) $pdAntiga->id => 20.0])
+        ->and(DevolucaoOcorrencia::withoutGlobalScopes()->findOrFail($antiga->id)->financeiro_dados)->not->toHaveKey('agrupar_sozinho');
+
+    // Uma nova (1 un = 10,00) agrupa sozinha P1 + PD nova: +30,00 − 10,00 = +20,00. A antiga não muda.
+    $nova = dfoConcluir($this, 1, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
+    $pdNova = dfoParcelaAPagar($this, (int) $nova['id']);
+    $g = dfoGrupo($this, (int) $pdNova->id);
+    expect(round((float) $pdNova->valor_total, 2))->toBe(10.0)
+        ->and($g['saldo'])->toBe(round(30.00 - 10.00, 2))
+        ->and(dfoGrupo($this, (int) $pdAntiga->id))->toBeNull()
+        ->and(dfoAbertos($this, [$p1, $p2, (int) $pdAntiga->id]))->toBe([$p1 => 0.0, $p2 => 20.0, (int) $pdAntiga->id => 20.0]);
+    expect(dfoRetrato($this))->toBe(['estoque' => 8.0, 'devolvido' => 3.0, 'sell_return_total' => 30.0]);
+});
+
+it('UC-FDEV-24 UC-DVREG-26 [T0] o agrupamento sozinho do 98 só junta parcelas do 98; nada do 99 muda', function () {
+    dfoExigeAgrupamento();
+    dfoVendaAPrazo($this);
+    $p1 = dfoParcela($this, 1, 1, 50.00, 30);
+    // Parcela do 99 vencendo ANTES (5 dias): se a busca vazasse de empresa, seria a escolhida.
+    $t99 = (int) DB::table('fin_titulos')->insertGetId([
+        'business_id' => $this->outroBizId, 'numero' => 'DFO99-' . substr(uniqid(), -8), 'tipo' => 'receber', 'status' => 'aberto',
+        'cliente_id' => $this->cliente, 'valor_total' => 40.00, 'valor_aberto' => 40.00, 'moeda' => 'BRL',
+        'emissao' => Carbon::today()->toDateString(), 'vencimento' => Carbon::today()->addDays(5)->toDateString(),
+        'competencia_mes' => Carbon::today()->format('Y-m'), 'origem' => 'venda', 'origem_id' => $this->venda['transaction_id'],
+        'parcela_numero' => 1, 'parcela_total' => 1, 'created_by' => $this->usuario->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $grupos99 = DB::table('fin_titulo_agrupamentos')->where('business_id', $this->outroBizId)->count();
+    expect(collect(dfoSituacao($this)['parcelas'])->pluck('titulo_id')->all())->toBe([$p1]);
+
+    $oc = dfoConcluir($this, 2, ['opcao' => 'abater'])->assertOk()->json('ocorrencia');
+
+    $pd = dfoParcelaAPagar($this, (int) $oc['id']);
+    $g = dfoGrupo($this, (int) $pd->id);
+    $itens = DB::table('fin_titulo_agrupamento_itens')->where('agrupamento_id', $g['agrupamento_id'])->get();
+    expect($g['saldo'])->toBe(round(50.00 - 20.00, 2))
+        ->and($itens->pluck('titulo_id')->map(fn ($id) => (int) $id)->sort()->values()->all())->toBe(collect([$p1, (int) $pd->id])->sort()->values()->all())
+        ->and($itens->pluck('business_id')->unique()->map(fn ($b) => (int) $b)->all())->toBe([$this->bizId])
+        ->and(round((float) DB::table('fin_titulos')->where('id', $t99)->value('valor_aberto'), 2))->toBe(40.0)
+        ->and(DB::table('fin_titulo_baixas')->where('titulo_id', $t99)->count())->toBe(0)
+        ->and(DB::table('fin_titulo_agrupamentos')->where('business_id', $this->outroBizId)->count())->toBe($grupos99)
+        ->and(app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)->dosTitulos($this->outroBizId, [$p1, (int) $pd->id]))->toBe([]);
+    // A ocorrência do 99 continua rascunho, sem escolha.
+    expect(DB::table('devolucao_ocorrencias')->where('id', $this->ocorrenciaOutro->id)->value('financeiro_opcao'))->toBeNull();
 });

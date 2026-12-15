@@ -423,6 +423,20 @@ it('UC-DVREG-14 [V0][E0] abater 20% das placas tira 200,00 sem mexer no estoque;
         ->and(round((float) $item->percentual_abatimento, 2))->toBe(20.0);
     expect(draRetrato($this))->toBe(draRetratoCom($this, [], [], 200.0));
 
+    // Sem escolha financeira (regra do Luiz, 2026-12-10): nada é abatido da parcela da venda e
+    // nasce a parcela a pagar de 200,00 ao cliente.
+    if (Schema::hasTable('fin_titulos') && class_exists(\Modules\Financeiro\Services\DevolucaoSemEscolhaAPagar::class)) {
+        $sr = (int) DB::table('transactions')->where('business_id', $this->bizId)->where('type', 'sell_return')
+            ->where('return_parent_id', $this->venda['transaction_id'])->value('id');
+        $aPagar = DB::table('fin_titulos')->where('business_id', $this->bizId)
+            ->where('origem_chave', \Modules\Financeiro\Services\DevolucaoSemEscolhaAPagar::chave($sr))->first();
+        expect($aPagar)->not->toBeNull()
+            ->and($aPagar->tipo)->toBe('pagar')
+            ->and(round((float) $aPagar->valor_aberto, 2))->toBe(200.0)
+            ->and(DB::table('fin_titulo_baixas')->where('business_id', $this->bizId)->where('meio_pagamento', 'compensacao')
+                ->where('idempotency_key', 'like', 'dv\\_' . $sr . '%')->count())->toBe(0);
+    }
+
     // A tela já mostra o preço que sobrou: 200,00 ÷ 10 = 20,00 abatidos por placa.
     $linhas = collect(draPagina($this, "/vendas/devolucoes/venda/{$this->venda['transaction_id']}")['props']['venda']['linhas'])->keyBy('sell_line_id');
     expect((float) $linhas[$this->linhaP]['abatido_unitario'])->toBe(20.0);

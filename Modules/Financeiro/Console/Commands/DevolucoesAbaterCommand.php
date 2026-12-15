@@ -59,6 +59,11 @@ class DevolucoesAbaterCommand extends Command
         $totais = ['abate' => 0.0, 'antes' => 0.0, 'depois' => 0.0, 'n' => 0, 'quita' => 0, 'diverge' => 0];
 
         foreach ($lista as $devolucao) {
+            // 2026-12-10 (regra do Luiz): devolução nova não abate — vira parcela a pagar sozinha,
+            // pelo observer. Este comando só passa pelas antigas.
+            if ($devolucoes->segueParcelaAPagar($devolucao)) {
+                continue;
+            }
             // Onda 3: a devolução abate todas as parcelas da venda; a conta é pela soma delas.
             $parcelas = $devolucoes->titulosDaVenda($devolucao, false);
             if ($parcelas->isEmpty()) {

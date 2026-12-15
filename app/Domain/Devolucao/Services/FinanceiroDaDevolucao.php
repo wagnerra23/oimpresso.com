@@ -47,8 +47,16 @@ use Illuminate\Support\Facades\Schema;
  * (AgrupamentoDeTitulos: +300,00 − 50,00 = +250,00). As ocorrências "abater" anteriores (baixa
  * automática, `financeiro_dados.modelo` ausente) continuam como foram gravadas.
  *
- * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda e o
- * Financeiro abate o devido, como sempre. Dado antigo não muda.
+ * Decisão 4 (2026-12-10): o "abater" escolhido a partir de agora leva `agrupar_sozinho`, e o
+ * recebimento já agrupa a parcela a pagar com a parcela a receber escolhida (decisão 8)
+ * (`agruparSozinho`); a tela mostra a prévia antes. Com boleto registrado no banco, não agrupa: fica
+ * `agrupamento_pendente` para o Financeiro. Escolha gravada antes (sem o campo) segue à mão.
+ *
+ * Ocorrência sem escolha (antes da onda 3, API do Connector, caminho antigo): nada aqui roda. Desde
+ * 2026-12-10 (decisão do Luiz, "seguir caminho do Luiz") o Financeiro NÃO abate mais a parcela da
+ * venda nesse caminho: o devido vira parcela a pagar ao cliente (DevolucaoSemEscolhaAPagar), como o
+ * "abater" daqui. Venda quitada: a mesma parcela, que o Financeiro paga ou compensa. Devolução
+ * gravada antes (ou que já abateu) segue abatendo como foi gravada — dado antigo não muda.
  *
  * Tier 0 (ADR 0093): `business_id` explícito em toda leitura e escrita.
  */
@@ -174,7 +182,7 @@ final class FinanceiroDaDevolucao
      * Confere a escolha contra a venda e o valor da ocorrência e a guarda nela. Aplicada no
      * recebimento (`aplicar`). `$escolha` null: ocorrência sem escolha (Financeiro como sempre).
      *
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null}|null  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null}|null  $escolha
      */
     public function guardarEscolha(int $businessId, DevolucaoOcorrencia $ocorrencia, ?array $escolha): void
     {
@@ -182,7 +190,10 @@ final class FinanceiroDaDevolucao
             return;
         }
         $venda = $this->venda($businessId, (int) $ocorrencia->origem_transaction_id);
-        $dados = $this->conferir($businessId, $venda, $ocorrencia, $escolha);
+        if ($escolha['opcao'] === DevolucaoOcorrencia::FIN_ABATER) {
+            $escolha['agrupar_sozinho'] = true; // decisão 4: só escolha nova; a gravada antes segue à mão
+        }
+        $dados = $this->conferir($businessId, $venda, $ocorrencia, $escolha, true);
 
         $ocorrencia->financeiro_opcao = (string) $escolha['opcao'];
         $ocorrencia->financeiro_dados = $dados;
@@ -190,10 +201,10 @@ final class FinanceiroDaDevolucao
     }
 
     /**
-     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null}  $escolha
+     * @param  array{opcao?:string|null, forma?:string|null, vencimento?:string|null, autorizacao?:string|null, parcela_titulo_id?:int|null, agrupar_sozinho?:bool}  $escolha
      * @return array<string, mixed>
      */
-    private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha): array
+    private function conferir(int $businessId, Transaction $venda, DevolucaoOcorrencia $ocorrencia, array $escolha, bool $nova = false): array
     {
         $opcao = (string) ($escolha['opcao'] ?? '');
         $valor = round((float) $ocorrencia->total, 2);
@@ -240,6 +251,14 @@ final class FinanceiroDaDevolucao
         if ($opcao === DevolucaoOcorrencia::FIN_CREDITO) {
             $dados += ['meses' => $situacao['credito']['meses']];
         }
+        // Decisão 8 (2026-12-10): o abatimento agrupa com UMA parcela, escolhida. Só devolução nova
+        // (ou já gravada com a escolha); "abater" gravado antes segue como foi gravado.
+        if ($opcao === DevolucaoOcorrencia::FIN_ABATER && ($nova || array_key_exists('parcela_titulo_id', $escolha))) {
+            $dados += $this->parcelaDoAbatimento($situacao['parcelas'], $escolha['parcela_titulo_id'] ?? null, $nova);
+        }
+        if ($opcao === DevolucaoOcorrencia::FIN_ABATER && ! empty($escolha['agrupar_sozinho'])) {
+            $dados['agrupar_sozinho'] = true; // decisão 4: agrupa no recebimento
+        }
 
         return $dados;
     }
@@ -272,15 +291,22 @@ final class FinanceiroDaDevolucao
                     // 2026-12-09: parcela a pagar ("compensar no próximo acerto", data de hoje) para o
                     // Financeiro agrupar com a parcela da venda. O pagamento PD- na devolução zera o
                     // devido: o Financeiro não dá baixa automática em parcela nenhuma.
+                    // Decisão 8: com a parcela escolhida, a parcela a pagar vence com ela (nunca antes
+                    // de hoje) e agrupa só com ela.
+                    $escolhida = isset($dados['parcela_titulo_id']);
+                    $hoje = Carbon::today()->toDateString();
                     $titulo = $this->lancarParcela($businessId, $ocorrencia, $venda, $valor,
-                        ['forma' => 'acerto', 'vencimento' => Carbon::today()->toDateString()], $userId);
+                        ['forma' => 'acerto', 'vencimento' => $escolhida ? max($hoje, (string) $dados['parcela_vencimento']) : $hoje], $userId);
                     $tituloId = $titulo['id'];
                     $dados['modelo'] = 'agrupar';
                     $dados['titulo_numero'] = $titulo['numero'];
-                    $dados['agrupar_com'] = array_values(array_map(
+                    $dados['agrupar_com'] = $escolhida ? [(string) $dados['parcela_numero']] : array_values(array_map(
                         fn (array $p) => $p['numero'],
                         array_filter($this->parcelas($businessId, $venda), fn (array $p) => $p['aberto'] > self::EPS)
                     ));
+                    if (! empty($dados['agrupar_sozinho'])) {
+                        $dados = $this->agruparSozinho($businessId, $venda, $titulo['id'], $dados, $userId) + $dados;
+                    }
                     $pagamentoId = $this->pagar($businessId, $acumulador, $valor, 'other', self::PREFIXOS[DevolucaoOcorrencia::FIN_PARCELA] . $numero,
                         "Devolução {$numero}: parcela a pagar {$titulo['numero']} para agrupar com a parcela da venda no Financeiro", $userId);
                     break;
@@ -418,11 +444,13 @@ final class FinanceiroDaDevolucao
 
     /**
      * O que a loja ainda deve ao cliente nesta devolução: devido (total − pagamentos) menos o que
-     * já está abatido nas parcelas da venda.
+     * já está abatido nas parcelas da venda e menos a parcela a pagar (regra de 2026-12-10) já paga
+     * ou agrupada no Financeiro. A parcela ainda livre pode ser reembolsada aqui: o Financeiro a
+     * cancela sozinho no fim do lote.
      */
     public function aPagarAoCliente(int $businessId, Transaction $devolucao): float
     {
-        return round(max(0.0, $this->devidoDaDevolucao($businessId, $devolucao) - $this->abatidoAgora($devolucao)), 2);
+        return round(max(0.0, $this->devidoDaDevolucao($businessId, $devolucao) - $this->abatidoAgora($devolucao) - $this->aPagarTravado($devolucao)), 2);
     }
 
     // ── Gaveta ───────────────────────────────────────────────────────────────────────────────
@@ -516,6 +544,38 @@ final class FinanceiroDaDevolucao
     }
 
     // ── Peças ────────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Decisão 8 (Luiz, 2026-12-10, venda/obra em várias parcelas): de qual parcela a receber sai o
+     * abatimento. Sem escolha, a próxima em aberto (a de vencimento mais próximo). Só parcelas desta
+     * venda e desta empresa (`parcelas()`), com saldo. Ao registrar (`$estrita`), parcela que não
+     * está em aberto nesta venda é recusada; ao efetivar, se ela foi paga no meio, vai a próxima.
+     *
+     * @param  list<array{titulo_id:int, numero:string, vencimento:string, aberto:float}>  $parcelas
+     * @return array{parcela_titulo_id:int, parcela_numero:string, parcela_vencimento:string}
+     */
+    private function parcelaDoAbatimento(array $parcelas, mixed $tituloId, bool $estrita): array
+    {
+        $abertas = array_values(array_filter($parcelas, fn (array $p) => $p['aberto'] > self::EPS));
+        $escolhida = $abertas[0] ?? null;
+        if ($tituloId !== null && $tituloId !== '') {
+            $achada = null;
+            foreach ($abertas as $p) {
+                if ($p['titulo_id'] === (int) $tituloId) {
+                    $achada = $p;
+                }
+            }
+            if ($achada === null && $estrita) {
+                throw new SellReturnExceedsSold('A parcela escolhida não está em aberto nesta venda.');
+            }
+            $escolhida = $achada ?? $escolhida;
+        }
+        if ($escolhida === null) {
+            throw new SellReturnExceedsSold('Não há parcela em aberto.');
+        }
+
+        return ['parcela_titulo_id' => $escolhida['titulo_id'], 'parcela_numero' => $escolhida['numero'], 'parcela_vencimento' => $escolhida['vencimento']];
+    }
 
     /** @return array{valor:string, rotulo:string, descricao:string, bloqueio:?string} */
     private function opcao(string $valor, string $descricao, ?string $bloqueio): array
@@ -618,6 +678,16 @@ final class FinanceiroDaDevolucao
             ->baixasAtivas($devolucao)->sum(fn ($b) => (float) $b->valor_baixa), 2);
     }
 
+    /** Parcela a pagar desta devolução (regra de 2026-12-10) já paga ou agrupada no Financeiro. */
+    private function aPagarTravado(Transaction $devolucao): float
+    {
+        if (! class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class) || ! Schema::hasTable('fin_titulos')) {
+            return 0.0;
+        }
+
+        return round((float) app(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)->aPagarTravado($devolucao), 2);
+    }
+
     private function devolucaoEmMemoria(int $businessId, int $vendaId): Transaction
     {
         $t = new Transaction();
@@ -674,6 +744,45 @@ final class FinanceiroDaDevolucao
         ]);
 
         return ['id' => (int) $titulo->id, 'numero' => (string) $titulo->numero];
+    }
+
+    /**
+     * Decisão 4 (2026-12-10): agrupa a parcela a pagar da devolução com a parcela a receber
+     * escolhida no "abater" (decisão 8: `parcela_titulo_id`, conferida de novo no recebimento) —
+     * o mesmo AgrupamentoDeTitulos do botão Agrupar do Financeiro. A parcela nova vence com a
+     * parcela escolhida. Trava: parcela com boleto registrado no banco não agrupa sozinha (o boleto
+     * antigo continuaria pagável — UC-COB-08); fica para o Financeiro. A prévia da tela é a mesma
+     * regra (`previaDoAgrupamento`, regrasDaEscolha.ts).
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array{agrupado_em?:string, agrupamento_pendente?:string}
+     */
+    private function agruparSozinho(int $businessId, Transaction $venda, int $tituloAPagarId, array $dados, int $userId): array
+    {
+        if (! class_exists(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class) || ! \Modules\Financeiro\Services\AgrupamentoDeTitulos::disponivel()) {
+            return ['agrupamento_pendente' => 'O agrupamento automático não está instalado: o Financeiro agrupa.'];
+        }
+        $parcela = null;
+        foreach ($this->parcelas($businessId, $venda) as $p) {
+            if (isset($dados['parcela_titulo_id']) && $p['titulo_id'] === (int) $dados['parcela_titulo_id'] && $p['aberto'] > self::EPS) {
+                $parcela = $p;
+            }
+        }
+        if ($parcela === null) {
+            return ['agrupamento_pendente' => 'Não há parcela em aberto para agrupar.'];
+        }
+        if (! empty($parcela['boleto'])) {
+            return ['agrupamento_pendente' => 'A parcela ' . $parcela['numero']
+                . ' tem boleto registrado no banco: o Financeiro agrupa depois de cancelar o boleto.'];
+        }
+        try {
+            $g = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                ->agrupar($businessId, [(int) $parcela['titulo_id'], $tituloAPagarId], $userId);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return ['agrupamento_pendente' => $e->getMessage()];
+        }
+
+        return ['agrupado_em' => (string) $g['numero']];
     }
 
     /**
