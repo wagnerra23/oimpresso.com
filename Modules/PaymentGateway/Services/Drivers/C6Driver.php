@@ -296,11 +296,9 @@ class C6Driver implements PaymentDriverContract
         $config = $cred->config_json ?? [];
 
         $boleto = ['billing_scheme' => $this->carteira($cred)];
-        $instrucoes = array_values(array_filter([
-            $input->instrucoesPagador !== null ? mb_substr($input->instrucoesPagador, 0, 80) : null,
-        ]));
-        if ($instrucoes !== []) {
-            $boleto['instructions'] = $instrucoes;
+        $instrucao = mb_substr(trim((string) $input->instrucoesPagador), 0, 80);
+        if ($instrucao !== '') {
+            $boleto['instructions'] = [$instrucao];
         }
 
         $payload = [
