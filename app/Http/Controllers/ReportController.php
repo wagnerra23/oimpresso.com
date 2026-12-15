@@ -69,6 +69,12 @@ class ReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Sem as duas datas o Carbon::createFromFormat estourava (500); a página de lucro sempre manda.
+        $request->validate([
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date'   => ['required', 'date_format:Y-m-d'],
+        ]);
+
         $business_id = $request->session()->get('user.business_id');
 
         return $this->estoquePorPrecoDeVenda((int) $business_id, (string) $request->get('start_date'), (string) $request->get('end_date'), $request->get('location_id'));
