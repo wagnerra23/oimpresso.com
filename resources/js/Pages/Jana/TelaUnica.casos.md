@@ -178,7 +178,7 @@ rotinas" com os compromissos de hoje (hora, título, até quando, "O dia todo") 
 com outro aparece marcado, e a seção já abre. Sem agenda conectada, a seção segue "Lembretes e rotinas" e não aparece
 agenda nenhuma. Só leitura: mudar compromisso é na própria agenda. Quem não é dono não recebe a agenda.
 
-## UC-JUNICA-23 — A faixa avisa quando a IA não está respondendo
+## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
 Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Enquanto o monitor da IA (`MonitorDaIa`) diz que ela está fora, a tela mostra logo abaixo da barra uma

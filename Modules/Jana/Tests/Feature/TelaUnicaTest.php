@@ -275,7 +275,7 @@ it('UC-JUNICA-05 · a rota usa o grupo protegido da Jana', function () {
         ->and($rota->gatherMiddleware())->toContain('auth', 'SetSessionData', 'can:jana.access');
 });
 
-it('UC-JUNICA-23 · com a IA fora a prop traz motivo e desde, para dono e não dono', function () {
+it('UC-JUNICA-25 · com a IA fora a prop traz motivo e desde, para dono e não dono', function () {
     config(['cache.default' => 'array']);
     Cache::flush();
     Cache::forever(MonitorDaIa::CHAVE_ESTADO, [
@@ -293,7 +293,7 @@ it('UC-JUNICA-23 · com a IA fora a prop traz motivo e desde, para dono e não d
     }
 });
 
-it('UC-JUNICA-23 · com a IA respondendo a prop vem null', function () {
+it('UC-JUNICA-25 · com a IA respondendo a prop vem null', function () {
     config(['cache.default' => 'array']);
     Cache::flush();
     tuMotor(true);

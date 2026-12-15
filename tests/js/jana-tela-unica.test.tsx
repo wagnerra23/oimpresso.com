@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 23). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08, 10 a 22 e 25). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -484,7 +484,7 @@ describe('tela única da Jana', () => {
     });
   });
 
-  describe('UC-JUNICA-23: a faixa da IA fora', () => {
+  describe('UC-JUNICA-25: a faixa da IA fora', () => {
     it('com a IA fora diz que a Jana não responde, desde quando e por quê, para dono e não dono', () => {
       const desde = new Date();
       desde.setHours(14, 5, 0, 0);

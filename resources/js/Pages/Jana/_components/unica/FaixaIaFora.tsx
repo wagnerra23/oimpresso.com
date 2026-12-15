@@ -1,4 +1,4 @@
-// Faixa da tela única enquanto a IA não responde (UC-JUNICA-23). O estado vem do servidor
+// Faixa da tela única enquanto a IA não responde (UC-JUNICA-25). O estado vem do servidor
 // (MonitorDaIa::estado), que conta as falhas da IA; aqui só se diz isso em português simples.
 
 import { AlertTriangle } from 'lucide-react';
