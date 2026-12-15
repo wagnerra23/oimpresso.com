@@ -16,6 +16,7 @@ import JeitoDeEscrever from '../../../../../../Modules/Forja/Resources/js/Pages/
 import MemoriaDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/MemoriaDoDono';
 import { AvisoDePausa, BotaoPausar } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/PausaDoMotor';
 import RegrasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/RegrasDoDono';
+import type { RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { MetaCard } from '../../Index';
 import JanaMetaDrawer from '../JanaMetaDrawer';
 import JanaMetaNovaDrawer from '../JanaMetaNovaDrawer';
@@ -97,6 +98,7 @@ export default function PainelAoLado({
   podeGerenciarMetas,
   modulos,
   onAbrir,
+  onAbrirFicha,
   onFechar,
 }: {
   lado: Lado;
@@ -107,6 +109,7 @@ export default function PainelAoLado({
   /** Módulos que esta pessoa pode configurar; `undefined` = ainda chegando. */
   modulos?: ModuloNaJana[];
   onAbrir: (lado: Lado) => void;
+  onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
 }) {
   return (
@@ -116,7 +119,7 @@ export default function PainelAoLado({
       onVoltar={lado === 'metas' ? () => onAbrir('ajustes') : undefined}
       onFechar={onFechar}
     >
-      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} /> : <Carregando />)}
+      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} /> : <Carregando />)}
       {lado === 'metas' && <Metas metas={metas} podeGerenciar={podeGerenciarMetas} />}
       {lado === 'ajustes' && (
         <>

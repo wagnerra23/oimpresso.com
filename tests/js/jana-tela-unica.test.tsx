@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 16). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 17). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -191,6 +191,25 @@ describe('tela única da Jana', () => {
         clicar('Mais 2');
         expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(7);
       });
+    });
+
+    it('UC-JUNICA-17: o cliente abre ao lado pela lista de Tarefas, sem destaque quando nenhum dado dele pesou', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Cadastro › Clientes', titulo: 'Fictício', href: '/cliente/5', rotuloDoLink: 'Abrir em Clientes',
+        campos: [{ chave: 'ultima_compra', rotulo: 'Última compra', valor: '02/12/2026' }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      const cliente = { tipo: 'cliente', id: 5, rotulo: 'Cliente: Fictício', valor: null, destaque: null };
+      com([cartao(1, { aviso: null, ligadas: [cliente] })]);
+      clicar('Tarefas, 3 para decidir');
+      fireEvent.click(screen.getByRole('button', { name: /^Cobrar cliente 1/ }));
+      clicar('Cliente: Fictício');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/cliente/5', expect.anything());
+      expect((await screen.findByRole('link', { name: 'Abrir em Clientes' })).getAttribute('href')).toBe('/cliente/5');
+      expect(document.querySelector('[data-destaque]')).toBeNull();
+      expect(screen.queryByText(/O destaque é o dado/)).toBeNull();
+      clicar('Voltar');
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
     });
 
     it('UC-JUNICA-11: Depois não decide sozinho; adiar e não fazer ficam dentro dele', () => {
