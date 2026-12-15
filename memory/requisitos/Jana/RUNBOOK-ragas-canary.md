@@ -65,7 +65,7 @@ Se fail E trigger=schedule → auto-open issue labels [ragas-regression, P0, jan
 | Ordem | Métrica | Por que importa | Threshold absoluto (gate W28-2) | Threshold relativo (canary) |
 |---|---|---|---|---|
 | 1 | **faithfulness** | Mede se a resposta gerada é suportada pelo contexto recuperado. Cair = alucinação subindo. **MATA O PRODUTO**. | ≥ 0.80 | -5% vs baseline |
-| 2 | **answer_relevancy** | Mede se a resposta endereça a pergunta direta. Cair = generic/off-topic. | ≥ 0.65 no gate (era 0.75 até 2026-12-15) | -5% vs baseline |
+| 2 | **answer_relevancy** | Mede se a resposta endereça a pergunta direta. Cair = generic/off-topic. | ≥ 0.65 no gate (era 0.75 até 2026-12-15) | -10% vs baseline (era -5% até 2026-12-15: o juiz gpt-6-luna varia ~7% entre runs idênticos; piso em `METRIC_MIN_THRESHOLD_PCT` do runner) |
 | 3 | context_precision | Mede chunks bem ranqueados. Info-only (cai com mudança Meilisearch/BGE reranker). | N/A (info) | N/A (não no canary atual) |
 | 4 | context_recall | Cobertura ground truth. Info-only. | N/A (info) | N/A (não no canary atual) |
 
