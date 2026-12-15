@@ -169,3 +169,11 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `BuscaNasConversasTest`)
 partir de duas letras, mostrando o trecho em volta da palavra. Só acha conversas da própria pessoa na própria
 empresa; a colega da mesma empresa não acha as dela. Mensagem de sistema não conta. Sem resposta do servidor, fica a
 busca pelo título.
+
+## UC-JUNICA-22 — [T0] A agenda de hoje do dono aparece em Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `AgendaNaTelaUnicaTest`)
+
+**Aceite:** Com a agenda do Google ou do Outlook conectada pelo dono em /forja/motor, Tarefas mostra "Agenda e
+rotinas" com os compromissos de hoje (hora, título, até quando, "O dia todo") antes das rotinas. Compromisso que cruza
+com outro aparece marcado, e a seção já abre. Sem agenda conectada, a seção segue "Lembretes e rotinas" e não aparece
+agenda nenhuma. Só leitura: mudar compromisso é na própria agenda. Quem não é dono não recebe a agenda.

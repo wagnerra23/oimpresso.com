@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 9
+charter_version: 10
 permissao: jana.access
 ---
 
@@ -42,6 +42,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
+- Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
@@ -65,6 +66,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Nunca dizer por que um registro não abre (não existe, outra empresa ou sem permissão): a resposta é uma só.
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 - Nunca achar na busca conversa de outra pessoa ou de outra empresa, nem mensagem de sistema.
+- Nunca mudar a agenda do dono pela tela única: a agenda é só leitura.
 
 ## UX Targets
 

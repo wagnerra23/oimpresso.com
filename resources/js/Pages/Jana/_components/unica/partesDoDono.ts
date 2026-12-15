@@ -17,6 +17,9 @@ import type {
   RotinaDoDono,
 } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 
+/** Um compromisso de hoje na agenda conectada do dono (UC-JUNICA-22). Sem hora = o dia todo. */
+export type CompromissoDeHoje = { hora: string | null; ate: string | null; titulo: string; choque: boolean };
+
 export type PartesDoDono = DadosDasDecisoes & {
   resumo: Resumo | null;
   semana: ResultadoDaSemana | null;
@@ -31,6 +34,8 @@ export type PartesDoDono = DadosDasDecisoes & {
   regrasEnvio: RegraEnvio[];
   degraus: DegrauDoTipo[];
   avisoCelular: AvisoCelular | null;
+  /** `null` quando o dono não conectou agenda. */
+  agenda?: { compromissos: CompromissoDeHoje[] } | null;
 };
 
 // Vêm juntas numa consulta só: ter os cartões é ter tudo.
