@@ -76,10 +76,11 @@ h1{font-size:var(--t3);font-weight:600}
 .abre button{display:flex;align-items:center;gap:7px;border:0;background:none;border-radius:8px;min-height:36px;padding:4px 11px;color:var(--text-dim);font-weight:500;white-space:nowrap}
 .abre button:hover{background:var(--bg-2);color:var(--text)}
 .abre button[aria-expanded=true]{background:var(--accent-soft);color:var(--accent-tx)}
-/* só o ícone ([W] 2026-12-15: "ícones, e as abas no final"); o nome segue no title e no aria-label */
-.abre button{position:relative;width:36px;padding:0;justify-content:center}
-.abre button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.abre button b{position:absolute;top:0;right:-3px;min-width:16px;line-height:16px;padding:0 4px}
+/* com abas abertas, só o ícone ([W] 2026-12-15: "ícones, e as abas no final" · "se tiver espaço deixe os nomes");
+   o nome segue no title e no aria-label */
+.top:has(.abas:not([hidden])) .abre button{position:relative;width:36px;padding:0;justify-content:center}
+.top:has(.abas:not([hidden])) .abre button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.top:has(.abas:not([hidden])) .abre button b{position:absolute;top:0;right:-3px;min-width:16px;line-height:16px;padding:0 4px}
 .abre svg{width:17px;height:17px}
 .abre b{background:var(--accent);color:var(--accent-fg);border-radius:99px;min-width:19px;text-align:center;padding:0 5px;font-size:var(--t1);font-weight:600;line-height:19px}
 .abre #ab-menu{display:none}

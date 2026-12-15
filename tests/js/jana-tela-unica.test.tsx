@@ -172,7 +172,8 @@ describe('tela única da Jana', () => {
         expect(document.querySelector('[data-destaque="true"]')?.textContent).toContain('02/12/2026');
         expect(screen.getByRole('link', { name: 'Abrir em Contas a receber' }).getAttribute('href')).toBe(ficha.href);
         expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
-        clicar('Voltar');
+        // as abas estão na barra de cima: tocar na aba à vista volta ao painel de antes
+        fireEvent.click(screen.getByRole('tab', { selected: true }));
         expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
       });
 
@@ -214,11 +215,13 @@ describe('tela única da Jana', () => {
       const props = (conversa: number) => ({ ...dono, envioLigado: true, propostas: [cartao(1, { ligadas: [1, 2, 3, 4].map(reg) })], conversa: { id: conversa, titulo: 'C', status: 'ativa' } });
       const tela = (conversa: number) => <TelaUnica {...(base as never)} {...(props(conversa) as never)} />;
 
-      it('até três, na linha do título: a quarta tira a mais antiga e o mesmo registro volta à aba que já existe', async () => {
+      it('até três, no fim da barra de cima: a quarta tira a mais antiga e o mesmo registro volta à aba que já existe', async () => {
         fichas();
         render(tela(1));
         tocar(1);
-        expect(abas()).toEqual([]);
+        expect(abas()).toEqual(['Título 1*']);
+        expect(screen.getByRole('banner').contains(screen.getByRole('tab'))).toBe(true);
+        expect(screen.queryByRole('button', { name: /^Fechar Ficha/ })).toBeNull();
         [2, 3, 4].forEach(tocar);
         expect(abas()).toEqual(['Título 2', 'Título 3', 'Título 4*']);
         expect(screen.getByRole('tablist', { name: 'Abertos ao lado' })).toBeTruthy();
@@ -227,14 +230,27 @@ describe('tela única da Jana', () => {
         expect(await screen.findByRole('complementary', { name: 'Ficha 3' })).toBeTruthy();
       });
 
-      it('fechar a aba à vista mostra a vizinha; com uma só, a barra some', async () => {
+      it('fechar a aba à vista mostra a vizinha; tocar na aba à vista esconde o painel', async () => {
         fichas();
         render(tela(1));
         tocar(1);
         tocar(2);
         fireEvent.click(document.querySelector('[data-fechar-aba="titulo-2"]')!);
-        expect(abas()).toEqual([]);
+        expect(abas()).toEqual(['Título 1*']);
         expect(await screen.findByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('tab', { name: /Título 1/ }));
+        expect(screen.queryByRole('complementary')).toBeNull();
+        expect(abas()).toEqual(['Título 1']);
+      });
+
+      it('os botões de cima mostram o nome sem abas e ficam só com o ícone quando há abas', () => {
+        fichas();
+        render(tela(1));
+        const tarefas = () => screen.getByRole('button', { name: /^Tarefas/ });
+        expect(tarefas().textContent).toContain('Tarefas');
+        tocar(1);
+        expect(tarefas().textContent).not.toContain('Tarefas');
+        expect(tarefas().getAttribute('title')).toMatch(/^Tarefas/);
       });
 
       it('pelo teclado: só a aba à vista entra no Tab, as setas trocam e Delete fecha', () => {
@@ -282,7 +298,7 @@ describe('tela única da Jana', () => {
       expect((await screen.findByRole('link', { name: 'Abrir em Clientes' })).getAttribute('href')).toBe('/cliente/5');
       expect(document.querySelector('[data-destaque]')).toBeNull();
       expect(screen.queryByText(/O destaque é o dado/)).toBeNull();
-      clicar('Voltar');
+      clicar('Tarefas, 3 para decidir');
       expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
     });
 

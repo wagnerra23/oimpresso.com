@@ -199,12 +199,13 @@ export default function TelaUnica(daTela: Props) {
       focoVez={focoVez}
       onVoltar={lado ? () => mudarAbas(esconder) : undefined}
       onFechar={() => abrir(null)}
+      semCabecalho={cabe}
       abas={
-        minhas.abas.length > 1 ? (
+        !cabe && minhas.abas.length > 1 ? (
           <AbasDoLado
             abas={minhas.abas}
             ativa={minhas.ativa}
-            estreito={!cabe}
+            estreito
             onEscolher={(k) => {
               mudarAbas((e) => ({ ...e, ativa: k }));
               setFocoVez((v) => v + 1);
@@ -296,26 +297,40 @@ export default function TelaUnica(daTela: Props) {
               </Inline>
             )}
             {cabe ? (
-              <Inline gap={1} className="ml-auto" role="group" aria-label="Abrir ao lado">
+              <Inline gap={1} className="ml-auto shrink-0" role="group" aria-label="Abrir ao lado">
                 {botoes.map(({ lado: l, rotulo, Icone }) => {
                   const ativo = !ficha && (lado === l || (l === 'ajustes' && lado === 'metas'));
+                  // Com abas abertas, só o ícone; sem abas, o nome também ([W] 2026-12-15: "se tiver espaço deixe os nomes").
+                  const soIcone = minhas.abas.length > 0;
                   return (
                     <Button
                       key={l}
                       variant="ghost"
-                      size="sm"
-                      className={cn('h-9 gap-1.75 rounded-lg px-3 font-medium text-muted-foreground', ativo && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary')}
+                      size={soIcone ? 'icon' : 'sm'}
+                      className={cn(
+                        'relative rounded-lg font-medium text-muted-foreground',
+                        !soIcone && 'h-9 gap-1.75 px-3',
+                        ativo && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+                      )}
                       aria-expanded={ativo}
                       aria-controls="jana-lado"
                       aria-label={nome(l, rotulo)}
                       aria-keyshortcuts={ATALHO[l]}
-                      title={ATALHO[l] ? `${rotulo} (${ATALHO[l]})` : undefined}
+                      title={ATALHO[l] ? `${rotulo} (${ATALHO[l]})` : rotulo}
                       onClick={() => abrir(ativo ? null : l)}
                     >
                       <Icone className="size-4.5" aria-hidden />
-                      <span>{rotulo}</span>
+                      {!soIcone && <span>{rotulo}</span>}
                       {l === 'tarefas' && esperando > 0 && (
-                        <Badge className="h-4.75 min-w-4.75 rounded-full px-1.25 text-[length:var(--fs-3)]">{esperando}</Badge>
+                        <Badge
+                          aria-hidden
+                          className={cn(
+                            'rounded-full text-[length:var(--fs-3)]',
+                            soIcone ? 'absolute -right-1 top-0 h-4 min-w-4 px-1 leading-none' : 'h-4.75 min-w-4.75 px-1.25',
+                          )}
+                        >
+                          {esperando}
+                        </Badge>
                       )}
                     </Button>
                   );
@@ -340,6 +355,28 @@ export default function TelaUnica(daTela: Props) {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+            )}
+            {/* As abas dos registros no fim da barra ([W] 2026-12-15: "venda, produção ou compra vão
+                precisar de cada milímetro"): o painel do registro fica sem linha de título. */}
+            {cabe && minhas.abas.length > 0 && (
+              <AbasDoLado
+                abas={minhas.abas}
+                ativa={minhas.ativa}
+                estreito={false}
+                onEscolher={(k) => {
+                  if (k === minhas.ativa) {
+                    mudarAbas(esconder);
+                    return;
+                  }
+                  lembrarDeOnde();
+                  mudarAbas((e) => ({ ...e, ativa: k }));
+                  setFocoVez((v) => v + 1);
+                }}
+                onFechar={(k) => {
+                  mudarAbas((e) => fecharAba(e, k));
+                  setFocoVez((v) => v + 1);
+                }}
+              />
             )}
           </header>
         </Inline>

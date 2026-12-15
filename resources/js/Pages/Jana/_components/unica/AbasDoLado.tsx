@@ -32,7 +32,7 @@ export default function AbasDoLado({
   onFechar: (chave: string) => void;
 }) {
   const primeira = abas[0];
-  if (abas.length < 2 || !primeira) return null;
+  if (!primeira) return null;
   const focarAtiva = () => requestAnimationFrame(() => document.getElementById('jana-aba-ativa')?.focus());
 
   if (estreito) {
@@ -66,7 +66,7 @@ export default function AbasDoLado({
       role="tablist"
       aria-label="Abertos ao lado"
       data-contract="unica-abas"
-      className="-my-1 min-w-0 flex-1 self-stretch overflow-hidden"
+      className="-my-1 ml-1.5 min-w-0 max-w-[46%] shrink self-stretch overflow-hidden border-l border-border pl-1.5"
       onKeyDown={(e) => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         const i = abas.findIndex((r) => chaveDe(r) === ativa);
@@ -89,10 +89,10 @@ export default function AbasDoLado({
             id={on ? 'jana-aba-ativa' : undefined}
             aria-selected={on}
             aria-controls={on ? 'jana-lado-conteudo' : undefined}
-            tabIndex={on ? 0 : -1}
+            tabIndex={on || (!ativa && r === primeira) ? 0 : -1}
             title={`${r.rotulo} (Delete fecha)`}
             className={cn(
-              'h-9 min-w-0 max-w-[33%] gap-1 rounded-b-none border-b-2 pr-1.5',
+              'h-full min-w-18 max-w-44 flex-1 basis-0 gap-1 rounded-b-none border-b-2 pr-1.5',
               on ? 'border-primary bg-muted font-semibold text-foreground' : 'border-transparent font-normal text-muted-foreground',
             )}
             onClick={() => onEscolher(k)}

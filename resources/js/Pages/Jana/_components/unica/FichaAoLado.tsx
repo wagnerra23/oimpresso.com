@@ -49,6 +49,7 @@ export default function FichaAoLado({
   onVoltar,
   onFechar,
   abas,
+  semCabecalho = false,
   focoVez,
 }: {
   registro: RegistroLigado;
@@ -56,6 +57,8 @@ export default function FichaAoLado({
   onVoltar?: () => void;
   onFechar: () => void;
   abas?: ReactNode;
+  /** Largo, as abas estão na barra de cima: o painel do registro não tem linha de título. */
+  semCabecalho?: boolean;
   focoVez?: number;
 }) {
   const [leitura, setLeitura] = useState<Leitura>({ estado: 'lendo' });
@@ -79,7 +82,7 @@ export default function FichaAoLado({
 
   const ficha = leitura.estado === 'ok' ? leitura.ficha : null;
   return (
-    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} focoVez={focoVez}>
+    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} semCabecalho={semCabecalho} focoVez={focoVez}>
       <Stack gap={3} className="text-sm" data-contract="ficha-ao-lado">
         {leitura.estado === 'lendo' && <Carregando />}
         {leitura.estado === 'sem' && <p role="status">Não encontrei este registro, ou você não pode vê-lo.</p>}
