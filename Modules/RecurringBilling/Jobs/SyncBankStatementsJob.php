@@ -13,13 +13,15 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\PaymentGateway\Services\Drivers\C6Driver;
+use Modules\RecurringBilling\Services\Banking\Drivers\C6StatementDriver;
 use Modules\RecurringBilling\Services\Banking\Drivers\InterStatementDriver;
 use Modules\RecurringBilling\Services\Banking\InterBankingClient;
 use Modules\RecurringBilling\Services\Banking\StatementPersister;
 
 /**
  * Sincroniza extrato dos últimos `$diasRetro` dias pra cada conta com
- * credencial Inter ativa. Idempotente via UNIQUE em
+ * credencial Inter ou C6 ativa (C6: API Saldo & Extrato, desde 2026-12-15). Idempotente via UNIQUE em
  * `(conta_bancaria_id, idempotency_key)` — re-sync 2× não duplica.
  *
  * Roda diário 07:00 BRT (live) via `app/Console/Kernel.php`. Pode ser
@@ -30,6 +32,9 @@ use Modules\RecurringBilling\Services\Banking\StatementPersister;
 class SyncBankStatementsJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    /** Gateways com API de extrato ligada a este sync. */
+    private const GATEWAYS = ['inter', 'c6'];
 
     public int $tries = 3;
     public int $backoff = 120;
@@ -56,8 +61,8 @@ class SyncBankStatementsJob implements ShouldQueue
         // `SyncBankStatementsJobTest` ("multi-tenant: ...").
         $query = ContaBancaria::query()
             ->withoutGlobalScope(BusinessScopeImpl::class)
-            // Credencial Inter ativa do PaymentGateway ligada à conta (onda 4, 2026-11-24).
-            ->comCredencialGateway(['inter']);
+            // Credencial Inter ou C6 ativa do PaymentGateway ligada à conta (onda 4, 2026-11-24).
+            ->comCredencialGateway(self::GATEWAYS);
 
         if ($this->contaBancariaId) {
             $query->where('id', $this->contaBancariaId);
@@ -81,12 +86,18 @@ class SyncBankStatementsJob implements ShouldQueue
 
     private function syncConta(ContaBancaria $conta, Carbon $from, Carbon $to): void
     {
-        $credencial = $conta->credencialGateway('inter');
+        $credencial = $conta->credencialGateway(self::GATEWAYS);
         if ($credencial === null) {
             return;
         }
-        $client = new InterBankingClient($credencial->config_json ?? [], $conta->business_id);
-        $driver = new InterStatementDriver($client);
+        // O sandbox do C6 devolve um extrato fictício: gravá-lo poria lançamentos de teste na
+        // Conciliação da conta real. Só a credencial de produção alimenta o extrato.
+        if ($credencial->gateway_key === 'c6' && $credencial->ambiente !== 'production') {
+            return;
+        }
+        $driver = $credencial->gateway_key === 'c6'
+            ? new C6StatementDriver(app(C6Driver::class), $credencial)
+            : new InterStatementDriver(new InterBankingClient($credencial->config_json ?? [], $conta->business_id));
 
         $linhas = $driver->fetchStatement($from, $to);
 
