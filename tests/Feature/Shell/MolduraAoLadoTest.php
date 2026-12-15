@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Services\FeatureFlagService;
+use App\Support\Shell\MolduraAoLado;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+/**
+ * Moldura "ao lado" (UC-SHELL-09, RUNBOOK-tela-unica §8 etapa 1): a mesma tela sem o menu, para o
+ * painel ao lado da conversa da Jana. Aqui: o pedido, a chave por empresa e o cabeçalho que só
+ * deixa o próprio sistema emoldurar. O layout sem menu é do Vitest (tests/js/shell-moldura-ao-lado.test.tsx).
+ * Sem banco: empresas fictícias 98 (chave ligada) e 99 (desligada), ADR 0358.
+ */
+beforeEach(function () {
+    app()->instance(FeatureFlagService::class, new class extends FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return $flag === MolduraAoLado::CHAVE && ($attrs['business_id'] ?? null) === 98;
+        }
+    });
+});
+
+afterEach(function () {
+    app()->forgetInstance(FeatureFlagService::class);
+});
+
+it('UC-SHELL-09 · a moldura é pedida por ?lado=1 ou pelo cabeçalho X-Moldura, e só assim', function () {
+    expect(MolduraAoLado::pedida(Request::create('/sells?lado=1')))->toBeTrue()
+        ->and(MolduraAoLado::pedida(tap(Request::create('/sells'), fn ($r) => $r->headers->set('X-Moldura', 'lado'))))->toBeTrue()
+        ->and(MolduraAoLado::pedida(Request::create('/sells')))->toBeFalse()
+        ->and(MolduraAoLado::pedida(Request::create('/sells?lado=0')))->toBeFalse()
+        ->and(MolduraAoLado::pedida(tap(Request::create('/sells'), fn ($r) => $r->headers->set('X-Moldura', 'inteira'))))->toBeFalse();
+});
+
+it('UC-SHELL-09 · só liga com a chave da empresa da sessão; sem chave ou sem empresa a tela vem com menu', function () {
+    $pedido = Request::create('/sells?lado=1');
+
+    expect(MolduraAoLado::ligada($pedido, 98))->toBeTrue()
+        ->and(MolduraAoLado::ligada($pedido, 99))->toBeFalse()
+        ->and(MolduraAoLado::ligada($pedido, null))->toBeFalse()
+        ->and(MolduraAoLado::ligada($pedido, 0))->toBeFalse()
+        ->and(MolduraAoLado::ligada(Request::create('/sells'), 98))->toBeFalse();
+});
+
+it('UC-SHELL-09 · tela pedida para emoldurar só pode ser emoldurada pelo próprio sistema', function () {
+    $ao = MolduraAoLado::cabecalhos(Request::create('/sells?lado=1'), new Response('ok', 200));
+    expect($ao->getStatusCode())->toBe(200)
+        ->and($ao->headers->get('Content-Security-Policy'))->toBe("frame-ancestors 'self'")
+        ->and($ao->headers->get('X-Frame-Options'))->toBe('SAMEORIGIN');
+
+    // Fora da moldura a resposta não muda (nenhum cabeçalho novo, mesmo status).
+    $inteira = MolduraAoLado::cabecalhos(Request::create('/sells'), new Response('ok', 200));
+    expect($inteira->getStatusCode())->toBe(200)
+        ->and($inteira->headers->has('Content-Security-Policy'))->toBeFalse()
+        ->and($inteira->headers->has('X-Frame-Options'))->toBeFalse();
+
+    // Sem permissão a tela continua recusando: a moldura não troca o status de quem negou.
+    $negada = MolduraAoLado::cabecalhos(Request::create('/sells?lado=1'), new Response('', 403));
+    expect($negada->getStatusCode())->toBe(403);
+});
+
+it('UC-SHELL-09 · pelo middleware: mesma rota, mesmo status; ao lado vem a moldura e o cabeçalho, só com a chave', function () {
+    // Rota de teste com o mesmo middleware das telas: devolve a moldura que ele compartilhou.
+    Route::middleware([StartSession::class, HandleInertiaRequests::class])
+        ->get('/_teste/moldura-ao-lado', fn () => response((string) (Inertia::getShared('shell')['moldura'] ?? 'sem')));
+
+    $inteira = $this->withSession(['user.business_id' => 98])->get('/_teste/moldura-ao-lado');
+    $inteira->assertOk();
+    expect($inteira->getContent())->toBe('inteira')
+        ->and($inteira->headers->has('Content-Security-Policy'))->toBeFalse();
+
+    $ao = $this->withSession(['user.business_id' => 98])->get('/_teste/moldura-ao-lado?lado=1');
+    $ao->assertOk();
+    expect($ao->getContent())->toBe('lado')
+        ->and($ao->headers->get('Content-Security-Policy'))->toBe("frame-ancestors 'self'");
+
+    $navegando = $this->withSession(['user.business_id' => 98])
+        ->withHeaders(['X-Moldura' => 'lado'])->get('/_teste/moldura-ao-lado');
+    expect($navegando->getContent())->toBe('lado');
+
+    // Empresa sem a chave: pediu ao lado, recebe a tela com menu (mas nunca emoldurável por outro site).
+    $semChave = $this->withSession(['user.business_id' => 99])->get('/_teste/moldura-ao-lado?lado=1');
+    $semChave->assertOk();
+    expect($semChave->getContent())->toBe('inteira')
+        ->and($semChave->headers->get('Content-Security-Policy'))->toBe("frame-ancestors 'self'");
+});
