@@ -23,6 +23,7 @@
 | D14 | Tema | O app **segue o tema do celular** (claro ou escuro), como o protótipo. Nada de tema fixo | [W] 2026-10-01 ("segue o tema do celular") |
 | D15 | Dashboard (tela 35) | **Fora da v1, fica para depois.** Não entra em Mais nem substitui o Início | [W] 2026-10-02 ("o dashboard fica para depois") |
 | D16 | Escopo do app | **Todas as 40 telas do protótipo** (00 a 39) entram no app **antes** do envio às lojas. Substitui a D13 (7 áreas na v1) e a D15 (Dashboard fora). Ordem e ondas em [`API-CONTRATO-v1.md` §8](../../memory/requisitos/AppMobile/API-CONTRATO-v1.md). Tela que escreve VALOR ou ESTOQUE (venda rápida, faturar, pagamentos, movimentação) segue a regra mestre: dupla prova + antes→depois + ok do [W] por PR | [W] 2026-10-02 ("todas as 40 telas", ciente de que revoga a D13 e atrasa o envio) |
+| D17 | Jana para o dono | O **dono** (quem recebe a lista de decisões da Jana) abre o app **na conversa com a Jana**, e a barra fica **Início · Jana · Pedidos · Produção · Mais** (Tarefas vai para Mais). A conversa abre com o resumo do dia e traz as decisões uma por vez, aprováveis no celular (API `tela-25-decisoes-da-jana.md`). O colaborador segue a D6; quem não é dono não muda | [W] 2026-12-15 ("Sim, abrir na Jana"; "coloque no lugar das tarefas no menu abaixo") |
 
 ## Substituídas (não usar)
 
