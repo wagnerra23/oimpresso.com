@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Button } from '@/Components/ui/button';
+import { Inline } from '@/Components/layout';
 import { dataBr, type ConferenciaDoProduto } from './tipos';
 
 interface Props {
@@ -37,7 +38,7 @@ export default function AvisosAConferir({ produtoId, conferencias, podeConferir,
     <div className="pb-natureza" style={{ gridColumn: '1 / -1' }} data-contract="produto-detalhe-a-conferir">
       <span className="pb-natureza-l">{abertos.length > 0 ? `A conferir (${abertos.length})` : 'Conferido'}</span>
       {abertos.map((c) => (
-        <div key={c.id} className="flex items-center justify-between gap-3" data-contract="produto-aviso-aberto">
+        <Inline key={c.id} gap={3} justify="between" data-contract="produto-aviso-aberto">
           <div className="min-w-0">
             <b className="text-[var(--warn)]">{c.rotulo}</b>
             {c.detalhe && <div className="pb-help">{c.detalhe}</div>}
@@ -54,7 +55,7 @@ export default function AvisosAConferir({ produtoId, conferencias, podeConferir,
               Marcar como conferido
             </Button>
           )}
-        </div>
+        </Inline>
       ))}
       {conferidos.map((c) => (
         <div key={c.id} className="pb-help" data-contract="produto-aviso-conferido">
