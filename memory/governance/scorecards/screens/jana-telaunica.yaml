@@ -8,63 +8,63 @@ path: resources/js/Pages/Jana/TelaUnica.tsx
 archetype: chat
 golden: Atendimento/CaixaUnificada/Index   # irmão de arquétipo chat com nota Leader (92)
 persona: misto   # personas-por-modulo.yml: jana.primary = depends_on_business; o dono decide aqui
-nota: 80
+nota: 82
 nivel: "Advanced"
-baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação (1ª nota)
+baseline_anterior: 80   # ratchet — 1ª nota (2026-12-15, só leitura de código); 82 = PR #12475 (abas + teclado)
 peso_real: 0.95         # vira a entrada da Jana na troca geral (etapa 8); hoje só a empresa 1 usa
-source: screen-qa-2026-12-15
+source: screen-qa-2026-12-15-pr12475
 graded_at: "2026-12-15"
-resumo: "Conversa no centro com a decisão dentro dela, uma por vez (Sim/Editar/Depois pela rota do motor, com hash do texto visto), Tarefas em duas listas, Ajustes dos módulos com confirmação no que mexe em preço/estoque, e fichas de 6 tipos de registro abrindo ao lado com o dado que pesou em destaque. Montagem do dono e módulos em Inertia::defer, tarefas por polling sem recarregar. Trio completo e 20 UCs ligados a teste. Puxam para baixo: nenhum foco gerenciado ao abrir/fechar painel, ficha e histórico (nem Esc), Metas escondida dentro de Ajustes, rampa de texto um degrau abaixo da do protótipo (declarado no código, não medido renderizado), imports profundos em Forja e MetaCard tirado de outra Page, e zero prova de runtime: sem E2E, sem axe, sem baseline visual, charter draft sem smoke."
-dimensoes: { density: 82, discoverability: 74, speed_to_task: 88, error_recovery: 86, cognitive_load: 85, aesthetic_usability: 78, affordance: 76, brand_confidence: 80, mobile_fit: 74, a11y_wcag: 70, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 80, microcopy: 90, internal_consistency: 76, preflight_conformance: 66 }
+resumo: "PR #12475 fechou o maior buraco de acessibilidade: abrir Tarefas/Ajustes/Metas ou uma ficha leva o foco ao título do painel, Esc fecha e devolve o foco a quem abriu, e as fichas viraram abas (até 3 por conversa, padrão WAI-ARIA com setas e Delete). Barra de cima nas medidas do protótipo (46 px, ícones 18 px, h1 15 px = --fs-5, nome da conversa na barra, Nova conversa visível). Nasceu um E2E (1280/1440/375, axe nível 1, teclado) ligado ADVISORY, mas ainda NÃO rodou: vale como existência, não como prova. Seguem abertos: histórico sem foco nem Esc, painel estreito sem inert na conversa, X da aba com 20 px só para mouse, imports de Forja a 6 níveis aumentaram (2 novos), MetaCard ainda vem de Jana/Index, Ver detalhes igual, rampa da conversa não medida, sem baseline visual, sem smoke, charter draft."
+dimensoes: { density: 84, discoverability: 77, speed_to_task: 90, error_recovery: 86, cognitive_load: 85, aesthetic_usability: 82, affordance: 77, brand_confidence: 82, mobile_fit: 76, a11y_wcag: 80, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 82, microcopy: 90, internal_consistency: 74, preflight_conformance: 70 }
 gaps:
-  - dim: "A11y-WCAG"
-    best_of_class: "Linear e o Radix Dialog/Sheet: abrir um painel leva o foco ao título ou ao primeiro controle, Esc fecha e o foco volta ao botão que abriu"
-    fix: "Ao abrir Tarefas/Ajustes/Metas, uma ficha ou o histórico, mover o foco para o h2 do MolduraDoLado (tabIndex -1) e devolvê-lo ao botão de origem ao fechar; Esc fecha ficha, painel e histórico; no modo estreito o painel que cobre a conversa deixa a conversa inert. Hoje não há nenhum focus() nem tratamento de Escape em TelaUnica.tsx nem em _components/unica/ (grep)."
-    esforco: baixo
-    origin: screen-qa-2026-12-15 (TelaUnica.tsx + _components/unica/*.tsx)
   - dim: "Pre-Flight-conformance"
-    best_of_class: "Atendimento/CaixaUnificada (92): scorecard + E2E + smoke datado travam a nota; Soundcheck/Cortex exigem a checagem rodando em produção"
-    fix: "tests/Browser/Jana/TelaUnicaTest.php (Pest 4 Browser) em 1280 e 1440, tenant 98, com axe sem violação crítica e os caminhos do dono (decidir na conversa, abrir Tarefas, abrir ficha, estreito < 680 px); smoke em produção na empresa 1 com campo smoke: datado no charter para sair de draft. screen:files hoje: e2e ausente, visual-comparison ausente, proto-baseline ausente, PODE LIGAR = não."
+    best_of_class: "Atendimento/CaixaUnificada (92): scorecard + E2E verde + smoke datado travam a nota"
+    fix: "tests/Browser/Jana/TelaUnicaBrowserTest.php existe e está no visual-regression.yml como ADVISORY, mas não executou. Precisa: 2 runs verdes LIDOS NO LOG (assertions > 0) e flip [W] tirando o continue-on-error; baseline visual 1280/1440 da tela; smoke em produção na empresa 1 com campo smoke: datado no charter (status: draft -> live); promover UC-JUNICA-01..24 de 🧪 para ✅ no casos.md."
     esforco: medio
-    origin: screen-qa-2026-12-15 (npm run screen:files Jana/TelaUnica)
-  - dim: "Discoverability"
-    best_of_class: "Claude Duet / ChatGPT Projects: o que a pessoa usa todo dia fica a um clique, e o que fica escondido tem atalho de teclado anunciado"
-    fix: "Metas só abre pelo link da abertura (some depois da primeira mensagem) ou dentro de Ajustes — é decisão do charter, então o ajuste é de achabilidade: atalho de teclado para Tarefas/Ajustes/Conversas e rótulo visível no ícone do histórico em largura de computador (hoje só title)."
+    origin: screen-qa-2026-12-15-pr12475
+  - dim: "A11y-WCAG"
+    best_of_class: "Radix Dialog/Sheet e Linear: todo painel que abre recebe o foco, Esc fecha, e o que fica por trás vira inert"
+    fix: "(1) Histórico (TelaUnica.tsx, bloco data-contract=unica-historico com ConvSidePanel): mover o foco para o campo de busca/primeiro item ao abrir, Esc fecha e devolve ao botão Conversas. (2) Estreito: com o painel por cima (div absolute inset-0), pôr inert no ResizablePanel da conversa. (3) AbasDoLado.tsx: o X (span size-5 = 20 px, aria-hidden, só mouse) fica abaixo de 24 px (WCAG 2.2 2.5.8); subir para size-6 e anunciar 'Delete fecha' fora do title. (4) No E2E, Esc por teclado real (keys/press) em vez de dispatchEvent sintético, e um caso de abas (setas + Delete)."
     esforco: baixo
-    origin: TelaUnica.charter.md Goals (Metas pela conversa e por Ajustes)
-  - dim: "Information-hierarchy"
-    best_of_class: "O próprio protótipo jana-tela-unica.html: rampa t3 15px na conversa, t4 18px no título da decisão, t5 22px na abertura"
-    fix: "No código a conversa (Fala) usa text-sm (14px), o título da decisão text-base (16px) e o h1 da barra text-sm (14px), contra 15/18/15 px declarados no CSS do protótipo. Antes de mudar, medir os dois renders com getComputedStyle (design-diff --compare); a diferença acima é só de valor declarado."
-    esforco: baixo
-    origin: prototipo-ui/cowork/Wagner/jana-tela-unica.html (:root --fs-*)
+    origin: TelaUnica.tsx + _components/unica/AbasDoLado.tsx
   - dim: "Internal-consistency"
-    best_of_class: "Módulos de referência (Repair, Forja) expõem peças compartilhadas por um índice do próprio módulo, não por caminho relativo de seis níveis"
-    fix: "12+ imports '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/*' e MetaCard importado da Page Jana/Index; dois <button> crus (link 'Como estão as metas' e a Linha de Tarefas) e <details>/<summary> crus fora de @/Components/ui. Centralizar num barrel do motor e mover MetaCard para _components."
+    best_of_class: "Modules/Repair e Forja: peças compartilhadas saem por um índice do módulo, nunca por caminho relativo de seis níveis"
+    fix: "O PR somou 2 imports novos '../../../../../../Modules/Forja/.../_components/tipos' (AbasDoLado.tsx, abas.ts). Criar um barrel (ex.: alias @forja/motor ou Modules/Forja/Resources/js/Pages/Forja/Motor/_components/index.ts) e trocar todos; mover MetaCard de Pages/Jana/Index.tsx para _components (PainelAoLado.tsx:20 importa '../../Index'); trocar text-[length:var(--fs-3)]/var(--fs-5) por utilitário de token do DS se existir; registrar o tablist próprio (eslint-disable em AbasDoLado.tsx) como pedido ao DS de Tabs fecháveis."
     esforco: medio
-    origin: screen-qa-2026-12-15 (PainelAoLado.tsx, DecisaoNaConversa.tsx, TarefasDaJana.tsx)
-  - dim: "Affordance"
-    best_of_class: "Stripe Dashboard: o motivo de uma decisão fica visível ao lado dela, não atrás de um disclosure de texto pequeno"
-    fix: "As telas ligadas (o registro que pesou) só aparecem dentro de 'Ver detalhes' (summary text-xs). Trazer o primeiro registro ligado para fora do disclosure, como botão, e deixar o resto dentro."
+    origin: AbasDoLado.tsx, abas.ts, PainelAoLado.tsx
+  - dim: "Discoverability"
+    best_of_class: "Claude/ChatGPT: o que se usa todo dia fica a um clique e o escondido tem atalho anunciado"
+    fix: "Sem atalho de teclado para Tarefas/Ajustes/Conversas (nenhum keydown global em TelaUnica.tsx); ícone do histórico só com title. Metas segue só pela abertura ou dentro de Ajustes (decisão do charter)."
     esforco: baixo
-    origin: DecisaoNaConversa.tsx (bloco details 'Ver detalhes')
+    origin: TelaUnica.tsx barra de cima
+  - dim: "Affordance"
+    best_of_class: "Stripe: o motivo da decisão fica visível ao lado dela"
+    fix: "Inalterado: os registros ligados seguem dentro de <details> 'Ver detalhes' (DecisaoNaConversa.tsx:211, summary text-xs). Trazer o primeiro registro ligado para fora, como botão que abre a aba."
+    esforco: baixo
+    origin: DecisaoNaConversa.tsx
+  - dim: "Information-hierarchy"
+    best_of_class: "Protótipo jana-tela-unica.html: conversa 15 px (--fs-5), título da decisão 18 px (--fs-6)"
+    fix: "h1 agora 15 px (ok). A fala da conversa (JanaAssistantUiChat compacto) e o título da decisão não mudaram e não foram medidos renderizados: medir com getComputedStyle nos dois lados antes de mexer."
+    esforco: baixo
+    origin: prototipo-ui/cowork/Wagner/jana-tela-unica.html :root --fs-*
   - dim: "Mobile-fit"
-    best_of_class: "WhatsApp Web/Claude móvel: painel que cobre a conversa tem voltar visível no topo e o campo de digitar não perde o rascunho"
-    fix: "Lógica existe (container < 680 px, menu único, alvos min-h-11), mas nada foi visto em 375 px. Incluir 375 px no E2E e conferir scrollWidth <= clientWidth (UX Target do charter)."
+    best_of_class: "WhatsApp Web/Claude móvel: painel por cima tem voltar no topo e a conversa por trás não recebe Tab"
+    fix: "375 px agora está no E2E (não rodou). Falta inert da conversa quando o painel cobre (ver A11y) e um caso de abas no estreito (menu)."
     esforco: baixo
     origin: TelaUnica.charter.md UX Targets
 casos_coverage:
   fonte: resources/js/Pages/Jana/TelaUnica.casos.md
   guard: scripts/casos-coverage-guard.mjs
-  ucs_declarados: 20
-  ucs_com_teste_ligado: 20     # screen:files: UC-JUNICA-01..20 todos com teste citando o id
-  status_no_casos: "20 🧪 · 0 ✅"
+  ucs_declarados: 24
+  ucs_com_teste_ligado: 24     # UC-JUNICA-23/24 ligados ao vitest; 06/07/24 também ao E2E (não rodou)
+  status_no_casos: "24 🧪 · 0 ✅"
   cobertura_uc: "0%"           # % com Status ✅ no casos.md (nenhum promovido ainda)
 d1_calculo:
   aplica: false                # mostra valores vindos do servidor (brl), não calcula total/estoque na tela
   nivel: "n/a"
   provas: { property: false, golden: false, cross_check: false }
 nao_visto_renderizado:
-  - "Toda a tela: atrás de useV2JanaTelaUnica (empresa 1 em produção); nenhum screenshot, console ou perf coletado"
+  - "Toda a tela: atrás de useV2JanaTelaUnica (empresa 1 em produção); nenhum screenshot, console ou perf coletado; o E2E do PR #12475 ainda não executou"
   - "Caber em 1280 px com o painel aberto e em 375 px sem rolagem lateral (UX Targets do charter)"
   - "Contraste e foco visível; nenhum axe rodado"
   - "Igualdade de forma com o protótipo: só valores declarados no CSS foram comparados, não computados"
