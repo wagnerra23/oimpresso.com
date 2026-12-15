@@ -199,7 +199,10 @@ it('healthCheck autentica em /v1/auth/ com client_credentials', function () {
     expect((new C6Driver())->healthCheck($this->cred)->ok)->toBeTrue();
     Http::assertSent(fn (Request $req) => str_ends_with($req->url(), '/v1/auth/')
         && $req['grant_type'] === 'client_credentials' && $req['client_id'] === 'c6-client-id');
+});
 
+it('healthCheck acusa queda quando o C6 recusa o token', function () {
+    // Teste próprio: um segundo Http::fake no mesmo teste não substitui o primeiro stub.
     Http::fake(['*/v1/auth/' => Http::response(['error' => 'bad'], 401)]);
     expect((new C6Driver())->healthCheck($this->cred)->ok)->toBeFalse();
 });
