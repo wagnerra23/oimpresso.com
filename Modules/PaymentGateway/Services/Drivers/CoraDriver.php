@@ -56,6 +56,11 @@ class CoraDriver implements PaymentDriverContract
     /** Menor boleto aceito pela Cora (500 centavos). */
     public const MINIMO_CENTAVOS = 500;
 
+    /** A doc avisa que páginas acima de 500 itens dão 503/504. */
+    private const EXTRATO_POR_PAGINA = 200;
+
+    private const EXTRATO_MAX_PAGINAS = 50;
+
     /** @var array<string, string> */
     private array $tokenCache = [];
 
@@ -230,6 +235,48 @@ class CoraDriver implements PaymentDriverContract
             'gateway_key'         => $this->key(),
             'raw_payload'         => $payload,
         ];
+    }
+
+    /**
+     * Lançamentos do extrato da conta (`GET /bank-statement/statement`).
+     *
+     * ⚠️ A doc publica o extrato só no host de parceiros (`partners…/bank-statement/statement`) e
+     * diz que o extrato também vale na Integração Direta, sem escrever a URL. Usamos o mesmo
+     * caminho no host mTLS da Integração Direta — a conferir no primeiro teste com conta real.
+     *
+     * Paginação: `page` (começa em 1, o default do endpoint) e `perPage` — sem total no retorno,
+     * então lê até vir uma página incompleta. Página repetida não duplica: o persister usa o `id`
+     * do lançamento como chave. `aggr=false` tira os totais, que não usamos.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function extrato(object $cred, \DateTimeInterface $de, \DateTimeInterface $ate): array
+    {
+        $this->assertCredential($cred);
+
+        $lancamentos = [];
+        for ($pagina = 1; $pagina <= self::EXTRATO_MAX_PAGINAS; $pagina++) {
+            $response = HttpClientFactory::send(fn () => $this->client($cred)->get('/bank-statement/statement', [
+                'start'   => $de->format('Y-m-d'),
+                'end'     => $ate->format('Y-m-d'),
+                'page'    => $pagina,
+                'perPage' => self::EXTRATO_POR_PAGINA,
+                'aggr'    => 'false',
+            ]));
+
+            if ($response->failed()) {
+                throw new GatewayUnavailableException("Cora extrato falhou ({$response->status()})");
+            }
+
+            $entries = array_values(array_filter((array) $response->json('entries', []), 'is_array'));
+            array_push($lancamentos, ...$entries);
+
+            if (count($entries) < self::EXTRATO_POR_PAGINA) {
+                break;
+            }
+        }
+
+        return $lancamentos;
     }
 
     /**

@@ -5,17 +5,24 @@ import type { RegistroLigado } from './motor';
 
 export const MAX_ABAS = 3;
 
+/** O registro numa aba. `naTela`: a pessoa pediu este registro na conversa, e ele abre direto na tela (UC-JUNICA-31). */
+export type RegistroAberto = RegistroLigado & { naTela?: true };
+
 /** `ultima`: a aba que estava à vista antes de esconder, para o celular voltar a ela (UC-JUNICA-40). */
-export type AbasDaConversa = { abas: RegistroLigado[]; ativa: string | null; ultima?: string | null };
+export type AbasDaConversa = { abas: RegistroAberto[]; ativa: string | null; ultima?: string | null };
 
 export const SEM_ABAS: AbasDaConversa = { abas: [], ativa: null };
 
 export const chaveDe = (r: RegistroLigado) => `${r.tipo}-${r.id}`;
 
-/** Abre o registro: se já tem aba, vai para ela; senão entra no fim e a mais antiga sai. */
-export function abrirAba(e: AbasDaConversa, r: RegistroLigado): AbasDaConversa {
+/**
+ * Abre o registro: se já tem aba, vai para ela; senão entra no fim e a mais antiga sai. Pedido na conversa
+ * (`naTela`), a aba que já existia passa a abrir na tela.
+ */
+export function abrirAba(e: AbasDaConversa, r: RegistroAberto): AbasDaConversa {
   const k = chaveDe(r);
-  const abas = e.abas.some((a) => chaveDe(a) === k) ? e.abas : [...e.abas, r].slice(-MAX_ABAS);
+  const ja = e.abas.some((a) => chaveDe(a) === k);
+  const abas = !ja ? [...e.abas, r].slice(-MAX_ABAS) : r.naTela ? e.abas.map((a) => (chaveDe(a) === k ? { ...a, naTela: true as const } : a)) : e.abas;
   return { abas, ativa: k };
 }
 

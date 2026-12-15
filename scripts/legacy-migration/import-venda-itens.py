@@ -111,6 +111,9 @@ def main() -> int:
     parser.add_argument("--mysql-database", default=os.environ.get("MYSQL_DATABASE", "oimpresso"))
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
     parser.add_argument("--confirm", action="store_true")
+    parser.add_argument("--so-vendas-sem-itens", action="store_true",
+                        help="só preenche vendas que estão sem nenhum item; as outras nem são visitadas "
+                             "(nada é apagado nem regravado nelas). Lê o banco também no dry-run.")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = parser.parse_args()
 
@@ -129,8 +132,9 @@ def main() -> int:
         "lidos": 0, "inserts": 0, "skipped_no_transaction": 0,
         "skipped_no_product": 0, "transactions_processadas": 0, "errors": 0,
         "atualizados": 0, "historico_texto": 0, "antigas_removidas": 0,
-        "medidas": 0, "medidas_nao_conferem": 0, "quantidade_zero": 0,
+        "medidas": 0, "medidas_nao_conferem": 0, "quantidade_zero": 0, "fora_do_filtro": 0,
     }
+    sem_venda: list[str] = []  # amostra de CODVENDA sem venda importada, para o relatório
 
     if args.target == "dry-run":
         print("\n[Dry-run mode — vou só contar linhas, não conectar MySQL]")
@@ -140,7 +144,7 @@ def main() -> int:
         transaction_lookup: dict[str, int] = {}
         product_lookup: dict[str, tuple[int, int]] = {}
 
-        if args.target in ("local", "prod"):
+        if args.target in ("local", "prod") or args.so_vendas_sem_itens:
             if pymysql is None:
                 print("[ERRO] pymysql não instalado", file=sys.stderr)
                 return 3
@@ -152,9 +156,14 @@ def main() -> int:
             )
             try:
                 with tmp_con.cursor() as cur:
+                    so_vazias = (
+                        " AND NOT EXISTS (SELECT 1 FROM transaction_sell_lines l WHERE l.transaction_id = transactions.id)"
+                        if args.so_vendas_sem_itens else ""
+                    )
                     cur.execute(
+                        # Só venda: compra com o mesmo número não pode receber item de venda.
                         "SELECT id, ref_no FROM transactions "
-                        "WHERE business_id=%s AND ref_no IS NOT NULL",
+                        "WHERE business_id=%s AND ref_no IS NOT NULL AND type='sell'" + so_vazias,
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
@@ -270,13 +279,16 @@ def main() -> int:
                     continue
 
                 # Resolve transaction_id
+                # Só pelo código exato, como o Delphi liga (VENDA.CODIGO = VENDA_PRODUTO.CODVENDA).
+                # Tirar o "-N" e tentar de novo pendurava o item numa venda que não é a dele.
                 tx_id = transaction_lookup.get(codvenda)
-                if tx_id is None:
-                    # Fallback: tenta sem o suffix -N
-                    if "-" in codvenda:
-                        tx_id = transaction_lookup.get(codvenda.split("-")[0])
+                if tx_id is None and args.so_vendas_sem_itens:
+                    stats["fora_do_filtro"] += 1  # venda que já tem itens: não é visitada
+                    continue
                 if tx_id is None:
                     stats["skipped_no_transaction"] += 1
+                    if len(sem_venda) < 20:
+                        sem_venda.append(codvenda)
                     continue
 
                 legacy = str(item.get("CODIGO") or "").strip()
@@ -450,13 +462,17 @@ def main() -> int:
     print(f"  Lidos                    : {stats['lidos']}")
     print(f"  Transactions processadas : {stats['transactions_processadas']}")
     print(f"  Items INSERT             : {stats['inserts']}")
-    print(f"  Skipped (sem transaction): {stats['skipped_no_transaction']}")
+    print(f"  Skipped (sem transaction): {stats['skipped_no_transaction']}"
+          + (f" (ex.: {', '.join(sem_venda)})" if sem_venda else ""))
     print(f"  Items atualizados        : {stats['atualizados']}")
     print(f"  Cargas antigas removidas : {stats['antigas_removidas']}")
     print(f"  Só texto (sem produto)   : {stats['historico_texto']}")
     print(f"  Medidas gravadas         : {stats['medidas']}")
     print(f"  Medidas que não conferem : {stats['medidas_nao_conferem']}")
     print(f"  Quantidade zero (como está): {stats['quantidade_zero']}")
+    if args.so_vendas_sem_itens:
+        print(f"  Vendas sem itens no alvo  : {len(transaction_lookup)}")
+        print(f"  Fora do filtro (já têm itens): {stats['fora_do_filtro']}")
     print(f"  Errors                   : {stats['errors']}")
     print(f"[OK] VENDA_PRODUTO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0
