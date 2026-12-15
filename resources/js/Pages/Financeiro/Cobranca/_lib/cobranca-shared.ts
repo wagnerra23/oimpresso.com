@@ -229,7 +229,7 @@ export const DRIVERS: Record<GatewayKey, DriverToken> = {
       'Conta PJ Cora',
       'Integração Direta criada no app Cora (Integrações via APIs)',
       'Certificado e chave gerados pela Cora — um par para stage e outro para produção',
-      'Boleto mínimo de R$ 5,00 · Pix no boleto exige chave Pix cadastrada na Cora',
+      'Boleto mínimo de 5 reais · Pix no boleto exige chave Pix cadastrada na Cora',
     ],
     recommendedFor: 'Conta PJ Cora · boleto com Pix e aviso de pagamento',
     credentialSource: { url: 'https://developers.cora.com.br/docs/instrucoes-iniciais', label: 'Cora → Integrações via APIs → Integração Direta' },
