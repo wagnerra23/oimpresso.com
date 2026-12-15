@@ -160,7 +160,7 @@ it('nono dígito · "no LID found" no celular com o 9: tenta uma vez sem o 9 e a
 
     (new DespacharMensagemDoSistemaJob($this->biz->id, $id))->handle(app(EnvioDeTextoNoCanal::class));
 
-    $enviados = array_map(fn ($r) => $r[0]->data()['Phone'], Http::recorded());
+    $enviados = Http::recorded()->map(fn ($r) => $r[0]->data()['Phone'])->values()->all();
     expect($enviados)->toBe(['5548988887777', '554888887777'])
         ->and(DB::table('messages')->where('id', $id)->value('status'))->toBe('sent');
 });
