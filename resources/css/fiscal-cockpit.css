@@ -68,11 +68,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 14px 20px; min-height: 44px;
-  /* `flex-shrink: 0` vem junto do `.os-page-h` e é obrigatório: o `min-height` explícito anula o
-     mínimo automático do item flex, e sem isto o cabeçalho encolhia para 44px dentro da coluna
-     do `.fx-page` — a barra de abas subia por cima do subtítulo (NF-e, 2026-12-15). */
-  flex-shrink: 0;
+  padding: 14px 20px; min-height: 44px; flex-shrink: 0; /* sem o shrink 0 o min-height deixa o cabeçalho encolher a 44px e as abas cobrem o subtítulo (2026-12-15) */
   border-bottom: 1px solid var(--fx-border);
   justify-content: space-between;
   flex-wrap: wrap;
