@@ -337,12 +337,20 @@ test('quota: a sonda pede max_completion_tokens, que o gpt-6-luna aceita (max_to
         && ! array_key_exists('max_tokens', $req->data()));
 });
 
-test('quota: ok guarda o instante e a falta de credito seguinte o entrega pra reabrir a task antiga', function () {
+test('quota: resposta ok guarda o instante da ultima vez que a conta tinha credito', function () {
     Illuminate\Support\Facades\Cache::forget(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE);
 
     biteQuota(['choices' => [['message' => ['content' => 'ok']]]], 200);
-    $okEm = Illuminate\Support\Facades\Cache::get(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE);
-    expect($okEm)->toBeString();
+
+    expect(Illuminate\Support\Facades\Cache::get(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE))->toBeString();
+
+    Illuminate\Support\Facades\Cache::forget(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE);
+});
+
+test('quota: falta de credito entrega o instante do ultimo ok pra reabrir a task de outro episodio', function () {
+    // Um Http::fake por teste: o fake soma stubs e o primeiro que casa responde.
+    $okEm = now()->subDays(2)->toIso8601String();
+    Illuminate\Support\Facades\Cache::forever(HealthCheckCommand::QUOTA_ULTIMO_OK_CACHE, $okEm);
 
     [, $escalador] = biteQuota(['error' => [
         'type' => 'insufficient_quota', 'code' => 'credit_balance_exhausted',
