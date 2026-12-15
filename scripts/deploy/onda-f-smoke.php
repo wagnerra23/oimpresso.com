@@ -3,8 +3,8 @@
 /**
  * Smoke só leitura das telas da onda F (CRM, Ponto, RH, Relatórios) nas empresas de teste 98 e 99.
  *
- * Para cada empresa: escolhe um usuário ativo da própria empresa com login liberado (de preferência
- * com o papel Admin#<empresa>), e abre por dentro do Laravel (Kernel HTTP, sem rede) cada rota GET
+ * Para cada empresa: escolhe um usuário da própria empresa (de preferência ativo, com login liberado e
+ * papel Admin#<empresa>; se não houver, liga o login só na memória, sem gravar), e abre por dentro do Laravel (Kernel HTTP, sem rede) cada rota GET
  * sem parâmetro dos quatro módulos. Para cada tela: status HTTP, componente Inertia e, se a tela
  * tiver props adiadas (Inertia::defer), o pedido parcial delas, como o navegador faria.
  *
@@ -81,12 +81,33 @@ $abre = function (User $u, string $uri, array $headers = []) use ($app, $http, $
 
 $saida = ['formato' => 'onda-f-smoke/v1', 'rotas_candidatas' => count($rotas), 'empresas' => []];
 
+// Só leitura de verdade: nenhum usuário pode ser gravado, e o que as telas escreverem de passagem
+// (sessão, log de acesso) é desfeito no fim.
+User::saving(function () { throw new RuntimeException('smoke só leitura: gravação de usuário bloqueada'); });
+Illuminate\Support\Facades\DB::beginTransaction();
+
 foreach (EMPRESAS as $biz) {
-    $q = User::query()->where('business_id', $biz)->where('status', 'active')->where('allow_login', 1)->where('user_type', 'user');
-    $u = (clone $q)->get()->first(fn (User $x) => $x->hasRole('Admin#' . $biz)) ?? $q->first();
+    // Empresas de teste podem não ter usuário com login liberado. Nesse caso o smoke usa um usuário
+    // da própria empresa e liga allow_login/status SÓ NA MEMÓRIA desta execução (o guarda de
+    // gravação acima impede que isso chegue ao banco). A saída diz quando isso aconteceu.
+    $todos = User::query()->where('business_id', $biz)->get();
+    $censo = [
+        'total' => $todos->count(),
+        'ativos_com_login' => $todos->filter(fn (User $x) => $x->status === 'active' && (int) $x->allow_login === 1 && $x->user_type === 'user')->count(),
+        'por_tipo' => $todos->countBy('user_type')->all(),
+    ];
+    $prontos = $todos->filter(fn (User $x) => $x->status === 'active' && (int) $x->allow_login === 1 && $x->user_type === 'user');
+    $admin = fn (User $x) => $x->hasRole('Admin#' . $biz);
+    $u = $prontos->first($admin) ?? $prontos->first()
+        ?? $todos->where('user_type', 'user')->first($admin) ?? $todos->where('user_type', 'user')->first()
+        ?? $todos->first($admin) ?? $todos->first();
     if ($u === null) {
-        $saida['empresas'][$biz] = ['usuario' => null, 'erro' => 'nenhum usuário ativo com login na empresa'];
+        $saida['empresas'][$biz] = ['usuario' => null, 'censo' => $censo, 'erro' => 'a empresa não tem nenhum usuário'];
         continue;
+    }
+    $ajuste = [];
+    foreach (['status' => 'active', 'allow_login' => 1, 'user_type' => 'user'] as $campo => $valor) {
+        if ($u->{$campo} != $valor) { $ajuste[] = $campo; $u->{$campo} = $valor; }
     }
 
     $telas = [];
@@ -142,11 +163,15 @@ foreach (EMPRESAS as $biz) {
     $saida['empresas'][$biz] = [
         'usuario' => (int) $u->id,
         'admin' => $u->hasRole('Admin#' . $biz),
+        'censo' => $censo,
+        'login_ligado_so_em_memoria' => $ajuste,
         'abertas_200' => count(array_filter($telas, fn ($t) => $t['status'] === 200)),
         'com_problema' => count($ruins),
         'problemas' => $ruins,
         'telas' => $telas,
     ];
 }
+
+Illuminate\Support\Facades\DB::rollBack();
 
 echo json_encode($saida, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
