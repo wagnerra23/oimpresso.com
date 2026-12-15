@@ -3,13 +3,14 @@ name: Onda F — smoke só leitura nas empresas 98 e 99
 # Pedido [W] 2026-12-15: o smoke das telas da onda F (CRM, Ponto, RH, Relatórios) nas empresas de
 # teste ficou aberto por falta de login (handoff 2026-12-14-1150). Roda scripts/deploy/onda-f-smoke.php:
 # abre por dentro do Laravel, só GET, cada tela dos quatro módulos como um usuário da empresa 98 e da
-# 99. Não grava nada, não imprime nome, e-mail nem telefone. Roda uma vez quando este arquivo chega ao main.
+# 99. Não grava nada, não imprime nome, e-mail nem telefone. Roda quando este arquivo ou o script chega ao main.
 
 on:
   push:
     branches: [main]
     paths:
       - .github/workflows/onda-f-smoke-98-99.yml
+      - scripts/deploy/onda-f-smoke.php
 
 concurrency:
   group: onda-f-smoke-98-99
