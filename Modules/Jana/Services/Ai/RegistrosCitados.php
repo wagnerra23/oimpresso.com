@@ -11,7 +11,7 @@ use Modules\Jana\Services\Modulos\FichasAoLado;
 
 /**
  * Os registros de que a Jana fala numa resposta, para a conversa oferecer "abrir ao lado"
- * (RUNBOOK-tela-unica, etapa 4 · UC-JUNICA-24).
+ * (RUNBOOK-tela-unica, etapa 4 · UC-JUNICA-29).
  *
  * De onde vêm: SÓ do RESULTADO das ferramentas chamadas no turno, nunca do texto da IA. O texto é
  * livre (o modelo pode errar ou inventar um número); o resultado da ferramenta é a consulta da

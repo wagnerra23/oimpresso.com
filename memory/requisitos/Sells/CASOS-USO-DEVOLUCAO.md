@@ -106,6 +106,17 @@ na voz da decisão (PR #12067, decisões do [L] de 08/12):
 - **UC-FDEV-18** parcela abatida com boleto fica marcada; "Reemitir boleto" cancela o antigo (nunca automático).
 - **UC-FDEV-19** `[T0]` reembolso e boleto de outra empresa são 404; a escolha da 98 não toca a 99.
 
+Decisão 4 do [L] (2026-12-10, "seguir caminho do Luiz"): a devolução **sem escolha financeira** (API,
+tela antiga, ocorrência sem o bloco Financeiro) gravada a partir de 2026-12-10 não abate mais a parcela
+da venda — nasce a parcela a pagar ao cliente, como no "abater" da tela nova. Teste:
+`Modules/Financeiro/Tests/Feature/DevolucaoSemEscolhaAPagarContratoTest.php`.
+
+- **UC-FDEV-20** venda com parcela em aberto: a parcela da venda não muda, nasce a parcela a pagar (compensação, hoje), o Financeiro agrupa.
+- **UC-FDEV-21** venda quitada: a mesma parcela a pagar; nada de crédito automático no saldo do cliente.
+- **UC-FDEV-22** editar a devolução ajusta a parcela a pagar (cancela a livre e lança a nova); excluir cancela; paga ou agrupada não diminui.
+- **UC-FDEV-23** devolução gravada antes de 2026-12-10 segue abatendo como sempre; o comando `financeiro:devolucoes-abater` não toca as novas.
+- **UC-FDEV-24** `[T0]` a parcela a pagar da 98 não aparece na 99; devolução na 99 apontando venda da 98 não gera nada.
+
 ### O que esta conferência achou
 
 1. **A lane Domain não é obrigatória e disparava só com `app/Domain/**`.** É nela que moram 11 das

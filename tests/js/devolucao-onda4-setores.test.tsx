@@ -246,10 +246,10 @@ describe('Refação no setor (UC-DVREG-22 · UC-DVOC-34)', () => {
 });
 
 describe('Destinos · prazo da troca (UC-DVDES-05)', () => {
-  const base = { motivos: [], locais: [], credito_meses: 6 };
+  const base = { motivos: [], locais: [], credito_meses: 6, alcada_valor: null, inspecao_obrigatoria: false };
 
   it('UC-DVDES-05 · vazio = sem prazo; 400 é recusado; 7 salva e manda troca_dias', async () => {
-    enviar.mockResolvedValue({ ok: true, mensagem: 'Salvo.', dados: { motivos: [], credito_meses: 6, troca_dias: 7 } });
+    enviar.mockResolvedValue({ ok: true, mensagem: 'Salvo.', dados: { motivos: [], credito_meses: 6, troca_dias: 7, alcada_valor: null, inspecao_obrigatoria: false } });
     render(<OcorrenciaDestinos {...base} troca_dias={null} />);
 
     const campo = screen.getByLabelText('Prazo da troca por desistência (dias)') as HTMLInputElement;
@@ -266,18 +266,18 @@ describe('Destinos · prazo da troca (UC-DVDES-05)', () => {
     expect(salvar.disabled).toBe(false);
     fireEvent.click(salvar);
     await waitFor(() =>
-      expect(enviar).toHaveBeenCalledWith('/vendas/devolucoes/configuracao', 'PUT', { regras: [], credito_meses: 6, troca_dias: 7 }),
+      expect(enviar).toHaveBeenCalledWith('/vendas/devolucoes/configuracao', 'PUT', { regras: [], credito_meses: 6, troca_dias: 7, alcada_valor: null, inspecao_obrigatoria: false }),
     );
   });
 
   it('UC-DVDES-05 · apagar o prazo salvo manda null (volta a não ter prazo)', async () => {
-    enviar.mockResolvedValue({ ok: true, mensagem: 'Salvo.', dados: { motivos: [], credito_meses: 6, troca_dias: null } });
+    enviar.mockResolvedValue({ ok: true, mensagem: 'Salvo.', dados: { motivos: [], credito_meses: 6, troca_dias: null, alcada_valor: null, inspecao_obrigatoria: false } });
     render(<OcorrenciaDestinos {...base} troca_dias={7} />);
 
     fireEvent.change(screen.getByLabelText('Prazo da troca por desistência (dias)'), { target: { value: '' } });
     fireEvent.click(document.querySelector('[data-contract="salvar"]') as HTMLButtonElement);
     await waitFor(() =>
-      expect(enviar).toHaveBeenCalledWith('/vendas/devolucoes/configuracao', 'PUT', { regras: [], credito_meses: 6, troca_dias: null }),
+      expect(enviar).toHaveBeenCalledWith('/vendas/devolucoes/configuracao', 'PUT', { regras: [], credito_meses: 6, troca_dias: null, alcada_valor: null, inspecao_obrigatoria: false }),
     );
   });
 });

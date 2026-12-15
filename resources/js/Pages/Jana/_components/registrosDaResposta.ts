@@ -1,7 +1,7 @@
-// Os registros de que a última resposta da Jana falou (`ligadas` no fim do stream, UC-JUNICA-24).
+// Os registros de que a última resposta da Jana falou (`ligadas` no fim do stream, UC-JUNICA-29).
 // O servidor já conferiu cada um; aqui só o formato.
 
-/** Um registro de que a última resposta falou, conferido no servidor (UC-JUNICA-24). */
+/** Um registro de que a última resposta falou, conferido no servidor (UC-JUNICA-29). */
 export type RegistroCitado = { tipo: string; id: number; rotulo: string; valor: number | null; destaque: string | null };
 
 /** Só o formato: quem decide o que existe e o que a pessoa vê é o servidor, ao abrir a ficha. */

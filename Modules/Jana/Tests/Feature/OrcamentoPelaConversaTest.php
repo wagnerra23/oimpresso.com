@@ -33,7 +33,7 @@ use Spatie\Permission\PermissionRegistrar;
 uses(Tests\TestCase::class);
 
 /**
- * UC-JUNICA-23 — [T0] Orçamento pela conversa só grava depois do sim (RUNBOOK-tela-unica, etapa 7).
+ * UC-JUNICA-28 — [T0] Orçamento pela conversa só grava depois do sim (RUNBOOK-tela-unica, etapa 7).
  *
  * O dono pede na conversa ("orçamento pro João Silva: 2 banners de lona 3x1,5m com ilhós"); a Jana
  * passa só nomes, medidas e quantidades; o valor sai do OrcamentoCalculator da Comunicação Visual com
@@ -346,7 +346,7 @@ afterEach(function () {
     opcDerrubar();
 });
 
-it('UC-JUNICA-23 · cálculo por m² com números, conferido por dois caminhos (o valor sai do Calculator)', function () {
+it('UC-JUNICA-28 · cálculo por m² com números, conferido por dois caminhos (o valor sai do Calculator)', function () {
     $cv = app(OrcamentoPelaConversa::class);
 
     $r = $cv->resolver(98, opcBanners()['itens']);
@@ -374,7 +374,7 @@ it('UC-JUNICA-23 · cálculo por m² com números, conferido por dois caminhos (
         ->and($c2['total'])->toBe(round(10 * 35.00, 2));
 });
 
-it('UC-JUNICA-23 · [T0] o pedido monta o cartão com o resumo e NADA é gravado antes do sim', function () {
+it('UC-JUNICA-28 · [T0] o pedido monta o cartão com o resumo e NADA é gravado antes do sim', function () {
     $r = opcMontarCartao();
 
     expect($r['atendida'])->toBeTrue()->and($r['cartoes'])->toHaveCount(1);
@@ -399,7 +399,7 @@ it('UC-JUNICA-23 · [T0] o pedido monta o cartão com o resumo e NADA é gravado
         ->and(Tarefa::query()->where('acao_tipo', OrcamentoPelaConversaAcao::ACAO)->count())->toBe(1);
 });
 
-it('UC-JUNICA-23 · [T0] o sim grava o orçamento com o MESMO valor do cartão, em rascunho e uma vez só', function () {
+it('UC-JUNICA-28 · [T0] o sim grava o orçamento com o MESMO valor do cartão, em rascunho e uma vez só', function () {
     $t = opcTarefa(opcMontarCartao());
     $cartao = opcCartao(98, $t);
 
@@ -434,7 +434,7 @@ it('UC-JUNICA-23 · [T0] o sim grava o orçamento com o MESMO valor do cartão, 
     Http::assertNothingSent();
 });
 
-it('UC-JUNICA-23 · "Depois" (parquear) e recusar não gravam nada', function () {
+it('UC-JUNICA-28 · "Depois" (parquear) e recusar não gravam nada', function () {
     $t = opcTarefa(opcMontarCartao());
     $t = app(DecisaoDoDono::class)->decidir(98, (int) $t->id, 'parquear', 7);
     expect($t->status)->toBe(Tarefa::PARQUEADA);
@@ -447,7 +447,7 @@ it('UC-JUNICA-23 · "Depois" (parquear) e recusar não gravam nada', function ()
     expect(opcGravados(98))->toBe(0);
 });
 
-it('UC-JUNICA-23 · preço do cadastro mudou: o sim do cartão velho é recusado, e o que mudou depois do sim não grava', function () {
+it('UC-JUNICA-28 · preço do cadastro mudou: o sim do cartão velho é recusado, e o que mudou depois do sim não grava', function () {
     $t = opcTarefa(opcMontarCartao());
     $velho = opcCartao(98, $t);
 
@@ -469,7 +469,7 @@ it('UC-JUNICA-23 · preço do cadastro mudou: o sim do cartão velho é recusado
         ->and(opcGravados(98))->toBe(0);
 });
 
-it('UC-JUNICA-23 · aprovar sem o hash do cartão (lote às cegas) não vale para orçamento', function () {
+it('UC-JUNICA-28 · aprovar sem o hash do cartão (lote às cegas) não vale para orçamento', function () {
     $t = opcTarefa(opcMontarCartao());
 
     expect(fn () => opcSim(98, $t, null))->toThrow(DomainException::class, OrcamentoPelaConversaAcao::SEM_SIM_NO_CARTAO);
@@ -479,7 +479,7 @@ it('UC-JUNICA-23 · aprovar sem o hash do cartão (lote às cegas) não vale par
         ->and(opcGravados(98))->toBe(0);
 });
 
-it('UC-JUNICA-23 · [T0] cliente e material de outra empresa não são achados; o cartão de uma empresa não se decide pela outra', function () {
+it('UC-JUNICA-28 · [T0] cliente e material de outra empresa não são achados; o cartão de uma empresa não se decide pela outra', function () {
     $semCliente = opcMontarCartao(98, 7, opcBanners('Cliente Só da Outra'));
     $semMaterial = opcMontarCartao(98, 7, ['cliente' => 'João Silva', 'itens' => [['material' => 'placa acm', 'largura_m' => 1, 'altura_m' => 1]]]);
     $acabOutra = opcMontarCartao(98, 7, ['cliente' => 'João Silva', 'itens' => [['material' => 'lona', 'largura_m' => 1, 'altura_m' => 1, 'acabamentos' => ['bainha']]]]);
@@ -497,7 +497,7 @@ it('UC-JUNICA-23 · [T0] cliente e material de outra empresa não são achados; 
     expect(opcGravados(98))->toBe(0)->and(opcGravados(99))->toBe(0);
 });
 
-it('UC-JUNICA-23 · dúvida vira pergunta, sem cartão: homônimos, material que não existe, medida faltando', function () {
+it('UC-JUNICA-28 · dúvida vira pergunta, sem cartão: homônimos, material que não existe, medida faltando', function () {
     $homonimos = opcMontarCartao(98, 7, opcBanners('Maria Souza'));
     $semMedida = opcMontarCartao(98, 7, ['cliente' => 'João Silva', 'itens' => [['material' => 'lona', 'quantidade' => 2]]]);
     $semCliente = opcMontarCartao(98, 7, ['cliente' => '', 'itens' => opcBanners()['itens']]);
@@ -513,7 +513,7 @@ it('UC-JUNICA-23 · dúvida vira pergunta, sem cartão: homônimos, material que
     expect(Tarefa::query()->count())->toBe(0)->and(opcGravados(98))->toBe(0);
 });
 
-it('UC-JUNICA-23 · chave desligada, quem não é dono ou pacote inativo: sem ferramenta e sem cartão', function () {
+it('UC-JUNICA-28 · chave desligada, quem não é dono ou pacote inativo: sem ferramenta e sem cartão', function () {
     // Não é dono.
     expect(opcMontarCartao(98, 8)['atendida'])->toBeFalse()
         ->and(app(OrcamentoNaConversa::class)->disponivelPara(98, 8))->toBeFalse();
@@ -543,7 +543,7 @@ it('UC-JUNICA-23 · chave desligada, quem não é dono ou pacote inativo: sem fe
     expect($naoDono)->toBe([]);
 });
 
-it('UC-JUNICA-23 · [T0] a ferramenta usa empresa e usuário da conversa, ignora preço vindo da IA e devolve o cartão para a tela', function () {
+it('UC-JUNICA-28 · [T0] a ferramenta usa empresa e usuário da conversa, ignora preço vindo da IA e devolve o cartão para a tela', function () {
     $tool = new OrcamentoPelaConversaTool(98, 7);
     $json = (string) $tool->handle(new ToolRequest([
         'cliente'     => 'João Silva',

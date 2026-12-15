@@ -178,19 +178,55 @@ rotinas" com os compromissos de hoje (hora, título, até quando, "O dia todo") 
 com outro aparece marcado, e a seção já abre. Sem agenda conectada, a seção segue "Lembretes e rotinas" e não aparece
 agenda nenhuma. Só leitura: mudar compromisso é na própria agenda. Quem não é dono não recebe a agenda.
 
+## UC-JUNICA-23 — Os registros abertos ao lado ficam em abas, por conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Cada registro aberto ao lado da conversa (título, cliente, venda, OS, produto, caixa) vira uma aba. No
+computador as abas ficam no fim da barra de cima, já com uma só, e o painel do registro não tem linha de título: o
+conteúdo começa logo abaixo da barra (venda, produção e compra precisam de cada milímetro). Com abas abertas, Tarefas
+e Ajustes ficam só com o ícone; sem abas, mostram o nome. Tocar na aba à vista esconde o painel e volta ao de
+antes. No celular as abas viram um seletor na linha do título. No máximo três: a quarta
+tira a mais antiga. Abrir de novo um registro que já tem aba leva a ela, sem abrir outra. Fechar a aba à vista mostra
+a vizinha. Cada conversa guarda as suas abas: trocar de conversa mostra as dela e voltar traz de volta as da primeira.
+Pelo teclado, só a aba à vista entra no Tab, as setas trocam de aba e Delete fecha. No celular, as abas viram um menu
+com o nome da aba à vista. As abas ficam só na tela: nada vai ao servidor.
+
+## UC-JUNICA-24 — O painel ao lado pelo teclado
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnicaBrowserTest.php`)
+
+**Aceite:** Abrir Tarefas, Ajustes, Metas ou um registro leva o foco ao título do painel (no computador, ao abrir um registro,
+o foco vai à aba à vista na barra de cima, que é o que se vê). Esc fecha o painel, também com o foco na aba, e devolve
+o foco ao botão que o abriu. Abrir a página com o painel guardado aberto não tira o foco de onde ele está. O mesmo
+vale para as conversas: abrir leva o foco à busca, e Esc fecha e devolve o foco ao botão. As conversas abrem por cima da
+conversa nos dois tamanhos e, enquanto estão abertas, a conversa sai do Tab e do leitor de tela; na tela estreita o
+mesmo vale para o painel.
+
 ## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
 Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** Enquanto o monitor da IA (`MonitorDaIa`) diz que ela está fora, a tela mostra logo abaixo da barra uma
 faixa de aviso: "A Jana não consegue responder agora", desde quando (hoje, ontem ou a data, com a hora) e o motivo em
 palavras simples (falta de crédito, chave recusada ou fora do ar). Aparece para todos que usam a tela, dono ou não:
-é o estado da conta da IA e não leva dado da empresa. Com a IA respondendo, a prop vem `null` e não há faixa. A faixa
+é o estado da conta da IA e não leva dado da empresa. Enquanto a faixa aparece, o campo de mensagem fica travado ("A Jana não está respondendo agora") e os atalhos de pergunta somem, para a pessoa não escrever algo que vai falhar. Com a IA respondendo, a prop vem `null`, não há faixa e o campo fica livre. A faixa
 some sozinha na próxima abertura da tela depois que a IA volta; a tela não recarrega sozinha para isso.
 
 **Regressão que defende:** 10/12 a 14/12/2026, a IA ficou sem crédito e a conversa só falhava, sem ninguém na tela
 saber por quê.
 
-## UC-JUNICA-23 — [T0] Orçamento pela conversa só grava depois do sim
+## UC-JUNICA-26 — O registro da decisão fica à vista
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Na decisão dentro da conversa, os registros em que ela se apoia (título, cliente, venda, OS) aparecem
+como botões à vista, sem abrir "Ver detalhes". Tocar num deles abre o registro ao lado, numa aba.
+
+## UC-JUNICA-27 — Atalhos de teclado
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Alt+Shift+T abre e fecha Tarefas, Alt+Shift+A abre Ajustes e Alt+Shift+C abre as conversas. Sem o
+Alt+Shift a letra é só letra, para não roubar a digitação. Quem não é dono não abre Tarefas pelo atalho. Os botões
+dizem o atalho no `title` e em `aria-keyshortcuts`.
+
+## UC-JUNICA-28 — [T0] Orçamento pela conversa só grava depois do sim
 Status: 🧪 (`OrcamentoPelaConversaTest`)
 
 **Aceite:** Com a chave `useJanaOrcamentoPelaConversa`, o dono pede no chat ("orçamento pro João Silva: 2 banners
@@ -204,16 +240,14 @@ inativo: sem cartão. Nada é enviado ao cliente.
 **Regressão que defende:** a IA inventar preço, gravar sem o sim, gravar valor diferente do mostrado, usar cliente,
 material ou preço de outra empresa, ou uma mensagem sair para o cliente.
 
-## UC-JUNICA-24 — [T0] O registro de que a Jana fala abre ao lado
+## UC-JUNICA-29 — [T0] O registro de que a Jana fala abre ao lado
 Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, quando as ferramentas do turno devolvem registros (cliente,
 produto, OS, orçamento, título), a resposta mostra "Abrir ao lado" com até 8 botões, com o título da ficha. Clicar
 abre a ficha ao lado sem tirar a conversa. Os registros vêm só do resultado das ferramentas, nunca do texto da IA, e
 cada um é conferido pela mesma porta da ficha: tipo desconhecido, id inexistente, outra empresa ou sem permissão
-ficam de fora, sem dizer por quê. Chave desligada: nenhum botão, e o fim da resposta não leva `ligadas`. Até três
-registros abertos em abas: abrir de novo leva à aba existente, a quarta fecha a mais antiga, o X fecha a aba à vista e
-mostra a vizinha, e a barra só aparece com duas ou mais.
+ficam de fora, sem dizer por quê. Chave desligada: nenhum botão, e o fim da resposta não leva `ligadas`. As abas são as do UC-JUNICA-23.
 
 Quem cita é a ferramenta: a resposta do motor traz o cliente e os maiores títulos da lista de vencidos, e de cada
 cartão citado os registros que ele usou (OS, título, venda, cliente, produto), os mesmos do cartão na tela
@@ -221,7 +255,7 @@ cartão citado os registros que ele usou (OS, título, venda, cliente, produto),
 
 **Regressão que defende:** um botão vindo de número inventado pela IA, ou de registro de outra empresa.
 
-## UC-JUNICA-26 — [T0] O orçamento da gráfica abre ao lado
+## UC-JUNICA-30 — [T0] O orçamento da gráfica abre ao lado
 Status: 🧪 (`OrcamentoGraficaAoLadoTest` e `tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** O orçamento da Comunicação visual abre ao lado com cliente, itens, m², valor, data, validade e situação,

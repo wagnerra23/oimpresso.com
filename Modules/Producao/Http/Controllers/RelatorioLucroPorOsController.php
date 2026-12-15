@@ -76,7 +76,7 @@ class RelatorioLucroPorOsController extends Controller
     private function totais(array $linhas): array
     {
         $out = [];
-        foreach (['receita', 'material', 'maquina', 'pessoa', 'instalacao', 'custo', 'lucro'] as $k) {
+        foreach (['receita', 'material', 'maquina', 'pessoa', 'instalacao', 'custo', 'garantia', 'abatido', 'lucro'] as $k) {
             $out[$k] = LucroPorOs::texto(array_sum(array_map(fn (array $l) => LucroPorOs::dm((string) $l[$k]), $linhas)));
         }
 

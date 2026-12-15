@@ -392,7 +392,7 @@ it('UC-MOTOR-416 · "cobra a Gráfica Alfa" pela Jana monta um cartão só, à e
         ->and(Tarefa::query()->count())->toBe(1);
 });
 
-it('UC-JUNICA-24 · a resposta do motor à Jana cita o cliente, o título e a OS de que fala, só da empresa', function () {
+it('UC-JUNICA-29 · a resposta do motor à Jana cita o cliente, o título e a OS de que fala, só da empresa', function () {
     $v = trabVencidos();
     $jana = app(ConversaDoMotorParaJana::class);
     $tituloAlfa = (int) DB::table('fin_titulos')->where('business_id', 1)->where('cliente_id', $v['alfa'])->value('id');

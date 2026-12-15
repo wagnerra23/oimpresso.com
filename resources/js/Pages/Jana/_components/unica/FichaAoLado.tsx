@@ -3,13 +3,12 @@
 // permissão é conferida no servidor, pelo módulo dono.
 
 import { Link } from '@inertiajs/react';
-import { X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import Chart from '@/Components/shared/Chart';
-import SubNav from '@/Components/shared/SubNav';
 import { Button } from '@/Components/ui/button';
-import { brl, type RegistroLigado } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import { brl } from './motor';
+import type { RegistroLigado } from './motor';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
 
 type Ficha = {
@@ -45,56 +44,22 @@ export function TelasLigadas({ ligadas, onAbrir }: { ligadas: RegistroLigado[]; 
   );
 }
 
-/**
- * Os registros abertos ao lado, um por aba, na linha do título (protótipo jana-tela-unica, PR #12470).
- * Quem chama só mostra com duas ou mais. As abas são o `SubNav` do DS; o X fecha a aba à vista.
- */
-export function AbasAoLado({
-  abas,
-  ativa,
-  onEscolher,
-  onFechar,
-}: {
-  abas: RegistroLigado[];
-  ativa: string;
-  onEscolher: (r: RegistroLigado) => void;
-  onFechar: (r: RegistroLigado) => void;
-}) {
-  const chave = (r: RegistroLigado) => `${r.tipo}-${r.id}`;
-  const aberta = abas.find((r) => chave(r) === ativa);
-  return (
-    <Inline gap={0} className="min-w-0 flex-1" data-contract="abas-ao-lado">
-      <SubNav
-        ariaLabel="Abertos ao lado"
-        className="min-w-0 flex-1 border-b-0"
-        items={abas.map((r) => ({ value: chave(r), label: r.rotulo }))}
-        value={ativa}
-        onChange={(v) => {
-          const r = abas.find((a) => chave(a) === v);
-          if (r) onEscolher(r);
-        }}
-      />
-      {aberta && (
-        <Button variant="ghost" size="sm" onClick={() => onFechar(aberta)} aria-label={`Fechar a aba ${aberta.rotulo}`}>
-          <X className="h-3.5 w-3.5" aria-hidden />
-        </Button>
-      )}
-    </Inline>
-  );
-}
-
 export default function FichaAoLado({
   registro,
-  abas,
   onVoltar,
   onFechar,
+  abas,
+  semCabecalho = false,
+  focoVez,
 }: {
   registro: RegistroLigado;
-  /** A barra de abas, quando há dois ou mais registros abertos. */
-  abas?: ReactNode;
   /** Havia um painel aberto antes: volta para ele. */
   onVoltar?: () => void;
   onFechar: () => void;
+  abas?: ReactNode;
+  /** Largo, as abas estão na barra de cima: o painel do registro não tem linha de título. */
+  semCabecalho?: boolean;
+  focoVez?: number;
 }) {
   const [leitura, setLeitura] = useState<Leitura>({ estado: 'lendo' });
   const [vez, setVez] = useState(0);
@@ -117,7 +82,7 @@ export default function FichaAoLado({
 
   const ficha = leitura.estado === 'ok' ? leitura.ficha : null;
   return (
-    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} abas={abas} onVoltar={onVoltar} onFechar={onFechar}>
+    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} semCabecalho={semCabecalho} focoVez={focoVez}>
       <Stack gap={3} className="text-sm" data-contract="ficha-ao-lado">
         {leitura.estado === 'lendo' && <Carregando />}
         {leitura.estado === 'sem' && <p role="status">Não encontrei este registro, ou você não pode vê-lo.</p>}
@@ -133,8 +98,11 @@ export default function FichaAoLado({
         )}
         {ficha && (
           <>
-            <p className="text-xs text-muted-foreground">{ficha.caminho}</p>
-            <dl className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+            <p className="text-xs text-muted-foreground">
+              <span className="sr-only">No menu: </span>
+              {ficha.caminho}
+            </p>
+            <dl aria-label={`Dados de ${ficha.titulo}`} className="divide-y divide-border overflow-hidden rounded-lg border border-border">
               {ficha.campos.map((c) => (
                 <div
                   key={c.chave}
@@ -142,7 +110,10 @@ export default function FichaAoLado({
                   className={`grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3.5 py-2.5 ${c.chave === destaque ? 'border-l-2 border-l-primary bg-primary/10' : ''}`}
                 >
                   <dt className="text-muted-foreground">{c.rotulo}</dt>
-                  <dd className="break-words font-medium tabular-nums">{c.valor}</dd>
+                  <dd className="break-words font-medium tabular-nums">
+                    {c.valor}
+                    {c.chave === destaque && <span className="sr-only"> (é o dado que a Jana usou nesta decisão)</span>}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -158,7 +129,7 @@ export default function FichaAoLado({
               />
             )}
             {ficha.campos.some((c) => c.chave === destaque) && (
-              <p className="text-xs text-muted-foreground">O destaque é o dado que a Jana usou nesta decisão.</p>
+              <p aria-hidden className="text-xs text-muted-foreground">O destaque é o dado que a Jana usou nesta decisão.</p>
             )}
             {ficha.href.startsWith('/') && !ficha.href.startsWith('//') && (
               <Inline>

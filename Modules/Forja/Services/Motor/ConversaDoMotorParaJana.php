@@ -133,7 +133,7 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
     private const REGISTROS_CITADOS = 12;
 
     /**
-     * Os registros de que a resposta fala, para a Jana oferecer "abrir ao lado" (UC-JUNICA-24): os
+     * Os registros de que a resposta fala, para a Jana oferecer "abrir ao lado" (UC-JUNICA-29): os
      * que a consulta trouxe (cliente e títulos dos maiores vencidos) e, de cada cartão citado, os
      * registros que ele usou (OS, título, venda, cliente, produto), os mesmos do cartão na tela
      * ({@see TelaDoCartao::ligadas}). Só ids da própria empresa; quem abre confere de novo empresa e

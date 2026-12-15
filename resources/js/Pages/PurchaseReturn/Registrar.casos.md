@@ -8,6 +8,12 @@ last_run: "2026-12-14"
 last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465 item 11). Veredito dos UCs segue o da lane Domain · Pest (MySQL), teste em tests/Feature/Domain/Devolucao/DevolucaoCompraOnda5Test.php."
 ---
 
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, onda 9 · desvios): com a chave DEVOLUCAO_DESVIOS ligada, o pé da seção 1
+     (na busca da nota e na compra escolhida) ganha "Não é devolução?", que troca o corpo da seção 1 e a
+     lateral pelo painel no modo compra (SellReturn/_components/desvios.tsx). Só informa: os itens digitados
+     continuam lá ao voltar, nada é gravado. Com a chave desligada a prop `desvios` é null e a tela segue igual:
+     UC-DCREG-01..21 intactos. Novo: UC-DCREG-22, teste em tests/Feature/Domain/Devolucao/DesviosOnda9Test.php. -->
+
 <!-- REVALIDAÇÃO 2026-12-14 (G-6, correções da onda 7): Registrar.tsx: limite da linha pelo local de saída (saldo_outro_local), prévia com os locais e o texto do acerto na compra com NF-e. Com a chave da onda 7
      desligada, `expedicao` é null, o limite é o saldo de antes e o corpo da prévia é o mesmo. -->
 
@@ -184,6 +190,12 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoCompraOnda7Test.php` (teste `UC-DCREG-21`).
 - **Status: 🧪**
 
+## UC-DCREG-22 · "Não é devolução?" no modo compra · `[should]`
+- **Persona:** o comprador que vai mandar a peça com defeito ao fornecedor na garantia, ou um equipamento para conserto fora, e ia lançar como devolução.
+- **Aceite:** Dado a chave DEVOLUCAO_DESVIOS ligada para a empresa · Quando clico em "Garantia com troca de peça" · Então a seção 1 diz que a garantia do fornecedor não desfaz a compra (a peça com defeito vai em CFOP 5.949, a nova entra em 1.949) e "Abrir garantia" vem cinza · E em "Conserto, industrialização, demonstração, comodato" aparecem as mesmas 5 operações da venda com os CFOPs do lado da empresa (conserto 5.915 → 1.916, industrialização 5.901 → 1.902/1.903 + 1.124, demonstração recebida 1.912 → 5.913, comodato recebido 1.908 → 5.909, consignação recebida 1.917 → 5.918) · E todos os "Abrir" vêm cinza com "Ainda não existe no sistema." (a OS de reparo, o contrato recorrente e a consignação de Vendas são do lado do cliente) · E a lateral diz "Compra original: continua valendo" · E abrir o painel não grava nada. Com a chave desligada o painel não aparece.
+- **Teste:** `tests/Feature/Domain/Devolucao/DesviosOnda9Test.php` (teste `UC-DCREG-22`).
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Compra com sub-unidade (caixa com 12): quantidade digitada na unidade da linha, convertida no servidor.
 - [BACKLOG] Guardar o XML pela entrada por XML (`nfebrasil.entrada_xml_enabled` ligada) e ligar a nota guardada.
@@ -201,3 +213,4 @@ last_run_ci: "criado em 2026-12-10 (onda 5 do roteiro Devolução V3.2, ADR 0465
 - 2026-12-10 · [F+C] criado com a onda 5 do roteiro "Devolução V3.2 em produção".
 - 2026-12-11 · [F+C] UC-DCREG-10..11 (onda 6: painel da NF-e de devolução de compra).
 - 2026-12-11 · [F+C] UC-DCREG-12..15 (onda 7: local de saída por item e acerto no Financeiro).
+- 2026-12-14 · [F+C] UC-DCREG-22 (onda 9: painel "Não é devolução?" no modo compra, chave DEVOLUCAO_DESVIOS desligada).

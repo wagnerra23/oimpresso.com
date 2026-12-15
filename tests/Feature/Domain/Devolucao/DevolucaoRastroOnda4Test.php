@@ -55,8 +55,8 @@ use Tests\Support\EstoqueFixture;
  *     cancelar: 2 estornos (−300,00 e −50,00) → Σ do razão 0,00 · estoque P volta a 20
  *     refazer 2 K em garantia: retrabalho_garantia → perda_qualidade, valor 0,00, não abate do cliente
  *
- *   UC-FSELO-01/02 e UC-DVOC-32 · caminho SEM escolha financeira (API, tela antiga): o Financeiro
- *     ainda abate sozinho, e a baixa leva a origem. Com a escolha "abater" isso mudou em 2026-12-09
+ *   UC-FSELO-01/02 e UC-DVOC-32 · caminho SEM escolha financeira (API, tela antiga), devolução gravada
+ *     antes de 2026-12-10 (drrRegimeAntigo): o Financeiro ainda abate sozinho, e a baixa leva a origem. Com a escolha "abater" isso mudou em 2026-12-09
  *     (decisão do Luiz): ver UC-FSELO-03.
  *   UC-FSELO-01 · título T 1.600,00, sem escolha: a mesma ocorrência de 350,00
  *     T 1.600,00 − 350,00 = 1.250,00 · baixa(s) com devolucao_ocorrencia_id = a ocorrência,
@@ -221,6 +221,13 @@ function drrExigeFinanceiro(): void
         || ! class_exists(\Modules\Financeiro\Services\DevolucaoVendaTituloService::class)) {
         test()->markTestSkipped('Módulo Financeiro ausente nesta lane (fin_titulo_baixas.devolucao_ocorrencia_id).');
     }
+}
+
+/** Devolução gravada ANTES de 2026-12-10: sem escolha, o Financeiro ainda abate a parcela da venda.
+ * A regra nova (parcela a pagar, decisão do Luiz) está em DevolucaoSemEscolhaAPagarContratoTest. */
+function drrRegimeAntigo(): void
+{
+    config(['financeiro.devolucao_a_pagar_desde' => '2999-01-01']);
 }
 
 function drrExigeRefacao(): void
@@ -496,6 +503,7 @@ it('UC-DVREG-20 [E0] refazer em garantia entra no razão em perda de qualidade, 
 
 it('UC-DVOC-32 [V0] a gaveta traz o rastro: efeitos com conta, baixa no Financeiro (sem escolha) e total por causa', function () {
     drrExigeFinanceiro();
+    drrRegimeAntigo();
     $titulo = drrTitulo($this);
 
     // Sem escolha financeira (API, tela antiga): o Financeiro ainda abate sozinho, com a origem.
@@ -554,6 +562,7 @@ it('UC-DVOC-33 [T0] o rastro da ocorrência do 99 não aparece para o 98', funct
 
 it('UC-FSELO-01 [V0] sem escolha, a baixa da devolução leva a ocorrência; o título mostra o selo; cancelar estorna com a mesma origem', function () {
     drrExigeFinanceiro();
+    drrRegimeAntigo();
     $titulo = drrTitulo($this);
     expect(drrAberto($this, $titulo))->toBe(1600.0);
 
@@ -596,6 +605,7 @@ it('UC-FSELO-01 [V0] sem escolha, a baixa da devolução leva a ocorrência; o t
 
 it('UC-FSELO-02 baixa feita fora da devolução fica sem origem; o selo só traz a ocorrência', function () {
     drrExigeFinanceiro();
+    drrRegimeAntigo();
     $titulo = drrTitulo($this);
 
     // Uma baixa comum no caixa, antes (como as baixas antigas: sem origem).
@@ -629,7 +639,7 @@ it('UC-FSELO-02 baixa feita fora da devolução fica sem origem; o selo só traz
 
 // ── 2026-12-09 · abater = parcela a pagar + agrupamento no Financeiro (decisão do Luiz) ─────
 
-it('UC-FSELO-03 [V0] abater não mexe na parcela da venda: parcela a pagar 350,00 com selo; agrupar 1.600,00 − 350,00 = 1.250,00; desfazer volta', function () {
+it('UC-FSELO-03 UC-DVREG-26 [V0] abater: parcela a pagar 350,00 com selo, agrupada sozinha 1.600,00 − 350,00 = 1.250,00; desfazer volta', function () {
     drrExigeAgrupamento();
     $titulo = drrTitulo($this);
     expect(drrAberto($this, $titulo))->toBe(1600.0);
@@ -637,10 +647,8 @@ it('UC-FSELO-03 [V0] abater não mexe na parcela da venda: parcela a pagar 350,0
     $oc = drrConcluir($this, [drrDevolver($this->linhaP, 3, 'producao'), drrAbater($this->linhaB, 10, 'comercial')],
         ['financeiro' => ['opcao' => 'abater']])->assertOk()->json('ocorrencia');
 
-    // A parcela da venda NÃO muda: nenhuma baixa, 1.600,00 em aberto.
-    expect(drrAberto($this, $titulo))->toBe(1600.0)
-        ->and(DB::table('fin_titulo_baixas')->where('business_id', $this->bizId)->where('titulo_id', $titulo)->count())->toBe(0)
-        ->and(drrSelos($titulo, $this->bizId))->toBe([]);
+    // A parcela da venda não leva baixa de devolução (sem selo): só a compensação do agrupamento.
+    expect(drrSelos($titulo, $this->bizId))->toBe([]);
     // A nota de entrada vira a parcela a pagar de 350,00 = 300,00 + 50,00, com o selo da devolução.
     $pd = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('origem_chave', 'devolucao_venda:' . $oc['id'])->first();
     expect($pd)->not->toBeNull()
@@ -654,9 +662,10 @@ it('UC-FSELO-03 [V0] abater não mexe na parcela da venda: parcela a pagar 350,0
     expect(drrParcelaDeDevolucao($titulo))->toBeNull();
     expect(drrRetrato($this))->toBe(drrRetratoCom($this, ['P' => 23.0], ['P' => 3.0], 350.0));
 
-    // O Financeiro agrupa T + PD.
+    // Decisão 4 (2026-12-10): o recebimento já agrupou T + PD sozinho.
     $servico = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class);
-    $g = $servico->agrupar($this->bizId, [$titulo, (int) $pd->id], (int) $this->usuario->id);
+    $grupo = $servico->doTitulo($this->bizId, (int) $pd->id);
+    $g = ['agrupamento_id' => $grupo['id'], 'numero' => $grupo['numero'], 'saldo' => $grupo['saldo'], 'titulo_id' => $grupo['titulo_id']];
     $novo = DB::table('fin_titulos')->where('business_id', $this->bizId)->where('id', $g['titulo_id'])->first();
     // Caminho (a) conta à mão · (b) parcela nova · (c) saldo do grupo.
     expect(round(1600.00 - 350.00, 2))->toBe(1250.0)
@@ -706,6 +715,9 @@ it('UC-FAGR-01 [T0] agrupar pela tela: sem permissão 403; parcela de outra empr
         ->assertOk()->json('ocorrencia');
     $pd = (int) DB::table('fin_titulos')->where('business_id', $this->bizId)->where('origem_chave', 'devolucao_venda:' . $oc['id'])->value('id');
     expect($pd)->toBeGreaterThan(0);
+    // Decisão 4: o recebimento agrupou sozinho; o Financeiro desfaz para agrupar pela tela.
+    $servico = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class);
+    $servico->desfazer($this->bizId, (int) $servico->doTitulo($this->bizId, $pd)['id'], (int) $this->usuario->id, 'agrupar pela tela');
     $grupos = fn () => DB::table('fin_titulo_agrupamentos')->where('business_id', $this->bizId)->count();
     $antes = $grupos();
 

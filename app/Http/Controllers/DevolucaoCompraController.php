@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Devolucao\Exceptions\DevolucaoCompraRecusada;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
+use App\Domain\Devolucao\Services\DesviosDaDevolucao;
 use App\Domain\Devolucao\Services\ExpedicaoDaDevolucaoCompra;
 use App\Domain\Devolucao\Services\FinanceiroDaDevolucaoCompra;
 use App\Domain\Devolucao\Services\NfeDaDevolucaoCompra;
@@ -81,6 +82,7 @@ class DevolucaoCompraController extends Controller
             'rascunho' => null,
             'xml_guardado' => (bool) config('nfebrasil.entrada_xml_enabled'),
             'fiscal' => null,
+            'desvios' => $this->desvios($request),
         ]);
     }
 
@@ -110,6 +112,7 @@ class DevolucaoCompraController extends Controller
             'fiscal' => $this->nfe->ligadaParaUsuario($businessId)
                 ? Inertia::defer(fn () => $this->nfe->situacaoDaCompra($businessId, (int) $origem->id))
                 : null,
+            'desvios' => $this->desvios($request),
         ]);
     }
 
@@ -743,5 +746,15 @@ class DevolucaoCompraController extends Controller
     private function empresa(Request $request): int
     {
         return (int) $request->session()->get('user.business_id');
+    }
+
+    /**
+     * Onda 9: painel "Não é devolução?" no modo compra (chave DEVOLUCAO_DESVIOS, desligada = null). Só informa.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function desvios(Request $request): ?array
+    {
+        return app(DesviosDaDevolucao::class)->paraTela($this->empresa($request), DesviosDaDevolucao::MODO_COMPRA, $request->user());
     }
 }

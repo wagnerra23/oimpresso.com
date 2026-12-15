@@ -1,7 +1,7 @@
 // O que a Jana terminou e a pessoa ainda não viu, para o aviso na conversa (RUNBOOK-tela-unica,
 // "Seis mudanças", 4). O "já vi" é comodidade deste navegador: sem ele o aviso só se repete.
 
-import type { TrabalhoDoGerente } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import type { TrabalhoDoGerente } from './motor';
 
 const CHAVE = 'oimpresso.jana.vistas';
 const DIAS = 3;

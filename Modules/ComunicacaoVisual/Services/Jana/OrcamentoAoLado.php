@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
 
 /**
- * O orçamento da gráfica (`comvis_orcamentos`) ao lado da conversa da Jana (UC-JUNICA-26), com os
+ * O orçamento da gráfica (`comvis_orcamentos`) ao lado da conversa da Jana (UC-JUNICA-30), com os
  * portões de reabrir o orçamento em `/comunicacao-visual?orcamento={id}`: pacote da empresa e
  * `comvis.orcamento.view` ou `comvis.orcamento.create` (quem só vê OS não vê orçamento).
  *

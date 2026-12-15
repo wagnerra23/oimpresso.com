@@ -47,7 +47,7 @@ class TelaUnicaController extends ChatController
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
                 // Só mostra o botão; quem abre o caixa confere de novo.
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
-                // Botões "abrir ao lado" a partir da resposta (UC-JUNICA-24). Desligada, o servidor nem manda `ligadas`.
+                // Botões "abrir ao lado" a partir da resposta (UC-JUNICA-29). Desligada, o servidor nem manda `ligadas`.
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.

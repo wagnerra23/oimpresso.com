@@ -11,7 +11,7 @@ use Modules\Jana\Services\Modulos\FichasAoLado;
 uses(Tests\TestCase::class);
 
 /**
- * O orçamento da gráfica ao lado da conversa da Jana (ADR 0501 · UC-JUNICA-26). Passa pela etiqueta,
+ * O orçamento da gráfica ao lado da conversa da Jana (ADR 0501 · UC-JUNICA-30). Passa pela etiqueta,
  * como a rota `/ia/unica/ficha/{tipo}/{id}`. Empresas fictícias 98 e 99 (ADR 0358).
  */
 const OGL_TABELAS = [
@@ -88,7 +88,7 @@ function oglAbrir(int $id, User $u, int $empresa = 98): ?array
     return app(FichasAoLado::class)->abrir($u, $empresa, 'orcamento_grafica', $id)?->paraTela();
 }
 
-it('UC-JUNICA-26: o orçamento da gráfica mostra cliente, itens, m², valor, datas e situação, com link para reabrir', function () {
+it('UC-JUNICA-30: o orçamento da gráfica mostra cliente, itens, m², valor, datas e situação, com link para reabrir', function () {
     $f = oglAbrir(1, oglUsuario('comvis.orcamento.view'));
 
     expect($f['titulo'])->toBe('Orçamento 2026-00012')
@@ -100,12 +100,12 @@ it('UC-JUNICA-26: o orçamento da gráfica mostra cliente, itens, m², valor, da
         ]);
 });
 
-it('UC-JUNICA-26: quem cria orçamento também abre; o superadmin também', function () {
+it('UC-JUNICA-30: quem cria orçamento também abre; o superadmin também', function () {
     expect(oglAbrir(1, oglUsuario('comvis.orcamento.create')))->not->toBeNull()
         ->and(oglAbrir(1, oglUsuario('superadmin')))->not->toBeNull();
 });
 
-it('UC-JUNICA-26 [T0]: outra empresa, apagado, sem permissão de orçamento ou sem o pacote dão a mesma resposta', function () {
+it('UC-JUNICA-30 [T0]: outra empresa, apagado, sem permissão de orçamento ou sem o pacote dão a mesma resposta', function () {
     $u = oglUsuario('comvis.orcamento.view');
 
     expect(oglAbrir(2, $u))->toBeNull()
@@ -120,7 +120,7 @@ it('UC-JUNICA-26 [T0]: outra empresa, apagado, sem permissão de orçamento ou s
     expect(oglAbrir(1, $u))->toBeNull();
 });
 
-it('UC-JUNICA-26 [T0]: cliente de outra empresa ligado ao orçamento não aparece', function () {
+it('UC-JUNICA-30 [T0]: cliente de outra empresa ligado ao orçamento não aparece', function () {
     $campos = array_column(oglAbrir(4, oglUsuario('comvis.orcamento.view'))['campos'], 'valor', 'chave');
 
     expect($campos)->not->toHaveKey('cliente')

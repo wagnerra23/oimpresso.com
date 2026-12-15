@@ -120,6 +120,9 @@ function ddvItem(int $bizId, DevolucaoOcorrencia $oc): DevolucaoOcorrenciaItem
 }
 
 beforeEach(function () {
+    // Regime das devoluções gravadas ANTES de 2026-12-10: abatem a parcela da venda. A regra nova
+    // (sem escolha vira parcela a pagar, decisão do Luiz) está em DevolucaoSemEscolhaAPagarContratoTest.
+    config(['financeiro.devolucao_a_pagar_desde' => '2999-01-01']);
     if (! EstoqueFixture::schemaReady()) {
         $this->markTestSkipped('Schema UltimatePOS ausente — roda na lane MySQL (domain-pest).');
     }

@@ -13,7 +13,7 @@ use Modules\Jana\Services\Ai\RegistrosCitados;
 uses(Tests\TestCase::class);
 
 /**
- * O registro de que a Jana fala abre ao lado (UC-JUNICA-24): os registros vêm do RESULTADO das
+ * O registro de que a Jana fala abre ao lado (UC-JUNICA-29): os registros vêm do RESULTADO das
  * ferramentas do turno, nunca do texto da IA, e só saem os que a pessoa abre pela porta das fichas.
  * Empresas fictícias 98 e 99 (ADR 0358).
  */
@@ -64,7 +64,7 @@ function rcJson(mixed $v): string
     return json_encode($v, JSON_THROW_ON_ERROR);
 }
 
-it('UC-JUNICA-24: lê os registros do resultado de cada ferramenta conhecida e da chave `registros`', function () {
+it('UC-JUNICA-29: lê os registros do resultado de cada ferramenta conhecida e da chave `registros`', function () {
     expect(RegistrosCitados::doResultado('InadimplenciaTool', rcJson(['ok' => true, 'top_5_devedores' => [['id' => 5, 'name' => 'A', 'devido' => 10.0], ['id' => 6, 'name' => 'B']]])))
         ->toBe([['tipo' => 'cliente', 'id' => 5], ['tipo' => 'cliente', 'id' => 6]])
         ->and(RegistrosCitados::doResultado('OportunidadesTool', rcJson([
@@ -77,7 +77,7 @@ it('UC-JUNICA-24: lê os registros do resultado de cada ferramenta conhecida e d
         ->toBe([['tipo' => 'orcamento_grafica', 'id' => 12], ['tipo' => 'os_grafica', 'id' => 4]]);
 });
 
-it('UC-JUNICA-24: a resposta do motor cita título e OS, que viram registro para abrir ao lado', function () {
+it('UC-JUNICA-29: a resposta do motor cita título e OS, que viram registro para abrir ao lado', function () {
     $doMotor = rcJson(['resposta' => '...', 'atendida' => true, 'cartoes' => [3], 'registros' => [
         ['tipo' => 'cliente', 'id' => 5], ['tipo' => 'titulo', 'id' => 2231], ['tipo' => 'os_grafica', 'id' => 44], ['tipo' => 'op', 'id' => 9],
     ]]);
@@ -86,7 +86,7 @@ it('UC-JUNICA-24: a resposta do motor cita título e OS, que viram registro para
     ]);
 });
 
-it('UC-JUNICA-24: formato estranho, id que não é número e lista longa de produtos não viram registro', function () {
+it('UC-JUNICA-29: formato estranho, id que não é número e lista longa de produtos não viram registro', function () {
     $muitos = array_map(fn ($i) => ['id' => $i, 'nome' => "P{$i}"], range(1, 30));
 
     expect(RegistrosCitados::doResultado('InadimplenciaTool', 'não é json'))->toBe([])
@@ -98,7 +98,7 @@ it('UC-JUNICA-24: formato estranho, id que não é número e lista longa de prod
         ->and(RegistrosCitados::doResultado('VendasPeriodoTool', rcJson(['id' => 5, 'contact_id' => 6])))->toBe([]);
 });
 
-it('UC-JUNICA-24 [T0]: só saem os que a pessoa abre agora; tipo desconhecido, id inexistente e outra empresa ficam de fora', function () {
+it('UC-JUNICA-29 [T0]: só saem os que a pessoa abre agora; tipo desconhecido, id inexistente e outra empresa ficam de fora', function () {
     $citados = [
         ['tipo' => 'rc_teste', 'id' => 1],
         ['tipo' => 'rc_teste', 'id' => 1],
@@ -116,13 +116,13 @@ it('UC-JUNICA-24 [T0]: só saem os que a pessoa abre agora; tipo desconhecido, i
         ->and($conferir->conferir(rcUsuario(), 98, $citados))->toBe([]);
 });
 
-it('UC-JUNICA-24: no máximo oito registros por resposta', function () {
+it('UC-JUNICA-29: no máximo oito registros por resposta', function () {
     $citados = array_map(fn ($i) => ['tipo' => 'rc_teste', 'id' => $i], range(1, 10));
 
     expect(app(RegistrosCitados::class)->conferir(rcUsuario('rc.ver'), 98, $citados))->toHaveCount(RegistrosCitados::MAXIMO);
 });
 
-it('UC-JUNICA-24: chave desligada = o fim da resposta nem leva `ligadas`; ligada, leva os conferidos', function () {
+it('UC-JUNICA-29: chave desligada = o fim da resposta nem leva `ligadas`; ligada, leva os conferidos', function () {
     $ligadas = function (array $citados) {
         $c = (new ReflectionClass(ChatController::class))->newInstanceWithoutConstructor();
         $m = new ReflectionMethod(ChatController::class, 'ligadasDoTurno');

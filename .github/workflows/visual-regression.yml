@@ -558,6 +558,19 @@ jobs:
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/ConsultaOs/ConsultaOsIndexBrowserTest.php
 
+      # ── E2E — Jana/TelaUnica, /ia/unica (NASCE ADVISORY) ───────────────────────────────
+      # Buraco medido em 2026-12-15: a nota da tela (80) saiu só de leitura de código; nenhum
+      # teste abria /ia/unica num navegador. Prova 1280/1440/375 px sem erro de JS, sem rolagem
+      # lateral e axe CRITICAL+SERIOUS, e o teclado do painel (foco e Esc, UC-JUNICA-24). Tenant
+      # 98, chave ligada por stub; cria e apaga uma conversa marcada. ADVISORY no nascimento:
+      # Pest Browser é CI-only e não rodou antes do PR. Promoção = remover o `continue-on-error`
+      # depois de 2 verdes que EXECUTARAM, lidos no log; é flip [W].
+      - name: E2E de render · Jana/TelaUnica (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-jana-tela-unica
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Jana/TelaUnicaBrowserTest.php
+
       # ── E2E DE RENDER — Superadmin, telas do assinante (NASCE ADVISORY) ──────────
       # Par do step "Superadmin plataforma". Páginas e Usuário 360° (lista e raio-X) atrás do
       # middleware `superadmin` — o teste põe o usuário 98 do VisregEmptyTenantSeeder em

@@ -2,7 +2,7 @@
 // do Inertia: recarregar a tela poderia apagar o que a pessoa está escrevendo.
 
 import { useEffect, useState } from 'react';
-import type { TrabalhoDoGerente } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
+import type { TrabalhoDoGerente } from './motor';
 
 const TRABALHANDO = 30_000;
 const PARADA = 120_000;

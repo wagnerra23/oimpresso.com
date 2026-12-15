@@ -172,7 +172,7 @@ diff do Claude Code e o *form fill* do Dynamics aplicados ao ERP.
 **O cartão de decisão de hoje fica para ações sem tela**, que saem para fora ou valem para vários registros: cobrança,
 recado ou aviso ao cliente, aprovação de pagamento, envio em lote. Nesses casos não há formulário onde mostrar o
 antes→depois, e o cartão já confere o texto exato que o dono viu. **Migra para o formulário** o que é mudança de dados num
-registro com tela. O primeiro caso é o **orçamento pela conversa**: hoje é cartão (UC-JUNICA-23) e passa a abrir a tela
+registro com tela. O primeiro caso é o **orçamento pela conversa**: hoje é cartão (UC-JUNICA-28) e passa a abrir a tela
 do orçamento ao lado, preenchida, esperando Salvar.
 
 ### 4.4 O que acontece com as fichas resumo

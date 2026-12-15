@@ -1,4 +1,4 @@
-/** O chat da Jana lê `ligadas` do fim do stream (UC-JUNICA-24). Contrato em Pages/Jana/TelaUnica.casos.md. */
+/** O chat da Jana lê `ligadas` do fim do stream (UC-JUNICA-29). Contrato em Pages/Jana/TelaUnica.casos.md. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe('registros da resposta no chat da Jana', () => {
-  it('UC-JUNICA-24: o fim do stream traz `ligadas` e a tela recebe só os registros, sem valor nem destaque', async () => {
+  it('UC-JUNICA-29: o fim do stream traz `ligadas` e a tela recebe só os registros, sem valor nem destaque', async () => {
     const f = stream(fim([{ tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: 5, destaque: 'valor' }, { tipo: 'x', id: 'y', rotulo: 'z' }]));
     const visto = vi.fn((l: { rotulo: string }[]) => <p>{l.map((r) => r.rotulo).join(',')}</p>);
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto registrosDaResposta={visto} />);
@@ -55,7 +55,7 @@ describe('registros da resposta no chat da Jana', () => {
     expect(visto).toHaveBeenLastCalledWith([{ tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: null, destaque: null }]);
   });
 
-  it('UC-JUNICA-24: sem `ligadas` no fim (chave desligada no servidor) nada aparece', async () => {
+  it('UC-JUNICA-29: sem `ligadas` no fim (chave desligada no servidor) nada aparece', async () => {
     stream(fim());
     const visto = vi.fn(() => <p>registros</p>);
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto registrosDaResposta={visto} />);

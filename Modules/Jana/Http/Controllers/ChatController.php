@@ -426,7 +426,7 @@ class ChatController extends Controller
     }
 
     /**
-     * Os registros de que a resposta falou, para abrir ao lado na tela única (UC-JUNICA-24). Vêm do
+     * Os registros de que a resposta falou, para abrir ao lado na tela única (UC-JUNICA-29). Vêm do
      * resultado das ferramentas do turno, conferidos pela porta das fichas; chave desligada = nem a chave
      * `ligadas` vai no evento.
      *

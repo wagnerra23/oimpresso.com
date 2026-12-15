@@ -88,7 +88,7 @@ interface ConversaDoMotor
      * cria regra, pergunta inválida, limite por hora ou motor indisponível) e `resposta` diz por quê.
      * `cartoes` traz os cartões que o pedido montou, ou que já esperavam o dono por esse pedido.
      * `registros` traz os registros de que a resposta fala (cliente, título, OS, venda, produto), para a
-     * Jana oferecer "abrir ao lado"; quem abre confere empresa e permissão (UC-JUNICA-24).
+     * Jana oferecer "abrir ao lado"; quem abre confere empresa e permissão (UC-JUNICA-29).
      *
      * @return RespostaDoMotor
      */
