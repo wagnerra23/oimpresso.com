@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 255 |
-| UC com teste que os cita | 239 |
+| UC declarados | 258 |
+| UC com teste que os cita | 242 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -203,6 +203,7 @@ authority: generated
 | UC-PEDIT-34 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-35 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-36 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-37 | Edit | 🧪 aguarda veredito da lane |
 | UC-PETQ-01 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-02 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-03 | Etiquetas/Index | 🧪 aguarda veredito da lane |
@@ -267,6 +268,7 @@ authority: generated
 | UC-PIDX-53 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-54 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-55 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-56 | Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-01 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-02 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-03 | Importacao/Index | 🧪 aguarda veredito da lane |
@@ -298,6 +300,7 @@ authority: generated
 | UC-PSTK-01 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-02 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-03 | StockHistory | 🧪 aguarda veredito da lane |
+| UC-PSTK-04 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PTAB-01 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-02 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-03 | SellingPrices | 🧪 aguarda veredito da lane |
