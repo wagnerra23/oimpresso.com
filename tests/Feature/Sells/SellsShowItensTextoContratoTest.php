@@ -67,7 +67,8 @@ it('UC-VSHOW-28 · o item só texto aparece no detalhe da venda, ao lado dos ite
     $itens = $page['props']['detail']['itens_texto'];
 
     expect($itens)->toHaveCount(1);
-    expect([$itens[0]['codigo'], $itens[0]['descricao'], $itens[0]['quantidade'], $itens[0]['unidade'], $itens[0]['valor_unitario']])
+    // O JSON escreve 3.0 como 3: compara a quantidade como número decimal.
+    expect([$itens[0]['codigo'], $itens[0]['descricao'], (float) $itens[0]['quantidade'], $itens[0]['unidade'], $itens[0]['valor_unitario']])
         ->toBe(['PS2', 'Placa PS 2mm', 3.0, 'UN', 12.5]);
     // O item em texto não vira linha de venda.
     expect($page['props']['detail']['lines'])->toHaveCount(1);
