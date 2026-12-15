@@ -124,12 +124,22 @@ class FinanceiroServiceProvider extends ServiceProvider
         // Wave 18 RETRY D4 saturação granular — BaixaRepository agrupa baixas (read-side).
         $this->app->singleton(\Modules\Financeiro\Repositories\BaixaRepository::class);
 
+        // Aprovação de pagamento de título: a regra é do Financeiro; o cartão da Jana aprova por aqui
+        // e nunca paga (etapa 5 da tela única).
+        $this->app->bind(
+            \App\Contracts\Financeiro\AprovacaoDePagamento::class,
+            \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
+        );
+
         // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
         // saldo e o extrato sem conciliar. Só leitura; a Forja não lê as tabelas fin_* destes sinais.
         $this->app->tag([
             \Modules\Financeiro\Services\Motor\ContasAPagarSemSaldoSinal::class,
             \Modules\Financeiro\Services\Motor\ExtratoSemConciliarSinal::class,
         ], \App\Contracts\Motor\SinaisDoModulo::TAG);
+
+        // ADR 0501: o título abre ao lado da conversa da Jana.
+        $this->app->tag([\Modules\Financeiro\Services\Jana\TituloAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
     }
 
     /**

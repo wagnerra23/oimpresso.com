@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
+use Modules\Forja\Services\Motor\Acoes\AprovarPagamentoAcao;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\ListaDeLigacaoAcao;
@@ -71,6 +72,7 @@ class EstadoDoCartao
             return ['chave' => 'para_decidir', 'rotulo' => 'Para decidir', 'detalhe' => null, 'proximo' => $proximo, 'valor' => null, 'precisa_de_voce' => true];
         }
         $proximo = match (true) {
+            (string) $t->acao_tipo === AprovarPagamentoAcao::ACAO => 'Aprovar, parquear ou recusar com motivo. '.AprovarPagamentoAcao::FRASE,
             $mensagem === null => 'Aprovar, parquear ou recusar com motivo. Esta ação não manda mensagem ao cliente.',
             ($mensagem['status'] ?? null) === RascunhoDoGerente::NO_CARTAO => 'Aprovar para guardar o rascunho, parquear ou recusar com motivo. Nada sai da empresa: quem aplica é você.',
             ($mensagem['status'] ?? null) !== 'pronto' => 'Conferir: a mensagem não ficou pronta. Parquear ou recusar com motivo.',
@@ -190,13 +192,16 @@ class EstadoDoCartao
             if ($acao === null) {
                 return $e('feito', 'Aprovada', null, 'É com você: esta ação não manda nada sozinha.');
             }
+            if ($acao instanceof AprovarPagamentoAcao) {
+                return $e('na_fila', 'Aprovada', null, 'O título é aprovado no Financeiro na próxima rodada. Nada é pago nem sai do banco.');
+            }
             if (! $aoCliente) {
                 return $e('na_fila', 'Aprovada', null, 'O rascunho é criado na próxima rodada (a cada 15 minutos).');
             }
             if (! $envioLigado) {
                 return $e('parado', 'Parado', 'O envio ao cliente está desligado na sua empresa.', 'Ligue o envio ao cliente no topo da tela para a mensagem sair. Enquanto isso, nada vai para o cliente.');
             }
-            if (! $this->chave->acaoNaLista((string) $t->acao_tipo)) {
+            if (! $this->chave->acaoNaListaDaEmpresa((string) $t->acao_tipo, (int) $t->business_id)) {
                 return $e('parado', 'Parado', 'Esta ação ainda não manda mensagem ao cliente.', 'Nada vai para o cliente. Faça o contato como sempre.');
             }
 
@@ -219,6 +224,8 @@ class EstadoDoCartao
             'preparada_sem_envio' => $e('parado', 'Parado', $motivo ?? 'O envio estava desligado.', 'Nada saiu. A mensagem ficou guardada na tarefa.'),
             ExecutorDeAcoes::AGUARDA_APROVACAO => $e('parado', 'Parado', $motivo ?? 'A mensagem mudou depois da aprovação.', 'Nada saiu. O motor propõe de novo se ainda fizer sentido.'),
             'parada_regra_desligada' => $e('parado', 'Parado', $motivo, 'Nada saiu.'),
+            AprovarPagamentoAcao::APROVADO => $e('feito', 'Feito', $motivo, 'O pagamento segue no Financeiro: nada foi pago.'),
+            AprovarPagamentoAcao::NAO_APROVADO => $e('parado', 'Parado', $motivo, 'Aprove o título no Financeiro.'),
             'nao_enviada', 'sem_canal' => $e('parado', 'Parado', 'Não saiu: '.($motivo ?? 'falha no envio').'.', 'Faça o contato como sempre.'),
             default => $e('feito', 'Feito', $motivo, null),
         };
