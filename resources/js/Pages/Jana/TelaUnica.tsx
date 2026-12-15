@@ -23,13 +23,12 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Componen
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { cn } from '@/Lib/utils';
-import type { RegistroLigado } from './_components/unica/motor';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import AbasDoLado from './_components/unica/AbasDoLado';
-import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, type AbasDaConversa } from './_components/unica/abas';
+import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
@@ -122,7 +121,7 @@ export default function TelaUnica(daTela: Props) {
     guardarLado(novo);
     if (novo) setFocoVez((v) => v + 1);
   };
-  const setFicha = (r: RegistroLigado) => {
+  const setFicha = (r: RegistroAberto) => {
     lembrarDeOnde();
     mudarAbas((e) => abrirAba(e, r));
     setFocoVez((v) => v + 1);
@@ -438,6 +437,7 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
+                  abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) =>
                     ehDono && chegou(props) ? (
                       <>
