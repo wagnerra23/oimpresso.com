@@ -1,15 +1,18 @@
 // Um registro de um módulo (título, cliente, venda, OS, produto ou o caixa) ao lado da conversa, como a "tela ligada" do protótipo:
 // caminho no menu, campos, o dado que pesou em destaque e o link para a tela de verdade. Só leitura; a
-// permissão é conferida no servidor, pelo módulo dono.
+// permissão é conferida no servidor, pelo módulo dono. Com `comTela`, "Resumo | Tela" troca a ficha pela tela de
+// verdade do módulo, a mesma rota num quadro sem o menu (UC-JUNICA-32).
 
 import { Link } from '@inertiajs/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import Chart from '@/Components/shared/Chart';
 import { Button } from '@/Components/ui/button';
 import { brl } from './motor';
 import type { RegistroLigado } from './motor';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
+import { enderecoDoLado } from './telaDoLado';
+import { ehAvisoDaTela } from '@/Lib/tela-ao-lado';
 
 type Ficha = {
   caminho: string;
@@ -19,6 +22,7 @@ type Ficha = {
   rotuloDoLink: string;
   serie?: { rotulo: string; valor: number }[];
 };
+type Vista = 'resumo' | 'tela';
 type Leitura = { estado: 'lendo' } | { estado: 'sem' } | { estado: 'falhou' } | { estado: 'ok'; ficha: Ficha };
 
 const POUCOS = 5;
@@ -51,6 +55,8 @@ export default function FichaAoLado({
   abas,
   semCabecalho = false,
   focoVez,
+  comTela = false,
+  conversaId,
 }: {
   registro: RegistroLigado;
   /** Havia um painel aberto antes: volta para ele. */
@@ -60,14 +66,22 @@ export default function FichaAoLado({
   /** Largo, as abas estão na barra de cima: o painel do registro não tem linha de título. */
   semCabecalho?: boolean;
   focoVez?: number;
+  /** Chave `useJanaTelasAoLadoNaConversa` ligada: oferece a tela de verdade ao lado do resumo. */
+  comTela?: boolean;
+  /** Conversa que recebe a linha do que mudou quando a pessoa salva na tela (UC-JUNICA-33). */
+  conversaId?: number;
 }) {
   const [leitura, setLeitura] = useState<Leitura>({ estado: 'lendo' });
+  const [vista, setVista] = useState<Vista>('resumo');
   const [vez, setVez] = useState(0);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const quadro = useRef<HTMLIFrameElement | null>(null);
   const { tipo, id, destaque } = registro;
 
   useEffect(() => {
     const parar = new AbortController();
     setLeitura({ estado: 'lendo' });
+    setVista('resumo');
     fetch(`/ia/unica/ficha/${tipo}/${id}`, {
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       signal: parar.signal,
@@ -81,6 +95,43 @@ export default function FichaAoLado({
   }, [tipo, id, vez]);
 
   const ficha = leitura.estado === 'ok' ? leitura.ficha : null;
+  const tela = comTela && ficha ? enderecoDoLado(ficha.href) : null;
+  const naTela = tela !== null && vista === 'tela';
+
+  // A tela do quadro salvou (UC-JUNICA-33): o servidor relê o registro com a permissão da pessoa, compara com o
+  // que este painel mostrava e guarda na conversa a linha do que mudou. O resumo passa a ser o de agora.
+  const fichaAgora = useRef<Ficha | null>(null);
+  fichaAgora.current = ficha;
+  useEffect(() => {
+    setAviso(null);
+  }, [tipo, id]);
+  useEffect(() => {
+    if (!naTela || !conversaId) return undefined;
+    let ocupado = false;
+    const ouvir = (e: MessageEvent) => {
+      const antes = fichaAgora.current;
+      if (ocupado || !antes || !ehAvisoDaTela(e, quadro.current?.contentWindow)) return;
+      ocupado = true;
+      const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
+      fetch(`/ia/unica/conversas/${conversaId}/mudou-ao-lado`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ tipo, registro: id, antes: antes.campos.map((c) => ({ chave: c.chave, valor: c.valor })) }),
+      })
+        .then(async (r) => {
+          if (!r.ok) return;
+          const corpo = (await r.json()) as { linha: string | null; ficha: Ficha };
+          setLeitura({ estado: 'ok', ficha: corpo.ficha });
+          if (corpo.linha) setAviso(corpo.linha);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          ocupado = false;
+        });
+    };
+    window.addEventListener('message', ouvir);
+    return () => window.removeEventListener('message', ouvir);
+  }, [naTela, conversaId, tipo, id]);
   return (
     <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} semCabecalho={semCabecalho} focoVez={focoVez}>
       <Stack gap={3} className="text-sm" data-contract="ficha-ao-lado">
@@ -96,7 +147,26 @@ export default function FichaAoLado({
             </Inline>
           </>
         )}
-        {ficha && (
+        {tela && (
+          <Inline gap={1} role="group" aria-label="Como ver o registro" data-contract="ficha-vista">
+            {(['resumo', 'tela'] as const).map((v) => (
+              <Button key={v} size="sm" variant={vista === v ? 'secondary' : 'ghost'} aria-pressed={vista === v} className="min-h-11 md:min-h-8" onClick={() => setVista(v)}>
+                {v === 'resumo' ? 'Resumo' : 'Tela'}
+              </Button>
+            ))}
+          </Inline>
+        )}
+        {naTela && ficha && (
+          <iframe
+            ref={quadro}
+            key={tela}
+            src={tela}
+            title={`Tela de ${ficha.titulo}`}
+            className="h-[70vh] min-h-96 w-full rounded-lg border border-border bg-background"
+            data-contract="ficha-tela"
+          />
+        )}
+        {ficha && !naTela && (
           <>
             <p className="text-xs text-muted-foreground">
               <span className="sr-only">No menu: </span>
@@ -139,6 +209,18 @@ export default function FichaAoLado({
               </Inline>
             )}
           </>
+        )}
+        {aviso && (
+          <p role="status" className="text-xs text-muted-foreground" data-contract="ficha-mudou">
+            A conversa já sabe: {aviso}
+          </p>
+        )}
+        {naTela && ficha && (
+          <Inline>
+            <Button size="sm" variant="outline" asChild>
+              <Link href={ficha.href}>Abrir a tela inteira</Link>
+            </Button>
+          </Inline>
         )}
       </Stack>
     </MolduraDoLado>

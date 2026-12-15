@@ -70,6 +70,8 @@ beforeEach(function () {
 
 afterEach(function () {
     pcbLimpar();
+    // A OP ao lado liga a chave da moldura por stub; sem ele, as outras telas seguem a chave real.
+    app()->forgetInstance(\App\Services\FeatureFlagService::class);
 });
 
 /** Apaga a assinatura e a OS de fixture (etapas, ordem, posto), só do tenant 98. */
@@ -163,4 +165,84 @@ it('UC-PCV-10 · UC-PCOSF-10 · o endereço antigo da Ficha abre o Quadro com o 
     }
     expect($visto)->toContain("OP {$id}")->toContain('Impressão');
     $page->assertNoAccessibilityIssues(level: 0);
+});
+
+// ── A ordem de produção ao lado da conversa da Jana (UC-PCOSF-12) ──────────────
+// A ficha da OP leva a `/producao/ordens/{id}`, que redireciona ao Quadro com a Ficha aberta. No
+// quadro de 576px (`lado=1`), o redirecionamento tem de manter o quadro e a Ficha tem de caber;
+// o que vazar sai pelo nome. Só tabela larga, em contêiner que rola e cabe, não conta.
+
+/** Abre a OP com `lado=1` a 576px (chave da moldura por stub) e espera a Ficha com a OP. */
+function pcbOpAoLado(int $id)
+{
+    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return $flag === \App\Support\Shell\MolduraAoLado::CHAVE;
+        }
+    });
+
+    $page = visit('/_visreg-login/'.PCB_ADMIN.'?to='.urlencode("/producao/ordens/{$id}?lado=1"))->resize(576, 900);
+    $js = '(() => (document.querySelector("[data-contract=producao-quadro-ficha]")?.textContent ?? "").replace(/\\s+/g, " "))()';
+    for ($i = 0; $i < 60; $i++) {
+        $visto = (string) $page->script($js);
+        if (str_contains($visto, "OP {$id}") && str_contains($visto, 'Impressão')) {
+            return $page;
+        }
+        $page->wait(0.25);
+    }
+
+    throw new RuntimeException('A Ficha da OP não abriu no quadro ao lado.');
+}
+
+function pcbMedirAoLado($page): array
+{
+    return json_decode((string) $page->script(<<<'JS'
+        (() => {
+          const largura = document.documentElement.clientWidth;
+          const rolaPorDentro = (el) => {
+            // Só tabela larga pode passar da largura, e só se o contêiner que a rola couber no quadro.
+            const tabela = el.closest('table');
+            if (!tabela) return false;
+            for (let a = tabela.parentElement; a && a !== document.body; a = a.parentElement) {
+              if (getComputedStyle(a).overflowX !== 'visible') return a.getBoundingClientRect().right <= largura + 1;
+            }
+            return false;
+          };
+          const vazam = [];
+          for (const el of document.querySelectorAll('body *')) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.right <= largura + 1) continue;
+            const pai = el.parentElement?.getBoundingClientRect();
+            if (pai && pai.right > largura + 1) continue;
+            if (rolaPorDentro(el)) continue;
+            vazam.push(`${el.tagName.toLowerCase()}${el.dataset.contract ? '[' + el.dataset.contract + ']' : ''}.${String(el.className).slice(0, 60)} → ${Math.round(r.right)}`);
+            if (vazam.length >= 8) break;
+          }
+          return JSON.stringify({
+            moldura: document.querySelector('[data-moldura]')?.getAttribute('data-moldura') ?? null,
+            menu: !!document.querySelector('aside.sb'),
+            lado: new URLSearchParams(location.search).get('lado'),
+            rolagem: document.documentElement.scrollWidth > largura,
+            vazam,
+          });
+        })()
+    JS), true);
+}
+
+it('UC-PCOSF-12 · a OP abre ao lado: o redirecionamento mantém o quadro e a Ficha cabe em 576px', function () {
+    $m = pcbMedirAoLado(pcbOpAoLado(pcbCriarOs()));
+
+    expect($m['lado'])->toBe('1')
+        ->and($m['moldura'])->toBe('lado')
+        ->and($m['menu'])->toBeFalse()
+        ->and($m['vazam'])->toBe([])
+        ->and($m['rolagem'])->toBeFalse();
+});
+
+it('UC-PCOSF-12 · a OP ao lado abre sem erro de JS e no axe', function () {
+    pcbOpAoLado(pcbCriarOs())->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });

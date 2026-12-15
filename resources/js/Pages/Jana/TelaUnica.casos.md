@@ -263,3 +263,52 @@ e o link `/comunicacao-visual?orcamento={id}`. Abre para quem vê ou cria orçam
 Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a mesma resposta.
 
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
+
+## UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
+Status: 🧪 (`tests/js/jana-ficha-tela-ao-lado.test.tsx`, `tests/js/shell-moldura-ao-lado.test.tsx` e `MolduraAoLadoTest`)
+
+**Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, o registro aberto ao lado tem "Resumo | Tela". Tela mostra a
+tela real do módulo: a mesma rota do link da ficha, com `lado=1`, num quadro que o servidor serve sem o menu do sistema
+(UC-SHELL-09). Abaixo dela, "Abrir a tela inteira" leva à mesma rota sem o quadro. Resumo volta para a ficha. Trocar de
+registro volta para o Resumo. Só endereço interno vira quadro; link para fora, ou chave desligada, fica só no Resumo.
+A permissão é a da própria tela do módulo, porque é ela que carrega.
+
+**Regressão que defende:** duas telas para o mesmo registro com regras que se separam, ou o quadro abrir endereço de
+fora do sistema.
+
+## UC-JUNICA-33 — [T0] A pessoa salva na tela ao lado e a conversa sabe o que mudou
+Status: 🧪 (`MudouAoLadoTest`, `tests/js/jana-ficha-tela-ao-lado.test.tsx` e `tests/js/shell-moldura-ao-lado.test.tsx`)
+
+**Aceite:** A pessoa salva na tela de verdade ao lado (Tela, UC-JUNICA-32). A gravação é a da própria tela. Quando a
+tela termina a visita no quadro, ela avisa o painel (só para o pai, na mesma origem; o painel só acredita no próprio
+quadro). O painel manda ao servidor o que mostrava; o servidor relê o registro pelo módulo dono, com a permissão da
+pessoa, e guarda na conversa uma linha só com o que mudou ("Salvo na tela ao lado, OS 12: Etapa: Produção →
+Acabamento."). O painel mostra "A conversa já sabe: …" e o resumo passa a ser o de agora. A Jana recebe as linhas
+salvas depois da última resposta dela e usa o dado novo. Nada mudou: nada é guardado. Conversa de outra pessoa,
+registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
+
+**Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
+
+## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
+Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+
+**Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
+OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
+**Nada é gravado** até a pessoa tocar em Salvar na tela da OS, que é o mesmo botão de avançar etapa; salvar fecha o
+rascunho. Descartar fecha o rascunho e a OS fica como estava; só quem pediu descarta. Um novo pedido para a mesma OS
+substitui o anterior. Se a OS mudou depois que a Jana preencheu, a ficha marca o rascunho como vencido. Marcar como
+entregue gera a venda, por isso a Jana não preenche essa etapa: manda fazer pelo botão da tela.
+
+Falta: os outros registros e campos (prazo, desconto, itens), o aviso ao trocar de conversa com rascunho aberto e o
+banner de Salvar/Descartar na tela da OS.
+
+**Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
+
+## UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
+Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+
+**Aceite:** O rascunho passa pela regra da tela para a pessoa da sessão: sem permissão de mudar a etapa, OS de outra
+empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entregue: a Jana responde o motivo e nada é
+guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o salvar é o endpoint da própria tela.
+
+**Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.

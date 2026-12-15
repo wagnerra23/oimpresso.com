@@ -84,7 +84,7 @@ const DRIVERS = {
   inter:   { key:'inter',   nome:'Inter PJ',     sigla:'IN', dot:'bg-orange-500',  bg:'bg-orange-50',  fg:'text-orange-700',  border:'border-orange-200',
              tipos:['boleto','pix_cob','pix_cobv'], ambientes:['sandbox','production'], cred:'mTLS · client_id+secret · cert.crt + cert.key' },
   c6:      { key:'c6',      nome:'C6 Bank',      sigla:'C6', dot:'bg-stone-800',   bg:'bg-stone-100',  fg:'text-stone-800',   border:'border-stone-300',
-             tipos:['boleto'],                  ambientes:['production'],            cred:'agência + conta + código_cliente · CNAB 240' },
+             tipos:['boleto'],                  ambientes:['sandbox','production'], cred:'mTLS · client_id+secret · cert.crt + cert.key · Bolepix' },
   asaas:   { key:'asaas',   nome:'Asaas',        sigla:'AS', dot:'bg-blue-600',    bg:'bg-blue-50',    fg:'text-blue-700',    border:'border-blue-200',
              tipos:['boleto','pix_cob','card'], ambientes:['sandbox','production'], cred:'api_key + webhook_secret' },
   bcb_pix: { key:'bcb_pix', nome:'BCB · PIX Automático', sigla:'BC', dot:'bg-emerald-600', bg:'bg-emerald-50', fg:'text-emerald-700', border:'border-emerald-200',

@@ -95,10 +95,18 @@ Route::group(
         Route::get('/unica/ficha/{tipo}/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'ficha'])
             ->where(['tipo' => '[a-z_]+', 'id' => '[0-9]{1,18}'])
             ->name('jana.unica.ficha');
+        // Descartar o rascunho que a Jana preencheu numa tela ao lado (UC-JUNICA-34). Só o da própria
+        // pessoa, na própria empresa; não muda o registro.
+        Route::post('/unica/rascunhos/{id}/descartar', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'descartarRascunho'])
+            ->where(['id' => '[0-9]{1,18}'])
+            ->name('jana.unica.rascunho.descartar');
         // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')
             ->name('jana.unica.conversas.busca');
+        // UC-JUNICA-33: salvou na tela ao lado, a conversa recebe a linha do que mudou.
+        Route::post('/unica/conversas/{id}/mudou-ao-lado', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'mudouAoLado'])
+            ->whereNumber('id')->name('jana.unica.mudou-ao-lado');
 
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK
