@@ -5,16 +5,18 @@ PRODUTO Delphi tem PK alfanumérica (CODIGO VARCHAR(15) — ex: "16L24/100"). N�
 existe FK FK_CODPRODUTO em VENDA_PRODUTO porque é match por string.
 
 Mapping mínimo viable (pra demo + linkage com transaction_sell_lines):
-  - PRODUTO.CODIGO → products.sku + products.legacy_id (lookup key)
+  - PRODUTO.CODIGO → products.sku + products.officeimpresso_codigo (chave usada por
+    import-estoque.py, import-compras.py e conferir-migracao.py)
   - PRODUTO.DESCRICAO → products.name
   - PRODUTO.VALOR → products.unit_price (preço default tabela)
-  - PRODUTO.UNIDADE → products.unit_id (via lookup tabela units, fallback id=1)
+  - PRODUTO.UNIDADE → products.unit_id (cada grafia como está; a que falta é criada)
   - PRODUTO.ATIVO='S' → products.not_for_selling=0
 
 Cria também 1 default `variation` por product (DUMMY variation_id 1 padrão UltimatePOS,
 mas precisa criar real per product pra FK do transaction_sell_lines funcionar).
 
 Multi-tenant Tier 0 (ADR 0093). Idempotente via (business_id, sku).
+Com --incluir-inativos, PRODUTO.ATIVO≠'S' entra com products.is_inactive=1.
 
 Uso:
     python import-produtos.py --alias "Martinho online" --target-business 164 --target prod --confirm
@@ -41,7 +43,9 @@ try:
 except ImportError:
     pass
 
+from lib.saldo_custo import controla_estoque, ler_saldos  # noqa: E402
 from lib.firebird_reader import firebird_connect  # noqa: E402
+from lib.unidades import garantir_unidades, ler_unidades  # noqa: E402
 
 try:
     import pymysql
@@ -49,7 +53,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.1.0"
+IMPORTER_VERSION = "0.2.0"
 LEGACY_SOURCE = "wr-comercial-delphi"
 
 # Cols canônicas Martinho v1404
@@ -127,26 +131,30 @@ def normalize_decimal(raw) -> float:
         return 0.0
 
 
-def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int], default_unit: int) -> dict:
+def map_produto(prod: dict, business_id: int, unit_lookup: dict[str, int],
+                default_unit: int | None) -> tuple[dict, float]:
     codigo = str(prod["CODIGO"]).strip()
     descricao = normalize_str(prod.get("DESCRICAO"), 191) or f"Produto {codigo}"
     unidade_str = normalize_str(prod.get("UNIDADE"))
-    unit_id = unit_lookup.get((unidade_str or "").upper(), default_unit) if unidade_str else default_unit
+    unit_id = unit_lookup.get(unidade_str or "", default_unit)
     valor = normalize_decimal(prod.get("VALOR"))
     ativo = (prod.get("ATIVO") or "S").upper() == "S"
 
-    # NOTA: tabela `products` UltimatePOS NÃO tem coluna `legacy_id` ainda.
     # Idempotência via UK (business_id, sku) onde sku = CODIGO Delphi.
     # Valor default + NCM ficam pra preencher via UPDATE de campos diretos
     # (não JSON) — alert_quantity reusado pra valor_default? Não — fica em
-    # observação futura quando migration add_legacy_id rodar.
+    # observação futura.
     return {
         "business_id": business_id,
         "name": descricao,
         "type": "single",  # produto simples (sem variations reais)
         "unit_id": unit_id,
         "sku": codigo[:191],
-        "not_for_selling": 0 if ativo else 1,
+        "officeimpresso_codigo": codigo[:255],
+        # Inativo já sai da venda por is_inactive; not_for_selling=1 junto faria o produto
+        # reativado na tela continuar fora da venda sem ninguém entender por quê.
+        "is_inactive": 0 if ativo else 1,
+        "not_for_selling": 0,
         "enable_stock": 1 if normalize_decimal(prod.get("ESTOQUE")) > 0 else 0,
         "alert_quantity": 0,
         "tax_type": "exclusive",
@@ -163,7 +171,7 @@ def main() -> int:
     parser.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     parser.add_argument("--only-ativo", action="store_true", default=True)
     # Itens de venda antigos apontam para produto que hoje está inativo; sem ele o item
-    # se perde. Inativo entra com not_for_selling=1.
+    # se perde. Inativo entra com is_inactive=1.
     parser.add_argument("--incluir-inativos", dest="only_ativo", action="store_false")
     # Só NCM, CEST e origem, em produto que já existe: não toca nome, preço, unidade nem
     # variação (o que alguém já ajustou no oimpresso fica). Produto que não existe é pulado.
@@ -190,9 +198,9 @@ def main() -> int:
     print(f"  business_id alvo : {args.target_business}")
     print(f"  Target MySQL     : {args.target}")
 
-    stats = {"lidos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
+    stats = {"lidos": 0, "inativos": 0, "inserts": 0, "updates": 0, "skipped": 0, "errors": 0,
              "variations_inserts": 0, "variations_existing": 0, "ean_validos": 0, "ean_aplicados": 0, "cest": 0,
-             "ncm": 0, "ncm_invalido": []}
+             "ncm": 0, "ncm_invalido": [], "sem_unidade": 0, "unidades_criadas": 0}
 
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
         cols_existentes = get_existing_cols(fb_con, "PRODUTO")
@@ -200,9 +208,10 @@ def main() -> int:
         if len(cols_pedidas) < len(PRODUTO_COLS):
             print(f"[Adapter] cols ausentes: {set(PRODUTO_COLS) - cols_existentes}")
 
-        # Lookup units no oimpresso pra mapear UNIDADE Delphi → unit_id
+        # Unidades: cria antes as que faltam. Cair na "primeira da empresa" trocava metro por peça.
+        unidades = ler_unidades(fb_con, cols_existentes, args.only_ativo)
         unit_lookup: dict[str, int] = {}
-        default_unit = 1
+        default_unit: int | None = None
         if args.target in ("local", "prod"):
             if pymysql is None:
                 print("[ERRO] pymysql não instalado", file=sys.stderr)
@@ -214,23 +223,19 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor,
             )
             try:
-                with tmp_con.cursor() as cur:
-                    cur.execute(
-                        "SELECT id, short_name FROM units WHERE business_id=%s",
-                        (args.target_business,),
-                    )
-                    for r in cur.fetchall():
-                        if r["short_name"]:
-                            unit_lookup[r["short_name"].upper()] = int(r["id"])
-                    # default
-                    cur.execute("SELECT id FROM units WHERE business_id=%s ORDER BY id LIMIT 1",
-                                (args.target_business,))
-                    row = cur.fetchone()
-                    if row:
-                        default_unit = int(row["id"])
+                # --so-fiscal não toca unidade: só lê as que existem.
+                unit_lookup, default_unit, stats["unidades_criadas"] = garantir_unidades(
+                    tmp_con, args.target_business, {} if args.so_fiscal else unidades, args.created_by)
+                tmp_con.commit()
             finally:
                 tmp_con.close()
-            print(f"[Units lookup] {len(unit_lookup)} entries · default unit_id={default_unit}")
+            if default_unit is None:
+                print("[ERRO] a empresa não tem nenhuma unidade cadastrada", file=sys.stderr)
+                return 4
+        print(f"[Unidades] {len(unidades)} grafias no Delphi · {stats['unidades_criadas']} criadas")
+
+        # Saldo somado de PRODUTO_ESTOQUE; decide o controle de estoque mais abaixo.
+        saldos = ler_saldos(fb_con, cols_existentes) or {}
 
         # Query PRODUTO
         where_clause = "WHERE ATIVO = 'S'" if args.only_ativo and "ATIVO" in cols_existentes else ""
@@ -261,12 +266,16 @@ def main() -> int:
                 if not codigo:
                     stats["skipped"] += 1
                     continue
+                # map_produto liga enable_stock quando ESTOQUE > 0; saldo negativo também precisa ligar.
+                prod["ESTOQUE"] = controla_estoque(saldos.get(codigo, 0.0))
 
                 data, valor = map_produto(prod, args.target_business, unit_lookup, default_unit)
+                stats["inativos"] += data["is_inactive"]
                 # O código de barras do UltimatePOS é o sub_sku da variação (é por ele que o PDV
                 # lê o leitor e que a NF-e preenche o cEAN). Sem EAN válido fica o código Delphi.
                 ean = gtin_valido(prod.get("CODIGOEAN"))
                 stats["ean_validos"] += 1 if ean else 0
+                stats["sem_unidade"] += 0 if normalize_str(prod.get("UNIDADE")) else 1
                 stats["cest"] += 1 if data.get("cest") else 0
                 stats["ncm"] += 1 if data.get("ncm") else 0
                 if not data.get("ncm"):
@@ -291,6 +300,9 @@ def main() -> int:
                         if args.so_fiscal:
                             update_fields = {k: v for k, v in update_fields.items()
                                              if k in ("cest", "ncm", "origem_mercadoria")}
+                        # Saldo zero não desliga o controle que alguém ligou no oimpresso.
+                        if not update_fields.get("enable_stock"):
+                            update_fields.pop("enable_stock", None)
                         # CEST vazio no Delphi não apaga o que alguém cadastrou no oimpresso.
                         # Mesma regra para NCM e origem: o Delphi sem valor válido não apaga o cadastro.
                         for campo in ("cest", "ncm", "origem_mercadoria"):
@@ -406,9 +418,11 @@ def main() -> int:
     print(f"\n[Audit JSON] {audit_path}")
 
     print("\n== Relatório ==")
-    print(f"  Lidos              : {stats['lidos']}")
+    print(f"  Lidos              : {stats['lidos']} ({stats['inativos']} inativos)")
     print(f"  Produtos INSERT    : {stats['inserts']}")
     print(f"  Produtos UPDATE    : {stats['updates']}")
+    print(f"  Unidades criadas   : {stats['unidades_criadas']}")
+    print(f"  Sem unidade        : {stats['sem_unidade']} (ficam com a unidade padrão da empresa)")
     print(f"  Variations INSERT  : {stats['variations_inserts']}")
     print(f"  Variations existing: {stats['variations_existing']}")
     print(f"  Skipped            : {stats['skipped']}")

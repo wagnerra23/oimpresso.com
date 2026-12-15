@@ -116,8 +116,10 @@ def main() -> int:
     parser.add_argument("--skip-empresas", action="store_true")
     parser.add_argument("--skip-contacts", action="store_true")
     parser.add_argument("--skip-produtos", action="store_true")
+    parser.add_argument("--skip-produto-tipos", action="store_true")
     parser.add_argument("--skip-vendas", action="store_true")
     parser.add_argument("--skip-venda-itens", action="store_true")
+    parser.add_argument("--skip-produto-fornecedor", action="store_true")
     parser.add_argument("--skip-financeiro", action="store_true")
     parser.add_argument("--skip-notas-fiscais", action="store_true")
     parser.add_argument("--reset-placeholders", action="store_true", default=True,
@@ -216,9 +218,17 @@ def main() -> int:
 
         # 4) Produtos → products + variations (sem filtro de data — catálogo é global)
         if not args.skip_produtos:
-            rc = run_script("import-produtos.py", base_args(), env)
+            # Inativos vão junto: venda e compra antigas apontam para eles e perderiam o item.
+            rc = run_script("import-produtos.py", base_args() + ["--incluir-inativos"], env)
             if rc != 0:
                 print(f"❌ produtos falhou rc={rc}", file=sys.stderr)
+                return rc
+
+        # 4b) Tipo do item, avisos "a conferir" e códigos anteriores (precisa de produtos)
+        if not args.skip_produto_tipos:
+            rc = run_script("import-produto-tipos.py", base_args(), env)
+            if rc != 0:
+                print(f"❌ produto-tipos falhou rc={rc}", file=sys.stderr)
                 return rc
 
         # 5) Vendas → transactions (ref_no=CODPEDIDO — usado por financeiro/nfe/itens lookups)
@@ -233,6 +243,13 @@ def main() -> int:
             rc = run_script("import-venda-itens.py", base_args() + date_args() + limit_arg(), env)
             if rc != 0:
                 print(f"❌ venda-itens falhou rc={rc}", file=sys.stderr)
+                return rc
+
+        # 6b) Código do produto no fornecedor e aviso de unidade de compra (precisa de produtos)
+        if not args.skip_produto_fornecedor:
+            rc = run_script("import-produto-fornecedor.py", base_args(), env)
+            if rc != 0:
+                print(f"❌ produto-fornecedor falhou rc={rc}", file=sys.stderr)
                 return rc
 
         # 7) Financeiro → fin_titulos + fin_titulo_baixas
