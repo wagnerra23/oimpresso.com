@@ -645,8 +645,8 @@ return [
     | Onda A, "Jana cérebro único": no chat, o DONO pergunta à Jana sobre
     | cobranças, cartões para decidir e o resumo, e ela chama a tool
     | MotorPerguntarChatTool, que devolve a resposta da REGRA do motor
-    | (números conferidos) e os links dos cartões. Só leitura: não cria
-    | proposta nem regra, não aprova, não envia. Aprovar é no cartão do motor.
+    | (números conferidos) e os links dos cartões. "Cobra o João" e recado
+    | montam o cartão, que espera o dono. Não cria regra, não aprova, não envia.
     |
     | Independente de `chat_tools.enabled`: a tool só aparece quando a conversa
     | tem business_id E o usuário da conversa é o dono da empresa (contrato

@@ -167,6 +167,7 @@ Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php
 Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
 # Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
 Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
+Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
 # Simulação do financeiro (não dono) arrumando a conferência na empresa 98 e o motor cobrando depois.
 Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
@@ -951,6 +952,8 @@ tests/Unit/TransactionPrazoTextoTest.php
 Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
 # US-FORJA-014 onda D parte 2 — ações das revisões (recados por chave, rascunhos internos), empresas 98/99 sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
+# Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.
+Modules/Forja/Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php
 # Agendador: worker em segundo plano solta a trava do cron do hPanel (incidente 2026-12-14). Sem banco.
 tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php
 # Agendador: rotina diária que perdeu o minuto roda depois, uma vez só, e o vigia acusa a que não começou.
@@ -961,3 +964,15 @@ Modules/Jana/Tests/Feature/ModulosConectadosTest.php
 Modules/Jana/Tests/Feature/TelaUnicaTest.php
 # Contador de decisões no item Jana do menu (UC-SB-23): [T0] só da empresa da sessão, só para o dono.
 Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php
+# Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
+Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
+# Título do Financeiro ao lado da conversa da Jana (UC-JUNICA-16): [T0] empresa e permissão.
+Modules/Jana/Tests/Feature/FichaAoLadoTest.php
+# Cliente ao lado da conversa da Jana (UC-JUNICA-17): [T0] empresa, permissão e "só os próprios".
+Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
+# Venda e OS ao lado da conversa da Jana (UC-JUNICA-18): [T0] empresa, local, pacote, permissão e "só as próprias".
+Modules/Jana/Tests/Feature/VendaEOsAoLadoTest.php
+# Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
+Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
+# Produto e caixa previsto ao lado da conversa da Jana (UC-JUNICA-19 e 20): [T0] empresa, local, preço, custo e permissão.
+Modules/Jana/Tests/Feature/ProdutoECaixaAoLadoTest.php

@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 2
+charter_version: 8
 permissao: jana.access
 ---
 
@@ -37,18 +37,22 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 
 - A conversa fica no centro e não some nem recomeça quando algo abre ao lado.
 - A decisão chega como mensagem, uma por vez, com Sim, Editar e Depois.
+- "Cobra o João" na conversa monta a decisão, que abre logo abaixo da resposta e espera o sim.
 - Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
+- Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
+- O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.
+- Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 
 ## Non-Goals
 
 - Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
-- Não cria decisão nova a partir da conversa (etapa 3): mostra as que o motor já propôs. Não tem Prontos nem assuntos (etapa 6), não tem voz (etapa 7).
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Não tem Prontos nem assuntos (etapa 6), não tem voz (etapa 7).
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks
@@ -56,6 +60,8 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Nunca mandar ao navegador de quem não é dono nenhuma parte de `TelaDoDono::PARTES`, nem vazia.
 - Nunca aprovar por aqui sem passar pela rota do motor, que confere o texto que o dono viu.
 - Nunca salvar sem o sim um ajuste que mexe em preço, estoque ou algo que sai da empresa.
+- Nunca recarregar a tela sozinha para atualizar as tarefas: apagaria o que a pessoa está escrevendo.
+- Nunca dizer por que um registro não abre (não existe, outra empresa ou sem permissão): a resposta é uma só.
 - Nunca abrir conversa de outra pessoa ou de outra empresa por `?conversa=`.
 
 ## UX Targets

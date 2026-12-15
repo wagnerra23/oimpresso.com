@@ -18,7 +18,7 @@ lifecycle: ativo
 > - Hooks → `.claude/hooks/_HOOKS-INDEX.md` · Skills → `.claude/skills/_SKILLS-INDEX.md`
 > - Gates/Workflows → `scripts/governance/gates-registry.json` · Required → `governance/required-checks-baseline.json`
 
-## 1. Workflows / Gates de CI — 169 (48 contexts required)
+## 1. Workflows / Gates de CI — 177 (48 contexts required)
 
 > `Invocador` = gatilho `on:` do YAML · `Documento` = doc canônico de maior precedência que o cita.
 > **Evidência não é derivável aqui** (medido: 0 de 123): o `gate-selftest` prova que o SCRIPT morde,
@@ -114,13 +114,19 @@ lifecycle: ativo
 | `handoff-scope-guard.yml` | pr+manual | `memory/requisitos/_DesignSystem/SPEC.md` +5 | Handoff Scope Guard (files_json · escopo duro do handoff de design, ADR 0283 Fase 0) |
 | `handoff-sign-submit.yml` | pr+push+manual | `memory/decisions/0285-handoff-publisher-cowork-to-repo.md` +6 | Handoff Sign & Submit (on-push · assina HMAC + POST handoff-submit → pending; advisory · PR-6b ADR 0283) |
 | `infra-contract-required.yml` | pr | `memory/decisions/0224-hooks-block-vs-advisory-claude-4.8-aware.md` +12 | Infra Contract Required |
+| `jana-aviso-dono-liga-biz1.yml` | push | — | Jana — liga os avisos no WhatsApp do dono só na empresa 1 pelo mesmo caminho do botão (resumo_whatsapp + reserva do celular do cadastro) quando o arquivo chega ao main; n… |
+| `jana-aviso-dono-teste-biz1.yml` | push | — | Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a c… |
 | `jana-conversas-gate.yml` | pr+push+manual | `memory/licoes-rejeitadas.md` +3 | Jana Conversas — histórico do chat (filtro real · J/K · ⌘⇧H · aria-live) |
+| `jana-dono-confere-biz1.yml` | push | — | Jana — confere só lendo quem é o dono da empresa 1 para a Jana (business.owner_id, ativo, login liberado, papel Admin#1) quando o arquivo chega ao main; não grava nada |
+| `jana-dono-troca-biz1.yml` | push | — | Jana — troca business.owner_id da empresa 1 de 1 para 635 (Wagner-01), confere que a Jana reconhece o dono e manda um único aviso de teste ao celular dele; nunca a client… |
+| `jana-envio-cliente-liga-biz1.yml` | push | — | Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia quando o arquivo chega ao main; c… |
 | `jana-logica-pura-pest.yml` | pr+manual | `memory/requisitos/Jana/AUDIT-GAPS-2026-08-10.md` +5 | Jana lógica pura Pest (event-time + histórico + audit-chain · funde 3 lanes Unit · ADR 0294/0295) |
 | `jana-modelo-smoke.yml` | push+manual | — | Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica… |
 | `jana-pest.yml` | pr+push+manual | `memory/requisitos/Jana/AUDIT-GAPS-2026-08-10.md` +30 | Jana · Pest (MySQL) |
 | `jana-ragas-canary.yml` | cron+manual | `memory/decisions/0314-poda-gates-onda-2-lei-fusoes.md` +17 | Jana RAGAS Canary (daily 06:00 UTC) |
 | `jana-ragas-gate.yml` | pr+cron+manual | `memory/decisions/0318-ragas-eval-real-mata-tautologia-ct100-staging.md` +23 | Jana RAGAS Eval Gate |
 | `jana-recall-eval.yml` | pr+manual | `memory/decisions/0314-poda-gates-onda-2-lei-fusoes.md` +6 | Jana recall-eval (mock gate · golden set determinístico · advisory → required ADR 0275 · P12 roadmap SDD) |
+| `jana-sim-chaves-liga-biz1.yml` | push | — | Jana — liga janaSimAvisoAtrasoOs e janaSimAprovaPagamento só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as duas avaliam tr… |
 | `jana-tela-unica-liga-biz1.yml` | push | — | Jana — liga useV2JanaTelaUnica só na empresa 1 via php artisan flag:set (rule biz-1, auditoria em feature_flag_audits) quando o arquivo chega ao main; confere só lendo qu… |
 | `jscpd-gate.yml` | pr+push+manual | — | jscpd ratchet (anti-duplicação de bloco copy-paste) |
 | `kb-pest.yml` | pr+push+manual | `memory/requisitos/KB/SDD-tela-kb-unificado-v1.0.md` +15 | KB · Pest (MySQL) |
@@ -143,6 +149,8 @@ lifecycle: ativo
 | `no-mock-gate.yml` | pr+push | (só sessão/handoff · 5) | No-mock-in-prod ratchet (stub/mock em controller) |
 | `officeimpresso-pest.yml` | pr+push+manual | `memory/requisitos/Officeimpresso/SPEC.md` +5 | Officeimpresso · Pest (MySQL) |
 | `oficinaauto-pest.yml` | pr+push+manual | `memory/requisitos/_Governanca/programa-ondas/passo-5-sdd-por-modulo.md` +6 | OficinaAuto · Pest (MySQL) |
+| `onda-f-smoke-98-99.yml` | push | — | Onda F — smoke só leitura (só GET, por dentro do Laravel) das telas de CRM, Ponto, RH e Relatórios nas empresas de teste 98 e 99 quando o arquivo chega ao main; não grava… |
+| `onda-f-smoke-ci.yml` | push+manual | — | Onda F — smoke só GET das telas de CRM, Ponto, RH e Relatórios nas empresas 98 e 99 do banco de teste do CI (papel Admin com todas as permissões); sem SSH, sem produção |
 | `outcome-metrics.yml` | pr+manual | (só sessão/handoff · 2) | Outcome metrics (advisory · medidor de aceitação Cowork→code · rework/revert/first-pass via SYNC_LOG proxy + git Pages/*.tsx · Onda O1) |
 | `pageheader-gate.yml` | pr+push+manual | `memory/decisions/0395-pageheader-ratchet-required-emenda-0314.md` +18 | PageHeader migration guard (F4 · congela header antigo) |
 | `pageheader-tabs-fidelity-gate.yml` | pr+push+manual | (só sessão/handoff · 1) | PageHeaderTabs Fidelity — aba ativa fiel ao protótipo (radius 0 · accent · font 600) |

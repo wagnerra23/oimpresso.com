@@ -371,6 +371,10 @@ class AppServiceProvider extends ServiceProvider
         // Memória única do dono (UC-MEM-11): a conversa da Jana lê o que ele disse e guarda como
         // palpite o que deduzir. Sem implementação, a Jana segue só com a memória dela.
         $this->app->bindIf(\App\Contracts\Motor\MemoriaDoDono::class, \App\Contracts\Motor\Nulo\SemMemoriaDoDono::class);
+        // Um histórico só (UC-MOTOR-417): a Jana guarda o que o dono pergunta na tela do motor.
+        $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
+        // ADR 0501: o cliente, a venda e o produto, que são do núcleo, abrem ao lado da conversa da Jana.
+        $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
         // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
         // gaveta não mostra nem um nem outro.

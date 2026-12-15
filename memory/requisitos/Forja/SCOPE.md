@@ -121,7 +121,7 @@ db_tables_owned:
   - forja_motor_pesos
   - forja_motor_resumos  # resumo da manhã, um por empresa por dia (fase 2)
   - forja_motor_relatorios  # relatório mensal tratado × controle (fase 3)
-  - forja_motor_conversas  # perguntas do dono ao motor (fase 3)
+  - forja_motor_conversas  # perguntas antigas do dono ao motor (fase 3); desde 2026-12-14 a troca fica em jana_mensagens
   - forja_motor_pesos_globais  # dado de plataforma: só somas por ação com ≥ 5 empresas, sem empresa (fase 3)
   - forja_motor_regras_cliente  # regra do dono por cliente: nao_cobrar, tom (fase 4)
   - forja_motor_regras_envio  # regra do dono de envio sem perguntar, dentro dos limites dele (fase 4, ADR 0498)

@@ -12,12 +12,14 @@ use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
 use Modules\Forja\Services\Motor\EmailEAgenda\DadoDeFora;
 
 /**
- * A Jana pergunta ao motor (UC-MOTOR-179). SÓ LÊ: a resposta é a da regra da tela
+ * A Jana pergunta ao motor (UC-MOTOR-179). Não decide nem envia: a resposta é a da regra da tela
  * (`ConversaComDono::responder`, que não grava a troca), com os números conferidos da empresa.
  *
  * Mesmo recorte do "Pergunte ao motor" do MCP (`Modules\Jana\Services\Mcp\Negocio\LeitorDoMotor`):
- *  - pedido que CRIA algo ("cobra o João" → proposta; "não cobrar o João" → regra do dono) não é
- *    atendido: volta a frase pedindo para fazer isso na tela do motor, com o link;
+ *  - pedido que cria REGRA ("não cobrar o João"), muda o degrau ou a memória não é atendido: volta a
+ *    frase pedindo para fazer isso na tela do motor, com o link;
+ *  - pedido que monta CARTÃO (`INTENCOES_QUE_MONTAM_CARTAO`: "cobra o João", "avisa o João que...") é
+ *    atendido, ao contrário do MCP: a proposta espera o dono, e `cartoes` diz qual é;
  *  - os botões da resposta viram links absolutos para telas do motor: `ver_cartao` → o cartão (é lá
  *    que o dono aprova, vendo a mensagem exata), `abrir` → a tela citada (só /forja/motor...),
  *    `perguntar` (que na tela mandaria "cobra o X") → a tela do motor, sem perguntar nada.
@@ -73,10 +75,11 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
         }
 
         $intencao = $conversa->intencao($pergunta);
-        if (in_array($intencao, self::INTENCOES_QUE_CRIAM, true)) {
+        $montaCartao = in_array($intencao, self::INTENCOES_QUE_MONTAM_CARTAO, true);
+        if (! $montaCartao && in_array($intencao, self::INTENCOES_QUE_CRIAM, true)) {
             return self::naoAtendida(
-                'Pelo chat eu só leio o motor: não monto cobrança nem mensagem, não crio a regra de não cobrar, não mudo o quanto o motor faz sozinho e não mexo na memória do gerente. '
-                .'Peça isso em "Pergunte ao motor", na tela do motor; lá você confere a mensagem exata antes de aprovar.',
+                'Pelo chat eu não crio a regra de não cobrar, não mudo o quanto o motor faz sozinho e não mexo na memória do gerente. '
+                .'Peça isso em "Pergunte ao motor", na tela do motor.',
                 [$abrirMotor],
             );
         }
@@ -116,7 +119,23 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
         }
 
         // A resposta vai a um modelo (a Jana): assunto de e-mail e título de compromisso vão marcados como dado (onda C).
-        return ['resposta' => DadoDeFora::paraIa($r['resposta']), 'acoes' => $acoes, 'atendida' => true];
+        return ['resposta' => DadoDeFora::paraIa($r['resposta']), 'acoes' => $acoes, 'atendida' => true, 'cartoes' => $montaCartao ? self::cartoesDasFontes($r['fontes']) : []];
+    }
+
+    /**
+     * @param  list<array{tipo: string, id: int|string}>  $fontes
+     * @return list<int>
+     */
+    private static function cartoesDasFontes(array $fontes): array
+    {
+        $ids = [];
+        foreach ($fontes as $f) {
+            if ($f['tipo'] === 'tarefa' && (int) $f['id'] > 0) {
+                $ids[] = (int) $f['id'];
+            }
+        }
+
+        return $ids;
     }
 
     /** Link do cartão: abre a tela do motor com todos os cartões à vista, no cartão citado. */
@@ -132,10 +151,10 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
 
     /**
      * @param  list<array{rotulo: string, url: string}>  $acoes
-     * @return array{resposta: string, acoes: list<array{rotulo: string, url: string}>, atendida: bool}
+     * @return array{resposta: string, acoes: list<array{rotulo: string, url: string}>, atendida: bool, cartoes: list<int>}
      */
     private static function naoAtendida(string $resposta, array $acoes): array
     {
-        return ['resposta' => $resposta, 'acoes' => $acoes, 'atendida' => false];
+        return ['resposta' => $resposta, 'acoes' => $acoes, 'atendida' => false, 'cartoes' => []];
     }
 }

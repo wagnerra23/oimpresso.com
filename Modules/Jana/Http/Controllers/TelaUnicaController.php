@@ -4,10 +4,12 @@ namespace Modules\Jana\Http\Controllers;
 
 use App\Contracts\Motor\TelaDoDono;
 use App\Services\FeatureFlagService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\ApuracaoService;
+use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
 
 /**
@@ -38,12 +40,33 @@ class TelaUnicaController extends ChatController
                 'mensagens'          => $this->buildMensagensPayload($conversa),
                 'sugestoesPendentes' => $this->buildSugestoesPendentesPayload($conversa),
                 'podeGerenciarMetas' => (bool) $request->user()?->can('jana.metas.manage'),
+                // Só mostra o botão; quem abre o caixa confere de novo.
+                'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
             ],
             $this->parteDoDono($request)
         ));
+    }
+
+    /** As tarefas da Jana agora, para a conversa avisar quando uma termina. Só o dono. */
+    public function trabalhos(Request $request, TelaDoDono $tela): JsonResponse
+    {
+        abort_unless($tela->disponivelPara($request), 403);
+
+        return response()->json(['trabalhos' => $tela->trabalhos($request)]);
+    }
+
+    /** Um registro de um módulo, para abrir ao lado da conversa. Sem permissão = não existe. */
+    public function ficha(Request $request, FichasAoLado $fichas, string $tipo, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(self::ligada($businessId), 404);
+        $ficha = $fichas->abrir($request->user(), $businessId, $tipo, $id);
+        abort_if($ficha === null, 404);
+
+        return response()->json($ficha->paraTela());
     }
 
     public static function ligada(int $businessId): bool

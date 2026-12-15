@@ -528,6 +528,9 @@ it('UC-MOTOR-169 · só o dono pergunta e vê as sugestões; a resposta da rota 
         expect($e->getStatusCode())->toBe(403);
     }
 
+    // Onde a troca é guardada é do histórico (UC-MOTOR-417); aqui só a resposta importa.
+    app()->instance(\App\Contracts\Motor\HistoricoDaConversa::class, new \App\Contracts\Motor\Nulo\SemHistoricoDaConversa());
+
     // O dono: JSON com o campo de ações, além do contrato de sempre.
     $t = sugTarefa(1, 'cliente:10', 'Cobrar Gráfica Alfa', 50);
     $resposta = app(ContextoEmpresa::class)->comEmpresa(1, fn () => $controller->conversar(

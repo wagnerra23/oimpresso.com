@@ -1,0 +1,94 @@
+name: Onda F — smoke das telas nas empresas 98 e 99 (banco de teste do CI)
+
+# Pedido [W] 2026-12-15: rodar o smoke da onda F (CRM, Ponto, RH, Relatórios) fora de produção.
+# Em produção as empresas 98 e 99 não têm usuário (run 49497721292), e o staging do CT 100 não é
+# alcançável deste caminho (os runners do CT 100 ficam isolados da LAN, docker/ci-runner-leve/README.md).
+# Aqui o banco é o de teste do CI: o pest-mysql-setup cria as empresas 98 e 99 com usuário; este job
+# dá a esses usuários o papel Admin#<empresa> com todas as permissões e roda scripts/deploy/onda-f-smoke.php.
+# Nada sai do runner: nenhum SSH, nenhum segredo, nenhuma empresa real.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/onda-f-smoke-ci.yml
+
+concurrency:
+  group: onda-f-smoke-ci
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke da onda F (98 e 99, banco de teste)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: oimpresso_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_DATABASE: oimpresso_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MySQL de teste (migrate + empresas 98 e 99)
+        uses: ./.github/actions/pest-mysql-setup
+
+      - name: Stub do manifest do Vite (página Inertia sem build do front)
+        run: |
+          mkdir -p public/build-inertia
+          cat > public/build-inertia/manifest.json <<'JSON'
+          {
+            "resources/css/inertia.css": { "file": "assets/inertia.css", "src": "resources/css/inertia.css", "isEntry": true },
+            "resources/js/app.tsx": { "file": "assets/app.js", "src": "resources/js/app.tsx", "isEntry": true }
+          }
+          JSON
+
+      - name: Chaves Passport
+        run: php artisan passport:keys --force
+
+      - name: Papel Admin nas empresas 98 e 99 (só no banco de teste)
+        run: |
+          php artisan tinker --execute="
+            foreach ([98, 99] as \$b) {
+              \$u = App\User::where('business_id', \$b)->orderBy('id')->first();
+              if (! \$u) { echo 'sem usuario em '.\$b.PHP_EOL; continue; }
+              \$u->forceFill(['status' => 'active', 'allow_login' => 1, 'user_type' => 'user'])->save();
+              \$r = Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Admin#'.\$b, 'business_id' => \$b, 'guard_name' => 'web'], ['is_default' => 0]);
+              \$r->syncPermissions(Spatie\Permission\Models\Permission::where('guard_name', 'web')->get());
+              \$u->assignRole(\$r);
+              echo 'empresa '.\$b.': usuario '.\$u->id.' com '.\$r->permissions()->count().' permissoes'.PHP_EOL;
+            }
+          "
+
+      - name: Smoke das telas
+        run: |
+          set -o pipefail
+          php scripts/deploy/onda-f-smoke.php | tee smoke.json
+          { echo '## Smoke da onda F (98 e 99, banco de teste do CI)'; echo; echo '```json'; cat smoke.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: onda-f-smoke-ci
+          path: |
+            smoke.json
+            storage/logs/*.log
+          if-no-files-found: ignore
