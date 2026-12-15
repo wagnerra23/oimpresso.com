@@ -1,6 +1,6 @@
 // A moldura do que abre ao lado da conversa: título, voltar, fechar e a área que rola.
-// Com abas (UC-JUNICA-23) elas ocupam a linha do título, e o nome não aparece duas vezes. Abrir põe o
-// foco no título; Esc fecha (UC-JUNICA-24).
+// Largo, as abas (UC-JUNICA-23) ficam na barra de cima e o painel não tem linha de título (o título fica
+// para o leitor de tela). Estreito, as abas ocupam a linha do título. Abrir põe o foco no título; Esc fecha (UC-JUNICA-24).
 
 import { ChevronLeft, X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';

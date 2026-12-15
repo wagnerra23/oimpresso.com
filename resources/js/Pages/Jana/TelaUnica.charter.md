@@ -43,7 +43,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
-- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas, Prontos e Ajustes ficam só com o ícone; sem abas, com o nome.
+- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas e Ajustes ficam só com o ícone (Prontos entra na etapa 6); sem abas, com o nome.
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.

@@ -1,5 +1,5 @@
-// As abas do painel ao lado (UC-JUNICA-23), na linha do título: aparecem com duas abas ou mais.
-// Estreito, viram um menu com o nome da aba à vista, como no protótipo.
+// As abas do painel ao lado (UC-JUNICA-23). Largo: no fim da barra de cima, já com uma aba.
+// Estreito: na linha do título do painel, como um menu com o nome da aba à vista, como no protótipo.
 //
 // Teclado (padrão de abas do WAI-ARIA): só a aba à vista entra no Tab, as setas trocam de aba e
 // Delete fecha. O X fica dentro da aba, só para o mouse: um botão a mais dentro da lista de abas é
