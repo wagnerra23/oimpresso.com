@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 /**
  * Contrato do núcleo para a tela única da Jana mostrar o que é do dono: cartões para decidir,
- * tarefas, rotinas, regras, memória e envio (RUNBOOK-tela-unica, etapa 2).
+ * tarefas, rotinas, regras, memória, envio e a agenda de hoje (RUNBOOK-tela-unica, etapas 2 e 4).
  *
  * É a MESMA montagem de /forja/motor, então as duas telas nunca discordam. Só leitura: aprovar,
  * editar e recusar seguem nas rotas do motor, que conferem o texto exato que o dono viu.
@@ -25,7 +25,7 @@ interface TelaDoDono
         'resumo', 'semana', 'relatorio', 'objetivos', 'propostas', 'decididas', 'motivosRecusa',
         'desfazer', 'valoresParaConfirmar', 'trabalhos', 'rotinas', 'emPausa', 'envioLigado', 'envio',
         'envioPessoas', 'regrasCliente', 'regrasEnvio', 'degraus', 'avisoCelular', 'emailEAgenda',
-        'memoria', 'jeito',
+        'memoria', 'jeito', 'agenda',
     ];
 
     public function disponivelPara(Request $request): bool;

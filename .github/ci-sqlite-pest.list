@@ -977,3 +977,4 @@ Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 # Produto e caixa previsto ao lado da conversa da Jana (UC-JUNICA-19 e 20): [T0] empresa, local, preço, custo e permissão.
 Modules/Jana/Tests/Feature/ProdutoECaixaAoLadoTest.php
 Modules/Jana/Tests/Feature/BuscaNasConversasTest.php
+Modules/Forja/Tests/Feature/Motor/AgendaNaTelaUnicaTest.php

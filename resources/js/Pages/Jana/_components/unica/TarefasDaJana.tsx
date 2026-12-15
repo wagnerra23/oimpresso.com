@@ -18,7 +18,7 @@ import RotinasDoDono from '../../../../../../Modules/Forja/Resources/js/Pages/Fo
 import ValoresParaConfirmar from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/ValoresParaConfirmar';
 import { brl, type Cartao, type RegistroLigado, type TrabalhoDoGerente } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { TelasLigadas } from './FichaAoLado';
-import { totalParaDecidir, type PartesDoDono } from './partesDoDono';
+import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 const feitos = (t: TrabalhoDoGerente) => t.passos.filter((p) => p.estado === 'feito').length;
@@ -57,6 +57,26 @@ function Recolhido({ titulo, aberto = false, children }: { titulo: string; abert
       <summary className="min-h-11 cursor-pointer py-3 text-sm">{titulo}</summary>
       <div className="pb-3 [&>*]:mt-0">{children}</div>
     </details>
+  );
+}
+
+/** A agenda de hoje, só leitura: mudar um compromisso é na própria agenda. */
+function AgendaDeHoje({ compromissos }: { compromissos: CompromissoDeHoje[] }) {
+  if (compromissos.length === 0) return <p className="text-sm text-muted-foreground">Nada marcado hoje.</p>;
+  return (
+    <ul className="divide-y divide-border" aria-label="Agenda de hoje">
+      {compromissos.map((c, i) => (
+        <li key={i} className="px-2 py-2 text-sm">
+          <span className="font-medium">
+            {c.hora ? `${c.hora} · ` : ''}
+            {c.titulo}
+          </span>
+          <span className={`block text-xs ${c.choque ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>
+            {c.choque ? 'Cruza com outro compromisso' : c.hora ? (c.ate ? `Até ${c.ate}` : 'Hoje') : 'O dia todo'}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -117,6 +137,7 @@ export default function TarefasDaJana({ dono, onAbrirFicha }: { dono: PartesDoDo
   const prontas = trabalhos.filter((t) => t.estado === 'feito');
   const decididas = dono.decididas.filter((c) => !cobram.includes(c));
   const rotinas = dono.rotinas ?? [];
+  const agenda = dono.agenda?.compromissos ?? null;
   const valores = dono.valoresParaConfirmar ?? [];
   const nada = propostas.length + cobram.length + suas.length + valores.length === 0;
 
@@ -214,7 +235,12 @@ export default function TarefasDaJana({ dono, onAbrirFicha }: { dono: PartesDoDo
           </Recolhido>
         )}
         {/* Vigia com nome repetido espera a escolha da pessoa: já nasce aberto. */}
-        <Recolhido titulo={`Lembretes e rotinas (${rotinas.length})`} aberto={rotinas.some((x) => x.estado === 'confirmar')}>
+        {/* Com agenda conectada, o compromisso de hoje vem antes das rotinas, como no protótipo. Choque de horário já abre. */}
+        <Recolhido
+          titulo={agenda ? `Agenda e rotinas (${agenda.length + rotinas.length})` : `Lembretes e rotinas (${rotinas.length})`}
+          aberto={rotinas.some((x) => x.estado === 'confirmar') || !!agenda?.some((c) => c.choque)}
+        >
+          {agenda && <AgendaDeHoje compromissos={agenda} />}
           <RotinasDoDono rotinas={rotinas} />
         </Recolhido>
         {(dono.semana || dono.relatorio) && (

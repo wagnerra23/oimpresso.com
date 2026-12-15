@@ -210,6 +210,8 @@ class MotorController extends Controller
             'jeito'         => app(JeitoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
             // Onda C: e-mail e agenda do dono (null para quem não é o dono)
             'emailEAgenda'  => app(\Modules\Forja\Services\Motor\EmailEAgenda\ConexaoDoDono::class)->paraTela($businessId, (int) $request->user()->id),
+            // A agenda de hoje: a tela única mostra em Tarefas (UC-JUNICA-22). null sem agenda conectada.
+            'agenda'        => app(\Modules\Forja\Services\Motor\EmailEAgenda\AgendaDoDono::class)->paraTela($businessId, \Carbon\CarbonImmutable::now()),
         ];
     }
 
