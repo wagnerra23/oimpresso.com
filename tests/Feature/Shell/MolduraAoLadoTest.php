@@ -11,8 +11,6 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-uses(Tests\TestCase::class);
-
 /**
  * Moldura "ao lado" (UC-SHELL-09, RUNBOOK-tela-unica §8 etapa 1): a mesma tela sem o menu, para o
  * painel ao lado da conversa da Jana. Aqui: o pedido, a chave por empresa e o cabeçalho que só
