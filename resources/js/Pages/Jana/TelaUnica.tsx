@@ -414,6 +414,7 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
+                  abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha(r) : undefined}
                   fimDaConversa={(enviadas, pedidos) =>
                     ehDono && chegou(props) ? (
                       <>

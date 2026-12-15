@@ -11,10 +11,11 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho }: {
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
     semResposta?: boolean;
     registrosDaResposta?: (l: { tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]) => React.ReactNode;
+    abrirSozinho?: (r: { tipo: string; id: number; rotulo: string; valor: null; destaque: null; abrir: true }) => void;
   }) => {
     const [enviadas, setEnviadas] = useState(0);
     const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
@@ -29,6 +30,9 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         <button type="button" onClick={() => { setEnviadas(enviadas + 1); setPedidos({ vez: enviadas + 1, ids: [2] }); }}>Pedir cobrança</button>
         <button type="button" onClick={() => responder([['orcamento_grafica', 12, 'Orçamento 12'], ['os_grafica', 4, 'OS 4'], ['cliente', 5, 'Fictício'], ['titulo', 7, 'Título 7']])}>
           Resposta com registros
+        </button>
+        <button type="button" onClick={() => abrirSozinho?.({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true })}>
+          Resposta que abre a OS
         </button>
         {citados.length > 0 && registrosDaResposta?.(citados)}
         {fimDaConversa?.(enviadas, pedidos)}
@@ -703,6 +707,25 @@ describe('tela única da Jana', () => {
       expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
       // Entra como aba, como qualquer registro aberto ao lado (UC-JUNICA-23).
       expect(screen.getByRole('tab', { name: /Orçamento 12/ })).toBeTruthy();
+    });
+
+    it('UC-JUNICA-31: "mostra a OS 4" com uma só: a tela abre sozinha, em aba, pela rota que confere', async () => {
+      const f = responde();
+      montar({ ehDono: false, telasAoLadoNaConversa: true });
+      const conversa = screen.getByTestId('chat-da-jana');
+      tocar('Resposta que abre a OS');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/os_grafica/4', expect.anything());
+      expect(await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' })).toBeTruthy();
+      expect(screen.getByRole('tab', { name: /OS 4/ })).toBeTruthy();
+      expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+    });
+
+    it('UC-JUNICA-31: chave desligada, a tela não abre sozinha', () => {
+      const f = responde();
+      montar({ ehDono: false });
+      tocar('Resposta que abre a OS');
+      expect(f).not.toHaveBeenCalled();
+      expect(screen.queryByRole('complementary')).toBeNull();
     });
 
     it('chave desligada: nenhum botão a partir da resposta', () => {
