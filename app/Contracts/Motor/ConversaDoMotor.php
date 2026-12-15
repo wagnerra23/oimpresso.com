@@ -36,7 +36,7 @@ namespace App\Contracts\Motor;
  * ServiceProvider. Sem a Forja, vale {@see Nulo\SemConversaDoMotor}: ninguém tem o motor.
  *
  * @phpstan-type AcaoDoMotor array{rotulo: string, url: string}
- * @phpstan-type RespostaDoMotor array{resposta: string, acoes: list<AcaoDoMotor>, atendida: bool, cartoes?: list<int>}
+ * @phpstan-type RespostaDoMotor array{resposta: string, acoes: list<AcaoDoMotor>, atendida: bool, cartoes?: list<int>, registros?: list<array{tipo: string, id: int}>}
  */
 interface ConversaDoMotor
 {
@@ -87,6 +87,8 @@ interface ConversaDoMotor
      * `atendida` = false quando a pergunta não foi respondida pelo motor (não é o dono, pedido que
      * cria regra, pergunta inválida, limite por hora ou motor indisponível) e `resposta` diz por quê.
      * `cartoes` traz os cartões que o pedido montou, ou que já esperavam o dono por esse pedido.
+     * `registros` traz os registros de que a resposta fala (cliente, título, OS, venda, produto), para a
+     * Jana oferecer "abrir ao lado"; quem abre confere empresa e permissão (UC-JUNICA-29).
      *
      * @return RespostaDoMotor
      */

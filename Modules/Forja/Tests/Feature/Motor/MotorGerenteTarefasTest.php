@@ -392,6 +392,40 @@ it('UC-MOTOR-416 · "cobra a Gráfica Alfa" pela Jana monta um cartão só, à e
         ->and(Tarefa::query()->count())->toBe(1);
 });
 
+it('UC-JUNICA-29 · a resposta do motor à Jana cita o cliente, o título e a OS de que fala, só da empresa', function () {
+    $v = trabVencidos();
+    $jana = app(ConversaDoMotorParaJana::class);
+    $tituloAlfa = (int) DB::table('fin_titulos')->where('business_id', 1)->where('cliente_id', $v['alfa'])->value('id');
+    $tituloBeta = (int) DB::table('fin_titulos')->where('business_id', 1)->where('cliente_id', $v['beta'])->value('id');
+    $tituloOutra = (int) DB::table('fin_titulos')->where('business_id', 2)->value('id');
+
+    // A lista dos maiores vencidos cita cada cliente e os títulos dele; nada da outra empresa.
+    $lista = $jana->perguntar(1, 7, 'quais os 2 maiores vencidos?');
+    expect($lista['registros'])->toBe([
+        ['tipo' => 'cliente', 'id' => $v['alfa']], ['tipo' => 'titulo', 'id' => $tituloAlfa],
+        ['tipo' => 'cliente', 'id' => $v['beta']], ['tipo' => 'titulo', 'id' => $tituloBeta],
+    ])->and(array_column($lista['registros'], 'id'))->not->toContain($v['outra'], $tituloOutra);
+
+    // O cartão da cobrança traz o cliente e o título que ele usou.
+    $cobra = $jana->perguntar(1, 7, 'cobra a Gráfica Alfa');
+    expect($cobra['registros'])->toContain(['tipo' => 'cliente', 'id' => $v['alfa']], ['tipo' => 'titulo', 'id' => $tituloAlfa]);
+
+    // O cartão da OS atrasada traz a OS (e a venda); o caixa previsto não tem ficha e fica de fora.
+    Tarefa::query()->create([
+        'business_id' => 1, 'ciclo_data' => '2026-12-14', 'objetivo' => 'entrega', 'acao_tipo' => 'avisar_atraso_os',
+        'acao_chave' => 'avisar_atraso_os', 'chave' => 'os:44', 'titulo' => 'Avisar o atraso da OS 44',
+        'explicacao' => ['os_tipo' => 'comvis_os', 'os_id' => 44, 'numero' => 'OS 44', 'venda_id' => 55, 'dias' => 7],
+        'rs_em_jogo' => 500, 'chance' => 0.5, 'urgencia' => 1.0, 'minutos_dono' => 2, 'risco' => 0.1, 'pontuacao' => 999,
+        'grupo' => Tarefa::GRUPO_TRATADO, 'aviso' => 'lista', 'status' => Tarefa::PROPOSTA,
+    ]);
+    $hoje = $jana->perguntar(1, 7, 'o que faço hoje?');
+    expect($hoje['registros'])->toContain(['tipo' => 'os_grafica', 'id' => 44], ['tipo' => 'venda', 'id' => 55])
+        ->and(array_column($hoje['registros'], 'tipo'))->not->toContain('caixa');
+
+    // Quem não é dono não recebe registro nenhum.
+    expect($jana->perguntar(1, 99, 'quais os 2 maiores vencidos?')['registros'])->toBe([]);
+});
+
 it('UC-MOTOR-211 · a página Tarefas traz as seções na ordem, "Precisa de você" com contador e só as feitas recentes', function () {
     $t = trabUmaDeCada();
 

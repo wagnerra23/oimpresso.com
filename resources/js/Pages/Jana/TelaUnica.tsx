@@ -33,7 +33,7 @@ import { abrirAba, ativaDe, esconder, fecharAba, SEM_ABAS, type AbasDaConversa }
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
-import FichaAoLado from './_components/unica/FichaAoLado';
+import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
@@ -58,6 +58,8 @@ type Props = Partial<PartesDoDono> & {
   /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
   iaFora?: IaFora | null;
   ehDono: boolean;
+  /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`, UC-JUNICA-29). */
+  telasAoLadoNaConversa?: boolean;
 };
 
 /** Atalho de cada botão do lado (UC-JUNICA-27); quem não tem atalho fica sem. */
@@ -200,6 +202,7 @@ export default function TelaUnica(daTela: Props) {
     <FichaAoLado
       registro={ficha}
       focoVez={focoVez}
+      comTela={props.telasAoLadoNaConversa}
       onVoltar={lado ? () => mudarAbas(esconder) : undefined}
       onFechar={() => abrir(null)}
       semCabecalho={cabe}
@@ -401,6 +404,16 @@ export default function TelaUnica(daTela: Props) {
                   semResposta={Boolean(props.iaFora)}
                   mensagensIniciais={mensagens}
                   compacto
+                  registrosDaResposta={
+                    props.telasAoLadoNaConversa
+                      ? (ligadas) => (
+                          <Stack gap={1} className="px-4 pb-3" data-contract="unica-registros-da-resposta">
+                            <p className="text-xs text-muted-foreground">Abrir ao lado</p>
+                            <TelasLigadas ligadas={ligadas} onAbrir={setFicha} />
+                          </Stack>
+                        )
+                      : undefined
+                  }
                   fimDaConversa={(enviadas, pedidos) =>
                     ehDono && chegou(props) ? (
                       <>

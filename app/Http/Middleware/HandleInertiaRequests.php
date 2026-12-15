@@ -37,6 +37,14 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Mesma resposta de sempre; na moldura ao lado acrescenta só os cabeçalhos de emoldurar.
+     */
+    public function handle(Request $request, \Closure $next)
+    {
+        return \App\Support\Shell\MolduraAoLado::cabecalhos($request, parent::handle($request, $next));
+    }
+
+    /**
      * Props compartilhadas em toda resposta Inertia.
      *
      * Regras críticas UltimatePOS:
@@ -173,6 +181,11 @@ class HandleInertiaRequests extends Middleware
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
+
+                // Moldura da tela: `lado` = a mesma tela sem o menu, para o painel ao lado da conversa
+                // da Jana (`?lado=1`, atrás de chave, RUNBOOK-tela-unica §8 etapa 1). Barato: lê o
+                // pedido e a chave, sem consulta ao banco.
+                'moldura' => \App\Support\Shell\MolduraAoLado::ligada($request, $businessId ? (int) $businessId : null) ? 'lado' : 'inteira',
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //

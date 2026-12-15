@@ -155,6 +155,8 @@ class ForjaServiceProvider extends ServiceProvider
         // A Jana pergunta ao motor, só leitura e só para o dono (UC-MOTOR-179). `bind` vence o padrão
         // vazio do núcleo (`bindIf` no AppServiceProvider) em qualquer ordem de registro.
         $this->app->bind(\App\Contracts\Motor\ConversaDoMotor::class, \Modules\Forja\Services\Motor\ConversaDoMotorParaJana::class);
+        // Orçamento pela conversa (etapa 7 da tela única): monta o cartão; só grava depois do sim do dono.
+        $this->app->bind(\App\Contracts\Motor\OrcamentoNaConversa::class, \Modules\Forja\Services\Motor\Orcamentos\OrcamentoPedidoPeloDono::class);
         $this->app->bind(\App\Contracts\Motor\MemoriaDoDono::class, \Modules\Forja\Services\Motor\Memoria\MemoriaDoDonoParaJana::class); // uma memória só: a Jana lê a do dono e guarda palpite (UC-MEM-11)
         $this->app->bind(\App\Contracts\Motor\CartoesDoTrabalho::class, \Modules\Forja\Services\Motor\CartoesDoTrabalhoDoMotor::class); // cartão do gerente na gaveta da venda (US-SELL-083), só leitura
         $this->app->bind(\App\Contracts\Motor\TelaDoDono::class, \Modules\Forja\Services\Motor\TelaDoDonoDoMotor::class); // a parte do dono na tela única da Jana, só leitura

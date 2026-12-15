@@ -27,9 +27,15 @@ class RegraDaRespostaGuardada
     /** Continuação da conversa: a mesma palavra quer dizer outra coisa em cada troca. */
     private const CONTINUACAO = '/^\W*(sim|n[aã]o|ok|okay|pode|isso|confirm\w*|aprov\w*|recus\w*|cancel\w*|desfa\w*|mand[ae]\w*|fa[zç]\w*)\b/iu';
 
+    /**
+     * Pedido de orçamento (etapa 7 da tela única): monta um cartão com o preço de AGORA. Resposta
+     * guardada mostraria um cartão que talvez já foi decidido, ou um preço velho.
+     */
+    private const ORCAMENTO = '/\b(or[çc]amento\w*|or[çc]ar|quanto\s+(fica|custa|sai|daria|da)\b)/iu';
+
     public function podeUsar(string $mensagem): bool
     {
-        if (preg_match(self::CONTINUACAO, $mensagem) === 1) {
+        if (preg_match(self::CONTINUACAO, $mensagem) === 1 || preg_match(self::ORCAMENTO, $mensagem) === 1) {
             return false;
         }
 
@@ -46,7 +52,8 @@ class RegraDaRespostaGuardada
     public function podeGuardar(string $mensagem, iterable $ferramentas): bool
     {
         foreach ($ferramentas as $f) {
-            if (($f->name ?? null) === class_basename(MotorPerguntarChatTool::class)) {
+            // Ferramenta que monta cartão (motor, orçamento pela conversa): a resposta é da hora, nunca guardada.
+            if (in_array($f->name ?? null, array_map('class_basename', MotorPerguntarChatTool::FERRAMENTAS_COM_CARTAO), true)) {
                 return false;
             }
         }

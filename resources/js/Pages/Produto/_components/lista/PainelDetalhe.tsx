@@ -18,6 +18,7 @@ import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { brl, qtdComUnidade } from './formato';
 import { TIPO_ROTULO, dataBr, type LotesDoProdutoNoPainel, type ReceitaDoProdutoNoPainel, oQueE, type AbaDoDetalhe, type DetalheProdutoDados, type PrecoPropostoDoProduto, type RoteiroDoProduto } from './tipos';
 import { ORIGENS_MERCADORIA } from '../origem-mercadoria';
+import { nomeDoTipoDoItem, textoDaOrigem } from '../tipo-do-item';
 import AvisosAConferir from './AvisosAConferir';
 
 type Aba = AbaDoDetalhe;
@@ -603,6 +604,13 @@ export default function PainelDetalheProduto({ aberto, detalhe: d, aba, aoMudarA
                     <Dt rotulo="Não para venda" valor={d.dados.nao_para_venda ? 'Sim' : 'Não'} />
                     <Dt rotulo="Garantia" valor={d.dados.garantia} />
                     {d.dados.tempo_preparo !== null && <Dt rotulo="Tempo de preparo" valor={`${d.dados.tempo_preparo} min`} />}
+                    {/* UC-PIDX-56: o tipo do item e, só quando o produto veio do Delphi, como o tipo era lá. */}
+                    <Dt rotulo="Tipo do item" valor={nomeDoTipoDoItem(d.dados.tipo_item)} />
+                    {textoDaOrigem(d.dados.tipo_origem) && (
+                      <div data-contract="produto-detalhe-tipo-origem">
+                        <Dt rotulo="Veio do Delphi como" valor={textoDaOrigem(d.dados.tipo_origem)} />
+                      </div>
+                    )}
                     {d.dados.campos.map((c, i) => (
                       <Dt key={i} rotulo={c.rotulo || 'Campo personalizado'} valor={c.valor} />
                     ))}

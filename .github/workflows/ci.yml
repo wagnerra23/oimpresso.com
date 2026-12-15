@@ -240,6 +240,8 @@ jobs:
       - name: Produto — lotes com saldo no painel (UC-PIDX-49)
         run: npx vitest run tests/js/produto-lotes-no-painel.test.tsx
 
+      - name: Produto — tipo do item e origem do Delphi no painel e no Editar (UC-PIDX-56, UC-PEDIT-37)
+        run: npx vitest run tests/js/produto-painel-tipo-do-item.test.tsx tests/js/produto-editar-tipo-do-item.test.tsx
       - name: Produto — avisos a conferir da migração (UC-PIDX-58)
         run: npx vitest run tests/js/produto-a-conferir.test.tsx
 

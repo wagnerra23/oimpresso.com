@@ -74,6 +74,7 @@ not_contains:
   # Delegações do Motor de decisão (ADR 0496): a Forja chama o serviço do dono, não refaz a regra.
   - "Regra de estoque mínimo (quantidade sugerida e última compra) do rascunho de requisição do motor → Modules/Compras (RequisicaoEstoqueMinimoService)"
   - "Link de pagamento do título nas mensagens de cobrança do motor → Modules/Financeiro (LinkDePagamentoDoTitulo)"
+  - "Orçamento pela conversa (cálculo pelo OrcamentoCalculator, gravação só depois do sim e liberação do pacote) → Modules/ComunicacaoVisual (OrcamentoPelaConversa, ComunicacaoVisualLiberado)"
 trust_required: L2
 owner: wagner
 permission_prefix: projectmgmt.*
