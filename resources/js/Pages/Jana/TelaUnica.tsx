@@ -218,9 +218,9 @@ export default function TelaUnica(daTela: Props) {
                 </Button>
               </Inline>
             )}
-            <span aria-hidden className="grid size-6.5 shrink-0 place-items-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
-              J
-            </span>
+            <Inline asChild gap={0} justify="center" aria-hidden className="size-6.5 shrink-0 rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+              <span>J</span>
+            </Inline>
             <h1 className="text-[length:var(--fs-5)] font-semibold">Jana</h1>
             {cabe && (
               <span className="min-w-0 max-w-[34ch] truncate font-medium text-muted-foreground before:mr-2 before:opacity-60 before:content-['/']">
@@ -230,10 +230,12 @@ export default function TelaUnica(daTela: Props) {
             )}
             {/* Estreito, só a pausa: a frase inteira empurrava Ajustes para fora da tela. */}
             {estado && (cabe || !estado.ligado) && (
-              <span data-contract="unica-estado" className="flex shrink-0 items-center gap-1.75 whitespace-nowrap text-[length:var(--fs-3)] text-muted-foreground">
-                <span aria-hidden className={cn('size-1.75 rounded-full', estado.ligado ? 'bg-success' : 'bg-muted-foreground')} />
-                {estado.texto}
-              </span>
+              <Inline asChild gap={0} data-contract="unica-estado" className="shrink-0 gap-1.75 whitespace-nowrap text-[length:var(--fs-3)] text-muted-foreground">
+                <span>
+                  <span aria-hidden className={cn('size-1.75 rounded-full', estado.ligado ? 'bg-success' : 'bg-muted-foreground')} />
+                  {estado.texto}
+                </span>
+              </Inline>
             )}
             {cabe ? (
               <Inline gap={1} className="ml-auto" role="group" aria-label="Abrir ao lado">

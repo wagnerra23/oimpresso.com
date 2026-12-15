@@ -104,18 +104,19 @@ export default function AbasDoLado({
             }}
           >
             <span className="truncate">{r.rotulo}</span>
-            <span
-              aria-hidden
-              data-fechar-aba={k}
-              title={`Fechar a aba ${r.rotulo}`}
-              className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
-              onClick={(e) => {
-                e.stopPropagation();
-                onFechar(k);
-              }}
-            >
-              <X className="size-3.5" />
-            </span>
+            <Inline asChild gap={0} justify="center" className="size-5 shrink-0 rounded text-muted-foreground hover:bg-background hover:text-foreground">
+              <span
+                aria-hidden
+                data-fechar-aba={k}
+                title={`Fechar a aba ${r.rotulo}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onFechar(k);
+                }}
+              >
+                <X className="size-3.5" />
+              </span>
+            </Inline>
           </Button>
         );
       })}
