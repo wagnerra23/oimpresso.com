@@ -172,6 +172,40 @@ opção D, a migração cria o produto `PS2 · Placa PS 2mm`, já inativo, e o i
 
 Contagens medidas numa cópia do banco do cliente A em 2026-12-15; a cópia foi apagada.
 
+### Casos de uso da opção D
+
+Exemplos fictícios. Em todos, a compra continua com o total do Delphi.
+
+**D-1. Produto apagado, sem troca registrada.** A compra antiga tem `PS2 · Placa PS 2mm · 3 un`, e o `PS2`
+não existe mais no Delphi. A migração cria o produto `PS2 · Placa PS 2mm`, **inativo**, e o item aponta
+para ele. Quem abre a compra vê o item na lista normal, com o selo "inativo".
+
+**D-2. O mesmo código apagado em várias compras.** O `PS2` aparece em 40 compras. A migração cria **um**
+cadastro só, e as 40 compras apontam para ele.
+
+**D-3. Item digitado sem código.** A compra tem `Diesel comum · 5 L`, sem código. Para criar o cadastro é
+preciso um código. **Falta decidir qual**, porque qualquer código seria inventado por nós.
+
+**D-4. Código trocado, com a troca registrada.** O `LN10` virou `LONA10`. Nada muda: o item liga ao
+`LONA10` e nenhum cadastro inativo é criado (igual à regra 5 de hoje).
+
+**D-5. Rodar a migração de novo.** O cadastro inativo do `PS2` já existe. A segunda rodada usa o mesmo,
+sem criar outro.
+
+**D-6. Produto cadastrado no Delphi depois.** Entre uma rodada e outra, o cliente cadastra de novo o
+`PS2` no Delphi. **Falta decidir** se o cadastro inativo vira o produto ativo ou se os dois convivem.
+
+**D-7. Código de outra empresa.** O `PS2` existe em outra empresa do sistema. A migração ignora o de lá e
+cria o inativo só na empresa que está sendo migrada.
+
+**D-8. Vender ou comprar o produto inativo.** O `PS2` inativo não aparece na busca da venda nem da compra
+nova. Para usar, alguém precisa reativar o cadastro.
+
+**D-9. Estoque.** A compra antiga **não** soma estoque nem muda o custo do produto inativo. O estoque de
+todos os produtos parte do saldo atual do Delphi. Isso precisa de uma trava no importador.
+
+Os testes de cada caso acompanham o PR que fizer a troca, se o [W] escolher D.
+
 ### Para responder
 
 Comente no PR: **"mantém 2A"** ou **"troca para D"**. Se for D, um PR muda a regra 5, cria os cadastros
