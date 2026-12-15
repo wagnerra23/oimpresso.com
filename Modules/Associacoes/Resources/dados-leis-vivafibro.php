@@ -18,13 +18,13 @@ return [
         'nivel' => 'federal', 'uf' => null, 'cidade' => null, 'numero' => 'Lei 15.422', 'data' => '03/06/2026',
         'titulo' => 'Diretrizes para dor crônica',
         'resumo' => 'Direito da pessoa com dor crônica ao atendimento integral pelo SUS, na forma do regulamento, e Dia Nacional de Conscientização e Enfrentamento da Dor Crônica em 5 de julho (cor verde).',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15422.htm', 'nota' => 'Lei 15.422 de 03/06/2026 (DOU 08/06/2026). Não cita fibromialgia pelo nome; vale para dor crônica em geral.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15422.htm', 'nota' => 'Do levantamento AFIBROVIDAMS; conferir no Planalto; Lei 15.422 de 03/06/2026 (DOU 08/06/2026). Não cita fibromialgia pelo nome; vale para dor crônica em geral.',
     ],
     [
         'nivel' => 'federal', 'uf' => null, 'cidade' => null, 'numero' => 'Lei 14.624', 'data' => '17/07/2023',
         'titulo' => 'Cordão de girassol',
         'resumo' => 'Inclui no Estatuto da Pessoa com Deficiência o cordão de girassóis como símbolo de deficiências ocultas. Uso opcional; não dispensa documento que comprove a deficiência.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14624.htm', 'nota' => 'Não cita fibromialgia; só se aplica a quem for reconhecido como pessoa com deficiência.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14624.htm', 'nota' => 'Do levantamento AFIBROVIDAMS; conferir no Planalto; Não cita fibromialgia; só se aplica a quem for reconhecido como pessoa com deficiência.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'SC', 'cidade' => null, 'numero' => 'Lei 18.862', 'data' => '31/01/2024',
@@ -240,7 +240,7 @@ return [
         'nivel' => 'estadual', 'uf' => 'SE', 'cidade' => null, 'numero' => 'Lei 9.261', 'data' => '18/08/2023',
         'titulo' => 'Carteira estadual (CIPFIBRO)',
         'resumo' => 'Cria a Carteira de Identificação da Pessoa com Fibromialgia (CIPFIBRO), emitida a pedido com relatório médico e CID, válida por 5 anos e renovável. O órgão emissor é indicado pelo Executivo; a lei não cita a SSP.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://al.se.leg.br/Legislacao/Ordinaria/2023/O92612023.pdf', 'nota' => 'Lido no site oficial em 15/12/2026. DOE 29.219 de 21/08/2023. Regulamentação e órgão emissor não verificados.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://al.se.leg.br/Legislacao/Ordinaria/2023/O92612023.pdf', 'nota' => 'antes listada como "Carteira Cipfibro (lei de 2023)"; Lido no site oficial em 15/12/2026. DOE 29.219 de 21/08/2023. Regulamentação e órgão emissor não verificados.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'BA', 'cidade' => null, 'numero' => 'Lei 14.886', 'data' => '15/04/2025',
@@ -330,13 +330,13 @@ return [
         'nivel' => 'estadual', 'uf' => 'DF', 'cidade' => null, 'numero' => 'Lei 7.336', 'data' => '09/11/2023',
         'titulo' => 'Pessoa com deficiência (suspensa)',
         'resumo' => 'Reconhecia a pessoa com fibromialgia como PcD no DF e criou o Dia da Conscientização em 12 de maio. O art. 1º (equiparação a PcD) está suspenso por liminar do TJDFT (ADI 0715805-43.2024.8.07.0000); o dia 12 de maio segue valendo.',
-        'situacao' => 'verificacao', 'confianca' => 'alta', 'oficial' => 'https://www.sinj.df.gov.br/sinj/Norma/b95ca4a481a249f6ae8a01beeef02819/Lei_7336_2023_RV.html', 'nota' => 'Art. 1º foi vetado e o veto derrubado pela CLDF (DODF 04/03/2024). Manutenção pelo STF não conferida em site oficial.',
+        'situacao' => 'verificacao', 'confianca' => 'alta', 'oficial' => 'https://www.sinj.df.gov.br/sinj/Norma/b95ca4a481a249f6ae8a01beeef02819/Lei_7336_2023_RV.html', 'nota' => 'Suspensa: não usar como direito; Art. 1º foi vetado e o veto derrubado pela CLDF (DODF 04/03/2024). Manutenção pelo STF não conferida em site oficial.',
     ],
     [
         'nivel' => 'federal', 'uf' => null, 'cidade' => null, 'numero' => 'Portaria Conjunta SAES/SAPS/SECTICS nº 1/2024', 'data' => '22/08/2024',
         'titulo' => 'PCDT da Dor Crônica',
         'resumo' => 'Aprova o protocolo do Ministério da Saúde para diagnóstico e tratamento da dor crônica no SUS; cita a fibromialgia como exemplo de dor crônica generalizada (nociplástica).',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.gov.br/saude/pt-br/assuntos/pcdt/d/dor-cronica', 'nota' => 'Revogou as Portarias SAS 1.083/2012 e 1.309/2013.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.gov.br/saude/pt-br/assuntos/pcdt/d/dor-cronica', 'nota' => 'Do levantamento AFIBROVIDAMS; Revogou as Portarias SAS 1.083/2012 e 1.309/2013.',
     ],
     [
         'nivel' => 'federal', 'uf' => null, 'cidade' => null, 'numero' => 'PL 1853/2019 (Senado)', 'data' => '2019',
@@ -594,7 +594,7 @@ return [
         'nivel' => 'estadual', 'uf' => 'PA', 'cidade' => null, 'numero' => 'PL 522/2024', 'data' => '2025',
         'titulo' => 'Direitos de PcD',
         'resumo' => 'Aprovado pela Alepa; sanção e número da lei a confirmar.',
-        'situacao' => 'proposta', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Nenhuma lei do PA com \'fibromialgia\' na ementa após a 10.315/2024 no Banco de Leis da Alepa (consulta 15/12/2026). Sanção não confirmada.',
+        'situacao' => 'proposta', 'confianca' => 'baixa', 'oficial' => '', 'nota' => 'Dep. Gustavo Sefer; Nenhuma lei do PA com \'fibromialgia\' na ementa após a 10.315/2024 no Banco de Leis da Alepa (consulta 15/12/2026). Sanção não confirmada.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'RO', 'cidade' => null, 'numero' => 'Lei 5.576', 'data' => '25/07/2023',
@@ -624,7 +624,7 @@ return [
         'nivel' => 'estadual', 'uf' => 'PI', 'cidade' => null, 'numero' => 'PL 162/2023 (vetado totalmente)', 'data' => '12/12/2023',
         'titulo' => 'PcD (vetado)',
         'resumo' => 'Projeto que reconhecia a fibromialgia como deficiência. Foi aprovado pela AL-PI em 21/11/2023 e vetado por inteiro pelo governador (Mensagem 183, de 12/12/2023): a lei federal trata a fibromialgia como doença e exige avaliação biopsicossocial.',
-        'situacao' => 'proposta', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.pi.leg.br/media/sapl/public/materialegislativa/2023/19174/mensagem_138.pdf', 'nota' => 'Era 2023, não 2025. O SAPL não mostra a votação do veto (a matéria do veto segue \'em tramitação\')',
+        'situacao' => 'proposta', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.pi.leg.br/media/sapl/public/materialegislativa/2023/19174/mensagem_138.pdf', 'nota' => 'Veto; antes listada como "Inclusão no Estatuto da PcD (vetada)"; Era 2023, não 2025. O SAPL não mostra a votação do veto (a matéria do veto segue \'em tramitação\')',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'CE', 'cidade' => null, 'numero' => 'Lei 18.491', 'data' => '04/10/2023',
@@ -642,25 +642,25 @@ return [
         'nivel' => 'estadual', 'uf' => 'PB', 'cidade' => null, 'numero' => 'Lei 13.265', 'data' => '27/05/2024',
         'titulo' => 'Mesmos direitos da PcD, passe livre e carteira (CIPF)',
         'resumo' => 'Garante às pessoas com fibromialgia os mesmos direitos da pessoa com deficiência, com avaliação por equipe multiprofissional. Dá direito à Carteira de Passe Livre Intermunicipal e cria a carteira CIPF, feita pela AL-PB com a Saúde mediante laudo.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.pb.leg.br/media/sapl/public/normajuridica/2024/16933/16933_texto_integral.pdf', 'nota' => 'Regulamentada pela Resolução AL-PB 2.407/2025. O PL 3.960/2025, que a alteraria, recebeu parecer de inconstitucionalidade na CCJ',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.pb.leg.br/media/sapl/public/normajuridica/2024/16933/16933_texto_integral.pdf', 'nota' => 'Dep. Wilson Filho; antes listada como "Lei de PcD de 2024 (número a confirmar; 13.265?)"; Regulamentada pela Resolução AL-PB 2.407/2025. O PL 3.960/2025, que a alteraria, recebeu parecer de inconstitucionalidade na CCJ',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'PB', 'cidade' => null, 'numero' => 'Lei 13.323 (era PL 2.300/2024)', 'data' => '27/06/2024',
         'titulo' => 'Estatuto da pessoa com fibromialgia',
         'resumo' => 'Estatuto estadual: direitos a saúde (SUS e equipe multiprofissional), informação, assistência, trabalho, educação inclusiva, moradia, lazer e participação social. Cria o Programa Estadual de Apoio. O transporte gratuito foi vetado.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.pb.leg.br/media/sapl/public/normajuridica/2023/17010/17010_texto_integral.pdf', 'nota' => 'Virou lei com veto parcial (art. 4º, alínea \'e\', transporte gratuito; Veto 167/2024)',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.pb.leg.br/media/sapl/public/normajuridica/2023/17010/17010_texto_integral.pdf', 'nota' => 'antes listada como "Estatuto (PL 2.300/2024)"; Virou lei com veto parcial (art. 4º, alínea \'e\', transporte gratuito; Veto 167/2024)',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AL', 'cidade' => null, 'numero' => 'Lei 8.202', 'data' => '03/12/2019',
         'titulo' => 'Dia estadual',
         'resumo' => 'Institui 12 de maio como Dia Estadual de Conscientização da Fibromialgia; na semana da data a SESAU faz campanhas educativas para população e profissionais de saúde.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.al.leg.br/media/sapl/public/normajuridica/2019/1747/promulgacao_lei_no_8.202_de_03.12.2019.pdf', 'nota' => 'Lido no site oficial em 15/12/2026. A Lei 8.123/2019 trata de brinquedos adaptados, não de fibromialgia.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.al.leg.br/media/sapl/public/normajuridica/2019/1747/promulgacao_lei_no_8.202_de_03.12.2019.pdf', 'nota' => 'antes listada como "Lei 8.123"; Lido no site oficial em 15/12/2026. A Lei 8.123/2019 trata de brinquedos adaptados, não de fibromialgia.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'AL', 'cidade' => null, 'numero' => 'Lei 9.911', 'data' => '26/05/2026',
         'titulo' => 'PcD pela LBI',
         'resumo' => 'Considera a pessoa com fibromialgia pessoa com deficiência para todos os efeitos legais, com os mesmos direitos das outras leis sobre o tema. Promulgada pela ALE-AL após veto do governador.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.al.leg.br/media/sapl/public/normajuridica/2026/3887/lei_no_9.911_de_26_de_maio_de_2026_.pdf', 'nota' => 'Origem: PL 1.153/2024 (Dep. Flávia Cavalcante). Emissão de CIPCD pela Secdef não conferida em site oficial.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://sapl.al.al.leg.br/media/sapl/public/normajuridica/2026/3887/lei_no_9.911_de_26_de_maio_de_2026_.pdf', 'nota' => 'antes listada como "Lei do PL 1.153/2024 (número a confirmar)"; Origem: PL 1.153/2024 (Dep. Flávia Cavalcante). Emissão de CIPCD pela Secdef não conferida em site oficial.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'SE', 'cidade' => null, 'numero' => 'Lei 8.625', 'data' => '02/12/2019',
@@ -720,7 +720,7 @@ return [
         'nivel' => 'estadual', 'uf' => 'PR', 'cidade' => null, 'numero' => 'Lei 18.866', 'data' => '31/08/2016',
         'titulo' => 'Dia estadual',
         'resumo' => 'Institui o Dia Estadual da Fibromialgia em 12 de maio, incluído no calendário oficial do Paraná.',
-        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.legislacao.pr.gov.br/legislacao/exibirAto.do?action=iniciarProcesso&codAto=161608&codItemAto=', 'nota' => 'Lido no site oficial em 15/12/2026. A Lei 17.637/2013 trata da Semana Todos Contra a Pedofilia.',
+        'situacao' => 'vigor', 'confianca' => 'alta', 'oficial' => 'https://www.legislacao.pr.gov.br/legislacao/exibirAto.do?action=iniciarProcesso&codAto=161608&codItemAto=', 'nota' => 'antes listada como "Lei 17.637"; Lido no site oficial em 15/12/2026. A Lei 17.637/2013 trata da Semana Todos Contra a Pedofilia.',
     ],
     [
         'nivel' => 'estadual', 'uf' => 'PR', 'cidade' => null, 'numero' => 'PL 488/2026', 'data' => '2026',
