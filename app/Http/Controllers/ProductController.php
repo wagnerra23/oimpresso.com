@@ -934,6 +934,9 @@ class ProductController extends Controller
                 'nao_para_venda' => (bool) $produto->not_for_selling,
                 'garantia' => $garantia ? (string) $garantia->display_name : null,
                 'tempo_preparo' => $preparo !== null ? (int) $preparo : null,
+                // UC-PIDX-56: o tipo do item e como o tipo veio do Delphi (null quando não veio).
+                'tipo_item' => \App\Domain\Produto\TipoDoItem::normalizar($produto->getAttribute('tipo_item')),
+                'tipo_origem' => \App\Domain\Produto\TipoDoItem::origem($produto->getAttribute('tipo_origem_nome'), $produto->getAttribute('tipo_origem_modelo')),
                 'descricao' => trim(strip_tags((string) ($produto->product_description ?? ''))),
                 'campos' => $campos,
             ],
@@ -2336,6 +2339,18 @@ class ProductController extends Controller
      * Fora do `try` de store()/update(): o `catch (\Exception)` deles engoliria a
      * ValidationException num redirect genérico. Ausente ou vazia ⇒ não valida e não grava.
      */
+    /**
+     * Tipo do item (`products.tipo_item`). Só a tela React manda o campo, e só quando a pessoa mexe
+     * nele: vazio é "não informado"; fora da lista é recusado. Fora do `try`, como a origem.
+     */
+    protected function validarTipoDoItem(Request $request): void
+    {
+        $request->validate(
+            ['tipo_item' => ['sometimes', 'nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Domain\Produto\TipoDoItem::OPCOES))]],
+            ['tipo_item.in' => 'Escolha um tipo do item da lista.'],
+        );
+    }
+
     protected function validarOrigemMercadoria(Request $request): void
     {
         $request->validate(
@@ -3206,6 +3221,10 @@ class ProductController extends Controller
                     'tax' => $product->tax,
                     'taxType' => $product->tax_type ?? 'exclusive',
                     'origemMercadoria' => (int) ($product->origem_mercadoria ?? 0),
+                    // UC-PEDIT-37: o tipo do item (null = não informado) e, só leitura, como o tipo
+                    // veio do Delphi (null quando o produto não veio de lá).
+                    'tipoItem' => \App\Domain\Produto\TipoDoItem::normalizar($product->getAttribute('tipo_item')),
+                    'tipoOrigem' => \App\Domain\Produto\TipoDoItem::origem($product->getAttribute('tipo_origem_nome'), $product->getAttribute('tipo_origem_modelo')),
                     'ncm' => (string) ($product->ncm ?? ''),
                     'cest' => (string) ($product->cest ?? ''),
                     'pesoLiquido' => $product->peso_liquido ?? null,
@@ -3317,6 +3336,7 @@ class ProductController extends Controller
         abort_if($alvo->estaExcluido(), 409, Product::MSG_EXCLUIDO);
 
         $this->validarOrigemMercadoria($request);
+        $this->validarTipoDoItem($request);
         $this->validarNcm($request);
         $this->validarCest($request);
         $this->validarPesoEDimensoes($request);
@@ -3361,6 +3381,10 @@ class ProductController extends Controller
             // pode zerar a origem que alguém escolheu na tela React).
             if ($request->filled('origem_mercadoria')) {
                 $product->origem_mercadoria = (int) $request->input('origem_mercadoria');
+            }
+            // Tipo do item: só muda quando o campo vem (o Blade não manda). Vazio = não informado.
+            if ($request->has('tipo_item')) {
+                $product->setAttribute('tipo_item', \App\Domain\Produto\TipoDoItem::normalizar($request->input('tipo_item')));
             }
             // NCM (UC-PEDIT-11): só muda quando o campo vem. O Blade não manda, e a tela React só
             // manda quando a pessoa mexeu no NCM. Vazio é "sem NCM": volta ao '0' da coluna.

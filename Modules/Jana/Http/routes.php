@@ -95,6 +95,11 @@ Route::group(
         Route::get('/unica/ficha/{tipo}/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'ficha'])
             ->where(['tipo' => '[a-z_]+', 'id' => '[0-9]{1,18}'])
             ->name('jana.unica.ficha');
+        // Descartar o rascunho que a Jana preencheu numa tela ao lado (UC-JUNICA-34). Só o da própria
+        // pessoa, na própria empresa; não muda o registro.
+        Route::post('/unica/rascunhos/{id}/descartar', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'descartarRascunho'])
+            ->where(['id' => '[0-9]{1,18}'])
+            ->name('jana.unica.rascunho.descartar');
         // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')
