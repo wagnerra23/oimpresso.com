@@ -110,6 +110,17 @@ class ImportVendaItens(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT legacy_codigo, quantidade FROM itens_historico_texto"), [("2", 0.0)])
         self.assertIn("Quantidade zero (como está): 2", saida)
 
+    def test_item_sem_a_venda_dele_nao_cai_na_venda_de_codigo_parecido(self):
+        # A venda 1-2 não foi importada; existe a "1". O item da 1-2 não pode ir para a "1".
+        self.oi.ver("INSERT INTO transactions (id, business_id, ref_no) VALUES (2, 98, '1')")
+        self.itens(item(1, "LONA", "Lona 440g", 2))
+        self.delphi.ver("INSERT INTO VENDA_PRODUTO (CODIGO, CODVENDA, CODPRODUTO, PRODUTO, QUANT, VALOR, UNIDADE) "
+                        "VALUES (2, '1-2', 'LONA', 'Lona 440g', 5, 10, 'M2')")
+        self.delphi.ver("INSERT INTO VENDA (CODIGO, DT_EMISSAO) VALUES ('1-2', '2026-12-01')")
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT transaction_id, legacy_codigo FROM transaction_sell_lines"), [(1, "1")])
+        self.assertIn("Skipped (sem transaction): 1 (ex.: 1-2)", saida)
+
 
 if __name__ == "__main__":
     unittest.main()
