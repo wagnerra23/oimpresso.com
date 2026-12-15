@@ -10,12 +10,14 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\DeferProp;
 use Modules\Forja\Services\Motor\TelaDoDonoDoMotor;
 use Modules\Jana\Http\Controllers\IndexController;
 use Modules\Jana\Http\Controllers\TelaUnicaController;
+use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 uses(Tests\TestCase::class);
@@ -271,4 +273,31 @@ it('UC-JUNICA-05 · a rota usa o grupo protegido da Jana', function () {
     expect($rota)->not->toBeNull()
         ->and($rota->uri())->toBe('ia/unica')
         ->and($rota->gatherMiddleware())->toContain('auth', 'SetSessionData', 'can:jana.access');
+});
+
+it('UC-JUNICA-25 · com a IA fora a prop traz motivo e desde, para dono e não dono', function () {
+    config(['cache.default' => 'array']);
+    Cache::flush();
+    Cache::forever(MonitorDaIa::CHAVE_ESTADO, [
+        'motivo' => MonitorDaIa::SEM_CREDITO,
+        'desde' => '2026-12-10T14:05:00-03:00',
+        'falhas' => 40,
+        'avisado' => true,
+    ]);
+
+    foreach ([true, false] as $dono) {
+        tuMotor($dono);
+        // Só motivo e desde: contagem de falhas e se já avisou ficam no servidor.
+        expect(tuProps(tuReq(tuUsuario($dono)))['iaFora'])
+            ->toBe(['motivo' => 'sem_credito', 'desde' => '2026-12-10T14:05:00-03:00']);
+    }
+});
+
+it('UC-JUNICA-25 · com a IA respondendo a prop vem null', function () {
+    config(['cache.default' => 'array']);
+    Cache::flush();
+    tuMotor(true);
+
+    expect(tuProps(tuReq(tuUsuario(true))))->toHaveKey('iaFora')
+        ->and(tuProps(tuReq(tuUsuario(true)))['iaFora'])->toBeNull();
 });
