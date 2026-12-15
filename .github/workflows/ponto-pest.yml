@@ -376,6 +376,7 @@ jobs:
             Modules/Ponto/Tests/Feature/DemoRevisorContaTest.php \
             Modules/Ponto/Tests/Feature/EnviarLembretePontoJobTest.php \
             Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php \
+            Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php \
             Modules/Ponto/Tests/Feature/EscalaIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/EscalaRemocaoContratoTest.php \
             Modules/Ponto/Tests/Feature/EspelhoCienciaContratoTest.php \

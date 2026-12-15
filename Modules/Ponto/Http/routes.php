@@ -91,6 +91,9 @@ Route::group(
             'update'  => 'ponto.escalas.update',
             'destroy' => 'ponto.escalas.destroy',
         ])->whereNumber('escala');
+        // D-ESC-TURNOS ([W] 2026-09-14, escopo liberado em 2026-12-15): os turnos da escala
+        // são editados na própria tela de edição; o PUT troca o conjunto inteiro de uma vez.
+        Route::put('/escalas/{id}/turnos', 'EscalaController@turnos')->whereNumber('id')->name('ponto.escalas.turnos');
 
         // 7. Importações
         // `{id}` é numérico no router: sem isso `/importacoes/create` (a rota de criação é
