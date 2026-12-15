@@ -117,6 +117,7 @@ export default function TelaUnica(daTela: Props) {
       podeGerenciarMetas={props.podeGerenciarMetas}
       modulos={props.modulos}
       onAbrir={abrir}
+      onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
     />
   );
