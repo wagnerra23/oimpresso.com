@@ -29,7 +29,8 @@ related:
 
 **Regra que atravessa tudo:** diagnóstico não é deficiência. A equiparação depende da LBI (Lei 13.146/2015) e,
 no plano federal, de avaliação biopsicossocial (art. 1º-C da Lei 14.705/2023, incluído pela Lei 15.176/2025).
-Em SC, o TJSC validou a Lei 18.928/2024 com interpretação conforme: análise individual, o CID sozinho não basta.
+Em SC, o Órgão Especial do TJSC (20/05/2026, unânime) validou a Lei 18.928/2024 com interpretação conforme: o
+diagnóstico não dá efeito automático, nem para ser PcD nem para a carteira; vale o modelo biopsicossocial.
 
 ## 1. Federal
 
@@ -52,16 +53,20 @@ Não há isenção de IR para fibromialgia: a Lei 7.713/1988 não foi alterada.
 
 | Norma | O que garante | Situação | Autoria | Conf. |
 |---|---|---|---|---|
-| Lei 18.928/2024 (PL 068/2023) | Altera a Lei 17.292/2017: equiparação a PcD e carteira estadual (CIPF), emitida pela FCEE | Em vigor desde 13/06/2024. TJSC, ADI 5033647-81.2025.8.24.0000 (10/06/2026): válida, com análise individual | Dep. Maurício Peixer (o PL 040/2024, de Jair Miotto, foi apensado e rejeitado) | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/K9y0K/tramitacoes) · [TJSC](https://www.tjsc.jus.br/web/imprensa/-/tj-valida-lei-sobre-fibromialgia-e-autoriza-criacao-de-carteira-de-identificacao-em-sc) |
+| Lei 18.928/2024 (PL 068/2023) | Inclui a fibromialgia (inciso IX do § 1º do art. 5º) na Lei 17.292/2017, de PcD, e cria a CIPF (§ 6º), a critério do Executivo, emitida pela FCEE | Lei de 10/06/2024, em vigor desde a publicação (DOE 22.283, 11/06/2024). ADI 5033647-81.2025.8.24.0000, julgada em 20/05/2026 pelo Órgão Especial (relatora Des.ª Maria do Rocio Luz Santa Ritta, ação do PGJ): improcedente, com interpretação conforme; sem efeito automático do diagnóstico. Recurso ao STF: não achado | Dep. Maurício Peixer (o PL 040/2024, de Jair Miotto, foi apensado e rejeitado) | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/K9y0K/tramitacoes) · [acórdão](https://portalelegis.alesc.sc.gov.br/documentos/djkGk) · [TJSC](https://www.tjsc.jus.br/web/imprensa/-/tj-valida-lei-sobre-fibromialgia-e-autoriza-criacao-de-carteira-de-identificacao-em-sc) |
+| Decreto 798/2024 | Regulamenta a CIPF (emissão, documentos, validade) | Vigente; data 13/12/2024 só pelo LegisWeb | Governo do Estado | 🟢 número (citado na NT 001/2026) |
+| Lei 17.292/2017 | Lei de PcD de SC; base onde a 18.928 incluiu a fibromialgia | Vigente | — | 🟢 |
 | Lei 19.417/2025 (PL 174/2025) | Semana Estadual de Enfrentamento da Dor Crônica | Em vigor desde 27/08/2025 | Dep. Fernando Krelling | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/Kg1Q0/tramitacoes) |
 | Lei 18.862/2024 (PL 104/2023) | Maio Roxo no calendário oficial | Em vigor desde 31/01/2024 | Dep. Maurício Peixer | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/KXgvD/tramitacoes) |
-| Lei 18.162/2021 (PL 519/2019) | Programa Estadual de Cuidados | Em vigor desde 14/07/2021, veto parcial; serviço relatado como interrompido (cerca de 300 pacientes, pedido de informação na Alesc em 2025) | Dep. Kennedy Nunes | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/processo-legislativo?search=fibromialgia&arquivados=1) |
-| Deliberação CIB 481/2024 | Linha de Cuidado da Dor Crônica (2ª versão jul/2026); dor crônica entra na ERE só com grau funcional 3 ou 4 | Vigente | CIB/SES-SC | 📁 |
-| Nota Técnica SES nº 001/2026 | Avaliação biopsicossocial na UBS, com pelo menos dois profissionais (um médico), para a CIPF | Vigente | SES-SC | 📁 (notícia da AFIBROMAR) |
-| Lei 19.136/2024 | Cannabis medicinal grátis pelo SUS estadual; fibromialgia entre as condições | A confirmar | Dep. Paulinha | 🟡 Agência Alesc |
-| Lei 19.406/2025 (PL 108/2025) | Utilidade pública da ACPFA (Joinville) | Em vigor desde 20/08/2025 | Dep. Maurício Peixer | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/zeLO6/tramitacoes) |
-| Lei 19.025/2024 (PL 113/2024) | Utilidade pública da AFICOR (Concórdia) | Em vigor; data a confirmar | Dep. Neodi Saretta | 📁 |
-| Lei 16.836/2015 (PL 086/2015) | Dia Estadual de Conscientização, 12 de maio | **Revogada por consolidação** (Lei 17.335/2017); a data deve seguir no calendário consolidado, a confirmar | Dep. Jean Kuhlmann | 🟢 Agência Alesc |
+| Lei 18.162/2021 (PL 519/2019) | Programa Estadual de Cuidados | Em vigor desde 14/07/2021, veto parcial (MSV 767/2021). Resposta da SES ao PI 0296/2025: o ambulatório do Hospital Florianópolis (100 pacientes) parou em jul/2025 e voltou em 23/10/2025, às terças e quintas; 5 de 8 serviços macrorregionais implantados (Lages, Joaçaba, Criciúma, Itajaí, Blumenau) | Dep. Kennedy Nunes | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/processo-legislativo?search=fibromialgia&arquivados=1) · [resposta SES](https://portalelegis.alesc.sc.gov.br/documentos/xmDvD) |
+| Deliberação CIB 481/2024 | Linha de Cuidado da Dor Crônica (2ª versão jul/2026, confirmada). A regra "ERE só com grau funcional 3 ou 4" não foi achada no texto | Vigente | CIB/SES-SC | 🟢 [SES](https://www.saude.sc.gov.br/index.php/pt/atencao-primaria-a-saude/linhas-de-cuidado/linhas-de-cuidado-documentos/linha-de-cuidado-da-pessoa-com-dor-cronica/download) |
+| Deliberações 451 e 452/CIB/2024 | Cofinanciamento dos serviços de reabilitação por macrorregião (451) e das equipes de APS para dor crônica (452, retificada em 08/05/2025) | Vigentes | CIB/SES-SC | 🟢 resposta SES |
+| Nota Técnica 01/2025 DAPS/GAPPS | Dor crônica na APS, com foco nas práticas integrativas | Vigente | SES-SC | 🟢 resposta SES |
+| Nota Técnica Conjunta 001/2026 SES/FCEE (27/10/2026) | Avaliação na APS (eSF com eMulti), no mínimo 2 profissionais de áreas diferentes, um médico; Laudo de Avaliação Biopsicossocial (IFBr-M/CIF); impedimento de longo prazo de pelo menos 2 anos | Vigente | SES e FCEE | 🟢 [FCEE](https://www.fcee.sc.gov.br/informacoes/legislacao/2483-nota-tecnica-conjunta-n-001-2026-ses-e-fcee/file) |
+| Lei 19.136/2024 (19/12/2024) | Cannabis medicinal pelo SUS estadual para patologias em que comprovadamente funcione. **O texto não cita fibromialgia** (só a Agência Alesc liga as duas) | Vigente 90 dias após a publicação; regulamento: Decreto 988/2025 (não lido) | Dep. Paulinha | 🟢 [SES](https://www.saude.sc.gov.br/index.php/pt/legislacao/legislacao-geral/leis/lei-n-19-136-de-19-12-2024/download) |
+| Lei 19.406/2025 (PL 108/2025) | Utilidade pública da ACPFA (Joinville) | Lei de 20/08/2025, DOE 22.581 de 21/08/2025 | Dep. Maurício Peixer | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/zeLO6/tramitacoes) |
+| Lei 19.025/2024 (PL 113/2024) | Utilidade pública da AFICOR (Concórdia) | Lei de 24/07/2024, DOE 22.317 de 26/07/2024 | Dep. Neodi Saretta | 🟢 [e-Legis](https://portalelegis.alesc.sc.gov.br/proposicoes/NOD6a/tramitacoes) |
+| Lei 16.836/2015 (PL 086/2015) | Dia Estadual de Conscientização, 12 de maio | **Revogada por consolidação.** O calendário oficial vigente é a **Lei 18.531/2022** (as Leis 18.862 e 19.417 alteram o anexo dela); não foi confirmado se o 12 de maio está lá | Dep. Jean Kuhlmann | 🟢 Agência Alesc |
 
 **Projetos na Alesc**
 
@@ -73,6 +78,18 @@ Não há isenção de IR para fibromialgia: a Lei 7.713/1988 não foi alterada.
 | [PL 108/2019](https://portalelegis.alesc.sc.gov.br/proposicoes/zwpaK/tramitacoes) | Atendimento prioritário | Parado na Comissão de Trabalho desde 2019 | Dep. Jerry Comper |
 | [PL 622/2025](https://portalelegis.alesc.sc.gov.br/proposicoes/KAlgn/tramitacoes) | Jornada reduzida para servidor estadual | Arquivado em 22/10/2025 (parecer contrário da CCJ) | Dep. Maurício Peixer |
 | PL 328/2023 · PL 185/2023 | Carteira estadual | Arquivados (resolvido pela Lei 18.928) | Dep. Lucas Neves · dep. Maurício Peixer |
+
+**Como pedir a carteira estadual (CIPF) hoje** (FCEE, conferido em 15/12/2026, 🟢):
+- On-line em [FCEE Digital](https://www.fcee.sc.gov.br/fceedigital), opção "Carteira de Identificação da Pessoa com
+  Fibromialgia", tipo de deficiência FIBROMIALGIA; ou no Setor de Passe Livre da FCEE, em São José.
+- Documentos: CPF, documento com foto e o Laudo de Avaliação Biopsicossocial assinado pela equipe da UBS (NT 001/2026).
+- Prazo de até 30 dias; a carteira passa a ser só digital, no app FCEE Digital. A validade não aparece na página.
+- A análise documental passou da APAE para a **AGFESC (Girassóis), da própria rede**.
+- Carteira antiga não é afetada agora; a regra nova vale na renovação.
+- Fonte: [página da CIPF](https://www.fcee.sc.gov.br/informacoes/beneficios-para-pessoas-com-deficiencia/carteira-de-identificacao-da-pessoa-com-fibromialgia) · [notícia dos novos critérios](https://www.fcee.sc.gov.br/sala-de-imprensa/noticias/10316-carteira-de-identificacao-da-pessoa-com-fibromialgia-cipf-tem-novos-criterios).
+
+Busca no e-Legis em 15/12/2026: não há lei estadual nova de 2025-2026 sobre fibromialgia ou dor crônica além das
+listadas.
 
 ## 3. Grande Florianópolis
 
@@ -153,11 +170,13 @@ municipal não achada. Projetos estaduais em 2026: nenhum achado.
 ## 6. Pendências
 
 1. Palhoça 5.426/2024 e projetos de Biguaçu: os sites das Câmaras (cmp.sc.gov.br, cmb.sc.gov.br) não abriram na pesquisa.
-2. São José: texto do Decreto 19.347/2023 e órgão emissor da CIPFIBRO.
-3. SC: onde está hoje o 12 de maio no calendário consolidado; texto da Lei 19.136/2024; data da Lei 19.025/2024.
+2. São José: o Decreto 19.347/2023 e o prazo de até 30 dias (digital e física) aparecem numa página da Prefeitura; o órgão emissor segue sem confirmação. PL 160/2025: não se sabe se virou lei.
+3. SC: se o 12 de maio está no anexo da Lei 18.531/2022; texto do Decreto 988/2025 (cannabis); data do Decreto 798/2024; se houve recurso ao STF contra o acórdão da ADI da Lei 18.928.
 4. Risco jurídico: as Leis 6.391/2024 (São José) e 11.252/2024 (Florianópolis) dão direitos de PcD no município. A lei de Joinville caiu no TJSC; não foi achada ação contra estas duas, mas a busca não foi aprofundada.
 5. Federal: conferir no Planalto as Leis 15.422/2026 e 14.624/2023 (estão como "em verificação" na biblioteca).
 6. A Agência Alesc atribui à Lei 18.862 o projeto e o Diário Oficial da 19.406. Vale o e-Legis: PL 104/2023, DOE 22.195-A.
+7. Florianópolis: uma busca descreve a Lei 11.281/2024 só como atendimento prioritário, sem carteira. Reconferir no texto da CMF (bloqueado por verificação anti-robô).
+8. Joinville: a notícia da NSC diz que a decisão do TJSC contra a lei de prioridade "cabe recurso"; número e data não confirmados. O precedente pesa contra as leis municipais que equiparam a PcD.
 
 ## 7. Os outros estados (levantamento nacional, 15/12/2026)
 
