@@ -572,7 +572,7 @@ jobs:
         run: ./vendor/bin/pest tests/Browser/Jana/TelaUnicaBrowserTest.php
 
       # ── E2E — produto ao lado da conversa (NASCE ADVISORY) ──────────────────────────
-      # UC-PIDX-56: /products?ver={id}&lado=1 a 576 px, painel do produto carregado, moldura sem
+      # UC-PIDX-57: /products?ver={id}&lado=1 a 576 px, painel do produto carregado, moldura sem
       # menu, sem rolagem lateral e sem elemento vazando. Cria e apaga um produto marcado.
       # Promoção = 2 verdes que EXECUTARAM; flip [W].
       - name: E2E de render · produto ao lado (ADVISORY)

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Pest 4 Browser · o produto aberto ao lado da conversa da Jana (UC-PIDX-56).
+ * Pest 4 Browser · o produto aberto ao lado da conversa da Jana (UC-PIDX-57).
  *
  * A ficha do produto (`app/Services/Jana/ProdutoAoLado.php`) leva para `/products?ver={id}`: a
  * lista de produtos com o painel de detalhe aberto. A aba "Tela" do painel da Jana abre esse
@@ -151,7 +151,7 @@ function palMedir($page): array
     JS), true);
 }
 
-it('UC-PIDX-56 · o produto abre ao lado: painel carregado, sem menu, cabe em 576px', function () {
+it('UC-PIDX-57 · o produto abre ao lado: painel carregado, sem menu, cabe em 576px', function () {
     $m = palMedir(palAbrir());
 
     expect($m['lado'])->toBe('1')
@@ -161,6 +161,6 @@ it('UC-PIDX-56 · o produto abre ao lado: painel carregado, sem menu, cabe em 57
         ->and($m['rolagem'])->toBeFalse();
 });
 
-it('UC-PIDX-56 · o produto ao lado abre sem erro de JS e no axe', function () {
+it('UC-PIDX-57 · o produto ao lado abre sem erro de JS e no axe', function () {
     palAbrir()->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(level: 1);
 });
