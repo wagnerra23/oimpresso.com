@@ -178,6 +178,18 @@ rotinas" com os compromissos de hoje (hora, título, até quando, "O dia todo") 
 com outro aparece marcado, e a seção já abre. Sem agenda conectada, a seção segue "Lembretes e rotinas" e não aparece
 agenda nenhuma. Só leitura: mudar compromisso é na própria agenda. Quem não é dono não recebe a agenda.
 
+## UC-JUNICA-25 — A faixa avisa quando a IA não está respondendo
+Status: 🧪 (`TelaUnicaTest` e `tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** Enquanto o monitor da IA (`MonitorDaIa`) diz que ela está fora, a tela mostra logo abaixo da barra uma
+faixa de aviso: "A Jana não consegue responder agora", desde quando (hoje, ontem ou a data, com a hora) e o motivo em
+palavras simples (falta de crédito, chave recusada ou fora do ar). Aparece para todos que usam a tela, dono ou não:
+é o estado da conta da IA e não leva dado da empresa. Com a IA respondendo, a prop vem `null` e não há faixa. A faixa
+some sozinha na próxima abertura da tela depois que a IA volta; a tela não recarrega sozinha para isso.
+
+**Regressão que defende:** 10/12 a 14/12/2026, a IA ficou sem crédito e a conversa só falhava, sem ninguém na tela
+saber por quê.
+
 ## UC-JUNICA-23 — [T0] Orçamento pela conversa só grava depois do sim
 Status: 🧪 (`OrcamentoPelaConversaTest`)
 
@@ -205,7 +217,7 @@ mostra a vizinha, e a barra só aparece com duas ou mais.
 
 **Regressão que defende:** um botão vindo de número inventado pela IA, ou de registro de outra empresa.
 
-## UC-JUNICA-25 — [T0] O orçamento da gráfica abre ao lado
+## UC-JUNICA-26 — [T0] O orçamento da gráfica abre ao lado
 Status: 🧪 (`OrcamentoGraficaAoLadoTest` e `tests/js/jana-tela-unica.test.tsx`)
 
 **Aceite:** O orçamento da Comunicação visual abre ao lado com cliente, itens, m², valor, data, validade e situação,

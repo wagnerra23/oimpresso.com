@@ -30,6 +30,7 @@ import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
+import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { AbasAoLado, TelasLigadas } from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
@@ -52,6 +53,8 @@ type Props = Partial<PartesDoDono> & {
   podeGerenciarMetas: boolean;
   podeVerCaixa?: boolean;
   modulos?: ModuloNaJana[];
+  /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
+  iaFora?: IaFora | null;
   ehDono: boolean;
   /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`). */
   telasAoLadoNaConversa?: boolean;
@@ -242,6 +245,11 @@ export default function TelaUnica(daTela: Props) {
             )}
           </header>
         </Inline>
+        {props.iaFora && (
+          <div className="shrink-0 px-3 pt-2">
+            <FaixaIaFora iaFora={props.iaFora} />
+          </div>
+        )}
 
         <div className="relative min-h-0 flex-1">
           <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>

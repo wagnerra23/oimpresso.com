@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 22). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08, 10 a 22 e 25). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -39,6 +39,7 @@ import { router } from '@inertiajs/react';
 import TelaUnica from '@/Pages/Jana/TelaUnica';
 import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
 import { registrosDoFim } from '@/Pages/Jana/_components/registrosDaResposta';
+import { quandoParou } from '@/Pages/Jana/_components/unica/quandoParou';
 
 const base = {
   businessNome: 'Empresa', businesses: [], usuarioNome: 'Teste', usuarioNomeCurto: 'T', usuarioEmail: '',
@@ -495,7 +496,7 @@ describe('tela única da Jana', () => {
     });
   });
 
-  describe('UC-JUNICA-24 e 25: o registro de que a Jana fala abre ao lado, em até três abas', () => {
+  describe('UC-JUNICA-24 e 26: o registro de que a Jana fala abre ao lado, em até três abas', () => {
     const ficha = (titulo: string) => ({ caminho: 'Algum lugar', titulo, href: '/x', rotuloDoLink: 'Abrir', campos: [] });
     const responde = () => {
       const f = vi.fn().mockImplementation(async (url: string) => ({ ok: true, status: 200, json: async () => ficha(`Ficha de ${url.split('/').slice(-2).join(' ')}`) }));
@@ -562,6 +563,35 @@ describe('tela única da Jana', () => {
         { id: 3, rotulo: 'X' },
         null,
       ])).toEqual([{ tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: null, destaque: null }]);
+    });
+  });
+
+  describe('UC-JUNICA-25: a faixa da IA fora', () => {
+    it('com a IA fora diz que a Jana não responde, desde quando e por quê, para dono e não dono', () => {
+      const desde = new Date();
+      desde.setHours(14, 5, 0, 0);
+      for (const quem of [dono, { ehDono: false }]) {
+        montar({ ...quem, iaFora: { motivo: 'sem_credito', desde: desde.toISOString() } });
+        const faixa = document.querySelector('[data-contract="unica-ia-fora"]') as HTMLElement;
+        expect(faixa.getAttribute('role')).toBe('alert');
+        expect(faixa.textContent).toContain('A Jana não consegue responder agora');
+        expect(faixa.textContent).toContain('hoje às 14:05');
+        expect(faixa.textContent).toContain('por falta de crédito na conta da IA');
+        cleanup();
+      }
+    });
+
+    it('com a IA respondendo não há faixa', () => {
+      montar({ ...dono, iaFora: null });
+      expect(document.querySelector('[data-contract="unica-ia-fora"]')).toBeNull();
+    });
+
+    it('diz hoje, ontem ou a data', () => {
+      const agora = new Date(2026, 11, 15, 10, 0);
+      expect(quandoParou(new Date(2026, 11, 15, 8, 30).toISOString(), agora)).toBe('hoje às 08:30');
+      expect(quandoParou(new Date(2026, 11, 14, 22, 0).toISOString(), agora)).toBe('ontem às 22:00');
+      expect(quandoParou(new Date(2026, 11, 10, 14, 5).toISOString(), agora)).toBe('em 10/12 às 14:05');
+      expect(quandoParou('lixo', agora)).toBe('');
     });
   });
 });
