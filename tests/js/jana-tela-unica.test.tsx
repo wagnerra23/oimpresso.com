@@ -1,4 +1,4 @@
-/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 14). */
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 15). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -11,12 +11,14 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number) => React.ReactNode }) => {
+  JanaAssistantUiChat: ({ fimDaConversa }: { fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode }) => {
     const [enviadas, setEnviadas] = useState(0);
+    const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
     return (
       <div data-testid="chat-da-jana">
         <button type="button" onClick={() => setEnviadas((n) => n + 1)}>Mandar pergunta</button>
-        {fimDaConversa?.(enviadas)}
+        <button type="button" onClick={() => { setEnviadas(enviadas + 1); setPedidos({ vez: enviadas + 1, ids: [2] }); }}>Pedir cobrança</button>
+        {fimDaConversa?.(enviadas, pedidos)}
       </div>
     );
   },
@@ -161,6 +163,19 @@ describe('tela única da Jana', () => {
       expect(screen.queryByText('Cobrar cliente 1')).toBeNull();
       clicar('Ver agora');
       expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
+    });
+
+    it('UC-JUNICA-15: o cartão que a pessoa pediu abre na conversa, na frente da fila, e espera o sim', () => {
+      com([cartao(1), cartao(2, { aviso: 'nenhum' })]);
+      clicar('Pedir cobrança');
+      expect(screen.getByRole('heading', { name: 'Cobrar cliente 2' })).toBeTruthy();
+      expect(screen.queryByText(/Cobrar cliente 1/)).toBeNull();
+      expect(router.post).not.toHaveBeenCalled();
+      clicar('Sim, mandar');
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/2/decidir', expect.anything(), expect.anything());
+      // A próxima pergunta recolhe também o cartão pedido, sem perdê-lo.
+      clicar('Mandar pergunta');
+      expect(screen.getByText('Espera você: Cobrar cliente 2')).toBeTruthy();
     });
 
     it('UC-JUNICA-12: perguntar recolhe a decisão, e "Voltar à decisão" traz de volta', () => {

@@ -15,6 +15,7 @@ import MotivoDoNao from '../../../../../../Modules/Forja/Resources/js/Pages/Forj
 import { falta, useAgora } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/desfazer';
 import { brl, pct, type Cartao, type MotivoRecusa } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/tipos';
 import { useDecisao } from '../../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/useDecisao';
+import type { CartoesPedidos } from '../AssistantUiChat';
 import type { PartesDoDono } from './partesDoDono';
 
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
@@ -226,11 +227,14 @@ function Decisao({
 export default function DecisaoNaConversa({
   dono,
   enviadas,
+  pedidos,
   onVerMetas,
 }: {
   dono: PartesDoDono;
   /** Mensagens mandadas nesta visita: cada uma recolhe a decisão, para a resposta ficar à vista. */
   enviadas: number;
+  /** Cartões que o último pedido montou: vêm antes da fila e já abertos, logo abaixo da resposta. */
+  pedidos: CartoesPedidos;
   onVerMetas: () => void;
 }) {
   const hoje = dono.propostas.filter(ehDeHoje);
@@ -240,9 +244,11 @@ export default function DecisaoNaConversa({
   const [verDepois, setVerDepois] = useState(false);
   const [abertaEm, setAbertaEm] = useState(0);
 
-  const atual = hoje[0] ?? (verDepois ? depois[0] : undefined);
+  const pedida = dono.propostas.find((c) => pedidos.ids.includes(c.id));
+  const atual = pedida ?? hoje[0] ?? (verDepois ? depois[0] : undefined);
+  const aberta = enviadas === abertaEm || (!!pedida && pedidos.vez === enviadas);
   const faltam = hoje.length - 1;
-  const resta = !hoje[0] ? null : faltam > 0 ? `Depois desta, ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para hoje.` : 'É a última de hoje.';
+  const resta = !hoje[0] || pedida ? null : faltam > 0 ? `Depois desta, ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para hoje.` : 'É a última de hoje.';
 
   return (
     <div data-contract="jana-fala">
@@ -263,7 +269,7 @@ export default function DecisaoNaConversa({
         </Fala>
       )}
       <Desfazer janelas={dono.desfazer ?? []} />
-      {atual && enviadas !== abertaEm ? (
+      {atual && !aberta ? (
         <Inline wrap gap={2} className="py-2 pl-15 pr-4 text-sm">
           <span className="text-muted-foreground">Espera você: {atual.titulo}</span>
           <Button size="sm" variant="outline" onClick={() => setAbertaEm(enviadas)}>

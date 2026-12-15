@@ -517,8 +517,8 @@ Status: 🧪 (`Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
 Ligado o aviso e faltando o celular do dono, a tela mostra "Seu celular: (48) 99999-1234" com um botão Confirmar, sem formulário. O número vem do que o sistema já sabe do dono: o outro número do cadastro dele e o celular das lojas da empresa, só com formato de celular, nunca o número do canal nem o da família. Só o dono cadastrado confirma; outro administrador vê o aviso, sem o botão. Confirmar grava no cadastro do dono só quando ainda não há celular que sirva (nunca troca um que funciona) e já separa o número dos clientes. Sem nada conhecido, a tela pede só o celular com DDD.
 Status: 🧪 (`MotorAvisoWhatsappTest.php` e `Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php`)
 
-## UC-MOTOR-179 · Jana responde pelo motor, só leitura
-No chat da Jana, o dono pergunta sobre cobranças, cartões para decidir, o que precisa dele e o resumo, e a Jana responde com a resposta do próprio motor (por regra, com os números da empresa) e os links dos cartões, onde ele aprova. A Jana nunca cria cobrança nem a regra de não cobrar (manda fazer em "Pergunte ao motor", com o link), nunca aprova nem envia. A exceção são os pedidos ao gerente (lembrete, rotina, vigia e tarefa, UC-MOTOR-194): a cobrança em lote só monta cartões, que o dono aprova na tela. Só o dono tem a pergunta; empresa e usuário vêm da conversa, nunca do texto. Sem a Forja, ninguém tem o motor. Chave própria `copiloto.chat_motor.enabled`, ligada por padrão.
+## UC-MOTOR-179 · Jana responde pelo motor, sem decidir nem enviar
+No chat da Jana, o dono pergunta sobre cobranças, cartões para decidir, o que precisa dele e o resumo, e a Jana responde com a resposta do próprio motor (por regra, com os números da empresa) e os links dos cartões, onde ele aprova. A Jana nunca cria a regra de não cobrar (manda fazer em "Pergunte ao motor", com o link), nunca aprova nem envia. Cobrança de um cliente e recado ela monta (UC-MOTOR-416), e também os pedidos ao gerente (lembrete, rotina, vigia e tarefa, UC-MOTOR-194): a cobrança em lote só monta cartões, que o dono aprova na tela. Só o dono tem a pergunta; empresa e usuário vêm da conversa, nunca do texto. Sem a Forja, ninguém tem o motor. Chave própria `copiloto.chat_motor.enabled`, ligada por padrão.
 Status: 🧪 (`Modules/Jana/Tests/Feature/Ai/ChatCopilotoAgentToolsTest.php`)
 
 ## UC-MOTOR-180 · Aprovar mensagem ao cliente espera os primeiros minutos
@@ -1127,3 +1127,27 @@ Status: 🧪 (`MotorEnvioTest.php`)
 ## UC-MOTOR-415 · Só o dono pausa, e só a própria empresa
 O botão "Pausar" fica no topo da tela; em pausa, o aviso "Em pausa" traz "Tirar da pausa". Quem não é dono recebe 403 e nada muda. Pausar não mexe na chave de envio ao cliente.
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-416 · "Cobra o João" pela Jana monta o cartão
+Pedido de cobrança de um cliente ou de recado, feito na conversa da Jana, monta a mesma proposta de "Pergunte ao motor" e diz qual cartão é. Pedir de novo aponta para o mesmo cartão. Só o dono monta, e só acha cliente da própria empresa. Nada é aprovado nem enviado. O MCP continua só lendo.
+Status: 🧪 (`MotorGerenteTarefasTest.php` e `Modules/Jana/Tests/Feature/Ai/ChatCopilotoAgentToolsTest.php`)
+
+## UC-MOTOR-430 · Sem a chave da empresa, o aviso de atraso aprovado não sai
+Etapa 5 da tela única da Jana. O aviso de OS atrasada (`avisar_atraso_os`) fica fora da lista fixa de envio. Com a chave `janaSimAvisoAtrasoOs` desligada na empresa (o padrão), o cartão aprovado fecha "preparada sem envio", com o motivo "Esta ação ainda não manda mensagem ao cliente", e nada vai para o cliente.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-431 · Com a chave ligada, o sim do dono manda exatamente o texto que ele viu
+Com a chave ligada na empresa e o envio ao cliente ligado, o sim do dono no cartão (com o hash do texto mostrado) manda ao cliente da própria empresa exatamente a mensagem do cartão, uma vez só, em horário comercial.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-432 · A chave de uma empresa não vale para outra
+A chave ligada na empresa 98 não faz o aviso da empresa 99 sair.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-433 · Aprovar sem o texto visto não vale; o texto editado é o que sai
+Aprovar com um hash que não é o do texto mostrado é recusado e o cartão continua esperando. Se o dono editar o texto, sai o texto editado, exatamente.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-434 · O "faz e me avisa" nunca manda o aviso de atraso
+Mesmo com a chave ligada, o aviso de atraso não pode ir para "faz e me avisa", e um recibo gravado por degrau não faz o aviso sair: só o sim do dono naquele cartão.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)

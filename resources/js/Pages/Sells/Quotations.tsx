@@ -321,7 +321,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           ) : (
             <table className="w-full text-sm">
               <caption className="sr-only">Cotações — Enter na linha abre a cotação para editar</caption>
-              <thead className="text-xs text-muted-foreground uppercase tracking-wide">
+              <thead className="bg-[var(--bg-2)] text-xs text-muted-foreground uppercase tracking-wide">
                 <tr className="border-b border-border">
                   <CabecalhoOrdenavel rotulo="Data" chave="data" ordem={ordem} onOrdenar={alternar} className="px-5" />
                   <CabecalhoOrdenavel rotulo="Nº cotação" chave="numero" ordem={ordem} onOrdenar={alternar} className="px-3" />
