@@ -330,7 +330,7 @@ registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
 **Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
 
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
-Status: 🧪 parcial: a etapa da OS, o prazo e o desconto do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
+Status: 🧪 parcial: a etapa da OS, o prazo, o desconto e as peças do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `OrcamentoPecasDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
 OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
@@ -348,7 +348,13 @@ reabre com o desconto novo no campo e a faixa diz o desconto e o total antes →
 gravado, e desconto mudado depois marca o rascunho como vencido. A Jana recusa porcentagem e desconto maior que o valor
 do orçamento sem desconto, e avisa antes que o desconto salvo não volta pelo Desfazer.
 
-Falta: os outros registros e campos (itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
+Feito também: a quantidade, a largura e a altura de uma peça que já existe no orçamento gravado, pela posição na
+calculadora ("põe 3 na peça 1"). A calculadora reabre com a peça mudada e a faixa diz cada mudança e o total antes →
+depois; Descartar volta a peça gravada, e peça mudada depois marca o rascunho como vencido. A Jana não cria nem apaga
+peça, não troca material, não junta peça com desconto no mesmo pedido, e avisa antes que a mudança não volta pelo
+Desfazer.
+
+Falta: os outros registros e o aviso ao trocar de conversa com rascunho aberto. O aviso
 com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
@@ -363,7 +369,7 @@ guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o s
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
 
 ## UC-JUNICA-36 — [T0] Valor e estoque: o módulo calcula, a IA não
-Status: 🧪 parcial: o orçamento novo da gráfica e o desconto do orçamento gravado (`OrcamentoNovoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `tests/js/cv-rascunho-jana-orcamento.test.tsx` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
+Status: 🧪 parcial: o orçamento novo da gráfica e o desconto e as peças do orçamento gravado (`OrcamentoNovoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `OrcamentoPecasDaJanaTest`, `tests/js/cv-rascunho-jana-orcamento.test.tsx` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** A Jana preenche só as entradas (cliente, peça, material, medida, quantidade); preço por m², acabamentos e
 total saem do cadastro de agora e do cálculo do módulo (`OrcamentoCalculator`). O Salvar do orçamento que a Jana
@@ -374,7 +380,7 @@ Salvar de sempre não muda.
 
 Feito também: o antes → depois de um registro que já existia. No desconto do orçamento gravado, a Jana propõe só o
 número; a faixa da calculadora mostra o total de antes e o de agora, e o Salvar com o total de antes do desconto
-responde 409 sem gravar.
+responde 409 sem gravar. Nas peças é igual: a Jana muda quantidade e medida, o preço e o total são da calculadora.
 
 Começado na venda (`SellsItemDaJanaContratoTest`): a Jana propõe a quantidade de um item com a mesma regra da
 edição (quem edita venda, prazo de edição, sem devolução, sem a trava de nota, pagamento ou acerto) e o total novo
@@ -544,6 +550,23 @@ sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
 
 **Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
 alertas não sustenta.
+
+## UC-JUNICA-49 — Ajustes mostra o plano da Jana, o uso do mês e a franquia do Pro
+Status: 🧪 (`tests/js/jana-tela-unica-plano.test.tsx`, `TelaUnicaTest` e `TrabalhosLongosDoMesTest`, os `UC-JUNICA-49 …`)
+
+**Aceite:** Em Ajustes, a seção **Plano** diz "Jana no seu plano" ou "Jana Pro", conforme o pacote da empresa
+(`jana_pro_module`, marcado no Superadmin), e mostra quantas respostas a Jana deu na empresa neste mês, contando as
+dela nas conversas da empresa da sessão (fala da pessoa, mês passado e outra empresa ficam fora). Com o Pro, o uso
+aparece contra a franquia, com barra: respostas ("N de 1.000") e trabalhos longos pedidos ao gerente da Forja no mês
+("N de 100", em qualquer estado, só da empresa, pelo contrato `TrabalhosLongosDoMes`); os números da franquia vêm de
+`jana.pro_franquia` no servidor (decisão [W] 2026-12-15, confirmada em 2026-12-16). Sem o Pro, lista o que fica no
+Pro e oferece "Conhecer o Jana Pro", que abre ali mesmo a tabela "No seu plano × Jana Pro" (com "Trabalhos longos
+(100 por mês)"), "Por mês: Do seu pacote", "Para: a empresa toda" e "Respostas da IA: 1.000"; "Agora não" volta. Com o
+Pro, não oferece o Pro de novo. Sem "Testar 14 dias grátis" por enquanto ([W] 2026-12-16: "teste grátis não no
+início").
+
+**Regressão que defende:** franquia escrita à mão na tela divergir da do servidor, oferecer teste grátis que não
+existe, ou contar no uso da empresa respostas ou trabalhos longos de outra empresa.
 
 ## UC-JUNICA-53 — A pausa dita na própria conversa
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
