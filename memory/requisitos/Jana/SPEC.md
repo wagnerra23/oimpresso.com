@@ -2322,3 +2322,18 @@ Origem: pedido de [W] (2026-12-12) — usar o Claude dele como "chefe de gabinet
 - **Guia do dono:** `memory/requisitos/Jana/GUIA-DONO-CLAUDE-MCP.md` (como ligar o Claude e criar o token).
 
 **DoD:** (1) as 6 tools aparecem para o dono da empresa e só para ele (ou superadmin); (2) a empresa vem do token, nunca de argumento — `business_id` no pedido é ignorado; (3) dono da empresa 1 nunca vê dado da 2, em nenhuma das tools, e cartão de outra empresa é "não encontrado"; (4) nenhuma tool muda linha alguma, provado por retrato das tabelas antes e depois; (5) cada cartão tem link absoluto para a tela do motor; (6) guia em português para o dono ligar o Claude.
+
+### US-COPI-153 · Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2**
+
+> owner: maiara · priority: p2 · estimate: 4h · status: todo · type: story
+> blocked_by: US-COM-035
+
+Regra 4 da decisão aceita `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md` (#12388), seção "Onde o aviso aparece".
+
+**Implementado em:** _pendente_ — US aberta: o motor de decisões recebe avisos de outros módulos, mas nenhum trata de compra ligada ao produto errado; depende da marca da US-COM-035.
+
+- Um cartão por empresa (nunca um por item) na aba Decisões: "N itens de compra vieram ligados a um produto que parece errado. Quer conferir?".
+- Lê a mesma marca "a conferir" da compra: conferiu em um lugar, some do outro.
+- Abre a lista começando pelos produtos que ainda são comprados.
+- O cliente pode dispensar o cartão. A Jana não corrige sozinha.
+- Teste: cartão só da empresa da sessão; zero itens = sem cartão.

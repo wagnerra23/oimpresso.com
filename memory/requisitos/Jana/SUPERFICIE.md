@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 643 arquivos em 19 papéis.
+**Total mapeado:** 662 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -46,7 +46,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 106
+## Services — 109
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -115,8 +115,11 @@ module: Jana
 - [WeeklyDigestService.php](../../../Modules/Jana/Services/MemoriaAutonoma/WeeklyDigestService.php)
 - [GabaritoEvaluator.php](../../../Modules/Jana/Services/Metricas/GabaritoEvaluator.php)
 - [MetricasApurador.php](../../../Modules/Jana/Services/Metricas/MetricasApurador.php)
+- [DesfazerAoLado.php](../../../Modules/Jana/Services/Modulos/DesfazerAoLado.php)
+- [EncontrarAoLado.php](../../../Modules/Jana/Services/Modulos/EncontrarAoLado.php)
 - [FichasAoLado.php](../../../Modules/Jana/Services/Modulos/FichasAoLado.php)
 - [ModulosConectados.php](../../../Modules/Jana/Services/Modulos/ModulosConectados.php)
+- [MudouAoLado.php](../../../Modules/Jana/Services/Modulos/MudouAoLado.php)
 - [PesoRealService.php](../../../Modules/Jana/Services/Peso/PesoRealService.php)
 - [RelevanciaMetaInferer.php](../../../Modules/Jana/Services/Peso/RelevanciaMetaInferer.php)
 - [RetentionPurgeService.php](../../../Modules/Jana/Services/Privacy/RetentionPurgeService.php)
@@ -331,7 +334,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 25
+## Componentes / apoio de tela — 29
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -350,12 +353,16 @@ module: Jana
 - [MetaCard.tsx](../../../resources/js/Pages/Jana/_components/MetaCard.tsx)
 - [AbasDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/AbasDoLado.tsx)
 - [AjustesDosModulos.tsx](../../../resources/js/Pages/Jana/_components/unica/AjustesDosModulos.tsx)
+- [ArtefatosDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/ArtefatosDaJana.tsx)
 - [AvisoDeTermino.tsx](../../../resources/js/Pages/Jana/_components/unica/AvisoDeTermino.tsx)
+- [AvisosDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/AvisosDaJana.tsx)
 - [DecisaoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DecisaoNaConversa.tsx)
+- [DesfazerNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DesfazerNaConversa.tsx)
 - [FaixaIaFora.tsx](../../../resources/js/Pages/Jana/_components/unica/FaixaIaFora.tsx)
 - [FichaAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/FichaAoLado.tsx)
 - [MolduraDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx)
 - [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
+- [PlanoDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/PlanoDaJana.tsx)
 - [TarefasDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefasDaJana.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)
 
@@ -381,9 +388,9 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 214
+## Testes (Pest) — 223
 
-- 52 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 61 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 13 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
@@ -410,7 +417,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 115
+## Demais arquivos (manifestos, docs, assets e misc) — 118
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -428,6 +435,7 @@ module: Jana
 - [SugestoesMetasAgent.php](../../../Modules/Jana/Ai/Agents/SugestoesMetasAgent.php)
 - [WeeklyDigestAgent.php](../../../Modules/Jana/Ai/Agents/WeeklyDigestAgent.php)
 - [PromptCacheConfig.php](../../../Modules/Jana/Ai/Cache/PromptCacheConfig.php)
+- [AbrirAoLadoTool.php](../../../Modules/Jana/Ai/Tools/Abrir/AbrirAoLadoTool.php)
 - [InadimplenciaTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/InadimplenciaTool.php)
 - [NfeStatusTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/NfeStatusTool.php)
 - [OportunidadesTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/OportunidadesTool.php)
@@ -516,11 +524,13 @@ module: Jana
 - [metaFormat.ts](../../../resources/js/Pages/Jana/_components/metaFormat.ts)
 - [registrosDaResposta.ts](../../../resources/js/Pages/Jana/_components/registrosDaResposta.ts)
 - [abas.ts](../../../resources/js/Pages/Jana/_components/unica/abas.ts)
+- [comandosDoCampo.ts](../../../resources/js/Pages/Jana/_components/unica/comandosDoCampo.ts)
 - [lado.ts](../../../resources/js/Pages/Jana/_components/unica/lado.ts)
 - [motor.ts](../../../resources/js/Pages/Jana/_components/unica/motor.ts)
 - [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)
 - [planilha.ts](../../../resources/js/Pages/Jana/_components/unica/planilha.ts)
 - [quandoParou.ts](../../../resources/js/Pages/Jana/_components/unica/quandoParou.ts)
+- [rascunhoAoSair.ts](../../../resources/js/Pages/Jana/_components/unica/rascunhoAoSair.ts)
 - [telaDoLado.ts](../../../resources/js/Pages/Jana/_components/unica/telaDoLado.ts)
 - [terminadas.ts](../../../resources/js/Pages/Jana/_components/unica/terminadas.ts)
 - [useBuscaNasConversas.ts](../../../resources/js/Pages/Jana/_components/unica/useBuscaNasConversas.ts)

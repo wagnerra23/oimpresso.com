@@ -16,7 +16,7 @@ uses(Tests\TestCase::class);
  */
 const OGL_TABELAS = [
     'contacts' => ['business_id', 'name'],
-    'comvis_orcamentos' => ['business_id', 'numero', 'contato_id', 'status', 'total', 'data_emissao', 'data_validade', 'deleted_at'],
+    'comvis_orcamentos' => ['business_id', 'numero', 'contato_id', 'status', 'total', 'data_emissao', 'data_validade', 'data_prazo', 'deleted_at'],
     'comvis_orcamento_itens' => ['business_id', 'orcamento_id', 'descricao', 'area_m2', 'ordem'],
 ];
 
@@ -40,9 +40,9 @@ beforeEach(function () {
 
     DB::table('contacts')->insert([['id' => 5, 'business_id' => 98, 'name' => 'Cliente Fictício'], ['id' => 6, 'business_id' => 99, 'name' => 'Cliente da 99']]);
     $orc = ['business_id' => 98, 'contato_id' => 5, 'status' => 'enviado', 'total' => '1234.50', 'data_emissao' => '2026-12-10',
-        'data_validade' => '2026-12-25', 'deleted_at' => null];
+        'data_validade' => '2026-12-25', 'data_prazo' => null, 'deleted_at' => null];
     DB::table('comvis_orcamentos')->insert([
-        ['id' => 1, 'numero' => 'ORC-2026-00012'] + $orc,
+        ['id' => 1, 'numero' => 'ORC-2026-00012', 'data_prazo' => '2026-12-20'] + $orc,
         ['id' => 2, 'numero' => 'ORC-2026-00013', 'business_id' => 99, 'contato_id' => 6] + $orc,
         ['id' => 3, 'numero' => 'ORC-2026-00014', 'deleted_at' => '2026-12-11 10:00:00'] + $orc,
         // Cliente de outra empresa ligado por engano: o nome não vaza.
@@ -88,7 +88,7 @@ function oglAbrir(int $id, User $u, int $empresa = 98): ?array
     return app(FichasAoLado::class)->abrir($u, $empresa, 'orcamento_grafica', $id)?->paraTela();
 }
 
-it('UC-JUNICA-30: o orçamento da gráfica mostra cliente, itens, m², valor, datas e situação, com link para reabrir', function () {
+it('UC-JUNICA-30: o orçamento da gráfica mostra cliente, itens, m², valor, datas, prazo e situação, com link para reabrir', function () {
     $f = oglAbrir(1, oglUsuario('comvis.orcamento.view'));
 
     expect($f['titulo'])->toBe('Orçamento 2026-00012')
@@ -96,7 +96,7 @@ it('UC-JUNICA-30: o orçamento da gráfica mostra cliente, itens, m², valor, da
         ->and($f['href'])->toBe('/comunicacao-visual?orcamento=1')
         ->and(array_column($f['campos'], 'valor', 'chave'))->toBe([
             'cliente' => 'Cliente Fictício', 'item' => 'Lona fachada e mais 1 item', 'area' => '7,50 m²', 'valor' => 'R$ 1.234,50',
-            'data' => '10/12/2026', 'validade' => '25/12/2026', 'situacao' => 'Enviado ao cliente',
+            'data' => '10/12/2026', 'validade' => '25/12/2026', 'prazo' => '20/12/2026', 'situacao' => 'Enviado ao cliente',
         ]);
 });
 

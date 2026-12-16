@@ -39,7 +39,7 @@ steps:
 ### Seis mudanças aprovadas em 2026-12-14 (uso como o Claude Duet)
 
 [W]: "Sim, aprovo as seis". Estão no protótipo e na tela do sistema (`/ia/unica`, chave desligada), menos
-"Prontos", que entra na etapa 6. O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
+"Prontos", que entra na etapa 6 (em 2026-12-16 [W] trocou o nome para **Artefatos**; Arquivos não, que é nome de módulo). O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
 
 1. Abre com uma mensagem curta. Caixa, agenda, metas e o que foi feito à noite só aparecem se a pessoa pedir.
 2. A decisão é uma mensagem da Jana, uma por vez, com **Sim**, **Editar** e **Depois**. "Não fazer" fica dentro
@@ -47,7 +47,7 @@ steps:
 3. Tarefas tem duas listas, **Com você** e **Com a Jana**. Agenda, sugestões e adiadas ficam recolhidas.
 4. Quando termina, ela avisa na conversa com o arquivo. A mensagem entra abaixo da decisão aberta, para o botão
    Sim não mudar de lugar, e não apaga o que a pessoa está escrevendo.
-5. A barra tem Tarefas, Prontos e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
+5. A barra tem Tarefas, Artefatos (era Prontos) e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
    por Ajustes.
 6. No celular ficam só a conversa, o campo de escrever e um ícone, que abre o resto.
 
@@ -83,7 +83,7 @@ A Jana tem cinco partes. Função nova entra em uma delas; não se cria sexta pa
 |---|---|---|---|
 | **Conversa** | Quero falar ou pedir | Resumo da manhã, cartão para decidir, histórico, assuntos | `Pages/Jana/Chat` e conversa do motor |
 | **Tarefas** | O que está andando? | Precisa de você, em andamento, rotinas e lembretes | `Pages/Forja/Motor/Index` e `Tarefas` |
-| **Prontos** | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
+| **Artefatos** (era Prontos) | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
 | **Metas** | Como estou indo? | Metas, números do negócio, alerta que não pede ação | `Pages/Jana/Index` e `Alertas` |
 | **Ajustes** | O que ela sabe e pode fazer? | Pausa, o que faz sozinha, regras por cliente, memória, jeito de escrever, avisos | `Pages/Jana/Memoria` e seções de `Motor/Index` |
 
@@ -110,7 +110,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 1. É dado ou regra de outro módulo (preço, título, OS)? Fica nele; a Jana só mostra e pede.
 2. A pessoa precisa dizer sim? É cartão na Conversa, e aparece em Tarefas.
 3. Acontece sem ela olhar? É rotina, em Tarefas.
-4. É resultado para abrir depois? Prontos.
+4. É resultado para abrir depois? Artefatos.
 5. É número para acompanhar? Metas.
 6. Muda o jeito de a Jana agir? Ajustes.
 
@@ -145,7 +145,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
 | Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
-| Prontos com versões | Não existe | Tabela, versões e editor |
+| Artefatos com versões | Não existe | Tabela, versões e editor |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
 
@@ -161,7 +161,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 4. **Telas ao lado.** Título, cliente, OS, venda e produto; caixa da semana; agenda; busca nas conversas.
 5. **O sim que executa.** Aviso de atraso, orçamento parado e recompra; nota; aprovação de pagamento;
    pedido de compra. Um PR por ação, cada um com chave. Preço depende de decisão de [W].
-6. **Guardar e organizar.** Prontos com versões; assuntos com memória própria; "depois" com data.
+6. **Guardar e organizar.** Artefatos com versões; assuntos com memória própria; "depois" com data.
 7. **Pedir de outro jeito.** Orçamento pela conversa; foto de nota; gráfico; voz.
 8. **Troca.** Empresa 1 por 7 dias; depois `/ia` abre a tela única e as abas antigas redirecionam.
 
@@ -281,6 +281,13 @@ possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não p
 
 **Regressão que defende:** abrir registro de outra empresa, ou a Jana "adivinhar" um registro quando havia dúvida.
 
+> 2026-12-15: entregue para a OS da gráfica (contrato em `TelaUnica.casos.md`). Cada módulo diz como achar o tipo
+> dele pela tag `jana.encontra-ao-lado`; os outros tipos entram um por PR.
+> 2026-12-15: o registro pedido abre direto em "Tela"; o aberto por botão segue no "Resumo".
+> 2026-12-15: a venda também (pelo número ou pelo cliente, com a regra da lista de Pedidos).
+> 2026-12-15: o cliente também (pelo nome, com "só os próprios").
+> 2026-12-15: o orçamento da gráfica também (pelo número ou pelo cliente).
+
 #### UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Construído: "Resumo | Tela" no registro ao lado (contrato em `TelaUnica.casos.md`). Falta por tela, na etapa 3:
 caber em cerca de 45% de uma tela de 1280px e o teste que a tela já tem rodar também no modo lateral.
@@ -301,6 +308,8 @@ rascunho aberto pergunta antes.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
+> **2026-12-15:** a etapa da OS e o prazo do orçamento da gráfica entregues. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-34).
+
 #### UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
 **Aceite:** O rascunho passa pela mesma regra da tela para a pessoa da sessão: campo que ela não pode editar não é
 preenchido, e a Jana diz que esse ela não pode mudar. Registro de outra empresa nunca abre. A permissão é conferida
@@ -316,17 +325,36 @@ pede para salvar de novo. Envio a cliente nunca sai do salvar sem dizer isso no 
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
+> **2026-12-15:** começado pelo orçamento novo da gráfica. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-36).
+
 #### UC-JUNICA-37 — Outro mudou o registro enquanto o rascunho esperava
 **Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: a tela mostra
 o que mudou e pede para refazer o rascunho sobre o registro novo.
 
 **Regressão que defende:** apagar sem aviso a mudança de um colega.
 
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o `POST /comunicacao-visual/api/os/{id}/etapa` com o id do rascunho
+confere, sob a trava da OS, que a etapa ainda é a de onde a Jana partiu; se não for, responde 409 com o que mudou e não
+grava. A ficha recarrega e mostra o rascunho vencido.
+
 #### UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
 **Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar (como a mensagem hoje,
 5 min). Onde não há volta (nota emitida, mensagem enviada), o botão Salvar diz isso antes.
 
 **Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
+
+> **2026-12-15:** o prazo do orçamento da gráfica ganhou "Desfazer" por 5 minutos, quando o Salvar mudou só o prazo. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-38).
+
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o contrato `PreencheAoLado` ganhou `sem_volta` por campo. A etapa
+da OS só avança pela tela, então leva a frase, que a Jana diz e a ficha mostra acima do Salvar. "Desfazer" na conversa
+fica para o primeiro registro cuja tela saiba voltar.
+
+_2026-12-16 · "Desfazer" na conversa:_ contrato novo `DesfazAoLado` (par do `PreencheAoLado`, mesmo `tipo`). O
+primeiro é o prazo do orçamento da gráfica: a resposta do `mudou-ao-lado` traz a oferta e
+`POST /ia/unica/conversas/{id}/desfazer-ao-lado` volta pelo mesmo caminho da calculadora.
+Pegadinha: o desfazer mora numa classe própria (`DesfazPrazoDoOrcamentoAoLado`), não na que preenche.
+As duas interfaces declaram a constante `TAG`, e uma classe que implementa as duas dá erro fatal ao
+carregar (o processo do Pest morre sem mensagem).
 
 #### UC-JUNICA-39 — O cartão fica para o que não tem tela
 **Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
@@ -335,8 +363,17 @@ o que mudou e pede para refazer o rascunho sobre o registro novo.
 
 **Regressão que defende:** dois jeitos de confirmar a mesma mudança.
 
+> **2026-12-15:** entregue. O orçamento pela conversa abre a calculadora preenchida ao lado no lugar do cartão; o caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-39).
+
+_2026-12-15 · primeira metade:_ a calculadora da gráfica abre preenchida por um rascunho da Jana
+(`/comunicacao-visual?rascunho={id}`, tipo `orcamento_grafica_novo`), com o preço por m² do cadastro de agora; o
+Salvar é o de sempre e fecha o rascunho. A segunda metade troca o cartão do UC-JUNICA-28 por esse rascunho aberto ao
+lado, depois da medição da calculadora a 576px.
+
 #### UC-JUNICA-40 — No celular a tela cobre a conversa
 **Aceite:** Estreito, a tela ao lado abre por cima da conversa, que continua viva por baixo; "Voltar à conversa" não
 perde o rascunho.
 
 **Regressão que defende:** a tela espremida ao lado da conversa num celular.
+
+> **2026-12-15:** entregue. O caso vivo, com o botão "Tela" que volta à tela escondida, está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-40).

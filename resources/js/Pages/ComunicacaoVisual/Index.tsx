@@ -30,7 +30,7 @@
  * TODO (quando o cliente piloto CV ativar — ADR 0105):
  *  - Anexar o PDF direto no WhatsApp (hoje vai o link, e a página do link tem o PDF).
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, FolderOpen, CheckCircle2, Paperclip, X, Send, Copy, Download } from 'lucide-react';
 
@@ -141,7 +141,49 @@ interface Props {
   podeVerCusto?: boolean;
   orcamento?: OrcamentoTela | null;
   orcamentoAusente?: boolean;
+  /** UC-JUNICA-39: orçamento novo que a Jana preencheu pela conversa, à espera do Salvar. */
+  rascunhoJana?: RascunhoJana | null;
+  /** UC-JUNICA-34: prazo que a Jana preencheu neste orçamento gravado, à espera do Salvar. */
+  rascunhoPrazo?: RascunhoPrazo | null;
   recentes?: OrcamentoResumo[];
+}
+
+/**
+ * O prazo e o desconto que a Jana preencheu (PrazoDoOrcamentoAoLado::paraTela). `de`/`para` são o prazo (null quando
+ * ela só preencheu o desconto); `desconto` em reais. `vencido`: o prazo ou o desconto gravado mudou depois.
+ */
+/** UC-JUNICA-38: depois de salvar o prazo da Jana, o servidor diz se dá para voltar e até quando. */
+interface DesfazerPrazo {
+  rascunho: number;
+  ate: string;
+  rotulo: string;
+}
+
+export interface RascunhoPrazo {
+  id: number;
+  motivo: string | null;
+  de: string | null;
+  para: string | null;
+  para_rotulo: string | null;
+  desconto?: { de: number; para: number } | null;
+  /** Peças que a Jana mudou: posição na calculadora (1 é a primeira), coluna e antes → depois. */
+  itens?: Array<{ posicao: number; campo: 'quantidade' | 'largura_m' | 'altura_m'; de: number; para: number }>;
+  vencido: boolean;
+}
+
+const NOME_DA_MEDIDA = { quantidade: 'quantidade', largura_m: 'largura', altura_m: 'altura' } as const;
+
+/** "1,5 m" para medida, "10" para quantidade. */
+function rotuloDaMedida(campo: keyof typeof NOME_DA_MEDIDA, v: number): string {
+  return campo === 'quantidade' ? String(v) : `${NUM.format(v)} m`;
+}
+
+/** O orçamento que a Jana preencheu (OrcamentoNovoDaJana::paraTela): preço por m² do cadastro de agora. */
+export interface RascunhoJana {
+  id: number;
+  motivo: string | null;
+  cliente: ClienteTela | null;
+  itens: OrcamentoTela['itens'];
 }
 
 /** Status em que o orçamento reaberto ainda grava (espelha OrcamentoController::EDITAVEIS). */
@@ -213,6 +255,13 @@ function itemDoOrcamento(i: OrcamentoTela['itens'][number]): ItemUI {
 
 /** Chamada às APIs do módulo; erro vira Error com a mensagem do servidor em PT-BR.
  *  FormData vai como multipart (o navegador põe o boundary); o resto, JSON. */
+/** Erro da API com o status e o corpo: o Salvar do rascunho da Jana lê o 409 de valor mudado (UC-JUNICA-36). */
+class ErroDaApi extends Error {
+  constructor(message: string, readonly status: number, readonly dados: Record<string, unknown> | null) {
+    super(message);
+  }
+}
+
 async function chamarApi(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: unknown): Promise<unknown> {
   const csrf =
     (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
@@ -229,9 +278,11 @@ async function chamarApi(method: 'POST' | 'PUT' | 'DELETE', url: string, body?: 
   });
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(
+    throw new ErroDaApi(
       (data && (data.message as string)) ||
         `Não consegui falar com o servidor agora (erro ${res.status}). Confira as medidas e tente de novo.`,
+      res.status,
+      data,
     );
   }
   return data;
@@ -313,13 +364,28 @@ export default function Index({
   podeVerCusto = false,
   orcamento = null,
   orcamentoAusente = false,
+  rascunhoJana = null,
+  rascunhoPrazo = null,
   recentes,
 }: Props) {
+  // UC-JUNICA-39: sem orçamento reaberto, o rascunho da Jana preenche a calculadora; nada é gravado até o Salvar.
+  const daJana = orcamento ? null : rascunhoJana;
+  const [rascunho, setRascunho] = useState<RascunhoJana | null>(daJana);
+  // UC-JUNICA-34/36: as peças que a Jana mudou (rascunho não vencido) já vêm na calculadora; o total é a conta de sempre.
+  const pecasDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? (rascunhoPrazo.itens ?? []) : [];
   const [itens, setItens] = useState<ItemUI[]>(() =>
-    orcamento && orcamento.itens.length > 0 ? orcamento.itens.map(itemDoOrcamento) : [novoItem()],
+    orcamento && orcamento.itens.length > 0
+      ? orcamento.itens.map(itemDoOrcamento).map((item, idx) =>
+          pecasDaJana.filter((p) => p.posicao === idx + 1).reduce((i, p) => ({ ...i, [p.campo]: p.para }), item),
+        )
+      : daJana && daJana.itens.length > 0
+        ? daJana.itens.map(itemDoOrcamento)
+        : [novoItem()],
   );
   const [extras, setExtras] = useState(orcamento?.extras ?? 0); // outros acréscimos (o que não é peça, acabamento, instalação ou entrega)
-  const [desconto, setDesconto] = useState(orcamento?.desconto ?? 0);
+  // UC-JUNICA-34/36: o desconto da Jana (rascunho não vencido) já vem no campo; o total sai da conta de sempre.
+  const descontoDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? (rascunhoPrazo.desconto ?? null) : null;
+  const [desconto, setDesconto] = useState(descontoDaJana?.para ?? orcamento?.desconto ?? 0);
   // UC-CVACB-02: instalação e entrega com campo próprio (antes iam misturadas no campo manual).
   const [instalacao, setInstalacao] = useState(orcamento?.custo_instalacao ?? 0);
   const [entrega, setEntrega] = useState(orcamento?.custo_entrega ?? 0);
@@ -330,7 +396,20 @@ export default function Index({
   const [salvo, setSalvo] = useState<{ id: number; numero: string; status: string } | null>(
     orcamento ? { id: orcamento.id, numero: orcamento.numero, status: orcamento.status } : null,
   );
-  const [alterado, setAlterado] = useState(false);
+  // UC-JUNICA-34: o prazo da Jana já vem na tela (não vencido) e conta como mudança a salvar.
+  const prazoDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? rascunhoPrazo : null;
+  const [rascunhoDoPrazo, setRascunhoDoPrazo] = useState<RascunhoPrazo | null>(orcamento ? rascunhoPrazo : null);
+  const [alterado, setAlterado] = useState(prazoDaJana !== null);
+  const [desfazerPrazo, setDesfazerPrazo] = useState<DesfazerPrazo | null>(null);
+  const [desfeito, setDesfeito] = useState<string | null>(null);
+  // O botão some quando o tempo acaba; depois disso o servidor também recusa.
+  useEffect(() => {
+    if (!desfazerPrazo) return;
+    const falta = Date.parse(desfazerPrazo.ate) - Date.now();
+    // setTimeout aceita até ~24 dias; acima disso dispara na hora.
+    const t = setTimeout(() => setDesfazerPrazo(null), Math.min(Math.max(0, falta), 2_147_483_647));
+    return () => clearTimeout(t);
+  }, [desfazerPrazo]);
   const [salvando, setSalvando] = useState(false);
   // UC-FLX-01: aprovar cria a OS. Dois passos na mesma linha (sem diálogo): aprovar não volta atrás.
   const [osCriada, setOsCriada] = useState<string | null>(orcamento?.os?.numero ?? null);
@@ -343,9 +422,9 @@ export default function Index({
   const [gerandoLink, setGerandoLink] = useState(false);
   const [linkCopiado, setLinkCopiado] = useState(false);
   // UC-CVCLI-02: cliente do orçamento — vai como contato_id e dá o número ao "Abrir no WhatsApp".
-  const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? null);
+  const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? daJana?.cliente ?? null);
   // UC-CVPRZ-01: prazo de entrega prometido ao cliente; vai como data_prazo e vira o prazo da OS.
-  const [prazo, setPrazo] = useState<string>(orcamento?.data_prazo ?? '');
+  const [prazo, setPrazo] = useState<string>(prazoDaJana?.para ?? orcamento?.data_prazo ?? '');
 
   function escolherCliente(c: CustomerSearchResult | null) {
     setCliente(c ? { id: c.id, nome: c.text, celular: c.mobile ?? null } : null);
@@ -475,17 +554,18 @@ export default function Index({
 
   // Confere no servidor (authoritative): o backend recalcula área/subtotal/total
   // e respeita business_id. Se bater com o preview local, dá confiança pra Larissa.
-  // Devolve se conferiu: "Salvar" confere antes de gravar e só grava se a conferência passou.
-  async function conferirNoServidor(): Promise<boolean> {
+  // Devolve o cálculo conferido (ou null): "Salvar" confere antes de gravar e só grava se a conferência passou.
+  async function conferirNoServidor(): Promise<ServerResult | null> {
     setConferindo(true);
     setErro(null);
     setConferido(null);
     try {
-      setConferido((await chamarApi('POST', '/comunicacao-visual/api/calcular', montarPayload())) as ServerResult);
-      return true;
+      const resultado = (await chamarApi('POST', '/comunicacao-visual/api/calcular', montarPayload())) as ServerResult;
+      setConferido(resultado);
+      return resultado;
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao conferir no servidor.');
-      return false;
+      return null;
     } finally {
       setConferindo(false);
     }
@@ -565,22 +645,92 @@ export default function Index({
     }
   }
 
+  // UC-JUNICA-39: descartar fecha o rascunho da Jana (rota da conversa) e esvazia a calculadora.
+  async function descartarRascunho() {
+    if (!rascunho) return;
+    setErro(null);
+    try {
+      await chamarApi('POST', `/ia/unica/rascunhos/${rascunho.id}/descartar`);
+      setRascunho(null);
+      setItens([novoItem()]);
+      setCliente(null);
+      setConferido(null);
+      window.history.replaceState(window.history.state, '', '/comunicacao-visual');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para descartar agora.');
+    }
+  }
+
+  // UC-JUNICA-34: descartar o que a Jana preencheu fecha o rascunho e volta o prazo e o desconto gravados.
+  async function descartarPrazo() {
+    if (!rascunhoDoPrazo) return;
+    setErro(null);
+    try {
+      await chamarApi('POST', `/ia/unica/rascunhos/${rascunhoDoPrazo.id}/descartar`);
+      if (!rascunhoDoPrazo.vencido) {
+        setPrazo(orcamento?.data_prazo ?? '');
+        if (rascunhoDoPrazo.desconto) setDesconto(orcamento?.desconto ?? 0);
+        const pecas = rascunhoDoPrazo.itens ?? [];
+        if (pecas.length > 0) {
+          setItens((prev) =>
+            prev.map((item, idx) =>
+              pecas.filter((p) => p.posicao === idx + 1).reduce((i, p) => ({ ...i, [p.campo]: p.de }), item),
+            ),
+          );
+        }
+      }
+      setRascunhoDoPrazo(null);
+      setConferido(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para descartar agora.');
+    }
+  }
+
+  // UC-JUNICA-38: volta o prazo de antes do Salvar (só o prazo; o servidor confere tempo, pessoa e prazo de agora).
+  async function desfazerOPrazo() {
+    if (!desfazerPrazo || !salvo) return;
+    setErro(null);
+    try {
+      const data = (await chamarApi('POST', `/comunicacao-visual/api/orcamentos/${salvo.id}/desfazer-jana`, {
+        rascunho: desfazerPrazo.rascunho,
+      })) as { data_prazo: string | null; message: string };
+      setPrazo(data.data_prazo ?? '');
+      setDesfeito(data.message);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para desfazer agora.');
+    } finally {
+      setDesfazerPrazo(null);
+    }
+  }
+
   // Grava o orçamento: POST na 1ª vez, PUT no reaberto. O servidor recalcula tudo de novo e o
   // número fica o mesmo. A URL passa a ter ?orcamento={id}, então recarregar reabre o mesmo.
   async function salvarOrcamento() {
     // UC-CVSAL-07: sem conferência na tela, "Salvar" confere primeiro (mesmo payload, mesmo
     // cálculo do servidor) e só grava se ela passou. A pessoa vê o total oficial e não precisa do
     // clique a mais em "Conferir no servidor" (atrito T4 da medição por tarefa, 2026-12-14).
-    if (!conferido && !(await conferirNoServidor())) return;
+    const visto = conferido ?? (await conferirNoServidor());
+    if (!visto) return;
     setSalvando(true);
     setErro(null);
     try {
       const data = (await chamarApi(
         salvo ? 'PUT' : 'POST',
         salvo ? `/comunicacao-visual/api/orcamentos/${salvo.id}` : '/comunicacao-visual/api/orcamentos',
-        montarPayload(),
-      )) as { id: number; numero: string; status: string };
+        // UC-JUNICA-39: o 1º Salvar leva o id do rascunho da Jana, que o servidor fecha.
+        // UC-JUNICA-36: e o total que a tela mostrou; se o servidor calcular outro, nada é gravado.
+        // UC-JUNICA-34: no reaberto, o Salvar leva o rascunho do prazo da Jana (não vencido), que o servidor fecha.
+        !salvo && rascunho
+          ? { ...montarPayload(), rascunho: rascunho.id, total_mostrado: visto.total }
+          : salvo && rascunhoDoPrazo && !rascunhoDoPrazo.vencido
+            ? { ...montarPayload(), rascunho: rascunhoDoPrazo.id, total_mostrado: visto.total }
+            : montarPayload(),
+      )) as { id: number; numero: string; status: string; desfazer?: DesfazerPrazo };
       setSalvo({ id: data.id, numero: data.numero, status: data.status });
+      setDesfazerPrazo(data.desfazer ?? null);
+      setDesfeito(null);
+      setRascunho(null);
+      if (rascunhoDoPrazo && !rascunhoDoPrazo.vencido) setRascunhoDoPrazo(null);
       setAlterado(false);
       // UC-CVACE-04: salvar fecha o link aberto no servidor; o antigo não pode continuar na tela.
       setLinkCliente(null);
@@ -588,6 +738,10 @@ export default function Index({
       window.history.replaceState(window.history.state, '', `/comunicacao-visual?orcamento=${data.id}`);
       router.reload({ only: ['recentes'] });
     } catch (e) {
+      // UC-JUNICA-36: o valor mudou entre mostrar e salvar; a tela passa a mostrar o novo cálculo.
+      if (e instanceof ErroDaApi && e.status === 409 && e.dados?.recalculado) {
+        setConferido(e.dados.recalculado as ServerResult);
+      }
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao salvar o orçamento.');
     } finally {
       setSalvando(false);
@@ -648,6 +802,109 @@ export default function Index({
           </CardHeader>
 
           <CardContent className="space-y-3">
+            {rascunho && !salvo && (
+              <div data-contract="rascunho-jana" className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                <p className="font-medium">A Jana preencheu este orçamento, falta você conferir e salvar</p>
+                {rascunho.motivo && <p className="text-muted-foreground">{rascunho.motivo}</p>}
+                <p className="text-muted-foreground">
+                  Nada foi gravado. O preço por m² é o do cadastro; confira as peças e toque em Salvar orçamento.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={descartarRascunho}>
+                  Descartar
+                </Button>
+              </div>
+            )}
+
+            {rascunhoDoPrazo && salvo && editavel && (
+              <div data-contract="rascunho-prazo-jana" className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                {rascunhoDoPrazo.vencido ? (
+                  <>
+                    {rascunhoDoPrazo.desconto ? (
+                      <>
+                        <p className="font-medium">O orçamento mudou depois que a Jana preencheu</p>
+                        <p className="text-muted-foreground">
+                          A Jana tinha sugerido o desconto de {BRL.format(rascunhoDoPrazo.desconto.para)}, mas o orçamento gravado já é
+                          outro. Nada foi trocado.
+                        </p>
+                      </>
+                    ) : (rascunhoDoPrazo.itens ?? []).length > 0 ? (
+                      <>
+                        <p className="font-medium">O orçamento mudou depois que a Jana preencheu</p>
+                        <p className="text-muted-foreground">
+                          A Jana tinha sugerido mudar as peças, mas as peças gravadas já são outras. Nada foi trocado.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-medium">O prazo mudou depois que a Jana preencheu</p>
+                        <p className="text-muted-foreground">
+                          A Jana tinha sugerido {rascunhoDoPrazo.para_rotulo}, mas o prazo gravado já é outro. Nada foi trocado.
+                        </p>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {rascunhoDoPrazo.para_rotulo && (
+                      <p className="font-medium">
+                        A Jana preencheu o prazo: de {rascunhoDoPrazo.de ? rascunhoDoPrazo.de.split('-').reverse().join('/') : 'sem prazo'} para{' '}
+                        {rascunhoDoPrazo.para_rotulo}
+                      </p>
+                    )}
+                    {rascunhoDoPrazo.desconto && (
+                      <div data-contract="rascunho-desconto-jana">
+                        <p className="font-medium">
+                          A Jana preencheu o desconto: de {BRL.format(rascunhoDoPrazo.desconto.de)} para {BRL.format(rascunhoDoPrazo.desconto.para)}
+                        </p>
+                        <p>
+                          O total vai de {BRL.format(orcamento?.total ?? 0)} para {BRL.format(conferido?.total ?? totalLocal)}.
+                        </p>
+                        <p className="text-muted-foreground">Depois de salvo, o desconto não volta pelo Desfazer.</p>
+                      </div>
+                    )}
+                    {(rascunhoDoPrazo.itens ?? []).length > 0 && (
+                      <div data-contract="rascunho-pecas-jana">
+                        {(rascunhoDoPrazo.itens ?? []).map((p) => (
+                          <p key={`${p.posicao}-${p.campo}`} className="font-medium">
+                            A Jana preencheu a {NOME_DA_MEDIDA[p.campo]} da peça {p.posicao}
+                            {orcamento?.itens[p.posicao - 1]?.descricao ? ` (${orcamento.itens[p.posicao - 1]?.descricao})` : ''}: de{' '}
+                            {rotuloDaMedida(p.campo, p.de)} para {rotuloDaMedida(p.campo, p.para)}
+                          </p>
+                        ))}
+                        <p>
+                          O total vai de {BRL.format(orcamento?.total ?? 0)} para {BRL.format(conferido?.total ?? totalLocal)}.
+                        </p>
+                        <p className="text-muted-foreground">Depois de salvo, a mudança nas peças não volta pelo Desfazer.</p>
+                      </div>
+                    )}
+                    {rascunhoDoPrazo.motivo && <p className="text-muted-foreground">{rascunhoDoPrazo.motivo}</p>}
+                    <p className="text-muted-foreground">Nada foi gravado. Confira e toque em Salvar orçamento.</p>
+                  </>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={descartarPrazo}>
+                  Descartar
+                </Button>
+              </div>
+            )}
+
+            {desfazerPrazo && salvo && (
+              <Inline wrap gap={2} data-contract="desfazer-prazo-jana" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                <p className="flex-1">
+                  Prazo salvo. Dá para voltar atrás até{' '}
+                  {new Date(desfazerPrazo.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={desfazerOPrazo}>
+                  {desfazerPrazo.rotulo}
+                </Button>
+              </Inline>
+            )}
+
+            {desfeito && (
+              <div data-contract="prazo-desfeito-jana" role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
+                {desfeito}
+              </div>
+            )}
+
             {orcamentoAusente && (
               <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 Não achei esse orçamento nesta empresa. A calculadora abriu vazia.

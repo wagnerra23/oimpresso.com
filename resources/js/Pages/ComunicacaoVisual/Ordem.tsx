@@ -68,6 +68,13 @@ export interface ApontamentoOs {
   situacao: 'em_andamento' | 'finalizado' | 'cancelado';
   observacoes: string | null;
 }
+/** Mudança que a Jana preencheu pela conversa e espera a pessoa salvar (UC-JUNICA-34 · UC-CVOSF-09). */
+export interface RascunhoJana {
+  id: number;
+  campos: { campo: string; rotulo: string; de: string; para: string; de_rotulo: string; para_rotulo: string; sem_volta?: string }[];
+  motivo: string | null;
+  vencido: boolean;
+}
 export interface MeuApontamento { id: number; os_id: number; os_numero: string | null; maquina: string | null; iniciado_em: string | null }
 
 interface Props {
@@ -84,6 +91,7 @@ interface Props {
   podeAgendar?: boolean;
   podeApontar?: boolean;
   podeVerOrcamento?: boolean;
+  rascunho?: RascunhoJana | null;
 }
 
 const ROTULO_ETAPA: Record<string, string> = {
@@ -116,6 +124,16 @@ function duracao(seg: number | null): string {
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
+/** Erro da resposta do servidor, com o status: 409 é "o registro mudou" (UC-JUNICA-37). */
+class ErroDoServidor extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function enviar(url: string, corpo: Record<string, unknown>): Promise<void> {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
   const res = await fetch(url, {
@@ -131,7 +149,7 @@ async function enviar(url: string, corpo: Record<string, unknown>): Promise<void
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     const primeiroErro = data?.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;
-    throw new Error(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`);
+    throw new ErroDoServidor(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`, res.status);
   }
 }
 
@@ -149,6 +167,7 @@ export default function Ordem({
   podeAgendar = false,
   podeApontar = false,
   podeVerOrcamento = false,
+  rascunho = null,
 }: Props) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -163,6 +182,8 @@ export default function Ordem({
       router.reload();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu certo agora.');
+      // Um colega mudou a OS (UC-JUNICA-37): recarrega para a ficha mostrar a OS de agora e o rascunho vencido.
+      if (e instanceof ErroDoServidor && e.status === 409) router.reload();
     } finally {
       setOcupado(false);
     }
@@ -193,6 +214,18 @@ export default function Ordem({
             <AlertTitle>Não enviado</AlertTitle>
             <AlertDescription>{erro}</AlertDescription>
           </Alert>
+        )}
+
+        {rascunho && (
+          <RascunhoDaJana
+            rascunho={rascunho}
+            etapaAgora={ROTULO_ETAPA[os.etapa] ?? os.etapa}
+            ocupado={ocupado}
+            onSalvar={(etapa) =>
+              agir(() => enviar(`/comunicacao-visual/api/os/${os.id}/etapa`, { etapa, rascunho: rascunho.id }))
+            }
+            onDescartar={() => agir(() => enviar(`/ia/unica/rascunhos/${rascunho.id}/descartar`, {}))}
+          />
         )}
 
         <Card data-contract="resumo">
@@ -386,6 +419,70 @@ export default function Ordem({
         </Card>
       </div>
     </>
+  );
+}
+
+/**
+ * A Jana preencheu, a pessoa salva (UC-CVOSF-09). Salvar é o mesmo avançar etapa da tela, com o id do
+ * rascunho: a permissão e a regra de etapa são conferidas de novo no servidor. Se a OS mudou depois que a
+ * Jana preencheu, o rascunho está vencido: só dá para descartar e pedir de novo.
+ */
+function RascunhoDaJana({
+  rascunho,
+  etapaAgora,
+  ocupado,
+  onSalvar,
+  onDescartar,
+}: {
+  rascunho: RascunhoJana;
+  etapaAgora: string;
+  ocupado: boolean;
+  onSalvar: (etapa: string) => void;
+  onDescartar: () => void;
+}) {
+  const etapa = rascunho.campos.find((c) => c.campo === 'etapa');
+
+  return (
+    <Alert data-contract="rascunho-jana">
+      <AlertTitle>{rascunho.vencido ? 'A OS mudou depois que a Jana preencheu' : 'A Jana preencheu, falta você salvar'}</AlertTitle>
+      <AlertDescription>
+        <Stack gap={2}>
+          <ul className="text-sm">
+            {rascunho.campos.map((c) => (
+              <li key={c.campo}>
+                {c.rotulo}: {c.de_rotulo} → <strong>{c.para_rotulo}</strong>
+              </li>
+            ))}
+          </ul>
+          {rascunho.motivo && <p className="text-sm text-muted-foreground">{rascunho.motivo}</p>}
+          {/* Dito antes do Salvar (UC-JUNICA-38): o que a tela não sabe desfazer depois de salvo. */}
+          {!rascunho.vencido &&
+            rascunho.campos
+              .filter((c) => c.sem_volta)
+              .map((c) => (
+                <p key={`sem-volta-${c.campo}`} className="text-sm" data-contract="rascunho-sem-volta">
+                  {c.sem_volta}
+                </p>
+              ))}
+          {rascunho.vencido && (
+            <p className="text-sm">
+              Agora a OS está em <strong>{etapaAgora}</strong>. Nada foi gravado. Descarte e peça de novo na conversa,
+              sobre a OS como está agora, se ainda quiser a mudança.
+            </p>
+          )}
+          <Inline wrap gap={2}>
+            {!rascunho.vencido && etapa && (
+              <Button type="button" size="sm" disabled={ocupado} onClick={() => onSalvar(etapa.para)}>
+                Salvar
+              </Button>
+            )}
+            <Button type="button" size="sm" variant="outline" disabled={ocupado} onClick={onDescartar}>
+              Descartar
+            </Button>
+          </Inline>
+        </Stack>
+      </AlertDescription>
+    </Alert>
   );
 }
 

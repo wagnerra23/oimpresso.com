@@ -100,10 +100,20 @@ Route::group(
         Route::post('/unica/rascunhos/{id}/descartar', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'descartarRascunho'])
             ->where(['id' => '[0-9]{1,18}'])
             ->name('jana.unica.rascunho.descartar');
+        // UC-JUNICA-34: dos registros abertos ao lado, os que têm rascunho da Jana sem salvar (pergunta antes de sair).
+        Route::post('/unica/rascunhos/abertos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'rascunhosAbertos'])
+            ->middleware('throttle:60,1')
+            ->name('jana.unica.rascunhos.abertos');
         // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')
             ->name('jana.unica.conversas.busca');
+        // UC-JUNICA-33: salvou na tela ao lado, a conversa recebe a linha do que mudou.
+        Route::post('/unica/conversas/{id}/mudou-ao-lado', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'mudouAoLado'])
+            ->whereNumber('id')->name('jana.unica.mudou-ao-lado');
+        // UC-JUNICA-38: "Desfazer" na conversa, até o tempo que o módulo dá depois do Salvar.
+        Route::post('/unica/conversas/{id}/desfazer-ao-lado', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'desfazerAoLado'])
+            ->whereNumber('id')->middleware('throttle:30,1')->name('jana.unica.desfazer-ao-lado');
 
         // ---- Cockpit — DESATIVADO na onda 3, arquivo removido na onda 4 ------
         // O `ChatController@cockpit` renderizava `Jana/Cockpit`, que responde MOCK

@@ -15,7 +15,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 >
 > **O que isto é:** o módulo `Produto` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Produto/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`products`, `variations`, `product_variations`, `variation_location_details`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 160 arquivos em 9 papéis.
+**Total mapeado:** 161 arquivos em 9 papéis.
 
 ## Controllers — 8
 
@@ -104,7 +104,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [Show.tsx](../../../resources/js/Pages/Produto/Show.tsx)
 - [StockHistory.tsx](../../../resources/js/Pages/Produto/StockHistory.tsx)
 
-## Componentes / apoio de tela — 36
+## Componentes / apoio de tela — 37
 
 - [CadastroDrawer.tsx](../../../resources/js/Pages/Produto/Cadastros/_components/CadastroDrawer.tsx)
 - [EditarSoArmazenagem.tsx](../../../resources/js/Pages/Produto/_components/EditarSoArmazenagem.tsx)
@@ -130,6 +130,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [SecaoCadastro.tsx](../../../resources/js/Pages/Produto/_components/formulario/SecaoCadastro.tsx)
 - [AcoesProduto.tsx](../../../resources/js/Pages/Produto/_components/lista/AcoesProduto.tsx)
 - [AvisoDeOrigem.tsx](../../../resources/js/Pages/Produto/_components/lista/AvisoDeOrigem.tsx)
+- [AvisosAConferir.tsx](../../../resources/js/Pages/Produto/_components/lista/AvisosAConferir.tsx)
 - [CadastroRapido.tsx](../../../resources/js/Pages/Produto/_components/lista/CadastroRapido.tsx)
 - [EstoqueInicial.tsx](../../../resources/js/Pages/Produto/_components/lista/EstoqueInicial.tsx)
 - [FiltrosLista.tsx](../../../resources/js/Pages/Produto/_components/lista/FiltrosLista.tsx)

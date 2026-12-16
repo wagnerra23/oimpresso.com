@@ -1122,6 +1122,30 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 
 ---
 
+## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
+**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um título a receber da empresa
+**Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
+com `lado=1`, no quadro de cerca de 576px ao lado da conversa
+**Então** a lista abre sem o menu do sistema, na lente A receber, com o título encontrado pela busca; a página não
+rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de
+JavaScript nem violação de acessibilidade.
+- **Teste:** `tests/Browser/Financeiro/TituloAoLadoBrowserTest.php` (step advisory "E2E de render · título ao lado"
+  em `visual-regression.yml`), it("UC-FUNI-18 · …").
+- **Âncora:** `Modules/Financeiro/Services/Jana/TituloAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
+- **Status: ⬜** — medição na primeira rodada do CI.
+
+## UC-FUNI-19 · Título a pagar aberto ao lado da conversa `[should]`
+**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um título a pagar da empresa
+**Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=pagar&busca={número}`,
+com `lado=1`, no quadro de cerca de 576px ao lado da conversa
+**Então** a lista abre sem o menu do sistema, na lente A pagar, com o título encontrado pela busca; a página não
+rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de
+JavaScript nem violação de acessibilidade. Mesma tela e mesma medida do UC-FUNI-18, na outra lente.
+- **Teste:** `tests/Browser/Financeiro/TituloAoLadoBrowserTest.php` (step advisory "E2E de render · título ao lado"
+  em `visual-regression.yml`), it("UC-FUNI-19 · …").
+- **Âncora:** `Modules/Financeiro/Services/Jana/TituloAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
+- **Status: ⬜** — medição na primeira rodada do CI.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 > Regra G-2: UC declarado sem teste citando o id = órfão. Itens SEM token de UC até existir teste real.

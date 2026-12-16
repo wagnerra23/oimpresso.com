@@ -108,6 +108,22 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                 'podeVerCusto'      => OrcamentoController::podeVerCusto(),
                 'orcamento'         => $orcamento,
                 'orcamentoAusente'  => $reabrirId > 0 && $orcamento === null,
+                // UC-JUNICA-39: o orçamento novo que a Jana preencheu (`?rascunho={id}`), só de quem cria
+                // orçamento e só o rascunho aberto desta pessoa nesta empresa. Nada é gravado até o Salvar.
+                'rascunhoJana'      => ($businessId !== null && $orcamento === null && (int) $request->query('rascunho', 0) > 0
+                    && (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create')))
+                    ? app(\Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana::class)
+                        ->paraTela((int) $businessId, (int) auth()->id(), (int) $request->query('rascunho'))
+                    : null,
+                // UC-JUNICA-34: o prazo, o desconto e as peças que a Jana preencheu neste orçamento, à espera do Salvar. Só
+                // o rascunho aberto desta pessoa, deste orçamento, e só de quem salva orçamento. `vencido` quando o
+                // prazo ou o desconto gravado mudou depois que a Jana preencheu.
+                'rascunhoPrazo'     => ($businessId !== null && $orcamento !== null
+                    && (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create')))
+                    ? \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::paraTela(
+                        (int) $businessId, (int) auth()->id(), (int) $orcamento['id'], $orcamento['data_prazo'], (float) $orcamento['desconto'], $orcamento['itens'],
+                    )
+                    : null,
                 'recentes'  => Inertia::defer(fn () => ($businessId === null || ! $podeVerOrc)
                     ? []
                     : OrcamentoController::recentes((int) $businessId)),
@@ -180,6 +196,11 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::put('orcamentos/{id}', [OrcamentoController::class, 'update'])
             ->whereNumber('id')
             ->name('comvis.api.orcamentos.update');
+
+        // UC-JUNICA-38: desfazer, até 5 min, o prazo que a Jana preencheu e a pessoa salvou
+        Route::post('orcamentos/{id}/desfazer-jana', [OrcamentoController::class, 'desfazerDaJana'])
+            ->whereNumber('id')
+            ->name('comvis.api.orcamentos.desfazer-jana');
 
         // UC-FLX-01 · US-COMVIS-020: aprovar o orçamento cria a OS sem redigitar (idempotente)
         Route::post('orcamentos/{id}/aprovar', [OrcamentoController::class, 'aprovar'])

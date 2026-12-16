@@ -4,7 +4,7 @@ page: /ia/unica
 component: resources/js/Pages/Jana/TelaUnica.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-15"
+last_validated: "2026-12-16"
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-tela-unica.html
@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 13
+charter_version: 15
 permissao: jana.access
 ---
 
@@ -43,26 +43,65 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
-- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas e Ajustes ficam só com o ícone (Prontos entra na etapa 6); sem abas, com o nome.
+- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas e Ajustes ficam só com o ícone (Artefatos entra na etapa 6); sem abas, com o nome.
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
+- Ctrl+Enter aprova a decisão à vista, fora de campos e do painel ao lado (UC-JUNICA-42).
+- No campo, o dono escreve "pare" e "volte" para pausar e tirar da pausa; "aprova" escrito não aprova, manda tocar no Sim (UC-JUNICA-50).
+- Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
+- No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
+- Em Ajustes, a seção Plano diz o plano da Jana pelo pacote da empresa e o uso do mês; no Pro, contra a franquia que vem do servidor. Sem o Pro, abre ali o comparativo. Sem teste grátis por enquanto (UC-JUNICA-49).
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
+- O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
+- Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
+- Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado, atrás da chave `useJanaArtefatos` (UC-JUNICA-54).
+- "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
+- Em pausa, a conversa diz que a Jana só responde e oferece "Voltar a trabalhar" ali mesmo (UC-JUNICA-53).
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.
 - Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
 - Quando a resposta da Jana fala de um registro (OS, orçamento, cliente, título), a conversa oferece abri-lo ao lado. Os registros vêm do resultado das ferramentas do turno, nunca do texto da IA, e só aparecem os que a pessoa pode abrir. Atrás da chave `useJanaTelasAoLadoNaConversa`.
 - O orçamento da gráfica abre ao lado com cliente, itens, m², valor, data, validade e situação.
 - Até três registros abertos ao lado, em abas na linha do título: abrir de novo leva à aba que existe, a quarta fecha a mais antiga, o X fecha a aba à vista e mostra a vizinha. A barra só aparece com duas ou mais.
+- Trocar de conversa ou fechar a aba com rascunho da Jana sem salvar num registro aberto ao lado pergunta antes; o rascunho fica guardado (UC-JUNICA-34).
 - Enquanto a IA não responde, uma faixa logo abaixo da barra diz que a Jana não consegue responder e desde quando.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
+
+## Etapa 6 — Artefatos e Assuntos (proposta, decide [W])
+
+Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`prontos()`, `doc()`, `ASS`, `sobre()`) e
+RUNBOOK-tela-unica §2 e §4, etapa 6. Os nomes seguem o protótipo; trocar um nome é decisão [W] e muda o protótipo
+junto (foi o que aconteceu com Prontos → Artefatos).
+
+**Artefatos** ("Onde está o que ela fez?"; era "Prontos", trocado por [W] em 2026-12-16; Arquivos não, que é nome de módulo)
+- Entra na barra de cima, entre Tarefas e Ajustes, com a contagem de arquivos novos. Abre ao lado, como os outros.
+- Lista tudo que a Jana terminou, o mais novo primeiro, com "Novo" até a pessoa abrir: o resultado de cada tarefa
+  longa (a planilha que hoje fica no cartão da tarefa) e o que ela montou pela conversa.
+- O arquivo abre ao lado: texto ou tabela, com **Corrigir** (a pessoa edita ali mesmo e salva) e **Pedir uma
+  mudança** (o pedido vai para a conversa e volta como versão nova).
+- Cada correção ou mudança guarda uma versão; a anterior continua consultável. Nada se apaga sozinho.
+- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos.
+- Só o dono vê Artefatos nesta etapa, e só os da empresa da sessão (Tier 0).
+
+**Assuntos** ("conversas por assunto")
+- No ícone de conversas, acima das anteriores, o grupo **Assuntos**, com **Tudo** primeiro e um **+** para criar
+  (nome curto, até 24 letras).
+- Os assuntos de partida vêm dos módulos que a empresa tem (Cobrança, Produção, Vendas, Contas e notas). Cada
+  decisão cai no assunto do módulo dela.
+- Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as
+  perguntas prontas do assunto. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
+- Em Tudo, cada mensagem que pertence a um assunto leva um selo com o nome dele, e o selo abre o assunto.
+- Só o assunto que a pessoa criou tem **Apagar assunto**. Apagar devolve as mensagens para Tudo e apaga a memória
+  daquele assunto, depois de confirmar.
+- Cada pessoa tem os seus assuntos; a memória do assunto é da empresa e da pessoa, nunca passa para outra empresa.
 
 ## Non-Goals
 
 - Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
-- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Não tem Prontos nem assuntos (etapa 6), não tem voz (etapa 7).
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave; não tem voz (etapa 7).
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks
