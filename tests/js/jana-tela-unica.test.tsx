@@ -7,12 +7,13 @@ vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ href, children }: { href: string; children?: React.ReactNode }) => <a href={href}>{children}</a>,
   usePage: () => ({ url: '/ia/unica', props: { errors: {} } }),
-  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn() },
+  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), on: vi.fn(() => () => undefined) },
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, comandos }: {
     pedidoDeFora?: { vez: number; texto: string } | null;
+    comandos?: (texto: string) => string | null;
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
     semResposta?: boolean;
     registrosDaResposta?: (l: { tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]) => React.ReactNode;
@@ -21,6 +22,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
     const [enviadas, setEnviadas] = useState(0);
     const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
     // O `ligadas` do fim do stream, já filtrado pelo chat (o filtro é testado à parte, em registrosDoFim).
+    const [doCampo, setDoCampo] = useState<string | null | undefined>(undefined);
     const [citados, setCitados] = useState<{ tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]>([]);
     const responder = (regs: [string, number, string][]) =>
       setCitados(regs.map(([tipo, id, rotulo]) => ({ tipo, id, rotulo, valor: null, destaque: null })));
@@ -35,6 +37,10 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         <button type="button" onClick={() => abrirSozinho?.({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true })}>
           Resposta que abre a OS
         </button>
+        {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
+          <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
+        ))}
+        <p data-testid="resposta-do-campo">{doCampo === undefined ? 'sem comandos' : doCampo === null ? 'vai para a Jana' : doCampo}</p>
         {citados.length > 0 && registrosDaResposta?.(citados)}
         {fimDaConversa?.(enviadas, pedidos)}
         {pedidoDeFora && <p data-testid="pedido-de-fora">{`${pedidoDeFora.vez}: ${pedidoDeFora.texto}`}</p>}
@@ -637,6 +643,42 @@ describe('tela única da Jana', () => {
     });
   });
 
+  describe('UC-JUNICA-50: comandos no campo', () => {
+    const resposta = () => screen.getByTestId('resposta-do-campo').textContent;
+    const escrever = (t: string) => fireEvent.click(screen.getByRole('button', { name: `Escrever ${t}` }));
+
+    it('UC-JUNICA-50: "pare" põe em pausa pela rota do botão Pausar, e "volte" só tira quando está em pausa', () => {
+      montar(dono);
+      escrever('pare');
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/pausa', { pausado: true }, expect.anything());
+      expect(resposta()).toBe('Parei. Respondo, mas não faço nada sozinha até você mandar voltar.');
+      escrever('volte');
+      expect(resposta()).toBe('Já estou trabalhando.');
+      expect(router.post).toHaveBeenCalledTimes(1);
+      cleanup();
+      montar({ ...dono, emPausa: true });
+      escrever('volte');
+      expect(router.post).toHaveBeenLastCalledWith('/forja/motor/pausa', { pausado: false }, expect.anything());
+      expect(resposta()).toBe('Voltei a trabalhar.');
+    });
+
+    it('UC-JUNICA-50: "aprova" escrito não aprova nada, e o resto vai para a Jana', () => {
+      montar(dono);
+      escrever('aprova');
+      expect(resposta()).toBe('Para aprovar, toque em Sim na mensagem. Assim nada sai por engano.');
+      escrever('quem está devendo?');
+      expect(resposta()).toBe('vai para a Jana');
+      expect(router.post).not.toHaveBeenCalled();
+    });
+
+    it('UC-JUNICA-50: quem não é dono não tem comandos no campo', () => {
+      montar({ ehDono: false });
+      escrever('pare');
+      expect(resposta()).toBe('sem comandos');
+      expect(router.post).not.toHaveBeenCalled();
+    });
+  });
+
   describe('UC-JUNICA-10: ajustes dos módulos', () => {
     const ajuste = (p: object) => ({ chave: 'x', tipo: 'liga', rotulo: 'Ajuste X', valor: false, ajuda: 'Muda o preço.', pedeConfirmacao: false, min: 0, max: 0, opcoes: {}, ...p });
     const abrir = (...ajustes: object[]) => {
@@ -960,7 +1002,8 @@ describe('tela única da Jana', () => {
         // Duas abertas; a última vista era o cliente.
         tocar('Voltar à tela. Abertas: 2');
         expect(await screen.findByRole('complementary', { name: 'Ficha de cliente 5' })).toBeTruthy();
-        expect(f).toHaveBeenCalledTimes(3);
+        // Três fichas; a pergunta dos rascunhos abertos (UC-JUNICA-34) é outra rota.
+        expect(f.mock.calls.filter(([u]) => String(u).startsWith('/ia/unica/ficha/'))).toHaveLength(3);
         // Com a tela à vista, o botão some (ela já está aberta).
         expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
       });

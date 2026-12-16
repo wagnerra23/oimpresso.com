@@ -29,7 +29,8 @@ Lookups necessários (resolvidos via MySQL alvo, biz=N):
                     depois contacts.cpf_cnpj = CNPJ do emitente normalizado
                     fallback: contacts.name = NF_RAZAOSOCIAL_EMITENTE (heurístico)
                     skip: se nenhum match → skip + log (Wagner roda import-contacts-fornecedores antes)
-   - product_id   : via products.officeimpresso_codigo = CODPRODUTO (do NF_ENTRADA_PRODUTOS)
+   - product_id   : via products.officeimpresso_codigo = CODPRODUTO (do NF_ENTRADA_PRODUTOS),
+                    depois product_codigos_anteriores (troca de código registrada, regra 5)
                     sem match → itens_historico_texto (só texto)
    - variation_id : via variations.product_id = ^ AND product_variation_id = ^
 
@@ -638,6 +639,25 @@ def main() -> int:
                         "variation_id": int(r["variation_id"]),
                         "product_variation_id": int(r["product_variation_id"]),
                     }
+                # Regra 5: código trocado no Delphi, com a troca registrada, aponta para o produto novo.
+                try:
+                    cur.execute(
+                        "SELECT a.codigo, a.product_id, MIN(v.id) AS variation_id, "
+                        "MIN(v.product_variation_id) AS product_variation_id "
+                        "FROM product_codigos_anteriores a JOIN variations v ON v.product_id = a.product_id "
+                        "WHERE a.business_id = %s GROUP BY a.codigo, a.product_id",
+                        (args.target_business,),
+                    )
+                    for r in cur.fetchall():
+                        antigo = str(r["codigo"] or "").strip()
+                        if antigo and antigo not in product_lookup:
+                            product_lookup[antigo] = {
+                                "product_id": int(r["product_id"]),
+                                "variation_id": int(r["variation_id"]),
+                                "product_variation_id": int(r["product_variation_id"]),
+                            }
+                except Exception as e:  # tabela ainda não migrada: segue sem as trocas
+                    print(f"[AVISO] trocas de código não lidas: {e}", flush=True)
         finally:
             lookup_con.close()
         print(f"[Contact lookup COD]  {len(contact_lookup_codigo)} entries")

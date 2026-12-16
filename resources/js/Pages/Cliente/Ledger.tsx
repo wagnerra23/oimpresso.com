@@ -9,11 +9,13 @@ import {
   Download,
   FileText,
   Filter,
+  Mail,
   Printer,
 } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import EnviarExtratoEmail from './_components/EnviarExtratoEmail';
 
 interface LedgerLine {
   date: string;
@@ -73,6 +75,8 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
   const [endDate, setEndDate] = useState(filters.end_date ?? '');
   const [format, setFormat] = useState(filters.format ?? 'format_1');
   const [locationId, setLocationId] = useState(filters.location_id ? String(filters.location_id) : '');
+  // UC-CIDX-12 — o envio por e-mail mora aqui desde 2026-12-16 (o Extrato da gaveta virou resumo).
+  const [emailModal, setEmailModal] = useState(false);
 
   const applyFilters = () => {
     const params = new URLSearchParams();
@@ -119,6 +123,10 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
               <Button variant="outline" onClick={printPdf}>
                 <Printer className="mr-1.5 h-4 w-4" />
                 PDF
+              </Button>
+              <Button variant="outline" onClick={() => setEmailModal(true)} data-testid="ledger-page-email-btn">
+                <Mail className="mr-1.5 h-4 w-4" />
+                Enviar por e-mail
               </Button>
               <Button variant="outline" asChild>
                 <a href={`/contacts/ledger?contact_id=${contact.id}&action=download`}>
@@ -236,6 +244,15 @@ export default function ClienteLedger(props: ClienteLedgerPageProps) {
           </div>
         </div>
       </div>
+      {emailModal && (
+        <EnviarExtratoEmail
+          contactId={contact.id}
+          contactName={contact.name}
+          emailInicial={contact.email}
+          filtros={{ startDate, endDate, format, locationId }}
+          onClose={() => setEmailModal(false)}
+        />
+      )}
     </div>
   );
 }
