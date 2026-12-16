@@ -477,6 +477,18 @@ function DrawerGateway({ gateway, onClose }) {
                   <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.</div>
                 </>
               )}
+              {d.key === 'sicredi_api' && (
+                <>
+                  <Field label="X-API-Key"><input type="password" defaultValue="•••••••••••••••• (criptografado)" className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono" /></Field>
+                  <Field label="Código de acesso"><input type="password" defaultValue="•••••••• (criptografado)" className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono" /></Field>
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field label="Cooperativa"><input defaultValue="0100" className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono" /></Field>
+                    <Field label="Posto"><input defaultValue="02" className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono" /></Field>
+                    <Field label="Código do beneficiário"><input defaultValue="12345" className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono" /></Field>
+                  </div>
+                  <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">O Sicredi não usa certificado: entra a chave da API do Portal do Desenvolvedor e o código de acesso gerado no Internet Banking. O aviso de pagamento só existe em produção.</div>
+                </>
+              )}
               {d.key === 'asaas' && (
                 <Field label="API Key">
                   <div className="flex gap-2">
@@ -786,6 +798,16 @@ function SheetNovoGateway({ onClose }) {
                   <FileField label="Chave .key" />
                 </div>
                 <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.</div>
+              </>}
+              {d?.key === 'sicredi_api' && <>
+                <Field label="X-API-Key"><input type="password" placeholder="access token do Portal do Desenvolvedor" className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono" /></Field>
+                <Field label="Código de acesso"><input type="password" placeholder="gerado no Internet Banking" className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono" /></Field>
+                <div className="grid grid-cols-3 gap-3">
+                  <Field label="Cooperativa"><input placeholder="4 dígitos" className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono" /></Field>
+                  <Field label="Posto"><input placeholder="2 dígitos" className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono" /></Field>
+                  <Field label="Código do beneficiário"><input placeholder="5 dígitos" className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono" /></Field>
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">O Sicredi não usa certificado: entra a chave da API do Portal do Desenvolvedor e o código de acesso gerado no Internet Banking. O aviso de pagamento só existe em produção.</div>
               </>}
               {d?.key === 'bcb_pix' && <>
                 <Field label="CNPJ recebedor"><input placeholder="12.345.678/0001-90" className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono" /></Field>
