@@ -1122,7 +1122,8 @@ class ContactController extends Controller
             $abertas = $row ? (int) $row->os_abertas : 0;
             $atrasadas = $row ? (int) $row->os_atrasadas : 0;
             $valorAberto = $row ? (float) $row->valor_aberto : 0.0;
-            $valorTotal = $row ? (float) $row->valor_total : 0.0;
+            // Coluna calculada na consulta (SUM … AS valor_total), lida pelo getAttribute.
+            $valorTotal = $row ? (float) $row->getAttribute('valor_total') : 0.0;
             $lastOsAt = $row ? $row->last_os_at : null;
             $lastPurchaseAt = $row ? $row->last_purchase_at : null;
             $status = $atrasadas > 0 ? 'late' : ($abertas > 0 ? 'active' : 'idle');

@@ -10,6 +10,7 @@
 import { useId, useState } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
+import { Inline, Stack } from '@/Components/layout';
 
 export interface FiltrosExtrato {
   startDate?: string;
@@ -83,9 +84,10 @@ export default function EnviarExtratoEmail({
   };
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- fundo do modal: clicar fora fecha; Cancelar fecha pelo teclado
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4"
+    <Stack
+      align="center"
+      justify="center"
+      className="fixed inset-0 z-50 bg-foreground/50 p-4"
       onClick={onClose}
       data-testid="ledger-email-modal"
     >
@@ -110,15 +112,15 @@ export default function EnviarExtratoEmail({
             {emailFeedback}
           </p>
         )}
-        <div className="flex justify-end gap-2 mt-4">
+        <Inline gap={2} justify="end" className="mt-4">
           <Button variant="outline" onClick={onClose} disabled={emailSending}>
             Cancelar
           </Button>
           <Button onClick={sendLedgerEmail} disabled={emailSending || !emailValue}>
             {emailSending ? 'Enviando…' : 'Enviar'}
           </Button>
-        </div>
+        </Inline>
       </div>
-    </div>
+    </Stack>
   );
 }

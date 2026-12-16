@@ -16,6 +16,7 @@
 
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { FrescorPill, SaldoCell } from '../_components/Pills';
 
 export interface ExtratoResumo {
@@ -93,12 +94,13 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
   ];
 
   return (
-    <div className="flex flex-col gap-3" data-testid="extrato-resumo-root">
-      <div className="grid grid-cols-4 gap-[9px]" data-testid="extrato-kpis">
+    <Stack gap={3} data-testid="extrato-resumo-root">
+      <Grid cols={4} gap={2} data-testid="extrato-kpis">
         {kpis.map((k) => (
-          <div
+          <Stack
             key={k.rotulo}
-            className="flex flex-col gap-[3px] rounded-[10px] border border-border bg-background px-[11px] py-[10px]"
+            gap={1}
+            className="rounded-[10px] border border-border bg-background px-[11px] py-[10px]"
           >
             <b
               className={
@@ -108,11 +110,11 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
               {k.valor}
             </b>
             <small className="text-[10.5px] text-muted-foreground">{k.rotulo}</small>
-          </div>
+          </Stack>
         ))}
-      </div>
+      </Grid>
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <Inline gap={2} wrap>
         <Link
           href={`/contacts/ledger?contact_id=${contactId}`}
           className="rounded-lg border border-border bg-transparent px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
@@ -121,9 +123,9 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
           Abrir extrato completo
         </Link>
         <span className="text-[11px] text-muted-foreground">período, formato e envio por e-mail ficam na página cheia</span>
-      </div>
+      </Inline>
 
-      <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
+      <Inline gap={2} wrap className="text-[11.5px] text-muted-foreground">
         <span>Frescor</span>
         <FrescorPill lastPurchaseAt={resumo.lastPurchaseAt} />
         <span className="opacity-50">·</span>
@@ -136,10 +138,10 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
             <b className="font-semibold text-success-fg">{BRL.format(resumo.creditoAFavor)}</b>
           </>
         )}
-      </div>
+      </Inline>
 
       {resumo.creditoAFavor > 0 && (
-        <div className="flex flex-col gap-1.5" data-testid="extrato-creditos">
+        <Stack gap={2} data-testid="extrato-creditos">
           <span className="text-[10.5px] uppercase tracking-[.06em] text-muted-foreground">
             Créditos a favor{' '}
             <em className="font-normal normal-case not-italic tracking-normal text-muted-foreground">
@@ -148,10 +150,10 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
           </span>
           <Linha id="crédito" texto="Saldo a favor herdado do Financeiro" data="—" valor={resumo.creditoAFavor} positivo />
           <Linha id="total" texto="Crédito a favor do cliente" valor={resumo.creditoAFavor} positivo total />
-        </div>
+        </Stack>
       )}
 
-      <div className="flex flex-col gap-1.5" data-testid="extrato-lista">
+      <Stack gap={2} data-testid="extrato-lista">
         {estado.fase === 'carregando' &&
           [0, 1, 2].map((i) => <div key={i} className="h-[38px] animate-pulse rounded-[9px] bg-muted/40" />)}
         {estado.fase === 'erro' && <Vazio texto="Não foi possível carregar os lançamentos. Abra o extrato completo." />}
@@ -172,8 +174,8 @@ export default function ExtratoResumoTab({ contactId, resumo }: ExtratoResumoTab
             Mostrando os {estado.linhas.length} mais recentes de {estado.total}. O extrato completo tem todos.
           </span>
         )}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -195,9 +197,11 @@ function Linha({
   total?: boolean;
 }) {
   return (
-    <div
+    <Inline
+      gap={2}
+      wrap={false}
       className={
-        'flex items-center gap-2.5 rounded-[9px] border border-border bg-background px-[11px] py-[9px] text-xs text-foreground' +
+        'rounded-[9px] border border-border bg-background px-[11px] py-[9px] text-xs text-foreground' +
         (total ? ' font-semibold' : '')
       }
     >
@@ -212,7 +216,7 @@ function Linha({
       <span className={'flex-none font-mono text-xs tabular-nums' + (positivo ? ' text-success-fg' : '')}>
         {BRL.format(valor)}
       </span>
-    </div>
+    </Inline>
   );
 }
 
