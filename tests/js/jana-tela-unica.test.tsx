@@ -160,6 +160,29 @@ describe('tela única da Jana', () => {
       expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1', mensagem: 'Oi, Ana' });
     });
 
+    it('UC-JUNICA-42: Ctrl+Enter aprova a decisão à vista, mas não de dentro de um campo', () => {
+      com([cartao(1)]);
+      expect(screen.getByRole('button', { name: 'Sim, mandar' }).getAttribute('aria-keyshortcuts')).toBe('Control+Enter');
+      // De dentro de um campo o Enter é de quem escreve: nada é decidido.
+      const campo = document.createElement('textarea');
+      document.body.appendChild(campo);
+      fireEvent.keyDown(campo, { key: 'Enter', ctrlKey: true });
+      campo.remove();
+      // Sem o Ctrl, também nada.
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      expect(router.post).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/1/decidir', expect.anything(), expect.anything());
+      expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1' });
+    });
+
+    it('UC-JUNICA-42: editando o texto, Ctrl+Enter não aprova', () => {
+      com([cartao(1)]);
+      clicar('Editar');
+      fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+      expect(router.post).not.toHaveBeenCalled();
+    });
+
     it('UC-JUNICA-26: o registro em que a decisão se apoia fica à vista, fora do Ver detalhes', () => {
       com([cartao(1, { ligadas: [{ tipo: 'titulo', id: 7, rotulo: 'Título', valor: 107, destaque: 'vencimento' }] })]);
       const registro = screen.getByRole('button', { name: /^Título de .*107,00/ });

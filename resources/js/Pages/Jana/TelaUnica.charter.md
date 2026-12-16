@@ -47,6 +47,8 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
+- Ctrl+Enter aprova a decisão à vista, fora de campos e do painel ao lado (UC-JUNICA-42).
+- Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).

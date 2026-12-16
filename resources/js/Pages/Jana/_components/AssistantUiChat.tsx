@@ -125,6 +125,34 @@ export const SUGESTOES_RAPIDAS = [
   { Icone: Target,  label: 'Quais ações hoje?'    },
 ] as const;
 
+// Os chips da tela única (âncora `jana-tela-unica.html`, `.chips`): texto puro, acima do campo, e somem
+// depois que a pessoa fala (UC-JUNICA-41).
+export const SUGESTOES_TELA_UNICA = [
+  'Como está o caixa da semana?',
+  'Qual é a agenda de hoje?',
+  'Como estão as metas?',
+  'O que você fez à noite?',
+] as const;
+
+/** Chips de uma linha da tela única: cada um manda a pergunta pelo mesmo `autoSend` do runtime. */
+function ChipsDaTelaUnica() {
+  return (
+    <Inline gap={1} className="mb-2 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" data-jana-chips-tela-unica>
+      {SUGESTOES_TELA_UNICA.map((pergunta) => (
+        <ThreadPrimitive.Suggestion
+          key={pergunta}
+          prompt={pergunta}
+          method="replace"
+          autoSend
+          className="min-h-[30px] flex-none whitespace-nowrap rounded-full border border-border px-3 py-0.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          {pergunta}
+        </ThreadPrimitive.Suggestion>
+      ))}
+    </Inline>
+  );
+}
+
 const SUGESTOES_DEFAULT = [
   'Qual o faturamento de hoje?',
   'Top 5 clientes do mês',
@@ -607,10 +635,16 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
+          {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica />}
           <Composer compacto={compacto} semResposta={semResposta} />
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
-              aparece é o `QuickPrompts`, como na âncora. */}
-          {(compacto || hasUserMessage) && !semResposta && <SugestoesRapidas />}
+              aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
+          {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
+          {compacto && (
+            <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
+              A Jana é uma IA e pode errar. Confira antes de aprovar.
+            </p>
+          )}
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

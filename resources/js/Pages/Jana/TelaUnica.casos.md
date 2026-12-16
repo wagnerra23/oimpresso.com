@@ -418,3 +418,25 @@ fica ao lado e fecha pelo X.
 
 **Regressão que defende:** a tela espremida ao lado da conversa num celular, ou voltar à conversa e perder o que foi
 digitado ou a tela que estava aberta.
+
+## UC-JUNICA-41 — Perguntas prontas até a pessoa falar, e o aviso de que a IA erra
+Status: 🧪 (`tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-41 …`)
+
+**Aceite:** Acima do campo, quatro perguntas prontas, como no protótipo: "Como está o caixa da semana?", "Qual é a
+agenda de hoje?", "Como estão as metas?" e "O que você fez à noite?". Tocar numa manda a pergunta pela conversa, igual a
+escrever. Depois que a pessoa falou nesta conversa, as perguntas somem; com a IA fora, não aparecem. Abaixo do campo,
+"A Jana é uma IA e pode errar. Confira antes de aprovar.", que sai no celular e em tela baixa. O Chat da Jana
+(`/ia/conversa`) continua com os chips dele.
+
+**Regressão que defende:** perguntas prontas disputando espaço com a conversa depois que ela começou, ou o aviso de
+que a IA erra sumir de perto do Sim.
+
+## UC-JUNICA-42 — Ctrl+Enter aprova a decisão à vista
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-42 …`)
+
+**Aceite:** Com uma decisão na conversa e o Sim habilitado, Ctrl+Enter faz o mesmo que tocar no Sim (mesma rota, mesmo
+hash do texto que o dono viu). O botão anuncia o atalho (`aria-keyshortcuts`). Nada acontece com o foco num campo
+(inclusive o da conversa e o do texto em edição), no painel ao lado ou numa janela, nem enquanto o texto está sendo
+editado.
+
+**Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
