@@ -8,17 +8,26 @@
 // POST /financeiro/unificado/{id}/baixar (mesmo endpoint, agora aceita os campos;
 // body vazio = comportamento legacy preservado).
 
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useEffect, type FormEvent } from 'react';
-import { ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Check, Loader2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
+import { Inline, Stack } from '@/Components/layout';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
 import { PlanoContaCombobox, type PlanoConta } from './PlanoContaCombobox';
 import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
+import { FinCampo, FinErrosSoltos } from './FinCampo';
+import { focarPrimeiroErro } from '../_lib/focar-erro';
+
+/** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
+const CAMPOS_BAIXA: Array<[string, string]> = [
+  ['valor_baixa', 'bx-valor'], ['conta_bancaria_id', 'bx-conta'], ['meio_pagamento', 'bx-forma'],
+  ['plano_conta_id', 'bx-plano'], ['data_baixa', 'bx-data'],
+];
 
 interface BaixaLancamento {
   id: number;
@@ -94,143 +103,149 @@ export function FinBaixaSheet({ open, onClose, lancamento, contas, planos }: Fin
       ...({ data } as Record<string, unknown>),
       preserveScroll: true,
       onSuccess: () => onClose(),
+      onError: (errs) => focarPrimeiroErro(errs as Record<string, string>, CAMPOS_BAIXA),
     });
   };
 
   const titulo = receber ? 'Receber lançamento' : 'Pagar lançamento';
   const Icon = receber ? ArrowDownCircle : ArrowUpCircle;
-  const accentHue = receber ? 145 : 25;
+  const errors = form.errors as Record<string, string | undefined>;
+  const semConta = contas.length === 0;
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-[460px] sm:max-w-[460px] flex flex-col p-0" data-contract="dialogo-de-baixa">
-        <header className="os-drawer-head">
-          <div className="os-drawer-head-l">
-            <SheetTitle asChild>
-              <h2 className="m-0 flex items-center gap-2">
-                <Icon size={16} style={{ color: `oklch(0.55 0.15 ${accentHue})` }} />
-                {titulo}
-              </h2>
-            </SheetTitle>
-            <SheetDescription asChild>
-              <p>{lancamento.contraparte} · aberto {brl(aberto)}</p>
-            </SheetDescription>
-          </div>
-        </header>
+      <SheetContent side="right" className="w-[460px] sm:max-w-[460px] gap-0 p-0" data-contract="dialogo-de-baixa">
+        {/* QA 2026-12-10: cabeçalho do DS no lugar do `os-drawer-head` (escopado em `.fin-cowork`,
+            não alcança o portal). O título segue sendo o <h2> "Receber/Pagar lançamento" —
+            `Lib/usabilidade/tarefas.ts` lê esse texto para medir a tarefa receber_titulo. */}
+        <SheetHeader className="border-b border-border px-5 pt-5 pb-3 pr-12">
+          <SheetTitle className="m-0 inline-flex items-center gap-2 text-base">
+            <Icon size={16} aria-hidden className={receber ? 'text-success-fg' : 'text-destructive-fg'} />
+            {titulo}
+          </SheetTitle>
+          <SheetDescription className="text-[12px]">
+            {lancamento.contraparte} · em aberto {brl(aberto)}
+          </SheetDescription>
+        </SheetHeader>
 
-        <form onSubmit={submit} className="os-drawer-body p-5 space-y-4 text-[13px] flex-1 overflow-y-auto">
-          <div className="space-y-1.5">
-            <label htmlFor="bx-valor" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Valor {receber ? 'a receber' : 'a pagar'}
-            </label>
-            {/* Input formatado como moeda BRL: usuário digita dígitos, vira R$ [redacted Tier 0] */}
-            <Input
-              id="bx-valor"
-              type="text"
-              inputMode="decimal"
-              value={brl(form.data.valor_baixa)}
-              onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, '');
-                const cents = digits === '' ? 0 : parseInt(digits, 10);
-                form.setData('valor_baixa', cents / 100);
-              }}
-            />
-            <div className="flex items-center gap-2 text-[11px]">
-              <button type="button" className="underline text-muted-foreground hover:text-foreground" onClick={() => form.setData('valor_baixa', aberto)}>
-                valor cheio ({brl(aberto)})
-              </button>
-              {parcial && (
-                <span className="text-amber-700">baixa parcial · resta {brl(Math.max(0, aberto - form.data.valor_baixa))}</span>
+        <Stack asChild gap={0} className="min-h-0 flex-1">
+          <form onSubmit={submit} aria-busy={form.processing}>
+            <Stack gap={4} className="flex-1 overflow-y-auto p-5 text-[13px]">
+              <FinErrosSoltos errors={errors} campos={CAMPOS_BAIXA.map(([c]) => c)} />
+
+              <FinCampo id="bx-valor" label={`Valor ${receber ? 'recebido' : 'pago'}`} required error={errors.valor_baixa}>
+                {/* Input formatado como moeda BRL: a pessoa digita dígitos e eles viram moeda.
+                    QA 2026-12-10: intocado (cálculo e máscara são REGRA MESTRE de valor). */}
+                <Input
+                  id="bx-valor"
+                  type="text"
+                  inputMode="decimal"
+                  value={brl(form.data.valor_baixa)}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '');
+                    const cents = digits === '' ? 0 : parseInt(digits, 10);
+                    form.setData('valor_baixa', cents / 100);
+                  }}
+                />
+              </FinCampo>
+              <Inline gap={2} wrap className="-mt-3 text-[11px]">
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-6 px-0 text-[11px] text-muted-foreground"
+                  onClick={() => form.setData('valor_baixa', aberto)}
+                >
+                  Usar o valor em aberto ({brl(aberto)})
+                </Button>
+                {parcial && (
+                  <span role="status" className="text-warning-fg">
+                    Baixa parcial · continuam em aberto {brl(Math.max(0, aberto - form.data.valor_baixa))}
+                  </span>
+                )}
+              </Inline>
+
+              <FinCampo
+                id="bx-conta"
+                label={receber ? 'Conta que recebeu' : 'Conta que pagou'}
+                required
+                error={errors.conta_bancaria_id}
+              >
+                <Select
+                  value={form.data.conta_bancaria_id === '' ? '' : String(form.data.conta_bancaria_id)}
+                  onValueChange={(v) => form.setData('conta_bancaria_id', (v === '' ? '' : Number(v)) as number | '')}
+                  disabled={semConta}
+                >
+                  <SelectTrigger id="bx-conta">
+                    <SelectValue placeholder="Selecione a conta" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {contas.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FinCampo>
+              {semConta && (
+                <p role="alert" className="-mt-2 text-[11px] text-destructive-fg">
+                  Nenhuma conta bancária cadastrada.{' '}
+                  <Link href="/financeiro/contas-bancarias" className="font-medium underline underline-offset-2">
+                    Cadastrar conta bancária
+                  </Link>
+                </p>
               )}
-            </div>
-            {form.errors.valor_baixa && <p className="text-[11px] text-destructive">{form.errors.valor_baixa}</p>}
-          </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="bx-conta" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Conta {receber ? 'de destino' : 'de origem'}
-            </label>
-            <Select
-              value={form.data.conta_bancaria_id === '' ? '' : String(form.data.conta_bancaria_id)}
-              onValueChange={(v) => form.setData('conta_bancaria_id', (v === '' ? '' : Number(v)) as number | '')}
-            >
-              <SelectTrigger id="bx-conta" aria-label="Conta bancária">
-                <SelectValue placeholder="Selecione a conta" />
-              </SelectTrigger>
-              <SelectContent>
-                {contas.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {contas.length === 0 && (
-              <p className="text-[11px] text-destructive">Sem conta cadastrada. Cadastre em /financeiro/contas-bancarias.</p>
-            )}
-            {form.errors.conta_bancaria_id && <p className="text-[11px] text-destructive">{form.errors.conta_bancaria_id}</p>}
-          </div>
+              <FinCampo id="bx-forma" label="Forma de pagamento" error={errors.meio_pagamento}>
+                <Select
+                  value={form.data.meio_pagamento || '__none__'}
+                  onValueChange={(v) => form.setData('meio_pagamento', v === '__none__' ? '' : v)}
+                >
+                  <SelectTrigger id="bx-forma">
+                    <SelectValue placeholder="Escolha a forma" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Não informar</SelectItem>
+                    {FORMA_PAGAMENTO_OPCOES.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FinCampo>
 
-          <div className="space-y-1.5">
-            <label htmlFor="bx-forma" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Forma de pagamento
-            </label>
-            <Select
-              value={form.data.meio_pagamento || '__none__'}
-              onValueChange={(v) => form.setData('meio_pagamento', v === '__none__' ? '' : v)}
-            >
-              <SelectTrigger id="bx-forma" aria-label="Forma de pagamento">
-                <SelectValue placeholder="— escolha —" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">— escolha —</SelectItem>
-                {FORMA_PAGAMENTO_OPCOES.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {form.errors.meio_pagamento && <p className="text-[11px] text-destructive">{form.errors.meio_pagamento}</p>}
-          </div>
+              <FinCampo id="bx-plano" label="Plano de contas" error={errors.plano_conta_id}>
+                <PlanoContaCombobox
+                  id="bx-plano"
+                  planos={planos}
+                  kind={lancamento.kind}
+                  value={form.data.plano_conta_id}
+                  onChange={(idp) => form.setData('plano_conta_id', idp)}
+                  placeholder={receber ? 'Receita ou ativo' : 'Despesa, custo ou passivo'}
+                />
+              </FinCampo>
 
-          <div className="space-y-1.5">
-            <label htmlFor="bx-plano" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Plano de contas
-            </label>
-            <PlanoContaCombobox
-              id="bx-plano"
-              planos={planos}
-              kind={lancamento.kind}
-              value={form.data.plano_conta_id}
-              onChange={(idp) => form.setData('plano_conta_id', idp)}
-              placeholder={receber ? 'Receita ou ativo' : 'Despesa, custo ou passivo'}
-            />
-            {form.errors.plano_conta_id && <p className="text-[11px] text-destructive">{form.errors.plano_conta_id}</p>}
-          </div>
+              <FinCampo id="bx-data" label={receber ? 'Data do recebimento' : 'Data do pagamento'} required error={errors.data_baixa}>
+                <Input
+                  id="bx-data"
+                  type="date"
+                  value={form.data.data_baixa}
+                  onChange={(e) => form.setData('data_baixa', e.target.value)}
+                />
+              </FinCampo>
+            </Stack>
 
-          <div className="space-y-1.5">
-            <label htmlFor="bx-data" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Data da baixa
-            </label>
-            <Input
-              id="bx-data"
-              type="date"
-              value={form.data.data_baixa}
-              onChange={(e) => form.setData('data_baixa', e.target.value)}
-            />
-            {form.errors.data_baixa && <p className="text-[11px] text-destructive">{form.errors.data_baixa}</p>}
-          </div>
-
-          <div className="flex gap-2 pt-3 border-t border-border mt-auto">
-            <Button
-              type="submit"
-              disabled={form.processing || contas.length === 0}
-              style={{ backgroundColor: `oklch(0.55 0.15 ${accentHue})`, color: 'oklch(0.99 0 0)' }}
-            >
-              {form.processing ? 'Salvando…' : (receber ? '✓ Confirmar recebimento' : '✓ Confirmar pagamento')}
-            </Button>
-            <Button type="button" variant="outline" onClick={onClose} disabled={form.processing}>
-              Cancelar
-            </Button>
-          </div>
-        </form>
+            <Inline gap={2} justify="end" className="border-t border-border px-5 py-3">
+              <Button type="button" variant="outline" onClick={onClose} disabled={form.processing}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={form.processing || semConta}>
+                {form.processing
+                  ? <Loader2 className="animate-spin" aria-hidden />
+                  : <Check aria-hidden />}
+                {form.processing ? 'Salvando…' : (receber ? 'Confirmar recebimento' : 'Confirmar pagamento')}
+              </Button>
+            </Inline>
+          </form>
+        </Stack>
       </SheetContent>
     </Sheet>
   );

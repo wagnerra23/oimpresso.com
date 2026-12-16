@@ -3,6 +3,9 @@
 // governance/design/targets/producao--apontamento--index-390. A moldura de celular e o texto
 // explicativo do protótipo são andaime da demonstração: aqui o aparelho É o do operador.
 // A regra mora no ApontamentoOperadorService; a tela só mostra, lê o QR e envia com chave.
+// Onda E (2026-12-14): a etapa mostra o número da OS e o cliente como o Quadro ("OP 57 · Cliente", UC-PCAPA-03); botão
+// que envia fica ocupado até a resposta, para o toque duplo não concluir duas vezes (UC-PCAPA-04); câmera negada ou
+// ausente vira aviso em vez de botão morto (UC-PCAPA-05); carga que falha vira estado de erro (UC-PCAPA-06).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, usePage } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
@@ -13,14 +16,19 @@ import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Skeleton } from '@/Components/ui/skeleton';
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import { agoraIso, enviar, esvaziar, novaChave, pendentes } from './_lib/fila';
 import { quantidadeBr as br, quantidadeParaEnvio } from './_lib/quantidade';
+import { avisoDaCamera } from './_lib/camera';
+import { useUmPorVez } from './_lib/umPorVez';
+import ErroAoCarregar from '../_components/ErroAoCarregar';
+import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 
-interface Etapa { id: number; os_tipo: string; os_id: number; posto: string | null; tipo_custo: string | null; inicio_previsto: string; status: string }
-interface Aberto { id: number; posto_id: number; programacao_id: number | null; os_tipo: string | null; os_id: number | null; posto: string | null; tipo_custo: string; desde: string }
+interface Etapa { id: number; os_tipo: string; os_id: number; numero: string; cliente: string | null; posto: string | null; tipo_custo: string | null; inicio_previsto: string; status: string }
+interface Aberto { id: number; posto_id: number; programacao_id: number | null; os_tipo: string | null; os_id: number | null; numero: string; cliente: string | null; posto: string | null; tipo_custo: string; desde: string }
 interface Rodando { pessoa: Aberto | null; maquinas: Aberto[]; ponto: { entrada: string | null; saida: string | null } | null }
 interface Lote { id: number; lote: string | null; saldo: string; recebido_em: string }
 interface Material { variation_id: number; nome: string; unidade: string | null; previsto: string | null; apontado: string; lotes: Lote[] }
@@ -29,6 +37,8 @@ interface Motivo { id: number; posto_id: number; nome: string }
 interface Arte { estado: 'aprovada' | 'aguardando'; arquivo: string | null; versao: number | null; aprovada_em: string | null }
 interface Props { operador: { id: number; nome: string }; etapas?: Etapa[]; rodando?: Rodando; motivos?: Motivo[]; motivos_refugo?: Motivo[]; materiais?: Record<number, Material[]>; artes?: Record<number, Arte> }
 type Apontar = (url: string, corpo?: Record<string, unknown>) => Promise<boolean>;
+
+const DEFERIDAS = ['etapas', 'rodando', 'motivos', 'motivos_refugo', 'materiais', 'artes'];
 
 const hms = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
@@ -43,11 +53,15 @@ function Cronometro({ desde }: { desde: string }) {
   return <div role="timer" aria-live="off" aria-label={`Tempo apontado ${hms(seg)}`} className="pcv-crono is-on">{hms(seg)}</div>;
 }
 
-export default function ApontamentoIndex({ operador, motivos = [], motivos_refugo: motivosRefugo = [], materiais = {}, artes = {} }: Props) {
+export default function ApontamentoIndex({ operador, etapas, motivos = [], motivos_refugo: motivosRefugo = [], materiais = {}, artes = {} }: Props) {
   // `motivos` e `motivos_refugo` são deferidos junto com `rodando`; antes de chegar, pausa e refugo ficam desabilitados.
   const [codigo, setCodigo] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   const [naFila, setNaFila] = useState(() => pendentes(operador.id));
+  // UC-PCAPA-04: enquanto um apontamento vai e volta, os botões que gravam ficam ocupados (o toque duplo
+  // geraria outra chave e o servidor recusaria a segunda conclusão com erro na cara do operador).
+  const { ocupado, umPorVez } = useUmPorVez();
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido(DEFERIDAS, etapas === undefined);
   const recarregar = useCallback(() => router.reload({ only: ['etapas', 'rodando', 'materiais', 'artes'] }), []);
 
   const sincronizar = useCallback(async () => {
@@ -62,12 +76,14 @@ export default function ApontamentoIndex({ operador, motivos = [], motivos_refug
     return () => window.removeEventListener('online', sincronizar);
   }, [sincronizar]);
 
-  async function apontar(url: string, corpo: Record<string, unknown> = {}): Promise<boolean> {
-    const r = await enviar(operador.id, { url, body: { ...corpo, chave: novaChave(), momento: agoraIso() } });
-    if (r.ok === 'fila') { setNaFila(pendentes(operador.id)); toast('Sem internet: guardado no celular, envia quando voltar.'); return true; }
-    if (!r.ok) { toast.error(String(r.json.mensagem ?? 'Não foi possível apontar.')); return false; }
-    recarregar();
-    return true;
+  function apontar(url: string, corpo: Record<string, unknown> = {}): Promise<boolean> {
+    return umPorVez(async () => {
+      const r = await enviar(operador.id, { url, body: { ...corpo, chave: novaChave(), momento: agoraIso() } });
+      if (r.ok === 'fila') { setNaFila(pendentes(operador.id)); toast('Sem internet: guardado no celular, envia quando voltar.'); return true; }
+      if (!r.ok) { toast.error(String(r.json.mensagem ?? 'Não foi possível apontar.')); return false; }
+      recarregar();
+      return true;
+    }, false);
   }
 
   async function lerQr(texto: string) {
@@ -83,7 +99,7 @@ export default function ApontamentoIndex({ operador, motivos = [], motivos_refug
     const etapa = r.json.etapa as Etapa;
     if (!r.json.pode_apontar) {
       // E04 A2: etapa de outra pessoa — só informa, não grava nada.
-      setAviso(`Está em ${etapa.posto ?? 'outra etapa'}, com ${String(r.json.responsavel ?? 'outro responsável')}.`);
+      setAviso(`${etapa.numero} está em ${etapa.posto ?? 'outra etapa'}, com ${String(r.json.responsavel ?? 'outro responsável')}.`);
       return;
     }
     setAviso(null);
@@ -93,9 +109,17 @@ export default function ApontamentoIndex({ operador, motivos = [], motivos_refug
   async function lerCamera() {
     const Detector = (window as unknown as { BarcodeDetector?: new (o: object) => { detect: (v: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector;
     if (!Detector || !navigator.mediaDevices) { setAviso('Este navegador não lê QR pela câmera. Digite o código da etiqueta.'); return; }
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    // UC-PCAPA-05: câmera negada, ocupada por outro app ou ausente rejeita a promessa; sem isto o botão não fazia nada.
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    } catch (e) {
+      setAviso(avisoDaCamera(e));
+      return;
+    }
     const video = document.createElement('video');
-    video.srcObject = stream; await video.play();
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) { stream.getTracks().forEach((t) => t.stop()); setAviso(avisoDaCamera(e)); return; }
     const detector = new Detector({ formats: ['qr_code'] });
     for (let i = 0; i < 40; i++) {
       const achados = await detector.detect(video).catch(() => []);
@@ -106,6 +130,10 @@ export default function ApontamentoIndex({ operador, motivos = [], motivos_refug
     setAviso('Não encontrei o QR. Tente de novo ou digite o código.');
   }
 
+  // UC-PCAPA-06: sem rede no meio do turno, a carga falha; o que o operador já apontou segue guardado no celular.
+  const erro = <ErroAoCarregar titulo="Não foi possível carregar suas etapas" tentarDeNovo={tentarDeNovo}
+    detalhe="Se estiver sem internet, o que você já apontou fica guardado no celular e entra quando a rede voltar." />;
+
   return (
     <AppShellV2 title="Apontamento · Produção" breadcrumbItems={[{ label: 'Produção' }, { label: 'Apontamento' }]}>
       <div className="pcv-root">
@@ -115,25 +143,25 @@ export default function ApontamentoIndex({ operador, motivos = [], motivos_refug
 
           <section aria-label="Rodando agora" className="pcv-ap">
             <div><span className="pcv-eyebrow">{operador.nome}</span><b className="pcv-ap-t">Rodando agora</b></div>
-            <Deferred data="rodando" fallback={<Skeleton className="h-24 w-full" />}>
+            <Deferred data="rodando" fallback={falhou ? erro : <Skeleton className="h-24 w-full" />}>
               <RodandoAgora renderLinha={(a) => <Linha key={a.id} a={a} motivos={motivos} motivosRefugo={motivosRefugo} materiais={a.programacao_id ? materiais[a.programacao_id] ?? [] : []}
-                arte={a.os_tipo === 'pcp_ordem' && a.os_id ? artes[a.os_id] : undefined} apontar={apontar} />} />
+                arte={a.os_tipo === 'pcp_ordem' && a.os_id ? artes[a.os_id] : undefined} apontar={apontar} ocupado={ocupado} />} />
             </Deferred>
           </section>
 
           <section aria-label="Ler QR" className="pcv-scan">
-            <Button className="min-h-11" onClick={lerCamera}>Ler QR da OS</Button>
+            <Button className="min-h-11" onClick={() => void lerCamera()} disabled={ocupado}>Ler QR da OS</Button>
             <form className="pcv-bar" onSubmit={(e) => { e.preventDefault(); if (codigo) lerQr(codigo); }}>
               <Input aria-label="Código da etiqueta" placeholder="ou digite o código" value={codigo} onChange={(e) => setCodigo(e.target.value)} className="min-h-11" />
-              <Button type="submit" variant="outline" className="min-h-11">Abrir</Button>
+              <Button type="submit" variant="outline" className="min-h-11" disabled={ocupado || !codigo.trim()}>Abrir</Button>
             </form>
             {aviso && <p className="pcv-help" role="status">{aviso}</p>}
           </section>
 
           <section aria-label="Minhas etapas de hoje" className="pcv-ap">
             <div><b className="pcv-ap-t">Minhas etapas de hoje</b><small>na ordem da programação</small></div>
-            <Deferred data="etapas" fallback={<Skeleton className="h-32 w-full" />}>
-              <MinhasEtapas onIniciar={(id) => apontar('/producao/apontamento/iniciar', { programacao_id: id })} />
+            <Deferred data="etapas" fallback={falhou ? <span /> : <Skeleton className="h-32 w-full" />}>
+              <MinhasEtapas ocupado={ocupado} onIniciar={(id) => apontar('/producao/apontamento/iniciar', { programacao_id: id })} />
             </Deferred>
           </section>
         </div>
@@ -150,7 +178,7 @@ const nomeArquivo = (url: string) => {
   try { return decodeURIComponent(nome); } catch { return nome; } // %-sequência inválida: mostra cru
 };
 
-function Linha({ a, motivos: todos, motivosRefugo, materiais, arte, apontar }: { a: Aberto; motivos: Motivo[]; materiais: Material[]; motivosRefugo: Motivo[]; arte?: Arte; apontar: Apontar }) {
+function Linha({ a, motivos: todos, motivosRefugo, materiais, arte, apontar, ocupado }: { a: Aberto; motivos: Motivo[]; materiais: Material[]; motivosRefugo: Motivo[]; arte?: Arte; apontar: Apontar; ocupado: boolean }) {
   const [motivo, setMotivo] = useState('');
   const [refugando, setRefugando] = useState(false);
   const [abrirMaterial, setAbrirMaterial] = useState(false);
@@ -170,7 +198,7 @@ function Linha({ a, motivos: todos, motivosRefugo, materiais, arte, apontar }: {
 
   return (
     <div className="pcv-ap">
-      <div><span className="pcv-eyebrow">{maquina ? 'Máquina' : 'Você'} · OS {a.os_id}</span><b className="pcv-ap-t">{a.posto ?? 'Etapa'}</b></div>
+      <div><span className="pcv-eyebrow">{maquina ? 'Máquina' : 'Você'} · {a.numero}{a.cliente ? ` · ${a.cliente}` : ''}</span><b className="pcv-ap-t">{a.posto ?? 'Etapa'}</b></div>
       <Cronometro desde={a.desde} />
       {/* UC-PCAPA-01 · forma `.pcv-ap-arq` do protótipo (producao-cv-campo.jsx): abre a versão aprovada, não uma prova antiga. */}
       {arte && (
@@ -188,23 +216,23 @@ function Linha({ a, motivos: todos, motivosRefugo, materiais, arte, apontar }: {
         <p className="pcv-help">Material usado: {usados.map((m) => `${m.nome} ${br(m.apontado)}${m.unidade ? ` ${m.unidade}` : ''}`).join(' · ')}</p>
       )}
       {maquina && (
-        <fieldset className="grid gap-2">
-          <legend className="pcv-help">Produção da etapa (opcional, vai junto ao concluir)</legend>
-          <label htmlFor={`ap-m2-${a.id}`} className="grid gap-1 text-sm">
-            m² impresso
-            <Input id={`ap-m2-${a.id}`} inputMode="decimal" placeholder="ex.: 12,5" value={m2} onChange={(e) => setM2(e.target.value)} className="min-h-11" />
-          </label>
-          <span className="text-sm">Tinta (ml)</span>
-          <div className="grid grid-cols-4 gap-2">
-            {CANAIS.map(([k, rotulo, nome]) => (
-              <label key={k} className="grid gap-1 text-sm">
-                {rotulo}
-                <Input inputMode="decimal" aria-label={`Tinta ${nome} em ml`} value={tinta[k] ?? ''}
-                  onChange={(e) => setTinta((t) => ({ ...t, [k]: e.target.value }))} className="min-h-11" />
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <Stack gap={2} asChild><fieldset>
+            <legend className="pcv-help">Produção da etapa (opcional, vai junto ao concluir)</legend>
+            <Stack gap={1} asChild><label htmlFor={`ap-m2-${a.id}`} className="text-sm">
+              m² impresso
+              <Input id={`ap-m2-${a.id}`} inputMode="decimal" placeholder="ex.: 12,5" value={m2} onChange={(e) => setM2(e.target.value)} className="min-h-11" />
+            </label></Stack>
+            <span className="text-sm">Tinta (ml)</span>
+            <Grid cols={4} gap={2}>
+              {CANAIS.map(([k, rotulo, nome]) => (
+                <Stack key={k} gap={1} asChild><label className="text-sm">
+                  {rotulo}
+                  <Input inputMode="decimal" aria-label={`Tinta ${nome} em ml`} value={tinta[k] ?? ''}
+                    onChange={(e) => setTinta((t) => ({ ...t, [k]: e.target.value }))} className="min-h-11" />
+                </label></Stack>
+              ))}
+            </Grid>
+        </fieldset></Stack>
       )}
       <div className="pcv-bar">
         <Select value={motivo || undefined} onValueChange={setMotivo} disabled={!motivos.length}>
@@ -216,8 +244,8 @@ function Linha({ a, motivos: todos, motivosRefugo, materiais, arte, apontar }: {
             {motivos.filter((m) => m.id).map((m) => <SelectItem key={m.id} value={String(m.id)}>{m.nome}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button className="min-h-11" variant="outline" disabled={!motivo} onClick={() => apontar(`/producao/apontamento/${a.id}/pausar`, { motivo_id: Number(motivo) })}>Pausar</Button>
-        <Button className="min-h-11" onClick={concluir}>Concluir etapa</Button>
+        <Button className="min-h-11" variant="outline" disabled={!motivo || ocupado} onClick={() => apontar(`/producao/apontamento/${a.id}/pausar`, { motivo_id: Number(motivo) })}>Pausar</Button>
+        <Button className="min-h-11" onClick={concluir} disabled={ocupado} aria-busy={ocupado}>{ocupado ? 'Enviando…' : 'Concluir etapa'}</Button>
         {/* US-PCP-027 · UC-FLX-16: refugo só na etapa programada (o endpoint exige a etapa). Forma: `.pcv-ap-ref` do protótipo. */}
         {a.programacao_id !== null && !refugando && (
           <button type="button" className="pcv-ap-ref px-3" onClick={() => setRefugando(true)}>Registrar refugo</button>
@@ -303,10 +331,10 @@ function FormRefugo({ programacaoId, motivos, apontar, fechar }: { programacaoId
       </Select>
       <Input aria-label="Peças refugadas" placeholder="Peças refugadas" inputMode="decimal" value={quantidade}
         onChange={(e) => setQuantidade(e.target.value)} className="min-h-11" />
-      <label htmlFor={`${id}-retrabalho`} className="flex min-h-11 cursor-pointer items-center gap-3">
+      <Inline gap={3} asChild><label htmlFor={`${id}-retrabalho`} className="min-h-11 cursor-pointer">
         <Checkbox id={`${id}-retrabalho`} checked={retrabalho} onCheckedChange={(v) => setRetrabalho(v === true)} />
         <span>Mandar para retrabalho</span>
-      </label>
+      </label></Inline>
       <div className="pcv-bar">
         <Button type="button" variant="outline" className="min-h-11" onClick={fechar}>Cancelar</Button>
         <Button type="submit" className="min-h-11" disabled={!motivo || !valida || enviando}>Registrar refugo</Button>
@@ -326,15 +354,15 @@ function RodandoAgora({ renderLinha }: { renderLinha: (a: Aberto) => React.React
   );
 }
 
-function MinhasEtapas({ onIniciar }: { onIniciar: (id: number) => void }) {
+function MinhasEtapas({ onIniciar, ocupado }: { onIniciar: (id: number) => void; ocupado: boolean }) {
   const etapas = (usePage().props as unknown as Props).etapas ?? [];
   if (!etapas.length) return <p className="pcv-vazio">Nenhuma etapa sua hoje. Quando o PCP programar, ela aparece aqui.</p>;
   return (
     <ul className="pcv-minhas">
       {etapas.map((e) => (
         <li key={e.id}>
-          <button type="button" onClick={() => onIniciar(e.id)} aria-label={`OS ${e.os_id} · ${e.posto ?? ''} · ${e.status === 'iniciada' ? 'retomar' : 'iniciar'}`}>
-            <b className="mono">OS {e.os_id}</b><span>{e.posto ?? '—'}</span><small>{e.inicio_previsto} · {e.status === 'iniciada' ? 'em andamento' : 'a iniciar'}</small>
+          <button type="button" disabled={ocupado} onClick={() => onIniciar(e.id)} aria-label={`${e.numero}${e.cliente ? ` · ${e.cliente}` : ''} · ${e.posto ?? ''} · ${e.status === 'iniciada' ? 'retomar' : 'iniciar'}`}>
+            <b className="mono">{e.numero}</b><span>{e.posto ?? '—'}{e.cliente ? ` · ${e.cliente}` : ''}</span><small>{e.inicio_previsto} · {e.status === 'iniciada' ? 'em andamento' : 'a iniciar'}</small>
           </button>
         </li>
       ))}

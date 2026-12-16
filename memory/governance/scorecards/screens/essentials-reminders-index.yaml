@@ -6,27 +6,17 @@ screen: Essentials/Reminders/Index
 path: resources/js/Pages/Essentials/Reminders/Index.tsx
 archetype: list
 persona: misto
-nota: 78
+nota: 86
 nivel: "Advanced"
-baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 85   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Lista pessoal limpa com Dialog+AlertDialog, @/ui e charter live; código idêntico ao baseline de 30/mai — segue header hand-roll (sem PageHeader canon), sem defer/skeleton e sem atalhos/busca."
-dimensoes: { density: 80, discoverability: 79, speed_to_task: 70, error_recovery: 81, cognitive_load: 80, aesthetic_usability: 81, affordance: 80, brand_confidence: 79, mobile_fit: 78, a11y_wcag: 77, i18n_ptbr: 86, performance_perceived: 71, information_hierarchy: 80, microcopy: 80, internal_consistency: 80, preflight_conformance: 72 }
+source: onda-f-backend-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F-backend (2026-12-14), leitura de código + testes: reminders virou Inertia::defer com skeleton e portão de falha (EssentialsFalhaDeCarga): cabeçalho e \"Adicionar lembrete\" pintam antes da query (performance_perceived 76→84, UC-EREM-05). — Antes (onda F): Onda F (2026-12-14), leitura de código: header hand-roll trocado pelo PageHeader canon com 'Adicionar lembrete' e o atalho N visível (internal_consistency, preflight); atalhos N (novo) e / (busca); Enter ou duplo clique num dia vazio abre o 'Novo lembrete' já naquele dia (speed_to_task); agenda do mês em lista, filtrável pelo nome, com 'Limpar busca' — é a leitura que cabe no celular e a que o leitor de tela percorre sem ir célula a célula (mobile_fit, a11y, discoverability); erro por campo em hora/fim/repetição, aviso de fim antes do início e 'Salvando…' (error_recovery); vazio com 'Criar o primeiro lembrete'. Segura: lista eager sem skeleton (é pequena, mas não tem estado de carga) e grade de 7 colunas ainda apertada < 640px."
+dimensoes: { density: 82, discoverability: 87, speed_to_task: 88, error_recovery: 85, cognitive_load: 84, aesthetic_usability: 84, affordance: 86, brand_confidence: 84, mobile_fit: 86, a11y_wcag: 87, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 85, microcopy: 86, internal_consistency: 87, preflight_conformance: 86 }
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Linear: PageHeader canon v3 + tokens"
-    fix: "Trocar <header> hand-roll por <PageHeader> canon; charter existe e está bom"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Performance-perceived"
-    best_of_class: "Stripe: skeleton + defer"
-    fix: "Sem Inertia::defer/Deferred nem skeleton; lista eager (ok p/ <50 itens mas sem loading state)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Speed-to-task"
-    best_of_class: "Notion: atalhos teclado + bulk"
-    fix: "Sem atalho 'n' p/ novo nem busca/filtro por nome; só lista linear"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+  - dim: "Mobile-fit"
+    best_of_class: "Google Agenda: visão agenda por padrão no celular"
+    fix: "Esconder a grade < 640px e abrir direto na agenda (decisão de forma do protótipo)"
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14

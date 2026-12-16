@@ -4,7 +4,7 @@ casos: Conciliação bancária · /financeiro/conciliacao
 irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-09"
 ---
 
 > ℹ️ **`last_run` 2026-08-02 → 2026-09-23 (G-6) — FIN-4a: o que mudou na tela foi só FORMA.**
@@ -331,3 +331,8 @@ arquivo não alimenta o manifesto por construção.
 - `[BACKLOG]` Os Non-Goals do charter (❌ editar linha · ❌ conciliação N:N · ❌ desfazer
   conciliação confirmada · ❌ export) ainda não têm Pest GUARD. Charter manda virar guarda;
   quem preenche Non-Goal é [W].
+
+- 2026-12-09 · [W+C] revalidado (bump `last_run`): a barra de abas do Financeiro saiu da linha do título
+  para uma linha própria (`FinanceiroAbas` no `below` do PageHeader, PR #12170), com as abas que cabem
+  no espaço e o resto no `⋯`. Só o chrome do header mudou — botões, filtros, dados e cálculo intocados;
+  nenhum UC desta tela fala da barra de abas, então nenhum muda de status.

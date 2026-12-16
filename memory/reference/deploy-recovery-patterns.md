@@ -612,3 +612,40 @@ gh pr close  <N> && sleep 5 && gh pr reopen <N>
 - **Não** tentar cancelar os runs presos durante o outage: `cancel` e `force-cancel` devolvem **HTTP 500** enquanto a API de Actions está degradada (medido nos 4 zumbis de 2026-05-15, que sobrevivem há meses justamente por isso).
 
 Cross-ref: [session 2026-08-07](../sessions/2026-08-07-jana-fusao-onda1.md) · §2.1 (checklist "tela não aparece pós-merge") · [ADR 0269](../decisions/0269-deploy-automatico-build-no-runner.md).
+
+## 13. Agendador roda só em minutos alternados (a trava do cron vaza para os workers)
+
+> Medido em produção em 2026-12-14. Rotinas diárias de minuto par (01:30 `backup:run`, 05:30, 06:00) sumiam por dias seguidos, sem erro no log.
+
+### Assinatura
+
+- O hPanel está certo (`* * * * *`, conferido pela API da Hostinger) e o cron é chamado todo minuto: `~/.logs/cronjob_<uid>` muda de horário a cada minuto.
+- Mesmo assim o `schedule:run` só aparece de dois em dois minutos. Na amostra de 2026-12-14: 12:30, 12:32, 12:34, 12:36, 12:38, 12:40, 12:42, com o cron chamado em todos.
+- Contagem pela série `channel_health_snapshots` (uma linha por rodada de 5 em 5 minutos): o normal é 288 por dia; havia cerca de 144, a metade exata.
+- A rotina perdida não deixa rastro: não há falha, só silêncio.
+
+### Causa
+
+O hPanel embrulha o comando em `flock -w 1 /tmp/cron_lock_<uid>`. O `flock` abre a trava no descritor 3 e todo processo filho herda esse descritor. Os `queue:work --max-time=55` em segundo plano vivem mais que o `schedule:run` e seguravam a trava até morrer. A chamada do minuto seguinte esperava 1 segundo e desistia. Um deploy ou uma rodada longa troca a paridade, e por isso cada dia perdia um conjunto diferente de rotinas.
+
+### Como conferir (só leitura, por SSH)
+
+```bash
+# quem segura a trava agora; com o conserto, só processo do próprio schedule:run
+for p in /proc/[0-9]*; do ls -l $p/fd 2>/dev/null | grep -q cron_lock_ && tr '\0' ' ' < $p/cmdline && echo; done
+```
+
+### Conserto
+
+`app/Console/Scheduling/EventoAgendado.php` fecha os descritores 3 a 9 no shell de segundo plano. A trava volta a valer só para o `schedule:run`. Teste com `flock` de verdade: `tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php`.
+
+### O que NÃO fazer
+
+- Não mexer na frequência no hPanel: ela já é de 1 minuto.
+- Não deslocar rotina de um minuto par para um ímpar: a paridade troca sozinha e a rotina volta a sumir.
+- Não disparar à mão a rotina perdida que envia ou cobra sem o ok do [W].
+
+### Se uma rotina diária perder o minuto mesmo assim
+
+- **Recuperação:** `app/Console/Scheduling/RegistroDaAgenda.php` grava cada rotina de hora fixa em `agenda_execucoes`. A que não começou roda na próxima chamada, no mesmo dia e com até 60 minutos de atraso (`AGENDA_RECUPERAR_ATE_MINUTOS`; 0 desliga). A chave única (rotina + horário devido) impede a segunda execução. Rotina que começou e falhou não é repetida.
+- **Vigia:** `php artisan agenda:vigia` lista a rotina diária que não começou nas últimas 26 horas. O workflow `agenda-vigia.yml` lê isso todo dia às 11:40 BRT, de fora do agendador, e fica vermelho.

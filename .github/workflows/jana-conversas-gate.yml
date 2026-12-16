@@ -117,6 +117,11 @@ on:
       # Onda 2.1 (2026-09-07): o spec e a Page que ele defende.
       - 'resources/js/Pages/Jana/Index.tsx'
       - 'tests/janaMetaCardRodape.spec.tsx'
+      # Tela única (2026-12-14): a Page, as peças dela, as peças do motor que ela reusa, e o spec.
+      - 'resources/js/Pages/Jana/TelaUnica.tsx'
+      - 'resources/js/Pages/Jana/_components/unica/**'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/**'
+      - 'tests/js/jana-tela-unica.test.tsx'
       - '.github/workflows/jana-conversas-gate.yml'
   push:
     branches: [main]
@@ -135,6 +140,11 @@ on:
       # Onda 2.1 (2026-09-07): o spec e a Page que ele defende.
       - 'resources/js/Pages/Jana/Index.tsx'
       - 'tests/janaMetaCardRodape.spec.tsx'
+      # Tela única (2026-12-14): a Page, as peças dela, as peças do motor que ela reusa, e o spec.
+      - 'resources/js/Pages/Jana/TelaUnica.tsx'
+      - 'resources/js/Pages/Jana/_components/unica/**'
+      - 'Modules/Forja/Resources/js/Pages/Forja/Motor/_components/**'
+      - 'tests/js/jana-tela-unica.test.tsx'
 
 concurrency:
   group: jana-conversas-gate-${{ github.ref }}
@@ -168,7 +178,7 @@ jobs:
       # `success()` implícito nem rodaria quando o spec de cima ficasse vermelho.
       # O coletor por-UC varre TODOS os `<testcase>` do XML, então todos os vereditos
       # chegam ao G-7 pelo transporte que já existe.
-      - name: specs jsdom da Jana — conversas + Pro + Memória + composer/chips + card de meta (vitest/jsdom)
+      - name: specs jsdom da Jana — conversas + Pro + Memória + composer/chips + card de meta + tela única (vitest/jsdom)
         run: |
           npx vitest run \
             tests/jana-chat-conversas.test.tsx \
@@ -176,6 +186,7 @@ jobs:
             tests/jana-memoria-linha.test.tsx \
             tests/jana-chat-composer-chips.test.tsx \
             tests/janaMetaCardRodape.spec.tsx \
+            tests/js/jana-tela-unica.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-jana-conversas-junit.xml

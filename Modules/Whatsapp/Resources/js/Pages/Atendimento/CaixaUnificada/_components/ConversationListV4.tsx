@@ -242,7 +242,10 @@ export default function ConversationListV4({
 
   return (
     <aside
-      className="flex flex-col bg-card border-r min-h-0 min-w-0"
+      // h-full: a coluna é filha de um wrapper `block` (não de um flex), então sem altura
+      // própria crescia até o fim da lista e o grid cortava, sem barra de rolagem
+      // (medido 2026-12-10: 50 conversas = 2878px numa coluna de 899px). UC-CXU-26.
+      className="flex flex-col h-full bg-card border-r min-h-0 min-w-0"
       aria-label="Lista de conversas"
     >
       {/* Header da coluna: título + count + Status (dropdown) + Filtros (popover) — Onda 2 */}

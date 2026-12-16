@@ -17,6 +17,7 @@ use Modules\ComunicacaoVisual\Services\AceiteDoOrcamento;
 use Modules\ComunicacaoVisual\Services\MargemDoOrcamento;
 use Modules\ComunicacaoVisual\Services\OrcamentoCalculator;
 use Modules\ComunicacaoVisual\Services\OrcamentoGravador;
+use Modules\ComunicacaoVisual\Services\OrcamentoParaCliente;
 use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
 
 /**
@@ -31,6 +32,7 @@ use Modules\ComunicacaoVisual\Services\OrcamentoViraOs;
  *   GET  /comunicacao-visual/api/orcamentos/{id} → retorna com itens
  *   PUT  /comunicacao-visual/api/orcamentos/{id} → regrava o orçamento reaberto (sem OS)
  *   POST /comunicacao-visual/api/orcamentos/{id}/aprovar → aprova e cria a OS (UC-FLX-01)
+ *   GET  /comunicacao-visual/orcamentos/{id}/pdf → o orçamento em PDF para o cliente (UC-CVPDF-01)
  *
  * Princípio server-side authoritative: valores area_m2 / subtotal / total vindos
  * do frontend são DESCARTADOS. O Service recalcula tudo antes de persistir.
@@ -92,9 +94,50 @@ class OrcamentoController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        // UC-JUNICA-36: o orçamento que a Jana preencheu grava exatamente o total que a tela mostrou.
+        $rascunho = $request->integer('rascunho');
+        if (($mudou = $this->valorMudou($request, $rascunho, $calculado)) !== null) {
+            return $mudou;
+        }
+
         $orcamento = $this->gravador->gravar($this->businessId(), $calculado);
+        // UC-JUNICA-39: salvou o orçamento que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
+        if ($rascunho > 0) {
+            app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
+                $this->businessId(), (int) auth()->id(), $rascunho, 'salvo', \Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana::TIPO, 0,
+            );
+        }
 
         return response()->json($orcamento, 201);
+    }
+
+    /**
+     * UC-JUNICA-36: com rascunho da Jana, grava exatamente o total que a tela mostrou. Se o cadastro mudou
+     * entre mostrar e salvar (acabamento, mínimo, emenda), nada é gravado: 409 com o novo cálculo, e a pessoa
+     * salva de novo vendo o antes → depois. Sem rascunho (ou sem `total_mostrado`), null.
+     */
+    private function valorMudou(Request $request, int $rascunho, array $calculado): ?JsonResponse
+    {
+        if ($rascunho <= 0 || ! $request->filled('total_mostrado')) {
+            return null;
+        }
+        $mostrado = round((float) $request->validate(['total_mostrado' => ['numeric']])['total_mostrado'], 2);
+        $agora = round((float) $calculado['total'], 2);
+        if (abs($agora - $mostrado) < 0.005) {
+            return null;
+        }
+        $reais = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
+        if (self::podeVerCusto()) {
+            $calculado = app(MargemDoOrcamento::class)->aplicar($this->businessId(), $calculado);
+        }
+
+        return response()->json([
+            'message' => "O valor mudou desde que a tela mostrou: era {$reais($mostrado)} e agora é {$reais($agora)}. "
+                .'Nada foi gravado. Confira o novo total e salve de novo.',
+            'era' => $mostrado,
+            'agora' => $agora,
+            'recalculado' => $calculado,
+        ], 409);
     }
 
     // ------------------------------------------------------------------
@@ -210,8 +253,14 @@ class OrcamentoController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
+        // UC-JUNICA-34/36: o prazo que a Jana preencheu salva aqui, com o total que a tela mostrou.
+        $rascunho = $request->integer('rascunho');
+        if (($mudou = $this->valorMudou($request, $rascunho, $calculado)) !== null) {
+            return $mudou;
+        }
+
         // Trava a linha: aprovar ao mesmo tempo (OrcamentoViraOs também trava) espera esta gravação.
-        return DB::transaction(function () use ($businessId, $id, $calculado) {
+        return DB::transaction(function () use ($businessId, $id, $calculado, $rascunho) {
             $orcamento = Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)
                 ->whereKey($id)->lockForUpdate()->firstOrFail();
 
@@ -220,12 +269,80 @@ class OrcamentoController extends Controller
                 return response()->json(['message' => "O orçamento {$orcamento->numero} está {$orcamento->status} e não pode mais ser alterado."], 422);
             }
 
+            // UC-JUNICA-38: o que havia antes, para saber se só o prazo mudou (aí o Salvar tem volta).
+            $antes = self::retrato($orcamento);
             $gravado = $this->gravador->regravar($businessId, $orcamento, $calculado);
             // UC-CVACE-04: o link aberto mostra a versão antiga; o cliente não pode aceitá-la.
-            app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);
+            $linksFechados = app(AceiteDoOrcamento::class)->fecharLinksAbertos($businessId, (int) $orcamento->id);
+            // UC-JUNICA-34: salvou o que a Jana preencheu; fecha só o rascunho desta pessoa, deste orçamento.
+            $desfazer = null;
+            if ($rascunho > 0) {
+                $depois = self::retrato($gravado);
+                // Desfazer só quando o Salvar mudou o prazo e nada mais: mesmo valor e nenhum link do cliente fechado.
+                // Voltar o prazo então não mexe em valor; o resto (link fechado, outro total) não tem volta.
+                $volta = $linksFechados === 0 && $antes['valores'] === $depois['valores'] && $antes['prazo'] !== $depois['prazo']
+                    ? ['campo' => 'prazo', 'de' => $antes['prazo'], 'para' => $depois['prazo']]
+                    : null;
+                $fechou = app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
+                    $businessId, (int) auth()->id(), $rascunho, 'salvo', \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::TIPO, (int) $orcamento->id, $volta,
+                );
+                if ($fechou && $volta !== null) {
+                    $desfazer = [
+                        'rascunho' => $rascunho,
+                        'ate' => now()->addMinutes(\App\Services\Jana\RascunhosAoLado::MINUTOS_PARA_DESFAZER)->toIso8601String(),
+                        'rotulo' => 'Desfazer: o prazo volta para '.self::dataRotulo($volta['de']),
+                    ];
+                }
+            }
 
-            return response()->json($gravado, 200);
+            return response()->json($desfazer === null ? $gravado : [...$gravado->toArray(), 'desfazer' => $desfazer], 200);
         });
+    }
+
+    // ------------------------------------------------------------------
+    // POST /comunicacao-visual/api/orcamentos/{id}/desfazer-jana
+    // UC-JUNICA-38: até 5 min depois de salvar o prazo que a Jana preencheu, a mesma pessoa volta o prazo de
+    // antes. Só o prazo: o Salvar que mudou valor ou fechou link do cliente não oferece desfazer. Não mexe em valor.
+    // ------------------------------------------------------------------
+
+    public function desfazerDaJana(Request $request, int $id): JsonResponse
+    {
+        $this->exigirCriar();
+        // O mesmo caminho do "Desfazer" da conversa da Jana (DesfazAoLado).
+        $r = app(\Modules\ComunicacaoVisual\Services\Jana\DesfazPrazoDoOrcamentoAoLado::class)
+            ->desfazer(auth()->user(), $this->businessId(), $request->integer('rascunho'), $id);
+        abort_if(! $r['ok'] && $r['status'] === 404, 404);
+
+        if (! $r['ok']) {
+            return response()->json(['message' => $r['erro']], $r['status']);
+        }
+        $prazo = Orcamento::query()->where('comvis_orcamentos.business_id', $this->businessId())->whereKey($id)->value('data_prazo');
+
+        return response()->json([
+            'data_prazo' => $prazo === null ? null : \Illuminate\Support\Carbon::parse($prazo)->toDateString(),
+            'message' => $r['mensagem'],
+        ], 200);
+    }
+
+    /**
+     * Prazo e valores gravados, para comparar antes e depois do Salvar (UC-JUNICA-38).
+     *
+     * @return array{prazo: string|null, valores: string}
+     */
+    private static function retrato(Orcamento $o): array
+    {
+        $prazo = $o->data_prazo === null ? null : \Illuminate\Support\Carbon::parse($o->data_prazo)->toDateString();
+        $valores = [];
+        foreach (['subtotal', 'desconto', 'extras', 'acabamentos', 'custo_instalacao', 'custo_entrega', 'total'] as $c) {
+            $valores[] = number_format((float) $o->getAttribute($c), 2, '.', '');
+        }
+
+        return ['prazo' => $prazo, 'valores' => implode('|', $valores)];
+    }
+
+    private static function dataRotulo(?string $data): string
+    {
+        return $data === null ? 'sem prazo' : \Illuminate\Support\Carbon::parse($data)->format('d/m/Y');
     }
 
     // ------------------------------------------------------------------
@@ -241,6 +358,24 @@ class OrcamentoController extends Controller
             ->findOrFail($id);
 
         return response()->json($orcamento, 200);
+    }
+
+    // ------------------------------------------------------------------
+    // GET /comunicacao-visual/orcamentos/{id}/pdf
+    // UC-CVPDF-01 (I3 do BRIEFING): o orçamento salvo em PDF para mandar ao cliente. Mesmo conteúdo da
+    // página do aceite (OrcamentoParaCliente): valores gravados, nunca custo ou margem.
+    // 404 = orçamento de outra empresa ou apagado (não 403: não confirma que o id existe — UC-CV-05).
+    // ------------------------------------------------------------------
+
+    public function pdf(int $id): \Illuminate\Http\Response
+    {
+        $this->exigirVer();
+        $businessId = $this->businessId();
+        $orcamento = Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)->find($id);
+        abort_if($orcamento === null || $businessId <= 0, 404);
+
+        return OrcamentoParaCliente::pdf($businessId, (int) $orcamento->id)
+            ->stream(OrcamentoParaCliente::nomeDoArquivo((string) $orcamento->numero));
     }
 
     // ------------------------------------------------------------------

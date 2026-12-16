@@ -37,6 +37,14 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Mesma resposta de sempre; na moldura ao lado acrescenta só os cabeçalhos de emoldurar.
+     */
+    public function handle(Request $request, \Closure $next)
+    {
+        return \App\Support\Shell\MolduraAoLado::cabecalhos($request, parent::handle($request, $next));
+    }
+
+    /**
      * Props compartilhadas em toda resposta Inertia.
      *
      * Regras críticas UltimatePOS:
@@ -154,7 +162,7 @@ class HandleInertiaRequests extends Middleware
                 // quando a página pede `shell.sidebar_counts`. Try/catch
                 // envolve cada count separadamente (módulos podem estar
                 // desinstalados / migrations ausentes).
-                'sidebar_counts' => fn () => $user && $businessId ? $this->sidebarCounts((int) $businessId, $user->id) : null,
+                'sidebar_counts' => fn () => $user && $businessId ? $this->sidebarCounts((int) $businessId, $user->id) + ['jana' => $this->decisoesEsperando($request)] : null,
                 // Wagner 2026-05-18: visibilidade dos shortcuts topo
                 // (Tarefas / IA / Atendimento). Cliente sem o módulo →
                 // shortcut some do topo. Lazy: só computa quando a página
@@ -167,12 +175,22 @@ class HandleInertiaRequests extends Middleware
                         || \App\Support\Uniafibro\RecorteDaMarca::doHost($request->getHost()) !== null)
                     ? ['ia' => false, 'tarefas' => false, 'atendimento' => false]
                     : ($user && $businessId ? $this->sidebarShortcuts((int) $businessId) : null),
-                // Botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105). Só aparece quando a
-                // empresa tem o VozDoCliente e o usuário pode relatar — ver vozDoClienteAtivo().
+                // Botão "Reclamar ou sugerir" do AppShellV2 — de todo usuário logado (ADR 0495),
+                // só some sem o módulo instalado — ver vozDoClienteAtivo().
                 'voz_do_cliente' => fn () => $user && $businessId ? $this->vozDoClienteAtivo((int) $businessId, $user) : false,
                 // ADR 0475 (U1): espaço da empresa (ex.: `associacao`) ou null. Com espaço, o sidebar
                 // não mostra os atalhos de ERP (IA, Tarefas, Atendimento) e as telas sabem que estão nele.
                 'espaco' => fn () => $user ? (app(\App\Services\Espaco\EspacoDaEmpresa::class)->doUsuario($user)['chave'] ?? null) : null,
+
+                // Moldura da tela: `lado` = a mesma tela sem o menu, para o painel ao lado da conversa
+                // da Jana (`?lado=1`, atrás de chave, RUNBOOK-tela-unica §8 etapa 1). Barato: lê o
+                // pedido e a chave, sem consulta ao banco. Preguiçosa e lendo a empresa da sessão na
+                // hora de desenhar: este middleware roda antes do SetSessionData, e na 1ª tela depois
+                // do login a empresa ainda não estava na sessão; a moldura saía sempre `inteira`.
+                'moldura' => fn () => \App\Support\Shell\MolduraAoLado::ligada(
+                    $request,
+                    ($id = (int) $request->session()->get('user.business_id')) > 0 ? $id : null,
+                ) ? 'lado' : 'inteira',
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //
@@ -482,6 +500,16 @@ class HandleInertiaRequests extends Middleware
         }
     }
 
+    /** Decisões do motor esperando o dono: contador da Jana no menu. Sem motor, ou com erro, fica 0. */
+    protected function decisoesEsperando(Request $request): int
+    {
+        try {
+            return app(\App\Contracts\Motor\TelaDoDono::class)->esperando($request);
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
     /**
      * Counts reais pros atalhos da Sidebar (US-WA-083).
      *
@@ -616,12 +644,11 @@ class HandleInertiaRequests extends Middleware
     /**
      * O botão "Reclamar ou sugerir" aparece para este usuário nesta empresa?
      *
-     * Três portões, todos no servidor (o cliente só recebe o booleano):
-     *  1. a rota de gravação existe — módulo VozDoCliente instalado e ativo;
-     *  2. a empresa tem `vozdocliente_module` no pacote (a MESMA chave do
-     *     `Modules\VozDoCliente\...\DataController`; superadmin passa, como lá);
-     *  3. o usuário pode relatar (`vozdocliente.reportar` ou superadmin) — o
-     *     mesmo critério do `StoreSinalRequest::authorize()`.
+     * Desde a ADR 0495 (US-VOZDOCLIENTE-005, [W] 2026-12-11) o botão é de todo usuário
+     * logado de toda empresa: abrir chamado não depende de pacote nem de permissão. Resta um
+     * portão, no servidor: a rota de gravação existe (módulo VozDoCliente instalado e ativo).
+     * Até 2026-12-11 havia mais dois — `vozdocliente_module` no pacote e a permissão
+     * `vozdocliente.reportar` — e o resultado medido em produção foi nenhuma empresa com o botão.
      *
      * Falha técnica esconde o botão (false): é funcionalidade nova, e botão que
      * leva a 403 é pior do que botão ausente.
@@ -637,15 +664,10 @@ class HandleInertiaRequests extends Middleware
                 return false;
             }
 
-            if (! ($user->can('superadmin') || $user->can('vozdocliente.reportar'))) {
-                return false;
-            }
-
-            return (bool) app(ModuleUtil::class)->hasThePermissionInSubscription(
-                $businessId,
-                'vozdocliente_module',
-                'superadmin_package'
-            );
+            // ADR 0495 (US-VOZDOCLIENTE-005): o botão aparece para todo usuário logado de toda
+            // empresa — abrir chamado não depende de pacote nem de permissão. Só some se o módulo
+            // não estiver instalado (sem a rota de gravação, o botão levaria a 404).
+            return $businessId > 0;
         } catch (\Throwable $e) {
             return false;
         }

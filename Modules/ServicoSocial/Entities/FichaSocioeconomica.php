@@ -2,6 +2,7 @@
 
 namespace Modules\ServicoSocial\Entities;
 
+use App\Casts\CifradoEmRepousoJson;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -45,7 +46,7 @@ class FichaSocioeconomica extends Model
         'codigo_familiar' => 'encrypted',
         'cadunico_atualizado_em' => 'date',
         'renda_per_capita' => 'decimal:2',
-        'beneficios' => 'array',
+        'beneficios' => CifradoEmRepousoJson::class,
         'observacao' => 'encrypted',
     ];
 

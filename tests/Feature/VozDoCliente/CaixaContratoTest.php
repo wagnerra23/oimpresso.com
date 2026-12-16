@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-INFRA-002
-// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13 (VozDoCliente/Caixa.casos.md).
+// Cobre UC-VOZ-01, UC-VOZ-02, UC-VOZ-03, UC-VOZ-04, UC-VOZ-07, UC-VOZ-12, UC-VOZ-13, UC-VOZ-15 (VozDoCliente/Caixa.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -145,8 +145,26 @@ test('UC-VOZ-13 contagem e lista trazem só o negócio da sessão', function () 
 
     $pagina = vozAbrir($this)->assertOk();
     expect($pagina->json('props.contagem.total'))->toBe(1);
+    expect($pagina->json('props.todas_empresas'))->toBeFalse();
 
     $lista = vozLista($this)->assertOk();
     expect(collect($lista->json('props.sinais.data'))->pluck('texto')->all())->toBe(['relato meu']);
     expect($lista->getContent())->not->toContain('relato alheio');
+});
+
+test('UC-VOZ-15 superadmin vê a caixa de todas as empresas, com o nome de cada uma', function () {
+    vozEntrar($this, ['superadmin']);
+    $outro = $this->seededSupportClientTenant();
+    vozSinal($this->business->id, 'relato meu', 'pending', 2);
+    vozSinal($outro->id, 'relato de outra empresa', 'pending', 1);
+
+    $pagina = vozAbrir($this)->assertOk();
+    expect($pagina->json('props.todas_empresas'))->toBeTrue();
+    expect($pagina->json('props.contagem.total'))->toBeGreaterThanOrEqual(2);
+
+    $itens = collect(vozLista($this)->assertOk()->json('props.sinais.data'))->keyBy('texto');
+    expect($itens->has('relato meu'))->toBeTrue();
+    expect($itens->has('relato de outra empresa'))->toBeTrue();
+    expect($itens['relato meu']['empresa'])->toBe($this->business->name);
+    expect($itens['relato de outra empresa']['empresa'])->toBe($outro->name);
 });

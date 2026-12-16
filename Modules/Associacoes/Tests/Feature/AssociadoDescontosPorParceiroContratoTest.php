@@ -102,3 +102,22 @@ it('UC-PARAAS-10 · a associação vê a lista agrupada por parceiro, com os ina
         'Provida Fixture / Raio X',
     ])->and(array_column($lista, 'ativo'))->toBe([true, true, false, true, true, true]);
 });
+
+it('UC-AMB-71 · UC-PARAAS-10 · lista com mais de 300 serviços chega inteira ao associado e à associação, com o parceiro que vem depois no alfabeto', function () {
+    $agora = now();
+    $linhas = [];
+    for ($i = 1; $i <= 320; $i++) {
+        $linhas[] = ['business_id' => $this->b98, 'associacao_id' => (int) $this->assoc98->id, 'parceiro' => 'Clinica Grande Fixture', 'tipo' => 'exame',
+            'exame' => sprintf('Exame %03d', $i), 'preco_desconto' => 10, 'ativo' => true, 'created_at' => $agora, 'updated_at' => $agora];
+    }
+    DB::table('assoc_parceiros_exame')->insert($linhas);
+
+    $doAssociado = gruposPares(app(DescontosDaAssociacao::class)->doAssociado($this->a98));
+    expect($doAssociado)->toHaveCount(325)
+        ->and($doAssociado)->toContain('Clinica Grande Fixture / Exame 320')
+        ->and(end($doAssociado))->toBe('Provida Fixture / Raio X');
+
+    $daAssociacao = gruposPares(app(DescontosDaAssociacao::class)->daAssociacao($this->b98, [(int) $this->assoc98->id]));
+    expect($daAssociacao)->toHaveCount(326)
+        ->and(end($daAssociacao))->toBe('Provida Fixture / Raio X');
+});

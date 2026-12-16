@@ -20,6 +20,7 @@ related_us: []
 |---|---|---|---|
 | UC-LEIS-01 | lei do Gerente entra no nível certo | must | `DossieDaRedeTest` |
 | UC-LEIS-02 | lei municipal publicada vai ao site pela cidade | must | `DossieDaRedeTest` |
+| UC-LEIS-03 | lei da VivaFibro fica só no sistema, nunca no site | must | `DossieDaRedeTest` |
 
 ---
 
@@ -31,4 +32,9 @@ related_us: []
 ## UC-LEIS-02 · lei municipal publicada vai ao site pela cidade · `must`
 - **Aceite:** Dado uma lei municipal de Criciúma marcada para o site · Quando o site monta /direitos/leis · Então ela sai com a cidade "criciuma"; lei federal sai sem cidade.
 - **Teste:** `DossieDaRedeTest` — `UC-LEIS-02`.
+- **Status: 🧪**
+
+## UC-LEIS-03 · lei da VivaFibro fica só no sistema, nunca no site · `must`
+- **Aceite:** Dado as leis de `Resources/dados-leis-vivafibro.php` ([W] 2026-12-15: "deixar isso só na vivafibro") · Quando a biblioteca importa · Então cada lei tem nível, UF e cidade coerentes, situação e confiança válidas, link só `https://`, chave única, e nenhuma delas está no `resources/uniafibro/rede.php` que alimenta o site.
+- **Teste:** `DossieDaRedeTest` — `UC-LEIS-03`.
 - **Status: 🧪**

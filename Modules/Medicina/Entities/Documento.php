@@ -2,6 +2,7 @@
 
 namespace Modules\Medicina\Entities;
 
+use App\Casts\CifradoEmRepousoJson;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -38,7 +39,7 @@ class Documento extends Model
 
     protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'tipo', 'conteudo', 'codigo_verificacao', 'medico_id', 'user_id'];
 
-    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'conteudo' => 'array', 'medico_id' => 'integer', 'user_id' => 'integer'];
+    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'conteudo' => CifradoEmRepousoJson::class, 'medico_id' => 'integer', 'user_id' => 'integer'];
 
     protected static function booted(): void
     {

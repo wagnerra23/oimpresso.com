@@ -20,7 +20,7 @@ import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { Plus, Eye, Edit, Trash2, Printer, FileText, Barcode, X } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Printer, FileText, Barcode, X, Undo2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,6 +55,8 @@ interface PurchaseRow {
   return_exists: boolean;
   return_due: number;
   document: string | null;
+  /** Onda 5 (Devolução V3.2): recebida e com algum item com saldo para devolver ao fornecedor. */
+  pode_devolver?: boolean;
 }
 
 interface Filters {
@@ -363,6 +365,11 @@ function PurchaseIndex({ rows, filters, business_locations, suppliers, order_sta
                       {permissions.update && (
                         <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => onEdit(r.id)} title="Editar" aria-label={`Editar compra ${r.ref_no}`}>
                           <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                      )}
+                      {permissions.update && r.pode_devolver && (
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { window.location.href = `/purchase-return/add/${r.id}`; }} title="Devolver ao fornecedor" aria-label={`Devolver ao fornecedor itens da compra ${r.ref_no}`}>
+                          <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </Button>
                       )}
                       {permissions.delete && (

@@ -7,7 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-10-26"
 parent_module: Whatsapp
-related_us: [US-WA-068]
+related_us: [US-WA-068, US-WA-330]
 related_adrs: [114, 101, 93, 135]
 tier: B
 charter_version: 2
@@ -27,6 +27,9 @@ Dar ao gestor do atendimento a visão completa de um canal — configuração, s
 ---
 
 ## Goals — Features (faz)
+- Liga e desliga a transcrição de áudio do canal ("Transcrever áudios", na aba Configuração) e mostra o uso do mês
+  (áudios e minutos), base da cobrança por uso — decisão [W] 2026-12-11, US-WA-330, UC-CNLD-07. Nasce desligada;
+  ligar pede confirmação. Quem decide a transcrição é o canal, nunca o pacote da empresa.
 - Mostra os detalhes do canal em `<dl>` (apelido, tipo, status, health, identificador, UUID, LGPD aceito, bot habilitado) na aba Config.
 - Exibe a última mensagem de health check quando presente (alerta visual).
 - Aba Usuários (deferred): lista quem tem acesso ativo ao canal e usuários disponíveis pra conceder acesso, via `ChannelUsersTab`.

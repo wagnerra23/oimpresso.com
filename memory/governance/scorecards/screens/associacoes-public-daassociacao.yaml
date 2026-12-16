@@ -11,22 +11,22 @@ screen: Associacoes/Public/DaAssociacao
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Public/DaAssociacao.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 78
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 78   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 78   # nota antes do lote de usabilidade de 2026-12-12
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
-graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 10 de 16 dimensões. Portal do associado, celular primeiro. Pior dimensão: brand_confidence 70."
-dimensoes: { performance_perceived: 75, error_recovery: 75, a11y_wcag: 73, mobile_fit: 85, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 78, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 78 }
+source: leitura-codigo-rubrica-associacoes-2026-12-12-lote-usabilidade
+graded_at: "2026-12-12"
+resumo: 'Pedido de voucher confirmado na tela, falhas silenciosas agora avisam, grupos e botões rotulados. Nota 78→80 sobre as mesmas dimensões (rubrica por leitura do código entregue, sem render); brand_confidence 70 segue preso ao gate visual [W] e performance_perceived das telas sem defer não mudou.'
+dimensoes: { performance_perceived: 75, error_recovery: 82, a11y_wcag: 82, mobile_fit: 85, i18n_ptbr: 90, microcopy: 82, information_hierarchy: 78, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 78 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "portal público: props eager de um associado só — payload pequeno, não medido em runtime"
-  error_recovery: "Public/DaAssociacao.tsx:97,140 role=\"alert\""
-  a11y_wcag: "Public/DaAssociacao.tsx:97,140"
+  error_recovery: 'Public/DaAssociacao.tsx: retirar resposta e sair da aula avisam a falha (antes silenciosos); erros com destaque visual'
+  a11y_wcag: 'Public/DaAssociacao.tsx: pedido anunciado em role=status; opções da pesquisa em role=group com a pergunta; botões com o nome do exame/aula; "Quero participar" desligado ligado ao aviso da avaliação'
   mobile_fit: "Public/DaAssociacao.tsx: 6 text-base, 5 alvos min-h-11"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
-  microcopy: "Public/DaAssociacao.tsx:93,141 \"Nenhuma pesquisa aberta agora.\""
+  microcopy: 'Public/DaAssociacao.tsx: confirmação do pedido diz onde o voucher aparece; vazios dizem quando algo vai aparecer; "Pedindo…"'
   information_hierarchy: "Public/DaAssociacao.tsx:176 h1 por tela"
   internal_consistency: "usa primitivos do DS (@/Components/ui, layout) e o header do módulo; Public/DaAssociacao.tsx:176"
   brand_confidence: "Public/DaAssociacao.charter.md: status draft — gate visual [W] não fechado"

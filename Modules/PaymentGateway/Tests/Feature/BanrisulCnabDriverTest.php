@@ -184,7 +184,7 @@ it('healthCheck down quando falta codigo_cliente (campo-chave Banrisul)', functi
 
     expect($h->ok)->toBeFalse();
     expect($h->status)->toBe('down');
-    expect($h->errorMessage)->toContain('codigo_cliente');
+    expect($h->errorMessage)->toContain('código do cliente no banco');
 });
 
 it('healthCheck down quando gateway_key não bate (tenta usar cred de outro banco)', function () {

@@ -82,6 +82,8 @@ const PRONTAS: Record<string, string> = {
 };
 
 const PRECISOES: Lista = { 0: '0', 1: '1', 2: '2', 3: '3', 4: '4' };
+// UC-V425: o unitário vai de 2 a 10 casas (vUnCom da NF-e aceita até 10). Vazio = como antes.
+const PRECISOES_UNITARIO: Lista = Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)]));
 const SIMBOLO: Lista = { before: 'Antes do valor', after: 'Depois do valor' };
 const HORA: Lista = { 24: '24 horas', 12: '12 horas' };
 const VALIDADE: Lista = { add_expiry: 'Informar a validade', add_manufacturing: 'Informar a fabricação (validade calculada)' };
@@ -302,7 +304,11 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
   const reguaDias = Array.isArray(regua.dias) ? regua.dias.join(', ') : regua.dias == null ? '1, 5, 15' : String(regua.dias);
   // US-FIN-033: `dias_antes` (aviso antes do vencimento) nasce vazio — sem ele, nenhum aviso sai antes.
   const reguaDiasAntes = Array.isArray(regua.dias_antes) ? regua.dias_antes.join(', ') : regua.dias_antes == null ? '' : String(regua.dias_antes);
-  const mudaRegua = (k: string, v: Valor) => mudaComum('financeiro_regua_cobranca', { ativo: reguaAtiva ? '1' : '0', dias: reguaDias, dias_antes: reguaDiasAntes, [k]: v });
+  // US-FIN-033 · US-RB-059: também por WhatsApp (canal marcado "atende cobrança"); nasce desligado.
+  const reguaWhatsapp = regua.whatsapp === true || regua.whatsapp === 1 || regua.whatsapp === '1';
+  // US-RB-060: manda a cobrança ao cliente quando ela é emitida; independe dos lembretes, nasce desligado.
+  const reguaAoEmitir = regua.ao_emitir === true || regua.ao_emitir === 1 || regua.ao_emitir === '1';
+  const mudaRegua = (k: string, v: Valor) => mudaComum('financeiro_regua_cobranca', { ativo: reguaAtiva ? '1' : '0', dias: reguaDias, dias_antes: reguaDiasAntes, whatsapp: reguaWhatsapp ? '1' : '0', ao_emitir: reguaAoEmitir ? '1' : '0', [k]: v });
   // Título de bloco do protótipo (Bloco → .cfg-bloco>h3): o estilo vem do bundle.
   const titulo = (t: string) => <h3>{t}</h3>;
   const rotuloAba = ABAS.flatMap((g) => g.itens).find((i) => i.id === aba)?.label;
@@ -353,6 +359,8 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                     {escolha('time_format', 'Formato de hora', HORA)}
                     {escolha('currency_precision', 'Casas decimais do valor', PRECISOES)}
                     {escolha('quantity_precision', 'Casas decimais da quantidade', PRECISOES, undefined, 'Cálculo por m² costuma pedir 3.')}
+                    {escolha('unit_price_precision', 'Casas decimais do preço unitário', PRECISOES_UNITARIO, 'Como o valor (padrão)',
+                      'Vale na venda e na nota; os totais seguem com 2 casas. Nota de importação costuma pedir mais.')}
                   </Grid>
                   <Stack gap={2} className="cfg-bloco">
                     {titulo('Logo do negócio')}
@@ -758,7 +766,11 @@ function EmpresaIndex({ corpo: inicial, logo, segredos_gravados, email_superadmi
                         placeholder="ex.: 3" onChange={(e) => mudaRegua('dias_antes', e.target.value)} />
                     ), 'Vazio = não avisa antes. Ex.: 3 avisa três dias antes de vencer.')}
                   </Grid>
-                  <p className="pf-nota">Cliente que recusou e-mail não recebe; o lembrete fica registrado com o motivo em Contas a Receber.</p>
+                  {liga('emp-regua-whatsapp', 'Também por WhatsApp', reguaWhatsapp, (v) => mudaRegua('whatsapp', v ? '1' : '0'),
+                    'Sai pelo WhatsApp marcado "atende cobrança" em Atendimento › Canais; sem marca, pelo de saída padrão.')}
+                  {liga('emp-regua-ao-emitir', 'Enviar a cobrança ao emitir', reguaAoEmitir, (v) => mudaRegua('ao_emitir', v ? '1' : '0'),
+                    'Quando um boleto ou Pix é emitido, o cliente recebe valor, vencimento e como pagar. Pix Automático e cartão não, porque o débito é automático.')}
+                  <p className="pf-nota">Cliente que recusou e-mail ou WhatsApp não recebe por ali; o lembrete fica registrado com o motivo em Contas a Receber.</p>
                 </Stack>
               )}
 

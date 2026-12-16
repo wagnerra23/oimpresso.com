@@ -78,7 +78,7 @@ export default function Relatorios({ ano, painel, pode_editar = false, pesquisas
 function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
   const prontos = painel.checklist.filter((c) => c.ok).length;
   return (
-    <Stack gap={4} className="p-4">
+    <Stack gap={4} className="p-3 sm:p-4">
       <Grid fit="sm" gap={3} data-contract="kpis" role="region" aria-label="Números do ano">
         <KpiCard label="Associadas" value={String(painel.stats.associadas)} description="ativas" />
         <KpiCard label="Em dia" value={String(painel.stats.em_dia)} description={painel.stats.atrasadas ? `${painel.stats.atrasadas} em atraso` : undefined} tone="success" />
@@ -92,17 +92,22 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
             <table className="w-full text-sm">
               <caption className="sr-only">Relatórios da associação</caption>
               <thead className="border-b border-border text-left text-xs text-muted-foreground">
-                <tr><th scope="col" className="p-3">Relatório</th><th scope="col" className="p-3">Período</th><th scope="col" className="p-3">Formato</th><th scope="col" className="p-3">Situação</th><th scope="col" className="p-3"><span className="sr-only">Ação</span></th></tr>
+                <tr><th scope="col" className="p-3">Relatório</th><th scope="col" className="hidden p-3 sm:table-cell">Período</th><th scope="col" className="hidden p-3 sm:table-cell">Formato</th><th scope="col" className="p-3">Situação</th><th scope="col" className="p-3"><span className="sr-only">Ação</span></th></tr>
               </thead>
               <tbody>
                 {painel.relatorios.map((r) => (
                   <tr key={r.chave} className="border-b border-border" data-relatorio={r.chave}>
-                    <td className="p-3"><span className="font-semibold">{r.titulo}</span><span className="block text-xs text-muted-foreground">{r.descricao}</span></td>
-                    <td className="p-3">{r.periodo}</td>
-                    <td className="p-3">{r.formato}</td>
+                    <th scope="row" className="p-3 text-left font-normal">
+                      <span className="font-semibold">{r.titulo}</span>
+                      <span className="block text-xs text-muted-foreground">{r.descricao}</span>
+                      {/* No celular, período e formato descem para baixo do título (as colunas somem). */}
+                      <span className="block text-xs text-muted-foreground sm:hidden">{r.periodo} · {r.formato}</span>
+                    </th>
+                    <td className="hidden p-3 sm:table-cell">{r.periodo}</td>
+                    <td className="hidden p-3 sm:table-cell">{r.formato}</td>
                     <td className="p-3"><Badge variant={r.pronto ? 'success' : 'warning'}>{r.situacao}</Badge></td>
                     <td className="p-3 text-right">
-                      <Button variant="ghost" size="sm" asChild>
+                      <Button variant="ghost" size="sm" className="min-h-11 sm:min-h-0" asChild>
                         {ehArquivo(r)
                           ? <a href={r.href} target="_blank" rel="noreferrer" aria-label={`${r.acao}: ${r.titulo} (abre em nova aba)`}>{r.acao}</a>
                           : <Link href={r.href} aria-label={`${r.acao}: ${r.titulo}`}>{r.acao}</Link>}
@@ -116,12 +121,12 @@ function Corpo({ ano, painel }: { ano: number; painel: Painel }) {
         </Card>
         <Card className="p-4" data-contract="antes-de-gerar" role="region" aria-labelledby="rel-checklist">
           <Stack gap={3}>
-            <Inline justify="between" align="center">
+            <Inline justify="between" align="center" gap={2} wrap>
               <Text weight="semibold" id="rel-checklist">Antes do relatório do ano</Text>
               <Badge variant={prontos === painel.checklist.length ? 'success' : 'warning'}>{prontos} de {painel.checklist.length} prontos</Badge>
             </Inline>
             {painel.checklist.map((c) => (
-              <Inline key={c.titulo} justify="between" align="start" gap={3}>
+              <Inline key={c.titulo} justify="between" align="start" gap={3} wrap>
                 <Stack gap={0}>
                   <Link href={c.href} className="text-sm font-medium underline-offset-4 hover:underline">{c.titulo}</Link>
                   <Text size="xs" tone="muted">{c.detalhe}</Text>

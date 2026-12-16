@@ -5,10 +5,17 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-11-30"
+last_run: "2026-12-14"
 last_run_ci: "0 UC executado — o trio nasce neste PR e o teste é Pest Browser (CI-only). Veredito pendente do step E2E de render · Repair/ProducaoOficina em visual-regression.yml."
 ---
 
+> ℹ️ **`last_run` 2026-11-30 → 2026-12-14 (G-6): UC-RPOE-06 deixa de ser caracterização.** O card ficou
+> operável por teclado (`role="button"`, `tabIndex=0`, Enter/Espaço abre, Alt+←/→ move de coluna pelo mesmo
+> `handleDrop` do arrasto, `aria-keyshortcuts`) e o teste foi **invertido** como o próprio caso mandava. O drawer
+> deixou de exibir sintoma/fotos/peças/linha do tempo fictícios: mostra só o que o card traz e leva à folha da
+> OS; Esc fecha e o foco volta ao card. Contrato de dado, endpoint e colunas intactos. Veredito do Pest Browser
+> (CI-only) pendente no próximo run — Status segue 🧪.
+>
 > ℹ️ **`last_run` 2026-11-06 → 2026-11-30 (G-6): mudou só a FORMA do kanban.** Colunas e cards passaram aos
 > tokens do DS e à forma do protótipo (fundo neutro, faixa de topo por etapa, canto 12, gap 10px). Conferido UC a UC
 > contra o diff: a ordem e o rótulo das 5 colunas (UC-01), os `<section>` com `<h3>` e os `<article draggable>`
@@ -116,7 +123,11 @@ portanto, o **charter** + a ADR nomeada — nunca um `CU-` fabricado.
 - **Ratchet:** mesmo piso do `A11yAxeBrowserTest` (level 0). Subir pra level 1 (critical + serious) é PR follow-up — não se sobe às cegas.
 - **Status: 🧪**
 
-## UC-RPOE-06 · O card do kanban não é operável por teclado — defeito medido, capturado `[must]` `[A11Y]`
+## UC-RPOE-06 · Todo card do kanban é operável por teclado, com alternativa ao arrasto `[must]` `[A11Y]`
+- **Conserto (2026-12-14):** card `role="button"` + `tabIndex={0}` + `onKeyDown` (Enter/Espaço abre o drawer;
+  Alt+← / Alt+→ move para a coluna vizinha pelo mesmo caminho do soltar, anunciado num `role="status"`) e
+  `aria-keyshortcuts`. **Aceite novo:** operáveis === total, e a página declara ≥ 1 `aria-keyshortcuts`.
+  O controle positivo (total > 0) segue. O texto abaixo é o histórico do defeito, mantido.
 - **Persona:** operador que não usa mouse (ou usa leitor de tela).
 - **O defeito (MEDIDO no `Index.tsx` em `origin/main` e0f2b79c86, 2026-09-05):** o card é
   `<article draggable onClick={onClick}>` (`Index.tsx:418-428`) — elemento **não-interativo** com
@@ -128,7 +139,7 @@ portanto, o **charter** + a ADR nomeada — nunca um `CU-` fabricado.
   quantos são alcançáveis por teclado · Então **nenhum** é, e a tela declara **zero**
   `aria-keyshortcuts`. O controle positivo é a contagem de cards maior que zero — sem ele o caso
   passaria numa tela vazia.
-- **Teste:** `ProducaoOficinaIndexTest` ("UC-RPOE-06 · a11y — o card do kanban não é alcançável nem operável por teclado (defeito capturado)").
+- **Teste:** `ProducaoOficinaIndexTest` ("UC-RPOE-06 · a11y — todo card do kanban é alcançável e operável por teclado, com alternativa ao arrasto").
 - **⚠️ Este caso é de CARACTERIZAÇÃO, não de contrato satisfeito.** Ele fica **verde enquanto o
   defeito existir**. No dia em que o Design System entregar card acessível (`role="button"` +
   `tabIndex={0}` + `onKeyDown` + alternativa de teclado pro arrasto), **este caso fica VERMELHO —
@@ -143,6 +154,21 @@ portanto, o **charter** + a ADR nomeada — nunca um `CU-` fabricado.
   classe **no protótipo**; aqui a medição é no `.tsx` de produção. Capturar em teste é o escopo;
   consertar é decisão [W].
 - **Status: 🧪**
+
+- **Teste (unidade, 2026-12-14):** `tests/js/repair-producao-teclado.test.tsx` — *"UC-RPOE-06 · o card entra no Tab, abre com Enter e Alt+→ move pela mesma rota do arrasto"* (confere endpoint e payload iguais aos do soltar, e Alt+← na 1ª coluna não move).
+
+## UC-RPOE-07 · O drawer não inventa dado: mostra o card e leva à folha da OS `[must]`
+- **Persona:** o técnico que abre o card para saber o que fazer — e não pode ler sintoma, foto, peça ou valor
+  que não são daquela OS.
+- **O defeito (medido em 2026-12-14):** o drawer mostrava texto fixo igual para toda OS (sintoma de
+  suspensão, 6 fotos de exemplo, 4 peças com preço, linha do tempo de maio e um botão "Reenviar" sem ação).
+- **Aceite:** Dado um card aberto · Então o drawer mostra só o que o card traz (responsável, previsão, espera,
+  situação) e um link "Abrir a folha da OS" para `/repair/job-sheet/{id}`; o foco vai ao Fechar e Esc fecha.
+  Card de exemplo (sem id) diz que é exemplo, sem link.
+- **Fonte:** charter (drawer com detalhes da OS clicada) + protótipo `repair-page.jsx` (`onAbrir` abre a
+  folha da OS). Dados de sintoma/fotos/peças no próprio drawer exigem prop nova no controller → fora deste PR.
+- **Teste:** `tests/js/repair-producao-teclado.test.tsx` — *"UC-RPOE-07 · o drawer mostra só dados do card, leva à folha da OS e fecha no Esc"*.
+- **Status: 🧪** _vitest local verde em 2026-12-14_
 
 ---
 

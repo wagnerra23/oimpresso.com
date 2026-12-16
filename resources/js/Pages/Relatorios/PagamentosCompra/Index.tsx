@@ -1,24 +1,33 @@
 // Relatório Pagamentos de compra (purchase_payment_report) · charter/casos ao lado.
-// Não calcula valor: linhas e total da página vêm do ReportController (consultaPagamentosDeCompra,
-// a mesma consulta do DataTable da Blade), 25 por página no servidor.
+// Não calcula valor: linhas, total da página e total do período vêm do ReportController
+// (consultaPagamentosDeCompra, a mesma consulta do DataTable da Blade), 25 por página no servidor.
+// Onda F-backend (2026-12-14): total do período deferido, compra como link, ordem por coluna e CSV.
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { router } from '@inertiajs/react';
+import { Deferred, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
+import { RelatoriosColunaOrdenavel, type DirecaoDaOrdem } from '../_shared/RelatoriosColunaOrdenavel';
+import { RelatoriosExportarCsv } from '../_shared/RelatoriosExportarCsv';
+import { RelatoriosTotalDoPeriodo } from '../_shared/RelatoriosTotalDoPeriodo';
 
 type Opcao = { id: number; nome: string };
-type Filtros = { supplier_id: string; location_id: string; start_date: string; end_date: string };
+type Filtros = { supplier_id: string; location_id: string; start_date: string; end_date: string; ordem: string; direcao: DirecaoDaOrdem };
 type CampoSelect = 'supplier_id' | 'location_id';
-type Linha = { id: number; ref: string; pago_em: string; valor: number; fornecedor: string; forma: string; compra: string | null };
+type Linha = { id: number; ref: string; pago_em: string; valor: number; fornecedor: string; forma: string; compra: string | null; compra_id: number | null };
 type Props = {
   linhas: Linha[];
   total_pagina: number;
+  /** Deferida: chega depois do primeiro desenho. */
+  total_periodo?: number;
   paginacao: PaginacaoInfo;
   filtros: Filtros;
   fornecedores: Opcao[];
@@ -34,17 +43,23 @@ function dataHora(v: string) {
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : v;
 }
 
-function PagamentosCompraIndex({ linhas, total_pagina, paginacao, filtros, fornecedores, locais, moeda }: Props) {
+function PagamentosCompraIndex({ linhas, total_pagina, total_periodo, paginacao, filtros, fornecedores, locais, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
 
-  const navegar = (mudanca: Partial<Filtros> & { page?: number }) =>
+  // Trocar de página não muda o total do período; filtro e ordem pedem a soma de novo ao servidor.
+  const navegar = (mudanca: Partial<Filtros> & { page?: number }) => {
+    const soPagina = Object.keys(mudanca).every(k => k === 'page');
     router.get('/reports/purchase-payment-report', { tela: 'nova', ...filtros, page: 1, ...mudanca }, {
-      preserveState: true, preserveScroll: true, replace: true, only: ['linhas', 'total_pagina', 'paginacao', 'filtros'],
+      preserveState: true, preserveScroll: true, replace: true,
+      only: ['linhas', 'total_pagina', 'paginacao', 'filtros', ...(soPagina ? [] : ['total_periodo'])],
     });
+  };
+  const ordenar = (ordem: string, direcao: DirecaoDaOrdem) => navegar({ ordem, direcao });
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: CampoSelect) => (
-    <div className="w-60">
+    <CampoFiltro rotulo={rotulo} largura="w-60">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -52,7 +67,7 @@ function PagamentosCompraIndex({ linhas, total_pagina, paginacao, filtros, forne
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   return (
@@ -65,18 +80,26 @@ function PagamentosCompraIndex({ linhas, total_pagina, paginacao, filtros, forne
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Fornecedor', 'Todos os fornecedores', fornecedores, 'supplier_id')}
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <Inline justify="between" wrap gap={2}>
+          <Deferred data="total_periodo" fallback={<RelatoriosTotalDoPeriodo valor={null} />}>
+            <RelatoriosTotalDoPeriodo valor={dinheiro(total_periodo ?? 0)} />
+          </Deferred>
+          <RelatoriosExportarCsv url="/reports/purchase-payment-report" filtros={filtros} />
+        </Inline>
+
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Pagamentos de compra, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
               <tr>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Ref.</th>
-                <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Pago em</th>
-                <th scope="col" className="px-[10px] py-[7px] text-right font-semibold">Valor</th>
+                <RelatoriosColunaOrdenavel rotulo="Pago em" coluna="pago_em" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} primeira="desc" />
+                <RelatoriosColunaOrdenavel rotulo="Valor" coluna="valor" ordem={filtros.ordem} direcao={filtros.direcao} onOrdenar={ordenar} primeira="desc" alinhar="right" />
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Fornecedor</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Forma</th>
                 <th scope="col" className="px-[10px] py-[7px] text-left font-semibold">Compra</th>
@@ -84,7 +107,7 @@ function PagamentosCompraIndex({ linhas, total_pagina, paginacao, filtros, forne
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">Nenhum pagamento no período.</td></tr>
+                <LinhaVazia colSpan={6} texto="Nenhum pagamento no período." />
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t">
                   <td className="px-[10px] py-[5px] font-mono text-xs">{l.ref}</td>
@@ -92,7 +115,11 @@ function PagamentosCompraIndex({ linhas, total_pagina, paginacao, filtros, forne
                   <td className="px-[10px] py-[5px] text-right font-mono text-xs tabular-nums whitespace-nowrap">{dinheiro(l.valor)}</td>
                   <td className="px-[10px] py-[5px]">{l.fornecedor}</td>
                   <td className="px-[10px] py-[5px]">{l.forma}</td>
-                  <td className="px-[10px] py-[5px] font-mono text-xs">{l.compra ?? ''}</td>
+                  <td className="px-[10px] py-[5px] font-mono text-xs">
+                    {l.compra_id && l.compra
+                      ? <a href={`/purchases/${l.compra_id}`} className="text-primary underline-offset-2 hover:underline" title={`Abrir a compra ${l.compra}`}>{l.compra}</a>
+                      : (l.compra ?? '')}
+                  </td>
                 </tr>
               ))}
             </tbody>

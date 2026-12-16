@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Relatorios/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.tsx
+archetype: lista
+persona: nao-resolvida
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 76   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
+peso_real: 1.0
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Blocos do CRM (CrmFiltros com contador, CrmCartao), tabelas no estilo .pb-tbl (cabeçalho caixa alta sobre --bg-2, número mono à direita, th scope=row), linha 'Total' em cada matriz, 'Por contato' mostra dez com 'Ver todos', aviso de que os filtros valem só para a matriz por usuário, 'Limpar filtros', gaveta CrmGaveta, carga adiada com 'Tentar de novo'."
+dimensoes: { density: 82, discoverability: 78, speed_to_task: 78, error_recovery: 80, cognitive_load: 80, aesthetic_usability: 78, affordance: 76, brand_confidence: 72, mobile_fit: 72, a11y_wcag: 82, i18n_ptbr: 88, performance_perceived: 90, information_hierarchy: 80, microcopy: 82, internal_consistency: 84, preflight_conformance: 86 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
+  - dim: "Microcopy"
+    best_of_class: "Linear"
+    fix: "'Acompanhamentos totais' e 'Acompanhamentos por contatos' ficam: copy literal do contrato crm-relatorios (decisão [W])."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Mobile-fit"
+    best_of_class: "Notion (matriz larga com primeira coluna fixa)"
+    fix: "Com muitos status a matriz rola na horizontal a 1280; fixar a primeira coluna."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe"
+    fix: "Contido até o gate visual do [W] (charter draft)."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14

@@ -11,19 +11,19 @@ screen: Associacoes/Public/MeusProfissionais
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/Public/MeusProfissionais.tsx
 archetype: list
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 78
+nota: 81
 nivel: "Advanced"
-baseline_anterior: 78   # ratchet — primeira medição, baseline = a própria nota
+baseline_anterior: 78   # nota antes do lote de usabilidade de 2026-12-12
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06
-graded_at: "2026-12-06"
-resumo: "list da Associação, nota sobre 9 de 16 dimensões. Portal do associado, celular primeiro. Pior dimensão: a11y_wcag 68."
-dimensoes: { performance_perceived: 75, error_recovery: 75, a11y_wcag: 68, mobile_fit: 85, i18n_ptbr: 90, information_hierarchy: 78, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+source: leitura-codigo-rubrica-associacoes-2026-12-12-lote-usabilidade
+graded_at: "2026-12-12"
+resumo: 'Retirar acesso com confirmação, falhas que eram silenciosas agora avisam, rótulos com o nome do profissional. Nota 78→81 sobre as mesmas dimensões (rubrica por leitura do código entregue, sem render); brand_confidence 70 segue preso ao gate visual [W] e performance_perceived das telas sem defer não mudou.'
+dimensoes: { performance_perceived: 75, error_recovery: 85, a11y_wcag: 82, mobile_fit: 85, i18n_ptbr: 90, information_hierarchy: 78, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance, microcopy]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "portal público: props eager de um associado só — payload pequeno, não medido em runtime"
-  error_recovery: "Public/MeusProfissionais.tsx:73 mensagem do servidor; :99 role=\"status\""
-  a11y_wcag: "Public/MeusProfissionais.tsx:99,162"
+  error_recovery: 'Public/MeusProfissionais.tsx: retirar o acesso pede confirmação (AlertDialog); falha ao mudar/retirar/cancelar agora avisa (antes silenciosa); copiar o link confirma ou ensina a copiar à mão'
+  a11y_wcag: 'Public/MeusProfissionais.tsx: erro em role=alert separado do aviso role=status; interruptores com o nome do profissional no rótulo; botões com nome completo; formulário aria-labelledby; envio desligado explica o que falta (aria-describedby)'
   mobile_fit: "Public/MeusProfissionais.tsx: 17 text-base, 8 alvos min-h-11"
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   information_hierarchy: "Public/MeusProfissionais.tsx:95 h1"

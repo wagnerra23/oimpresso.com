@@ -6,22 +6,17 @@ screen: Ponto/Espelho/Index
 path: resources/js/Pages/Ponto/Espelho/Index.tsx
 archetype: list
 persona: tecnico
-nota: 74
+nota: 80
 nivel: "Advanced"
-baseline_anterior: 71   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-ux-ponto-2026-12-06
-graded_at: "2026-12-06"
-resumo: "2026-12-06: estado vazio hand-rolled (div p-12) virou EmptyState do DS com motivo e atalho 'Ir para Colaboradores'; paginacao com aria-current. Charter ja existia. Segue a busca disabled 'em breve' (charter Non-Goal, backlog no casos.md) — e o que mais pesa para chegar a 97,5."
-dimensoes: { density: 74, discoverability: 70, speed_to_task: 72, error_recovery: 78, cognitive_load: 76, aesthetic_usability: 74, affordance: 56, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 76, microcopy: 76, internal_consistency: 70, preflight_conformance: 68 }
+source: onda-f-backend-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F backend): busca, filtro Só com divergência e ordem (matrícula, nome, divergências) valem para todos os colaboradores, no servidor, com paginação que mantém os filtros e o mês; nova coluna Divergências no mês lê as apurações já gravadas em estado divergência (sem recalcular), com ícone e texto além da cor. Sobe discoverability (busca em todas as páginas), speed_to_task (achar quem tem divergência sem abrir cada espelho) e information_hierarchy (a pendência aparece na lista). Brand_confidence segue contido até o gate visual do [W]."
+dimensoes: { density: 74, discoverability: 84, speed_to_task: 82, error_recovery: 86, cognitive_load: 76, aesthetic_usability: 74, affordance: 78, brand_confidence: 74, mobile_fit: 74, a11y_wcag: 82, i18n_ptbr: 88, performance_perceived: 80, information_hierarchy: 79, microcopy: 80, internal_consistency: 76, preflight_conformance: 68 }
 gaps:
-  - dim: "Affordance"
-    best_of_class: "Stripe"
-    fix: "Campo busca disabled 'em breve' segue no ar — habilitar busca no servidor (US nova; charter marca disabled como Non-Goal vigente) ou esconder por decisao [W]"
+  - dim: "Brand-confidence"
+    best_of_class: "gate visual [W]"
+    fix: "brand_confidence contido ate o gate visual do [W] (charter draft para live); nao sobe por codigo"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Speed-to-task"
-    best_of_class: "Linear lista com contagem de divergencias"
-    fix: "Lista nao mostra por colaborador se o mes tem divergencia/pendencia — precisa dado novo do controller (contrato)"
-    esforco: alto
-    origin: regrade-ux-ponto-2026-12-06
+    origin: onda-f-usabilidade-2026-12-14

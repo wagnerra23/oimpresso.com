@@ -2,6 +2,8 @@
 
 namespace Modules\Nutricao\Entities;
 
+use App\Casts\CifradoEmRepouso;
+use App\Casts\CifradoEmRepousoJson;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -33,7 +35,7 @@ class PrescricaoSuplemento extends Model
 
     protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'prescrito_em', 'itens', 'orientacao', 'autor_id', 'crn_registro', 'crn_uf'];
 
-    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'autor_id' => 'integer', 'prescrito_em' => 'date', 'itens' => 'array'];
+    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'autor_id' => 'integer', 'prescrito_em' => 'date', 'itens' => CifradoEmRepousoJson::class, 'orientacao' => CifradoEmRepouso::class];
 
     protected static function booted(): void
     {

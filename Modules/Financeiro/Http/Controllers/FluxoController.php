@@ -54,29 +54,32 @@ class FluxoController extends Controller
         // Wave 17 D9 — projeção 35d agrega Titulo + TituloBaixa + ContaBancaria.saldo_cached;
         // pode ser pesada em business com volume alto. Span ajuda a detectar regressão.
         return OtelHelper::spanBiz('financeiro.fluxo.render', function () use ($businessId, $tab, $dias, $meses) {
-            // Projetado: sempre presente no payload (default; props no shape canon
-            // pra preservar testes existentes e Pest GUARDs do charter).
-            // closure D-14: projeção 35d é por business, não muda com a troca de tab —
-            // como closures memoizadas, o partial reload (only: tab/realizado) pula a
-            // agregação inteira do projetar(). Load cheio roda 1× só.
+            // Projetado: closures memoizadas (D-14) — a projeção 35d roda 1× por request,
+            // não 6×. Desde 2026-12-10 as 6 props vão em Inertia::defer no MESMO grupo
+            // ('projetado'): o 1º paint sai só com o header e o skeleton, e a 2ª request
+            // (só deste grupo) resolve as 6 closures — o cache acima vale dentro dela.
+            // Regra Tier 0 "Inertia::defer DEFAULT em props caras" (proibicoes.md §Sempre
+            // fazer). Os valores são os mesmos: nada muda no projetar().
             $projetadoCache = null;
             $projetado = function () use (&$projetadoCache, $businessId, $dias): array {
                 return $projetadoCache ??= $this->service->projetar($businessId, $dias);
             };
 
-            // Realizado: só carrega quando tab=realizado pra evitar query custosa
-            // em renders que não vão exibir. Estrutura ausente quando não carregada.
+            // Realizado: só existe quando tab=realizado (o Projetado não paga a query mensal,
+            // UC-FLX-06). Quando existe, também é deferido (grupo próprio, request paralela).
+            // A troca de aba no cliente pede `only: ['tab','realizado']` — prop deferida
+            // pedida por nome num partial reload é resolvida na hora, sem 3ª request.
             $realizado = $tab === 'realizado'
-                ? $this->realizadoService->buscar($businessId, $meses)
+                ? Inertia::defer(fn () => $this->realizadoService->buscar($businessId, $meses), 'realizado')
                 : null;
 
             return Inertia::render('Financeiro/Fluxo/Index', [
-                'saldo_hoje'    => fn () => $projetado()['saldo_hoje'],
-                'saldo_30d'     => fn () => $projetado()['saldo_30d'],
-                'pior_dia'      => fn () => $projetado()['pior_dia'],
-                'margem_minima' => fn () => $projetado()['margem_minima'],
-                'conta'         => fn () => $projetado()['conta'],
-                'dias'          => fn () => $projetado()['dias'],
+                'saldo_hoje'    => Inertia::defer(fn () => $projetado()['saldo_hoje'], 'projetado'),
+                'saldo_30d'     => Inertia::defer(fn () => $projetado()['saldo_30d'], 'projetado'),
+                'pior_dia'      => Inertia::defer(fn () => $projetado()['pior_dia'], 'projetado'),
+                'margem_minima' => Inertia::defer(fn () => $projetado()['margem_minima'], 'projetado'),
+                'conta'         => Inertia::defer(fn () => $projetado()['conta'], 'projetado'),
+                'dias'          => Inertia::defer(fn () => $projetado()['dias'], 'projetado'),
                 'tab' => $tab,
                 'realizado' => $realizado,
             ]);

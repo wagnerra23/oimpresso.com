@@ -5,7 +5,7 @@ irmaos: Preparo.charter.md (lei) · Preparo.tsx (tela) · Modules/Fisio/Services
 tecnica: Caso de uso = narrativa da profissional + critério de aceite verificável (Dado/Quando/Então)
 por_que: tudo anda sozinho — a consulta feita entra na linha do tempo e empurra o laudo, e a profissional não repete pergunta que o paciente já respondeu.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — FisioJornadaE1ContratoTest e CadastroPeloLinkE1ContratoTest entram na lane verticais-pest (MySQL) neste PR."
 related_us: [US-FISIO-100]
 ---

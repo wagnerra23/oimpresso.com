@@ -59,12 +59,21 @@ class PontoServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Ponto\FilaGestorPonto::class, \Modules\Ponto\Services\FilaGestorDoApp::class);
 
         $this->app->singleton(\Modules\Ponto\Services\ApuracaoService::class);
+        // Parâmetros por empresa: `scoped` para o cache não sobreviver entre requests/jobs.
+        $this->app->scoped(\Modules\Ponto\Services\ParametrosDaEmpresa::class);
         $this->app->singleton(\Modules\Ponto\Services\BancoHorasService::class);
         $this->app->singleton(\Modules\Ponto\Services\AfdParserService::class);
         $this->app->singleton(\Modules\Ponto\Services\IntercorrenciaService::class);
         $this->app->singleton(\Modules\Ponto\Services\NsrService::class);
         $this->app->singleton(\Modules\Ponto\Services\MarcacaoService::class);
         $this->app->singleton(\Modules\Ponto\Services\ReportService::class);
+
+        // Onda D do gerente (US-FORJA-014): o motor da Forja lê o ponto com divergência e as férias
+        // vencendo por contrato do núcleo (só nome e prazo; nada de documento do funcionário).
+        $this->app->tag([
+            \Modules\Ponto\Services\Motor\PontoComDivergenciaSinal::class,
+            \Modules\Ponto\Services\Motor\FeriasVencendoSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
 
         if ($this->app->runningInConsole()) {
             $this->commands([

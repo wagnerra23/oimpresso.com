@@ -13,6 +13,7 @@ use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
 use Modules\PaymentGateway\Dto\CobrancaStatus;
 use Modules\PaymentGateway\Dto\EmitirCobrancaInput;
+use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\PaymentGateway\Exceptions\DriverNotSupportedException;
 use Modules\PaymentGateway\Exceptions\IdempotencyConflictException;
@@ -31,8 +32,11 @@ use Modules\PaymentGateway\Services\Cnab\Drivers\SantanderCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SicoobCnabDriver;
 use Modules\PaymentGateway\Services\Cnab\Drivers\SicrediCnabDriver;
 use Modules\PaymentGateway\Services\Drivers\AsaasDriver;
+use Modules\PaymentGateway\Services\Drivers\BBApiDriver;
 use Modules\PaymentGateway\Services\Drivers\BcbPixDriver;
 use Modules\PaymentGateway\Services\Drivers\C6Driver;
+use Modules\PaymentGateway\Services\Drivers\CoraDriver;
+use Modules\PaymentGateway\Services\Drivers\SicrediApiDriver;
 use Modules\PaymentGateway\Services\Drivers\InterDriver;
 use Modules\PaymentGateway\Services\Drivers\PagarmeDriver;
 use Modules\PaymentGateway\Services\Drivers\SicoobApiDriver;
@@ -74,6 +78,11 @@ class PaymentGatewayService implements PaymentGatewayContract
         'bcb_pix'    => BcbPixDriver::class,
         'pagarme'    => PagarmeDriver::class,
         'sicoob_api' => SicoobApiDriver::class,
+        // US-PG-014: BB pela API Cobrança v2 (decisão [W] 2026-11-18, "vai ser api").
+        'bb_api'     => BBApiDriver::class,
+        // Cora Integração Direta (mTLS, boleto v2 com Pix) — [W] 2026-12-15.
+        'cora'       => CoraDriver::class,
+        'sicredi_api' => SicrediApiDriver::class,
 
         // CNAB drivers (file-based — boleto registrado via remessa/retorno)
         // Onda 4f.cnab — clientes emitem boleto dia 1 sem esperar homologação Open API (14-45d)
@@ -158,6 +167,11 @@ class PaymentGatewayService implements PaymentGatewayContract
 
     public function emitirBoleto(EmitirCobrancaInput $input): CobrancaEmitidaResult
     {
+        // Pagador do cadastro do cliente, conferido ANTES de gravar a cobrança pending: sem
+        // CPF/CNPJ e endereço o banco registraria um pagador inventado (PagadorDoBoleto).
+        $input = PagadorDoBoleto::completar($input);
+        PagadorDoBoleto::exigir($input, $this->driverFor($this->requireCredential()));
+
         return $this->emitir($input, 'boleto', function ($driver, $cred) use (&$input) {
             $input = $this->comJurosMultaDaCarteira($this->comDescontoPontualidade($input, $driver), $driver, $cred);
 
@@ -389,6 +403,19 @@ class PaymentGatewayService implements PaymentGatewayContract
                 ? array_merge($result->payloadGateway ?? [], ['desconto_pontualidade' => $desconto])
                 : $result->payloadGateway,
         ]);
+
+        // US-RB-060: avisa quem quiser saber que há cobrança nova (o Financeiro manda ao cliente, se a
+        // empresa ligou). Só na emissão nova — o caminho idempotente acima devolve a existente sem evento.
+        event(new CobrancaEmitida(
+            cobrancaId: (int) $cobranca->getKey(),
+            businessId: $input->businessId,
+            tipo: $tipo,
+            valorCentavos: $input->valorCentavos,
+            vencimento: $input->vencimento,
+            occurredAt: new \DateTimeImmutable(),
+            origemType: $input->origemType,
+            origemId: $input->origemId,
+        ));
 
         // Retorna result com cobrancaId real (driver retornou 0).
         return new CobrancaEmitidaResult(

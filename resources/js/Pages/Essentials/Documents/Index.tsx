@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /essentials/document
 //   module: Essentials
 //   status: implementada
@@ -6,8 +6,9 @@
 //   tests: Modules/Essentials/Tests/Feature/DocumentsIndexTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
 import { Deferred, router, useForm } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Skeleton } from '@/Components/ui/skeleton';
 import {
@@ -21,6 +22,9 @@ import {
   AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Button } from '@/Components/ui/button';
+import { Badge } from '@/Components/ui/badge';
+import { PageHeader } from '@/Components/PageHeader';
+import SubNav from '@/Components/shared/SubNav';
 import { Card, CardContent } from '@/Components/ui/card';
 import {
   Dialog,
@@ -40,6 +44,7 @@ import {
   FolderUp,
   Mail,
   Plus,
+  Search,
   Share2,
   Trash2,
   Users as UsersIcon,
@@ -55,6 +60,8 @@ interface Doc {
   is_mine: boolean;
   shared_by: string;
   created_at: string | null;
+  /** Bytes do arquivo em disco (só `document`); `null` em memorando ou arquivo ausente. */
+  size_bytes?: number | null;
 }
 
 interface Props {
@@ -66,6 +73,21 @@ interface Props {
 }
 
 interface Option { id: number; label: string; }
+
+/** Extensão do arquivo pelo nome exibido ("contrato.pdf" → "PDF"); sem extensão, nada. */
+const extensao = (nome: string) => {
+  const m = /\.([a-z0-9]{1,5})$/i.exec(nome);
+  return m?.[1] ? m[1].toUpperCase() : null;
+};
+/** Tamanho legível em pt-BR (1 casa): `null` vira travessão — ausência não é zero. */
+const formatarTamanho = (bytes: number | null | undefined) => {
+  if (bytes === null || bytes === undefined || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  const fmt = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  if (bytes < 1024 * 1024) return `${fmt(bytes / 1024)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${fmt(bytes / (1024 * 1024))} MB`;
+  return `${fmt(bytes / (1024 * 1024 * 1024))} GB`;
+};
 interface ShareState {
   users: Option[];
   roles: Option[];
@@ -74,7 +96,7 @@ interface ShareState {
   document_id: number;
 }
 
-export default function DocumentsIndex({ documents, memos, initialTab, me }: Props) {
+export default function DocumentsIndex({ documents, memos, initialTab }: Props) {
   const [tab, setTab] = useState<'documents' | 'memos'>(initialTab);
 
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -85,6 +107,21 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
 
   const [shareState, setShareState] = useState<ShareState | null>(null);
   const [shareLoading, setShareLoading] = useState(false);
+
+  const [busca, setBusca] = useState('');
+  const campoBusca = useRef<HTMLInputElement>(null);
+
+  // `/` foca a busca (padrão do módulo). Não dispara com foco num campo nem com modificador.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === '/') { e.preventDefault(); campoBusca.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Form: Upload (tipo document)
   // TODO inertia-v3: revisar timing reset (agora so no onFinish)
@@ -122,7 +159,7 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
         if (input) input.value = '';
         setUploadOpen(false);
       },
-      onError: () => toast.error('Falha no upload.'),
+      onError: () => toast.error('O arquivo não foi enviado: confira o tipo e o tamanho e tente de novo.'),
       onFinish: () => uploadForm.reset(),
     });
   };
@@ -135,7 +172,7 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
         setMemoOpen(false);
         setTab('memos');
       },
-      onError: () => toast.error('Verifique os campos.'),
+      onError: () => toast.error('Não salvou: revise os campos marcados em vermelho.'),
       onFinish: () => memoForm.reset(),
     });
   };
@@ -148,7 +185,7 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
         toast.success('Removido.');
         setDeleteTarget(null);
       },
-      onError: () => toast.error('Falha ao remover.'),
+      onError: () => toast.error('Não foi possível remover. Tente de novo.'),
     });
   };
 
@@ -170,7 +207,7 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
         document_id: data.document_id ?? doc.id,
       });
     } catch {
-      toast.error('Falha ao carregar compartilhamentos.');
+      toast.error('Não consegui abrir os compartilhamentos. Tente de novo.');
       setShareState(null);
     } finally {
       setShareLoading(false);
@@ -226,7 +263,7 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
       toast.success('Compartilhamentos atualizados.');
       setShareState(null);
     } catch {
-      toast.error('Falha ao salvar compartilhamentos.');
+      toast.error('Os compartilhamentos não foram salvos. Tente de novo.');
     }
   };
 
@@ -238,50 +275,78 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
 
   const docs = documents ?? [];
   const memoList = memos ?? [];
-  const rows = tab === 'documents' ? docs : memoList;
+  const todos = tab === 'documents' ? docs : memoList;
+
+  // Busca no que já chegou (nome + descrição) — sem ida ao banco, como na Base de conhecimento.
+  const termo = busca.trim().toLowerCase();
+  const rows = termo
+    ? todos.filter((d) => `${d.display_name} ${d.description ?? ''}`.toLowerCase().includes(termo))
+    : todos;
 
   return (
     <>
       <div className="mx-auto max-w-6xl p-6 space-y-4">
-        <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3" data-contract="cabecalho">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-              {tab === 'memos' ? <Mail size={22} /> : <FileText size={22} />}
-              {tab === 'memos' ? 'Todas as notas' : 'Todos os documentos'}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {tab === 'memos'
-                ? 'Avisos e memorandos internos em texto.'
-                : 'Arquivos compartilhados com a equipe.'}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            {tab === 'documents' ? (
-              <Button onClick={() => setUploadOpen(true)}>
-                <FolderUp size={14} className="mr-1.5" /> Adicionar
-              </Button>
-            ) : (
-              <Button onClick={() => setMemoOpen(true)}>
-                <Plus size={14} className="mr-1.5" /> Adicionar
-              </Button>
-            )}
-          </div>
-        </header>
-
-        {/* Tabs */}
-        <div className="border-b border-border flex gap-1">
-          <TabButton active={tab === 'documents'} onClick={() => setTab('documents')} icon={<FileText size={14} />}>
-            Documentos <span className="ml-1 text-xs text-muted-foreground">({docs.length})</span>
-          </TabButton>
-          <TabButton active={tab === 'memos'} onClick={() => setTab('memos')} icon={<Mail size={14} />}>
-            Memorandos <span className="ml-1 text-xs text-muted-foreground">({memoList.length})</span>
-          </TabButton>
+        <div data-contract="cabecalho">
+          <PageHeader
+            leading={tab === 'memos' ? <Mail size={18} aria-hidden /> : <FileText size={18} aria-hidden />}
+            title={tab === 'memos' ? 'Todas as notas' : 'Todos os documentos'}
+            subtitle={tab === 'memos'
+              ? 'Avisos e memorandos internos em texto.'
+              : 'Arquivos compartilhados com a equipe.'}
+            actions={
+              tab === 'documents' ? (
+                <Button onClick={() => setUploadOpen(true)}>
+                  <FolderUp size={14} aria-hidden /> Adicionar
+                </Button>
+              ) : (
+                <Button onClick={() => setMemoOpen(true)}>
+                  <Plus size={14} aria-hidden /> Adicionar
+                </Button>
+              )
+            }
+          />
         </div>
 
+        {/* Abas: SubNav do DS em modo controlado (switch in-page; a URL só acompanha via replaceState). */}
+        <div className="flex flex-wrap items-end gap-3">
+          <SubNav
+            ariaLabel="Tipo de arquivo"
+            value={tab}
+            onChange={(v) => { setTab(v as 'documents' | 'memos'); setBusca(''); }}
+            items={[
+              { value: 'documents', label: 'Documentos', icon: 'file-text', badge: docs.length },
+              { value: 'memos', label: 'Memorandos', icon: 'mail', badge: memoList.length },
+            ]}
+          />
+          <div className="relative mb-2 ml-auto w-full sm:w-64">
+            <Search
+              size={14}
+              aria-hidden
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              ref={campoBusca}
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder={tab === 'memos' ? 'Buscar memorando  /' : 'Buscar documento  /'}
+              aria-label={tab === 'memos' ? 'Buscar memorando pelo título ou descrição' : 'Buscar documento pelo nome ou descrição'}
+              aria-keyshortcuts="/"
+              className="pl-8"
+            />
+          </div>
+        </div>
+
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar os documentos e memorandos." data={['documents', 'memos']} fallback={<Skeleton className="h-64 w-full" />}>
         <Deferred data={['documents', 'memos']} fallback={<Skeleton className="h-64 w-full" />}>
         <Card>
           <CardContent className="p-0">
-            {rows.length === 0 ? (
+            {rows.length === 0 && termo ? (
+              <div className="flex flex-col items-center gap-3 p-12 text-center text-sm text-muted-foreground" role="status">
+                <p>Nada encontrado para "{busca.trim()}".</p>
+                <Button variant="outline" size="sm" onClick={() => setBusca('')}>Limpar busca</Button>
+              </div>
+            ) : rows.length === 0 ? (
               // O protótipo não usa o vazio pra repetir o óbvio: usa pra dizer PRA QUE
               // serve o artefato, que é o que falta a quem abre a tela pela 1ª vez.
               // Aqui só existe o estado "primeira vez": esta tela não tem filtro.
@@ -301,19 +366,25 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
                   className="mt-4"
                   onClick={() => (tab === 'memos' ? setMemoOpen(true) : setUploadOpen(true))}
                 >
-                  <Plus size={14} className="mr-1.5" /> Adicionar
+                  <Plus size={14} aria-hidden /> Adicionar
                 </Button>
               </div>
             ) : (
               <div className="overflow-x-auto" data-contract="tabela">
                 <table className="w-full text-sm">
+                  <caption className="sr-only">
+                    {tab === 'memos' ? 'Memorandos' : 'Documentos'} visíveis para você
+                  </caption>
                   <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                     <tr>
                       <th scope="col" className="text-left p-3 font-medium">{tab === 'memos' ? 'Título' : 'Nome'}</th>
-                      <th scope="col" className="text-left p-3 font-medium">Descrição</th>
+                      <th scope="col" className="hidden text-left p-3 font-medium sm:table-cell">Descrição</th>
                       <th scope="col" className="text-left p-3 font-medium">
                         {tab === 'memos' ? 'Data de criação' : 'Data do upload'}
                       </th>
+                      {tab === 'documents' && (
+                        <th scope="col" className="text-right p-3 font-medium">Tamanho</th>
+                      )}
                       <th scope="col" className="text-right p-3 font-medium">Ações</th>
                     </tr>
                   </thead>
@@ -321,42 +392,63 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
                     {rows.map((d) => (
                       <tr key={d.id} className="hover:bg-accent/30">
                         <td className="p-3">
-                          <div className="font-medium">{d.display_name}</div>
+                          <div className="flex items-center gap-2 font-medium">
+                            <span className="break-words">{d.display_name}</span>
+                            {tab === 'documents' && extensao(d.display_name) && (
+                              <Badge variant="outline" className="shrink-0 text-[10px]">{extensao(d.display_name)}</Badge>
+                            )}
+                          </div>
                           {!d.is_mine && d.shared_by && (
-                            <div className="text-[10px] text-muted-foreground flex items-center gap-1">
-                              <UsersIcon size={10} /> Compartilhado por {d.shared_by}
+                            <div className="text-xs text-muted-foreground flex items-center gap-1">
+                              <UsersIcon size={12} aria-hidden /> Compartilhado por {d.shared_by}
                             </div>
                           )}
+                          {d.description && (
+                            <div className="text-xs text-muted-foreground sm:hidden">{d.description}</div>
+                          )}
                         </td>
-                        <td className="p-3 text-xs text-muted-foreground max-w-md truncate">
+                        <td className="hidden p-3 text-xs text-muted-foreground max-w-md truncate sm:table-cell" title={d.description ?? undefined}>
                           {d.description ?? '—'}
                         </td>
                         <td className="p-3 text-xs">{d.created_at ?? '—'}</td>
+                        {tab === 'documents' && (
+                          <td className="p-3 text-right text-xs tabular-nums" data-contract="tamanho">
+                            {formatarTamanho(d.size_bytes)}
+                          </td>
+                        )}
                         <td className="p-3 text-right">
                           <div className="flex justify-end gap-1">
                             {tab === 'documents' ? (
                               <Button size="sm" variant="outline" asChild>
                                 <a href={`/essentials/document/download/${d.id}`} download className="text-xs gap-1">
-                                  <Download size={12} /> Baixar
+                                  <Download size={12} aria-hidden /> Baixar
                                 </a>
                               </Button>
                             ) : (
                               <Button size="sm" variant="outline" onClick={() => openMemoView(d)} className="text-xs gap-1">
-                                <Eye size={12} /> Ver
+                                <Eye size={12} aria-hidden /> Ver
                               </Button>
                             )}
                             {d.is_mine && (
                               <>
-                                <Button size="sm" variant="outline" onClick={() => openShare(d)} className="text-xs gap-1">
-                                  <Share2 size={12} />
+                                <Button
+                                  size="icon-sm"
+                                  variant="outline"
+                                  onClick={() => openShare(d)}
+                                  aria-label={`Compartilhar ${d.display_name}`}
+                                  title="Compartilhar"
+                                >
+                                  <Share2 size={14} aria-hidden />
                                 </Button>
                                 <Button
-                                  size="sm"
+                                  size="icon-sm"
                                   variant="ghost"
                                   className="text-destructive hover:text-destructive"
                                   onClick={() => setDeleteTarget(d)}
+                                  aria-label={`Remover ${d.display_name}`}
+                                  title="Remover"
                                 >
-                                  <Trash2 size={12} />
+                                  <Trash2 size={14} aria-hidden />
                                 </Button>
                               </>
                             )}
@@ -371,6 +463,7 @@ export default function DocumentsIndex({ documents, memos, initialTab, me }: Pro
           </CardContent>
         </Card>
         </Deferred>
+        </EssentialsFalhaDeCarga>
       </div>
 
       {/* Upload dialog */}
@@ -579,29 +672,3 @@ DocumentsIndex.layout = (page: ReactNode) => (
   </AppShellV2>
 );
 
-function TabButton({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`px-3 py-2 text-sm flex items-center gap-1.5 border-b-2 -mb-px transition ${
-        active
-          ? 'border-primary text-foreground font-medium'
-          : 'border-transparent text-muted-foreground hover:text-foreground'
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
-  );
-}

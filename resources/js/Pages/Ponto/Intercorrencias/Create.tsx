@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/intercorrencias/create
 //   module: PontoWr2
 //   status: implementada
@@ -8,8 +8,9 @@
 //   tests: Modules/PontoWr2/Tests/Feature/IntercorrenciasCreateTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
 import { router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import {
   AlertTriangle,
@@ -22,6 +23,8 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/Components/ui/card';
+import { Checkbox } from '@/Components/ui/checkbox';
+import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import {
@@ -147,27 +150,39 @@ export default function IntercorrenciasCreate({ colaboradores, tipos, ai_enabled
       onSuccess: () => {
         toast.success('Intercorrência criada como rascunho.');
       },
-      onError: () => {
+      onError: (erros) => {
         toast.error('Verifique os campos do formulário.');
+        // Foco no primeiro campo com erro — o operador não precisa caçar a mensagem.
+        const primeiro = Object.keys(erros)[0];
+        if (primeiro) document.getElementById(primeiro)?.focus();
       },
     });
   };
 
+  // Ctrl/⌘+Enter na justificativa salva — o mesmo submit do botão.
+  const atalhoSalvar = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !form.processing) {
+      e.preventDefault();
+      e.currentTarget.form?.requestSubmit();
+    }
+  };
+
   return (
     <>
+      {/* PageHeader canon, modo FOCO (form: sem abas, só Voltar) — skill pageheader-canon.
+          O header antigo usava uma classe sem escopo no shell do Ponto:
+          o título saía sem estilo nenhum, com o tamanho do texto do corpo. */}
+      <PageHeader
+        title="Nova intercorrência"
+        suffix=" · Ocorrência"
+        subtitle="Registre ausências, consultas médicas, esquecimentos de marcação e outras ocorrências."
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href="/ponto/intercorrencias"><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Voltar</a>
+          </Button>
+        }
+      />
       <div className="mx-auto max-w-5xl p-6 space-y-6">
-        {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
-        <header className="os-page-h">
-          <div className="os-page-h-l">
-            <h1>Nova Intercorrência <span className="text-stone-400 font-normal">· Ocorrência</span></h1>
-            <p>Registre ausências, consultas médicas, esquecimentos de marcação, etc.</p>
-          </div>
-          <div className="os-page-h-r">
-            <Button variant="outline" size="sm" onClick={() => router.visit('/ponto/intercorrencias')}>
-              <ArrowLeft size={14} className="mr-1.5" /> Voltar
-            </Button>
-          </div>
-        </header>
 
         {/* ================== Campo IA ================== */}
         <Card className="border-primary/40 bg-primary/5">
@@ -316,18 +331,16 @@ export default function IntercorrenciasCreate({ colaboradores, tipos, ai_enabled
                 </Field>
               </div>
 
-              <div className="flex items-center gap-2">
-                <input
+              <Inline gap={2} align="center">
+                <Checkbox
                   id="dia_todo"
-                  type="checkbox"
-                  className="size-4"
                   checked={form.data.dia_todo}
-                  onChange={(e) => form.setData('dia_todo', e.target.checked)}
+                  onCheckedChange={(v) => form.setData('dia_todo', v === true)}
                 />
                 <Label htmlFor="dia_todo" className="text-sm cursor-pointer">
                   Dia inteiro (sem horário específico)
                 </Label>
-              </div>
+              </Inline>
 
               {!form.data.dia_todo && (
                 <div className="grid grid-cols-2 gap-4">
@@ -353,13 +366,16 @@ export default function IntercorrenciasCreate({ colaboradores, tipos, ai_enabled
               <Field label="Justificativa" htmlFor="justificativa" error={form.errors.justificativa} required>
                 <Textarea
                   id="justificativa"
+                  aria-required="true"
+                  aria-describedby="justificativa-contador"
+                  onKeyDown={atalhoSalvar}
                   value={form.data.justificativa}
                   onChange={(e) => form.setData('justificativa', e.target.value)}
                   placeholder="Justificativa formal para o RH (mínimo 10 caracteres)"
                   rows={4}
                 />
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  {form.data.justificativa.length}/2000 · mínimo 10
+                <p id="justificativa-contador" className="text-xs text-muted-foreground mt-1">
+                  {form.data.justificativa.length}/2000 · mínimo 10 · Ctrl+Enter salva
                 </p>
               </Field>
 
@@ -375,26 +391,29 @@ export default function IntercorrenciasCreate({ colaboradores, tipos, ai_enabled
                 />
               </Field>
 
-              <div className="flex flex-col gap-2 pt-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="size-4"
+              {/* Checkbox do DS no lugar do input nativo (mesmo dos campos do Edit). */}
+              <Stack gap={2} className="pt-2">
+                <Inline gap={2} align="center">
+                  <Checkbox
+                    id="impacta_apuracao"
                     checked={form.data.impacta_apuracao}
-                    onChange={(e) => form.setData('impacta_apuracao', e.target.checked)}
+                    onCheckedChange={(v) => form.setData('impacta_apuracao', v === true)}
                   />
-                  <span className="text-sm">Impacta apuração (abona ausência)</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="size-4"
+                  <Label htmlFor="impacta_apuracao" className="text-sm font-normal cursor-pointer">
+                    Impacta apuração (abona ausência)
+                  </Label>
+                </Inline>
+                <Inline gap={2} align="center">
+                  <Checkbox
+                    id="descontar_banco_horas"
                     checked={form.data.descontar_banco_horas}
-                    onChange={(e) => form.setData('descontar_banco_horas', e.target.checked)}
+                    onCheckedChange={(v) => form.setData('descontar_banco_horas', v === true)}
                   />
-                  <span className="text-sm">Descontar do banco de horas</span>
-                </label>
-              </div>
+                  <Label htmlFor="descontar_banco_horas" className="text-sm font-normal cursor-pointer">
+                    Descontar do banco de horas
+                  </Label>
+                </Inline>
+              </Stack>
             </CardContent>
           </Card>
 
@@ -462,7 +481,7 @@ function Field({
         {label}
       </Label>
       {children}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

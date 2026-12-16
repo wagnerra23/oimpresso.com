@@ -290,7 +290,7 @@ class HandoffFetchSummarizedTool extends Tool
                     'tokens_in' => $tokensIn,
                     'tokens_out' => $tokensOut,
                     'cost_brl' => $costBrl,
-                    'model' => 'gpt-4o-mini',
+                    'model' => 'gpt-6-luna',
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);

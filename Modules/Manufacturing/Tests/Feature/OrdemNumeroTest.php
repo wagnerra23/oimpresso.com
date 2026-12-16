@@ -153,7 +153,7 @@ describe('Ordem de produção — quantidade e custo gravados como informados (U
         expect(round((float) $linha->quantity * (float) $linha->unit_price_inc_tax, 4))->toBe(24.69);
     });
 
-    it('UC-OP-20 — custo unitário do acabado não é arredondado a 2 casas: 100 por 3 grava 33,3333', function () {
+    it('UC-OP-20 — custo unitário do acabado não é arredondado a 2 casas: 100 por 3 grava 33,3333333333', function () {
         $user = mfgNumUsuario();
         [, $acabado, $linhaReceita] = mfgEmpReceita(MFG_EMP_BIZ, $user->id, 'Insumo custo dizima');
         // O total vem do servidor (UC-OP-19): 2 do insumo × 50 = 100. O `final_total` do navegador não entra.
@@ -164,7 +164,8 @@ describe('Ordem de produção — quantidade e custo gravados como informados (U
 
         $resposta->assertRedirect('/manufacturing/production');
         $compra = mfgNumLinhaCompra(mfgNumOrdem());
-        expect((float) $compra->purchase_price_inc_tax)->toBe(33.3333);
+        // 10 casas: as mesmas da coluna (UC-V424) e do `numeroParaCore` do controller.
+        expect((float) $compra->purchase_price_inc_tax)->toBe(33.3333333333);
         // Segundo caminho: quantidade × custo unitário volta ao total (33,33 × 3 daria 99,99).
         expect(round((float) $compra->quantity * (float) $compra->purchase_price_inc_tax, 2))->toBe(100.0);
     });

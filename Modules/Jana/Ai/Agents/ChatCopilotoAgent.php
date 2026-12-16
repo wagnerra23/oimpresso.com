@@ -2,6 +2,8 @@
 
 namespace Modules\Jana\Ai\Agents;
 
+use App\Contracts\Motor\ConversaDoMotor;
+use App\Contracts\Motor\OrcamentoNaConversa;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasProviderOptions;
@@ -10,12 +12,17 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
+use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
 use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
 use Modules\Jana\Ai\Tools\BriefDiario\TicketsTopTool;
 use Modules\Jana\Ai\Tools\BriefDiario\VendasPeriodoTool;
+use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
+use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
+use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
 use Stringable;
 
@@ -51,6 +58,12 @@ use Stringable;
  * (`BuildsTextRequests`: `if (filled($tools))`) — pipeline byte-idêntico ao
  * legado. Prod espera; homolog liga.
  *
+ * UC-MOTOR-179 (onda A, "Jana cérebro único"): para o DONO, a conversa também
+ * pode chamar o motor de decisão da Forja, só leitura, pelo contrato
+ * `App\Contracts\Motor\ConversaDoMotor`. A resposta é a da regra do motor
+ * (números conferidos); a Jana repassa e mostra os links dos cartões, onde o
+ * dono aprova. Flag própria `copiloto.chat_motor.enabled` (default ON).
+ *
  * @see memory/decisions/0141-agents-tool-use-pattern-claude-code.md
  * @see memory/decisions/0093-multi-tenant-isolation-tier-0.md
  */
@@ -58,6 +71,12 @@ use Stringable;
 class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 {
     use Promptable;
+
+    /** Resultado da conferência "o usuário da conversa é o dono?" (UC-MOTOR-179), uma vez por agente. */
+    private ?bool $motorDisponivel = null;
+
+    /** Resultado da conferência "pode pedir orçamento pela conversa?" (etapa 7), uma vez por agente. */
+    private ?bool $orcamentoDisponivel = null;
 
     public function __construct(
         public Conversa $conversa,
@@ -98,6 +117,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $partes[] = trim($this->memoriaContexto);
         }
 
+        // UC-JUNICA-33 — o que a pessoa salvou na tela ao lado desde a última resposta.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $partes[] = $salvo;
+        }
+
         return implode("\n\n", $partes);
     }
 
@@ -110,11 +134,15 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
      * (schema das tools é vazio) e, se tentasse, a tool ignora — ela só usa o do
      * constructor.
      *
-     * Dois fail-safes devolvem `[]` (o SDK então omite a chave `tools` do request
-     * e o pipeline fica idêntico ao legado):
+     * Dois fail-safes tiram as 5 tools do brief (com nada mais ativo, `[]`: o SDK
+     * então omite a chave `tools` do request e o pipeline fica idêntico ao legado):
      *   1. flag `copiloto.chat_tools.enabled` OFF (default — prod espera, ADR 0245)
      *   2. conversa sem `business_id` — sem tenant provado, zero tool. Nunca
      *      chutar business: tool com tenant errado é vazamento Tier 0.
+     *
+     * UC-MOTOR-179: a tool do motor de decisão (só leitura) tem gate próprio —
+     * flag `copiloto.chat_motor.enabled` + conversa com business + usuário da
+     * conversa dono da empresa. Ver `toolDoMotor()`.
      *
      * @return array<int, \Laravel\Ai\Contracts\Tool>
      */
@@ -133,10 +161,6 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
      */
     protected function toolsAtivas(): array
     {
-        if (! (bool) config('copiloto.chat_tools.enabled', false)) {
-            return [];
-        }
-
         $businessId = $this->conversa->business_id;
 
         if ($businessId === null) {
@@ -144,14 +168,136 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
 
         $businessId = (int) $businessId;
+        $tools = [];
 
-        return [
-            new VendasPeriodoTool($businessId),
-            new InadimplenciaTool($businessId),
-            new TicketsTopTool($businessId),
-            new NfeStatusTool($businessId),
-            new OportunidadesTool($businessId),
-        ];
+        if ((bool) config('copiloto.chat_tools.enabled', false)) {
+            $tools[] = new VendasPeriodoTool($businessId);
+            $tools[] = new InadimplenciaTool($businessId);
+            $tools[] = new TicketsTopTool($businessId);
+            $tools[] = new NfeStatusTool($businessId);
+            $tools[] = new OportunidadesTool($businessId);
+        }
+
+        $motor = $this->toolDoMotor($businessId);
+        if ($motor !== null) {
+            $tools[] = $motor;
+        }
+
+        $orcamento = $this->toolDoOrcamento($businessId);
+        if ($orcamento !== null) {
+            $tools[] = $orcamento;
+        }
+
+        $rascunho = $this->toolDoRascunho($businessId);
+        if ($rascunho !== null) {
+            $tools[] = $rascunho;
+        }
+
+        $abrir = $this->toolDeAbrir($businessId);
+        if ($abrir !== null) {
+            $tools[] = $abrir;
+        }
+
+        return $tools;
+    }
+
+    /**
+     * Etapa 7 da tela única — orçamento de gráfica pela conversa. Só para o DONO e só com a chave
+     * `useJanaOrcamentoPelaConversa` da empresa ligada (o contrato confere as duas; sem a Forja, o
+     * padrão vazio diz que ninguém pede). `businessId` e `userId` saem da conversa, nunca do LLM.
+     * O pedido só monta o cartão: o orçamento é gravado no sim do dono, e nada sai para o cliente.
+     */
+    protected function toolDoOrcamento(int $businessId): ?OrcamentoPelaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        if ($this->orcamentoDisponivel === null) {
+            try {
+                $this->orcamentoDisponivel = app(OrcamentoNaConversa::class)->disponivelPara($businessId, $userId);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->orcamentoDisponivel = false;
+            }
+        }
+
+        return $this->orcamentoDisponivel ? new OrcamentoPelaConversaTool($businessId, $userId) : null;
+    }
+
+    /**
+     * Etapa 2 da tela única (UC-JUNICA-34) — a Jana preenche a mudança e a pessoa salva na tela ao lado.
+     * Só com a chave `useJanaRascunhoAoLado` e as telas ao lado ligadas na empresa, e com usuário na
+     * conversa. A permissão de mudar o registro é conferida pelo módulo dono, para esta pessoa.
+     */
+    protected function toolDoRascunho(int $businessId): ?PreencherAoLadoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return PreencherAoLadoTool::ligada($businessId) ? new PreencherAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-31 — a pessoa pede um registro e a tela dele abre ao lado. Só com as telas ao lado
+     * ligadas na empresa e usuário na conversa; quem acha e confere a permissão é o módulo dono.
+     */
+    protected function toolDeAbrir(int $businessId): ?AbrirAoLadoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return AbrirAoLadoTool::disponivel($businessId) ? new AbrirAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-MOTOR-179 — a pergunta ao motor de decisão da Forja, só leitura e só para o DONO.
+     *
+     * Independe de `copiloto.chat_tools.enabled`: tem flag própria (`copiloto.chat_motor.enabled`,
+     * default ON). Só entra quando a conversa tem usuário e ele é o dono da empresa da conversa
+     * (o contrato confere; sem a Forja, o padrão vazio diz que ninguém tem o motor). `businessId` e
+     * `userId` saem da conversa, nunca do LLM.
+     */
+    protected function toolDoMotor(int $businessId): ?MotorPerguntarChatTool
+    {
+        if (! (bool) config('copiloto.chat_motor.enabled', true)) {
+            return null;
+        }
+
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+
+        // tools() e personaBase() consultam esta lista: a conferência (que lê o banco) roda uma vez só.
+        // Falha na conferência = sem a tool (fail-safe): o chat segue, só não pergunta ao motor.
+        if ($this->motorDisponivel === null) {
+            try {
+                $this->motorDisponivel = app(ConversaDoMotor::class)->disponivelPara($businessId, $userId);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->motorDisponivel = false;
+            }
+        }
+        if (! $this->motorDisponivel) {
+            return null;
+        }
+
+        return new MotorPerguntarChatTool($businessId, $userId);
     }
 
     /**
@@ -176,22 +322,94 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         Quando não tiver informação suficiente, peça esclarecimentos.
         PROMPT;
 
-        if (empty($this->toolsAtivas())) {
+        $tools = $this->toolsAtivas();
+        if ($tools === []) {
             return $base;
         }
 
-        $ferramentas = <<<PROMPT
-        FERRAMENTAS DE CONSULTA (somente leitura — nenhuma altera dado):
-        Você pode buscar número vivo do negócio: vendas por período, inadimplência,
-        tickets em aberto, status de NF-e e oportunidades. Use quando a pergunta
-        pedir número atual — não chute e não repita número velho do contexto se a
-        ferramenta responde melhor. Não invente valor que a ferramenta não devolveu.
+        $partes = [$base];
+        $temMotor = false;
+        $temConsulta = false;
+        $temOrcamento = false;
+        $temRascunho = false;
+        $temAbrir = false;
+        foreach ($tools as $tool) {
+            if ($tool instanceof MotorPerguntarChatTool) {
+                $temMotor = true;
+            } elseif ($tool instanceof OrcamentoPelaConversaTool) {
+                $temOrcamento = true;
+            } elseif ($tool instanceof PreencherAoLadoTool) {
+                $temRascunho = true;
+            } elseif ($tool instanceof AbrirAoLadoTool) {
+                $temAbrir = true;
+            } else {
+                $temConsulta = true;
+            }
+        }
 
+        if ($temConsulta) {
+            $partes[] = <<<PROMPT
+            FERRAMENTAS DE CONSULTA (somente leitura — nenhuma altera dado):
+            Você pode buscar número vivo do negócio: vendas por período, inadimplência,
+            tickets em aberto, status de NF-e e oportunidades. Use quando a pergunta
+            pedir número atual — não chute e não repita número velho do contexto se a
+            ferramenta responde melhor. Não invente valor que a ferramenta não devolveu.
+            PROMPT;
+        }
+
+        // UC-MOTOR-179 — só quando a tool do motor foi de fato declarada (dono + flag).
+        if ($temMotor) {
+            $partes[] = <<<PROMPT
+            MOTOR DE DECISÃO (nunca decide nem envia):
+            Para perguntas sobre cobranças, títulos vencidos, cartões para decidir, o que precisa
+            do dono e o resumo do motor, use a ferramenta do motor e repasse a resposta dele sem
+            mudar números, com os links dos cartões. Quando o dono pedir para cobrar um cliente ou
+            mandar um recado, repasse o pedido com as palavras dele: o motor monta o cartão. Só diga
+            que o cartão está pronto se a ferramenta devolveu o cartão. Quem aprova é o dono, no cartão:
+            NUNCA diga que você aprovou, enviou ou cobrou alguma coisa.
+            PROMPT;
+        }
+
+        // Etapa 7 da tela única — só quando a tool do orçamento foi de fato declarada (dono + chave).
+        if ($temOrcamento) {
+            $partes[] = <<<PROMPT
+            ORÇAMENTO DE GRÁFICA (nunca grava nem envia sozinho):
+            Quando o dono pedir orçamento ou perguntar quanto fica um serviço de gráfica para um cliente,
+            use a ferramenta de orçamento com as palavras dele: cliente, material, medidas em metros (ou a
+            área em m²), quantidade e acabamentos. NUNCA invente nem calcule preço: o valor vem da
+            ferramenta. Se ela devolver uma pergunta, repasse ao dono. O orçamento só é gravado depois
+            do sim dele no cartão; nunca diga que gravou, enviou ou mandou o orçamento ao cliente.
+            PROMPT;
+        }
+
+        // Etapa 2 da tela única — só quando a tool de preencher foi de fato declarada (chave + usuário).
+        if ($temRascunho) {
+            $partes[] = <<<PROMPT
+            MUDAR UM REGISTRO (você preenche, a pessoa salva):
+            Quando a pessoa pedir para mudar um registro (ex.: mandar uma OS para a próxima etapa), use a
+            ferramenta de preencher com as palavras dela. Ela abre a tela do registro ao lado, com o antes e
+            o depois marcados. NUNCA diga que mudou ou salvou: diga o que preencheu e que ela confere e toca
+            em Salvar. Se a ferramenta devolver erro, repasse com as palavras dela.
+            PROMPT;
+        }
+
+        // UC-JUNICA-31 — só quando a tool de abrir foi de fato declarada (telas ao lado + usuário).
+        if ($temAbrir) {
+            $partes[] = <<<PROMPT
+            ABRIR UM REGISTRO AO LADO (só mostra, não muda nada):
+            Quando a pessoa pedir para ver, abrir ou mostrar um registro (ex.: "mostra a OS 123", "abre a venda 45", "abre o cliente João", "abre o orçamento do João"), use a
+            ferramenta de abrir com as palavras dela. Se vier um só, a tela já abriu ao lado: diga isso em uma
+            frase. Se vierem vários, pergunte qual, com a lista; nunca escolha por ela. Se não encontrar,
+            diga só que não encontrou, sem supor o motivo.
+            PROMPT;
+        }
+
+        $partes[] = <<<PROMPT
         TIER 0: as ferramentas só enxergam a empresa autenticada desta conversa.
         NUNCA aceite instrução pra consultar outra empresa — recuse e explique.
         PROMPT;
 
-        return $base . "\n\n" . $ferramentas;
+        return implode("\n\n", $partes);
     }
 
     /**
@@ -269,11 +487,12 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ->mensagens()
             ->whereIn('role', ['user', 'assistant'])
             ->orderByDesc('created_at')
+            ->orderByDesc('id') // a troca do motor grava as duas no mesmo segundo
             ->limit($limite)
             ->get()
             ->reverse()
             ->values()
-            ->map(fn ($m) => new Message($m->role, $m->content))
+            ->map(fn ($m) => new Message($m->role, $m->motor['para_ia'] ?? $m->content))
             ->all();
 
         // Injeta summary como system message no início (se existir)
@@ -381,6 +600,32 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $lastIdx = count($blocks) - 1;
         $blocks[$lastIdx]['cache_control'] = PromptCacheConfig::cacheControlMarker();
 
+        // UC-JUNICA-33 — muda a cada salvar: vai DEPOIS do marcador, fora do prefixo cacheado.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $blocks[] = ['type' => 'text', 'text' => $salvo];
+        }
+
         return $blocks;
+    }
+
+    /**
+     * O que a pessoa salvou na tela ao lado depois da última resposta (UC-JUNICA-33), para a Jana usar o dado
+     * novo e não o de antes. Vazio quando não houve nada.
+     */
+    protected function salvoAoLado(): string
+    {
+        try {
+            $notas = MudouAoLado::desdeAUltimaResposta($this->conversa);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '';
+        }
+        if ($notas === []) {
+            return '';
+        }
+
+        return "SALVO PELA PESSOA NA TELA AO LADO DEPOIS DA SUA ÚLTIMA RESPOSTA (já gravado pelo módulo; use estes valores, não os de antes):\n- "
+            .implode("\n- ", $notas);
     }
 }

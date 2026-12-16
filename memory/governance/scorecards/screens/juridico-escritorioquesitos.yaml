@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Juridico e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Juridico/EscritorioQuesitos
+path: resources/js/Pages/Juridico/EscritorioQuesitos.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: advogado que consulta os modelos de quesitos por benefício
+nota: 80
+nivel: "Advanced"
+baseline_anterior: 80   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Mestre-detalhe com modelos à esquerda (contagem e uso) e quesitos em DataTable, com o aviso de redação própria. Os modelos são botões feitos à mão, sem busca no catálogo e sem copiar quesito. Nenhum gap exige backend."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 76, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 78, affordance: 78, brand_confidence: 80, mobile_fit: 74, a11y_wcag: 78, i18n_ptbr: 92, performance_perceived: 86, information_hierarchy: 80, microcopy: 84, internal_consistency: 80, preflight_conformance: 84 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Linear (busca no catálogo)"
+    fix: "Sem busca por texto de quesito. Campo de busca que filtra os quesitos do modelo ativo (e de todos, em segundo plano)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal consistency"
+    best_of_class: "Shopify Polaris (lista selecionável do DS)"
+    fix: "Os modelos são <button> com classes à mão. Usar o componente de lista/toggle do DS."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Affordance"
+    best_of_class: "GitHub (copiar trecho)"
+    fix: "Quesito não tem Copiar. Ação por linha para copiar o texto, que é o uso principal na peça."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Microcopy"
+    best_of_class: "Stripe (vazio que orienta)"
+    fix: "\"Os quesitos-guia entram pela migration do catálogo\" é texto de desenvolvedor. Trocar por orientação ao usuário (quem procurar)."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

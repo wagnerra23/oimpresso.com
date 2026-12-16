@@ -4,7 +4,7 @@ irmaos: Metas.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o contrato de teste nasce junto com a tela, não depois.
 owner: wagner
-last_run: "2026-11-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Essentials/Metas
@@ -99,13 +99,19 @@ last_run: "2026-11-06"
 
 ---
 
-## UC-METAS-07 · A Blade legada continua funcionando enquanto existir
-- **Persona:** quem ainda cair na tela antiga antes da HRM-O8.
-- **Aceite:** Dado a requisição com `X-Requested-With: XMLHttpRequest` · Quando bate em
-  `/hrm/sales-target` · Então recebe o JSON do DataTables (`data`, `recordsTotal`,
-  `recordsFiltered`), não a Page Inertia.
-- **Teste:** `HrmMetasTest` — *"a rota Inertia NAO quebrou o ramo DataTables que a Blade legada consome"*.
-- **Regressão que defende:** trocar o `index` por Inertia-only e apagar a tela legada em silêncio.
+## UC-METAS-07 · A tela tem um retorno só — a Page — e os números das faixas não mudam
+- **Persona:** gestor de RH; e quem mantém a rota (que não pode ser desviada para JSON por um header).
+- **Aceite:** Dado a requisição com `X-Requested-With: XMLHttpRequest` e **sem** `X-Inertia` · Quando bate em
+  `/hrm/sales-target` · Então recebe a Page `Essentials/Metas` (HTML, não JSON; sem `recordsTotal`), com
+  `paginator` ainda adiado (chega no partial reload, com skeleton). E, dado um colaborador com as faixas
+  0–10.000 a 1,5% e 10.000,01–25.000 a 3% gravadas · Quando o `<Deferred>` pede `paginator` · Então as
+  faixas chegam **idênticas** às gravadas.
+- **Teste:** `HrmMetasTest` — *"X-Requested-With sem X-Inertia recebe a Page, nunca o JSON do DataTables"* e
+  *"as faixas do partial reload saem identicas ao banco depois da remocao do ramo"*.
+- **Regressão que defende:** o ramo DataTables morto voltar e desviar partial reload Inertia para JSON (skeleton
+  eterno, medido no staging em 2026-09-23); e qualquer mudança de número ao mexer no `index`.
+- **Histórico:** até 2026-12-14 este UC defendia o JSON do DataTables para a Blade legada
+  `sales_targets/index.blade.php`, que saiu do repo em 2026-10-05 — o ramo foi removido na onda F-backend.
 - **Status: 🧪**
 
 ---

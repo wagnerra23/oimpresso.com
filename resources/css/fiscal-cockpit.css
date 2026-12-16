@@ -41,11 +41,11 @@
   color: var(--fx-text);
   font-size: 13.5px;
   line-height: 1.45;
-  padding: 22px 26px 44px;
+  padding: 0; /* 2026-12-11: sem margem; cabeçalho e abas na largura toda como na Fabricação (era 22px 26px 44px) */
   min-height: calc(100vh - 64px);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 0;
 }
 
 .fx-page kbd {
@@ -64,18 +64,18 @@
 }
 
 /* ─── HERO ─────────────────────────────────────────────────────── */
-.fx-hero {
+.fx-hero { /* = .os-page-h da Fabricação (cowork-manufacturing-bundle.css) */
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding-bottom: 2px;
-  border-bottom: 0;
+  gap: 12px;
+  padding: 14px 20px; min-height: 44px; flex-shrink: 0; /* sem o shrink 0 o min-height deixa o cabeçalho encolher a 44px e as abas cobrem o subtítulo (2026-12-15) */
+  border-bottom: 1px solid var(--fx-border);
   justify-content: space-between;
   flex-wrap: wrap;
 }
 .fx-hero-l { flex: 0 1 auto; min-width: 0; }
-.fx-hero-l h1 { margin: 0; font-size: var(--fs-7); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; } /* 600 = .fx-h h1 do protótipo (medido 2026-11-23) */
-.fx-hero-crumb { display: block; font-size: var(--fs-3); color: var(--fx-text-dim); margin: 3px 0 0; }
+.fx-hero-l h1 { margin: 0; font-size: var(--fs-7); font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
+.fx-hero-crumb { display: block; font-size: 13px; color: var(--fx-text-dim); margin: 4px 0 0; }
 .fx-hero-r { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
 .fx-env {
@@ -166,8 +166,8 @@
   flex-wrap: nowrap;
   gap: 0;
   margin: 0;
-  padding: 0;
-  background: var(--cw-bg);
+  padding: 0 20px; /* = .mfg-tabs */
+  background: transparent;
   border-radius: 0;
   flex: none;
   align-items: center;
@@ -175,52 +175,11 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
-.fx-subnav-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  font-size: 13px;
-  font-weight: 500;
-  background: transparent;
-  color: var(--fx-text-dim);
-  border: 0;
-  border-radius: 0;
-  cursor: pointer;
-  transition: all .15s;
-  height: 36px;
-  margin-bottom: -1px;
-  line-height: 1;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-}
-.fx-subnav-chip:hover:not(.disabled):not(.active) {
-  background: transparent;
-  color: var(--fx-text);
-}
-.fx-subnav-chip.active {
-  background: transparent;
-  color: var(--fx-text);
-  border-color: transparent;
-  font-weight: 600;
-  border-bottom-color: var(--fis);
-}
-.fx-subnav-chip.disabled { opacity: .45; cursor: not-allowed; }
-.fx-subnav-chip .n {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  padding: 0 6px;
-  height: auto;
-  background: var(--fx-bg-2);
-  color: var(--fx-text-dim);
-  border-radius: 99px;
-  font: 600 var(--fs-1)/1.4 "IBM Plex Mono", ui-monospace, monospace;
-}
+/* As abas em si são o `PageHeaderTabs` do DS (mesma barra da Fabricação); aqui fica só a
+   régua da barra. Os chips próprios (`.fx-subnav-chip`) saíram em 2026-12-10. */
 
 /* ─── BODY ─────────────────────────────────────────────────────── */
-.fx-body { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+.fx-body { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 18px 20px 24px; }
 
 
 /* ─── FILTROS (search + chips) ────────────────────────────────── */
@@ -387,7 +346,7 @@
   position: sticky;
   bottom: 0;
   margin-top: 20px;
-  padding: 8px 0;
+  padding: 8px 20px;
   background: rgba(255,255,255,.92);
   backdrop-filter: blur(6px);
   border-top: 1px solid var(--fx-border);

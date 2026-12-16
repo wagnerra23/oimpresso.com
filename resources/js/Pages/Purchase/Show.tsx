@@ -16,7 +16,7 @@ import { Deferred, router } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader } from '@/Components/ui/card';
-import { Edit, Trash2, Printer, ArrowLeft, FileText, Download } from 'lucide-react';
+import { Edit, Trash2, Printer, ArrowLeft, FileText, Download, Undo2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -110,6 +110,8 @@ interface Permissions {
   delete: boolean;
   payments: boolean;
   aprovar_preco: boolean;
+  /** Onda 5 (Devolução V3.2): purchase.update, compra recebida e algum item com saldo para devolver. */
+  devolver?: boolean;
 }
 
 interface Props {
@@ -195,6 +197,12 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
             {permissions.update && (
               <Button variant="outline" size="sm" onClick={() => router.visit(`/purchases/${purchase.id}/edit`)}>
                 <Edit className="h-4 w-4 mr-1" /> Editar
+              </Button>
+            )}
+            {permissions.devolver && (
+              // /purchase-return/add/{id} leva à tela nova com a flag useV2ComprasDevolucoes ligada; desligada, à antiga.
+              <Button variant="outline" size="sm" onClick={() => { window.location.href = `/purchase-return/add/${purchase.id}`; }}>
+                <Undo2 className="h-4 w-4 mr-1" /> Devolver ao fornecedor
               </Button>
             )}
             {permissions.delete && (

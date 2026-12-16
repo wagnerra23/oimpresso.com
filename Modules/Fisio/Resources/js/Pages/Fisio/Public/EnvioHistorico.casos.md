@@ -5,7 +5,7 @@ irmaos: EnvioHistorico.charter.md (lei) · EnvioHistorico.tsx (tela) · Modules/
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o histórico só sai de uma empresa por ordem do titular, para o destino que provou existir com o convite (ADR 0459 D2/D3/D5). A ordem tem de ficar como prova e não pode mandar dado para empresa errada.
 owner: wagner
-last_run: "2026-11-29"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — NpConsentimentosTest e NpRevogacaoTest rodam na lane Verticais (MySQL)."
 related_us: [US-NP-005, US-NP-006, US-NP-009]
 ---

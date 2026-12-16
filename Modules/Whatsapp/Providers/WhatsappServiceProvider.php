@@ -38,6 +38,7 @@ use Modules\Whatsapp\Console\Commands\ScanMediaDriftCommand;
 use Modules\Whatsapp\Console\Commands\SlaScanCommand;
 use Modules\Whatsapp\Console\Commands\WebhookCanaryCommand;
 use Modules\Whatsapp\Console\Commands\WhatsmeowHealthProbeCommand;
+use Modules\Whatsapp\Console\Commands\WhatsmeowImportarHistoricoCommand;
 use Modules\Whatsapp\Console\Commands\WhatsmeowResubscribeEventsCommand;
 use Modules\Whatsapp\Entities\Message;
 use Modules\Whatsapp\Entities\WhatsappMessage;
@@ -122,6 +123,7 @@ class WhatsappServiceProvider extends ServiceProvider
                 MetricsAggregateCommand::class,         // US-WA-021/041 — snapshot diário métricas (CYCLE-07 PR-3)
                 ChannelsReconcilerCommand::class,       // 2026-05-13 — auto-fix drift channels↔daemon (cron 5min)
                 WhatsmeowHealthProbeCommand::class,      // US-WA-308 — detecta queda sessão whatsmeow (cron 3min, incidente 2026-06-18)
+                WhatsmeowImportarHistoricoCommand::class, // importa o histórico que ficou só no WuzAPI (incidente 2026-12-10)
                 WhatsmeowResubscribeEventsCommand::class, // Fase B — re-assina LoggedOut em canais já provisionados (one-off, mecanismo D)
                 ChannelHealthSnapshotCommand::class,    // ADR 0288 — snapshot channel_health + alerta canal-down > N min (cron 5min, observabilidade)
                 ChannelResetCommand::class,             // 2026-05-13 — reset 1-comando channel travado
@@ -216,6 +218,9 @@ class WhatsappServiceProvider extends ServiceProvider
         Event::listen(OmnichannelMessageReceived::class, PublishOmnichannelToCentrifugo::class);
         // US-WA-324 — bot de menu responde antes do humano (flag whatsapp.bot_menu.enabled, menu por canal).
         Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderMenuDeAtendimento::class, 'handle']);
+        // US-FORJA-014 — o dono escreveu do celular dele (número interno): o texto vai à Forja por
+        // `RecebeMensagemDoDono` (código do cartão, resumo, pergunta ou link novo; resposta só ao dono).
+        Event::listen(OmnichannelMessageReceived::class, [\Modules\Whatsapp\Listeners\ResponderAoDonoComLink::class, 'handle']);
         Event::listen(OmnichannelMessageSent::class, PublishOmnichannelToCentrifugo::class);
 
         // US-WA-VOZ-001 — Customer Memory (perfil persistente do cliente final).
@@ -265,6 +270,8 @@ class WhatsappServiceProvider extends ServiceProvider
 
         // US-WA-319 — aviso automático ao cliente visto de fora do módulo (lembrete da oficina, prova da arte).
         $this->app->bind(\App\Contracts\Atendimento\AvisaClienteWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
+        // US-FIN-033 · US-RB-059: aviso de cobrança pelo canal marcado "atende cobrança" (`handles_billing`).
+        $this->app->bind(\App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
         // E1 · ADR 0478: aviso com PIN — a conversa grava o corpo mascarado, o texto real vai só no job cifrado.
         $this->app->bind(\App\Contracts\Atendimento\AvisaClienteWhatsappSigiloso::class, \Modules\Whatsapp\Services\Notify\AvisoAoClientePeloNotificador::class);
         // ADR 0474 D2: convite do paciente ao profissional, para um número que ainda não é contato.
@@ -272,10 +279,22 @@ class WhatsappServiceProvider extends ServiceProvider
         // E1 · ADR 0478: link de confirmar + PIN para número novo (ainda não é contato), corpo mascarado.
         $this->app->bind(\App\Contracts\Atendimento\EnviaConviteWhatsappSigiloso::class, \Modules\Whatsapp\Services\Notify\ConviteAoNumeroPeloNotificador::class);
 
+        // US-FORJA-014: aviso do motor de decisão ao DONO da empresa pelo canal de saída padrão dela, no
+        // modo sigiloso (o link só no job cifrado). `bind` vence o padrão só-log da Forja (`bindIf`), em
+        // qualquer ordem de registro dos providers. Nunca para cliente: só `business.owner_id`.
+        $this->app->bind(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoDonoPeloNotificador::class);
+        $this->app->bind(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoDonoPeloNotificador::class);
+        // US-FORJA-014 (onda B): mensagem do motor a FUNCIONÁRIO, só depois da aprovação do dono no cartão,
+        // pelo canal de saída padrão da empresa. `bind` vence o padrão só-log do núcleo (`bindIf`).
+        $this->app->bind(\App\Contracts\Atendimento\AvisaFuncionarioWhatsapp::class, \Modules\Whatsapp\Services\Notify\AvisoAoFuncionarioPeloNotificador::class);
+
         // Área `atendimento` do Início do app das lojas (tela 41): o núcleo pergunta pelo contrato.
         $this->app->bind(\App\Contracts\Atendimento\AtendimentoDoApp::class, \Modules\Whatsapp\Http\Controllers\Api\AppAtendimentoController::class);
         // US-SELL-071 — pesquisa de satisfação depois da entrega pelo CSAT do WhatsApp (o núcleo não importa o módulo).
         $this->app->bind(\App\Contracts\Atendimento\EnviaPesquisaSatisfacao::class, \Modules\Whatsapp\Services\Csat\PesquisaSatisfacaoWhatsapp::class);
+        // Onda D do gerente (US-FORJA-014): conversa de cliente sem resposta, contada ao motor da Forja.
+        // Só leitura (quem e quando; nunca o texto das mensagens).
+        $this->app->tag([\Modules\Whatsapp\Services\Motor\ConversaSemRespostaSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
 
         // US-WA-072 — Whisper transcription contract. WhisperTranscriber é
         // o único impl nesta fase; Ollama whisper-local vai em US separada.

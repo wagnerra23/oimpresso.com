@@ -2,26 +2,51 @@
 # screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
 # A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Regrade 2026-12-10 (screen-qa, QA das gavetas): a tela é um hub de 2 cartões; o formulário que ela serve é
+# a gaveta TituloCreateSheet da Visão unificada, avaliada junto. Evidência = código + Pest de rota
+# (UnificadoNovoHubContratoTest, ainda não rodado no CT 100) + vitest das gavetas. Sem render no navegador.
+# Nota = média simples das 16 dimensões: 1255/16 = 78,44.
 screen: Financeiro/Unificado/Novo
 path: resources/js/Pages/Financeiro/Unificado/Novo.tsx
 archetype: form
 persona: eliana
-nota: 65
-nivel: "Developing"
-baseline_anterior: 52   # ratchet — nota não cai abaixo disto sem aprovação
+nota: 78
+nota_exata: 78.44
+nivel: "Advanced"
+baseline_anterior: 65   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Picker reescrito em DS canon (Wave 4): PageHeader + FinanceiroSubNav, Card do @/ui com tokens primary e lucide, hover honesto — mas segue ponte de 2 cards que só redireciona; sem form unificado real nem charter."
-dimensoes: { density: 58, discoverability: 66, speed_to_task: 50, error_recovery: 56, cognitive_load: 72, aesthetic_usability: 72, affordance: 66, brand_confidence: 68, mobile_fit: 66, a11y_wcag: 64, i18n_ptbr: 78, performance_perceived: 68, information_hierarchy: 64, microcopy: 70, internal_consistency: 68, preflight_conformance: 62 }
+source: regrade-qa-financeiro-2026-12-10
+graded_at: "2026-12-10"
+resumo: "Achado grave: os dois cartões levavam a /financeiro/contas-receber/novo e /financeiro/contas-pagar/novo, rotas que sumiram quando Contas a Receber e Contas a Pagar viraram abas da Unificada (#12185/#12187) — os dois cliques davam 404, e esta tela é o destino do 'Novo lançamento' de Dashboard, DRE, Fluxo, Impostos, Plano de contas e Conciliação. Agora cada cartão vai para /financeiro/unificado?novo=receber|pagar e a Unificada abre a gaveta de criar no tipo escolhido (a mesma do '+ Novo título'), que foi reformada nesta rodada (rótulos ligados, erro anunciado junto do campo, foco no 1º erro, um primário com spinner, tokens). No hub: ícone com tom de entrada/saída por token, foco visível no cartão (a seta aparece no foco também), descrições concretas, dica dos atalhos N e P, Grid/Inline no lugar de grid/flex solto. Gaveta avaliada: TituloCreateSheet. Não chega a 97,5 porque segue sendo um salto a mais antes do formulário (a decisão de aposentar a rota com 301 é [W], pendente no casos.md e contrária ao anti-hook atual do charter), o charter está draft e nada foi medido no navegador."
+dimensoes: { density: 64, discoverability: 80, speed_to_task: 80, error_recovery: 85, cognitive_load: 82, aesthetic_usability: 76, affordance: 80, brand_confidence: 76, mobile_fit: 74, a11y_wcag: 76, i18n_ptbr: 88, performance_perceived: 70, information_hierarchy: 76, microcopy: 84, internal_consistency: 82, preflight_conformance: 82 }
+evidencias:
+  error_recovery: "Antes: os 2 cartões em rotas inexistentes (grep em Modules/Financeiro/Routes/web.php: só /contas-receber e /contas-pagar como redirect). Depois: UnificadoNovoHubContratoTest pergunta ao roteador real pelos 2 href e tem braço de controle com os caminhos antigos (devem não casar). Pest não rodado — CT 100 only"
+  speed_to_task: "Cartão → /financeiro/unificado?novo=… → useEffect do Index.tsx abre TituloCreateSheet e tira o parâmetro da URL (recarregar não reabre). Medido só por leitura; o caminho direto (+ Novo título / N / P na Unificada) segue mais curto"
+  internal_consistency: "Mesmo formulário do '+ Novo título' (TituloCreateSheet); contrato de intenção financeiro-unificado.intent.json: auditor e adversário OK"
+  a11y_wcag: "Link com focus-visible ring e seta visível no foco; ícones aria-hidden. A gaveta de destino coberta por tests/js/financeiro-unificado-gavetas.test.tsx. Sem axe"
 gaps:
   - dim: "Speed-to-task"
-    best_of_class: "Bling: form unico inline"
-    fix: "E stub picker (2 cards) que so redireciona pra contas-receber/pagar — entregar form unificado real"
-    esforco: alto
+    best_of_class: "Bling (formulário único inline, sem tela de escolha)"
+    fix: "A tela ainda é um salto antes do formulário. Aposentar a rota com 301 para /financeiro/unificado?novo=receber (ou trocar os 'Novo lançamento' das telas irmãs para abrir a gaveta direto) elimina o hub. Decisão [W] registrada no casos.md; o charter (draft) hoje proíbe redirect automático"
+    esforco: baixo
     origin: screen-grades-baseline-2026-05-30
   - dim: "Pre-Flight-conformance"
-    best_of_class: "Cobranca: charter + casos.md"
-    fix: "Sem charter nem casos.md; visual ja e DS canon mas o contrato da tela (pra onde leva, quando some) segue indocumentado"
+    best_of_class: "Cobranca: charter live + casos.md com UC provado"
+    fix: "Charter segue status draft (Non-Goals/Anti-hooks sem aprovação [W]); UC-NOV-01 nasce 🧪 até a lane Financeiro rodar o UnificadoNovoHubContratoTest"
     esforco: baixo
     origin: regrade-onda1-2026-07-05
+  - dim: "Aesthetic-usability / Mobile-fit"
+    best_of_class: "Stripe (seleção de tipo em cartões grandes com ilustração e resumo do que vem depois)"
+    fix: "Não fotografado nesta rodada. Fotografar a 1280 e 375; os cartões são Grid cols=1 com sm:grid-cols-2"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Density"
+    best_of_class: "Linear (o tipo é um segmentado no topo do formulário, não uma tela)"
+    fix: "Duas opções numa página inteira; só melhora removendo o hub (ver Speed-to-task)"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Performance-perceived"
+    best_of_class: "Notion (abrir o formulário não recarrega a página de lista)"
+    fix: "O cartão carrega a Visão unificada inteira (página pesada, ver o scorecard dela) para abrir a gaveta"
+    esforco: medio
+    origin: regrade-qa-financeiro-2026-12-10

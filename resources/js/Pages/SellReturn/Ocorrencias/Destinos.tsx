@@ -15,6 +15,7 @@ import { Head, Link } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -35,6 +36,12 @@ interface Props {
   locais: { id: number; nome: string }[];
   /** Validade, em meses, do crédito do cliente dado na devolução (onda 3). */
   credito_meses: number;
+  /** Prazo, em dias da venda, da troca por desistência; null = sem prazo (onda 4). */
+  troca_dias: number | null;
+  /** Limite da aprovação por valor (alçada); null = sem aprovação (onda 5). */
+  alcada_valor: number | null;
+  /** Inspeção obrigatória no recebimento (onda 5). */
+  inspecao_obrigatoria: boolean;
 }
 
 const LOCAL_DA_VENDA = 'venda';
@@ -43,14 +50,29 @@ const PERDA = 'perda';
 const valorDe = (m: Motivo): string =>
   m.destino_tipo === 'perda' ? PERDA : m.destino_location_id ? `loc:${m.destino_location_id}` : LOCAL_DA_VENDA;
 
-export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: Props) {
+export default function OcorrenciaDestinos({ motivos, locais, credito_meses, troca_dias, alcada_valor, inspecao_obrigatoria }: Props) {
   const [valores, setValores] = useState<Record<string, string>>(() => Object.fromEntries(motivos.map((m) => [m.codigo, valorDe(m)])));
   const [meses, setMeses] = useState(String(credito_meses));
   const [mesesSalvos, setMesesSalvos] = useState(credito_meses);
   const [salvando, setSalvando] = useState(false);
   const mesesNum = Number(meses);
   const mesesOk = Number.isInteger(mesesNum) && mesesNum >= 1 && mesesNum <= 60;
-  const mudou = motivos.some((m) => valores[m.codigo] !== valorDe(m)) || (mesesOk && mesesNum !== mesesSalvos);
+  const [prazo, setPrazo] = useState(troca_dias === null ? '' : String(troca_dias));
+  const [prazoSalvo, setPrazoSalvo] = useState<number | null>(troca_dias);
+  const prazoNum = prazo.trim() === '' ? null : Number(prazo);
+  const prazoOk = prazoNum === null || (Number.isInteger(prazoNum) && prazoNum >= 1 && prazoNum <= 365);
+  const [alcada, setAlcada] = useState(alcada_valor === null ? '' : String(alcada_valor));
+  const [alcadaSalva, setAlcadaSalva] = useState<number | null>(alcada_valor);
+  const alcadaNum = alcada.trim() === '' ? null : Number(alcada.replace(',', '.'));
+  const alcadaOk = alcadaNum === null || (Number.isFinite(alcadaNum) && alcadaNum > 0);
+  const [inspecao, setInspecao] = useState(inspecao_obrigatoria);
+  const [inspecaoSalva, setInspecaoSalva] = useState(inspecao_obrigatoria);
+  const mudou =
+    motivos.some((m) => valores[m.codigo] !== valorDe(m)) ||
+    (mesesOk && mesesNum !== mesesSalvos) ||
+    (prazoOk && prazoNum !== prazoSalvo) ||
+    (alcadaOk && alcadaNum !== alcadaSalva) ||
+    inspecao !== inspecaoSalva;
 
   const salvar = async () => {
     setSalvando(true);
@@ -62,7 +84,19 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: P
         destino_location_id: v.startsWith('loc:') ? Number(v.slice(4)) : null,
       };
     });
-    const r = await enviar<{ motivos: Motivo[]; credito_meses: number }>('/vendas/devolucoes/configuracao', 'PUT', { regras, credito_meses: mesesNum });
+    const r = await enviar<{
+      motivos: Motivo[];
+      credito_meses: number;
+      troca_dias: number | null;
+      alcada_valor: number | null;
+      inspecao_obrigatoria: boolean;
+    }>('/vendas/devolucoes/configuracao', 'PUT', {
+      regras,
+      credito_meses: mesesNum,
+      troca_dias: prazoNum,
+      alcada_valor: alcadaNum,
+      inspecao_obrigatoria: inspecao,
+    });
     setSalvando(false);
     if (!r.ok || !r.dados) {
       toast.error(r.mensagem);
@@ -71,6 +105,12 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: P
     setValores(Object.fromEntries(r.dados.motivos.map((m) => [m.codigo, valorDe(m)])));
     setMesesSalvos(r.dados.credito_meses);
     setMeses(String(r.dados.credito_meses));
+    setPrazoSalvo(r.dados.troca_dias);
+    setPrazo(r.dados.troca_dias === null ? '' : String(r.dados.troca_dias));
+    setAlcadaSalva(r.dados.alcada_valor);
+    setAlcada(r.dados.alcada_valor === null ? '' : String(r.dados.alcada_valor));
+    setInspecaoSalva(r.dados.inspecao_obrigatoria);
+    setInspecao(r.dados.inspecao_obrigatoria);
     toast.success(r.mensagem);
   };
 
@@ -150,8 +190,67 @@ export default function OcorrenciaDestinos({ motivos, locais, credito_meses }: P
           </Stack>
         </SecaoDevolucao>
         </div>
+        <div className="mt-4">
+          <SecaoDevolucao
+            data-contract="prazo-troca"
+            titulo="Prazo da troca"
+            sub="Até quantos dias da venda a loja aceita troca por desistência. Defeito e os outros motivos não têm este prazo. Fora dele, só o administrador conclui."
+          >
+            <Stack gap={1}>
+              <Label htmlFor="troca-dias">Prazo da troca por desistência (dias)</Label>
+              <Input
+                id="troca-dias"
+                type="number"
+                min={1}
+                max={365}
+                step={1}
+                placeholder="Sem prazo"
+                className="h-[35px] w-32"
+                value={prazo}
+                onChange={(e) => setPrazo(e.target.value)}
+                aria-invalid={!prazoOk}
+              />
+              {!prazoOk && <span className="text-xs text-destructive">Informe de 1 a 365 dias, ou deixe vazio para não ter prazo.</span>}
+            </Stack>
+          </SecaoDevolucao>
+        </div>
+        <div className="mt-4">
+          <SecaoDevolucao
+            data-contract="alcada"
+            titulo="Aprovação por valor"
+            sub="Devolução acima deste valor só é concluída depois de aprovada pelo administrador ou por quem tem a permissão de aprovar devoluções. Vazio: sem aprovação."
+          >
+            <Stack gap={1}>
+              <Label htmlFor="alcada-valor">Pedir aprovação acima de</Label>
+              <Input
+                id="alcada-valor"
+                type="number"
+                min={0.01}
+                step={0.01}
+                placeholder="Sem aprovação"
+                className="h-[35px] w-40"
+                value={alcada}
+                onChange={(e) => setAlcada(e.target.value)}
+                aria-invalid={!alcadaOk}
+              />
+              {!alcadaOk && <span className="text-xs text-destructive">Informe um valor maior que zero, ou deixe vazio para não pedir aprovação.</span>}
+            </Stack>
+          </SecaoDevolucao>
+        </div>
+        <div className="mt-4">
+          <SecaoDevolucao
+            data-contract="inspecao"
+            titulo="Inspeção no recebimento"
+            sub="Quem recebe a mercadoria dá o laudo de cada item: Conforme, Avariado (vai para Perdas) ou Sem defeito constatado."
+          >
+            <Inline gap={2} align="center">
+              <Checkbox id="inspecao-obrigatoria" checked={inspecao} onCheckedChange={(v) => setInspecao(v === true)} />
+              <Label htmlFor="inspecao-obrigatoria">Inspeção obrigatória: nenhum item volta sem laudo</Label>
+            </Inline>
+          </SecaoDevolucao>
+        </div>
         <Inline justify="end" gap={2} className="mt-3">
-          <Button onClick={salvar} disabled={!mudou || !mesesOk || salvando} data-contract="salvar">
+          <Button onClick={salvar} disabled={!mudou || !mesesOk || !prazoOk || !alcadaOk || salvando} data-contract="salvar">
             Salvar destinos
           </Button>
         </Inline>

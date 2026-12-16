@@ -9,7 +9,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Modules\Fisio\Entities\Checkin;
 use Modules\Fisio\Notifications\SinalDeAlertaNotification;
+use Modules\Fisio\Services\CheckinDoPortal;
 use Modules\Fisio\Tests\Support\FisioFixtures as F;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
@@ -68,7 +70,11 @@ it('UC-FPP-13 · aviso que falha não desfaz o check-in, deixa log e o sinal fic
     $linha = DB::table('fisio_checkins')->where('patient_id', $this->p->id)->first();
     expect($linha)->not->toBeNull();
     expect(json_decode((string) $linha->red_flags, true))->toBe(['febre']);
-    expect(farAvisados($this->p->id))->toBe([]);
+    // Nada foi avisado: o check-in novo nasce com `red_flags_avisados` nulo e a falha não grava
+    // nada nele (nulo = nada avisado, o mesmo estado que o fisio:reenviar-alertas procura no 3º caso).
+    // O que importa é a regra da pendência, conferida pela própria regra do serviço.
+    expect(farAvisados($this->p->id) ?? [])->toBe([])
+        ->and(CheckinDoPortal::alertasPendentes(Checkin::withoutGlobalScopes()->findOrFail($linha->id)))->toBe(['febre']); // SUPERADMIN: conferência da fixture
     Log::shouldHaveReceived('error')->withArgs(
         fn ($msg, $ctx = []) => $msg === 'fisio.alerta_nao_enviado'
             && $ctx['business_id'] === $this->b98

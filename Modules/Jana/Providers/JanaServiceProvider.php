@@ -44,6 +44,11 @@ class JanaServiceProvider extends ServiceProvider
         // no Langfuse. Ponto único — substitui instrumentação per-call-site.
         Event::subscribe(\Modules\Jana\Listeners\Telemetry\LangfuseAgentTelemetryListener::class);
 
+        // IA fora (incidente 10/12 → 14/12/2026): toda resposta HTTP dos hosts da IA alimenta o
+        // MonitorDaIa, que avisa o dono da conta uma vez quando para e uma vez quando volta.
+        Event::listen(\Illuminate\Http\Client\Events\ResponseReceived::class, [\Modules\Jana\Listeners\IaFora\ObservaRespostaDaIa::class, 'aoReceber']);
+        Event::listen(\Illuminate\Http\Client\Events\ConnectionFailed::class, [\Modules\Jana\Listeners\IaFora\ObservaRespostaDaIa::class, 'aoFalharConexao']);
+
         // MEM-MCP-1.b (ADR 0053) — middleware de auth do MCP server
         $router->aliasMiddleware('mcp.auth', \Modules\Jana\Http\Middleware\McpAuthMiddleware::class);
 
@@ -68,6 +73,7 @@ class JanaServiceProvider extends ServiceProvider
                 \Modules\Jana\Console\Commands\BackfillTasksFromMarkdownCommand::class, // ADR 0070 — backfill 1× CURRENT.md/TASKS.md
                 \Modules\Jana\Console\Commands\McpSkillsImportFromGitCommand::class, // ADR 0076 Fase 1
                 \Modules\Jana\Console\Commands\HealthCheckCommand::class,      // sentinela operacional 5 checks
+                \Modules\Jana\Console\Commands\IaForaCommand::class,          // IA fora: aviso de queda pendente (incidente 10/12/2026)
                 \Modules\Jana\Console\Commands\SystemAuditCommand::class,      // ADR 0133 — 5 audits Constituição v2 (observ/evals/ADR-stale/cost/coverage)
                 \Modules\Jana\Console\Commands\McpTasksHealthCheckCommand::class, // Bug #4 BUGS-MCP-SYNC-2026-05-13 — staleness detection
                 \Modules\Jana\Console\Commands\McpTasksOrphansCommand::class,  // incidente US-RB-052 2026-06-20 — triagem de US-* no DB ausentes do SPEC (órfãs)
@@ -110,6 +116,8 @@ class JanaServiceProvider extends ServiceProvider
     {
         // Chat com a Jana do app das lojas (tela 25): implementa o contrato do núcleo.
         $this->app->bind(\App\Contracts\Chat\ChatAssistente::class, \Modules\Jana\Services\ChatDoApp::class);
+        // O que o dono pergunta na tela do motor fica na conversa dele com a Jana (UC-MOTOR-417).
+        $this->app->bind(\App\Contracts\Motor\HistoricoDaConversa::class, \Modules\Jana\Services\HistoricoNaConversaDaJana::class);
         $this->app->singleton(\Modules\Jana\Services\SuggestionEngine::class);
         $this->app->singleton(\Modules\Jana\Services\ApuracaoService::class);
         $this->app->singleton(\Modules\Jana\Services\ContextSnapshotService::class);

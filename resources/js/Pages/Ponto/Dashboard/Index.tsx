@@ -23,6 +23,8 @@ import StatusBadge from '@/Components/shared/StatusBadge';
 import PresenceStrip from '../_components/PresenceStrip';
 import ActivityFeed from '../_components/ActivityFeed';
 import AlertInbox from '../_components/AlertInbox';
+import PontoErroCarga from '../_shared/PontoErroCarga';
+import { useFalhaDoDeferido } from '../_shared/falhaDoDeferido';
 
 interface Kpis {
   colaboradores_ativos: number;
@@ -189,6 +191,10 @@ export default function DashboardIndex({
   alertas,
   server_time,
 }: Props) {
+  // Carga dos KPIs que falha vira erro com "Tentar de novo" (onda F) — os demais blocos seguem no
+  // skeleton e o polling de 30s volta a pedir sozinho.
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('kpis', kpis === undefined);
+
   // Polling ao vivo — recarrega presença + atividade + alertas a cada 30s
   // sem perder scroll position nem recriar a sidebar.
   useEffect(() => {
@@ -219,7 +225,12 @@ export default function DashboardIndex({
         </Deferred>
 
         {/* KPIs — prop deferida: guarda `?.`/`?? 0` cobre o first render */}
-        <Deferred data="kpis" fallback={<KpiSkeleton />}>
+        <Deferred
+          data="kpis"
+          fallback={falhou
+            ? <PontoErroCarga titulo="Não foi possível carregar os números do dia" tentarDeNovo={tentarDeNovo} />
+            : <KpiSkeleton />}
+        >
           {/* Thread 13 (playbook Ponto): os 6 tiles viram `variant="filter"` — a forma do
               `Kpi` do protótipo (`ponto-ui.jsx`), que delega ao `KpiFilterTile` do DS. O tom
               mora na PLACA do ícone (`filterTone`), não no card: a âncora pinta fundo e borda
@@ -437,8 +448,17 @@ function RowsSkeleton() {
 
 function BarChart7Days({ serie }: { serie: SeriePonto[] }) {
   const max = Math.max(...serie.map((d) => d.trabalhado + d.he), 1);
+  // Descrição textual da série para leitor de tela: as barras são divs, sem texto próprio
+  // (o total só aparecia no hover). Mesmos números já exibidos — nenhum cálculo novo.
+  const descricao = serie
+    .map((d) => `${d.label}: ${formatMinutes(d.trabalhado)} trabalhadas${d.he > 0 ? `, ${formatMinutes(d.he)} de hora extra` : ''}`)
+    .join('; ');
   return (
-    <div className="flex items-end justify-between gap-1.5 h-40">
+    <div
+      role="img"
+      aria-label={serie.length ? `Horas dos últimos 7 dias — ${descricao}` : 'Sem horas registradas nos últimos 7 dias'}
+      className="flex items-end justify-between gap-1.5 h-40"
+    >
       {serie.map((d) => {
         const totalPct = ((d.trabalhado + d.he) / max) * 100;
         const hePct = d.he > 0 ? (d.he / (d.trabalhado + d.he)) * totalPct : 0;
@@ -453,7 +473,7 @@ function BarChart7Days({ serie }: { serie: SeriePonto[] }) {
             <div className="w-full max-w-[40px] flex flex-col justify-end h-28 relative">
               {d.he > 0 && (
                 <div
-                  className="bg-amber-500 dark:bg-amber-600 rounded-t"
+                  className="bg-warning rounded-t"
                   style={{ height: `${hePct}%` }}
                   title={`HE: ${formatMinutes(d.he)}`}
                 />

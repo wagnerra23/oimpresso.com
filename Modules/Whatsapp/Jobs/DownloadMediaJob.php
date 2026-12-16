@@ -209,9 +209,9 @@ class DownloadMediaJob implements ShouldQueue
             'attempts' => $attempts,
         ]);
 
-        // Audio → encadeia transcrição assíncrona
-        // (PR C1) empresa com dado de saúde não manda áudio a provedor de IA.
-        if ($message->type === 'audio' && TranscribeAudioJob::permitida($this->businessId)) {
+        // Audio → encadeia transcrição assíncrona, só se o canal da conversa tiver a transcrição
+        // ligada (decisão [W] 2026-12-11: por canal de atendimento, cobrada por uso).
+        if ($message->type === 'audio' && TranscribeAudioJob::canalTranscreve($this->businessId, (int) $message->conversation_id)) {
             TranscribeAudioJob::dispatch($this->businessId, $message->id);
         }
     }

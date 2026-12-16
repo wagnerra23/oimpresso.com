@@ -93,6 +93,7 @@ import PlacasMainTab from './_drawer/PlacasMainTab';
 import { Avatar as ClienteAvatar } from './_components/Avatar';
 import { ActiveChip } from './_components/ActiveChip';
 import { tipoDoRascunho } from './_drawer/tipo-do-rascunho';
+import { lerTipoLembrado, tipoInicial } from './_drawer/tipo-lembrado';
 import { TipoPill, TagChip, FrescorPill, SaldoCell } from './_components/Pills';
 // PTDP Onda 2 — KPI strip clicável (5 cards-filtro · substitui 4 KpiCard estáticos).
 import {
@@ -126,6 +127,9 @@ interface ClienteRow {
   os_abertas: number;
   os_atrasadas: number;
   valor_aberto: number;
+  // G-17 (2026-12-16) — resumo do Extrato na gaveta: soma das vendas válidas e saldo a favor.
+  valor_total?: number;
+  credito_a_favor?: number;
   status: 'late' | 'active' | 'idle';
   last_os_at: string | null;
   // UC-CIDX-16 — data da exclusão ('AAAA-MM-DD HH:MM'); só vem no filtro "Excluídos".
@@ -744,7 +748,9 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
           saldo_devedor: 0,
           last_purchase_at: null,
           created_at: new Date().toISOString(),
-          tipo: null,
+          // UC-CIDX-48 — o cadastro novo sem tipo abre em PF (cliente de balcão); fornecedor novo sem
+          // escolha lembrada continua abrindo em PJ.
+          tipo: draftType === 'supplier' && lerTipoLembrado() === null ? 'PJ' : null,
           fantasia: null,
           tags: [],
           segmento: null,
@@ -1006,7 +1012,14 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
         {/* Wagner 2026-05-25: BLOCO 1 header padding canon Vendas (referência /sells):
             pt-6 px-6 pb-3.5 (24px topo+lateral · 14px rodapé). Bottom menor pra underline
             da tab ativa casar com border-bottom do card via -mb-px (pattern canon). */}
-        <div className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px]">
+        {/* Linha embaixo da faixa do título, acima das abas — a mesma da Fabricação
+            (`.mfg-root .os-page-h{border-bottom:1px solid var(--border)}`). No protótipo
+            (`clientes-page.jsx`) o título é o `PageHeader` do DS, que traz essa linha, e as abas
+            vêm logo depois. Até 2026-12-10 só existia a linha de baixo das abas ([F]). */}
+        <div
+          className="flex items-center gap-4 pt-6 px-6 pb-3.5 min-h-[60px] border-b"
+          style={{ borderBottomColor: 'var(--border)' }}
+        >
           {/* ZONA L · identidade */}
           <div className="flex-1 min-w-0">
             {/* H1 22px peso 600 — o do protótipo (`clientes-page.jsx`, cabeçalho `.os-page-h`),
@@ -2189,10 +2202,11 @@ function ClienteSheet({
   // padrão PJ quando falta). Antes era um estado fixo em 'PJ' sem nenhum `setTipo`, e a gaveta
   // dizia "Pessoa jurídica" até para contato com CPF (medição 2026-11-25, A-01). Acompanha a troca
   // feita na aba Identificação pelo `onSaved` dela.
-  const [tipo, setTipo] = useState<'PF' | 'PJ'>(contact?.tipo ?? 'PJ');
+  const tipoDoContato: 'PF' | 'PJ' = contact ? tipoInicial(contact) : 'PJ';
+  const [tipo, setTipo] = useState<'PF' | 'PJ'>(tipoDoContato);
   useEffect(() => {
-    setTipo(contact?.tipo ?? 'PJ');
-  }, [contact?.id, contact?.tipo]);
+    setTipo(tipoDoContato);
+  }, [contact?.id, tipoDoContato]);
   // Fix Wagner 2026-05-27 — version counter pra forçar remount do EnderecoTab
   // SÓ quando CNPJ lookup explicitamente persistir endereço (sobrescrita autorizada
   // pelo user). Tabs cadastrais agora usam useEffect deps `[contact.id]` apenas
@@ -2526,6 +2540,15 @@ function ClienteSheet({
                   permissions={{ upload: true, delete_document: true, edit_note: true }}
                   /* chip "📎 N anexos" reflete a contagem viva após load/upload/delete */
                   onDocumentsCountChange={setLiveAnexosCount}
+                  resumo={{
+                    totalOs: contact.total_os ?? 0,
+                    osAbertas: contact.os_abertas ?? 0,
+                    osAtrasadas: contact.os_atrasadas ?? 0,
+                    valorTotal: contact.valor_total ?? 0,
+                    saldoDevedor: contact.saldo_devedor ?? contact.valor_aberto ?? 0,
+                    creditoAFavor: contact.credito_a_favor ?? 0,
+                    lastPurchaseAt: contact.last_purchase_at ?? contact.last_os_at ?? null,
+                  }}
                 />
               )}
               {activeTab === 'placas' && oficinaAutoEnabled && (

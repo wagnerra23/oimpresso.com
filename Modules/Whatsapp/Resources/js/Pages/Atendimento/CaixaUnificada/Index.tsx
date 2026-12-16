@@ -24,7 +24,7 @@
 // Reusa endpoints backend do legacy: POST /atendimento/inbox/{id}/send,
 // PATCH /atendimento/inbox/{id}, etc — sem duplicar contrato.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, Deferred, Head } from '@inertiajs/react';
 import { Centrifuge } from 'centrifuge';
 import { ChevronDown, Loader2, MessageSquareText, Sparkles } from 'lucide-react';
@@ -51,6 +51,7 @@ import QueuesSheet from './_components/QueuesSheet';
 import ConversationListV4 from './_components/ConversationListV4';
 import ConversationThreadV4 from './_components/ConversationThreadV4';
 import ContextSidebarV4 from './_components/ContextSidebarV4';
+import { criarGuardaDeTroca } from './_components/trocaDeConversa';
 import type {
   AccountItem,
   AssigneeItem,
@@ -145,6 +146,13 @@ export default function CaixaUnificadaIndex({
   // Contexto-drawer ([W] 2026-06-19): some a coluna fixa de Contexto; abre como drawer
   // lateral (overlay) por um botão na thread. Supersede o recolhível #2858.
   const [ctxDrawerOpen, setCtxDrawerOpen] = useState(false);
+  // UC-CXU-24 — recarga de fundo (polling/Centrifugo) é assíncrona no Inertia 3 e,
+  // por ser a mesma página, não é cancelada pela troca de conversa: chegava depois e
+  // devolvia a tela à conversa anterior (medido em produção 2026-12-10). A guarda
+  // cancela as recargas em voo ao trocar e segura novas até a troca terminar.
+  const guardaTroca = useRef(criarGuardaDeTroca(router)).current;
+  // Conversa clicada e ainda carregando: destaca na lista na hora, sem esperar o servidor.
+  const [abrindoId, setAbrindoId] = useState<number | null>(null);
 
   // Centrifugo real-time (US-WA-068 anti-flash com preserveScroll + preserveState)
   useEffect(() => {
@@ -154,6 +162,8 @@ export default function CaixaUnificadaIndex({
     const sub = c.newSubscription(centrifugoConfig.channel);
 
     sub.on('publication', (ctx: { data: Record<string, unknown> }) => {
+      // UC-CXU-24 — troca de conversa em curso: a recarga voltaria com a URL antiga.
+      if (!guardaTroca.podeRecarregar()) return;
       // US-WA-308 realtime — saúde de canal: o webhook publica `whatsmeow.*` em
       // `data.event` (mensagens usam `data.type`). Queda/volta de sessão recarrega
       // só a prop do banner "religar" (+ contas) — servidor segue source of truth,
@@ -205,6 +215,7 @@ export default function CaixaUnificadaIndex({
   useEffect(() => {
     const interval = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
+      if (!guardaTroca.podeRecarregar()) return; // UC-CXU-24
       const only = thread
         ? ['messages', 'thread', 'conversations', 'stats', SIDEBAR_COUNTS]
         : ['conversations', 'stats', SIDEBAR_COUNTS];
@@ -232,6 +243,8 @@ export default function CaixaUnificadaIndex({
     // Polish V2 §5 — no mobile, abrir conversa salta pra tab Thread
     setMobileView('thread');
     setAbertasAgora((prev) => new Set(prev).add(id));
+    setAbrindoId(id);
+    const troca = guardaTroca.iniciar();
     // Mesma estratégia perf do Inbox legacy: `conversations` NÃO precisa rebuscar
     // ao trocar thread — só thread+messages no `only:[]`.
     //
@@ -250,6 +263,12 @@ export default function CaixaUnificadaIndex({
         // SIDEBAR_COUNTS: o servidor acabou de zerar o unread desta conversa →
         // o número "Atendimento" do menu lateral precisa baixar junto.
         only: ['thread', 'messages', 'customerContext', SIDEBAR_COUNTS],
+        // onFinish roda também quando a visita é interrompida por outro clique:
+        // só a troca mais recente libera a guarda e o destaque.
+        onFinish: () => {
+          guardaTroca.terminar(troca);
+          setAbrindoId((atual) => (atual === id ? null : atual));
+        },
       },
     );
   }
@@ -520,7 +539,7 @@ export default function CaixaUnificadaIndex({
             queues={queues}
             queueFilter={queueFilter}
             stats={stats ?? null}
-            selectedId={thread?.id ?? null}
+            selectedId={abrindoId ?? thread?.id ?? null}
             status={statusFilter}
             q={q}
             onSelect={selectThread}

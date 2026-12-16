@@ -5,6 +5,7 @@
   "_regenerar": "node scripts/governance/catalog-graph.mjs --acoplamento --write-baseline (grava os DOIS eixos). Ao CURAR um par, remova a linha no MESMO PR — a catraca avisa (não reprova) quando há entrada já curada.",
   "_piso": "PISO, não teto: só `DB::table('literal')`. `DB::table($var)`, Eloquent via Model alheio e SQL cru em string ficam invisíveis — o report diz quantos não resolveu.",
   "_proveniencia_2026_08_13": "Par RE-APONTADO, não par novo: `Superadmin>Forja` é o `Superadmin>Jana` que já estava nesta lista — as tabelas `mcp_quotas`/`mcp_tokens` trocaram de dono quando as 61 migrations `mcp_*` foram pra Forja (ADR 0366 §D-C item 4, autorizado por [W]). Nenhuma query nova foi escrita: o mesmo código do Superadmin lê as mesmas 2 tabelas. Prova de que não houve afrouxamento: a lista ENCOLHEU de 20 para 18 — saíram `Forja>Jana`, `Governance>Jana` e `Superadmin>Jana` (curados pela troca de dono), entrou 1 renomeado. A NORMA do par segue indecidida na mesa de fronteiras (memory/decisions/proposals/2026-08-12-fronteiras-de-modulo-norma-por-par.md) — por isso ele fica em `grandfathered` (dívida congelada) e NÃO em `allowlist` (acoplamento deliberado com razão): usar o slot de norma pra dizer o que a mesa ainda não decidiu seria mentir no slot certo.",
+  "_proveniencia_2026_12_14": "Os quatro pares Forja>ComunicacaoVisual, Forja>Producao, Forja>NFSe e Forja>Financeiro entraram no allowlist porque as consultas do motor de decisão já estavam no main (PRs 12313, 12335, 12344, 12347 e 12354) sem registro; o PR 12376 só os registra, com a razão de cada um em allowlist_razoes. No mesmo PR o par Forja>Jana foi curado no código e saíram da lista PaymentGateway>Financeiro e RecurringBilling>Financeiro, já curados.",
   "grandfathered": [
     "Arquivos>Cms",
     "Arquivos>Financeiro",
@@ -19,9 +20,7 @@
     "NfeBrasil>Arquivos",
     "NfeBrasil>NFSe",
     "OficinaAuto>Ponto",
-    "PaymentGateway>Financeiro",
     "PaymentGateway>RecurringBilling",
-    "RecurringBilling>Financeiro",
     "Superadmin>Forja"
   ],
   "allowlist": [
@@ -30,7 +29,12 @@
     "Whatsapp>ComunicacaoVisual",
     "Producao>ComunicacaoVisual",
     "Crm>Repair",
-    "Associacoes>LinhaCuidado"
+    "Associacoes>LinhaCuidado",
+    "Financeiro>Arquivos",
+    "Forja>ComunicacaoVisual",
+    "Forja>Producao",
+    "Forja>NFSe",
+    "Forja>Financeiro"
   ],
   "allowlist_razoes": {
     "Associacoes>LinhaCuidado": "Acoplamento DELIBERADO da ADR 0464 D4 (lote T1, [W] 2026-12-02), mantido na ADR 0469 (lote T2, sem papel de rede): o AgregadoDaPlataforma, unico leitor entre empresas e so para o superadmin, conta lc_planos ativos (COUNT, nenhuma coluna) nas empresas das associacoes vinculadas; o DemoRedeCommand grava planos ficticios (lc_linhas/lc_planos) so fora de producao. Usar o Model Plano nao cura: o global scope dele le a sessao (a da plataforma), e vira par novo na catraca de import. Para sair daqui: a LinhaCuidado expoe a contagem por contrato (App/Contracts, business_id por parametro).",
@@ -38,6 +42,11 @@
     "Ponto>Financeiro": "ponto:demo-dados (2026-10-01, [W] \"dados fictícios em prod no 235\") grava títulos FICTÍCIOS em fin_titulos só no business demo da revisão das lojas, por insert direto de propósito: retrato para a tela, sem disparar observers do Financeiro. Não é uso operacional do Ponto.",
     "Whatsapp>ComunicacaoVisual": "Dívida que já existia e só ficou visível: o atalho `link_arte` do atendimento do app (tela 41, PR 18 propostas-app) lê `cv_ordens_producao` (arte_url + codigo, só leitura, com business_id e contato_id explícitos e Schema::hasTable antes). Até 2026-10-15 a leitura morava em app/Http/Controllers/Api/App/AtendimentoController.php, fora do alcance deste scanner (que só varre Modules/); o controller foi movido para Modules/Whatsapp para consertar o DependencyDirectionTest, e o par apareceu. Para sair daqui: a ComunicacaoVisual expõe a arte da ordem por contrato (App/Contracts) e o atalho passa a perguntar por ele.",
     "Producao>ComunicacaoVisual": "Dívida que já existia e só ficou visível, mesmo caso do Whatsapp>ComunicacaoVisual: o apontamento do app (tela 02, PR 06 propostas-app) lê `comvis_os`, `comvis_orcamentos`, `comvis_orcamento_itens` e `contacts` para resolver a etiqueta (número digitado → id da OS) e mostrar o pedido (número, resumo dos itens, cliente). Só leitura, com business_id do token explícito em toda consulta; o Model da ComVis não serve aqui porque o global scope dele lê a sessão, que não existe numa chamada com token. Até 2026-10-15 a leitura morava em app/Http/Controllers/Api/App/ProducaoController.php, fora do alcance deste scanner; o controller foi movido para Modules/Producao/Http/Controllers/Api/AppApontamentoController.php para consertar o DependencyDirectionTest, e o par apareceu (PR #9475). Para sair daqui: a ComunicacaoVisual expõe a OS por contrato (App/Contracts, com business_id por parâmetro) e o controller passa a perguntar por ele.",
-    "Crm>Repair": "Só leitura de existência: ao abrir o chamado de garantia (US-CRM-094 fatia 1, PR #9984), Modules/Crm/Services/ChamadoGarantiaService.php confere se a OS informada existe em repair_job_sheets para o mesmo cliente, com business_id explícito. Não grava nada no Repair. Trocar pelo Model JobSheet não cura: vira par novo Crm>Repair na catraca de import (`use`), que reprova igual. Para sair daqui: o Repair expõe a checagem por contrato (App/Contracts, business_id por parâmetro) e o serviço passa a perguntar por ele."
+    "Crm>Repair": "Só leitura de existência: ao abrir o chamado de garantia (US-CRM-094 fatia 1, PR #9984), Modules/Crm/Services/ChamadoGarantiaService.php confere se a OS informada existe em repair_job_sheets para o mesmo cliente, com business_id explícito. Não grava nada no Repair. Trocar pelo Model JobSheet não cura: vira par novo Crm>Repair na catraca de import (`use`), que reprova igual. Para sair daqui: o Repair expõe a checagem por contrato (App/Contracts, business_id por parâmetro) e o serviço passa a perguntar por ele.",
+    "Financeiro>Arquivos": "Leitura unica, so de contagem, na migration 2026_12_10_120000_drop_fin_boleto_remessas: antes de apagar fin_boleto_remessas ela confere em arquivos se ha anexo com arquivable_type BoletoRemessa e, se houver, para o deploy sem apagar nada. Nao grava em arquivos. Usar o Model do Arquivos numa migration amarraria o schema ao codigo do modulo (o model muda e a migration antiga quebra). Ao mesmo tempo, o par de import Financeiro>Arquivos (BoletoRemessa usava o trait do Arquivos) foi curado e saiu de module-coupling-baseline.json no mesmo PR (#12230).",
+    "Forja>ComunicacaoVisual": "Só leitura, do motor de decisão (ADR 0496): orçamento parado, margem do orçamento, OS atrasada e os avisos ao cliente leem comvis_orcamentos, comvis_orcamento_itens e comvis_os com business_id explícito em toda consulta. As consultas leem valor (total, custo previsto), por isso não foram trocadas em massa. O Model da ComVis não cura: o escopo dele lê a sessão, que não existe no ciclo agendado, e o uso dele vira par novo na catraca de import. Para sair daqui: a ComunicacaoVisual expõe orçamento e OS por contrato (App/Contracts, business_id por parâmetro).",
+    "Forja>Producao": "Só leitura, do motor de decisão (ADR 0496): OsAtrasadaFonte e AvisarAtrasoOsAcao leem pcp_ordens e pcp_programacoes com business_id explícito para saber se a OS ficou pronta e qual o valor da linha da venda (join com transactions). A lista de OS atrasadas já vem do serviço do dono (QuadroDaProducao). Usar o Model Ordem vira par novo na catraca de import e não tira o join de valor. Para sair daqui: a Producao expõe a situação da OS por contrato (App/Contracts, business_id por parâmetro).",
+    "Forja>NFSe": "Só leitura, do motor de decisão (ADR 0496): CertificadoVencendoFonte lê a validade em nfe_certificados e NfeRejeitadaFonte lê as notas rejeitadas em nfse_emissoes, com business_id explícito. As duas tabelas têm dono disputado (migration na NFSe e na NfeBrasil) e colunas que variam entre instalações, por isso a fonte confere cada coluna antes de ler; um Model fixaria um dos dois formatos. Para sair daqui: decidir o dono das duas tabelas e expor a leitura por contrato.",
+    "Forja>Financeiro": "Uma leitura só: AcaoDeCobranca confere em fin_titulo_lembretes, com business_id explícito, se a régua do Financeiro já lembrou o título nas últimas 48 h (ADR 0497 item 4), para não cobrar duas vezes. A tabela não tem Model no Financeiro. A delegação do link de pagamento está no SCOPE.md da Forja, que não isenta este eixo. Para sair daqui: o Financeiro expõe a consulta de lembrete recente por contrato."
   }
 }

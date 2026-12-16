@@ -32,6 +32,8 @@ const TIPO_ROTULO: Record<string, string> = { problema: 'Problema', sugestao: 'S
 
 interface Sinal {
   id: number;
+  /** Nome da empresa do relato — a coluna só aparece na caixa de todas as empresas (UC-VOZ-15). */
+  empresa?: string | null;
   quando: string | null;
   autor: string | null;
   texto: string;
@@ -47,6 +49,8 @@ interface Sinal {
 
 interface Props {
   filtro: Situacao | null;
+  /** Superadmin: a caixa junta os relatos de todas as empresas (decisão [W] 2026-12-11). */
+  todas_empresas?: boolean;
   limiar_alta: number;
   contagem: { total: number; pending: number; triaged: number; closed: number; alta: number };
   sinais?: PaginatorShape<Sinal>;
@@ -93,7 +97,7 @@ function SituacaoCelula({ sinal }: { sinal: Sinal }) {
   return <Badge variant="neutral">Fechado</Badge>;
 }
 
-export default function VozDoClienteCaixa({ filtro, limiar_alta, contagem, sinais }: Props) {
+export default function VozDoClienteCaixa({ filtro, todas_empresas = false, limiar_alta, contagem, sinais }: Props) {
   const linhas = sinais?.data ?? [];
   const contadorDe = (id: Situacao | null) => (id === null ? contagem.total : contagem[id]);
 
@@ -109,6 +113,16 @@ export default function VozDoClienteCaixa({ filtro, limiar_alta, contagem, sinai
         </Stack>
       ),
     },
+    ...(todas_empresas
+      ? [
+          {
+            id: 'empresa',
+            header: 'Empresa',
+            meta: { width: 160 },
+            cell: ({ row }) => row.original.empresa || <span className="text-muted-foreground">—</span>,
+          } satisfies ColumnDef<Sinal>,
+        ]
+      : []),
     {
       id: 'quem',
       header: 'Quem',
@@ -174,6 +188,7 @@ export default function VozDoClienteCaixa({ filtro, limiar_alta, contagem, sinai
           <PageHeader title="Voz do Cliente" subtitle={sub} />
           <p className="mt-1 text-sm text-muted-foreground">
             o que as pessoas relataram — de dentro do sistema, com a tela em que aconteceu
+            {todas_empresas && ' · todas as empresas'}
           </p>
         </div>
 

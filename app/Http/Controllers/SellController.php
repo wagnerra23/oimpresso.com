@@ -1148,7 +1148,12 @@ class SellController extends Controller
                 'priceGroups'          => $price_groups,
                 'defaultPriceGroupId'  => $default_price_group_id,
                 'shippingStatuses'     => $shipping_statuses,
-                'defaultDatetime'      => $default_datetime,
+                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+                // A Blade segue recebendo `$default_datetime` no formato da empresa.
+                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
                 'commissionAgents'     => $commission_agent,
                 'customerGroups'       => $customer_groups,
                 'accounts'             => $accounts,
@@ -2012,6 +2017,7 @@ class SellController extends Controller
             ->where('business_id', $business_id)
             ->where('type', 'sell')
             ->vendaComumOuBonificacao('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (!$sale) {
@@ -2071,6 +2077,14 @@ class SellController extends Controller
                 // action column) não foi migrado pro drawer React — restaurado aqui.
                 'sell_return_add' => (auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return'))
                     ? '/sell-return/add/' . $sale->id
+                    : null,
+                // UC-SH-18: orçamento (rascunho marcado como orçamento) reabre na Venda V3, com as
+                // medidas de cada linha (US-SELL-081). Só para quem altera venda; o que a V3 ainda não
+                // edita, a própria rota manda para o editor atual.
+                'editar_v3' => ($sale->status === 'draft'
+                    && ((int) ($sale->is_quotation ?? 0) === 1 || $sale->sub_status === 'quotation')
+                    && (auth()->user()->can('direct_sell.update') || auth()->user()->can('so.update')))
+                    ? '/sells/' . $sale->id . '/edit-v3'
                     : null,
             ],
             // P-031 — vínculo de duplicação nos dois sentidos, escopado pela empresa.
@@ -2176,6 +2190,7 @@ class SellController extends Controller
             ->where('business_id', $businessId)
             ->where('type', 'sell')
             ->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2363,6 +2378,7 @@ class SellController extends Controller
             ->where('business_id', $business_id)
             ->where('type', 'sell')
             ->vendaComumOuBonificacao('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2572,6 +2588,7 @@ class SellController extends Controller
         $sale = \App\Transaction::where('business_id', $business_id)
             ->where('type', 'sell')
             ->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2679,6 +2696,7 @@ class SellController extends Controller
             ->where('business_id', $business_id)
             ->where('type', 'sell')
             ->whereNull('sub_type')
+            ->queAListaMostraPara(auth()->user()) // UC-SIDX-13: mesma regra da lista
             ->find($id);
 
         if (! $sale) {
@@ -2746,9 +2764,8 @@ class SellController extends Controller
                         $q->whereNull('parent_sell_line_id');
                     }, 'sell_lines.product', 'sell_lines.product.unit', 'sell_lines.product.second_unit', 'sell_lines.variations', 'sell_lines.variations.product_variation', 'payment_lines', 'sell_lines.modifiers', 'sell_lines.lot_details', 'tax', 'sell_lines.sub_unit', 'table', 'service_staff', 'sell_lines.service_staff', 'types_of_service', 'sell_lines.warranties', 'media']);
 
-        if (! auth()->user()->can('sell.view') && ! auth()->user()->can('direct_sell.access') && auth()->user()->can('view_own_sell_only')) {
-            $query->where('transactions.created_by', request()->session()->get('user.id'));
-        }
+        // UC-SIDX-13: mesma regra da lista. `direct_sell.access` é ADICIONAR venda, não ver a dos outros.
+        $query->queAListaMostraPara(auth()->user());
 
         $sell = $query->firstOrFail();
 
@@ -2874,6 +2891,8 @@ class SellController extends Controller
                             'unit' => optional(optional($line->product)->unit)->short_name ?? '',
                         ];
                     })->values()->toArray(),
+                    // UC-VSHOW-28: itens de venda importada cujo produto não existe mais, só como texto (decisão [W] 2026-12-15, 2A).
+                    'itens_texto' => $this->itensSoTextoDaVenda($sell),
                     // UC-FLX-34: custo guardado × custo de hoje no orçamento aberto (nulo fora dele).
                     'custo' => $this->custoDoOrcamento($sell),
                     // US-PROD-024: margem da venda finalizada pelo custo médio do momento da venda (nulo sem flag ou sem view_purchase_price).
@@ -3950,13 +3969,16 @@ class SellController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        try {
-            $business_id = request()->session()->get('user.business_id');
-            $user_id = request()->session()->get('user.id');
+        $business_id = request()->session()->get('user.business_id');
+        $user_id = request()->session()->get('user.id');
 
-            $transaction = Transaction::where('business_id', $business_id)
-                            ->where('type', 'sell')
-                            ->findorfail($id);
+        // Fora do try: recusar a venda não pode chamar rollBack de uma transação que não abriu.
+        $transaction = Transaction::where('business_id', $business_id)
+                        ->where('type', 'sell')
+                        ->queAListaMostraPara(auth()->user()) // UC-SIDX-14: só copia o que a lista mostra
+                        ->findorfail($id);
+
+        try {
             $duplicate_transaction_data = [];
             foreach ($transaction->toArray() as $key => $value) {
                 if (! in_array($key, ['id', 'created_at', 'updated_at'])) {
@@ -4329,6 +4351,36 @@ class SellController extends Controller
      * cotação), que é o mesmo recorte que o QuoteAccessRecorder grava. A linha é lida pelo
      * business da venda, que o show() já restringiu ao business do usuário.
      */
+    /**
+     * Itens da venda cujo produto não existe mais, guardados só como texto pelo importador do Delphi
+     * em `itens_historico_texto` (decisão [W] 2026-12-15, 2A · UC-VSHOW-28). Lista vazia quando não há.
+     * Tier 0 (ADR 0093): filtrado pelo business_id da venda.
+     *
+     * @return list<array{id:int, codigo:?string, descricao:string, quantidade:float, unidade:?string, valor_unitario:?float}>
+     */
+    private function itensSoTextoDaVenda(Transaction $sell): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('itens_historico_texto')) {
+            return [];
+        }
+
+        return DB::table('itens_historico_texto')
+            ->where('business_id', (int) $sell->business_id)
+            ->where('transaction_id', (int) $sell->id)
+            ->orderBy('id')
+            ->get(['id', 'codigo_produto', 'descricao', 'quantidade', 'unidade', 'valor_unitario'])
+            ->map(fn ($i) => [
+                'id' => (int) $i->id,
+                'codigo' => $i->codigo_produto !== null ? (string) $i->codigo_produto : null,
+                'descricao' => (string) $i->descricao,
+                'quantidade' => (float) $i->quantidade,
+                'unidade' => $i->unidade !== null ? (string) $i->unidade : null,
+                'valor_unitario' => $i->valor_unitario !== null ? (float) $i->valor_unitario : null,
+            ])
+            ->values()
+            ->all();
+    }
+
     private function acessoDoOrcamento(Transaction $sell): ?array
     {
         if ($sell->status !== 'draft' || $sell->sub_status !== 'quotation') {

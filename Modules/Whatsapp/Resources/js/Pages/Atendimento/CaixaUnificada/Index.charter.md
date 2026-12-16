@@ -22,7 +22,7 @@ related_adrs:
   - 0135-omnichannel-inbox-arquitetura
 related_charters: [resources/js/Pages/Atendimento/Inbox/Index.charter.md]
 tier: A
-charter_version: 24
+charter_version: 25
 permissao: whatsapp.access
 states: [default, dark]  # gate L2 — sync com tests/Browser/visreg-states.json (hotspot: 15 fixes visuais jun-jul/2026, 2º maior re-trabalho do mês)
 smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; https://oimpresso.com/atendimento/caixa-unificada: header 'Atendimento · 2 contas ativas · 2 filas · 475 abertas', lista 477 conversas reais, ChannelHealthBanner vivo 'WhatsApp — Jana está fora do ar + Reconectar canal' (US-WA-308), topnav Templates/Filas/Canais/Broadcast/Guia/+Nova conversa; 0 erro console pós-reload com tracking ativo)."
@@ -46,6 +46,8 @@ smoke: "2026-07-10 — render prod OK biz=1 (Chrome MCP, sessão WR2 Sistemas; h
 
 | Data | Status | Decisão |
 |---|---|---|
+| 2026-12-10 | **APLICADO** | **Faixa "reconectar" some quando o canal volta, sem recarregar a página (UC-CXU-25).** Queixa [W]: _"depois que conectou não desapareceu a mensagem para reconectar da página fixa, só fechou a mensagem aberta"_. Duas causas: o `connect` "já pareado" mostrava "Canal reconectado!" sem recarregar `unhealthyChannels`, e o `status` só gravava `healthy` em canal que não estava `active`. |
+| 2026-12-10 | **APLICADO** | **A coluna de conversas rola (UC-CXU-26).** Queixa [W]: _"cadê a barra de rolagem nos contatos"_. Medido em produção: 50 conversas = lista de 2878px numa coluna de 899px, cortada pelo grid sem barra. O protótipo (`inbox-page.css` `.om-list`: `flex:1; overflow-y:auto`) rola. |
 | 2026-06-18 | **LEI** | **A Caixa é o OURO — não repintar.** Plano do design "Caixa Unificada → DS": _"nenhuma cor muda"_, _"extrair, não repintar"_. Mudança visual da Caixa exige prova `diff de computed-style = 0`. "Aplicar o design" = extrair o DS dela pras OUTRAS telas, NÃO mexer aqui. |
 | 2026-06-18 | **LEI** | **O verde do WhatsApp fica.** Vira token de canal governado (`--ch-wa`) com o mesmo valor; nunca trocado por roxo. |
 | 2026-06-18 | **APLICADO** | **Port `inbox-cur` (curadoria do protótipo) — escopo: TUDO; comentários por-mensagem em `localStorage` v1** (per-user, sem DB — mesmo anti-hook dos favoritos; DB compartilhado = US futura se a equipe precisar). Conteúdo dos troubleshooters/trilhas portado COMO ESTÁ (regra de negócio real). PR-1 "Guia" (troubleshooters + trilhas) = esta entrega. |
@@ -257,6 +259,7 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 - **Latência WSS:** p95 < 1s.
 - **0 erros JS console** com config válida.
 - **Cabe em 1280px** sem scroll horizontal (ROTA LIVRE monitor).
+- **A lista de conversas rola dentro da própria coluna** (barra visível), em qualquer altura de janela; a página não cresce (UC-CXU-26).
 - **Atalho ⌘⇧N** toggle modo nota funcional.
 
 ---
@@ -268,6 +271,11 @@ Substituirá `/atendimento/inbox` após canary aprovado. Durante coexistência,
 - ❌ **Polling sem `visibilityState` check** — drena bateria.
 - ❌ **Re-buscar `conversations` no thread switch** — só thread+messages
   no `only:[]` (lição perf D-14).
+- ❌ **Recarga de fundo passar por cima da troca de conversa** — `router.reload`
+  é assíncrono no Inertia 3 e, na mesma página, não é cancelado pelo `router.get`
+  da troca; chegava depois e devolvia a tela à conversa anterior (medido em
+  produção 2026-12-10: abriu em 1296ms, voltou em 1374ms). A troca cancela as
+  recargas em voo e o polling/Centrifugo esperam ela terminar (UC-CXU-24).
 - ❌ **Eager `paginate()` no Controller** — `Inertia::defer()` em TODAS
   props caras (Tier 0 IRREVOGÁVEL ADR 2026-05-15).
 - ❌ **Substituir `/atendimento/inbox`** antes de Wagner aprovar SCREENSHOT
@@ -380,6 +388,8 @@ Após Wagner aprovar canary 7d:
 
 | Data | Autor | Mudança |
 |---|---|---|
+| 2026-12-10 | Claude Code [C] (queixas [W] na Caixa, produção biz=1) | **Faixa de reconectar e rolagem da lista (UC-CXU-25, UC-CXU-26).** (1) `ReconnectModal` avisa a faixa e recarrega `unhealthyChannels` assim que a sessão fica ativa, venha do `connect` ("já pareado") ou do poll do `status`; a faixa tira o canal na hora e volta a mostrá-lo se ele cair de novo; o modal fica sempre na mesma posição da árvore. `ChannelsController::status` converge `channel_health` também para canal já `active`. (2) `aside` da lista ganha `h-full`: o wrapper do grid é `block`, então a coluna crescia com o conteúdo. Medido em produção (sonda de computed style, a mesma nos dois estados): sem a classe, lista 2878/2878px; com a classe aplicada no navegador, 803/2878px e barra de 10px. A medição pós-deploy fica para depois do merge. Charter v25. |
+| 2026-12-10 | Claude Code [C] (queixa [W]: "fica carregando e atualiza por completo" ao trocar de contato) | **Troca de conversa não é mais desfeita pelo polling (UC-CXU-24).** Medido em produção (biz=1): a troca já era parcial (`only:[thread,messages,customerContext]`), mas a recarga automática de 5s (1,2–3,6s cada, quase sempre em voo) chegava depois e reaplicava a URL e a thread antigas. Guarda `_components/trocaDeConversa.ts` cancela as recargas assíncronas em voo ao trocar e segura polling/Centrifugo até a troca terminar; a conversa clicada fica destacada na hora. ⚠️ UX Target "switch p95 < 300ms" segue **não atingido**: a troca leva ~1,2–1,3s e o piso é da plataforma (qualquer requisição Inertia autenticada medida em ~1,0–1,1s, inclusive `/home` só com `marca`), não desta tela. |
 | 2026-10-26 | Claude Code [C] (frente CRM/WhatsApp, [W] destravou a fase 2) | **Broadcast fase 2 — "Salvar e disparar" + cancelar** (US-WA-322 motor anti-ban · US-WA-323 botão/endpoints). Non-Goal do disparo em massa riscado com data; seguem Non-Goal o template HSM e o retry por destinatário. Botão ligado só com `WHATSAPP_BROADCAST_DISPARO_ENABLED` (padrão desligado). Novo `UC-CXU-19` no casos. Charter v24. |
 | 2026-08-24 | Claude Code [C] (frente 4 — pendências de charter) | **Trio fechado: nasce o `Index.casos.md`.** A tela era a única do módulo com `.tsx` + charter e **sem** contrato executável. 16 UCs (`UC-CXU-01..16`) derivados DESTE charter (Goals · Non-Goals · Tier 0 · Anti-hooks) e das US do SPEC — **não** do `.tsx` (§5 2026-06-05, teste tautológico). Cada UC citado pelo TÍTULO de um teste (G-2 alcançável pelo manifesto, conforme recomenda o `casos:report`); os ids `R-WA-CAIXA-UNIF-*` foram **preservados** nos títulos, então nenhuma referência externa quebra. Medido: `casos:check` 110→109 violações, UCs declarados 703→719 (+16), **órfãos 12→12** (nenhum novo), metadata/STALE/G-7 = 0; os 3 modos do CI verdes. **Achado registrado:** rodar esta suíte no CT 100 em MySQL dá `16 skipped (0 assertions)` — a suíte é da lane **sqlite** (`ci-sqlite-pest.list:110`), onde dá `16 passed (129 assertions)`; a tabela abaixo trocou o `✅` atemporal por essa medição datada (LC-13 · LC-10). Charter v21. |
 | 2026-06-19 | Claude Code [CL] (rebase de #2964 · direção [W] "qualquer conta pode ver") | **Banner de saúde business-wide.** `buildUnhealthyChannelsPayload` perde o filtro ACL-de-canal (assinatura cai pra `(int $businessId)`): o alerta "seu WhatsApp caiu" aparece pra QUALQUER conta com `whatsapp.access`, não só admin `view-all-phones` — o business pode não ter grants de canal e ninguém via o banner. Tier 0 preservado por `business_id`. Pest renomeado `R-WA-CAIXA-UNIF-014 (health) → 015` (business-wide; resolve a colisão com o `014 media_inbound_24h` pré-existente no main). A parte "probe detecta provision_pending" do #2964 original foi **descartada**: o main já cobre via ADR 0287 (`decideAction` com guard `healthBefore==healthy` + supressão por inbound recente) — superior. Charter v19. |

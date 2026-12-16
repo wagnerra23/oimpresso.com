@@ -106,6 +106,8 @@
      Relative ancora qualquer absolute descendant DENTRO do scroller. */
   position: relative;
 }
+/* Wrapper `max-w-* mx-auto`: no flex em coluna a margem auto anula o stretch e ele ficava com a largura do conteúdo (1017px fixos em /financeiro/exportacao-contabil, scroll horizontal em 1280 — medido 2026-12-10, PR #12209). Layer base: `w-*` explícito vence. */
+@layer base { .cockpit .main-body > .mx-auto { width: 100%; } }
 
 /* ────────────────── Topbar ────────────────── */.cockpit .topbar {
   height: 44px;

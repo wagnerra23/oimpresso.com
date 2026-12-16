@@ -322,6 +322,18 @@ Route::group([
         ->middleware('can:whatsapp.settings.manage')
         ->name('atendimento.channels.menu_bot');
 
+    // Transcrição de áudio por canal, cobrada por uso (decisão [W] 2026-12-11).
+    Route::patch('/canais/{id}/transcricao', [ChannelsController::class, 'transcricao'])
+        ->whereNumber('id')
+        ->middleware('can:whatsapp.settings.manage')
+        ->name('atendimento.channels.transcricao');
+
+    // Saída padrão por canal (decisão [W] 2026-12-15): só um por empresa.
+    Route::patch('/canais/{id}/saida-padrao', [ChannelsController::class, 'saidaPadrao'])
+        ->whereNumber('id')
+        ->middleware('can:whatsapp.settings.manage')
+        ->name('atendimento.channels.saida_padrao');
+
     Route::delete('/canais/{id}', [ChannelsController::class, 'destroy'])
         ->whereNumber('id')
         ->middleware('can:whatsapp.settings.manage')

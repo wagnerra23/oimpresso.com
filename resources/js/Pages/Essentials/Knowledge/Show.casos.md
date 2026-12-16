@@ -4,7 +4,7 @@ casos: Essentials · Leitor da base de conhecimento · /essentials/knowledge-bas
 irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /essentials/knowledge-base/{id} · Leitor da base de conhecimento
@@ -30,6 +30,13 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado um livro meu e um do outro tenant · Quando abro cada um · Então o meu responde 200 (controle) e o alheio 404.
 - **Teste:** `Modules/Essentials/Tests/Feature/KnowledgeFormsContratoTest.php` — `UC-EKBS-02 · …`
 - **Regressão que defende:** charter Non-Goal *"NÃO exibe nó de outro business"* (ADR 0093).
+
+## UC-EKBS-03 · Anterior e Próximo já vêm pré-carregados `[should]`
+Status: 🧪 sem veredito
+- **Persona:** quem lê o manual da loja artigo por artigo — o próximo abre sem esperar o servidor.
+- **Aceite:** Dado um artigo com vizinho anterior e próximo na ordem do livro · Quando a página monta · Então os dois links "Anterior" e "Próximo" são `Link` do Inertia com `prefetch="mount"` (cache de 1 min) e apontam para o vizinho certo.
+- **Teste:** `tests/js/essentials-onda-f-usabilidade.test.tsx` — `UC-EKBS-03 · …` (componente).
+- **Regressão que defende:** voltar a buscar o artigo vizinho só no clique (espera a cada página do livro).
 
 ---
 

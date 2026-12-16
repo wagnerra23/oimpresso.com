@@ -285,3 +285,144 @@ fala em veículo de até R$ 200 mil.
 # mínimo e o limite de 1/4 por pessoa da Lei 8.742/1993). Não é valor de cliente.
 de um salário mínimo (R$ 1.621,00 em 2026), sem ter contribuído.
 Até R$ 405,25 por pessoa (1/4 do salário mínimo em 2026)
+# 2026-12-11 — Modules/NfeBrasil/Tests/Feature/NfeDevolucaoCompraTest.php (onda 6 Devolução V3.2):
+# texto complementar da NF-e de devolução de compra nos casos c1, c4 e c5 do protótipo. Números
+# sintéticos de fixture (conta à mão no teste), não dado de cliente.
+ICMS destacado de R$ 292,40 sobre base de R$ 1.720,00
+IPI devolvido (vIPIDevol): R$ 99,10
+ICMS-ST retido anteriormente de R$ 43,74 lancado em outras despesas
+Estorno de credito: PIS R$ 7,79 e COFINS R$ 35,87
+DIFAL recolhido na entrada, proporcional aos itens devolvidos: R$ 15,55
+# 2026-12-11 — #12255 (US-RB-060): asserção de formatação no teste do envio ao emitir. Boleto
+# fictício de 123456 centavos (tenant 98); o número prova milhar + vírgula sem float. Não é valor de cliente.
+->and($texto)->toContain('R$ 1.234,56')
+# 2026-12-12 — motor de decisão fase 2 (ADR 0496): asserções de título e do resumo da manhã nos testes
+# das fontes (empresas fictícias 1 e 2, sqlite). Os números provam a formatação em reais; não são dado de cliente.
+Avisar Gráfica Alfa: OS-501 atrasada há 3 dias, R$ 1.200,00
+Repor estoque: 2 itens abaixo do mínimo, R$ 900,00 em vendas em risco
+Revisar margem do orçamento ORC-801 (Gráfica Alfa): 10,0% de margem, faltam R$ 125,00 para 20%
+Revisar preço de Placa PS: R$ 11,00 de prejuízo em 2 vendas nos últimos 30 dias
+Renovar certificado digital A1 (CNPJ 11222333000144): vence em 5 dias, R$ 3.000,00 de faturamento em risco
+Corrigir NF-e nº 1-101 rejeitada: R$ 500,00 (cStat 539)
+1. Cobrar Gráfica Alfa (R$ 3.500,00 em jogo, chance 50%)
+vencido a receber R$ 4.300,00
+vendas do mês R$ 100.000,00
+furo de caixa previsto em 30 dias R$ 2.500,00
+vencido a receber R$ 7.000,00
+Bom dia! Cobre a Gráfica Alfa hoje: são R$ 9.999,00 parados.
+# 2026-12-12 — motor de decisão fase 3 (ADR 0496): asserções da conversa, da mensagem preparada e do
+# relatório mensal nos testes (empresas fictícias 1 e 2, sqlite). Provam formatação e contas; não são dado de cliente.
+1. Cobrar Gráfica Alfa: R$ 3.500,00 em jogo, chance 50%
+Em jogo: R$ 3.500,00
+Com o motor (aprovadas por você): 2 de 3 renderam (67%), R$ 1.600,00 recuperado.
+Sem o motor (grupo de controle): 1 de 2 renderam (50%), R$ 300,00 recuperado.
+toContain('R$ 8.888,00')
+Vencido a receber: R$ 4.300,00 (medido em 12/12/2026).
+Vendas do mês: R$ 100.000,00
+Furo de caixa previsto em 30 dias: R$ 2.500,00
+Cobre a Gráfica Alfa hoje: são R$ 9.999,00 parados.
+1. Cobrar Gráfica Alfa: R$ 3.500,00 em jogo
+toContain('R$ 3.000,00')
+Total em aberto: R$ 3.500,00
+tratados: 20 casos, 12 deram certo, R$ 500 cada → R$ 300 por caso, 60%
+controle: 10 casos, 3 deram certo, R$ 500 cada → R$ 150 por caso, 30%
+# 2026-12-12 — motor de decisão fase 4 (ADR 0497/0498): asserções do texto editado pelo dono, da
+# conferência de valores, da regra de envio e do estado do cartão (empresas fictícias 1 e 2, sqlite).
+# Provam que o valor do título não muda na edição e a formatação em reais; não são dado de cliente.
+Ficou em aberto o R-101 (R$ 3.000,00) e o R-102 (R$ 500,00).
+Oi Ana, falta pagar R$ 2.000,00.
+->toThrow(InvalidArgumentException::class, 'R$ 2.000,00');
+Oi Ana, paga em https://golpe.example R$ 3.000,00
+"Olá!\nTotal: R$ 3.500,00.\nPara pagar: "
+'Olá! Total: R$ 3.500,00.'
+'Oi! Total R$ 3.500,00. Pague aqui: '
+'Oi! Total R$ 3500. '
+'Oi Ana! R-101 R$ 3.000,00 e R-102 R$ 500,00, total R$ 3.500,00.'
+// Valor acima do limite (título de R$ 3.000 contra limite de R$ 1.000).
+toBe('Resolvido: entrou R$ 3.000,00')
+toContain('Total a vencer: R$ 450,00')
+O mesmo valor escrito de outro jeito ("R$ 3500") passa.
+# 2026-12-12 — motor fase 4 (conferência, previsão, conversa, resumo sazonal): valores fictícios de fixture
+# nas asserções dos testes e no caso de uso, empresas 1 e 2 sintéticas. Nenhum é dado de cliente.
+ com baixas que somam R$ 
+cnfExplicacao(1, $a, 'possivel_duplicado'))->toContain('nº R-'.$b)->toContain(
+cnfExplicacao(1, $coberto, 'baixas_cobrem_valor'))->toContain(
+cnfExplicacao(1, $maior, 'baixa_maior_que_valor'))->toContain(
+->and($c[0]->rsEmJogo)->toBe(800.0)  // R$
+->and($tarefa->titulo)->toBe('Cobrar João Silva: R$
+expect($r['resposta'])->toContain('Criei a proposta "Cobrar João Silva: R$
+expect($r->texto)->toContain('Vendas do mês até ontem (11 dias): R$
+expect(ResumoDaManha::numerosConferem('Vendas 12% acima de dezembro de 2025 (R$
+->and($r->texto)->toContain('vendas do mês R$
+# 2026-12-12 — cartão do motor no título (CartaoNoTituloTest): valor fictício de fixture, empresas 1 e 2 sintéticas.
+->and($r['suspeito']['motivos'][0]['explicacao'])->toContain(
+# 2026-12-12 — motor fase 4, tela do celular e aviso ao dono: valores fictícios de fixture (empresas 1 e 2 sintéticas).
+aviso ao dono "Você tem 2 cobranças para aprovar hoje, total R$ 
+toStartWith('Você tem 2 cobranças para aprovar hoje, total R$ 
+toBe('Você tem 1 cobrança para aprovar hoje, total R$ 
+$editado = "Oi Ana, ficou em aberto o R-101 (R$ 
+# 2026-12-12 — motor fase 4, sugestões do dono (MotorSugestoesTest): valores fictícios de fixture nas
+# asserções, empresas 1 e 2 sintéticas. Nenhum é dado de cliente.
+['detalhe'])->toBe('R$ 
+maiores vencidos a receber (de 4 clientes com vencido, R$ 
+Já está nas suas decisões (tarefa #'.$viva->id
+->toContain('2. Loja Beta: R$ 
+->toContain('3. Papelaria Gama: R$ 
+títulos para conferir, somando R$ 
+->toContain('- Vencido há mais de um ano: 1 (R$ 
+->toContain('- Cliente sem celular: 1 (R$ 
+costuma pagar com 12 dias de atraso (8 de 10 títulos) (tarefa #'.$a->id
+['detalhe'])->toBe('Furo de R$ 
+# 2026-12-12 — gerente de gabinete (US-FORJA-014 avisos no WhatsApp do dono, US-COPI-152 MCP de negócio):
+# valores fictícios de fixture nas asserções e no caso de uso, empresas 1 e 2 sintéticas. Nenhum é dado de cliente.
+Você tem 2 cobranças para aprovar hoje, total R$ 
+Primeiro: Cobrar Ana Souza (R$ 
+Título grande vence hoje (R$ 
+'conta' => 'R$ 3500.00 × chance
+# 2026-12-13 — onda C do motor (US-FORJA-016 jeito de escrever, UC-MOTOR-254): valores fictícios
+# de fixture (R-105/R-104 da empresa 1 sintética) nas asserções de que o jeito nunca mexe em valor.
+vencido em 28/11/2026: R$ 105,00')
+->toContain('Total em aberto: R$ 105,00.');
+->toContain('Total em aberto: R$ 104,00.');
+TracosDeEstilo::conteudoIntacto('Total R$ 1,00 em 20/12',
+# Onda F-backend Relatórios (2026-12-14): vetores de asserção de fixture fictícia do tenant 98 (pagamentos 10..35).
+toContain('"R$ 35,00"')
+getByText('R$ 565,00')
+getByTestId('pv-total-pagina').textContent).toBe('R$ 20,00')
+getByText('R$ 585,00')
+# Jana orçamento pela conversa e orçamento ao lado (2026-12-15, PR #12480): vetores de asserção de fixture fictícia do tenant 98.
+'valor' => 'R$ 1.234,50'
+9 m² × R$ 50,00 = 450,00
+toContain('R$ 50,00/m² = R$ 450,00')
+toContain('Total: R$ 541,60')
+toContain('Total: R$ 451,60')
+# Gateways de pagamento (2026-12-16): tarifa PÚBLICA de banco como string de UI (ADR 0407), não valor de cliente.
+# Fonte: páginas de preço oficiais e tabela de tarifas do Banco Central, dez/2026.
+por boleto pago (tabela de dez/2026
+por Pix recebido (tabela de dez/2026)
+nos 3 primeiros meses · depois 2,99%
+(tabelas PJ de 2026:
+por título registrado (teto declarado ao Banco Central
+teto do Banco Sicoob no Banco Central
+teto do Banco Sicredi no Banco Central
+# ── ComunicacaoVisual · desconto preenchido pela Jana (2026-12-16, #12596) ──────
+# Vetores de asserção de um orçamento FICTÍCIO montado no próprio teste (empresa 98,
+# banner 2 m × 1 m a 60/m²) e o exemplo de formato aceito no docblock do parser de
+# reais. Não é valor de cliente, faturamento nem meta.
+"50,00", "R$ 1.250,50", "1250.50"
+1 banner de 2 m × 1 m a R$ 60/m²
+* desconto, R$ 110,00. O teste confere
+['desconto' => 'R$ 10,00']
+'Desconto: R$ 0,00 → R$ 10,00'
+'O desconto não pode passar do valor do orçamento sem desconto, R$ 120,00.'
+'Desconto: R$ 0,00 → R$ 15,50'
+'de R$ 0,00 para R$ 10,00'
+'O total vai de R$ 60,00 para R$ 50,00'
+# ── Venda · quantidade preenchida pela Jana (2026-12-16) ──────────────────────
+# Venda FICTÍCIA montada no próprio teste (empresa 98): 1 linha 2 × 50, com e sem desconto de 10.
+'Total da venda: R$ 100,00 → R$ 150,00'
+'Total da venda: R$ 90,00 → R$ 140,00'
+# Peças mudadas pela Jana (2026-12-16): o mesmo orçamento fictício do teste da calculadora, 1,5 × 1 × 3 a 60/m².
+'O total vai de R$ 60,00 para R$ 270,00'
+# UC-JUNICA-36 (Salvar da venda com rascunho da Jana): vetor do teste, era 140 e agora 150 na mensagem de recusa.
+'era R$ 140,00 e agora é R$ 150,00'

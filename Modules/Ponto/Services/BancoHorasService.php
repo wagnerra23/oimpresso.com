@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\Ponto\Entities\BancoHorasMovimento;
 use Modules\Ponto\Entities\BancoHorasSaldo;
+use Modules\Ponto\Services\ParametrosDaEmpresa;
 
 class BancoHorasService
 {
@@ -109,7 +110,7 @@ class BancoHorasService
         // Hot-path noturno. Log estruturado no final reporta total expirado.
         return OtelHelper::span('ponto.banco_horas.expirar_saldos', [
             'module' => 'Ponto',
-            'prazo_meses' => (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6),
+            'prazo_meses_padrao' => (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6),
         ], function () {
             return $this->expirarSaldosAntigosInterno();
         });
@@ -120,9 +121,9 @@ class BancoHorasService
      */
     private function expirarSaldosAntigosInterno()
     {
-        $prazoMeses = (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6);
-        $corte = now()->subMonths($prazoMeses)->startOfDay();
-        $marcadorCorte = 'FIFO-' . $corte->format('Ymd');
+        // Prazo por empresa (ParametrosDaEmpresa, [W] 2026-12-15): o corte é calculado para a
+        // empresa de cada saldo. Empresa sem ajuste usa o padrão do config — corte igual ao de antes.
+        $parametros = app(ParametrosDaEmpresa::class);
 
         $totalExpirado = 0;
         $colaboradoresAfetados = 0;
@@ -130,8 +131,11 @@ class BancoHorasService
         // Iterar colaboradores com saldo positivo
         BancoHorasSaldo::where('saldo_minutos', '>', 0)
             ->get()
-            ->each(function ($saldo) use ($corte, $marcadorCorte, &$totalExpirado) {
+            ->each(function ($saldo) use ($parametros, &$totalExpirado) {
                 $colaboradorId = $saldo->colaborador_config_id;
+                $prazoMeses = (int) $parametros->valor((int) $saldo->business_id, 'banco_horas.prazo_compensacao_meses', 6);
+                $corte = now()->subMonths($prazoMeses)->startOfDay();
+                $marcadorCorte = 'FIFO-' . $corte->format('Ymd');
 
                 // Já expirado neste corte? (idempotência)
                 $jaExpirado = BancoHorasMovimento::where('colaborador_config_id', $colaboradorId)
@@ -182,7 +186,7 @@ class BancoHorasService
                     null,
                     null,
                     "Expiração FIFO após {$marcadorCorte} — prazo de compensação de "
-                        . (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6) . " meses."
+                        . $prazoMeses . " meses."
                 );
 
                 $totalExpirado += $residual;
@@ -192,9 +196,8 @@ class BancoHorasService
         // D9.b Wave 16 — log estruturado fim do fechamento mensal (cron).
         // Tier 0: corte+marcador são metadados sem PII; números agregados.
         \Illuminate\Support\Facades\Log::info('ponto.banco_horas.expirar_saldos.concluido', [
-            'prazo_meses'              => $prazoMeses,
-            'corte'                    => $corte->toDateString(),
-            'marcador'                 => $marcadorCorte,
+            // Prazo e corte variam por empresa; o log leva o padrão do sistema como referência.
+            'prazo_meses_padrao'       => (int) config('pontowr2.banco_horas.prazo_compensacao_meses', 6),
             'colaboradores_afetados'   => $colaboradoresAfetados,
             'total_minutos_expirados'  => $totalExpirado,
         ]);

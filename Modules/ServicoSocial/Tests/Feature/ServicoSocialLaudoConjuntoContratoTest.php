@@ -230,6 +230,9 @@ it('UC-SSL-04 · 4 seções assinadas por 4 profissionais; a conclusão conjunta
 });
 
 it('UC-SSL-05 · a seção do fisio lê o laudo SES-SC pelo Model do Fisio; seções sem módulo são texto livre; o laudo antigo segue intacto', function () {
+    // Desde a US-MED-004 (2026-12-08) a Medicina registra a fonte da seção do médico
+    // (SecaoMedicaDoLaudo, pelo provider dela): o médico deixou de ser seção sem módulo.
+    // O psicólogo segue sem fonte (config `servicosocial.secoes.psicologo.fonte` = null).
     // SUPERADMIN: fixture grava o laudo SES-SC finalizado do Fisio na empresa 98.
     $antigo = LaudoBiopsicossocial::withoutGlobalScopes()->create([
         'business_id' => $this->b98, 'patient_id' => $this->pac->id, 'modelo' => 'ses-sc-cipf-1.0', 'dados' => [],
@@ -239,7 +242,7 @@ it('UC-SSL-05 · a seção do fisio lê o laudo SES-SC pelo Model do Fisio; seç
     sslComo($this, $this->fisio);
     $props = sslProps($this, $laudo);
     expect(sslSecao($props, 'fisioterapeuta')['fonte'])->toBe('modulo')
-        ->and(sslSecao($props, 'medico')['fonte'])->toBe('texto_livre')
+        ->and(sslSecao($props, 'medico')['fonte'])->toBe('modulo')
         ->and(sslSecao($props, 'psicologo')['fonte'])->toBe('texto_livre');
     $id = sslSecao($props, 'fisioterapeuta')['id'];
     $this->from("/servico-social/laudos/{$laudo->id}")->put("/servico-social/laudos/{$laudo->id}/secoes/{$id}", ['texto' => 'Força e marcha.'])->assertSessionHasNoErrors();

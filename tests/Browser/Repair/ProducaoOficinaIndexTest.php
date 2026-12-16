@@ -244,7 +244,9 @@ const PRODUCAO_JS_LIMPAR_EXISTE = <<<'JS'
 JS;
 
 /** `total|operaveis|keyshortcuts` dos cards do kanban.
- *  - total       = `<article draggable>` dentro das colunas (o card do charter);
+ *  - total       = elemento `[draggable="true"]` dentro das colunas (o card do charter; era
+ *                  `<article draggable>` ate 2026-12-14, virou `<div role="button">` no conserto
+ *                  do UC-RPOE-06 — `article` com papel interativo e erro do jsx-a11y);
  *  - operaveis   = quantos sao alcancaveis por teclado (tag focavel OU tabindex >= 0 OU
  *                  role interativo). E a medida do UC-RPOE-06;
  *  - keyshortcuts= quantos elementos da PAGINA declaram `aria-keyshortcuts` (alternativa de
@@ -262,7 +264,7 @@ const PRODUCAO_JS_CARDS_A11Y = <<<'JS'
   };
   const grid = gridKanban();
   if (!grid) return 'GRID-AUSENTE';
-  const cards = [...grid.querySelectorAll('article[draggable]')];
+  const cards = [...grid.querySelectorAll('[draggable="true"]')];
   const FOCAVEL = ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'];
   const ROLE_INTERATIVO = ['button', 'link', 'menuitem', 'option', 'tab', 'checkbox'];
   const operaveis = cards.filter((c) => {
@@ -429,7 +431,7 @@ it('UC-RPOE-05 · a11y — zero violação axe CRITICAL', function () {
     $page->assertNoAccessibilityIssues(level: 0);
 });
 
-it('UC-RPOE-06 · a11y — o card do kanban não é alcançável nem operável por teclado (defeito capturado)', function () {
+it('UC-RPOE-06 · a11y — todo card do kanban é alcançável e operável por teclado, com alternativa ao arrasto', function () {
     $page = producaoAbrirTela();
 
     $medida = (string) $page->script(PRODUCAO_JS_CARDS_A11Y);
@@ -449,6 +451,10 @@ it('UC-RPOE-06 · a11y — o card do kanban não é alcançável nem operável p
     //     expect($operaveis)->toBe($total);
     //     expect($keyshortcuts)->toBeGreaterThan(0);
     // NUNCA deletar o caso.
-    expect($operaveis)->toBe(0);
-    expect($keyshortcuts)->toBe(0);
+    //
+    // INVERTIDO em 2026-12-14 (o vermelho previsto acima foi o sinal de sucesso): o card virou
+    // role="button" + tabIndex=0 + onKeyDown (Enter/Espaço abre; Alt+←/→ move de coluna pelo
+    // mesmo caminho do soltar) e declara aria-keyshortcuts.
+    expect($operaveis)->toBe($total);
+    expect($keyshortcuts)->toBeGreaterThan(0);
 });

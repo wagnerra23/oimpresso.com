@@ -5,10 +5,15 @@ irmaos: Assembleias.charter.md (lei) · Assembleias.tsx (tela)
 tecnica: Caso de uso = narrativa de quem conduz a assembleia + critério de aceite verificável (Dado/Quando/Então)
 por_que: ata sem lista de presença ou sem quórum não registra em cartório; e presença de associada de outra associação ou empresa é vazamento de dado de saúde (LGPD art. 11).
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-09"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar AssociacoesAssembleiasContratoTest."
 related_us: [US-ASSOC-025, US-ASSOC-032]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, só FORMA): cada assembleia da lista passa a ficar dentro de um
+     <article> (o botão ganha w-full para manter a largura). A tela declara "PT-01 Lista com painel de
+     detalhe" e o ds-pt-conformance não achava a assinatura de lista; agora acha. Nenhum handler, prop
+     ou consulta mudou; nenhum UC reexecutado. -->
 
 # Casos de Uso & Aceite — Associações · Assembleias (`/associacoes/assembleias`)
 

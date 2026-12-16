@@ -2,6 +2,21 @@
 
 > Gerado por `ds-token-version.mjs` a partir da superfície dos `_generated-*.css`. Semver: MAJOR=remoção · MINOR=adição/valor.
 
+## v1.9.0 — 2026-12-10  (MINOR)
+
+**Valor alterado**
+- `--color-muted-foreground` [light]: `oklch(0.55 0.012 90)` → `oklch(0.535 0.012 90)`
+
+## v1.8.0 — 2026-12-10  (MINOR)
+
+**Adicionados**
+- `--ink` [cockpit-light] = `oklch(0.24 0.012 80)`
+- `--ink-fg` [cockpit-light] = `oklch(1 0 0)`
+- `--ink-mute` [cockpit-light] = `oklch(0.75 0.012 80)`
+- `--ink` [cockpit-dark] = `oklch(0.32 0.014 80)`
+- `--ink-fg` [cockpit-dark] = `oklch(1 0 0)`
+- `--ink-mute` [cockpit-dark] = `oklch(0.75 0.012 80)`
+
 ## v1.7.0 — 2026-10-02  (MINOR)
 
 **Valor alterado**

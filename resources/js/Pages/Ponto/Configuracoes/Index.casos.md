@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Reps.casos.md (a tela irmã) · RUNBOOK-config
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é um painel de compliance — o que ele afirma sobre imutabilidade e hash é o que o RH vai repetir numa fiscalização; e é a única tela do módulo que despeja a configuração do servidor no browser.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -25,6 +25,10 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-CFGIDX-01 | O painel não entrega ao browser a senha do certificado ICP | must `[T0]` | proibicoes (segredo) + charter §Mission (painel de leitura de *parâmetros*) | `ConfiguracaoContratoTest` | ✅ verde na lane |
 | UC-CFGIDX-02 | Todo parâmetro que o painel exibe chega da configuração real | must | `Modules/Ponto/Config/config.php` (o que a apuração usa) + charter §Goals + [US-PONTO-012](../../../../../memory/requisitos/Ponto/SPEC.md) (5ª instância) | `ConfiguracaoContratoTest` | 🧪 teste cita o UC, sem veredito |
 | UC-CFGIDX-03 | O painel não afirma que assina marcações enquanto a assinatura não existe | must | Portaria MTP 671/2021 + [US-PONTO-009](../../../../../memory/requisitos/Ponto/SPEC.md) (assinatura pendente) + `Modules/Ponto/Config/config.php` | `ConfiguracaoContratoTest` | 🧪 teste cita o UC, sem veredito |
+| UC-CFGIDX-04 | Empresa que não ajustou nada segue exatamente o padrão do sistema | must | `D-CFG-POR-BUSINESS` ([W] 2026-12-15) + [US-PONTO-022](../../../../../memory/requisitos/Ponto/SPEC.md) + `Modules/Ponto/Config/config.php` | `ConfiguracaoPorEmpresaContratoTest` | 🧪 teste cita o UC, sem veredito |
+| UC-CFGIDX-05 | O ajuste vale só para a empresa que gravou e volta ao padrão quando igualado | must `[T0]` | `D-CFG-POR-BUSINESS` + ADR 0093 + [US-PONTO-022](../../../../../memory/requisitos/Ponto/SPEC.md) | `ConfiguracaoPorEmpresaContratoTest` | 🧪 teste cita o UC, sem veredito |
+| UC-CFGIDX-06 | Valor fora da faixa legal não grava nada | must | CLT Art. 58 §1º, 66, 71, 73 + [US-PONTO-022](../../../../../memory/requisitos/Ponto/SPEC.md) | `ConfiguracaoPorEmpresaContratoTest` | 🧪 teste cita o UC, sem veredito |
+| UC-CFGIDX-07 | Sem a permissão de gerenciar, salvar é negado e nada grava | must | `ponto.configuracoes.manage` (`DataController`) + [US-PONTO-022](../../../../../memory/requisitos/Ponto/SPEC.md) | `ConfiguracaoPorEmpresaContratoTest` | 🧪 teste cita o UC, sem veredito |
 
 **Resolvido em 2026-09-28 — o painel lia 13 chaves que não existem** (fato datado; o registro de 2026-09-08 está no histórico do git deste arquivo)
 
@@ -44,10 +48,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 
 Outros `[BACKLOG]` desta tela:
 
-- `[BACKLOG]` O charter pergunta em §Pendências se os parâmetros devem passar a ser **editáveis por
-  business** (hoje é config de arquivo, global). Enquanto a resposta não vier, não há contrato para
-  testar — e o §Non-Goals atual ainda diz "não escopada por `business_id`… (confirmar com Wagner)",
-  que é inferência pendente, não lei.
+- ~~`[BACKLOG]` Parâmetros editáveis por business~~ — **respondido em 2026-12-15:** [W] liberou a
+  edição (*"Ponto pode editar sim e turno"*), escopo CLT + Banco de Horas. Contrato em `UC-CFGIDX-04..07`.
 - `[BACKLOG]` A tela não tem teste que prove que os parâmetros CLT exibidos são os **vigentes** (Art.
   58/59/66/71/73). O `UC-CFGIDX-01` afirma que o bloco `clt` chega, mas não que cada número bate com
   a apuração — quem apura é o `ApuracaoService`, e amarrar os dois é trabalho próprio.
@@ -118,4 +120,49 @@ Outros `[BACKLOG]` desta tela:
   O valor passou a ser `false` literal (não `env()`: ligar exige implementar a assinatura).
 - **Quando a assinatura existir:** quem implementar troca a flag no config no mesmo PR e revisa
   este caso.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — sumário com âncoras, pares como lista de definição, "Não definido" no lugar de "— min", microcopy sem jargão. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.
+
+---
+
+## UC-CFGIDX-04 · Empresa que não ajustou nada segue exatamente o padrão do sistema · `must`
+
+- **Persona:** o gestor de RH de uma empresa que nunca abriu o diálogo de edição.
+- **Aceite:** Dado a empresa 98 sem linha em `ponto_configuracoes` · Quando a apuração lê qualquer
+  parâmetro editável e quando abro `/ponto/configuracoes` · Então o valor é o de
+  `Modules/Ponto/Config/config.php`, chave por chave, e nenhum parâmetro aparece como "ajustado".
+- **Por que importa:** é a prova de que ligar a edição não muda nada para quem não editou (regra
+  mestre de valor: dois caminhos independentes, o valor da apuração e o bloco da tela).
+- **Teste:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php` — `UC-CFGIDX-04`.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+---
+
+## UC-CFGIDX-05 · O ajuste vale só para a empresa que gravou e volta ao padrão quando igualado · `must` `[T0]`
+
+- **Aceite:** Dado a empresa 98 grava tolerância por marcação e prazo do banco · Então a apuração da
+  98 lê os valores novos, a tela marca "ajustado pela empresa", e a empresa 99 segue o padrão, sem
+  linha gravada · Quando a 98 grava de novo o valor do padrão · Então o ajuste é apagado.
+- **Teste:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php` — `UC-CFGIDX-05`.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+---
+
+## UC-CFGIDX-06 · Valor fora da faixa legal não grava nada · `must`
+
+- **Aceite:** tolerância acima de 5 min (Art. 58 §1º), interjornada abaixo de 11 h (Art. 66),
+  intervalo abaixo de 30 min (Art. 71), adicional noturno abaixo de 20% (Art. 73), HE abaixo de
+  50%, prazo do banco acima de 12 meses e texto no lugar de número voltam com erro, e a contagem de
+  linhas da empresa não muda.
+- **Teste:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php` — `UC-CFGIDX-06`.
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+---
+
+## UC-CFGIDX-07 · Sem a permissão de gerenciar, salvar é negado e nada grava · `must`
+
+- **Aceite:** usuário só com `ponto.access` abre a tela (controle positivo, 200) sem o botão
+  "Editar" (`pode_editar` falso), e o `PUT /ponto/configuracoes` dele dá 403 sem gravar nada.
+- **Teste:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php` — `UC-CFGIDX-07`.
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Whatsapp\Http\Controllers\Admin;
 
 use App\User;
+use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
@@ -17,6 +18,7 @@ use Modules\Whatsapp\Entities\Channel;
 use Modules\Whatsapp\Entities\ChannelUserAccess;
 use Modules\Whatsapp\Http\Requests\ChannelRequest;
 use Modules\Whatsapp\Http\Requests\GrantChannelUserRequest;
+use Modules\Whatsapp\Jobs\TranscribeAudioJob;
 use Modules\Whatsapp\Services\Drivers\WhatsmeowDriver;
 
 /**
@@ -80,7 +82,11 @@ class ChannelsController extends Controller
         $channel->handles_repair_status = (bool) ($data['handles_repair_status'] ?? false);
         $channel->handles_billing = (bool) ($data['handles_billing'] ?? false);
         $channel->handles_jana_bot = (bool) ($data['handles_jana_bot'] ?? true);
-        $channel->handles_outbound_default = (bool) ($data['handles_outbound_default'] ?? false);
+        // Saída padrão (decisão [W] 2026-12-15): marcada na criação; sem a opção enviada, o primeiro
+        // canal da empresa sem nenhum padrão já nasce padrão. Só um por empresa (ver marcarSaidaPadrao).
+        $channel->handles_outbound_default = array_key_exists('handles_outbound_default', $data)
+            ? (bool) $data['handles_outbound_default']
+            : ! Channel::query()->where('business_id', $businessId)->where('handles_outbound_default', true)->exists();
         $channel->bot_enabled = (bool) ($data['bot_enabled'] ?? false);
 
         // LGPD obrigatório pra TODOS drivers não-oficiais (Baileys + whatsmeow ADR 0204).
@@ -99,6 +105,9 @@ class ChannelsController extends Controller
         };
 
         $channel->save();
+        if ($channel->handles_outbound_default) {
+            $this->marcarSaidaPadrao($businessId, $channel);
+        }
 
         return back()->with('success', "Canal '{$channel->label}' criado. Status: setup pendente.");
     }
@@ -153,7 +162,71 @@ class ChannelsController extends Controller
                 'filas' => BotMenuController::filas($businessId),
                 'ligado_no_sistema' => (bool) config('whatsapp.bot_menu.enabled', false),
             ]),
+            // Transcrição de áudio por canal: uso do mês (base da cobrança).
+            'transcricaoUso' => Inertia::defer(fn () => TranscribeAudioJob::usoDoMes($businessId, (int) $channel->id)),
         ]);
+    }
+
+    /**
+     * Liga ou desliga a transcrição de áudio do canal — decisão [W] 2026-12-11 ("preciso por canal
+     * de atendimento. Cada cliente vai pagar pelo uso"). Grava quem mudou e quando; o Activitylog do
+     * Channel registra a troca. Canal de outra empresa → 404 (Tier 0, ADR 0093).
+     */
+    public function transcricao(Request $request, int $id): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+        $dados = $request->validate(['ligado' => ['required', 'boolean']]);
+
+        $channel = Channel::query()
+            ->where('business_id', $businessId)
+            ->findOrFail($id);
+
+        $channel->transcreve_audio = (bool) $dados['ligado'];
+        $channel->transcreve_audio_alterado_em = now();
+        $channel->transcreve_audio_alterado_por = (int) (session('user.id') ?? auth()->id() ?? 0) ?: null;
+        $channel->save();
+
+        return back()->with('success', $channel->transcreve_audio
+            ? 'Transcrição de áudio ligada neste canal. O uso passa a ser cobrado.'
+            : 'Transcrição de áudio desligada neste canal.');
+    }
+
+    /**
+     * Saída padrão do canal (decisão [W] 2026-12-15): é por este número que saem os avisos da empresa
+     * (aviso ao dono, convites e o que não tiver canal próprio). Só um canal por empresa: ligar aqui
+     * desliga nos outros canais da mesma empresa. Canal de outra empresa → 404 (ADR 0093).
+     */
+    public function saidaPadrao(Request $request, int $id): RedirectResponse
+    {
+        $businessId = (int) session('user.business_id');
+        $dados = $request->validate(['ligado' => ['required', 'boolean']]);
+
+        $channel = Channel::query()
+            ->where('business_id', $businessId)
+            ->findOrFail($id);
+
+        if ((bool) $dados['ligado']) {
+            $this->marcarSaidaPadrao($businessId, $channel);
+        } else {
+            $channel->handles_outbound_default = false;
+            $channel->save();
+        }
+        Log::info('whatsapp.channel.saida_padrao', ['business_id' => $businessId, 'channel_id' => $channel->id, 'ligado' => (bool) $dados['ligado']]);
+
+        return back()->with('success', (bool) $dados['ligado']
+            ? 'Este canal agora é a saída padrão da empresa.'
+            : 'Este canal deixou de ser a saída padrão.');
+    }
+
+    /** Marca o canal como saída padrão e desmarca os outros canais da mesma empresa. */
+    private function marcarSaidaPadrao(int $businessId, Channel $channel): void
+    {
+        DB::transaction(function () use ($businessId, $channel) {
+            Channel::query()->where('business_id', $businessId)->where('id', '!=', $channel->id)
+                ->where('handles_outbound_default', true)->update(['handles_outbound_default' => false]);
+            $channel->handles_outbound_default = true;
+            $channel->save();
+        });
     }
 
     /**
@@ -774,8 +847,10 @@ class ChannelsController extends Controller
             $snap = $r->json();
             $state = $snap['state'] ?? 'unknown';
 
-            // Atualiza channel.status quando conectado
-            if ($state === 'connected' && $channel->status !== 'active') {
+            // Atualiza channel.status quando conectado. A saúde converge também com o
+            // canal já `active`: senão a faixa "reconectar" da Caixa seguia acesa até o
+            // probe de 3min (UC-CXU-25, [W] 2026-12-10).
+            if ($state === 'connected' && ($channel->status !== 'active' || $channel->channel_health !== 'healthy')) {
                 $channel->status = 'active';
                 $channel->channel_health = 'healthy';
                 $channel->last_health_check_at = now();
@@ -832,7 +907,8 @@ class ChannelsController extends Controller
                 default => 'disconnected',
             };
 
-            if ($state === 'connected' && $channel->status !== 'active') {
+            // Mesma convergência do ramo Baileys (UC-CXU-25).
+            if ($state === 'connected' && ($channel->status !== 'active' || $channel->channel_health !== 'healthy')) {
                 $channel->status = 'active';
                 $channel->channel_health = 'healthy';
                 $channel->last_health_check_at = now();
@@ -958,6 +1034,8 @@ class ChannelsController extends Controller
             'handles_jana_bot' => (bool) $channel->handles_jana_bot,
             'handles_outbound_default' => (bool) $channel->handles_outbound_default,
             'bot_enabled' => (bool) $channel->bot_enabled,
+            'transcreve_audio' => (bool) $channel->transcreve_audio,
+            'transcreve_audio_alterado_em' => optional($channel->transcreve_audio_alterado_em)->toIso8601String(),
             'lgpd_acknowledged_at' => optional($channel->lgpd_acknowledged_at)->toIso8601String(),
             // Boolean flags per-driver — UI sabe que tem creds sem ver tokens
             'has_zapi_credentials' => ! empty($cfg['zapi_instance_id']) && ! empty($cfg['zapi_instance_token']),

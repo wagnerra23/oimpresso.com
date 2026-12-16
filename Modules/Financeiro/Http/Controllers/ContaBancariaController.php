@@ -13,7 +13,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Financeiro\Http\Requests\UpsertContaBancariaRequest;
 use Modules\Financeiro\Models\ContaBancaria;
-use Modules\Financeiro\Strategies\CnabDirectStrategy;
+use Modules\Financeiro\Support\BancosBoleto;
+use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 
 /**
  * Tela /financeiro/contas-bancarias.
@@ -57,6 +58,28 @@ class ContaBancariaController extends Controller
         $businessId = (int) $request->session()->get('business.id');
         $encerradas = $request->query('situacao') === 'encerrada';
 
+        // array_values: força reindexação 0..N. Sem isso, Inertia serializa como
+        // objeto {0:..., 2:..., 5:...} (chaves não-sequenciais), e React quebra
+        // com `bancos_suportados.join is not a function` (detectado 2026-05-10).
+        $bancosSuportados = array_values(array_unique(array_merge(
+            BancosBoleto::CODIGOS,
+            self::GATEWAY_ONLY_BANKS,
+        )));
+
+        // Lista e tipos de conta vêm adiados (Inertia::defer — regra do projeto para prop com consulta):
+        // a tela pinta cabeçalho, filtro e esqueleto na hora e a lista chega num 2º pedido.
+        // Constante e estado do filtro seguem imediatos.
+        return Inertia::render('Financeiro/ContasBancarias/Index', [
+            'accounts'          => Inertia::defer(fn () => $this->listarContas($request, $contas, $businessId, $encerradas)),
+            'bancos_suportados' => $bancosSuportados,
+            'situacao'          => $encerradas ? 'encerrada' : 'ativa',
+            'tipos_conta'       => Inertia::defer(fn () => $this->tiposConta($businessId)),
+        ]);
+    }
+
+    /** Linhas da lista: conta do núcleo + complemento de boleto, com o saldo formatado pelo servidor. */
+    private function listarContas(Request $request, ContasDoNucleo $contas, int $businessId, bool $encerradas): \Illuminate\Support\Collection
+    {
         // Saldo e filtro por local: o mesmo SQL das contas do núcleo (ContasDoNucleo::consulta) — não há 2ª conta dele.
         $linhas = $contas->consulta($businessId, $request->user())
             ->where('is_closed', $encerradas ? 1 : 0)
@@ -69,14 +92,29 @@ class ContaBancariaController extends Controller
             ->get()
             ->keyBy('account_id');
 
+        // Credenciais ativas do PaymentGateway, numa consulta só: é delas que a emissão do boleto lê
+        // banco, carteira e beneficiário (CnabBoletoAdapter::assertCredential). Mesma regra de ligação
+        // de ContaBancaria::credencialGateway(): 1) credencial.conta_bancaria_id = account_id;
+        // 2) fin_contas_bancarias.payment_gateway_credential_id (vínculo antigo). business_id explícito.
+        $credenciais = PaymentGatewayCredential::query()
+            // SUPERADMIN: só o escopo de sessão sai; o business_id explícito abaixo filtra (Tier 0).
+            ->withoutGlobalScopes()
+            ->where('business_id', $businessId)
+            ->where('ativo', true)
+            ->get(['id', 'conta_bancaria_id']);
+        $credPorConta = $credenciais->whereNotNull('conta_bancaria_id')->unique('conta_bancaria_id')->keyBy('conta_bancaria_id');
+        $credPorId = $credenciais->keyBy('id');
+
         $util = app(\App\Utils\Util::class);
         // As colunas vêm de aliases do SELECT (saldo, tipo, quem criou), não de atributos do model: lidas por getAttribute.
-        $accounts = $linhas->map(function (\Illuminate\Database\Eloquent\Model $row) use ($complementos, $util) {
+        $accounts = $linhas->map(function (\Illuminate\Database\Eloquent\Model $row) use ($complementos, $util, $credPorConta, $credPorId) {
             $v = fn (string $campo) => $row->getAttribute($campo);
             $id = (int) $v('id');
             $cb = $complementos->get($id);
             $tipoPai = $v('parent_account_type_name');
             $saldo = (float) $v('balance');
+            $cred = $credPorConta->get($id)
+                ?? (($legado = $cb?->getAttribute('payment_gateway_credential_id')) ? $credPorId->get((int) $legado) : null);
 
             // Chaves do complemento como o ConfigurarBoletoSheet já lê; null quando a conta não tem complemento.
             return array_merge(
@@ -97,36 +135,32 @@ class ContaBancariaController extends Controller
                     'saldo_texto' => $util->num_f($saldo, true),
                     'adicionado_por' => trim(preg_replace('/\s+/', ' ', (string) $v('added_by'))),
                     'encerrada' => (int) $v('is_closed') === 1,
+                    // A emissão do boleto só funciona com credencial ativa em Gateways de pagamento.
+                    // Só o booleano: o nome do gateway fica em /settings/payment-gateways (anti-hook do charter).
+                    'gateway_configurado' => $cred !== null,
                 ]
             );
         })->values();
 
-        // array_values: força reindexação 0..N. Sem isso, Inertia serializa como
-        // objeto {0:..., 2:..., 5:...} (chaves não-sequenciais), e React quebra
-        // com `bancos_suportados.join is not a function` (detectado 2026-05-10).
-        $bancosSuportados = array_values(array_unique(array_merge(
-            array_keys(CnabDirectStrategy::BANCO_MAP),
-            self::GATEWAY_ONLY_BANKS,
-        )));
+        return $accounts;
+    }
 
-        return Inertia::render('Financeiro/ContasBancarias/Index', [
-            'accounts'          => $accounts,
-            'bancos_suportados' => $bancosSuportados,
-            'situacao'          => $encerradas ? 'encerrada' : 'ativa',
-            'tipos_conta'       => AccountType::where('business_id', $businessId)
-                ->whereNull('parent_account_type_id')
-                ->with('sub_types')
-                ->orderBy('name')
-                ->get()
-                ->map(fn (AccountType $t) => [
-                    'id' => (int) $t->id,
-                    'nome' => (string) $t->name,
-                    'subtipos' => $t->sub_types
-                        ->map(fn (AccountType $s) => ['id' => (int) $s->id, 'nome' => (string) $s->name])
-                        ->values()
-                        ->all(),
-                ])->values(),
-        ]);
+    /** Tipos de conta da empresa (raiz + subtipos) para o select do painel Nova/Editar conta. */
+    private function tiposConta(int $businessId): \Illuminate\Support\Collection
+    {
+        return AccountType::where('business_id', $businessId)
+            ->whereNull('parent_account_type_id')
+            ->with('sub_types')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (AccountType $t) => [
+                'id' => (int) $t->id,
+                'nome' => (string) $t->name,
+                'subtipos' => $t->sub_types
+                    ->map(fn (AccountType $s) => ['id' => (int) $s->id, 'nome' => (string) $s->name])
+                    ->values()
+                    ->all(),
+            ])->values();
     }
 
     /** Nova conta (core `accounts`) + saldo de abertura opcional, pelo mesmo caminho do cadastro do núcleo. */

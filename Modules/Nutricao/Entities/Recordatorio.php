@@ -2,6 +2,7 @@
 
 namespace Modules\Nutricao\Entities;
 
+use App\Casts\CifradoEmRepousoJson;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
@@ -29,7 +30,7 @@ class Recordatorio extends Model
 
     protected $fillable = ['business_id', 'plano_id', 'paciente_id', 'dia', 'itens', 'autor_id'];
 
-    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'autor_id' => 'integer', 'dia' => 'date', 'itens' => 'array'];
+    protected $casts = ['plano_id' => 'integer', 'paciente_id' => 'integer', 'autor_id' => 'integer', 'dia' => 'date', 'itens' => CifradoEmRepousoJson::class];
 
     protected static function booted(): void
     {

@@ -6,11 +6,17 @@ import { toast } from 'sonner';
 import {
   X, ChevronRight, ChevronLeft, Plus, Check, Receipt, QrCode, Zap, CreditCard,
 } from 'lucide-react';
-import { Btn, Field, GatewayTipoChip } from './atoms';
+import { GatewayTipoChip } from './atoms';
+import { Button } from '@/Components/ui/button';
+import { Label } from '@/Components/ui/label';
+import { NumericInputPtBR } from '@/Components/ui/numeric-input-ptbr';
+import { Stack } from '@/Components/layout';
 import {
   brl, cn, fmtDate, DRIVERS,
   type CobrancaTipo, type Account, type GatewayKey,
 } from '../_lib/cobranca-shared';
+import { textoAoConfirmar } from '../_lib/cobranca-textos';
+import { ClienteCombobox } from '../../Unificado/_components/ClienteCombobox';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
@@ -20,11 +26,15 @@ interface Props {
   onClose: () => void;
 }
 
-const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; icon: ReactNode; highlight?: boolean }> = [
+// UC-COB-17: só se escolhe o que o servidor emite por aqui. O POST /financeiro/cobranca/emitir
+// (CobrancaController::store) recusa `card` sempre — cartão precisa do cartão tokenizado, que esta
+// tela não coleta. Por isso "Cartão" aparece desligado, com o motivo, em vez de falhar no fim.
+const TIPOS_DISPONIVEIS: Array<{ id: CobrancaTipo; label: string; desc: string; icon: ReactNode; highlight?: boolean; indisponivel?: string }> = [
   { id: 'boleto',   label: 'Boleto',         desc: 'Inter · C6 · Asaas',         icon: <Receipt className="h-4 w-4" /> },
   { id: 'pix_cob',  label: 'PIX',            desc: 'Inter · Asaas · imediato',    icon: <QrCode className="h-4 w-4" /> },
-  { id: 'pix_recv', label: 'PIX Automático', desc: 'BCB · mandato recorrente',    icon: <Zap className="h-4 w-4" />, highlight: true },
-  { id: 'card',     label: 'Cartão',         desc: 'Asaas · 3DS · 1-12x',         icon: <CreditCard className="h-4 w-4" /> },
+  { id: 'pix_recv', label: 'PIX Automático', desc: 'débito mensal autorizado pelo cliente', icon: <Zap className="h-4 w-4" />, highlight: true },
+  { id: 'card',     label: 'Cartão',         desc: '', icon: <CreditCard className="h-4 w-4" />,
+    indisponivel: 'Ainda não dá para cobrar cartão por esta tela.' },
 ];
 
 const STEPS = ['Tipo', 'Pagador', 'Valores', 'Revisar'];
@@ -33,7 +43,11 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const [step, setStep] = useState(1);
   const [tipo, setTipo] = useState<CobrancaTipo | null>(null);
   const [contato, setContato] = useState('');
-  const [valor, setValor] = useState('');
+  // Cliente do cadastro: o servidor tira dele CPF/CNPJ e endereço do boleto (PagadorDoBoleto, UC-COB-19).
+  const [contactId, setContactId] = useState<number | null>(null);
+  // Valor em reais, já convertido pelo campo pt-BR (NumericInputPtBR → parseDecimalPtBR).
+  // Antes era texto com `replace(',', '.')`, que lia "1.234,56" como 1,234 (auditoria de usabilidade 2026-12-11).
+  const [valor, setValor] = useState(0);
   const [vencimento, setVencimento] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
@@ -55,7 +69,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
   const driverPrincipal = driversParaTipo[0];
 
-  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? !!valor && !!vencimento : true;
+  const canNext = step === 1 ? !!tipo : step === 2 ? !!contato : step === 3 ? valor > 0 && !!vencimento : true;
   const isLast = step === STEPS.length;
 
   /**
@@ -65,13 +79,14 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   const emitir = async () => {
     if (!tipo || submitting) return;
     setSubmitting(true);
-    const valorCentavos = Math.round(parseFloat(valor.replace(',', '.')) * 100);
+    const valorCentavos = Math.round(valor * 100);
     const payload = {
       tipo,
       valor_centavos: valorCentavos,
       vencimento,
       account_id: account,
       payer_name: contato || null,
+      contact_id: contactId,
       idempotency_key: typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -95,7 +110,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-30 flex justify-end" onClick={onClose} role="dialog" aria-modal="true" aria-label="Nova cobrança">
       <div className="absolute inset-0 bg-stone-900/30" />
-      <div className="relative w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
+      <div className="relative w-full max-w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col" onClick={e => e.stopPropagation()}>
 
         <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
           <div className="flex-1">
@@ -135,17 +150,19 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
               <div className="text-[11px] text-stone-500 mb-2">Escolha o tipo de cobrança.</div>
               <div className="grid grid-cols-2 gap-2.5">
                 {TIPOS_DISPONIVEIS.map(t => (
-                  <button key={t.id} onClick={() => setTipo(t.id)} className={cn(
+                  <button key={t.id} type="button" disabled={!!t.indisponivel}
+                    onClick={() => !t.indisponivel && setTipo(t.id)} className={cn(
                     'text-left rounded-md border p-3 transition',
-                    tipo === t.id ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
+                    t.indisponivel ? 'border-stone-200 bg-stone-50 text-stone-400 cursor-not-allowed'
+                      : tipo === t.id ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
                     t.highlight && tipo !== t.id && 'border-violet-200 bg-violet-50/40',
                   )}>
                     <div className="flex items-center gap-2">
-                      <span className="text-stone-700">{t.icon}</span>
+                      <span className={t.indisponivel ? 'text-stone-400' : 'text-stone-700'}>{t.icon}</span>
                       <div className="text-[13px] font-semibold">{t.label}</div>
                       {t.highlight && <span className="text-[9px] uppercase tracking-widest font-medium text-violet-700 ml-auto">novo</span>}
                     </div>
-                    <div className="text-[11px] text-stone-500 mt-1.5">{t.desc}</div>
+                    <div className="text-[11px] text-stone-500 mt-1.5">{t.indisponivel ?? t.desc}</div>
                   </button>
                 ))}
               </div>
@@ -154,27 +171,37 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
 
           {step === 2 && (
             <div className="space-y-3">
-              <Field label="Pagador (contato)">
-                <input value={contato} onChange={e => setContato(e.target.value)} placeholder="busca por nome ou CPF/CNPJ..." autoFocus
-                  className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] focus:outline-none focus:border-stone-500" />
-              </Field>
-              <div className="text-[11px] text-stone-500">Sem integração de contatos ainda — digite o nome livre. Onda 5 ligará no Customer/Contact.</div>
+              <Stack gap={1}>
+                <Label htmlFor="nova-cobranca-pagador" className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">Pagador (cliente)</Label>
+                <ClienteCombobox
+                  id="nova-cobranca-pagador"
+                  value={contato}
+                  onChange={(texto, id) => { setContato(texto); setContactId(id ?? null); }}
+                  placeholder="Busque pelo nome, CPF ou CNPJ"
+                  autoFocus
+                />
+              </Stack>
+              <div className="text-[11px] text-muted-foreground">
+                {tipo === 'boleto'
+                  ? 'Escolha o cliente na lista: o boleto usa o CPF/CNPJ e o endereço do cadastro dele. Se faltar algum, o sistema avisa o que completar.'
+                  : 'Escolha o cliente na lista ou digite o nome como deve sair na cobrança.'}
+              </div>
             </div>
           )}
 
           {step === 3 && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Valor (R$)">
-                  <input value={valor} onChange={e => setValor(e.target.value)} placeholder="0,00"
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono tabular-nums" />
-                </Field>
-                <Field label="Vencimento">
+                <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Valor (R$)</span>
+                  <NumericInputPtBR value={valor} onChange={setValor} placeholder="0,00" aria-label="Valor (R$)"
+                    className="w-full h-8 text-[12.5px] font-mono tabular-nums" />
+                </Label></Stack>
+                <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Vencimento</span>
                   <input type="date" value={vencimento} onChange={e => setVencimento(e.target.value)}
                     className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px]" />
-                </Field>
+                </Label></Stack>
               </div>
-              <Field label="Conta destino">
+              <Stack asChild gap={1}><Label className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground"><span>Conta destino</span>
                 <Select value={String(account)} onValueChange={v => setAccount(parseInt(v, 10))}>
                   <SelectTrigger className="w-full" aria-label="Conta destino">
                     <SelectValue placeholder="— sem conta com gateway ativo —" />
@@ -183,7 +210,7 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
                     {accounts.filter(a => a.driver).map(a => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              </Field>
+              </Label></Stack>
               {tipo === 'pix_recv' && (
                 <div className="bg-violet-50 border border-violet-200 rounded p-3 text-[10.5px] text-violet-900">
                   Mandato PIX Automático precisa ser autorizado pelo pagador no app do banco antes da 1ª cobrança.
@@ -198,33 +225,30 @@ export default function SheetNovaCobranca({ accounts, onClose }: Props) {
               <div className="border border-stone-200 rounded-md divide-y divide-stone-100 text-[12.5px]">
                 <Row k="Tipo" v={tipo && driverPrincipal ? <GatewayTipoChip gateway={driverPrincipal} tipo={tipo} /> : '—'} />
                 <Row k="Pagador" v={contato || '—'} />
-                <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor ? brl(parseFloat(valor.replace(',', '.'))) : '—'}</span>} />
+                <Row k="Valor" v={<span className="font-semibold tabular-nums">{valor > 0 ? brl(valor) : '—'}</span>} />
                 <Row k="Vencimento" v={fmtDate(vencimento)} />
                 <Row k="Conta destino" v={accounts.find(a => a.id === account)?.name || '—'} />
-                <Row k="Driver" v={driverPrincipal ? DRIVERS[driverPrincipal].nome : 'auto'} />
               </div>
-              <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700">
-                Ao confirmar, dispara <span className="font-mono">PaymentGateway::emitir{
-                  tipo === 'pix_recv' ? 'PixAutomatico' : tipo === 'card' ? 'Cartao' : tipo?.startsWith('pix') ? 'Pix' : 'Boleto'
-                }()</span>. Idempotency key gerada automaticamente. (Onda 5 backend wire-up pendente.)
+              <div className="bg-muted border border-border rounded p-3 text-[11px] text-foreground" data-contract="cob-nova-ao-confirmar">
+                {textoAoConfirmar(tipo)}
               </div>
             </div>
           )}
         </div>
 
         <div className="border-t border-stone-200 p-3 flex items-center gap-2 bg-stone-50/60">
-          {step > 1 && <Btn variant="outline" onClick={() => setStep(s => s - 1)}><ChevronLeft className="h-3 w-3" />Voltar</Btn>}
+          {step > 1 && <Button size="sm" variant="outline" onClick={() => setStep(s => s - 1)}><ChevronLeft className="h-3 w-3" />Voltar</Button>}
           <div className="flex-1" />
-          <Btn variant="outline" onClick={onClose}>Cancelar</Btn>
+          <Button size="sm" variant="outline" onClick={onClose}>Cancelar</Button>
           {!isLast && (
-            <Btn variant="primary" onClick={() => canNext && setStep(s => s + 1)} disabled={!canNext}>
+            <Button size="sm" variant="default" onClick={() => canNext && setStep(s => s + 1)} disabled={!canNext}>
               Avançar<ChevronRight className="h-3 w-3" />
-            </Btn>
+            </Button>
           )}
           {isLast && (
-            <Btn variant="primary" onClick={emitir} disabled={submitting}>
+            <Button size="sm" variant="default" onClick={emitir} disabled={submitting}>
               <Plus className="h-3 w-3" />{submitting ? 'Emitindo…' : 'Emitir cobrança'}
-            </Btn>
+            </Button>
           )}
         </div>
       </div>

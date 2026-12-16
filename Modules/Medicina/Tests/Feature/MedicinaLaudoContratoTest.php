@@ -95,7 +95,7 @@ it('UC-MEDP-11 · o médico da equipe emite o laudo com CID, critérios, foto do
     $d = Documento::query()->where('paciente_id', $this->pac->id)->sole();
     expect($d->tipo)->toBe('laudo')->and((int) $d->business_id)->toBe($this->b98)
         ->and($d->conteudo['cid_principal'])->toBe('M79.7')
-        ->and($d->conteudo['escores'])->toBe([['instrumento' => 'PHQ9', 'escore' => 9, 'maximo' => 27, 'aplicado_em' => now()->toDateString()]])
+        ->and(medLdChaves($d->conteudo['escores']))->toBe(medLdChaves([['instrumento' => 'PHQ9', 'escore' => 9, 'maximo' => 27, 'aplicado_em' => now()->toDateString()]]))
         ->and(strlen($d->codigo_verificacao))->toBe(32);
     expect(fn () => $d->update(['tipo' => 'atestado']))->toThrow(LogicException::class);
     expect(fn () => DB::table('med_documentos')->where('id', $d->id)->delete())->toThrow(Illuminate\Database\QueryException::class);
@@ -143,3 +143,20 @@ it('UC-MEDP-13 · a seção do médico no laudo conjunto lê o laudo mais recent
         ->and($itens['Limitações funcionais'])->toBe('Limitação para esforço repetitivo.');
     expect($secao->resumo($this->b99, (int) $this->pac->id))->toBeNull();
 });
+
+/**
+ * A coluna `conteudo` é JSON no MySQL, que regrava as chaves em ordem própria (tamanho, depois
+ * binário). A ordem das chaves não é contrato; o conteúdo e o tipo de cada valor são: ordena as
+ * chaves dos dois lados (recursivo) e segue comparando com toBe.
+ */
+function medLdChaves(mixed $v): mixed
+{
+    if (! is_array($v)) {
+        return $v;
+    }
+    if (! array_is_list($v)) {
+        ksort($v);
+    }
+
+    return array_map('medLdChaves', $v);
+}

@@ -40,11 +40,11 @@ return [
     |--------------------------------------------------------------------------
     */
     'openai' => [
-        'model_chat'         => env('COPILOTO_OPENAI_CHAT_MODEL', 'gpt-4o-mini'),
+        'model_chat'         => env('COPILOTO_OPENAI_CHAT_MODEL', 'gpt-6-luna'),
         // Default gpt-4o-mini: único modelo a que o projeto OpenAI atual tem acesso
         // (gpt-4o → 403 "does not have access" — mesma razão de clarify/advisor/PrUiJudgeAgent).
         // Subir via env COPILOTO_OPENAI_SUGGEST_MODEL quando houver acesso frontier (ou Sonnet) — #2270.
-        'model_suggestions'  => env('COPILOTO_OPENAI_SUGGEST_MODEL', 'gpt-4o-mini'),
+        'model_suggestions'  => env('COPILOTO_OPENAI_SUGGEST_MODEL', 'gpt-6-luna'),
         'max_tokens_chat'    => 2000,
         'max_tokens_suggest' => 4000,
         'temperature'        => 0.7,
@@ -84,8 +84,13 @@ return [
     | via estimarCustoBrl()) DEVEM ler daqui. Unidade = USD por 1k tokens.
     */
     'ai' => [
-        'pricing_default_model' => env('COPILOTO_PRICING_DEFAULT_MODEL', 'gpt-4o-mini'),
+        'pricing_default_model' => env('COPILOTO_PRICING_DEFAULT_MODEL', 'gpt-6-luna'),
         'pricing' => [
+            // [W] 2026-12-14: modelo padrão da Jana. Conferir o preço na página da OpenAI.
+            'gpt-6-luna' => [
+                'input'  => 0.0001,   // USD / 1k tokens
+                'output' => 0.0005,
+            ],
             'gpt-4o-mini' => [
                 'input'  => 0.00015,  // USD / 1k tokens
                 'output' => 0.0006,
@@ -168,6 +173,34 @@ return [
         'desvio_threshold_default' => 10,   // percentual
         'canais_default'           => ['in_app'], // ['in_app', 'email', 'whatsapp']
         'cadencia_avaliacao'       => 'everyFifteenMinutes',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | IA fora — aviso ao dono da conta da OpenAI (incidente 10/12 → 14/12/2026)
+    |--------------------------------------------------------------------------
+    | MonitorDaIa conta as falhas das chamadas à IA (429/402 sem crédito, 401/403 chave,
+    | 5xx/sem conexão fora do ar) e avisa uma vez quando para e uma vez quando volta.
+    | Canais decididos por [W] em 2026-12-15: WhatsApp + e-mail + faixa em /ia/unica.
+    */
+    'ia_fora' => [
+        // Liga/desliga e destinatário vêm do .env, em services.jana_ia_fora.
+        'hosts'              => ['api.openai.com'],
+        'janela_minutos'     => 10,
+        'falhas_para_avisar' => 5,
+        'fuso'               => 'America/Sao_Paulo',
+        'dias'               => [1, 2, 3, 4, 5, 6], // segunda a sábado
+        'hora_inicio'        => 8,
+        'hora_fim'           => 20,
+    ],
+
+    /*
+    | Franquia mensal do Jana Pro, por empresa (decisão [W] 2026-12-15, confirmada em 2026-12-16).
+    | A tela única mostra em Ajustes › Plano (UC-JUNICA-49); a tela não escreve os números à mão.
+    */
+    'pro_franquia' => [
+        'respostas'        => 1000,
+        'trabalhos_longos' => 100,
     ],
 
     /*
@@ -593,7 +626,7 @@ return [
         // (gpt-4o → 403 "does not have access"; validado E2E no staging CT 100). Pra subir pro
         // frontier de verdade: conceder gpt-4o ao projeto OU provider=anthropic (claude-sonnet) —
         // ambos via env JANA_CLARIFY_MODEL/JANA_CLARIFY_PROVIDER, sem code change.
-        'model'    => env('JANA_CLARIFY_MODEL', 'gpt-4o-mini'),
+        'model'    => env('JANA_CLARIFY_MODEL', 'gpt-6-luna'),
         // Confiança mínima do disambiguador p/ realmente perguntar (anti false-clarify).
         'min_confianca'          => 0.6,
         // Heurística 1a (zero-custo) — limites do "cinza".
@@ -634,6 +667,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Chat motor — a Jana pergunta ao motor de decisão da Forja (UC-MOTOR-179)
+    |--------------------------------------------------------------------------
+    |
+    | Onda A, "Jana cérebro único": no chat, o DONO pergunta à Jana sobre
+    | cobranças, cartões para decidir e o resumo, e ela chama a tool
+    | MotorPerguntarChatTool, que devolve a resposta da REGRA do motor
+    | (números conferidos) e os links dos cartões. "Cobra o João" e recado
+    | montam o cartão, que espera o dono. Não cria regra, não aprova, não envia.
+    |
+    | Independente de `chat_tools.enabled`: a tool só aparece quando a conversa
+    | tem business_id E o usuário da conversa é o dono da empresa (contrato
+    | App\Contracts\Motor\ConversaDoMotor; sem a Forja, ninguém tem o motor).
+    | Default ON. Kill-switch: JANA_CHAT_MOTOR_ENABLED=false + `config:cache`.
+    |
+    | A chave env() abaixo entra na contagem baselined do Larastan.
+    */
+    'chat_motor' => [
+        'enabled' => (bool) env('JANA_CHAT_MOTOR_ENABLED', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Chat model — modelo do ChatCopilotoAgent (US-COPI-135)
     |--------------------------------------------------------------------------
     |
@@ -654,7 +709,7 @@ return [
     | (~meio centavo/mensagem). A confirmação na MÉDIA do tráfego é a US-COPI-137
     | (eval online). A chave env() entra na contagem baselined do Larastan.
     */
-    'chat_model' => env('JANA_CHAT_MODEL'),
+    'chat_model' => env('JANA_CHAT_MODEL', 'gpt-6-luna'),
 
     /*
     |--------------------------------------------------------------------------
@@ -674,7 +729,7 @@ return [
     'advisor_questions' => [
         'enabled'  => false,            // default OFF — Wagner liga via config runtime após validar
         'provider' => null,             // null → config('ai.default') (provider do chat)
-        'model'    => 'gpt-4o-mini',    // projeto OpenAI atual só tem gpt-4o-mini (gpt-4o → 403); subir via config quando houver acesso frontier
+        'model'    => 'gpt-6-luna',    // [W] 2026-12-14 "Mude tudo": gpt-6-luna. Histórico: o projeto OpenAI já recusou gpt-4o (403)
         'max_por_persona' => 2,         // menos é mais — só a(s) de maior valor
         // Cada persona recebe a pergunta do TRABALHO dela (ADR UI-0016 personas reais).
         'personas' => [
@@ -710,7 +765,7 @@ return [
         'target_tokens'     => (int) env('JANA_AUTO_SUMMARIZER_TARGET_TOKENS', 1500),
         'chunk_size_chars'  => (int) env('JANA_AUTO_SUMMARIZER_CHUNK_SIZE_CHARS', 5000),
         'cache_ttl_hours'   => (int) env('JANA_AUTO_SUMMARIZER_CACHE_TTL_HOURS', 24),
-        'model'             => env('JANA_AUTO_SUMMARIZER_MODEL', 'gpt-4o-mini'),
+        'model'             => env('JANA_AUTO_SUMMARIZER_MODEL', 'gpt-6-luna'),
         'max_cost_brl'      => (float) env('JANA_SUMMARIZER_MAX_COST_BRL', 10),
         'anthropic_cache_breakpoints' => (bool) env('JANA_SUMMARIZER_ANTHROPIC_CACHE_BREAKPOINTS', true),
     ],

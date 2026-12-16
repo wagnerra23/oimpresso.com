@@ -244,6 +244,32 @@ PROMPT;
     }
 
     /**
+     * Corpo da chamada ao juiz. `temperature: 0` só vai para a família gpt-4: o gpt-6-luna
+     * (padrão desde 14/12, PR #12399) recusa o parâmetro com HTTP 400 `unsupported_value`,
+     * e o juiz devolvia 0.0 em todas as métricas — o canary do RAGAS saía "não medi" com
+     * a conta já com crédito (medido em prod 2026-12-15: com temperatura 400, sem 200 + JSON).
+     *
+     * @return array<string, mixed>
+     */
+    public static function corpoDoJuiz(string $model, string $prompt): array
+    {
+        $corpo = [
+            'model'           => $model,
+            'response_format' => ['type' => 'json_object'],
+            'messages'        => [
+                ['role' => 'system', 'content' => 'Você é avaliador RAGAS imparcial. Retorna sempre JSON válido.'],
+                ['role' => 'user', 'content' => $prompt],
+            ],
+        ];
+
+        if (str_starts_with($model, 'gpt-4')) {
+            $corpo['temperature'] = 0.0;
+        }
+
+        return $corpo;
+    }
+
+    /**
      * Chama gpt-4o-mini (ou modelo configurado) com prompt judge.
      *
      * Retorna score 0..1; em erro/timeout retorna 0.0 e loga warning
@@ -272,7 +298,7 @@ PROMPT;
             return 0.0;
         }
 
-        $model   = config('ragas.judge_model', 'gpt-4o-mini');
+        $model   = config('ragas.judge_model', 'gpt-6-luna');
         $timeout = (int) config('ragas.judge_timeout', 60);
 
         try {
@@ -283,15 +309,7 @@ PROMPT;
                 'Content-Type'  => 'application/json',
             ])
                 ->timeout($timeout)
-                ->post('https://api.openai.com/v1/chat/completions', [
-                    'model'           => $model,
-                    'temperature'     => 0.0,
-                    'response_format' => ['type' => 'json_object'],
-                    'messages'        => [
-                        ['role' => 'system', 'content' => 'Você é avaliador RAGAS imparcial. Retorna sempre JSON válido.'],
-                        ['role' => 'user', 'content' => $prompt],
-                    ],
-                ]);
+                ->post('https://api.openai.com/v1/chat/completions', self::corpoDoJuiz($model, $prompt));
 
             if (! $response->successful()) {
                 // O CODIGO do erro separa duas causas com acoes OPOSTAS, e ambas chegam

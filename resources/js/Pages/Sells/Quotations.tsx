@@ -251,7 +251,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           />
         </div>
 
-        <div className="container mx-auto px-6 py-6 space-y-6">
+        <div className="px-6 py-6 space-y-6">
 
         {/* KPI */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -321,7 +321,7 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
           ) : (
             <table className="w-full text-sm">
               <caption className="sr-only">Cotações — Enter na linha abre a cotação para editar</caption>
-              <thead className="text-xs text-muted-foreground uppercase tracking-wide">
+              <thead className="bg-[var(--bg-2)] text-xs text-muted-foreground uppercase tracking-wide">
                 <tr className="border-b border-border">
                   <CabecalhoOrdenavel rotulo="Data" chave="data" ordem={ordem} onOrdenar={alternar} className="px-5" />
                   <CabecalhoOrdenavel rotulo="Nº cotação" chave="numero" ordem={ordem} onOrdenar={alternar} className="px-3" />

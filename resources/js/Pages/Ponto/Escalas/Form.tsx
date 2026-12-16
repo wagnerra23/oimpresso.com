@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/escalas/form
 //   module: PontoWr2
 //   status: implementada
@@ -7,14 +7,18 @@
 //   tests: Modules/PontoWr2/Tests/Feature/EscalasFormTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import { PageHeader } from '@/Components/PageHeader';
 import { Head, useForm } from '@inertiajs/react';
 import { type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, CalendarDays, Save } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
+import { Switch } from '@/Components/ui/switch';
+import { Inline } from '@/Components/layout';
+import { TurnosEditor } from './_components/TurnosEditor';
 import {
   Select,
   SelectContent,
@@ -45,8 +49,6 @@ interface Escala {
 
 interface Props { escala: Escala | null; }
 
-const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-
 export default function EscalaForm({ escala }: Props) {
   const isEdit = !!escala;
   const form = useForm({
@@ -71,26 +73,27 @@ export default function EscalaForm({ escala }: Props) {
   return (
     <>
       <Head title={isEdit ? `Editar ${escala!.nome}` : 'Nova escala'} />
+      {/* PageHeader canon, modo FOCO (form: sem abas, só Voltar) — skill pageheader-canon.
+          O header antigo usava uma classe sem escopo no shell do Ponto:
+          o título saía sem estilo nenhum, com o tamanho do texto do corpo. */}
+      <PageHeader
+        title={isEdit ? 'Editar escala' : 'Nova escala'}
+        suffix=" · Padrão de jornada"
+        subtitle={isEdit ? `Edição de ${escala!.nome}` : 'Crie um novo padrão de jornada (turnos por dia da semana).'}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href="/ponto/escalas"><ArrowLeft size={14} className="mr-1.5" aria-hidden /> Voltar</a>
+          </Button>
+        }
+      />
       <div className="mx-auto max-w-3xl p-6 space-y-4">
-        {/* ADR 0182 PageHeader canon — Wave Ponto 2026-05-22 */}
-        <header className="os-page-h">
-          <div className="os-page-h-l">
-            <h1>{isEdit ? 'Editar escala' : 'Nova escala'} <span className="text-stone-400 font-normal">· Padrão de jornada</span></h1>
-            <p>{isEdit ? `Edição de ${escala!.nome}` : 'Crie um novo padrão de jornada (turnos por dia da semana).'}</p>
-          </div>
-          <div className="os-page-h-r">
-            <Button variant="outline" size="sm" asChild>
-              <a href="/ponto/escalas"><ArrowLeft size={14} className="mr-1.5" /> Voltar</a>
-            </Button>
-          </div>
-        </header>
 
         <form onSubmit={submit}>
           <Card data-contract="escalaform-dados-da-escala">
             <CardHeader>
               <CardTitle className="text-base">Dados da escala</CardTitle>
               <CardDescription className="text-xs">
-                Defina nome, tipo e cargas. Depois de salvar você pode configurar os turnos por dia da semana.
+                Defina nome, tipo e cargas. Depois de salvar, configure os turnos por dia da semana logo abaixo.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -118,13 +121,17 @@ export default function EscalaForm({ escala }: Props) {
                   </Select>
                 </div>
                 <div>
-                  <Label>Banco de Horas</Label>
-                  <label className="flex items-center gap-2 h-9 cursor-pointer">
-                    <input type="checkbox" className="size-4"
-                           checked={form.data.permite_banco_horas}
-                           onChange={(e) => form.setData('permite_banco_horas', e.target.checked)} />
+                  {/* Switch do DS — o mesmo do "Usa banco de horas" em Colaboradores/Edit
+                      (antes: input nativo fora do DS). Mesmo campo, mesmo valor booleano. */}
+                  <Label htmlFor="permite_banco_horas">Banco de horas</Label>
+                  <Inline gap={2} align="center" className="h-9">
+                    <Switch
+                      id="permite_banco_horas"
+                      checked={form.data.permite_banco_horas}
+                      onCheckedChange={(v) => form.setData('permite_banco_horas', v)}
+                    />
                     <span className="text-sm">Permite acúmulo de banco de horas</span>
-                  </label>
+                  </Inline>
                 </div>
                 <div>
                   <Label htmlFor="diaria">Carga diária (minutos)</Label>
@@ -148,45 +155,6 @@ export default function EscalaForm({ escala }: Props) {
             </CardContent>
           </Card>
 
-          {isEdit && escala!.turnos && (
-            <Card className="mt-4">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Turnos por dia da semana</CardTitle>
-                <CardDescription className="text-xs">
-                  Gestão dos turnos aparece aqui. (UI completa de CRUD de turnos em iteração futura)
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {escala!.turnos.length === 0 ? (
-                  <p className="text-xs text-muted-foreground italic">Nenhum turno configurado ainda.</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead className="text-muted-foreground">
-                        <tr>
-                          <th className="text-left p-2 font-medium">Dia</th>
-                          <th className="text-left p-2 font-medium">Entrada</th>
-                          <th className="text-left p-2 font-medium">Almoço</th>
-                          <th className="text-left p-2 font-medium">Saída</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border">
-                        {escala!.turnos.map((t) => (
-                          <tr key={t.id}>
-                            <td className="p-2 font-medium">{DIAS[t.dia_semana] ?? t.dia_semana}</td>
-                            <td className="p-2 font-mono">{t.entrada ?? '—'}</td>
-                            <td className="p-2 font-mono">{t.almoco_inicio ?? '—'} – {t.almoco_fim ?? '—'}</td>
-                            <td className="p-2 font-mono">{t.saida ?? '—'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
           <div className="flex justify-end gap-2 mt-4">
             <Button type="button" variant="outline" asChild>
               <a href="/ponto/escalas">Cancelar</a>
@@ -197,6 +165,8 @@ export default function EscalaForm({ escala }: Props) {
             </Button>
           </div>
         </form>
+
+        {isEdit && <TurnosEditor escalaId={escala!.id} turnos={escala!.turnos ?? []} />}
       </div>
     </>
   );

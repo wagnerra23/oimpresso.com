@@ -130,7 +130,7 @@ describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
       document.querySelectorAll<HTMLAnchorElement>('.sb-shortcuts .sb-shortcut')
     );
     expect(atalhos.map((a) => a.textContent?.trim())).toEqual([
-      'IA',
+      'Jana',
       'Visão geral',
       'Atendimento',
     ]);
@@ -147,7 +147,7 @@ describe('Sidebar · grupo PLATAFORMA (design: data.jsx + sidebar.jsx)', () => {
       document.querySelectorAll<HTMLAnchorElement>('.sb-menu-rail > a.sb-rail-btn')
     );
     expect(botoes.map((a) => a.getAttribute('data-tip'))).toEqual([
-      'IA',
+      'Jana',
       'Visão geral',
       'Atendimento',
     ]);

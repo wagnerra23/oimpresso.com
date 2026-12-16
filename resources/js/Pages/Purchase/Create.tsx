@@ -31,6 +31,7 @@ import SugerirPelaCurva from '@/Pages/Purchase/_components/SugerirPelaCurva';
 import type { SugestaoNaGrade } from '@/Pages/Purchase/_components/curvaDeCompra';
 import ReceberDoPedido from '@/Pages/Purchase/_components/ReceberDoPedido';
 import { linhasDoPedido, type PedidoAberto } from '@/Pages/Purchase/_components/pedidoAberto';
+import { filialInicial } from '@/Pages/Purchase/_components/filialInicial';
 
 // ---------- Tipos ----------
 
@@ -98,6 +99,11 @@ export interface PurchaseCreatePageProps {
   produto_inicial?: PickedProduct | null;
   /** US-VEST-031: a empresa tem o módulo Vestuário no pacote (mostra "Sugerir pela curva"). */
   curva_compra_disponivel?: boolean;
+  /**
+   * Onda E parte 3 — "Receber" da lista de pedidos (`?pedido={id}`): o pedido aberto desta empresa, para a tela
+   * já entrar com fornecedor, filial e as linhas que faltam receber. Nulo = sem o parâmetro ou pedido que não serve.
+   */
+  pedido_inicial?: { id: number; ref: string; contact_id: number; contact_name: string; location_id: number } | null;
 }
 
 // Layout da grade vindo de GET /purchases/grade-matrix (US-COM-005).
@@ -130,6 +136,7 @@ function PurchaseCreate({
   common_settings,
   produto_inicial = null,
   curva_compra_disponivel = false,
+  pedido_inicial = null,
 }: PurchaseCreatePageProps) {
   // US-COM-013: o pedido de compra só aparece quando a empresa o usa (mesmo interruptor do Blade).
   const usaPedidoDeCompra = !!common_settings?.enable_purchase_order;
@@ -146,14 +153,17 @@ function PurchaseCreate({
   const [gradeLoading, setGradeLoading] = useState(false);
   const [gradeErro, setGradeErro] = useState<string | null>(null);
   const [erroItens, setErroItens] = useState<string | null>(null);
+  // Onda E parte 3: estado do "Receber" vindo da lista de pedidos (carregando / pronto / erro).
+  const [recebendo, setRecebendo] = useState<'carregando' | 'pronto' | 'erro' | null>(pedido_inicial ? 'carregando' : null);
 
   const form = useForm({
     ref_no: '' as string,
-    status: (default_purchase_status ?? 'pending') as PurchaseStatus,
-    contact_id: '' as string,
-    contact_name: '' as string,
+    // Receber um pedido é registrar a mercadoria que chegou: a compra já abre como Recebida (a pessoa pode trocar).
+    status: (pedido_inicial && 'received' in order_statuses ? 'received' : (default_purchase_status ?? 'pending')) as PurchaseStatus,
+    contact_id: (pedido_inicial ? String(pedido_inicial.contact_id) : '') as string,
+    contact_name: (pedido_inicial?.contact_name ?? '') as string,
     transaction_date: default_datetime,
-    location_id: '' as string,
+    location_id: filialInicial(pedido_inicial, business_locations) as string,
     discount_type: 'fixed' as DiscountType,
     discount_amount: 0,
     tax_id: '' as string,
@@ -242,6 +252,36 @@ function PurchaseCreate({
     form.setData('purchase_order_ids', [...form.data.purchase_order_ids, pedido.id]);
     setErroItens(null);
   };
+
+  // Onda E parte 3 — "Receber" da lista de pedidos: busca o pedido pelo MESMO endpoint do seletor
+  // (GET /purchases/pedidos-abertos) e o traz como se a pessoa o tivesse escolhido ali.
+  useEffect(() => {
+    if (!pedido_inicial) return;
+    const params = new URLSearchParams({ contact_id: String(pedido_inicial.contact_id), location_id: String(pedido_inicial.location_id) });
+    let vivo = true;
+    fetch(`/purchases/pedidos-abertos?${params.toString()}`, {
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin',
+    })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { pedidos?: PedidoAberto[] }) => {
+        if (!vivo) return;
+        const pedido = (j.pedidos ?? []).find((p) => p.id === pedido_inicial.id);
+        if (pedido && pedido.linhas.length > 0) {
+          trazerDoPedido(pedido);
+          setRecebendo('pronto');
+        } else {
+          setRecebendo('erro');
+        }
+      })
+      .catch(() => {
+        if (vivo) setRecebendo('erro');
+      });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na abertura da tela
+  }, []);
 
   // ---------- Modo grade tam×cor (US-COM-005) ----------
   const locationId = form.data.location_id ? Number(form.data.location_id) : null;
@@ -376,7 +416,7 @@ function PurchaseCreate({
           para o "Comprar" da lista de produtos. Mesmo mapeamento do Repair (#8531). */}
       <PageHeader
         leading={<Icon name="shopping-cart" size={18} className="mr-2 inline-block align-[-2px] text-primary" />}
-        title="Nova compra"
+        title={pedido_inicial ? 'Receber pedido de compra' : 'Nova compra'}
         subtitle="Registrar entrada de mercadoria — fornecedor, itens, totais."
         actions={
           <div className="flex gap-2">
@@ -389,6 +429,25 @@ function PurchaseCreate({
           </div>
         }
       />
+
+      {pedido_inicial && recebendo && (
+        <p
+          role={recebendo === 'erro' ? 'alert' : 'status'}
+          data-contract="purchase-recebendo-pedido"
+          className={`mt-4 rounded-md border px-3 py-2 text-sm ${recebendo === 'erro' ? 'border-destructive text-destructive' : 'border-border text-muted-foreground'}`}
+        >
+          {recebendo === 'carregando' && <>Carregando o pedido de compra {pedido_inicial.ref}…</>}
+          {recebendo === 'pronto' && (
+            <>
+              Recebendo o pedido de compra <strong className="text-foreground">{pedido_inicial.ref}</strong>: cada item entrou com o que
+              falta chegar. Ajuste para o que chegou de verdade; o resto continua no pedido.
+            </>
+          )}
+          {recebendo === 'erro' && (
+            <>Não foi possível trazer o pedido {pedido_inicial.ref}: ele não tem mais nada a receber ou não está mais aberto. Escolha os itens abaixo.</>
+          )}
+        </p>
+      )}
 
       {/* Card 1: dados gerais */}
       <Card className="mt-4" data-contract="purchase-dados-gerais">

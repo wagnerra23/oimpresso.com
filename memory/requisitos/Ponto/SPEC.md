@@ -462,3 +462,40 @@ Atender empregador BR (CLT) com **registro eletronico de ponto auditavel + imuta
 - [x] Fechamento de outro empregador não libera (UC-REPP-21, Tier 0)
 - [x] Aviso "Dou ciência" do último mês fechado no "Meu espelho" (UC-REPP-23)
 - [x] Ciência visível ao RH no Espelho do colaborador (UC-ESPSH-06)
+
+### US-PONTO-021 · Turnos da escala editáveis na própria tela
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+
+**Implementado em:** `Modules/Ponto/Http/Controllers/EscalaController.php` · `resources/js/Pages/Ponto/Escalas/_components/TurnosEditor.tsx` · `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php` — troca o conjunto de turnos da escala; editor na edição (UC-ESCF-04..06)
+**Testado em:** `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php`
+
+**Como** gestor de RH,
+**quero** cadastrar e mudar os turnos de cada dia da semana na tela da escala,
+**para que** a jornada esperada da apuração seja a que a empresa pratica, sem depender de suporte.
+
+**Decisão de desenho:** D-ESC-TURNOS (ata 2026-09-14), escopo liberado pelo [W] em 2026-12-15 (*"Ponto pode editar sim e turno"*). Um turno por dia da semana (a tabela não tem outra chave de dia); salvar troca o conjunto inteiro; almoço opcional e em par, dentro do expediente no turno diurno; turno que vira a noite é aceito. Intervalos da CLT (Art. 66 e 71) seguem conferidos na apuração, não aqui.
+
+**Aceite:**
+- [x] Salvar troca o conjunto e a edição mostra os horários salvos; lista vazia apaga todos (UC-ESCF-04)
+- [x] Turno inválido (dia repetido, saída igual à entrada, almoço sem par, almoço fora do expediente, dia fora da semana) não grava nada (UC-ESCF-05)
+- [x] Escala de outra empresa dá 404 e os turnos dela não mudam (UC-ESCF-06, Tier 0)
+
+### US-PONTO-022 · Parâmetros CLT e de banco de horas ajustáveis por empresa
+
+> owner: — · priority: p1 · estimate: 6h · type: story
+
+**Implementado em:** `Modules/Ponto/Services/ParametrosDaEmpresa.php` · `Modules/Ponto/Entities/Configuracao.php` · `Modules/Ponto/Database/Migrations/2026_12_15_000001_create_ponto_configuracoes_table.php` · `Modules/Ponto/Http/Controllers/ConfiguracaoController.php` · `resources/js/Pages/Ponto/Configuracoes/_components/EditarParametros.tsx` — valor da empresa, senão o padrão do sistema; apuração, conformidade, banco de horas e painel leem por empresa; diálogo Editar nos blocos CLT e Banco de Horas (UC-CFGIDX-04..07)
+**Testado em:** `Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php`
+
+**Como** gestor de RH,
+**quero** ajustar para a minha empresa as tolerâncias, intervalos, adicionais e regras do banco de horas,
+**para que** a apuração siga o acordo e a política da empresa, sem pedir mudança de arquivo ao suporte.
+
+**Decisão de desenho:** D-CFG-POR-BUSINESS, [W] 2026-12-15 (*"Ponto pode editar sim e turno"*). Só os blocos CLT e Banco de Horas; REPs, AFD, eSocial e IA seguem do sistema. Cada valor tem faixa legal (Art. 58 §1º, 66, 71, 73). Empresa sem ajuste lê o padrão do config com o mesmo valor-reserva que o código já usava. Gravar o valor do padrão apaga o ajuste. O ajuste vale para as próximas apurações; dias já apurados mudam só se forem reapurados.
+
+**Aceite:**
+- [x] Empresa sem ajuste segue o padrão, chave por chave, na apuração e na tela (UC-CFGIDX-04)
+- [x] O ajuste vale só para a empresa que gravou; gravar o padrão apaga o ajuste (UC-CFGIDX-05, Tier 0)
+- [x] Valor fora da faixa legal não grava nada (UC-CFGIDX-06)
+- [x] Sem `ponto.configuracoes.manage`, salvar dá 403 e nada grava (UC-CFGIDX-07)

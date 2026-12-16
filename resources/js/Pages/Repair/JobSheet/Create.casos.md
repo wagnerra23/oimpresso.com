@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "a OS nasce no negócio da sessão" e "o custo digitado em pt-BR não infla" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-09-05"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Abertura de OS
@@ -187,3 +187,7 @@ Durante a revisão, um destes testes ficou verde por engano meu: `not->toHaveKey
 compara CHAVE + VALOR, então o texto virou o valor esperado e o assert deixou de morder. Corrigido
 para comparar a lista de chaves, e re-medido — voltou a acusar. É a família da lápide §5 2026-07-28
 (mensagem passada como needle), e fica registrado porque um falso verde é pior que um vermelho.
+
+## Revalidação — 2026-12-14 (usabilidade, só apresentação)
+
+Cabeçalho migrado para o `@/Components/PageHeader` canônico (subtítulo diz que `*` é obrigatório) e o Salvar mostra spinner + "Salvando…". `post`, endpoint, campos e `submit_type` intactos; nenhum UC mudou de comportamento — o Status de cada um segue o do último run no CT 100.

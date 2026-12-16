@@ -64,7 +64,7 @@ class OpenAiDirectDriver implements AiAdapter
         // (driver pode rodar fora de HTTP context — CT 100 queue worker).
         return OtelHelper::span('jana.openai.gerar_briefing', [
             'business_id' => $ctx->businessId,
-            'model'       => (string) config('copiloto.openai.model_chat', 'gpt-4o-mini'),
+            'model'       => (string) config('copiloto.openai.model_chat', 'gpt-6-luna'),
         ], function () use ($prompt, $ctx) {
             return $this->doGerarBriefing($prompt, $ctx);
         });
@@ -74,9 +74,10 @@ class OpenAiDirectDriver implements AiAdapter
     {
         try {
             $response = OpenAI::chat()->create([
-                'model'       => config('copiloto.openai.model_chat', 'gpt-4o-mini'),
-                'max_tokens'  => config('copiloto.openai.max_tokens_chat', 2000),
-                'temperature' => (float) config('copiloto.openai.temperature', 0.7),
+                ...self::parametrosDoModelo(
+                    (string) config('copiloto.openai.model_chat', 'gpt-6-luna'),
+                    (int) config('copiloto.openai.max_tokens_chat', 2000),
+                ),
                 'messages'    => [
                     ['role' => 'system', 'content' => $this->systemPrompt()],
                     ['role' => 'user',   'content' => $prompt],
@@ -135,9 +136,10 @@ class OpenAiDirectDriver implements AiAdapter
 
         try {
             $response = OpenAI::chat()->create([
-                'model'           => config('copiloto.openai.model_suggestions', 'gpt-4o'),
-                'max_tokens'      => config('copiloto.openai.max_tokens_suggest', 4000),
-                'temperature'     => (float) config('copiloto.openai.temperature', 0.7),
+                ...self::parametrosDoModelo(
+                    (string) config('copiloto.openai.model_suggestions', 'gpt-6-luna'),
+                    (int) config('copiloto.openai.max_tokens_suggest', 4000),
+                ),
                 'response_format' => [
                     'type'        => 'json_schema',
                     'json_schema' => [
@@ -206,9 +208,10 @@ class OpenAiDirectDriver implements AiAdapter
 
         try {
             $response = OpenAI::chat()->create([
-                'model'       => config('copiloto.openai.model_chat', 'gpt-4o-mini'),
-                'max_tokens'  => config('copiloto.openai.max_tokens_chat', 2000),
-                'temperature' => (float) config('copiloto.openai.temperature', 0.7),
+                ...self::parametrosDoModelo(
+                    (string) config('copiloto.openai.model_chat', 'gpt-6-luna'),
+                    (int) config('copiloto.openai.max_tokens_chat', 2000),
+                ),
                 'messages'    => $messages,
             ]);
 
@@ -277,9 +280,10 @@ class OpenAiDirectDriver implements AiAdapter
 
         try {
             $stream = OpenAI::chat()->createStreamed([
-                'model'         => config('copiloto.openai.model_chat', 'gpt-4o-mini'),
-                'max_tokens'    => config('copiloto.openai.max_tokens_chat', 2000),
-                'temperature'   => (float) config('copiloto.openai.temperature', 0.7),
+                ...self::parametrosDoModelo(
+                    (string) config('copiloto.openai.model_chat', 'gpt-6-luna'),
+                    (int) config('copiloto.openai.max_tokens_chat', 2000),
+                ),
                 'messages'      => $messages,
                 'stream_options' => ['include_usage' => true],
             ]);
@@ -315,7 +319,9 @@ class OpenAiDirectDriver implements AiAdapter
             $this->ultimoResultadoStream['status'] = $textoCompleto !== '' ? 'partial_error' : 'error';
             $this->ultimoResultadoStream['error_class'] = $e::class;
             Log::channel('copiloto-ai')->error('responderChatStream error: ' . $e->getMessage());
-            yield "\n\n_(Erro de IA: " . substr($e->getMessage(), 0, 100) . ")_";
+            yield \Modules\Jana\Services\IaFora\MonitorDaIa::ehFalhaDoProvedor($e)
+                ? "\n\n" . \Modules\Jana\Services\IaFora\MonitorDaIa::MENSAGEM_NA_CONVERSA
+                : "\n\n_(Erro de IA: " . substr($e->getMessage(), 0, 100) . ")_";
         }
     }
 
@@ -480,6 +486,30 @@ class OpenAiDirectDriver implements AiAdapter
                 'racional'    => 'Alavancagem total: ativar 49 businesses + captar 10 novos.',
                 'dependencias' => ['Grow', 'Campanha reativação', 'Comercial dedicado'],
             ],
+        ];
+    }
+
+    /**
+     * Parâmetros de modelo da chamada. `temperature` e `max_tokens` só vão para a família
+     * gpt-4: o gpt-6-luna (padrão desde 14/12, PR #12399) recusa `temperature` com HTTP 400
+     * `unsupported_value` (medido em prod 2026-12-15) e exige `max_completion_tokens` no
+     * lugar de `max_tokens`. Sem isto o driver cairia em silêncio no fixture/fallback.
+     *
+     * @return array<string, mixed>
+     */
+    public static function parametrosDoModelo(string $model, int $maxTokens): array
+    {
+        if (str_starts_with($model, 'gpt-4')) {
+            return [
+                'model'       => $model,
+                'max_tokens'  => $maxTokens,
+                'temperature' => (float) config('copiloto.openai.temperature', 0.7),
+            ];
+        }
+
+        return [
+            'model'                 => $model,
+            'max_completion_tokens' => $maxTokens,
         ];
     }
 }

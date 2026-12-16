@@ -24,10 +24,23 @@ class ImportacaoController extends Controller
     public function index(Request $request): Response
     {
         $businessId = session('business.id') ?: $request->user()->business_id;
+        $filtros = self::filtrosDaLista($request);
 
-        $paginated = Importacao::where('business_id', $businessId)
+        // Onda F backend (2026-12-14): busca pelo nome do arquivo, filtro por estado e ordem no
+        // SERVIDOR, valendo para todas as páginas (`withQueryString` leva os filtros adiante).
+        $query = Importacao::where('business_id', $businessId)
             ->with('usuario:id,first_name,last_name')
-            ->orderByDesc('created_at')
+            ->when($filtros['q'], fn ($q) => $q->where('nome_arquivo', 'like', '%' . $filtros['q'] . '%'))
+            ->when($filtros['estado'], fn ($q) => $q->whereIn('estado', self::ESTADOS_DO_FILTRO[$filtros['estado']]));
+
+        match ($filtros['ordem']) {
+            'antigas' => $query->orderBy('created_at'),
+            'arquivo' => $query->orderBy('nome_arquivo'),
+            default   => $query->orderByDesc('created_at'),
+        };
+
+        $paginated = $query
+            ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
@@ -47,7 +60,41 @@ class ImportacaoController extends Controller
             'usuario'          => optional($i->usuario)->first_name,
         ]);
 
-        return Inertia::render('Ponto/Importacoes/Index', ['importacoes' => $paginated]);
+        return Inertia::render('Ponto/Importacoes/Index', [
+            'importacoes' => $paginated,
+            'filtros'     => $filtros,
+        ]);
+    }
+
+    /**
+     * Estado do filtro (vocabulário da tela, o do StatusBadge kind='importacao') → estados
+     * gravados. Whitelist: chave fora daqui é ignorada. "Concluída com erros" conta como erro —
+     * o arquivo terminou, mas com linhas recusadas que pedem atenção.
+     */
+    public const ESTADOS_DO_FILTRO = [
+        'pendente'    => [Importacao::ESTADO_PENDENTE],
+        'processando' => [Importacao::ESTADO_PROCESSANDO],
+        'sucesso'     => [Importacao::ESTADO_CONCLUIDA],
+        'erro'        => [Importacao::ESTADO_FALHOU, Importacao::ESTADO_CONCLUIDA_COM_ERROS],
+    ];
+
+    /** Ordens aceitas (whitelist). Default: mais recentes primeiro. */
+    public const ORDENS = ['recentes', 'antigas', 'arquivo'];
+
+    /**
+     * @return array{q: string|null, estado: string|null, ordem: string}
+     */
+    private static function filtrosDaLista(Request $request): array
+    {
+        $q = trim((string) $request->input('q', ''));
+        $estado = (string) $request->input('estado', '');
+        $ordem = (string) $request->input('ordem', 'recentes');
+
+        return [
+            'q'      => $q !== '' ? mb_substr($q, 0, 100) : null,
+            'estado' => array_key_exists($estado, self::ESTADOS_DO_FILTRO) ? $estado : null,
+            'ordem'  => in_array($ordem, self::ORDENS, true) ? $ordem : 'recentes',
+        ];
     }
 
     public function create(): Response

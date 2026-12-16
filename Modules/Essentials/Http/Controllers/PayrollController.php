@@ -236,6 +236,13 @@ class PayrollController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Sem mês/ano válido o explode abaixo estourava "Undefined array key 1" (500). Quem chega
+        // aqui é o formulário da folha, que sempre manda os dois; sem eles, volta com o erro.
+        request()->validate([
+            'month_year'   => ['required', 'date_format:m/Y'],
+            'employee_ids' => ['required', 'array'],
+        ]);
+
         $employee_ids = request()->input('employee_ids');
         $month_year_arr = explode('/', request()->input('month_year'));
         $location_id = request()->get('primary_work_location');

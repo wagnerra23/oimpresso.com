@@ -48,7 +48,7 @@ TJSC. Tudo que a AFASJ fizer até março serve para os dois — e para qualquer 
 **Por quê:** custam pouco, não exigem idade e abrem fundos e emendas depois.
 
 1. **Reunião com o vereador Jandir da Rosa** (autor da lei da carteira CIPFIBRO, Lei 6.241/2023). Pedir:
-   - o decreto que regulamenta a CIPFIBRO e **qual órgão emite** (a lei não diz);
+   - o texto do decreto que regulamenta a CIPFIBRO (achado em 15/12/2026: Decreto 19.347/2023, citado na Indicação 6507/2023) e **qual órgão emite** (a lei não diz);
    - um **mutirão de emissão** da carteira com a AFASJ;
    - o PL de **utilidade pública municipal** da AFASJ;
    - como funciona a emenda de vereador para 2028.

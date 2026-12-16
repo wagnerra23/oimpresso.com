@@ -12,16 +12,20 @@
 
 import { useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { Loader2, TrendingUp, TrendingDown } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
-import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
+import { Textarea } from '@/Components/ui/textarea';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
+import { Grid, Inline, Stack } from '@/Components/layout';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/Components/ui/select';
 import { PlanoContaCombobox, type PlanoConta } from './PlanoContaCombobox';
 import { ClienteCombobox } from './ClienteCombobox';
 import { FORMA_PAGAMENTO_OPCOES } from '../_lib/forma-pagamento';
+import { FinCampo, FinErrosSoltos } from './FinCampo';
+import { focarPrimeiroErro } from '../_lib/focar-erro';
 
 // PR I (2026-05-25) G5 — sugestão de valor último/médio por contraparte.
 interface ValorSugerido {
@@ -45,9 +49,18 @@ interface TituloCreateSheetProps {
 
 const hojeIso = () => new Date().toISOString().slice(0, 10);
 
+/** Só exibição (texto da sugestão). Não entra em valor gravado. */
+const brl = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** Campos com lugar na gaveta, na ordem da tela — o foco vai ao primeiro com erro. */
+const CAMPOS_CRIAR: Array<[string, string]> = [
+  ['cliente_descricao', 'cr-desc'], ['valor_total', 'cr-valor'], ['vencimento', 'cr-venc'],
+  ['categoria_id', 'cr-cat'], ['forma_pagamento', 'cr-forma'], ['plano_conta_id', 'cr-plano'],
+  ['observacoes', 'cr-obs'],
+];
+
 export function TituloCreateSheet({ open, onClose, tipo, categorias, planos }: TituloCreateSheetProps) {
   const kind = tipo === 'receber' ? 'receivable' : 'payable';
-  const accentHue = tipo === 'receber' ? 145 : 25; // verde / rose
 
   const [sugestao, setSugestao] = useState<ValorSugerido | null>(null);
 
@@ -93,213 +106,182 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos }: T
       ...({ data } as any),
       preserveScroll: true,
       onSuccess: () => onClose(),
+      onError: (errs) => focarPrimeiroErro(errs as Record<string, string>, CAMPOS_CRIAR),
     });
   };
 
   const titulo = tipo === 'receber' ? 'Nova conta a receber' : 'Nova conta a pagar';
   const Icon = tipo === 'receber' ? TrendingUp : TrendingDown;
+  const errors = form.errors as Record<string, string | undefined>;
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-[460px] sm:max-w-[460px] flex flex-col p-0">
-        <header className="os-drawer-head">
-          <div className="os-drawer-head-l">
-            <SheetTitle asChild>
-              <h2 className="m-0 flex items-center gap-2">
-                <Icon size={16} style={{ color: `oklch(0.55 0.15 ${accentHue})` }} />
-                {titulo}
-              </h2>
-            </SheetTitle>
-            <SheetDescription asChild>
-              <p>Lançamento manual · numero gerado automaticamente</p>
-            </SheetDescription>
-          </div>
-        </header>
+      <SheetContent side="right" className="w-[460px] sm:max-w-[460px] gap-0 p-0">
+        {/* QA 2026-12-10: o cabeçalho era `os-drawer-head`, classe escopada em `.fin-cowork`
+            — a gaveta monta num portal no <body>, fora desse wrapper, então o título ficava
+            sem espaçamento e encostado no X. Cabeçalho do DS com espaço reservado pro X. */}
+        <SheetHeader className="border-b border-border px-5 pt-5 pb-3 pr-12">
+          <SheetTitle className="m-0 inline-flex items-center gap-2 text-base">
+            <Icon size={16} aria-hidden className={tipo === 'receber' ? 'text-success-fg' : 'text-destructive-fg'} />
+            {titulo}
+          </SheetTitle>
+          <SheetDescription className="text-[12px]">
+            Preencha valor e vencimento; o resto pode ficar para depois. O número do título é gerado ao salvar.
+          </SheetDescription>
+        </SheetHeader>
 
-        <form onSubmit={submit} className="os-drawer-body p-5 space-y-4 text-[13px] flex-1 overflow-y-auto">
-          <div className="space-y-1.5">
-            <label htmlFor="cr-desc" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Descrição / contraparte
-            </label>
-            {/* Fila P10 (inventário 2026-07-07) — fecha US-FIN-024: ClienteCombobox
-                (autocomplete server-side, existia órfão desde o PR J) substitui o Input
-                cru. Sugestão de valor por histórico preservada via onBlurCapture no
-                wrapper (o blur do input interno do combobox borbulha até aqui). */}
-            <div
-              data-contract="combobox-contraparte-no-novo-titulo"
-              onBlurCapture={async () => {
-                const val = form.data.cliente_descricao.trim();
-                if (val.length < 3) { setSugestao(null); return; }
-                try {
-                  const r = await fetch(`/financeiro/unificado/sugerir-valor?contraparte=${encodeURIComponent(val)}&tipo=${tipo}`, {
-                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                  });
-                  if (! r.ok) return;
-                  const data: ValorSugerido = await r.json();
-                  if (data.count > 0) setSugestao(data);
-                } catch { /* silent */ }
-              }}
-            >
-              <ClienteCombobox
-                id="cr-desc"
-                value={form.data.cliente_descricao}
-                onChange={(text) => form.setData('cliente_descricao', text)}
-                placeholder={tipo === 'receber' ? 'Ex: Cliente João Silva · sublocação' : 'Ex: Fornecedor papelaria XYZ'}
-                autoFocus
-              />
-            </div>
-            {form.errors.cliente_descricao && (
-              <p className="text-[11px] text-destructive">{form.errors.cliente_descricao}</p>
-            )}
-            {/* PR I G5 — sugestão de valor baseada em histórico contraparte */}
-            {sugestao && sugestao.ultimo_valor !== null && (
-              <p className="text-[11px] text-muted-foreground">
-                Histórico: {sugestao.count} lançamento{sugestao.count > 1 ? 's' : ''} ·
-                último <b>R$ {sugestao.ultimo_valor.toFixed(2)}</b> ·
-                média <b>R$ {sugestao.media_valor?.toFixed(2)}</b>
-                <button
-                  type="button"
-                  className="ml-2 underline hover:text-foreground"
-                  onClick={() => form.setData('valor_total', sugestao.ultimo_valor ?? 0)}
+        <Stack asChild gap={0} className="min-h-0 flex-1">
+          <form onSubmit={submit} aria-busy={form.processing}>
+            <Stack gap={4} className="flex-1 overflow-y-auto p-5 text-[13px]">
+              <FinErrosSoltos errors={errors} campos={CAMPOS_CRIAR.map(([c]) => c)} />
+
+              <FinCampo id="cr-desc" label={tipo === 'receber' ? 'Cliente ou descrição' : 'Fornecedor ou descrição'} error={errors.cliente_descricao}>
+                {/* Fila P10 (inventário 2026-07-07) — fecha US-FIN-024: ClienteCombobox
+                    (autocomplete server-side, existia órfão desde o PR J) substitui o Input
+                    cru. Sugestão de valor por histórico preservada via onBlurCapture no
+                    wrapper (o blur do input interno do combobox borbulha até aqui). */}
+                <div
+                  data-contract="combobox-contraparte-no-novo-titulo"
+                  onBlurCapture={async () => {
+                    const val = form.data.cliente_descricao.trim();
+                    if (val.length < 3) { setSugestao(null); return; }
+                    try {
+                      const r = await fetch(`/financeiro/unificado/sugerir-valor?contraparte=${encodeURIComponent(val)}&tipo=${tipo}`, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                      });
+                      if (! r.ok) return;
+                      const data: ValorSugerido = await r.json();
+                      if (data.count > 0) setSugestao(data);
+                    } catch { /* silent */ }
+                  }}
                 >
-                  usar último
-                </button>
-              </p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label htmlFor="cr-valor" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-                Valor (R$)
-              </label>
-              <Input
-                id="cr-valor"
-                type="number"
-                step="0.01"
-                min="0.01"
-                value={form.data.valor_total || ''}
-                onChange={(e) => form.setData('valor_total', parseFloat(e.target.value) || 0)}
-                placeholder="0,00"
-              />
-              {form.errors.valor_total && (
-                <p className="text-[11px] text-destructive">{form.errors.valor_total}</p>
+                  <ClienteCombobox
+                    id="cr-desc"
+                    value={form.data.cliente_descricao}
+                    onChange={(text) => form.setData('cliente_descricao', text)}
+                    placeholder={tipo === 'receber' ? 'Ex.: João Silva · serviço de março' : 'Ex.: Papelaria XYZ · material de escritório'}
+                    autoFocus
+                  />
+                </div>
+              </FinCampo>
+              {/* PR I G5 — sugestão de valor baseada em histórico contraparte.
+                  QA 2026-12-10: só a EXIBIÇÃO passou a pt-BR (antes saía com ponto decimal e sem milhar);
+                  o "usar o último valor" grava o mesmo número de antes. */}
+              {sugestao && sugestao.ultimo_valor !== null && (
+                <p role="status" className="-mt-2 text-[11px] text-muted-foreground">
+                  Já houve {sugestao.count} lançamento{sugestao.count > 1 ? 's' : ''} com esse nome ·
+                  último <b>{brl(sugestao.ultimo_valor)}</b> ·
+                  média <b>{sugestao.media_valor != null ? brl(sugestao.media_valor) : '—'}</b>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    className="ml-1 h-6 px-1 text-[11px]"
+                    onClick={() => form.setData('valor_total', sugestao.ultimo_valor ?? 0)}
+                  >
+                    Usar o último valor
+                  </Button>
+                </p>
               )}
-            </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="cr-venc" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-                Vencimento
-              </label>
-              <Input
-                id="cr-venc"
-                type="date"
-                value={form.data.vencimento}
-                onChange={(e) => form.setData('vencimento', e.target.value)}
-              />
-              {form.errors.vencimento && (
-                <p className="text-[11px] text-destructive">{form.errors.vencimento}</p>
-              )}
-            </div>
-          </div>
+              <Grid cols={2} gap={3}>
+                <FinCampo id="cr-valor" label="Valor (R$)" required error={errors.valor_total}>
+                  <Input
+                    id="cr-valor"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    inputMode="decimal"
+                    value={form.data.valor_total || ''}
+                    onChange={(e) => form.setData('valor_total', parseFloat(e.target.value) || 0)}
+                    placeholder="0,00"
+                  />
+                </FinCampo>
 
-          <div className="space-y-1.5">
-            <label htmlFor="cr-cat" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Categoria
-            </label>
-            <Select
-              value={form.data.categoria_id === '' ? '__none__' : String(form.data.categoria_id)}
-              onValueChange={(v) => form.setData('categoria_id', (v === '__none__' ? '' : v) as unknown as number | '')}
-            >
-              <SelectTrigger id="cr-cat" aria-label="Categoria">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">(Sem categoria)</SelectItem>
-                {categorias.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {form.errors.categoria_id && (
-              <p className="text-[11px] text-destructive">{form.errors.categoria_id}</p>
-            )}
-          </div>
+                <FinCampo id="cr-venc" label="Vencimento" required error={errors.vencimento}>
+                  <Input
+                    id="cr-venc"
+                    type="date"
+                    value={form.data.vencimento}
+                    onChange={(e) => form.setData('vencimento', e.target.value)}
+                  />
+                </FinCampo>
+              </Grid>
 
-          <div className="space-y-1.5">
-            <label htmlFor="cr-forma" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Forma de pagamento
-            </label>
-            <Select
-              value={form.data.forma_pagamento || '__none__'}
-              onValueChange={(v) => form.setData('forma_pagamento', v === '__none__' ? '' : v)}
-            >
-              <SelectTrigger id="cr-forma" aria-label="Forma de pagamento">
-                <SelectValue placeholder="— a definir —" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">— a definir —</SelectItem>
-                {FORMA_PAGAMENTO_OPCOES.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {form.errors.forma_pagamento && (
-              <p className="text-[11px] text-destructive">{form.errors.forma_pagamento}</p>
-            )}
-          </div>
+              <FinCampo id="cr-cat" label="Categoria" error={errors.categoria_id}>
+                <Select
+                  value={form.data.categoria_id === '' ? '__none__' : String(form.data.categoria_id)}
+                  onValueChange={(v) => form.setData('categoria_id', (v === '__none__' ? '' : v) as unknown as number | '')}
+                >
+                  <SelectTrigger id="cr-cat">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Sem categoria</SelectItem>
+                    {categorias.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FinCampo>
 
-          <div className="space-y-1.5">
-            <label htmlFor="cr-plano" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Plano de contas
-            </label>
-            <PlanoContaCombobox
-              id="cr-plano"
-              planos={planos}
-              kind={kind}
-              value={form.data.plano_conta_id}
-              onChange={(id) => form.setData('plano_conta_id', id)}
-              placeholder={tipo === 'receber' ? 'Receita ou ativo' : 'Despesa, custo ou passivo'}
-            />
-            <p className="text-[11px] text-muted-foreground">
-              Opcional. Se vazio, BackfillPlanoContaCommand atribui &quot;(a classificar)&quot; depois.
-            </p>
-            {form.errors.plano_conta_id && (
-              <p className="text-[11px] text-destructive">{form.errors.plano_conta_id}</p>
-            )}
-          </div>
+              <FinCampo id="cr-forma" label="Forma de pagamento" error={errors.forma_pagamento}>
+                <Select
+                  value={form.data.forma_pagamento || '__none__'}
+                  onValueChange={(v) => form.setData('forma_pagamento', v === '__none__' ? '' : v)}
+                >
+                  <SelectTrigger id="cr-forma">
+                    <SelectValue placeholder="A definir" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">A definir</SelectItem>
+                    {FORMA_PAGAMENTO_OPCOES.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FinCampo>
 
-          <div className="space-y-1.5">
-            <label htmlFor="cr-obs" className="text-[11px] uppercase tracking-widest text-muted-foreground font-medium">
-              Observações
-            </label>
-            <textarea
-              id="cr-obs"
-              value={form.data.observacoes}
-              onChange={(e) => form.setData('observacoes', e.target.value)}
-              maxLength={2000}
-              rows={3}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-[13px] resize-none"
-              placeholder="Notas internas (opcional)…"
-            />
-            {form.errors.observacoes && (
-              <p className="text-[11px] text-destructive">{form.errors.observacoes}</p>
-            )}
-          </div>
+              <FinCampo
+                id="cr-plano"
+                label="Plano de contas"
+                error={errors.plano_conta_id}
+                hint="Opcional. Sem plano, o título entra como “a classificar” e você classifica depois."
+              >
+                <PlanoContaCombobox
+                  id="cr-plano"
+                  planos={planos}
+                  kind={kind}
+                  value={form.data.plano_conta_id}
+                  onChange={(id) => form.setData('plano_conta_id', id)}
+                  placeholder={tipo === 'receber' ? 'Receita ou ativo' : 'Despesa, custo ou passivo'}
+                />
+              </FinCampo>
 
-          <div className="flex gap-2 pt-3 border-t border-border mt-auto">
-            <Button
-              type="submit"
-              disabled={form.processing}
-              style={{ backgroundColor: `oklch(0.55 0.15 ${accentHue})`, color: 'oklch(0.99 0 0)' }}
-            >
-              {form.processing ? 'Salvando…' : `Criar ${tipo === 'receber' ? 'recebimento' : 'pagamento'}`}
-            </Button>
-            <Button type="button" variant="outline" onClick={onClose} disabled={form.processing}>
-              Cancelar
-            </Button>
-          </div>
-        </form>
+              <FinCampo id="cr-obs" label="Observações" error={errors.observacoes}>
+                <Textarea
+                  id="cr-obs"
+                  value={form.data.observacoes}
+                  onChange={(e) => form.setData('observacoes', e.target.value)}
+                  maxLength={2000}
+                  rows={3}
+                  className="resize-none"
+                  placeholder="Anotações internas (opcional)"
+                />
+              </FinCampo>
+            </Stack>
+
+            <Inline gap={2} justify="end" className="border-t border-border px-5 py-3">
+              <Button type="button" variant="outline" onClick={onClose} disabled={form.processing}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={form.processing}>
+                {form.processing && <Loader2 className="animate-spin" aria-hidden />}
+                {form.processing ? 'Salvando…' : `Criar ${tipo === 'receber' ? 'conta a receber' : 'conta a pagar'}`}
+              </Button>
+            </Inline>
+          </form>
+        </Stack>
       </SheetContent>
     </Sheet>
   );

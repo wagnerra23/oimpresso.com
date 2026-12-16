@@ -11,6 +11,7 @@ use Modules\Ponto\Entities\ApuracaoDia;
 use Modules\Ponto\Entities\Colaborador;
 use Modules\Ponto\Entities\Intercorrencia;
 use Modules\Ponto\Entities\Marcacao;
+use Modules\Ponto\Services\ParametrosDaEmpresa;
 
 /**
  * Serviço de apuração diária.
@@ -189,8 +190,8 @@ class ApuracaoService
             return;
         }
 
-        $toleranciaMinutos = (int) config('pontowr2.clt.tolerancia_minutos_por_marcacao', 5);
-        $toleranciaMaxDia  = (int) config('pontowr2.clt.tolerancia_maxima_diaria_minutos', 10);
+        $toleranciaMinutos = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.tolerancia_minutos_por_marcacao', 5);
+        $toleranciaMaxDia  = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.tolerancia_maxima_diaria_minutos', 10);
 
         $prevista = Carbon::parse($a->data->toDateString() . ' ' . $a->prevista_entrada);
         $real     = Carbon::parse($a->data->toDateString() . ' ' . $a->realizada_entrada);
@@ -228,7 +229,7 @@ class ApuracaoService
      */
     public function aplicarRegraIntrajornada(ApuracaoDia $a)
     {
-        $minimoMinutos = (int) config('pontowr2.clt.intrajornada_minima_minutos', 60);
+        $minimoMinutos = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.intrajornada_minima_minutos', 60);
 
         if ($a->realizada_trabalhada_minutos > 360 &&
             $a->realizada_intrajornada_minutos < $minimoMinutos) {
@@ -243,7 +244,7 @@ class ApuracaoService
      */
     public function aplicarRegraInterjornada(ApuracaoDia $a, Colaborador $c, Carbon $data)
     {
-        $minimoHoras = (int) config('pontowr2.clt.interjornada_minima_horas', 11);
+        $minimoHoras = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.interjornada_minima_horas', 11);
 
         $ultimaSaidaOntem = Marcacao::where('colaborador_config_id', $c->id)
             ->whereDate('momento', $data->copy()->subDay())
@@ -303,7 +304,7 @@ class ApuracaoService
         $a->he_diurna_minutos  = (int) $divisao['diurno_minutos'];
         $a->he_noturna_minutos = (int) $divisao['noturno_minutos'];
 
-        $limiteHeHoras = (int) config('pontowr2.clt.limite_he_diaria_horas', 2);
+        $limiteHeHoras = (int) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'clt.limite_he_diaria_horas', 2);
         if ($excedente > $limiteHeHoras * 60) {
             $this->addDivergencia($a, 'he_acima_limite',
                 "Hora extra de " . intdiv($excedente, 60) . "h excede limite diário de {$limiteHeHoras}h (Art. 59 CLT).");
@@ -423,11 +424,11 @@ class ApuracaoService
             return;
         }
 
-        $multCredito = (float) config('pontowr2.banco_horas.multiplicador_credito', 1.0);
+        $multCredito = (float) app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'banco_horas.multiplicador_credito', 1.0);
 
         // Crédito: HE convertida em BH (diurna + noturna se config permitir)
         $heTotal = $a->he_diurna_minutos + $a->he_noturna_minutos;
-        if ($heTotal > 0 && config('pontowr2.banco_horas.converter_he_em_bh_default', true)) {
+        if ($heTotal > 0 && app(ParametrosDaEmpresa::class)->valor((int) $a->business_id, 'banco_horas.converter_he_em_bh_default', true)) {
             $a->banco_horas_credito_minutos = (int) round($heTotal * $multCredito);
         }
 

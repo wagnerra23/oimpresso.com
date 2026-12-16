@@ -5,8 +5,16 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-10"
 ---
+
+> ⚠️ **2026-12-10, segundo toque (G-6) — mudou comportamento.** A faixa "reconectar" some quando o canal volta (UC-CXU-25, novo)
+> e a lista de conversas rola dentro da coluna (UC-CXU-26, novo). Executados: UC-CXU-25 (vitest local 4 passed; CT 100 MySQL 3 passed)
+> e a guarda do UC-CXU-26 (vitest local). Os UCs anteriores não foram reexecutados.
+
+> ⚠️ **`last_run` 2026-10-27 → 2026-12-10 (G-6) — mudou comportamento.** A troca de conversa passa a cancelar as recargas
+> automáticas em voo e a segurar o polling/Centrifugo até terminar (UC-CXU-24, novo); a conversa clicada fica destacada na hora.
+> Só o UC-CXU-24 foi executado (vitest local, 3 passed; os dois mutantes da guarda deixam o teste vermelho).
 
 > ℹ️ **`last_run` 2026-10-26 → 2026-10-27 (G-6).** O toque em `Index.tsx` é o do [#9863](https://github.com/wagnerra23/oimpresso.com/pull/9863)
 > ("Salvar e disparar" + cancelar campanha), mergeado com data de commit 2026-10-27 — o comportamento é o do UC-CXU-19, que nasceu
@@ -243,6 +251,33 @@ last_run: "2026-10-27"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/RecebimentoOmnicanalContratoTest.php` — os 5 casos `UC-CXU-20 · US-WA-329 · …` (lane MySQL `whatsapp-pest.yml`, tenant 98 × 99).
 - **Regressão que defende:** criar caixa paralela por canal (ADR 0135 descartou tabelas por canal) e o vazamento de e-mail entre empresas pelo `provider_message_id` único no banco inteiro.
 - **Status: ⬜** — CT 100 fora do ar em 2026-10-27; o veredito vem da lane MySQL do CI.
+
+---
+
+## UC-CXU-24 · Trocar de conversa não é desfeito pela atualização automática
+- **Persona:** atendente com a fila cheia, clicando de um cliente para o outro.
+- **Aceite:** Dado uma atualização automática (polling 5s ou Centrifugo) em voo · Quando clico em outra conversa · Então essa atualização é cancelada, nenhuma nova sai até a conversa clicada abrir, e a tela fica na conversa clicada; Dado que clico numa segunda conversa antes da primeira abrir · Então a atualização automática continua segurada até a segunda abrir.
+- **Teste:** `tests/js/caixa-unificada-troca-conversa.test.ts` — `UC-CXU-24 · troca interrompida por outra não libera o polling no meio da segunda` (+ os 2 casos irmãos do arquivo).
+- **Regressão que defende:** queixa [W] 2026-12-10 ("fica carregando e atualiza por completo"). Medido em produção (biz=1): clique em t=0, conversa nova aberta em 1296ms e devolvida à anterior em 1374ms, porque o `router.reload` do Inertia 3 é assíncrono e, na mesma página, não é cancelado pela troca.
+- **Status: 🧪** — vitest local 2026-12-10: 3 passed; sem o `cancelAll` ou sem a checagem de troca mais recente, 1 failed.
+
+---
+
+## UC-CXU-25 · A faixa "reconectar" some quando o canal volta, sem recarregar a página
+- **Persona:** atendente que viu "WhatsApp · Jana está fora do ar" no topo da lista e re-pareou pelo QR.
+- **Aceite:** Dado um canal na faixa · Quando o modal Reconectar vê a sessão ativa (o `connect` responde "já pareado" ou o `status` passa a `connected`) · Então o canal sai da faixa na hora, a tela recarrega `unhealthyChannels` e o modal fecha sozinho em 1,5s; Dado QR ainda pendente · Então a faixa continua e nada é recarregado; Dado que o `status` diz `connected` para um canal `active` marcado como caído · Então o canal volta a `healthy` no banco (o de outra empresa dá 404 e não é tocado).
+- **Teste:** `tests/js/caixa-unificada-faixa-reconectar.test.tsx` — os 4 casos `UC-CXU-25 · …`; `Modules/Whatsapp/Tests/Feature/ChannelStatusConvergeSaudeContratoTest.php` — os 3 casos `UC-CXU-25 · …` (lane MySQL `whatsapp-pest.yml`, tenant 98 × 99).
+- **Regressão que defende:** queixa [W] 2026-12-10 (produção, canal 12): o modal fechou e a faixa fixa ficou. O `connect` respondeu "já pareado" (o banco já dizia `paired`/`healthy` às 15:08) e o modal nunca recarregou a prop; e o `status` só gravava `healthy` em canal que não estava `active`.
+- **Status: 🧪** — vitest local 2026-12-10: 4 passed; sem o aviso e a recarga do modal, 1 failed. CT 100 MySQL 2026-12-10: 3 passed (6 assertions); com o controller antigo, 1 failed (`disconnected` em vez de `healthy`).
+
+---
+
+## UC-CXU-26 · A lista de conversas rola dentro da própria coluna
+- **Persona:** atendente com mais conversas do que cabem na altura da janela (monitor de 1280px).
+- **Aceite:** Dado mais conversas do que cabem · Quando a Caixa abre · Então a coluna de conversas tem a altura da área da Caixa e a lista mostra barra de rolagem; a página não cresce.
+- **Teste:** `tests/js/caixa-unificada-faixa-reconectar.test.tsx` — `UC-CXU-26 · a coluna de conversas tem altura própria` (guarda de classe: o jsdom não faz layout). A prova de layout é a medição abaixo.
+- **Regressão que defende:** queixa [W] 2026-12-10 ("cadê a barra de rolagem nos contatos"). A coluna é filha de um wrapper `block` do grid, então sem altura própria crescia com o conteúdo e o grid (`overflow:hidden`) cortava, sem barra.
+- **Status: 🧪** — medido em produção (biz=1, Chrome, sonda de computed style): sem `h-full` a lista tinha 2878px visíveis de 2878px (sem rolagem); com `h-full` aplicado no navegador, 803 de 2878px e barra de 10px. Medição pós-deploy pendente.
 
 ---
 

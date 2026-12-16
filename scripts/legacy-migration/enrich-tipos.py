@@ -124,12 +124,18 @@ def main() -> int:
     print(f"  Target / dry-run : {args.target} / {args.dry_run}")
 
     # 1) Lê PESSOAS Firebird → dict por CODIGO
-    flagsel = ", ".join(f"IS_{c}" for c in ALL_CODES)
     print("\n[1/4] Lendo flags IS_* de PESSOAS Firebird...")
     pessoas: dict[str, dict] = {}
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb:
         cur = fb.cursor()
-        cur.execute(f"SELECT CODIGO, {flagsel} FROM PESSOAS")
+        # Cada versão do Delphi tem um conjunto de papéis; a coluna que falta conta como "não".
+        cur.execute("SELECT FIRST 1 * FROM PESSOAS")
+        existentes = {d[0] for d in cur.description}
+        flags = [f"IS_{c}" for c in ALL_CODES if f"IS_{c}" in existentes]
+        if not flags:
+            print("[ERRO] PESSOAS não tem nenhuma coluna IS_*: tipo do contato não alterado", file=sys.stderr)
+            return 4
+        cur.execute(f"SELECT CODIGO, {', '.join(flags)} FROM PESSOAS")
         cols = [d[0] for d in cur.description]
         for r in cur:
             d = dict(zip(cols, r))

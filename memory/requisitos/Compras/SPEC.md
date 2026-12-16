@@ -369,6 +369,8 @@ Como user, quero registrar recebimento parcial (qty recebida por linha diferente
 - [x] Por linha do pedido: Pedido / Já recebido / A receber, só de pedidos da empresa
 - [x] O que falta fica no pedido: 4 de 10 deixa o pedido `partial`, mais 6 deixa `completed`, e o estoque vai 0 → 4 → 10 pelos dois caminhos
 - ~~Autosave do check-in em progresso~~ — fora do escopo (decisão abaixo)
+- [x] Onda E parte 3 (2026-12-14): a lista de pedidos mostra a entrega prometida e o selo "Atrasado N dias" (pedido aberto, entrega prometida antes de hoje e item por chegar; régua única `app/Services/Purchase/PedidosAtrasados.php`, a mesma da `CompraAtrasadaFonte` do gerente), o KPI e o filtro "Só atrasados", e o botão "Receber" (com `purchase.create`) que abre `/purchases/create?pedido={id}` já com o fornecedor, a filial e as linhas que faltam (prop `pedido_inicial`; só pedido aberto da empresa, com fornecedor, em local permitido). UC-PEDC-15 e UC-PURCRE-20.
+- [x] Onda E parte 3 (2026-12-14): o cartão do gerente "Cobrar o fornecedor da entrega" aparece no topo da lista de pedidos (`GET /purchase-order/cartoes-do-gerente`, com `purchase_order.view_all`/`view_own`) e no cockpit `/compras` (`GET /compras/cartoes-do-gerente`, com `compras.view`), só para o dono e só da empresa da sessão. UC-PEDC-12 a 14 e UC-CMP-14.
 
 **Refs:** CAPTERRA C03 ❌. Líderes: Lightspeed/Shopify/Zoho.
 
@@ -659,6 +661,7 @@ Como comprador, quero ver numa lista só quanto falta de cada insumo somando tod
 - [x] Pedir até = data em que a OS precisa − prazo do fornecedor
 - [x] O que não precisa de compra não aparece
 - [x] Tier 0: insumo e prazo de outra empresa não entram
+- [x] Onda E parte 3 (2026-12-14): cada linha da necessidade tem "Comprar" (com `purchase.create`), que abre `/purchases/create?produto={id}` com o insumo; no topo da tela de requisições aparece o cartão do gerente do estoque mínimo, "Fazer o rascunho de compra dos itens que faltam" (`GET /purchase-requisition/cartoes-do-gerente`, com `purchase_requisition.view_all`/`view_own`). UC-REQC-09 e UC-REQC-10.
 
 - Origem: lacunas de 2026-10-25 (P1 Compras). Ordem MRP → cotação → qualidade e desenho ancorado no DS e no padrão de tela: **decisão coordenação 2026-10-26**.
 - Reaproveita a falta de material por OS (`Modules/Producao/Services/FaltaDeMaterialDaOs.php`) e o estoque mínimo que já vira requisição (US-COM-027, `RequisicaoEstoqueMinimoService`). Não cria um segundo cálculo de falta.
@@ -789,6 +792,22 @@ Como dono de uma empresa, quero que a compra feita a partir de um pedido de comp
 - [x] Pedido de outra empresa em `purchase_order_ids` = 422, pedido alheio intacto
 - [x] Linha de pedido de outra empresa = 422, `po_quantity_purchased` alheio intacto
 - [x] Pedido da própria empresa segue recebendo: 4 de 10 deixa o pedido `partial` (controle positivo)
+
+### US-COM-035 · Marca "a conferir" na compra do Delphi ligada ao produto errado — **P1**
+
+> owner: maiara · priority: p1 · estimate: 4h · status: todo · type: story
+> blocked_by: —
+
+Regra 4 da decisão aceita `memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md` (#12388).
+
+**Implementado em:** _pendente_ — US aberta: o importador de compras do Delphi (#12500) traz a nota como está, mas a tabela `compras_produto_fornecedor` ainda não tem a marca "a conferir".
+
+- A tabela `compras_produto_fornecedor` (e o item de compra importado) ganha a marca "a conferir", com quem conferiu e quando.
+- O importador de compras (`scripts/legacy-migration`, NF_ENTRADA, #12500) grava a marca quando a descrição da nota não bate com o produto ligado (604 itens no cliente A; amostra 44/45 errados).
+- O selo "a conferir" aparece no item da compra e no cadastro do produto; conferir em um lugar some do outro.
+- Trocar o produto da compra mostra antes→depois de custo e estoque e só grava com confirmação (regra mestre de valor/estoque).
+- Recarga do importador não desfaz o que alguém conferiu.
+- Teste: marca gravada no tenant 98, invisível em outra empresa; recarga preserva a conferência.
 
 ### 9.1 Seguradas (feature-wish ADR 0105 — NÃO no backlog ativo)
 

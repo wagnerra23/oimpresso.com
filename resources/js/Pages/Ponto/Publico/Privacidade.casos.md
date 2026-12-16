@@ -4,7 +4,7 @@ irmaos: Privacidade.charter.md (lei) · Privacidade.tsx (código) · Modules/Pon
 tecnica: Caso de uso = o que a loja e o colaborador precisam ver + critério de aceite verificável (Dado/Quando/Então)
 por_que: a loja reprova o app sem URL de privacidade estável, e o texto não pode prometer o que a lei proíbe
 owner: wagner
-last_run: "2026-10-01"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Ponto/Publico/Privacidade (`/privacidade/ponto`)
@@ -39,3 +39,5 @@ last_run: "2026-10-01"
 ## UC-PRIV-04 · Não grava nada em GET · `must`
 - **Aceite:** Dado um visitante · Quando abre a página · Então nenhuma tabela `ponto_*` muda de contagem.
 - **Status:** 🧪
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — sumário com âncoras e foco visível nos links (texto jurídico intocado). Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

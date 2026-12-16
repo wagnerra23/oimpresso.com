@@ -364,6 +364,38 @@ class AppServiceProvider extends ServiceProvider
         // Projetos e emendas da Captação vistos pela associação (D5 · ADR 0485): a Captação registra
         // a implementação real; sem ela, a associação não mostra projeto nem emenda.
         $this->app->bindIf(\App\Contracts\Rede\ProjetosDaCaptacao::class, \App\Contracts\Rede\Nulo\SemProjetosDaCaptacao::class);
+        // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
+        // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
+        $this->app->bindIf(\App\Contracts\Motor\TelaDoDono::class, \App\Contracts\Motor\Nulo\SemTelaDoDono::class);
+        // Trabalhos longos do mês para Ajustes › Plano da Jana (UC-JUNICA-49): sem a Forja, nenhum.
+        $this->app->bindIf(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \App\Contracts\Motor\Nulo\SemTrabalhosLongosDoMes::class);
+        $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
+        // Orçamento pela conversa (RUNBOOK-tela-unica, etapa 7): a Forja monta o cartão; sem ela, ninguém pede.
+        $this->app->bindIf(\App\Contracts\Motor\OrcamentoNaConversa::class, \App\Contracts\Motor\Nulo\SemOrcamentoNaConversa::class);
+        // Memória única do dono (UC-MEM-11): a conversa da Jana lê o que ele disse e guarda como
+        // palpite o que deduzir. Sem implementação, a Jana segue só com a memória dela.
+        $this->app->bindIf(\App\Contracts\Motor\MemoriaDoDono::class, \App\Contracts\Motor\Nulo\SemMemoriaDoDono::class);
+        // Um histórico só (UC-MOTOR-417): a Jana guarda o que o dono pergunta na tela do motor.
+        $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
+        // ADR 0501: o cliente, a venda e o produto, que são do núcleo, abrem ao lado da conversa da Jana.
+        $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // UC-JUNICA-31: a venda pedida na conversa da Jana abre ao lado (a busca é a da lista de Pedidos).
+        $this->app->tag([\App\Services\Jana\VendaEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-31: o cliente pedido na conversa da Jana abre ao lado (pelo nome, com "só os próprios").
+        $this->app->tag([\App\Services\Jana\ClienteEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-31: o produto pedido na conversa da Jana abre ao lado (pelo código ou pelo nome).
+        $this->app->tag([\App\Services\Jana\ProdutoEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
+        // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
+        // gaveta não mostra nem um nem outro.
+        $this->app->bindIf(\App\Contracts\Producao\ProducaoDaVenda::class, \App\Contracts\Producao\Nulo\SemProducaoDaVenda::class);
+        $this->app->bindIf(\App\Contracts\Motor\CartoesDoTrabalho::class, \App\Contracts\Motor\Nulo\SemCartoesDoTrabalho::class);
+        // Rascunhos do gerente para a tela dona (US-FORJA-014, onda D): proposta de preço do orçamento e
+        // do produto, lista de ligação. Só leitura; a Forja registra a real, sem ela nenhum rascunho.
+        $this->app->bindIf(\App\Contracts\Motor\RascunhosDoGerente::class, \App\Contracts\Motor\Nulo\SemRascunhosDoGerente::class);
+        // Mensagem do motor a FUNCIONÁRIO, depois da aprovação do dono no cartão (US-FORJA-014, onda B):
+        // o Whatsapp registra o canal de verdade; sem ele, só fica no log e nada sai.
+        $this->app->bindIf(\App\Contracts\Atendimento\AvisaFuncionarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SoRegistraAvisoAoFuncionario::class);
     }
 
     /**

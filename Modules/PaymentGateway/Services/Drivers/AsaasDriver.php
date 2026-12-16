@@ -349,7 +349,7 @@ class AsaasDriver implements PaymentDriverContract
             );
         }
         if (empty($cred->config_json['api_key'])) {
-            throw new CredentialMisconfiguredException('Asaas credential precisa api_key em config_json');
+            throw new CredentialMisconfiguredException('Falta a chave de acesso (API) do Asaas no cadastro em Configurações › Gateways de pagamento. Complete o cadastro lá e tente de novo.');
         }
     }
 

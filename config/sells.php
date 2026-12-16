@@ -38,13 +38,45 @@ return [
          * Default Brain A barato (gpt-4o-mini ~$0.0003/call).
          * Brain B (gpt-4o) sob demanda — ~10x mais caro, só pra suggest crítico.
          */
-        'model' => env('SELLS_AI_MODEL', 'gpt-4o-mini'),
+        'model' => env('SELLS_AI_MODEL', 'gpt-6-luna'),
 
         /*
          * Timeout em segundos pra cada chamada. laravel/ai default 60s,
          * mas pro drawer (UX síncrono) queremos resposta <8s ou fallback.
          */
         'timeout_seconds' => (int) env('SELLS_AI_TIMEOUT', 8),
+    ],
+
+    /*
+     * Onda 8 do roteiro Devolução V3.2 (Vendas › consignação). Desligada por padrão.
+     * Ligada: tela Vendas › Consignações (remessa ao revendedor e acerto), o filtro "Consignação" em
+     * Nova devolução e o acerto (o vendido vira venda; o que volta entra no estoque).
+     * `VENDAS_CONSIGNACAO_BIZ=1,7` liga só essas empresas (lista vazia = todas). Ligar para todas as
+     * empresas é a decisão 8 do roteiro (Wagner).
+     */
+    'consignacao' => [
+        'ligada' => (bool) env('VENDAS_CONSIGNACAO', false),
+        'business_ids' => array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) env('VENDAS_CONSIGNACAO_BIZ', ''))
+        ))),
+    ],
+
+    /*
+     * Onda 9 do roteiro Devolução V3.2 ("Não é devolução?"). Desligada por padrão.
+     * Ligada: Nova devolução (venda) e o registro da devolução de compra mostram o painel de desvios —
+     * garantia com troca de peça e as remessas e retornos (conserto, industrialização, demonstração,
+     * comodato/locação, consignação com nota), com os CFOPs e o caminho para o processo certo. Só
+     * informa: não grava, não mexe em estoque nem em valor (App\Domain\Devolucao\Services\DesviosDaDevolucao).
+     * `DEVOLUCAO_DESVIOS_BIZ=1,7` liga só essas empresas (lista vazia = todas). Ligar para todas as
+     * empresas é a decisão 8 do roteiro (Wagner).
+     */
+    'devolucao_desvios' => [
+        'ligada' => (bool) env('DEVOLUCAO_DESVIOS', false),
+        'business_ids' => array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) env('DEVOLUCAO_DESVIOS_BIZ', ''))
+        ))),
     ],
 
     'comissao' => [

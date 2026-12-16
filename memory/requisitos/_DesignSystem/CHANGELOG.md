@@ -9,6 +9,12 @@ next_review: "2026-09-06"
 
 > **Nota de backfill (2026-06-21):** as entradas **[0.6.15]–[0.7.3]** consolidam de uma vez o período **11→21/jun**, que ficou sem registro enquanto o changelog era atualizado à mão. Reconstruídas a partir dos PRs realmente mergeados (fonte: GitHub) — ~80 PRs de DS que tinham ficado invisíveis. O detalhe fino (Added/Changed por PR, "Não regrediu") pode ser enriquecido depois; o objetivo aqui é que **nenhum PR de DS fique fora do registro**.
 
+## [0.7.4] - 2026-12-10 · telas internas ocupam a largura disponível
+
+### Fixed
+- **Shell (`cockpit.css`)**: filho direto do `.main-body` com `mx-auto` passa a ter `width: 100%` (em `@layer base`). No flex em coluna a margem auto anulava o stretch e o wrapper `max-w-* mx-auto` ficava com a largura do conteúdo. Medido em `/financeiro/exportacao-contabil`: 1017px em qualquer largura, com scroll horizontal em 1280 e 1024. Depois: 1005px em 1280, 749px em 1024, sem scroll horizontal.
+- `Financeiro/Contabilidade`: sem o teto `max-w-6xl`, como no protótipo `financeiro-contabil-page.jsx` (largura toda, margem de 24px).
+
 ## [0.7.3] - 2026-06-21 · catracas visuais afinadas
 
 ### Changed

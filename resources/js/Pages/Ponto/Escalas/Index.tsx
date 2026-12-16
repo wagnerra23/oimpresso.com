@@ -157,9 +157,9 @@ export default function EscalasIndex({ escalas }: Props) {
                       }
                     />
                   ) : (
-                    <div className="overflow-x-auto">
+                    <div className="max-h-[70vh] overflow-auto">
                       <table className="w-full text-[13px]">
-                        <thead className="border-y border-border bg-muted/30 text-xs text-muted-foreground">
+                        <thead className="sticky top-0 z-[1] border-y border-border bg-muted text-xs text-muted-foreground">
                           <tr>
                             <th scope="col" className="w-[110px] px-3 py-2 text-left font-medium">Código</th>
                             <th scope="col" className="px-3 py-2 text-left font-medium">Nome</th>
@@ -198,7 +198,7 @@ export default function EscalasIndex({ escalas }: Props) {
                               <td className="px-3 py-2 text-right font-mono">
                                 <Inline gap={1} justify="end">
                                   <Button size="sm" variant="ghost" asChild>
-                                    <Link href={`/ponto/escalas/${e.id}/edit`} className="text-[13px]">Editar</Link>
+                                    <Link href={`/ponto/escalas/${e.id}/edit`} aria-label={`Editar escala ${e.nome}`} className="text-[13px]">Editar</Link>
                                   </Button>
                                   {/* D-ESC-DESTROY ([W] 2026-09-14): entra na UI, mas INDISPONÍVEL com vínculo
                                       — "com o motivo escrito", porque botão desabilitado não recebe foco e o
@@ -244,6 +244,7 @@ export default function EscalasIndex({ escalas }: Props) {
                               size="sm"
                               className="h-7 min-w-8 px-2 text-xs"
                               disabled={!link.url}
+                              aria-current={link.active ? 'page' : undefined}
                               // D-14: partial reload — paginação só re-busca a página da lista
                               onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true, only: ['escalas'] })}
                             >
@@ -264,8 +265,8 @@ export default function EscalasIndex({ escalas }: Props) {
             <Alert role="note" className="border-info/25 bg-info/5">
               <Info aria-hidden />
               <AlertDescription>
-                A gestão detalhada de turnos por dia da semana (entrada, saída para almoço, retorno, saída) é
-                leitura aqui e edição em fase posterior — igual ao Blade de origem.
+                Os turnos por dia da semana (entrada, saída para almoço, retorno, saída) são editados na
+                tela de cada escala: abra a escala pelo nome.
               </AlertDescription>
             </Alert>
           </div>

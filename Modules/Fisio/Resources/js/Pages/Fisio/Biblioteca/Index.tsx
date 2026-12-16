@@ -19,6 +19,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { FieldError } from '@/Components/ui/field-state';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Textarea } from '@/Components/ui/textarea';
 import { MidiaCampo, MidiaPreview, type MidiaResumo } from '../_components/MidiaExercicio';
@@ -183,7 +185,7 @@ function Grade({ exercicios, filtros, facetas, podeEditar, onEditar }: {
                 <Badge variant="neutral">{legivel(e.type)}</Badge>
                 {e.equipment.map((q) => <Badge key={q} variant="success">{q === 'nenhum' ? 'sem material' : rotulo(facetas.equipamentos, q).toLowerCase()}</Badge>)}
                 {e.safety_notes.length > 0 && (
-                  <Badge variant="warning" title={e.safety_notes.join(' · ')}><TriangleAlert className="size-3" aria-hidden="true" /> atenção</Badge>
+                  <Badge variant="warning" title={e.safety_notes.join(' · ')}><TriangleAlert className="size-3" aria-hidden="true" /> atenção<span className="sr-only">: {e.safety_notes.join('; ')}</span></Badge>
                 )}
               </div>
               <details className="text-xs text-muted-foreground">
@@ -271,13 +273,30 @@ function FormularioExercicio({ editando, facetas, onClose }: { editando: Exercic
         placeholder={extra?.placeholder}
         value={form.data[id]}
         onChange={(e) => form.setData(id, e.target.value)}
+        aria-invalid={erros[id] ? true : undefined}
+        aria-describedby={erros[id] ? `fx-${id}-erro` : undefined}
       />
-      {erros[id] && <p className="text-xs text-destructive">{erros[id]}</p>}
+      <FieldError id={`fx-${id}-erro`}>{erros[id]}</FieldError>
     </div>
   );
 
+  // Fechar com algo digitado (Esc, clique fora, X) pede confirmação antes de descartar.
+  const { pedir, dialogo } = useConfirmarAcao();
+  const fechar = () => {
+    if (!form.isDirty) { onClose(); return; }
+    pedir({
+      titulo: 'Descartar o que foi digitado?',
+      descricao: 'O exercício ainda não foi salvo. Se fechar agora, o que você preencheu se perde.',
+      rotuloConfirmar: 'Descartar',
+      perigo: true,
+      onConfirmar: onClose,
+    });
+  };
+
   return (
-    <Sheet open onOpenChange={(aberto) => !aberto && onClose()}>
+    <>
+    {dialogo}
+    <Sheet open onOpenChange={(aberto) => !aberto && fechar()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <SheetHeader>
@@ -301,7 +320,7 @@ function FormularioExercicio({ editando, facetas, onClose }: { editando: Exercic
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="fx-steps">Passos (um por linha)</Label>
               <Textarea id="fx-steps" rows={4} value={form.data.steps} onChange={(e) => form.setData('steps', e.target.value)} />
-              {erros.steps && <p className="text-xs text-destructive">{erros.steps}</p>}
+              <FieldError>{erros.steps}</FieldError>
             </div>
             {campo('synonyms', 'Outros nomes (separados por vírgula)', { placeholder: 'ex.: elevação pélvica' })}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -313,11 +332,12 @@ function FormularioExercicio({ editando, facetas, onClose }: { editando: Exercic
             {editando && <MidiaCampo exercicioId={editando.id} nome={editando.name} midia={editando.midia} />}
           </div>
           <SheetFooter>
-            <Button type="submit" disabled={form.processing}>{editando ? 'Salvar' : 'Cadastrar exercício'}</Button>
+            <Button type="submit" disabled={form.processing}>{form.processing ? 'Salvando…' : editando ? 'Salvar' : 'Cadastrar exercício'}</Button>
           </SheetFooter>
         </form>
       </SheetContent>
     </Sheet>
+    </>
   );
 }
 
@@ -349,7 +369,7 @@ export default function BibliotecaIndex({ filtros, pode_editar, exercicios, regi
         <div className="flex flex-wrap items-center gap-2">
           <form onSubmit={buscar} className="relative min-w-0 max-w-sm flex-[1_1_260px]" role="search">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input aria-label="Buscar exercício pelo nome" style={{ paddingLeft: 30, height: 32 }} placeholder="Buscar por nome, região ou material" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Input aria-label="Buscar exercício pelo nome" type="search" className="h-8 pl-8" placeholder="Buscar por nome, região ou material" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
           <Deferred data="regioes" fallback={<Skeleton className="h-9 w-48" />}>
             {/* Região em chips (canvas Prescreve Pro · Biblioteca); mesmo filtro `region` de antes. */}

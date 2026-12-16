@@ -13,7 +13,7 @@ tier: B
 charter_version: 1
 ---
 
-# Page Charter — /financeiro/relatorios (DRAFT)
+# Page Charter — /financeiro/relatorios · "Resumo do período" (DRAFT)
 
 > **Status:** draft criado em 2026-07-11 no lote de cobertura de charters. Wagner aprova **Non-Goals + Anti-hooks** ANTES de virar `status: live`.
 >
@@ -24,17 +24,19 @@ charter_version: 1
 ---
 
 ## Mission
-Relatórios gerenciais read-only do Financeiro: Fluxo de Caixa projetado vs realizado (por semana) e Resumo do período (KPIs + alerta de vencidos), filtrados por intervalo de datas. Ajuda a operação a ler a posição de caixa; não movimenta nem recalcula nada. DRE saiu daqui em 2026-05-20 (tela dedicada `/financeiro/dre`, banner avisa).
+Tela **Resumo do período** (grupo Relatórios da navegação, ao lado de Fluxo de caixa e DRE — PR #12206), read-only: Previsto × realizado (fluxo de caixa por semana) e Posição e vencidos (KPIs do período + posição de hoje + alerta de vencidos), filtrados por intervalo de datas. Ajuda a operação a ler a posição de caixa; não movimenta nem recalcula nada. DRE saiu daqui em 2026-05-20 (tela dedicada `/financeiro/dre`, banner avisa).
 
 ---
 
 ## Goals — Features (faz)
-- Aba Fluxo: KPIs (projetado/realizado receber/pagar, saldos) + tabela semanal com barras de visualização proj/real.
-- Aba Resumo: KPIs a receber/pagar aberto + recebido/pago no período + saldos, e card de atenção a vencidos com links pro dashboard.
-- Filtro de período (de/até) + atalho "Últimos 4 meses", via partial reload (`only: ['filters','fluxo','resumo']`).
-- Export CSV do período/aba via `FinanceiroSubNav` overflow (`/financeiro/relatorios/export-csv`, abre em nova aba).
-- Banner que redireciona pra a DRE dedicada (`/financeiro/dre`).
-- Header canon `<PageHeader>` v3.8 + `FinanceiroSubNav`.
+- Aba **Previsto × realizado**: faixa `fin-stats` (herói = saldo realizado, com o previsto na linha de apoio, + 4 cartões de entradas/saídas previstas e realizadas) + tabela semanal com linha de Total, legenda e barras decorativas (`aria-hidden`; a tabela é a alternativa textual). Período sem movimento → estado vazio com saída.
+- Aba **Posição e vencidos**: herói = saldo do período (com o saldo em aberto hoje ao lado) + recebido/pago no período + a receber/a pagar hoje, e card de vencidos com link para `/financeiro/unificado` já filtrado (lente + só atrasados).
+- Abas com semântica WAI-ARIA (`tablist`/`tab`/`tabpanel`, setas/Home/End).
+- Filtro de período (de/até, Enter aplica) + atalho "Últimos 4 meses", via partial reload (`only: ['filters','fluxo','resumo']`), com estado "Atualizando…" e aviso de erro.
+- `fluxo` e `resumo` deferidos no Controller (`Inertia::defer`, grupo por prop) com esqueleto no painel.
+- Botão **Exportar CSV** visível no cabeçalho (`actions` do PageHeader → `/financeiro/relatorios/export-csv?tipo=<aba>`, abre em nova aba).
+- Aviso (Alert do DS, `role="note"`) que leva à DRE dedicada (`/financeiro/dre`).
+- Header canon `<PageHeader>` v3.8 + `FinanceiroAbas` (barra de abas em linha própria abaixo do título, via `below` do PageHeader; envolve o `FinanceiroSubNav`).
 
 ---
 

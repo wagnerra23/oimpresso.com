@@ -6,7 +6,8 @@
  * automaticamente, pré-preenche form Novo Título (a pagar).
  *
  * Fluxo UI:
- *   1. Upload (PNG/JPG/PDF max 5MB)
+ *   1. Upload (PNG/JPG max 5MB — PDF é recusado pelo BoletoOcrService; a gaveta só
+ *      oferece imagem desde a QA de 2026-12-10)
  *   2. Spinner OCR (~3-5s)
  *   3. Preview campos extraídos (editáveis pra correção)
  *   4. CTA "Cadastrar título" → POST /financeiro/unificado (store) com pré-preenchimento
@@ -15,9 +16,14 @@
  */
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { AlertCircle, Check, Loader2, ScanLine } from 'lucide-react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/Components/ui/sheet';
+import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
+import { Label } from '@/Components/ui/label';
+import { Grid, Inline, Stack } from '@/Components/layout';
+import { FinCampo } from './FinCampo';
 
 interface OcrExtracted {
   linha_digitavel: string;
@@ -45,7 +51,8 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
   const [phase, setPhase] = useState<'upload' | 'processing' | 'preview' | 'submitting'>('upload');
   const [error, setError] = useState<string | null>(null);
   const [extracted, setExtracted] = useState<OcrExtracted | null>(null);
-  const [costUsd, setCostUsd] = useState<number>(0);
+  // Custo da leitura (US$) segue chegando do servidor, mas não é mostrado: é jargão para quem lança a conta.
+  const [, setCostUsd] = useState<number>(0);
   const [fromCache, setFromCache] = useState<boolean>(false);
 
   // Campos editáveis pós-OCR.
@@ -151,161 +158,144 @@ export function FinOcrBoletoSheet({ open, onClose }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && handleClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto" data-contract="ocr-boleto">
-        <SheetHeader>
-          <SheetTitle className="text-xl font-semibold tracking-tight">
-            📷 Importar boleto via foto/PDF
+      <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-lg" data-contract="ocr-boleto">
+        {/* QA 2026-12-10: mesmo cabeçalho das outras gavetas de título (SheetHeader do DS +
+            SheetDescription ligada ao diálogo). Saíram o emoji do título e o nome do
+            fornecedor de IA — a Eliana precisa saber o que a tela faz, não com quê. */}
+        <SheetHeader className="border-b border-border px-5 pt-5 pb-3 pr-12">
+          <SheetTitle className="m-0 inline-flex items-center gap-2 text-base">
+            <ScanLine size={16} aria-hidden className="text-primary" />
+            Ler boleto pela foto
           </SheetTitle>
-          <p className="text-[13px] text-stone-500 leading-relaxed">
-            Cole ou tire foto do boleto recebido — sistema extrai linha digitável, valor,
-            vencimento e beneficiário automaticamente via IA (OpenAI Vision).
-          </p>
+          <SheetDescription className="text-[12px] leading-relaxed">
+            Envie a foto do boleto que você recebeu. O sistema lê a linha digitável, o valor, o
+            vencimento e o beneficiário; você confere antes de criar a conta a pagar.
+          </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-6 space-y-6">
+        <Stack gap={5} className="flex-1 overflow-y-auto p-5 text-[13px]">
           {error && (
-            <div className="text-[13px] text-destructive-fg bg-destructive-soft border border-destructive/20 rounded px-3 py-2">
-              {error}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle aria-hidden />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
           {phase === 'upload' && (
-            <div className="space-y-4">
-              <label className="block">
-                <span className="text-[13px] font-medium text-stone-700">
-                  Selecionar arquivo (PNG, JPG ou PDF · máx 5MB)
-                </span>
-                <input
-                  type="file"
-                  accept=".png,.jpg,.jpeg,.pdf"
-                  onChange={onFileChange}
-                  className="mt-2 block w-full text-[13px] text-stone-600
-                             file:mr-3 file:py-2 file:px-4 file:rounded-md file:border-0
-                             file:text-[13px] file:font-medium file:bg-stone-900 file:text-white
-                             hover:file:bg-stone-800 cursor-pointer"
-                />
-              </label>
-
-              <div className="text-[12px] text-stone-500 leading-relaxed border-t border-stone-100 pt-3">
-                💡 <strong>Dica:</strong> tire foto frontal nítida, sem cortes nas bordas.
-                PDF ainda não suportado nesta versão — converta para imagem (screenshot).
-              </div>
-            </div>
+            <Stack gap={3}>
+              <Label htmlFor="ocr-arquivo" className="cw-label">
+                Foto do boleto (PNG ou JPG, até 5 MB)
+              </Label>
+              <Input
+                id="ocr-arquivo"
+                type="file"
+                accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                onChange={onFileChange}
+                aria-describedby="ocr-arquivo-dica"
+                className="h-auto cursor-pointer py-1.5"
+              />
+              <p id="ocr-arquivo-dica" className="m-0 border-t border-border pt-3 text-[12px] leading-relaxed text-muted-foreground">
+                Dica: foto de frente, nítida e sem cortar as bordas. PDF ainda não é lido — tire um
+                print do boleto e envie a imagem.
+              </p>
+            </Stack>
           )}
 
           {phase === 'processing' && (
-            <div className="py-12 text-center space-y-3">
-              <div className="text-4xl animate-pulse">🔍</div>
-              <p className="text-[14px] font-medium text-stone-700">Analisando boleto...</p>
-              <p className="text-[12px] text-stone-500">
-                Identificando linha digitável e campos via IA. Demora ~3-5 segundos.
-              </p>
-            </div>
+            <Stack gap={2} align="center" role="status" aria-live="polite" className="py-12 text-center">
+              <Loader2 className="size-8 animate-spin text-primary" aria-hidden />
+              <p className="m-0 text-[14px] font-medium text-foreground">Lendo o boleto…</p>
+              <p className="m-0 text-[12px] text-muted-foreground">Leva uns 3 a 5 segundos.</p>
+            </Stack>
           )}
 
           {phase === 'preview' && extracted && (
-            <div className="space-y-4">
-              <div className="bg-success-soft border border-success/20 rounded px-3 py-2 text-[12px] text-success-fg">
-                ✓ Extração bem-sucedida {extracted.confidence != null && (
-                  <span className="ml-1 opacity-75">(confiança {Math.round(extracted.confidence * 100)}%)</span>
+            <Stack gap={4}>
+              <p role="status" className="m-0 rounded-md border border-success/20 bg-success-soft px-3 py-2 text-[12px] text-success-fg">
+                <Check className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
+                Boleto lido. Confira os campos antes de criar a conta.
+                {extracted.confidence != null && (
+                  <span className="ml-1 opacity-80">Certeza da leitura: {Math.round(extracted.confidence * 100)}%.</span>
                 )}
-                {fromCache && <span className="ml-2 italic opacity-75">· reaproveitado (mesmo arquivo)</span>}
-                {!fromCache && costUsd > 0 && (
-                  <span className="ml-2 opacity-60">· US$ {costUsd.toFixed(4)}</span>
-                )}
-              </div>
+                {fromCache && <span className="ml-1 opacity-80">Este arquivo já tinha sido lido antes.</span>}
+              </p>
 
-              <div className="space-y-3">
-                <div>
-                  <label className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">
-                    Linha digitável
-                  </label>
-                  <div className="font-mono text-[12px] text-stone-700 bg-stone-50 border border-stone-200 rounded px-2 py-1 mt-1 break-all">
-                    {extracted.linha_digitavel}
-                  </div>
-                </div>
+              <Stack gap={1}>
+                <span id="ocr-linha-rotulo" className="cw-label">Linha digitável</span>
+                <p aria-labelledby="ocr-linha-rotulo" className="m-0 break-all rounded-md border border-border bg-muted px-2 py-1 font-mono text-[12px] text-foreground">
+                  {extracted.linha_digitavel}
+                </p>
+              </Stack>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">
-                      Valor (R$)
-                    </label>
-                    <Input
-                      type="text"
-                      value={editValor}
-                      onChange={(e) => setEditValor(e.target.value)}
-                      placeholder="0,00"
-                      className="mt-1 text-[13px]"
-                    />
-                    {extracted.valor != null && (
-                      <div className="text-[10.5px] text-stone-500 mt-0.5">
-                        OCR detectou: {brl(extracted.valor)}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">
-                      Vencimento
-                    </label>
-                    <Input
-                      type="date"
-                      value={editVencimento}
-                      onChange={(e) => setEditVencimento(e.target.value)}
-                      className="mt-1 text-[13px]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">
-                    Beneficiário
-                  </label>
+              <Grid cols={2} gap={3}>
+                <FinCampo
+                  id="ocr-valor"
+                  label="Valor (R$)"
+                  hint={extracted.valor != null ? `Lido no boleto: ${brl(extracted.valor)}` : undefined}
+                >
                   <Input
+                    id="ocr-valor"
                     type="text"
-                    value={editContraparte}
-                    onChange={(e) => setEditContraparte(e.target.value)}
-                    placeholder="Nome do beneficiário"
-                    className="mt-1 text-[13px]"
+                    inputMode="decimal"
+                    value={editValor}
+                    onChange={(e) => setEditValor(e.target.value)}
+                    placeholder="0,00"
                   />
-                  {extracted.beneficiario_cnpj_masked && (
-                    <div className="text-[10.5px] text-stone-500 mt-0.5 font-mono">
-                      CNPJ: {extracted.beneficiario_cnpj_masked}
-                    </div>
-                  )}
-                </div>
+                </FinCampo>
 
-                <div>
-                  <label className="text-[11px] uppercase tracking-widest text-stone-500 font-medium">
-                    Descrição
-                  </label>
+                <FinCampo id="ocr-venc" label="Vencimento">
                   <Input
-                    type="text"
-                    value={editDescricao}
-                    onChange={(e) => setEditDescricao(e.target.value)}
-                    className="mt-1 text-[13px]"
+                    id="ocr-venc"
+                    type="date"
+                    value={editVencimento}
+                    onChange={(e) => setEditVencimento(e.target.value)}
                   />
-                </div>
-              </div>
+                </FinCampo>
+              </Grid>
 
-              <div className="flex gap-2 pt-3 border-t border-stone-100">
-                <Button variant="outline" onClick={reset} className="flex-1">
-                  Outro arquivo
-                </Button>
-                <Button onClick={handleSubmit} className="flex-1">
-                  Cadastrar título a pagar
-                </Button>
-              </div>
-            </div>
+              <FinCampo
+                id="ocr-benef"
+                label="Beneficiário"
+                hint={extracted.beneficiario_cnpj_masked ? <>CNPJ: <span className="font-mono">{extracted.beneficiario_cnpj_masked}</span></> : undefined}
+              >
+                <Input
+                  id="ocr-benef"
+                  type="text"
+                  value={editContraparte}
+                  onChange={(e) => setEditContraparte(e.target.value)}
+                  placeholder="Nome do beneficiário"
+                />
+              </FinCampo>
+
+              <FinCampo id="ocr-desc" label="Descrição">
+                <Input
+                  id="ocr-desc"
+                  type="text"
+                  value={editDescricao}
+                  onChange={(e) => setEditDescricao(e.target.value)}
+                />
+              </FinCampo>
+            </Stack>
           )}
 
           {phase === 'submitting' && (
-            <div className="py-12 text-center space-y-3">
-              <div className="text-4xl animate-pulse">💾</div>
-              <p className="text-[14px] font-medium text-stone-700">Cadastrando título...</p>
-            </div>
+            <Stack gap={2} align="center" role="status" aria-live="polite" className="py-12 text-center">
+              <Loader2 className="size-8 animate-spin text-primary" aria-hidden />
+              <p className="m-0 text-[14px] font-medium text-foreground">Criando a conta a pagar…</p>
+            </Stack>
           )}
-        </div>
+        </Stack>
+
+        {phase === 'preview' && extracted && (
+          <Inline gap={2} justify="end" className="border-t border-border px-5 py-3">
+            <Button type="button" variant="outline" onClick={reset}>
+              Enviar outra foto
+            </Button>
+            <Button type="button" onClick={handleSubmit}>
+              Criar conta a pagar
+            </Button>
+          </Inline>
+        )}
       </SheetContent>
     </Sheet>
   );

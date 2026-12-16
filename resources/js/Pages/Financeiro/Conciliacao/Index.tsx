@@ -10,7 +10,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { useForm, router, Deferred, Link } from '@inertiajs/react';
 import { type ReactNode, type FormEvent, useState } from 'react';
 import { Upload, Check, X, Search, Inbox, RotateCcw } from 'lucide-react';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import { Stack } from '@/Components/layout';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -177,9 +177,9 @@ function FinanceiroConciliacao({ linhas, stats, contas, filters, resumo }: Props
         title="Financeiro"
         suffix=" · Conciliação"
         subtitle={<>OFX bancário · importe o extrato, revise as sugestões de match com títulos abertos e aprove manualmente</>}
+        below={<FinanceiroAbas active="conciliacao" />}
       >
         <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          <FinanceiroSubNav active="conciliacao" hidePrimary />
           <PageHeaderPrimary
             label="Novo título"
             onClick={() => router.visit('/financeiro/unificado/novo')}

@@ -43,10 +43,15 @@ class SellsFinalTotalAuditCommand extends Command
      *   php artisan sells:final-total-audit --business=4 --since=2026-05-01
      *   php artisan sells:final-total-audit --business=4 --apply --transaction=69293
      *   php artisan sells:final-total-audit --business=4 --mode=times-ten --apply --transaction=69300
+     *   php artisan sells:final-total-audit --business=4 --mode=tres-casas --since=2026-11-01   (só lista)
+     *
+     *   tres-casas  : linha gravada pela Venda V3 com número de 3 casas lido como milhar (1,125 → 1125;
+     *                 conserto do num_uf, UC-V423). A linha não bate com o total da venda e bate se o
+     *                 campo suspeito for dividido por 1000. Só lista: sem --apply.
      */
     protected $signature = 'sells:final-total-audit
         {--business= : ID do business (OBRIGATÓRIO — Tier 0 ADR 0093 scope)}
-        {--mode=final-total : final-total | times-ten}
+        {--mode=final-total : final-total | times-ten | tres-casas}
         {--since= : Data ISO (YYYY-MM-DD) a partir de quando auditar (default: últimos 30d)}
         {--ratio=5 : Razão final_total / esperado considerada suspeita (default 5x, só mode=final-total)}
         {--apply : Aplica correção (default DRY-RUN). Exige --transaction.}
@@ -64,14 +69,25 @@ class SellsFinalTotalAuditCommand extends Command
         }
 
         $mode = (string) $this->option('mode');
-        if (! in_array($mode, ['final-total', 'times-ten'], true)) {
-            $this->error("--mode inválido. Aceita: 'final-total', 'times-ten'. Recebido: '{$mode}'.");
+        if (! in_array($mode, ['final-total', 'times-ten', 'tres-casas'], true)) {
+            $this->error("--mode inválido. Aceita: 'final-total', 'times-ten', 'tres-casas'. Recebido: '{$mode}'.");
 
             return self::FAILURE;
         }
 
         $since = $this->option('since') ?: now()->subDays(30)->format('Y-m-d');
         $ratio = (float) ($this->option('ratio') ?: 5);
+
+        if ($mode === 'tres-casas') {
+            if ($this->option('apply')) {
+                // UC-V423: só lista. Corrigir linha gravada espera o sim do [W] em cima desta lista (REGRA MESTRE).
+                $this->error('--mode=tres-casas só lista (DRY-RUN). A correção espera a decisão do dono sobre a lista.');
+
+                return self::FAILURE;
+            }
+
+            return $this->runDryRunTresCasas($business, $since);
+        }
 
         if (! $this->option('apply')) {
             return $mode === 'times-ten'
@@ -475,5 +491,170 @@ class SellsFinalTotalAuditCommand extends Command
         $this->warn('Lembre de revisar transaction_payments + payment_status + commission manualmente — não foram tocados.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * UC-V423 · lista as linhas que o num_uf gravou mil vezes maiores (só leitura).
+     */
+    private function runDryRunTresCasas(int $business, string $since): int
+    {
+        $this->info("DRY-RUN tres-casas — business={$business}, since={$since} (só leitura)");
+        $this->line('');
+
+        $vendas = DB::table('transactions')
+            ->where('business_id', $business)
+            ->where('type', 'sell')
+            ->where('created_at', '>=', $since)
+            ->where('final_total', '>', 0)
+            ->orderByDesc('id')
+            ->get(['id', 'invoice_no', 'status', 'is_quotation', 'final_total', 'discount_type', 'discount_amount',
+                'shipping_charges', 'payment_status', 'chave', 'created_at']);
+
+        $tabela = [];
+        $semExplicacao = 0;
+        foreach ($vendas->chunk(500) as $lote) {
+            $linhasPorVenda = DB::table('transaction_sell_lines')
+                ->whereIn('transaction_id', $lote->pluck('id')->all())
+                ->whereNull('parent_sell_line_id')
+                ->get(['id', 'transaction_id', 'quantity', 'unit_price_before_discount', 'line_discount_type',
+                    'line_discount_amount', 'unit_price_inc_tax'])
+                ->groupBy('transaction_id');
+
+            foreach ($lote as $v) {
+                $linhas = array_map(fn ($l) => (array) $l, ($linhasPorVenda[$v->id] ?? collect())->all());
+                $r = self::linhasTresCasasLidasComoMilhar((array) $v, $linhas);
+                if ($r === null) {
+                    continue;
+                }
+                if ($r === []) {
+                    $semExplicacao++;
+
+                    continue;
+                }
+                foreach ($r as $achado) {
+                    $tabela[] = [
+                        'venda' => $v->id,
+                        'invoice' => $v->invoice_no,
+                        'situação' => (int) $v->is_quotation === 1 ? 'orçamento' : $v->status,
+                        'linha' => $achado['linha'],
+                        'campo' => $achado['campo'],
+                        'gravado' => self::pt($achado['gravado']),
+                        'provável' => self::pt($achado['provavel']),
+                        'estoque' => $achado['campo'] === 'quantity' && $v->status === 'final' ? 'baixou a mais' : '-',
+                        'nfe' => $v->chave ? 'EMITIDA' : 'não',
+                        'pgto' => $v->payment_status ?: '-',
+                    ];
+                }
+            }
+        }
+
+        if ($tabela === []) {
+            $this->info('Nenhuma linha de 3 casas lida como milhar.');
+        } else {
+            $this->warn(sprintf('%d linha(s) suspeita(s):', count($tabela)));
+            $this->table(array_keys($tabela[0]), $tabela);
+        }
+        if ($semExplicacao > 0) {
+            $this->line(sprintf('%d venda(s) com linhas que não batem com o total, mas sem o padrão de 3 casas (não listadas).', $semExplicacao));
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Regra pura do modo tres-casas (testada em tests/Unit/Console/TresCasasLidasComoMilharTest.php).
+     *
+     * Devolve null quando as linhas batem com o total (nada a dizer), [] quando não batem e nenhuma
+     * divisão por 1000 explica, ou a lista de campos cuja divisão por 1000 faz as linhas baterem.
+     * Suspeito = valor inteiro ≥ 1 que não termina em 0 (o JS só manda 3 casas quando a 3ª não é zero).
+     * Referência = o total da venda (que vem do cliente com 2 casas e grava certo) − frete, com o
+     * desconto da venda devolvido. Imposto fica de fora (a V3 grava sem imposto na linha).
+     *
+     * @param  array<string, mixed>  $venda
+     * @param  list<array<string, mixed>>  $linhas
+     * @return list<array{linha:int, campo:string, gravado:float, provavel:float}>|null
+     */
+    public static function linhasTresCasasLidasComoMilhar(array $venda, array $linhas): ?array
+    {
+        if ($linhas === []) {
+            return null;
+        }
+        $total = (float) $venda['final_total'] - (float) ($venda['shipping_charges'] ?? 0);
+        $desc = (float) ($venda['discount_amount'] ?? 0);
+        if (($venda['discount_type'] ?? null) === 'percentage') {
+            $referencia = $desc < 100 ? $total / (1 - $desc / 100) : null;
+        } else {
+            $referencia = $total + $desc;
+        }
+        if ($referencia === null || $referencia <= 0) {
+            return null;
+        }
+        $bate = fn (float $soma) => abs($soma - $referencia) <= max(0.05, $referencia * 0.001);
+
+        $valorDaLinha = function (array $l): float {
+            $q = (float) $l['quantity'];
+            $p = (float) $l['unit_price_before_discount'];
+            $d = (float) ($l['line_discount_amount'] ?? 0);
+
+            return ($l['line_discount_type'] ?? null) === 'fixed' ? $q * ($p - $d) : $q * $p * (1 - $d / 100);
+        };
+        $suspeito = fn ($v) => ($f = (float) $v) >= 1 && floor($f) === $f && fmod($f, 10.0) !== 0.0;
+
+        $soma = array_sum(array_map($valorDaLinha, $linhas));
+        if ($bate($soma)) {
+            return null;
+        }
+
+        // Candidatos: cada campo suspeito pode ou não ter sido lido como milhar (7 peças inteiras é
+        // legítimo). Testa as combinações da menor para a maior e fica com a primeira que faz bater.
+        $candidatos = [];
+        foreach ($linhas as $i => $l) {
+            foreach (['quantity', 'unit_price_before_discount', 'line_discount_amount'] as $campo) {
+                if ($campo === 'line_discount_amount' && ($l['line_discount_type'] ?? null) !== 'percentage') {
+                    continue;
+                }
+                if ($suspeito($l[$campo] ?? 0)) {
+                    $candidatos[] = [$i, $campo];
+                }
+            }
+        }
+        $k = count($candidatos);
+        if ($k === 0 || $k > 14) {
+            return [];
+        }
+        $mascaras = range(1, (1 << $k) - 1);
+        usort($mascaras, fn ($a, $b) => [substr_count(decbin($a), '1'), $a] <=> [substr_count(decbin($b), '1'), $b]);
+        // Quantidade × preço é comutativo (7 × 12345 = 0,007 × 12345 × 1000): entre as combinações do mesmo
+        // tamanho que batem, fica a que divide os maiores valores — 12345 → 12,345 é plausível; 7 → 0,007 não.
+        $melhor = null;
+        $tamanho = null;
+        foreach ($mascaras as $m) {
+            if ($tamanho !== null && substr_count(decbin($m), '1') > $tamanho) {
+                break;
+            }
+            $corrigidas = $linhas;
+            $achados = [];
+            foreach ($candidatos as $bit => [$i, $campo]) {
+                if ($m & (1 << $bit)) {
+                    $gravado = (float) $linhas[$i][$campo];
+                    $corrigidas[$i][$campo] = $gravado / 1000;
+                    $achados[] = ['linha' => (int) $linhas[$i]['id'], 'campo' => $campo, 'gravado' => $gravado, 'provavel' => $gravado / 1000];
+                }
+            }
+            if ($bate(array_sum(array_map($valorDaLinha, $corrigidas)))) {
+                $peso = array_sum(array_column($achados, 'gravado'));
+                if ($melhor === null || $peso > $melhor[0]) {
+                    $melhor = [$peso, $achados];
+                }
+                $tamanho = substr_count(decbin($m), '1');
+            }
+        }
+
+        return $melhor[1] ?? [];
+    }
+
+    private static function pt(float $v): string
+    {
+        return rtrim(rtrim(number_format($v, 4, ',', '.'), '0'), ',');
     }
 }

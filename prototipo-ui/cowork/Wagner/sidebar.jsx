@@ -38,7 +38,7 @@ function WipMark({ routeId }) {
 }
 
 // Contadores: no vivo existem 3 (chat · atendimento · tarefas) e vêm do backend.
-const COUNT_KEY = { chat: "chat", inbox: "atendimento", tarefas: "tarefas" };
+const COUNT_KEY = { "jana-unica": "chat", inbox: "atendimento", tarefas: "tarefas" };
 function countOf(id) {
   const k = COUNT_KEY[id];
   return k ? (MOCK.SIDEBAR_COUNTS || {})[k] || null : null;

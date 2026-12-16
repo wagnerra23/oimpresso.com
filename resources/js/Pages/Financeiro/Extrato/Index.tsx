@@ -10,7 +10,7 @@ import { ArrowDown, ArrowDownCircle, ArrowUp, ArrowUpCircle, ArrowUpDown, Refres
 import { Skeleton } from '@/Components/ui/skeleton';
 import { periodoPreset, ordenarLancamentos, type PeriodoPreset, type Ordem } from './_lib/periodo';
 import { PageHeader } from '@/Components/PageHeader';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { piiMask } from '@/Pages/Financeiro/Cobranca/_lib/cobranca-shared';
 
 interface Lancamento {
@@ -124,12 +124,12 @@ function Index({ conta, lancamentos, filtros, totais }: Props) {
       <PageHeader
         title={`Extrato · ${conta.banco_nome}`}
         subtitle={`${conta.nome}${conta.numero_conta ? ` · Conta ${conta.numero_conta}` : ''}`}
-        subnav={<FinanceiroSubNav active="extrato" hidePrimary />}
         actions={
           <Button variant="outline" size="sm" onClick={() => router.visit(route('financeiro.contas-bancarias.index'))}>
             <ArrowLeft className="h-4 w-4 mr-1.5" /> Voltar para contas
           </Button>
         }
+        below={<FinanceiroAbas active="extrato" />}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

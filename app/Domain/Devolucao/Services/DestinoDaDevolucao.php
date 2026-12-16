@@ -347,6 +347,42 @@ final class DestinoDaDevolucao
      */
     private function baixarPerda(int $businessId, Transaction $venda, array $linhas, Carbon $data, int $userId, string $nota, object $empresa): int
     {
+        return $this->ajusteAnormal($businessId, (int) $venda->location_id, $linhas, $data, $userId, $nota . ' — perda', $empresa);
+    }
+
+    /**
+     * Ajuste de estoque ANORMAL (saída) em `$localId`, com a nota exatamente como veio — o mesmo
+     * ajuste da perda, para quem tira mercadoria devolvida de um local (onda 5: o envio do RMA ao
+     * fabricante). Só produtos que controlam estoque devem vir em `$linhas`. Devolve o id do ajuste.
+     *
+     * @param  list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, custo:float}>  $linhas
+     */
+    public function baixarAjuste(int $businessId, int $localId, array $linhas, Carbon $data, int $userId, string $nota): int
+    {
+        $this->conferirLocal($businessId, $localId);
+        $empresa = DB::table('business')->where('id', $businessId)->first(['accounting_method', 'pos_settings']);
+        if ($empresa === null) {
+            throw new SellReturnExceedsSold('Empresa não encontrada.');
+        }
+
+        return $this->ajusteAnormal($businessId, $localId, $linhas, $data, $userId, $nota, $empresa);
+    }
+
+    /** @return bool o produto tem saldo próprio (controla estoque)? Mesmo critério das linhas do movimento. */
+    public function controlaEstoque(int $businessId, int $produtoId): bool
+    {
+        $produto = Product::where('business_id', $businessId)->find($produtoId);
+
+        return $produto !== null && $this->productUtil->temSaldoProprio($produto);
+    }
+
+    /**
+     * O ajuste anormal em si (StockAdjustmentController@store, sem valor recuperado).
+     *
+     * @param  list<array{item_id:int, product_id:int, variation_id:int, quantidade:float, custo:float}>  $linhas
+     */
+    private function ajusteAnormal(int $businessId, int $localId, array $linhas, Carbon $data, int $userId, string $notaCompleta, object $empresa): int
+    {
         $total = 0.0;
         $linhasAjuste = [];
         foreach ($linhas as $l) {
@@ -357,28 +393,30 @@ final class DestinoDaDevolucao
                 'quantity' => $l['quantidade'],
                 'unit_price' => $l['custo'],
             ];
-            $this->productUtil->decreaseProductQuantity($l['product_id'], $l['variation_id'], $venda->location_id, $l['quantidade']);
+            $this->productUtil->decreaseProductQuantity($l['product_id'], $l['variation_id'], $localId, $l['quantidade']);
         }
 
         $contagem = $this->transactionUtil->setAndGetReferenceCount('stock_adjustment', $businessId);
         $ajuste = Transaction::create([
             'business_id' => $businessId,
-            'location_id' => $venda->location_id,
+            'location_id' => $localId,
             'type' => 'stock_adjustment',
             'adjustment_type' => 'abnormal',
             'transaction_date' => $data,
             'ref_no' => $this->transactionUtil->generateReferenceNumber('stock_adjustment', $contagem, $businessId),
             'final_total' => $total,
             'total_amount_recovered' => 0,
-            'additional_notes' => $nota . ' — perda',
+            'additional_notes' => $notaCompleta,
             'created_by' => $userId,
         ]);
         $ajuste->stock_adjustment_lines()->createMany($linhasAjuste);
 
         $this->transactionUtil->mapPurchaseSell(
-            ['id' => $businessId, 'accounting_method' => $empresa->accounting_method, 'location_id' => (int) $venda->location_id, 'pos_settings' => $empresa->pos_settings],
+            ['id' => $businessId, 'accounting_method' => $empresa->accounting_method, 'location_id' => $localId, 'pos_settings' => $empresa->pos_settings],
             $ajuste->stock_adjustment_lines()->get(),
-            'stock_adjustment'
+            'stock_adjustment',
+            // A trava de vencido só vale para 'purchase'; sem ela o ajuste não depende da sessão (RMA, fila).
+            false
         );
 
         $this->transactionUtil->activityLog($ajuste, 'added', null, [], false, $businessId);
@@ -441,13 +479,28 @@ final class DestinoDaDevolucao
     /** Desfaz o ajuste de perda: o que a exclusão da tela de Ajuste faz (StockAdjustmentController@destroy). */
     private function desfazerPerda(int $businessId, Transaction $ajuste): void
     {
+        $this->desfazerAjuste($businessId, $ajuste, 'Devolução: ajuste de perda desfeito pelo cancelamento da ocorrência.');
+    }
+
+    /**
+     * Desfaz um ajuste de estoque desta empresa como a exclusão da tela de Ajuste faz
+     * (StockAdjustmentController@destroy): o estoque volta ao local do ajuste, o casamento com os
+     * lotes de compra é desfeito e o ajuste some. `$registro` vai ao log (onda 5: o RMA usa para
+     * "substituído" e "cancelado").
+     */
+    public function desfazerAjuste(int $businessId, Transaction $ajuste, string $registro): void
+    {
+        // `getAttribute`: o @property de Transaction só lista 'purchase'|'sell' e o PHPStan acharia o teste sempre verdadeiro.
+        if ((int) $ajuste->business_id !== $businessId || $ajuste->getAttribute('type') !== 'stock_adjustment') {
+            throw new SellReturnExceedsSold('O ajuste de estoque não é desta empresa.');
+        }
         $linhas = $ajuste->stock_adjustment_lines()->get();
         foreach ($linhas as $linha) {
             $this->productUtil->updateProductQuantity($ajuste->location_id, $linha->product_id, $linha->variation_id, (float) $linha->quantity, 0, null, false);
         }
         $this->transactionUtil->mapPurchaseQuantityForDeleteStockAdjustment($linhas->pluck('id')->all());
 
-        Log::info('Devolução: ajuste de perda desfeito pelo cancelamento da ocorrência.', [
+        Log::info($registro, [
             'business_id' => $businessId, 'ajuste_id' => $ajuste->id,
         ]);
         $ajuste->delete();

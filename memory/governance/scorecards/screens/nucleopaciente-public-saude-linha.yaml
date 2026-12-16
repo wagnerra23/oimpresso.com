@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo NucleoPaciente e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: NucleoPaciente/Public/Saude/Linha
+path: Modules/NucleoPaciente/Resources/js/Pages/NucleoPaciente/Public/Saude/Linha.tsx
+archetype: mobile-publica
+persona: nao-resolvida   # público do charter: paciente que revê o próprio histórico
+nota: 78
+nivel: "Advanced"
+baseline_anterior: 78   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Linha do tempo simples, legível e em fonte grande, com vazio honesto. O tipo do item (diário, crise, documento, consulta) não aparece, não há agrupamento por mês nem filtro, e a chave da lista é o índice. Nenhum gap exige backend."
+dimensoes: { density: 72, discoverability: 70, speed_to_task: 72, error_recovery: 78, cognitive_load: 80, aesthetic_usability: 72, affordance: 72, brand_confidence: 80, mobile_fit: 90, a11y_wcag: 76, i18n_ptbr: 94, performance_perceived: 86, information_hierarchy: 68, microcopy: 82, internal_consistency: 80, preflight_conformance: 84 }
+gaps:
+  - dim: "Information hierarchy"
+    best_of_class: "Apple Saúde (tipo visível por ícone e rótulo)"
+    fix: "O campo tipo vem na prop e não é mostrado: crise e consulta parecem iguais. Ícone e rótulo por tipo, crise destacada."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Density"
+    best_of_class: "Google Fotos (agrupamento por mês)"
+    fix: "Lista corrida. Cabeçalhos por mês."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Discoverability"
+    best_of_class: "Linear (filtro rápido)"
+    fix: "Sem filtro. Chips Crises · Consultas · Documentos."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Internal consistency"
+    best_of_class: "React (chave estável)"
+    fix: "key={k} (índice). Usar data+tipo+título como chave."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
