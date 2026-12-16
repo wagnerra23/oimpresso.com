@@ -40,6 +40,7 @@ apontamentos (US-COMVIS-004) não tinha tela ("Apontamentos — em breve" no hub
 - Produção: iniciar o apontamento (peça e máquina opcionais), finalizar com os m² produzidos ou cancelar com motivo; um aberto por pessoa, e se ele está noutra OS a tela leva até lá (UC-CVOSF-04)
 - Instalação: as instalações da OS com link para a tela de cada uma, e "Agendar instalação", que abre a Agenda com a OS já escolhida (UC-CVOSF-05)
 - Recusa da API aparece no alerta "Não enviado"
+- Etapa que a Jana preencheu pela conversa: aviso com de → para, Salvar pela mesma API de avançar (com o id do rascunho) e Descartar; vencido só descarta (UC-CVOSF-09)
 
 ## Non-Goals — Features (NÃO faz)
 

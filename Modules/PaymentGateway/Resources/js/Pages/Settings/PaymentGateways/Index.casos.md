@@ -120,6 +120,24 @@ last_run: "2026-12-09"
 
 ---
 
+## UC-PGSET-10 · Cadastrar a Cora pela Integração Direta
+- **Persona:** dono da empresa com conta PJ Cora que criou a Integração Direta no app da Cora e baixou o certificado e a chave.
+- **Aceite:** Dado o wizard Novo gateway com o driver Cora · Quando chego nas credenciais · Então o formulário pede Client ID, certificado e chave, e **não** pede client secret; ao criar, o client_id vai em `config_json` com `gateway_key=cora` e os dois arquivos em `cert_file`/`key_file`.
+- **Teste:** `tests/js/paymentgateway-cora-credencial.test.tsx` — `UC-PGSET-10 — credencial da Cora` (2 casos).
+- **Regressão que defende:** a Cora some do wizard, ou o formulário pede um secret que a Cora não fornece e trava o cadastro.
+- **Status: 🧪** sem veredito.
+
+---
+
+## UC-PGSET-11 · Cadastrar o Sicredi pela API Cobrança
+- **Persona:** dono da empresa associado a uma cooperativa Sicredi que gerou a chave da API no Portal do Desenvolvedor e o código de acesso no Internet Banking.
+- **Aceite:** Dado o wizard Novo gateway com o driver Sicredi API · Quando chego nas credenciais · Então o formulário pede X-API-Key e código de acesso (campos de senha), cooperativa, posto e código do beneficiário, e **não** pede certificado nem chave; ao criar, os cinco campos vão em `config_json` com `gateway_key=sicredi_api`, só com dígitos nos três códigos, e nenhum arquivo é enviado.
+- **Teste:** `tests/js/paymentgateway-sicredi-credencial.test.tsx` — `UC-PGSET-11 — credencial do Sicredi` (2 casos).
+- **Regressão que defende:** o Sicredi some do wizard, ou o formulário pede certificado que a API Cobrança não usa, ou manda cooperativa/posto/beneficiário com máscara que o driver recusa.
+- **Status: 🧪** sem veredito.
+
+---
+
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
 
 > Regra G-2: UC declarado em heading `## UC-*` sem teste que o cite = órfão → quebra `casos-gate`. Mantidos como bullets até o id ser wired no teste correspondente.
@@ -135,7 +153,9 @@ last_run: "2026-12-09"
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-15 · [W+C] Sicredi pela API Cobrança: driver novo no wizard e no painel (x-api-key + código de acesso + cooperativa/posto/beneficiário, sem certificado); novo `UC-PGSET-11` com teste de tela.
 - 2026-12-15 · [W+C] Driver C6 pela API oficial (Bolepix v2, mTLS): as credenciais do C6 no wizard e no painel passam a ser client_id/secret + certificado + chave Pix; novo `UC-PGSET-09` com teste de tela.
+- 2026-12-15 · [W+C] Cora pela Integração Direta: driver novo no wizard e no painel (client_id + certificado e chave, sem secret); novo `UC-PGSET-10` com teste de tela.
 - 2026-11-19 · [CC] Auditoria PaymentGateway lote 4.1: status dos 7 UC de 🧪 para ✅ pelo veredito do run 43956364526 (a lane de PR roda o contrato desde 2026-10-28); E2E de navegador + axe criado para os 7.
 - 2026-11-19 · [CC] Auditoria PaymentGateway L0: grupo de rotas `settings.` passa a exigir `can:business_settings.access`; novo `UC-PGSET-08` com teste de 403 + controle positivo por verbo.
 - 2026-09-23 · [CL] Prontidão thread 05: 5 bullets do backlog + 2 anti-hooks do charter promovidos a `UC-PGSET-01..07`, citados por `tests/Feature/PaymentGateway/PaymentGatewaysSettingsContratoTest.php` (tenant 98). Health check, ações de linha, wizard e warn PesaPal seguem no backlog.

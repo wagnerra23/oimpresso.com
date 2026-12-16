@@ -241,7 +241,7 @@ inativo: sem cartão. Nada é enviado ao cliente.
 material ou preço de outra empresa, ou uma mensagem sair para o cliente.
 
 ## UC-JUNICA-29 — [T0] O registro de que a Jana fala abre ao lado
-Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx` e `tests/js/jana-ficha-tela-ao-lado.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, quando as ferramentas do turno devolvem registros (cliente,
 produto, OS, orçamento, título), a resposta mostra "Abrir ao lado" com até 8 botões, com o título da ficha. Clicar
@@ -264,6 +264,29 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
+## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda e o cliente (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+
+**Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
+procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
+vê OS não acha orçamento, como na ficha. Um registro só: ele
+abre ao lado sozinho, no fim da resposta, sem a pessoa tocar em nada. Mais de um (o mesmo número em anos diferentes,
+ou vários do mesmo cliente): nada abre, a Jana pergunta qual e a lista curta (até cinco) vira botões. Nenhum, de outra
+empresa ou sem permissão: "não encontrei", sem dizer o motivo. Cada candidato passa pela mesma ficha do painel antes de
+aparecer, e de novo no fim da resposta. O registro pedido abre direto em "Tela" (a tela do módulo no quadro
+sem menu), e "Resumo" fica a um toque; se ele já estava numa aba, a mesma aba passa à tela. O que abre por botão
+continua no "Resumo", e sem endereço interno também. Abrir não muda nada. Chave desligada: a ferramenta nem entra na conversa.
+
+A venda (e o orçamento de venda) é achada pelo número ("venda 45" acha a 0045) ou pelo cliente, com a regra da lista de
+Pedidos: quem só vê as próprias vendas não recebe a de outro vendedor.
+
+O cliente é achado pelo nome ou razão social: o nome igual ao pedido vem sozinho, senão os que contêm o nome, já sem
+os que a pessoa não vê ("só os próprios").
+
+Falta: os outros tipos de registro, um por PR.
+
+**Regressão que defende:** abrir registro de outra empresa, ou a Jana escolher um registro quando havia dúvida.
+
 ## UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Status: 🧪 (`tests/js/jana-ficha-tela-ao-lado.test.tsx`, `tests/js/shell-moldura-ao-lado.test.tsx` e `MolduraAoLadoTest`)
 
@@ -275,6 +298,19 @@ A permissão é a da própria tela do módulo, porque é ela que carrega.
 
 **Regressão que defende:** duas telas para o mesmo registro com regras que se separam, ou o quadro abrir endereço de
 fora do sistema.
+
+## UC-JUNICA-33 — [T0] A pessoa salva na tela ao lado e a conversa sabe o que mudou
+Status: 🧪 (`MudouAoLadoTest`, `tests/js/jana-ficha-tela-ao-lado.test.tsx` e `tests/js/shell-moldura-ao-lado.test.tsx`)
+
+**Aceite:** A pessoa salva na tela de verdade ao lado (Tela, UC-JUNICA-32). A gravação é a da própria tela. Quando a
+tela termina a visita no quadro, ela avisa o painel (só para o pai, na mesma origem; o painel só acredita no próprio
+quadro). O painel manda ao servidor o que mostrava; o servidor relê o registro pelo módulo dono, com a permissão da
+pessoa, e guarda na conversa uma linha só com o que mudou ("Salvo na tela ao lado, OS 12: Etapa: Produção →
+Acabamento."). O painel mostra "A conversa já sabe: …" e o resumo passa a ser o de agora. A Jana recebe as linhas
+salvas depois da última resposta dela e usa o dado novo. Nada mudou: nada é guardado. Conversa de outra pessoa,
+registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
+
+**Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
 
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
 Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
@@ -299,3 +335,16 @@ empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entreg
 guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o salvar é o endpoint da própria tela.
 
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
+
+## UC-JUNICA-40 — No celular a tela cobre a conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnicaBrowserTest.php`, os `UC-JUNICA-40 …`)
+
+**Aceite:** Estreito (o espaço da conversa não cabe dois lados), o que abre ao lado (registro, Tarefas, Ajustes, Metas)
+abre por cima da conversa, na largura toda e sem rolagem lateral. A conversa continua montada por baixo, fora do Tab e
+do leitor de tela enquanto está coberta. O fechar do painel diz para onde leva: **Voltar à conversa**, e o que a pessoa
+já tinha digitado na caixa da conversa continua lá. Os registros abertos não se perdem: com a conversa à vista, a barra
+de cima mostra **Tela**, que volta à última tela vista (se ela foi fechada, à mais recente). Largo, nada muda: o painel
+fica ao lado e fecha pelo X.
+
+**Regressão que defende:** a tela espremida ao lado da conversa num celular, ou voltar à conversa e perder o que foi
+digitado ou a tela que estava aberta.

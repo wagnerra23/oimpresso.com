@@ -7,7 +7,7 @@
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, Link, router } from '@inertiajs/react';
-import { History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
+import { AppWindow, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
@@ -23,13 +23,12 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Componen
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { cn } from '@/Lib/utils';
-import type { RegistroLigado } from './_components/unica/motor';
 import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import AbasDoLado from './_components/unica/AbasDoLado';
-import { abrirAba, ativaDe, esconder, fecharAba, SEM_ABAS, type AbasDaConversa } from './_components/unica/abas';
+import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
@@ -122,7 +121,7 @@ export default function TelaUnica(daTela: Props) {
     guardarLado(novo);
     if (novo) setFocoVez((v) => v + 1);
   };
-  const setFicha = (r: RegistroLigado) => {
+  const setFicha = (r: RegistroAberto) => {
     lembrarDeOnde();
     mudarAbas((e) => abrirAba(e, r));
     setFocoVez((v) => v + 1);
@@ -203,9 +202,11 @@ export default function TelaUnica(daTela: Props) {
       registro={ficha}
       focoVez={focoVez}
       comTela={props.telasAoLadoNaConversa}
+      conversaId={conversa.id}
       onVoltar={lado ? () => mudarAbas(esconder) : undefined}
       onFechar={() => abrir(null)}
       semCabecalho={cabe}
+      porCima={!cabe}
       abas={
         !cabe && minhas.abas.length > 1 ? (
           <AbasDoLado
@@ -237,6 +238,7 @@ export default function TelaUnica(daTela: Props) {
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
       focoVez={focoVez}
+      porCima={!cabe}
     />
   );
   const botoes = BOTOES.filter((b) => ehDono || b.lado !== 'tarefas');
@@ -343,24 +345,45 @@ export default function TelaUnica(daTela: Props) {
                 })}
               </Inline>
             ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="ml-auto min-h-11 min-w-11" aria-label={ehDono ? nome('tarefas', 'Abrir') : 'Abrir'}>
-                    <Menu className="h-5 w-5" aria-hidden />
-                    {ehDono && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+              <Inline gap={0} className="ml-auto shrink-0">
+                {/* Celular (UC-JUNICA-40): a tela escondida para voltar à conversa continua aberta; este botão volta a ela. */}
+                {!aberto && minhas.abas.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11 min-w-11 gap-1.5 text-muted-foreground"
+                    aria-label={`Voltar à tela. Abertas: ${minhas.abas.length}`}
+                    aria-controls="jana-lado"
+                    data-contract="voltar-a-tela"
+                    onClick={() => {
+                      lembrarDeOnde();
+                      mudarAbas(reabrir);
+                      setFocoVez((v) => v + 1);
+                    }}
+                  >
+                    <AppWindow className="size-4.5" aria-hidden />
+                    <span>Tela</span>
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {botoes.map(({ lado: l, rotulo, Icone }) => (
-                    <DropdownMenuItem key={l} className="min-h-11" onSelect={() => abrir(l)}>
-                      <Icone className="h-4 w-4" aria-hidden /> {rotulo}
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="min-h-11 min-w-11" aria-label={ehDono ? nome('tarefas', 'Abrir') : 'Abrir'}>
+                      <Menu className="h-5 w-5" aria-hidden />
+                      {ehDono && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {botoes.map(({ lado: l, rotulo, Icone }) => (
+                      <DropdownMenuItem key={l} className="min-h-11" onSelect={() => abrir(l)}>
+                        <Icone className="h-4 w-4" aria-hidden /> {rotulo}
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuItem className="min-h-11" onSelect={() => abrirHistorico(true)}>
+                      <History className="h-4 w-4" aria-hidden /> Conversas
                     </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuItem className="min-h-11" onSelect={() => abrirHistorico(true)}>
-                    <History className="h-4 w-4" aria-hidden /> Conversas
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </Inline>
             )}
             {/* As abas dos registros no fim da barra ([W] 2026-12-15: "venda, produção ou compra vão
                 precisar de cada milímetro"): o painel do registro fica sem linha de título. */}
@@ -414,6 +437,7 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
+                  abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) =>
                     ehDono && chegou(props) ? (
                       <>

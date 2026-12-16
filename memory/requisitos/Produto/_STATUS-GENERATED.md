@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 13 |
+| US no SPEC | 14 |
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 255 |
-| UC com teste que os cita | 239 |
+| UC declarados | 260 |
+| UC com teste que os cita | 244 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -50,6 +50,7 @@ authority: generated
 | US-PROD-029 | `todo` | Cadastro de produto em ROTA PARALELA (o `ProductController` da Larissa não é toc |
 | US-PROD-031 | `todo` | Importar produtos exportados do Bling, Tiny ou Omie sem montar planilha |
 | US-PROD-032 | `todo` | ⚠️Tier0 · Formação de preço: imposto do Simples, comissão e lucro tirados do pre |
+| US-PROD-033 | `todo` | Decisão [W]: Fórmula do Delphi sem lista de materiais entra como Produto "a conf |
 
 ## UC por status
 
@@ -203,6 +204,7 @@ authority: generated
 | UC-PEDIT-34 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-35 | Edit | 🧪 aguarda veredito da lane |
 | UC-PEDIT-36 | Edit | 🧪 aguarda veredito da lane |
+| UC-PEDIT-37 | Edit | 🧪 aguarda veredito da lane |
 | UC-PETQ-01 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-02 | Etiquetas/Index | 🧪 aguarda veredito da lane |
 | UC-PETQ-03 | Etiquetas/Index | 🧪 aguarda veredito da lane |
@@ -267,6 +269,9 @@ authority: generated
 | UC-PIDX-53 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-54 | Index | 🧪 aguarda veredito da lane |
 | UC-PIDX-55 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-56 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-57 | Index | 🧪 aguarda veredito da lane |
+| UC-PIDX-58 | Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-01 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-02 | Importacao/Index | 🧪 aguarda veredito da lane |
 | UC-PIMP-03 | Importacao/Index | 🧪 aguarda veredito da lane |
@@ -298,6 +303,7 @@ authority: generated
 | UC-PSTK-01 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-02 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-03 | StockHistory | 🧪 aguarda veredito da lane |
+| UC-PSTK-04 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PTAB-01 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-02 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-03 | SellingPrices | 🧪 aguarda veredito da lane |

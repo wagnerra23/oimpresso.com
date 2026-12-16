@@ -171,6 +171,7 @@ function paraUrl(f: FiltrosLista): Record<string, string | number> {
   if (f.woocommerce_enabled) out.woocommerce_enabled = 1;
   if (f.abaixo_do_alerta) out.abaixo_do_alerta = 1;
   if (f.falta_ncm) out.falta_ncm = 1;
+  if (f.a_conferir) out.a_conferir = 1;
   if (f.q) out.q = f.q;
   if (f.sort && f.sort !== 'produto') out.sort = f.sort;
   if (f.dir === 'desc') out.dir = 'desc';
@@ -489,6 +490,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
       woocommerce_enabled: false,
       abaixo_do_alerta: false,
       falta_ncm: false,
+      a_conferir: false,
       uso: null,
       q: '',
     });
@@ -562,7 +564,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
             </Deferred>
           </div>
 
-          <FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={contexto.woocommerce} naturezaFiscal={contexto.natureza_fiscal === true} emiteNota={contexto.emite_nota === true} usos={contexto.usos ?? []} aplicar={ir} container={cockpit} adaptarAltura />
+          <FiltrosListaProdutos filtros={filtros} opcoes={opcoes} woocommerce={contexto.woocommerce} naturezaFiscal={contexto.natureza_fiscal === true} emiteNota={contexto.emite_nota === true} usos={contexto.usos ?? []} aConferir={contexto.a_conferir === true} aplicar={ir} container={cockpit} adaptarAltura />
 
           <section
             className="pb-widget"
@@ -655,7 +657,7 @@ function ProdutoIndex({ filtros, lista, kpis, estoque, detalhe, opcoes, contexto
                     onRemove={() => {
                       if (c.chave === 'q') setBusca('');
                       const vazio =
-                        c.chave === 'not_for_selling' || c.chave === 'woocommerce_enabled' || c.chave === 'abaixo_do_alerta' || c.chave === 'falta_ncm'
+                        c.chave === 'not_for_selling' || c.chave === 'woocommerce_enabled' || c.chave === 'abaixo_do_alerta' || c.chave === 'falta_ncm' || c.chave === 'a_conferir'
                           ? false
                           : c.chave === 'q'
                             ? ''
