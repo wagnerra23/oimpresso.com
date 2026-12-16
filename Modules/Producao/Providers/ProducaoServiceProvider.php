@@ -107,6 +107,8 @@ class ProducaoServiceProvider extends ServiceProvider
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê a arte parada e o refugo por contrato do núcleo.
         // ADR 0501: a OS por item abre ao lado da conversa da Jana.
         $this->app->tag([\Modules\Producao\Services\Jana\OrdemAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // UC-JUNICA-31: a OS por item pedida na conversa da Jana abre ao lado (pelo número, pela venda ou pelo cliente).
+        $this->app->tag([\Modules\Producao\Services\Jana\OrdemEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
         $this->app->tag([
             \Modules\Producao\Services\Motor\ArteEsperandoClienteSinal::class,
             \Modules\Producao\Services\Motor\RefugoAcimaDoNormalSinal::class,
