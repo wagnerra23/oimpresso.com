@@ -301,3 +301,21 @@ it('UC-JUNICA-25 · com a IA respondendo a prop vem null', function () {
     expect(tuProps(tuReq(tuUsuario(true))))->toHaveKey('iaFora')
         ->and(tuProps(tuReq(tuUsuario(true)))['iaFora'])->toBeNull();
 });
+
+it('UC-JUNICA-51 · o "+" oferece orçamento só a quem a Jana monta orçamento pela conversa', function (bool $disponivel) {
+    tuMotor(true);
+    $contrato = Mockery::mock(\App\Contracts\Motor\OrcamentoNaConversa::class);
+    $contrato->shouldReceive('disponivelPara')->with(98, 10)->andReturn($disponivel);
+    app()->instance(\App\Contracts\Motor\OrcamentoNaConversa::class, $contrato);
+
+    expect(tuProps(tuReq(tuUsuario(true)))['orcamentoPelaConversa'])->toBe($disponivel);
+})->with([true, false]);
+
+it('UC-JUNICA-51 · se o contrato do orçamento falhar, o "+" fica sem orçamento e a tela abre', function () {
+    tuMotor(true);
+    $contrato = Mockery::mock(\App\Contracts\Motor\OrcamentoNaConversa::class);
+    $contrato->shouldReceive('disponivelPara')->andThrow(new RuntimeException('sem forja'));
+    app()->instance(\App\Contracts\Motor\OrcamentoNaConversa::class, $contrato);
+
+    expect(tuProps(tuReq(tuUsuario(true)))['orcamentoPelaConversa'])->toBeFalse();
+});

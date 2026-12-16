@@ -30,7 +30,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | — | falta | — |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
-| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `AssistantUiChat` | falta (menu e voz, etapa 7) | — |
+| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem orçamento e lembrete; foto de nota, relatório, regra e pedir tarefa não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51 |
 | 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta | parcial: gráfico só no painel | 20, 29, 31 |
@@ -48,7 +48,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 28 | Divisa arrastável e guardada (190-195, 719-731) | `TelaUnica.tsx` | feito | — |
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
 | 30 | Teclado: Esc fecha, foco volta (454, 708) | `TelaUnica.tsx` | feito | 24 |
-| 31 | Voz (581-595) | — | falta (charter, etapa 7) | — |
+| 31 | Voz (581-595) | `BotaoDeVoz` (ditado do navegador, Web Speech API) | feito: fala vai ao campo, a pausa envia, a resposta é lida; sem ditado no navegador, sem microfone. Sem "Ouvir" na abertura (linha 5) | 51 |
 | 32 | Comandos no chat: "lembre que…", limite sozinha, pare/volte (612-624) | — | falta (etapa 5) | — |
 
 ## O que a tela viva tem e o protótipo não mostra

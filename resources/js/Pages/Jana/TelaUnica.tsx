@@ -7,7 +7,7 @@
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, Link, router } from '@inertiajs/react';
-import { AppWindow, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
+import { AlarmClock, AppWindow, FileText, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
@@ -37,6 +37,7 @@ import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
+import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
@@ -60,6 +61,8 @@ type Props = Partial<PartesDoDono> & {
   ehDono: boolean;
   /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`, UC-JUNICA-29). */
   telasAoLadoNaConversa?: boolean;
+  /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
+  orcamentoPelaConversa?: boolean;
 };
 
 /** Atalho de cada botão do lado (UC-JUNICA-27); quem não tem atalho fica sem. */
@@ -91,6 +94,11 @@ export default function TelaUnica(daTela: Props) {
   const trabalhos = useTrabalhosVivos(daTela.trabalhos);
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
+  // O "+" do campo só com o que a Jana atende aqui (UC-JUNICA-51): orçamento com a ferramenta dele, lembrete pelo motor (só o dono).
+  const mais: AcaoDoMais[] = [
+    ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
+    ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
+  ];
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
   const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
@@ -434,6 +442,8 @@ export default function TelaUnica(daTela: Props) {
                   semResposta={Boolean(props.iaFora)}
                   mensagensIniciais={mensagens}
                   compacto
+                  mais={mais}
+                  voz
                   registrosDaResposta={
                     props.telasAoLadoNaConversa
                       ? (ligadas) => (

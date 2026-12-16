@@ -447,3 +447,19 @@ hash do texto que o dono viu). O botão anuncia o atalho (`aria-keyshortcuts`). 
 editado.
 
 **Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
+
+## UC-JUNICA-51 — Voz e o "+" do campo
+Status: 🧪 (`tests/js/jana-tela-unica-voz.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-51 …`)
+
+**Aceite:** Na tela única, o campo tem um microfone ("Falar") quando o navegador tem ditado (Web Speech API); sem ele, o
+microfone não aparece. Tocar abre o microfone ("Abrindo o microfone…", depois "Ouvindo. Quando você parar de falar, eu
+respondo."), o que a pessoa fala vai para o campo, e a pausa na fala envia. A resposta ao que foi falado é lida em voz
+alta; ao que foi escrito, não. Microfone negado: o botão some e o campo diz "O microfone não está liberado aqui. Dá para
+continuar escrevendo." Silêncio não envia nada. O "+" ("O que você quer fazer?") só aparece com alguma ação, e só com as
+que a Jana atende para a pessoa: "Fazer um orçamento", quando a Jana monta orçamento pela conversa para ela
+(`orcamentoPelaConversa`, o mesmo contrato da ferramenta), e "Criar um lembrete", para o dono. Escolher uma põe o
+começo do pedido no campo, sem enviar, com o foco no campo; Esc fecha e devolve o foco ao "+". O Chat da Jana
+(`/ia/conversa`) não tem microfone nem "+".
+
+**Regressão que defende:** botão de coisa que não existe (o microfone num navegador sem ditado, ou uma ação do "+" que
+a Jana não atende), ou a fala sair enviada sem a pessoa ter falado.

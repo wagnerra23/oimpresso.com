@@ -2,6 +2,7 @@
 
 namespace Modules\Jana\Http\Controllers;
 
+use App\Contracts\Motor\OrcamentoNaConversa;
 use App\Contracts\Motor\TelaDoDono;
 use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
@@ -52,12 +53,26 @@ class TelaUnicaController extends ChatController
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
                 // Botões "abrir ao lado" a partir da resposta (UC-JUNICA-29). Desligada, o servidor nem manda `ligadas`.
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
+                // "Fazer um orçamento" no menu "+" do campo só para quem a Jana monta orçamento (UC-JUNICA-51).
+                'orcamentoPelaConversa' => $this->orcamentoPelaConversa($businessId, (int) $userId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
             ],
             $this->parteDoDono($request)
         ));
+    }
+
+    /** O mesmo contrato que dá à Jana a ferramenta do orçamento: dono, chave ligada e a Forja presente. */
+    private function orcamentoPelaConversa(int $businessId, int $userId): bool
+    {
+        try {
+            return app(OrcamentoNaConversa::class)->disponivelPara($businessId, $userId);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     /** As tarefas da Jana agora, para a conversa avisar quando uma termina. Só o dono. */
