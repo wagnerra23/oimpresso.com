@@ -447,3 +447,18 @@ hash do texto que o dono viu). O botão anuncia o atalho (`aria-keyshortcuts`). 
 editado.
 
 **Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
+
+## UC-JUNICA-50 — Comandos no campo: pare, volte e aprovar escrito
+Status: 🧪 (`tests/js/jana-tela-unica-comandos.test.tsx` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-50 …`)
+
+**Aceite:** Para o dono, o campo da conversa resolve sem chamar a IA o que o protótipo aceita digitado e o motor não
+atende pela conversa. "Pare" (ou "pausa", "pausar", com "tudo") põe a Jana em pausa pela mesma rota do botão Pausar de
+Ajustes e responde "Parei. Respondo, mas não faço nada sozinha até você mandar voltar."; já em pausa, só avisa. "Volte"
+(ou "pode voltar a trabalhar") tira da pausa e responde "Voltei a trabalhar."; fora da pausa, só avisa. "Aprova",
+"manda", "pode mandar", "confirmo" sozinhos não aprovam nada e respondem "Para aprovar, toque em Sim na mensagem. Assim
+nada sai por engano." A resposta aparece logo abaixo do campo, no lugar do aviso de que a IA pode errar. Pedido com
+mais palavras ("manda a segunda via pro João", "pare de cobrar o Bar do Zé") e "lembre que…", lembrete, rotina e tarefa
+seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana (`/ia/conversa`) não têm estes comandos.
+
+**Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
+campo engolir um pedido de verdade que começa com "manda".

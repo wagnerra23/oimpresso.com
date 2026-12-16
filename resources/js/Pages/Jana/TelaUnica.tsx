@@ -37,6 +37,7 @@ import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
+import { comandoDoCampo } from './_components/unica/comandosDoCampo';
 import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
@@ -434,6 +435,17 @@ export default function TelaUnica(daTela: Props) {
                   semResposta={Boolean(props.iaFora)}
                   mensagensIniciais={mensagens}
                   compacto
+                  comandos={
+                    ehDono && chegou(props)
+                      ? (texto) => {
+                          const c = comandoDoCampo(texto, props.emPausa);
+                          if (!c) return null;
+                          // A mesma rota do botão Pausar de Ajustes (UC-JUNICA-50).
+                          if (c.pausar !== undefined) router.post('/forja/motor/pausa', { pausado: c.pausar }, { preserveScroll: true });
+                          return c.resposta;
+                        }
+                      : undefined
+                  }
                   registrosDaResposta={
                     props.telasAoLadoNaConversa
                       ? (ligadas) => (

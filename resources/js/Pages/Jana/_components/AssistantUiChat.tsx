@@ -74,6 +74,9 @@ interface Props {
   /** Enquanto a IA não responde (a faixa da tela única avisa o porquê): o campo e os chips ficam
       travados, para a pessoa não escrever algo que vai falhar (UC-JUNICA-25). */
   semResposta?: boolean;
+  /** Tela única: o que o campo resolve sem a IA ("pare", "volte", "aprova"). Devolve a resposta, que
+      aparece logo abaixo do campo, ou `null` para a mensagem seguir à Jana (UC-JUNICA-50). */
+  comandos?: (texto: string) => string | null;
 }
 
 // ---- Mensagem interna ----------------------------------------------------
@@ -453,6 +456,7 @@ export function JanaAssistantUiChat({
   compacto = false,
   belowThread,
   semResposta = false,
+  comandos,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -461,6 +465,7 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
   const abrirPedido = useRef(abrirSozinho);
   abrirPedido.current = abrirSozinho;
   const ultimaVez = useRef(0);
@@ -494,6 +499,9 @@ export function JanaAssistantUiChat({
       }
       const userText = part.text;
       if (semResposta) return;
+      const doCampo = compacto ? comandos?.(userText) ?? null : null;
+      setRespostaDoCampo(doCampo);
+      if (doCampo !== null) return;
 
       const userMsgId = newId();
       const assistantMsgId = newId();
@@ -582,7 +590,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa, semResposta, registrosDaResposta],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, compacto, comandos],
   );
 
   const onCancel = useCallback(async () => {
@@ -640,7 +648,12 @@ export function JanaAssistantUiChat({
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
               aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
           {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
-          {compacto && (
+          {compacto && respostaDoCampo !== null && (
+            <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
+              {respostaDoCampo}
+            </p>
+          )}
+          {compacto && respostaDoCampo === null && (
             <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>
