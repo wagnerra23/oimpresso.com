@@ -99,6 +99,9 @@ export default function TelaUnica(daTela: Props) {
     setAbasPor((m) => ({ ...m, [conversa.id]: f(m[conversa.id] ?? SEM_ABAS) }));
   // Teclado (UC-JUNICA-24): abrir leva o foco ao painel; fechar devolve a quem abriu.
   const [focoVez, setFocoVez] = useState(0);
+  // "Peça uma tarefa" (UC-JUNICA-44): tarefa nasce pela conversa; o painel só entrega o texto a ela.
+  const [pedidoDeFora, setPedidoDeFora] = useState<{ vez: number; texto: string } | null>(null);
+  const pedirNaConversa = (texto: string) => setPedidoDeFora((p) => ({ vez: (p?.vez ?? 0) + 1, texto }));
   const voltaFoco = useRef<HTMLElement | null>(null);
   const [historico, setHistorico] = useState(false);
   const { ref, cabe } = useCabeAoLado();
@@ -237,6 +240,7 @@ export default function TelaUnica(daTela: Props) {
       onAbrir={abrir}
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
+      onPedirTarefa={props.iaFora ? undefined : pedirNaConversa}
       focoVez={focoVez}
       porCima={!cabe}
     />
@@ -425,6 +429,7 @@ export default function TelaUnica(daTela: Props) {
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   semResposta={Boolean(props.iaFora)}
+                  pedidoDeFora={pedidoDeFora}
                   mensagensIniciais={mensagens}
                   compacto
                   registrosDaResposta={

@@ -3,10 +3,11 @@
 // completa, com filtro e aprovação de várias, continua a um toque.
 
 import { Link, router } from '@inertiajs/react';
-import { ChevronLeft } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ChevronLeft, Plus } from 'lucide-react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { CartaoProposta, DecisoesDoDia, JanelaDeDesfazer, AvisoDePausa, RelatorioMensal, ResultadoDaSemana, ResultadoDoTrabalhoLongo, RotinasDoDono, ValoresParaConfirmar, brl } from './motor';
 import type { Cartao, RegistroLigado, TrabalhoDoGerente } from './motor';
 import { TelasLigadas } from './FichaAoLado';
@@ -107,13 +108,45 @@ function Trabalho({ t }: { t: TrabalhoDoGerente }) {
   );
 }
 
+/** "Peça uma tarefa" (UC-JUNICA-44): o texto vai para a conversa, que é por onde tarefa nasce. */
+function PedirTarefa({ onPedir }: { onPedir: (texto: string) => void }) {
+  const [texto, setTexto] = useState('');
+  const [pedi, setPedi] = useState(false);
+  const pedir = (e: FormEvent) => {
+    e.preventDefault();
+    const t = texto.trim();
+    if (!t) return;
+    onPedir(t);
+    setTexto('');
+    setPedi(true);
+  };
+  return (
+    <form onSubmit={pedir} className="pt-2" data-jana-pedir-tarefa>
+      <Inline gap={2}>
+        <Input
+          value={texto}
+          onChange={(e) => { setTexto(e.target.value); setPedi(false); }}
+          aria-label="Pedir uma tarefa"
+          placeholder="Peça uma tarefa e ela começa já"
+          autoComplete="off"
+          className="min-h-11"
+        />
+        <Button type="submit" size="icon" aria-label="Pedir uma tarefa" disabled={!texto.trim()} className="h-11 w-11 shrink-0">
+          <Plus className="h-4 w-4" aria-hidden />
+        </Button>
+      </Inline>
+      <p role="status" className="pt-1 text-xs text-muted-foreground">{pedi ? 'Pedi na conversa. A tarefa aparece aqui quando a Jana começar.' : ''}</p>
+    </form>
+  );
+}
+
 function linhaDoTrabalho(t: TrabalhoDoGerente): string {
   if (t.estado === 'parado') return `Parada: ${t.motivo ?? 'sem motivo registrado'}`;
   if (t.estado === 'precisa_de_voce') return t.proxima_acao;
   return `${feitos(t)} de ${t.passos.length} etapas · ${t.proxima_acao}`;
 }
 
-export default function TarefasDaJana({ dono, onAbrirFicha }: { dono: PartesDoDono; onAbrirFicha: (r: RegistroLigado) => void }) {
+export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: PartesDoDono; onAbrirFicha: (r: RegistroLigado) => void; onPedir?: (texto: string) => void }) {
   const [completa, setCompleta] = useState(false);
   const [alvo, setAlvo] = useState<number | null>(null);
 
@@ -192,13 +225,16 @@ export default function TarefasDaJana({ dono, onAbrirFicha }: { dono: PartesDoDo
         <ValoresParaConfirmar pendentes={valores} />
       </div>
 
-      <Lista titulo="Com a Jana" vazia={dela.length === 0 ? 'Nenhuma tarefa agora. Peça uma na conversa.' : null}>
-        {dela.map((t) => (
-          <Linha key={t.id} titulo={t.titulo} detalhe={linhaDoTrabalho(t)}>
-            <Trabalho t={t} />
-          </Linha>
-        ))}
-      </Lista>
+      <div>
+        <Lista titulo="Com a Jana" vazia={dela.length === 0 ? (onPedir ? 'Nenhuma tarefa agora.' : 'Nenhuma tarefa agora. Peça uma na conversa.') : null}>
+          {dela.map((t) => (
+            <Linha key={t.id} titulo={t.titulo} detalhe={linhaDoTrabalho(t)}>
+              <Trabalho t={t} />
+            </Linha>
+          ))}
+        </Lista>
+        {onPedir && <PedirTarefa onPedir={onPedir} />}
+      </div>
 
       <div>
         {prontas.length > 0 && (
