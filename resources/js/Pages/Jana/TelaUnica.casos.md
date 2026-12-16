@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-15"
+last_run: "2026-12-16"
 ---
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -266,7 +266,7 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
 ## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
-Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda e o cliente (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente e o produto (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
 procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
@@ -283,6 +283,10 @@ Pedidos: quem só vê as próprias vendas não recebe a de outro vendedor.
 
 O cliente é achado pelo nome ou razão social: o nome igual ao pedido vem sozinho, senão os que contêm o nome, já sem
 os que a pessoa não vê ("só os próprios").
+
+O produto é achado pelo código (o do produto ou o de uma variação) ou pelo nome, com a permissão de ver produto e
+sem o modificador, que a lista de Produtos não mostra: código igual vem sozinho, depois o nome igual, depois os que
+contêm o nome.
 
 Falta: os outros tipos de registro, um por PR.
 
@@ -486,3 +490,14 @@ início").
 
 **Regressão que defende:** franquia escrita à mão na tela divergir da do servidor, oferecer teste grátis que não
 existe, ou contar no uso da empresa respostas de outra empresa.
+
+## UC-JUNICA-53 — A pausa dita na própria conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
+
+**Aceite:** Com o motor em pausa, a conversa mostra, logo depois da abertura, a linha "Estou em pausa: respondo, mas
+não faço nada sozinha." com **Voltar a trabalhar**, que tira a pausa (a mesma do painel e de `/forja/motor`). Fora da
+pausa, a linha não aparece. A barra de cima segue dizendo "Em pausa". Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, a linha da pausa na thread (`data-a="acordar"`).
+
+**Regressão que defende:** a pessoa pausa, volta à conversa e não vê que a Jana parou de agir; ou precisa abrir o
+painel para tirar a pausa.
