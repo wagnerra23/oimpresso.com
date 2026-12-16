@@ -268,3 +268,89 @@ it('UC-JUNICA-38 [T0] · sem Desfazer quando o Salvar mudou valor ou fechou o li
         ->and(DB::table('jana_rascunhos')->where('id', $r4['rascunho'])->value('estado'))->toBe('salvo');
     Mail::assertNothingSent();
 });
+
+/**
+ * Chama a tela única da Jana como o painel chama (`mudou-ao-lado` e `desfazer-ao-lado`), com as chaves ligadas
+ * só durante a chamada. Devolve status e corpo.
+ *
+ * @return array{0: int, 1: array<string, mixed>|null}
+ */
+function cvpConversa($t, \App\User $quem, string $metodo, int $conversa, array $dados): array
+{
+    app()->instance(FeatureFlagService::class, new class extends FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return true;
+        }
+    });
+    $t->actingAs($quem);
+    session(['user.business_id' => (int) $quem->business_id, 'business.id' => (int) $quem->business_id, 'user.id' => $quem->id]);
+    $request = \Illuminate\Http\Request::create("/ia/unica/conversas/{$conversa}/x", 'POST', $dados);
+    $request->setUserResolver(fn () => $quem);
+    $request->setLaravelSession(app('session.store'));
+    app()->instance('request', $request);
+    try {
+        $r = app()->call([app(\Modules\Jana\Http\Controllers\TelaUnicaController::class), $metodo], ['request' => $request, 'id' => $conversa]);
+
+        return [$r->getStatusCode(), $r->getData(true)];
+    } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+        return [$e->getStatusCode(), null];
+    } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        return [404, null];
+    } finally {
+        app()->forgetInstance(FeatureFlagService::class);
+    }
+}
+
+it('UC-JUNICA-38 [T0] · o Desfazer aparece também na conversa e volta o prazo pelo mesmo caminho, só para quem salvou', function () {
+    if (! Schema::hasColumn('jana_rascunhos', 'volta') || ! Schema::hasTable('jana_conversas')) {
+        $this->markTestSkipped('Requer a coluna volta em jana_rascunhos e as conversas da Jana.');
+    }
+    $conversaDe = fn (\App\User $u, int $biz) => \Modules\Jana\Entities\Conversa::create([
+        'business_id' => $biz, 'user_id' => $u->id, 'titulo' => 'Teste', 'status' => 'ativa', 'iniciada_em' => now(),
+    ])->id;
+    $minha = $conversaDe($this->operador, $this->biz->id);
+    $antes = cvpPrazo($this->orc);
+    $antesRotulo = Carbon::parse($antes)->format('d/m/Y');
+    $novo = Carbon::today()->addDays(12)->toDateString();
+    $r = cvpPreencher($this->biz->id, $this->operador, $this->numero, $novo);
+    cvpSalvarDaJana($this, $r, $novo)->assertOk();
+    $valores = cvpValores($this->orc);
+    $registro = ['tipo' => PrazoDoOrcamentoAoLado::TIPO, 'registro' => $this->orc];
+
+    // O painel conta à conversa o que mudou: vem a linha do prazo e a oferta de Desfazer.
+    [$st, $mudou] = cvpConversa($this, $this->operador, 'mudouAoLado', $minha, $registro + ['antes' => [['chave' => 'prazo', 'valor' => $antesRotulo]]]);
+    expect($st)->toBe(201)
+        ->and($mudou['linha'])->toContain('Prazo de entrega: '.$antesRotulo.' → '.Carbon::parse($novo)->format('d/m/Y'))
+        ->and($mudou['desfazer']['rascunho'])->toBe($r['rascunho'])
+        ->and($mudou['desfazer']['rotulo'])->toBe('Desfazer: o prazo volta para '.$antesRotulo);
+
+    // Colega da mesma empresa, na conversa dele: não há o que desfazer. Outra empresa: não acha nada.
+    $colega = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->biz);
+    [$stColega] = cvpConversa($this, $colega, 'desfazerAoLado', $conversaDe($colega, $this->biz->id), $registro + ['rascunho' => $r['rascunho']]);
+    $daOutra = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->outra);
+    [$stOutra] = cvpConversa($this, $daOutra, 'desfazerAoLado', $conversaDe($daOutra, $this->outra->id), $registro + ['rascunho' => $r['rascunho']]);
+    // Nem pela conversa de outra pessoa.
+    [$stAlheia] = cvpConversa($this, $colega, 'desfazerAoLado', $minha, $registro + ['rascunho' => $r['rascunho']]);
+    expect([$stColega, $stOutra, $stAlheia])->toBe([410, 404, 404])
+        ->and(cvpPrazo($this->orc))->toBe($novo);
+
+    [$st, $desfez] = cvpConversa($this, $this->operador, 'desfazerAoLado', $minha, $registro + ['rascunho' => $r['rascunho']]);
+    expect($st)->toBe(200)
+        ->and($desfez['message'])->toBe('Desfeito: o prazo voltou para '.$antesRotulo.'.')
+        ->and($desfez['linha'])->toContain('Prazo de entrega: '.Carbon::parse($novo)->format('d/m/Y').' → '.$antesRotulo)
+        ->and(cvpPrazo($this->orc))->toBe($antes)
+        ->and(cvpValores($this->orc))->toBe($valores)
+        ->and(DB::table('jana_rascunhos')->where('id', $r['rascunho'])->value('estado'))->toBe('desfeito')
+        ->and(DB::table('jana_mensagens')->where('conversa_id', $minha)->where('role', 'system')->count())->toBe(2);
+
+    // Uma vez só, e a conversa não oferece mais.
+    [$stDeNovo] = cvpConversa($this, $this->operador, 'desfazerAoLado', $minha, $registro + ['rascunho' => $r['rascunho']]);
+    [, $semOferta] = cvpConversa($this, $this->operador, 'mudouAoLado', $minha, $registro + ['antes' => []]);
+    expect($stDeNovo)->toBe(410)->and($semOferta['desfazer'])->toBeNull();
+    Mail::assertNothingSent();
+    Notification::assertNothingSent();
+});

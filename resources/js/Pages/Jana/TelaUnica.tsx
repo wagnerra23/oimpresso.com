@@ -34,6 +34,7 @@ import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
+import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
@@ -101,6 +102,10 @@ export default function TelaUnica(daTela: Props) {
   const [focoVez, setFocoVez] = useState(0);
   const voltaFoco = useRef<HTMLElement | null>(null);
   const [historico, setHistorico] = useState(false);
+  // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
+  const [desfazerPor, setDesfazerPor] = useState<Record<number, OfertaDeDesfazer | null>>({});
+  const [releitura, setReleitura] = useState(0);
+  const desfazerAqui = desfazerPor[conversa.id] ?? null;
   const { ref, cabe } = useCabeAoLado();
   // Com e sem painel são dois arranjos: cada um guarda a sua medida.
   const divisa = useDefaultLayout({
@@ -203,6 +208,8 @@ export default function TelaUnica(daTela: Props) {
       focoVez={focoVez}
       comTela={props.telasAoLadoNaConversa}
       conversaId={conversa.id}
+      onDesfazivel={(o) => setDesfazerPor((m) => ({ ...m, [conversa.id]: o }))}
+      releitura={releitura}
       onVoltar={lado ? () => mudarAbas(esconder) : undefined}
       onFechar={() => abrir(null)}
       semCabecalho={cabe}
@@ -438,14 +445,24 @@ export default function TelaUnica(daTela: Props) {
                       : undefined
                   }
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
-                  fimDaConversa={(enviadas, pedidos) =>
-                    ehDono && chegou(props) ? (
-                      <>
-                        <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} />
-                        <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
-                      </>
-                    ) : null
-                  }
+                  fimDaConversa={(enviadas, pedidos) => (
+                    <>
+                      {ehDono && chegou(props) && (
+                        <>
+                          <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} />
+                          <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
+                        </>
+                      )}
+                      <DesfazerNaConversa
+                        conversaId={conversa.id}
+                        oferta={desfazerAqui}
+                        onDesfeito={() => {
+                          setReleitura((v) => v + 1);
+                          router.reload({ only: ['mensagens'] });
+                        }}
+                      />
+                    </>
+                  )}
                   belowThread={
                     sugestoesPendentes.length > 0 ? (
                       <Stack gap={2} className="max-h-64 overflow-y-auto px-4 pb-3">
