@@ -1,6 +1,6 @@
 // DrawerGateway.tsx — drawer 4 tabs (Identificação · Credenciais · Webhook · Health)
 // Onda 5+ (2026-05-19): wiring backend PUT /settings/payment-gateways/{id}
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { router } from '@inertiajs/react';
 import {
   X, Copy, Shield, RefreshCw, Zap, Check, Trash2, History, Plus, Minus, ExternalLink,
@@ -13,9 +13,18 @@ import {
   DRIVERS, cn, fmtDate, type GatewayKey,
 } from '../_lib/gateway-shared';
 import type { SettingsGateway, Account } from '../_lib/gateway-shared';
+import { useFocoNoDialogo } from '../_lib/useFocoNoDialogo';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 type Tab = 'identificacao' | 'credenciais' | 'webhook' | 'health' | 'historico';
+
+const ABAS: ReadonlyArray<{ id: Tab; label: string }> = [
+  { id: 'identificacao', label: 'Identificação' },
+  { id: 'credenciais',   label: 'Credenciais' },
+  { id: 'webhook',       label: 'Webhook' },
+  { id: 'health',        label: 'Health' },
+  { id: 'historico',     label: 'Histórico' },
+];
 
 interface HistoryEntry {
   id: number;
@@ -60,6 +69,22 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
   const d = DRIVERS[gateway.driver as GatewayKey];
   const acct = accounts.find(a => a.id === gateway.account_id);
   const [tab, setTab] = useState<Tab>(initialTab);
+  useFocoNoDialogo(drawerRef);
+
+  // Setas, Home e End trocam de aba (padrão WAI-ARIA de tabs); a aba escolhida recebe o foco.
+  const moverAba = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const i = ABAS.findIndex(a => a.id === tab);
+    const alvo = e.key === 'ArrowRight' ? (i + 1) % ABAS.length
+      : e.key === 'ArrowLeft' ? (i - 1 + ABAS.length) % ABAS.length
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? ABAS.length - 1
+      : -1;
+    const proxima = ABAS[alvo];
+    if (!proxima) return;
+    e.preventDefault();
+    setTab(proxima.id);
+    document.getElementById(`gw-aba-${proxima.id}`)?.focus();
+  };
   const [revealSecret, setRevealSecret] = useState(false);
   const [testStatus, setTestStatus] = useState<'idle' | 'testando' | 'ok' | 'fail'>('idle');
 
@@ -209,10 +234,6 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    setTimeout(() => {
-      const focusable = drawerRef.current?.querySelector<HTMLElement>('button, input, select');
-      focusable?.focus();
-    }, 100);
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
@@ -255,15 +276,10 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
 
         {/* Tabs */}
         <div className="border-b border-stone-200 bg-stone-50/40 px-5">
-          <div className="flex gap-1" role="tablist">
-            {([
-              { id: 'identificacao', label: 'Identificação' },
-              { id: 'credenciais',   label: 'Credenciais' },
-              { id: 'webhook',       label: 'Webhook' },
-              { id: 'health',        label: 'Health' },
-              { id: 'historico',     label: 'Histórico' },
-            ] as const).map(t => (
+          <div className="flex gap-1" role="tablist" aria-label="Seções do gateway">
+            {(ABAS).map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} role="tab" aria-selected={tab === t.id}
+                id={`gw-aba-${t.id}`} aria-controls="gw-painel" tabIndex={tab === t.id ? 0 : -1} type="button" onKeyDown={moverAba}
                 className={cn(
                   'h-9 px-3 text-[12px] border-b-2 -mb-px transition',
                   tab === t.id ? 'border-[var(--text)] text-stone-900 font-medium' : 'border-transparent text-stone-500 hover:text-[var(--text)]',
@@ -272,7 +288,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto px-5 py-4 space-y-4">
+        <div id="gw-painel" role="tabpanel" aria-labelledby={`gw-aba-${tab}`} tabIndex={0} className="flex-1 overflow-auto px-5 py-4 space-y-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40">
 
           {tab === 'identificacao' && (
             <div className="space-y-3">

@@ -1,6 +1,7 @@
 // SheetNovoGateway.tsx — wizard 3 steps (Driver → Credenciais → Vínculo)
 // Onda 5 (2026-05-19): wiring backend POST /settings/payment-gateways
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFocoNoDialogo } from '../_lib/useFocoNoDialogo';
 import { router } from '@inertiajs/react';
 import {
   X, ChevronRight, ChevronLeft, Plus, Check, Shield, ExternalLink,
@@ -74,6 +75,8 @@ function faltando(
 }
 
 export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initialDriver = null, onClose }: Props) {
+  const dialogoRef = useRef<HTMLDivElement>(null);
+  useFocoNoDialogo(dialogoRef);
   const [step, setStep] = useState(initialDriver ? 2 : 1);
   const [driver, setDriver] = useState<GatewayKey | null>(initialDriver);
 
@@ -148,7 +151,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
   return (
     <div className="fixed inset-0 z-30 flex justify-end">
       <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-stone-900/30" />
-      <div role="dialog" aria-modal="true" aria-label="Novo gateway" className="relative w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col">
+      <div ref={dialogoRef} role="dialog" aria-modal="true" aria-label="Novo gateway" className="relative w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col">
 
         <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
           <div className="flex-1">

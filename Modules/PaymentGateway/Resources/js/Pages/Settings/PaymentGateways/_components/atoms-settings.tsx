@@ -35,14 +35,16 @@ export function DriverChip({ driver, size = 'sm' }: { driver: string; size?: 'sm
   );
 }
 
-export function Toggle({ on, onConfirm, title }: { on: boolean; onConfirm: (newVal: boolean) => void; title?: string }) {
+export function Toggle({ on, onConfirm, title, label }: { on: boolean; onConfirm: (newVal: boolean) => void; title?: string; label?: string }) {
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={on}
       onClick={e => { e.stopPropagation(); onConfirm(!on); }}
       title={title || (on ? 'Desativar' : 'Ativar')}
       className={cn('inline-flex w-9 h-5 rounded-full p-0.5 transition cursor-pointer', on ? 'bg-success' : 'bg-[var(--border-2)]')}
-      aria-pressed={on}
-      aria-label={on ? 'Ativo — clique pra desativar' : 'Inativo — clique pra ativar'}
+      aria-label={label ?? 'Ativo'}
     >
       <span className={cn('w-4 h-4 rounded-full bg-white shadow-sm transition', on && 'translate-x-4')} />
     </button>
