@@ -314,7 +314,16 @@ it('UC-JUNICA-49 · [T0] o uso da IA do mês conta só as respostas da Jana na e
     $props = tuProps(tuReq(tuUsuario(true)));
 
     expect($props['usoDaIa'])->toBeInstanceOf(DeferProp::class)
-        ->and(($props['usoDaIa'])())->toBe(['respostas' => 2])
+        ->and(($props['usoDaIa'])()['respostas'])->toBe(2)
         // Pedir a 99 com a sessão na 98 também não vaza: o escopo da empresa da Mensagem segura.
-        ->and(TelaUnicaController::usoDaIaNoMes(99))->toBe(['respostas' => 0]);
+        ->and(TelaUnicaController::usoDaIaNoMes(99)['respostas'])->toBe(0);
+});
+
+it('UC-JUNICA-49 · a franquia do Pro vem do servidor, não da tela', function () {
+    tuMotor(true);
+    config(['copiloto.pro_franquia' => ['respostas' => 1000, 'trabalhos_longos' => 100]]);
+    expect(TelaUnicaController::usoDaIaNoMes(98)['franquia'])->toBe(['respostas' => 1000, 'trabalhosLongos' => 100]);
+
+    config(['copiloto.pro_franquia' => ['respostas' => 2000, 'trabalhos_longos' => 150]]);
+    expect(TelaUnicaController::usoDaIaNoMes(98)['franquia'])->toBe(['respostas' => 2000, 'trabalhosLongos' => 150]);
 });

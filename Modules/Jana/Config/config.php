@@ -195,6 +195,15 @@ return [
     ],
 
     /*
+    | Franquia mensal do Jana Pro, por empresa (decisão [W] 2026-12-15, confirmada em 2026-12-16).
+    | A tela única mostra em Ajustes › Plano (UC-JUNICA-49); a tela não escreve os números à mão.
+    */
+    'pro_franquia' => [
+        'respostas'        => 1000,
+        'trabalhos_longos' => 100,
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | MCP server (ADR 0053 / MEM-MCP-1)
     |--------------------------------------------------------------------------
