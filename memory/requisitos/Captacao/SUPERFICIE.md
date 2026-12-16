@@ -14,7 +14,7 @@ module: Captacao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Captacao/**` + `resources/js/Pages/Captacao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 75 arquivos em 15 papéis.
+**Total mapeado:** 76 arquivos em 15 papéis.
 
 ## Controllers — 9
 
@@ -120,9 +120,10 @@ module: Captacao
 - 8 em [Modules/Captacao/Tests/Feature/](../../../Modules/Captacao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 7
+## Demais arquivos (manifestos, docs, assets e misc) — 8
 
 - [TabelaDePrecosAprovada.php](../../../Modules/Captacao/Contracts/TabelaDePrecosAprovada.php)
+- [Projetos.review.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projetos.review.md)
 - [rotulos.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/rotulos.ts)
 - [trilhaCaptacao.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/trilhaCaptacao.ts)
 - [captacao.php](../../../Modules/Captacao/Resources/lang/pt-BR/captacao.php)

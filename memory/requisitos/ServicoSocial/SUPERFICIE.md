@@ -14,7 +14,7 @@ module: ServicoSocial
 >
 > **O que isto é:** o inventário completo das raízes `Modules/ServicoSocial/**` + `resources/js/Pages/ServicoSocial/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 74 arquivos em 15 papéis.
+**Total mapeado:** 75 arquivos em 15 papéis.
 
 ## Controllers — 6
 
@@ -120,7 +120,7 @@ module: ServicoSocial
 - 1 em [Modules/ServicoSocial/Tests/Support/](../../../Modules/ServicoSocial/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 7
+## Demais arquivos (manifestos, docs, assets e misc) — 8
 
 - [RascunhoDaSecaoAgent.php](../../../Modules/ServicoSocial/Ai/Agents/RascunhoDaSecaoAgent.php)
 - [FonteDaSecao.php](../../../Modules/ServicoSocial/Contracts/FonteDaSecao.php)
@@ -128,4 +128,5 @@ module: ServicoSocial
 - [composer.json](../../../Modules/ServicoSocial/composer.json)
 - [module.json](../../../Modules/ServicoSocial/module.json)
 - [SCOPE.md](../../../memory/requisitos/ServicoSocial/SCOPE.md)
+- [Index.review.md](../../../resources/js/Pages/ServicoSocial/Index.review.md)
 - [tipos.ts](../../../resources/js/Pages/ServicoSocial/_components/tipos.ts)

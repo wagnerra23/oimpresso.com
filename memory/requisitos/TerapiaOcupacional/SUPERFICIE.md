@@ -14,7 +14,7 @@ module: TerapiaOcupacional
 >
 > **O que isto é:** o inventário completo das raízes `Modules/TerapiaOcupacional/**` + `resources/js/Pages/TerapiaOcupacional/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 54 arquivos em 14 papéis.
+**Total mapeado:** 55 arquivos em 14 papéis.
 
 ## Controllers — 5
 
@@ -98,11 +98,12 @@ module: TerapiaOcupacional
 - 7 em [Modules/TerapiaOcupacional/Tests/Feature/](../../../Modules/TerapiaOcupacional/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 6
+## Demais arquivos (manifestos, docs, assets e misc) — 7
 
 - [terapiaocupacional.php](../../../Modules/TerapiaOcupacional/Resources/lang/pt-BR/terapiaocupacional.php)
 - [composer.json](../../../Modules/TerapiaOcupacional/composer.json)
 - [module.json](../../../Modules/TerapiaOcupacional/module.json)
 - [SCOPE.md](../../../memory/requisitos/TerapiaOcupacional/SCOPE.md)
+- [Index.review.md](../../../resources/js/Pages/TerapiaOcupacional/Index.review.md)
 - [pacing.ts](../../../resources/js/Pages/TerapiaOcupacional/_components/pacing.ts)
 - [tipos.ts](../../../resources/js/Pages/TerapiaOcupacional/_components/tipos.ts)
