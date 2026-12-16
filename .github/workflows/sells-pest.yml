@@ -206,6 +206,7 @@ on:
       - 'Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php'  # UC-VCAN-17/18 boleto cai com a venda
       # Sob teste em SellsTravaAposNotaContratoTest (US-SELL-072): contrato e leitores de nota.
       - 'app/Contracts/Fiscal/**'
+      - 'app/Services/Jana/ItemDaVendaAoLado.php'  # UC-JUNICA-34/36 quantidade do item pela Jana (SellsItemDaJanaContratoTest)
       - 'Modules/NfeBrasil/Services/NotaDaVendaNfeBrasil.php'
       - 'Modules/NfeBrasil/Services/CancelamentoFiscalNfeBrasil.php'
       - 'Modules/NfeBrasil/Jobs/CancelarNfeJob.php'
@@ -334,6 +335,7 @@ jobs:
               - 'app/Domain/Fsm/SideEffects/CancelarVendaCascade.php'  # US-SELL-077 cancelamento devolve estoque
               - 'Modules/PaymentGateway/Jobs/CancelarCobrancasDaVendaJob.php'  # UC-VCAN-17/18 boleto cai com a venda
               - 'app/Contracts/Fiscal/**'
+              - 'app/Services/Jana/ItemDaVendaAoLado.php'
               - 'Modules/NfeBrasil/Services/NotaDaVendaNfeBrasil.php'
               - 'Modules/NfeBrasil/Services/CancelamentoFiscalNfeBrasil.php'
               - 'Modules/NfeBrasil/Jobs/CancelarNfeJob.php'
@@ -650,6 +652,7 @@ jobs:
             tests/Feature/Sells/SellsEditV3BaseTest.php \
             tests/Feature/Sells/SellsEditContratoTest.php \
             tests/Feature/Sells/SellsTravaAposNotaContratoTest.php \
+            tests/Feature/Sells/SellsItemDaJanaContratoTest.php \
             tests/Feature/Sells/SellsFaturarReceberContratoTest.php \
             tests/Feature/Sells/SellsPagamentoPeloFinanceiroContratoTest.php \
             tests/Feature/Sells/GraficaVirtualJornadaTest.php \

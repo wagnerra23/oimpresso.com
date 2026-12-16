@@ -372,7 +372,12 @@ Feito também: o antes → depois de um registro que já existia. No desconto do
 número; a faixa da calculadora mostra o total de antes e o de agora, e o Salvar com o total de antes do desconto
 responde 409 sem gravar.
 
-Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho.
+Começado na venda (`SellsItemDaJanaContratoTest`): a Jana propõe a quantidade de um item com a mesma regra da
+edição (quem edita venda, prazo de edição, sem devolução, sem a trava de nota, pagamento ou acerto) e o total novo
+calculado pelo núcleo, com o desconto da venda; nada é gravado. Ainda não está ligada na conversa: entra junto com a
+edição da venda aberta ao lado com o rascunho e o Salvar conferindo o total.
+
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o Salvar e a tela.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -505,6 +510,21 @@ seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana 
 
 **Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
 campo engolir um pedido de verdade que começa com "manda".
+
+## UC-JUNICA-54 — Artefatos: o que a Jana terminou, num lugar só
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-54 …`)
+
+**Aceite:** Só para o dono, **Artefatos** entra na barra entre Tarefas e Ajustes, com quantos são novos
+("Artefatos, 2 novos") e abre ao lado como os outros. A lista traz o resultado de cada tarefa longa feita, da
+empresa da sessão, o mais novo primeiro, com "Novo" até abrir; só acende como novo o que terminou nos últimos
+14 dias. Abrir mostra a frase e as tabelas, com **Baixar planilha** quando há tabela, e tira o "Novo" no servidor.
+Quem não é dono não vê o botão, nem com a escolha guardada no navegador. Fica atrás da chave
+`useJanaArtefatos`, por empresa: desligada, nem o dono vê o botão e a rota de abrir responde 404. Ainda não há Corrigir, Pedir uma mudança
+nem versões: entram nas próximas partes. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+(`prontos()`, `doc()`, `arq()`) e charter, seção "Etapa 6".
+
+**Regressão que defende:** o resultado de uma tarefa sumir junto com o cartão depois de alguns dias, ou o
+artefato de uma empresa aparecer (ou ser marcado como lido) a partir de outra.
 
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)

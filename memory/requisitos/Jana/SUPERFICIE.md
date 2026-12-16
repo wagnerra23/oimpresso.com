@@ -334,7 +334,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 27
+## Componentes / apoio de tela — 28
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -353,6 +353,7 @@ module: Jana
 - [MetaCard.tsx](../../../resources/js/Pages/Jana/_components/MetaCard.tsx)
 - [AbasDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/AbasDoLado.tsx)
 - [AjustesDosModulos.tsx](../../../resources/js/Pages/Jana/_components/unica/AjustesDosModulos.tsx)
+- [ArtefatosDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/ArtefatosDaJana.tsx)
 - [AvisoDeTermino.tsx](../../../resources/js/Pages/Jana/_components/unica/AvisoDeTermino.tsx)
 - [AvisosDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/AvisosDaJana.tsx)
 - [DecisaoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DecisaoNaConversa.tsx)
