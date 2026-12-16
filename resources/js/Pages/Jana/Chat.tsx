@@ -8,7 +8,7 @@
 //   module: Copiloto
 
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronLeft, List, Plus, Search, Settings,
 } from 'lucide-react';
@@ -495,6 +495,7 @@ export function ConvSidePanel({
   onToggle,
   hrefNova = '/ia/conversas/nova',
   urlBusca,
+  topo,
 }: {
   fixadas: ConversaResumo[];
   recentes: ConversaResumo[];
@@ -507,6 +508,8 @@ export function ConvSidePanel({
   hrefNova?: string;
   /** Com ele, a busca procura também nas mensagens, no servidor (tela única, UC-JUNICA-21). */
   urlBusca?: string;
+  /** Acima das fixadas: na tela única, o grupo Assuntos (UC-JUNICA-55). */
+  topo?: ReactNode;
 }) {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<ConvTab>('todas');
@@ -686,6 +689,8 @@ export function ConvSidePanel({
               contraria decisão [W] de 2026-05-22 ("Tarefas REMOVIDO, módulo
               ainda não definido", `Sidebar.tsx`). "Personalizar" já tem lugar
               canônico: `SUPERADMIN_LABELS`, na cascata do rodapé do avatar. */}
+
+      {topo}
 
       <div className="sb-section-h">Fixadas</div>
       {fixadasShow.length === 0 ? (

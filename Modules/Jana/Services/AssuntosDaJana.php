@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Jana\Services;
+
+use App\Utils\ModuleUtil;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Modules\Jana\Entities\Assunto;
+use Modules\Jana\Entities\Conversa;
+
+/**
+ * Os assuntos de uma pessoa na tela única da Jana (UC-JUNICA-55, etapa 6 do charter).
+ *
+ * - Os de partida vêm dos módulos que a empresa tem ({@see self::DE_PARTIDA}): nascem na primeira
+ *   vez que a pessoa abre a lista. Vendas vale para toda empresa.
+ * - A pessoa cria os dela (nome de 1 a 24 letras, sem repetir) e só esses se apagam. Apagar devolve
+ *   as mensagens para a conversa de hoje (Tudo) e tira o assunto da lista.
+ * - Cada assunto tem a sua conversa em `jana_conversas`, com status `assunto`: o chat da Jana
+ *   continua igual, só muda a conversa onde a mensagem cai.
+ *
+ * Tier 0 (ADR 0093): tudo filtra por `business_id` e `user_id` explícitos.
+ */
+class AssuntosDaJana
+{
+    /**
+     * Nome do assunto => módulos (chave do pacote) que o trazem; lista vazia = toda empresa.
+     * Ordem = ordem na lista (protótipo `ASS`).
+     */
+    public const DE_PARTIDA = [
+        'Cobrança'       => ['financeiro_module'],
+        'Produção'       => ['producao_module', 'repair_module', 'manufacturing_module'],
+        'Vendas'         => [],
+        'Contas e notas' => ['financeiro_module', 'nfebrasil_module'],
+    ];
+
+    /** @var Closure(int, string): bool */
+    private Closure $temModulo;
+
+    /** @param  (Closure(int, string): bool)|null  $temModulo  quem responde se a empresa tem o módulo; padrão = o pacote (ModuleUtil) */
+    public function __construct(?Closure $temModulo = null)
+    {
+        $this->temModulo = $temModulo ?? static fn (int $biz, string $modulo): bool => (bool) app(ModuleUtil::class)->hasThePermissionInSubscription($biz, $modulo, 'superadmin_package');
+    }
+
+    /**
+     * Os assuntos da pessoa, os de partida primeiro (na ordem acima) e depois os dela.
+     *
+     * @return list<array{id: int, nome: string, conversa_id: int, meu: bool}>
+     */
+    public function daPessoa(int $businessId, int $userId): array
+    {
+        if ($businessId <= 0 || $userId <= 0) {
+            return [];
+        }
+        $this->criarOsDePartida($businessId, $userId);
+        $ordem = array_flip(array_keys(self::DE_PARTIDA));
+
+        return Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->orderBy('id')->get()
+            ->sortBy(static fn (Assunto $a): int => $a->criado_pela_pessoa ? 100 : ($ordem[$a->nome] ?? 99), SORT_REGULAR)
+            ->map(static fn (Assunto $a): array => [
+                'id'          => (int) $a->id,
+                'nome'        => (string) $a->nome,
+                'conversa_id' => (int) $a->conversa_id,
+                'meu'         => (bool) $a->criado_pela_pessoa,
+            ])->values()->all();
+    }
+
+    /** O assunto da conversa, quando ela é de um assunto desta pessoa. */
+    public function daConversa(int $businessId, int $userId, int $conversaId): ?array
+    {
+        $a = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->where('conversa_id', $conversaId)->first();
+
+        return $a === null ? null : ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'meu' => (bool) $a->criado_pela_pessoa];
+    }
+
+    /** Cria um assunto da pessoa e devolve o id da conversa dele. */
+    public function criar(int $businessId, int $userId, string $nome): int
+    {
+        $nome = trim((string) preg_replace('/\s+/u', ' ', $nome));
+        if ($businessId <= 0 || $userId <= 0) {
+            throw new InvalidArgumentException('Não deu para criar o assunto.');
+        }
+        if ($nome === '' || mb_strlen($nome) > Assunto::MAX_NOME) {
+            throw new InvalidArgumentException('O nome do assunto precisa ter de 1 a '.Assunto::MAX_NOME.' letras.');
+        }
+        $this->criarOsDePartida($businessId, $userId);
+        $existe = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->get(['nome'])
+            ->contains(static fn (Assunto $a): bool => mb_strtolower((string) $a->nome) === mb_strtolower($nome));
+        if ($existe) {
+            throw new InvalidArgumentException('Você já tem um assunto com esse nome.');
+        }
+
+        return (int) $this->novo($businessId, $userId, $nome, null, true)->conversa_id;
+    }
+
+    /**
+     * Apaga um assunto que a pessoa criou: as mensagens voltam para a conversa de hoje (Tudo) e a
+     * conversa do assunto sai. Assunto de partida não se apaga.
+     */
+    public function apagar(int $businessId, int $userId, int $assuntoId): void
+    {
+        $a = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->whereKey($assuntoId)->first();
+        if ($a === null) {
+            throw new InvalidArgumentException('Esse assunto não existe mais.');
+        }
+        if (! $a->criado_pela_pessoa) {
+            throw new InvalidArgumentException('Só o assunto que você criou pode ser apagado.');
+        }
+
+        DB::transaction(function () use ($a, $businessId, $userId): void {
+            $doAssunto = Conversa::query()->where('business_id', $businessId)->where('user_id', $userId)->whereKey($a->conversa_id)->first();
+            if ($doAssunto !== null) {
+                $tudo = Conversa::abertaDe($businessId, $userId);
+                if ($tudo === null) {
+                    // Sem conversa de hoje: a do assunto passa a ser ela, com tudo o que foi dito.
+                    $doAssunto->update(['status' => 'ativa']);
+                } else {
+                    // A conversa já foi conferida (empresa e pessoa) acima.
+                    DB::table('jana_mensagens')->where('conversa_id', $doAssunto->id)->update(['conversa_id' => $tudo->id]);
+                    DB::table('jana_sugestoes')->where('conversa_id', $doAssunto->id)->update(['conversa_id' => $tudo->id]);
+                    $doAssunto->delete();
+                }
+            }
+            $a->delete();
+        });
+    }
+
+    private function criarOsDePartida(int $businessId, int $userId): void
+    {
+        $tem = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->whereNotNull('modulo')->pluck('nome')->all();
+        foreach (self::DE_PARTIDA as $nome => $modulos) {
+            if (in_array($nome, $tem, true)) {
+                continue;
+            }
+            $modulo = $modulos === [] ? 'nucleo' : null;
+            foreach ($modulos as $m) {
+                if (($this->temModulo)($businessId, $m)) {
+                    $modulo = $m;
+                    break;
+                }
+            }
+            if ($modulo !== null) {
+                $this->novo($businessId, $userId, $nome, $modulo, false);
+            }
+        }
+    }
+
+    private function novo(int $businessId, int $userId, string $nome, ?string $modulo, bool $daPessoa): Assunto
+    {
+        return DB::transaction(function () use ($businessId, $userId, $nome, $modulo, $daPessoa): Assunto {
+            $conversa = Conversa::create([
+                'business_id' => $businessId,
+                'user_id'     => $userId,
+                'titulo'      => $nome,
+                'status'      => Assunto::STATUS_DA_CONVERSA,
+                'iniciada_em' => now(),
+            ]);
+
+            return Assunto::query()->create([
+                'business_id'        => $businessId,
+                'user_id'            => $userId,
+                'conversa_id'        => (int) $conversa->id,
+                'nome'               => $nome,
+                'modulo'             => $modulo,
+                'criado_pela_pessoa' => $daPessoa,
+            ]);
+        });
+    }
+}

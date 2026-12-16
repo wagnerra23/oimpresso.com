@@ -6,11 +6,13 @@ use App\Contracts\Motor\TelaDoDono;
 use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
+use Modules\Jana\Services\AssuntosDaJana;
 use Modules\Jana\Services\BuscaNasConversas;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Modules\Jana\Services\Modulos\DesfazerAoLado;
@@ -55,6 +57,9 @@ class TelaUnicaController extends ChatController
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
+                // Assuntos (UC-JUNICA-55): a lista vem depois; o da conversa aberta vai junto (uma consulta).
+                'assunto'            => app(AssuntosDaJana::class)->daConversa($businessId, (int) $userId, (int) $conversa->id),
+                'assuntos'           => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos'),
             ],
             $this->parteDoDono($request)
         ));
@@ -148,6 +153,34 @@ class TelaUnicaController extends ChatController
         abort_unless($businessId > 0 && $rascunhos->fechar($businessId, (int) auth()->id(), $id, 'descartado'), 404);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Novo assunto da pessoa (UC-JUNICA-55): abre a conversa dele. */
+    public function criarAssunto(Request $request, AssuntosDaJana $assuntos): RedirectResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(self::ligada($businessId), 404);
+        try {
+            $conversa = $assuntos->criar($businessId, (int) auth()->id(), (string) $request->input('nome', ''));
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['assunto' => $e->getMessage()]);
+        }
+
+        return redirect()->route('jana.unica', ['conversa' => $conversa]);
+    }
+
+    /** Apaga um assunto que a pessoa criou (UC-JUNICA-55): as mensagens voltam para Tudo. */
+    public function apagarAssunto(Request $request, AssuntosDaJana $assuntos, int $id): RedirectResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(self::ligada($businessId), 404);
+        try {
+            $assuntos->apagar($businessId, (int) auth()->id(), $id);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['assunto' => $e->getMessage()]);
+        }
+
+        return redirect()->route('jana.unica')->with('status', ['success' => 1, 'msg' => 'Assunto apagado. As mensagens dele voltaram para Tudo.']);
     }
 
     /** "Procurar conversas": título e mensagens, só da própria pessoa na própria empresa. */

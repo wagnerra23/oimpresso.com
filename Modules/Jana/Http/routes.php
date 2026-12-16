@@ -100,6 +100,11 @@ Route::group(
         Route::post('/unica/rascunhos/{id}/descartar', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'descartarRascunho'])
             ->where(['id' => '[0-9]{1,18}'])
             ->name('jana.unica.rascunho.descartar');
+        // Assuntos (UC-JUNICA-55): cada pessoa cria e apaga os dela; os de partida vêm dos módulos.
+        Route::post('/unica/assuntos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'criarAssunto'])
+            ->middleware('throttle:30,1')->name('jana.unica.assuntos.criar');
+        Route::delete('/unica/assuntos/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'apagarAssunto'])
+            ->whereNumber('id')->name('jana.unica.assuntos.apagar');
         // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')

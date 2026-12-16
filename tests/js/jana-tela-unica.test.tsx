@@ -7,7 +7,7 @@ vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ href, children }: { href: string; children?: React.ReactNode }) => <a href={href}>{children}</a>,
   usePage: () => ({ url: '/ia/unica', props: { errors: {} } }),
-  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn() },
+  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
@@ -949,5 +949,63 @@ describe('tela única da Jana', () => {
       expect(quandoParou(new Date(2026, 11, 10, 14, 5).toISOString(), agora)).toBe('em 10/12 às 14:05');
       expect(quandoParou('lixo', agora)).toBe('');
     });
+  });
+});
+
+describe('UC-JUNICA-55: Assuntos', () => {
+  const assuntos = [
+    { id: 1, nome: 'Cobrança', conversa_id: 21, meu: false },
+    { id: 2, nome: 'Vendas', conversa_id: 22, meu: false },
+    { id: 3, nome: 'Instalações', conversa_id: 23, meu: true },
+  ];
+  const cartao = {
+    id: 1, titulo: 'Cobrar cliente 1', objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
+    rs_em_jogo: 100, chance: 0.5, aviso: 'imediato', status: 'proposta', conta: null, estado: null, codigo: null, tela: null,
+    detalhe: { quantidade: 1, maior_atraso_dias: 3, faixa: null, fonte_chance: null, historico: null },
+    mensagem: { status: 'pronto', texto: 'Olá', hash: 'h1', canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
+  };
+
+  it('UC-JUNICA-55: nas conversas, o grupo Assuntos com Tudo primeiro; escolher um assunto abre a conversa dele', () => {
+    montar({ ehDono: false, assuntos, assunto: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    const lista = screen.getByRole('list', { name: 'Assuntos' });
+    const nomes = Array.from(lista.querySelectorAll('button')).map((b) => b.textContent);
+    expect(nomes).toEqual(['Tudo', 'Cobrança', 'Vendas', 'Instalações']);
+    expect(lista.querySelector('[aria-current="true"]')?.textContent).toBe('Tudo');
+    fireEvent.click(screen.getByRole('button', { name: 'Cobrança' }));
+    expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '21' }, expect.objectContaining({ only: expect.arrayContaining(['assunto']) }));
+  });
+
+  it('UC-JUNICA-55: o + abre o nome do assunto (até 24 letras) e cria pelo servidor', () => {
+    montar({ ehDono: false, assuntos, assunto: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Novo assunto' }));
+    const campo = screen.getByRole('textbox', { name: 'Nome do assunto' }) as HTMLInputElement;
+    expect(campo.maxLength).toBe(24);
+    fireEvent.change(campo, { target: { value: '  Brindes  ' } });
+    fireEvent.submit(campo.closest('form')!);
+    expect(router.post).toHaveBeenCalledWith('/ia/unica/assuntos', { nome: 'Brindes' }, expect.anything());
+  });
+
+  it('UC-JUNICA-55: dentro do assunto, o nome no topo; só o criado pela pessoa tem Apagar assunto, com confirmação; decisões ficam em Tudo', () => {
+    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntos, assunto: { id: 2, nome: 'Vendas', meu: false } });
+    const topo = document.querySelector('[data-contract="jana-topo-do-assunto"]') as HTMLElement;
+    expect(topo.textContent).toContain('Vendas');
+    expect(screen.queryByRole('button', { name: 'Apagar assunto' })).toBeNull();
+    expect(screen.queryByText('Cobrar cliente 1')).toBeNull();
+    cleanup();
+
+    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntos, assunto: { id: 3, nome: 'Instalações', meu: true } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar assunto' }));
+    expect(router.delete).not.toHaveBeenCalled();
+    const dialogo = screen.getByRole('alertdialog');
+    expect(dialogo.textContent).toContain('As mensagens dele voltam para Tudo.');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Apagar assunto' }));
+    expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/3');
+    cleanup();
+
+    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntos, assunto: null });
+    expect(document.querySelector('[data-contract="jana-topo-do-assunto"]')).toBeNull();
+    expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
   });
 });
