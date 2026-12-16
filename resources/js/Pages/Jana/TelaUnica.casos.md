@@ -502,3 +502,18 @@ cada assunto entram nas próximas. Fonte: protótipo `prototipo-ui/cowork/Wagner
 
 **Regressão que defende:** o assunto de uma pessoa ou empresa aparecer para outra, um assunto de partida ser
 apagado, ou a conversa de um assunto virar a conversa de hoje.
+
+## UC-JUNICA-56 — O que combinamos aqui, só no assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-56 …`)
+
+**Aceite:** Dentro de um assunto, "lembre que…" (ou "guarde que…", "anote que…") guarda a frase só naquele
+assunto e a Jana responde "Guardei, e vale só em {assunto}." sem chamar a IA. O topo do assunto mostra **O que
+combinamos aqui**, com **Esquecer** em cada frase, e lembra que para guardar algo basta dizer "lembre que…"; num
+assunto criado pela pessoa e ainda sem nada combinado, diz "Assunto novo. O que você disser aqui fica guardado só
+aqui." Cada resposta naquele assunto leva o combinado para a IA; outro assunto, Tudo e outra pessoa não. O que se
+diz num assunto não vira fato da memória geral. Em Tudo, "lembre que…" segue o caminho de sempre. Atrás da chave
+`useJanaAssuntos`, por empresa e por pessoa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+(`sobre()`, "O que combinamos aqui", `lembre|guarde|anote … que`) e charter, seção "Etapa 6".
+
+**Regressão que defende:** algo combinado num assunto mudar as respostas de outro assunto ou de outra pessoa, ou
+o combinado sumir da resposta dali.

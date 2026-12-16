@@ -92,13 +92,40 @@ export default function AssuntosNaLista({
 }
 
 /** O topo da conversa de um assunto: o nome e, no que a pessoa criou, Apagar assunto. */
-export function TopoDoAssunto({ assunto }: { assunto: { id: number; nome: string; meu: boolean } }) {
+export function TopoDoAssunto({ assunto }: { assunto: { id: number; nome: string; meu: boolean; combinados?: string[] } }) {
   const [confirmar, setConfirmar] = useState(false);
+  const combinados = assunto.combinados ?? [];
   return (
-    <Inline justify="between" gap={2} data-contract="jana-topo-do-assunto" className="shrink-0 border-b border-border px-4 py-2">
-      <Stack gap={0}>
+    <Inline justify="between" align="start" gap={2} data-contract="jana-topo-do-assunto" className="shrink-0 border-b border-border px-4 py-2">
+      <Stack gap={1}>
         <h2 className="text-sm font-semibold">{assunto.nome}</h2>
-        <p className="text-xs text-muted-foreground">Só as mensagens deste assunto ficam aqui.</p>
+        <p className="text-xs text-muted-foreground">
+          {assunto.meu && combinados.length === 0 ? 'Assunto novo. O que você disser aqui fica guardado só aqui.' : 'Só as mensagens deste assunto ficam aqui.'}
+        </p>
+        {combinados.length > 0 && (
+          <Stack gap={0}>
+            <p className="text-xs font-medium">O que combinamos aqui</p>
+            <ul aria-label="O que combinamos aqui">
+              {combinados.map((c, i) => (
+                <li key={`${i}-${c}`}>
+                  <Inline gap={2}>
+                    <span className="text-sm">{c}</span>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs"
+                      aria-label={`Esquecer: ${c}`}
+                      onClick={() => router.delete(`/ia/unica/assuntos/${assunto.id}/combinados/${i}`, { preserveScroll: true, preserveState: true, only: ['assunto'] })}
+                    >
+                      Esquecer
+                    </Button>
+                  </Inline>
+                </li>
+              ))}
+            </ul>
+          </Stack>
+        )}
+        <p className="text-xs text-muted-foreground">Para guardar algo neste assunto, diga “lembre que…”.</p>
       </Stack>
       {assunto.meu && (
         <>

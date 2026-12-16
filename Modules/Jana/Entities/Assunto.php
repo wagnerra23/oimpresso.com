@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $nome
  * @property string|null $modulo
  * @property bool $criado_pela_pessoa
+ * @property list<string>|null $combinados  o que a pessoa pediu para lembrar só aqui (UC-JUNICA-56)
  */
 class Assunto extends Model
 {
@@ -33,7 +34,7 @@ class Assunto extends Model
 
     protected $table = 'jana_assuntos';
 
-    protected $fillable = ['business_id', 'user_id', 'conversa_id', 'nome', 'modulo', 'criado_pela_pessoa'];
+    protected $fillable = ['business_id', 'user_id', 'conversa_id', 'nome', 'modulo', 'criado_pela_pessoa', 'combinados'];
 
-    protected $casts = ['user_id' => 'integer', 'conversa_id' => 'integer', 'criado_pela_pessoa' => 'boolean'];
+    protected $casts = ['user_id' => 'integer', 'conversa_id' => 'integer', 'criado_pela_pessoa' => 'boolean', 'combinados' => 'array'];
 }

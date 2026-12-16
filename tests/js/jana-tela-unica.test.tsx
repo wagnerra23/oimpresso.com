@@ -1015,4 +1015,19 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(document.querySelector('[data-contract="jana-topo-do-assunto"]')).toBeNull();
     expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
   });
+
+  it('UC-JUNICA-56: o topo do assunto mostra o que combinamos aqui, com Esquecer, e ensina o "lembre que…"', () => {
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 3, nome: 'Instalações', meu: true, combinados: [] } });
+    const topo = () => document.querySelector('[data-contract="jana-topo-do-assunto"]') as HTMLElement;
+    expect(topo().textContent).toContain('Assunto novo. O que você disser aqui fica guardado só aqui.');
+    expect(topo().textContent).toContain('diga “lembre que…”');
+    expect(screen.queryByRole('list', { name: 'O que combinamos aqui' })).toBeNull();
+    cleanup();
+
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: ['O João só paga no dia 10', 'Boleto só por e-mail'] } });
+    const lista = screen.getByRole('list', { name: 'O que combinamos aqui' });
+    expect(Array.from(lista.querySelectorAll('li span')).map((s) => s.textContent)).toEqual(['O João só paga no dia 10', 'Boleto só por e-mail']);
+    fireEvent.click(screen.getByRole('button', { name: 'Esquecer: Boleto só por e-mail' }));
+    expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
+  });
 });

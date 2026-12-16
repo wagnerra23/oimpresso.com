@@ -78,6 +78,8 @@ interface Props {
   /** Um pedido feito fora do campo (o "Peça uma tarefa" de Tarefas, UC-JUNICA-44): cada `vez` nova vira
       uma mensagem da pessoa na conversa, como se ela tivesse escrito aqui. */
   pedidoDeFora?: { vez: number; texto: string } | null;
+  /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado. */
+  aoTerminarResposta?: () => void;
 }
 
 /** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
@@ -471,6 +473,7 @@ export function JanaAssistantUiChat({
   belowThread,
   semResposta = false,
   pedidoDeFora,
+  aoTerminarResposta,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -481,6 +484,8 @@ export function JanaAssistantUiChat({
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
   const abrirPedido = useRef(abrirSozinho);
   abrirPedido.current = abrirSozinho;
+  const terminou = useRef(aoTerminarResposta);
+  terminou.current = aoTerminarResposta;
   const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
@@ -561,6 +566,7 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
+              if (ev.type === 'end') terminou.current?.();
               if (ev.type === 'end' && registrosDaResposta) {
                 const ligadas = registrosDoFim(ev.ligadas);
                 setCitados(ligadas);

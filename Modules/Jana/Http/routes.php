@@ -105,6 +105,9 @@ Route::group(
             ->middleware('throttle:30,1')->name('jana.unica.assuntos.criar');
         Route::delete('/unica/assuntos/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'apagarAssunto'])
             ->whereNumber('id')->name('jana.unica.assuntos.apagar');
+        // "O que combinamos aqui" (UC-JUNICA-56): esquecer um combinado do assunto.
+        Route::delete('/unica/assuntos/{id}/combinados/{indice}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'esquecerCombinado'])
+            ->whereNumber(['id', 'indice'])->name('jana.unica.assuntos.combinado.esquecer');
         // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')
