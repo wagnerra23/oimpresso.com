@@ -1,5 +1,5 @@
 // O que abre ao lado da conversa na tela única. Metas abre pela conversa e por Ajustes, não pela barra.
-// "Prontos" entra na etapa 6, quando existir.
+// "Artefatos" (era Prontos) entra na etapa 6, quando existir.
 
 export type Lado = 'tarefas' | 'metas' | 'ajustes';
 

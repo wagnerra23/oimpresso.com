@@ -43,7 +43,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
-- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas e Ajustes ficam só com o ícone (Prontos entra na etapa 6); sem abas, com o nome.
+- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas e Ajustes ficam só com o ícone (Artefatos entra na etapa 6); sem abas, com o nome.
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
@@ -64,21 +64,21 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Enquanto a IA não responde, uma faixa logo abaixo da barra diz que a Jana não consegue responder e desde quando.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 
-## Etapa 6 — Prontos e Assuntos (proposta, decide [W])
+## Etapa 6 — Artefatos e Assuntos (proposta, decide [W])
 
 Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`prontos()`, `doc()`, `ASS`, `sobre()`) e
 RUNBOOK-tela-unica §2 e §4, etapa 6. Os nomes seguem o protótipo; trocar um nome é decisão [W] e muda o protótipo
-junto.
+junto (foi o que aconteceu com Prontos → Artefatos).
 
-**Prontos** ("Onde está o que ela fez?")
+**Artefatos** ("Onde está o que ela fez?"; era "Prontos", trocado por [W] em 2026-12-16; Arquivos não, que é nome de módulo)
 - Entra na barra de cima, entre Tarefas e Ajustes, com a contagem de arquivos novos. Abre ao lado, como os outros.
 - Lista tudo que a Jana terminou, o mais novo primeiro, com "Novo" até a pessoa abrir: o resultado de cada tarefa
   longa (a planilha que hoje fica no cartão da tarefa) e o que ela montou pela conversa.
 - O arquivo abre ao lado: texto ou tabela, com **Corrigir** (a pessoa edita ali mesmo e salva) e **Pedir uma
   mudança** (o pedido vai para a conversa e volta como versão nova).
 - Cada correção ou mudança guarda uma versão; a anterior continua consultável. Nada se apaga sozinho.
-- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Prontos.
-- Só o dono vê Prontos nesta etapa, e só os da empresa da sessão (Tier 0).
+- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos.
+- Só o dono vê Artefatos nesta etapa, e só os da empresa da sessão (Tier 0).
 
 **Assuntos** ("conversas por assunto")
 - No ícone de conversas, acima das anteriores, o grupo **Assuntos**, com **Tudo** primeiro e um **+** para criar
@@ -95,7 +95,7 @@ junto.
 ## Non-Goals
 
 - Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
-- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Prontos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave; não tem voz (etapa 7).
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave; não tem voz (etapa 7).
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks
