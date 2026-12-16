@@ -5,7 +5,7 @@ irmaos: Ledger.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o SALDO do cliente ("quem me deve quanto") não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-07-08"
+last_run: "2026-12-16"
 ---
 
 # Casos de Uso & Aceite — Extrato financeiro do cliente (Ledger)
@@ -107,6 +107,7 @@ last_run: "2026-07-08"
 3. **Cadência:** rodar ao fim de toda mexida em `Ledger.tsx` ou nos métodos de saldo (`getContactDue`/`getLedgerDetails`). UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-16 · [F+C] A página ganha o botão **Enviar por e-mail** (modal compartilhado `_components/EnviarExtratoEmail.tsx`, já preenchido com o e-mail do cadastro), porque o Extrato da gaveta virou resumo e manda para cá (UC-CIDX-12 e UC-CIDX-49 em `Index.casos.md`). Os UC desta tela não citam o cabeçalho de botões; seguem como estão.
 - 2026-10-27 · [CC] cutover F5: tela só React, fallback Blade apagado (sessão mig-nucleo-contatos-geral).
 - 2026-07-27 · [CC] chip S-Cliente do passo 5 (agent `sdd-from-source`). **Nenhum UC reescrito** — o dente `[V0]` segue intacto (mexer em `getContactDue`/`getLedgerDetails` é US separada sob REGRA MESTRE). Correção factual: o dente de valor do saldo do cliente rodava **só no nightly**, em nenhuma lane de PR; lane criada agora, **advisory**, com a força declarada. + ponteiro pro SDD §6.2. Refs: [SDD Cliente](../../../../memory/requisitos/Cliente/SDD-cadastro-cliente-v1.0.md) · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md).
 - 2026-07-08 · [CC] criado — 1ª lane do módulo Cliente (casos_coverage 0% → trio Ledger fechado). 5 UCs ancorados no dente `CalculoValorClienteTest` (getContactDue + getLedgerDetails all_balance_due + dupla confirmação + multi-tenant), parte de "ligar a máquina do protocolo" (SDD anti-fachada). Statuses 🧪 (teste cita o UC e passa; manifesto per-UC regrava depois). Refs: [ADR 0264](../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md) G-1/G-2 · REGRA MESTRE cálculo de valor (proibicoes.md).

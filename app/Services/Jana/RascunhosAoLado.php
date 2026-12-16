@@ -57,6 +57,34 @@ final class RascunhosAoLado
     }
 
     /**
+     * Dos registros dados, os que têm rascunho aberto desta pessoa nesta empresa (UC-JUNICA-34: trocar de
+     * conversa ou fechar a aba com rascunho aberto pergunta antes). Só diz o tipo e o id que já vieram.
+     *
+     * @param  list<array{tipo: string, id: int}>  $registros
+     * @return list<array{tipo: string, id: int}>
+     */
+    public function abertosEntre(int $businessId, int $userId, array $registros): array
+    {
+        if ($businessId <= 0 || $userId <= 0 || $registros === []) {
+            return [];
+        }
+        $achados = DB::table(self::TABELA)
+            ->where('business_id', $businessId)
+            ->where('user_id', $userId)
+            ->where('estado', 'aberto')
+            ->where(function ($q) use ($registros) {
+                foreach ($registros as $r) {
+                    $q->orWhere(fn ($w) => $w->where('tipo', $r['tipo'])->where('registro_id', $r['id']));
+                }
+            })
+            ->get(['tipo', 'registro_id'])
+            ->map(fn ($r) => $r->tipo.'-'.$r->registro_id)
+            ->all();
+
+        return array_values(array_filter($registros, fn (array $r) => in_array($r['tipo'].'-'.$r['id'], $achados, true)));
+    }
+
+    /**
      * Um rascunho aberto pelo id, se for desta pessoa, desta empresa e deste registro (UC-JUNICA-37: o Salvar
      * confere o valor de antes contra o registro de agora antes de gravar).
      *

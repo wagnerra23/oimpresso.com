@@ -330,7 +330,7 @@ registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
 **Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
 
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
-Status: 🧪 parcial: a etapa da OS, o prazo, o desconto e as peças do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `OrcamentoPecasDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
+Status: 🧪 parcial: a etapa da OS, o prazo, o desconto e as peças do orçamento da gráfica, e o aviso ao sair com rascunho aberto (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `OrcamentoPecasDaJanaTest`, `RascunhoAoSairTest`, `tests/js/cv-rascunho-jana-prazo.test.tsx` e `tests/js/jana-rascunho-ao-sair.test.tsx`)
 
 **Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
 OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
@@ -354,8 +354,15 @@ depois; Descartar volta a peça gravada, e peça mudada depois marca o rascunho 
 peça, não troca material, não junta peça com desconto no mesmo pedido, e avisa antes que a mudança não volta pelo
 Desfazer.
 
-Falta: os outros registros e o aviso ao trocar de conversa com rascunho aberto. O aviso
-com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
+Feito também: trocar de conversa ou fechar a aba com rascunho da Jana sem salvar pergunta antes. O painel pergunta
+ao servidor quais registros abertos ao lado têm rascunho aberto da própria pessoa, na própria empresa (só o tipo e o
+id que ele mandou voltam), quando as abas mudam e a cada aviso da tela ao lado (salvou ou descartou lá). Sair para
+outra conversa, "Nova conversa" ou outra página pergunta "A Jana deixou um rascunho sem salvar em OS 12. Sair desta
+conversa mesmo assim?"; "não" fica, "sim" sai e o rascunho continua guardado. Recarga da mesma conversa não pergunta.
+Fechar ou recarregar a aba avisa pelo navegador. Chave desligada: nem pergunta ao servidor.
+
+Falta: os outros registros. O aviso com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS
+que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
@@ -510,6 +517,21 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-50 — Comandos no campo: pare, volte e aprovar escrito
+Status: 🧪 (`tests/js/jana-tela-unica-comandos.test.tsx` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-50 …`)
+
+**Aceite:** Para o dono, o campo da conversa resolve sem chamar a IA o que o protótipo aceita digitado e o motor não
+atende pela conversa. "Pare" (ou "pausa", "pausar", com "tudo") põe a Jana em pausa pela mesma rota do botão Pausar de
+Ajustes e responde "Parei. Respondo, mas não faço nada sozinha até você mandar voltar."; já em pausa, só avisa. "Volte"
+(ou "pode voltar a trabalhar") tira da pausa e responde "Voltei a trabalhar."; fora da pausa, só avisa. "Aprova",
+"manda", "pode mandar", "confirmo" sozinhos não aprovam nada e respondem "Para aprovar, toque em Sim na mensagem. Assim
+nada sai por engano." A resposta aparece logo abaixo do campo, no lugar do aviso de que a IA pode errar. Pedido com
+mais palavras ("manda a segunda via pro João", "pare de cobrar o Bar do Zé") e "lembre que…", lembrete, rotina e tarefa
+seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana (`/ia/conversa`) não têm estes comandos.
+
+**Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
+campo engolir um pedido de verdade que começa com "manda".
 
 ## UC-JUNICA-54 — Artefatos: o que a Jana terminou, num lugar só
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-54 …`)
