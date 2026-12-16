@@ -167,6 +167,8 @@ class WebhookProcessor
             'bcb_pix'    => $this->validateBcbPixMtls($request, $config),
             'sicoob_api' => $this->validateSicoobApiHmac($request, $config),
             'cora'       => $this->validateCoraToken($request, $config),
+            // Sicredi também entrega o aviso sem assinatura: vale o mesmo token na URL.
+            'sicredi_api' => $this->validateCoraToken($request, $config),
             default      => false, // gateway desconhecido → fail-secure
         };
     }
