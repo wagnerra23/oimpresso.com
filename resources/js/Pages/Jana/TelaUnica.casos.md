@@ -355,8 +355,13 @@ preencheu leva o total que a tela mostrou; se o servidor calcular outro (o cadas
 continua aberto. Salvar de novo grava exatamente esse total. Salvar não envia nada ao cliente. Sem rascunho da Jana, o
 Salvar de sempre não muda.
 
-Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho; o antes → depois de um registro que já
-existia, quando a Jana preencher uma alteração.
+Começado na venda (`SellsItemDaJanaContratoTest`): a Jana propõe a quantidade de um item com a mesma regra da
+edição (quem edita venda, prazo de edição, sem devolução, sem a trava de nota, pagamento ou acerto) e o total novo
+calculado pelo núcleo, com o desconto da venda; nada é gravado. Ainda não está ligada na conversa: entra junto com a
+edição da venda aberta ao lado com o rascunho e o Salvar conferindo o total.
+
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o Salvar e a tela; o antes →
+depois de um registro que já existia, quando a Jana preencher uma alteração.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
