@@ -447,3 +447,14 @@ hash do texto que o dono viu). O botão anuncia o atalho (`aria-keyshortcuts`). 
 editado.
 
 **Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
+
+## UC-JUNICA-43 — Você deixou para depois: um toque traz de volta
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-43 …`; o motor em `MotorEnvioTest.php`, UC-MOTOR-463)
+
+**Aceite:** Em Tarefas, as decisões que a pessoa deixou para depois (parqueadas nos últimos 7 dias) ficam num recolhido
+próprio, **Você deixou para depois (n)**, e saem de "Você já decidiu". Cada linha mostra a tarefa, o valor e "toque para
+trazer agora"; o toque pede ao motor (`POST /forja/motor/{id}/trazer`) e a decisão volta para "Com você" como proposta,
+para decidir de novo do jeito de sempre. Nada é aprovado nem enviado ao trazer. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas.
+
+**Regressão que defende:** a decisão adiada ficar perdida no meio das já decididas, sem caminho de volta.
