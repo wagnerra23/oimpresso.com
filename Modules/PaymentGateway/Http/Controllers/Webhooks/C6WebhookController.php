@@ -12,16 +12,19 @@ use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\Webhook\WebhookEventId;
 
 /**
- * Recebe webhooks do C6.
+ * Recebe os avisos do C6 (Bolepix v2).
  *
- * Rota: POST /paymentgateway/webhooks/c6/{businessId}
- * Sem auth middleware (chamado pelo C6 externamente).
+ * Rota: POST /paymentgateway/webhooks/c6/{businessId}?token=<webhook_token>
+ * Sem auth middleware (chamado pelo C6). A URL com o token é cadastrada no C6 pelo
+ * `php artisan paymentgateway:c6:register-webhook`.
  *
- * Onda 3 — ADR 0170. US-PG-002 (audit-senior 2026-05-25 VULN SEC P0-#2):
- * valida HMAC-SHA256 GitHub-style (`X-Hub-Signature-256: sha256=<hex>`)
- * ANTES de qualquer parse/DB-write.
+ * O aviso do C6 não é assinado (webhook-api v1.0.12): serve só de gatilho. O valor e a
+ * situação vêm da consulta ao banco no ConferirCobrancaDoAvisoJob, nunca do corpo do aviso.
+ * Formato: {external_id, date_time, status, client_id, partner_id, service, information}, com
+ * `information` = JSON do boleto (de onde sai o `external_reference_id` da cobrança).
  *
- * Identificadores C6: "transactionId" e "eventType".
+ * A empresa pode ter credencial de sandbox e de produção ativas ao mesmo tempo, cada uma com o
+ * seu client_id. Vale a credencial cujo client_id (e token) o aviso confere.
  */
 class C6WebhookController extends Controller
 {
@@ -31,43 +34,47 @@ class C6WebhookController extends Controller
 
     public function handle(Request $request, int $businessId): JsonResponse
     {
-        // SUPERADMIN: webhook externo (C6) sem sessão autenticada; resolve a credencial pelo businessId da rota e valida HMAC antes de qualquer write.
-        $credential = PaymentGatewayCredential::withoutGlobalScopes()
+        // SUPERADMIN: webhook externo (C6) sem sessão autenticada; as credenciais são lidas pelo businessId da rota e conferidas antes de qualquer write.
+        $credenciais = PaymentGatewayCredential::withoutGlobalScopes()
             ->where('business_id', $businessId)
             ->where('gateway_key', 'c6')
             ->where('ativo', true)
             ->orderByDesc('id')
-            ->first();
+            ->get();
 
-        if (! $credential) {
+        if ($credenciais->isEmpty()) {
             Log::warning('paymentgateway.c6.webhook.credential_not_found', [
                 'business_id' => $businessId,
             ]);
+
             return response()->json([
                 'ok'    => false,
                 'error' => 'credential_not_found',
             ], 404);
         }
 
-        if (! $this->processor->validateSignature('c6', $request, $credential)) {
+        $credential = $credenciais->first(
+            fn (PaymentGatewayCredential $c) => $this->processor->validateSignature('c6', $request, $c)
+        );
+
+        if (! $credential) {
             Log::warning('paymentgateway.c6.webhook.signature_invalid', [
-                'business_id'   => $businessId,
-                'credential_id' => $credential->id,
+                'business_id' => $businessId,
             ]);
+
             return response()->json([
                 'ok'    => false,
                 'error' => 'signature_invalid',
             ], 401);
         }
 
-        $eventName = (string) $request->input('eventType', $request->input('event', 'unknown'));
-        // Auditoria PG 2.3: `transactionId` é da cobrança — composto com evento +
-        // situação; reenvio idêntico continua com o mesmo id.
-        $eventId = match (true) {
-            $request->input('transactionId') !== null => WebhookEventId::daCobranca((string) $request->input('transactionId'), $eventName, $request->all()),
-            $request->input('id') !== null            => (string) $request->input('id'),
-            default                                   => md5($eventName . json_encode($request->all())),
-        };
+        $eventName = (string) $request->input('status', 'unknown');
+        // `external_id` é o id do OBJETO (o boleto), não do aviso: compõe com a situação para o
+        // aviso de pago não ser descartado como duplicata do de criado (auditoria PG 2.3).
+        $objeto = (string) $request->input('external_id', '');
+        $eventId = $objeto !== ''
+            ? WebhookEventId::daCobranca($objeto, '', $request->all())
+            : md5($eventName . json_encode($request->all()));
 
         return $this->processor->handle(
             gatewayKey: 'c6',

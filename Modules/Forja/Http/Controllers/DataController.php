@@ -23,6 +23,28 @@ use Module;
 class DataController extends Controller
 {
     /**
+     * Texto do sino para o aviso da Jana ao dono (resumo da manhã ou decisão nova, ADR 0428 — sem Firebase).
+     * Na web leva à tela do motor; o app usa o destino `jana` (NotificacoesController).
+     *
+     * @return array<string, mixed>
+     */
+    public function parse_notification($notification): array
+    {
+        if ($notification->type !== \Modules\Forja\Notifications\Motor\AvisoDaJanaNotification::class) {
+            return [];
+        }
+        $data = (array) $notification->data;
+
+        return [
+            'msg'        => 'Jana: '.(string) ($data['texto'] ?? 'tem decisão esperando você.'),
+            'icon_class' => 'fas fa-robot bg-purple',
+            'link'       => url('/forja/motor'),
+            'read_at'    => $notification->read_at,
+            'created_at' => $notification->created_at?->diffForHumans(),
+        ];
+    }
+
+    /**
      * Feature flag do módulo para o painel Superadmin > Packages.
      */
     public function superadmin_package()
