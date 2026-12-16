@@ -99,7 +99,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
             return ['ok' => false, 'erro' => (string) ($trava['motivo'] ?? TravaDaVenda::MSG_PAGAMENTO)];
         }
 
-        $pedidas = array_values(array_filter(array_keys($pedido), fn ($k) => is_string($k) && preg_match(self::ITEM, $k) === 1));
+        $pedidas = array_values(array_filter(array_keys($pedido), fn ($k) => preg_match(self::ITEM, (string) $k) === 1));
         if ($pedidas === []) {
             return ['ok' => false, 'erro' => 'Nesta venda a Jana preenche a quantidade de um item.'];
         }
