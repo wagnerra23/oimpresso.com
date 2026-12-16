@@ -139,7 +139,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   - A mensagem diz o que falta e o que fazer ("rode as migrations antes").
 - **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
   `test_uc_mig_13_falta_a_coluna_do_tipo_para_sem_gravar_nada`,
-  `test_uc_mig_13_falta_a_tabela_para_sem_gravar_nada`. Roda só localmente.
+  `test_uc_mig_13_falta_a_tabela_para_sem_gravar_nada`. No CI, roda pelo `ImportadorDelphiPythonTest` (lane PHP / Pest (Unit)).
 
 ## Trilha do tempo
 - 2026-12-15 · [M+C] UC-MIG-13: a carga de compras para sem gravar se o banco do oimpresso estiver desatualizado.
