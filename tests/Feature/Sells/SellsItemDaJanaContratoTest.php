@@ -251,3 +251,24 @@ it('UC-JUNICA-36 [T0] · se o total do servidor não é o que a tela mostrou, na
         ->and(sjvEstado($v))->toBe($antes)
         ->and(sjvRascunho($rascunho))->toBe('aberto');
 });
+
+it('UC-JUNICA-36 [T0] · a edição ao lado recebe o rascunho recalculado; a venda mudou depois, vencido e nada trocado', function () {
+    $v = $this->venda;
+    $r = sjvPreencher($this->bizId, $this->user, $v['numero'], ['item_1_quantidade' => '3']);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $this->user->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    $ficha = app(\App\Services\Jana\VendaAoLado::class)->ficha($this->user, $this->bizId, $v['id']);
+
+    $tela = app(ItemDaVendaAoLado::class)->paraTela($this->user, $this->bizId, $v['id']);
+    // Outra pessoa da empresa não vê o rascunho desta.
+    $outra = $this->usuarioComPermissoes(['direct_sell.view', 'direct_sell.update', 'access_all_locations'], $this->biz);
+    $deOutra = app(ItemDaVendaAoLado::class)->paraTela($outra, $this->bizId, $v['id']);
+
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update(['quantity' => 5]);
+    $depois = app(ItemDaVendaAoLado::class)->paraTela($this->user, $this->bizId, $v['id']);
+
+    expect($tela)->toMatchArray(['id' => $rascunho, 'vencido' => false, 'total' => ['de' => '100.00', 'para' => '150.00']])
+        ->and($tela['itens'][0])->toMatchArray(['linha' => $v['linha'], 'de' => '2', 'para' => '3'])
+        ->and($ficha?->href)->toBe("/sells/{$v['id']}/edit")
+        ->and($deOutra)->toBeNull()
+        ->and($depois)->toMatchArray(['vencido' => true, 'total' => null]);
+});
