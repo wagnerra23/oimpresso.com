@@ -418,3 +418,7 @@ teto do Banco Sicredi no Banco Central
 'Desconto: R$ 0,00 → R$ 15,50'
 'de R$ 0,00 para R$ 10,00'
 'O total vai de R$ 60,00 para R$ 50,00'
+# ── Venda · quantidade preenchida pela Jana (2026-12-16) ──────────────────────
+# Venda FICTÍCIA montada no próprio teste (empresa 98): 1 linha 2 × 50, com e sem desconto de 10.
+'Total da venda: R$ 100,00 → R$ 150,00'
+'Total da venda: R$ 90,00 → R$ 140,00'
