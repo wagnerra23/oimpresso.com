@@ -27,6 +27,7 @@ import {
   ComposerPrimitive,
   useMessage,
   useThread,
+  useThreadRuntime,
   type AppendMessage,
   type ThreadMessageLike,
 } from '@assistant-ui/react';
@@ -80,6 +81,22 @@ interface Props {
   mais?: AcaoDoMais[];
   /** Tela única: microfone, quando o navegador tem ditado; a resposta ao que foi falado é lida em voz alta. */
   voz?: boolean;
+  /** Um pedido feito fora do campo (o "Peça uma tarefa" de Tarefas, UC-JUNICA-44): cada `vez` nova vira
+      uma mensagem da pessoa na conversa, como se ela tivesse escrito aqui. */
+  pedidoDeFora?: { vez: number; texto: string } | null;
+}
+
+/** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
+function PedidoDeFora({ pedido, semResposta }: { pedido?: { vez: number; texto: string } | null; semResposta: boolean }) {
+  const thread = useThreadRuntime();
+  const ultima = useRef(pedido?.vez ?? 0);
+  useEffect(() => {
+    if (!pedido || pedido.vez <= ultima.current) return;
+    ultima.current = pedido.vez;
+    if (semResposta || pedido.texto.trim() === '') return;
+    thread.append(pedido.texto.trim());
+  }, [pedido, semResposta, thread]);
+  return null;
 }
 
 // ---- Mensagem interna ----------------------------------------------------
@@ -465,6 +482,7 @@ export function JanaAssistantUiChat({
   semResposta = false,
   mais,
   voz = false,
+  pedidoDeFora,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -625,6 +643,7 @@ export function JanaAssistantUiChat({
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <PedidoDeFora pedido={pedidoDeFora} semResposta={semResposta} />
       {/* `flex-1 min-h-0` é crítico: ancestor .main-body é flex-col com min-height:0
           mas SEM altura explícita; sem isso, nosso viewport infla pra altura do
           conteúdo (todas as mensagens) e empurra o composer pra fora da tela. */}
