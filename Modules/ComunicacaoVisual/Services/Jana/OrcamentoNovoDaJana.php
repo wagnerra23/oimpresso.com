@@ -27,6 +27,35 @@ final class OrcamentoNovoDaJana
     public const TIPO = 'orcamento_grafica_novo';
 
     /**
+     * Guarda o orçamento que a Jana preencheu pela conversa (UC-JUNICA-39), substituindo o rascunho aberto anterior
+     * desta pessoa. Só ids, medidas e quantidades: nenhum preço entra no rascunho. Devolve o id, que abre a
+     * calculadora em `/comunicacao-visual?rascunho={id}`.
+     *
+     * @param  list<array<string, mixed>>  $itens  saída de {@see \Modules\ComunicacaoVisual\Services\OrcamentoPelaConversa::resolver}
+     */
+    public function guardar(int $businessId, int $userId, int $clienteId, array $itens, ?string $motivo): int
+    {
+        $soIds = array_map(fn (array $i): array => [
+            'material_id' => (int) ($i['material_id'] ?? 0),
+            'descricao' => mb_substr((string) ($i['descricao'] ?? ''), 0, 500),
+            'largura_m' => (float) ($i['largura_m'] ?? 0),
+            'altura_m' => (float) ($i['altura_m'] ?? 0),
+            'quantidade' => max(1, (int) ($i['quantidade'] ?? 1)),
+            'acabamentos' => array_values(array_map(
+                fn (array $a): array => array_filter([
+                    'acabamento_id' => (int) ($a['acabamento_id'] ?? 0),
+                    'quantidade' => isset($a['quantidade']) ? (float) $a['quantidade'] : null,
+                ], fn ($v) => $v !== null),
+                array_filter((array) ($i['acabamentos'] ?? []), 'is_array'),
+            )),
+        ], array_values(array_filter($itens, 'is_array')));
+
+        return app(RascunhosAoLado::class)->guardar($businessId, $userId, self::TIPO, 0, [
+            ['campo' => 'orcamento', 'cliente_id' => $clienteId, 'itens' => $soIds],
+        ], $motivo);
+    }
+
+    /**
      * O rascunho aberto desta pessoa, no formato que a calculadora preenche, ou `null` se o id não é o rascunho
      * aberto dela nesta empresa.
      *

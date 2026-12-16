@@ -43,7 +43,8 @@ class OrcamentoPelaConversaTool implements Tool, DeclaraPermissao
             .'Passe só o que ele falou: o cliente, e por item o material, a largura e a altura em metros (ou a '
             .'área em m²), a quantidade e os acabamentos. NUNCA passe nem invente preço: o valor é calculado '
             .'pelo sistema. Se faltar algo, a ferramenta devolve a pergunta: repasse ao dono. O orçamento só '
-            .'é gravado depois do sim no cartão e nada é enviado ao cliente.';
+            .'é gravado depois do sim no cartão (ou do Salvar na calculadora, quando ela abre ao lado) e nada é '
+            .'enviado ao cliente.';
     }
 
     public function handle(Request $request): Stringable|string
@@ -63,9 +64,13 @@ class OrcamentoPelaConversaTool implements Tool, DeclaraPermissao
             'itens'   => $itens,
         ]);
 
-        return json_encode($r + [
-            'lembrete' => 'O valor é o do cálculo do sistema: repasse sem mudar números. Só diga que o orçamento foi gravado depois do sim do dono no cartão. Nada é enviado ao cliente.',
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        // UC-JUNICA-39: com a calculadora ao lado, `abrir` leva o rascunho e a conversa abre a calculadora sozinha
+        // ({@see \Modules\Jana\Services\Ai\RegistrosCitados::doResultado}).
+        $lembrete = isset($r['abrir'])
+            ? 'Nada foi gravado. Diga que preencheu a calculadora ao lado e que o dono confere o valor nela e toca em Salvar orçamento. Não diga valor: ele é o da calculadora. Nada é enviado ao cliente.'
+            : 'O valor é o do cálculo do sistema: repasse sem mudar números. Só diga que o orçamento foi gravado depois do sim do dono no cartão. Nada é enviado ao cliente.';
+
+        return json_encode($r + ['lembrete' => $lembrete], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
     /** Só o dono (papel `Admin#<empresa>`): o agente só oferece a tool a ele e o contrato confere de novo. */

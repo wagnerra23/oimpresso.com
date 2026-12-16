@@ -57,7 +57,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
         // Onda D do gerente (US-FORJA-014): o motor da Forja lê a instalação em risco por contrato do núcleo.
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Motor\InstalacaoEmRiscoSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
         // ADR 0501: a OS e o orçamento da gráfica abrem ao lado da conversa da Jana.
-        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // Etapa 2 da tela única: a Jana propõe a etapa da OS e a pessoa salva na ficha ao lado.
         $this->app->tag([
             \Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado::class,

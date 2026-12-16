@@ -17,6 +17,8 @@ namespace App\Contracts\Motor;
  *    gravado exatamente o que o cartão mostrou (o hash do que ele viu confere de novo).
  *  - NADA SAI DA EMPRESA: não manda mensagem, link nem e-mail ao cliente. O orçamento nasce em
  *    rascunho, sem aceite.
+ *  - Com a calculadora ao lado da conversa ligada (UC-JUNICA-39), no lugar do cartão vem `abrir`: o rascunho
+ *    que abre a calculadora preenchida. O valor é o da calculadora e o orçamento só é gravado no Salvar dela.
  *  - Ambiguidade (cliente com homônimos, material que não existe, medida faltando) volta como
  *    pergunta, sem cartão.
  *  - SÓ O DONO (papel `Admin#<empresa>`), só com a chave {@see CHAVE} ligada para a empresa e só com o
@@ -28,7 +30,7 @@ namespace App\Contracts\Motor;
  *
  * @phpstan-type ItemFalado array{material?: string, largura_m?: mixed, altura_m?: mixed, area_m2?: mixed, quantidade?: mixed, acabamentos?: list<string>, descricao?: string}
  * @phpstan-type PedidoDeOrcamento array{cliente?: string, itens?: list<ItemFalado>}
- * @phpstan-type RespostaDoOrcamento array{resposta: string, atendida: bool, cartoes: list<int>}
+ * @phpstan-type RespostaDoOrcamento array{resposta: string, atendida: bool, cartoes: list<int>, abrir?: array{tipo: string, id: int}}
  */
 interface OrcamentoNaConversa
 {

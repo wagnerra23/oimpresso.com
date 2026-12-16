@@ -10,12 +10,14 @@ use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
+use Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana;
 use Modules\ComunicacaoVisual\Services\OrcamentoPelaConversa;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
 use Modules\Forja\Services\Motor\CobrancaPedidaPeloDono;
+use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
 
 /**
  * Implementação da Forja de {@see OrcamentoNaConversa} (RUNBOOK-tela-unica, etapa 7): o orçamento de
@@ -101,6 +103,21 @@ class OrcamentoPedidoPeloDono implements OrcamentoNaConversa
             return self::pergunta($r['pergunta']);
         }
 
+        // UC-JUNICA-39: com a calculadora ao lado ligada, a mudança é o formulário, não o cartão. A Jana guarda o
+        // rascunho e a conversa abre a calculadora preenchida; o valor é o da tela e nada é gravado até o Salvar.
+        if (self::calculadoraAoLado($businessId)) {
+            $rascunho = app(OrcamentoNovoDaJana::class)->guardar($businessId, $userId, (int) $cliente['id'], $r['itens'], 'Pedido na conversa');
+
+            return [
+                'resposta' => 'Preenchi o orçamento para '.$cliente['nome'].' na calculadora ao lado: '
+                    .implode(', ', array_map(static fn (array $i): string => $i['quantidade'].'× '.$i['descricao'], $r['itens'])).'. '
+                    .'Nada foi gravado: o valor é o que a calculadora mostra. Confira e toque em Salvar orçamento.',
+                'atendida' => true,
+                'cartoes'  => [],
+                'abrir'    => ['tipo' => OrcamentoNovoDaJana::TIPO, 'id' => $rascunho],
+            ];
+        }
+
         $hoje = CarbonImmutable::now('America/Sao_Paulo');
         $chave = 'orcamento:'.substr(sha1($cliente['id'].'|'.json_encode($r['itens'])), 0, 24);
         $viva = $this->vivo($businessId, $chave, $hoje);
@@ -152,6 +169,21 @@ class OrcamentoPedidoPeloDono implements OrcamentoNaConversa
             'atendida' => true,
             'cartoes'  => [(int) $tarefa->id],
         ];
+    }
+
+    /**
+     * A calculadora preenchida abre ao lado da conversa em vez do cartão (UC-JUNICA-39): as chaves da tela ao lado
+     * e do rascunho ligadas para a empresa. Sem a Jana ou na dúvida, o cartão de sempre.
+     */
+    public static function calculadoraAoLado(int $businessId): bool
+    {
+        try {
+            return class_exists(PreencherAoLadoTool::class) && PreencherAoLadoTool::ligada($businessId);
+        } catch (\Throwable $e) {
+            Log::warning('forja.motor.orcamento_conversa.ao_lado_falhou', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
+
+            return false;
+        }
     }
 
     /**
