@@ -24,7 +24,7 @@
     },
     {
       "screen": "Jana",
-      "note": "38 arquivo(s)",
+      "note": "47 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -585,7 +585,7 @@
     },
     {
       "screen": "SellReturn",
-      "note": "14 arquivo(s)",
+      "note": "20 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -783,7 +783,7 @@
     },
     {
       "screen": "Ponto",
-      "note": "41 arquivo(s)",
+      "note": "43 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "no",
@@ -794,7 +794,7 @@
     },
     {
       "screen": "Produto",
-      "note": "76 arquivo(s)",
+      "note": "78 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -860,7 +860,7 @@
     },
     {
       "screen": "Whatsapp",
-      "note": "52 arquivo(s)",
+      "note": "53 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -884,8 +884,8 @@
   "progressPct": 74,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "ee692689f2",
-  "generatedAt": "2026-12-15T06:57:03.820Z",
+  "measuredAgainstSha": "5208afcab9",
+  "generatedAt": "2026-12-16T04:31:05.902Z",
   "treeGuard": {
     "pass": true,
     "violations": 0
