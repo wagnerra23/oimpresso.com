@@ -447,3 +447,15 @@ hash do texto que o dono viu). O botão anuncia o atalho (`aria-keyshortcuts`). 
 editado.
 
 **Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
+
+## UC-JUNICA-48 — Orientar e assumir a tarefa da Jana
+Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 472)
+
+**Aceite:** No detalhe de uma tarefa em Tarefas, o campo "Oriente: inclua, tire, mude…" manda o texto à tarefa, que
+ganha o passo "Você orientou: …" antes do que falta; o campo limpa quando o servidor anota. "Assumir" passa à pessoa
+os passos que faltam: a tarefa vai para Com você, diz "Está com você. A Jana espera.", troca o botão por "Devolver para
+a Jana" e não mostra Parar. Campo e botão só aparecem quando o servidor diz que a tarefa aceita (trabalho longo, feita
+ou cancelada não aceitam). Nada é enviado a cliente.
+
+**Regressão que defende:** orientação que some, a Jana seguir mexendo numa tarefa que a pessoa assumiu, ou botão de
+orientar e assumir onde a tarefa não aceita.

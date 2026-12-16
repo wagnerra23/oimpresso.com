@@ -36,7 +36,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta | parcial: gráfico só no painel | 20, 29, 31 |
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado` | parcial: sem linha na conversa | 07, 08 |
 | 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | parcial: sem Avisos, Sugestões, "Você deixou para depois", pedir tarefa no painel | 13, 22 |
-| 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana` | parcial: sem ao vivo, Orientar, Assumir | — |
+| 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana`, `OrientarEAssumir` | parcial: sem ao vivo; Orientar e Assumir feitos (fora do trabalho longo) | 48 |
 | 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 |
 | 21 | Tela ligada / ficha (538) | `FichaAoLado`, `MolduraDoLado` | feito | 16-20, 30, 32 |
 | 22 | Aprovar várias (540) | `DecisoesDoDia` | feito | 13 |

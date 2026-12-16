@@ -1201,3 +1201,15 @@ Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
 ## UC-MOTOR-449 · Título que mudou de valor depois do sim espera o dono de novo
 Se o valor do título mudou entre o sim e a rodada, o texto de agora não é o que o dono viu: a tarefa fecha esperando nova aprovação e o título continua pendente O mesmo vale para aprovação sem o registro do texto visto.
 Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
+
+## UC-MOTOR-470 · A orientação do dono entra nos passos da tarefa do gerente
+O dono escreve uma orientação numa tarefa aberta e ela entra nos passos como "Você orientou: …", feita, antes do primeiro passo que falta. O estado da tarefa não muda e a receita segue achando o passo dela. Texto vazio não grava; mais de 300 letras é recusado. Na cobrança, o prazo de acompanhar conta do sim nos cartões, não da orientação. Nada é enviado.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-471 · O dono assume a tarefa e devolve à Jana
+Assumida, os passos que faltam passam a ser do dono, a tarefa fica "precisa de você" e a rodada do gerente não mexe nela; o dono marca cada passo com "Já fiz". Devolvida, cada passo que falta volta a quem fazia antes e o gerente segue.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-472 · Orientar e assumir: só o dono, só na empresa dele, só em tarefa aberta
+Quem não é dono recebe 403; o dono de outra empresa não acha a tarefa. Parada pelo dono, a tarefa aceita orientação mas não é assumida antes de retomar. Feita, cancelada ou trabalho longo (o job regrava os passos) não aceitam nenhum dos dois.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)

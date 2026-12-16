@@ -10,6 +10,7 @@ import { Button } from '@/Components/ui/button';
 import { CartaoProposta, DecisoesDoDia, JanelaDeDesfazer, AvisoDePausa, RelatorioMensal, ResultadoDaSemana, ResultadoDoTrabalhoLongo, RotinasDoDono, ValoresParaConfirmar, brl } from './motor';
 import type { Cartao, RegistroLigado, TrabalhoDoGerente } from './motor';
 import { TelasLigadas } from './FichaAoLado';
+import { BotaoAssumir, OrientarAJana } from './OrientarEAssumir';
 import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
@@ -81,6 +82,7 @@ function Trabalho({ t }: { t: TrabalhoDoGerente }) {
   const agora = t.passos.findIndex((p) => p.estado !== 'feito');
   return (
     <Stack gap={3} className="text-sm">
+      {t.pode_devolver && <p className="text-muted-foreground">Está com você. A Jana espera.</p>}
       <ol aria-label="Etapas" className="space-y-1">
         {t.passos.map((p, i) => (
           <li key={i} aria-current={i === agora ? 'step' : undefined} className={i === agora ? 'font-medium' : 'text-muted-foreground'}>
@@ -93,10 +95,12 @@ function Trabalho({ t }: { t: TrabalhoDoGerente }) {
       </ol>
       {t.resultado && !t.trabalho_longo?.relatorio && <p>{t.resultado}</p>}
       <ResultadoDoTrabalhoLongo tarefa={t} />
+      <OrientarAJana t={t} />
       <Inline wrap gap={2}>
         {t.pode_marcar_feito && <Button size="sm" disabled={enviando} onClick={() => post('feito')}>Já fiz</Button>}
+        <BotaoAssumir t={t} />
         {t.pode_retomar && <Button size="sm" variant="outline" disabled={enviando} onClick={() => post('retomar')}>Retomar</Button>}
-        {t.pode_parar && !t.trabalho_longo?.pode_cancelar && (
+        {t.pode_parar && !t.pode_devolver && !t.trabalho_longo?.pode_cancelar && (
           <Button size="sm" variant="outline" disabled={enviando} onClick={() => post('parar')}>Parar</Button>
         )}
         <Button size="sm" variant="ghost" asChild>
