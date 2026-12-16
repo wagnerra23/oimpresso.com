@@ -30,7 +30,7 @@
  * TODO (quando o cliente piloto CV ativar — ADR 0105):
  *  - Anexar o PDF direto no WhatsApp (hoje vai o link, e a página do link tem o PDF).
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { Plus, Trash2, Calculator, ServerCog, Ruler, Clock, Printer, Save, FolderOpen, CheckCircle2, Paperclip, X, Send, Copy, Download } from 'lucide-react';
 
@@ -149,6 +149,13 @@ interface Props {
 }
 
 /** O prazo que a Jana preencheu (PrazoDoOrcamentoAoLado::paraTela). `vencido`: o prazo gravado mudou depois. */
+/** UC-JUNICA-38: depois de salvar o prazo da Jana, o servidor diz se dá para voltar e até quando. */
+interface DesfazerPrazo {
+  rascunho: number;
+  ate: string;
+  rotulo: string;
+}
+
 export interface RascunhoPrazo {
   id: number;
   motivo: string | null;
@@ -374,6 +381,16 @@ export default function Index({
   const prazoDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? rascunhoPrazo : null;
   const [rascunhoDoPrazo, setRascunhoDoPrazo] = useState<RascunhoPrazo | null>(orcamento ? rascunhoPrazo : null);
   const [alterado, setAlterado] = useState(prazoDaJana !== null);
+  const [desfazerPrazo, setDesfazerPrazo] = useState<DesfazerPrazo | null>(null);
+  const [desfeito, setDesfeito] = useState<string | null>(null);
+  // O botão some quando o tempo acaba; depois disso o servidor também recusa.
+  useEffect(() => {
+    if (!desfazerPrazo) return;
+    const falta = Date.parse(desfazerPrazo.ate) - Date.now();
+    // setTimeout aceita até ~24 dias; acima disso dispara na hora.
+    const t = setTimeout(() => setDesfazerPrazo(null), Math.min(Math.max(0, falta), 2_147_483_647));
+    return () => clearTimeout(t);
+  }, [desfazerPrazo]);
   const [salvando, setSalvando] = useState(false);
   // UC-FLX-01: aprovar cria a OS. Dois passos na mesma linha (sem diálogo): aprovar não volta atrás.
   const [osCriada, setOsCriada] = useState<string | null>(orcamento?.os?.numero ?? null);
@@ -639,6 +656,23 @@ export default function Index({
     }
   }
 
+  // UC-JUNICA-38: volta o prazo de antes do Salvar (só o prazo; o servidor confere tempo, pessoa e prazo de agora).
+  async function desfazerOPrazo() {
+    if (!desfazerPrazo || !salvo) return;
+    setErro(null);
+    try {
+      const data = (await chamarApi('POST', `/comunicacao-visual/api/orcamentos/${salvo.id}/desfazer-jana`, {
+        rascunho: desfazerPrazo.rascunho,
+      })) as { data_prazo: string | null; message: string };
+      setPrazo(data.data_prazo ?? '');
+      setDesfeito(data.message);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para desfazer agora.');
+    } finally {
+      setDesfazerPrazo(null);
+    }
+  }
+
   // Grava o orçamento: POST na 1ª vez, PUT no reaberto. O servidor recalcula tudo de novo e o
   // número fica o mesmo. A URL passa a ter ?orcamento={id}, então recarregar reabre o mesmo.
   async function salvarOrcamento() {
@@ -661,8 +695,10 @@ export default function Index({
           : salvo && rascunhoDoPrazo && !rascunhoDoPrazo.vencido
             ? { ...montarPayload(), rascunho: rascunhoDoPrazo.id, total_mostrado: visto.total }
             : montarPayload(),
-      )) as { id: number; numero: string; status: string };
+      )) as { id: number; numero: string; status: string; desfazer?: DesfazerPrazo };
       setSalvo({ id: data.id, numero: data.numero, status: data.status });
+      setDesfazerPrazo(data.desfazer ?? null);
+      setDesfeito(null);
       setRascunho(null);
       if (rascunhoDoPrazo && !rascunhoDoPrazo.vencido) setRascunhoDoPrazo(null);
       setAlterado(false);
@@ -771,6 +807,24 @@ export default function Index({
                 <Button type="button" variant="outline" size="sm" onClick={descartarPrazo}>
                   Descartar
                 </Button>
+              </div>
+            )}
+
+            {desfazerPrazo && salvo && (
+              <Inline wrap gap={2} data-contract="desfazer-prazo-jana" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                <p className="flex-1">
+                  Prazo salvo. Dá para voltar atrás até{' '}
+                  {new Date(desfazerPrazo.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={desfazerOPrazo}>
+                  {desfazerPrazo.rotulo}
+                </Button>
+              </Inline>
+            )}
+
+            {desfeito && (
+              <div data-contract="prazo-desfeito-jana" role="status" className="rounded-md border border-border bg-muted px-3 py-2 text-sm">
+                {desfeito}
               </div>
             )}
 

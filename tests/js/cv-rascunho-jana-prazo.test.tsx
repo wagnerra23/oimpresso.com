@@ -4,6 +4,7 @@
  * A mudança é o formulário: a calculadora reabre o orçamento com o prazo novo já no campo e uma faixa com o
  * antes → depois. Nada é gravado até o Salvar, que é o de sempre (confere e grava pelo PUT) levando o id do
  * rascunho. Descartar fecha o rascunho e volta o prazo gravado. Se o prazo gravado mudou depois, nada é trocado.
+ * UC-JUNICA-38: quando o servidor diz que o Salvar tem volta, a tela oferece Desfazer até a hora dada.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -28,7 +29,7 @@ type Fetch = ReturnType<typeof vi.fn>;
 const chamadas = () =>
   (globalThis.fetch as unknown as Fetch).mock.calls.filter((c) => !String(c[0]).includes('cartoes-do-gerente'));
 /** Responde por rota: conferir, gravar (PUT) e descartar; os cartões do gerente voltam vazios. */
-const servidor = () =>
+const servidor = (extra: Record<string, unknown> = {}, desfazer = resposta(200, { data_prazo: '2030-01-10', message: 'Desfeito: o prazo voltou para 10/01/2030.' })) =>
   vi.fn((url: string) =>
     Promise.resolve(
       url.includes('cartoes-do-gerente')
@@ -37,9 +38,13 @@ const servidor = () =>
           ? resposta(200, { subtotal: 60, total: 60, itens: [] })
           : url.includes('/descartar')
             ? resposta(200, { ok: true })
-            : resposta(200, { id: 3, numero: 'ORC-2026-00003', status: 'rascunho' }),
+            : url.endsWith('/desfazer-jana')
+              ? desfazer
+              : resposta(200, { id: 3, numero: 'ORC-2026-00003', status: 'rascunho', ...extra }),
     ),
   ) as unknown as typeof fetch;
+const comVolta = { desfazer: { rascunho: 44, ate: new Date(Date.now() + 5 * 60_000).toISOString(), rotulo: 'Desfazer: o prazo volta para 10/01/2030' } };
+const botaoDesfazer = () => screen.queryByRole('button', { name: /Desfazer: o prazo volta para 10\/01\/2030/ });
 
 const materiais = [{ id: 5, nome: 'Lona 440g', categoria: 'lona', unidade: 'm2', preco_venda_m2: 60 }];
 const orcamento = {
@@ -101,5 +106,55 @@ describe('Calculadora CV · prazo preenchido pela Jana', () => {
     expect(campoPrazo().value).toBe('2030-01-10');
     // Sem mudança na tela, o reaberto mostra Aprovar no lugar do Salvar: nada a gravar.
     expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull();
+  });
+
+  it('UC-JUNICA-38 · o Salvar com volta oferece Desfazer, que manda o rascunho e põe o prazo de antes no campo', async () => {
+    globalThis.fetch = servidor(comVolta);
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={prazo} recentes={[]} />);
+
+    expect(botaoDesfazer()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(botaoDesfazer()).not.toBeNull());
+    expect(campoPrazo().value).toBe('2030-01-20');
+
+    fireEvent.click(botaoDesfazer()!);
+    await waitFor(() => expect(chamadas()).toHaveLength(3));
+    expect(chamadas()[2][0]).toBe('/comunicacao-visual/api/orcamentos/3/desfazer-jana');
+    expect(chamadas()[2][1].method).toBe('POST');
+    expect(JSON.parse(chamadas()[2][1].body)).toEqual({ rascunho: 44 });
+    await waitFor(() => expect(campoPrazo().value).toBe('2030-01-10'));
+    expect(document.querySelector('[data-contract="prazo-desfeito-jana"]')!.textContent).toContain('o prazo voltou para 10/01/2030');
+    expect(botaoDesfazer()).toBeNull();
+  });
+
+  it('UC-JUNICA-38 · sem volta do servidor não há Desfazer; e a recusa do servidor não troca o prazo', async () => {
+    globalThis.fetch = servidor();
+    const { unmount } = render(
+      <Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={prazo} recentes={[]} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(chamadas()).toHaveLength(2));
+    await waitFor(() => expect(faixa()).toBeNull());
+    expect(document.querySelector('[data-contract="desfazer-prazo-jana"]')).toBeNull();
+    unmount();
+
+    globalThis.fetch = servidor(comVolta, resposta(410, { message: 'Não dá mais para desfazer: passou o tempo ou já foi desfeito.' }));
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={prazo} recentes={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(botaoDesfazer()).not.toBeNull());
+    fireEvent.click(botaoDesfazer()!);
+    await waitFor(() => expect(screen.getByText(/Não dá mais para desfazer/)).toBeTruthy());
+    expect(campoPrazo().value).toBe('2030-01-20');
+    expect(botaoDesfazer()).toBeNull();
+  });
+
+  it('UC-JUNICA-38 · passou a hora que o servidor deu, o Desfazer some', async () => {
+    globalThis.fetch = servidor({ desfazer: { ...comVolta.desfazer, ate: new Date(Date.now() + 50).toISOString() } });
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={prazo} recentes={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(chamadas()).toHaveLength(2));
+    await waitFor(() => expect(document.querySelector('[data-contract="desfazer-prazo-jana"]')).toBeNull(), { timeout: 2000 });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(botaoDesfazer()).toBeNull();
   });
 });

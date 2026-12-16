@@ -29,7 +29,7 @@ export function DriverChip({ driver, size = 'sm' }: { driver: string; size?: 'sm
       )}>{d.sigla}</span>
       <span className={cn('font-medium', size === 'lg' ? 'text-[13px]' : 'text-[12px] text-stone-700')}>{d.nome}</span>
       {d.deprecated && (
-        <span className="text-[9.5px] uppercase font-bold px-1 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">deprecated</span>
+        <span className="text-[9.5px] uppercase font-bold px-1 py-0.5 rounded bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn)]/30">deprecated</span>
       )}
     </span>
   );
@@ -43,7 +43,7 @@ export function Toggle({ on, onConfirm, title, label }: { on: boolean; onConfirm
       aria-checked={on}
       onClick={e => { e.stopPropagation(); onConfirm(!on); }}
       title={title || (on ? 'Desativar' : 'Ativar')}
-      className={cn('inline-flex w-9 h-5 rounded-full p-0.5 transition cursor-pointer', on ? 'bg-success' : 'bg-stone-300')}
+      className={cn('inline-flex w-9 h-5 rounded-full p-0.5 transition cursor-pointer', on ? 'bg-success' : 'bg-[var(--border-2)]')}
       aria-label={label ?? 'Ativo'}
     >
       <span className={cn('w-4 h-4 rounded-full bg-white shadow-sm transition', on && 'translate-x-4')} />
@@ -72,7 +72,7 @@ export function FileField({
         'h-8 border rounded flex items-center gap-2 px-2 text-[11.5px] transition',
         hasFile
           ? 'bg-success-soft border-success/30 text-success-fg'
-          : 'bg-white border-stone-300 border-dashed text-stone-500 hover:border-stone-500',
+          : 'bg-white border-stone-300 border-dashed text-stone-500 hover:border-[var(--text-mute)]',
       )}>
         <Upload className="h-3 w-3" />
         <span className="truncate">{hasFile ? selectedFileName : `arrastar arquivo ${accept || ''} ou clicar`}</span>
@@ -146,19 +146,19 @@ interface KpiCardProps {
 export function KpiCard({ label, value, sub, tone = 'default', icon, contextual }: KpiCardProps) {
   const tones = {
     default: 'bg-white border-stone-200',
-    dark:    'bg-stone-900 text-white border-stone-900',
+    dark:    'bg-stone-900 text-white border-[var(--text)]',
     emerald: 'bg-white border-stone-200',
     rose:    'bg-white border-stone-200',
     fuchsia: 'bg-fuchsia-50 border-fuchsia-200',
-    violet:  'bg-violet-50 border-violet-200',
+    violet:  'bg-[var(--accent-soft)] border-[var(--accent)]/30',
   };
   const valueTone = {
     default: 'text-stone-900',
     dark:    'text-white',
-    emerald: 'text-emerald-700',
-    rose:    'text-rose-700',
+    emerald: 'text-[var(--pos)]',
+    rose:    'text-[var(--neg)]',
     fuchsia: 'text-fuchsia-700',
-    violet:  'text-violet-700',
+    violet:  'text-[var(--accent)]',
   };
   return (
     <div className={cn('rounded-md border p-3.5 flex flex-col gap-1 relative', tones[tone])}>

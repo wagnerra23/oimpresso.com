@@ -282,7 +282,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                 id={`gw-aba-${t.id}`} aria-controls="gw-painel" tabIndex={tab === t.id ? 0 : -1} type="button"
                 className={cn(
                   'h-9 px-3 text-[12px] border-b-2 -mb-px transition',
-                  tab === t.id ? 'border-stone-900 text-stone-900 font-medium' : 'border-transparent text-stone-500 hover:text-stone-800',
+                  tab === t.id ? 'border-[var(--text)] text-stone-900 font-medium' : 'border-transparent text-stone-500 hover:text-[var(--text)]',
                 )}>{t.label}</button>
             ))}
           </div>
@@ -362,12 +362,12 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                   href={d.credentialSource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded p-2.5 text-[11px] text-sky-900 hover:bg-sky-100 hover:border-sky-300 transition"
+                  className="flex items-start gap-2 bg-[var(--stage-blue)]/10 border border-[var(--stage-blue)]/30 rounded p-2.5 text-[11px] text-[var(--stage-blue)] hover:bg-[var(--stage-blue)]/15 hover:border-[var(--stage-blue)]/50 transition"
                 >
                   <ExternalLink className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <div className="flex-1">
                     <div className="font-medium">Onde gerar/rotacionar a credencial</div>
-                    <div className="text-sky-700">{d.credentialSource.label}</div>
+                    <div className="text-[var(--stage-blue)]">{d.credentialSource.label}</div>
                   </div>
                 </a>
               )}
@@ -560,7 +560,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
               )}
               {d.key === 'bcb_pix' && (
                 <>
-                  <div className="bg-violet-50 border border-violet-200 rounded p-3 text-[11px] text-violet-900 mb-2 flex gap-2">
+                  <div className="bg-[var(--accent-soft)] border border-[var(--accent)]/30 rounded p-3 text-[11px] text-[var(--accent)] mb-2 flex gap-2">
                     <Shield className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                     <div><strong>Resolução BCB 380/2024:</strong> exige homologação prévia do CNPJ recebedor + certificado mTLS válido. Sandbox BCB libera o PSP testar antes da homologação production.</div>
                   </div>
@@ -653,7 +653,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                 )}
 
                 {webhookEventsError && (
-                  <div className="bg-rose-50 border border-rose-200 rounded p-3 text-[11.5px] text-rose-900">
+                  <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
                     Erro ao carregar eventos: {webhookEventsError}
                   </div>
                 )}
@@ -679,7 +679,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                           </span>
                           <span className="font-mono text-stone-900 truncate flex-1">{e.evento ?? '(unknown)'}</span>
                           {!e.signature_valid && (
-                            <span className="text-[10px] bg-amber-50 text-amber-700 px-1 rounded shrink-0" title="HMAC signature inválida ou ausente">!HMAC</span>
+                            <span className="text-[10px] bg-[var(--warn-soft)] text-[var(--warn)] px-1 rounded shrink-0" title="HMAC signature inválida ou ausente">!HMAC</span>
                           )}
                           {e.cobranca_id && (
                             <span className="text-[10px] text-stone-400 shrink-0 font-mono">cob #{e.cobranca_id}</span>
@@ -741,7 +741,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                 </div>
               )}
               {testStatus === 'fail' && (
-                <div className="bg-rose-50 border border-rose-200 rounded p-3 text-[11.5px] text-rose-900">
+                <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
                   Falha no health check — verifique credenciais e tente novamente.
                 </div>
               )}
@@ -762,7 +762,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
               )}
 
               {historyError && (
-                <div className="bg-rose-50 border border-rose-200 rounded p-3 text-[11.5px] text-rose-900">
+                <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
                   Erro ao carregar histórico: {historyError}
                 </div>
               )}
@@ -780,9 +780,9 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
                       <div className="flex items-center gap-2">
                         <span className={cn(
                           'inline-flex items-center justify-center w-5 h-5 rounded-full text-white text-[10px]',
-                          e.event === 'created' ? 'bg-emerald-500'
-                            : e.event === 'deleted' ? 'bg-rose-500'
-                            : 'bg-stone-500',
+                          e.event === 'created' ? 'bg-[var(--pos)]'
+                            : e.event === 'deleted' ? 'bg-[var(--neg)]'
+                            : 'bg-[var(--text-mute)]',
                         )}>
                           {e.event === 'created' ? <Plus className="h-3 w-3" />
                             : e.event === 'deleted' ? <Minus className="h-3 w-3" />

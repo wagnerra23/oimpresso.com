@@ -220,9 +220,9 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
       {/* Aviso warn */}
       {hasWarn && (
         <div className="px-6 pt-3">
-          <div className="bg-amber-50 border border-amber-200 rounded-md p-3 flex items-start gap-3 text-[11.5px]">
+          <div className="bg-[var(--warn-soft)] border border-[var(--warn)]/30 rounded-md p-3 flex items-start gap-3 text-[11.5px]">
             <AlertCircle className="h-4 w-4 text-warning-fg mt-0.5" />
-            <div className="flex-1 text-amber-900">
+            <div className="flex-1 text-[var(--warn)]">
               <strong>Credencial(is) precisam de atenção</strong> — verifique no drawer de cada gateway abaixo (warn label).
             </div>
           </div>
@@ -275,7 +275,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
                       <td className="pl-5 pr-2 py-2.5">
                         <div className="font-medium text-stone-900">{g.nome}</div>
                         {g.warn && (
-                          <div className="text-[10.5px] text-amber-700 mt-0.5 flex items-center gap-1">
+                          <div className="text-[10.5px] text-[var(--warn)] mt-0.5 flex items-center gap-1">
                             <AlertCircle className="h-2.5 w-2.5" />{g.warn}
                           </div>
                         )}
@@ -351,13 +351,13 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
               {availableDrivers.map(d => (
                 <button key={d.key} onClick={() => { setNovoDriver(d.key as GatewayKey); setNovoOpen(true); }} className={cn(
                   'text-left bg-white border rounded-md p-3 transition',
-                  d.deprecated ? 'border-amber-200 opacity-70' : 'border-stone-200 hover:shadow-sm hover:border-stone-400 cursor-pointer',
+                  d.deprecated ? 'border-[var(--warn)]/30 opacity-70' : 'border-stone-200 hover:shadow-sm hover:border-[var(--text-mute)] cursor-pointer',
                 )}>
                   <div className="flex items-start gap-2">
                     <span className={cn('w-7 h-7 rounded-sm grid place-items-center text-white text-[12px] font-bold', d.dot)}>{d.sigla}</span>
                     <div className="flex-1 min-w-0">
                       <div className="text-[12.5px] font-semibold truncate">{d.nome}</div>
-                      {d.deprecated && <div className="text-[9.5px] uppercase tracking-widest font-bold text-amber-700">deprecated</div>}
+                      {d.deprecated && <div className="text-[9.5px] uppercase tracking-widest font-bold text-[var(--warn)]">deprecated</div>}
                     </div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
