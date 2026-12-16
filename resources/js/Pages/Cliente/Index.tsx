@@ -127,6 +127,9 @@ interface ClienteRow {
   os_abertas: number;
   os_atrasadas: number;
   valor_aberto: number;
+  // G-17 (2026-12-16) — resumo do Extrato na gaveta: soma das vendas válidas e saldo a favor.
+  valor_total?: number;
+  credito_a_favor?: number;
   status: 'late' | 'active' | 'idle';
   last_os_at: string | null;
   // UC-CIDX-16 — data da exclusão ('AAAA-MM-DD HH:MM'); só vem no filtro "Excluídos".
@@ -2537,6 +2540,15 @@ function ClienteSheet({
                   permissions={{ upload: true, delete_document: true, edit_note: true }}
                   /* chip "📎 N anexos" reflete a contagem viva após load/upload/delete */
                   onDocumentsCountChange={setLiveAnexosCount}
+                  resumo={{
+                    totalOs: contact.total_os ?? 0,
+                    osAbertas: contact.os_abertas ?? 0,
+                    osAtrasadas: contact.os_atrasadas ?? 0,
+                    valorTotal: contact.valor_total ?? 0,
+                    saldoDevedor: contact.saldo_devedor ?? contact.valor_aberto ?? 0,
+                    creditoAFavor: contact.credito_a_favor ?? 0,
+                    lastPurchaseAt: contact.last_purchase_at ?? contact.last_os_at ?? null,
+                  }}
                 />
               )}
               {activeTab === 'placas' && oficinaAutoEnabled && (
