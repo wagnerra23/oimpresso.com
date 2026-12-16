@@ -43,7 +43,7 @@ final class VendaAoLado implements FichaAoLado
         }
 
         $final = $v->status === 'final';
-        $rascunho = app(RascunhosAoLado::class)->aberto($businessId, (int) $usuario->id, ItemDaVendaAoLado::TIPO, $id) !== null;
+        $rascunho = app(ItemDaVendaAoLado::class)->rascunhoAberto($businessId, (int) $usuario->id, $id) !== null;
         $numero = trim((string) $v->invoice_no) ?: (string) $id;
 
         return new Ficha(

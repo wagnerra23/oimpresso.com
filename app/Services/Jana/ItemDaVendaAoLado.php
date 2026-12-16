@@ -6,6 +6,7 @@ namespace App\Services\Jana;
 
 use App\Contracts\Jana\PreencheAoLado;
 use App\Http\Controllers\Api\App\PedidosController;
+use App\Services\FeatureFlagService;
 use App\Services\Sells\TravaDaVenda;
 use App\Transaction;
 use App\User;
@@ -32,6 +33,9 @@ use Illuminate\Support\Facades\DB;
 final class ItemDaVendaAoLado implements PreencheAoLado
 {
     public const TIPO = 'venda';
+
+    /** A chave do rascunho da Jana (`PreencherAoLadoTool::CHAVE`): desligada, a venda não procura rascunho. */
+    public const CHAVE = 'useJanaRascunhoAoLado';
 
     private const ITEM = '/^item_(\d{1,3})_quantidade$/';
 
@@ -175,7 +179,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         if (! $usuario instanceof User) {
             return null;
         }
-        $rascunho = app(RascunhosAoLado::class)->aberto($businessId, (int) $usuario->id, self::TIPO, $id);
+        $rascunho = $this->rascunhoAberto($businessId, (int) $usuario->id, $id);
         if ($rascunho === null) {
             return null;
         }
@@ -204,6 +208,22 @@ final class ItemDaVendaAoLado implements PreencheAoLado
             'vencido' => $vencido,
             'erro' => $agora['ok'] ? null : (string) $agora['erro'],
         ];
+    }
+
+    /**
+     * O rascunho aberto desta pessoa nesta venda, só com a chave ligada na empresa: desligada, nem consulta.
+     *
+     * @phpstan-impure
+     *
+     * @return array{id: int, campos: list<array<string, mixed>>, motivo: string|null}|null
+     */
+    public function rascunhoAberto(int $businessId, int $userId, int $id): ?array
+    {
+        if (! app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId])) {
+            return null;
+        }
+
+        return app(RascunhosAoLado::class)->aberto($businessId, $userId, self::TIPO, $id);
     }
 
     /**
