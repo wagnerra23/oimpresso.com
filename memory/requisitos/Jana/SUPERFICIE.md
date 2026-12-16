@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 661 arquivos em 19 papéis.
+**Total mapeado:** 662 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -281,7 +281,7 @@ module: Jana
 
 - [JanaServiceProvider.php](../../../Modules/Jana/Providers/JanaServiceProvider.php)
 
-## Migrations (schema) — 23
+## Migrations (schema) — 24
 
 - [2026_04_24_000001_create_copiloto_metas_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000001_create_copiloto_metas_table.php)
 - [2026_04_24_000002_create_copiloto_meta_periodos_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000002_create_copiloto_meta_periodos_table.php)
@@ -306,6 +306,7 @@ module: Jana
 - [2026_08_18_000000_create_jana_acao_aprovacoes_table.php](../../../Modules/Jana/Database/Migrations/2026_08_18_000000_create_jana_acao_aprovacoes_table.php)
 - [2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php](../../../Modules/Jana/Database/Migrations/2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php)
 - [2026_12_16_120000_create_jana_assuntos_table.php](../../../Modules/Jana/Database/Migrations/2026_12_16_120000_create_jana_assuntos_table.php)
+- [2026_12_16_121000_jana_conversas_aceita_status_assunto.php](../../../Modules/Jana/Database/Migrations/2026_12_16_121000_jana_conversas_aceita_status_assunto.php)
 
 ## Seeders — 4
 
