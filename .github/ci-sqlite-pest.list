@@ -979,6 +979,7 @@ tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php
 Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 # Título do Financeiro ao lado da conversa da Jana (UC-JUNICA-16): [T0] empresa e permissão.
 Modules/Jana/Tests/Feature/FichaAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirCaixaAoLadoTest.php
 Modules/Jana/Tests/Feature/AbrirTituloAoLadoTest.php
 # Cliente ao lado da conversa da Jana (UC-JUNICA-17): [T0] empresa, permissão e "só os próprios".
 Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
