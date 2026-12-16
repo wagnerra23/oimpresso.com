@@ -101,6 +101,7 @@ export default function PainelAoLado({
   onAbrir,
   onAbrirFicha,
   onFechar,
+  onPedirTarefa,
   focoVez,
   porCima = false,
 }: {
@@ -115,6 +116,8 @@ export default function PainelAoLado({
   onAbrir: (lado: Lado) => void;
   onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
+  /** Sem ela (a IA fora do ar), Tarefas não mostra o campo de pedir. */
+  onPedirTarefa?: (texto: string) => void;
   focoVez?: number;
   /** Celular: cobre a conversa (UC-JUNICA-40). */
   porCima?: boolean;
@@ -128,7 +131,7 @@ export default function PainelAoLado({
       onFechar={onFechar}
       porCima={porCima}
     >
-      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} /> : <Carregando />)}
+      {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} onPedir={onPedirTarefa} /> : <Carregando />)}
       {lado === 'metas' && (
         <Metas
           metas={metas}

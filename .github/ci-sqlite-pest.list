@@ -984,6 +984,7 @@ Modules/Jana/Tests/Feature/AbrirClienteAoLadoTest.php
 Modules/Jana/Tests/Feature/VendaEOsAoLadoTest.php
 Modules/Jana/Tests/Feature/AbrirVendaAoLadoTest.php
 Modules/Jana/Tests/Feature/AbrirOrdemDeProducaoAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirProdutoAoLadoTest.php
 # Orçamento da gráfica ao lado da conversa da Jana (UC-JUNICA-30): [T0] empresa, permissão, pacote e cliente da mesma empresa.
 Modules/Jana/Tests/Feature/OrcamentoGraficaAoLadoTest.php
 # Registro de que a Jana fala abre ao lado (UC-JUNICA-29): só do resultado das ferramentas, [T0] conferido pela porta das fichas, atrás de chave.
