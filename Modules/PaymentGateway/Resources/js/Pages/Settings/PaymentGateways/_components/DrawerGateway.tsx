@@ -52,13 +52,14 @@ interface Props {
   accounts: Account[];
   onClose: () => void;
   onToggle: (newVal: boolean) => void;
+  initialTab?: Tab;
 }
 
-export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: Props) {
+export default function DrawerGateway({ gateway, accounts, onClose, onToggle, initialTab = 'identificacao' }: Props) {
   const drawerRef = useRef<HTMLDivElement>(null);
   const d = DRIVERS[gateway.driver as GatewayKey];
   const acct = accounts.find(a => a.id === gateway.account_id);
-  const [tab, setTab] = useState<Tab>('identificacao');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [revealSecret, setRevealSecret] = useState(false);
   const [testStatus, setTestStatus] = useState<'idle' | 'testando' | 'ok' | 'fail'>('idle');
 
