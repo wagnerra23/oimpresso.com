@@ -452,3 +452,17 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-45 — Avisos da Jana em Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
+
+**Aceite:** Em Tarefas, depois de "Agenda e rotinas", um recolhido **Avisos da Jana (n)** com os desvios de meta que
+passaram do corte, o maior primeiro. A conta é a de `/ia/alertas` e do sino (`AlertaService`): a tela só escreve
+"{meta} está N% abaixo/acima do previsto" e, embaixo, o previsto até a data da apuração e o realizado. **Perguntar**
+leva a frase do aviso para a conversa (o mesmo caminho do UC-JUNICA-44); com a IA fora não há botão. Sem desvio
+acima do corte, o grupo não aparece. Só o dono recebe os avisos, depois da primeira pintura, e só da empresa da
+sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`mais('avi', …)`).
+
+**Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
+alertas não sustenta.
