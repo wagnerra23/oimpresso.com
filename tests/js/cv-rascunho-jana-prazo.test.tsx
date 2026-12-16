@@ -218,3 +218,66 @@ describe('Calculadora CV · desconto preenchido pela Jana', () => {
     expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull();
   });
 });
+
+describe('Calculadora CV · peças mudadas pela Jana', () => {
+  const pecas: RascunhoPrazo = {
+    id: 46, motivo: 'cliente quer mais', de: null, para: null, para_rotulo: null,
+    itens: [{ posicao: 1, campo: 'quantidade', de: 1, para: 3 }, { posicao: 1, campo: 'largura_m', de: 1, para: 1.5 }], vencido: false,
+  };
+  // Pode haver mais de um campo com o mesmo rótulo (celular e tela larga); a peça 1 é o primeiro.
+  const campo = (rotulo: string) => screen.getAllByLabelText(rotulo)[0] as HTMLInputElement;
+  const faixaPecas = () => document.querySelector('[data-contract="rascunho-pecas-jana"]') as HTMLElement | null;
+
+  it('UC-JUNICA-34/36 · abre com a quantidade e a medida na peça, o total antes → depois e o aviso sem volta; o Salvar leva o rascunho e o total visto', async () => {
+    globalThis.fetch = servidor();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={pecas} recentes={[]} />);
+
+    const texto = faixaPecas()!.textContent!.replace(/\s/g, ' ');
+    expect(texto).toContain('quantidade da peça 1 (Placa): de 1 para 3');
+    expect(texto).toContain('largura da peça 1 (Placa): de 1 m para 1,5 m');
+    expect(texto).toContain('O total vai de R$ 60,00 para R$ 270,00');
+    expect(texto).toContain('não volta pelo Desfazer');
+    expect(Number(campo('Quantidade de peças').value)).toBe(3);
+    expect(Number(campo('Largura em metros').value)).toBe(1.5);
+    expect(Number(campo('Altura em metros').value)).toBe(1);
+    expect(chamadas()).toHaveLength(0);
+
+    globalThis.fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes('cartoes-do-gerente')
+          ? resposta(200, [])
+          : url.endsWith('/calcular')
+            ? resposta(200, { subtotal: 270, total: 270, itens: [] })
+            : resposta(200, { id: 3, numero: 'ORC-2026-00003', status: 'rascunho' }),
+      ),
+    ) as unknown as typeof fetch;
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(chamadas()).toHaveLength(2));
+    const corpo = JSON.parse(chamadas()[1][1].body);
+    expect(corpo.rascunho).toBe(46);
+    expect(corpo.total_mostrado).toBe(270);
+    expect(corpo.itens[0]).toMatchObject({ quantidade: 3, largura_m: 1.5, altura_m: 1 });
+  });
+
+  it('UC-JUNICA-34 · Descartar volta a peça gravada', async () => {
+    globalThis.fetch = servidor();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={pecas} recentes={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    await waitFor(() => expect(faixa()).toBeNull());
+    expect(chamadas()[0][0]).toBe('/ia/unica/rascunhos/46/descartar');
+    expect(Number(campo('Quantidade de peças').value)).toBe(1);
+    expect(Number(campo('Largura em metros').value)).toBe(1);
+  });
+
+  it('UC-JUNICA-34 · peça gravada mudou depois que a Jana preencheu: avisa e não troca nada', () => {
+    globalThis.fetch = servidor();
+    render(
+      <Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={{ ...pecas, vencido: true }} recentes={[]} />,
+    );
+
+    expect(faixa()!.textContent).toContain('as peças gravadas já são outras');
+    expect(Number(campo('Quantidade de peças').value)).toBe(1);
+    expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull();
+  });
+});

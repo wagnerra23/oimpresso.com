@@ -4,7 +4,7 @@ page: /ia/unica
 component: resources/js/Pages/Jana/TelaUnica.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-15"
+last_validated: "2026-12-16"
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-tela-unica.html
@@ -53,6 +53,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
+- Em Ajustes, a seção Plano diz o plano da Jana pelo pacote da empresa e o uso do mês; no Pro, contra a franquia que vem do servidor. Sem o Pro, abre ali o comparativo. Sem teste grátis por enquanto (UC-JUNICA-49).
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
 - Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
