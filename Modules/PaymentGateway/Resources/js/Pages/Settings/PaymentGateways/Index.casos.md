@@ -145,6 +145,13 @@ last_run: "2026-12-16"
 - **Regressão que defende:** QA de tela em produção 2026-12-16 — avançava com credencial vazia, salvava "sem vínculo" calado, mostrava "Conta destino (FK accounts)" e "R$ [redacted…]" nas tarifas.
 - **Status: 🧪** sem veredito.
 
+## UC-PGSET-13 · As ações da linha testam a conexão e levam ao que o gateway precisa
+- **Persona:** dono da empresa conferindo se o banco está respondendo, sem abrir cada gateway.
+- **Aceite:** Dado um gateway na lista · Quando clico no botão de testar a conexão da linha · Então só aquele gateway é testado (`POST /settings/payment-gateways/{id}/health-check`) e um aviso diz "conexão OK" ou o problema com a mensagem do banco. Quando clico em "Testar todos" · Então o botão mostra "Testando…", os testes ficam travados até voltar a resposta e o aviso resume quantos falharam; falha de rede vira aviso de erro, nunca silêncio. Quando abro "Mais ações" · Então o menu leva às abas Webhook, Health e Histórico do drawer e oferece Ativar/Desativar, que passa pela confirmação antes de mudar.
+- **Teste:** `tests/js/paymentgateway-acoes-linha.test.tsx` — `Gateways · ações da linha` (7 casos; sem o onClick do teste, com a aba errada no menu ou sem o ativar/desativar, 2 a 3 ficam vermelhos).
+- **Regressão que defende:** scorecard 2026-07-05 (gap Affordance) — os botões de testar e "Mais ações" da linha não tinham handler, e "Testar todos" não mostrava resultado.
+- **Status: 🧪** sem veredito.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -155,13 +162,13 @@ last_run: "2026-12-16"
 - **[BACKLOG] KPI `cobs_hoje` por valor** — cobranças criadas hoje no business. Precisa fixture de `cobrancas`; não asserido por valor no UC-PGSET-06.
 - **[BACKLOG · 🧪 tem teste] Novo gateway (wizard) cria credencial Inter sandbox** — e rejeita duplicata `(business_id, gateway_key, ambiente)`, rejeita conta de outro business (Tier 0), valida enum de `gateway_key`. _Coberto por `PaymentGatewaysControllerStoreTest` (4 casos)._
 - **[BACKLOG · ⬜ sem teste] Health check on-demand atualiza `health_status`** — Dado botão "Testar todos" / "Rodar agora" · Quando aciono · Então o endpoint atualiza `health_status`/`latencia`/`last_check` no DB. _Charter prevê Pest GUARD `health-check endpoint atualiza health_status` mas o teste ainda não existe — candidato a UC + Pest._
-- **[BACKLOG · ⬜ sem teste · UI] Ações de linha não-wired** — os botões por-linha `RefreshCw` (rodar health check) e `MoreHorizontal` (mais ações) não têm `onClick` (Index.tsx:248 (verificado@d4afe95),250). Candidato a UC E2E quando forem ligados.
 
 ## Como rodar a suíte
 1. **Pest (MySQL real):** lane do PaymentGateway no CT100 ([ADR 0062]) — `PaymentGatewaysControllerTest` + `...StoreTest` já verdes.
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-16 · [W+C] Ações da linha ligadas: testar a conexão de um gateway, "Testar todos" com resultado e "Mais ações" com menu (abas do drawer + ativar/desativar com confirmação). Sai do backlog o item "Ações de linha não-wired". Novo `UC-PGSET-13`.
 - 2026-12-16 · [W+C] QA de tela em produção: assistente exige a credencial do banco, avisa conta sem vínculo, abre no banco do card, perde o jargão; tarifas apagadas voltam com fonte oficial (página do banco ou teto no Banco Central, dez/2026); KPI de health mostra traço sem gateway. Novo `UC-PGSET-12`.
 - 2026-12-15 · [W+C] Sicredi pela API Cobrança: driver novo no wizard e no painel (x-api-key + código de acesso + cooperativa/posto/beneficiário, sem certificado); novo `UC-PGSET-11` com teste de tela.
 - 2026-12-15 · [W+C] Driver C6 pela API oficial (Bolepix v2, mTLS): as credenciais do C6 no wizard e no painel passam a ser client_id/secret + certificado + chave Pix; novo `UC-PGSET-09` com teste de tela.
