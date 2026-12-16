@@ -329,6 +329,10 @@ o que mudou e pede para refazer o rascunho sobre o registro novo.
 
 **Regressão que defende:** apagar sem aviso a mudança de um colega.
 
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o `POST /comunicacao-visual/api/os/{id}/etapa` com o id do rascunho
+confere, sob a trava da OS, que a etapa ainda é a de onde a Jana partiu; se não for, responde 409 com o que mudou e não
+grava. A ficha recarrega e mostra o rascunho vencido.
+
 #### UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
 **Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar (como a mensagem hoje,
 5 min). Onde não há volta (nota emitida, mensagem enviada), o botão Salvar diz isso antes.

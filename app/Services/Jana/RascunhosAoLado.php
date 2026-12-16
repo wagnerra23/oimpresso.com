@@ -57,6 +57,23 @@ final class RascunhosAoLado
     }
 
     /**
+     * Um rascunho aberto pelo id, se for desta pessoa, desta empresa e deste registro (UC-JUNICA-37: o Salvar
+     * confere o valor de antes contra o registro de agora antes de gravar).
+     *
+     * @return array{id: int, campos: list<array<string, mixed>>, motivo: string|null}|null
+     */
+    public function abertoPorId(int $businessId, int $userId, int $id, string $tipo, int $registroId): ?array
+    {
+        $r = $this->abertos($businessId, $userId, $tipo, $registroId)->where('id', $id)->first(['id', 'campos', 'motivo']);
+        if ($r === null) {
+            return null;
+        }
+        $campos = json_decode((string) $r->campos, true);
+
+        return ['id' => (int) $r->id, 'campos' => is_array($campos) ? array_values($campos) : [], 'motivo' => $r->motivo];
+    }
+
+    /**
      * Fecha um rascunho aberto desta pessoa: `salvo` ou `descartado`. Falso se não era dela,
      * de outra empresa, de outro registro ou já estava fechado.
      */

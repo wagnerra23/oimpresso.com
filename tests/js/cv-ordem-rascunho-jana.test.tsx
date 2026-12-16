@@ -30,9 +30,9 @@ const rascunho = (vencido = false): RascunhoJana => ({
   motivo: 'pediu na conversa',
   vencido,
 });
-const ficha = (r: RascunhoJana | null, podeAvancar = true) => (
+const ficha = (r: RascunhoJana | null, podeAvancar = true, etapa = 'producao') => (
   <Ordem
-    os={os} orcamento={null} venda={null} itens={[]} arquivos={[]} instalacoes={[]} apontamentos={[]}
+    os={{ ...os, etapa }} orcamento={null} venda={null} itens={[]} arquivos={[]} instalacoes={[]} apontamentos={[]}
     meuApontamento={null} podeAvancar={podeAvancar} rascunho={r}
   />
 );
@@ -78,6 +78,37 @@ describe('Ficha da OS · rascunho da Jana', () => {
     expect(screen.getByText('A OS mudou depois que a Jana preencheu')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Descartar' })).toBeTruthy();
+  });
+
+  it('UC-JUNICA-37 · rascunho vencido diz onde a OS está agora e pede para refazer', () => {
+    render(ficha(rascunho(true), true, 'finalizando'));
+
+    const aviso = document.querySelector('[data-contract="rascunho-jana"]') as HTMLElement;
+    expect(aviso.textContent).toContain('Agora a OS está em Acabamento');
+    expect(aviso.textContent).toContain('peça de novo na conversa');
+  });
+
+  it('UC-JUNICA-37 · se um colega salvou antes, o Salvar mostra o que mudou e recarrega a ficha', async () => {
+    const msg = 'A OS OS-2026-00007 mudou depois que a Jana preencheu: estava em Produção e agora está em Acabamento.';
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false, status: 409, json: () => Promise.resolve({ message: msg }),
+    }) as unknown as typeof fetch;
+    render(ficha(rascunho()));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.getByText(msg)).toBeTruthy());
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('UC-JUNICA-37 · outro erro do Salvar mostra a mensagem e não recarrega', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false, status: 422, json: () => Promise.resolve({ message: 'Etapa desconhecida.' }),
+    }) as unknown as typeof fetch;
+    render(ficha(rascunho()));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.getByText('Etapa desconhecida.')).toBeTruthy());
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('UC-CVOSF-09 · sem rascunho, a ficha não mostra o aviso', () => {
