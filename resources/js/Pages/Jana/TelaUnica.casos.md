@@ -266,7 +266,7 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
 ## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
-Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente, o produto, o título do Financeiro e a OS por item da Produção (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirTituloAoLadoTest`, `AbrirOrdemDeProducaoAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente, o produto, o título do Financeiro, o caixa previsto e a OS por item da Produção (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirTituloAoLadoTest`, `AbrirCaixaAoLadoTest`, `AbrirOrdemDeProducaoAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
 procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
@@ -291,6 +291,10 @@ contêm o nome.
 O título do Financeiro é achado pelo número ("título 2231", "boleto 2231") ou pelo cliente ou fornecedor ("a conta
 da Padaria"), só nos tipos que a pessoa vê na Visão Unificada (a receber, a pagar ou os dois), os em aberto primeiro.
 Número que não existe não vira busca por nome.
+
+O caixa previsto, que não é registro, é achado pelo prazo: "o caixa da semana" (7 dias, também quando não se diz
+prazo), "caixa dos próximos 15 dias", "de 2 semanas", "da quinzena", "do mês" (30). Prazo fora de 7 a 30 dias não
+vira outro: "não encontrei". Com a permissão do fluxo de caixa.
 
 A OS por item da Produção (OP) é achada pelo número ("OP 12"), pela venda ("a OP da venda 1164") ou pelo cliente da
 venda, com o pacote da Produção e a permissão de acessá-la, as mais novas primeiro. Código solto que não é o número
@@ -326,7 +330,7 @@ registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
 **Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
 
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
-Status: 🧪 parcial: a etapa da OS e o prazo do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
+Status: 🧪 parcial: a etapa da OS, o prazo e o desconto do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
 OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
@@ -339,7 +343,12 @@ Feito também: o prazo de entrega de um orçamento gravado da gráfica. A calcul
 novo no campo e uma faixa com o antes → depois; o Salvar é o de sempre e fecha o rascunho, Descartar volta o prazo
 gravado, e prazo mudado depois marca o rascunho como vencido sem trocar nada.
 
-Falta: os outros registros e campos (desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
+Feito também: o desconto de um orçamento gravado da gráfica, em reais, sozinho ou junto com o prazo. A calculadora
+reabre com o desconto novo no campo e a faixa diz o desconto e o total antes → depois; Descartar volta o desconto
+gravado, e desconto mudado depois marca o rascunho como vencido. A Jana recusa porcentagem e desconto maior que o valor
+do orçamento sem desconto, e avisa antes que o desconto salvo não volta pelo Desfazer.
+
+Falta: os outros registros e campos (itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
 com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
@@ -354,7 +363,7 @@ guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o s
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
 
 ## UC-JUNICA-36 — [T0] Valor e estoque: o módulo calcula, a IA não
-Status: 🧪 parcial: só o orçamento novo da gráfica (`OrcamentoNovoDaJanaTest` e `tests/js/cv-rascunho-jana-orcamento.test.tsx`)
+Status: 🧪 parcial: o orçamento novo da gráfica e o desconto do orçamento gravado (`OrcamentoNovoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `tests/js/cv-rascunho-jana-orcamento.test.tsx` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** A Jana preenche só as entradas (cliente, peça, material, medida, quantidade); preço por m², acabamentos e
 total saem do cadastro de agora e do cálculo do módulo (`OrcamentoCalculator`). O Salvar do orçamento que a Jana
@@ -363,8 +372,11 @@ preencheu leva o total que a tela mostrou; se o servidor calcular outro (o cadas
 continua aberto. Salvar de novo grava exatamente esse total. Salvar não envia nada ao cliente. Sem rascunho da Jana, o
 Salvar de sempre não muda.
 
-Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho; o antes → depois de um registro que já
-existia, quando a Jana preencher uma alteração.
+Feito também: o antes → depois de um registro que já existia. No desconto do orçamento gravado, a Jana propõe só o
+número; a faixa da calculadora mostra o total de antes e o de agora, e o Salvar com o total de antes do desconto
+responde 409 sem gravar.
+
+Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -482,6 +494,20 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-45 — Avisos da Jana em Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
+
+**Aceite:** Em Tarefas, depois de "Agenda e rotinas", um recolhido **Avisos da Jana (n)** com os desvios de meta que
+passaram do corte, o maior primeiro. A conta é a de `/ia/alertas` e do sino (`AlertaService`): a tela só escreve
+"{meta} está N% abaixo/acima do previsto" e, embaixo, o previsto até a data da apuração e o realizado. **Perguntar**
+leva a frase do aviso para a conversa (o mesmo caminho do UC-JUNICA-44); com a IA fora não há botão. Sem desvio
+acima do corte, o grupo não aparece. Só o dono recebe os avisos, depois da primeira pintura, e só da empresa da
+sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`mais('avi', …)`).
+
+**Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
+alertas não sustenta.
 
 ## UC-JUNICA-53 — A pausa dita na própria conversa
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
