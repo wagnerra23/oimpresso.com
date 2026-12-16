@@ -27,7 +27,7 @@ class ImportVendaItens(unittest.TestCase):
         self.delphi = Banco(mysql=False)
         self.delphi.tabela("VENDA", ["CODIGO", "DT_EMISSAO"], [("V1", "2026-12-01")])
         self.oi = Banco(mysql=True)
-        self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"], [(1, BIZ, "V1")])
+        self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no", "type"], [(1, BIZ, "V1", "sell")])
         self.oi.tabela("products", ["id INTEGER PRIMARY KEY", "business_id", "sku"],
                        [(10, BIZ, "LONA"), (11, BIZ, "PS3"), (20, 99, "PS2")])
         self.oi.tabela("variations", ["id INTEGER PRIMARY KEY", "product_id"], [(100, 10), (110, 11), (200, 20)])
@@ -109,6 +109,55 @@ class ImportVendaItens(unittest.TestCase):
                          [("1", 0.0), ("3", 2.0)])
         self.assertEqual(self.oi.ver("SELECT legacy_codigo, quantidade FROM itens_historico_texto"), [("2", 0.0)])
         self.assertIn("Quantidade zero (como está): 2", saida)
+
+    def test_item_sem_a_venda_dele_nao_cai_na_venda_de_codigo_parecido(self):
+        # A venda 1-2 não foi importada; existe a "1". O item da 1-2 não pode ir para a "1".
+        self.oi.ver("INSERT INTO transactions (id, business_id, ref_no, type) VALUES (2, 98, '1', 'sell')")
+        self.itens(item(1, "LONA", "Lona 440g", 2))
+        self.delphi.ver("INSERT INTO VENDA_PRODUTO (CODIGO, CODVENDA, CODPRODUTO, PRODUTO, QUANT, VALOR, UNIDADE) "
+                        "VALUES (2, '1-2', 'LONA', 'Lona 440g', 5, 10, 'M2')")
+        self.delphi.ver("INSERT INTO VENDA (CODIGO, DT_EMISSAO) VALUES ('1-2', '2026-12-01')")
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT transaction_id, legacy_codigo FROM transaction_sell_lines"), [(1, "1")])
+        self.assertIn("Skipped (sem transaction): 1 (ex.: 1-2)", saida)
+
+    def test_compra_com_o_mesmo_numero_nao_recebe_item_de_venda(self):
+        # No Delphi venda e compra têm numeração própria: o mesmo número pode existir nas duas.
+        self.oi.ver("INSERT INTO transactions (id, business_id, ref_no, type) VALUES (2, 98, 'V1', 'purchase')")
+        self.itens(item(1, "LONA", "Lona 440g", 2))
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT transaction_id FROM transaction_sell_lines"), [(1,)])
+
+    def test_so_vendas_sem_itens_nao_toca_venda_que_ja_tem_item(self):
+        # V1 já tem uma linha antiga (sem código); V2 está vazia. Só a V2 é preenchida, e a
+        # linha antiga da V1 não é apagada nem regravada.
+        self.oi.ver("INSERT INTO transactions (id, business_id, ref_no, type) VALUES (2, 98, 'V2', 'sell')")
+        self.oi.ver("INSERT INTO transaction_sell_lines (transaction_id, product_id, variation_id, quantity, "
+                    "unit_price, unit_price_inc_tax, item_tax) VALUES (1, 10, 100, 7, 10, 10, 0)")
+        self.delphi.ver("INSERT INTO VENDA (CODIGO, DT_EMISSAO) VALUES ('V2', '2026-12-01')")
+        self.itens(item(1, "LONA", "Lona 440g", 2))
+        self.delphi.ver("INSERT INTO VENDA_PRODUTO (CODIGO, CODVENDA, CODPRODUTO, PRODUTO, QUANT, VALOR, UNIDADE) "
+                        "VALUES (2, 'V2', 'LONA', 'Lona 440g', 3, 10, 'M2')")
+        codigo, saida = rodar("import-venda-itens.py", self.delphi, self.oi, *ARGS, self.dir.name, "--so-vendas-sem-itens")
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.oi.ver("SELECT transaction_id, legacy_codigo, quantity FROM transaction_sell_lines ORDER BY id"),
+                         [(1, None, 7.0), (2, "2", 3.0)])
+        self.assertIn("Fora do filtro (já têm itens): 1", saida)
+
+    def test_so_vendas_sem_itens_no_dry_run_le_o_banco_e_nao_grava(self):
+        self.oi.ver("INSERT INTO transactions (id, business_id, ref_no, type) VALUES (2, 98, 'V2', 'sell')")
+        self.oi.ver("INSERT INTO transaction_sell_lines (transaction_id, product_id, variation_id, quantity, "
+                    "unit_price, unit_price_inc_tax, item_tax) VALUES (1, 10, 100, 7, 10, 10, 0)")
+        self.delphi.ver("INSERT INTO VENDA (CODIGO, DT_EMISSAO) VALUES ('V2', '2026-12-01')")
+        self.itens(item(1, "LONA", "Lona 440g", 2))
+        self.delphi.ver("INSERT INTO VENDA_PRODUTO (CODIGO, CODVENDA, CODPRODUTO, PRODUTO, QUANT, VALOR, UNIDADE) "
+                        "VALUES (2, 'V2', 'LONA', 'Lona 440g', 3, 10, 'M2')")
+        args = ["--alias", "x", "--target-business", str(BIZ), "--target", "dry-run", "--output-dir", self.dir.name,
+                "--so-vendas-sem-itens"]
+        codigo, saida = rodar("import-venda-itens.py", self.delphi, self.oi, *args)
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transaction_sell_lines"), [(1,)])
+        self.assertIn("Items INSERT             : 1", saida)
 
 
 if __name__ == "__main__":

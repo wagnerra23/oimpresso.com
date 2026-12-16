@@ -26,13 +26,22 @@
   ],
   "stats": {
     "modules": 52,
+<<<<<<< HEAD
     "nodes": 1415,
     "edges": 1916,
+=======
+    "nodes": 1414,
+    "edges": 1915,
+>>>>>>> origin/main
     "by_node_type": {
       "module": 63,
       "table": 179,
       "adr": 181,
+<<<<<<< HEAD
       "component": 866,
+=======
+      "component": 865,
+>>>>>>> origin/main
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +51,11 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
+<<<<<<< HEAD
       "hasComponent": 875,
+=======
+      "hasComponent": 874,
+>>>>>>> origin/main
       "dependsOn": 240,
       "delegatesTo": 192,
       "migratesTo": 1,
@@ -5188,6 +5201,13 @@
       "module": "Forja",
       "name": "Admin/ToolsController",
       "desc": "registry de tools MCP; URL /ads/admin/tools mantida"
+    },
+    {
+      "id": "component:Forja/AppMotorController",
+      "type": "component",
+      "module": "Forja",
+      "name": "AppMotorController",
+      "desc": "decisões da Jana no app do celular (/api/app/motor, auth:api, tela-25): lista os cartões do dono, aprova/parqueia/recusa pelo mesmo DecisaoDoDono com origem celular e o hash do texto visto, desfaz dentro da janela e mostra o histórico; só o dono da empresa do token"
     },
     {
       "id": "component:Forja/AprovacoesController + ForjaAprovacoesService",
@@ -16572,6 +16592,12 @@
     {
       "from": "module:Forja",
       "to": "component:Forja/Admin/ToolsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/AppMotorController",
       "type": "hasComponent",
       "source": "contains"
     },
