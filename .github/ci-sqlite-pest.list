@@ -996,6 +996,8 @@ Modules/Jana/Tests/Feature/AbrirProdutoAoLadoTest.php
 Modules/Jana/Tests/Feature/OrcamentoGraficaAoLadoTest.php
 # Registro de que a Jana fala abre ao lado (UC-JUNICA-29): só do resultado das ferramentas, [T0] conferido pela porta das fichas, atrás de chave.
 Modules/Jana/Tests/Feature/RegistrosCitadosTest.php
+# Rascunho da Jana sem salvar pergunta antes de sair da conversa (UC-JUNICA-34): [T0] só da própria pessoa e empresa.
+Modules/Jana/Tests/Feature/RascunhoAoSairTest.php
 # Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
 Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 # Produto e caixa previsto ao lado da conversa da Jana (UC-JUNICA-19 e 20): [T0] empresa, local, preço, custo e permissão.

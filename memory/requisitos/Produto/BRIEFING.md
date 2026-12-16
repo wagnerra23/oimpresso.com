@@ -112,6 +112,7 @@ O backlog completo e seus critérios estão em [SPEC.md](SPEC.md). As frentes re
 ### B · Paridade e regras de negócio
 
 - [PARIDADE-charter-vs-legado.md](PARIDADE-charter-vs-legado.md) · [ANTI-REGRESSAO-cadastro-produto-legacy.md](ANTI-REGRESSAO-cadastro-produto-legacy.md) · [ANTI-REGRESSAO-cadastro-produto-variacao-legacy.md](ANTI-REGRESSAO-cadastro-produto-variacao-legacy.md).
+- [MIGRACAO-DELPHI-casos.md](MIGRACAO-DELPHI-casos.md) — casos de uso da migração de produtos e compras do Delphi (tipo do item, avisos a conferir, código antigo, estoque inicial).
 
 ### C · Código de interface
 

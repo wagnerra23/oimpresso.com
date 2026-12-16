@@ -28,7 +28,7 @@ use Tests\Support\EstoqueFixture;
 uses(DatabaseTransactions::class, \Tests\Support\WithSeededTenant::class);
 
 beforeEach(function () {
-    if (! EstoqueFixture::schemaReady() || ! Schema::hasTable('transaction_payments')) {
+    if (! EstoqueFixture::schemaReady() || ! Schema::hasTable('transaction_payments') || ! Schema::hasTable('jana_rascunhos')) {
         $this->markTestSkipped('Schema UltimatePOS/Jana ausente — roda na lane MySQL / CT 100.');
     }
     $this->bizId = EstoqueFixture::businessId(); // 98
@@ -153,4 +153,101 @@ it('UC-JUNICA-35 [T0] · venda com pagamento, item que não existe, quantidade q
         ->and($paga['ok'])->toBeFalse()
         ->and($paga['erro'])->toContain('pagamento')
         ->and(sjvEstado($v)['final_total'])->toBe('100.00');
+});
+
+/*
+ * O Salvar da edição (PUT /pos/{id}) com o rascunho da Jana. A tela manda o total que mostrou; o servidor
+ * calcula o dele pela mesma conta e grava só se baterem. Venda direta: a resposta volta como `status` na sessão.
+ */
+
+/** Sessão de produção para o update (SetSessionData): `business` é o modelo, com a moeda do banco. */
+function sjvSessao(object $test, User $user): void
+{
+    $business = \App\Business::findOrFail($test->bizId);
+    $business->date_format = 'd/m/Y';
+    $business->time_format = 24;
+    $moeda = DB::table('currencies')->where('id', $business->currency_id)->first();
+    $test->actingAs($user);
+    session([
+        'user.business_id' => $test->bizId, 'user.id' => $user->id, 'business' => $business,
+        'currency' => [
+            'id' => (int) ($moeda->id ?? 1), 'code' => (string) ($moeda->code ?? 'BRL'), 'symbol' => (string) ($moeda->symbol ?? 'R$'),
+            'thousand_separator' => (string) ($moeda->thousand_separator ?? '.'), 'decimal_separator' => (string) ($moeda->decimal_separator ?? ','),
+        ],
+    ]);
+}
+
+/** A venda de 2 × 50 com a compra que deu o estoque (o update casa venda com compra). */
+function sjvVendaComCompra(object $test): array
+{
+    $v = sjvVenda($test->bizId);
+    $compra = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $test->bizId, 'type' => 'purchase', 'status' => 'received', 'location_id' => $v['loc'],
+        'payment_status' => 'paid', 'transaction_date' => now()->subDays(3), 'total_before_tax' => 0, 'final_total' => 0,
+        'created_by' => $test->user->id, 'essentials_duration' => 0, 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+    ]);
+    DB::table('purchase_lines')->insert([
+        'transaction_id' => $compra, 'product_id' => $v['produto']->productId, 'variation_id' => $v['produto']->variations[0]['variation_id'],
+        'quantity' => 10, 'quantity_sold' => 0, 'quantity_adjusted' => 0, 'quantity_returned' => 0,
+        'purchase_price' => 0, 'purchase_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+    ]);
+
+    return $v;
+}
+
+/** O que a edição React manda: a linha com a quantidade dada, mais o rascunho e o total mostrado. */
+function sjvSalvar(array $v, string $quantidade, int $rascunho, string $totalMostrado): array
+{
+    $pt = fn ($n) => number_format((float) $n, 4, ',', '');
+    $contato = (int) DB::table('transactions')->where('id', $v['id'])->value('contact_id');
+
+    return [
+        '_method' => 'PUT', 'transaction_date' => (string) DB::table('transactions')->where('id', $v['id'])->value('transaction_date'),
+        'contact_id' => $contato, 'location_id' => $v['loc'], 'status' => 'final', 'discount_type' => 'fixed',
+        'discount_amount' => $pt(0), 'tax_rate_id' => null, 'shipping_charges' => $pt(0), 'calcular_total_no_servidor' => 1,
+        'rascunho' => $rascunho, 'total_mostrado' => $totalMostrado,
+        'products' => [[
+            'transaction_sell_lines_id' => $v['linha'], 'product_id' => $v['produto']->productId,
+            'variation_id' => $v['produto']->variations[0]['variation_id'], 'quantity' => $pt($quantidade),
+            'unit_price' => $pt(50), 'unit_price_inc_tax' => $pt(50), 'item_tax' => $pt(0), 'tax_id' => null,
+            'line_discount_amount' => $pt(0), 'line_discount_type' => 'fixed', 'imei_number' => '',
+        ]],
+    ];
+}
+
+function sjvRascunho(int $id): ?string
+{
+    return DB::table('jana_rascunhos')->where('id', $id)->value('estado');
+}
+
+it('UC-JUNICA-36 [T0] · salvar a venda que a Jana preencheu grava o total mostrado e fecha o rascunho', function () {
+    $quem = $this->usuarioComPermissoes(['direct_sell.view', 'direct_sell.update', 'direct_sell.access', 'sell.update', 'access_all_locations'], $this->biz);
+    $v = sjvVendaComCompra($this);
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_quantidade' => '3']);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    sjvSessao($this, $quem);
+
+    $this->put("/pos/{$v['id']}", sjvSalvar($v, '3', $rascunho, $r['campos'][1]['para']))->assertSessionHasNoErrors();
+
+    expect((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status'), JSON_UNESCAPED_UNICODE))
+        ->and(sjvEstado($v))->toBe(['final_total' => '150.00', 'quantidade' => '3.0000', 'estoque' => 7.0])
+        ->and(sjvRascunho($rascunho))->toBe('salvo');
+    Mail::assertNothingSent();
+});
+
+it('UC-JUNICA-36 [T0] · se o total do servidor não é o que a tela mostrou, nada é gravado e o rascunho segue aberto', function () {
+    $quem = $this->usuarioComPermissoes(['direct_sell.view', 'direct_sell.update', 'direct_sell.access', 'sell.update', 'access_all_locations'], $this->biz);
+    $v = sjvVendaComCompra($this);
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_quantidade' => '3']);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    $antes = sjvEstado($v);
+    sjvSessao($this, $quem);
+
+    // A tela mostrou 140 (o preço mudou depois); o servidor calcula 150.
+    $this->put("/pos/{$v['id']}", sjvSalvar($v, '3', $rascunho, '140.00'));
+
+    expect((int) data_get(session('status'), 'success', 1))->toBe(0)
+        ->and((string) data_get(session('status'), 'msg'))->toContain('era R$ 140,00 e agora é R$ 150,00')
+        ->and(sjvEstado($v))->toBe($antes)
+        ->and(sjvRascunho($rascunho))->toBe('aberto');
 });
