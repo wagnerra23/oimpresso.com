@@ -58,6 +58,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
 - Nas conversas, o grupo Assuntos com Tudo, os de partida (dos módulos da empresa) e os da pessoa; só o criado por ela se apaga; atrás da chave `useJanaAssuntos` (UC-JUNICA-55).
 - Num assunto, "lembre que…" guarda só ali; o topo mostra "O que combinamos aqui" com Esquecer, e a IA daquele assunto recebe o combinado (UC-JUNICA-56).
+- Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado, atrás da chave `useJanaArtefatos` (UC-JUNICA-54).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - Em pausa, a conversa diz que a Jana só responde e oferece "Voltar a trabalhar" ali mesmo (UC-JUNICA-53).
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.

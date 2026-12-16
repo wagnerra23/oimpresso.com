@@ -1031,3 +1031,67 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
   });
 });
+
+describe('UC-JUNICA-54: Artefatos', () => {
+  const tabela = { titulo: 'Ordens de serviço', colunas: ['Ordem', 'Atraso'], linhas: [['OS 1', '2 dias']] };
+  const relatorio = (frase: string, tabelas = [tabela]) => ({
+    frase, tabelas, origens: [], numeros: [], redigido_por: 'regra', barrado: false, parcial: false, propostas: null,
+  });
+  const artefatos = [
+    { id: 9, titulo: 'OS atrasadas e por quê', terminado_em: '2026-12-15T16:40:00-03:00', novo: true, relatorio: relatorio('4 OS atrasadas.') },
+    { id: 8, titulo: 'Clientes parados', terminado_em: '2026-12-10T09:00:00-03:00', novo: true, relatorio: relatorio('2 clientes parados.', []) },
+    { id: 5, titulo: 'Compras por fornecedor', terminado_em: '2026-12-01T09:00:00-03:00', novo: false, relatorio: relatorio('3 fornecedores.') },
+  ];
+
+  it('UC-JUNICA-54: na barra entre Tarefas e Ajustes, com quantos são novos; quem não é dono não vê', () => {
+    montar({ ...dono, artefatosLigados: true, artefatos });
+    const grupo = screen.getByRole('group', { name: 'Abrir ao lado' });
+    const nomes = Array.from(grupo.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'));
+    expect(nomes).toEqual(['Tarefas, 3 para decidir', 'Artefatos, 2 novos', 'Ajustes']);
+    cleanup();
+    window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
+    montar({ ehDono: false, artefatosLigados: true, artefatos });
+    expect(screen.queryByRole('button', { name: /^Artefatos/ })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('UC-JUNICA-54: lista o mais novo primeiro com "Novo"; abrir mostra o resultado e tira o "Novo" no servidor', () => {
+    montar({ ...dono, artefatosLigados: true, artefatos });
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 2 novos' }));
+    const lista = screen.getByRole('list', { name: 'Artefatos' });
+    const itens = Array.from(lista.querySelectorAll('li')).map((li) => li.textContent);
+    expect(itens[0]).toContain('OS atrasadas e por quê');
+    expect(itens[0]).toContain('Novo');
+    expect(itens[2]).not.toContain('Novo');
+
+    fireEvent.click(screen.getByRole('button', { name: /OS atrasadas e por quê/ }));
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/artefatos/9/aberto', {}, expect.objectContaining({ preserveScroll: true }));
+    expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
+    expect(screen.getByRole('button', { name: 'Baixar planilha' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Corrigir|Pedir uma mudança|Cancelar este trabalho/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
+    vi.mocked(router.post).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /Compras por fornecedor/ }));
+    expect(router.post).not.toHaveBeenCalled();
+  });
+
+  it('UC-JUNICA-54: com a chave desligada, o dono não vê Artefatos, nem guardado da visita anterior', () => {
+    window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
+    montar({ ...dono, artefatosLigados: false, artefatos });
+    expect(screen.queryByRole('button', { name: /^Artefatos/ })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('UC-JUNICA-54: sem nada pronto, diz onde vai aparecer; sem tabela, sem planilha', () => {
+    montar({ ...dono, artefatosLigados: true, artefatos: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
+    expect(screen.getByText(/Ainda não tem nada pronto/)).toBeTruthy();
+    cleanup();
+    window.localStorage.clear(); // senão Artefatos já abre, guardado da visita anterior
+    montar({ ...dono, artefatosLigados: true, artefatos: [artefatos[1]] });
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 1 novo' }));
+    fireEvent.click(screen.getByRole('button', { name: /Clientes parados/ }));
+    expect(screen.queryByRole('button', { name: 'Baixar planilha' })).toBeNull();
+  });
+});
