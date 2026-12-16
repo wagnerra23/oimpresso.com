@@ -33,6 +33,7 @@ class NotificacoesController extends Controller
         'Modules\\Essentials\\' => 'RH',
         'Modules\\Crm\\' => 'CRM',
         'Modules\\Jana\\' => 'IA',
+        'Modules\\Forja\\Notifications\\Motor\\' => 'IA',
         'Modules\\AssetManagement\\' => 'PAT',
         'Modules\\Woocommerce\\' => 'LOJ',
         'Modules\\Spreadsheet\\' => 'DOC',
@@ -130,6 +131,10 @@ class NotificacoesController extends Controller
         $data = (array) $n->data;
         if ($n->type === 'Modules\\Essentials\\Notifications\\NewTaskNotification' && ! empty($data['id'])) {
             return ['tipo' => 'tarefa', 'id' => 'todo:' . (int) $data['id']];
+        }
+        // Aviso da Jana ao dono (ADR 0428): o app abre a conversa com a Jana.
+        if ($n->type === 'Modules\\Forja\\Notifications\\Motor\\AvisoDaJanaNotification') {
+            return ['tipo' => 'jana', 'id' => null];
         }
 
         return ['tipo' => null, 'id' => null];
