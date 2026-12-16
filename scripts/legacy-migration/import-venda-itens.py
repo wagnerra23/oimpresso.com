@@ -29,6 +29,11 @@ Medidas: só são gravadas quando LARG × COMP × QTDADEPECA confere com QUANT (
 quantidade, em metros, como a Venda V3 grava). Medida que não confere fica de fora e é contada no
 relatório: é o sinal de que a unidade no Delphi não é metro.
 
+Sem gravar (o padrão, sem --target): não abre MySQL. Lê só o Firebird e conta o que a carga faria
+se toda venda fosse importada: produto repetido na venda, item sem produto, medidas gravadas e as
+que não conferem. Produto "existe" quando está no cadastro PRODUTO do Delphi; a troca de código
+registrada no HISTORICO não entra nessa conta.
+
 Multi-tenant Tier 0 (ADR 0093): transaction_id sempre filtrado por
 business_id no lookup. transaction_sell_lines não tem business_id direto.
 
@@ -43,6 +48,7 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -66,7 +72,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.2.0"
+IMPORTER_VERSION = "0.2.1"
 LEGACY_SOURCE = "wr-comercial-delphi"
 
 
@@ -94,6 +100,51 @@ def medidas_do_item(item: dict, quantity: float) -> tuple[dict | None, bool]:
     if abs(larg * comp * pecas - quantity) > max(0.01, 0.001 * abs(quantity)):
         return None, True
     return {"pecas": max(1, int(round(pecas))), "altura": comp, "largura": larg, "area": quantity}, False
+
+
+UNIDADES_PECA = {"UN", "PC"}
+
+
+def medir_sem_gravar(itens, produtos: set[str]) -> dict:
+    """Dry-run: o que a carga faria se toda venda fosse importada, lendo só o Firebird.
+
+    Segue as mesmas regras do laço que grava: item sem código de produto ou sem código do item
+    é pulado; produto fora do cadastro vira texto; medida passa por `medidas_do_item`.
+    """
+    m: Counter = Counter()
+    por_par: Counter = Counter()
+    sem_cadastro: set[str] = set()
+    for item in itens:
+        m["lidos"] += 1
+        codvenda = str(item.get("CODVENDA") or "").strip()
+        codproduto = str(item.get("CODPRODUTO") or "").strip()
+        if not codproduto:
+            m["sem_codigo_produto"] += 1
+            continue
+        por_par[(codvenda, codproduto)] += 1
+        if not str(item.get("CODIGO") or "").strip():
+            m["sem_codigo_item"] += 1
+            continue
+        if codproduto not in produtos:
+            m["historico_texto"] += 1
+            sem_cadastro.add(codproduto)
+            continue
+        m["inserts"] += 1
+        # Mesma quantidade que a carga grava: zero fica zero (ver o laço de gravação).
+        medidas, nao_conferiu = medidas_do_item(item, normalize_decimal(item.get("QUANT")))
+        if medidas:
+            m["medidas"] += 1
+        elif nao_conferiu:
+            m["medidas_nao_conferem"] += 1
+            unidade = str(item.get("UNIDADE") or "").strip().upper().replace("²", "2")
+            tipo = "peca" if unidade in UNIDADES_PECA else "m2" if unidade == "M2" else "outra"
+            m[f"nao_conferem_{tipo}"] += 1
+    repetidos = {par: n for par, n in por_par.items() if n > 1}
+    m["repetidos_vendas"] = len({venda for venda, _ in repetidos})
+    m["repetidos_pares"] = len(repetidos)
+    m["repetidos_linhas"] = sum(repetidos.values())
+    m["produtos_sem_cadastro"] = len(sem_cadastro)
+    return dict(m)
 
 
 def ler_lista_de_vendas(caminho: str) -> set[int]:
@@ -182,8 +233,8 @@ def main() -> int:
     }
     sem_venda: list[str] = []  # amostra de CODVENDA sem venda importada, para o relatório
 
-    if args.target == "dry-run":
-        print("\n[Dry-run mode — vou só contar linhas, não conectar MySQL]")
+    if args.target == "dry-run" and not filtro:
+        print("\n[Dry-run — não abre MySQL; mede só pelo Firebird, como se toda venda fosse importada]")
 
     with firebird_connect(args.alias, password_override=args.firebird_password) as fb_con:
         # Lookups MySQL (pre-load CODVENDA→transaction_id + CODPRODUTO→(product_id, variation_id))
@@ -328,6 +379,15 @@ def main() -> int:
         cur.execute(sql, tuple(params))
         col_names = [d[0] for d in cur.description]
 
+        linhas = cur
+        if args.target == "dry-run" and not filtro:
+            prod_cur = fb_con.cursor()
+            prod_cur.execute("SELECT CODIGO FROM PRODUTO")
+            produtos = {str(r[0] or "").strip() for r in prod_cur.fetchall()}
+            prod_cur.close()
+            stats.update(medir_sem_gravar((dict(zip(col_names, r)) for r in cur), produtos))
+            linhas = ()
+
         con = None
         if args.target in ("local", "prod"):
             con = pymysql.connect(
@@ -345,7 +405,7 @@ def main() -> int:
             batch_count = 0
             BATCH_SIZE = 1000
 
-            for row_tuple in cur:
+            for row_tuple in linhas:
                 stats["lidos"] += 1
                 if stats["lidos"] % 1000 == 0:
                     print(f"  ... lidos {stats['lidos']} · INSERTs {stats['inserts']}", flush=True)
@@ -568,6 +628,20 @@ def main() -> int:
             imprimir_antes_depois(transaction_lookup, antes, antigas, depois, qtd_antes, qtd_depois, out,
                                   args.target_business, ts)
     print(f"  Errors                   : {stats['errors']}")
+    if args.target == "dry-run" and not filtro:
+        print("\n== Medição sem gravar (só Firebird) ==")
+        print(f"  Itens lidos                  : {stats['lidos']}")
+        print(f"  Vendas com produto repetido  : {stats.get('repetidos_vendas', 0)}"
+              f" ({stats.get('repetidos_pares', 0)} pares venda+produto, {stats.get('repetidos_linhas', 0)} linhas)")
+        print(f"  Itens que virariam linha     : {stats['inserts']}")
+        print(f"  Itens só texto (sem produto) : {stats['historico_texto']}"
+              f" ({stats.get('produtos_sem_cadastro', 0)} produtos fora do cadastro)")
+        print(f"  Itens sem código de produto  : {stats.get('sem_codigo_produto', 0)}")
+        print(f"  Itens sem código do item     : {stats.get('sem_codigo_item', 0)}")
+        print(f"  Medidas que seriam gravadas  : {stats['medidas']}")
+        print(f"  Medidas que não conferem     : {stats['medidas_nao_conferem']}"
+              f" (por peça UN/PC: {stats.get('nao_conferem_peca', 0)} · M2: {stats.get('nao_conferem_m2', 0)}"
+              f" · outra unidade: {stats.get('nao_conferem_outra', 0)})")
     print(f"[OK] VENDA_PRODUTO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0
 

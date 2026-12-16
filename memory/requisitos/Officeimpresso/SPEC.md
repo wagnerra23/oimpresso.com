@@ -1,8 +1,8 @@
 ---
 id: requisitos-officeimpresso-spec
 module: Officeimpresso
-version: "1.3"
-last_updated: "2026-11-18"
+version: "1.4"
+last_updated: "2026-12-15"
 owner: wagner
 status: ativo
 related_adrs:
@@ -345,4 +345,18 @@ Medidos na CI (run 44383147672): falham no MySQL da lane e por isso não entram 
 - O caso "isMock() retorna true quando ext pdo_firebird ausente (CI default)" falha: a CI tem a extensão. O teste força o modo (`forceMock`) ou lê `extension_loaded`, em vez de supor o ambiente
 - O #11158 muda o contrato: stats com 5 chaves (read, migrated, skipped, failed, blocked); products/transactions/licenca_computador saem como `blocked`; `licencas.migrated` deixa de ser 1
 - Pronto: arquivo verde na lane com as expectativas novas
+
+## Migração do Delphi pelos scripts Python ([ADR 0203](../../decisions/0203-legacy-migration-pipeline-firebird-oimpresso-w29.md))
+
+### US-OI-025 — Itens de venda: medir a carga antes, sem gravar
+**Como** quem prepara a migração de um cliente do Delphi, **quero** que o modo sem gravar do importador de itens de venda mostre o que a carga faria, **pra** decidir com números antes de o [W] gravar em produção.
+**Implementado em:** `scripts/legacy-migration/import-venda-itens.py` (`medir_sem_gravar`, usa `medidas_do_item`), v0.2.1. Antes dele, o modo sem gravar não abria o MySQL, não achava nenhuma venda e jogava todo item em `skipped_no_transaction`.
+**Testado em:** `scripts/legacy-migration/tests/test_import_venda_itens.py` (`DryRunMedeSemMysql`), rodado na CI por `tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php`
+**Aceite:**
+- Sem `--target`, não abre MySQL; lê só o Firebird e conta como se toda venda fosse importada
+- Conta: itens lidos; vendas com o mesmo produto repetido (vendas, pares venda+produto e linhas); itens que iriam para `itens_historico_texto` (produto fora do cadastro `PRODUTO`) e quantos produtos são; itens sem código de produto; itens sem código do item
+- Medidas pela mesma regra da carga (`medidas_do_item`, tolerância max(0,01; 0,001 × quantidade)): quantas seriam gravadas e quantas não conferem, separadas em por peça (UN/PC), M2 e outra unidade
+- O caminho que grava (`--target local` e `--target prod`) não muda: o teste grava a mesma base e confere que gravou o que o modo sem gravar previu
+- Limite conhecido: a troca de código registrada no `HISTORICO` do Delphi não entra na conta; no modo que grava ela entra (por `product_codigos_anteriores`)
+- Conferência com a base de um cliente real (2026-12-15): 125.864 itens; 12.043 vendas com produto repetido, em 12.994 pares e 33.078 linhas; 109 itens de 12 produtos fora do cadastro e 3 sem código de produto; 100.630 medidas gravadas e 1.268 que não conferem (1.109 por peça, 152 em M2). Falta rodar a versão nova do script nessa base para confirmar os mesmos números
 
