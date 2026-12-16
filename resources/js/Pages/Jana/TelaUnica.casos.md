@@ -313,7 +313,7 @@ registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
 **Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
 
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
-Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+Status: 🧪 parcial: a etapa da OS e o prazo do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
 OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
@@ -322,13 +322,17 @@ rascunho. Descartar fecha o rascunho e a OS fica como estava; só quem pediu des
 substitui o anterior. Se a OS mudou depois que a Jana preencheu, a ficha marca o rascunho como vencido. Marcar como
 entregue gera a venda, por isso a Jana não preenche essa etapa: manda fazer pelo botão da tela.
 
-Falta: os outros registros e campos (prazo, desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O
-aviso com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
+Feito também: o prazo de entrega de um orçamento gravado da gráfica. A calculadora reabre o orçamento com o prazo
+novo no campo e uma faixa com o antes → depois; o Salvar é o de sempre e fecha o rascunho, Descartar volta o prazo
+gravado, e prazo mudado depois marca o rascunho como vencido sem trocar nada.
+
+Falta: os outros registros e campos (desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
+com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
 ## UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
-Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+Status: 🧪 parcial: a etapa da OS e o prazo do orçamento da gráfica (`OsRascunhoDaJanaTest` e `OrcamentoPrazoDaJanaTest`)
 
 **Aceite:** O rascunho passa pela regra da tela para a pessoa da sessão: sem permissão de mudar a etapa, OS de outra
 empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entregue: a Jana responde o motivo e nada é

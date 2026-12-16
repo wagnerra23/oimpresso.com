@@ -308,6 +308,8 @@ rascunho aberto pergunta antes.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
+> **2026-12-15:** a etapa da OS e o prazo do orçamento da gráfica entregues. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-34).
+
 #### UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
 **Aceite:** O rascunho passa pela mesma regra da tela para a pessoa da sessão: campo que ela não pode editar não é
 preenchido, e a Jana diz que esse ela não pode mudar. Registro de outra empresa nunca abre. A permissão é conferida

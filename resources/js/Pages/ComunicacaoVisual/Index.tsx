@@ -143,7 +143,19 @@ interface Props {
   orcamentoAusente?: boolean;
   /** UC-JUNICA-39: orçamento novo que a Jana preencheu pela conversa, à espera do Salvar. */
   rascunhoJana?: RascunhoJana | null;
+  /** UC-JUNICA-34: prazo que a Jana preencheu neste orçamento gravado, à espera do Salvar. */
+  rascunhoPrazo?: RascunhoPrazo | null;
   recentes?: OrcamentoResumo[];
+}
+
+/** O prazo que a Jana preencheu (PrazoDoOrcamentoAoLado::paraTela). `vencido`: o prazo gravado mudou depois. */
+export interface RascunhoPrazo {
+  id: number;
+  motivo: string | null;
+  de: string | null;
+  para: string;
+  para_rotulo: string;
+  vencido: boolean;
 }
 
 /** O orçamento que a Jana preencheu (OrcamentoNovoDaJana::paraTela): preço por m² do cadastro de agora. */
@@ -333,6 +345,7 @@ export default function Index({
   orcamento = null,
   orcamentoAusente = false,
   rascunhoJana = null,
+  rascunhoPrazo = null,
   recentes,
 }: Props) {
   // UC-JUNICA-39: sem orçamento reaberto, o rascunho da Jana preenche a calculadora; nada é gravado até o Salvar.
@@ -357,7 +370,10 @@ export default function Index({
   const [salvo, setSalvo] = useState<{ id: number; numero: string; status: string } | null>(
     orcamento ? { id: orcamento.id, numero: orcamento.numero, status: orcamento.status } : null,
   );
-  const [alterado, setAlterado] = useState(false);
+  // UC-JUNICA-34: o prazo da Jana já vem na tela (não vencido) e conta como mudança a salvar.
+  const prazoDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? rascunhoPrazo : null;
+  const [rascunhoDoPrazo, setRascunhoDoPrazo] = useState<RascunhoPrazo | null>(orcamento ? rascunhoPrazo : null);
+  const [alterado, setAlterado] = useState(prazoDaJana !== null);
   const [salvando, setSalvando] = useState(false);
   // UC-FLX-01: aprovar cria a OS. Dois passos na mesma linha (sem diálogo): aprovar não volta atrás.
   const [osCriada, setOsCriada] = useState<string | null>(orcamento?.os?.numero ?? null);
@@ -372,7 +388,7 @@ export default function Index({
   // UC-CVCLI-02: cliente do orçamento — vai como contato_id e dá o número ao "Abrir no WhatsApp".
   const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? daJana?.cliente ?? null);
   // UC-CVPRZ-01: prazo de entrega prometido ao cliente; vai como data_prazo e vira o prazo da OS.
-  const [prazo, setPrazo] = useState<string>(orcamento?.data_prazo ?? '');
+  const [prazo, setPrazo] = useState<string>(prazoDaJana?.para ?? orcamento?.data_prazo ?? '');
 
   function escolherCliente(c: CustomerSearchResult | null) {
     setCliente(c ? { id: c.id, nome: c.text, celular: c.mobile ?? null } : null);
@@ -609,6 +625,20 @@ export default function Index({
     }
   }
 
+  // UC-JUNICA-34: descartar o prazo da Jana fecha o rascunho e volta o prazo gravado.
+  async function descartarPrazo() {
+    if (!rascunhoDoPrazo) return;
+    setErro(null);
+    try {
+      await chamarApi('POST', `/ia/unica/rascunhos/${rascunhoDoPrazo.id}/descartar`);
+      if (!rascunhoDoPrazo.vencido) setPrazo(orcamento?.data_prazo ?? '');
+      setRascunhoDoPrazo(null);
+      setConferido(null);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para descartar agora.');
+    }
+  }
+
   // Grava o orçamento: POST na 1ª vez, PUT no reaberto. O servidor recalcula tudo de novo e o
   // número fica o mesmo. A URL passa a ter ?orcamento={id}, então recarregar reabre o mesmo.
   async function salvarOrcamento() {
@@ -625,10 +655,16 @@ export default function Index({
         salvo ? `/comunicacao-visual/api/orcamentos/${salvo.id}` : '/comunicacao-visual/api/orcamentos',
         // UC-JUNICA-39: o 1º Salvar leva o id do rascunho da Jana, que o servidor fecha.
         // UC-JUNICA-36: e o total que a tela mostrou; se o servidor calcular outro, nada é gravado.
-        !salvo && rascunho ? { ...montarPayload(), rascunho: rascunho.id, total_mostrado: visto.total } : montarPayload(),
+        // UC-JUNICA-34: no reaberto, o Salvar leva o rascunho do prazo da Jana (não vencido), que o servidor fecha.
+        !salvo && rascunho
+          ? { ...montarPayload(), rascunho: rascunho.id, total_mostrado: visto.total }
+          : salvo && rascunhoDoPrazo && !rascunhoDoPrazo.vencido
+            ? { ...montarPayload(), rascunho: rascunhoDoPrazo.id, total_mostrado: visto.total }
+            : montarPayload(),
       )) as { id: number; numero: string; status: string };
       setSalvo({ id: data.id, numero: data.numero, status: data.status });
       setRascunho(null);
+      if (rascunhoDoPrazo && !rascunhoDoPrazo.vencido) setRascunhoDoPrazo(null);
       setAlterado(false);
       // UC-CVACE-04: salvar fecha o link aberto no servidor; o antigo não pode continuar na tela.
       setLinkCliente(null);
@@ -708,6 +744,31 @@ export default function Index({
                   Nada foi gravado. O preço por m² é o do cadastro; confira as peças e toque em Salvar orçamento.
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={descartarRascunho}>
+                  Descartar
+                </Button>
+              </div>
+            )}
+
+            {rascunhoDoPrazo && salvo && editavel && (
+              <div data-contract="rascunho-prazo-jana" className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                {rascunhoDoPrazo.vencido ? (
+                  <>
+                    <p className="font-medium">O prazo mudou depois que a Jana preencheu</p>
+                    <p className="text-muted-foreground">
+                      A Jana tinha sugerido {rascunhoDoPrazo.para_rotulo}, mas o prazo gravado já é outro. Nada foi trocado.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-medium">
+                      A Jana preencheu o prazo: de {rascunhoDoPrazo.de ? rascunhoDoPrazo.de.split('-').reverse().join('/') : 'sem prazo'} para{' '}
+                      {rascunhoDoPrazo.para_rotulo}
+                    </p>
+                    {rascunhoDoPrazo.motivo && <p className="text-muted-foreground">{rascunhoDoPrazo.motivo}</p>}
+                    <p className="text-muted-foreground">Nada foi gravado. Confira e toque em Salvar orçamento.</p>
+                  </>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={descartarPrazo}>
                   Descartar
                 </Button>
               </div>

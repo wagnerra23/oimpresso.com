@@ -1215,6 +1215,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoNovoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPdfAcabamentosContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPerdaEmendaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPrazoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoSalvarReabrirContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoViraOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrdensCvContratoTest.php \
