@@ -266,7 +266,7 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
 ## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
-Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente, o produto e a OS por item da Produção (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirOrdemDeProducaoAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente, o produto, o título do Financeiro e a OS por item da Produção (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirTituloAoLadoTest`, `AbrirOrdemDeProducaoAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
 procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
@@ -287,6 +287,10 @@ os que a pessoa não vê ("só os próprios").
 O produto é achado pelo código (o do produto ou o de uma variação) ou pelo nome, com a permissão de ver produto e
 sem o modificador, que a lista de Produtos não mostra: código igual vem sozinho, depois o nome igual, depois os que
 contêm o nome.
+
+O título do Financeiro é achado pelo número ("título 2231", "boleto 2231") ou pelo cliente ou fornecedor ("a conta
+da Padaria"), só nos tipos que a pessoa vê na Visão Unificada (a receber, a pagar ou os dois), os em aberto primeiro.
+Número que não existe não vira busca por nome.
 
 A OS por item da Produção (OP) é achada pelo número ("OP 12"), pela venda ("a OP da venda 1164") ou pelo cliente da
 venda, com o pacote da Produção e a permissão de acessá-la, as mais novas primeiro. Código solto que não é o número
@@ -478,3 +482,14 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-53 — A pausa dita na própria conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
+
+**Aceite:** Com o motor em pausa, a conversa mostra, logo depois da abertura, a linha "Estou em pausa: respondo, mas
+não faço nada sozinha." com **Voltar a trabalhar**, que tira a pausa (a mesma do painel e de `/forja/motor`). Fora da
+pausa, a linha não aparece. A barra de cima segue dizendo "Em pausa". Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, a linha da pausa na thread (`data-a="acordar"`).
+
+**Regressão que defende:** a pessoa pausa, volta à conversa e não vê que a Jana parou de agir; ou precisa abrir o
+painel para tirar a pausa.
