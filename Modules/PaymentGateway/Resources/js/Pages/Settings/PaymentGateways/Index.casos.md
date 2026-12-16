@@ -152,6 +152,13 @@ last_run: "2026-12-16"
 - **Regressão que defende:** scorecard 2026-07-05 (gap Affordance) — os botões de testar e "Mais ações" da linha não tinham handler, e "Testar todos" não mostrava resultado.
 - **Status: 🧪** sem veredito.
 
+## UC-PGSET-14 · A tela funciona só com teclado e é lida certo pelo leitor de tela
+- **Persona:** operador que navega por teclado ou com leitor de tela.
+- **Aceite:** Dado a lista · Então o liga/desliga de cada linha é um `switch` com o nome do gateway ("Inter matriz ativo") e o estado em `aria-checked`, e a coluna dos botões tem cabeçalho "Ações". Quando abro o drawer, o assistente, a confirmação ou os atalhos · Então o foco entra no diálogo, Tab e Shift+Tab ficam dentro dele e, ao fechar, o foco volta ao botão que o abriu. No drawer, as setas, Home e End trocam de aba e o painel diz qual aba o rotula. Em todos esses estados o axe não acusa violação de ARIA ou estrutura (contraste fica fora: jsdom não mede cor).
+- **Teste:** `tests/js/paymentgateway-a11y.test.tsx` — `Gateways · acessibilidade` (6 casos; desfazendo o foco, as setas, o switch e o cabeçalho, os 6 ficam vermelhos). O teste de navegador `tests/Browser/PaymentGateway/GatewaysIndexBrowserTest.php` passa a achar o liga/desliga por `role=switch`.
+- **Regressão que defende:** scorecard 2026-07-05 (a11y_wcag 76) — `aria-pressed` com rótulo que mudava e não nomeava o gateway, cabeçalho vazio, abas sem painel e diálogos sem foco preso nem devolvido.
+- **Status: 🧪** sem veredito.
+
 ---
 
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
@@ -168,6 +175,7 @@ last_run: "2026-12-16"
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-16 · [W+C] Acessibilidade: liga/desliga vira `switch` com o nome do gateway, cabeçalho "Ações", abas do drawer com setas e painel, e foco preso e devolvido nos 4 diálogos (`useFocoNoDialogo`). Novo `UC-PGSET-14`.
 - 2026-12-16 · [W+C] Ações da linha ligadas: testar a conexão de um gateway, "Testar todos" com resultado e "Mais ações" com menu (abas do drawer + ativar/desativar com confirmação). Sai do backlog o item "Ações de linha não-wired". Novo `UC-PGSET-13`.
 - 2026-12-16 · [W+C] QA de tela em produção: assistente exige a credencial do banco, avisa conta sem vínculo, abre no banco do card, perde o jargão; tarifas apagadas voltam com fonte oficial (página do banco ou teto no Banco Central, dez/2026); KPI de health mostra traço sem gateway. Novo `UC-PGSET-12`.
 - 2026-12-15 · [W+C] Sicredi pela API Cobrança: driver novo no wizard e no painel (x-api-key + código de acesso + cooperativa/posto/beneficiário, sem certificado); novo `UC-PGSET-11` com teste de tela.

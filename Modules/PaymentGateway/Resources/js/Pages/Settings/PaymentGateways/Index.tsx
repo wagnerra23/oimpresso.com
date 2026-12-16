@@ -248,7 +248,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
                   <th className="px-2 py-2 text-left font-medium w-[200px]">Conta destino</th>
                   <th className="px-2 py-2 text-left font-medium w-[140px]">Health</th>
                   <th className="px-2 py-2 text-left font-medium w-[100px]">Ativo</th>
-                  <th className="pl-2 pr-5 py-2 text-right font-medium w-[100px]"></th>
+                  <th className="pl-2 pr-5 py-2 text-right font-medium w-[100px]"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -300,7 +300,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
                         </div>
                       </td>
                       <td className="px-2 py-2.5">
-                        <Toggle on={g.ativo} onConfirm={(newVal) => handleToggle(g, newVal)} />
+                        <Toggle on={g.ativo} label={`${g.nome} ativo`} onConfirm={(newVal) => handleToggle(g, newVal)} />
                       </td>
                       <td className="pl-2 pr-5 py-2.5 text-right" onClick={e => e.stopPropagation()}>
                         <button
