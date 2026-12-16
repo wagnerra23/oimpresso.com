@@ -148,7 +148,10 @@ interface Props {
   recentes?: OrcamentoResumo[];
 }
 
-/** O prazo que a Jana preencheu (PrazoDoOrcamentoAoLado::paraTela). `vencido`: o prazo gravado mudou depois. */
+/**
+ * O prazo e o desconto que a Jana preencheu (PrazoDoOrcamentoAoLado::paraTela). `de`/`para` são o prazo (null quando
+ * ela só preencheu o desconto); `desconto` em reais. `vencido`: o prazo ou o desconto gravado mudou depois.
+ */
 /** UC-JUNICA-38: depois de salvar o prazo da Jana, o servidor diz se dá para voltar e até quando. */
 interface DesfazerPrazo {
   rascunho: number;
@@ -160,8 +163,9 @@ export interface RascunhoPrazo {
   id: number;
   motivo: string | null;
   de: string | null;
-  para: string;
-  para_rotulo: string;
+  para: string | null;
+  para_rotulo: string | null;
+  desconto?: { de: number; para: number } | null;
   vencido: boolean;
 }
 
@@ -366,7 +370,9 @@ export default function Index({
         : [novoItem()],
   );
   const [extras, setExtras] = useState(orcamento?.extras ?? 0); // outros acréscimos (o que não é peça, acabamento, instalação ou entrega)
-  const [desconto, setDesconto] = useState(orcamento?.desconto ?? 0);
+  // UC-JUNICA-34/36: o desconto da Jana (rascunho não vencido) já vem no campo; o total sai da conta de sempre.
+  const descontoDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? (rascunhoPrazo.desconto ?? null) : null;
+  const [desconto, setDesconto] = useState(descontoDaJana?.para ?? orcamento?.desconto ?? 0);
   // UC-CVACB-02: instalação e entrega com campo próprio (antes iam misturadas no campo manual).
   const [instalacao, setInstalacao] = useState(orcamento?.custo_instalacao ?? 0);
   const [entrega, setEntrega] = useState(orcamento?.custo_entrega ?? 0);
@@ -642,13 +648,16 @@ export default function Index({
     }
   }
 
-  // UC-JUNICA-34: descartar o prazo da Jana fecha o rascunho e volta o prazo gravado.
+  // UC-JUNICA-34: descartar o que a Jana preencheu fecha o rascunho e volta o prazo e o desconto gravados.
   async function descartarPrazo() {
     if (!rascunhoDoPrazo) return;
     setErro(null);
     try {
       await chamarApi('POST', `/ia/unica/rascunhos/${rascunhoDoPrazo.id}/descartar`);
-      if (!rascunhoDoPrazo.vencido) setPrazo(orcamento?.data_prazo ?? '');
+      if (!rascunhoDoPrazo.vencido) {
+        setPrazo(orcamento?.data_prazo ?? '');
+        if (rascunhoDoPrazo.desconto) setDesconto(orcamento?.desconto ?? 0);
+      }
       setRascunhoDoPrazo(null);
       setConferido(null);
     } catch (e) {
@@ -789,17 +798,42 @@ export default function Index({
               <div data-contract="rascunho-prazo-jana" className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
                 {rascunhoDoPrazo.vencido ? (
                   <>
-                    <p className="font-medium">O prazo mudou depois que a Jana preencheu</p>
-                    <p className="text-muted-foreground">
-                      A Jana tinha sugerido {rascunhoDoPrazo.para_rotulo}, mas o prazo gravado já é outro. Nada foi trocado.
-                    </p>
+                    {rascunhoDoPrazo.desconto ? (
+                      <>
+                        <p className="font-medium">O orçamento mudou depois que a Jana preencheu</p>
+                        <p className="text-muted-foreground">
+                          A Jana tinha sugerido o desconto de {BRL.format(rascunhoDoPrazo.desconto.para)}, mas o orçamento gravado já é
+                          outro. Nada foi trocado.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-medium">O prazo mudou depois que a Jana preencheu</p>
+                        <p className="text-muted-foreground">
+                          A Jana tinha sugerido {rascunhoDoPrazo.para_rotulo}, mas o prazo gravado já é outro. Nada foi trocado.
+                        </p>
+                      </>
+                    )}
                   </>
                 ) : (
                   <>
-                    <p className="font-medium">
-                      A Jana preencheu o prazo: de {rascunhoDoPrazo.de ? rascunhoDoPrazo.de.split('-').reverse().join('/') : 'sem prazo'} para{' '}
-                      {rascunhoDoPrazo.para_rotulo}
-                    </p>
+                    {rascunhoDoPrazo.para_rotulo && (
+                      <p className="font-medium">
+                        A Jana preencheu o prazo: de {rascunhoDoPrazo.de ? rascunhoDoPrazo.de.split('-').reverse().join('/') : 'sem prazo'} para{' '}
+                        {rascunhoDoPrazo.para_rotulo}
+                      </p>
+                    )}
+                    {rascunhoDoPrazo.desconto && (
+                      <div data-contract="rascunho-desconto-jana">
+                        <p className="font-medium">
+                          A Jana preencheu o desconto: de {BRL.format(rascunhoDoPrazo.desconto.de)} para {BRL.format(rascunhoDoPrazo.desconto.para)}
+                        </p>
+                        <p>
+                          O total vai de {BRL.format(orcamento?.total ?? 0)} para {BRL.format(conferido?.total ?? totalLocal)}.
+                        </p>
+                        <p className="text-muted-foreground">Depois de salvo, o desconto não volta pelo Desfazer.</p>
+                      </div>
+                    )}
                     {rascunhoDoPrazo.motivo && <p className="text-muted-foreground">{rascunhoDoPrazo.motivo}</p>}
                     <p className="text-muted-foreground">Nada foi gravado. Confira e toque em Salvar orçamento.</p>
                   </>
