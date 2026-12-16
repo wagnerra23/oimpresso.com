@@ -23,14 +23,59 @@ interface NfeCertificadoAtivo {
 interface Props {
   accounts: Account[];
   nfeCertificadoAtivo?: NfeCertificadoAtivo | null;
+  /** Driver escolhido no card "Configurar" — abre direto no passo 2. */
+  initialDriver?: GatewayKey | null;
   onClose: () => void;
 }
 
 const STEPS = ['Driver', 'Credenciais', 'Vínculo'];
 
-export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClose }: Props) {
-  const [step, setStep] = useState(1);
-  const [driver, setDriver] = useState<GatewayKey | null>(null);
+type Requisito = { campo: string; rotulo: string; tamanho?: number };
+
+/**
+ * O que cada banco precisa para a credencial funcionar. Sem isso o assistente
+ * deixava criar o gateway vazio, e o erro só aparecia no primeiro boleto.
+ * 'cert'/'key' são os arquivos; o resto são chaves de config_json.
+ */
+export const REQUISITOS: Partial<Record<GatewayKey, Requisito[]>> = {
+  inter: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'client_secret', rotulo: 'Client Secret' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  asaas: [{ campo: 'api_key', rotulo: 'API Key' }],
+  c6: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'client_secret', rotulo: 'Client Secret' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  cora: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  sicredi_api: [
+    { campo: 'x_api_key', rotulo: 'X-API-Key' },
+    { campo: 'codigo_acesso', rotulo: 'código de acesso' },
+    { campo: 'cooperativa', rotulo: 'cooperativa (4 dígitos)', tamanho: 4 },
+    { campo: 'posto', rotulo: 'posto (2 dígitos)', tamanho: 2 },
+    { campo: 'codigo_beneficiario', rotulo: 'código do beneficiário (5 dígitos)', tamanho: 5 },
+  ],
+  bcb_pix: [{ campo: 'cnpj_recebedor', rotulo: 'CNPJ recebedor' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  sicoob_api: [{ campo: 'client_id', rotulo: 'Client ID' }],
+  pagarme: [{ campo: 'secret_key', rotulo: 'Secret Key' }],
+};
+
+/** Bancos cujo aviso de pagamento é cadastrado pelo oimpresso, não colado no painel do banco. */
+const AVISO_PELO_OIMPRESSO: GatewayKey[] = ['c6', 'cora', 'sicredi_api'];
+
+export function faltando(
+  driver: GatewayKey | null,
+  config: Record<string, string>,
+  arquivos: { cert: boolean; key: boolean },
+): string[] {
+  if (!driver) return [];
+  return (REQUISITOS[driver] ?? [])
+    .filter(r => {
+      if (r.campo === 'cert') return !arquivos.cert;
+      if (r.campo === 'key') return !arquivos.key;
+      const v = (config[r.campo] ?? '').trim();
+      return r.tamanho ? v.length !== r.tamanho : v === '';
+    })
+    .map(r => r.rotulo);
+}
+
+export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initialDriver = null, onClose }: Props) {
+  const [step, setStep] = useState(initialDriver ? 2 : 1);
+  const [driver, setDriver] = useState<GatewayKey | null>(initialDriver);
 
   // Onda 5: state controlado dos campos
   const [apelido, setApelido] = useState('');
@@ -56,7 +101,8 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
   }, [onClose]);
 
   const d = driver ? DRIVERS[driver] : null;
-  const canNext = step === 1 ? !!driver : true;
+  const pendentes = step === 2 ? faltando(driver, config, { cert: certFile !== null, key: keyFile !== null }) : [];
+  const canNext = step === 1 ? !!driver : pendentes.length === 0;
   const isLast = step === STEPS.length;
 
   function setConfigField(key: string, value: string): void {
@@ -136,7 +182,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
           ))}
         </div>
 
-        <div className="flex-1 overflow-auto p-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-5">
           {step === 1 && (
             <div className="space-y-3">
               <div className="text-[11px] text-stone-500">Escolha o driver. Cada um suporta tipos diferentes de cobrança.</div>
@@ -153,7 +199,6 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                         <div className="text-[13px] font-semibold">{opt.nome}</div>
                         {opt.deprecated && <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">deprecated</span>}
                         {opt.key === 'bcb_pix' && <span className="text-[9px] uppercase tracking-widest font-bold text-violet-700">novo</span>}
-                        {opt.key === 'pagarme' && <span className="text-[9px] uppercase tracking-widest font-bold text-violet-700">Onda 4e</span>}
                       </div>
 
                       <div className="flex flex-wrap gap-1 mt-1.5">
@@ -168,16 +213,16 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                       {opt.pricing && !opt.deprecated && (
                         <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[10.5px]">
                           {opt.pricing.boleto && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">Boleto:</span><span className="text-stone-700 truncate" title={opt.pricing.boleto}>{opt.pricing.boleto}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">Boleto:</span><span className="text-stone-700 truncate" title={opt.pricing.boleto}>{opt.pricing.boleto}</span></div>
                           )}
                           {opt.pricing.pix && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">PIX:</span><span className="text-stone-700 truncate" title={opt.pricing.pix}>{opt.pricing.pix}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">PIX:</span><span className="text-stone-700 truncate" title={opt.pricing.pix}>{opt.pricing.pix}</span></div>
                           )}
                           {opt.pricing.card && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">Cartão:</span><span className="text-stone-700 truncate" title={opt.pricing.card}>{opt.pricing.card}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">Cartão:</span><span className="text-stone-700 truncate" title={opt.pricing.card}>{opt.pricing.card}</span></div>
                           )}
                           {opt.pricing.settlement && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">Liquidação:</span><span className="text-stone-700 truncate" title={opt.pricing.settlement}>{opt.pricing.settlement}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">Liquidação:</span><span className="text-stone-700 truncate" title={opt.pricing.settlement}>{opt.pricing.settlement}</span></div>
                           )}
                         </div>
                       )}
@@ -398,7 +443,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                 </div>
                 <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
                   A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.
-                  Depois de salvar, o aviso de pagamento é cadastrado com <span className="font-mono">paymentgateway:cora:register-webhook</span>.
+                  Depois de salvar, o suporte do oimpresso ativa o aviso automático de pagamento desta conta.
                 </div>
               </>}
               {d.key === 'sicredi_api' && <>
@@ -451,7 +496,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                 </div>
                 <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
                   O Sicredi não usa certificado: entra a chave da API do Portal do Desenvolvedor e o código de acesso gerado no Internet Banking (Cobrança → Código de Acesso). Boleto híbrido, com Pix.
-                  O aviso de pagamento só existe em produção: depois de salvar, cadastre com <span className="font-mono">paymentgateway:sicredi:register-webhook</span>.
+                  O aviso automático de pagamento só existe em produção: depois de salvar, o suporte do oimpresso o ativa para esta conta.
                 </div>
               </>}
               {d.key === 'bcb_pix' && <>
@@ -612,29 +657,37 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                 </div>
               </>}
 
-              <div className="pt-2 border-t border-stone-200 mt-3 flex items-center gap-2">
-                <Btn variant="outline" disabled><Shield className="h-3 w-3" />Testar conexão</Btn>
-                <span className="text-[10.5px] text-stone-500">teste de conexão chega em onda futura — salve e use health check no card</span>
+              <div className="pt-2 border-t border-stone-200 mt-3 flex items-center gap-2 text-[10.5px] text-stone-500">
+                <Shield className="h-3 w-3 shrink-0" />
+                Depois de salvar, use “Testar todos”, no topo da tela, para conferir a conexão com o banco.
               </div>
             </div>
           )}
 
           {step === 3 && d && (
             <div className="space-y-3">
-              <Field label="Conta destino (FK accounts)">
+              <Field label="Conta bancária que recebe">
                 <Select
                   value={contaId || '__none__'}
                   onValueChange={v => setContaId(v === '__none__' ? '' : v)}
                 >
-                  <SelectTrigger variant="shadcn" size="sm" aria-label="Conta destino (FK accounts)" className="w-full text-[12.5px]">
-                    <SelectValue placeholder="— sem vínculo —" />
+                  <SelectTrigger variant="shadcn" size="sm" aria-label="Conta bancária que recebe" className="w-full text-[12.5px]">
+                    <SelectValue placeholder="— escolha a conta —" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none__">— sem vínculo —</SelectItem>
+                    <SelectItem value="__none__">— sem conta vinculada —</SelectItem>
                     {accounts.map(a => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Field>
+              {!contaId && (
+                <div role="status" className="bg-warning-soft border border-warning/20 rounded p-2.5 text-[11px] text-warning-fg">
+                  <strong>Sem conta vinculada, o boleto pago não dá baixa no título nem aparece na conciliação.</strong>
+                  {accounts.length === 0
+                    ? <> Nenhuma conta bancária cadastrada nesta empresa: cadastre em <a href="/account/account" className="underline font-medium">Contas bancárias</a> e volte aqui.</>
+                    : <> Escolha acima a conta onde o {d.nome} deposita o dinheiro.</>}
+                </div>
+              )}
               <Field label="Ambiente inicial">
                 <div className="inline-flex bg-stone-100 rounded p-0.5 border border-stone-200">
                   {d.ambientes.map(a => (
@@ -662,8 +715,10 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                 </label>
               </div>
               <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700">
-                Ao confirmar, será criada uma linha em <code className="font-mono">payment_gateway_credentials</code> com <code className="font-mono">business_id</code> do business logado.
-                Webhook URL será gerada automaticamente — cole no painel do {d.nome} após criação.
+                O gateway fica disponível só para esta empresa.{' '}
+                {AVISO_PELO_OIMPRESSO.includes(d.key as GatewayKey)
+                  ? <>O aviso automático de pagamento do {d.nome} é ativado pelo suporte do oimpresso depois de salvar.</>
+                  : <>Depois de salvar, abra o gateway na lista, copie o endereço do aviso de pagamento e cole no painel do {d.nome}.</>}
               </div>
               {error && (
                 <div className="bg-destructive-soft border border-destructive/20 rounded p-2.5 text-[11px] text-destructive-fg">
@@ -678,6 +733,11 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
           {step > 1 && <Btn variant="outline" onClick={() => setStep(s => s - 1)}><ChevronLeft className="h-3 w-3" />Voltar</Btn>}
           <div className="flex-1" />
           <Btn variant="outline" onClick={onClose}>Cancelar</Btn>
+          {pendentes.length > 0 && (
+            <span className="text-[10.5px] text-stone-500 mr-1 truncate max-w-[260px]" title={`Falta: ${pendentes.join(', ')}`}>
+              Falta: {pendentes.join(', ')}
+            </span>
+          )}
           {!isLast && (
             <Btn variant="primary" onClick={() => canNext && setStep(s => s + 1)} disabled={!canNext}>
               Avançar<ChevronRight className="h-3 w-3" />
