@@ -1492,6 +1492,38 @@ class SellPosController extends Controller
     }
 
     /**
+     * UC-JUNICA-36: a venda que a Jana preencheu grava o total que a tela mostrou, e só ele. Se o total do
+     * servidor saiu outro (preço, desconto ou linha mudou entre mostrar e salvar), nada é gravado e a pessoa
+     * vê o antes e o depois. Sem rascunho ou sem `total_mostrado`, null (o Salvar de sempre).
+     *
+     * `$finalTotal` é o texto do {@see self::totalDaEdicaoReact}: vírgula decimal e sem milhar.
+     *
+     * @return array{success: int, msg: string, era: float|null, agora: float}|null
+     */
+    private function totalDaJanaMudou(Request $request, string $finalTotal): ?array
+    {
+        if ($request->integer('rascunho') <= 0 || ! $request->filled('total_mostrado')) {
+            return null;
+        }
+        $agora = round((float) str_replace(',', '.', $finalTotal), 2);
+        $texto = $request->input('total_mostrado');
+        $mostrado = is_numeric($texto) ? round((float) $texto, 2) : null;
+        if ($mostrado !== null && abs($agora - $mostrado) < 0.005) {
+            return null;
+        }
+        $reais = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
+        $era = $mostrado === null ? 'outro' : $reais($mostrado);
+
+        return [
+            'success' => 0,
+            'msg' => "O valor mudou desde que a tela mostrou: era {$era} e agora é {$reais($agora)}. "
+                .'Nada foi gravado. Confira o novo total e salve de novo.',
+            'era' => $mostrado,
+            'agora' => $agora,
+        ];
+    }
+
+    /**
      * US-SELL-072 — aplica a TravaDaVenda ao update. null = seguir o update de sempre.
      *
      * Pedido que muda algo travado é recusado com a mensagem da trava. Com nota e nada travado
@@ -1563,7 +1595,8 @@ class SellPosController extends Controller
         }
 
         try {
-            $input = $request->except('_token');
+            // rascunho e total_mostrado são da Jana (UC-JUNICA-36), lidos do $request; não vão para a venda.
+            $input = $request->except('_token', 'rascunho', 'total_mostrado');
 
             //status is send as quotation from edit sales screen.
             $input['is_quotation'] = 0;
@@ -1629,6 +1662,11 @@ class SellPosController extends Controller
                         ]),
                         $transaction_before
                     );
+                    // UC-JUNICA-36: com rascunho da Jana, grava só o total que a tela mostrou.
+                    $mudou = $this->totalDaJanaMudou($request, (string) $input['final_total']);
+                    if ($mudou !== null) {
+                        return $is_direct_sale ? back()->with('status', $mudou) : $mudou;
+                    }
                 }
 
                 //Check Customer credit limit
@@ -1918,6 +1956,15 @@ class SellPosController extends Controller
                 // serviço não muda nada quando a venda não era orçamento ou não está em "orcamento".
                 if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
                     app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class)->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                }
+
+                // UC-JUNICA-36: salvou a venda que a Jana preencheu; fecha só o rascunho desta pessoa, desta venda.
+                // Sem volta: depois de salva, a quantidade mexeu em valor e estoque.
+                if ($request->integer('rascunho') > 0) {
+                    app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
+                        (int) $business_id, (int) auth()->id(), $request->integer('rascunho'), 'salvo',
+                        \App\Services\Jana\ItemDaVendaAoLado::TIPO, (int) $transaction->id,
+                    );
                 }
 
                 DB::commit();
