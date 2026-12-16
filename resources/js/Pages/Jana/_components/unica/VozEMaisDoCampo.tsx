@@ -6,6 +6,8 @@
 import { useComposerRuntime } from '@assistant-ui/react';
 import { Mic, Plus, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { Inline, Stack } from '@/Components/layout';
+import { cn } from '@/Lib/utils';
 import { LINHAS_DA_VOZ, reconhecedorDoNavegador, type Reconhecedor } from './voz';
 
 /** Microfone do campo. `onLinha` é o que aparece abaixo do campo; `onPelaVoz` avisa que o envio veio da fala. */
@@ -62,20 +64,19 @@ export function BotaoDeVoz({ onLinha, onPelaVoz }: { onLinha: (t: string | null)
   };
 
   return (
-    <button
-      type="button"
-      onClick={ouvir}
-      aria-label={ligado ? 'Parar de ouvir' : 'Falar'}
-      title="Falar com a Jana"
-      aria-pressed={ligado}
-      data-jana-voz
-      className={
-        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring ' +
-        (ligado ? 'bg-accent text-foreground' : 'text-muted-foreground')
-      }
+    <Inline
+      asChild
+      gap={0}
+      justify="center"
+      className={cn(
+        'h-9 w-9 shrink-0 rounded-lg transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring',
+        ligado ? 'bg-accent text-foreground' : 'text-muted-foreground',
+      )}
     >
-      {ligado ? <Square className="h-3.5 w-3.5" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
-    </button>
+      <button type="button" onClick={ouvir} aria-label={ligado ? 'Parar de ouvir' : 'Falar'} title="Falar com a Jana" aria-pressed={ligado} data-jana-voz>
+        {ligado ? <Square className="h-3.5 w-3.5" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
+      </button>
+    </Inline>
   );
 }
 
@@ -114,36 +115,36 @@ export function MenuDoMais({ acoes }: { acoes: AcaoDoMais[] }) {
 
   return (
     <>
-      <button
-        ref={botao}
-        type="button"
-        onClick={() => setAberto((v) => !v)}
-        aria-label="O que você quer fazer?"
-        aria-expanded={aberto}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring"
+      <Inline
+        asChild
+        gap={0}
+        justify="center"
+        className="h-9 w-9 shrink-0 rounded-lg text-muted-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring"
       >
-        <Plus className="h-4 w-4" aria-hidden />
-      </button>
+        <button ref={botao} type="button" onClick={() => setAberto((v) => !v)} aria-label="O que você quer fazer?" aria-expanded={aberto}>
+          <Plus className="h-4 w-4" aria-hidden />
+        </button>
+      </Inline>
       {aberto && (
-        <div
+        <Stack
           ref={grupo}
+          gap={1}
           role="group"
           aria-label="O que você quer fazer?"
-          className="absolute bottom-full left-0 z-10 mb-2 grid w-full max-w-sm gap-1 rounded-lg border border-border bg-card p-1.5 shadow-md"
+          className="absolute bottom-full left-0 z-10 mb-2 w-full max-w-sm rounded-lg border border-border bg-card p-1.5 shadow-md"
         >
           {acoes.map((a) => (
-            <button
-              key={a.rotulo}
-              type="button"
-              onClick={() => escolher(a)}
-              className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 rounded-md px-2.5 py-2 text-left hover:bg-muted focus:bg-muted focus:outline-none"
-            >
-              <a.Icone className="row-span-2 h-4 w-4 text-muted-foreground" />
-              <strong className="text-sm font-medium">{a.rotulo}</strong>
-              <small className="text-xs text-muted-foreground">{a.detalhe}</small>
-            </button>
+            <Inline key={a.rotulo} asChild gap={3} className="rounded-md px-2.5 py-2 text-left hover:bg-muted focus:bg-muted focus:outline-none">
+              <button type="button" onClick={() => escolher(a)}>
+                <a.Icone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <Stack gap={0}>
+                  <strong className="text-sm font-medium">{a.rotulo}</strong>
+                  <small className="text-xs text-muted-foreground">{a.detalhe}</small>
+                </Stack>
+              </button>
+            </Inline>
           ))}
-        </div>
+        </Stack>
       )}
     </>
   );
