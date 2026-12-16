@@ -42,4 +42,21 @@ interface TarefasEssentials
      *     comentarios: list<array{quando: ?string, autor: ?string, texto: string}>}|null
      */
     public function detalhe(User $user, int $businessId, int $id): ?array;
+
+    /**
+     * Quem o usuário pode pôr como responsável de uma tarefa nova: as pessoas da própria empresa,
+     * se ele pode atribuir tarefas (`essentials.assign_todos`); senão, só ele mesmo.
+     *
+     * @return list<array{id: int, nome: string}>
+     */
+    public function responsaveis(User $user, int $businessId): array;
+
+    /**
+     * Cria a tarefa pela mesma gravação da tela web (ADR 0440): número de referência, atribuído,
+     * activity log e aviso ao atribuído. Responsável de outra empresa → InvalidArgumentException.
+     * Sem permissão de atribuir, a tarefa fica com quem criou (a regra da tela).
+     *
+     * @return array{id: int, titulo: string, responsavel: ?string, prazo: ?string}
+     */
+    public function criar(User $user, int $businessId, string $titulo, ?int $responsavelId, ?string $prazo): array;
 }

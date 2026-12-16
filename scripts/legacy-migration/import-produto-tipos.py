@@ -46,11 +46,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-TIPO_DO_MODELO = {
-    "PRODUTO": "produto", "COMPOSICAO": "produto", "PERSONALIZADO": "produto", "VARIACAO": "produto",
-    "SERVICO": "servico", "MATERIAPRIMA": "materia_prima",
-    "USOECONSUMO": "uso_consumo", "BEMDECONSUMO": "uso_consumo", "PATRIMONIO": "patrimonio",
-}
+from lib.produto_tipo import TIPO_DO_MODELO  # noqa: E402  (a mesma tabela do import-produtos.py)
 
 
 def txt(raw) -> str:

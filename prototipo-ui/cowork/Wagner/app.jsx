@@ -539,7 +539,11 @@ function App() {
     return () => {if (timer) clearTimeout(timer);document.removeEventListener("oi:lazy-tick", h);document.removeEventListener("oi:lazy-done", h);};
   }, []);
   const ROUTE_301 = { boletos: "cobranca", orcamentos: "venda-cotacoes" };
+  // ?lado=<rota>: a tela sozinha, sem menu nem cabeçalho, para a Jana abrir ao lado da conversa
+  // (espelho do lado=1 da produção, MolduraAoLado · UC-JUNICA-32). Não grava a rota: é outro quadro.
+  const LADO = React.useMemo(() => {try {return new URLSearchParams(location.search).get("lado") || "";} catch (e) {return "";}}, []);
   const [route, setRoute] = useStateA(() => {
+    if (LADO) return ROUTE_301[LADO] || LADO;
     // Paridade com Modules/Financeiro/Routes/web.php:173 — GET /boletos é 301 → /financeiro/cobranca
     // (tela aposentada 2026-05-19, ADR 0144 + 0170). Rota salva antiga cai na Cobrança.
     try {const r = localStorage.getItem("oimpresso.route") || "jana-unica";return ROUTE_301[r] || r;}
@@ -675,7 +679,7 @@ function App() {
   }, []);
 
   useEffectA(() => {localStorage.setItem("oimpresso.company", company.id);}, [company]);
-  useEffectA(() => {localStorage.setItem("oimpresso.route", route);}, [route]);
+  useEffectA(() => {if (!LADO) localStorage.setItem("oimpresso.route", route);}, [route]);
 
   // exposto p/ sidebar
   window.__company = company;
@@ -1016,6 +1020,13 @@ function App() {
   includes(route)) content = <window.MockupPage route={route} />;else
   content = <ModuleStub routeId={route} />;
   if (PUBLICAS[route]) content = <><window.ProtoPublicasBar itens={PUBLICAS[route]} />{content}</>;
+
+  if (LADO) return (
+    <div className="app app--lado" style={{ display: "block", height: "100vh" }}>
+      <main className="main" style={{ height: "100%" }}>
+        <div className="main-body"><RouteErrorBoundary key={route} tick={tick}><RouteSlot>{content}</RouteSlot></RouteErrorBoundary></div>
+      </main>
+    </div>);
 
   return (
     <div className={"app app--sb-" + (isMobile ? "expanded" : sbMode) + (isMobile ? " app--mobile" : "") + (isMobile && mobileMenuOpen ? " app--mob-open" : "")}>

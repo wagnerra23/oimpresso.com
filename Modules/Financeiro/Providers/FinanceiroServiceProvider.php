@@ -140,6 +140,10 @@ class FinanceiroServiceProvider extends ServiceProvider
 
         // ADR 0501: o título e o caixa previsto abrem ao lado da conversa da Jana.
         $this->app->tag([\Modules\Financeiro\Services\Jana\TituloAoLado::class, \Modules\Financeiro\Services\Jana\CaixaAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // UC-JUNICA-31: o título pedido na conversa da Jana abre ao lado (pelo número ou pelo cliente/fornecedor).
+        $this->app->tag([\Modules\Financeiro\Services\Jana\TituloEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-31: o caixa previsto pedido na conversa da Jana abre ao lado ("o caixa da semana").
+        $this->app->tag([\Modules\Financeiro\Services\Jana\CaixaEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
     }
 
     /**

@@ -114,8 +114,8 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 - **Relatório:** nenhum relatório lê os itens sem produto hoje (eles só aparecem na própria venda). O
   tipo fica guardado para quando um relatório de compras os incluir (ex.: separar insumo de despesa).
 - **Teste:** `scripts/legacy-migration/tests/test_import_compras.py` —
-  `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`. Roda só localmente:
-  nenhuma lane do CI roda os testes de `scripts/legacy-migration/`.
+  `test_uc_mig_11_item_sem_produto_guarda_o_tipo_com_que_foi_comprado`. No CI, roda pelo
+  `tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php` (lane PHP / Pest (Unit)).
 
 ## UC-MIG-12 · Composição, Personalizado e Fórmula
 - **No Delphi:** Composição é o produto com lista de materiais (`PRODUTO_COMPOSICAO`). Personalizado é

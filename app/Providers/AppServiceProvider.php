@@ -367,6 +367,8 @@ class AppServiceProvider extends ServiceProvider
         // A Jana pergunta ao motor de decisão, só leitura (UC-MOTOR-179): a Forja registra a
         // implementação real; sem ela, ninguém tem o motor e a Jana nem oferece a pergunta.
         $this->app->bindIf(\App\Contracts\Motor\TelaDoDono::class, \App\Contracts\Motor\Nulo\SemTelaDoDono::class);
+        // Trabalhos longos do mês para Ajustes › Plano da Jana (UC-JUNICA-49): sem a Forja, nenhum.
+        $this->app->bindIf(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \App\Contracts\Motor\Nulo\SemTrabalhosLongosDoMes::class);
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
         // Orçamento pela conversa (RUNBOOK-tela-unica, etapa 7): a Forja monta o cartão; sem ela, ninguém pede.
         $this->app->bindIf(\App\Contracts\Motor\OrcamentoNaConversa::class, \App\Contracts\Motor\Nulo\SemOrcamentoNaConversa::class);
@@ -377,6 +379,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
         // ADR 0501: o cliente, a venda e o produto, que são do núcleo, abrem ao lado da conversa da Jana.
         $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // UC-JUNICA-31: a venda pedida na conversa da Jana abre ao lado (a busca é a da lista de Pedidos).
+        $this->app->tag([\App\Services\Jana\VendaEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-31: o cliente pedido na conversa da Jana abre ao lado (pelo nome, com "só os próprios").
+        $this->app->tag([\App\Services\Jana\ClienteEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-31: o produto pedido na conversa da Jana abre ao lado (pelo código ou pelo nome).
+        $this->app->tag([\App\Services\Jana\ProdutoEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
         // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
         // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
         // gaveta não mostra nem um nem outro.

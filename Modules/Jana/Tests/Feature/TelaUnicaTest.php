@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Contracts\Jana\Ajuste;
 use App\Contracts\Jana\ModuloConectado;
 use App\Contracts\Motor\TelaDoDono;
+use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\User;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -228,8 +230,11 @@ it('UC-JUNICA-14 · [T0] perguntar pelas tarefas responde só ao dono e não rem
 it('UC-JUNICA-03 · toda parte do contrato existe na montagem de /forja/motor', function () {
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function dadosDaTela\(.*?\n    \}/s', $src, $m))->toBe(1);
+    // Os artefatos (UC-JUNICA-54) só a tela única monta, em TelaDoDonoDoMotor::dados.
+    $daTela = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/TelaDoDonoDoMotor.php'));
+    expect(preg_match('/public function dados\(.*?\n    \}/s', $daTela, $t))->toBe(1);
     foreach (TelaDoDono::PARTES as $parte) {
-        expect($m[0])->toContain("'{$parte}'");
+        expect($parte === 'artefatos' ? $t[0] : $m[0])->toContain("'{$parte}'");
     }
 });
 
@@ -300,4 +305,107 @@ it('UC-JUNICA-25 · com a IA respondendo a prop vem null', function () {
 
     expect(tuProps(tuReq(tuUsuario(true))))->toHaveKey('iaFora')
         ->and(tuProps(tuReq(tuUsuario(true)))['iaFora'])->toBeNull();
+});
+
+/** Trabalhos longos de mentira: guarda por qual empresa e desde quando a tela perguntou. */
+function tuTrabalhosLongos(int $quantos): object
+{
+    $fake = new class($quantos) implements TrabalhosLongosDoMes
+    {
+        /** @var list<array{int, string}> */
+        public array $perguntas = [];
+
+        public function __construct(private int $n) {}
+
+        public function quantos(int $businessId, CarbonInterface $desde): int
+        {
+            $this->perguntas[] = [$businessId, $desde->toDateTimeString()];
+
+            return $this->n;
+        }
+    };
+    app()->instance(TrabalhosLongosDoMes::class, $fake);
+
+    return $fake;
+}
+
+it('UC-JUNICA-49 · [T0] o uso da IA do mês conta só as respostas da Jana na empresa da sessão', function () {
+    tuMotor(true);
+    $longos = tuTrabalhosLongos(7);
+    $msg = fn (int $conversa, string $role, $quando) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => 'x', 'created_at' => $quando]);
+    $msg(1, 'assistant', now());
+    $msg(2, 'assistant', now());          // outra pessoa, mesma empresa: conta (o plano é da empresa)
+    $msg(1, 'user', now());               // fala da pessoa: não conta
+    $msg(1, 'assistant', now()->subMonthNoOverflow()->startOfMonth()); // mês passado: não conta
+    $msg(3, 'assistant', now());          // empresa 99: não conta
+
+    $props = tuProps(tuReq(tuUsuario(true)));
+
+    expect($props['usoDaIa'])->toBeInstanceOf(DeferProp::class)
+        ->and(($props['usoDaIa'])()['respostas'])->toBe(2)
+        // Pedir a 99 com a sessão na 98 também não vaza: o escopo da empresa da Mensagem segura.
+        ->and(TelaUnicaController::usoDaIaNoMes(99)['respostas'])->toBe(0)
+        // Os trabalhos longos vêm do contrato do motor, perguntados pela empresa da sessão, desde o dia 1º.
+        ->and(($props['usoDaIa'])()['trabalhosLongos'])->toBe(7)
+        ->and($longos->perguntas[0])->toBe([98, now()->startOfMonth()->toDateTimeString()]);
+});
+
+it('UC-JUNICA-49 · a franquia do Pro vem do servidor, não da tela', function () {
+    tuMotor(true);
+    tuTrabalhosLongos(0);
+    config(['copiloto.pro_franquia' => ['respostas' => 1000, 'trabalhos_longos' => 100]]);
+    expect(TelaUnicaController::usoDaIaNoMes(98)['franquia'])->toBe(['respostas' => 1000, 'trabalhosLongos' => 100]);
+
+    config(['copiloto.pro_franquia' => ['respostas' => 2000, 'trabalhos_longos' => 150]]);
+    expect(TelaUnicaController::usoDaIaNoMes(98)['franquia'])->toBe(['respostas' => 2000, 'trabalhosLongos' => 150]);
+});
+
+/** AlertaService de mentira: a conta tem teste próprio (AlertasContratoTest); aqui só o que a tela pega. */
+function tuAlertas(array $linhas): object
+{
+    $alertas = new class($linhas) extends \Modules\Jana\Services\AlertaService
+    {
+        public array $pedidas = [];
+
+        public function __construct(private array $linhas) {}
+
+        public function listar(int $businessId, array $lidasPorMeta = []): array
+        {
+            $this->pedidas[] = $businessId;
+
+            return $this->linhas;
+        }
+    };
+    app()->instance(\Modules\Jana\Services\AlertaService::class, $alertas);
+
+    return $alertas;
+}
+
+function tuAlerta(int $id, float $desvio, bool $dispara): array
+{
+    return ['id' => $id, 'meta' => "Meta {$id}", 'slug' => "m{$id}", 'unidade' => 'R$', 'data_ref' => '2026-12-16',
+        'projetado' => 100.0, 'realizado' => 100.0 + $desvio, 'desvio_pct' => $desvio, 'severidade' => 'alta',
+        'dispara' => $dispara, 'status' => 'novo'];
+}
+
+it('UC-JUNICA-45 · Avisos da Jana: só os desvios que passaram do corte, o maior primeiro, da empresa da sessão', function () {
+    $alertas = tuAlertas([tuAlerta(1, -12.0, true), tuAlerta(2, -5.0, false), tuAlerta(3, 40.0, true)]);
+    tuMotor(true);
+    $props = tuProps(tuReq(tuUsuario(true)));
+
+    expect($props['avisos'])->toBeInstanceOf(DeferProp::class)->and($alertas->pedidas)->toBe([]);
+    $avisos = ($props['avisos'])();
+    expect(array_column($avisos, 'id'))->toBe([3, 1])
+        ->and($avisos[0])->toBe(['id' => 3, 'meta' => 'Meta 3', 'unidade' => 'R$', 'projetado' => 100.0, 'realizado' => 140.0, 'desvio_pct' => 40.0, 'data_ref' => '2026-12-16'])
+        ->and($alertas->pedidas)->toBe([98]);
+});
+
+it('UC-JUNICA-45 · quem não é dono não recebe avisos, nem a conta roda', function () {
+    $alertas = tuAlertas([tuAlerta(1, -12.0, true)]);
+    tuMotor(false);
+    $props = tuProps(tuReq(tuUsuario(false)));
+
+    expect($props)->not->toHaveKey('avisos')
+        ->and($alertas->pedidas)->toBe([])
+        ->and(TelaUnicaController::avisosDaJana(0))->toBe([]);
 });

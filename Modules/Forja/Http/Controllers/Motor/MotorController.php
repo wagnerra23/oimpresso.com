@@ -484,6 +484,29 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => self::textoDoDesfeito(null)]);
     }
 
+    /** "Você deixou para depois": traz de volta, agora, um cartão parqueado (UC-JUNICA-43). */
+    public function trazerDeVolta(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $decisao->trazerDeVolta($businessId, $tarefa, (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['trazer' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Trouxe de volta. O cartão está esperando você decidir.']);
+    }
+
+    /** Abriu um artefato na tela única da Jana (UC-JUNICA-54): deixa de ser novo. Outra empresa = 404. */
+    public function artefatoAberto(Request $request, int $trabalho, \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono $artefatos): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        abort_unless(\Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId), 404);
+        abort_unless($artefatos->marcarAberto($businessId, $trabalho, \Carbon\CarbonImmutable::now()), 404);
+
+        return back();
+    }
+
     /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
     public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
     {
@@ -1054,7 +1077,7 @@ class MotorController extends Controller
      *
      * @return array<string, mixed>|null
      */
-    private function mensagemRegistrada(Tarefa $t): ?array
+    protected function mensagemRegistrada(Tarefa $t): ?array
     {
         $p = ExecutorDeAcoes::json($t->getAttribute('preparado'));
         if (($p['status'] ?? null) !== 'pronto' || ! isset($p['mensagem'])) {
@@ -1152,12 +1175,34 @@ class MotorController extends Controller
             return 'Aprovada. O envio ao cliente está desligado na sua empresa: nada vai para ele até você ligar.';
         }
 
+        // Marcada para depois: a hora escolhida passa do teto da janela de desfazer.
+        if ($t->desfazer_ate !== null && $t->decidida_em !== null
+            && $t->desfazer_ate->greaterThan($t->decidida_em->copy()->addMinutes(DecisaoDoDono::DESFAZER_MAXIMO))) {
+            return 'Aprovada. A mensagem sai '.self::quandoSai($t->desfazer_ate).', no horário de envio ('.$this->horarioEmPalavras().'). Dá para desfazer até lá.';
+        }
         $texto = 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.';
         if ($t->desfazer_ate !== null) {
             $texto .= ' Dá para desfazer até as '.$t->desfazer_ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.';
         }
 
         return $texto;
+    }
+
+    /** "hoje às 15:00", "amanhã às 09:00" ou "sex, 18/12 às 09:00" (Brasília). */
+    public static function quandoSai(\Carbon\CarbonInterface $quando): string
+    {
+        $local = $quando->copy()->setTimezone('America/Sao_Paulo');
+        $hoje = \Illuminate\Support\Carbon::now('America/Sao_Paulo')->startOfDay();
+        $hora = $local->format('H:i');
+        if ($local->isSameDay($hoje)) {
+            return 'hoje às '.$hora;
+        }
+        if ($local->isSameDay($hoje->copy()->addDay())) {
+            return 'amanhã às '.$hora;
+        }
+        $dias = [1 => 'seg', 2 => 'ter', 3 => 'qua', 4 => 'qui', 5 => 'sex', 6 => 'sáb', 7 => 'dom'];
+
+        return $dias[(int) $local->dayOfWeekIso].', '.$local->format('d/m').' às '.$hora;
     }
 
     /** @return array<string, mixed> */
