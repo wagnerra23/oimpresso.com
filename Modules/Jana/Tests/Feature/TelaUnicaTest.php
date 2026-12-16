@@ -405,3 +405,53 @@ it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem 
     expect($combinados(10, $cobranca))->toBe([])
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
 });
+
+/** AlertaService de mentira: a conta tem teste próprio (AlertasContratoTest); aqui só o que a tela pega. */
+function tuAlertas(array $linhas): object
+{
+    $alertas = new class($linhas) extends \Modules\Jana\Services\AlertaService
+    {
+        public array $pedidas = [];
+
+        public function __construct(private array $linhas) {}
+
+        public function listar(int $businessId, array $lidasPorMeta = []): array
+        {
+            $this->pedidas[] = $businessId;
+
+            return $this->linhas;
+        }
+    };
+    app()->instance(\Modules\Jana\Services\AlertaService::class, $alertas);
+
+    return $alertas;
+}
+
+function tuAlerta(int $id, float $desvio, bool $dispara): array
+{
+    return ['id' => $id, 'meta' => "Meta {$id}", 'slug' => "m{$id}", 'unidade' => 'R$', 'data_ref' => '2026-12-16',
+        'projetado' => 100.0, 'realizado' => 100.0 + $desvio, 'desvio_pct' => $desvio, 'severidade' => 'alta',
+        'dispara' => $dispara, 'status' => 'novo'];
+}
+
+it('UC-JUNICA-45 · Avisos da Jana: só os desvios que passaram do corte, o maior primeiro, da empresa da sessão', function () {
+    $alertas = tuAlertas([tuAlerta(1, -12.0, true), tuAlerta(2, -5.0, false), tuAlerta(3, 40.0, true)]);
+    tuMotor(true);
+    $props = tuProps(tuReq(tuUsuario(true)));
+
+    expect($props['avisos'])->toBeInstanceOf(DeferProp::class)->and($alertas->pedidas)->toBe([]);
+    $avisos = ($props['avisos'])();
+    expect(array_column($avisos, 'id'))->toBe([3, 1])
+        ->and($avisos[0])->toBe(['id' => 3, 'meta' => 'Meta 3', 'unidade' => 'R$', 'projetado' => 100.0, 'realizado' => 140.0, 'desvio_pct' => 40.0, 'data_ref' => '2026-12-16'])
+        ->and($alertas->pedidas)->toBe([98]);
+});
+
+it('UC-JUNICA-45 · quem não é dono não recebe avisos, nem a conta roda', function () {
+    $alertas = tuAlertas([tuAlerta(1, -12.0, true)]);
+    tuMotor(false);
+    $props = tuProps(tuReq(tuUsuario(false)));
+
+    expect($props)->not->toHaveKey('avisos')
+        ->and($alertas->pedidas)->toBe([])
+        ->and(TelaUnicaController::avisosDaJana(0))->toBe([]);
+});
