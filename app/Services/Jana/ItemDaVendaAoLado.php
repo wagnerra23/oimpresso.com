@@ -179,13 +179,15 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         if ($rascunho === null) {
             return null;
         }
-        $itens = array_values(array_filter($rascunho['campos'], fn ($c) => is_array($c) && preg_match(self::ITEM, (string) ($c['campo'] ?? '')) === 1));
+        $itens = array_values(array_filter($rascunho['campos'], fn ($c) => preg_match(self::ITEM, (string) ($c['campo'] ?? '')) === 1));
         $agora = $itens === []
             ? ['ok' => false, 'erro' => 'Nesta venda a Jana preenche a quantidade de um item.']
             : $this->propor($usuario, $businessId, $id, array_column($itens, 'para', 'campo'));
         $porCampo = $agora['ok'] ? array_column($agora['campos'], null, 'campo') : [];
         $vencido = ! $agora['ok'];
         foreach ($itens as $c) {
+            // O contrato não declara `linha`; este módulo a põe em cada item (propor acima).
+            /** @var array<string, mixed>|null $atual */
             $atual = $porCampo[$c['campo']] ?? null;
             if ($atual === null || (int) $atual['linha'] !== (int) ($c['linha'] ?? 0) || (string) $atual['de'] !== (string) ($c['de'] ?? '')) {
                 $vencido = true;
