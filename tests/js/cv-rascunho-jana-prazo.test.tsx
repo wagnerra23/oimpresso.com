@@ -158,3 +158,63 @@ describe('Calculadora CV · prazo preenchido pela Jana', () => {
     expect(botaoDesfazer()).toBeNull();
   });
 });
+
+describe('Calculadora CV · desconto preenchido pela Jana', () => {
+  const desconto: RascunhoPrazo = {
+    id: 45, motivo: 'cliente fecha hoje', de: null, para: null, para_rotulo: null, desconto: { de: 0, para: 10 }, vencido: false,
+  };
+  const campoDesconto = () => screen.getByLabelText('Desconto (R$)') as HTMLInputElement;
+  const faixaDesconto = () => document.querySelector('[data-contract="rascunho-desconto-jana"]') as HTMLElement | null;
+
+  it('UC-JUNICA-34/36 · abre com o desconto no campo, o total antes → depois e o aviso sem volta; o Salvar leva o rascunho e o total visto', async () => {
+    globalThis.fetch = servidor();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={desconto} recentes={[]} />);
+
+    const texto = faixaDesconto()!.textContent!.replace(/\s/g, ' ');
+    expect(texto).toContain('de R$ 0,00 para R$ 10,00');
+    expect(texto).toContain('O total vai de R$ 60,00 para R$ 50,00');
+    expect(texto).toContain('não volta pelo Desfazer');
+    expect(faixa()!.textContent).not.toContain('preencheu o prazo');
+    expect(Number(campoDesconto().value)).toBe(10);
+    expect(campoPrazo().value).toBe('2030-01-10');
+    expect(chamadas()).toHaveLength(0);
+
+    globalThis.fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes('cartoes-do-gerente')
+          ? resposta(200, [])
+          : url.endsWith('/calcular')
+            ? resposta(200, { subtotal: 60, desconto: 10, total: 50, itens: [] })
+            : resposta(200, { id: 3, numero: 'ORC-2026-00003', status: 'rascunho' }),
+      ),
+    ) as unknown as typeof fetch;
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(chamadas()).toHaveLength(2));
+    const corpo = JSON.parse(chamadas()[1][1].body);
+    expect(corpo.rascunho).toBe(45);
+    expect(corpo.desconto).toBe(10);
+    expect(corpo.total_mostrado).toBe(50);
+    expect(corpo.data_prazo).toBe('2030-01-10');
+  });
+
+  it('UC-JUNICA-34 · Descartar volta o desconto gravado', async () => {
+    globalThis.fetch = servidor();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={desconto} recentes={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    await waitFor(() => expect(faixa()).toBeNull());
+    expect(chamadas()[0][0]).toBe('/ia/unica/rascunhos/45/descartar');
+    expect(Number(campoDesconto().value)).toBe(0);
+  });
+
+  it('UC-JUNICA-34 · desconto gravado mudou depois que a Jana preencheu: avisa e não troca nada', () => {
+    globalThis.fetch = servidor();
+    render(
+      <Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={{ ...desconto, vencido: true }} recentes={[]} />,
+    );
+
+    expect(faixa()!.textContent).toContain('O orçamento mudou depois que a Jana preencheu');
+    expect(Number(campoDesconto().value)).toBe(0);
+    expect(screen.queryByRole('button', { name: /Salvar alterações/ })).toBeNull();
+  });
+});

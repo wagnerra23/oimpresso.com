@@ -208,7 +208,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
      * O total das linhas pelo `calculateInvoiceTotal` do núcleo, com o imposto e o desconto da venda. Com
      * `$novas` null, as quantidades gravadas. A diferença entre os dois é o que o Salvar soma ao total.
      *
-     * @param  \Illuminate\Support\Collection<int, object>  $linhas
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $linhas
      * @param  array<int, float>|null  $novas  id da linha => quantidade
      */
     private function totalDasLinhas(Transaction $venda, $linhas, ?array $novas): float
