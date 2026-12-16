@@ -72,7 +72,7 @@ class SugestoesDoGerente
                     Log::warning('forja.motor.sugestao.sem_leitura', ['business_id' => $businessId, 'sugestao' => $chave, 'erro' => $e->getMessage()]);
                     $lido = ['linhas' => []];
                 }
-                if (($lido['linhas'] ?? []) === []) {
+                if ($lido['linhas'] === []) {
                     continue 2;
                 }
                 $porque = (string) $lido['resumo'];
