@@ -136,3 +136,57 @@ it('UC-JUNICA-39 · o Salvar de sempre grava o orçamento e fecha só o rascunho
         ->and(DB::table('jana_rascunhos')->where('id', $meu)->value('estado'))->toBe('salvo')
         ->and(DB::table('jana_rascunhos')->where('id', $doColega)->value('estado'))->toBe('aberto');
 });
+
+it('UC-JUNICA-36 [T0] · o cadastro mudou entre mostrar e salvar: nada gravado, antes → depois, e o 2º Salvar grava o novo total', function () {
+    \Illuminate\Support\Facades\Mail::fake();
+    \Illuminate\Support\Facades\Notification::fake();
+    $mat = ($this->material)($this->biz->id, 60.00);
+    $agora = Carbon::now();
+    $acab = (int) DB::table('cv_acabamentos')->insertGetId([
+        'business_id' => $this->biz->id, 'nome' => 'Ilhós JANA-'.uniqid(), 'tipo' => 'fixo', 'preco' => 10.00, 'ativo' => 1,
+        'created_at' => $agora, 'updated_at' => $agora,
+    ]);
+    $item = ['material_id' => $mat, 'descricao' => 'Banner', 'largura_m' => 3, 'altura_m' => 1, 'quantidade' => 1];
+    $meu = cvnRascunho($this, $this->operador, 0, [$item]);
+    $payload = ['data_emissao' => Carbon::today()->toDateString(), 'itens' => [$item + [
+        'preco_unitario_m2' => 60, 'acabamentos' => [['acabamento_id' => $acab]],
+    ]]];
+    $calc = fn () => round((float) app(\Modules\ComunicacaoVisual\Services\OrcamentoCalculator::class)
+        ->calcular($payload, $this->biz->id)['total'], 2);
+
+    // A tela mostrou o total com o acabamento a 10; depois o cadastro passou para 25.
+    $mostrado = $calc();
+    DB::table('cv_acabamentos')->where('id', $acab)->update(['preco' => 25.00]);
+    $depois = $calc();
+    expect($depois)->toBe(round($mostrado + 15, 2));
+    $antes = DB::table('comvis_orcamentos')->where('business_id', $this->biz->id)->count();
+
+    $r = cvnComo($this, $this->operador)->postJson('/comunicacao-visual/api/orcamentos', $payload + ['rascunho' => $meu, 'total_mostrado' => $mostrado])
+        ->assertStatus(409);
+    expect($r->json('message'))->toContain('Nada foi gravado')
+        ->and((float) $r->json('era'))->toBe($mostrado)
+        ->and((float) $r->json('agora'))->toBe($depois)
+        ->and(round((float) $r->json('recalculado.total'), 2))->toBe($depois)
+        ->and(DB::table('comvis_orcamentos')->where('business_id', $this->biz->id)->count())->toBe($antes)
+        ->and(DB::table('jana_rascunhos')->where('id', $meu)->value('estado'))->toBe('aberto');
+
+    // Salvar de novo com o total que a tela passou a mostrar grava exatamente esse total.
+    $id = cvnComo($this, $this->operador)->postJson('/comunicacao-visual/api/orcamentos', $payload + ['rascunho' => $meu, 'total_mostrado' => $depois])
+        ->assertStatus(201)->json('id');
+    expect(round((float) DB::table('comvis_orcamentos')->where('id', $id)->value('total'), 2))->toBe($depois)
+        ->and(DB::table('jana_rascunhos')->where('id', $meu)->value('estado'))->toBe('salvo');
+
+    // Salvar não manda nada ao cliente.
+    \Illuminate\Support\Facades\Mail::assertNothingSent();
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+});
+
+it('UC-JUNICA-36 · sem rascunho da Jana o Salvar de sempre não muda: o total mostrado não é conferido', function () {
+    $mat = ($this->material)($this->biz->id, 60.00);
+    $payload = ['data_emissao' => Carbon::today()->toDateString(), 'itens' => [[
+        'material_id' => $mat, 'descricao' => 'Banner', 'largura_m' => 1, 'altura_m' => 1, 'quantidade' => 1, 'preco_unitario_m2' => 60,
+    ]]];
+
+    cvnComo($this, $this->operador)->postJson('/comunicacao-visual/api/orcamentos', $payload + ['total_mostrado' => 1])
+        ->assertStatus(201);
+});

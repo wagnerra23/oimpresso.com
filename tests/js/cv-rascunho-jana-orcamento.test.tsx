@@ -59,9 +59,40 @@ describe('Calculadora CV · orçamento preenchido pela Jana', () => {
     const gravado = JSON.parse(chamadas()[1][1].body);
     expect(conferido.contato_id).toBe(9);
     expect(conferido.itens[0]).toMatchObject({ material_id: 5, largura_m: 3, altura_m: 1.5, quantidade: 2, preco_unitario_m2: 60 });
-    const { rascunho: id, ...resto } = gravado;
+    const { rascunho: id, total_mostrado: mostrado, ...resto } = gravado;
     expect(id).toBe(31);
+    // UC-JUNICA-36: leva o total que a tela mostrou, o da conferência.
+    expect(mostrado).toBe(540);
     expect(resto).toEqual(conferido);
+    await waitFor(() => expect(document.querySelector('[data-contract="rascunho-jana"]')).toBeNull());
+  });
+
+  it('UC-JUNICA-36 · o valor mudou entre mostrar e salvar: nada gravado, a tela mostra o novo total e o 2º Salvar leva esse', async () => {
+    globalThis.fetch = vi.fn()
+      .mockResolvedValueOnce(resposta(200, { subtotal: 540, total: 540, itens: [] }))
+      .mockResolvedValueOnce(
+        resposta(409, {
+          message: 'O valor mudou desde que a tela mostrou. Nada foi gravado. Confira o novo total e salve de novo.',
+          era: 540,
+          agora: 600,
+          recalculado: { subtotal: 600, total: 600, itens: [] },
+        }),
+      )
+      .mockResolvedValueOnce(resposta(201, { id: 12, numero: 'ORC-2026-00012', status: 'rascunho' })) as unknown as typeof fetch;
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} rascunhoJana={rascunho} recentes={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ }));
+    await screen.findByText(/Nada foi gravado/);
+    expect(chamadas()).toHaveLength(2);
+    // O rascunho continua aberto e a tela passa a mostrar o total do servidor.
+    expect(document.querySelector('[data-contract="rascunho-jana"]')).not.toBeNull();
+    expect(screen.getByText(/vale este/).textContent).toMatch(/600/);
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvar orçamento/ }));
+    await waitFor(() => expect(chamadas()).toHaveLength(3));
+    // Não confere de novo: grava com o total que está na tela agora.
+    expect(chamadas()[2][0]).toBe('/comunicacao-visual/api/orcamentos');
+    expect(JSON.parse(chamadas()[2][1].body).total_mostrado).toBe(600);
     await waitFor(() => expect(document.querySelector('[data-contract="rascunho-jana"]')).toBeNull());
   });
 

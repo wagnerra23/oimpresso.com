@@ -323,6 +323,8 @@ pede para salvar de novo. Envio a cliente nunca sai do salvar sem dizer isso no 
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
+> **2026-12-15:** começado pelo orçamento novo da gráfica. O caso vivo está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-36).
+
 #### UC-JUNICA-37 — Outro mudou o registro enquanto o rascunho esperava
 **Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: a tela mostra
 o que mudou e pede para refazer o rascunho sobre o registro novo.

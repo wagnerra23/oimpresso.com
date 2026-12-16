@@ -336,6 +336,21 @@ guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o s
 
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
 
+## UC-JUNICA-36 — [T0] Valor e estoque: o módulo calcula, a IA não
+Status: 🧪 parcial: só o orçamento novo da gráfica (`OrcamentoNovoDaJanaTest` e `tests/js/cv-rascunho-jana-orcamento.test.tsx`)
+
+**Aceite:** A Jana preenche só as entradas (cliente, peça, material, medida, quantidade); preço por m², acabamentos e
+total saem do cadastro de agora e do cálculo do módulo (`OrcamentoCalculator`). O Salvar do orçamento que a Jana
+preencheu leva o total que a tela mostrou; se o servidor calcular outro (o cadastro mudou entre mostrar e salvar), nada
+é gravado, a mensagem diz o antes → depois ("era … e agora é …"), a tela passa a mostrar o novo total e o rascunho
+continua aberto. Salvar de novo grava exatamente esse total. Salvar não envia nada ao cliente. Sem rascunho da Jana, o
+Salvar de sempre não muda.
+
+Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho; o antes → depois de um registro que já
+existia, quando a Jana preencher uma alteração.
+
+**Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
+
 ## UC-JUNICA-37 — [T0] Outro mudou o registro enquanto o rascunho esperava
 Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`)
 
