@@ -145,6 +145,17 @@ Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap 
 - **UC-COBENV-09** · O botão só aparece em boleto ou Pix em aberto (emitida ou vencida) com cliente cadastrado; paga ou cancelada volta 422 e nada sai. Quando não sai (ex.: cliente sem e-mail), o motivo volta para a tela em português.
 - **UC-COBENV-10** · **[T0]** Usuário de outra empresa recebe 404; sem a permissão da tela (`financeiro.dashboard.view`), 403. Nos dois casos nada sai nem é registrado.
 
+## UC-COBJ-01..06 — A jornada do boleto pela API do C6, da Cora e do Sicredi
+Status: 🧪 (`Modules/PaymentGateway/Tests/Feature/JornadaDoBoletoNosBancosTest` — 6 casos × 3 bancos, 18 verdes no CT 100 em 2026-12-16; 5 defeitos plantados no código, todos pegos)
+Pedido [W] 2026-12-16: *"Pode simular testes reais? Criar casos e os testes mais comuns completos?"*. Cada banco responde no formato do próprio manual (os mesmos dos testes de cada driver); nada é chamado de verdade. Números feitos à mão: título de 200,00, pago com multa e juros, o banco diz 203,50.
+- **UC-COBJ-01** · Dado um título de 200,00 que gerou boleto no C6, na Cora ou no Sicredi · Quando o cliente paga 203,50 e o banco avisa · Então o sistema confere no banco, a cobrança fica **paga com 203,50** e data do banco, o título recebe **uma** baixa (200,00 + 3,50 de juros) e fica quitado na conta da credencial; no dia seguinte o extrato do banco traz **+203,50** para a Conciliação, o mesmo recebido da baixa, sem duplicar no re-sync.
+- **UC-COBJ-02** · O banco reenvia o mesmo aviso: um aviso guardado, uma baixa, o dinheiro entra uma vez.
+- **UC-COBJ-03** · O aviso chega antes de o banco confirmar (ou é forjado): a consulta diz "em aberto", nada é baixado e o aviso fica marcado `banco_diz_emitida`.
+- **UC-COBJ-04** · Banco fora do ar (503) na conferência: a cobrança e o título não mudam e o aviso fica pendente; quando o banco volta, a nova tentativa da fila dá a baixa.
+- **UC-COBJ-05** · Gerar o boleto duas vezes (duplo clique): volta o mesmo boleto e o banco recebe **uma** emissão.
+- **UC-COBJ-06** · Cancelar o boleto em aberto pede a baixa ao banco (C6 `PUT …/cancel`, Cora `DELETE`, Sicredi `PATCH …/baixa`), a cobrança fica cancelada e o título segue em aberto; um aviso depois disso não baixa nada.
+**Não prova:** o certificado mTLS de produção nem a resposta real de cada banco — isso só a primeira chamada com a credencial cadastrada confirma.
+
 ## Backlog de casos (sem id)
 - **[BACKLOG] Export CSV/PDF** — botão existe na UI; backend é backlog (Onda 5). Hoje é botão sem contrato.
 - **[BACKLOG] Wizard "Nova cobrança" 4 passos** — grava só no submit final; nenhum passo intermediário emite.
@@ -153,6 +164,7 @@ Pedido [W] 2026-12-11: *"emitir com boleto, e tem cliente que pede pelo whatzap 
 - **[BACKLOG] Deep-link de verdade** — escrever os filtros na URL (`router.get` com `preserveState`, ou `history.replaceState`) para que um link compartilhado reproduza a visão. Hoje **não existe** (varredura contada 11/11 acima). Vira US se [W] quiser a capacidade; não é defeito, porque o charter nunca a pediu — e ela precisa de uma decisão de precedência: querystring explícita deve ganhar da preferência salva na 1ª carga?
 
 ## Trilha do tempo
+- 2026-12-16 · [CC] `UC-COBJ-01..06`: jornada do boleto pela API do C6, da Cora e do Sicredi (emitir → aviso → conferência → baixa do título → extrato na Conciliação), com banco fora do ar, aviso repetido, aviso antes da confirmação, duplo clique e cancelamento.
 - 2026-12-14 · [CC] `UC-COB-19`: boleto sem CPF/CNPJ e endereço reais não sai mais com pagador inventado; a "Nova cobrança" escolhe o cliente do cadastro (V2 da auditoria de usabilidade).
 - 2026-12-11 · [CC] `UC-COB-16..18` (auditoria de usabilidade): gaveta Remessa/Retorno sem arquivos inventados, com link para o retorno de cada conta por arquivo; KPI "Próx. janela remessa" fixo removido; QR do Pix gerado do copia e cola (antes desenho); "Cartão" desligado com motivo; Revisar sem jargão; "Copiar identificador" vira "Copiar linha digitável"/"Copiar Pix copia e cola"; erro do banco com próximo passo. `CobrancaIndexTest` (UC-COB-01) reescrito para não esperar mais o KPI removido.
 - 2026-12-11 · [CC] `UC-COBENV-07..10`: "Enviar ao cliente" no drawer (US-RB-062). A trava de um envio por canal passou para `chave_auto`, preenchida só no envio automático, para a 2ª via poder repetir.

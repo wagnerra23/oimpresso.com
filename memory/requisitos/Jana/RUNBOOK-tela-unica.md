@@ -331,11 +331,19 @@ o que mudou e pede para refazer o rascunho sobre o registro novo.
 
 **Regressão que defende:** apagar sem aviso a mudança de um colega.
 
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o `POST /comunicacao-visual/api/os/{id}/etapa` com o id do rascunho
+confere, sob a trava da OS, que a etapa ainda é a de onde a Jana partiu; se não for, responde 409 com o que mudou e não
+grava. A ficha recarrega e mostra o rascunho vencido.
+
 #### UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
 **Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar (como a mensagem hoje,
 5 min). Onde não há volta (nota emitida, mensagem enviada), o botão Salvar diz isso antes.
 
 **Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
+
+_2026-12-15 · feito para a etapa da OS da gráfica:_ o contrato `PreencheAoLado` ganhou `sem_volta` por campo. A etapa
+da OS só avança pela tela, então leva a frase, que a Jana diz e a ficha mostra acima do Salvar. "Desfazer" na conversa
+fica para o primeiro registro cuja tela saiba voltar.
 
 #### UC-JUNICA-39 — O cartão fica para o que não tem tela
 **Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
