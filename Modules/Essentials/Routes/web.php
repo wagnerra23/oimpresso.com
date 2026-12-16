@@ -31,8 +31,10 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
         // D8 Security Wave 15 — throttle 60/min em endpoints que aceitam comment/upload livre.
         Route::post('todo/add-comment', [Modules\Essentials\Http\Controllers\ToDoController::class, 'addComment'])
             ->middleware('throttle:60,1');
-        Route::get('todo/delete-comment/{id}', [Modules\Essentials\Http\Controllers\ToDoController::class, 'deleteComment']);
-        Route::get('todo/delete-document/{id}', [Modules\Essentials\Http\Controllers\ToDoController::class, 'deleteDocument']);
+        // Exclusão só por DELETE (com CSRF): GET que apaga dado é disparado por prefetch, link
+        // colado ou clique de crawler. As URLs seguem as mesmas; GET agora responde 405.
+        Route::delete('todo/delete-comment/{id}', [Modules\Essentials\Http\Controllers\ToDoController::class, 'deleteComment']);
+        Route::delete('todo/delete-document/{id}', [Modules\Essentials\Http\Controllers\ToDoController::class, 'deleteDocument']);
         Route::post('todo/upload-document', [Modules\Essentials\Http\Controllers\ToDoController::class, 'uploadDocument'])
             ->middleware('throttle:30,1');
         Route::get('view-todo-{id}-share-docs', [Modules\Essentials\Http\Controllers\ToDoController::class, 'viewSharedDocs']);

@@ -31,7 +31,10 @@ beforeEach(function () {
     Carbon::setTestNow('2026-12-01 08:50:00'); // terça-feira, 5 min antes da aula das 9h
     $this->b98 = (int) $this->seededTenant()->id;
     $this->b99 = (int) $this->seededSupportClientTenant()->id;
-    X::pacotes([EF::PACOTE, LC::PACOTE], [$this->b98, $this->b99]);
+    // O check-in confirma pelo token + PIN do app do paciente, e o app só abre para empresa com um
+    // dos pacotes de `nucleopaciente.portal.pacotes` (o do Fisio; AcessoDoPortal::appLiberado, ADR 0485 D4).
+    // Sem ele no ModuleUtil falso, o POST /fisio/p/{token}/pin do F::portalPronto dava 404 (link inválido).
+    X::pacotes([EF::PACOTE, LC::PACOTE, F::PACOTE], [$this->b98, $this->b99]);
     $this->edf = $this->usuarioComPermissoes([EF::PERMISSAO], $this->seededTenant());
     $this->edf99 = $this->usuarioComPermissoes([EF::PERMISSAO], $this->seededSupportClientTenant());
     $this->pacA = F::paciente($this->b98, (int) $this->edf->id);

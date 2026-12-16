@@ -100,6 +100,14 @@ Erro de operação ≠ feedback de cliente (`feedback-capture` cobre fricção d
 - **Ref:** `HealthCheckCommand::checkLlmProviderQuota` (FP medido 0/30 em 30d de log de prod) · US-COPI-145 (credencial é [W]) · US-COPI-135 (fallback ausente) · [PR #6540](https://github.com/wagnerra23/oimpresso.com/pull/6540) (a distinção entre os dois 429)
 - **Graduação:** MEC · check:`llm_provider_quota` · status:done
 
+### L-OP-006 · O alarme nomeou a causa, mas não chegou a ninguém
+- **Data:** 2026-12-15
+- **Erro:** a conta da OpenAI ficou sem crédito de 10/12 à noite até 14/12 à tarde, com cerca de 1.000 HTTP 429. O `llm_provider_quota` da L-OP-005 existia e sondava de hora em hora, mas o que ele produz (ALERT no `laravel.log` e a task `HITL-LLM-QUOTA`, que só aparece no `brief-fetch`) não chega ao celular nem ao e-mail de quem paga a conta. A conversa da Jana mostrava "(Erro de IA: …)" ao usuário.
+- **Sintoma:** [W] soube da queda por outro caminho, dias depois; o canary do RAGAS ficou vermelho e foi silenciado até 31/12 com o motivo "sem crédito".
+- **Regra:** alarme de dependência paga só fecha o loop quando chega a quem decide, por um canal que ele lê sem abrir o sistema, e sem spam: um aviso quando para e um quando volta. Para o usuário, a falha do provedor vira frase clara, não erro técnico.
+- **Ref:** `Modules/Jana/Services/IaFora/MonitorDaIa.php` (conta 429/401/5xx de toda chamada HTTP aos hosts da IA, pelo evento do cliente HTTP) · `AvisoDaIaFora` (WhatsApp + e-mail, canais decididos por [W] em 2026-12-15) · `jana:ia-fora` (aviso adiado para o horário comercial) · `AvisoIaForaTest`
+- **Graduação:** MEC · check:`ia_fora` · status:done
+
 ---
 
 ## Refs

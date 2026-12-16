@@ -168,6 +168,7 @@ class HealthCheckCommand extends Command
             $this->checkLangfuseTraceUptime24h(),
             $this->checkOnlineEvalScoreUptime7d(),
             $this->checkLlmProviderQuota(),
+            $this->checkIaFora(),
             $this->checkDbWriteCanary(),
             $this->checkDbStorageQuota(),
             $this->checkMcpIndexSyncGap(),
@@ -1845,6 +1846,9 @@ class HealthCheckCommand extends Command
      */
     public const QUOTA_CODIGOS_SEM_CREDITO = ['insufficient_quota', 'credit_balance_exhausted'];
 
+    /** Chave de cache com o instante ISO da última sonda `ok` (separa episódios de falta de crédito). */
+    public const QUOTA_ULTIMO_OK_CACHE = 'jana:health:llm_quota:ultimo_ok';
+
     /**
      * Modelo da sonda: o mais barato do catálogo. A quota é da CONTA/projeto, não do
      * modelo — sondar com o mais barato responde a MESMA pergunta pagando o mínimo
@@ -1862,7 +1866,7 @@ class HealthCheckCommand extends Command
      * 06:54, um por execução — e continuou sendo UMA task, que é a idempotência do
      * `HitlEscalationService` provada em produção.
      */
-    public const QUOTA_PROBE_MODEL = 'gpt-4o-mini';
+    public const QUOTA_PROBE_MODEL = 'gpt-6-luna';
 
     /**
      * Check 10g — Provedor LLM sem crédito (incidente 2026-08-31 20:02 → 2026-09-02).
@@ -1900,7 +1904,7 @@ class HealthCheckCommand extends Command
      *   K=$(grep -m1 '^OPENAI_API_KEY=' .env | cut -d= -f2-)
      *   curl -s -w '\nHTTP=%{http_code}\n' -H "Authorization: Bearer $K" \
      *     -H 'Content-Type: application/json' \
-     *     -d '{"model":"gpt-4o-mini","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}' \
+     *     -d '{"model":"gpt-6-luna","max_completion_tokens":16,"messages":[{"role":"user","content":"ping"}]}' \
      *     https://api.openai.com/v1/chat/completions
      *
      * @see Modules\Jana\Services\TaskRegistry\HitlEscalationService
@@ -1919,6 +1923,13 @@ class HealthCheckCommand extends Command
         $r = self::evaluateLlmProviderQuota(
             $probe['configured'], $probe['reachable'], $probe['status'], $probe['error_code'],
         );
+
+        // Última vez que a conta respondeu com crédito. Separa um episódio novo de falta de
+        // crédito do anterior: a task HITL fechada antes disso reabre (incidente 10–14/12/2026,
+        // em que a task de setembro, cancelada, engoliu ~60 avisos em 4 dias).
+        if ($r['state'] === 'ok') {
+            \Illuminate\Support\Facades\Cache::forever(self::QUOTA_ULTIMO_OK_CACHE, now()->toIso8601String());
+        }
 
         if ($r['state'] === 'sem-credito') {
             $this->escalarQuotaParaHitl($probe['error_code']);
@@ -1977,7 +1988,11 @@ class HealthCheckCommand extends Command
                 ->timeout(20)
                 ->post('https://api.openai.com/v1/chat/completions', [
                     'model' => self::QUOTA_PROBE_MODEL,
-                    'max_tokens' => 1,
+                    // gpt-6-luna recusa `max_tokens` (400 unsupported_parameter) e, com
+                    // `max_completion_tokens: 1`, devolve 400 por não caber o raciocínio.
+                    // Com 16 responde 200 (medido em prod 2026-12-15). Com `max_tokens` a
+                    // sonda virou "erro-provedor" desde 14/12 e ficou cega para falta de crédito.
+                    'max_completion_tokens' => 16,
                     'messages' => [['role' => 'user', 'content' => 'ping']],
                 ]);
 
@@ -2052,6 +2067,8 @@ class HealthCheckCommand extends Command
     private function escalarQuotaParaHitl(?string $codigo): void
     {
         try {
+            $ultimoOk = \Illuminate\Support\Facades\Cache::get(self::QUOTA_ULTIMO_OK_CACHE);
+            $ultimoOk = is_string($ultimoOk) ? \Illuminate\Support\Carbon::parse($ultimoOk) : null;
             app(HitlEscalationService::class)->escalar(
                 chave: 'LLM-QUOTA',
                 titulo: 'Provedor LLM sem crédito — Jana, brief e PR UI Judge mudos',
@@ -2066,12 +2083,35 @@ class HealthCheckCommand extends Command
                 modulo: 'Jana',
                 prioridade: 'p0',
                 origem: 'jana:health-check',
+                reabrirSeFechadaAntesDe: $ultimoOk,
             );
         } catch (\Throwable $e) {
             Log::channel('single')->warning('llm_provider_quota: escalação HITL falhou', [
                 'erro' => mb_substr($e->getMessage(), 0, 120),
             ]);
         }
+    }
+
+    /**
+     * Check `ia_fora` — a IA está em queda agora, pelo MonitorDaIa (falhas reais das chamadas,
+     * não sonda). Advisory: a queda já é avisada ao dono pelo próprio monitor (WhatsApp + e-mail,
+     * L-OP-006); aqui ela só fica visível na tabela, sem dobrar o exit code do `llm_provider_quota`.
+     */
+    protected function checkIaFora(): array
+    {
+        $estado = app(\Modules\Jana\Services\IaFora\MonitorDaIa::class)->estado();
+
+        return [
+            'name' => 'ia_fora',
+            'ok' => $estado === null,
+            'advisory' => true,
+            'value' => $estado === null ? 'respondendo' : $estado['motivo'],
+            'threshold' => 'IA respondendo',
+            'message' => $estado === null
+                ? 'A IA está respondendo'
+                : "IA FORA desde {$estado['desde']} ({$estado['motivo']}, {$estado['falhas']} falhas) — "
+                    . ($estado['avisado'] ? 'dono avisado' : 'aviso espera o horário comercial'),
+        ];
     }
 
     /** Tabela-alvo do write-canary (check 10b). @see migration create_jana_health_write_canary_table. */

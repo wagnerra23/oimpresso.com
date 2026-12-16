@@ -117,3 +117,7 @@ edaf567a860a78952fb36814f70da9b0651461fd:.github/workflows/deploy.yml:curl-auth-
 # casa mais a regra; este fingerprint so cobre o commit ja empurrado, que e imutavel.
 # Nada a rotacionar.
 2a2ded18de10dd85dddffaa8e87b3bd7e9746417:memory/sessions/2026-11-28-onda1-consentimento-fhir.md:generic-api-key:13
+# PR #12130 (US-PG-014): token fictício de teste no 1º commit do PR, já trocado no head
+3b917442303cdede3f539b187399b2251e17833b:Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php:generic-api-key:263
+# PR #12495 (driver C6): chave Pix EVP fictícia no teste = UUID de exemplo da RFC 4122 (123e4567-…). Nada a rotacionar.
+2f2473effdf7694f34003688c6a390d01ebd45da:Modules/PaymentGateway/Tests/Feature/C6DriverTest.php:generic-api-key:121

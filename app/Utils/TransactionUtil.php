@@ -3126,6 +3126,17 @@ class TransactionUtil extends Util
         $status = $this->calculatePaymentStatus($transaction_id, $final_amount);
 
         $transaction = Transaction::find($transaction_id);
+        // UC-SH-19: venda recebida pelo Financeiro (baixa sem transaction_payments) não volta a `due`
+        // quando o núcleo recalcula. Só segura a situação que o Financeiro gravou e ainda sustenta.
+        if ($transaction->type === 'sell') {
+            $status = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class)->manter(
+                (int) $transaction->business_id,
+                (int) $transaction->id,
+                (string) $transaction->payment_status,
+                $status,
+                $final_amount ?? $transaction->final_total,
+            );
+        }
         $transaction->payment_status = $status;
         $transaction->save();
 
@@ -3988,7 +3999,8 @@ class TransactionUtil extends Util
                             ->where('t.business_id', $business_id)
                             ->where('t.type', 'sell')
                             ->where('t.status', 'final')
-                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price ) as final_total'));
+                            // Devolução onda 4 (2026-12-09): o abatimento também sai da base da comissão.
+                            ->select(DB::raw('SUM( (transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price - '.\App\Domain\Devolucao\Services\AbatimentoNaComissao::porLinha('transaction_sell_lines', 't').' ) as final_total'));
 
         //Check for permitted locations of a user
         $permitted_locations = auth()->user()->permitted_locations();
@@ -4970,8 +4982,15 @@ class TransactionUtil extends Util
         return $user->can('quotation.view_all') || (int) $cotacao->created_by === (int) $user->id;
     }
 
-    public function deleteSale($business_id, $transaction_id)
+    public function deleteSale($business_id, $transaction_id, bool $pelo_acerto = false)
     {
+        // Consignação (onda 8): a venda do acerto só sai pelo cancelamento do acerto, que confere o
+        // caixa fechado e devolve a mercadoria ao revendedor. Vale para /sells, /pos e a API.
+        $trava = $pelo_acerto ? null : app(\App\Domain\Devolucao\Services\TravaDaConsignacao::class)->daVenda((int) $business_id, (int) $transaction_id);
+        if ($trava !== null) {
+            return ['success' => false, 'msg' => $trava];
+        }
+
         //Check if return exist then not allowed
         if ($this->isReturnExist($transaction_id)) {
             $output = [

@@ -115,7 +115,7 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
         }
     }
 
-    public function cancelar(int $businessId, int $cobrancaId): void
+    public function cancelar(int $businessId, int $cobrancaId, string $motivo = 'Cancelada pelo app', ?int $userId = null): void
     {
         $cobranca = $this->cobranca($businessId, $cobrancaId);
         if ($cobranca->getAttribute('status') === 'paga') {
@@ -125,10 +125,18 @@ final class CobrancaDoAppGateway implements CobrancaDoApp
             return;
         }
         try {
-            $this->gateway->cancelar($cobranca, 'Cancelada pelo app');
+            $this->gateway->cancelar($cobranca, $motivo);
         } catch (PaymentGatewayException $e) {
             throw new FalhaCobranca('provedor_indisponivel', 'O banco não respondeu. Tente de novo em instantes.', $e);
         }
+
+        // Quem cancelou e por quê (UC-COB-15). O motivo é texto do usuário: fica no log da
+        // cobrança, não no log da aplicação.
+        activity('paymentgateway.cobranca')
+            ->performedOn($cobranca)
+            ->causedBy($userId !== null ? \App\User::query()->find($userId) : null)
+            ->withProperties(['motivo' => $motivo, 'canal' => 'app'])
+            ->log('cancelada'); // a empresa vem da cobrança (ActivityCauserKindObserver)
     }
 
     private function cobranca(int $businessId, int $cobrancaId): Cobranca

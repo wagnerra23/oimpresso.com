@@ -4,7 +4,7 @@ casos: Essentials · Detalhe da tarefa · /essentials/todo/{id}
 irmaos: Show.charter.md (lei) · Show.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /essentials/todo/{id} · Detalhe da tarefa
@@ -31,8 +31,21 @@ Status: 🧪 sem veredito
 - **Teste:** `Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php` — `UC-ETDS-02 · …`
 - **Regressão que defende:** charter Non-Goal *"NÃO exibe tarefa fora do escopo do usuário/business"* (ADR 0093).
 
+## UC-ETDS-03 · Remover comentário só por DELETE, e só o meu `[must]`
+Status: 🧪 sem veredito
+- **Persona:** colaborador — apaga o próprio comentário sem que um link aberto, pré-carregado ou colado apague algo.
+- **Aceite:** Dado um comentário meu e um de colega · Quando a URL de remoção é aberta por GET · Então responde 405 e nada some · Quando envio DELETE · Então o meu some e o do colega fica.
+- **Teste:** `Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php` — `UC-ETDS-03 · …`
+- **Regressão que defende:** exclusão por GET (prefetch/crawler apagando dado) + Non-Goal *"NÃO remove comentário/anexo de terceiro"*.
+
+## UC-ETDS-04 · Remover anexo só por DELETE e só no meu business `[must]` `[T0]`
+Status: 🧪 sem veredito
+- **Persona:** colaborador — remove anexo que subiu; id de anexo de outra empresa não é alcançável.
+- **Aceite:** Dado um anexo meu e um de outro tenant · Quando abro a remoção por GET · Então 405 e o anexo fica · Quando envio DELETE do alheio · Então 404 e a linha fica · Quando envio DELETE do meu · Então ele some.
+- **Teste:** `Modules/Essentials/Tests/Feature/TodoFormsContratoTest.php` — `UC-ETDS-04 · …`
+- **Regressão que defende:** exclusão por GET + busca de `Media`/`ToDo` sem `business_id` no `deleteDocument` (ADR 0093).
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] Não-admin só vê tarefa própria ou atribuída (`scopedQueryForUser`) — vira UC com teste de usuário sem papel Admin.
-- [BACKLOG] Deletes de comentário/anexo por GET — pendência de hardening do charter.

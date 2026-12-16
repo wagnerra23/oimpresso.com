@@ -6,7 +6,9 @@
 //     (dispara X-Inertia header em PurchaseController:928 → Purchase/Edit.tsx
 //     React, NÃO Blade legacy)
 //   - Ver / Ver pagamentos / Excluir → nativo Inertia desde Wave 5b
-//   - Impressão / Rótulos / Reembolso → seguem Blade legacy (não migrados)
+//   - Impressão / Rótulos → seguem Blade legacy (não migrados)
+//   - Devolver ao fornecedor → /purchase-return/add/{id}, que leva à tela nova (onda 5 do roteiro
+//     Devolução V3.2) quando a flag useV2ComprasDevolucoes está ligada; desligada, à tela antiga.
 
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -16,7 +18,6 @@ export interface AcaoVisibility {
   canEdit: boolean;
   canDelete: boolean;
   canEmitirNotaFiscal?: boolean;
-  canRefund?: boolean;
 }
 
 interface AcoesDropdownProps {
@@ -24,7 +25,12 @@ interface AcoesDropdownProps {
   status: string;
   /** Status pagamento (paid/partial/due) — reservado pra mostrar "Reembolso" só em paid */
   paymentStatus?: string;
-  hasReturn?: boolean;
+  /**
+   * Onda 5 (Devolução V3.2): mostra "Devolver ao fornecedor" só com `purchase.update`, compra
+   * recebida e algum item com saldo (comprado − vendido − ajustado − já devolvido). Uma compra
+   * aceita várias devoluções parciais: ter devolução não esconde o item; não ter saldo, sim.
+   */
+  podeDevolver?: boolean;
   visibility?: AcaoVisibility;
   onOpenDrawer: (compraId: number, tab?: 'resumo' | 'pagamentos') => void;
 }
@@ -41,10 +47,10 @@ interface ActionItem {
 
 export default function AcoesDropdown({
   compraId,
-  status,
+  status: _status,
   paymentStatus: _paymentStatus,
-  hasReturn = false,
-  visibility = { canEdit: true, canDelete: true, canRefund: true },
+  podeDevolver = false,
+  visibility = { canEdit: true, canDelete: true },
   onOpenDrawer,
 }: AcoesDropdownProps) {
   const [open, setOpen] = useState(false);
@@ -148,9 +154,9 @@ export default function AcoesDropdown({
     },
     {
       id: 'reembolso',
-      label: 'Reembolso de compra',
+      label: 'Devolver ao fornecedor',
       icon: '↩',
-      hidden: !visibility.canRefund || hasReturn || status === 'rascunho',
+      hidden: !podeDevolver,
       onClick: () => navigateBlade(`/purchase-return/add/${compraId}`),
     },
     {

@@ -56,7 +56,7 @@ beforeEach(function () {
     if (! $this->outro) {
         $this->markTestSkipped('Lane sem 2º business — contrato cross-tenant não exercitável.');
     }
-    foreach (['financeiro.access', 'direct_sell.view', 'access_all_locations'] as $p) {
+    foreach (['financeiro.access', 'direct_sell.view', 'access_all_locations', 'financeiro.cobranca.cancelar'] as $p) {
         Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']);
     }
 
@@ -244,7 +244,7 @@ it('sem acesso ao Financeiro: referências e gerar → 403', function () {
 it('consultar: pago no gateway vira pago (reconciliação do webhook); cancelar recusa paga (409) e cancela aberta', function () {
     $box = new stdClass();
     appPgeGateway($box);
-    Passport::actingAs(appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations']), [], 'api');
+    Passport::actingAs(appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations', 'financeiro.cobranca.cancelar']), [], 'api');
     $id = $this->postJson('/api/app/pagamentos', ['referencia' => ['tipo' => 'pedido', 'id' => $this->venda], 'metodo' => 'boleto', 'vencimento_dias' => 7])
         ->assertStatus(201)->json('id');
 
@@ -252,7 +252,7 @@ it('consultar: pago no gateway vira pago (reconciliação do webhook); cancelar 
     $this->postJson("/api/app/pagamentos/{$id}/consultar")->assertOk()->assertJsonPath('status', 'pago');
     expect(DB::table('cobrancas')->where('id', $id)->value('valor_pago_centavos'))->toBe(35000);
 
-    $this->postJson("/api/app/pagamentos/{$id}/cancelar")->assertStatus(409)->assertJsonPath('erro', 'nao_cancelavel');
+    $this->postJson("/api/app/pagamentos/{$id}/cancelar", ['motivo' => 'cliente desistiu'])->assertStatus(409)->assertJsonPath('erro', 'nao_cancelavel');
 
     // Paga no gateway NÃO baixa a venda (o saldo segue 350): cobrar de novo seria em dobro → 409.
     $box->input = null;
@@ -266,13 +266,13 @@ it('consultar: pago no gateway vira pago (reconciliação do webhook); cancelar 
         'gateway_external_id' => 'ext-c', 'created_at' => now(), 'updated_at' => now(),
     ]);
     $box->gw->shouldReceive('cancelar')->once()->andReturnUsing(fn ($c) => DB::table('cobrancas')->where('id', $c->id)->update(['status' => 'cancelada']));
-    $this->postJson("/api/app/pagamentos/{$aberta}/cancelar")->assertOk()->assertJsonPath('status', 'cancelado');
+    $this->postJson("/api/app/pagamentos/{$aberta}/cancelar", ['motivo' => 'cliente desistiu'])->assertOk()->assertJsonPath('status', 'cancelado');
 });
 
 it('consultar/cancelar cobrança de outro business → 404 e nada muda', function () {
     $box = new stdClass();
     appPgeGateway($box);
-    Passport::actingAs(appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations']), [], 'api');
+    Passport::actingAs(appPgeUsuario($this->biz, ['financeiro.access', 'direct_sell.view', 'access_all_locations', 'financeiro.cobranca.cancelar']), [], 'api');
     $alheia = DB::table('cobrancas')->insertGetId([
         'business_id' => $this->outro->id, 'tipo' => 'boleto', 'status' => 'emitida', 'valor_centavos' => 1000,
         'vencimento' => now()->addDays(3)->toDateString(), 'descricao' => 'APP alheia', 'idempotency_key' => (string) Str::uuid(),
@@ -280,6 +280,6 @@ it('consultar/cancelar cobrança de outro business → 404 e nada muda', functio
     ]);
 
     $this->postJson("/api/app/pagamentos/{$alheia}/consultar")->assertStatus(404);
-    $this->postJson("/api/app/pagamentos/{$alheia}/cancelar")->assertStatus(404);
+    $this->postJson("/api/app/pagamentos/{$alheia}/cancelar", ['motivo' => 'cliente desistiu'])->assertStatus(404);
     expect(DB::table('cobrancas')->where('id', $alheia)->value('status'))->toBe('emitida');
 });

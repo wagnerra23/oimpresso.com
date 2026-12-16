@@ -1,0 +1,23 @@
+# Scorecard de tela — primeira medição (2026-12-12), regradeada em 2026-12-14 (onda F), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Relatorios → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Relatorios/PagamentosVenda/Index
+path: resources/js/Pages/Relatorios/PagamentosVenda/Index.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: dono e gerente que conferem o período (relatório de leitura)
+nota: 82
+nivel: "Advanced"
+baseline_anterior: 80   # nota antes do regrade da onda F-backend (2026-12-14)
+peso_real: 1.0
+source: onda-f-backend-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Onda F-backend (2026-12-14): total do período acima da tabela (prop deferida, a mesma consulta somada em todas as páginas; o rodapé da página não mudou) → information_hierarchy 78→84; número da venda vira link para /sells/{id} e cabeçalhos Pago em/Valor ordenam no servidor → affordance 72→80; ordem e Exportar CSV com os mesmos filtros → speed_to_task 78→81 e discoverability 74→76. Provas: UC-RPV-04..07 (Pest) + tests/js/relatorios-onda-f-backend.test.tsx. Antes: Onda F (2026-12-14), só apresentação, sobre os filtros com rótulo e período do DS da Maiara (#11955): tabela esmaecida e aria-busy enquanto o servidor responde, \"Atualizando o relatório…\" anunciado; falha (erro do servidor ou rede) mostra o erro com \"Tentar de novo\", que repete a mesma consulta; vazio com o próximo passo; o período só consulta com a data completa (o ano digitado não dispara uma consulta por tecla). Nenhuma consulta, conta ou prop mudou. Teto: brand_confidence contido até o gate visual [W] (charter draft) e os gaps abaixo exigem backend."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 81, error_recovery: 80, cognitive_load: 82, aesthetic_usability: 78, affordance: 80, brand_confidence: 76, mobile_fit: 72, a11y_wcag: 85, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 84, microcopy: 88, internal_consistency: 80, preflight_conformance: 86 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
+  - dim: "Brand-confidence"
+    fix: "Contido até o gate visual do [W] (charter segue draft): só código não leva a tela a 98."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14

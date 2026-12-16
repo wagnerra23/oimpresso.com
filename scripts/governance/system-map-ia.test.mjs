@@ -24,6 +24,7 @@
 import {
   assertOrderedMarkers,
   classificarIa,
+  nomeDoAgente,
   parseProvidersAi,
   linhaAgentes,
   parseToolsRegistry,
@@ -116,6 +117,19 @@ console.log('\n  system-map · camada de IA — self-test do núcleo puro\n');
   ]);
   ok(r.agente.length === 1 && r.agente[0].endsWith('RealAgent.php'),
     `LIBERA: dublê em Tests/ e classe abstrata fora; só o real conta (obtido: ${r.agente.length})`);
+}
+
+// ── D2) o cron de 2026-12-13: o nome vem do CONTRATO, não do sufixo `Agent` ────
+{
+  const pt = '#[Model(\'x\')]\nclass AgenteRedatorDaConversa implements Agent\n{\n    use Promptable;\n}';
+  ok(nomeDoAgente(pt) === 'AgenteRedatorDaConversa',
+    `LIBERA: agente com nome em português é agente (obtido: ${nomeDoAgente(pt)})`);
+  ok(nomeDoAgente('final class ResumoAgent extends Base implements Agent, HasTools {}') === 'ResumoAgent',
+    'LIBERA: final/extends/segundo contrato não escondem o nome');
+  ok(nomeDoAgente(' * a class Foo implements Agent no comentário\nclass ResumoAgent {}') === null,
+    'MORDE: sufixo `Agent` sem o contrato, só citado em comentário → null');
+  ok(nomeDoAgente('class Y implements AgentAlgoRunner {}') === null,
+    'MORDE: contrato de nome parecido → null');
 }
 
 // ── E) não casa nome PARECIDO por prefixo (o \\b existe por isso) ──────────────

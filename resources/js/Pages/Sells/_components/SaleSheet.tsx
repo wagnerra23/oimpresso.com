@@ -7,23 +7,19 @@ import { Link } from '@inertiajs/react';
 import {
   AlertTriangle,
   CheckCircle2,
-  Clock,
   Copy,
   CreditCard,
-  Edit,
   ExternalLink,
   FileText,
   Loader2,
-  MapPin,
   MonitorPlay,
   Package,
+  Pencil,
   Phone,
   Plus,
   Printer,
   Receipt,
-  Sparkles,
   Undo2,
-  User,
   X,
 } from 'lucide-react';
 import { Input } from '@/Components/ui/input';
@@ -39,6 +35,7 @@ import {
 } from '@/Components/ui/sheet';
 import { Button } from '@/Components/ui/button';
 import { Inline } from '@/Components/layout';
+import SubNav from '@/Components/shared/SubNav';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,6 +62,10 @@ import SalePresentationMode from './SalePresentationMode';
 import SaleMessagePreview from './SaleMessagePreview';
 // F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + ADR 0170).
 import CobrancaChip, { type CobrancaState } from './CobrancaChip';
+// Núcleo da gráfica V3 (US-SELL-083) — cartão do gerente (decide na gaveta), painel da produção e a vaga de faturar/receber.
+import { CartaoDoGerente } from './sale-sheet/CartaoDoGerente';
+import { ProducaoDaVenda } from './sale-sheet/ProducaoDaVenda';
+import { FaturarReceber } from './sale-sheet/FaturarReceber';
 
 interface Customer {
   id: number;
@@ -116,6 +117,8 @@ interface SaleDetail {
     print: string;
     /** Devolução (venda retorno). null/ausente quando sem permissão access_sell_return. */
     sell_return_add?: string | null;
+    /** UC-SH-18 — orçamento reaberto na Venda V3. null/ausente fora de orçamento ou sem permissão de alterar. */
+    editar_v3?: string | null;
   };
   /** F3 PaymentGateway — cobrança vinculada (ADR 0144 + 0170). null = não emitida. */
   cobranca?: CobrancaState | null;
@@ -176,6 +179,28 @@ const formatDate = (iso: string) => {
   }).format(d);
 };
 
+/** "14/05/2026 às 08:50" — linha de data do cabeçalho, como no protótipo. */
+const formatDataHora = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const data = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+  const hora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(d);
+  return `${data} às ${hora}`;
+};
+
+/** Quantidade do item: inteiro sem casas, fracionado com até 3 (12,5 m² → "12,5"). */
+const formatQtd = (q: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(q);
+
+type AbaVenda = 'itens' | 'fiscal' | 'pagamento' | 'timeline' | 'ia';
+
+const ABAS_VENDA: { key: AbaVenda; label: string }[] = [
+  { key: 'itens', label: 'Itens' },
+  { key: 'fiscal', label: 'Fiscal' },
+  { key: 'pagamento', label: 'Pagamento' },
+  { key: 'timeline', label: 'Timeline' },
+  { key: 'ia', label: '✦ IA' },
+];
+
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
   cash: 'Dinheiro',
   card: 'Cartão',
@@ -209,8 +234,9 @@ export default function SaleSheet({
   const [data, setData] = useState<SaleDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // US-SELL-COWORK-R2-IA — toggle painel IA dentro do drawer.
-  const [aiOpen, setAiOpen] = useState(initialAiOpen);
+  // Abas da gaveta (protótipo: Itens · Fiscal · Pagamento · Timeline · ✦ IA). A ✦ IA substitui o
+  // antigo botão de abrir/fechar a IA (US-SELL-COWORK-R2-IA); entrada via ⌘K ✦ abre direto nela.
+  const [aba, setAba] = useState<AbaVenda>(initialAiOpen ? 'ia' : 'itens');
   // US-SELL-COWORK-R3-CURADORIA — hook compartilhado de comentários por item.
   const itemComments = useSaleItemComments();
   // US-SELL-COWORK-R4-DISTRIBUICAO — overlays transcript A4 + presentation fullscreen.
@@ -218,10 +244,9 @@ export default function SaleSheet({
   const [presentationOpen, setPresentationOpen] = useState(false);
   // /sells/{id}/print só responde a AJAX — target="_blank" devolvia tela branca.
   const [isPrinting, setIsPrinting] = useState(false);
-  // Sincroniza aiOpen quando muda saleId/initialAiOpen (entrada via ⌘K ✦).
+  // Cada venda abre na aba Itens; entrada via ⌘K ✦ (initialAiOpen) abre na ✦ IA.
   useEffect(() => {
-    if (saleId != null && initialAiOpen) setAiOpen(true);
-    if (saleId == null) setAiOpen(false);
+    setAba(saleId != null && initialAiOpen ? 'ia' : 'itens');
   }, [saleId, initialAiOpen]);
 
   // State pra "Adicionar pagamento" inline.
@@ -326,7 +351,7 @@ export default function SaleSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-xl flex flex-col p-0 overflow-hidden"
+        className="w-full sm:max-w-[560px] flex flex-col p-0 overflow-hidden"
       >
         {/* UC-SIDX-11 — enquanto carrega (ou se a carga falha) a gaveta também precisa de título:
             sem ele o Radix acusa "DialogContent requires a DialogTitle" no console e o leitor de
@@ -358,113 +383,40 @@ export default function SaleSheet({
 
         {!loading && data && (
           <>
-            {/* Header drawer — invoice nº + status badges + cliente */}
-            <SheetHeader className="px-6 pt-6 pb-4 border-b border-border space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs text-muted-foreground">#{data.invoice_no}</span>
-                {data.status === 'draft' ? (
-                  // Rascunho (pílula Rascunhos da consulta): não tem pagamento — o selo diz o estado real.
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    Rascunho
-                  </span>
-                ) : (
-                  <PaymentBadge status={data.payment_status} />
-                )}
-                {data.shipping_status && data.shipping_status !== 'delivered' && (
-                  <span className="inline-flex items-center rounded-full border border-warning/20 bg-warning-soft px-2.5 py-0.5 text-[11px] font-medium text-warning-fg">
-                    Frete: {data.shipping_status}
-                  </span>
-                )}
-              </div>
-              <SheetTitle className="text-xl font-semibold tracking-tight text-foreground">
-                Venda {data.invoice_no}
-              </SheetTitle>
-              <SheetDescription className="text-sm text-muted-foreground">
-                {data.customer ? (
-                  <span>
-                    {data.customer.name}
-                    {data.customer.secondary && ` · ${data.customer.secondary}`}
-                  </span>
-                ) : (
-                  <span>Cliente não informado</span>
-                )}
-              </SheetDescription>
-              {/* US-SELL-COWORK-R2-IA — botão toggle ✦ IA */}
-              <div className="flex items-center justify-end pt-1">
-                <button
-                  type="button"
-                  onClick={() => setAiOpen((v) => !v)}
-                  className={
-                    'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ' +
-                    (aiOpen
-                      ? 'border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300'
-                      : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground')
-                  }
-                  aria-expanded={aiOpen}
-                  title="Perguntar à IA sobre esta venda"
-                >
-                  <Sparkles size={12} />
-                  {aiOpen ? 'Fechar IA' : '✦ IA'}
-                </button>
-              </div>
-            </SheetHeader>
-
-            {/* Conteúdo scroll */}
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-              {/* 4 KPIs mini horizontais */}
-              <div className="grid grid-cols-4 gap-3">
-                <MiniKpi label="Itens" value={data.lines.length.toString()} />
-                <MiniKpi label="Valor" value={formatBRL(data.final_total)} />
-                <MiniKpi
-                  label="Pago"
-                  value={formatBRL(data.total_paid)}
-                  tone={data.payment_status === 'paid' ? 'success' : undefined}
-                />
-                <MiniKpi
-                  label="Saldo"
-                  value={formatBRL(saldoDevedor)}
-                  tone={saldoDevedor > 0 ? 'warning' : 'success'}
-                />
-              </div>
-
-              {/* US-SELL-COWORK-R2-IA — painel ✦ IA da venda */}
-              {aiOpen && <SaleAiPanel saleId={data.id} enabled={aiOpen} />}
-
-              {/* Cliente + local */}
-              <Section title="Cliente">
-                <div className="space-y-1.5 text-sm">
-                  {data.customer ? (
-                    <>
-                      <div className="flex items-center gap-2 text-foreground">
-                        <User size={13} className="text-muted-foreground" />
-                        {data.customer.name}
-                      </div>
-                      {data.customer.mobile && (
-                        <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                          <Phone size={12} />
+            {/* Cabeçalho — gabarito do protótipo (`vendas-page.jsx` VendaDetailDrawer, .os-drawer-head):
+                à esquerda nº · cliente · observação · data e local; à direita total · situação · Editar.
+                O nome acessível da gaveta segue "Venda <número>" (UC-SIDX-11) pelo trecho sr-only. */}
+            <SheetHeader className="px-6 pt-5 pb-4 border-b border-border space-y-0">
+              <div className="flex items-start gap-3 pr-8">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <span className="font-mono text-[11px] text-muted-foreground">#{data.invoice_no}</span>
+                  <SheetTitle className="text-[17px] font-semibold tracking-tight text-foreground leading-snug">
+                    <span className="sr-only">Venda {data.invoice_no} — </span>
+                    {data.customer ? data.customer.name : 'Cliente não informado'}
+                  </SheetTitle>
+                  {data.customer?.secondary && (
+                    <p className="text-[12.5px] text-muted-foreground">{data.customer.secondary}</p>
+                  )}
+                  <SheetDescription className="text-xs text-muted-foreground">
+                    {formatDataHora(data.transaction_date)}
+                    {data.location && ` · ${data.location.name}`}
+                  </SheetDescription>
+                  {(data.customer?.mobile || data.customer?.email) && (
+                    <Inline gap={3} wrap className="text-xs text-muted-foreground">
+                      {data.customer?.mobile && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone size={11} aria-hidden="true" />
                           {data.customer.mobile}
-                        </div>
+                        </span>
                       )}
-                      {data.customer.email && (
-                        <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                          <ExternalLink size={12} />
+                      {data.customer?.email && (
+                        <span className="inline-flex items-center gap-1">
+                          <ExternalLink size={11} aria-hidden="true" />
                           {data.customer.email}
-                        </div>
+                        </span>
                       )}
-                    </>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">—</p>
+                    </Inline>
                   )}
-                  {data.location && (
-                    <div className="flex items-center gap-2 text-muted-foreground text-xs pt-1.5 border-t border-border/60">
-                      <MapPin size={12} />
-                      {data.location.name}
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                    <Clock size={12} />
-                    {formatDate(data.transaction_date)}
-                  </div>
                   {data.duplicated_from && (
                     <Inline gap={2} className="text-muted-foreground text-xs" data-testid="sale-duplicada-de">
                       <Copy size={12} />
@@ -486,357 +438,453 @@ export default function SaleSheet({
                     </Inline>
                   )}
                 </div>
-              </Section>
-
-              {/* Linhas (produtos) */}
-              <Section title={`Produtos (${data.lines.length})`} icon={Package}>
-                {data.lines.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Sem produtos.</p>
-                ) : (
-                  <div className="rounded-md border border-border overflow-hidden">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/40">
-                        <tr>
-                          <th className="text-left px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Produto
-                          </th>
-                          <th className="text-right px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground w-16">
-                            Qtde
-                          </th>
-                          <th className="text-right px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground w-24">
-                            Subtotal
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.lines.map((l, idx) => (
-                          <tr key={l.id} className="border-t border-border">
-                            <td className="px-3 py-2">
-                              <div className="flex items-start gap-2">
-                                <div className="flex-1 min-w-0">
-                                  <div className="text-foreground">{l.product_name ?? '—'}</div>
-                                  {l.product_sku && (
-                                    <div className="text-[10px] text-muted-foreground font-mono">
-                                      {l.product_sku}
-                                    </div>
-                                  )}
-                                </div>
-                                {/* US-SELL-COWORK-R3 — comentário inline por item */}
-                                <div className="sells-cowork-curadoria flex-shrink-0">
-                                  <SaleItemComments
-                                    venda_id={data.id}
-                                    item_idx={idx}
-                                    controller={itemComments}
-                                  />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums text-muted-foreground align-top">
-                              {l.quantity}
-                            </td>
-                            <td className="px-3 py-2 text-right tabular-nums text-foreground align-top">
-                              {formatBRL(l.subtotal)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Section>
-
-              {/* Resumo de valores — subtotal · desconto · frete · impostos · total.
-                  Desconto da venda (discount_amount) antes só aparecia no Editar — agora visível
-                  no drawer. Frete/Impostos só viram linha quando > 0. Total = final_total do backend. */}
-              {data.lines.length > 0 && (
-                <Section title="Resumo de valores" icon={Receipt}>
-                  <div className="rounded-md border border-border divide-y divide-border text-sm">
-                    <Inline justify="between" className="px-3 py-2">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span className="tabular-nums text-foreground">{formatBRL(subtotalProdutos)}</span>
-                    </Inline>
-                    {descontoVenda > 0 && (
-                      <Inline justify="between" className="px-3 py-2">
-                        <span className="text-muted-foreground">
-                          Desconto
-                          {data.discount_type === 'percentage' && data.discount_amount > 0 && (
-                            <span className="ml-1 text-xs text-muted-foreground">
-                              ({formatPercent(data.discount_amount)})
-                            </span>
-                          )}
-                        </span>
-                        <span className="tabular-nums text-success">− {formatBRL(descontoVenda)}</span>
-                      </Inline>
-                    )}
-                    {data.shipping_charges > 0 && (
-                      <Inline justify="between" className="px-3 py-2">
-                        <span className="text-muted-foreground">Frete</span>
-                        <span className="tabular-nums text-foreground">+ {formatBRL(data.shipping_charges)}</span>
-                      </Inline>
-                    )}
-                    {data.tax_amount > 0 && (
-                      <Inline justify="between" className="px-3 py-2">
-                        <span className="text-muted-foreground">Impostos</span>
-                        <span className="tabular-nums text-foreground">+ {formatBRL(data.tax_amount)}</span>
-                      </Inline>
-                    )}
-                    <Inline justify="between" className="px-3 py-2.5 bg-muted/30">
-                      <span className="font-medium text-foreground">Total</span>
-                      <span className="tabular-nums font-semibold text-foreground text-base">
-                        {formatBRL(data.final_total)}
-                      </span>
-                    </Inline>
-                  </div>
-                </Section>
-              )}
-
-              {/* Histórico de pagamentos + ação rápida */}
-              <section>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                    <CreditCard size={11} />
-                    Pagamentos ({data.payments.length})
-                  </h3>
-                  {data.payment_status !== 'paid' && data.status !== 'draft' && !showAddPayment && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setShowAddPayment(true);
-                        setPaymentDraft((prev) => ({
-                          ...prev,
-                          amount: saldoDevedor > 0 ? saldoDevedor.toFixed(2) : '',
-                        }));
-                      }}
-                      className="h-7 px-2 text-xs"
-                    >
-                      <Plus size={12} className="mr-1" />
-                      Adicionar
-                    </Button>
+                <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2.5">
+                  <span className="font-mono text-lg font-bold tracking-tight tabular-nums text-foreground">
+                    {formatBRL(data.final_total)}
+                  </span>
+                  {data.status === 'draft' ? (
+                    // Rascunho (pílula Rascunhos da consulta): não tem pagamento — o selo diz o estado real.
+                    <span className="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      Rascunho
+                    </span>
+                  ) : (
+                    <PaymentBadge status={data.payment_status} />
                   )}
+                  {data.shipping_status && data.shipping_status !== 'delivered' && (
+                    <span className="inline-flex items-center rounded-full border border-warning/20 bg-warning-soft px-2.5 py-0.5 text-[11px] font-medium text-warning-fg">
+                      Frete: {data.shipping_status}
+                    </span>
+                  )}
+                  <Button size="sm" variant="ghost" asChild className="h-7 px-2 text-xs" title="Editar venda">
+                    <Link href={data.urls.edit}>
+                      <Pencil size={11} className="mr-1" aria-hidden="true" />
+                      {data.status === 'draft' ? 'Continuar venda' : 'Editar'}
+                    </Link>
+                  </Button>
                 </div>
+              </div>
+            </SheetHeader>
 
-                {showAddPayment && (
-                  <form
-                    onSubmit={handleSubmitPayment}
-                    className="rounded-md border border-border bg-muted/20 p-3 mb-3 space-y-3"
-                  >
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="qp-amount" className="text-xs">Valor</Label>
-                        <Input
-                          id="qp-amount"
-                          type="text"
-                          inputMode="decimal"
-                          value={paymentDraft.amount}
-                          onChange={(e) => setPaymentDraft({ ...paymentDraft, amount: e.target.value })}
-                          placeholder="0,00"
-                          required
-                          autoFocus
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="qp-method" className="text-xs">Forma</Label>
-                        <Select value={paymentDraft.method} onValueChange={(v) => setPaymentDraft({ ...paymentDraft, method: v })}>
-                          <SelectTrigger id="qp-method" aria-label="Forma de pagamento" className="w-full">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {PAYMENT_METHODS_OPTIONS.map((m) => (
-                              <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="qp-date" className="text-xs">Data</Label>
-                        <Input
-                          id="qp-date"
-                          type="date"
-                          value={paymentDraft.paid_on}
-                          onChange={(e) => setPaymentDraft({ ...paymentDraft, paid_on: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div className="space-y-1.5 flex items-end text-xs text-muted-foreground tabular-nums">
-                        Saldo: <span className="ml-1 font-medium text-foreground">{formatBRL(saldoDevedor)}</span>
-                      </div>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="qp-note" className="text-xs">Observação (opcional)</Label>
-                      <Textarea
-                        id="qp-note"
-                        value={paymentDraft.note}
-                        onChange={(e) => setPaymentDraft({ ...paymentDraft, note: e.target.value })}
-                        rows={2}
-                        className="text-sm"
-                      />
-                    </div>
-                    {paymentError && (
-                      <div className="rounded-md bg-destructive-soft border border-destructive/20 px-2.5 py-2 text-xs text-destructive-fg">
-                        {paymentError}
-                      </div>
-                    )}
-                    <div className="flex items-center justify-end gap-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setShowAddPayment(false);
-                          setPaymentError(null);
-                        }}
-                        disabled={submitting}
-                      >
-                        <X size={14} className="mr-1" />
-                        Cancelar
-                      </Button>
-                      <Button type="submit" size="sm" disabled={submitting || !paymentDraft.amount}>
-                        {submitting ? (
-                          <Loader2 size={14} className="mr-1 animate-spin" />
-                        ) : (
-                          <CheckCircle2 size={14} className="mr-1" />
-                        )}
-                        Registrar
-                      </Button>
-                    </div>
-                  </form>
-                )}
-
-                {data.payments.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Nenhum pagamento registrado.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {data.payments.map((p) => (
-                      <li key={p.id} className="flex items-start gap-3 text-sm">
-                        <CheckCircle2 size={14} className="text-success mt-0.5 flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span className="font-medium text-foreground tabular-nums">{formatBRL(p.amount)}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {p.paid_on ? formatDate(p.paid_on) : '—'}
-                            </span>
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
-                            {p.note && ` · ${p.note}`}
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              {/* US-SELL-COWORK-R4-DISTRIBUICAO — preview mensagem WhatsApp (3 templates) */}
-              <Section title="Mensagem WhatsApp" icon={Phone}>
-                <div className="sells-cowork-distribuicao">
-                  <SaleMessagePreview
-                    venda={{
-                      invoice_no: data.invoice_no,
-                      transaction_date: data.transaction_date,
-                      final_total: data.final_total,
-                      payment_status: data.payment_status,
-                      payment_method: data.payments[0]?.method ?? null,
-                      customer_name: data.customer?.name ?? null,
-                      customer_mobile: data.customer?.mobile ?? null,
-                      seller_name: null,
-                      pay_term_days: null,
-                      due_date: null,
-                    }}
-                  />
-                </div>
-              </Section>
-
-              {/* Notas (com linkify cross-link #V- #OS- #CLI- #orc-) */}
-              {data.additional_notes && (
-                <Section title="Observações" icon={Receipt}>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap sells-cowork-curadoria">
-                    <SaleLinkifier text={data.additional_notes} />
-                  </p>
-                </Section>
-              )}
-
-              {/* Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só aparece com o pacote
-                  fiscal_module: sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3), e a
-                  seção mostraria esse erro em toda venda de quem não usa NF-e. */}
-              {data.fiscal_liberado !== false && <FiscalSection saleId={data.id} enabled={open} />}
-
-              {/* Pipeline FSM — ações disponíveis (Wire-up UI FSM) */}
-              <Section title="Pipeline FSM" icon={CheckCircle2}>
+            {/* Conteúdo com rolagem: etapa · produção · abas (fixas no topo ao rolar) · conteúdo da aba */}
+            <div className="flex-1 overflow-y-auto bg-muted/20">
+              {/* Etapa do fluxo — painel único (protótipo fsm-etapa.jsx); substitui a antiga seção
+                  "Pipeline FSM" do fim da gaveta. Segue executando as transições (UC-SIDX-17). */}
+              <div className="px-5 pt-3">
                 <FsmActionPanel
                   saleId={data.id}
                   enabled={open}
+                  variante="etapa"
                   onTransition={() => {
                     // Refresh sheet-data + history após transição bem-sucedida
                     void fetchData();
                     onSaleChanged?.();
                   }}
                 />
-              </Section>
+              </div>
 
-              {/* US-OFICINA-OS-LINK — Criar OS a partir da venda (Martinho/ComVis) */}
-              <section>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                    <Package size={11} />
-                    Ordem de Serviço
-                  </h3>
-                  <CriarOsButton
-                    transactionId={data.id}
-                    onCreated={() => {
-                      void fetchData();
-                      onSaleChanged?.();
-                    }}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Gere OS pra esta venda — modo &quot;1 OS pra venda toda&quot; (caçambas) ou
-                  &quot;1 OS por produto&quot; (gráfica). Idempotente: clicar 2× não duplica.
-                </p>
-              </section>
-
-              {/* Histórico — timeline cross-source unificado (P4 parking lot #11) */}
-              <Section title="Histórico" icon={Clock}>
-                <SaleTimeline saleId={data.id} enabled={open} mode="unified" />
-              </Section>
-
-              {/* US-SELL-COWORK-R3-CURADORIA — audit trail compacto (Cowork Onda 3)
-                  Render frontend determinístico baseado em SaleDetail.
-                  Onda 3.5 plugará em sale_stage_history real (ADR 0143 FSM). */}
-              <div className="sells-cowork-curadoria">
-                {/* US-SELL-COWORK-R3-CURADORIA Onda 3.5 (PR #1051 plug) —
-                    plugado em sale_stage_history real via endpoint
-                    /sells/{id}/audit (ADR 0143 FSM live prod biz=1).
-                    Em erro/loading, SaleAuditTrail faz fallback
-                    automático pro modo determinístico via prop `venda`. */}
-                <SaleAuditTrail
-                  realApiUrl={`/sells/${data.id}/audit`}
-                  venda={
-                    {
-                      id: data.id,
-                      invoice_no: data.invoice_no,
-                      transaction_date: data.transaction_date,
-                      lines: data.lines.map((l) => ({
-                        product_name: l.product_name,
-                        quantity: l.quantity,
-                        unit_price: l.unit_price,
-                      })),
-                      payments: data.payments.map((p) => ({
-                        amount: p.amount,
-                        method: p.method,
-                        paid_on: p.paid_on ?? data.transaction_date,
-                      })),
-                    } satisfies SaleAuditInput
-                  }
+              {/* Núcleo da gráfica V3 (US-SELL-083): o que o gerente propõe sobre a venda e as OS dela
+                  (só o dono vê, e decide ali mesmo: onda D, UC-MOTOR-300..310), e o painel das OS do
+                  PCP — etapa, prova da arte, material e "Entregue" travado. Os três somem quando não
+                  há nada a mostrar. No protótipo a produção da venda fica logo abaixo da etapa. */}
+              <div className="px-5 pt-3 space-y-3 empty:hidden">
+                <CartaoDoGerente transactionId={data.id} enabled={open} />
+                <ProducaoDaVenda
+                  transactionId={data.id}
+                  enabled={open}
+                  numeroVenda={data.invoice_no}
+                  nomeCliente={data.customer?.name ?? null}
+                  celularCliente={data.customer?.mobile ?? null}
                 />
+                <FaturarReceber transactionId={data.id} />
+              </div>
+
+              <AbasDaVenda
+                aba={aba}
+                onAba={setAba}
+                contagens={{ itens: data.lines.length, pagamento: data.payments.length }}
+              />
+
+              <div
+                role="tabpanel"
+                aria-label={ABAS_VENDA.find((t) => t.key === aba)?.label}
+                className="px-6 py-4 space-y-6"
+              >
+                {aba === 'itens' && (
+                  <>
+                    <Section title="Itens da venda">
+                      {data.lines.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">Sem produtos.</p>
+                      ) : (
+                        <div className="rounded-lg border border-border bg-card overflow-hidden">
+                          {data.lines.map((l, idx) => (
+                            <div
+                              key={l.id}
+                              className="grid grid-cols-[minmax(0,1fr)_44px_84px_96px_auto] items-center gap-3 border-b border-border/60 px-3.5 py-2.5 text-[12.5px] last:border-b-0"
+                            >
+                              <div className="min-w-0">
+                                <b className="block font-semibold text-foreground">{l.product_name ?? '—'}</b>
+                                {l.product_sku && (
+                                  <small className="block font-mono text-[11px] text-muted-foreground">
+                                    {l.product_sku}
+                                  </small>
+                                )}
+                              </div>
+                              <span className="text-right font-mono tabular-nums text-muted-foreground">
+                                {formatQtd(l.quantity)}×
+                              </span>
+                              <span className="text-right font-mono tabular-nums text-muted-foreground">
+                                {formatBRL(l.unit_price)}
+                              </span>
+                              <span className="text-right font-mono font-bold tabular-nums text-foreground">
+                                {formatBRL(l.subtotal)}
+                              </span>
+                              {/* Ações do item — protótipo `.vd-item-c-acts`: lápis + comentário.
+                                  O lápis leva à tela Editar da venda (quantidade e preço se mudam lá);
+                                  a edição no próprio item do protótipo mexe em valor e estoque e não
+                                  existe no servidor (regra mestre de valor/estoque). */}
+                              <div className="sells-cowork-curadoria flex flex-shrink-0 items-center justify-end gap-[3px]">
+                                <Link
+                                  href={data.urls.edit}
+                                  className="inline-grid size-[26px] place-items-center rounded border border-border text-muted-foreground transition-colors hover:border-warning hover:bg-warning-soft hover:text-warning-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                  title="Editar quantidade e preço (abre a tela Editar)"
+                                  aria-label={`Editar ${l.product_name ?? 'item'} na tela Editar da venda`}
+                                  data-testid="venda-item-editar"
+                                >
+                                  <Pencil size={12} aria-hidden="true" />
+                                </Link>
+                                <SaleItemComments
+                                  venda_id={data.id}
+                                  item_idx={idx}
+                                  controller={itemComments}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Rodapé dos itens — Total (protótipo .vd-items-foot). Desconto, frete e impostos
+                          viram linha só quando existem. Total = final_total do backend, nunca recalculado. */}
+                      {data.lines.length > 0 && (
+                        <div className="mt-3 space-y-1 px-1 font-mono text-[12.5px]">
+                          {(descontoVenda > 0 || data.shipping_charges > 0 || data.tax_amount > 0) && (
+                            <>
+                              <Inline justify="end" gap={3}>
+                                <span className="text-muted-foreground">Subtotal</span>
+                                <span className="tabular-nums text-foreground">{formatBRL(subtotalProdutos)}</span>
+                              </Inline>
+                              {descontoVenda > 0 && (
+                                <Inline justify="end" gap={3}>
+                                  <span className="text-muted-foreground">
+                                    Desconto
+                                    {data.discount_type === 'percentage' && data.discount_amount > 0 && (
+                                      <span className="ml-1">({formatPercent(data.discount_amount)})</span>
+                                    )}
+                                  </span>
+                                  <span className="tabular-nums text-success">− {formatBRL(descontoVenda)}</span>
+                                </Inline>
+                              )}
+                              {data.shipping_charges > 0 && (
+                                <Inline justify="end" gap={3}>
+                                  <span className="text-muted-foreground">Frete</span>
+                                  <span className="tabular-nums text-foreground">+ {formatBRL(data.shipping_charges)}</span>
+                                </Inline>
+                              )}
+                              {data.tax_amount > 0 && (
+                                <Inline justify="end" gap={3}>
+                                  <span className="text-muted-foreground">Impostos</span>
+                                  <span className="tabular-nums text-foreground">+ {formatBRL(data.tax_amount)}</span>
+                                </Inline>
+                              )}
+                            </>
+                          )}
+                          <Inline justify="end" gap={3} className="pt-1">
+                            <span className="text-muted-foreground">Total</span>
+                            <b className="text-base font-bold tracking-tight tabular-nums text-foreground">
+                              {formatBRL(data.final_total)}
+                            </b>
+                          </Inline>
+                        </div>
+                      )}
+                    </Section>
+
+                    {/* Notas (com linkify cross-link #V- #OS- #CLI- #orc-) */}
+                    {data.additional_notes && (
+                      <Section title="Observações" icon={Receipt}>
+                        <p className="text-sm text-muted-foreground whitespace-pre-wrap sells-cowork-curadoria">
+                          <SaleLinkifier text={data.additional_notes} />
+                        </p>
+                      </Section>
+                    )}
+
+                    {/* US-OFICINA-OS-LINK — Criar OS a partir da venda (Martinho/ComVis) */}
+                    <section>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                          <Package size={11} />
+                          Ordem de Serviço
+                        </h3>
+                        <CriarOsButton
+                          transactionId={data.id}
+                          onCreated={() => {
+                            void fetchData();
+                            onSaleChanged?.();
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Gere OS pra esta venda — modo &quot;1 OS pra venda toda&quot; (caçambas) ou
+                        &quot;1 OS por produto&quot; (gráfica). Idempotente: clicar 2× não duplica.
+                      </p>
+                    </section>
+                  </>
+                )}
+
+                {aba === 'fiscal' && (
+                  // Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
+                  // sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3).
+                  data.fiscal_liberado !== false ? (
+                    <FiscalSection saleId={data.id} enabled={open} />
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Emissão de nota não está liberada para esta empresa.
+                    </p>
+                  )
+                )}
+
+                {aba === 'pagamento' && (
+                  <>
+                    {/* Resumo do pagamento — protótipo .vd-pay-meta (dl de 2 colunas). */}
+                    <Section title="Pagamento">
+                      <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 text-[12.5px]">
+                        <dt className="text-muted-foreground">Total</dt>
+                        <dd className="font-mono tabular-nums text-foreground">{formatBRL(data.final_total)}</dd>
+                        <dt className="text-muted-foreground">Pago</dt>
+                        <dd className={'font-mono tabular-nums ' + (data.payment_status === 'paid' ? 'text-success-fg' : 'text-foreground')}>
+                          {formatBRL(data.total_paid)}
+                        </dd>
+                        <dt className="text-muted-foreground">Saldo</dt>
+                        <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
+                          {formatBRL(saldoDevedor)}
+                        </dd>
+                        <dt className="text-muted-foreground">Forma</dt>
+                        <dd className="text-foreground">
+                          {data.payments[0] ? PAYMENT_METHOD_LABEL[data.payments[0].method] ?? data.payments[0].method : '—'}
+                        </dd>
+                        <dt className="text-muted-foreground">Status</dt>
+                        <dd>
+                          {data.status === 'draft' ? (
+                            <span className="text-muted-foreground">Rascunho</span>
+                          ) : (
+                            <PaymentBadge status={data.payment_status} />
+                          )}
+                        </dd>
+                      </dl>
+                    </Section>
+
+                    {/* Histórico de pagamentos + ação rápida */}
+                    <section>
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                          <CreditCard size={11} />
+                          Pagamentos ({data.payments.length})
+                        </h3>
+                        {data.payment_status !== 'paid' && data.status !== 'draft' && !showAddPayment && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setShowAddPayment(true);
+                              setPaymentDraft((prev) => ({
+                                ...prev,
+                                amount: saldoDevedor > 0 ? saldoDevedor.toFixed(2) : '',
+                              }));
+                            }}
+                            className="h-7 px-2 text-xs"
+                          >
+                            <Plus size={12} className="mr-1" />
+                            Adicionar
+                          </Button>
+                        )}
+                      </div>
+                      {showAddPayment && (
+                        <form
+                          onSubmit={handleSubmitPayment}
+                          className="rounded-md border border-border bg-muted/20 p-3 mb-3 space-y-3"
+                        >
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <Label htmlFor="qp-amount" className="text-xs">Valor</Label>
+                              <Input
+                                id="qp-amount"
+                                type="text"
+                                inputMode="decimal"
+                                value={paymentDraft.amount}
+                                onChange={(e) => setPaymentDraft({ ...paymentDraft, amount: e.target.value })}
+                                placeholder="0,00"
+                                required
+                                autoFocus
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label htmlFor="qp-method" className="text-xs">Forma</Label>
+                              <Select value={paymentDraft.method} onValueChange={(v) => setPaymentDraft({ ...paymentDraft, method: v })}>
+                                <SelectTrigger id="qp-method" aria-label="Forma de pagamento" className="w-full">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {PAYMENT_METHODS_OPTIONS.map((m) => (
+                                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <Label htmlFor="qp-date" className="text-xs">Data</Label>
+                              <Input
+                                id="qp-date"
+                                type="date"
+                                value={paymentDraft.paid_on}
+                                onChange={(e) => setPaymentDraft({ ...paymentDraft, paid_on: e.target.value })}
+                                required
+                              />
+                            </div>
+                            <div className="space-y-1.5 flex items-end text-xs text-muted-foreground tabular-nums">
+                              Saldo: <span className="ml-1 font-medium text-foreground">{formatBRL(saldoDevedor)}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label htmlFor="qp-note" className="text-xs">Observação (opcional)</Label>
+                            <Textarea
+                              id="qp-note"
+                              value={paymentDraft.note}
+                              onChange={(e) => setPaymentDraft({ ...paymentDraft, note: e.target.value })}
+                              rows={2}
+                              className="text-sm"
+                            />
+                          </div>
+                          {paymentError && (
+                            <div className="rounded-md bg-destructive-soft border border-destructive/20 px-2.5 py-2 text-xs text-destructive-fg">
+                              {paymentError}
+                            </div>
+                          )}
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setShowAddPayment(false);
+                                setPaymentError(null);
+                              }}
+                              disabled={submitting}
+                            >
+                              <X size={14} className="mr-1" />
+                              Cancelar
+                            </Button>
+                            <Button type="submit" size="sm" disabled={submitting || !paymentDraft.amount}>
+                              {submitting ? (
+                                <Loader2 size={14} className="mr-1 animate-spin" />
+                              ) : (
+                                <CheckCircle2 size={14} className="mr-1" />
+                              )}
+                              Registrar
+                            </Button>
+                          </div>
+                        </form>
+                      )}
+
+                      {data.payments.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">Nenhum pagamento registrado.</p>
+                      ) : (
+                        <ul className="space-y-2">
+                          {data.payments.map((p) => (
+                            <li key={p.id} className="flex items-start gap-3 text-sm">
+                              <CheckCircle2 size={14} className="text-success mt-0.5 flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <span className="font-medium text-foreground tabular-nums">{formatBRL(p.amount)}</span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {p.paid_on ? formatDate(p.paid_on) : '—'}
+                                  </span>
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {PAYMENT_METHOD_LABEL[p.method] ?? p.method}
+                                  {p.note && ` · ${p.note}`}
+                                </div>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+
+                    {/* US-SELL-COWORK-R4-DISTRIBUICAO — preview mensagem WhatsApp (3 templates).
+                        No protótipo a mensagem ao cliente fica na aba Pagamento. */}
+                    <Section title="Mensagem WhatsApp" icon={Phone}>
+                      <div className="sells-cowork-distribuicao">
+                        <SaleMessagePreview
+                          venda={{
+                            invoice_no: data.invoice_no,
+                            transaction_date: data.transaction_date,
+                            final_total: data.final_total,
+                            payment_status: data.payment_status,
+                            payment_method: data.payments[0]?.method ?? null,
+                            customer_name: data.customer?.name ?? null,
+                            customer_mobile: data.customer?.mobile ?? null,
+                            seller_name: null,
+                            pay_term_days: null,
+                            due_date: null,
+                          }}
+                        />
+                      </div>
+                    </Section>
+                  </>
+                )}
+
+                {aba === 'timeline' && (
+                  <>
+                    {/* Linha do tempo — timeline cross-source unificado (P4 parking lot #11), no desenho
+                        do protótipo (VdRichTimeline): eixo vertical, ícone redondo, mais antigo primeiro. */}
+                    <SaleTimeline saleId={data.id} enabled={open} mode="unified" variante="linha" />
+
+                    {/* US-SELL-COWORK-R3-CURADORIA Onda 3.5 (PR #1051 plug) — audit trail plugado em
+                        sale_stage_history real via /sells/{id}/audit (ADR 0143 FSM). Em erro/loading,
+                        SaleAuditTrail faz fallback automático pro modo determinístico via prop `venda`. */}
+                    <div className="sells-cowork-curadoria">
+                      <SaleAuditTrail
+                        realApiUrl={`/sells/${data.id}/audit`}
+                        venda={
+                          {
+                            id: data.id,
+                            invoice_no: data.invoice_no,
+                            transaction_date: data.transaction_date,
+                            lines: data.lines.map((l) => ({
+                              product_name: l.product_name,
+                              quantity: l.quantity,
+                              unit_price: l.unit_price,
+                            })),
+                            payments: data.payments.map((p) => ({
+                              amount: p.amount,
+                              method: p.method,
+                              paid_on: p.paid_on ?? data.transaction_date,
+                            })),
+                          } satisfies SaleAuditInput
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* US-SELL-COWORK-R2-IA — painel ✦ IA da venda; só pergunta quando a aba abre. */}
+                {aba === 'ia' && <SaleAiPanel saleId={data.id} enabled={aba === 'ia'} />}
               </div>
             </div>
 
-            {/* Footer ações sticky */}
+            {/* Footer ações sticky — Editar subiu para o cabeçalho, como no protótipo */}
             <div className="border-t border-border px-6 py-3 bg-background flex items-center justify-end gap-2 flex-wrap">
               {/* F3 PaymentGateway UI Tela 3 — chip cobrança vinculada (ADR 0144 + 0170). */}
               {data.cobranca && (
@@ -919,12 +967,11 @@ export default function SaleSheet({
                   </Link>
                 </Button>
               )}
-              <Button size="sm" asChild>
-                <Link href={data.urls.edit}>
-                  <Edit size={14} className="mr-1.5" />
-                  {data.status === 'draft' ? 'Continuar venda' : 'Editar'}
-                </Link>
-              </Button>
+              {data.urls.editar_v3 && (
+                <Button size="sm" variant="outline" asChild title="Reabre o orçamento na Venda V3, com as medidas de cada item">
+                  <Link href={data.urls.editar_v3}>Abrir na V3</Link>
+                </Button>
+              )}
             </div>
 
             {/* US-SELL-COWORK-R4-DISTRIBUICAO — overlays escopados em .sells-cowork-distribuicao */}
@@ -1005,51 +1052,32 @@ function Section({
   );
 }
 
-function MiniKpi({
-  label,
-  value,
-  tone,
+/**
+ * Barra de abas da gaveta — protótipo `.vd-drawer-tabs`, feita com o `SubNav` do design system
+ * (variante sublinhada, modo controlado). Fica presa no topo ao rolar o conteúdo.
+ */
+function AbasDaVenda({
+  aba,
+  onAba,
+  contagens,
 }: {
-  label: string;
-  value: string;
-  tone?: 'success' | 'warning';
+  aba: AbaVenda;
+  onAba: (a: AbaVenda) => void;
+  contagens: Partial<Record<AbaVenda, number>>;
 }) {
+  const itens = ABAS_VENDA.map((t) => {
+    const n = contagens[t.key];
+    return { value: t.key, label: t.label, badge: n != null && n > 0 ? n : undefined, testId: `venda-aba-${t.key}` };
+  });
   return (
-    <div
-      className={
-        'rounded-md border p-2.5 ' +
-        (tone === 'warning'
-          ? 'border-warning/20 bg-warning-soft'
-          : tone === 'success'
-            ? 'border-success/20 bg-success-soft'
-            : 'border-border bg-muted/30')
-      }
-    >
-      <div
-        className={
-          'text-[10px] font-semibold uppercase tracking-wider ' +
-          (tone === 'warning'
-            ? 'text-warning-fg'
-            : tone === 'success'
-              ? 'text-success-fg'
-              : 'text-muted-foreground')
-        }
-      >
-        {label}
-      </div>
-      <div
-        className={
-          'text-sm font-semibold tabular-nums mt-0.5 truncate ' +
-          (tone === 'warning'
-            ? 'text-warning-fg'
-            : tone === 'success'
-              ? 'text-success-fg'
-              : 'text-foreground')
-        }
-        title={value}
-      >
-        {value}
-      </div>
+    <div className="sticky top-0 z-10 mt-3 bg-background">
+      <SubNav
+        items={itens}
+        value={aba}
+        onChange={(v) => onAba(v as AbaVenda)}
+        ariaLabel="Abas da venda"
+        className="px-5 border-border"
+      />
     </div>
   );
 }

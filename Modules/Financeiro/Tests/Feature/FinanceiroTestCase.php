@@ -116,4 +116,23 @@ abstract class FinanceiroTestCase extends TestCase
             'Accept' => 'text/html',
         ])->get($url);
     }
+
+    /**
+     * Pedido que o navegador faz para buscar props adiadas (`Inertia::defer`): partial reload com
+     * `X-Inertia-Partial-Data`. No 1º render essas props NÃO vêm — ler `props.<x>` ali dá ausente,
+     * e um assert negativo ("não contém") passaria sem medir nada.
+     */
+    protected function inertiaDeferredGet(string $url, string $component, array $props)
+    {
+        $manifestPath = public_path('build-inertia/manifest.json');
+        $version = file_exists($manifestPath) ? md5_file($manifestPath) : '1';
+
+        return $this->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => $version,
+            'X-Inertia-Partial-Data' => implode(',', $props),
+            'X-Inertia-Partial-Component' => $component,
+            'Accept' => 'text/html',
+        ])->get($url);
+    }
 }

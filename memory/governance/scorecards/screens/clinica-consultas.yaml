@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Clinica e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Clinica/Consultas
+path: Modules/Clinica/Resources/js/Pages/Clinica/Consultas.tsx
+archetype: calendario
+persona: nao-resolvida   # público do charter: recepção e profissional que marcam consultas
+nota: 84
+nivel: "Advanced"
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Agenda do dia com navegação anterior/próximo/hoje, marcar em linha com busca de paciente e paciente novo na mesma ação, horário sugerido e cancelar com Desfazer. Só um dia por vez (sem semana), sem aviso de horário ocupado antes de enviar e o painel de marcar empurra a lista. Visão de semana e conflito antecipado exigem backend."
+dimensoes: { density: 76, discoverability: 84, speed_to_task: 86, error_recovery: 86, cognitive_load: 84, aesthetic_usability: 80, affordance: 82, brand_confidence: 80, mobile_fit: 88, a11y_wcag: 84, i18n_ptbr: 94, performance_perceived: 82, information_hierarchy: 82, microcopy: 90, internal_consistency: 84, preflight_conformance: 86 }
+gaps:
+  - dim: "Density"
+    best_of_class: "Google Agenda (visão da semana)"
+    fix: "Só um dia por vez. Alternância Dia/Semana com os horários livres (exige consulta por intervalo)."
+    esforco: alto
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Calendly (horário ocupado antes de enviar)"
+    fix: "O conflito só aparece depois de Marcar. Avisar ao escolher hora se o profissional já tem consulta (exige endpoint)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Speed-to-task"
+    best_of_class: "Doctolib (atalho de duração/horário)"
+    fix: "Hora e duração por campo. Chips com os próximos horários livres do dia."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Information hierarchy"
+    best_of_class: "Linear (painel lateral em telas largas)"
+    fix: "O formulário de marcar empurra a agenda. Em lg, abrir ao lado da lista."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

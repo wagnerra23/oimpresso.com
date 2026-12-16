@@ -358,12 +358,6 @@
     "resources/js/Pages/Financeiro/ContasBancarias/components/ConfigurarBoletoSheet.tsx": {
       "R1": 2
     },
-    "resources/js/Pages/Financeiro/ContasPagar/Index.tsx": {
-      "R1": 12
-    },
-    "resources/js/Pages/Financeiro/ContasReceber/Index.tsx": {
-      "R1": 13
-    },
     "resources/js/Pages/Financeiro/Dashboard/Index.tsx": {
       "R1": 12
     },
@@ -452,7 +446,7 @@
     "resources/js/Pages/Fiscal/_components/NFSeDrawer.tsx": {
       "R1": 1
     },
-    "resources/js/Pages/Fiscal/_components/NotaDrawer.tsx": {
+    "resources/js/Pages/Fiscal/_components/AcoesNota.tsx": {
       "R1": 1
     },
     "Modules/Forja/Resources/js/Pages/Forja/Activity/Index.tsx": {

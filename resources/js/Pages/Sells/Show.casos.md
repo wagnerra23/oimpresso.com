@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei) · tests/Feature/Sells/SellsShowContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-11"
 ---
 
 # Casos de Uso & Aceite — Detalhe da venda
@@ -47,7 +47,7 @@ last_run: "2026-12-06"
 
 ## UC-VSHOW-03 · Vendedor com acesso restrito só abre as próprias vendas
 - **Persona:** vendedor com comissão — vê o que vendeu, não a carteira dos colegas.
-- **Aceite:** Dado um usuário que tem **apenas** `view_own_sell_only` · Quando abro uma venda criada por OUTRO usuário do mesmo business · Então recebo 404 (a venda não é resolvida pra mim).
+- **Aceite:** Dado um usuário que tem **apenas** `view_own_sell_only` · Quando abro uma venda criada por OUTRO usuário do mesmo business · Então recebo 404 (a venda não é resolvida pra mim). Ter também `direct_sell.access` (adicionar venda) não muda isso: vale a regra da lista (UC-SIDX-13 de `Index.casos.md`).
 - **Âncora:** `Show.charter.md` §Goals (mesma linha do gate) + `RUNBOOK-show.md` §2 (a restrição `created_by` faz parte da policy legacy preservada na migração).
 - **Teste:** `tests/Feature/Sells/SellsShowContratoTest.php` — pré-condições provam que o user tem SÓ a permissão restrita e que a venda é mesmo de outro criador.
 - **Status: 🧪** — mesma condição do UC-VSHOW-01.
@@ -131,6 +131,13 @@ last_run: "2026-12-06"
 ## UC-VSHOW-23 · A entrega de outra empresa não aparece na venda · `[T0]` `must`
 - **Aceite:** Dado uma linha de `app_entregas` de outro business apontando para o mesmo `transaction_id` · Quando abro a venda · Então `detail.entrega` é nulo e o nome de quem recebeu não está no JSON. Controle positivo: gravado o protocolo da própria empresa, ele aparece e o alheio continua fora.
 - **Teste:** `tests/Feature/Sells/SellsShowEntregaContratoTest.php` — `UC-VSHOW-23`.
+- **Status: 🧪** — roda na lane `sells-pest`.
+
+## UC-VSHOW-28 · O item da venda importada cujo produto não existe mais aparece como texto · `[T0]` `must`
+- **Persona:** quem abre uma venda antiga trazida do Delphi e precisa ver tudo o que foi vendido, inclusive o item cujo produto já foi apagado.
+- **Aceite:** Dado uma venda sem item em texto · Quando abro `/sells/{id}` · Então `detail.itens_texto` é uma lista vazia. Dado o item "PS2 · Placa PS 2mm · 3 UN" gravado pelo importador em `itens_historico_texto` · Então ele vem em `detail.itens_texto` com código, descrição, quantidade, unidade e valor unitário, não vira linha de venda, e a tela o mostra na tabela de itens com "produto não cadastrado", sem link. Um item em texto de outra empresa apontando para a mesma venda não aparece nem está no JSON.
+- **Âncora:** decisão [W] 2026-12-15, "2A" (`memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md`).
+- **Teste:** `tests/Feature/Sells/SellsShowItensTextoContratoTest.php` — `UC-VSHOW-28`.
 - **Status: 🧪** — roda na lane `sells-pest`.
 
 ## UC-VSHOW-08 · O orçamento aberto mostra se o custo mudou desde que foi feito
@@ -327,6 +334,18 @@ last_run: "2026-12-06"
 - **Aceite:** Dado um `CancelarNfeJob` que esgotou as tentativas · Quando ele desiste · Então fica um alerta `nfe_cancelamento_falhou` por documento, e o cockpit Fiscal só o mostra para a empresa da nota.
 - **Teste:** `tests/Feature/Sells/CancelamentoDaVendaContratoTest.php` — `UC-VCAN-16`.
 - **Status: 🧪** — roda na lane `sells-pest`.
+
+## UC-VCAN-17 · Cancelar a venda cancela no banco a cobrança aberta dela `[V0]` `[must]`
+- **Fonte:** decisão [W] 2026-12-11 — "o boleto cai junto com a venda" (quem pode cancelar a venda tem a autoridade sobre a cobrança dela). Auditoria: `memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md`, lacuna 1.
+- **Aceite:** Dado uma venda com boleto ou Pix emitido e não pago, ligado à venda ou ao título dela · Quando a venda é cancelada · Então, depois de gravado o cancelamento, a cobrança é cancelada no banco e fica `cancelada`; cobrança já paga não é tocada. Se o banco não responder, a fila tenta de novo só as que ficaram abertas e, esgotadas as tentativas, fica um alerta `cobranca_cancelamento_falhou` da empresa, um por venda.
+- **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-17`.
+- **Regressão que defende:** o cliente pagar o boleto de uma venda cancelada, com o dinheiro caindo num título cancelado.
+- **Status: ⬜** — aguarda o run da lane `sells-pest`.
+
+## UC-VCAN-18 · Cobrança de outra empresa não é tocada `[T0]` `[must]`
+- **Aceite:** Dado uma cobrança da empresa 99 apontando o mesmo id de venda · Quando a venda da 98 é cancelada · Então só as cobranças da 98 são canceladas; a da 99 segue como estava.
+- **Teste:** `tests/Feature/Sells/CancelamentoDaVendaCobrancaContratoTest.php` — `UC-VCAN-18`.
+- **Status: ⬜** — aguarda o run da lane `sells-pest`.
 
 ## Comissão por regra da venda (US-COMM-015 · lacunas [W] 2026-10-27)
 

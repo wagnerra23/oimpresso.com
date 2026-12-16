@@ -1,6 +1,7 @@
 ---
 name: smoke-prod-evidence
-description: ATIVAR antes de declarar "funcionando", "smoke OK", "deploy ok", "está rodando" no oimpresso. Trigger por (a) user pergunta "está funcionando?" / "tá rodando?" / "verifica em prod" / "testa pra mim" / "smoke check"; (b) PR/commit acaba de ser mergeado e deploy SSH foi feito; (c) Edit em path crítico de runtime (`.htaccess`, `app/Http/Middleware/`, `app/Http/Kernel.php`, `routes/web.php`, `app/Providers/AppServiceProvider.php`); (d) trabalho envolve redirect, middleware, routing, cache, asset bundle, ou comportamento de servidor web (LiteSpeed/Apache/Nginx). Força evidência inequívoca via `curl -sv` (status code literal de cada hop) em vez de consequência observável compatível. Bane declarações guarda-chuva "✅ funcionando". Tier B auto-trigger por description. Origem: sessão 2026-05-17 — 3 PRs em cascata (#1024 #1026 #1028) causados por declarações precoces sem `curl -sv` real em prod.
+description: >
+  ATIVAR antes de declarar "funcionando", "smoke OK", "deploy ok", "está rodando". Trigger: user pergunta "está funcionando?" / "tá rodando?" / "verifica em prod" / "testa pra mim" / "smoke check"; PR mergeado com deploy SSH; Edit em `.htaccess`, `app/Http/Middleware/`, `app/Http/Kernel.php`, `routes/web.php`, `app/Providers/AppServiceProvider.php`; ou trabalho com redirect, middleware, routing, cache, asset bundle. Exige `curl -sv` com o status literal de cada hop.
 trust_level: L1
 owner: wagner
 parent_mission: meta-skill-roi-erp-autonomo
@@ -171,3 +172,9 @@ User pergunta meta sobre processo. Resposta "Sim" + 1 curl mascarado é guarda-c
 - [proibicoes.md §Comportamento Claude](../../memory/proibicoes.md) — "Não usar tom inflado falso-confiante"
 - [how-trabalhar.md §Reconhecer degradação de sessão](../../memory/how-trabalhar.md)
 - Relacionada: skill `tela-smoke-pos-merge` (smoke visual UI), `commit-discipline` (1 PR = 1 intent)
+
+## Description original (movida do frontmatter em 2026-12-10)
+
+> Texto integral da `description` até 2026-12-10, movido para cá quando ela foi encurtada (P6 do diagnóstico `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`): a listagem de skills tem orçamento, e descriptions longas empurravam as outras para fora. Os gatilhos literais seguem na description.
+
+ATIVAR antes de declarar "funcionando", "smoke OK", "deploy ok", "está rodando" no oimpresso. Trigger por (a) user pergunta "está funcionando?" / "tá rodando?" / "verifica em prod" / "testa pra mim" / "smoke check"; (b) PR/commit acaba de ser mergeado e deploy SSH foi feito; (c) Edit em path crítico de runtime (`.htaccess`, `app/Http/Middleware/`, `app/Http/Kernel.php`, `routes/web.php`, `app/Providers/AppServiceProvider.php`); (d) trabalho envolve redirect, middleware, routing, cache, asset bundle, ou comportamento de servidor web (LiteSpeed/Apache/Nginx). Força evidência inequívoca via `curl -sv` (status code literal de cada hop) em vez de consequência observável compatível. Bane declarações guarda-chuva "✅ funcionando". Tier B auto-trigger por description. Origem: sessão 2026-05-17 — 3 PRs em cascata (#1024 #1026 #1028) causados por declarações precoces sem `curl -sv` real em prod.

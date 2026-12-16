@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Log;
  *   2. Pra cada TransactionDocument doc_type=boleto_asaas/boleto_inter
  *      status=pending: dispatch App\Jobs\EstornarBoletoJob (hub que roteia
  *      pro gateway — US-CASCADE-BOLETO-002)
+ *   2b. Venda: dispatch Modules\PaymentGateway\Jobs\CancelarCobrancasDaVendaJob depois do commit
+ *      (cobranças abertas da venda ou do título dela — UC-VCAN-17/18)
  *   3. Side-effect síncrono: LiberarReserva (estoque)
  *   4. Dispatch Modules\Whatsapp\Jobs\NotificarClienteCancelamentoJob
  *
@@ -70,6 +72,14 @@ class CancelarVendaCascade implements SideEffectInterface
         // 2) Cancelar boletos pending (Asaas/Inter) — hub EstornarBoletoJob
         //    roteia pro Cancelar*Job específico do gateway (US-CASCADE-BOLETO-002).
         $this->cancelarBoletos($businessId, $transactionId, $motivo);
+
+        // 2b) Cobranças abertas da venda no PaymentGateway (boleto/Pix emitidos da venda ou do título
+        //     dela). O passo 2 só olha transaction_documents, onde nenhum boleto é gravado: sem isto o
+        //     boleto seguia pagável no banco (UC-VCAN-17, decisão [W] 2026-12-11). Depois do commit:
+        //     a chamada ao banco só sai com a venda cancelada já gravada.
+        if ($subject instanceof \App\Transaction) {
+            $this->cancelarCobrancas($businessId, $transactionId, $motivo);
+        }
 
         // 3) Liberar reservas de estoque (síncrono — reusa LiberarReserva)
         try {
@@ -201,6 +211,17 @@ class CancelarVendaCascade implements SideEffectInterface
                 ]);
             }
         }
+    }
+
+    private function cancelarCobrancas(int $businessId, int $transactionId, string $motivo): void
+    {
+        $jobClass = '\Modules\PaymentGateway\Jobs\CancelarCobrancasDaVendaJob';
+        if (! class_exists($jobClass)) {
+            return;
+        }
+
+        // Sem try: se a fila não aceitar o job, a venda não cancela e o boleto não fica de pé sozinho.
+        dispatch(new $jobClass($businessId, $transactionId, $motivo))->afterCommit();
     }
 
     private function notificarCliente(int $businessId, int $transactionId, string $motivo): void

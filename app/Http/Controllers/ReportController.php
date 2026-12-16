@@ -34,6 +34,8 @@ use Spatie\Activitylog\Models\Activity;
 
 class ReportController extends Controller
 {
+    use \App\Http\Controllers\Relatorios\ApoioDaTelaNova;
+
     /**
      * All Utils instance.
      */
@@ -66,6 +68,12 @@ class ReportController extends Controller
         if (! auth()->user()->can('profit_loss_report.view')) {
             abort(403, 'Unauthorized action.');
         }
+
+        // Sem as duas datas o Carbon::createFromFormat estourava (500); a página de lucro sempre manda.
+        $request->validate([
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date'   => ['required', 'date_format:Y-m-d'],
+        ]);
 
         $business_id = $request->session()->get('user.business_id');
 
@@ -741,9 +749,21 @@ class ReportController extends Controller
         $verPreco = auth()->user()->can('access_default_selling_price');
         $verValor = auth()->user()->can('view_product_stock_value');
 
-        $pagina = $this->productUtil->getProductStockDetails($business_id, $this->productUtil->filtrosDoEstoque($filtros, $show_manufacturing_data), 'datatables')
-            ->orderBy('variations.sub_sku', 'asc')->orderBy('vld.location_id', 'asc')
-            ->toBase()->paginate(25)->withQueryString();
+        // Busca por nome ou SKU no servidor (vale em todas as páginas) e ordem por coluna (whitelist).
+        $busca = trim((string) $request->query('q', ''));
+        [$ordem, $direcao] = $this->ordemPedida($request, ['sku', 'produto'], 'sku', 'asc');
+
+        $consulta = $this->productUtil->getProductStockDetails($business_id, $this->productUtil->filtrosDoEstoque($filtros, $show_manufacturing_data), 'datatables');
+        if ($busca !== '') {
+            $termo = '%'.addcslashes($busca, '%_\\').'%';
+            $consulta->where(fn ($q) => $q->where('p.name', 'like', $termo)
+                ->orWhere('p.sku', 'like', $termo)
+                ->orWhere('variations.sub_sku', 'like', $termo));
+        }
+        $consulta = $ordem === 'produto'
+            ? $consulta->orderBy('p.name', $direcao)->orderBy('variations.sub_sku', 'asc')
+            : $consulta->orderBy('variations.sub_sku', $direcao);
+        $pagina = $consulta->orderBy('vld.location_id', 'asc')->toBase()->paginate(25)->withQueryString();
 
         $linhas = collect($pagina->items())
             ->map(fn (\stdClass $r): array => $this->productUtil->linhaDoRelatorioEstoque($r, $verPreco, $verValor))
@@ -768,6 +788,9 @@ class ReportController extends Controller
                 'category_id' => (string) ($filtros['category_id'] ?? ''),
                 'brand_id' => (string) ($filtros['brand_id'] ?? ''),
                 'unit_id' => (string) ($filtros['unit_id'] ?? ''),
+                'q' => $busca,
+                'ordem' => $ordem,
+                'direcao' => $direcao,
             ],
             'locais' => collect(BusinessLocation::forDropdown($business_id, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'categorias' => collect(Category::forDropdown($business_id, 'product'))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
@@ -1541,11 +1564,14 @@ class ReportController extends Controller
                 'categoria' => $e->category,
                 'total' => (float) $e->total_expense,
             ])->values();
+            // Mesma soma que o tfoot da Blade faz sobre as linhas.
+            $total = (float) $linhas->sum('total');
+            // Participação de cada categoria no total do período (a tela não pagina: o total é o do período).
+            $linhas = $linhas->map(fn (array $l) => $l + ['participacao' => $this->participacao($l['total'], $total)])->values();
 
             return Inertia::render('Relatorios/Despesas/Index', [
                 'linhas' => $linhas,
-                // Mesma soma que o tfoot da Blade faz sobre as linhas.
-                'total' => (float) $linhas->sum('total'),
+                'total' => $total,
                 'filtros' => [
                     'location_id' => (string) ($filters['location_id'] ?? ''),
                     'category' => (string) ($filters['category'] ?? ''),
@@ -1768,7 +1794,11 @@ class ReportController extends Controller
             ->orderBy('cash_registers.created_at', 'asc')->orderBy('cash_registers.id', 'asc')
             ->toBase()->paginate(25)->withQueryString();
 
-        $linhas = collect($pagina->items())->map(function (\stdClass $r): array {
+        // A linha abre o fechamento do caixa (CashRegisterController@show, o mesmo detalhe que o botão "Ver"
+        // da Blade abre), só para quem tem a permissão daquela tela.
+        $podeVerFechamento = auth()->user()->can('view_cash_register');
+
+        $linhas = collect($pagina->items())->map(function (\stdClass $r) use ($podeVerFechamento): array {
             $valores = [];
             foreach (self::FORMAS_DO_CAIXA as $forma) {
                 $valores[$forma] = (float) ($r->{'total_'.$forma.'_payment'} ?? $r->{'total_'.$forma} ?? 0);
@@ -1785,6 +1815,7 @@ class ReportController extends Controller
                 'cheques' => (int) ($r->total_cheques ?? 0),
                 'valores' => $valores,
                 'total' => $this->totalDoCaixa($r),
+                'fechamento_url' => $podeVerFechamento ? '/cash-register/'.(int) $r->id : null,
             ];
         })->values();
 
@@ -2212,6 +2243,12 @@ class ReportController extends Controller
             ->orderBy('exp_date', 'asc')->orderBy('purchase_lines.variation_id', 'asc')->orderBy('purchase_lines.lot_number', 'asc')
             ->toBase()->paginate(25)->withQueryString();
 
+        // "Hoje" no fuso do negócio: é ele que diz se o lote já venceu (o servidor pode estar em outro fuso).
+        $fuso = (string) ($request->session()->get('business_timezone') ?: config('app.timezone'));
+        $hoje = \Carbon\Carbon::now($fuso)->startOfDay();
+        $diasParaVencer = fn ($exp): ?int => empty($exp) ? null
+            : (int) round($hoje->diffInDays(\Carbon\Carbon::createFromFormat('Y-m-d', substr((string) $exp, 0, 10), $fuso)->startOfDay(), false));
+
         $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
             // Como a coluna da Blade: "produto (sku)", com a variação quando é produto variável.
             'produto' => $r->product_type == 'variable'
@@ -2224,6 +2261,8 @@ class ReportController extends Controller
             'lote' => (string) ($r->lot_number ?? ''),
             'validade' => empty($r->exp_date) ? '' : (string) $this->productUtil->format_date($r->exp_date),
             'fabricacao' => empty($r->mfg_date) ? '--' : (string) $this->productUtil->format_date($r->mfg_date),
+            // Dias até a validade: negativo = vencido há N dias, 0 = vence hoje. Sem validade = null.
+            'dias_para_vencer' => $diasParaVencer($r->exp_date),
         ])->values();
 
         $porUnidade = [];
@@ -2397,9 +2436,13 @@ class ReportController extends Controller
             // toBase(): linhas como stdClass (SUM + CG.name não são atributos de Transaction).
             $linhas = $this->consultaGrupoDeClientes($business_id, $filtros)->toBase()->get()
                 ->map(fn (\stdClass $r): array => ['grupo' => $r->name ?? null, 'total' => (float) ($r->total_sell ?? 0)])->values();
+            // Participação de cada grupo na soma das linhas da tela (não pagina: é o total do período).
+            $totalDoPeriodo = (float) $linhas->sum('total');
+            $linhas = $linhas->map(fn (array $l) => $l + ['participacao' => $this->participacao($l['total'], $totalDoPeriodo)])->values();
 
             return Inertia::render('Relatorios/GruposClientes/Index', [
                 'linhas' => $linhas,
+                'total' => $totalDoPeriodo,
                 'filtros' => $filtros,
                 'grupos' => collect(CustomerGroup::forDropdown($business_id, false, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
                 'locais' => collect(BusinessLocation::forDropdown($business_id, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
@@ -3513,7 +3556,7 @@ class ReportController extends Controller
      * Tela nova de Pagamentos de compra: as mesmas linhas da consulta acima, 25 por página, e o total
      * da página como o tfoot da Blade (sum_table_col da página).
      */
-    private function telaPagamentosDeCompra(Request $request, int $business_id): \Inertia\Response
+    private function telaPagamentosDeCompra(Request $request, int $business_id): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
         $filtros = array_filter($request->only(self::FILTROS_PAGAMENTOS_COMPRA), fn ($v) => $v !== null && $v !== '');
@@ -3521,11 +3564,13 @@ class ReportController extends Controller
         $filtros['start_date'] = $this->dataIsoOu((string) $request->query('start_date', ''), '');
         $filtros['end_date'] = $this->dataIsoOu((string) $request->query('end_date', ''), '');
 
-        $pagina = $this->consultaPagamentosDeCompra($business_id, $filtros)
-            ->orderBy('paid_on', 'desc')->orderBy('transaction_payments.id', 'desc')
-            ->toBase()->paginate(25)->withQueryString();
+        // Ordem por coluna (whitelist). Sem `ordem` na URL, a de sempre: pago em, mais recente primeiro.
+        [$ordem, $direcao] = $this->ordemPedida($request, ['pago_em', 'valor'], 'pago_em', 'desc');
+        $colunaDaOrdem = $ordem === 'valor' ? 'transaction_payments.amount' : 'paid_on';
+        $consulta = fn () => $this->consultaPagamentosDeCompra($business_id, $filtros)
+            ->orderBy($colunaDaOrdem, $direcao)->orderBy('transaction_payments.id', $direcao);
 
-        $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
+        $linha = fn (\stdClass $r): array => [
             'id' => (int) $r->DT_RowId,
             'ref' => (string) ($r->payment_ref_no ?? ''),
             'pago_em' => (string) $r->paid_on,
@@ -3533,18 +3578,42 @@ class ReportController extends Controller
             'fornecedor' => trim(str_replace('<br>', ' · ', (string) ($r->supplier ?? '')), ' ·'),
             'forma' => (string) ($payment_types[$r->method] ?? ''),
             'compra' => $r->ref_no,
-        ])->values();
+            // Para a referência abrir a compra (/purchases/{id}); pagamento pai sem compra fica sem link.
+            'compra_id' => empty($r->transaction_id) ? null : (int) $r->transaction_id,
+        ];
+
+        // Exportar: as mesmas linhas, os mesmos filtros e a mesma ordem, sem paginar.
+        if ($this->pediuCsv($request)) {
+            $todas = $consulta()->toBase()->get()->map($linha);
+
+            return $this->csvDoRelatorio('pagamentos-de-compra',
+                ['Ref.', 'Pago em', 'Valor', 'Fornecedor', 'Forma', 'Compra'],
+                $todas->map(fn (array $l) => [
+                    $l['ref'], $this->dataHoraComoNaTela($l['pago_em']), $this->dinheiroComoNaTela($l['valor'], $request),
+                    $l['fornecedor'], $l['forma'], (string) ($l['compra'] ?? ''),
+                ]));
+        }
+
+        $pagina = $consulta()->toBase()->paginate(25)->withQueryString();
+        $linhas = collect($pagina->items())->map($linha)->values();
 
         return Inertia::render('Relatorios/PagamentosCompra/Index', [
             'linhas' => $linhas,
             // Como o tfoot da Blade (sum_table_col da página): soma só das linhas desta página.
             'total_pagina' => (float) $linhas->sum('valor'),
+            // Total do período: a MESMA consulta somada em todas as páginas. Agregação: vai deferida.
+            'total_periodo' => Inertia::defer(fn () => (float) DB::query()
+                ->fromSub($this->consultaPagamentosDeCompra($business_id, $filtros)->toBase(), 'pc')
+                ->selectRaw('COALESCE(SUM(pc.amount), 0) as total')
+                ->value('total')),
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'supplier_id' => (string) ($filtros['supplier_id'] ?? ''),
                 'location_id' => (string) ($filtros['location_id'] ?? ''),
                 'start_date' => $filtros['start_date'],
                 'end_date' => $filtros['end_date'],
+                'ordem' => $ordem,
+                'direcao' => $direcao,
             ],
             'fornecedores' => collect(Contact::suppliersDropdown($business_id, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'locais' => collect(BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
@@ -3725,18 +3794,22 @@ class ReportController extends Controller
      *
      * @param  array<string, string>  $payment_types
      */
-    private function telaPagamentosDeVenda(Request $request, int $business_id, array $payment_types): \Inertia\Response
+    private function telaPagamentosDeVenda(Request $request, int $business_id, array $payment_types): \Inertia\Response|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         $filtros = array_filter($request->only(self::FILTROS_PAGAMENTOS_VENDA), fn ($v) => $v !== null && $v !== '');
         // Sem período = todos os pagamentos, como a Blade (o campo de data dela nasce vazio).
         $filtros['start_date'] = $this->dataIsoOu((string) $request->query('start_date', ''), '');
         $filtros['end_date'] = $this->dataIsoOu((string) $request->query('end_date', ''), '');
 
-        $pagina = $this->consultaPagamentosDeVenda($business_id, $filtros)
-            ->orderBy('paid_on', 'desc')->orderBy('transaction_payments.id', 'desc')
-            ->toBase()->paginate(25)->withQueryString();
+        // Ordem por coluna (whitelist). Sem `ordem` na URL, a de sempre: pago em, mais recente primeiro.
+        [$ordem, $direcao] = $this->ordemPedida($request, ['pago_em', 'valor'], 'pago_em', 'desc');
+        $colunaDaOrdem = $ordem === 'valor'
+            ? DB::raw('IF(transaction_payments.is_return = 1, -1 * transaction_payments.amount, transaction_payments.amount)')
+            : 'paid_on';
+        $consulta = fn () => $this->consultaPagamentosDeVenda($business_id, $filtros)
+            ->orderBy($colunaDaOrdem, $direcao)->orderBy('transaction_payments.id', $direcao);
 
-        $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
+        $linha = fn (\stdClass $r): array => [
             'id' => (int) $r->DT_RowId,
             'ref' => (string) ($r->payment_ref_no ?? ''),
             'pago_em' => (string) $r->paid_on,
@@ -3746,12 +3819,35 @@ class ReportController extends Controller
             'forma' => (string) ($payment_types[$r->method] ?? ''),
             'troco' => (int) $r->is_return === 1,
             'venda' => $r->invoice_no,
-        ])->values();
+            // Para o número da venda abrir a venda (/sells/{id}); pagamento pai sem venda fica sem link.
+            'venda_id' => empty($r->transaction_id) ? null : (int) $r->transaction_id,
+        ];
+
+        // Exportar: as mesmas linhas, os mesmos filtros e a mesma ordem, sem paginar.
+        if ($this->pediuCsv($request)) {
+            $todas = $consulta()->toBase()->get()->map($linha);
+
+            return $this->csvDoRelatorio('pagamentos-de-venda',
+                ['Ref.', 'Pago em', 'Valor', 'Cliente', 'Grupo', 'Forma', 'Venda'],
+                $todas->map(fn (array $l) => [
+                    $l['ref'], $this->dataHoraComoNaTela($l['pago_em']), $this->dinheiroComoNaTela($l['valor'], $request),
+                    $l['cliente'], (string) ($l['grupo'] ?? ''), $l['forma'].($l['troco'] ? ' (troco)' : ''), (string) ($l['venda'] ?? ''),
+                ]));
+        }
+
+        $pagina = $consulta()->toBase()->paginate(25)->withQueryString();
+        $linhas = collect($pagina->items())->map($linha)->values();
 
         return Inertia::render('Relatorios/PagamentosVenda/Index', [
             'linhas' => $linhas,
             // Como o tfoot da Blade (sum_table_col da página): soma só das linhas desta página.
             'total_pagina' => (float) $linhas->sum('valor'),
+            // Total do período: a MESMA consulta e a MESMA conta da linha (troco negativo), somadas em
+            // todas as páginas. Agregação: vai deferida.
+            'total_periodo' => Inertia::defer(fn () => (float) DB::query()
+                ->fromSub($this->consultaPagamentosDeVenda($business_id, $filtros)->toBase(), 'pv')
+                ->selectRaw('COALESCE(SUM(IF(pv.is_return = 1, -1 * pv.amount, pv.amount)), 0) as total')
+                ->value('total')),
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => [
                 'supplier_id' => (string) ($filtros['supplier_id'] ?? ''),
@@ -3760,6 +3856,8 @@ class ReportController extends Controller
                 'payment_types' => (string) ($filtros['payment_types'] ?? ''),
                 'start_date' => $filtros['start_date'],
                 'end_date' => $filtros['end_date'],
+                'ordem' => $ordem,
+                'direcao' => $direcao,
             ],
             'clientes' => collect(Contact::customersDropdown($business_id, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
             'locais' => collect(BusinessLocation::forDropdown($business_id))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
@@ -3882,14 +3980,28 @@ class ReportController extends Controller
         ];
 
         $pagina = $this->consultaMesas($business_id, $filtros)
+            ->addSelect('res_tables.id as mesa_id')
             ->orderBy('res_tables.name', 'asc')->orderBy('res_tables.id', 'asc')
             ->toBase()->paginate(25)->withQueryString();
+        $linhas = collect($pagina->items())->map(fn (\stdClass $r): array => [
+            'id' => (int) $r->mesa_id,
+            'mesa' => (string) $r->table,
+            'total' => (float) $r->total_sell,
+        ])->values();
 
         return Inertia::render('Relatorios/Mesas/Index', [
-            'linhas' => collect($pagina->items())->map(fn (\stdClass $r): array => [
-                'mesa' => (string) $r->table,
-                'total' => (float) $r->total_sell,
-            ])->values(),
+            'linhas' => $linhas,
+            // A tela pagina: o total do período soma TODAS as mesas do filtro (a mesma consulta), e a
+            // participação de cada mesa desta página é sobre ele. Agregação: vai deferida.
+            'periodo' => Inertia::defer(function () use ($business_id, $filtros, $linhas) {
+                $total = (float) DB::query()->fromSub($this->consultaMesas($business_id, $filtros)->toBase(), 'm')
+                    ->selectRaw('COALESCE(SUM(m.total_sell), 0) as total')->value('total');
+
+                return [
+                    'total' => $total,
+                    'participacao' => $linhas->mapWithKeys(fn (array $l) => [(string) $l['id'] => $this->participacao($l['total'], $total)])->all(),
+                ];
+            }),
             'paginacao' => ['atual' => $pagina->currentPage(), 'ultima' => $pagina->lastPage(), 'total' => $pagina->total(), 'por_pagina' => $pagina->perPage()],
             'filtros' => $filtros,
             'locais' => collect(BusinessLocation::forDropdown($business_id, true))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),

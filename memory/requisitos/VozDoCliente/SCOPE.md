@@ -50,6 +50,10 @@ Este módulo é onde o sinal passa a existir como dado.
   módulo, como `fin_*` no Financeiro.
 - **Add-on vendável.** `default => false` no pacote do superadmin: o business só passa a ter
   depois de contratar.
+- **O botão deixou de ser add-on** ([ADR 0495](../../decisions/0495-chamado-de-suporte-com-ia.md),
+  [W] 2026-12-11). Abrir chamado é de todo usuário logado, sem pacote nem permissão; o pacote
+  `vozdocliente_module` segue só para o item da caixa no sidebar. Toda escrita do chamado passa
+  pelo contrato `Services/AbrirChamado` — outro módulo chama o contrato, nunca a tabela.
 - **Sem expurgo por tempo.** O texto pode conter dado pessoal e não é apagado — decisão [W]
   2026-07-27: num ERP não se apaga PII; o controle é por permissão de acesso.
 

@@ -97,24 +97,52 @@ it('UC-DRE-01 · expõe Props no shape canon (meta, linhas, margem_operacional, 
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
+    // Desde 2026-12-10 as 4 props do demonstrativo são Inertia::defer: o shape é lido na
+    // 2ª request (a mesma que o <Deferred> do front dispara), não na resposta inicial.
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Financeiro/Dre/Index')
-        ->has('meta.periodo_tipo')
-        ->has('meta.periodo_label')
-        ->has('meta.periodo_label_prev')
-        ->has('meta.anchor_mes')
-        ->has('meta.prev_mes')
-        ->has('meta.base_rl')
-        ->has('meta.business_name')
-        ->has('meta.business_id')
-        ->has('meta.aviso_sem_mapping')
-        ->has('linhas')
-        ->has('margem_operacional.atual_pct')
-        ->has('margem_operacional.meta_pct')
-        ->has('margem_operacional.prev_pct')
-        ->has('margem_operacional.delta_pp')
-        ->has('top_categorias_receita')
+        ->loadDeferredProps(fn (AssertableInertia $r) => $r
+            ->has('meta.periodo_tipo')
+            ->has('meta.periodo_label')
+            ->has('meta.periodo_label_prev')
+            ->has('meta.anchor_mes')
+            ->has('meta.prev_mes')
+            ->has('meta.base_rl')
+            ->has('meta.business_name')
+            ->has('meta.business_id')
+            ->has('meta.aviso_sem_mapping')
+            ->has('linhas')
+            ->has('margem_operacional.atual_pct')
+            ->has('margem_operacional.meta_pct')
+            ->has('margem_operacional.prev_pct')
+            ->has('margem_operacional.delta_pp')
+            ->has('top_categorias_receita')
+        )
     );
+});
+
+it('UC-DRE-07 · demonstrativo chega por Inertia::defer: a resposta inicial não roda o montar()', function () {
+    $user = dreBootstrap();
+    $response = $this->actingAs($user)->get('/financeiro/dre');
+
+    if (in_array($response->status(), [403, 404], true)) {
+        test()->markTestSkipped('Module gate bloqueia neste env.');
+    }
+
+    // Primeiro paint: só aba + abas nulas. As 4 props pesadas ficam de fora e são
+    // anunciadas em deferredProps (grupo default, 1 request só).
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Financeiro/Dre/Index')
+        ->where('aba', 'demonstrativo')
+        ->missing('meta')
+        ->missing('linhas')
+        ->missing('margem_operacional')
+        ->missing('top_categorias_receita')
+    );
+
+    $page = $response->viewData('page');
+    $deferidas = collect($page['deferredProps'] ?? [])->flatten()->all();
+    expect($deferidas)->toContain('meta', 'linhas', 'margem_operacional', 'top_categorias_receita');
 });
 
 it('expõe margem_operacional meta = 12.0 (Q6 hardcode aprovado 2026-05-20)', function () {
@@ -130,7 +158,9 @@ it('expõe margem_operacional meta = 12.0 (Q6 hardcode aprovado 2026-05-20)', fu
         // serializa 12.0 como `12` e o json_decode devolve INT -- "12 is identical
         // to 12.0" e artefato de round-trip, nao mudanca de produto. Mesma causa
         // ja consertada no FluxoControllerTest (triagem 7/N, margem_minima).
-        ->where('margem_operacional.meta_pct', fn ($v) => (float) $v === 12.0)
+        ->loadDeferredProps(fn (AssertableInertia $r) => $r
+            ->where('margem_operacional.meta_pct', fn ($v) => (float) $v === 12.0)
+        )
     );
 });
 
@@ -142,13 +172,13 @@ it('subtotal "Resultado operacional" tem highlight=true (Q5 canon)', function ()
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(function (AssertableInertia $page) {
-        $linhas = $page->toArray()['props']['linhas'] ?? [];
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(function (AssertableInertia $r) {
+        $linhas = $r->toArray()['props']['linhas'] ?? [];
         $resOp = collect($linhas)->first(fn ($l) => ($l['type'] ?? '') === 'subtotal' && ($l['key'] ?? '') === 'resultado_operacional');
         expect($resOp)->not()->toBeNull();
         expect($resOp['highlight'] ?? false)->toBeTrue();
         expect($resOp['label'] ?? '')->toBe('Resultado operacional');
-    });
+    }));
 });
 
 it('top_categorias_receita tem no máximo 3 itens ordenados desc por valor (Q7)', function () {
@@ -159,8 +189,8 @@ it('top_categorias_receita tem no máximo 3 itens ordenados desc por valor (Q7)'
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(function (AssertableInertia $page) {
-        $top = $page->toArray()['props']['top_categorias_receita'] ?? [];
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(function (AssertableInertia $r) {
+        $top = $r->toArray()['props']['top_categorias_receita'] ?? [];
         expect(count($top))->toBeLessThanOrEqual(3);
 
         if (count($top) >= 2) {
@@ -174,7 +204,7 @@ it('top_categorias_receita tem no máximo 3 itens ordenados desc por valor (Q7)'
         foreach ($top as $cat) {
             expect($cat)->toHaveKeys(['label', 'valor', 'pct']);
         }
-    });
+    }));
 });
 
 it('UC-DRE-08 · Tier 0 IRREVOGÁVEL: respeita business scope (ADR 0093) — meta.business_id casa', function () {
@@ -189,7 +219,7 @@ it('UC-DRE-08 · Tier 0 IRREVOGÁVEL: respeita business scope (ADR 0093) — met
 
     // meta.business_id deve casar com auth biz
     $response->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('meta.business_id', $businessId)
+        ->loadDeferredProps(fn (AssertableInertia $r) => $r->where('meta.business_id', $businessId))
     );
 
     // Confirma que filtros do Service usam o businessId correto. Modelos Titulo
@@ -249,7 +279,7 @@ it('aceita ?periodo=mes (Q4 — F1 só "mes" funcional) e default cai pra mes', 
     }
 
     $response->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('meta.periodo_tipo', 'mes')
+        ->loadDeferredProps(fn (AssertableInertia $r) => $r->where('meta.periodo_tipo', 'mes'))
     );
 
     // periodo inválido cai pra default mes
@@ -258,7 +288,7 @@ it('aceita ?periodo=mes (Q4 — F1 só "mes" funcional) e default cai pra mes', 
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
     $response2->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('meta.periodo_tipo', 'mes')
+        ->loadDeferredProps(fn (AssertableInertia $r) => $r->where('meta.periodo_tipo', 'mes'))
     );
 });
 
@@ -271,8 +301,10 @@ it('UC-DRE-03 · aceita ?anchor=YYYY-MM e reflete em meta.anchor_mes', function 
     }
 
     $response->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('meta.anchor_mes', '2026-04')
-        ->where('meta.prev_mes', '2026-03')
+        ->loadDeferredProps(fn (AssertableInertia $r) => $r
+            ->where('meta.anchor_mes', '2026-04')
+            ->where('meta.prev_mes', '2026-03')
+        )
     );
 });
 
@@ -295,7 +327,7 @@ it('cada linha do payload tem pct_rl e delta_pct numericos (regression guard)', 
         test()->markTestSkipped('Module gate bloqueia neste env.');
     }
 
-    $response->assertInertia(fn (AssertableInertia $page) => $page
+    $response->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn (AssertableInertia $r) => $r
         ->has('linhas')
         // Collection, nao array: Illuminate\Testing\Fluent\Concerns\Matching::where()
         // embrulha o valor (`is_array($actual) ? new Collection($actual) : $actual`,
@@ -324,5 +356,5 @@ it('cada linha do payload tem pct_rl e delta_pct numericos (regression guard)', 
         // de enrichment pct_rl). Erro original: "mesLabelPtBr float given".
         ->where('meta.periodo_label', fn ($v) => is_string($v) && $v !== '')
         ->where('meta.periodo_label_prev', fn ($v) => is_string($v) && $v !== '')
-    );
+    ));
 });

@@ -11,24 +11,6 @@ description: |
   - "expor legacy_raw / cliente desde X" → Bucket B na Auditoria
   - "/cliente-drawer-integrar <campo|bucket>"
 
-  <example>
-  Context: Wagner pediu pra exibir `bloqueado` (Bucket A migrado, sem UI) no drawer pra biz=4 Larissa controlar cobrança.
-  user: "cliente-drawer-integrar bloqueado"
-  assistant: "Spawn cliente-drawer-integrar — vai (1) estender validator PATCH `/cliente/{id}/classificacao` aceitar bloqueado bool, (2) adicionar ao `shapeContactResponse` + `buildClienteIndexCustomers`, (3) adicionar toggle 'Bloquear cobrança/venda' no ClassificacaoTab.tsx, (4) Pest GUARD, (5) abre PR isolado ≤200 linhas."
-  </example>
-
-  <example>
-  Context: Wagner quer integrar Bucket B completo (header `cliente desde 2003` + Auditoria mostrando legacy_raw + emails extras Delphi).
-  user: "integrar Bucket B no drawer"
-  assistant: "Spawn cliente-drawer-integrar com escopo Bucket B — vai dividir em 3 PRs incrementais: PR1 (header `cliente desde` via accessor existente Contact.php:106), PR2 (AuditoriaTab mostrando timeline migração + legacy_usuario_*), PR3 (legacy_emails_extras como chips na ContatoTab + legacy_observacoes accordion)."
-  </example>
-
-  <example>
-  Context: Bug `contato` (Nome do responsável) órfão — input no drawer sem coluna destino. Wagner pediu fix.
-  user: "fixar contato órfão drawer"
-  assistant: "Spawn cliente-drawer-integrar — analisa as 3 opções (criar coluna `contato` migration vs remover field UI vs mapear `custom_field1`), recomenda baseado em uso real (se Larissa/Daniela usam), implementa decisão Wagner aprovada."
-  </example>
-
   Não usar pra:
   - Refator visual de tab existente sem novo campo backend (use `design-arte` ou `tela-venda-arte`)
   - Bug isolado em 1 input (use Edit direto)
@@ -226,3 +208,25 @@ Spawn deste agent deve retornar ao parent:
 **Última atualização:** 2026-05-27 — criado pós-sessão Wagner de auditoria end-to-end (PATCH manuais via JS confirmaram backend OK, drawer com 2 bugs UI catalogados).
 
 **Refs:** ADR 0093, 0178, 0179, 0188, 0195, 0197 · session 2026-05-26-gap-pessoas-vs-contacts · session 2026-05-27 auditoria drawer (esta) · PRs #1763 #1767.
+
+## Exemplos de acionamento
+
+> Movidos do `description` do frontmatter em 2026-12-10 (P3 do diagnóstico do contexto de boot): a listagem de agents entra inteira em toda sessão, e os exemplos somavam ~4,7k tokens. Os gatilhos literais seguem na description.
+
+<example>
+Context: Wagner pediu pra exibir `bloqueado` (Bucket A migrado, sem UI) no drawer pra biz=4 Larissa controlar cobrança.
+user: "cliente-drawer-integrar bloqueado"
+assistant: "Spawn cliente-drawer-integrar — vai (1) estender validator PATCH `/cliente/{id}/classificacao` aceitar bloqueado bool, (2) adicionar ao `shapeContactResponse` + `buildClienteIndexCustomers`, (3) adicionar toggle 'Bloquear cobrança/venda' no ClassificacaoTab.tsx, (4) Pest GUARD, (5) abre PR isolado ≤200 linhas."
+</example>
+
+<example>
+Context: Wagner quer integrar Bucket B completo (header `cliente desde 2003` + Auditoria mostrando legacy_raw + emails extras Delphi).
+user: "integrar Bucket B no drawer"
+assistant: "Spawn cliente-drawer-integrar com escopo Bucket B — vai dividir em 3 PRs incrementais: PR1 (header `cliente desde` via accessor existente Contact.php:106), PR2 (AuditoriaTab mostrando timeline migração + legacy_usuario_*), PR3 (legacy_emails_extras como chips na ContatoTab + legacy_observacoes accordion)."
+</example>
+
+<example>
+Context: Bug `contato` (Nome do responsável) órfão — input no drawer sem coluna destino. Wagner pediu fix.
+user: "fixar contato órfão drawer"
+assistant: "Spawn cliente-drawer-integrar — analisa as 3 opções (criar coluna `contato` migration vs remover field UI vs mapear `custom_field1`), recomenda baseado em uso real (se Larissa/Daniela usam), implementa decisão Wagner aprovada."
+</example>

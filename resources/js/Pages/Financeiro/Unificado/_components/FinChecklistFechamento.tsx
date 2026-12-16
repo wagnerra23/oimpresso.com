@@ -6,7 +6,7 @@
 //
 // Storage: localStorage[oimpresso.financeiro.fechamento.{YYYY-MM}] = { stepId: when }
 // 12 passos canônicos do fechamento do mês — pode evoluir pra backend audit
-// (`fin_closing_log`) se Eliana pedir mais robustez.
+// (`fin_closing_log`) se o financeiro pedir mais robustez.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -19,16 +19,16 @@ interface FechamentoStep {
 
 const STEPS: FechamentoStep[] = [
   // Reconcile (4)
-  { id: 'extrato-inter', group: 'reconcile', label: 'Bater extrato Inter com lançamentos',  hint: 'Conciliação OFX · diferenças >R$ [redacted Tier 0] anotar' },
+  { id: 'extrato-inter', group: 'reconcile', label: 'Conferir o extrato do banco com os lançamentos', hint: 'Anote qualquer diferença encontrada' },
   { id: 'caixa-fisico',  group: 'reconcile', label: 'Conferir caixa físico do balcão',       hint: 'Sangria + suprimento = saldo contábil' },
-  { id: 'boletos-pagos', group: 'reconcile', label: 'Marcar boletos pagos sem match',         hint: 'Confirmar manual em Conciliação' },
-  { id: 'pix-conta-pj',  group: 'reconcile', label: 'Lançar PIX recebidos na conta PJ',       hint: 'PIX direto PF = aporte sócio' },
+  { id: 'boletos-pagos', group: 'reconcile', label: 'Registrar boletos pagos que ficaram em aberto', hint: 'Use Recebi no título' },
+  { id: 'pix-conta-pj',  group: 'reconcile', label: 'Lançar os Pix recebidos na conta da empresa', hint: 'Pix em conta pessoal não aparece no extrato da empresa' },
 
   // Review (4)
-  { id: 'anomaly-fix',     group: 'review', label: 'Revisar anomalias destacadas pela IA',     hint: 'Outliers >25% vs média histórica' },
+  { id: 'anomaly-fix',     group: 'review', label: 'Revisar valores fora do comum',            hint: 'Lançamentos muito acima ou abaixo do habitual' },
   { id: 'inadimplencia',   group: 'review', label: 'Atualizar status inadimplentes',           hint: 'Mover atrasados >30d pra cobrança' },
   { id: 'categorize-novo', group: 'review', label: 'Categorizar lançamentos sem classificação', hint: 'Sem categoria → distorce DRE' },
-  { id: 'wagner-conferir', group: 'review', label: 'Wagner confere lançamentos > R$ [redacted Tier 0]k',       hint: 'Toggle Conferido em cada um' },
+  { id: 'wagner-conferir', group: 'review', label: 'Conferir os lançamentos de valor alto',     hint: 'Marque Conferido em cada um' },
 
   // Export (2)
   { id: 'dre-export',  group: 'export', label: 'Exportar DRE pra contador', hint: 'PDF + Excel · enviar até dia 5' },
@@ -171,7 +171,7 @@ export function FinChecklistFechamento({ periodLabel, open, onClose }: FinCheckl
         </div>
 
         <footer className="fin-checklist-f">
-          <small>Progresso salvo localmente · {pct === 100 ? 'Mês fechado! 🎯' : `${total - doneCount} passo${total - doneCount === 1 ? '' : 's'} pendente${total - doneCount === 1 ? '' : 's'}`}</small>
+          <small>Progresso salvo neste navegador · {pct === 100 ? 'Mês fechado! 🎯' : `${total - doneCount} passo${total - doneCount === 1 ? '' : 's'} pendente${total - doneCount === 1 ? '' : 's'}`}</small>
         </footer>
       </div>
     </>

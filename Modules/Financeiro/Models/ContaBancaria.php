@@ -74,11 +74,6 @@ class ContaBancaria extends Model
         return $this->hasMany(TituloBaixa::class, 'conta_bancaria_id');
     }
 
-    public function boletoRemessas(): HasMany
-    {
-        return $this->hasMany(BoletoRemessa::class, 'conta_bancaria_id');
-    }
-
     /**
      * Conta "padrão" para emitir cobrança: a primeira conta do business (menor id) que tem
      * credencial de gateway ligada. Não existe coluna de padrão — esta é a regra que a emissão
@@ -93,6 +88,30 @@ class ContaBancaria extends Model
             ->whereNotNull('payment_gateway_credential_id')
             ->orderBy('id')
             ->first();
+    }
+
+    /**
+     * Conta que emite o boleto de um título, em qualquer banco (2026-12-09).
+     *
+     * Antes o "Gerar boleto" e a reemissão buscavam só conta do Banco Inter (`banco_codigo = 077`),
+     * e uma empresa com Banco do Brasil (driver `bb_api`/`bb_cnab`) recebia "sem conta Inter". Agora:
+     *   1. a primeira conta ativa para boleto (menor id) que tem credencial de gateway ligada;
+     *   2. sem nenhuma ligada, a primeira conta ativa para boleto — o `PaymentGatewayService::for()`
+     *      devolve a mensagem de credencial ausente, como antes.
+     * O banco e o driver saem da credencial da conta, nunca de um código fixo.
+     * business_id explícito: roda também sem sessão (serviço de reemissão).
+     */
+    public static function paraBoleto(int $businessId): ?self
+    {
+        $contas = static::query()
+            // SUPERADMIN: só o escopo de sessão sai; o business_id explícito filtra (Tier 0).
+            ->withoutGlobalScope(\Modules\Financeiro\Models\Concerns\BusinessScopeImpl::class)
+            ->where('business_id', $businessId)
+            ->where('ativo_para_boleto', true)
+            ->orderBy('id')
+            ->get();
+
+        return $contas->first(fn (self $c) => $c->credencialGateway() !== null) ?? $contas->first();
     }
 
     /**

@@ -1,6 +1,10 @@
 // Relatório Lucro por OS (grupo Gráfica · US-REL-003) · charter/casos ao lado.
 // Não calcula valor: linhas, total da página e total do período vêm do RelatorioLucroPorOsController (serviço
 // LucroPorOs, que reusa o PrevistoRealizadoDaOrdem e o CustoRealService), 25 por página no servidor.
+// Garantia e Abatido (G-6, devolução onda 5): custo das OS de retrabalho em garantia e abatimento da devolução
+// na linha da venda; o lucro e a margem já chegam descontados deles.
+// Onda E (2026-12-14): a OS aparece com o número do Quadro e da Ficha ("OP 57", UC-LOS-06) e o total do período que não
+// carrega vira aviso com "Tentar de novo" em vez de skeleton eterno (UC-LOS-07).
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
@@ -8,6 +12,9 @@ import { PageHeader } from '@/Components/PageHeader';
 import KpiCard from '@/Components/shared/KpiCard';
 import KpiGrid from '@/Components/shared/KpiGrid';
 import { Skeleton } from '@/Components/ui/skeleton';
+import { Alert, AlertDescription } from '@/Components/ui/alert';
+import { Button } from '@/Components/ui/button';
+import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
@@ -18,12 +25,14 @@ import { Paginacao, type PaginacaoInfo } from '@/Pages/Relatorios/_shared/Pagina
 type Opcao = { id: number; nome: string };
 type Filtros = { location_id: string; contact_id: string; stage_id: string; start_date: string; end_date: string };
 type CampoSelect = 'location_id' | 'contact_id' | 'stage_id';
-type Valor = 'receita' | 'material' | 'maquina' | 'pessoa' | 'instalacao' | 'custo' | 'lucro';
+type Valor = 'receita' | 'material' | 'maquina' | 'pessoa' | 'instalacao' | 'custo' | 'garantia' | 'abatido' | 'lucro';
 type Linha = Record<Valor, string> & {
   id: number; venda: string | null; cliente: string; vendido_em: string; pronta_em: string | null;
-  etapa: string; status: string; margem_pct: string | null; confere: boolean;
+  etapa: string; status: string; margem_pct: string | null; margem_sem_garantia_pct: string | null; confere: boolean;
 };
-type TotalPeriodo = { os: number; receita: string; custo: string; lucro: string; margem_pct: string | null };
+type TotalPeriodo = {
+  os: number; receita: string; custo: string; garantia: string; abatido: string; lucro: string; margem_pct: string | null;
+};
 type Props = {
   linhas: Linha[];
   total_pagina: Record<Valor, string>;
@@ -45,6 +54,8 @@ const VALORES: { k: Valor; rotulo: string }[] = [
   { k: 'pessoa', rotulo: 'Hora de pessoa' },
   { k: 'instalacao', rotulo: 'Instalação' },
   { k: 'custo', rotulo: 'Custo' },
+  { k: 'garantia', rotulo: 'Garantia' },
+  { k: 'abatido', rotulo: 'Abatido' },
   { k: 'lucro', rotulo: 'Lucro' },
 ];
 const TH = 'px-[10px] py-[7px] font-semibold';
@@ -58,6 +69,7 @@ function data(v: string | null) {
 }
 
 function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtros, clientes, locais, etapas, moeda }: Props) {
+  const { falhou, tentarDeNovo } = useFalhaDoDeferido('total_periodo', total_periodo === undefined); // UC-LOS-07
   const dinheiro = (v: string) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const pct = (v: string | null) => (v === null ? '—' : `${formatDecimalPtBR(Number(v), 2)}%`);
 
@@ -84,7 +96,7 @@ function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtr
   return (
     <>
       <div data-contract="header">
-        <PageHeader title="Lucro por OS" subtitle="Receita menos material, hora de máquina, hora de pessoa e instalação, OS por OS" />
+        <PageHeader title="Lucro por OS" subtitle="Receita menos material, hora de máquina, hora de pessoa, instalação, garantia e abatimento, OS por OS" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
@@ -96,12 +108,19 @@ function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtr
           <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
         </Inline>
 
-        <Deferred data="total_periodo" fallback={<Skeleton className="h-24 w-full" />}>
+        <Deferred data="total_periodo" fallback={falhou ? (
+          <Alert variant="destructive" data-contract="total-periodo-erro">
+            <AlertDescription><Inline gap={3} wrap>Não foi possível somar o período. A tabela abaixo segue valendo.
+              <Button size="sm" variant="outline" onClick={tentarDeNovo}>Tentar de novo</Button></Inline></AlertDescription>
+          </Alert>
+        ) : <Skeleton className="h-24 w-full" />}>
           {total_periodo ? (
-            <KpiGrid cols={4} data-contract="total-periodo">
+            <KpiGrid cols={5} data-contract="total-periodo">
               <KpiCard label="Receita das OS" value={dinheiro(total_periodo.receita)} tone="info"
                 description={`${total_periodo.os} OS no período`} />
               <KpiCard label="Custo total" value={dinheiro(total_periodo.custo)} tone="warning" />
+              <KpiCard label="Garantia" value={dinheiro(total_periodo.garantia)} tone="danger"
+                description={`Abatido na devolução: ${dinheiro(total_periodo.abatido)}`} />
               <KpiCard label="Lucro" value={dinheiro(total_periodo.lucro)} tone="success" />
               <KpiCard label="Margem média" value={pct(total_periodo.margem_pct)} tone="info" />
             </KpiGrid>
@@ -124,10 +143,10 @@ function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtr
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={13} className="px-4 py-6 text-center text-muted-foreground">Nenhuma OS no período.</td></tr>
+                <tr><td colSpan={15} className="px-4 py-6 text-center text-muted-foreground">Nenhuma OS no período.</td></tr>
               ) : linhas.map(l => (
                 <tr key={l.id} className="border-t" data-testid={`los-linha-${l.id}`}>
-                  <td className={`${TD} font-mono text-xs`}><a className="underline-offset-2 hover:underline" href={`/producao/ordens/${l.id}`}>{l.id}</a></td>
+                  <td className={`${TD} font-mono text-xs`}><a className="underline-offset-2 hover:underline" href={`/producao/ordens/${l.id}`}>OP {l.id}</a></td>
                   <td className={`${TD} font-mono text-xs`}>{l.venda ?? ''}</td>
                   <td className={TD}>{l.cliente}</td>
                   <td className={TD}>
@@ -136,7 +155,8 @@ function LucroPorOsIndex({ linhas, total_pagina, total_periodo, paginacao, filtr
                   </td>
                   <td className={`${TD} whitespace-nowrap`}>{data(l.pronta_em)}</td>
                   {VALORES.map(v => <td key={v.k} className={NUM}>{dinheiro(l[v.k])}</td>)}
-                  <td className={NUM}>
+                  <td className={NUM}
+                    title={l.margem_sem_garantia_pct !== l.margem_pct ? `Sem garantia e abatimento: ${pct(l.margem_sem_garantia_pct)}` : undefined}>
                     {pct(l.margem_pct)}
                     {!l.confere && <span className="ml-1 text-[11px] text-destructive" title="As colunas recalculadas hoje não somam o custo congelado na conclusão da OS.">não confere</span>}
                   </td>

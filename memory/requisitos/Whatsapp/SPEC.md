@@ -2215,3 +2215,48 @@ Conversa de Instagram Direct, Messenger e e-mail entra na Caixa Unificada que j�
 7. *(fatia 4)* Chip do canal Instagram aparece ativo na Caixa (hoje o catálogo usa `instagram_dm`, que não casa com `Channel::TYPE_INSTAGRAM`).
 
 **Depende do [W]:** app da Meta com `instagram_manage_messages` + `pages_messaging` aprovados em App Review, e a caixa de e-mail (host, usuário, senha) — sem isso as flags ficam desligadas.
+
+### US-WA-330 · Transcrição de áudio por canal de atendimento, com uso para cobrança
+
+**Implementado em:** `Modules/Whatsapp/Jobs/TranscribeAudioJob.php` · `Modules/Whatsapp/Http/Controllers/Admin/ChannelsController.php` · `Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/TranscricaoAudioCard.tsx`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php`
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> origem: decisão [W] 2026-12-11 — "preciso por canal de atendimento. Cada cliente vai pagar pelo uso" e "não misture os módulos"
+
+Quem decide se o áudio recebido vira texto é o canal de atendimento da conversa, não a empresa. A trava por
+empresa de saúde (PR C1, ADR 0476) lia o pacote inteiro: a WR2 tem o Fisio só para testar e treinar a equipe e
+ficou sem transcrição desde 03/12. Medido em produção em 11/12: 1.049 áudios em 30 dias, zero transcritos.
+
+**Critérios de aceite:**
+1. Canal nasce com a transcrição desligada. Em Configuração do canal, "Transcrever áudios" liga e desliga
+   (`PATCH /atendimento/canais/{id}/transcricao`, permissão `whatsapp.settings.manage`); ligar pede confirmação
+   avisando que o áudio vai ao provedor e que o uso é cobrado. Grava quem mudou e quando.
+2. Áudio de conversa de canal ligado é transcrito; de canal desligado, não (nem despacha, nem transcreve job antigo).
+   O pacote da empresa (Fisio ou outro módulo de saúde) não interfere.
+3. Cada áudio transcrito grava um registro de uso (empresa, canal, mensagem, segundos); retry do job não conta duas vezes.
+4. A tela do canal mostra o uso do mês: áudios e minutos. O preço por minuto é decisão do [W] e não mora no git.
+5. Canal de outra empresa → 404 (Tier 0, ADR 0093).
+
+
+### US-WA-331 · Saída padrão do canal, marcada na criação e na edição
+
+**Implementado em:** `Modules/Whatsapp/Http/Controllers/Admin/ChannelsController.php` · `Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/_components/SaidaPadraoCard.tsx` · `Modules/Whatsapp/Resources/js/Pages/Atendimento/Channels/Index.tsx`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php`
+
+> owner: — · priority: p1 · estimate: 2h · type: story
+> origem: decisão [W] 2026-12-15 — opção 1, "consertar a tela"
+
+O aviso da Jana ao dono e os convites saem pelo canal com `handles_outbound_default`. Nenhuma tela marcava
+esse campo: o formulário de canal novo não o enviava e não havia edição. Sem ele, o aviso ao dono da empresa 1
+não achava por onde sair.
+
+**Critérios de aceite:**
+1. No cadastro do canal, a opção "Saída padrão" vem marcada quando a empresa ainda não tem nenhuma; sem a
+   opção enviada, o canal nasce padrão se a empresa não tiver outro.
+2. Na Configuração do canal, "Saída padrão" liga e desliga (`PATCH /atendimento/canais/{id}/saida-padrao`,
+   permissão `whatsapp.settings.manage`).
+3. Só um canal por empresa é saída padrão: marcar um desmarca os outros da mesma empresa.
+4. Canal de outra empresa → 404, e nada muda nela (Tier 0, ADR 0093).

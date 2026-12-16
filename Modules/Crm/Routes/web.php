@@ -25,6 +25,9 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     Route::get('commissions', [Modules\Crm\Http\Controllers\ContactLoginController::class, 'commissions']);
     Route::get('all-contacts-login', [Modules\Crm\Http\Controllers\ContactLoginController::class, 'allContactsLoginList']);
     Route::resource('contact-login', 'Modules\Crm\Http\Controllers\ContactLoginController')->except(['show']);
+    // Onda F-backend (2026-12-14): gaveta de edição do login na tela React (UC-CRMLOG-07).
+    Route::get('contact-login/{id}/dados', [Modules\Crm\Http\Controllers\ContactLoginController::class, 'dados'])->whereNumber('id')->name('crm.logins.dados');
+    Route::patch('contact-login/{id}/dados', [Modules\Crm\Http\Controllers\ContactLoginController::class, 'salvarDados'])->whereNumber('id')->name('crm.logins.salvar');
     // Aba Garantia de Acompanhamentos (US-CRM-094, fatia 3); 404 com CRM_GARANTIA_SLA_ENABLED desligada.
     Route::post('follow-ups/garantia', [Modules\Crm\Http\Controllers\ScheduleController::class, 'abrirGarantia']);
     Route::resource('follow-ups', 'Modules\Crm\Http\Controllers\ScheduleController')->except(['show']);
@@ -56,6 +59,9 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     // Wave 15 D8 Security — throttle 20/min em send-notification (envia massa email/SMS — anti-abuso/spam).
     Route::middleware('throttle:20,1')
         ->get('{id}/send-campaign-notification', [Modules\Crm\Http\Controllers\CampaignController::class, 'sendNotification']);
+    // Onda F-backend: enviar pela tela React é POST (o GET acima segue só para a Blade). Mesmo throttle.
+    Route::middleware('throttle:20,1')
+        ->post('campaigns/{id}/enviar', [Modules\Crm\Http\Controllers\CampaignController::class, 'enviar'])->whereNumber('id')->name('crm.campanhas.enviar');
     Route::resource('campaigns', 'Modules\Crm\Http\Controllers\CampaignController');
     Route::get('dashboard', [Modules\Crm\Http\Controllers\CrmDashboardController::class, 'index']);
 
@@ -84,6 +90,16 @@ Route::middleware('web', 'authh', 'auth', 'SetSessionData', 'language', 'timezon
     Route::get('b2b-marketplace', [Modules\Crm\Http\Controllers\CrmMarketplaceController::class, 'index']);
     Route::post('save-marketplace', [Modules\Crm\Http\Controllers\CrmMarketplaceController::class, 'save']);
     Route::get('import-leads', [Modules\Crm\Http\Controllers\CrmMarketplaceController::class, 'importLeads']);
+    // Onda F-backend: a tela React importa por POST (mudança de estado não vai por GET); o GET fica para a Blade.
+    Route::middleware('throttle:10,1')
+        ->post('import-leads', [Modules\Crm\Http\Controllers\CrmMarketplaceController::class, 'importLeads'])->name('crm.marketplace.importar');
+    // Onda F-backend: trocar o status do pedido de cliente na própria lista (UC-CRMPED-07).
+    Route::patch('order-request/{id}/status', [Modules\Crm\Http\Controllers\OrderRequestController::class, 'mudarStatus'])->whereNumber('id')->name('crm.pedidos.status');
+    // Onda F-backend: gaveta do modelo de proposta e reenvio de proposta (UC-CRMMOD-07 · UC-CRMPRO-09).
+    Route::get('proposal-template/dados', [Modules\Crm\Http\Controllers\ProposalTemplateController::class, 'dados'])->name('crm.modelo.dados');
+    Route::patch('proposal-template/dados', [Modules\Crm\Http\Controllers\ProposalTemplateController::class, 'salvarDados'])->name('crm.modelo.salvar');
+    Route::middleware('throttle:30,1')
+        ->post('proposals/{id}/reenviar', [Modules\Crm\Http\Controllers\ProposalController::class, 'reenviar'])->whereNumber('id')->name('crm.propostas.reenviar');
 });
 
 // ADR 0179 Wave C-BE -- Cliente drawer cadastro autosave + lookups BR.

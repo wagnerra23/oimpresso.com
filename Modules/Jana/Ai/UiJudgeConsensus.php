@@ -33,13 +33,13 @@ namespace Modules\Jana\Ai;
  *    9 derruba a confiança geral, mesmo que as outras concordem).
  *  - abstém = N>=2 E confiança geral < limiar (Wagner calibra o limiar).
  *
- * Pré-req de diversidade: o PrUiJudgeAgent declara #[Temperature(0.7)] — sem isso
- * as N amostras seriam idênticas (greedy) e a confiança seria FALSA (sempre 1.0).
- *
- * NÃO troca de modelo: roda no gpt-4o-mini atual (decisão Wagner 2026-06-23). O
+ * Pré-req de diversidade: as N amostras do PrUiJudgeAgent precisam variar —
+ * idênticas (greedy), a confiança seria FALSA (sempre 1.0). No gpt-6-luna a
+ * variância vem do próprio modelo, que recusa `temperature` (400); o atributo
+ * #[Temperature] saiu em 2026-12-15 (ver o docblock do agente). O
  * golden-visual (comparar screenshot vs ouro) é peça separada que entra depois.
  *
- * @see Modules/Jana/Ai/Agents/PrUiJudgeAgent.php (o juiz · #[Temperature])
+ * @see Modules/Jana/Ai/Agents/PrUiJudgeAgent.php (o juiz)
  * @see Modules/Jana/Ai/UiDeterministicScorer.php (SEMANTIC_DIMENSIONS · as 6 det.)
  * @see memory/sessions/2026-06-23-arte-validacao-L3-humano-judge.md (§3b/§3d)
  */

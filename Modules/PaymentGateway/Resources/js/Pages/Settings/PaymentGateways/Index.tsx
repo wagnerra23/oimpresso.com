@@ -19,7 +19,11 @@ import {
   Plus, Shield, ArrowLeft, RefreshCw, Settings, MoreHorizontal,
   AlertCircle, Webhook, Receipt,
 } from 'lucide-react';
-import { Btn, KpiCard, PageHeader } from '@/Pages/Financeiro/Cobranca/_components/atoms';
+import { toast } from 'sonner';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
+import { Btn, KpiCard, PageHeader } from './_components/atoms-settings';
 import { DriverChip, HealthBadge, Toggle } from './_components/atoms-settings';
 import DrawerGateway from './_components/DrawerGateway';
 import SheetNovoGateway from './_components/SheetNovoGateway';
@@ -48,6 +52,19 @@ interface Props {
 
 const KPI_FALLBACK: SettingsKpis = { ativos: 0, total: 0, fail: 0, cobs_hoje: 0 };
 
+type DrawerTab = 'identificacao' | 'credenciais' | 'webhook' | 'health' | 'historico';
+
+interface HealthResult {
+  credential_id: number;
+  status: string;
+  latency_ms: number | null;
+  message: string | null;
+}
+
+const STATUS_TXT: Record<string, string> = { degraded: 'conexão lenta ou instável', down: 'banco não respondeu' };
+
+const csrf = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content || '';
+
 function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAtivo }: Props) {
   // Hotfix Inertia::defer first paint — props deferred chegam undefined.
   gateways = gateways ?? [];
@@ -55,7 +72,10 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
   kpis = kpis ?? KPI_FALLBACK;
   nfeCertificadoAtivo = nfeCertificadoAtivo ?? null;
   const [drawer, setDrawer] = useState<SettingsGateway | null>(null);
+  const [drawerTab, setDrawerTab] = useState<DrawerTab>('identificacao');
+  const [testando, setTestando] = useState<number | 'todos' | null>(null);
   const [novoOpen, setNovoOpen] = useState(false);
+  const [novoDriver, setNovoDriver] = useState<GatewayKey | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<{ gateway: SettingsGateway; newValue: boolean } | null>(null);
   const [cheatOpen, setCheatOpen] = useState(false);
   const [focusIdx, setFocusIdx] = useState(-1);
@@ -91,7 +111,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
       else if (e.key === 'Enter' && focusIdx >= 0) {
         e.preventDefault();
         const g = gatewaysFiltered[focusIdx];
-        if (g) setDrawer(g);
+        if (g) { setDrawerTab('identificacao'); setDrawer(g); }
       }
     };
     document.addEventListener('keydown', onKey);
@@ -102,6 +122,43 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
 
   const handleToggle = (g: SettingsGateway, newValue: boolean) => {
     setConfirmToggle({ gateway: g, newValue });
+  };
+
+  const abrirDrawer = (g: SettingsGateway, tab: DrawerTab = 'identificacao') => {
+    setDrawerTab(tab);
+    setDrawer(g);
+  };
+
+  const testar = async (g: SettingsGateway | null) => {
+    if (testando !== null) return;
+    setTestando(g ? g.id : 'todos');
+    const url = g ? `/settings/payment-gateways/${g.id}/health-check` : '/settings/payment-gateways/health-check';
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf(), 'Accept': 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      const lista: HealthResult[] = g ? [data] : (data.results ?? []);
+      if (lista.length === 0) {
+        toast.info('Nenhum gateway ativo para testar.');
+      } else {
+        const falhas = lista.filter(r => r.status !== 'ok');
+        const [f0] = falhas;
+        if (!f0) {
+          toast.success(g ? `${g.nome}: conexão OK` : `${lista.length} ${lista.length === 1 ? 'gateway respondeu' : 'gateways responderam'} OK`);
+        } else {
+          const nomeDe = (id: number) => gateways.find(x => x.id === id)?.nome ?? `#${id}`;
+          toast.error(
+            falhas.length === 1 ? `${nomeDe(f0.credential_id)}: ${STATUS_TXT[f0.status] ?? f0.status}` : `${falhas.length} de ${lista.length} gateways com problema`,
+            { description: falhas.map(f => f.message ? `${nomeDe(f.credential_id)}: ${f.message}` : null).filter(Boolean).join(' · ') || 'Abra o gateway e veja a aba Health.' },
+          );
+        }
+      }
+      router.reload({ only: ['gateways', 'kpis'] });
+    } catch {
+      toast.error('Não foi possível testar agora.', { description: 'Confira a internet e tente de novo.' });
+    } finally {
+      setTestando(null);
+    }
   };
 
   const doToggle = (g: SettingsGateway) => {
@@ -123,8 +180,9 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
           <Btn variant="ghost" onClick={() => router.visit('/financeiro/cobranca')} title="Voltar pra Cobrança">
             <ArrowLeft className="h-3 w-3" />Voltar
           </Btn>
-          <Btn variant="outline" onClick={() => fetch('/settings/payment-gateways/health-check', { method: 'POST', headers: { 'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content || '' } }).then(() => router.reload({ only: ['gateways'] }))}>
-            <Shield className="h-3 w-3" />Testar todos
+          <Btn variant="outline" onClick={() => testar(null)} disabled={testando !== null} aria-busy={testando === 'todos'}>
+            {testando === 'todos' ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Shield className="h-3 w-3" />}
+            {testando === 'todos' ? 'Testando…' : 'Testar todos'}
           </Btn>
           <Btn variant="primary" onClick={() => setNovoOpen(true)}>
             <Plus className="h-3 w-3" />Novo gateway
@@ -142,10 +200,10 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
             icon={<Shield className="h-3 w-3" />}
           />
           <KpiCard
-            tone={kpis.fail > 0 ? 'rose' : 'emerald'}
+            tone={kpis.total === 0 ? undefined : kpis.fail > 0 ? 'rose' : 'emerald'}
             label="Health check"
-            value={kpis.fail > 0 ? `${kpis.fail} fail` : '100% OK'}
-            sub={kpis.fail > 0 ? 'ver detalhes no drawer' : 'todos drivers respondendo'}
+            value={kpis.total === 0 ? '—' : kpis.fail > 0 ? `${kpis.fail} fail` : '100% OK'}
+            sub={kpis.total === 0 ? 'nenhum gateway para testar ainda' : kpis.fail > 0 ? 'ver detalhes no drawer' : 'todos drivers respondendo'}
             icon={<Webhook className="h-3 w-3" />}
           />
           <button onClick={() => router.visit('/financeiro/cobranca')} className="text-left appearance-none p-0 m-0 bg-transparent border-0" title="Abrir Financeiro · Cobrança">
@@ -162,9 +220,9 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
       {/* Aviso warn */}
       {hasWarn && (
         <div className="px-6 pt-3">
-          <div className="bg-amber-50 border border-amber-200 rounded-md p-3 flex items-start gap-3 text-[11.5px]">
+          <div className="bg-[var(--warn-soft)] border border-[var(--warn)]/30 rounded-md p-3 flex items-start gap-3 text-[11.5px]">
             <AlertCircle className="h-4 w-4 text-warning-fg mt-0.5" />
-            <div className="flex-1 text-amber-900">
+            <div className="flex-1 text-[var(--warn)]">
               <strong>Credencial(is) precisam de atenção</strong> — verifique no drawer de cada gateway abaixo (warn label).
             </div>
           </div>
@@ -190,7 +248,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
                   <th className="px-2 py-2 text-left font-medium w-[200px]">Conta destino</th>
                   <th className="px-2 py-2 text-left font-medium w-[140px]">Health</th>
                   <th className="px-2 py-2 text-left font-medium w-[100px]">Ativo</th>
-                  <th className="pl-2 pr-5 py-2 text-right font-medium w-[100px]"></th>
+                  <th className="pl-2 pr-5 py-2 text-right font-medium w-[100px]"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -210,14 +268,14 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
                   const acct = accounts.find(a => a.id === g.account_id);
                   const isFocus = idx === focusIdx;
                   return (
-                    <tr key={g.id} onClick={() => setDrawer(g)} className={cn(
+                    <tr key={g.id} onClick={() => abrirDrawer(g)} className={cn(
                       'border-b border-stone-100 hover:bg-stone-50/60 cursor-pointer',
                       isFocus && 'bg-primary/5 ring-1 ring-inset ring-primary/30',
                     )}>
                       <td className="pl-5 pr-2 py-2.5">
                         <div className="font-medium text-stone-900">{g.nome}</div>
                         {g.warn && (
-                          <div className="text-[10.5px] text-amber-700 mt-0.5 flex items-center gap-1">
+                          <div className="text-[10.5px] text-[var(--warn)] mt-0.5 flex items-center gap-1">
                             <AlertCircle className="h-2.5 w-2.5" />{g.warn}
                           </div>
                         )}
@@ -242,12 +300,38 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
                         </div>
                       </td>
                       <td className="px-2 py-2.5">
-                        <Toggle on={g.ativo} onConfirm={(newVal) => handleToggle(g, newVal)} />
+                        <Toggle on={g.ativo} label={`${g.nome} ativo`} onConfirm={(newVal) => handleToggle(g, newVal)} />
                       </td>
                       <td className="pl-2 pr-5 py-2.5 text-right" onClick={e => e.stopPropagation()}>
-                        <button title="Rodar health check" className="pg-action-btn" aria-label="Testar conexão"><RefreshCw className="h-3 w-3" /></button>
-                        <button title="Configurar" className="pg-action-btn" aria-label="Configurar" onClick={() => setDrawer(g)}><Settings className="h-3 w-3" /></button>
-                        <button title="Mais ações" className="pg-action-btn" aria-label="Mais"><MoreHorizontal className="h-3 w-3" /></button>
+                        <button
+                          type="button"
+                          title="Rodar health check"
+                          className="pg-action-btn"
+                          aria-label={`Testar a conexão do ${g.nome}`}
+                          aria-busy={testando === g.id}
+                          disabled={testando !== null}
+                          onClick={() => testar(g)}
+                        >
+                          <RefreshCw className={cn('h-3 w-3', testando === g.id && 'animate-spin')} />
+                        </button>
+                        <button type="button" title={`Configurar ${g.nome}`} className="pg-action-btn" aria-label={`Configurar ${g.nome}`} onClick={() => abrirDrawer(g)}><Settings className="h-3 w-3" /></button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button type="button" title="Mais ações" className="pg-action-btn" aria-label={`Mais ações do ${g.nome}`}><MoreHorizontal className="h-3 w-3" /></button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="min-w-52">
+                            <DropdownMenuItem onSelect={() => abrirDrawer(g, 'webhook')}>Avisos de pagamento recebidos</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => abrirDrawer(g, 'health')}>Saúde da conexão</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => abrirDrawer(g, 'historico')}>Histórico de alterações</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant={g.ativo ? 'destructive' : 'default'}
+                              onSelect={() => handleToggle(g, !g.ativo)}
+                            >
+                              {g.ativo ? 'Desativar gateway' : 'Ativar gateway'}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   );
@@ -265,15 +349,15 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
             </div>
             <div className="grid grid-cols-5 gap-3">
               {availableDrivers.map(d => (
-                <button key={d.key} onClick={() => setNovoOpen(true)} className={cn(
+                <button key={d.key} onClick={() => { setNovoDriver(d.key as GatewayKey); setNovoOpen(true); }} className={cn(
                   'text-left bg-white border rounded-md p-3 transition',
-                  d.deprecated ? 'border-amber-200 opacity-70' : 'border-stone-200 hover:shadow-sm hover:border-stone-400 cursor-pointer',
+                  d.deprecated ? 'border-[var(--warn)]/30 opacity-70' : 'border-stone-200 hover:shadow-sm hover:border-[var(--text-mute)] cursor-pointer',
                 )}>
                   <div className="flex items-start gap-2">
                     <span className={cn('w-7 h-7 rounded-sm grid place-items-center text-white text-[12px] font-bold', d.dot)}>{d.sigla}</span>
                     <div className="flex-1 min-w-0">
                       <div className="text-[12.5px] font-semibold truncate">{d.nome}</div>
-                      {d.deprecated && <div className="text-[9.5px] uppercase tracking-widest font-bold text-amber-700">deprecated</div>}
+                      {d.deprecated && <div className="text-[9.5px] uppercase tracking-widest font-bold text-[var(--warn)]">deprecated</div>}
                     </div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
@@ -293,12 +377,13 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
         )}
       </div>
 
-      {drawer && <DrawerGateway gateway={drawer} accounts={accounts} onClose={() => setDrawer(null)} onToggle={(newVal) => handleToggle(drawer, newVal)} />}
+      {drawer && <DrawerGateway key={`${drawer.id}-${drawerTab}`} gateway={drawer} initialTab={drawerTab} accounts={accounts} onClose={() => setDrawer(null)} onToggle={(newVal) => handleToggle(drawer, newVal)} />}
       {novoOpen && (
         <SheetNovoGateway
           accounts={accounts}
           nfeCertificadoAtivo={nfeCertificadoAtivo}
-          onClose={() => setNovoOpen(false)}
+          initialDriver={novoDriver}
+          onClose={() => { setNovoOpen(false); setNovoDriver(null); }}
         />
       )}
       {confirmToggle && (

@@ -34,7 +34,7 @@ vem do protótipo `prototipo-ui/cowork/Wagner/sidebar.jsx`, soberano no eixo FOR
 | Região | Âncora | O que carrega |
 |---|---|---|
 | Modos | `sb-modos` (no `aside.sb`, AppShellV2) | `expanded` · `rail` · `hidden` |
-| Topo | `sb-topo` | seletor de empresa + atalhos de topo (IA, Visão geral, Atendimento) |
+| Topo | `sb-topo` | seletor de empresa + atalhos de topo (Jana, Visão geral, Atendimento) |
 | Corpo | `sb-corpo` | grupos → itens single-link → sub-telas (ghosts) do item ativo |
 | Alças | `sb-alcas` | recolher/expandir + "Mostrar sidebar" no modo oculto |
 | Rodapé | `sb-rodape` | menu da conta (perfil, presença, aparência, modo de trabalho, Buscar tela, atalhos, sair) |

@@ -90,7 +90,7 @@ it('UC-MEDP-14 · o médico da equipe pede exames só do kit; o pedido se assina
 
     $d = Documento::query()->where('paciente_id', $this->pac->id)->sole();
     expect($d->tipo)->toBe('exames')->and((int) $d->business_id)->toBe($this->b98)
-        ->and($d->conteudo['exames'])->toBe([['codigo' => 'tsh', 'nome' => 'TSH'], ['codigo' => 'vitamina_d', 'nome' => '25-OH vitamina D']])
+        ->and(medDocChaves($d->conteudo['exames']))->toBe(medDocChaves([['codigo' => 'tsh', 'nome' => 'TSH'], ['codigo' => 'vitamina_d', 'nome' => '25-OH vitamina D']]))
         ->and($d->conteudo['indicacao'])->toBe('Diagnóstico diferencial.');
     expect(fn () => $d->update(['tipo' => 'laudo']))->toThrow(LogicException::class);
 
@@ -134,10 +134,27 @@ it('UC-MEDP-15 · o encaminhamento interno só vai a profissional ativo da equip
     $this->from($this->url)->post("{$this->url}/documentos/encaminhamento", ['membro_id' => $this->membroFisio->id, 'motivo' => 'Programa de exercício graduado.'])->assertSessionHasNoErrors();
     $d = Documento::query()->where('paciente_id', $this->pac->id)->sole();
     expect($d->tipo)->toBe('encaminhamento')
-        ->and($d->conteudo['para'])->toBe(['membro_id' => (int) $this->membroFisio->id, 'papel' => 'fisioterapeuta', 'conselho' => 'CREFITO'])
+        ->and(medDocChaves($d->conteudo['para']))->toBe(medDocChaves(['membro_id' => (int) $this->membroFisio->id, 'papel' => 'fisioterapeuta', 'conselho' => 'CREFITO']))
         ->and($d->conteudo['motivo'])->toBe('Programa de exercício graduado.');
     expect(Acesso::query()->where('plano_id', $this->plano->id)->where('acao', 'documento_emitido')->count())->toBe(1);
 
     medDocComo($this, $this->u99);
     $this->post("{$this->url}/documentos/encaminhamento", ['membro_id' => $this->membroFisio->id, 'motivo' => 'x'])->assertNotFound();
 });
+
+/**
+ * A coluna `conteudo` é JSON no MySQL, que regrava as chaves em ordem própria (tamanho, depois
+ * binário). A ordem das chaves não é contrato; o conteúdo e o tipo de cada valor são: ordena as
+ * chaves dos dois lados (recursivo) e segue comparando com toBe.
+ */
+function medDocChaves(mixed $v): mixed
+{
+    if (! is_array($v)) {
+        return $v;
+    }
+    if (! array_is_list($v)) {
+        ksort($v);
+    }
+
+    return array_map('medDocChaves', $v);
+}

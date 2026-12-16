@@ -164,14 +164,15 @@ class PostosController extends Controller
 
     private function postos(int $biz): array
     {
-        $motivos = Motivo::query()->where('ativo', true)->orderBy('ordem')->get(['posto_id', 'tipo', 'nome'])->groupBy('posto_id');
+        // Onda E: a empresa explícita em cada consulta (o escopo global também filtra; ADR 0093 pede as duas).
+        $motivos = Motivo::query()->where('business_id', $biz)->where('ativo', true)->orderBy('ordem')->get(['posto_id', 'tipo', 'nome'])->groupBy('posto_id');
         // US-PCP-030: operadores de cada posto (lista vazia = posto sem cadastro, aceita qualquer pessoa).
         $operadores = DB::table('pcp_posto_operadores as po')->join('users as u', 'u.id', '=', 'po.user_id')
             ->where('po.business_id', $biz)->where('u.business_id', $biz)
             ->orderBy('u.first_name')->get(['po.posto_id', 'u.id', 'u.first_name', 'u.last_name'])
             ->groupBy('posto_id');
 
-        return Posto::query()->orderBy('veiculo')->orderBy('nome')->get()->map(function (Posto $p) use ($motivos, $operadores) {
+        return Posto::query()->where('business_id', $biz)->orderBy('veiculo')->orderBy('nome')->get()->map(function (Posto $p) use ($motivos, $operadores) {
             $lista = $motivos->get($p->id, collect());
 
             return $p->only(['id', 'codigo', 'nome', 'setor', 'tipo_custo', 'veiculo', 'placa', 'custo_hora', 'custo_km',
@@ -194,7 +195,7 @@ class PostosController extends Controller
 
     private function colaboradores(int $biz): array
     {
-        $custos = ColaboradorCusto::query()->pluck('custo_hora', 'user_id');
+        $custos = ColaboradorCusto::query()->where('business_id', $biz)->pluck('custo_hora', 'user_id');
 
         return DB::table('users')->where('business_id', $biz)->whereNull('deleted_at')
             ->orderBy('first_name')->get(['id', 'first_name', 'last_name'])

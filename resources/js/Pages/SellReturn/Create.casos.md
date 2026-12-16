@@ -4,12 +4,21 @@ irmaos: Create.charter.md (lei) · Create.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela decide QUAIS vendas a pessoa pode devolver — isso não muda num refactor visual.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-14"
 last_run_ci: "revalidado em 2026-12-03 (passo 4 da ADR 0465: a escolha leva sempre ao registro das ocorrências, sem o parâmetro `para`; nenhum UC muda). Veredito dos UCs segue o da lane PHP / Pest (Sells · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Nova devolução · origem
 
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, onda 9 · desvios): com a chave DEVOLUCAO_DESVIOS ligada, o pé da seção 1
+ganha "Não é devolução?" (garantia com troca de peça · conserto, industrialização, demonstração, comodato),
+que troca o corpo da seção 1 e a lateral pelo painel (_components/desvios.tsx). Só informa: não grava,
+não mexe em estoque nem em valor. Com a chave desligada a prop `desvios` é null e a tela segue igual.
+UC-SRCRE-01..12 intactos; entra o UC-SRCRE-13. -->
+<!-- REVALIDAÇÃO 2026-12-14 (G-6, onda 8): com a flag de consignação ligada, o filtro de nota ganha
+"Consignação", que lista as remessas abertas (com o que está em poder do revendedor) e leva ao acerto em
+`/vendas/consignacoes/{id}/acerto`. Com a flag desligada a tela segue igual. UC-SRCRE-01..09 intactos;
+entra o UC-SRCRE-12. -->
 <!-- REVALIDAÇÃO 2026-12-03 (G-6, passo 4): o registro antigo (`/sell-return/add`, SellReturn/Add) saiu. "Usar
 esta venda" e a fila levam sempre a `/vendas/devolucoes/venda/{id}`, e a venda que já tem devolução também
 pode ser escolhida. O parâmetro `para` deixou de existir. UC-SRCRE-01..09 intactos. -->
@@ -74,12 +83,23 @@ intactos. O parâmetro volta em `filtros.para` e é coberto por UC-DVREG-* (regi
 - **Teste:** `tests/js/sell-return-fila.test.ts` — `UC-SRCRE-09`.
 - **Status: 🧪**
 
+## UC-SRCRE-12 · Filtro Consignação lista as remessas abertas e leva ao acerto `[should]`
+- **Aceite:** Dado a consignação ligada para a empresa e uma remessa aberta · Quando o usuário escolhe o filtro "Consignação" · Então a tela lista as remessas abertas (revendedor, quantidade e valor em poder) com o botão "Fazer acerto", e as remessas de outra empresa não aparecem. Com a flag desligada o filtro não existe.
+- **Teste:** `ConsignacaoOnda8Test` — `UC-SRCRE-12`.
+- **Status: 🧪**
+
+## UC-SRCRE-13 · "Não é devolução?" explica garantia e remessa/retorno e leva ao processo certo `[should]`
+- **Persona:** Larissa — o cliente trouxe a peça na garantia (ou um equipamento para conserto) e ela ia lançar como devolução.
+- **Aceite:** Dado a chave DEVOLUCAO_DESVIOS ligada para a empresa · Quando ela clica em "Garantia com troca de peça" no pé da seção 1 · Então a seção 1 diz que a garantia não desfaz a venda, com a peça nova em CFOP 5.949 e a defeituosa em 1.949, e "Abrir garantia" vem cinza com "o processo de garantia ainda não existe" · E em "Conserto, industrialização, demonstração, comodato" a tabela traz as 5 operações com remessa → retorno (conserto 1.915/5.916 e 5.915/1.916, industrialização 1.901 → 5.902/5.903 + 5.124, demonstração 5.912 → 1.913, comodato 5.908 → 1.909 e locação 5.949 → 1.949, consignação 5.917 → 1.918/1.919) · E "Abrir" só leva à tela que existe e que ela pode abrir (OS de reparo com `job_sheet.create`, cobrança recorrente com `recurringbilling.access`, Vendas › Consignações com a chave da onda 8 ligada para a empresa); o resto vem cinza com o aviso · E a lateral diz "NF-e de devolução: não emite · Venda original: continua valendo" · E "Voltar à devolução" volta à lista. Com a chave desligada (ou ligada só para outra empresa) o painel não aparece.
+- **Teste:** `tests/Feature/Domain/Devolucao/DesviosOnda9Test.php` — `UC-SRCRE-13`.
+- **Status: 🧪**
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
-- **[BACKLOG]** Consignação: filtro e "Fazer acerto" do protótipo, quando a remessa em consignação existir.
-- **[BACKLOG]** "Não é devolução?": garantia com troca de peça e conserto/comodato, quando houver fluxo de destino.
+- **[BACKLOG]** "Abrir garantia" levar ao processo de garantia quando a SPEC Garantia virar tela (hoje só informa — decisão do Luiz, 2026-12-14).
+- **[BACKLOG]** Remessa e retorno de industrialização e de demonstração (processo novo); hoje o "Abrir" vem cinza.
 
 ### Pedidos de clientes vindos da tela antiga
 
@@ -140,3 +160,4 @@ intactos. O parâmetro volta em `filtros.para` e é coberto por UC-DVREG-* (regi
 ## Trilha do tempo
 - 2026-11-24 · [CC] tela nasce por criar-tela.mjs (PT-01) e é preenchida com a etapa 1 do protótipo Devolução V3. Refs: UI-0013 · ADR 0264 G-1/G-2 · ADR 0093.
 - 2026-11-24 · [CC] pedido [W] por print: um clique na linha escolhe a venda e soma no totalizador; várias vendas do mesmo cliente entram juntas (UC-SRCRE-08/09).
+- 2026-12-14 · [F+C] UC-SRCRE-13 (onda 9: painel "Não é devolução?", chave DEVOLUCAO_DESVIOS desligada).

@@ -17,7 +17,7 @@ import {
   TrendingUp, UserCog, Users, Utensils, User, Vault, Wallet, Wrench,
   Apple, Brain, ChartColumn, CircleDollarSign, Coins, Dumbbell, FlaskConical, FolderOpen, Gavel, Hand,
   HandHeart, HeartHandshake, Landmark, LayoutDashboard, ListOrdered, PersonStanding, PiggyBank, Route,
-  Signature, Stethoscope, UsersRound, ContactRound, ClipboardCheck, IdCard,
+  Signature, Stethoscope, UsersRound, ContactRound, ClipboardCheck, IdCard, ListChecks,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -35,6 +35,8 @@ interface SidebarCountsShared {
   atendimento: number;
   tarefas: number;
   chat: number;
+  /** Decisões esperando o dono (motor). Ausente ou 0 = sem número. */
+  jana?: number;
 }
 
 /**
@@ -70,6 +72,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   // eixo + 3 barras crescentes — que é exatamente o BarChart3 do Lucide.
   iniciar: Home, início: Home, home: Home, dashboard: Home,
   'visão geral': BarChart3, 'visao geral': BarChart3, overview: BarChart3,
+  'decisões do dia': ListChecks,
   contatos: Users, clientes: Users, crm: Users,
   produtos: Package,
   compras: ShoppingCart,
@@ -84,6 +87,8 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   // Financeiro · Cobrança Recorrente). Gateway de Pagamento virou ghost da
   // Cobrança — removido como entry, mantém ícone aqui pra ghost render.
   caixa: Banknote,
+  'caixa do pdv': Banknote, // ADR 0494: o rótulo da entrada mudou; sem isto o ícone vira '#'
+  banco: Landmark,
   'cobrança': HandCoins,
   cobranca: HandCoins,
   'fluxo de caixa': TrendingUp,
@@ -346,9 +351,11 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // por 3 entries semanticamente paralelas no DataController do Financeiro,
     // mais "Cobrança Recorrente" que vem do RecurringBilling DataController.
     // Alias 'Financeiro' mantido pra label resolvido do __('financeiro::module_label').
-    items: ['Caixa', 'Cobrança', 'Financeiro', 'Cobrança Recorrente'],
-    // Protótipo `data.jsx` (ago/2026, mais novo que a ordem de 2026-05-26 acima).
-    ordem: ['Caixa', 'Financeiro', 'Cobrança', 'Cobrança Recorrente'],
+    // [W] 2026-12-10: Cobrança virou aba do Financeiro e entrou "Banco" (Extrato · Conciliação ·
+    // Contas bancárias). 'Cobrança' fica na lista pra empresa com cache de menu antigo.
+    // ADR 0494: a entrada virou "Caixa do PDV"; 'Caixa' fica pelo mesmo motivo (cache antigo).
+    items: ['Caixa do PDV', 'Caixa', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
+    ordem: ['Caixa do PDV', 'Caixa', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
   },
   {
     key: 'fiscal',
@@ -962,13 +969,13 @@ function SidebarMenuItem({
 
 function SidebarShortcuts({
   tarefasCount,
-  chatCount,
+  janaCount,
   atendimentoCount,
   shortcuts,
   landing,
 }: {
   tarefasCount?: number;
-  chatCount?: number;
+  janaCount?: number;
   atendimentoCount?: number;
   shortcuts?: SidebarShortcutsShared;
   landing: LandingEntry[];
@@ -992,8 +999,12 @@ function SidebarShortcuts({
         // via aba "Copiloto" do PageHeader + FAB.
         <a href="/ia/dashboard" className="sb-shortcut">
           <Bot size={16} strokeWidth={1.6} />
-          <span className="label">IA</span>
-          {!!chatCount && <span className="badge">{chatCount}</span>}
+          <span className="label">Jana</span>
+          {!!janaCount && (
+            <span className="badge" title="Decisões esperando você">
+              {janaCount}
+            </span>
+          )}
         </a>
       )}
       {/* Visão geral — SEGUNDA, entre IA e os demais. Não é gosto: o design
@@ -1157,8 +1168,13 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
   // Items com group ia/atendimento/equipe caem em __hidden__ (Wagner 2026-05-22 —
   // shortcuts topo já cobrem, não duplicar) e são descartados depois.
   const groupedItems: Record<string, ShellMenuItem[]> = {};
+  // "Decisões do dia" (grupo `ia`, sem abas) é coberta pelo atalho da Jana, onde é uma aba. Quem
+  // não tem a Jana no menu ficava sem porta nenhuma para ela (produção, 2026-12-14): aí o item
+  // sobe para o topo, ao lado da Visão geral.
+  const temJana = principais.some((i) => i.group === 'ia' && !!i.ghosts?.length);
   for (const item of principais) {
-    const key = findGroupKey(item);
+    const semPorta = item.group === 'ia' && !temJana && !!item.href;
+    const key = semPorta ? LANDING_GROUP : findGroupKey(item);
     if (key === HIDDEN_GROUP) continue; // skip — shortcut topo cobre
     if (!groupedItems[key]) groupedItems[key] = [];
     groupedItems[key].push(item);
@@ -1224,7 +1240,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
     sidebar_counts?: SidebarCountsShared | null;
     shortcuts?: SidebarShortcutsShared | null;
   } | undefined;
-  const counts = sharedShell?.sidebar_counts ?? { atendimento: 0, tarefas: 0, chat: 0 };
+  const counts = sharedShell?.sidebar_counts ?? { atendimento: 0, tarefas: 0, chat: 0, jana: 0 };
   const shortcuts = sharedShell?.shortcuts ?? undefined;
 
   // Landing resolvida UMA vez e compartilhada pelos dois modos de render —
@@ -1262,7 +1278,7 @@ export function SidebarMenu({ items, mode = 'expanded' }: { items: ShellMenuItem
           vazio e a entry some sozinha (degrada, não quebra). */}
       <SidebarShortcuts
         tarefasCount={counts.tarefas}
-        chatCount={counts.chat}
+        janaCount={counts.jana}
         atendimentoCount={counts.atendimento}
         shortcuts={shortcuts}
         landing={landing}
@@ -1397,12 +1413,12 @@ function SidebarMenuRail({
         <a
           href="/ia/dashboard"
           className="sb-rail-btn"
-          data-tip="IA"
-          aria-label="IA"
+          data-tip="Jana"
+          aria-label="Jana"
           onClick={() => setFlyout(null)}
         >
           <Bot size={18} className="ic" />
-          {!!counts.chat && <span className="sb-rail-dot-badge" />}
+          {!!counts.jana && <span className="sb-rail-dot-badge" />}
         </a>
       )}
       {/* Landing na 2ª posição, espelhando a ordem do design

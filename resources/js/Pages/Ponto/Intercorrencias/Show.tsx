@@ -1,4 +1,4 @@
-﻿// @docvault
+// @docvault
 //   tela: /ponto/intercorrencias/show
 //   module: PontoWr2
 //   status: implementada
@@ -12,8 +12,9 @@ import PontoAreaHeader from '@/Pages/Ponto/_shared/PontoAreaHeader';
 import { Inline } from '@/Components/layout';
 import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { AlertTriangle, ArrowLeft, Check, Send, X, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, Send, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { useConfirmarAcao } from '@/Hooks/useConfirmarAcao';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -44,27 +45,42 @@ interface I {
 
 interface Props { intercorrencia: I; }
 
+// Rótulo humano do estado — o enum vinha cru (RASCUNHO, PENDENTE…) no badge.
+const estadoLabel: Record<string, string> = {
+  RASCUNHO: 'Rascunho', PENDENTE: 'Aguardando aprovação', APROVADA: 'Aprovada',
+  REJEITADA: 'Rejeitada', APLICADA: 'Aplicada', CANCELADA: 'Cancelada',
+};
+
 const estadoVariant: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
   RASCUNHO: 'outline', PENDENTE: 'default', APROVADA: 'default',
   REJEITADA: 'destructive', APLICADA: 'secondary', CANCELADA: 'outline',
 };
 
 export default function IntercorrenciasShow({ intercorrencia: i }: Props) {
-  const submeter = () => {
-    if (!confirm('Submeter esta intercorrência para aprovação?')) return;
-    router.post(`/ponto/intercorrencias/${i.id}/submeter`, {}, {
-      onSuccess: () => toast.success('Submetida para aprovação.'),
-      onError: () => toast.error('Falha ao submeter.'),
-    });
-  };
+  // Confirmação pelo AlertDialog do DS (antes: window.confirm nativo, fora do tema e sem
+  // dizer o que acontece depois). As rotas e o payload são os mesmos.
+  const { pedir, dialogo } = useConfirmarAcao();
 
-  const cancelar = () => {
-    if (!confirm('Cancelar esta intercorrência? Ação não reversível.')) return;
-    router.post(`/ponto/intercorrencias/${i.id}/cancelar`, {}, {
-      onSuccess: () => toast.success('Cancelada.'),
-      onError: () => toast.error('Falha ao cancelar.'),
-    });
-  };
+  const submeter = () => pedir({
+    titulo: 'Submeter para aprovação?',
+    descricao: 'A intercorrência sai do rascunho e vai para a fila de quem aprova. Depois disso ela não pode mais ser editada.',
+    rotuloConfirmar: 'Submeter',
+    onConfirmar: () => router.post(`/ponto/intercorrencias/${i.id}/submeter`, {}, {
+      onSuccess: () => toast.success('Submetida para aprovação.'),
+      onError: () => toast.error('Não foi possível submeter. Recarregue a página e tente de novo.'),
+    }),
+  });
+
+  const cancelar = () => pedir({
+    titulo: 'Cancelar esta intercorrência?',
+    descricao: 'Ela fica registrada como cancelada e não volta a ser editável nem aprovável. Esta ação não pode ser desfeita.',
+    rotuloConfirmar: 'Cancelar intercorrência',
+    perigo: true,
+    onConfirmar: () => router.post(`/ponto/intercorrencias/${i.id}/cancelar`, {}, {
+      onSuccess: () => toast.success('Intercorrência cancelada.'),
+      onError: () => toast.error('Não foi possível cancelar. Recarregue a página e tente de novo.'),
+    }),
+  });
 
   const canEdit    = i.estado === 'RASCUNHO';
   const canSubmit  = i.estado === 'RASCUNHO';
@@ -78,9 +94,9 @@ export default function IntercorrenciasShow({ intercorrencia: i }: Props) {
         <PontoAreaHeader active="intercorrencias" />
         <Inline justify="between" align="center" gap={3}>
           <div>
-            <h2 className="text-lg font-semibold">Intercorrência <span className="text-stone-400 font-normal">· {i.codigo}</span></h2>
+            <h2 className="text-lg font-semibold">Intercorrência <span className="text-muted-foreground font-normal">· {i.codigo}</span></h2>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
-              <Badge variant={estadoVariant[i.estado]} className="text-[10px]">{i.estado}</Badge>
+              <Badge variant={estadoVariant[i.estado]} className="text-[10px]">{estadoLabel[i.estado] ?? i.estado}</Badge>
               {i.prioridade === 'URGENTE' && <Badge variant="destructive" className="text-[10px]">Urgente</Badge>}
               <span>Criada em {i.created_at}</span>
             </p>
@@ -157,16 +173,17 @@ export default function IntercorrenciasShow({ intercorrencia: i }: Props) {
           )}
           {canSubmit && (
             <Button onClick={submeter} className="gap-1.5">
-              <Send size={14} /> Submeter para aprovação
+              <Send size={14} aria-hidden /> Submeter para aprovação
             </Button>
           )}
           {canCancel && (
-            <Button variant="outline" onClick={cancelar} className="gap-1.5 text-destructive">
-              <X size={14} /> Cancelar
+            <Button variant="destructive" onClick={cancelar} className="gap-1.5">
+              <X size={14} aria-hidden /> Cancelar intercorrência
             </Button>
           )}
         </div>
       </div>
+      {dialogo}
     </>
   );
 }

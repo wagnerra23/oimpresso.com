@@ -61,6 +61,10 @@ export const ALLOWLIST = [
   // o mesmo knob no React: o thumb do Switch (Components/ui/switch.tsx) é `dark:bg-foreground`
   // quando desligado, claro sobre o trilho escuro de propósito (medido 13/10: Manufacturing/Settings)
   '[data-slot=switch-thumb]',
+  // KPI em destaque (KpiCard variant="feature"): tokens invertidos `bg-foreground text-background`,
+  // escuro no claro e CLARO no escuro de propósito (docblock do KpiCard). Medido 09/12 no CI:
+  // /financeiro/cobranca, "Próx. janela remessa", oklch(0.965 0.004 240).
+  '[data-slot=kpi-card][data-variant=feature]',
   // amostra de cor (grade tamanho×cor): o fundo É o dado, claro de propósito (pedido da _saida-04)
   '[class*=swatch]',
 ];
@@ -397,6 +401,7 @@ function selftest() {
   casos.push(['produção: sanidade escura = sonda cega', cega.sanidadeOk, false]);
   casos.push(['allowlist cobre swatch (amostra de cor)', ALLOWLIST.includes('[class*=swatch]'), true]);
   casos.push(['allowlist cobre o thumb do Switch do React', ALLOWLIST.includes('[data-slot=switch-thumb]'), true]);
+  casos.push(['allowlist cobre o KPI em destaque (invertido)', ALLOWLIST.includes('[data-slot=kpi-card][data-variant=feature]'), true]);
   // catraca (thread 05): baseline só com Page que tem claro; sobe/Page nova reprova, desce não
   const jc = (claros) => ({ linhas: [
     { screen: 'A', route: '/a', medida: true, claros },

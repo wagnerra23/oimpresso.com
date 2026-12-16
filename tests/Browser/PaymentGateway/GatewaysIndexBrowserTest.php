@@ -141,13 +141,13 @@ function pgBrwAbrir(array $marcadores = [])
     throw new RuntimeException("A tela " . PGBRW_ROTA . " nao estabilizou — ultimo estado: '{$ultimo}'.");
 }
 
-/** aria-pressed do toggle na linha cujo apelido é $nome ('true' | 'false' | 'SEM-LINHA'). */
+/** aria-checked do switch (role="switch") na linha cujo apelido é $nome ('true' | 'false' | 'SEM-LINHA'). */
 function pgBrwToggleDaLinha($page, string $nome): string
 {
     $n = json_encode($nome);
 
     return (string) $page->script("(() => { const tr = [...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes({$n}));"
-        . " if (!tr) return 'SEM-LINHA'; const b = tr.querySelector('button[aria-pressed]'); return b ? b.getAttribute('aria-pressed') : 'SEM-TOGGLE'; })()");
+        . " if (!tr) return 'SEM-LINHA'; const b = tr.querySelector('button[role=switch]'); return b ? b.getAttribute('aria-checked') : 'SEM-TOGGLE'; })()");
 }
 
 it('UC-PGSET-01 · a credencial do business 98 aparece com o apelido e o toggle ligado, sem violação axe CRITICAL', function () {
@@ -181,7 +181,7 @@ it('UC-PGSET-03 · desativar pelo modal de confirmação desliga o toggle na tel
     $page = pgBrwAbrir([$cred->nome_display]);
     expect(pgBrwToggleDaLinha($page, $cred->nome_display))->toBe('true');
 
-    $page->script("[...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes({$nome})).querySelector('button[aria-pressed]').click()");
+    $page->script("[...document.querySelectorAll('tbody tr')].find((r) => r.innerText.includes({$nome})).querySelector('button[role=switch]').click()");
 
     $modal = '';
     for ($i = 0; $i < 20 && $modal === ''; $i++) {

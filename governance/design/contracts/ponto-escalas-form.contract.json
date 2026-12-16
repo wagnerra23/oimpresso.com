@@ -4,7 +4,8 @@
   "tela": "Ponto/Escalas/Form",
   "fonte": "prototipo-ui/cowork/Wagner/ponto-telas.jsx",
   "alvo": [
-    "resources/js/Pages/Ponto/Escalas/Form.tsx"
+    "resources/js/Pages/Ponto/Escalas/Form.tsx",
+    "resources/js/Pages/Ponto/Escalas/_components/TurnosEditor.tsx"
   ],
   "secoes": [
     {
@@ -26,5 +27,6 @@
   ],
   "ordem": [
     "escalaform-dados-da-escala"
-  ]
+  ],
+  "_nota_turnos": "2026-12-15 (US-PONTO-021): os turnos saíram da tabela só-leitura do Form.tsx para o editor TurnosEditor.tsx, renderizado na mesma tela; \"Entrada\"/\"Saída\" moram lá."
 }

@@ -159,9 +159,9 @@ jobs:
           # Navegação (gap #3945 — item de menu não é uma tela). Match exato.
           NAV="$(printf '%s\n' "$CHANGED" | grep -E '^(resources/js/Components/cockpit/Sidebar\.tsx|app/Http/Middleware/AdminSidebarMenu\.php|app/Services/LegacyMenuAdapter\.php)$' || true)"
 
-          # Lista de rotas mudou (rota nova entrou) → smoka a lista inteira uma vez: a rota
+          # Lista de rotas (ou o próprio smoke) mudou → smoka a lista inteira uma vez: a rota
           # recém-incluída não tem a tela no diff e, sem isto, nunca seria aberta.
-          if printf '%s\n' "$CHANGED" | grep -qx 'scripts/screen-smoke/routes.json'; then
+          if printf '%s\n' "$CHANGED" | grep -qxE 'scripts/screen-smoke/routes.json|\.github/workflows/screen-smoke-after-merge.yml'; then
             echo "should_smoke=true" >> "$GITHUB_OUTPUT"
             echo "screens=__MANUAL__" >> "$GITHUB_OUTPUT"
             echo "→ routes.json mudou — smoke de todas as rotas da lista."
@@ -320,8 +320,12 @@ jobs:
   # Dispatch manual: rodar com rota=__CLIENTES__.
   smoke-clientes:
     name: Smoke clientes vivos (ROTA LIVRE + WR2)
-    needs: detect
+    # Roda DEPOIS do smoke visual, nunca junto: os dois logam e abrem telas no mesmo host, e em
+    # paralelo somam requisições e levam 429 do CDN da Hostinger (run 48160833723: o visual
+    # mediu 0 de 43 rotas, todas LIMITADO). `always()` porque o visual pode ser pulado.
+    needs: [detect, smoke]
     if: >-
+      always() && needs.detect.result == 'success' &&
       needs.detect.outputs.infra_ready == 'true' && (
         github.event_name == 'workflow_run' ||
         needs.detect.outputs.screens == '__CLIENTES__'

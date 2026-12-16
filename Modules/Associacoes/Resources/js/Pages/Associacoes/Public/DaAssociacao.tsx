@@ -17,7 +17,9 @@ import { useState, type ReactNode } from 'react';
 import { ArrowLeft, CalendarDays, Check, ClipboardList, Info, MapPin, Printer, Ticket, Users } from 'lucide-react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
 import { porParceiro } from '../_components/porParceiro';
+import { buscarDescontos } from '../_components/buscaDescontos';
 
 interface Desconto { id: number; parceiro: string; tipo: 'exame' | 'consulta'; exame: string; preco_particular: number | null; preco_desconto: number | null; exige_aprovacao: boolean; como_usar: string; pelo_sus: string | null; coleta: { quando: string; local: string } | null }
 interface Voucher { id: number; parceiro: string; servico: string; tipo: string; situacao: 'liberado' | 'vencido' | 'pendente' | 'recusado' | 'usado'; valido_ate: string | null; motivo_recusa: string | null; codigo_uso: string | null; usado_em: string | null; pedido_em: string | null }
@@ -70,8 +72,8 @@ const data = (s: string | null) => (s ? s.split('-').reverse().join('/') : '');
 function MeusVouchers({ token, lista }: { token: string; lista: Voucher[] }) {
   if (lista.length === 0) return null;
   return (
-    <Stack gap={3} data-contract="meus-vouchers">
-      <h2 className="text-xl font-semibold">Meus vouchers</h2>
+    <Stack gap={3} data-contract="meus-vouchers" role="region" aria-labelledby="da-meus-vouchers">
+      <h2 id="da-meus-vouchers" className="text-xl font-semibold">Meus vouchers</h2>
       <ul className="contents">
         {lista.map((v) => (
           <Cartao key={v.id}>
@@ -102,20 +104,38 @@ function Descontos({ token, aviso, lista, inicial }: { token: string; aviso: str
   const [vouchers, setVouchers] = useState(inicial);
   const [pedindo, setPedindo] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [feito, setFeito] = useState<string | null>(null);
+  const [busca, setBusca] = useState('');
+  const achados = buscarDescontos(lista, busca);
   const pedir = async (d: Desconto) => {
     setPedindo(d.id);
     setErro(null);
+    setFeito(null);
     const { ok, json } = await chamar<{ vouchers: Voucher[] }>('POST', `/associacoes/m/${token}/descontos/${d.id}/voucher`);
     setPedindo(null);
-    if (ok) setVouchers(json.vouchers);
-    else setErro(json.message ?? 'Não deu para pedir o voucher agora. Tente de novo.');
+    if (ok) {
+      setVouchers(json.vouchers);
+      setFeito(d.exige_aprovacao
+        ? `Pedido de ${d.exame} enviado à associação. Ele aparece em "Meus vouchers" e fica liberado quando ela aprovar.`
+        : `Voucher de ${d.exame} pedido. Ele aparece em "Meus vouchers", logo acima.`);
+    } else setErro(json.message ?? 'Não deu para pedir o voucher agora. Tente de novo.');
   };
   return (
     <Stack gap={4}>
       <Inline gap={2} align="start" className="rounded-lg bg-muted p-3"><Info className="mt-1 size-5 shrink-0" aria-hidden /><p>{aviso}</p></Inline>
       {erro && <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">{erro}</p>}
+      <p role="status" aria-live="polite" className={feito ? 'rounded-lg border border-border bg-card p-3' : 'sr-only'}>{feito ?? ''}</p>
       <MeusVouchers token={token} lista={vouchers} />
-      {porParceiro(lista).map((g) => (
+      {lista.length === 0 && <p>Nenhum desconto cadastrado pela associação ainda. Quando ela cadastrar um parceiro, ele aparece aqui.</p>}
+      {lista.length > 0 && (
+        <Stack gap={1}>
+          <label htmlFor="busca-descontos" className="text-lg font-semibold">Procurar exame ou consulta</label>
+          <Input id="busca-descontos" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ex.: reumatologia, ressonância"
+            className="min-h-12 text-lg" data-contract="busca-descontos" />
+          {busca.trim() !== '' && <span className="text-muted-foreground" aria-live="polite">{achados.length === 0 ? `Nada encontrado para "${busca.trim()}".` : `${achados.length} ${achados.length === 1 ? 'resultado' : 'resultados'}`}</span>}
+        </Stack>
+      )}
+      {porParceiro(achados).map((g) => (
         <Stack key={g.parceiro} gap={3} data-contract="grupo-parceiro">
           <h2 className="text-xl font-semibold">{g.parceiro}</h2>
           <ul className="contents">
@@ -136,8 +156,9 @@ function Descontos({ token, aviso, lista, inicial }: { token: string; aviso: str
                   {d.pelo_sus && (
                     <Inline gap={2} align="start"><MapPin className="mt-1 size-5 shrink-0" aria-hidden /><span>Pelo SUS: {d.pelo_sus}</span></Inline>
                   )}
-                  <Button variant="outline" className="min-h-11 self-start text-base" disabled={pedindo === d.id} onClick={() => pedir(d)}>
-                    <Ticket className="size-5" aria-hidden />{d.exige_aprovacao ? 'Pedir à associação' : 'Pedir voucher'}
+                  <Button variant="outline" className="min-h-11 self-start text-base" disabled={pedindo === d.id} onClick={() => pedir(d)}
+                    aria-label={`${d.exige_aprovacao ? 'Pedir à associação' : 'Pedir voucher'}: ${d.exame}`}>
+                    <Ticket className="size-5" aria-hidden />{pedindo === d.id ? 'Pedindo…' : d.exige_aprovacao ? 'Pedir à associação' : 'Pedir voucher'}
                   </Button>
                 </Stack>
               </Cartao>
@@ -158,20 +179,21 @@ function Pesquisas({ token, inicial }: { token: string; inicial: Pesquisa[] }) {
     if (r.ok) setLista(r.json.pesquisas); else setErro(r.json.message ?? 'Não deu para guardar agora. Tente de novo.');
   };
   const retirar = async (p: Pesquisa) => {
+    setErro(null);
     const r = await chamar<{ pesquisas: Pesquisa[] }>('DELETE', `/associacoes/m/${token}/pesquisas/${p.id}`);
-    if (r.ok) setLista(r.json.pesquisas);
+    if (r.ok) setLista(r.json.pesquisas); else setErro(r.json.message ?? 'Não deu para retirar a resposta agora. Tente de novo.');
   };
-  if (lista.length === 0) return <p>Nenhuma pesquisa aberta agora.</p>;
+  if (lista.length === 0) return <p>Nenhuma pesquisa aberta agora. Quando a associação abrir uma, ela aparece aqui.</p>;
   return (
     <Stack gap={4}>
       <p className="text-muted-foreground">Responder é opcional. A associação vê só os totais, sem o seu nome. Você pode retirar a sua resposta quando quiser.</p>
-      {erro && <p role="alert">{erro}</p>}
+      {erro && <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">{erro}</p>}
       <ul className="contents">
         {lista.map((p) => (
           <Cartao key={p.id}>
             <Stack gap={3}>
               <span className="text-lg font-semibold">{p.pergunta}</span>
-              <Stack gap={2}>
+              <Stack gap={2} role="group" aria-label={p.pergunta}>
                 {p.opcoes.map((o, i) => (
                   <Button key={o} type="button" variant={p.minha === i ? 'default' : 'outline'} className="min-h-11 justify-start text-base" aria-pressed={p.minha === i} onClick={() => responder(p, i)}>
                     {p.minha === i && <Check className="size-5" aria-hidden />}{o}
@@ -199,17 +221,18 @@ function AulasEmGrupo({ token, inicial }: { token: string; inicial: Aulas }) {
     if (!r.ok) setRecado([r.json.recado, r.json.proxima ? `Próxima aula: ${quando(r.json.proxima)}.` : null].filter(Boolean).join(' ') || 'Não deu para entrar agora.');
   };
   const sair = async (a: AulaDoAssociado) => {
+    setRecado(null);
     const r = await chamar<{ aulas: Aulas }>('DELETE', `/associacoes/m/${token}/aulas/${a.id}/inscricao`);
-    if (r.ok) setEstado(r.json.aulas);
+    if (r.ok) setEstado(r.json.aulas); else setRecado('Não deu para sair da aula agora. Tente de novo.');
   };
   return (
     <Stack gap={4}>
       <p className="text-muted-foreground">{estado.incluida} Até 6 pessoas por aula, com fisioterapeuta. A sua câmera é vista só pela fisioterapeuta.</p>
       {!estado.avaliada && (
-        <Inline gap={2} align="start" className="rounded-lg bg-muted p-3"><ClipboardList className="mt-1 size-5 shrink-0" aria-hidden /><p>Antes da primeira aula, a fisioterapeuta faz uma avaliação com você. Fale com a associação para marcar.</p></Inline>
+        <Inline gap={2} align="start" className="rounded-lg bg-muted p-3"><ClipboardList className="mt-1 size-5 shrink-0" aria-hidden /><p id="da-falta-avaliacao">Antes da primeira aula, a fisioterapeuta faz uma avaliação com você. Fale com a associação para marcar.</p></Inline>
       )}
-      {recado && <p role="alert">{recado}</p>}
-      {estado.aulas.length === 0 ? <p>Nenhuma aula marcada agora.</p> : (
+      {recado && <p role="alert" className="rounded-lg border border-destructive p-3 text-destructive">{recado}</p>}
+      {estado.aulas.length === 0 ? <p>Nenhuma aula marcada agora. Quando a associação marcar, ela aparece aqui.</p> : (
         <ul className="contents">
           {estado.aulas.map((a) => (
             <Cartao key={a.id}>
@@ -220,10 +243,10 @@ function AulasEmGrupo({ token, inicial }: { token: string; inicial: Aulas }) {
                 {a.inscrito ? (
                   <Inline gap={2} wrap>
                     <span className="font-medium">Você está inscrito</span>
-                    <Button type="button" variant="ghost" className="min-h-11 text-base" onClick={() => sair(a)}>Sair da aula</Button>
+                    <Button type="button" variant="ghost" className="min-h-11 text-base" aria-label={`Sair da aula ${a.titulo}`} onClick={() => sair(a)}>Sair da aula</Button>
                   </Inline>
                 ) : (
-                  <Button type="button" className="min-h-11 self-start text-base" disabled={!estado.avaliada} onClick={() => entrar(a)}>Quero participar</Button>
+                  <Button type="button" className="min-h-11 self-start text-base" disabled={!estado.avaliada} aria-describedby={!estado.avaliada ? 'da-falta-avaliacao' : undefined} aria-label={`Quero participar da aula ${a.titulo}`} onClick={() => entrar(a)}>Quero participar</Button>
                 )}
               </Stack>
             </Cartao>
@@ -241,7 +264,7 @@ export default function DaAssociacao({ token, tela, associacao, aviso, descontos
       <main className="mx-auto w-full max-w-md px-4 pb-10 pt-4">
         <Stack gap={5}>
           <Stack gap={1}>
-            <a href={`/associacoes/m/${token}`} className="inline-flex min-h-11 items-center gap-2 self-start text-base underline-offset-4 hover:underline">
+            <a href={`/associacoes/m/${token}`} aria-label="Voltar para a minha área" className="inline-flex min-h-11 items-center gap-2 self-start text-base underline-offset-4 hover:underline">
               <ArrowLeft className="size-5" aria-hidden />Voltar
             </a>
             <h1 className="text-2xl font-semibold">{TITULO[tela]}</h1>

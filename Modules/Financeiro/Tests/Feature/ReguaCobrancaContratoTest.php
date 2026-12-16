@@ -14,7 +14,7 @@ uses(Tests\TestCase::class);
 
 /**
  * US-FIN-071 · UC-FLX-29 — régua de cobrança do título vencido (D+1/D+5/D+15).
- * Contrato: resources/js/Pages/Financeiro/ContasReceber/Index.casos.md (UC-CRREG-01..08).
+ * Contrato: resources/js/Pages/Financeiro/Unificado/Index.casos.md (UC-CRREG-01..08).
  *
  * Tenant 98 (ADR 0358) e, como business B, o cliente fictício 99 (nunca o 4). Hoje fixo em
  * 2031-03-20 para os vencimentos não dependerem do relógio; tudo dentro de transação desfeita
@@ -183,7 +183,7 @@ it('UC-CRREG-07 · sem o contrato de agenda ligado (Crm ausente) o lembrete sai 
     expect(DB::table('crm_schedules')->where('business_id', $this->bizA)->count())->toBe($antes);
 });
 
-it('UC-CRREG-08 · o painel Lembretes da tela lista os do business, com o motivo, e só carrega ao abrir', function () {
+it('UC-CRREG-08 · Lembretes de cobrança da aba A receber lista os do business, com o motivo, e só carrega ao abrir', function () {
     $enviado = reguaTitulo($this->bizA, $this->ownerA, 1, reguaContato($this->bizA, $this->ownerA));
     $optOut = reguaTitulo($this->bizA, $this->ownerA, 5, reguaContato($this->bizA, $this->ownerA, false));
     $deB = reguaTitulo($this->bizB, $this->ownerB, 1, reguaContato($this->bizB, $this->ownerB));
@@ -196,9 +196,9 @@ it('UC-CRREG-08 · o painel Lembretes da tela lista os do business, com o motivo
     $versao = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
     $base = ['X-Inertia' => 'true', 'X-Inertia-Version' => $versao, 'X-Requested-With' => 'XMLHttpRequest'];
     $chamar = fn (array $headers) => $this->actingAs($user)
-        ->withSession(['user.business_id' => $this->bizA, 'user.id' => $user->id, 'business.id' => $this->bizA])
+        ->withSession(['user.business_id' => $this->bizA, 'user.id' => $user->id, 'business.id' => $this->bizA, 'business.name' => 'Teste 98'])
         ->withHeaders($headers)
-        ->get('/financeiro/contas-receber');
+        ->get('/financeiro/unificado?lente=receber');
 
     // Carga normal: a prop é opcional e não vem.
     $inicial = $chamar($base);
@@ -206,9 +206,9 @@ it('UC-CRREG-08 · o painel Lembretes da tela lista os do business, com o motivo
     expect($inicial->json('props'))->not->toHaveKey('lembretes');
 
     // Abrir o painel = reload parcial pedindo só `lembretes`.
-    $painel = $chamar($base + ['X-Inertia-Partial-Component' => 'Financeiro/ContasReceber/Index', 'X-Inertia-Partial-Data' => 'lembretes']);
+    $painel = $chamar($base + ['X-Inertia-Partial-Component' => 'Financeiro/Unificado/Index', 'X-Inertia-Partial-Data' => 'lembretes']);
     expect($painel->status())->toBe(200);
-    expect($painel->json('props.lembretes.regua'))->toBe(['ativo' => true, 'dias' => [1, 5, 15], 'dias_antes' => []]);
+    expect($painel->json('props.lembretes.regua'))->toBe(['ativo' => true, 'dias' => [1, 5, 15], 'dias_antes' => [], 'whatsapp' => false, 'ao_emitir' => false]);
 
     $itens = collect($painel->json('props.lembretes.itens'))->keyBy('titulo_id');
     expect($itens->keys()->sort()->values()->all())->toBe(collect([$enviado, $optOut])->sort()->values()->all());

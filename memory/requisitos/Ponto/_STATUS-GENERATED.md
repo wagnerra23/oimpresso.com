@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 14 |
 | Telas (.tsx) | 26 |
 | Telas com `casos.md` | 26 |
-| UC declarados | 152 |
-| UC com teste que os cita | 151 |
+| UC declarados | 168 |
+| UC com teste que os cita | 167 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -59,6 +59,7 @@ authority: generated
 | UC-BHIDX-02 | BancoHoras/Index | 🧪 aguarda veredito da lane |
 | UC-BHIDX-03 | BancoHoras/Index | 🧪 aguarda veredito da lane |
 | UC-BHIDX-04 | BancoHoras/Index | 🧪 aguarda veredito da lane |
+| UC-BHIDX-05 | BancoHoras/Index | 🧪 aguarda veredito da lane |
 | UC-BHSHOW-01 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-BHSHOW-02 | BancoHoras/Show | 🧪 aguarda veredito da lane |
 | UC-BHSHOW-03 | BancoHoras/Show | 🧪 aguarda veredito da lane |
@@ -74,10 +75,12 @@ authority: generated
 | UC-CFGREP-05 | Configuracoes/Reps | 🧪 aguarda veredito da lane |
 | UC-COLEDT-01 | Colaboradores/Edit | 🧪 aguarda veredito da lane |
 | UC-COLEDT-02 | Colaboradores/Edit | 🧪 aguarda veredito da lane |
+| UC-COLEDT-03 | Colaboradores/Edit | 🧪 aguarda veredito da lane |
 | UC-COLIDX-01 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-COLIDX-02 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-COLIDX-03 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-COLIDX-04 | Colaboradores/Index | 🧪 aguarda veredito da lane |
+| UC-COLIDX-05 | Colaboradores/Index | 🧪 aguarda veredito da lane |
 | UC-CONF-01 | Conformidade | 🧪 aguarda veredito da lane |
 | UC-CONF-02 | Conformidade | 🧪 aguarda veredito da lane |
 | UC-CONF-03 | Conformidade | 📝 sem_teste |
@@ -101,6 +104,9 @@ authority: generated
 | UC-ESPIDX-01 | Espelho/Index | 🧪 aguarda veredito da lane |
 | UC-ESPIDX-02 | Espelho/Index | 🧪 aguarda veredito da lane |
 | UC-ESPIDX-03 | Espelho/Index | 🧪 aguarda veredito da lane |
+| UC-ESPIDX-04 | Espelho/Index | 🧪 aguarda veredito da lane |
+| UC-ESPIDX-05 | Espelho/Index | 🧪 aguarda veredito da lane |
+| UC-ESPIDX-06 | Espelho/Index | 🧪 aguarda veredito da lane |
 | UC-ESPSH-01 | Espelho/Show | 🧪 aguarda veredito da lane |
 | UC-ESPSH-02 | Espelho/Show | 🧪 aguarda veredito da lane |
 | UC-ESPSH-03 | Espelho/Show | 🧪 aguarda veredito da lane |
@@ -113,9 +119,11 @@ authority: generated
 | UC-EXCL-04 | Publico/Exclusao | 🧪 aguarda veredito da lane |
 | UC-IMPCRE-01 | Importacoes/Create | 🧪 aguarda veredito da lane |
 | UC-IMPCRE-02 | Importacoes/Create | 🧪 aguarda veredito da lane |
+| UC-IMPCRE-03 | Importacoes/Create | 🧪 aguarda veredito da lane |
 | UC-IMPIDX-01 | Importacoes/Index | 🧪 aguarda veredito da lane |
 | UC-IMPIDX-02 | Importacoes/Index | 🧪 aguarda veredito da lane |
 | UC-IMPIDX-03 | Importacoes/Index | 🧪 aguarda veredito da lane |
+| UC-IMPIDX-04 | Importacoes/Index | 🧪 aguarda veredito da lane |
 | UC-IMPSH-01 | Importacoes/Show | 🧪 aguarda veredito da lane |
 | UC-IMPSH-02 | Importacoes/Show | 🧪 aguarda veredito da lane |
 | UC-IMPSH-03 | Importacoes/Show | 🧪 aguarda veredito da lane |
@@ -133,6 +141,7 @@ authority: generated
 | UC-INTIDX-02 | Intercorrencias/Index | 🧪 aguarda veredito da lane |
 | UC-INTIDX-03 | Intercorrencias/Index | 🧪 aguarda veredito da lane |
 | UC-INTIDX-04 | Intercorrencias/Index | 🧪 aguarda veredito da lane |
+| UC-INTIDX-05 | Intercorrencias/Index | 🧪 aguarda veredito da lane |
 | UC-INTSH-01 | Intercorrencias/Show | 🧪 aguarda veredito da lane |
 | UC-INTSH-02 | Intercorrencias/Show | 🧪 aguarda veredito da lane |
 | UC-INTSH-03 | Intercorrencias/Show | 🧪 aguarda veredito da lane |
@@ -153,6 +162,7 @@ authority: generated
 | UC-PAPR-07 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
 | UC-PAPR-08 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
 | UC-PAPR-09 | Aprovacoes/Index | 🧪 aguarda veredito da lane |
+| UC-PCPNL-01 | Espelho/Index | 🧪 aguarda veredito da lane |
 | UC-PRIV-01 | Publico/Privacidade | 🧪 aguarda veredito da lane |
 | UC-PRIV-02 | Publico/Privacidade | 🧪 aguarda veredito da lane |
 | UC-PRIV-03 | Publico/Privacidade | 🧪 aguarda veredito da lane |
@@ -164,7 +174,10 @@ authority: generated
 | UC-PTF-05 | Fechamento/Index | 🧪 aguarda veredito da lane |
 | UC-PTF-06 | Fechamento/Index | 🧪 aguarda veredito da lane |
 | UC-PTF-07 | Fechamento/Index | 🧪 aguarda veredito da lane |
+| UC-PTF-08 | Fechamento/Index | 🧪 aguarda veredito da lane |
+| UC-PTF-09 | Fechamento/Index | 🧪 aguarda veredito da lane |
 | UC-PWEL-01 | Welcome | 🧪 aguarda veredito da lane |
+| UC-PWEL-02 | Welcome | 🧪 aguarda veredito da lane |
 | UC-RELIDX-01 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-02 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-03 | Relatorios/Index | 🧪 aguarda veredito da lane |
@@ -181,6 +194,8 @@ authority: generated
 | UC-RELIDX-14 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-15 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-RELIDX-16 | Relatorios/Index | 🧪 aguarda veredito da lane |
+| UC-RELIDX-17 | Relatorios/Index | 🧪 aguarda veredito da lane |
+| UC-RELIDX-18 | Relatorios/Index | 🧪 aguarda veredito da lane |
 | UC-REPP-00 | Mobile/Index | 🧪 aguarda veredito da lane |
 | UC-REPP-01 | Mobile/Index | 🧪 aguarda veredito da lane |
 | UC-REPP-02 | Mobile/Index | 🧪 aguarda veredito da lane |
@@ -205,6 +220,7 @@ authority: generated
 | UC-REPP-21 | Mobile/Index | 🧪 aguarda veredito da lane |
 | UC-REPP-22 | Mobile/Index | 🧪 aguarda veredito da lane |
 | UC-REPP-23 | Mobile/Index | 🧪 aguarda veredito da lane |
+| UC-REPP-24 | Mobile/Index | 🧪 aguarda veredito da lane |
 
 ---
 

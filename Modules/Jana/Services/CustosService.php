@@ -135,7 +135,7 @@ class CustosService
      */
     public function calcularCustoBrl(int $tokensIn, int $tokensOut, ?string $modelo = null): float
     {
-        $modelo ??= config('copiloto.ai.pricing_default_model', 'gpt-4o-mini');
+        $modelo ??= config('copiloto.ai.pricing_default_model', 'gpt-6-luna');
 
         $pricing = config("copiloto.ai.pricing.{$modelo}")
             ?? config('copiloto.ai.pricing.gpt-4o-mini')

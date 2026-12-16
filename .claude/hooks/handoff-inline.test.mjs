@@ -10,7 +10,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { topLines, buildOutput } from './handoff-inline.mjs';
+import { topLines, topEntries, buildOutput } from './handoff-inline.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const HOOK = join(__dirname, 'handoff-inline.mjs');
@@ -39,13 +39,19 @@ check('REGRESSÃO: mostra a entrada MAIS RECENTE (topo)', saida.includes('entrad
 check('REGRESSÃO: NÃO mostra a mais antiga (fim da lista)', !saida.includes('entrada 200](handoffs/h200.md)'));
 check('REGRESSÃO: NÃO vaza o rodapé de instrução no lugar dos handoffs', !saida.includes('RODAPÉ QUE NÃO É HANDOFF'));
 
+// ── lógica pura: topEntries (P5, 2026-12-10: a saída precisa caber no limite do app) ──
+check('topEntries pega só linhas de entrada, na ordem do topo', topEntries('# t\n\n- a\ntexto\n- b\n- c', 2) === '- a\n- b');
+check('topEntries corta entrada longa com reticências', topEntries('- ' + 'x'.repeat(500), 8, 50).length === 50 && topEntries('- ' + 'x'.repeat(500), 8, 50).endsWith('…'));
+check('topEntries não corta entrada curta', topEntries('- curta', 8, 50) === '- curta');
+check('REGRESSÃO: índice de 200 entradas longas sai < 3 KB', Buffer.byteLength(buildOutput(indice.replace(/entrada/g, 'entrada ' + 'y'.repeat(300))), 'utf8') < 3000);
+
 // ── lógica pura: buildOutput ──
-const comHandoff = buildOutput('h1\nh2\nh3');
-check('buildOutput com texto imprime header do handoff', comHandoff.includes('=== memory/08-handoff.md (topo — 40 linhas mais recentes) ==='));
+const comHandoff = buildOutput('- h1\n- h2\n- h3');
+check('buildOutput com texto imprime header do handoff', comHandoff.includes('=== memory/08-handoff.md (8 handoffs mais recentes; índice completo no arquivo) ==='));
 check('buildOutput com texto imprime o conteúdo', comHandoff.includes('h1') && comHandoff.includes('h3'));
 check('buildOutput SEMPRE imprime lembrete tasks/cycles', comHandoff.includes('=== Estado vivo de tasks/cycles ===') && comHandoff.includes('cycles-active'));
 const semHandoff = buildOutput(null);
-check('buildOutput null NÃO imprime header do handoff', !semHandoff.includes('linhas mais recentes'));
+check('buildOutput null NÃO imprime header do handoff', !semHandoff.includes('handoffs mais recentes'));
 check('buildOutput null AINDA imprime lembrete tasks/cycles', semHandoff.includes('cycles-active') && semHandoff.includes('ADR 0070'));
 
 // ── E2E: subprocess com cwd temporário ──
@@ -66,7 +72,7 @@ rmSync(tmpA, { recursive: true, force: true });
 const tmpB = mkdtempSync(join(tmpdir(), 'handoff-inline-B-'));
 const rB = runIn(tmpB);
 check('E2E sem handoff: exit 0 (fail-open)', rB.status === 0);
-check('E2E sem handoff: NÃO quebra, sem header do handoff', !rB.stdout.includes('linhas mais recentes'));
+check('E2E sem handoff: NÃO quebra, sem header do handoff', !rB.stdout.includes('handoffs mais recentes'));
 check('E2E sem handoff: ainda imprime lembrete tasks/cycles', rB.stdout.includes('cycles-active'));
 rmSync(tmpB, { recursive: true, force: true });
 

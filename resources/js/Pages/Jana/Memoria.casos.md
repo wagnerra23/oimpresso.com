@@ -4,7 +4,7 @@ casos: Jana Memória · fatos aprendidos · LGPD Art. 18 · /ia/memoria
 irmaos: Memoria.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-memoria.md (runbook)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-09-03"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /ia/memoria (Memória da Jana)
@@ -366,3 +366,25 @@ Ou seja: o usuário 1 vê 5 fatos; **qualquer outro usuário do mesmo business v
 corretamente** — memória da Jana é por titular, não por empresa. O 19 é uma contagem de business
 que ignora `user_id` e `deleted_at`; o denominador da tela é outro (§5 2026-07-27: denominador
 inventado). Nada a corrigir no controller.
+
+## UC-MEM-11 — a Jana lê o que o dono disse, antes do que ela deduziu
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php`)
+Na conversa do dono, as regras, pessoas, pendências e preferências que ele disse entram na frente e
+valem mais que qualquer fato deduzido, mesmo com a busca fora do ar. Funcionário e dono de outra
+empresa não recebem nada. Documento anotado por ele sai mascarado para a IA. Sem o motor, a Jana
+segue só com a memória dela.
+
+## UC-MEM-12 — o que a IA tira da conversa do dono é palpite até ele confirmar
+Status: 🧪 (`MotorMemoriaNaJanaTest.php`)
+Vira palpite na memória única, uma vez só; confirmado, vale como dito por ele; descartado, não volta.
+Fato de funcionário, texto longo demais ou fila de 30 palpites abertos segue para a memória de
+sempre: nada se perde.
+
+## UC-MEM-13 — fato deduzido vai marcado na conversa
+Status: 🧪 (`MotorMemoriaNaJanaTest.php`)
+Para qualquer usuário, o que a IA deduziu leva "deduzido, pode estar errado". O que uma pessoa
+corrigiu na tela ou anotou no atendimento não leva.
+
+## UC-MEM-14 — a tela diz ao dono onde os palpites esperam
+Status: 🧪 (`MotorMemoriaNaJanaTest.php` · `tests/jana-memoria-linha.test.tsx`)
+O dono vê quantos palpites esperam o sim dele, com o link. Os outros usuários não veem o aviso.

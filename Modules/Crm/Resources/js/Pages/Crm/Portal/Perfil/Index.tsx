@@ -10,6 +10,10 @@
 // Atrás da flag useV2CrmPortalPerfil. Os dois formulários postam nas rotas de hoje
 // (contact-profile-update · contact-password-update); o controller reconhece a visita Inertia e grava
 // só o que o portal pode mudar. Nome e CNPJ/CPF são do cadastro fiscal: só leitura.
+//
+// Onda F de usabilidade (2026-12-14): Nova senha e Confirmar ligam o erro ao campo como os demais
+// (aria-invalid + aria-describedby), as duas senhas são comparadas enquanto se digita (aviso antes de
+// enviar), aviso de salvo nos dois formulários e subtítulo fiel ao campo ("Nome e documento").
 
 import { useForm } from '@inertiajs/react';
 import { type ChangeEvent, type FormEvent, type ReactNode } from 'react';
@@ -65,6 +69,8 @@ export default function PortalPerfil({ contato }: { contato: Contato }) {
     e.preventDefault();
     senha.post('/contact/contact-password-update', { preserveScroll: true, onSuccess: () => senha.reset() });
   };
+  const diferentes = senha.data.confirm_password !== '' && senha.data.confirm_password !== senha.data.new_password;
+  const erroConfirma = senha.errors.confirm_password ?? (diferentes ? 'As duas senhas não conferem.' : undefined);
   const campo = (f: typeof dados, k: keyof typeof dados.data) => ({
     id: `perfil-${k}`,
     value: f.data[k],
@@ -77,7 +83,7 @@ export default function PortalPerfil({ contato }: { contato: Contato }) {
     <PortalContatoLayout ativa="perfil" titulo="Meu perfil">
       <div>
         <h1 className="cp-h1">Meu perfil</h1>
-        <p className="cp-sub">Nome e CNPJ mudam só pelo balcão — é o cadastro fiscal.</p>
+        <p className="cp-sub">Nome e documento mudam só pelo balcão — é o cadastro fiscal.</p>
       </div>
 
       <Sec titulo="Meus dados">
@@ -102,7 +108,9 @@ export default function PortalPerfil({ contato }: { contato: Contato }) {
               <Input {...campo(dados, 'address_line_1')} />
             </Campo>
           </div>
-          <div className="cp-bar"><div className="sp" /><Button type="submit" disabled={dados.processing}>Atualizar perfil</Button></div>
+          <div className="cp-bar"><div className="sp" />
+            {dados.recentlySuccessful ? <span role="status" className="cp-help">Dados salvos.</span> : null}
+            <Button type="submit" disabled={dados.processing}>{dados.processing ? 'Salvando…' : 'Atualizar perfil'}</Button></div>
         </form>
       </Sec>
 
@@ -117,14 +125,20 @@ export default function PortalPerfil({ contato }: { contato: Contato }) {
             </Campo>
             <Campo id="senha-nova" rotulo="Nova senha" erro={senha.errors.new_password}>
               <Input id="senha-nova" type="password" autoComplete="new-password" value={senha.data.new_password}
-                onChange={(e) => senha.setData('new_password', e.target.value)} />
+                onChange={(e) => senha.setData('new_password', e.target.value)}
+                aria-invalid={senha.errors.new_password ? true : undefined}
+                aria-describedby={senha.errors.new_password ? 'senha-nova-erro' : undefined} />
             </Campo>
-            <Campo id="senha-confirma" rotulo="Confirmar nova senha" erro={senha.errors.confirm_password}>
+            <Campo id="senha-confirma" rotulo="Confirmar nova senha" erro={erroConfirma} ajuda="Digite a nova senha de novo.">
               <Input id="senha-confirma" type="password" autoComplete="new-password" value={senha.data.confirm_password}
-                onChange={(e) => senha.setData('confirm_password', e.target.value)} />
+                onChange={(e) => senha.setData('confirm_password', e.target.value)}
+                aria-invalid={erroConfirma ? true : undefined}
+                aria-describedby={erroConfirma ? 'senha-confirma-erro' : undefined} />
             </Campo>
           </div>
-          <div className="cp-bar"><div className="sp" /><Button type="submit" disabled={senha.processing}>Atualizar senha</Button></div>
+          <div className="cp-bar"><div className="sp" />
+            {senha.recentlySuccessful ? <span role="status" className="cp-help">Senha trocada.</span> : null}
+            <Button type="submit" disabled={senha.processing || diferentes}>{senha.processing ? 'Salvando…' : 'Atualizar senha'}</Button></div>
         </form>
       </Sec>
     </PortalContatoLayout>

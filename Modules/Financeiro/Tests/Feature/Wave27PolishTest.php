@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-use Modules\Financeiro\Models\BoletoRemessa;
 use Modules\Financeiro\Repositories\BaixaRepository;
 use Modules\Financeiro\Repositories\TituloRepository;
 use Modules\Financeiro\Services\FinanceiroAuditLogger;
 use Modules\Financeiro\Services\FluxoCaixaService;
 use Modules\Financeiro\Services\TituloAutoService;
-use Modules\Financeiro\Services\TituloService;
 use Modules\Financeiro\Services\UnificadoService;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -19,11 +17,12 @@ uses(Tests\TestCase::class);
  *
  * Cobre:
  *   - D9 spans: FinanceiroAuditLogger::redactContext wrap em OtelHelper::spanBiz (NEW W27)
- *   - D9 spans canônicos preservados (UnificadoService, FluxoCaixaService, TituloService, TituloAutoService)
+ *   - D9 spans canônicos preservados (UnificadoService, FluxoCaixaService, TituloAutoService)
+ *     (o span de TituloService saiu em 2026-12-10, junto com a emissão antiga do Financeiro)
  *   - D2 BaixaRepository + TituloRepository W18 sentinel (4+5 métodos canônicos)
  *   - US-FIN-013/020 sentry — UnificadoService::kpis API estável
  *   - US-FIN-014 sentry — FluxoCaixaService::projetar API estável
- *   - US-RB-044 sentinel — BoletoRemessa.STATUS_PAGO existe + LogsActivity preserva audit
+ *   (as sentinelas US-RB-044 do BoletoRemessa saíram em 2026-12-10 com a tabela fin_boleto_remessas)
  *
  * Multi-tenant Tier 0 (ADR 0093): NÃO chama session/DB real. Source-level + reflection.
  *
@@ -47,11 +46,6 @@ describe('Wave 27 Financeiro Polish', function () {
     it('D9 W27 — FluxoCaixaService::projetar span preservado', function () {
         $source = file_get_contents(__DIR__ . '/../../Services/FluxoCaixaService.php');
         expect($source)->toContain("OtelHelper::spanBiz('financeiro.fluxo_caixa.projetar'");
-    });
-
-    it('D9 W27 — TituloService::emitirBoleto span preservado', function () {
-        $source = file_get_contents(__DIR__ . '/../../Services/TituloService.php');
-        expect($source)->toContain("OtelHelper::spanBiz('financeiro.titulo.emitir_boleto'");
     });
 
     it('D9 W27 — TituloAutoService::sincronizarDeTransaction span preservado', function () {
@@ -114,28 +108,6 @@ describe('Wave 27 Financeiro Polish', function () {
         expect($params[1]->getName())->toBe('dias');
         expect($params[1]->isDefaultValueAvailable())->toBeTrue();
         expect($params[1]->getDefaultValue())->toBe(35);
-    });
-
-    // ─── US-RB-044 sentinel — NFe-de-boleto-pago preservado ───────────────────
-
-    it('US-RB-044 sentinel — BoletoRemessa.STATUS_PAGO existe (gateway NFe trigger)', function () {
-        expect(defined(BoletoRemessa::class . '::STATUS_PAGO'))->toBeTrue();
-        expect(BoletoRemessa::STATUS_PAGO)->toBe('pago');
-    });
-
-    it('US-RB-044 sentinel — BoletoRemessa usa LogsActivity (audit fiscal CTN Art. 195)', function () {
-        $traits = class_uses_recursive(BoletoRemessa::class);
-        expect($traits)->toContain(LogsActivity::class);
-    });
-
-    it('US-RB-044 sentinel — BoletoRemessa pdf_path preservado (double-write transição)', function () {
-        $fillable = (new BoletoRemessa())->getFillable();
-        expect(in_array('pdf_path', $fillable, true))->toBeTrue('pdf_path coluna legacy preservada US-RB-044 transição');
-    });
-
-    it('US-RB-044 sentinel — BoletoRemessa::getPdfArquivoAttribute accessor Modules/Arquivos', function () {
-        $r = new ReflectionMethod(BoletoRemessa::class, 'getPdfArquivoAttribute');
-        expect($r->isPublic())->toBeTrue();
     });
 
     // ─── Audit redaction integration ─────────────────────────────────────────

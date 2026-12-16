@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Form.casos.md (a tela irmã, UC-ESCF-01..03) �
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a escala é o molde da jornada — é contra ela que a apuração compara entrada, saída e intervalo. Uma escala sem turno não apura nada, e é justamente isso que a lista precisa deixar visível.
 owner: wagner
-last_run: "2026-09-29"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -17,6 +17,8 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 > Os UC derivam do **contrato**, nunca do `Index.tsx`.
 >
 > **Status:** ✅ verde na lane · 🧪 teste cita o UC, sem veredito · ⬜ não verificado · ❌ vermelho.
+
+> **2026-12-14 (US-PONTO-021):** a nota da lista deixou de dizer que os turnos são "leitura aqui e edição em fase posterior"; agora aponta para o editor na tela da escala (`Form.casos.md` UC-ESCF-04..06). Nenhum UC desta lista mudou.
 
 ## Rastreabilidade
 
@@ -211,3 +213,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   eager-load descartasse o turno do próprio empregador, o horário viria `null` e o caso cai. Na
   UI, com a sub-linha trocada por texto fixo, o teste reprova (`1 failed`, medido 2026-09-28).
 - **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — cabeçalho fixo e paginação com aria-current. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.

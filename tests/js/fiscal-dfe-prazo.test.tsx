@@ -73,6 +73,25 @@ const textoDaPilula = (id: number): string | null =>
 afterEach(() => cleanup());
 
 describe('UC-FDFE-14 · a pílula de prazo tem três níveis de urgência', () => {
+  it('UC-FDFE-19 · ?nota= realça a linha pedida pelo link do gerente; as outras não', () => {
+    render(<Dfe {...cenario} notaFoco={3} />);
+    expect(linhaDe(3)?.getAttribute('data-foco')).toBe('true');
+    expect(linhaDe(3)?.className).toContain('fx-row-focus');
+    // controle: sem foco nas demais
+    expect(linhaDe(1)?.getAttribute('data-foco')).toBeNull();
+  });
+
+  it('UC-FDFE-19 · o chip "Prazo mais curto primeiro" pede a lista com ordem=prazo', async () => {
+    const { router } = await import('@inertiajs/react');
+    render(<Dfe {...cenario} />);
+    const chip = Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Prazo mais curto primeiro');
+    expect(chip, 'chip de ordem não existe').toBeTruthy();
+    chip!.click();
+    const chamada = (router.visit as unknown as { mock: { calls: unknown[][] } }).mock.calls.at(-1);
+    expect(chamada?.[0]).toBe('/fiscal/dfe');
+    expect((chamada?.[1] as { data: Record<string, string> }).data.ordem).toBe('prazo');
+  });
+
   it('UC-FDFE-14 · abaixo de 7 dias é crítico; 7 já é atenção', () => {
     render(<Dfe {...cenario} />);
     expect(nivelDa(1), '6 dias tem que ser crítico').toBe('crit');
@@ -87,8 +106,10 @@ describe('UC-FDFE-14 · a pílula de prazo tem três níveis de urgência', () =
 
   it('UC-FDFE-14 · prazo esgotado é crítico e diz "vencido", não um número de dias', () => {
     render(<Dfe {...cenario} />);
+    // Onda E (UC-FDFE-19): 0 dias = o prazo acaba HOJE — ainda dá para manifestar, então a pílula
+    // diz "hoje" (crítica), não "vencido". Vencido é só abaixo de zero.
     expect(nivelDa(5)).toBe('crit');
-    expect(textoDaPilula(5)).toBe('vencido');
+    expect(textoDaPilula(5)).toBe('hoje');
     expect(nivelDa(6)).toBe('crit');
     expect(textoDaPilula(6)).toBe('vencido');
     // controle positivo: com prazo sobrando, a pílula mostra os dias

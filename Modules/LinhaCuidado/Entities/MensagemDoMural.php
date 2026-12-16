@@ -2,6 +2,7 @@
 
 namespace Modules\LinhaCuidado\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,7 +27,7 @@ class MensagemDoMural extends Model
 
     protected $fillable = ['business_id', 'plano_id', 'membro_id', 'texto'];
 
-    protected $casts = ['plano_id' => 'integer', 'membro_id' => 'integer'];
+    protected $casts = ['plano_id' => 'integer', 'membro_id' => 'integer', 'texto' => CifradoEmRepouso::class];
 
     protected static function booted(): void
     {

@@ -95,6 +95,7 @@ Ordem prática do pattern, sem a fase de veículos (não é oficina), com dry-ru
 - Por ano, desde 2024: quantidade de vendas, total vendido, total de ST, a receber em aberto, comissão em aberto por representante — no Delphi e no oimpresso, por **dois caminhos** (consulta direta + relatório da tela).
 - Saldo de estoque dos 141 produtos.
 - Apresentar ao [W] a tabela lado a lado; diferença só fecha com explicação.
+- **Ferramenta (2026-12-10):** `scripts/legacy-migration/conferir-migracao.py --alias Camargo --target-business 199`, que é só leitura nos dois bancos. Ele confere título a título (receber e pagar), o saldo em aberto por tipo (por dois caminhos) e por pessoa, o cliente ligado a cada título aberto, o estoque por produto, e lista as telas do WR2 usadas na janela (`HISTORICO` e `HISTORICO_EDITANDO`), cruzadas com `scripts/legacy-migration/data/telas-wr2-oimpresso.csv`. Tela que sair como "sem mapeamento" entra no CSV depois da revisão com a [M]. Os CSVs de divergência ficam em `scripts/legacy-migration/output/`, fora do git. Precisa rodar numa máquina com o Delphi, o driver Firebird e acesso ao MySQL de produção.
 
 ## Etapa 6 — Homologação com o cliente
 

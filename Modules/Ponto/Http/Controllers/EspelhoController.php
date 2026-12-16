@@ -5,6 +5,7 @@ namespace Modules\Ponto\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Ponto\Entities\ApuracaoDia;
@@ -21,39 +22,120 @@ class EspelhoController extends Controller
         $this->reports = $reports;
     }
 
+    /**
+     * Ordens aceitas na lista (whitelist — onda F backend, 2026-12-14). Chave da query
+     * string → o que ordena. Qualquer outro valor cai no default `matricula`: o parâmetro
+     * nunca chega cru ao `orderBy`.
+     */
+    public const ORDENS = ['matricula', 'nome', 'divergencias'];
+
     public function index(Request $request): Response
     {
-        $businessId = session('business.id') ?: $request->user()->business_id;
-        $mes = $request->input('mes', now()->format('Y-m'));
+        $businessId = (int) (session('business.id') ?: $request->user()->business_id);
+        $mes = self::mesValido($request->input('mes'));
+        $filtros = self::filtrosDaLista($request);
 
         // Wave 26 D6 Inertia::defer DEFAULT — paginate() heavy vira closure lazy
-        // (RUNBOOK-inertia-defer-pattern.md). Filters UI state (`mes`) permanece eager.
+        // (RUNBOOK-inertia-defer-pattern.md). Filters UI state (`mes`, `filtros`) eager.
         return Inertia::render('Ponto/Espelho/Index', [
-            'colaboradores' => Inertia::defer(fn () => $this->buildColaboradoresPagina($businessId)),
+            'colaboradores' => Inertia::defer(fn () => $this->buildColaboradoresPagina($businessId, $mes, $filtros)),
             'mes'           => $mes,
+            'filtros'       => $filtros,
         ]);
+    }
+
+    /**
+     * `mes` só no formato `AAAA-MM`; fora disso, o mês corrente. Antes o valor ia cru para a
+     * prop e para os links — agora ele também entra numa query (contagem de divergências).
+     */
+    private static function mesValido($mes): string
+    {
+        return is_string($mes) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $mes) ? $mes : now()->format('Y-m');
+    }
+
+    /**
+     * Filtros da lista lidos da query string, já normalizados (whitelist).
+     *
+     * @return array{q: string|null, ordem: string, divergencia: bool}
+     */
+    private static function filtrosDaLista(Request $request): array
+    {
+        $q = trim((string) $request->input('q', ''));
+        $ordem = (string) $request->input('ordem', 'matricula');
+
+        return [
+            'q'           => $q !== '' ? mb_substr($q, 0, 100) : null,
+            'ordem'       => in_array($ordem, self::ORDENS, true) ? $ordem : 'matricula',
+            'divergencia' => $request->boolean('divergencia'),
+        ];
     }
 
     /**
      * Paginação 25 colaboradores ativos — eager `user`. Wave 26 extraído pra
      * closure `Inertia::defer` (pattern Dashboard Wave 25 replicado).
+     *
+     * Onda F backend (2026-12-14): busca, filtro "só com divergência" e ordem no SERVIDOR,
+     * valendo para todas as páginas (`withQueryString` leva os filtros na paginação).
+     *
+     * `divergencias` = quantos dias do mês têm `ponto_apuracao_dia.estado = DIVERGENCIA` —
+     * LEITURA do que o ApuracaoService já gravou, o mesmo critério do `totais.divergencias`
+     * do Show (US-PONTO-012). Nada é recalculado aqui.
+     *
+     * @param  array{q: string|null, ordem: string, divergencia: bool}  $filtros
      */
-    private function buildColaboradoresPagina(int $businessId)
+    private function buildColaboradoresPagina(int $businessId, string $mes, array $filtros)
     {
-        $paginated = Colaborador::where('business_id', $businessId)
+        [$ano, $mesNum] = array_map('intval', explode('-', $mes));
+
+        // Tier 0 (ADR 0093): `business_id` explícito também na subquery da apuração — o global
+        // scope do ApuracaoDia não pode ser a única defesa de uma contagem que vai pra tela.
+        $diasDivergentes = function ($q) use ($businessId, $ano, $mesNum) {
+            $q->where('business_id', $businessId)
+                ->where('estado', ApuracaoDia::ESTADO_DIVERGENCIA)
+                ->whereYear('data', $ano)
+                ->whereMonth('data', $mesNum);
+        };
+
+        $query = Colaborador::where('business_id', $businessId)
             ->where('controla_ponto', true)
             ->whereNull('desligamento')
-            ->with('user:id,first_name,last_name')
+            ->with('user:id,first_name,last_name,email')
+            ->withCount(['apuracoes as divergencias' => $diasDivergentes])
+            // Grupo PRÓPRIO (mesmo motivo do ColaboradorController@index): sem ele o
+            // `orWhere` deixaria o `where('business_id')` do lado esquerdo de um OR.
+            ->when($filtros['q'], function ($q) use ($filtros) {
+                $termo = '%' . $filtros['q'] . '%';
+                $q->where(function ($sub) use ($termo) {
+                    $sub->whereHas('user', fn ($u) => $u->where('first_name', 'like', $termo)->orWhere('last_name', 'like', $termo))
+                        ->orWhere('matricula', 'like', $termo);
+                });
+            })
+            ->when($filtros['divergencia'], fn ($q) => $q->whereHas('apuracoes', $diasDivergentes));
+
+        match ($filtros['ordem']) {
+            'nome' => $query->orderBy(
+                DB::table('users')->select('first_name')
+                    ->whereColumn('users.id', 'ponto_colaborador_config.user_id')
+                    ->limit(1)
+            ),
+            'divergencias' => $query->orderByDesc('divergencias'),
+            default => null,
+        };
+
+        $paginated = $query
             ->orderBy('matricula')
+            ->orderBy('id')
             ->paginate(25)
             ->withQueryString();
 
         $paginated->getCollection()->transform(fn ($c) => [
-            'id'        => $c->id,
-            'matricula' => $c->matricula,
-            'cpf'       => $c->cpf,
-            'nome'      => trim(optional($c->user)->first_name . ' ' . optional($c->user)->last_name) ?: '—',
-            'email'     => optional($c->user)->email,
+            'id'           => $c->id,
+            'matricula'    => $c->matricula,
+            'cpf'          => $c->cpf,
+            'nome'         => trim(optional($c->user)->first_name . ' ' . optional($c->user)->last_name) ?: '—',
+            'email'        => optional($c->user)->email,
+            // `divergencias` vem do withCount (atributo agregado, não coluna do Model)
+            'divergencias' => (int) $c->getAttribute('divergencias'),
         ]);
 
         return $paginated;

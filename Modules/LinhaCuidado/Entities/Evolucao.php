@@ -2,6 +2,7 @@
 
 namespace Modules\LinhaCuidado\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +30,7 @@ class Evolucao extends Model
 
     protected $fillable = ['business_id', 'plano_id', 'membro_id', 'origem', 'titulo', 'resumo', 'escores', 'publicado_em'];
 
-    protected $casts = ['plano_id' => 'integer', 'membro_id' => 'integer', 'escores' => 'array', 'publicado_em' => 'datetime'];
+    protected $casts = ['plano_id' => 'integer', 'membro_id' => 'integer', 'escores' => 'array', 'publicado_em' => 'datetime', 'titulo' => CifradoEmRepouso::class, 'resumo' => CifradoEmRepouso::class];
 
     /** @return BelongsTo<Membro, $this> */
     public function membro(): BelongsTo

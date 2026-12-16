@@ -5,13 +5,12 @@ use Modules\Financeiro\Http\Controllers\Advisor\AdvisorAuthController;
 use Modules\Financeiro\Http\Controllers\Advisor\AdvisorPortalController;
 use Modules\Financeiro\Http\Controllers\AdvisorAccessController;
 use Modules\Financeiro\Http\Controllers\AssinaturaController;
+use Modules\Financeiro\Http\Controllers\PagamentoSemDestinoController;
 use Modules\Financeiro\Http\Controllers\CaixaController;
 use Modules\Financeiro\Http\Controllers\CategoriaController;
 use Modules\Financeiro\Http\Controllers\CobrancaController;
 use Modules\Financeiro\Http\Controllers\ConciliacaoController;
 use Modules\Financeiro\Http\Controllers\ContaBancariaController;
-use Modules\Financeiro\Http\Controllers\ContaPagarController;
-use Modules\Financeiro\Http\Controllers\ContaReceberController;
 use Modules\Financeiro\Http\Controllers\DreController;
 use Modules\Financeiro\Http\Controllers\ExportacaoContabilController;
 use Modules\Financeiro\Http\Controllers\ExtratoController;
@@ -97,6 +96,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         // cancelar/exportar_csv). Ownership Tier 0 de TODOS os ids + limite 500.
         Route::post('/unificado/bulk', [UnificadoController::class, 'bulk'])
             ->name('unificado.bulk');
+        // 2026-12-09 (PR #12132): desfazer o agrupamento de parcelas (o agrupar é a ação 'agrupar' do bulk).
+        Route::post('/unificado/agrupamentos/{id}/desfazer', [UnificadoController::class, 'desfazerAgrupamento'])
+            ->whereNumber('id')
+            ->name('unificado.agrupamentos.desfazer');
         // Onda Edit 2026-05-18 — edit Sheet inline + conferido per-user DB.
         Route::put('/unificado/{id}', [UnificadoController::class, 'update'])
             ->whereNumber('id')
@@ -178,11 +181,10 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
             ->whereNumber('posto')
             ->name('custeio-rkw.aplicar');
 
-        // Contas a receber (lista + emitir boleto)
-        Route::get('/contas-receber', [ContaReceberController::class, 'index'])->name('contas-receber.index');
-        Route::post('/contas-receber/{tituloId}/boleto', [ContaReceberController::class, 'emitirBoleto'])
-            ->whereNumber('tituloId')
-            ->name('contas-receber.emitir-boleto');
+        // Contas a Receber virou a aba "A receber" da Visão unificada ([W] 2026-12-10). Lembretes e
+        // bruto/retido/líquido foram antes (UC-FUNI-09/10). O "Emitir boleto" por CNAB desta tela saiu:
+        // medido 0 linhas em fin_boleto_remessas em produção; a Unificada emite pelo gateway.
+        Route::redirect('/contas-receber', '/financeiro/unificado?lente=receber')->name('contas-receber.index');
 
         // Boletos legacy — sidebar agora aponta pra /cobranca (F3 PaymentGateway UI).
         // GET /boletos → 301 redirect pra /financeiro/cobranca (substitui Inertia
@@ -201,17 +203,30 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
         Route::post('/cobranca/emitir', [CobrancaController::class, 'store'])
             ->name('cobranca.emitir');
 
+        // UC-COB-12 — baixar / reimprimir o PDF do boleto (2ª via) pelo painel da cobrança.
+        Route::get('/cobranca/{id}/boleto', [CobrancaController::class, 'boleto'])
+            ->whereNumber('id')->name('cobranca.boleto');
+        // US-RB-062 — "Enviar ao cliente": 2ª via por WhatsApp ou e-mail, pelo drawer.
+        Route::post('/cobranca/{id}/enviar', [CobrancaController::class, 'enviar'])
+            ->whereNumber('id')->name('cobranca.enviar');
+
+        // US-FIN-089 PR 3 — destino do boleto pago que não baixou nenhum título (aviso da Cobrança).
+        Route::get('/cobranca/sem-destino/{id}/titulos', [PagamentoSemDestinoController::class, 'titulos'])
+            ->whereNumber('id')->name('cobranca.sem-destino.titulos');
+        Route::post('/cobranca/sem-destino/{id}/baixar-em-titulo', [PagamentoSemDestinoController::class, 'baixarEmTitulo'])
+            ->whereNumber('id')->name('cobranca.sem-destino.baixar');
+        Route::post('/cobranca/sem-destino/{id}/devolver', [PagamentoSemDestinoController::class, 'devolver'])
+            ->whereNumber('id')->name('cobranca.sem-destino.devolver');
+
         // Onda 4d.6 — Cobrar cartão via CardToken (PCI-DSS SAQ-A, sem PAN local).
         // Driver suportado: Asaas (BR nativo + 3DS). Inter/C6/BCB lançam
         // DriverNotSupportedException. Frontend tokeniza no widget Asaas.
         Route::post('/cobranca/cartao', [CobrancaController::class, 'storeCartao'])
             ->name('cobranca.cartao');
 
-        // Contas a pagar (lista + registrar baixa)
-        Route::get('/contas-pagar', [ContaPagarController::class, 'index'])->name('contas-pagar.index');
-        Route::post('/contas-pagar/{tituloId}/pagar', [ContaPagarController::class, 'pagar'])
-            ->whereNumber('tituloId')
-            ->name('contas-pagar.pagar');
+        // Contas a pagar virou a aba "A pagar" da Visão unificada ([W] 2026-12-10). A tela
+        // antiga e a baixa própria saíram; a baixa é a da Unificada (POST /unificado/{id}/baixar).
+        Route::redirect('/contas-pagar', '/financeiro/unificado?lente=pagar')->name('contas-pagar.index');
 
         // Contas bancarias — cadastro de complemento de boleto (ADR TECH-0003)
         Route::get('/contas-bancarias', [ContaBancariaController::class, 'index'])->name('contas-bancarias.index');

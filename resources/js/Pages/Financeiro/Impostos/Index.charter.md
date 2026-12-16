@@ -41,7 +41,7 @@ Simples Nacional (regime caixa) costurada ao caixa unificado — sem fingir ser 
 - **Calendário de obrigações**: lista datada das guias abertas + lembrete do fechamento mensal.
 - **Painel NF↔título**: recebíveis do mês sem NF vinculada (`metadata.nfe_numero/nfe_chave`) — sem NF a base do DAS sai distorcida; aviso pré-fechamento.
 - **Disclaimer fixo**: "estimativa — apuração oficial no módulo Fiscal" (sempre visível no rodapé).
-- Sub-tela do Financeiro: ghost `impostos` no hub (DataController) + `FinanceiroSubNav active="impostos"`.
+- Sub-tela do Financeiro: ghost `impostos` no hub (DataController) + `FinanceiroAbas active="impostos"` (barra em linha própria, envolve o `FinanceiroSubNav`).
 - Multi-tenant Tier 0 (ADR 0093): `business_id` da session em todas as queries.
 
 ---

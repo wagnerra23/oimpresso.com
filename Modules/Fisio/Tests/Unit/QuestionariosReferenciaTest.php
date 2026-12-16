@@ -99,8 +99,18 @@ function uqrTexto(int $quantos, array $extra = []): array
 it('UC-FQC-02 · sem texto da clínica nada vai ao paciente', function () {
     foreach (CatalogoQuestionarios::LIVRES as $codigo) {
         expect(CatalogoQuestionarios::prontoParaPaciente($codigo))->toBeFalse("{$codigo} pronto sem texto");
-        expect(CatalogoQuestionarios::definicao($codigo)['texto_pendente'])->toBeTrue();
+        $def = CatalogoQuestionarios::definicao($codigo);
+        // TC6 e TUG (US-FISIO-080) entraram em LIVRES como testes de desempenho: medidos pelo
+        // profissional, sem texto de questionário a transcrever, logo nunca ficam "pendentes" — e
+        // também nunca vão ao paciente (origem profissional). Os questionários seguem pendentes.
+        if (($def['origem'] ?? 'paciente') === 'profissional') {
+            expect($def['texto_pendente'])->toBeFalse("{$codigo} é teste de desempenho, sem texto");
+        } else {
+            expect($def['texto_pendente'])->toBeTrue("{$codigo} sem texto da clínica deveria estar pendente");
+        }
     }
+    // a divisão acima não esvazia o caso: os questionários do paciente continuam cobertos
+    expect(array_values(array_intersect(CatalogoQuestionarios::LIVRES, ['eva', 'rmdq', 'psfs', 'lefs', 'spadi'])))->toBe(['eva', 'rmdq', 'psfs', 'lefs', 'spadi']);
 });
 
 it('UC-FQC-02 · texto completo e confirmado pela clínica entra no catálogo dela e libera o pedido pelo link', function () {

@@ -147,7 +147,7 @@ test('execução normal grava arquivo + row em mcp_weekly_digests', function () 
     $row = DB::table('mcp_weekly_digests')->where('week', '9999-W02')->first();
     expect($row)->not->toBeNull();
     expect($row->digest_markdown)->toContain('Marco da semana');
-    expect($row->model)->toBe('gpt-4o-mini');
+    expect($row->model)->toBe('gpt-6-luna');
 });
 
 test('--force re-gera mesmo se arquivo já existe', function () {

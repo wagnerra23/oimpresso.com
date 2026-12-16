@@ -44,6 +44,9 @@ class OrderRequestController extends Controller
 
     protected $crmUtil;
 
+    /** @var array<string, array{label: string, class: string}> */
+    protected array $order_statuses = [];
+
     /**
      * Constructor
      *
@@ -368,13 +371,15 @@ class OrderRequestController extends Controller
         $business_locations = BusinessLocation::forDropdown($business_id, false);
         $customers = Contact::customersDropdown($business_id, false);
 
-        // `?classico=1` mantém a Blade alcançável com a flag ligada: a mudança de status do pedido segue nela.
+        // `?classico=1` mantém a Blade alcançável com a flag ligada (a mudança de status também existe na tela nova).
         if (! request()->boolean('classico') && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => (int) $business_id])) {
             $filtros = array_filter(request()->only('location_id', 'customer_id', 'status', 'start_date', 'end_date', 'q'), fn ($v) => $v !== null && $v !== '');
             $opcao = fn ($lista) => collect($lista)->map(fn ($label, $id) => ['value' => (string) $id, 'label' => (string) $label])->values();
 
             return Inertia::render('Crm/Pedidos/Index', [
                 'filtros' => $filtros,
+                // Trocar o status na lista segue a mesma regra da Blade: só Admin (UC-CRMPED-07).
+                'pode_mudar_status' => (bool) $this->businessUtil->is_admin(auth()->user()),
                 'opcoes' => Inertia::defer(fn () => ['locais' => $opcao($business_locations), 'clientes' => $opcao($customers), 'status' => $opcao($order_statuses)]),
                 'pedidos' => Inertia::defer(fn () => $this->pedidosDeClientes((int) $business_id, $filtros)),
             ]);
@@ -382,6 +387,47 @@ class OrderRequestController extends Controller
 
         return view('crm::order_request.all_list')
             ->with(compact('business_locations', 'order_statuses', 'customers'));
+    }
+
+    /**
+     * Troca o status do pedido de cliente na própria lista (onda F-backend, UC-CRMPED-07).
+     *
+     * Mesma regra do `SalesOrderController::postEditSalesOrderStatus` que a Blade usa (só Admin,
+     * negócio da sessão, `activityLog` de/para), mais: só pedido de cliente (`sales_order` com
+     * `crm_is_order_request`) e só um status da lista desta tela. Grava SÓ `status` — nenhum valor,
+     * quantidade ou linha do pedido é tocado (regra mestre de valor/estoque fora do alcance).
+     */
+    public function mudarStatus(Request $request, $id)
+    {
+        $business_id = (int) $request->session()->get('user.business_id');
+        if (! $this->businessUtil->is_admin(auth()->user())) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $dados = $request->validate([
+            'status' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys($this->order_statuses))],
+        ], [], ['status' => 'status']);
+
+        $pedido = \App\Transaction::where('business_id', $business_id)
+            ->where('type', 'sales_order')
+            ->where('crm_is_order_request', 1)
+            ->findOrFail((int) $id);
+
+        if ($pedido->status === $dados['status']) {
+            return response()->json(['success' => true, 'msg' => 'O pedido já estava com esse status.', 'status' => $pedido->status]);
+        }
+
+        $antes = $pedido->replicate();
+        $pedido->status = $dados['status'];
+        $pedido->save();
+
+        $this->commonUtil->activityLog($pedido, 'status_updated', $antes, ['from' => $antes->status, 'to' => $pedido->status]);
+
+        return response()->json([
+            'success' => true,
+            'msg' => 'Status do pedido atualizado para '.$this->order_statuses[$pedido->status]['label'].'.',
+            'status' => $pedido->status,
+        ]);
     }
 
     /**

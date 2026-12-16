@@ -1194,7 +1194,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         </header>
         {/* Barra das telas do módulo, a mesma de Rascunhos, Caixa do dia etc. (decisão [W]
             2026-11-25). Substitui o menu "Visões", que listava parte dessas telas. */}
-        <AbasVendas ativa="vendas" />
+        <AbasVendas ativa="vendas" linhaInferior />
 
         {/* Render do Dashboard (Insights Jana migrado pra /ia/dashboard). */}
         {/* KPIs row — 5 cards numa linha a 1280 (Faturado hero · Ticket médio · A receber · 4º vista-dependente · PIX hoje) */}

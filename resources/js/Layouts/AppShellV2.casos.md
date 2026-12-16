@@ -64,14 +64,20 @@ last_run: "2026-09-02"
 > Testes: `tests/Feature/VozDoCliente/ReclamarContratoTest.php` (lane `acessos-pest.yml`, MySQL) e
 > `tests/js/shell-reclamar-ou-sugerir.test.tsx` (Vitest).
 
-## UC-SHELL-05 · O botão só aparece onde funciona 🧪
-- **Persona:** Larissa no balcão, numa empresa com o Voz do Cliente no pacote.
-- **Aceite:** Dada a prop compartilhada `shell.voz_do_cliente` · Então ela é verdadeira só quando a rota
-  `voz-do-cliente.sinal.store` existe, a empresa tem `vozdocliente_module` no pacote e o usuário pode relatar
-  (`vozdocliente.reportar` ou superadmin) · Quando é falsa (ou a leitura do pacote falha) · Então nenhuma tela
-  mostra o botão. Com topbar, ele fica à direita da barra; em tela com `hideTopbar`, flutua ao lado do Tweaks.
+## UC-SHELL-05 · O botão aparece para todo usuário logado 🧪
+- **Persona:** qualquer pessoa que usa o sistema, de qualquer empresa.
+- **Aceite:** Dada a prop compartilhada `shell.voz_do_cliente` · Então ela é verdadeira para todo usuário logado com
+  empresa na sessão, sem depender de pacote nem de permissão (ADR 0495, US-VOZDOCLIENTE-005) · Só é falsa sem empresa
+  ou com o módulo desinstalado (sem a rota `voz-do-cliente.sinal.store`) · O botão fica fixo no pé da barra lateral,
+  acima do usuário, em toda tela (na barra recolhida, só o ícone) · Com a barra lateral escondida (desktop), vira um
+  ícone flutuante no canto inferior **esquerdo** · Nunca flutua no canto inferior direito, onde ficam as ações da tela.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-05`; `shell-reclamar-ou-sugerir.test.tsx` — `UC-SHELL-05`.
-- **Regressão que defende:** botão que leva a 403, ou botão em empresa que não contratou o módulo.
+- **Regressão que defende:** cliente sem caminho para reclamar. Até 2026-12-11 o botão dependia de pacote e de
+  permissão, e em produção nenhuma empresa o via.
+- **Histórico:** até 2026-12-11 o botão ficava à direita da topbar e, nas telas sem topbar, flutuava no canto
+  inferior direito — em cima das opções da venda (ROTA LIVRE reclamou). Foi fixado na barra lateral.
+- **Histórico:** antes de 2026-12-11 o aceite exigia `vozdocliente_module` no pacote e `vozdocliente.reportar`;
+  decisão [W] ("o cliente vai poder abrir um chamado de suporte sempre") tirou os dois portões.
 
 ## UC-SHELL-06 · O relato leva a tela junto, sem a pessoa digitar 🧪
 - **Aceite:** Quando abro "Reclamar ou sugerir", escolho Problema / Sugestão / Elogio, escrevo o que
@@ -87,9 +93,24 @@ last_run: "2026-09-02"
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-07`.
 
 ## UC-SHELL-08 · Portões do envio 🧪
-- **Aceite:** Sem login: não grava (302 para o login) · Sem `vozdocliente.reportar`: 403 · Tipo fora de
+- **Aceite:** Sem login: não grava (302 para o login) · Logado, mesmo sem nenhuma permissão: grava (ADR 0495;
+  até 2026-12-11 era 403 sem `vozdocliente.reportar`) · Tipo fora de
   problema/sugestão/elogio, texto curto ou tela com mais de 120 caracteres: 422 e nada gravado.
 - **Teste:** `ReclamarContratoTest` — `UC-SHELL-08`.
+
+## UC-SHELL-09 · A mesma tela ao lado da conversa, sem o menu 🧪
+- **Persona:** dono da empresa na tela única da Jana, pedindo "abre a venda 123" e querendo a tela
+  da venda ao lado da conversa, com as mesmas funções da tela inteira.
+- **Aceite:** Dado a chave `useJanaTelasAoLadoNaConversa` ligada para a empresa da sessão · Quando a
+  tela é aberta com `?lado=1` (e, nas navegações seguintes dentro do quadro, com o cabeçalho
+  `X-Moldura: lado`) · Então é a **mesma rota e o mesmo status**, sem a barra lateral, a barra de cima,
+  o painel de apps, os botões flutuantes e a busca geral. A resposta só pode ser emoldurada pelo
+  próprio sistema (`frame-ancestors 'self'`). Sem a chave, ou sem empresa na sessão, a tela vem com
+  o menu, como sempre. Quem não tem permissão continua recusado: a moldura não troca o status.
+- **Teste:** `tests/js/shell-moldura-ao-lado.test.tsx` (layout e cabeçalho das navegações) e
+  `tests/Feature/Shell/MolduraAoLadoTest.php` (chave por empresa, cabeçalho de emoldurar, pelo middleware) — `UC-SHELL-09`.
+- **Regressão que defende:** uma segunda tela "resumo" para o lado da conversa, com funções e regras
+  que se separam da tela inteira; ou a tela sem menu podendo ser emoldurada por outro site.
 
 ---
 

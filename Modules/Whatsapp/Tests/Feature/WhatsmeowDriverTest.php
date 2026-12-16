@@ -32,6 +32,9 @@ beforeEach(function () {
         'whatsapp.whatsmeow.daemon_url' => 'https://whatsapp-whatsmeow.oimpresso.com',
         'whatsapp.whatsmeow.api_key' => 'admin_token_fake_32_hex',
         'whatsapp.whatsmeow.hmac_secret' => 'hmac_secret_fake',
+        // Sem segredo de URL: o caso com `?wh=` mora em WhatsmeowWebhookSegredoTest.
+        // Sem isto o teste herda o .env do ambiente (CT 100 tem o segredo).
+        'whatsapp.whatsmeow.webhook_url_secret' => null,
         'whatsapp.whatsmeow.request_timeout' => 5,
         'app.url' => 'https://oimpresso.com',
     ]);

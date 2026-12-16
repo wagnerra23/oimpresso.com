@@ -34,7 +34,9 @@ class EscalasController extends Controller
         $def = $disp[$dados['escala']];
         $request->validate([
             'pontos' => ['size:'.$def['itens']],
-            'pontos.*' => ['max:'.$def['max_item']],
+            // `integer` aqui também: sem regra numérica na MESMA chamada, o `max` mede o tamanho da
+            // string ("4" tem 1 caractere) e o ponto acima do máximo escapava para o Model (exceção).
+            'pontos.*' => ['integer', 'max:'.$def['max_item']],
         ], ['pontos.size' => "A {$def['nome']} tem {$def['itens']} itens."]);
 
         $e = DB::transaction(function () use ($request, $psi, $plano, $dados) {

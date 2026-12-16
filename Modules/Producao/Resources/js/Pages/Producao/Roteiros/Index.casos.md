@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: roteiro fora da regra vira OS com etapas que ninguém treina; roteiro de outra empresa visível é vazamento Tier 0.
 owner: wagner
-last_run: "2026-11-16"
+last_run: "2026-12-14"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -43,8 +43,8 @@ Status: ✅
 
 ## UC-PCROT-02 · Produto sem roteiro não vira OS · `must`
 
-**Dado** a venda com um item ligado a roteiro e outro sem **Quando** é aprovada **Então** só o item com roteiro
-ganha OS. Não há roteiro padrão da empresa: é o comportamento de antes.
+**Dado** a venda com um item ligado a roteiro e outro sem, e a empresa sem roteiro padrão **Quando** é aprovada
+**Então** só o item com roteiro ganha OS. Com roteiro padrão marcado, o item sem roteiro usa o padrão (UC-PCROT-07/09).
 
 Status: ✅
 
@@ -82,9 +82,94 @@ produto da 98; sem `producao.access`, 403.
 
 Status: ✅
 
-- **[BACKLOG]** Roteiro padrão da empresa para produto sem roteiro (decisão [W]).
+- Roteiro padrão da empresa para produto sem roteiro: UC-PCROT-07 (US-SELL-082).
+
+## UC-PCTEL-01 · A tela abre para quem tem acesso e pacote; sem um ou outro, 403 · `must`
+
+**Dado** usuário da empresa 98 com a permissão da tela e o módulo no pacote **Quando** abre `/producao/roteiros` **Então** responde
+200 com o componente `Producao/Roteiros/Index` · usuário da mesma empresa sem a permissão → 403 · empresa sem o módulo no pacote → 403. Os dados que a tela recebe são só da empresa da sessão: UC-PCTEL-03, em `../Quadro/Index.casos.md`.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-01`, dataset das 7 telas).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCROT-13 · Carga que falha vira erro com "Tentar de novo" · `must`
+
+**Dado** a carga das props deferidas falha (servidor fora ou sem internet) **Então** no lugar do skeleton que girava
+para sempre aparece "Não foi possível carregar os roteiros", com "Nada foi alterado" e o botão "Tentar de novo", que pede
+as mesmas props de novo (`_lib/falhaDoDeferido.ts` + `_components/ErroAoCarregar.tsx`, a forma do UC-PCPNL-01).
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar.
+
+## UC-PCROT-14 · Sem roteiro, o vazio leva ao próximo passo · `should`
+
+**Dado** a empresa sem roteiro **Então** o vazio tem o botão "Novo roteiro" · **Dado** a empresa também sem posto ativo
+**Então** o vazio diz para cadastrar os postos primeiro e leva a Postos e cadastros (cada etapa acontece num posto) ·
+no celular, os botões do cabeçalho do roteiro quebram linha em vez de vazar.
+
+Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.tsx`, vitest); o veredito entra quando a lane JS rodar. A quebra de linha no celular é conferida no smoke.
 
 ## Trilha do tempo
+- 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-01, UC-PCROT-13 (erro de carga) e UC-PCROT-14 (vazio com próximo passo).
 - 2026-10-16 · [CL] thread 03 do playbook de Produção — trio nasce junto (charter + casos + teste).
 - 2026-10-21 · [CL] UC-PCROT-05/06 — seletor "Produtos que usam este roteiro" na tela (Popover + Command do DS).
 - 2026-10-20 · [CL] UC-PCROT-01..04 — o produto se liga ao roteiro e a OS copia as etapas na aprovação (US-PCP-026 · UC-FLX-07).
+
+---
+
+## Núcleo da gráfica na Venda V3 · F2 — venda aprovada vira uma OS da produção por item (US-SELL-082)
+
+> **Âncora:** US-SELL-082 do `memory/requisitos/Sells/SPEC.md`; regra *"Aprovado → Cria a OS com itens e arquivos"*
+> (UC-FLX-01, modelo `cv-pequena`) e *"Aprovado → Cria a OP com o roteiro do produto"* (UC-FLX-07, `grafica`) em
+> `CatalogoModelos.php`. Sem flag: [W] ligou para todas as empresas em 2026-12-13.
+> **Teste:** `Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php`.
+
+## UC-PCROT-07 · O gestor marca o roteiro padrão da empresa · `must`
+
+**Dado** os roteiros Banner e Placa **Quando** o gestor clica "Usar como padrão" na Placa **Então** a Placa fica
+padrão e o Banner deixa de ser (um por empresa), e a lista mostra o selo "padrão". Clicar de novo deixa a empresa
+sem padrão. Roteiro padrão inativo não vale. A empresa 99 não marca roteiro da 98 (404); sem `producao.access`, 403.
+
+Status: 🧪
+
+## UC-PCROT-08 · A venda V3 da gráfica entra no processo do modelo · `must`
+
+**Dado** a empresa com o modelo de fluxo Comunicação visual pequena, média com PCP ou Gráfica digital e offset (sem flag
+desde 2026-12-13) **Quando** a Venda V3 grava a venda **Então** ela nasce no Orçamento do processo de venda do modelo, com
+o início no histórico (sem ação, origem `venda_v3`). Com modelo sem produção (Balcão) ou no legado, nasce
+no `venda_com_producao`, como antes.
+
+Status: 🧪
+
+## UC-PCROT-09 · Aprovada, vira uma OS por item com as medidas · `must`
+
+**Dado** a venda V3 da gráfica com a lona (ligada ao roteiro Lona) e o adesivo (sem roteiro), e o roteiro padrão
+marcado **Quando** a venda chega em Aprovado **Então** nascem 2 OS em Aguardando liberação: a da lona com o roteiro
+Lona, a do adesivo com o padrão, cada uma com peças, altura, largura, área, tipo de impressão, local de aplicação e
+funcionário do item (`sell_line_producao`). Sem roteiro padrão, só a lona ganha OS. Funcionário de outra empresa e
+medida de outra empresa nunca entram; sem a tabela das medidas, a OS nasce sem elas.
+
+Status: 🧪
+
+## UC-PCROT-10 · "1 OS por produto" cria as OS da Produção uma vez só · `must`
+
+**Dado** a venda da empresa com Producao no pacote **Quando** o vendedor escolhe "1 OS por produto"
+na venda **Então** nasce uma OS do PCP por item e a mensagem diz quantas. Clicar de novo não cria nenhuma ("já
+existem"), e aprovar a venda depois também não duplica OS nem etapas.
+
+Status: 🧪
+
+## UC-PCROT-11 · Sem Producao no pacote, o botão segue para a OS da oficina · `must`
+
+**Dado** a empresa sem Producao no pacote **Quando** escolhe "1 OS por produto" **Então** a
+Produção responde que a OS não é dela, nenhuma OS do PCP nasce, e o botão cria a OS da OficinaAuto como antes.
+
+Status: 🧪
+
+## UC-PCROT-12 · Só a empresa da venda, só quem altera venda ou produz · `must`
+
+**Quando** a empresa 99 pede a OS da venda da 98 **Então** 404 e nada nasce. **Quando** quem só vê vendas pede
+**Então** 403. Quem altera venda (`sell.update`, `direct_sell.update`) ou produz (`producao.access`) cria.
+
+Status: 🧪
+
+- 2026-12-13 · [CL] UC-PCROT-07..12 — núcleo da gráfica na Venda V3, frente F2 (US-SELL-082).

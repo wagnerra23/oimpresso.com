@@ -2,31 +2,58 @@
 # screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
 # A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Regrade 2026-12-10 (QA de tela) veio de LEITURA do código alterado + gates locais que rodam sem
+# dependência (layout-primitives-guard, conformance-gate, ds-canon-color-guard, esbuild com
+# controle negativo), NÃO da tela renderizada: o worktree não tem node_modules nem vendor, e Pest
+# (contrato e Browser) roda só no CT 100/CI. Por isso as dimensões que dependem de render ou de
+# medição em produção (mobile_fit, performance_perceived, aesthetic_usability, a11y_wcag) ficam
+# conservadoras. Média simples das 16 (mesma regra do seed): 1340 / 16 = 83,75 → 83.
 screen: Financeiro/Fluxo/Index
 path: resources/js/Pages/Financeiro/Fluxo/Index.tsx
 archetype: dashboard
 persona: eliana
-nota: 79
+nota: 83
+nota_exata: 83.75
 nivel: "Advanced"
 baseline_anterior: 79   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Fluxo de caixa projetado+realizado com graficos de barra inline, tabs deep-link, charter+visual-comparison approved; sweep #3381 tocou status mas banner oklch 70 cru segue (linhas 160-166), sem defer e charts div artesanais. Nota mantida."
-dimensoes: { density: 82, discoverability: 80, speed_to_task: 78, error_recovery: 74, cognitive_load: 78, aesthetic_usability: 76, affordance: 80, brand_confidence: 80, mobile_fit: 70, a11y_wcag: 72, i18n_ptbr: 86, performance_perceived: 72, information_hierarchy: 84, microcopy: 80, internal_consistency: 82, preflight_conformance: 82 }
+source: regrade-qa-financeiro-2026-12-10
+graded_at: "2026-12-10"
+resumo: "Só apresentação, carregamento, acessibilidade e texto (nenhum cálculo mudou). As 6 props da projeção e o Realizado viraram Inertia::defer (grupos projetado/realizado) com esqueleto no <Deferred>; aviso 'sem conta' saiu do style inline para o Alert do DS com botão; abas no Segmented do DS (setas do teclado); gráfico com role=img + resumo em texto, eixo do valor e tabela dos dias recolhida; legenda corrigida (anunciava entrada/saída que o gráfico não desenha); estados vazios com saída para a Visão unificada; tabelas com caption/thead/th scope; rótulos de 10,5 para 11,5px e branco 75% no cartão escuro (contraste); sem 'últ', 'próx' e '12M'. flex solto 18 → 11. Testes de contrato reescritos para o defer e E2E de render novo (FluxoIndexTest), nenhum dos dois rodado ainda. Não chega a 97,5: tela não renderizada nem medida, gráfico segue artesanal (sem tooltip por teclado nem linhas de grade), KpiFaixa e FIN_INK locais, mobile é Non-Goal."
+dimensoes: { density: 84, discoverability: 84, speed_to_task: 80, error_recovery: 84, cognitive_load: 84, aesthetic_usability: 80, affordance: 84, brand_confidence: 84, mobile_fit: 70, a11y_wcag: 86, i18n_ptbr: 90, performance_perceived: 82, information_hierarchy: 86, microcopy: 88, internal_consistency: 86, preflight_conformance: 88 }
+nao_medido:
+  - "render da tela (1280/1440) e screenshot: worktree sem node_modules, sem harness Vite"
+  - "axe-core: o FluxoIndexTest asserta level 0 nas duas abas, mas ainda não rodou"
+  - "performance com dados reais (tempo da 2ª request do defer em biz com volume)"
+  - "mobile (Non-Goal do charter, nota mantida em 70)"
+  - "Pest de contrato reescrito (loadDeferredProps) — roda só no CT 100/CI"
+evidencias:
+  preflight_conformance: "node scripts/layout-primitives-guard.mjs: 'Sem regressões', total do repo 1576 → 1569 (arquivo 18 → 11, baseline do arquivo baixado); conformance-gate --all e ds-canon-color-guard verdes; esbuild transformSync OK com controle negativo mordendo"
+  performance_perceived: "FluxoController: as 6 props em Inertia::defer(..., 'projetado') e realizado em Inertia::defer(..., 'realizado'); Index.tsx: <Deferred data=[6 props]> e <Deferred data='realizado'> com esqueleto role=status. Sem medição de tempo"
+  error_recovery: "Index.tsx: EmptyState com ação 'Ver contas a receber e a pagar' nos dois vazios; Alert 'Nenhuma conta bancária cadastrada' com botão 'Cadastrar conta bancária'"
 gaps:
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Cobranca (componente Alert)"
-    fix: "Banner 'sem conta cadastrada' com style inline oklch 70 cru; extrair pra Alert DS token amber"
+  - dim: "Performance-perceived / Preflight-conformance"
+    best_of_class: "Backstage Soundcheck (check só passa com o teste rodado)"
+    fix: "Rodar no CT 100 os dois arquivos de contrato reescritos para o defer (FluxoControllerTest, FluxoRealizadoControllerTest) e o FluxoIndexTest; ler assertions, não só '0 failed'. Se o caso novo de UC-FLX-04 (reloadOnly tab,realizado) falhar, a troca de aba ficaria no esqueleto — é o primeiro a olhar"
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Performance-perceived"
-    best_of_class: "Dashboard (Deferred+skeleton)"
-    fix: "RealizadoView so tem texto 'Carregando…'; dias/realizado sem Inertia::defer real nem skeleton de grafico"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Aesthetic-usability"
-    best_of_class: "Stripe charts (Recharts/SVG)"
-    fix: "Grafico de barras div-based artesanal sem eixo-Y/gridlines/tooltip acessivel; considerar lib de chart"
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Aesthetic-usability / A11y-WCAG"
+    best_of_class: "Stripe Dashboard (gráfico com linhas de grade, eixo e tooltip que o teclado alcança)"
+    fix: "O gráfico segue em div: tooltip só no hover e só em dia com evento, sem linhas de grade intermediárias. A alternativa em texto (role=img + tabela dos dias) cobre o WCAG 1.1.1, mas a leitura visual não melhora sem um componente de gráfico do DS — e componente novo do DS é decisão [W]"
     esforco: alto
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Internal-consistency"
+    best_of_class: "Stripe (1 atoms lib pro modulo todo)"
+    fix: "KpiFaixa é local (o protótipo pede 1 cartão dividido; o KpiCard do DS é cartão solto) e FIN_INK usa oklch literal porque não há token de 'tinta' no app. Resolver exige token novo no DS (decisão [W]) ou variante 'faixa' no KpiCard"
+    esforco: medio
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "A11y-WCAG"
+    best_of_class: "GOV.UK Design System (tabs: só role=tab dentro do tablist)"
+    fix: "Se o axe do FluxoIndexTest acusar CRITICAL, o primeiro suspeito é a sub-nav compartilhada (FinanceiroAbas / Components/shared/PageHeaderTabs), achado do scorecard da Cobrança em 2026-12-09 — fora do escopo desta tela"
+    esforco: baixo
+    origin: regrade-qa-financeiro-2026-12-10
+  - dim: "Mobile-fit"
+    best_of_class: "Linear (faixa de KPIs empilha, gráfico rola por dentro)"
+    fix: "Non-Goal do charter (desktop only). A faixa de KPIs empilha abaixo de sm, mas o gráfico de 35 barras + eixo de 96px não foi medido a 375"
+    esforco: medio
+    origin: regrade-qa-financeiro-2026-12-10

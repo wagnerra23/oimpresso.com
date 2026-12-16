@@ -11,20 +11,20 @@ screen: Associacoes/EntidadeDossie
 path: Modules/Associacoes/Resources/js/Pages/Associacoes/EntidadeDossie.tsx
 archetype: detail
 persona: nao-resolvida   # público declarado no cabeçalho do .tsx; sem persona YAML
-nota: 76
+nota: 78
 nivel: "Advanced"
-baseline_anterior: 75   # nota antes do lote de usabilidade de 2026-12-06
+baseline_anterior: 76   # nota antes do lote de usabilidade de 2026-12-12
 peso_real: 1.0
-source: leitura-codigo-rubrica-associacoes-2026-12-06-lote-usabilidade
-graded_at: "2026-12-06"
-resumo: "Blocos rotulados e link do PDF com nome completo; registrado que os cartões compartilhados já tinham aria-labelledby. Nota 75→76 sobre as mesmas dimensões avaliadas (rubrica de 12-06, leitura do código entregue); brand_confidence 70 segue preso ao gate visual [W]."
-dimensoes: { performance_perceived: 62, error_recovery: 75, a11y_wcag: 70, mobile_fit: 75, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 82, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
+source: leitura-codigo-rubrica-associacoes-2026-12-12-lote-usabilidade
+graded_at: "2026-12-12"
+resumo: 'Resultado de "Levar para a conversa" fica na tela e é anunciado; padding de celular. Nota 76→78 sobre as mesmas dimensões (rubrica por leitura do código entregue, sem render); brand_confidence 70 segue preso ao gate visual [W] e performance_perceived das telas sem defer não mudou.'
+dimensoes: { performance_perceived: 62, error_recovery: 80, a11y_wcag: 75, mobile_fit: 78, i18n_ptbr: 90, microcopy: 75, information_hierarchy: 82, internal_consistency: 82, brand_confidence: 70, preflight_conformance: 82 }
 nao_avaliadas: [density, discoverability, speed_to_task, cognitive_load, aesthetic_usability, affordance]   # exigem render/uso real — não deriváveis do código
 evidencias:
   performance_perceived: "EntidadeDossieController (sem defer); tela sem <Deferred>, 1º paint espera tudo"
-  error_recovery: "EntidadeDossie.tsx:50 toast.error com alternativa (baixar o PDF)"
-  a11y_wcag: "EntidadeDossie.tsx: blocos como region rotulada, link do PDF com nome completo; os cartões já vinham com aria-labelledby do Components/shared/Dossie (a rubrica de 12-06 só olhou o arquivo da página)"
-  mobile_fit: "EntidadeDossie.tsx:83 grid responsiva"
+  error_recovery: 'EntidadeDossie.tsx: falha ao copiar fica na tela com a saída (Baixar PDF), não só no toast que some'
+  a11y_wcag: 'EntidadeDossie.tsx: resultado da cópia anunciado (status/alert) além do toast'
+  mobile_fit: 'EntidadeDossie.tsx: padding responsivo p-3 sm:p-6'
   i18n_ptbr: "copy toda em PT-BR, sem jargão técnico (ver strings de vazio/erro citadas)"
   microcopy: "EntidadeDossie.tsx:61 tranca explica a origem do dossiê"
   information_hierarchy: "EntidadeDossie.tsx:56 DossieCabecalho"

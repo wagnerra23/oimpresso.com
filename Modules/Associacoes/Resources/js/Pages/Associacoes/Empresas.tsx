@@ -17,6 +17,7 @@ import { Input } from '@/Components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Skeleton } from '@/Components/ui/skeleton';
 import { Inline } from '@/Components/layout';
+import { useConfirmar, type PedidoDeConfirmacao } from './_components/ConfirmarAcao';
 
 interface FichaEmpresa {
   id: number;
@@ -36,19 +37,28 @@ interface Props {
 
 const dataBR = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR');
 
-function LinhaFicha({ f }: { f: FichaEmpresa }) {
+function LinhaFicha({ f, pedir }: { f: FichaEmpresa; pedir: (p: PedidoDeConfirmacao) => void }) {
   const vinculo = useForm({ business_id: '' });
+  const erroId = `empresa-${f.id}-erro`;
 
   const vincular = (e: FormEvent) => {
     e.preventDefault();
     vinculo.post(`/associacoes/empresas/${f.id}/vinculo`, { preserveScroll: true });
   };
 
-  const desfazer = () => router.delete(`/associacoes/empresas/${f.id}/vinculo`, { preserveScroll: true });
+  // Desfazer o vínculo tira a associação da empresa dela: pede confirmação no AlertDialog do DS
+  // (um clique solto num botão fantasma desfazia na hora, sem dizer o que acontece depois).
+  const desfazer = () => pedir({
+    titulo: `Desfazer o vínculo de ${f.nome}?`,
+    descricao: 'A associação fica sem empresa própria até ser vinculada de novo pelo número da empresa. Os dados da empresa não são apagados.',
+    rotulo: 'Desfazer vínculo',
+    destrutiva: true,
+    aoConfirmar: () => router.delete(`/associacoes/empresas/${f.id}/vinculo`, { preserveScroll: true }),
+  });
 
   return (
-    <li className="py-3 text-sm">
-      <Inline justify="between" gap={3}>
+    <li className="py-3 text-sm" aria-label={f.nome}>
+      <Inline justify="between" gap={3} wrap>
         <span>
           <span className="block font-medium">{f.nome}</span>
           <span className="block text-xs text-muted-foreground">{f.cidade}</span>
@@ -71,25 +81,29 @@ function LinhaFicha({ f }: { f: FichaEmpresa }) {
 
       {f.empresa_id !== null && (
         <Inline gap={2} className="mt-2">
-          <Button size="sm" variant="ghost" onClick={desfazer}>Desfazer vínculo</Button>
+          <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-0" onClick={desfazer} aria-label={`Desfazer o vínculo de ${f.nome}`}>Desfazer vínculo</Button>
         </Inline>
       )}
 
       {f.empresa_id === null && (
         <form onSubmit={vincular} className="mt-2">
-          <Inline gap={2}>
+          <Inline gap={2} wrap>
             <Input
-              className="w-40"
+              className="w-full sm:w-40"
               inputMode="numeric"
               placeholder="Nº da empresa"
-              aria-label="Número da empresa da associação"
+              aria-label={`Número da empresa de ${f.nome}`}
+              aria-invalid={vinculo.errors.business_id ? true : undefined}
+              aria-describedby={vinculo.errors.business_id ? erroId : undefined}
               value={vinculo.data.business_id}
               onChange={(e) => vinculo.setData('business_id', e.target.value)}
             />
-            <Button size="sm" type="submit" disabled={vinculo.processing}>Vincular empresa</Button>
-            <a className="text-xs underline" href={`/associacoes/${f.id}/dossie`}>Criar empresa (no dossiê)</a>
+            <Button size="sm" type="submit" className="min-h-11 sm:min-h-0" disabled={vinculo.processing || vinculo.data.business_id.trim() === ''}>
+              {vinculo.processing ? 'Vinculando…' : 'Vincular empresa'}
+            </Button>
+            <a className="text-xs underline underline-offset-4" href={`/associacoes/${f.id}/dossie`}>Criar empresa (no dossiê)</a>
           </Inline>
-          {vinculo.errors.business_id && <p className="mt-1 text-destructive">{vinculo.errors.business_id}</p>}
+          {vinculo.errors.business_id && <p id={erroId} role="alert" className="mt-1 text-destructive">{vinculo.errors.business_id}</p>}
         </form>
       )}
     </li>
@@ -97,6 +111,7 @@ function LinhaFicha({ f }: { f: FichaEmpresa }) {
 }
 
 export default function EmpresasDasAssociacoes({ fichas }: Props) {
+  const [pedir, dialogo] = useConfirmar();
   return (
     <AppShellV2>
       <div data-contract="cabecalho">
@@ -105,20 +120,24 @@ export default function EmpresasDasAssociacoes({ fichas }: Props) {
 
       <div data-contract="conteudo" className="mt-6">
         <Card>
-          <CardHeader><CardTitle>Associações</CardTitle></CardHeader>
+          <CardHeader><CardTitle id="empresas-titulo">Associações</CardTitle></CardHeader>
           <CardContent>
-            <Deferred data="fichas" fallback={<Skeleton className="h-40 w-full" />}>
+            <Deferred data="fichas" fallback={<Skeleton className="h-40 w-full" role="status" aria-busy="true" aria-label="Carregando as associações" />}>
               {(fichas ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma associação cadastrada.</p>
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma associação cadastrada.{' '}
+                  <a className="font-medium text-primary underline-offset-4 hover:underline" href="/associacoes/lista">Cadastrar na lista de associações</a>
+                </p>
               ) : (
-                <ul className="divide-y divide-border">
-                  {(fichas ?? []).map((f) => <LinhaFicha key={f.id} f={f} />)}
+                <ul className="divide-y divide-border" aria-labelledby="empresas-titulo">
+                  {(fichas ?? []).map((f) => <LinhaFicha key={f.id} f={f} pedir={pedir} />)}
                 </ul>
               )}
             </Deferred>
           </CardContent>
         </Card>
       </div>
+      {dialogo}
     </AppShellV2>
   );
 }

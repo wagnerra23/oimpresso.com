@@ -170,3 +170,62 @@ test('UC-RES-05 Tier 0 — o JSON do DataTable só traz as colunas de valor com 
     resEntrar($this, ['stock_report.view', 'access_all_locations']);
     expect($json())->toBe([null, null, null]);
 });
+
+// ── Onda F-backend (2026-12-14): busca por nome ou SKU e ordem por coluna, no servidor ─────────────────
+
+/** Produto com estoque no local e nome dado (o nome é o que a busca e a ordem por produto leem). */
+function resProdutoNomeado(int $businessId, int $local, int $criador, string $sku, string $nome): void
+{
+    resProduto($businessId, $local, $criador, $sku, [3, 10, 3, 5, 0]);
+    DB::table('products')->whereIn('id', DB::table('variations')->where('sub_sku', $sku)->pluck('product_id'))->update(['name' => $nome]);
+}
+
+function resTelaCom($teste, array $q): array
+{
+    $r = $teste->withHeaders($teste->inertia)->get('/reports/stock-report?'.http_build_query(['tela' => 'nova'] + $q));
+    $r->assertOk();
+
+    return $r->json('props');
+}
+
+test('UC-RES-07 Tier 0 — busca por nome ou SKU no servidor, sem trazer produto do negócio 99', function () {
+    $tok = strtoupper(bin2hex(random_bytes(3)));
+    $local = EstoqueFixture::locationId($this->business->id, '-RES-'.uniqid());
+    resProdutoNomeado($this->business->id, $local, $this->user->id, "RES-$tok-1", "Camiseta $tok Azul");
+    resProdutoNomeado($this->business->id, $local, $this->user->id, "RES-$tok-2", "Calça $tok Preta");
+    resProdutoNomeado($this->business->id, $local, $this->user->id, 'RES-OUTRO-'.uniqid(), 'Boné sem o termo');
+    $alheio = $this->seededSupportClientTenant();
+    $localAlheio = EstoqueFixture::locationId($alheio->id, '-RES-'.uniqid());
+    resProdutoNomeado($alheio->id, $localAlheio, \App\User::factory()->create(['business_id' => $alheio->id])->id, "RES-$tok-99", "Camiseta $tok do 99");
+
+    // Pelo nome: só a camiseta do 98 (a do 99 tem o mesmo termo e não vem).
+    $porNome = resTelaCom($this, ['q' => "Camiseta $tok"]);
+    expect(collect($porNome['linhas'])->pluck('sku')->all())->toBe(["RES-$tok-1"]);
+    expect($porNome['filtros']['q'])->toBe("Camiseta $tok");
+    // Pelo SKU: as duas do 98, nenhuma do 99; e a paginação conta só o resultado da busca.
+    $porSku = resTelaCom($this, ['q' => "RES-$tok"]);
+    expect(collect($porSku['linhas'])->pluck('sku')->sort()->values()->all())->toBe(["RES-$tok-1", "RES-$tok-2"]);
+    expect($porSku['paginacao']['total'])->toBe(2);
+    // `%` e `_` na busca são texto, não curinga.
+    expect(resTelaCom($this, ['q' => '%'.$tok.'_'])['linhas'])->toBe([]);
+});
+
+test('UC-RES-08 — ordem por SKU ou por produto (whitelist) no servidor', function () {
+    $tok = strtoupper(bin2hex(random_bytes(3)));
+    $local = EstoqueFixture::locationId($this->business->id, '-RES-'.uniqid());
+    // SKU e nome em ordens opostas, para a ordem pedida ser visível.
+    resProdutoNomeado($this->business->id, $local, $this->user->id, "RES-$tok-C", "$tok Alfa");
+    resProdutoNomeado($this->business->id, $local, $this->user->id, "RES-$tok-B", "$tok Beta");
+    resProdutoNomeado($this->business->id, $local, $this->user->id, "RES-$tok-A", "$tok Gama");
+    $base = ['location_id' => $local];
+
+    expect(collect(resTelaCom($this, $base)['linhas'])->pluck('sku')->all())->toBe(["RES-$tok-A", "RES-$tok-B", "RES-$tok-C"]);
+    expect(collect(resTelaCom($this, $base + ['ordem' => 'produto', 'direcao' => 'asc'])['linhas'])->pluck('produto')->all())
+        ->toBe(["$tok Alfa", "$tok Beta", "$tok Gama"]);
+    expect(collect(resTelaCom($this, $base + ['ordem' => 'sku', 'direcao' => 'desc'])['linhas'])->pluck('sku')->all())
+        ->toBe(["RES-$tok-C", "RES-$tok-B", "RES-$tok-A"]);
+    // Fora da whitelist: a ordem de sempre (SKU crescente).
+    $fora = resTelaCom($this, $base + ['ordem' => 'p.name desc', 'direcao' => 'desc']);
+    expect($fora['filtros'])->toMatchArray(['ordem' => 'sku', 'direcao' => 'asc']);
+    expect(collect($fora['linhas'])->pluck('sku')->all())->toBe(["RES-$tok-A", "RES-$tok-B", "RES-$tok-C"]);
+});

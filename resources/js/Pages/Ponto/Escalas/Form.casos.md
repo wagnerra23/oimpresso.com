@@ -5,7 +5,7 @@ irmaos: Form.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §10 Onda 1 (varr
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a escala é o padrão contra o qual toda a jornada é apurada — atraso, HE e falta saem da comparação com ela.
 owner: wagner
-last_run: "2026-09-29"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -30,12 +30,12 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-ESCF-01 | Os horários dos turnos configurados aparecem na edição | must | charter §Mission + achado 2026-08-02 | `EscalaFormContratoTest` | ✅ verde na lane (predição de vermelho caducou) |
 | UC-ESCF-02 | Salvar a edição da escala persiste os campos | must | charter §Goals + achado 2026-08-02 | `EscalaFormContratoTest` | ✅ verde na lane (predição de vermelho caducou) |
 | UC-ESCF-03 | Escala de outro empregador → 404 | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `EscalaFormContratoTest` | ✅ verde na lane |
+| UC-ESCF-04 | Salvar os turnos troca o conjunto da escala e aparece na edição | must | D-ESC-TURNOS + [W] 2026-12-15 · US-PONTO-021 | `EscalaTurnosContratoTest` | 🧪 sem veredito |
+| UC-ESCF-05 | Turno inválido não grava nada | must | D-ESC-TURNOS + US-PONTO-021 | `EscalaTurnosContratoTest` | 🧪 sem veredito |
+| UC-ESCF-06 | Turnos da escala de outra empresa não mudam (404) | must `[T0]` | ADR 0093 + US-PONTO-021 | `EscalaTurnosContratoTest` | 🧪 sem veredito |
 
 **[BACKLOG]:**
 
-- `[BACKLOG]` CRUD de turnos por dia da semana — o charter marca como **Non-Goal explícito**
-  hoje (*"a UI de turnos é read-only (iteração futura)"*) e a Pendência §live pede a [W]
-  *"definir escopo da UI de CRUD de turnos"*. Enquanto for Non-Goal, não vira UC.
 - `[BACKLOG]` Carga diária/semanal coerente com os turnos cadastrados (a soma dos turnos bate
   com `carga_semanal_minutos`?). É `[V0]` — minuto de jornada é valor, e a apuração compara
   contra esses números. Exige o protocolo da REGRA MESTRE antes de virar assert.
@@ -130,4 +130,33 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   ([ADR 0101](../../../../memory/decisions/0101-tests-business-id-1-nunca-cliente.md)). O stub
   do business precisa **existir**: sem ele o INSERT morre na FK e o caso não exerce isolamento
   nenhum (medido na run 30778424885).
+- **Status: 🧪 sem veredito.**
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-ESCF-04 · Salvar os turnos troca o conjunto da escala e aparece na edição · `must`
+
+- **Persona:** gestor de RH montando a jornada da semana de uma escala.
+- **Aceite:** Dado uma escala da minha empresa · Quando salvo os turnos (um por dia, almoço opcional,
+  turno que vira a noite aceito) · Então o que enviei é o que fica gravado, a edição mostra os
+  horários salvos, e salvar a lista vazia apaga todos.
+- **Teste:** `Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php` — `UC-ESCF-04`.
+- **Âncora:** D-ESC-TURNOS (ata 2026-09-14) + [W] 2026-12-15 *"Ponto pode editar sim e turno"* · US-PONTO-021.
+- **Status: 🧪 sem veredito.**
+
+## UC-ESCF-05 · Turno inválido não grava nada · `must`
+
+- **Aceite:** Dado turnos já gravados · Quando envio dia repetido, saída igual à entrada, almoço sem
+  par, almoço fora do expediente, fim do almoço antes do início ou dia fora de 0–6 · Então o pedido
+  volta com erro no campo e os turnos gravados ficam como estavam.
+- **Teste:** `EscalaTurnosContratoTest` — `UC-ESCF-05` (6 casos).
+- **Status: 🧪 sem veredito.**
+
+## UC-ESCF-06 · Turnos da escala de outra empresa não mudam (404) · `must` `[T0]`
+
+- **Aceite:** Dado uma escala da empresa 99 · Quando a empresa 98 envia turnos para ela · Então 404 e
+  os turnos dela ficam como estavam. Controle positivo: o mesmo pedido na escala da 98 grava.
+- **Teste:** `EscalaTurnosContratoTest` — `UC-ESCF-06`. Empresas 98 e 99, nunca 1 nem 4.
 - **Status: 🧪 sem veredito.**

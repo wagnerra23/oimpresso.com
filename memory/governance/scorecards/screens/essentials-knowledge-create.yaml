@@ -1,32 +1,26 @@
-# Gerado por scripts/qa/screen-grade-seed.mjs a partir do baseline canônico
-# screen-grades-baseline-2026-05-30.json (método "SCREEN-GRADE-9.75").
-# A nota 16-dim é LLM-as-judge (agente screen-qa) — NÃO editar à mão.
-# Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
+# Nota 16-dim LLM-as-judge (método SCREEN-GRADE) — regrade do lote de usabilidade do Essentials (2026-12-12).
+# LEITURA DE CÓDIGO entregue no PR (.tsx + charter + casos + controller). Sem smoke em prod nesta medição.
+# Agregação: média simples das 16 dimensões. Cada ponto ganho cita um conserto no `resumo`.
 screen: Essentials/Knowledge/Create
 path: resources/js/Pages/Essentials/Knowledge/Create.tsx
 archetype: form
 persona: misto
-nota: 75
-nivel: "Advanced"
-baseline_anterior: 75   # ratchet — nota não cai abaixo disto sem aprovação
+nota: 86
+nivel: "Leader"
+baseline_anterior: 75   # nota da medição anterior; o ratchet compara com origin/main
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Form de criação coeso (tipo derivado do pai, compartilhamento, autoFocus, @ui); código idêntico ao baseline de 30/mai — segue textarea 'HTML permitido' sem editor, sem dirty-guard e sem charter."
-dimensoes: { density: 78, discoverability: 77, speed_to_task: 78, error_recovery: 68, cognitive_load: 77, aesthetic_usability: 78, affordance: 65, brand_confidence: 76, mobile_fit: 76, a11y_wcag: 74, i18n_ptbr: 85, performance_perceived: 78, information_hierarchy: 77, microcopy: 74, internal_consistency: 78, preflight_conformance: 64 }
+source: regrade-lote-usabilidade-2026-12-12-leitura-codigo
+graded_at: "2026-12-12"
+resumo: "Subiu por: formulário único KbFormulario compartilhado com Edit (DRY); PageHeader canon modo FOCO com ícone do tipo e 'Dentro de <pai>'; seletor de acesso com busca, 'Marcar todos'/'Limpar', aria-pressed e contagem anunciada (SeletorUsuarios); aviso ao sair com texto digitado (Inertia + beforeunload); Ctrl+S; botão diz o que faz ('Criar livro/seção/artigo') e explica por que está desativado; microcopy do conteúdo diz o que o HTML aceita e que scripts são removidos ao exibir; FieldError/RequiredMark. Editor rich-text segue fora (Non-Goal do charter)."
+dimensoes: { density: 82, discoverability: 87, speed_to_task: 90, error_recovery: 84, cognitive_load: 87, aesthetic_usability: 86, affordance: 77, brand_confidence: 86, mobile_fit: 82, a11y_wcag: 88, i18n_ptbr: 89, performance_perceived: 82, information_hierarchy: 89, microcopy: 88, internal_consistency: 94, preflight_conformance: 86 }
 gaps:
-  - dim: "Affordance"
-    best_of_class: "Notion edita rich-text WYSIWYG"
-    fix: "Trocar Textarea 'HTML permitido' por editor rich-text (ou markdown) com preview"
+  - dim: "Speed-to-task"
+    best_of_class: "Notion: editor de bloco com preview"
+    fix: "Conteúdo segue textarea de HTML cru — Non-Goal do charter hoje; muda só com decisão [W]"
     esforco: alto
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12
   - dim: "Error-recovery"
-    best_of_class: "Linear avisa antes de descartar"
-    fix: "Guardar dirty state e confirmar ao sair/cancelar com texto digitado"
+    best_of_class: "Google Docs: rascunho automático"
+    fix: "Sem rascunho local: fechar o navegador depois de confirmar o aviso perde o texto"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Pre-Flight-conformance"
-    best_of_class: "Charter vivo ao lado do tsx"
-    fix: "Criar Create.charter.md (so existe .review.md)"
-    esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
+    origin: regrade-lote-usabilidade-2026-12-12

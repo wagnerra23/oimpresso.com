@@ -76,7 +76,7 @@ it('context_recall retorna 0 quando ground_truth vazio', function () {
 });
 
 it('config ragas.php carrega defaults sensatos', function () {
-    expect(config('ragas.judge_model'))->toBe('gpt-4o-mini');
+    expect(config('ragas.judge_model'))->toBe('gpt-6-luna');
     expect(config('ragas.sample_size'))->toBeGreaterThanOrEqual(5);
     expect(config('ragas.thresholds.faithfulness'))->toBeGreaterThanOrEqual(0.5);
     expect(config('ragas.thresholds.answer_relevancy'))->toBeGreaterThanOrEqual(0.5);
@@ -236,4 +236,18 @@ it('sem-credito loga UMA linha que nomeia a causa e onde ela se resolve', functi
     // E ela sai UMA vez, nao a cada chamada pulada — senao o breaker trocaria 102
     // linhas de um tipo por 102 de outro.
     Log::shouldHaveReceived('warning')->withArgs(fn (string $m) => str_contains($m, 'SEM CREDITO'))->once();
+});
+
+it('juiz no gpt-6-luna NAO manda temperatura (o modelo recusa com 400 e o canary zerava)', function () {
+    // Medido em prod 2026-12-15: gpt-6-luna + temperature 0 -> 400 unsupported_value;
+    // sem temperatura -> 200 com JSON. O canary de 14/12 saiu "nao medi" por isso.
+    $corpo = RagasJudgeService::corpoDoJuiz('gpt-6-luna', 'prompt');
+
+    expect($corpo)->not->toHaveKey('temperature');
+    expect($corpo['model'])->toBe('gpt-6-luna');
+    expect($corpo['response_format'])->toBe(['type' => 'json_object']);
+});
+
+it('juiz na familia gpt-4 segue com temperatura 0 (determinismo do score)', function () {
+    expect(RagasJudgeService::corpoDoJuiz('gpt-4o-mini', 'prompt')['temperature'])->toBe(0.0);
 });

@@ -5,12 +5,16 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
+import SubNav from '@/Components/shared/SubNav';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Tipo = 'purchase' | 'sell' | 'expense';
 type Opcao = { id: number; nome: string };
@@ -42,6 +46,7 @@ const ABAS: [AbaImposto, ...AbaImposto[]] = [
 ];
 
 function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, paginacao, filtros, locais, contatos, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const aba = ABAS.find(a => a.valor === tipo) ?? ABAS[0];
   const comContato = aba.contato !== '';
@@ -54,7 +59,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
     });
 
   const seletor = (rotulo: string, todos: string, opcoes: Opcao[], campo: 'location_id' | 'contact_id') => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -62,7 +67,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   const th = 'px-[10px] py-[7px] font-semibold';
@@ -75,20 +80,18 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
         <PageHeader title="Relatório de impostos" subtitle="Imposto por alíquota em compras, vendas e despesas" />
       </div>
       <Stack gap={4} className="px-6 pt-4">
+        {/* As três abas à vista (antes escondidas num select "Aba"): a atual fica marcada. */}
+        <SubNav
+          ariaLabel="Tipo de imposto"
+          value={tipo}
+          onChange={v => v !== tipo && navegar({ tipo: v as Tipo })}
+          items={ABAS.map(a => ({ value: a.valor, label: a.nome, testId: `aba-${a.valor}` }))}
+        />
         {/* Largura no wrapper: `.cw-input { width: 100% }` fica fora de @layer e vence o `w-*` no próprio controle. */}
         <Inline data-contract="filtros" wrap gap={2}>
-          <div className="w-64">
-            <Select value={tipo} onValueChange={v => navegar({ tipo: v as Tipo })}>
-              <SelectTrigger aria-label="Aba"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {ABAS.map(a => <SafeSelectItem key={a.valor} value={a.valor}>{a.nome}</SafeSelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
           {seletor('Local', 'Todos os locais', locais, 'location_id')}
           {seletor('Contato', 'Todos os contatos', contatos, 'contact_id')}
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
         {/* O topo da Blade: imposto de saída menos imposto de entrada (e despesas), calculado no servidor. */}
@@ -97,7 +100,9 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
           <p className="font-mono text-xl font-semibold tabular-nums" data-testid="rim-resumo-diferenca">{dinheiro(resumo.diferenca)}</p>
         </div>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">{aba.nome}, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -114,7 +119,7 @@ function RelatorioImpostosIndex({ tipo, resumo, aliquotas, linhas, rodape, pagin
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={colunasFixas + aliquotas.length} className="px-3 py-6 text-center text-muted-foreground">Nenhuma transação com imposto no período.</td></tr>
+                <LinhaVazia colSpan={colunasFixas + aliquotas.length} texto="Nenhuma transação com imposto no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.referencia}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>

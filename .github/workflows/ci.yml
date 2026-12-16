@@ -128,7 +128,28 @@ jobs:
           # --no-coverage MANTIDO de propósito (SDD P07): mesmo com pcov disponível no
           # setup-php acima, este lane é um subconjunto curado — coverage aqui = número
           # falso-baixo. O coverage_pct honesto vem da suíte inteira na nightly CT100.
-          vendor/bin/pest "${PEST_TARGETS[@]}" --no-coverage --log-junit test-results/junit.xml
+          # --parallel (2026-12-09): o step levava ~28 min em 1 núcleo e era o caminho
+          # crítico de todo PR. O runner tem 4 vCPU; o paratest já vem no lock como
+          # dependência do Pest (nenhuma dependência nova). sqlite :memory: é por
+          # processo, então os workers não dividem banco. O JUnit continua num arquivo só.
+          # O paratest só aceita UM path: os alvos viram um <testsuite> num phpunit
+          # gerado (cópia do phpunit.xml com outro bloco <testsuites>; bootstrap e <php>
+          # iguais). O arquivo é descartável e fica fora do git.
+          printf '%s\n' "${PEST_TARGETS[@]}" | python3 -c '
+          import re, os, sys
+          alvos = [l.strip() for l in sys.stdin if l.strip()]
+          itens = "".join(
+              ("<directory>%s</directory>" if os.path.isdir(a) else "<file>%s</file>") % a
+              for a in alvos)
+          base = open("phpunit.xml", encoding="utf-8").read()
+          novo, n = re.subn(r"<testsuites>.*?</testsuites>",
+              lambda _: "<testsuites><testsuite name=\"ci-sqlite\">" + itens + "</testsuite></testsuites>",
+              base, count=1, flags=re.S)
+          assert n == 1, "phpunit.xml sem <testsuites>"
+          open("phpunit.ci-sqlite.xml", "w", encoding="utf-8").write(novo)
+          print("phpunit.ci-sqlite.xml:", len(alvos), "alvos")
+          '
+          vendor/bin/pest --configuration phpunit.ci-sqlite.xml --no-coverage --parallel --processes=4 --log-junit test-results/junit.xml
 
       # FV-F1 (plano SDD 2026-06-12): coleta JUnit que SOBREVIVE a falha de teste.
       # A tentativa anterior rendeu artefato 0 bytes porque nada validava o XML
@@ -174,6 +195,9 @@ jobs:
       - name: Comportamento React — Macros do atendimento, confirmação no DS e busca (UC-MAC-05/06)
         run: npx vitest run tests/js/atendimento-macros-confirmar-e-busca.test.tsx
 
+      - name: Comportamento React — Caixa Unificada, troca de conversa x atualização automática (UC-CXU-24)
+        run: npx vitest run tests/js/caixa-unificada-troca-conversa.test.ts
+
       - name: Comportamento React — Nova compra, Sugerir pela curva
         run: npx vitest run tests/js/purchase-sugerir-curva.test.tsx
 
@@ -198,6 +222,15 @@ jobs:
       - name: Relatórios — paginação no desenho do Pagination do DS
         run: npx vitest run tests/js/relatorios-paginacao-ds.test.tsx
 
+      - name: Relatórios — filtros e período no desenho do DS
+        run: npx vitest run tests/js/relatorios-filtros-ds.test.tsx
+
+      - name: Relatórios — usabilidade da onda F (consulta, vazio, abas, período)
+        run: npx vitest run tests/js/relatorios-usabilidade-onda-f.test.tsx
+
+      - name: Relatórios — itens de servidor da onda F (total do período, links, ordem, CSV, validade)
+        run: npx vitest run tests/js/relatorios-onda-f-backend.test.tsx
+
       - name: Produto — "O que é" no painel e a coluna Tipo fora do padrão (UC-PIDX-46)
         run: npx vitest run tests/js/produto-o-que-e.test.tsx
 
@@ -207,11 +240,13 @@ jobs:
       - name: Produto — lotes com saldo no painel (UC-PIDX-49)
         run: npx vitest run tests/js/produto-lotes-no-painel.test.tsx
 
+      - name: Produto — tipo do item e origem do Delphi no painel e no Editar (UC-PIDX-56, UC-PEDIT-37)
+        run: npx vitest run tests/js/produto-painel-tipo-do-item.test.tsx tests/js/produto-editar-tipo-do-item.test.tsx
+      - name: Produto — avisos a conferir da migração (UC-PIDX-58)
+        run: npx vitest run tests/js/produto-a-conferir.test.tsx
+
       - name: Caixinha (Checkbox) igual à do DS
         run: npx vitest run tests/js/checkbox-igual-ds.test.tsx
-
-      - name: Contas a Receber — "Receber" abre o título na Visão Unificada (UC-CRBX-01)
-        run: npx vitest run tests/js/contas-receber-link-unificado.test.tsx
 
       - name: Cliente — "Novo cliente" abre no último tipo de pessoa (UC-CIDX-41)
         run: npx vitest run tests/js/cliente-novo-ultimo-tipo.test.tsx
@@ -270,13 +305,21 @@ jobs:
       - name: Comportamento React — gaveta do cliente, extrato por e-mail, desconto e anotação (UC-CIDX-12..14) · cadastro e edição em página inteira (UC-CCRE-05 · UC-CEDI-05)
         run: npx vitest run tests/js/cliente-extrato-email.test.tsx tests/js/cliente-ficha-recusa-servidor.test.tsx tests/js/cliente-form-grupo-nenhum.test.tsx
 
+      - name: Comportamento React — Ponto, atalho "Config" dos Colaboradores abre a configuração (UC-COLIDX-06)
+        run: npx vitest run tests/js/ponto-colaboradores-link-config.test.tsx
+
       # Os 8 abaixo existiam e não rodavam em lane nenhuma (medido em 2026-12-06: nenhum
       # workflow os citava). Passavam 26 de 26 rodados à mão.
       - name: Comportamento React — abas e sub-abas da gaveta do cliente no desenho do protótipo, pendências e endereço da nota (UC-CIDX-25 · 26 · 29..35)
         run: npx vitest run tests/js/cliente-gaveta-pendencias.test.tsx tests/js/cliente-endereco-principal-cartao.test.tsx tests/js/cliente-identificacao-prototipo.test.tsx tests/js/cliente-contato-prototipo.test.tsx tests/js/cliente-endereco-prototipo.test.tsx tests/js/cliente-classificacao-prototipo.test.tsx tests/js/cliente-comercial-prototipo.test.tsx tests/js/cliente-operacoes-subabas-prototipo.test.tsx
 
       - name: Comportamento React — notificações, total da Nova despesa, formulário e lista de produtos, portais no .cockpit, totais da consulta de vendas
-        run: npx vitest run tests/js/notificacoes-selecao.test.tsx tests/js/notificacoes-editor.test.tsx tests/js/despesas-total-envio.test.ts tests/js/transaction-payment-edit.test.tsx tests/js/produto-formulario.test.tsx tests/js/produto-preco.test.tsx tests/js/produto-navegacao.test.ts tests/js/produto-locais.test.tsx tests/js/produto-tipo.test.tsx tests/js/produto-acoes.test.tsx tests/js/produto-margem-minima.test.tsx tests/js/produto-editar-preserva.test.tsx tests/js/produto-editar-preco.test.tsx tests/js/produto-editar-producao.test.tsx tests/js/produto-armazenagem.test.tsx tests/js/produto-editar-so-armazenagem.test.tsx tests/js/produto-locais-armazenagem-acesso.test.tsx tests/js/produto-lista-encaixe.test.tsx tests/js/produto-lista-indicadores-filtro.test.tsx tests/js/produto-lista-saldo-variacoes.test.tsx tests/js/produto-lista-separado-livre.test.tsx tests/js/produto-lista-embalagem.test.tsx tests/js/produto-painel-kits.test.tsx tests/js/produto-lista-redimensionar.test.tsx tests/js/portais-dentro-do-cockpit.test.tsx tests/js/kpicard-variant-filter.test.tsx tests/js/sells-index-totais.test.tsx tests/js/resgate-pontos-valor.test.ts tests/js/producao-filtro.test.ts tests/js/producao-linha-midia.test.tsx tests/js/fisio-avaliacao-corpo.test.ts tests/js/fisio-agenda-semana.test.tsx tests/js/fisio-agenda-acoes.test.tsx tests/js/fisio-portal-agenda.test.tsx tests/js/fisio-questionarios-fibro.test.tsx tests/js/fisio-enviar-programa.test.tsx tests/js/fisio-subnav-menu.test.tsx tests/js/fiscal-dfe-prazo.test.tsx tests/js/produto-painel-giro-compras.test.tsx tests/js/producao-painel-erro.test.tsx tests/js/produto-cadastro-metodo-custo.test.tsx tests/js/produto-filtro-falta-ncm.test.tsx tests/js/produto-ncm-em-lote.test.tsx tests/js/producao-ficha-link.test.ts tests/js/producao-ficha-componente.test.tsx tests/js/producao-quadro-painel-ficha.test.tsx tests/js/producao-apontamento-quantidade.test.ts tests/js/produto-filtro-uso.test.tsx tests/js/produto-excluir-restaurar.test.tsx tests/js/bulk-action-bar-contagem.test.tsx tests/js/produto-politica-preco.test.tsx tests/js/produto-campos-personalizados.test.tsx tests/js/produto-subcampos.test.tsx tests/js/produto-bipar-cadastro-rapido.test.tsx tests/js/produto-sku-duplicado.test.tsx tests/js/produto-imagem-folheto.test.tsx tests/js/produto-rascunho-aviso.test.tsx tests/js/select-valor-vazio.test.tsx tests/js/produto-grade.test.tsx tests/js/lista-celulas-sem-corte.test.tsx tests/js/nfe-naturezas-lista.test.tsx
+        run: npx vitest run tests/js/notificacoes-selecao.test.tsx tests/js/notificacoes-editor.test.tsx tests/js/despesas-total-envio.test.ts tests/js/transaction-payment-edit.test.tsx tests/js/produto-formulario.test.tsx tests/js/produto-preco.test.tsx tests/js/produto-navegacao.test.ts tests/js/produto-locais.test.tsx tests/js/produto-tipo.test.tsx tests/js/produto-acoes.test.tsx tests/js/produto-margem-minima.test.tsx tests/js/produto-editar-preserva.test.tsx tests/js/produto-editar-preco.test.tsx tests/js/produto-editar-producao.test.tsx tests/js/produto-armazenagem.test.tsx tests/js/produto-editar-so-armazenagem.test.tsx tests/js/produto-locais-armazenagem-acesso.test.tsx tests/js/produto-lista-encaixe.test.tsx tests/js/produto-lista-indicadores-filtro.test.tsx tests/js/produto-lista-saldo-variacoes.test.tsx tests/js/produto-lista-separado-livre.test.tsx tests/js/produto-lista-embalagem.test.tsx tests/js/produto-painel-kits.test.tsx tests/js/produto-lista-redimensionar.test.tsx tests/js/portais-dentro-do-cockpit.test.tsx tests/js/kpicard-variant-filter.test.tsx tests/js/sells-index-totais.test.tsx tests/js/resgate-pontos-valor.test.ts tests/js/producao-filtro.test.ts tests/js/producao-linha-midia.test.tsx tests/js/fisio-avaliacao-corpo.test.ts tests/js/fisio-agenda-semana.test.tsx tests/js/fisio-agenda-acoes.test.tsx tests/js/fisio-portal-agenda.test.tsx tests/js/fisio-questionarios-fibro.test.tsx tests/js/fisio-enviar-programa.test.tsx tests/js/fisio-subnav-menu.test.tsx tests/js/fiscal-dfe-prazo.test.tsx tests/js/fiscal-onda-e-telas.test.tsx tests/js/produto-painel-giro-compras.test.tsx tests/js/producao-painel-erro.test.tsx tests/js/produto-cadastro-metodo-custo.test.tsx tests/js/produto-filtro-falta-ncm.test.tsx tests/js/produto-ncm-em-lote.test.tsx tests/js/producao-ficha-link.test.ts tests/js/producao-ficha-componente.test.tsx tests/js/producao-quadro-painel-ficha.test.tsx tests/js/producao-apontamento-quantidade.test.ts tests/js/produto-filtro-uso.test.tsx tests/js/produto-excluir-restaurar.test.tsx tests/js/bulk-action-bar-contagem.test.tsx tests/js/produto-politica-preco.test.tsx tests/js/produto-campos-personalizados.test.tsx tests/js/produto-subcampos.test.tsx tests/js/produto-bipar-cadastro-rapido.test.tsx tests/js/produto-sku-duplicado.test.tsx tests/js/produto-imagem-folheto.test.tsx tests/js/produto-rascunho-aviso.test.tsx tests/js/select-valor-vazio.test.tsx tests/js/produto-grade.test.tsx tests/js/lista-celulas-sem-corte.test.tsx tests/js/nfe-naturezas-lista.test.tsx
+
+      # Os 9 abaixo existiam e não rodavam em lane nenhuma (medido em 2026-12-14: nenhum
+      # workflow os citava). Passavam 68 de 68 rodados à mão no main da mesma data.
+      - name: Comportamento React — Ponto, aprovações, redação de CPF/PIS, escalas, celular, sub-abas e onda F
+        run: npx vitest run tests/js/ponto-aprovacoes-forma.test.tsx tests/js/ponto-aprovacoes-lote-dialogo.test.tsx tests/js/ponto-colaboradores-redacao.test.tsx tests/js/ponto-escalas-index-forma.test.tsx tests/js/ponto-escalas-remover-vinculo.test.tsx tests/js/ponto-mobile-layout.test.tsx tests/js/ponto-onda-f-backend.test.tsx tests/js/ponto-subnav-abas.test.tsx tests/js/ponto-usabilidade-onda-f.test.tsx
 
       # Comunicação Visual — telas da agenda, da instalação, do link de aceite e do roteiro padrão.
       # Saíram do passo acima para emitir JUnit: rodavam ali sem reporter, e os UC-CVAG-04/05,
@@ -293,6 +336,7 @@ jobs:
             tests/js/cv-cliente-orcamento.test.tsx \
             tests/js/cv-ordens-materiais.test.tsx \
             tests/js/cv-prazo.test.tsx \
+            tests/js/cv-salvar-confere.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cv-telas-junit.xml

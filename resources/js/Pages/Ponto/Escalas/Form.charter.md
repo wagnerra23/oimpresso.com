@@ -22,20 +22,20 @@ charter_version: 1
 ---
 
 ## Mission
-O gestor cria ou edita um padrão de jornada (escala): nome, código, tipo (FIXA/FLEXÍVEL/12x36/6x1/5x2), carga diária/semanal em minutos e flag de banco de horas. No modo edição, exibe (read-only por enquanto) os turnos por dia da semana já configurados.
+O gestor cria ou edita um padrão de jornada (escala): nome, código, tipo (FIXA/FLEXÍVEL/12x36/6x1/5x2), carga diária/semanal em minutos e flag de banco de horas. No modo edição, o gestor cadastra e muda os turnos de cada dia da semana (D-ESC-TURNOS, escopo liberado pelo [W] em 2026-12-15).
 
 ---
 
 ## Goals — Features (faz)
 - Formulário dual: cria (`POST /ponto/escalas`) ou edita (`PUT /ponto/escalas/{id}`), decidido por `escala` presente.
 - Campos: nome (obrigatório), código, tipo (enum), carga diária (60–600 min), carga semanal (0–3600 min), permite banco de horas.
-- No edit, listagem read-only dos turnos por dia da semana.
+- No edit, turnos por dia da semana editáveis: salvar troca o conjunto inteiro (`PUT /ponto/escalas/{id}/turnos`, UC-ESCF-04..06).
 - Validação com feedback inline; toast de sucesso/erro.
 
 ---
 
 ## Non-Goals — Features (NÃO faz)
-- ❌ Não faz CRUD de turnos por dia — a UI de turnos é read-only (iteração futura).
+- ❌ Não aceita dois turnos no mesmo dia da semana (a tabela não tem outra chave de dia). _(O antigo Non-Goal "turnos read-only" saiu por decisão [W] 2026-12-15: "Ponto pode editar sim e turno".)_
 - ❌ Não atribui a escala a colaboradores — atribuição é na tela do colaborador.
 - ❌ Não cria escala em outro business — `business_id` injetado no store (Tier 0 multi-tenant).
 - ❌ Não calcula apuração — só define o padrão de jornada.
@@ -63,4 +63,4 @@ O gestor cria ou edita um padrão de jornada (escala): nome, código, tipo (FIXA
 ## Pendências antes de `status: live`
 - [ ] Wagner aprova Non-Goals + Anti-hooks
 - [ ] Smoke visual 1280/1440 (screenshot)
-- [ ] Definir escopo da UI de CRUD de turnos (hoje read-only)
+- [x] Definir escopo da UI de CRUD de turnos — [W] 2026-12-15; um turno por dia, almoço opcional (US-PONTO-021)

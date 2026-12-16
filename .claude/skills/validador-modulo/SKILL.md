@@ -1,20 +1,7 @@
 ---
 name: validador-modulo
 description: >
-  ATIVAR quando Wagner pedir "valida o módulo X inteiro", "confere a estrutura
-  de <Mod> ligada ao protótipo", "passe adversarial do módulo <Mod>", "valida
-  todos os arquivos de <Mod>", "/validador-modulo <Mod>", OU antes de fechar uma
-  onda de um módulo. É o irmão do `capterra-senior` (que compara com o mercado) e
-  do `sdd-avaliador-processo` (que audita o processo): este valida UM MÓDULO
-  INTEIRO ligado ao PROTÓTIPO — inventaria charters+âncoras+casos+baselines, roda
-  os DONOS já existentes scopados ao módulo, dirige o loop de protótipo LOCAL
-  (--check hermético + comandos --gerar/--compare por tela ancorável, fronteira
-  ADR 0290), e faz o passe de COERÊNCIA charter↔código (o eixo sem dono: cada
-  Automation Anti-hook confrontado com Controller/Service, PROVA file:line
-  exigida — o vetor Fiscal/Cockpit). Entrega achados ranqueados que ATERRISSAM
-  nos donos existentes (UC no casos.md sob casos-gate G-2, errata de charter,
-  teste na allowlist do pest-lane). ZERO gate/verde-vermelho próprio (anti-§5).
-  Dispara o workflow versionado `.claude/workflows/validador-modulo-prototipo.js`.
+  ATIVAR quando Wagner pedir "valida o módulo X inteiro", "confere a estrutura de <Mod> ligada ao protótipo", "passe adversarial do módulo <Mod>", "valida todos os arquivos de <Mod>", "/validador-modulo <Mod>", OU antes de fechar uma onda de um módulo. Valida o módulo inteiro contra o protótipo (charters, âncoras, casos, baselines e coerência charter↔código com prova file:line) usando os donos existentes. Dispara `.claude/workflows/validador-modulo-prototipo.js`.
 tier: B
 status: active
 version: "1.0"
@@ -81,3 +68,22 @@ Read-only: o validador ACHA, o humano corrige nos donos.
 - `avaliar-modulo` (`module:grade`) — nota interna do módulo em 9 dimensões.
 - **`validador-modulo`** (este) — o único que faz **coerência charter↔código + fidelidade de
   protótipo POR módulo**, aterrissando nos donos. É o "validar a estrutura + ligar com o protótipo".
+
+## Description original (movida do frontmatter em 2026-12-10)
+
+> Texto integral da `description` até 2026-12-10, movido para cá quando ela foi encurtada (P6 do diagnóstico `memory/sessions/2026-12-10-diagnostico-contexto-boot.md`): a listagem de skills tem orçamento, e descriptions longas empurravam as outras para fora. Os gatilhos literais seguem na description.
+
+ATIVAR quando Wagner pedir "valida o módulo X inteiro", "confere a estrutura
+de <Mod> ligada ao protótipo", "passe adversarial do módulo <Mod>", "valida
+todos os arquivos de <Mod>", "/validador-modulo <Mod>", OU antes de fechar uma
+onda de um módulo. É o irmão do `capterra-senior` (que compara com o mercado) e
+do `sdd-avaliador-processo` (que audita o processo): este valida UM MÓDULO
+INTEIRO ligado ao PROTÓTIPO — inventaria charters+âncoras+casos+baselines, roda
+os DONOS já existentes scopados ao módulo, dirige o loop de protótipo LOCAL
+(--check hermético + comandos --gerar/--compare por tela ancorável, fronteira
+ADR 0290), e faz o passe de COERÊNCIA charter↔código (o eixo sem dono: cada
+Automation Anti-hook confrontado com Controller/Service, PROVA file:line
+exigida — o vetor Fiscal/Cockpit). Entrega achados ranqueados que ATERRISSAM
+nos donos existentes (UC no casos.md sob casos-gate G-2, errata de charter,
+teste na allowlist do pest-lane). ZERO gate/verde-vermelho próprio (anti-§5).
+Dispara o workflow versionado `.claude/workflows/validador-modulo-prototipo.js`.

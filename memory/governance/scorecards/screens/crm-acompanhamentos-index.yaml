@@ -1,0 +1,34 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Crm → peso uniforme.
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Crm/Acompanhamentos/Index
+path: Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/Index.tsx
+archetype: lista
+persona: nao-resolvida
+nota: 83
+nivel: "Advanced"
+baseline_anterior: 83   # nota antes do regrade de 2026-12-14; ratchet — não cai abaixo de nota sem aprovação
+peso_real: 1.0
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "Contador de filtros ligados no cartão Filtros, vazio que diz o próximo passo ou oferece 'Limpar filtros', carga adiada com 'Tentar de novo'."
+dimensoes: { density: 84, discoverability: 82, speed_to_task: 82, error_recovery: 88, cognitive_load: 72, aesthetic_usability: 82, affordance: 82, brand_confidence: 82, mobile_fit: 72, a11y_wcag: 84, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 80, microcopy: 88, internal_consistency: 84, preflight_conformance: 90 }
+gaps:   # o que falta para 98 (regrade 2026-12-14)
+  - dim: "Cognitive-load"
+    best_of_class: "Linear"
+    fix: "Recorrente, Antecipado, Adicionar e Densidade na barra: é a barra do protótipo (crm-blade.jsx); menu é decisão de forma do [W]."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Mobile-fit"
+    best_of_class: "Notion"
+    fix: "Tabela rola a 1280; fixar Ação e Contato exige coluna fixa no DataTable compartilhado."
+    esforco: medio
+    origin: onda-f-usabilidade-2026-12-14
+  - dim: "Brand-confidence"
+    best_of_class: "Stripe"
+    fix: "Contido até o gate visual do [W] (charter draft)."
+    esforco: baixo
+    origin: onda-f-usabilidade-2026-12-14

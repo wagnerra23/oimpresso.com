@@ -8,6 +8,7 @@
 //   tests: Modules/Essentials/Tests/Feature/TodoTest
 
 import AppShellV2 from '@/Layouts/AppShellV2';
+import EssentialsFalhaDeCarga from '../_components/EssentialsFalhaDeCarga';
 import { Deferred, Link, router, useForm } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -44,6 +45,7 @@ import {
   DialogTitle,
 } from '@/Components/ui/dialog';
 import { Inline } from '@/Components/layout';
+import { PageHeader } from '@/Components/PageHeader';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import {
@@ -100,18 +102,21 @@ interface Props {
   can: { add: boolean; edit: boolean; delete: boolean; assign: boolean };
 }
 
-const statusTone: Record<string, string> = {
-  new: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-  in_progress: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
-  on_hold: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30',
-  completed: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+// Estado e prioridade pelas variantes de ESTADO do DS (par soft tokenizado + dot, AP7 do
+// PRE-MERGE-UI) — sem cor crua amber/sky/emerald/rose por tela.
+type TomBadge = 'warning' | 'info' | 'danger' | 'success' | 'neutral';
+const statusTone: Record<string, TomBadge> = {
+  new: 'warning',
+  in_progress: 'info',
+  on_hold: 'danger',
+  completed: 'success',
 };
 
-const priorityTone: Record<string, string> = {
-  low: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  medium: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  high: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
-  urgent: 'bg-red-500/15 text-red-700 dark:text-red-300',
+const priorityTone: Record<string, TomBadge> = {
+  low: 'neutral',
+  medium: 'info',
+  high: 'warning',
+  urgent: 'danger',
 };
 
 export default function TodoIndex({
@@ -229,23 +234,21 @@ export default function TodoIndex({
   return (
     <>
       <div className="mx-auto max-w-7xl p-6 space-y-4">
-        <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-              <ClipboardList size={22} /> Tarefas (To-Do)
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Organize e acompanhe tarefas atribuídas a você ou à equipe.
-            </p>
-          </div>
-          {can.add && (
-            <Button asChild>
-              <Link href="/essentials/todo/create">
-                <Plus size={14} className="mr-1.5" /> Adicionar
-              </Link>
-            </Button>
-          )}
-        </header>
+        <PageHeader
+          leading={<ClipboardList size={18} aria-hidden />}
+          title="Tarefas"
+          subtitle="Organize e acompanhe tarefas atribuídas a você ou à equipe"
+          actions={
+            can.add ? (
+              <Button asChild title="Nova tarefa (n)" aria-keyshortcuts="n">
+                <Link href="/essentials/todo/create">
+                  <Plus size={14} aria-hidden /> Adicionar
+                  <kbd className="ml-1 hidden rounded border border-current/30 px-1 text-[10px] opacity-70 sm:inline">N</kbd>
+                </Link>
+              </Button>
+            ) : undefined
+          }
+        />
 
         {/* ── toolbar (contrato: `toolbar`) — o protótipo põe busca, recortes e a ação
              numa linha só (hrm-toolbar, essenciais-page.jsx:165-181); o card de filtros
@@ -361,6 +364,7 @@ export default function TodoIndex({
           </CardContent>
         </Card>
 
+        <EssentialsFalhaDeCarga titulo="Não foi possível carregar as tarefas." data="todos" fallback={<Skeleton className="h-64 w-full" />}>
         <Deferred data="todos" fallback={<Skeleton className="h-64 w-full" />}>
         <Card>
           <CardContent className="p-0">
@@ -393,19 +397,20 @@ export default function TodoIndex({
             ) : (
               <div className="overflow-x-auto" data-contract="tabela">
                 <table className="w-full text-sm">
+                  <caption className="sr-only">Tarefas, com situação, prioridade, datas e responsáveis</caption>
                   <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
                     <tr>
-                      <th className="text-left p-3 font-medium">Criado em</th>
-                      <th className="text-left p-3 font-medium">ID da tarefa</th>
-                      <th className="text-left p-3 font-medium">Tarefa</th>
-                      <th className="text-left p-3 font-medium">Situação</th>
-                      <th className="text-left p-3 font-medium">Prioridade</th>
-                      <th className="text-left p-3 font-medium">Início</th>
-                      <th className="text-left p-3 font-medium">Fim</th>
-                      <th className="text-right p-3 font-medium">Horas est.</th>
-                      <th className="text-left p-3 font-medium">Atribuído por</th>
-                      <th className="text-left p-3 font-medium">Atribuído a</th>
-                      <th className="text-right p-3 font-medium">Ações</th>
+                      <th className="text-left p-3 font-medium" scope="col">Criado em</th>
+                      <th className="text-left p-3 font-medium" scope="col">ID da tarefa</th>
+                      <th className="text-left p-3 font-medium" scope="col">Tarefa</th>
+                      <th className="text-left p-3 font-medium" scope="col">Situação</th>
+                      <th className="text-left p-3 font-medium" scope="col">Prioridade</th>
+                      <th className="text-left p-3 font-medium" scope="col">Início</th>
+                      <th className="text-left p-3 font-medium" scope="col">Fim</th>
+                      <th className="text-right p-3 font-medium" scope="col">Horas est.</th>
+                      <th className="text-left p-3 font-medium" scope="col">Atribuído por</th>
+                      <th className="text-left p-3 font-medium" scope="col">Atribuído a</th>
+                      <th className="text-right p-3 font-medium" scope="col">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -420,25 +425,29 @@ export default function TodoIndex({
                         </td>
                         <td className="p-3">
                           {t.status ? (
-                            <button
-                              type="button"
-                              onClick={() => openStatus(t)}
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-medium hover:opacity-80 ${statusTone[t.status] ?? 'bg-muted'}`}
-                            >
-                              {labelFor(statuses, t.status)}
-                            </button>
+                            <Badge asChild dot variant={statusTone[t.status] ?? 'neutral'}>
+                              <button
+                                type="button"
+                                onClick={() => openStatus(t)}
+                                className="cursor-pointer hover:opacity-80"
+                                aria-label={`Status ${labelFor(statuses, t.status)} — trocar status de ${t.task}`}
+                                title="Trocar status"
+                              >
+                                {labelFor(statuses, t.status)}
+                              </button>
+                            </Badge>
                           ) : (
                             <span className="text-muted-foreground text-xs">—</span>
                           )}
                           {estaAtrasada(t) && (
-                            <Badge variant="destructive" className="ml-1.5 text-[10px]">Atrasada</Badge>
+                            <Badge variant="danger" dot className="ml-1.5">Atrasada</Badge>
                           )}
                         </td>
                         <td className="p-3">
                           {t.priority ? (
-                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium ${priorityTone[t.priority] ?? 'bg-muted'}`}>
-                              <Flag size={10} /> {labelFor(priorities, t.priority)}
-                            </span>
+                            <Badge variant={priorityTone[t.priority] ?? 'neutral'}>
+                              <Flag size={10} aria-hidden /> {labelFor(priorities, t.priority)}
+                            </Badge>
                           ) : (
                             <span className="text-muted-foreground text-xs">—</span>
                           )}
@@ -466,25 +475,27 @@ export default function TodoIndex({
                         <td className="p-3 text-right">
                           <div className="flex justify-end gap-1">
                             {can.edit && (
-                              <Button size="sm" variant="ghost" asChild>
-                                <Link href={`/essentials/todo/${t.id}/edit`} className="text-xs gap-1">
-                                  <Pencil size={12} />
+                              <Button size="icon-sm" variant="ghost" asChild>
+                                <Link href={`/essentials/todo/${t.id}/edit`} aria-label={`Editar ${t.task}`} title="Editar">
+                                  <Pencil size={14} aria-hidden />
                                 </Link>
                               </Button>
                             )}
                             <Button size="sm" variant="outline" asChild>
                               <Link href={`/essentials/todo/${t.id}`} className="text-xs gap-1">
-                                Ver <ArrowRight size={12} />
+                                Ver <ArrowRight size={12} aria-hidden />
                               </Link>
                             </Button>
                             {can.delete && (
                               <Button
-                                size="sm"
+                                size="icon-sm"
                                 variant="ghost"
                                 className="text-destructive hover:text-destructive"
+                                aria-label={`Excluir ${t.task}`}
+                                title="Excluir"
                                 onClick={() => setDeleteTarget(t)}
                               >
-                                <Trash2 size={12} />
+                                <Trash2 size={14} aria-hidden />
                               </Button>
                             )}
                           </div>
@@ -520,6 +531,7 @@ export default function TodoIndex({
           </CardContent>
         </Card>
         </Deferred>
+        </EssentialsFalhaDeCarga>
       </div>
 
       {/* Modal: troca rápida de status */}

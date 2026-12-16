@@ -1,22 +1,22 @@
 {
   "silencios": [
     {
-      "workflow": "baseline-folga.yml",
-      "razao": "A run agendada de 2026-11-16 falhou no push (bot sem permissão de workflow, base defasada na fila). Conserto mergeado em 2026-11-19 no #11184; a próxima run agendada é 2026-11-23 e é ela que prova o conserto. O silêncio acaba antes dela.",
-      "expira_em": "2026-11-22",
-      "declarado_por": "F"
-    },
-    {
-      "workflow": "devcontainer-firewall.yml",
-      "razao": "A run agendada de 2026-11-23 falhou no passo 2: init-firewall.sh saía com exit 1 quando o /meta do GitHub não entregava as faixas. Conserto mergeado em 2026-11-25 no #11375; a run manual no main com o conserto (45617746769, sha c768995) passou nos 4 passos. Prorrogado em 2026-11-30: o silêncio venceu em 2026-11-29 e a run agendada de 2026-11-30 (segunda, 07:45 UTC) ainda não tinha disparado às 12:01 UTC — na semana anterior o GitHub só a rodou às 19:29. É ela que prova o conserto. Janela de 1 dia: se a run de hoje falhar, o alarme volta em 2026-12-02.",
-      "expira_em": "2026-12-01",
-      "declarado_por": "M+C"
-    },
-    {
       "workflow": "jana-ragas-canary.yml",
-      "razao": "A run agendada de 2026-12-04 (06:36 UTC) falhou porque a conta OpenAI do judge do RAGAS ficou sem crédito (HTTP 429 credit_balance_exhausted em todas as chamadas; o runner registrou MEDIÇÃO FALHOU, não regressão, e não tocou no baseline). A causa é de billing, fora do repo: Wagner vai repor o crédito. A próxima run agendada depois da recarga é a que prova; se o vermelho continuar depois de 2026-12-11, o alarme volta.",
-      "expira_em": "2026-12-11",
-      "declarado_por": "W"
+      "razao": "Mesma causa do gate, consertada no main pelo #12473: o juiz gpt-6-luna respondia HTTP 400 unsupported_value em todas as chamadas e o runner registrou MEDIÇÃO FALHOU (não é regressão). workflow_dispatch 49559886681 no main 0abed74 passou em modo REAL. Aguarda a run diária de 16/12 06:00 UTC.",
+      "expira_em": "2026-12-17",
+      "declarado_por": "W (proposto por Claude no PR; vale pelo merge do W)"
+    },
+    {
+      "workflow": "jana-ragas-gate.yml",
+      "razao": "Causa consertada no main pelo #12473 (o juiz gpt-6-luna recusava temperature com HTTP 400 unsupported_value e as 51 perguntas zeravam). workflow_dispatch 49559894471 no main 0abed74 passou: faithfulness 1.0000, relevancy 0.7157. Aguarda a run agendada de segunda 21/12 08:00 UTC substituir a vermelha de 15/12.",
+      "expira_em": "2026-12-22",
+      "declarado_por": "W (proposto por Claude no PR; vale pelo merge do W)"
+    },
+    {
+      "workflow": "route-hits-export.yml",
+      "razao": "Falha externa e passageira: em 14/12 21:37-21:52 UTC o runner não alcançou o Hostinger (curl /login 000 x5 e ssh Connection timed out). workflow_dispatch 49548796881 em 15/12 13:16 UTC passou com SSH OK e 19931 bytes exportados (#12488). Aguarda a run agendada de segunda 21/12 04:30 UTC.",
+      "expira_em": "2026-12-22",
+      "declarado_por": "W (proposto por Claude no PR; vale pelo merge do W)"
     }
   ]
 }

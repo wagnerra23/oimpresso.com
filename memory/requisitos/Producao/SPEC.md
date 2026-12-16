@@ -715,6 +715,24 @@ Como dono, quero que o custo de um produto fabricado saia de uma conta só — m
 - [ ] Fatia 2: a Fabricação mostra o custo da receita por esta conta (flag ligada). Mexe no valor que a tela mostra: regra mestre (dupla prova + antes → depois para o [W]) e a tela segue o protótipo `manufacturing-recipe.jsx`.
 - [ ] Fatia 3: a OS da Produção mostra o custo pelo fabricado (mão de obra pelo `App\Contracts\Producao\CustoRealDaOs`, da sessão "Custo real da OS"). Regra mestre.
 - **Bloqueado:** a composição única (D2 da [decisão de 2026-10-09](../../decisions/proposals/2026-10-09-fabricacao-vs-producao-decisao-w.md): `product_bom` é a fonte) ainda não tem ADR nem código — os PRs #9811 e #9812 só tiraram o desperdício da tela. Até ela existir, cada módulo entrega os insumos da sua composição; a conta não muda quando a fonte mudar.
+### Onda E do gerente · as 8 telas da Produção prontas para o ar (2026-12-14)
+
+Nenhuma tela nova: as 8 que já existiam (Painel, Quadro, Linha do tempo, Roteiros, Postos e cadastros, Apontamento,
+Lucro por OS e a Ficha da OS no painel) ficaram completas para o uso diário. O sinal de "no ar" vem de produção
+(`governance/route-hits.json`), não deste texto.
+
+- Toda tela da Produção prova 200 com permissão e pacote, 403 sem um ou outro, e isolamento 98 × 99 do que recebe
+  (`ProducaoTelasNoArContratoTest`, UC-PCTEL-01..03).
+- Carga deferida que falha vira estado de erro com "Tentar de novo" em Quadro, Linha, Roteiros, Postos, Apontamento e
+  no total do Lucro por OS (`_lib/falhaDoDeferido.ts` aceita a lista de props; `_components/ErroAoCarregar.tsx`).
+- Apontamento: a etapa mostra o número e o cliente da OS como o Quadro (`QuadroDaProducao::rotulos`, UC-PCAPA-03);
+  botão que grava fica ocupado até a resposta (UC-PCAPA-04); câmera negada vira aviso (UC-PCAPA-05); a tela entra no
+  menu da Produção como "Apontamento (celular)" (UC-PCAPA-07).
+- Postos: a ferramenta se corrige e se desativa na lista (a rota `PUT /producao/ferramentas/{id}` já existia, UC-PCPOS-01);
+  custo-hora mostra o erro do servidor (UC-PCPOS-02); consultas de postos, motivos e custos com a empresa explícita.
+- Quadro e Roteiros: o vazio diz de onde vem a OS (a venda, pelo Criar OS) e qual o próximo passo (UC-PCQUA-02, UC-PCROT-14).
+- A aba leva o filtro entre Quadro e Linha do tempo (`urlDaAba`, UC-PCV-06).
+- Lucro por OS mostra a OS como "OP {id}", o número do Quadro e da Ficha (UC-LOS-06).
 ## §8 — Regras Gherkin (R-PCP-001..010) — resumo
 
 - R-PCP-001 — `pcp_appointments` é append-only (trigger MySQL bloqueia UPDATE não-finished_at + DELETE total)

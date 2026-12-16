@@ -1,7 +1,8 @@
 // ConfirmToggleModal.tsx — Trust L3 fail-fast confirm modal
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useFocoNoDialogo } from '../_lib/useFocoNoDialogo';
 import { Check, AlertCircle } from 'lucide-react';
-import { Btn } from '@/Pages/Financeiro/Cobranca/_components/atoms';
+import { Btn } from './atoms-settings';
 import { DRIVERS, cn, type GatewayKey } from '../_lib/gateway-shared';
 import type { SettingsGateway } from '../_lib/gateway-shared';
 
@@ -15,6 +16,8 @@ interface Props {
 
 export default function ConfirmToggleModal({ gateway, newValue, affectedCount = 0, onConfirm, onClose }: Props) {
   const isDisabling = !newValue;
+  const dialogoRef = useRef<HTMLDivElement>(null);
+  useFocoNoDialogo(dialogoRef);
   const d = DRIVERS[gateway.driver as GatewayKey];
 
   useEffect(() => {
@@ -26,7 +29,7 @@ export default function ConfirmToggleModal({ gateway, newValue, affectedCount = 
   return (
     <div className="fixed inset-0 z-40 grid place-items-center p-6">
       <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-stone-900/40" />
-      <div role="dialog" aria-modal="true" aria-label={isDisabling ? 'Confirmar desativação' : 'Confirmar ativação'} className="relative w-[460px] bg-white rounded-lg shadow-2xl border border-stone-200">
+      <div ref={dialogoRef} role="dialog" aria-modal="true" aria-label={isDisabling ? 'Confirmar desativação' : 'Confirmar ativação'} className="relative w-[460px] bg-white rounded-lg shadow-2xl border border-stone-200">
         <div className="p-5">
           <div className="flex items-start gap-3">
             <span className={cn(

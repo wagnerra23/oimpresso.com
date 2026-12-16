@@ -1,0 +1,20 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Fisio e o charter não declara
+# personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Fisio/Pacientes/Pacote
+path: Modules/Fisio/Resources/js/Pages/Fisio/Pacientes/Pacote.tsx
+archetype: detalhe
+persona: nao-resolvida   # público do charter: fisioterapeuta e recepção (saldo de sessões, cobrança e nota)
+nota: 79
+nivel: "Advanced"
+baseline_anterior: 76   # nota antes do lote de usabilidade do Fisio (onda 2, 2026-12-13)
+peso_real: 1.0
+source: gerente-usabilidade-onda2-fisio-2026-12-13
+graded_at: "2026-12-13"
+resumo: "Só apresentação: \"Registrar sessão\" confirma no AlertDialog (com o saldo atual) antes do mesmo POST sem corpo; sem saldo, o botão diz por quê; \"Devolver\" pede o motivo no diálogo do DS no lugar do window.prompt; erro por campo no Abrir pacote; estado do título (enum aberto/parcial/quitado/cancelado) e da NFS-e em português. Cálculo do saldo, payload e endpoints intocados (tests/js/fisio-usabilidade-lote.test.tsx L-01/L-02). Nota 76→79 por leitura do código entregue (sem render em prod); brand_confidence segue preso ao gate visual [W]."
+dimensoes: { density: 80, discoverability: 76, speed_to_task: 78, error_recovery: 76, cognitive_load: 80, aesthetic_usability: 76, affordance: 74, brand_confidence: 74, mobile_fit: 76, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 84, information_hierarchy: 80, microcopy: 82, internal_consistency: 80, preflight_conformance: 82 }
+gaps: []

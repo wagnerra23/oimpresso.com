@@ -251,3 +251,17 @@ describe('KpiCard — size="catchup" (19px das telas catch-up, decisão [W] 2026
     expect(el.className.split(/\s+/)).toContain('p-4');
   });
 });
+
+describe('KpiCard — variant="feature" (o cartão invertido)', () => {
+  // A sonda tema-escuro-probe.mjs dispensa `[data-slot=kpi-card][data-variant=feature]`: o cartão é
+  // CLARO no escuro de propósito. Sem a marca, o KPI em destaque de /financeiro/cobranca reprova a
+  // catraca do tema escuro (medido no CI em 09/12).
+  it('se declara no DOM e mantém os tokens invertidos', () => {
+    const { container } = render(<KpiCard variant="feature" label="Próx. janela" value="hoje" />);
+    const el = card(container);
+    expect(el.getAttribute('data-variant')).toBe('feature');
+    const cls = el.className.split(/\s+/);
+    expect(cls).toContain('bg-foreground');
+    expect(cls).toContain('text-background');
+  });
+});

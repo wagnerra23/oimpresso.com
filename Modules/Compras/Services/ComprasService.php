@@ -132,6 +132,12 @@ class ComprasService
         // UC-CMP-10 é a sentinela que denuncia se isso deixar de ser verdade.
         $query->addSelect('transactions.chave_entrada');
 
+        // Onda 5 (roteiro Devolução V3.2): quantas linhas ainda têm o que devolver ao fornecedor
+        // (comprado − vendido − ajustado − já devolvido, a regra C1 do OcorrenciaDevolucaoCompra).
+        // Zero esconde "Devolver ao fornecedor" no menu da linha. Subselect pelo mesmo motivo do
+        // `items_count`: não toca o GROUP BY nem os agregados de valor da query do core.
+        $query->addSelect(DB::raw(\App\Domain\Devolucao\Services\OcorrenciaDevolucaoCompra::sqlLinhasComSaldo((int) $businessId)));
+
         if (! empty($filters['q'])) {
             $q = $filters['q'];
             $query->where(function ($w) use ($q) {

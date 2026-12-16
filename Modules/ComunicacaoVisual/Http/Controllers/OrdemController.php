@@ -13,11 +13,13 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ComunicacaoVisual\Entities\Os;
+use Modules\ComunicacaoVisual\Services\FichaDaOs;
 
 /**
  * OS da gráfica: lista por etapa e avanço da etapa até "entregue" (auditoria de uso 2026-12-06, lacuna B4).
  *
  *   GET  /comunicacao-visual/ordens?etapa=…      → tela ComunicacaoVisual/Ordens
+ *   GET  /comunicacao-visual/ordens/{id}          → ficha da OS (ComunicacaoVisual/Ordem, UC-CVOSF)
  *   POST /comunicacao-visual/api/os/{os}/etapa   { etapa } → { os }
  *
  * A OS da CV (`comvis_os.status_etapa`) NÃO é FSM: não tem `current_stage_id` nem a trait
@@ -73,6 +75,32 @@ class OrdemController extends Controller
     }
 
     /**
+     * Ficha da OS (UC-CVOSF-01..07): peças com medidas e acabamentos, arquivos, instalações, apontamentos e a
+     * venda gerada. Só lê; as ações são as rotas da API (etapa, apontamento, agenda), que conferem de novo.
+     * Mesma permissão da lista. OS de outra empresa (ou apagada) é 404.
+     */
+    public function show(int $id, FichaDaOs $ficha): Response
+    {
+        $podeAvancar = $this->exigirVer();
+        $user = auth()->user();
+        $super = $user->can('superadmin');
+        $dados = $ficha->montar($this->biz(), $id, (int) $user->id) ?? abort(404, 'OS não encontrada.');
+
+        return Inertia::render('ComunicacaoVisual/Ordem', $dados + [
+            'hoje' => Carbon::today()->toDateString(),
+            'podeAvancar' => $podeAvancar,
+            // Agendar instalação é o POST da agenda, com a mesma permissão de mudar a etapa.
+            'podeAgendar' => $podeAvancar,
+            'podeApontar' => $super || $user->can('comvis.apontamento.create'),
+            // O link do orçamento (onde está o valor) só para quem vê orçamento.
+            'podeVerOrcamento' => $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'),
+            // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
+            // do Salvar. Só de quem pode mudar a etapa; se a OS já mudou de etapa, vem marcado `vencido`.
+            'rascunho' => $podeAvancar ? $this->rascunho($this->biz(), (int) $user->id, $id, (string) $dados['os']['etapa']) : null,
+        ]);
+    }
+
+    /**
      * OS em aberto com o prazo prometido antes de hoje (mesma regra do `Os::scopeAtrasadas`).
      * Recebe a query já filtrada pela empresa; o alias da tabela vem em `$t`.
      */
@@ -83,6 +111,23 @@ class OrdemController extends Controller
             ->whereNotIn("{$t}.status_etapa", ['concluida', 'cancelada']);
     }
 
+    /**
+     * O rascunho aberto da Jana para esta OS e esta pessoa (UC-JUNICA-34), com `vencido` quando a etapa
+     * de antes já não é a de agora: alguém mudou a OS depois que a Jana preencheu.
+     *
+     * @return array{id: int, campos: list<array<string, mixed>>, motivo: string|null, vencido: bool}|null
+     */
+    private function rascunho(int $biz, int $userId, int $os, string $etapaAtual): ?array
+    {
+        $r = app(\App\Services\Jana\RascunhosAoLado::class)->aberto($biz, $userId, 'os_grafica', $os);
+        if ($r === null) {
+            return null;
+        }
+        $etapa = collect($r['campos'])->firstWhere('campo', 'etapa');
+
+        return $r + ['vencido' => ($etapa['de'] ?? null) !== $etapaAtual];
+    }
+
     public function avancar(Request $request, int $os): JsonResponse
     {
         $user = auth()->user();
@@ -90,7 +135,7 @@ class OrdemController extends Controller
             abort(403, 'Sem permissão para mudar a etapa da OS (comvis.os.update_status).');
         }
         $biz = $this->biz();
-        $dados = $request->validate(['etapa' => ['required', Rule::in(self::FLUXO)]], [
+        $dados = $request->validate(['etapa' => ['required', Rule::in(self::FLUXO)], 'rascunho' => ['nullable', 'integer', 'min:1']], [
             'etapa.required' => 'Diga para qual etapa a OS vai.',
             'etapa.in' => 'Etapa desconhecida.',
         ]);
@@ -98,6 +143,10 @@ class OrdemController extends Controller
         return DB::transaction(function () use ($biz, $os, $dados) {
             $ordem = Os::query()->where('comvis_os.business_id', $biz)->whereKey($os)->lockForUpdate()->first()
                 ?? abort(404, 'OS não encontrada.');
+            // Antes da regra de etapa: o colega pode ter levado a OS adiante, e a resposta certa é "mudou".
+            if (! empty($dados['rascunho']) && ($conflito = $this->conflitoDoRascunho($biz, $ordem, (int) $dados['rascunho'], $dados['etapa'])) !== null) {
+                return $conflito;
+            }
             $permitidas = self::proximas((string) $ordem->status_etapa);
             if (! in_array($dados['etapa'], $permitidas, true)) {
                 $msg = $permitidas === []
@@ -113,9 +162,48 @@ class OrdemController extends Controller
                 $ordem->data_conclusao = Carbon::today()->toDateString();
             }
             $ordem->save();
+            // Salvou o rascunho que a Jana preencheu (UC-JUNICA-34): fecha só o desta pessoa, desta OS.
+            if (! empty($dados['rascunho'])) {
+                app(\App\Services\Jana\RascunhosAoLado::class)->fechar($biz, (int) auth()->id(), (int) $dados['rascunho'], 'salvo', 'os_grafica', (int) $ordem->id);
+            }
 
             return response()->json(['os' => $this->formato($ordem->refresh())]);
         });
+    }
+
+    /**
+     * Salvar o rascunho da Jana não sobrescreve a mudança de um colega (UC-JUNICA-37): se a OS já não está na
+     * etapa de onde a Jana partiu, nada é gravado e a resposta diz o que mudou. O rascunho fica aberto (a ficha o
+     * mostra vencido) para a pessoa descartar e pedir de novo sobre a OS como está agora.
+     */
+    private function conflitoDoRascunho(int $biz, Os $ordem, int $rascunhoId, string $para): ?JsonResponse
+    {
+        $r = app(\App\Services\Jana\RascunhosAoLado::class)->abertoPorId($biz, (int) auth()->id(), $rascunhoId, 'os_grafica', (int) $ordem->id);
+        if ($r === null) {
+            return response()->json(['message' => 'Esse rascunho da Jana não está mais aberto. Nada foi gravado; peça de novo na conversa.'], 409);
+        }
+        $etapa = collect($r['campos'])->firstWhere('campo', 'etapa');
+        $agora = (string) $ordem->status_etapa;
+        if (($etapa['para'] ?? null) !== $para) {
+            return response()->json(['message' => 'Essa não é a etapa que a Jana preencheu. Nada foi gravado.'], 422);
+        }
+        if (($etapa['de'] ?? null) === $agora) {
+            return null;
+        }
+        $era = (string) ($etapa['de'] ?? '');
+
+        return response()->json([
+            'message' => "A OS {$ordem->numero} mudou depois que a Jana preencheu: estava em {$this->rotulo($era)} e agora está em "
+                ."{$this->rotulo($agora)}. Nada foi gravado. Descarte o rascunho e peça de novo na conversa, sobre a OS como está agora.",
+            'mudou' => [[
+                'campo' => 'etapa',
+                'rotulo' => 'Etapa',
+                'era' => $era,
+                'agora' => $agora,
+                'era_rotulo' => $this->rotulo($era),
+                'agora_rotulo' => $this->rotulo($agora),
+            ]],
+        ], 409);
     }
 
     /** Etapas para onde a OS pode ir a partir de `$atual` (vazio = fim do caminho). @return list<string> */
@@ -177,7 +265,8 @@ class OrdemController extends Controller
         ];
     }
 
-    private function rotulo(string $etapa): string
+    /** Nome da etapa para a pessoa ler. */
+    public static function rotulo(string $etapa): string
     {
         return [
             'arte' => 'Arte', 'producao' => 'Produção', 'finalizando' => 'Acabamento',

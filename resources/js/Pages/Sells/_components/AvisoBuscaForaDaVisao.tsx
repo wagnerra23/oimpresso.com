@@ -28,7 +28,7 @@ export function AvisoBuscaForaDaVisao({
       aria-live="polite"
       gap={3}
       wrap
-      className="rounded-md border border-info/20 bg-info-soft px-3 py-2 text-sm text-info-fg"
+      className="mx-6 rounded-md border border-info/20 bg-info-soft px-3 py-2 text-sm text-info-fg"
       data-testid="aviso-busca-fora-da-visao"
     >
       <span>

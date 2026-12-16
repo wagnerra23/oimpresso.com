@@ -115,6 +115,8 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [status, setStatus] = useState<EmitStatus>('idle');
   const [rps, setRps] = useState<string | null>(null);
+  // Onda E: a mensagem real da prefeitura (antes só no toast; o painel dizia sempre "revise LC 116").
+  const [detalhe, setDetalhe] = useState<string | null>(null);
 
   if (!open || !venda) return null;
 
@@ -143,6 +145,7 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
         body: JSON.stringify({}), // defaults (LC116/ISS) vêm do NfseProviderConfig
       });
       const json = await res.json().catch(() => ({}));
+      setDetalhe(json?.message || json?.error || null);
 
       if (res.ok) {
         const rpsNum = json?.rps || 'enviado';
@@ -286,23 +289,29 @@ export default function VdNfseEmitModal({ open, venda, onClose, onSuccess }: Pro
               {status === 'authorized' && (
                 <div className="vd-emit-result vd-emit-ok">
                   <CheckCircle2 size={32} />
-                  <h3>NFS-e autorizada</h3>
+                  {/* A resposta aqui é "recebida para processar", não a autorização: quem confirma é a
+                      prefeitura, depois (auditoria Fiscal 2026-12-11). Sem frase de contas a receber sem fonte. */}
+                  <h3>NFS-e enviada à prefeitura</h3>
                   <p>RPS: <code>{rps}</code></p>
-                  <p className="vd-emit-hint">Título lançado no contas a receber.</p>
+                  <p className="vd-emit-hint">
+                    A prefeitura confirma em seguida. Acompanhe em <a href="/fiscal/nfse">Notas de serviço</a>.
+                  </p>
                 </div>
               )}
               {status === 'rejected' && (
                 <div className="vd-emit-result vd-emit-bad">
                   <AlertCircle size={32} />
                   <h3>NFS-e rejeitada</h3>
-                  <p>Prefeitura retornou erro de validação. Revise código serviço LC 116 ou alíquota ISS.</p>
+                  <p>{detalhe ?? 'A prefeitura recusou a nota. Confira o código do serviço, a alíquota de ISS e o certificado.'}</p>
                 </div>
               )}
               {status === 'contingency' && (
                 <div className="vd-emit-result vd-emit-warn-r">
                   <AlertCircle size={32} />
                   <h3>Prefeitura indisponível</h3>
-                  <p>Modo contingência ativado — RPS armazenado pra transmissão posterior.</p>
+                  {/* Antes dizia "modo contingência ativado — RPS armazenado": nada era guardado e a
+                      nota não sai sozinha depois (auditoria Fiscal 2026-12-11, A8). */}
+                  <p>A nota não foi enviada. Tente de novo em alguns minutos.</p>
                 </div>
               )}
             </div>

@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela mostra quanto o vendedor recebe; número diferente do relatório antigo ou comissão de outro negócio é incidente.
 owner: wagner
-last_run: "2026-10-07"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Comissão por vendedor
@@ -30,6 +30,11 @@ last_run: "2026-10-07"
   lista todos os usuários do negócio — ela **não** trava no usuário logado. A tela mantém (travar é decisão [W]).
 - **Aceite:** Dado `sales_representative.view` · Então `vendedores` traz usuário do meu negócio e não traz o
   de outro negócio · Dado usuário sem a permissão · Então 403, na tela nova e na Blade.
+- **Status: 🧪**
+
+## UC-COM-05 · O abatimento da devolução sai da base da comissão · `must` `[T0]` `[valor]`
+- **Aceite:** Dado o vendedor com uma venda de 10 × 100,00 + 1 × 500,00 = 1.500,00 · Quando uma devolução devolve 2 un e abate 10% do item de 500,00 · Então `total_sales_with_commission` = (10 − 2) × 100,00 + 500,00 − 50,00 = 1.250,00 · O abatimento entra pelo preço sem imposto (proporção `unit_price / unit_price_inc_tax`) e só conta de ocorrência efetivada (nem rascunho nem cancelada) · A mesma base vale no relatório do app (`/api/app/relatorios`) e na folha do Essentials · A consulta pela outra empresa dá 0 · Sem abatimento, nada muda no número de hoje.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-COM-05`.
 - **Status: 🧪**
 
 ## UC-SBCOM-01 · A venda nasce com o % de comissão do cliente congelado · `must` `[T0]` `[valor]`
@@ -60,6 +65,19 @@ last_run: "2026-10-07"
 - **Aceite:** `GET /reports/comissao-por-cliente?inicio&fim` · Dado usuário sem `sales_representative.view` ·
   Então 403 · Dado venda de outra empresa com % · Então não entra na soma · Dado representante de outra
   empresa no filtro · Então 404.
+- **Status: 🧪**
+
+## Apresentação · onda F de usabilidade (2026-12-14)
+> Só apresentação: nenhum endpoint, conta ou prop mudou; os UCs acima seguem valendo como estão.
+
+## UC-SRCOM-01 · Falha na busca mostra o erro e "Tentar de novo" · `should`
+- **Aceite:** Dado que um dos endpoints do resumo falha · Então a tela diz "Não foi possível carregar o resumo." com o próximo passo · Quando clico "Tentar de novo" · Então as buscas são refeitas com os mesmos filtros.
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-SRCOM-01`.
+- **Status: 🧪**
+
+## UC-SRCOM-02 · Filtros com rótulo, atalhos de período e um cartão por total · `should`
+- **Aceite:** Dado a tela · Então vendedor e local têm rótulo visível e o período tem os atalhos Dia, Semana e Mês · E vendas − devoluções, comissão e despesas aparecem cada um no seu cartão, com skeleton enquanto carregam · E sem vendedor o cartão da comissão diz para escolher um.
+- **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-SRCOM-02`.
 - **Status: 🧪**
 
 ## Backlog

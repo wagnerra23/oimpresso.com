@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Cobre UC-REQC-07 (PurchaseRequisition/Index.casos.md) · US-COM-030 (MRP).
+// Cobre UC-REQC-07, UC-REQC-10 (PurchaseRequisition/Index.casos.md) · US-COM-030 (MRP).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -69,4 +69,21 @@ it('UC-REQC-07 · o insumo abaixo do mínimo aparece com o quanto comprar e a da
 it('UC-REQC-07 · o filtro de local da tela também filtra a necessidade', function () {
     expect(mrpTelaNecessidade($this, 'location_id='.$this->outroLocal))->toBe([]);
     expect(mrpTelaNecessidade($this, 'location_id='.$this->local))->not->toBe([]);
+});
+
+it('UC-REQC-10 · a necessidade traz o produto para o "Comprar", e o botão só vem para quem compra', function () {
+    $l = mrpTelaNecessidade($this);
+    expect($l['product_id'] ?? null)->toBe($this->insumo->productId);
+
+    $this->flushHeaders();
+    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])->get('/purchase-requisition');
+    $r->assertOk();
+    expect($r->json('props.permissoes.comprar'))->toBeFalse();
+
+    $comprador = $this->usuarioComPermissoes(['purchase_requisition.view_all', 'purchase.create', 'access_all_locations'], $this->business);
+    $this->actingAs($comprador);
+    session(['user.id' => $comprador->id]);
+    $this->flushHeaders();
+    $r = $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia])->get('/purchase-requisition');
+    expect($r->json('props.permissoes.comprar'))->toBeTrue();
 });

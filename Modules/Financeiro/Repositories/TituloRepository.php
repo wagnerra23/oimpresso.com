@@ -30,7 +30,6 @@ use Modules\Financeiro\Models\Titulo;
  *
  * @see Modules\Financeiro\Models\Titulo
  * @see Modules\Financeiro\Services\FluxoCaixaService (consumer)
- * @see Modules\Financeiro\Services\TituloService     (consumer — emissão boleto)
  */
 class TituloRepository
 {

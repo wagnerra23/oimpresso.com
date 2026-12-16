@@ -86,6 +86,12 @@ class ClienteAutosaveController extends Controller
     /** Enum canal_preferido. */
     private const CANAIS = ['whatsapp', 'email', 'telefone', 'presencial'];
 
+    /**
+     * Por onde a cobrança (boleto, Pix, lembretes) chega ao cliente — US-RB-059. Separado do
+     * `canal_preferido`, que é o contato em geral. NULL = os dois. Quem lê: `CanaisDeCobranca` (Financeiro).
+     */
+    private const CANAIS_COBRANCA = ['whatsapp', 'email', 'ambos'];
+
     /** Enum contact_status. */
     private const CONTACT_STATUSES = ['active', 'inactive', 'blocked'];
 
@@ -328,13 +334,20 @@ class ClienteAutosaveController extends Controller
             // "exemplo.com.br" sem https:// -- aceitamos.
             'site_url' => ['nullable', 'string', 'max:120', 'regex:/^(https?:\/\/)?[a-zA-Z0-9][a-zA-Z0-9-]{0,61}(\.[a-zA-Z0-9][a-zA-Z0-9-]{0,61})+\/?.*$/'],
             'canal_preferido' => ['nullable', 'string', 'in:' . implode(',', self::CANAIS)],
+            'canal_cobranca' => ['nullable', 'string', 'in:' . implode(',', self::CANAIS_COBRANCA)],
         ], $this->messages());
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        return $this->updateAndRespond($contact, $validator->validated());
+        $dados = $validator->validated();
+        // A coluna nasce na migration do Financeiro (2026_12_11_120000); sem ela, ignora o campo.
+        if (array_key_exists('canal_cobranca', $dados) && ! Schema::hasColumn('contacts', 'canal_cobranca')) {
+            unset($dados['canal_cobranca']);
+        }
+
+        return $this->updateAndRespond($contact, $dados);
     }
 
     /**
@@ -721,6 +734,7 @@ class ClienteAutosaveController extends Controller
             'email_nfe' => $contact->email_nfe ?? null,
             'site_url' => $contact->site_url ?? null,
             'canal_preferido' => $contact->canal_preferido ?? null,
+            'canal_cobranca' => $contact->canal_cobranca ?? null,
             'zip_code' => $contact->zip_code ?? null,
             'address_line_1' => $contact->address_line_1 ?? null,
             'address_line_2' => $contact->address_line_2 ?? null,

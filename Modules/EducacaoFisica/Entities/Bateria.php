@@ -2,6 +2,7 @@
 
 namespace Modules\EducacaoFisica\Entities;
 
+use App\Casts\CifradoEmRepouso;
 use App\Concerns\HasBusinessScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -41,6 +42,7 @@ class Bateria extends Model
         'plano_id' => 'integer', 'paciente_id' => 'integer', 'autor_id' => 'integer', 'aplicada_em' => 'date',
         'tc6_m' => 'integer', 'sentar_levantar_30s' => 'integer', 'tug_s' => 'decimal:1', 'borg' => 'integer',
         'dor_antes' => 'integer', 'dor_depois' => 'integer',
+        'observacao' => CifradoEmRepouso::class,
     ];
 
     /** @return 'sem_bateria'|'em_dia'|'alerta'|'vencida' */

@@ -44,7 +44,9 @@ Wagner (escritório, 1440px) lendo a caixa pra priorizar. Larissa e Eliana **pro
 - ❌ NÃO é helpdesk: não abre chamado, não promete SLA, não responde quem relatou.
 - ❌ NÃO notifica ninguém — nem ao triar, nem ao fechar.
 - ❌ NÃO edita nem apaga o texto do relato (é registro do que a pessoa disse).
-- ❌ NÃO cruza tenants (`business_id` da sessão, Tier 0).
+- ❌ NÃO cruza tenants para quem tem só `vozdocliente.triar` (`business_id` da sessão, Tier 0). **Exceção:** o
+  superadmin vê a caixa única de todas as empresas, com a coluna Empresa — decisão [W] 2026-12-11 ("juntar
+  empresas"), UC-VOZ-15.
 - ❌ NÃO expõe a caixa a quem não tem `vozdocliente.triar` (texto + autor + tela = pessoa identificada, LGPD Art. 7º).
 
 ## Automation hooks
