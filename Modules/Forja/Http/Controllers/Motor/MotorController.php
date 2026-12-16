@@ -497,6 +497,16 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Trouxe de volta. O cartão está esperando você decidir.']);
     }
 
+    /** Abriu um artefato na tela única da Jana (UC-JUNICA-54): deixa de ser novo. Outra empresa = 404. */
+    public function artefatoAberto(Request $request, int $trabalho, \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono $artefatos): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        abort_unless(\Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId), 404);
+        abort_unless($artefatos->marcarAberto($businessId, $trabalho, \Carbon\CarbonImmutable::now()), 404);
+
+        return back();
+    }
+
     /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
     public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
     {
