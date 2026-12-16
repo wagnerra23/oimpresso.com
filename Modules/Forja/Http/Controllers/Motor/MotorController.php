@@ -1054,7 +1054,7 @@ class MotorController extends Controller
      *
      * @return array<string, mixed>|null
      */
-    private function mensagemRegistrada(Tarefa $t): ?array
+    protected function mensagemRegistrada(Tarefa $t): ?array
     {
         $p = ExecutorDeAcoes::json($t->getAttribute('preparado'));
         if (($p['status'] ?? null) !== 'pronto' || ! isset($p['mensagem'])) {
