@@ -320,6 +320,15 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
     expect(DB::table('jana_assuntos')->where('business_id', 98)->where('user_id', 10)->count())->toBe(3);
 
     $cobranca = $ass->daPessoa(98, 10)[0]['conversa_id'];
+    // Atrás da própria chave: desligada, a tela não leva Assuntos.
+    $desligada = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
+    expect($desligada['assuntosLigados'])->toBeFalse()
+        ->and($desligada['assunto'])->toBeNull()
+        ->and($desligada)->not->toHaveKey('assuntos')
+        ->and(AssuntosDaJana::ligada(98))->toBeFalse();
+    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.AssuntosDaJana::CHAVE]);
+    expect(AssuntosDaJana::ligada(0))->toBeFalse();
+
     $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
     expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false])
         ->and($props['assuntos'])->toBeInstanceOf(DeferProp::class)

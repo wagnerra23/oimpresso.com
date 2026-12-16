@@ -64,6 +64,8 @@ type Props = Partial<PartesDoDono> & {
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
   assunto?: { id: number; nome: string; meu: boolean } | null;
   assuntos?: AssuntoDaJana[];
+  /** Assuntos ligado para a empresa (chave `useJanaAssuntos`, UC-JUNICA-55). */
+  assuntosLigados?: boolean;
 };
 
 /** Atalho de cada botão do lado (UC-JUNICA-27); quem não tem atalho fica sem. */
@@ -509,6 +511,7 @@ export default function TelaUnica(daTela: Props) {
                 hrefNova="/ia/conversas/nova?volta=unica"
                 urlBusca="/ia/unica/conversas/busca"
                 topo={
+                  props.assuntosLigados && (
                   <AssuntosNaLista
                     assuntos={props.assuntos}
                     conversaAtual={conversa.id}
@@ -519,6 +522,7 @@ export default function TelaUnica(daTela: Props) {
                       if (!cabe) abrirHistorico(false);
                     }}
                   />
+                  )
                 }
               />
             </Inline>

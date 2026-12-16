@@ -966,7 +966,7 @@ describe('UC-JUNICA-55: Assuntos', () => {
   };
 
   it('UC-JUNICA-55: nas conversas, o grupo Assuntos com Tudo primeiro; escolher um assunto abre a conversa dele', () => {
-    montar({ ehDono: false, assuntos, assunto: null });
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
     const lista = screen.getByRole('list', { name: 'Assuntos' });
     const nomes = Array.from(lista.querySelectorAll('button')).map((b) => b.textContent);
@@ -976,8 +976,15 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '21' }, expect.objectContaining({ only: expect.arrayContaining(['assunto']) }));
   });
 
+  it('UC-JUNICA-55: com a chave desligada, as conversas não mostram Assuntos', () => {
+    montar({ ehDono: false, assuntosLigados: false, assuntos, assunto: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    expect(screen.queryByRole('list', { name: 'Assuntos' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Novo assunto' })).toBeNull();
+  });
+
   it('UC-JUNICA-55: o + abre o nome do assunto (até 24 letras) e cria pelo servidor', () => {
-    montar({ ehDono: false, assuntos, assunto: null });
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
     fireEvent.click(screen.getByRole('button', { name: 'Novo assunto' }));
     const campo = screen.getByRole('textbox', { name: 'Nome do assunto' }) as HTMLInputElement;
@@ -988,14 +995,14 @@ describe('UC-JUNICA-55: Assuntos', () => {
   });
 
   it('UC-JUNICA-55: dentro do assunto, o nome no topo; só o criado pela pessoa tem Apagar assunto, com confirmação; decisões ficam em Tudo', () => {
-    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntos, assunto: { id: 2, nome: 'Vendas', meu: false } });
+    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntosLigados: true, assuntos, assunto: { id: 2, nome: 'Vendas', meu: false } });
     const topo = document.querySelector('[data-contract="jana-topo-do-assunto"]') as HTMLElement;
     expect(topo.textContent).toContain('Vendas');
     expect(screen.queryByRole('button', { name: 'Apagar assunto' })).toBeNull();
     expect(screen.queryByText('Cobrar cliente 1')).toBeNull();
     cleanup();
 
-    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntos, assunto: { id: 3, nome: 'Instalações', meu: true } });
+    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntosLigados: true, assuntos, assunto: { id: 3, nome: 'Instalações', meu: true } });
     fireEvent.click(screen.getByRole('button', { name: 'Apagar assunto' }));
     expect(router.delete).not.toHaveBeenCalled();
     const dialogo = screen.getByRole('alertdialog');
@@ -1004,7 +1011,7 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/3');
     cleanup();
 
-    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntos, assunto: null });
+    montar({ ...dono, envioLigado: true, propostas: [cartao], assuntosLigados: true, assuntos, assunto: null });
     expect(document.querySelector('[data-contract="jana-topo-do-assunto"]')).toBeNull();
     expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
   });

@@ -495,7 +495,8 @@ Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas 
 é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
 fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
-empresa da sessão. Nesta parte as decisões ficam só em Tudo; o selo em Tudo, a memória do assunto e as decisões de
+empresa da sessão. Fica atrás da chave `useJanaAssuntos`, por empresa: desligada, as conversas não mostram
+Assuntos e criar ou apagar responde 404. Nesta parte as decisões ficam só em Tudo; o selo em Tudo, a memória do assunto e as decisões de
 cada assunto entram nas próximas. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
 `sobre()`, `novoas`, `tiraas`) e charter, seção "Etapa 6".
 

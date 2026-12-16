@@ -57,10 +57,11 @@ class TelaUnicaController extends ChatController
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
-                // Assuntos (UC-JUNICA-55): a lista vem depois; o da conversa aberta vai junto (uma consulta).
-                'assunto'            => app(AssuntosDaJana::class)->daConversa($businessId, (int) $userId, (int) $conversa->id),
-                'assuntos'           => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos'),
+                // Assuntos (UC-JUNICA-55), atrás da própria chave: a lista vem depois; o da conversa aberta vai junto.
+                'assuntosLigados'    => $comAssuntos = AssuntosDaJana::ligada($businessId),
+                'assunto'            => $comAssuntos ? app(AssuntosDaJana::class)->daConversa($businessId, (int) $userId, (int) $conversa->id) : null,
             ],
+            $comAssuntos ? ['assuntos' => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos')] : [],
             $this->parteDoDono($request)
         ));
     }
@@ -159,7 +160,7 @@ class TelaUnicaController extends ChatController
     public function criarAssunto(Request $request, AssuntosDaJana $assuntos): RedirectResponse
     {
         $businessId = (int) $request->session()->get('user.business_id');
-        abort_unless(self::ligada($businessId), 404);
+        abort_unless(self::ligada($businessId) && AssuntosDaJana::ligada($businessId), 404);
         try {
             $conversa = $assuntos->criar($businessId, (int) auth()->id(), (string) $request->input('nome', ''));
         } catch (\InvalidArgumentException $e) {
@@ -173,7 +174,7 @@ class TelaUnicaController extends ChatController
     public function apagarAssunto(Request $request, AssuntosDaJana $assuntos, int $id): RedirectResponse
     {
         $businessId = (int) $request->session()->get('user.business_id');
-        abort_unless(self::ligada($businessId), 404);
+        abort_unless(self::ligada($businessId) && AssuntosDaJana::ligada($businessId), 404);
         try {
             $assuntos->apagar($businessId, (int) auth()->id(), $id);
         } catch (\InvalidArgumentException $e) {
