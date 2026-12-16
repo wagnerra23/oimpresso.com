@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-15**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-16**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -149,7 +149,7 @@ lente: [construir]
 - Contratos de tela (fidelidade + intenção)
 - Governance Gate (índice + memory-health + meta-teste)
 
-### Censo — 174 workflows por classe
+### Censo — 179 workflows por classe
 
 > Lista completa + propósito de cada um: [`gates-registry.json`](../../scripts/governance/gates-registry.json) (o dono). Aqui: contagem + exemplos.
 
@@ -157,7 +157,7 @@ lente: [construir]
 |---|---|---|
 | gate (bloqueia/valida PR) | 125 | a11y-axe-gate, a11y-gate, acessos-pest, adr-index-gate, … |
 | meta (testa os gates) | 7 | block-brl-values-selftest, devcontainer-firewall, gate-selftest, guards-meta-gate, … |
-| automacao (cron/dispatch) | 38 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
+| automacao (cron/dispatch) | 43 | affects-clientes-label, agenda-vigia, agent-cost-per-pr, agent-pr-outcomes, … |
 | deploy (entrega) | 2 | deploy, quick-sync |
 | governanca | 1 | required-always-run |
 | qualidade | 1 | brl-scan |
@@ -446,14 +446,14 @@ lente: [construir]
 
 ## Rastro
 
-- **641** handoffs · **848** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **642** handoffs · **849** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-15-arte-registro-ao-lado-da-conversa`
   - `2026-12-14-agendador-minutos-pulados`
   - `2026-12-11-auditoria-usabilidade-vendas-suporte`
   - `2026-12-11-auditoria-usabilidade-recorrente-suporte`
   - `2026-12-11-auditoria-usabilidade-produto-estoque-suporte`
   - `2026-12-11-auditoria-usabilidade-ponto-suporte`
-  - `2026-12-11-auditoria-usabilidade-fiscal-suporte`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-15 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-16 · deriva das fontes canônicas, não as substitui._
