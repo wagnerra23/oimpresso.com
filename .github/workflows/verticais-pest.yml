@@ -1221,6 +1221,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OsConcluidaPelaTelaViraVendaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsFichaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsPosCalculoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsRascunhoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PacoteRotasContratoTest.php \
