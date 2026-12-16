@@ -96,6 +96,46 @@ def medidas_do_item(item: dict, quantity: float) -> tuple[dict | None, bool]:
     return {"pecas": max(1, int(round(pecas))), "altura": comp, "largura": larg, "area": quantity}, False
 
 
+def ler_lista_de_vendas(caminho: str) -> set[int]:
+    """Ids de venda: o CSV do conferir-carga (coluna 'transacao') ou um id por linha."""
+    linhas = Path(caminho).read_text(encoding="utf-8").splitlines()
+    if linhas and "transacao" in linhas[0]:
+        cab = linhas[0].split(";")
+        i = cab.index("transacao")
+        return {int(x.split(";")[i]) for x in linhas[1:] if x.strip()}
+    return {int(x) for x in linhas if x.strip()}
+
+
+def imprimir_antes_depois(lookup, antes, antigas, depois, qtd_antes, qtd_depois, out, biz, ts) -> None:
+    """Antes -> depois das vendas do arquivo (dry-run). Linha e valor contam só item ligado a produto;
+    item só texto não entra no valor nem no estoque."""
+    linhas_a = sum(v[0] for v in antes.values())
+    valor_a = sum(v[1] for v in antes.values())
+    linhas_d = valor_d = texto = 0
+    arq = out / f"antes-depois-venda-itens-biz{biz}-{ts}.csv"
+    with arq.open("w", encoding="utf-8", newline="") as f:
+        f.write("transacao;numero;linhas_antes;linhas_depois;itens_so_texto;valor_antes;valor_depois\n")
+        for numero, tid in sorted(lookup.items(), key=lambda x: x[1]):
+            a = antes.get(tid, [0, 0.0])
+            sai = antigas.get(tid, [0, 0.0])
+            d = depois.get(tid, [0, 0.0, 0])
+            ld = a[0] - sai[0] + d[0]
+            vd = a[1] - sai[1] + d[1]
+            linhas_d += ld
+            valor_d += vd
+            texto += d[2]
+            f.write(f"{tid};{numero};{a[0]};{ld};{d[2]};{a[1]:.2f};{vd:.2f}\n")
+    produtos = set(qtd_antes) | set(qtd_depois)
+    mudam = [p for p in produtos if round(qtd_antes.get(p, 0.0) - qtd_depois.get(p, 0.0), 4) != 0]
+    print("\n== Antes -> depois (dry-run) ==")
+    print(f"  Linhas de item           : {linhas_a} -> {linhas_d}")
+    print(f"  Valor dos itens          : {valor_a:.2f} -> {valor_d:.2f}")
+    print(f"  Itens só texto novos     : {texto}")
+    print(f"  Produtos com quantidade vendida diferente: {len(mudam)} de {len(produtos)}"
+          f" (soma {sum(qtd_antes.values()):.4f} -> {sum(qtd_depois.values()):.4f})")
+    print(f"  Lista por venda          : {arq}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--alias", required=True)
@@ -114,8 +154,14 @@ def main() -> int:
     parser.add_argument("--so-vendas-sem-itens", action="store_true",
                         help="só preenche vendas que estão sem nenhum item; as outras nem são visitadas "
                              "(nada é apagado nem regravado nelas). Lê o banco também no dry-run.")
+    parser.add_argument("--so-vendas-do-arquivo", metavar="ARQUIVO",
+                        help="só regrava as vendas listadas (id da venda, um por linha, ou o CSV do "
+                             "conferir-carga, coluna 'transacao'). Lê o banco também no dry-run e mostra "
+                             "o antes -> depois de cada venda.")
     parser.add_argument("--output-dir", default="scripts/legacy-migration/output")
     args = parser.parse_args()
+    vendas_do_arquivo = ler_lista_de_vendas(args.so_vendas_do_arquivo) if args.so_vendas_do_arquivo else None
+    filtro = args.so_vendas_sem_itens or vendas_do_arquivo is not None
 
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr)
@@ -144,7 +190,13 @@ def main() -> int:
         transaction_lookup: dict[str, int] = {}
         product_lookup: dict[str, tuple[int, int]] = {}
 
-        if args.target in ("local", "prod") or args.so_vendas_sem_itens:
+        antes: dict[int, list] = {}  # venda -> [linhas, valor] hoje no banco (só com --so-vendas-do-arquivo)
+        antigas: dict[int, list] = {}  # venda -> [linhas, valor] sem código do Delphi, que saem
+        codificadas: dict[tuple, float] = {}  # (venda, código do item) -> valor da linha que seria atualizada
+        qtd_antes: dict[int, float] = {}  # produto -> quantidade vendida nas linhas que saem ou são atualizadas
+        qtd_depois: dict[int, float] = {}
+        depois: dict[int, list] = {}  # venda -> [linhas, valor, só texto] depois da carga
+        if args.target in ("local", "prod") or filtro:
             if pymysql is None:
                 print("[ERRO] pymysql não instalado", file=sys.stderr)
                 return 3
@@ -167,8 +219,34 @@ def main() -> int:
                         (args.target_business,),
                     )
                     for r in cur.fetchall():
+                        if vendas_do_arquivo is not None and int(r["id"]) not in vendas_do_arquivo:
+                            continue
                         ref = str(r["ref_no"])
                         transaction_lookup[ref] = int(r["id"])
+                    if vendas_do_arquivo is not None:
+                        alvo = set(transaction_lookup.values())
+                        cur.execute(
+                            "SELECT l.transaction_id, l.legacy_codigo, l.product_id, l.quantity, l.unit_price_inc_tax "
+                            "FROM transaction_sell_lines l JOIN transactions t ON t.id = l.transaction_id "
+                            "WHERE t.business_id=%s AND t.type='sell'",
+                            (args.target_business,),
+                        )
+                        for r in cur.fetchall():
+                            tid = int(r["transaction_id"])
+                            if tid not in alvo:
+                                continue
+                            valor = normalize_decimal(r["quantity"]) * normalize_decimal(r["unit_price_inc_tax"])
+                            a = antes.setdefault(tid, [0, 0.0])
+                            a[0] += 1
+                            a[1] += valor
+                            if r["legacy_codigo"] is None:
+                                v = antigas.setdefault(tid, [0, 0.0])
+                                v[0] += 1
+                                v[1] += valor
+                                pid = int(r["product_id"])
+                                qtd_antes[pid] = qtd_antes.get(pid, 0.0) + normalize_decimal(r["quantity"])
+                            else:
+                                codificadas[(tid, str(r["legacy_codigo"]))] = valor
                     # Products + 1 variation default por product
                     cur.execute(
                         "SELECT p.id AS product_id, p.sku, v.id AS variation_id "
@@ -282,8 +360,8 @@ def main() -> int:
                 # Só pelo código exato, como o Delphi liga (VENDA.CODIGO = VENDA_PRODUTO.CODVENDA).
                 # Tirar o "-N" e tentar de novo pendurava o item numa venda que não é a dele.
                 tx_id = transaction_lookup.get(codvenda)
-                if tx_id is None and args.so_vendas_sem_itens:
-                    stats["fora_do_filtro"] += 1  # venda que já tem itens: não é visitada
+                if tx_id is None and filtro:
+                    stats["fora_do_filtro"] += 1  # venda fora do filtro: não é visitada
                     continue
                 if tx_id is None:
                     stats["skipped_no_transaction"] += 1
@@ -313,11 +391,21 @@ def main() -> int:
                     stats["medidas_nao_conferem"] += 1
 
                 if args.target == "dry-run":
+                    d = depois.setdefault(tx_id, [0, 0.0, 0])
                     if prod is None:
                         stats["historico_texto"] += 1
+                        d[2] += 1
                     else:
                         stats["inserts"] += 1
                         stats["medidas"] += 1 if medidas else 0
+                        d[0] += 1
+                        d[1] += quantity * (unit_price + item_tax)
+                        qtd_depois[prod[0]] = qtd_depois.get(prod[0], 0.0) + quantity
+                        if (tx_id, legacy) in codificadas:  # atualizada no lugar, não somada de novo
+                            v = codificadas.pop((tx_id, legacy))
+                            a = antigas.setdefault(tx_id, [0, 0.0])
+                            a[0] += 1
+                            a[1] += v
                     continue
 
                 assert con is not None
@@ -473,6 +561,12 @@ def main() -> int:
     if args.so_vendas_sem_itens:
         print(f"  Vendas sem itens no alvo  : {len(transaction_lookup)}")
         print(f"  Fora do filtro (já têm itens): {stats['fora_do_filtro']}")
+    if vendas_do_arquivo is not None:
+        print(f"  Vendas do arquivo        : {len(vendas_do_arquivo)} (achadas no alvo: {len(transaction_lookup)})")
+        print(f"  Fora do filtro           : {stats['fora_do_filtro']}")
+        if args.target == "dry-run":
+            imprimir_antes_depois(transaction_lookup, antes, antigas, depois, qtd_antes, qtd_depois, out,
+                                  args.target_business, ts)
     print(f"  Errors                   : {stats['errors']}")
     print(f"[OK] VENDA_PRODUTO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0

@@ -61,6 +61,9 @@ class C6Driver implements PaymentDriverContract
 
     private const SOFTWARE = 'oimpresso';
 
+    /** Serviço de aviso do Bolepix v2 (boleto com liquidação por código de barras ou Pix). */
+    public const WEBHOOK_SERVICE = 'BANK_SLIP_PIX';
+
     /** @var array<string, string> */
     private array $tokenCache = [];
 
@@ -270,6 +273,35 @@ class C6Driver implements PaymentDriverContract
             'gateway_key'         => $this->key(),
             'raw_payload'         => $payload,
         ];
+    }
+
+    /**
+     * Cadastra no C6 a URL que recebe os avisos do boleto com Pix (`service` BANK_SLIP_PIX).
+     * O C6 só aceita https e notifica só o client_id que gerou o boleto.
+     */
+    public function registerWebhook(object $cred, string $url): bool
+    {
+        $this->assertCredential($cred);
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)
+            ->post('/v1/webhooks/', ['url' => $url, 'service' => self::WEBHOOK_SERVICE]));
+
+        return $response->successful();
+    }
+
+    /** URL cadastrada no C6 para os avisos do boleto com Pix, ou null se não houver. */
+    public function webhookCadastrado(object $cred): ?string
+    {
+        $this->assertCredential($cred);
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)
+            ->get('/v1/webhooks/', ['service' => self::WEBHOOK_SERVICE]));
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        return $this->texto($response->json('url'));
     }
 
     /**
