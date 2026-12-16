@@ -2,6 +2,7 @@
 // os desvios de meta que passaram do corte, na conta de /ia/alertas: a tela só escreve a frase. "Perguntar"
 // leva o aviso para a conversa.
 
+import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { formatValue } from '../metaFormat';
 
@@ -31,18 +32,20 @@ export default function AvisosDaJana({ avisos, onPerguntar }: { avisos: AvisoDaJ
       {avisos.map((a) => {
         const titulo = tituloDoAviso(a);
         return (
-          <li key={a.id} className="flex items-start justify-between gap-3 px-2 py-2 text-sm">
-            <span className="min-w-0">
-              <strong className="block font-medium">{titulo}</strong>
-              <span className="block text-xs text-muted-foreground">
-                Previsto até {dia(a.data_ref)}: {formatValue(a.projetado, a.unidade)} · realizado: {formatValue(a.realizado, a.unidade)}
+          <li key={a.id} className="px-2 py-2 text-sm">
+            <Inline justify="between" align="start" gap={3}>
+              <span className="min-w-0">
+                <strong className="block font-medium">{titulo}</strong>
+                <span className="block text-xs text-muted-foreground">
+                  Previsto até {dia(a.data_ref)}: {formatValue(a.projetado, a.unidade)} · realizado: {formatValue(a.realizado, a.unidade)}
+                </span>
               </span>
-            </span>
-            {onPerguntar && (
-              <Button size="sm" variant="outline" className="shrink-0" onClick={() => onPerguntar(titulo)} aria-label={`Perguntar: ${titulo}`}>
-                Perguntar
-              </Button>
-            )}
+              {onPerguntar && (
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => onPerguntar(titulo)} aria-label={`Perguntar: ${titulo}`}>
+                  Perguntar
+                </Button>
+              )}
+            </Inline>
           </li>
         );
       })}
