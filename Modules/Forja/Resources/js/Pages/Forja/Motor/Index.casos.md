@@ -1205,3 +1205,7 @@ Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
 ## UC-MOTOR-463 · Trazer de volta o cartão deixado para depois
 O dono traz de volta um cartão parqueado (`POST /forja/motor/{id}/trazer`): ele volta a ser proposta, sem data, autor nem motivo da decisão, e a volta fica anotada em `explicacao.trazidas` (quem, quando, quem tinha parqueado). Só vale para cartão parqueado da própria empresa: de outra empresa não acha, e aprovado, recusado ou já trazido é recusado com "Este cartão não está guardado para depois.". Nada é enviado. Usado pela tela única da Jana (UC-JUNICA-43).
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-464 · Recado com mais de uma pessoa possível segue com as opções depois da escolha
+Depois que o dono escolhe para quem vai o recado, o cartão pronto continua mandando as opções (só as que seguem no cadastro da empresa), para trocar o contato antes do sim. A troca pela rota de escolha remonta o texto e o hash; o sim com o hash de antes não passa; outra empresa não troca; recado com uma pessoa só não oferece troca. Nada é enviado ao trocar.
+Status: 🧪 (`MotorEnvioTest.php`)

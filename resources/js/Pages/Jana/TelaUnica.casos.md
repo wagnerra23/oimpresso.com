@@ -458,3 +458,30 @@ para decidir de novo do jeito de sempre. Nada é aprovado nem enviado ao trazer.
 `prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas.
 
 **Regressão que defende:** a decisão adiada ficar perdida no meio das já decididas, sem caminho de volta.
+
+## UC-JUNICA-46 — Usar outro contato no recado, antes do sim
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-46 …`; o motor em `MotorEnvioTest.php`, UC-MOTOR-464)
+
+**Aceite:** No recado a fornecedor, funcionário ou parceiro que teve mais de uma pessoa possível, a linha de quem recebe
+mostra **Usar outro contato**. Tocar abre as opções (as que seguem no cadastro da empresa) e "Mandar para esta pessoa"
+pede ao motor a troca (`POST /forja/motor/{id}/destinatario`); o cartão volta com o texto e o hash da pessoa nova.
+Enquanto escolhe, o Sim fica parado; **Manter <nome>** fecha a escolha. Trocar não aprova nem envia nada. Com uma pessoa
+só, e na cobrança do cliente (um contato no cadastro), o botão não aparece. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, "Quem recebe" (linha 482) e "Usar outro contato" (linha 494).
+
+**Regressão que defende:** mandar o recado para a pessoa errada sem caminho de troca, ou trocar o contato e aprovar o
+texto montado para a pessoa de antes.
+
+## UC-JUNICA-47 — O que a Jana aprendeu depois do sim
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-47 …`)
+
+**Aceite:** Depois que o servidor aceita o sim, a conversa diz o que a Jana aprendeu, até a próxima mensagem. Texto
+mudado: "Você mudou o texto. Vou aprender com isso…" (o jeito de escrever aprende por regra, US-FORJA-016). Se o motor
+tem sugestão de degrau para aquele tipo de tarefa, a Jana mostra a frase da sugestão com **Pode** (muda o degrau pela
+rota de Ajustes, `POST /forja/motor/degraus`) e **Continue perguntando** (dispensa, `POST /forja/motor/degraus/sugestao`),
+e depois a resposta. Sem edição e sem sugestão, nada aparece; sim recusado pelo servidor não mostra aprendizado.
+Fonte: protótipo, `aprovar`/`responde` (linhas 609-616). Diferente de propósito: o protótipo pergunta "escrever sempre
+assim para este cliente?"; o motor aprende o jeito por empresa e tipo de mensagem, sem regra por cliente, então a tela
+informa em vez de perguntar.
+
+**Regressão que defende:** o sim sumir sem a Jana dizer o que guardou, ou prometer um aprendizado que o motor não faz.
