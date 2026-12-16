@@ -159,6 +159,48 @@ class ImportVendaItens(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transaction_sell_lines"), [(1,)])
         self.assertIn("Items INSERT             : 1", saida)
 
+    def cenario_do_arquivo(self):
+        """V1 (no arquivo) tem 1 linha de junho, sem código: 7 de LONA a 10. No Delphi ela tem LONA 2
+        e a linha "DIF", que não é produto. V2 (fora do arquivo) tem 1 linha de junho que fica."""
+        self.oi.ver("INSERT INTO transactions (id, business_id, ref_no, type) VALUES (2, 98, 'V2', 'sell')")
+        for tid, qtd in ((1, 7), (2, 5)):
+            self.oi.ver("INSERT INTO transaction_sell_lines (transaction_id, product_id, variation_id, quantity, "
+                        f"unit_price, unit_price_inc_tax, item_tax) VALUES ({tid}, 10, 100, {qtd}, 10, 10, 0)")
+        self.delphi.ver("INSERT INTO VENDA (CODIGO, DT_EMISSAO) VALUES ('V2', '2026-12-01')")
+        self.itens(item(1, "LONA", "Lona 440g", 2), item(2, "DIF", "Diferença.", 1))
+        self.delphi.ver("INSERT INTO VENDA_PRODUTO (CODIGO, CODVENDA, CODPRODUTO, PRODUTO, QUANT, VALOR, UNIDADE) "
+                        "VALUES (3, 'V2', 'LONA', 'Lona 440g', 9, 10, 'M2')")
+        arquivo = Path(self.dir.name) / "conferencia.csv"
+        arquivo.write_text("tipo;transacao;numero;detalhe\ncontagem_diverge;1;V1;x\nsoma_diverge;1;V1;x\n",
+                           encoding="utf-8")
+        return str(arquivo)
+
+    def test_so_vendas_do_arquivo_regrava_so_as_listadas(self):
+        arquivo = self.cenario_do_arquivo()
+        codigo, saida = rodar("import-venda-itens.py", self.delphi, self.oi, *ARGS, self.dir.name,
+                              "--so-vendas-do-arquivo", arquivo)
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.oi.ver("SELECT transaction_id, legacy_codigo, quantity FROM transaction_sell_lines "
+                                     "ORDER BY transaction_id, id"), [(1, "1", 2.0), (2, None, 5.0)])
+        self.assertEqual(self.oi.ver("SELECT transaction_id, codigo_produto FROM itens_historico_texto"), [(1, "DIF")])
+        self.assertIn("Fora do filtro           : 1", saida)
+
+    def test_so_vendas_do_arquivo_no_dry_run_mostra_antes_e_depois_sem_gravar(self):
+        arquivo = self.cenario_do_arquivo()
+        args = ["--alias", "x", "--target-business", str(BIZ), "--target", "dry-run", "--output-dir", self.dir.name,
+                "--so-vendas-do-arquivo", arquivo]
+        codigo, saida = rodar("import-venda-itens.py", self.delphi, self.oi, *args)
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transaction_sell_lines"), [(2,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(0,)])
+        self.assertIn("Linhas de item           : 1 -> 1", saida)
+        self.assertIn("Valor dos itens          : 70.00 -> 20.00", saida)
+        self.assertIn("Itens só texto novos     : 1", saida)
+        self.assertIn("(soma 7.0000 -> 2.0000)", saida)
+        csv = next(Path(self.dir.name).glob("antes-depois-venda-itens-*.csv")).read_text(encoding="utf-8")
+        self.assertIn("1;V1;1;1;1;70.00;20.00", csv)
+        self.assertNotIn(";V2;", csv)
+
 
 if __name__ == "__main__":
     unittest.main()

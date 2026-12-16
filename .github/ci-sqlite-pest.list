@@ -184,6 +184,8 @@ Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/OndaDProducaoFiscalPontoFontesTest.php
 # Fase 4: tela do celular do dono (link assinado de 12 h, sem login) e aviso diário ao dono (só log).
 Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
+# App das lojas: cartões do motor e decisão pela API do app (só o dono; mesma DecisaoDoDono).
+Modules/Forja/Tests/Feature/Motor/MotorAppApiTest.php
 # US-FORJA-014: avisos do motor no WhatsApp do dono (resumo, check-in, resposta)
 Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php
 # Código curto do cartão no WhatsApp do dono: aprovar, desfazer, cobrança só pelo link, resumo, pergunta, bloqueio (UC-MOTOR-378 a 389).
@@ -978,6 +980,7 @@ Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
 Modules/Jana/Tests/Feature/AbrirClienteAoLadoTest.php
 # Venda e OS ao lado da conversa da Jana (UC-JUNICA-18): [T0] empresa, local, pacote, permissão e "só as próprias".
 Modules/Jana/Tests/Feature/VendaEOsAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirVendaAoLadoTest.php
 # Orçamento da gráfica ao lado da conversa da Jana (UC-JUNICA-30): [T0] empresa, permissão, pacote e cliente da mesma empresa.
 Modules/Jana/Tests/Feature/OrcamentoGraficaAoLadoTest.php
 # Registro de que a Jana fala abre ao lado (UC-JUNICA-29): só do resultado das ferramentas, [T0] conferido pela porta das fichas, atrás de chave.
