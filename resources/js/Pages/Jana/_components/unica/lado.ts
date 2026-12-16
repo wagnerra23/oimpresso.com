@@ -1,13 +1,13 @@
 // O que abre ao lado da conversa na tela única. Metas abre pela conversa e por Ajustes, não pela barra.
-// "Prontos" entra na etapa 6, quando existir.
+// Artefatos (UC-JUNICA-54) é só do dono, como Tarefas.
 
-export type Lado = 'tarefas' | 'metas' | 'ajustes';
+export type Lado = 'tarefas' | 'artefatos' | 'metas' | 'ajustes';
 
 // A conversa e o painel só cabem lado a lado a partir daqui (medida do protótipo, no espaço da tela).
 export const LARGURA_LADO_A_LADO = 680;
 
 const CHAVE_LADO = 'oimpresso.jana.lado';
-const LADOS: readonly string[] = ['tarefas', 'metas', 'ajustes'];
+const LADOS: readonly string[] = ['tarefas', 'artefatos', 'metas', 'ajustes'];
 
 // Navegador sem armazenamento (janela privada, bloqueio): vale só nesta visita.
 export const GUARDA = {
@@ -35,7 +35,7 @@ export function ladoInicial(ehDono: boolean): Lado | null {
   if (window.innerWidth <= 1180) return null;
   const guardado = GUARDA.getItem(CHAVE_LADO);
   if (guardado === '') return null;
-  if (guardado && LADOS.includes(guardado) && (guardado !== 'tarefas' || ehDono)) return guardado as Lado;
+  if (guardado && LADOS.includes(guardado) && ((guardado !== 'tarefas' && guardado !== 'artefatos') || ehDono)) return guardado as Lado;
   return null;
 }
 

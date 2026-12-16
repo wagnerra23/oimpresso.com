@@ -7,7 +7,7 @@
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, Link, router } from '@inertiajs/react';
-import { AppWindow, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
+import { AppWindow, FileText, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
@@ -37,7 +37,7 @@ import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
-import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -67,6 +67,7 @@ const ATALHO: Partial<Record<Lado, string>> = { tarefas: 'Alt+Shift+T', ajustes:
 
 const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'tarefas', rotulo: 'Tarefas', Icone: ListChecks },
+  { lado: 'artefatos', rotulo: 'Artefatos', Icone: FileText },
   { lado: 'ajustes', rotulo: 'Ajustes', Icone: Settings },
 ];
 
@@ -252,8 +253,15 @@ export default function TelaUnica(daTela: Props) {
       porCima={!cabe}
     />
   );
-  const botoes = BOTOES.filter((b) => ehDono || b.lado !== 'tarefas');
-  const nome = (l: Lado, rotulo: string) => (l === 'tarefas' && esperando > 0 ? `${rotulo}, ${esperando} para decidir` : rotulo);
+  // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).
+  const botoes = BOTOES.filter((b) => ehDono || (b.lado !== 'tarefas' && b.lado !== 'artefatos'));
+  const novos = artefatosNovos(props);
+  const contagem = (l: Lado) => (l === 'tarefas' ? esperando : l === 'artefatos' ? novos : 0);
+  const nome = (l: Lado, rotulo: string) => {
+    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} para decidir`;
+    if (l === 'artefatos' && novos > 0) return `${rotulo}, ${novos === 1 ? '1 novo' : `${novos} novos`}`;
+    return rotulo;
+  };
 
   return (
     <AppShellV2
@@ -340,7 +348,7 @@ export default function TelaUnica(daTela: Props) {
                     >
                       <Icone className="size-4.5" aria-hidden />
                       {!soIcone && <span>{rotulo}</span>}
-                      {l === 'tarefas' && esperando > 0 && (
+                      {contagem(l) > 0 && (
                         <Badge
                           aria-hidden
                           className={cn(
@@ -348,7 +356,7 @@ export default function TelaUnica(daTela: Props) {
                             soIcone ? 'absolute -right-1 top-0 h-4 min-w-4 px-1 leading-none' : 'h-4.75 min-w-4.75 px-1.25',
                           )}
                         >
-                          {esperando}
+                          {contagem(l)}
                         </Badge>
                       )}
                     </Button>

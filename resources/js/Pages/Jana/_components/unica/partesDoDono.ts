@@ -1,6 +1,7 @@
 // O que o servidor manda só para o dono (contrato TelaDoDono), com os tipos das peças do motor.
 // Tudo chega depois da primeira pintura: por isso cada parte pode faltar.
 
+import type { ArtefatoDaJana } from './ArtefatosDaJana';
 import type { AvisoCelular, Resumo, DadosDasDecisoes, RelatorioMensalDados, ValorParaConfirmar, DegrauDoTipo, Envio, EnvioPessoas, JanelaDeDesfazerDados as JanelaDeDesfazer, RegraCliente, RegraEnvio, ResultadoDaSemanaDados as ResultadoDaSemana, RotinaDoDono } from './motor';
 
 /** Um compromisso de hoje na agenda conectada do dono (UC-JUNICA-22). Sem hora = o dia todo. */
@@ -20,6 +21,8 @@ export type PartesDoDono = DadosDasDecisoes & {
   regrasEnvio: RegraEnvio[];
   degraus: DegrauDoTipo[];
   avisoCelular: AvisoCelular | null;
+  /** O que a Jana terminou (UC-JUNICA-54). Chega depois, com o resto do dono. */
+  artefatos?: ArtefatoDaJana[];
   /** `null` quando o dono não conectou agenda. */
   agenda?: { compromissos: CompromissoDeHoje[] } | null;
 };
@@ -31,6 +34,10 @@ export function chegou(p: Partial<PartesDoDono>): p is PartesDoDono {
 
 export function totalParaDecidir(p: Partial<PartesDoDono>): number {
   return (p.objetivos ?? []).reduce((soma, o) => soma + o.total, 0);
+}
+
+export function artefatosNovos(p: Partial<PartesDoDono>): number {
+  return (p.artefatos ?? []).filter((a) => a.novo).length;
 }
 
 export function estadoDaJana(p: Partial<PartesDoDono>): { ligado: boolean; texto: string } | null {
