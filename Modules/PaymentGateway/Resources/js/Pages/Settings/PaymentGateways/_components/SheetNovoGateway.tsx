@@ -37,7 +37,7 @@ type Requisito = { campo: string; rotulo: string; tamanho?: number };
  * deixava criar o gateway vazio, e o erro só aparecia no primeiro boleto.
  * 'cert'/'key' são os arquivos; o resto são chaves de config_json.
  */
-export const REQUISITOS: Partial<Record<GatewayKey, Requisito[]>> = {
+const REQUISITOS: Partial<Record<GatewayKey, Requisito[]>> = {
   inter: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'client_secret', rotulo: 'Client Secret' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
   asaas: [{ campo: 'api_key', rotulo: 'API Key' }],
   c6: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'client_secret', rotulo: 'Client Secret' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
@@ -57,7 +57,7 @@ export const REQUISITOS: Partial<Record<GatewayKey, Requisito[]>> = {
 /** Bancos cujo aviso de pagamento é cadastrado pelo oimpresso, não colado no painel do banco. */
 const AVISO_PELO_OIMPRESSO: GatewayKey[] = ['c6', 'cora', 'sicredi_api'];
 
-export function faltando(
+function faltando(
   driver: GatewayKey | null,
   config: Record<string, string>,
   arquivos: { cert: boolean; key: boolean },
