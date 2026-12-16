@@ -36,6 +36,9 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'sqlite') {
         $this->markTestSkipped('Cria tabelas sintéticas: só no sqlite em memória.');
     }
+    // A Conversa tem LogsActivity: a conversa de um assunto nasce pelo Eloquent, e activity_log não é
+    // garantida aqui (outro arquivo pode apagá-la antes). O log de auditoria não é o que este arquivo testa.
+    config(['activitylog.enabled' => false]);
     foreach (['jana_conversas', 'jana_mensagens', 'jana_sugestoes', 'jana_assuntos'] as $t) {
         Schema::dropIfExists($t);
     }
