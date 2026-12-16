@@ -71,7 +71,7 @@ export interface ApontamentoOs {
 /** Mudança que a Jana preencheu pela conversa e espera a pessoa salvar (UC-JUNICA-34 · UC-CVOSF-09). */
 export interface RascunhoJana {
   id: number;
-  campos: { campo: string; rotulo: string; de: string; para: string; de_rotulo: string; para_rotulo: string }[];
+  campos: { campo: string; rotulo: string; de: string; para: string; de_rotulo: string; para_rotulo: string; sem_volta?: string }[];
   motivo: string | null;
   vencido: boolean;
 }
@@ -124,6 +124,16 @@ function duracao(seg: number | null): string {
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
+/** Erro da resposta do servidor, com o status: 409 é "o registro mudou" (UC-JUNICA-37). */
+class ErroDoServidor extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function enviar(url: string, corpo: Record<string, unknown>): Promise<void> {
   const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
   const res = await fetch(url, {
@@ -139,7 +149,7 @@ async function enviar(url: string, corpo: Record<string, unknown>): Promise<void
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     const primeiroErro = data?.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;
-    throw new Error(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`);
+    throw new ErroDoServidor(primeiroErro || data?.message || `Não deu certo agora (erro ${res.status}). Tente de novo.`, res.status);
   }
 }
 
@@ -172,6 +182,8 @@ export default function Ordem({
       router.reload();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não deu certo agora.');
+      // Um colega mudou a OS (UC-JUNICA-37): recarrega para a ficha mostrar a OS de agora e o rascunho vencido.
+      if (e instanceof ErroDoServidor && e.status === 409) router.reload();
     } finally {
       setOcupado(false);
     }
@@ -207,6 +219,7 @@ export default function Ordem({
         {rascunho && (
           <RascunhoDaJana
             rascunho={rascunho}
+            etapaAgora={ROTULO_ETAPA[os.etapa] ?? os.etapa}
             ocupado={ocupado}
             onSalvar={(etapa) =>
               agir(() => enviar(`/comunicacao-visual/api/os/${os.id}/etapa`, { etapa, rascunho: rascunho.id }))
@@ -416,11 +429,13 @@ export default function Ordem({
  */
 function RascunhoDaJana({
   rascunho,
+  etapaAgora,
   ocupado,
   onSalvar,
   onDescartar,
 }: {
   rascunho: RascunhoJana;
+  etapaAgora: string;
   ocupado: boolean;
   onSalvar: (etapa: string) => void;
   onDescartar: () => void;
@@ -440,8 +455,20 @@ function RascunhoDaJana({
             ))}
           </ul>
           {rascunho.motivo && <p className="text-sm text-muted-foreground">{rascunho.motivo}</p>}
+          {/* Dito antes do Salvar (UC-JUNICA-38): o que a tela não sabe desfazer depois de salvo. */}
+          {!rascunho.vencido &&
+            rascunho.campos
+              .filter((c) => c.sem_volta)
+              .map((c) => (
+                <p key={`sem-volta-${c.campo}`} className="text-sm" data-contract="rascunho-sem-volta">
+                  {c.sem_volta}
+                </p>
+              ))}
           {rascunho.vencido && (
-            <p className="text-sm">Nada foi gravado. Descarte e peça de novo na conversa, se ainda quiser a mudança.</p>
+            <p className="text-sm">
+              Agora a OS está em <strong>{etapaAgora}</strong>. Nada foi gravado. Descarte e peça de novo na conversa,
+              sobre a OS como está agora, se ainda quiser a mudança.
+            </p>
           )}
           <Inline wrap gap={2}>
             {!rascunho.vencido && etapa && (
