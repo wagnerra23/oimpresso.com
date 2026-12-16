@@ -57,6 +57,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
 - Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
+- "Sugestões da Jana" traz levantamentos que os dados justificam; "Pode fazer" pede na conversa e "Agora não" tira por uma semana (UC-JUNICA-52).
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.
 - Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
 - Quando a resposta da Jana fala de um registro (OS, orçamento, cliente, título), a conversa oferece abri-lo ao lado. Os registros vêm do resultado das ferramentas do turno, nunca do texto da IA, e só aparecem os que a pessoa pode abrir. Atrás da chave `useJanaTelasAoLadoNaConversa`.

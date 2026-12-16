@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
+use Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 
 /**
@@ -40,7 +41,13 @@ final class TelaDoDonoDoMotor implements TelaDoDono
 
     public function dados(Request $request): array
     {
-        return array_intersect_key($this->motor->dadosDaTela($request), array_flip(self::PARTES));
+        $dados = $this->motor->dadosDaTela($request);
+        // Só a tela única mostra as sugestões (UC-JUNICA-52); /forja/motor não paga as leituras.
+        $dados['sugestoes'] = app(SugestoesDoGerente::class)->paraODono(
+            (int) $request->session()->get('user.business_id'), (int) $request->user()->id, CarbonImmutable::now(),
+        );
+
+        return array_intersect_key($dados, array_flip(self::PARTES));
     }
 
     public function trabalhos(Request $request): array

@@ -228,8 +228,11 @@ it('UC-JUNICA-14 · [T0] perguntar pelas tarefas responde só ao dono e não rem
 it('UC-JUNICA-03 · toda parte do contrato existe na montagem de /forja/motor', function () {
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function dadosDaTela\(.*?\n    \}/s', $src, $m))->toBe(1);
+    // As sugestões (UC-JUNICA-52) só a tela única monta, em TelaDoDonoDoMotor::dados: /forja/motor não paga as leituras.
+    $daTela = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/TelaDoDonoDoMotor.php'));
+    expect(preg_match('/public function dados\(.*?\n    \}/s', $daTela, $t))->toBe(1);
     foreach (TelaDoDono::PARTES as $parte) {
-        expect($m[0])->toContain("'{$parte}'");
+        expect($parte === 'sugestoes' ? $t[0] : $m[0])->toContain("'{$parte}'");
     }
 });
 

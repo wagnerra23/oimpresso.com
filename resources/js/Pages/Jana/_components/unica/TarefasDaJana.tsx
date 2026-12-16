@@ -11,6 +11,7 @@ import { Input } from '@/Components/ui/input';
 import { CartaoProposta, DecisoesDoDia, JanelaDeDesfazer, AvisoDePausa, RelatorioMensal, ResultadoDaSemana, ResultadoDoTrabalhoLongo, RotinasDoDono, ValoresParaConfirmar, brl } from './motor';
 import type { Cartao, RegistroLigado, TrabalhoDoGerente } from './motor';
 import AvisosDaJana from './AvisosDaJana';
+import SugestoesDaJana from './SugestoesDaJana';
 import { TelasLigadas } from './FichaAoLado';
 import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 
@@ -187,6 +188,7 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
   const agenda = dono.agenda?.compromissos ?? null;
   const valores = dono.valoresParaConfirmar ?? [];
   const avisos = dono.avisos ?? [];
+  const sugestoes = dono.sugestoes ?? [];
   const nada = propostas.length + cobram.length + suas.length + valores.length === 0;
 
   if (completa) {
@@ -303,6 +305,11 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
           <Recolhido titulo="Resultados da semana e do mês">
             <ResultadoDaSemana semana={dono.semana} />
             <RelatorioMensal relatorio={dono.relatorio} />
+          </Recolhido>
+        )}
+        {sugestoes.length > 0 && (
+          <Recolhido titulo={`Sugestões da Jana (${sugestoes.length})`}>
+            <SugestoesDaJana sugestoes={sugestoes} onPedir={onPedir} />
           </Recolhido>
         )}
         {/* Como no protótipo: o que ficou para depois vem por último. */}

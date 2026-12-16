@@ -497,6 +497,19 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Trouxe de volta. O cartão está esperando você decidir.']);
     }
 
+    /** "Agora não" numa sugestão da Jana (UC-JUNICA-52): some para esta pessoa por uma semana. */
+    public function agoraNaoSugestao(Request $request, string $chave, \Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente $sugestoes): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $sugestoes->agoraNao($businessId, (int) $request->user()->id, $chave);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['sugestao' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Tudo bem. A Jana não sugere isso de novo por uma semana.']);
+    }
+
     /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
     public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
     {
