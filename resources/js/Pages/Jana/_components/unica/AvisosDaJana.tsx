@@ -22,7 +22,7 @@ const dia = (iso: string) => {
   return d && m && a ? `${d}/${m}` : iso;
 };
 
-export function tituloDoAviso(a: AvisoDaJana): string {
+function tituloDoAviso(a: AvisoDaJana): string {
   return `${a.meta} está ${pct(a.desvio_pct)} ${a.desvio_pct < 0 ? 'abaixo' : 'acima'} do previsto`;
 }
 
