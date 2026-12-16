@@ -352,6 +352,9 @@ fica para o primeiro registro cuja tela saiba voltar.
 _2026-12-16 · "Desfazer" na conversa:_ contrato novo `DesfazAoLado` (par do `PreencheAoLado`, mesmo `tipo`). O
 primeiro é o prazo do orçamento da gráfica: a resposta do `mudou-ao-lado` traz a oferta e
 `POST /ia/unica/conversas/{id}/desfazer-ao-lado` volta pelo mesmo caminho da calculadora.
+Pegadinha: o desfazer mora numa classe própria (`DesfazPrazoDoOrcamentoAoLado`), não na que preenche.
+As duas interfaces declaram a constante `TAG`, e uma classe que implementa as duas dá erro fatal ao
+carregar (o processo do Pest morre sem mensagem).
 
 #### UC-JUNICA-39 — O cartão fica para o que não tem tela
 **Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e

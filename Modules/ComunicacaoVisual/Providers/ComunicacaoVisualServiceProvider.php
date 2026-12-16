@@ -64,7 +64,7 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
             \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::class, // UC-JUNICA-34: prazo do orçamento
         ], \App\Contracts\Jana\PreencheAoLado::TAG);
         // UC-JUNICA-38: o prazo salvo do orçamento volta também pela conversa.
-        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::class], \App\Contracts\Jana\DesfazAoLado::TAG);
+        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\DesfazPrazoDoOrcamentoAoLado::class], \App\Contracts\Jana\DesfazAoLado::TAG);
         // Achar a OS e o orçamento pelo pedido na conversa da Jana, para abrir ao lado (UC-JUNICA-31).
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsEncontradaAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
     }

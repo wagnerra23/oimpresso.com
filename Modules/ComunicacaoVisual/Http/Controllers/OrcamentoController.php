@@ -309,7 +309,7 @@ class OrcamentoController extends Controller
     {
         $this->exigirCriar();
         // O mesmo caminho do "Desfazer" da conversa da Jana (DesfazAoLado).
-        $r = app(\Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::class)
+        $r = app(\Modules\ComunicacaoVisual\Services\Jana\DesfazPrazoDoOrcamentoAoLado::class)
             ->desfazer(auth()->user(), $this->businessId(), $request->integer('rascunho'), $id);
         abort_if(! $r['ok'] && $r['status'] === 404, 404);
 
