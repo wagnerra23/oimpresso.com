@@ -330,7 +330,7 @@ registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
 **Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
 
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
-Status: 🧪 parcial: a etapa da OS, o prazo, o desconto e as peças do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `OrcamentoPecasDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
+Status: 🧪 parcial: a etapa da OS, o prazo, o desconto e as peças do orçamento da gráfica, e o aviso ao sair com rascunho aberto (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `OrcamentoPecasDaJanaTest`, `RascunhoAoSairTest`, `tests/js/cv-rascunho-jana-prazo.test.tsx` e `tests/js/jana-rascunho-ao-sair.test.tsx`)
 
 **Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
 OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
@@ -354,8 +354,15 @@ depois; Descartar volta a peça gravada, e peça mudada depois marca o rascunho 
 peça, não troca material, não junta peça com desconto no mesmo pedido, e avisa antes que a mudança não volta pelo
 Desfazer.
 
-Falta: os outros registros e o aviso ao trocar de conversa com rascunho aberto. O aviso
-com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
+Feito também: trocar de conversa ou fechar a aba com rascunho da Jana sem salvar pergunta antes. O painel pergunta
+ao servidor quais registros abertos ao lado têm rascunho aberto da própria pessoa, na própria empresa (só o tipo e o
+id que ele mandou voltam), quando as abas mudam e a cada aviso da tela ao lado (salvou ou descartou lá). Sair para
+outra conversa, "Nova conversa" ou outra página pergunta "A Jana deixou um rascunho sem salvar em OS 12. Sair desta
+conversa mesmo assim?"; "não" fica, "sim" sai e o rascunho continua guardado. Recarga da mesma conversa não pergunta.
+Fechar ou recarregar a aba avisa pelo navegador. Chave desligada: nem pergunta ao servidor.
+
+Falta: os outros registros. O aviso com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS
+que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
