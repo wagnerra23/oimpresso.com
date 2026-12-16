@@ -3,6 +3,7 @@
 namespace Modules\Jana\Http\Controllers;
 
 use App\Contracts\Motor\TelaDoDono;
+use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
 use Illuminate\Http\JsonResponse;
@@ -10,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Entities\Mensagem;
 use Modules\Jana\Services\AlertaService;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
@@ -64,6 +66,7 @@ class TelaUnicaController extends ChatController
                 // Assuntos (UC-JUNICA-55), atrás da própria chave: a lista vem depois; o da conversa aberta vai junto.
                 'assuntosLigados'    => $comAssuntos = AssuntosDaJana::ligada($businessId),
                 'assunto'            => $comAssuntos ? app(AssuntosDaJana::class)->daConversa($businessId, (int) $userId, (int) $conversa->id) : null,
+                'usoDaIa'            => Inertia::defer(fn () => self::usoDaIaNoMes($businessId), 'plano'),
             ],
             $comAssuntos ? ['assuntos' => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos')] : [],
             $this->parteDoDono($request)
@@ -202,6 +205,24 @@ class TelaUnicaController extends ChatController
         return redirect()->route('jana.unica')->with('status', ['success' => 1, 'msg' => 'Assunto apagado. As mensagens dele voltaram para Tudo.']);
     }
 
+    /**
+     * Dos registros abertos ao lado, os que têm rascunho da Jana sem salvar (UC-JUNICA-34): trocar de conversa ou
+     * fechar a aba pergunta antes. Só os rascunhos da própria pessoa, na própria empresa.
+     */
+    public function rascunhosAbertos(Request $request, RascunhosAoLado $rascunhos): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(RegistrosCitados::ligada($businessId), 404);
+        $dados = $request->validate([
+            'registros' => ['present', 'array', 'max:10'],
+            'registros.*.tipo' => ['required', 'string', 'max:40'],
+            'registros.*.id' => ['required', 'integer', 'min:1'],
+        ]);
+        $registros = array_map(fn (array $r) => ['tipo' => (string) $r['tipo'], 'id' => (int) $r['id']], $dados['registros']);
+
+        return response()->json(['abertos' => $rascunhos->abertosEntre($businessId, (int) auth()->id(), $registros)]);
+    }
+
     /** "Procurar conversas": título e mensagens, só da própria pessoa na própria empresa. */
     public function buscarConversas(Request $request, BuscaNasConversas $busca): JsonResponse
     {
@@ -224,6 +245,32 @@ class TelaUnicaController extends ChatController
         $estado = app(MonitorDaIa::class)->estado();
 
         return $estado === null ? null : ['motivo' => $estado['motivo'], 'desde' => $estado['desde']];
+    }
+
+    /**
+     * Ajustes › Plano (UC-JUNICA-49): quantas respostas a Jana deu na empresa neste mês, quantos
+     * trabalhos longos a empresa pediu ao gerente (Forja, pelo contrato) e a franquia do Pro
+     * (`copiloto.pro_franquia`). Conta as mensagens dela nas conversas da empresa da sessão.
+     *
+     * @return array{respostas: int, trabalhosLongos: int, franquia: array{respostas: int, trabalhosLongos: int}}
+     */
+    public static function usoDaIaNoMes(int $businessId): array
+    {
+        $inicio = now()->startOfMonth();
+        $respostas = Mensagem::query()
+            ->where('role', 'assistant')
+            ->where('created_at', '>=', $inicio)
+            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
+            ->count();
+
+        return [
+            'respostas'       => $respostas,
+            'trabalhosLongos' => app(TrabalhosLongosDoMes::class)->quantos($businessId, $inicio),
+            'franquia'        => [
+                'respostas'       => (int) config('copiloto.pro_franquia.respostas', 1000),
+                'trabalhosLongos' => (int) config('copiloto.pro_franquia.trabalhos_longos', 100),
+            ],
+        ];
     }
 
     public static function ligada(int $businessId): bool

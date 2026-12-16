@@ -115,13 +115,13 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
                     ? app(\Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana::class)
                         ->paraTela((int) $businessId, (int) auth()->id(), (int) $request->query('rascunho'))
                     : null,
-                // UC-JUNICA-34: o prazo e o desconto que a Jana preencheu neste orçamento, à espera do Salvar. Só
+                // UC-JUNICA-34: o prazo, o desconto e as peças que a Jana preencheu neste orçamento, à espera do Salvar. Só
                 // o rascunho aberto desta pessoa, deste orçamento, e só de quem salva orçamento. `vencido` quando o
                 // prazo ou o desconto gravado mudou depois que a Jana preencheu.
                 'rascunhoPrazo'     => ($businessId !== null && $orcamento !== null
                     && (auth()->user()->can('superadmin') || auth()->user()->can('comvis.orcamento.create')))
                     ? \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::paraTela(
-                        (int) $businessId, (int) auth()->id(), (int) $orcamento['id'], $orcamento['data_prazo'], (float) $orcamento['desconto'],
+                        (int) $businessId, (int) auth()->id(), (int) $orcamento['id'], $orcamento['data_prazo'], (float) $orcamento['desconto'], $orcamento['itens'],
                     )
                     : null,
                 'recentes'  => Inertia::defer(fn () => ($businessId === null || ! $podeVerOrc)
