@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-16"
 ---
 
 > ℹ️ **`last_run` 2026-11-19 → 2026-12-09 (G-6), e o que mudou na tela NÃO foi comportamento.**
@@ -138,6 +138,15 @@ last_run: "2026-12-09"
 
 ---
 
+## UC-PGSET-12 · O assistente de gateway não cria credencial incompleta e fala sem jargão
+- **Persona:** dono da empresa cadastrando o primeiro gateway, sem saber o que é FK, webhook ou comando de servidor.
+- **Aceite:** Dado o assistente Novo gateway · Quando clico em "Configurar" num banco · Então ele abre direto nas credenciais desse banco. Quando falta um campo obrigatório (ou a cooperativa/posto/beneficiário do Sicredi não tem o tamanho certo) · Então "Avançar" fica desabilitado e a tela diz o que falta. Quando chego ao passo 3 sem conta vinculada · Então a tela avisa que o boleto pago não dá baixa nem entra na conciliação e aponta onde cadastrar a conta. Em nenhum passo aparece FK, nome de tabela, "onda futura" ou comando de servidor; no C6, na Cora e no Sicredi o aviso de pagamento é ativado pelo suporte, não colado no painel do banco. Nenhuma tarifa aparece como valor apagado, e cada banco tem selo próprio.
+- **Teste:** `tests/js/paymentgateway-wizard-usabilidade.test.tsx` — `UC-PGSET-12 — assistente de gateway completo e sem jargão` (8 casos; com a trava e o aviso antigos, 4 ficam vermelhos).
+- **Regressão que defende:** QA de tela em produção 2026-12-16 — avançava com credencial vazia, salvava "sem vínculo" calado, mostrava "Conta destino (FK accounts)" e "R$ [redacted…]" nas tarifas.
+- **Status: 🧪** sem veredito.
+
+---
+
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
 
 > Regra G-2: UC declarado em heading `## UC-*` sem teste que o cite = órfão → quebra `casos-gate`. Mantidos como bullets até o id ser wired no teste correspondente.
@@ -153,6 +162,7 @@ last_run: "2026-12-09"
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-16 · [W+C] QA de tela em produção: assistente exige a credencial do banco, avisa conta sem vínculo, abre no banco do card, perde o jargão; tarifas apagadas voltam com fonte oficial (página do banco ou teto no Banco Central, dez/2026); KPI de health mostra traço sem gateway. Novo `UC-PGSET-12`.
 - 2026-12-15 · [W+C] Sicredi pela API Cobrança: driver novo no wizard e no painel (x-api-key + código de acesso + cooperativa/posto/beneficiário, sem certificado); novo `UC-PGSET-11` com teste de tela.
 - 2026-12-15 · [W+C] Driver C6 pela API oficial (Bolepix v2, mTLS): as credenciais do C6 no wizard e no painel passam a ser client_id/secret + certificado + chave Pix; novo `UC-PGSET-09` com teste de tela.
 - 2026-12-15 · [W+C] Cora pela Integração Direta: driver novo no wizard e no painel (client_id + certificado e chave, sem secret); novo `UC-PGSET-10` com teste de tela.

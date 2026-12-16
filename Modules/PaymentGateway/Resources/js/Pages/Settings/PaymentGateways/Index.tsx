@@ -56,6 +56,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
   nfeCertificadoAtivo = nfeCertificadoAtivo ?? null;
   const [drawer, setDrawer] = useState<SettingsGateway | null>(null);
   const [novoOpen, setNovoOpen] = useState(false);
+  const [novoDriver, setNovoDriver] = useState<GatewayKey | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<{ gateway: SettingsGateway; newValue: boolean } | null>(null);
   const [cheatOpen, setCheatOpen] = useState(false);
   const [focusIdx, setFocusIdx] = useState(-1);
@@ -142,10 +143,10 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
             icon={<Shield className="h-3 w-3" />}
           />
           <KpiCard
-            tone={kpis.fail > 0 ? 'rose' : 'emerald'}
+            tone={kpis.total === 0 ? undefined : kpis.fail > 0 ? 'rose' : 'emerald'}
             label="Health check"
-            value={kpis.fail > 0 ? `${kpis.fail} fail` : '100% OK'}
-            sub={kpis.fail > 0 ? 'ver detalhes no drawer' : 'todos drivers respondendo'}
+            value={kpis.total === 0 ? '—' : kpis.fail > 0 ? `${kpis.fail} fail` : '100% OK'}
+            sub={kpis.total === 0 ? 'nenhum gateway para testar ainda' : kpis.fail > 0 ? 'ver detalhes no drawer' : 'todos drivers respondendo'}
             icon={<Webhook className="h-3 w-3" />}
           />
           <button onClick={() => router.visit('/financeiro/cobranca')} className="text-left appearance-none p-0 m-0 bg-transparent border-0" title="Abrir Financeiro · Cobrança">
@@ -265,7 +266,7 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
             </div>
             <div className="grid grid-cols-5 gap-3">
               {availableDrivers.map(d => (
-                <button key={d.key} onClick={() => setNovoOpen(true)} className={cn(
+                <button key={d.key} onClick={() => { setNovoDriver(d.key as GatewayKey); setNovoOpen(true); }} className={cn(
                   'text-left bg-white border rounded-md p-3 transition',
                   d.deprecated ? 'border-amber-200 opacity-70' : 'border-stone-200 hover:shadow-sm hover:border-stone-400 cursor-pointer',
                 )}>
@@ -298,7 +299,8 @@ function PaymentGatewaysPage({ gateways, accounts, kpis, today, nfeCertificadoAt
         <SheetNovoGateway
           accounts={accounts}
           nfeCertificadoAtivo={nfeCertificadoAtivo}
-          onClose={() => setNovoOpen(false)}
+          initialDriver={novoDriver}
+          onClose={() => { setNovoOpen(false); setNovoDriver(null); }}
         />
       )}
       {confirmToggle && (

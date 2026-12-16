@@ -327,8 +327,8 @@ Feito também: o prazo de entrega de um orçamento gravado da gráfica. A calcul
 novo no campo e uma faixa com o antes → depois; o Salvar é o de sempre e fecha o rascunho, Descartar volta o prazo
 gravado, e prazo mudado depois marca o rascunho como vencido sem trocar nada.
 
-Falta: os outros registros e campos (desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso com
-Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
+Falta: os outros registros e campos (desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
+com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
