@@ -391,8 +391,10 @@ responde 409 sem gravar. Nas peças é igual: a Jana muda quantidade e medida, o
 
 Começado na venda (`SellsItemDaJanaContratoTest`): a Jana propõe a quantidade de um item com a mesma regra da
 edição (quem edita venda, prazo de edição, sem devolução, sem a trava de nota, pagamento ou acerto) e o total novo
-calculado pelo núcleo, com o desconto da venda; nada é gravado. Ainda não está ligada na conversa: entra junto com a
-edição da venda aberta ao lado com o rascunho e o Salvar conferindo o total.
+calculado pelo núcleo, com o desconto da venda; nada é gravado. O Salvar da edição (`PUT /pos/{id}`) com o
+rascunho grava só o total que a tela mostrou: se o servidor calcular outro, nada é gravado e a mensagem diz era e
+agora; salvo, o rascunho fecha. Ainda não está ligada na conversa: entra junto com a edição da venda aberta ao lado
+com o rascunho.
 
 Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o Salvar e a tela.
 
@@ -512,6 +514,21 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-50 — Comandos no campo: pare, volte e aprovar escrito
+Status: 🧪 (`tests/js/jana-tela-unica-comandos.test.tsx` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-50 …`)
+
+**Aceite:** Para o dono, o campo da conversa resolve sem chamar a IA o que o protótipo aceita digitado e o motor não
+atende pela conversa. "Pare" (ou "pausa", "pausar", com "tudo") põe a Jana em pausa pela mesma rota do botão Pausar de
+Ajustes e responde "Parei. Respondo, mas não faço nada sozinha até você mandar voltar."; já em pausa, só avisa. "Volte"
+(ou "pode voltar a trabalhar") tira da pausa e responde "Voltei a trabalhar."; fora da pausa, só avisa. "Aprova",
+"manda", "pode mandar", "confirmo" sozinhos não aprovam nada e respondem "Para aprovar, toque em Sim na mensagem. Assim
+nada sai por engano." A resposta aparece logo abaixo do campo, no lugar do aviso de que a IA pode errar. Pedido com
+mais palavras ("manda a segunda via pro João", "pare de cobrar o Bar do Zé") e "lembre que…", lembrete, rotina e tarefa
+seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana (`/ia/conversa`) não têm estes comandos.
+
+**Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
+campo engolir um pedido de verdade que começa com "manda".
 
 ## UC-JUNICA-51 — Voz e o "+" do campo
 Status: 🧪 (`tests/js/jana-tela-unica-voz.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-51 …`)

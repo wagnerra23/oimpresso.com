@@ -11,10 +11,11 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos }: {
     pedidoDeFora?: { vez: number; texto: string } | null;
     mais?: { rotulo: string }[];
     voz?: boolean;
+    comandos?: (texto: string) => string | null;
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
     semResposta?: boolean;
     registrosDaResposta?: (l: { tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]) => React.ReactNode;
@@ -23,6 +24,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
     const [enviadas, setEnviadas] = useState(0);
     const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
     // O `ligadas` do fim do stream, já filtrado pelo chat (o filtro é testado à parte, em registrosDoFim).
+    const [doCampo, setDoCampo] = useState<string | null | undefined>(undefined);
     const [citados, setCitados] = useState<{ tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]>([]);
     const responder = (regs: [string, number, string][]) =>
       setCitados(regs.map(([tipo, id, rotulo]) => ({ tipo, id, rotulo, valor: null, destaque: null })));
@@ -39,6 +41,10 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         </button>
         <p data-testid="mais-do-campo">{(mais ?? []).map((a) => a.rotulo).join(' | ') || 'sem mais'}</p>
         {voz && <p>com voz</p>}
+        {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
+          <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
+        ))}
+        <p data-testid="resposta-do-campo">{doCampo === undefined ? 'sem comandos' : doCampo === null ? 'vai para a Jana' : doCampo}</p>
         {citados.length > 0 && registrosDaResposta?.(citados)}
         {fimDaConversa?.(enviadas, pedidos)}
         {pedidoDeFora && <p data-testid="pedido-de-fora">{`${pedidoDeFora.vez}: ${pedidoDeFora.texto}`}</p>}
@@ -574,6 +580,42 @@ describe('tela única da Jana', () => {
       cleanup();
       montar({ ehDono: false });
       expect(mais()).toBe('sem mais');
+    });
+  });
+
+  describe('UC-JUNICA-50: comandos no campo', () => {
+    const resposta = () => screen.getByTestId('resposta-do-campo').textContent;
+    const escrever = (t: string) => fireEvent.click(screen.getByRole('button', { name: `Escrever ${t}` }));
+
+    it('UC-JUNICA-50: "pare" põe em pausa pela rota do botão Pausar, e "volte" só tira quando está em pausa', () => {
+      montar(dono);
+      escrever('pare');
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/pausa', { pausado: true }, expect.anything());
+      expect(resposta()).toBe('Parei. Respondo, mas não faço nada sozinha até você mandar voltar.');
+      escrever('volte');
+      expect(resposta()).toBe('Já estou trabalhando.');
+      expect(router.post).toHaveBeenCalledTimes(1);
+      cleanup();
+      montar({ ...dono, emPausa: true });
+      escrever('volte');
+      expect(router.post).toHaveBeenLastCalledWith('/forja/motor/pausa', { pausado: false }, expect.anything());
+      expect(resposta()).toBe('Voltei a trabalhar.');
+    });
+
+    it('UC-JUNICA-50: "aprova" escrito não aprova nada, e o resto vai para a Jana', () => {
+      montar(dono);
+      escrever('aprova');
+      expect(resposta()).toBe('Para aprovar, toque em Sim na mensagem. Assim nada sai por engano.');
+      escrever('quem está devendo?');
+      expect(resposta()).toBe('vai para a Jana');
+      expect(router.post).not.toHaveBeenCalled();
+    });
+
+    it('UC-JUNICA-50: quem não é dono não tem comandos no campo', () => {
+      montar({ ehDono: false });
+      escrever('pare');
+      expect(resposta()).toBe('sem comandos');
+      expect(router.post).not.toHaveBeenCalled();
     });
   });
 

@@ -2729,6 +2729,7 @@
     "requisitos-jana-runbook-tela-unica": "memory/requisitos/Jana/RUNBOOK-tela-unica.md",
     "requisitos-jana-spec-cc-sessions": "memory/requisitos/Jana/SPEC-cc-sessions.md",
     "requisitos-jana-spec-retrieval-tools-mcp-unificado": "memory/requisitos/Jana/SPEC-retrieval-tools-mcp-unificado.md",
+    "requisitos-jana-telaunica-visual-comparison": "memory/requisitos/Jana/TelaUnica-visual-comparison.md",
     "requisitos-jana-weekly-digest": "memory/requisitos/Jana/WEEKLY-DIGEST.md",
     "requisitos-juridico-briefing": "memory/requisitos/Juridico/BRIEFING.md",
     "requisitos-juridico-calculo-fontes": "memory/requisitos/Juridico/CALCULO-FONTES.md",
@@ -4874,13 +4875,13 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4868,
-    "resolved": 3258,
+    "total": 4869,
+    "resolved": 3259,
     "unstamped": 1610,
     "collisions": 0,
     "by_source": {
       "unstamped": 1610,
-      "stamped": 1294,
+      "stamped": 1295,
       "derived-adr": 506,
       "derived-handoffs": 637,
       "derived-sessions": 821
