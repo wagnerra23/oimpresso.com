@@ -349,6 +349,10 @@ _2026-12-15 · feito para a etapa da OS da gráfica:_ o contrato `PreencheAoLado
 da OS só avança pela tela, então leva a frase, que a Jana diz e a ficha mostra acima do Salvar. "Desfazer" na conversa
 fica para o primeiro registro cuja tela saiba voltar.
 
+_2026-12-16 · "Desfazer" na conversa:_ contrato novo `DesfazAoLado` (par do `PreencheAoLado`, mesmo `tipo`). O
+primeiro é o prazo do orçamento da gráfica: a resposta do `mudou-ao-lado` traz a oferta e
+`POST /ia/unica/conversas/{id}/desfazer-ao-lado` volta pelo mesmo caminho da calculadora.
+
 #### UC-JUNICA-39 — O cartão fica para o que não tem tela
 **Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
 15). Mudança num registro que tem tela ao lado é sempre o formulário (UC-JUNICA-34). O orçamento pela conversa

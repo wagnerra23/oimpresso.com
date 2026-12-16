@@ -308,37 +308,20 @@ class OrcamentoController extends Controller
     public function desfazerDaJana(Request $request, int $id): JsonResponse
     {
         $this->exigirCriar();
-        $businessId = $this->businessId();
-        $rascunho = $request->integer('rascunho');
-        $userId = (int) auth()->id();
-        $rascunhos = app(\App\Services\Jana\RascunhosAoLado::class);
-        $tipo = \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::TIPO;
+        // O mesmo caminho do "Desfazer" da conversa da Jana (DesfazAoLado).
+        $r = app(\Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::class)
+            ->desfazer(auth()->user(), $this->businessId(), $request->integer('rascunho'), $id);
+        abort_if(! $r['ok'] && $r['status'] === 404, 404);
 
-        return DB::transaction(function () use ($businessId, $id, $rascunho, $userId, $rascunhos, $tipo) {
-            $orcamento = Orcamento::query()->where('comvis_orcamentos.business_id', $businessId)
-                ->whereKey($id)->lockForUpdate()->firstOrFail();
-            $volta = $rascunho > 0 ? $rascunhos->paraDesfazer($businessId, $userId, $rascunho, $tipo, (int) $orcamento->id) : null;
-            if ($volta === null || ($volta['campo'] ?? null) !== 'prazo') {
-                return response()->json(['message' => 'Não dá mais para desfazer: passou o tempo ou já foi desfeito.'], 410);
-            }
-            if (! in_array($orcamento->status, self::EDITAVEIS, true)
-                || $orcamento->os()->where('business_id', $businessId)->exists()) {
-                return response()->json(['message' => "O orçamento {$orcamento->numero} está {$orcamento->status} e não pode mais ser alterado."], 422);
-            }
-            $agora = self::retrato($orcamento)['prazo'];
-            if ($agora !== ($volta['para'] ?? null)) {
-                return response()->json(['message' => 'O prazo mudou depois que você salvou: está '.self::dataRotulo($agora).'. Nada foi desfeito.'], 409);
-            }
+        if (! $r['ok']) {
+            return response()->json(['message' => $r['erro']], $r['status']);
+        }
+        $prazo = Orcamento::query()->where('comvis_orcamentos.business_id', $this->businessId())->whereKey($id)->value('data_prazo');
 
-            $orcamento->data_prazo = $volta['de'] ?? null;
-            $orcamento->save();
-            $rascunhos->desfeito($businessId, $userId, $rascunho, $tipo, (int) $orcamento->id);
-
-            return response()->json([
-                'data_prazo' => $volta['de'] ?? null,
-                'message' => 'Desfeito: o prazo voltou para '.self::dataRotulo($volta['de'] ?? null).'.',
-            ], 200);
-        });
+        return response()->json([
+            'data_prazo' => $prazo === null ? null : \Illuminate\Support\Carbon::parse($prazo)->toDateString(),
+            'message' => $r['mensagem'],
+        ], 200);
     }
 
     /**

@@ -370,7 +370,7 @@ Falta: os outros registros e campos, quando tiverem rascunho.
 **Regressão que defende:** apagar sem aviso a mudança de um colega.
 
 ## UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
-Status: 🧪 parcial: a etapa da OS da gráfica, que não tem volta (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`), e o prazo do orçamento da gráfica, que tem (`OrcamentoPrazoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
+Status: 🧪 parcial: a etapa da OS da gráfica, que não tem volta (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`), e o prazo do orçamento da gráfica, que tem, na calculadora e na conversa (`OrcamentoPrazoDaJanaTest`, `tests/js/cv-rascunho-jana-prazo.test.tsx` e `tests/js/jana-desfazer-na-conversa.test.tsx`)
 
 **Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar. Onde não há volta, o
 Salvar diz isso antes: o módulo marca o campo com `sem_volta` e a frase aparece na resposta da Jana e no aviso da ficha,
@@ -382,8 +382,15 @@ Feito: o prazo de entrega do orçamento da gráfica. Quando o Salvar do prazo qu
 até 5 minutos depois. Desfazer põe de volta só o prazo de antes, para a mesma pessoa, uma vez; se o prazo mudou de novo
 nesse meio tempo, nada é desfeito. Se o Salvar mudou valor ou fechou o link do cliente, não há Desfazer.
 
-Falta: o "Desfazer" aparecer também na conversa (hoje fica na tela ao lado, onde o Salvar foi feito) e os outros
-registros, quando tiverem rascunho.
+Feito também: o "Desfazer" aparece na conversa. Quando a tela ao lado salva e conta à conversa o que mudou, o servidor
+diz se aquele Salvar tem volta (o último rascunho da pessoa naquele registro, salvo há menos de 5 minutos, com o que
+voltar guardado) e a conversa mostra no fim "Salvo na tela ao lado: …" com o botão do módulo até o tempo acabar.
+Desfazer pela conversa é o mesmo caminho do desfazer da calculadora (o módulo diz que sabe voltar com
+`DesfazAoLado`): mesma pessoa, mesma empresa, uma vez, e nada se o prazo mudou depois. A conversa recebe a linha do
+que voltou e a tela ao lado recarrega. A ficha do orçamento passou a mostrar o prazo de entrega, sem o qual a linha do
+que mudou não via a troca de prazo.
+
+Falta: os outros registros, quando tiverem rascunho com volta.
 
 **Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
 

@@ -116,6 +116,36 @@ final class RascunhosAoLado
         return is_array($volta) ? $volta : null;
     }
 
+    /**
+     * O último rascunho que esta pessoa salvou neste registro e que ainda dá para desfazer, para o "Desfazer"
+     * aparecer também na conversa (UC-JUNICA-38): `{id, volta, ate}`, ou `null`.
+     *
+     * @return array{id: int, volta: array<string, mixed>, ate: string}|null
+     */
+    public function ultimoParaDesfazer(int $businessId, int $userId, string $tipo, int $registroId): ?array
+    {
+        $r = DB::table(self::TABELA)
+            ->where('business_id', $businessId)
+            ->where('user_id', $userId)
+            ->where('tipo', $tipo)
+            ->where('registro_id', $registroId)
+            ->where('estado', 'salvo')
+            ->whereNotNull('volta')
+            ->where('updated_at', '>=', now()->subMinutes(self::MINUTOS_PARA_DESFAZER))
+            ->orderByDesc('updated_at')->orderByDesc('id')
+            ->first(['id', 'volta', 'updated_at']);
+        $volta = $r === null ? null : json_decode((string) $r->volta, true);
+        if (! is_array($volta)) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $r->id,
+            'volta' => $volta,
+            'ate' => \Illuminate\Support\Carbon::parse($r->updated_at)->addMinutes(self::MINUTOS_PARA_DESFAZER)->toIso8601String(),
+        ];
+    }
+
     /** Marca o rascunho salvo como `desfeito`. Falso se ele já não podia ser desfeito (ver {@see self::paraDesfazer}). */
     public function desfeito(int $businessId, int $userId, int $id, string $tipo, int $registroId): bool
     {
