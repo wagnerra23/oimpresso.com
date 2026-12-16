@@ -567,21 +567,28 @@ it('UC-JUNICA-28 · [T0] a ferramenta usa empresa e usuário da conversa, ignora
         ->and($regra->podeGuardar('qualquer frase', [(object) ['name' => 'OrcamentoPelaConversaTool']]))->toBeFalse();
 });
 
-/** Dublê do GrowthBook com a calculadora ao lado ligada (UC-JUNICA-39): as chaves do orçamento, da tela e do rascunho. */
-function opcChaveAoLado(array $empresas): void
+/**
+ * Dublê do GrowthBook com a calculadora ao lado ligada (UC-JUNICA-39): as chaves da tela e do rascunho nas `$empresas`;
+ * a do orçamento pela conversa nelas e nas `$soOrcamento` (lá o pedido segue no cartão de sempre).
+ */
+function opcChaveAoLado(array $empresas, array $soOrcamento = []): void
 {
-    app()->instance(FeatureFlagService::class, new class($empresas) extends FeatureFlagService
+    app()->instance(FeatureFlagService::class, new class($empresas, $soOrcamento) extends FeatureFlagService
     {
-        public function __construct(private array $empresas) {}
+        public function __construct(private array $empresas, private array $soOrcamento) {}
 
         public function isOn(string $flag, array $attrs = []): bool
         {
+            $empresa = (int) ($attrs['business_id'] ?? 0);
+            if ($flag === OrcamentoNaConversa::CHAVE) {
+                return in_array($empresa, [...$this->empresas, ...$this->soOrcamento], true);
+            }
+
             return in_array($flag, [
-                OrcamentoNaConversa::CHAVE,
                 \Modules\Jana\Http\Controllers\TelaUnicaController::CHAVE,
                 \Modules\Jana\Services\Ai\RegistrosCitados::CHAVE,
                 \Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool::CHAVE,
-            ], true) && in_array((int) ($attrs['business_id'] ?? 0), $this->empresas, true);
+            ], true) && in_array($empresa, $this->empresas, true);
         }
     });
 }
@@ -590,7 +597,8 @@ it('UC-JUNICA-39 · [T0] com a calculadora ao lado, o pedido guarda o rascunho e
     $tabela = require base_path('database/migrations/2026_12_19_100000_create_jana_rascunhos_table.php');
     $tabela->up();
     try {
-        opcChaveAoLado([98]);
+        // Na 99 só a chave do orçamento: sem a calculadora ao lado, o pedido segue no cartão.
+        opcChaveAoLado([98], soOrcamento: [99]);
         $json = (string) (new OrcamentoPelaConversaTool(98, 7))->handle(new ToolRequest([
             'cliente' => 'João Silva',
             'itens'   => [['material' => 'lona', 'descricao' => 'Banner', 'largura_m' => 3, 'altura_m' => 1.5, 'quantidade' => 2, 'acabamentos' => ['ilhós'], 'preco_unitario_m2' => 1.0]],
