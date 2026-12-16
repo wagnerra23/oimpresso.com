@@ -1202,6 +1202,10 @@ Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
 Se o valor do título mudou entre o sim e a rodada, o texto de agora não é o que o dono viu: a tarefa fecha esperando nova aprovação e o título continua pendente O mesmo vale para aprovação sem o registro do texto visto.
 Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
 
+## UC-MOTOR-463 · Trazer de volta o cartão deixado para depois
+O dono traz de volta um cartão parqueado (`POST /forja/motor/{id}/trazer`): ele volta a ser proposta, sem data, autor nem motivo da decisão, e a volta fica anotada em `explicacao.trazidas` (quem, quando, quem tinha parqueado). Só vale para cartão parqueado da própria empresa: de outra empresa não acha, e aprovado, recusado ou já trazido é recusado com "Este cartão não está guardado para depois.". Nada é enviado. Usado pela tela única da Jana (UC-JUNICA-43).
+Status: 🧪 (`MotorEnvioTest.php`)
+
 ## UC-MOTOR-470 · A orientação do dono entra nos passos da tarefa do gerente
 O dono escreve uma orientação numa tarefa aberta e ela entra nos passos como "Você orientou: …", feita, antes do primeiro passo que falta. O estado da tarefa não muda e a receita segue achando o passo dela. Texto vazio não grava; mais de 300 letras é recusado. Na cobrança, o prazo de acompanhar conta do sim nos cartões, não da orientação. Nada é enviado.
 Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
