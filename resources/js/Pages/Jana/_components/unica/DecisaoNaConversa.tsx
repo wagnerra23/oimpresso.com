@@ -3,7 +3,7 @@
 // motor marcou só para a lista espera a pessoa tocar em "Ver agora".
 
 import { Link, usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
@@ -85,6 +85,24 @@ function Decisao({
   const d = useDecisao(c, envioLigado);
   const { m } = d;
   const [modo, setModo] = useState<'ver' | 'editar' | 'depois' | 'nao'>('ver');
+
+  // Ctrl+Enter aprova, como na âncora (UC-JUNICA-42): só com o "Sim" à vista e habilitado, e nunca de dentro
+  // de um campo, do painel ao lado ou de uma janela — ali o Enter é de quem está escrevendo.
+  const decidirRef = useRef(d.decidir);
+  decidirRef.current = d.decidir;
+  const atalho = modo === 'ver' && d.podeAprovar;
+  useEffect(() => {
+    if (!atalho) return;
+    function onKey(e: KeyboardEvent) {
+      if (!e.ctrlKey || e.key !== 'Enter' || e.altKey || e.shiftKey || e.metaKey) return;
+      const alvo = e.target instanceof HTMLElement ? e.target : null;
+      if (alvo && (alvo.isContentEditable || alvo.closest('input, textarea, select, [role="dialog"], [data-panel-id="lado"], #lado'))) return;
+      e.preventDefault();
+      decidirRef.current('aprovar');
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [atalho]);
 
   const sim = d.rascunho ? 'Sim, guardar o rascunho' : d.vaiSair && !emPausa ? 'Sim, mandar' : 'Sim, aprovar';
   // O botão não promete o que não acontece: diz aqui quando o sim não manda nada.
@@ -182,7 +200,7 @@ function Decisao({
           </Inline>
         ) : (
           <Inline wrap gap={2}>
-            <Button className={TOQUE} disabled={!d.podeAprovar} onClick={() => d.decidir('aprovar')}>
+            <Button className={TOQUE} disabled={!d.podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
               {sim}
             </Button>
             {d.pronta && (
