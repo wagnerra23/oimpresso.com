@@ -97,6 +97,8 @@ class AppMotorController extends MotorController
             'motivo_tipo'    => ['nullable', 'string', 'in:'.implode(',', array_keys(DecisaoDoDono::MOTIVOS))],
             'preparado_hash' => ['nullable', 'string', 'size:64'],
             'mensagem'       => ['nullable', 'string', 'max:'.MensagemDoDono::LIMITE_CARACTERES],
+            // Mandar depois (opções de postagem): ISO 8601 com fuso; até 7 dias.
+            'enviar_em'      => ['nullable', 'date'],
         ]);
         if ($v->fails()) {
             return response()->json(['erro' => 'validacao', 'mensagem' => (string) $v->errors()->first(), 'campos' => $v->errors()->toArray()], 422);
@@ -122,6 +124,7 @@ class AppMotorController extends MotorController
                 $dados['mensagem'] ?? null,
                 $dados['motivo_tipo'] ?? null,
                 DecisaoDoDono::ORIGEM_CELULAR,
+                enviarEm: isset($dados['enviar_em']) ? \Illuminate\Support\Carbon::parse((string) $dados['enviar_em']) : null,
             ));
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
             return response()->json(['erro' => 'nao_encontrado', 'mensagem' => 'Esta decisão não existe mais.'], 404);

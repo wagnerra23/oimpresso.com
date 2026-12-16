@@ -29,3 +29,11 @@
 `POST /api/app/motor/{id}/desfazer` → `{ ok:true, mensagem }` · fora da janela `422 { erro:"decisao", mensagem }` · outra empresa 404.
 
 - Casos: UC-MOTOR-450..454, 460..461 em `Modules/Forja/Resources/js/Pages/Forja/Motor/Celular.casos.md`.
+
+## Mandar depois (opções de postagem)
+
+`POST /api/app/motor/{id}/decidir` aceita `enviar_em` (ISO 8601 com fuso) junto de `decisao: "aprovar"`: a mensagem
+sai na hora marcada, até 7 dias, e o dono pode desfazer até lá. A hora vira o `desfazer_ate` (o executor não roda
+nada na janela) e vai no recibo (`contexto.enviar_em`). O canal continua o WhatsApp da ADR 0497, com as mesmas
+travas; e-mail e anexo não entram sem ADR própria. Hora passada, mais de 7 dias, ou parquear/recusar com hora → 422.
+A resposta traz `"Aprovada. A mensagem sai amanhã às 09:00, no horário de envio (…). Dá para desfazer até lá."`

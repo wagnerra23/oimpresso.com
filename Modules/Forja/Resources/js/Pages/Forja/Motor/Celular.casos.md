@@ -111,3 +111,7 @@ Status: 🧪 (`MotorAvisoAppTest.php`)
 ## UC-MOTOR-459 · O sino mostra o aviso da Jana
 A notificação vira "Jana: …" no sino da web, com link para a tela do motor; no app, chip IA e destino na conversa. Notificação de outro tipo não é traduzida pelo motor.
 Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-462 · Mandar depois: aprovar agora e marcar a hora de sair
+No app, ao aprovar uma mensagem que sai, o dono escolhe "Mandar agora", "Amanhã às 9h" ou outro dia e hora (até 7 dias). A hora vira o fim da janela de desfazer: nada sai antes dela, e até lá ele pode desfazer. Sai pelo mesmo canal e com as mesmas travas (horário comercial, chaves de envio, 1 mensagem por cliente na janela). Hora passada, mais de 7 dias, ou parquear/recusar com hora → 422 e nada muda. A hora fica no recibo da aprovação.
+Status: 🧪 (`MotorAppApiTest.php`)

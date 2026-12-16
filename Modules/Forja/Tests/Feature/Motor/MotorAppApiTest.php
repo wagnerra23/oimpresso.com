@@ -339,3 +339,45 @@ it('UC-MOTOR-461 · desfazer pelo app na janela volta o cartão a proposta; de o
     // Fora da janela: 422 com a frase da regra.
     $this->postJson('/api/app/motor/'.$t->id.'/desfazer')->assertStatus(422)->assertJsonPath('erro', 'decisao');
 });
+
+it('UC-MOTOR-462 · mandar depois: a hora escolhida vira o fim da janela, nada sai antes e dá para desfazer até lá', function () {
+    config(['projectmgmt.motor.desfazer_minutos' => 5]);
+    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC')->setTimezone((string) config('app.timezone'))); // seg 10:00 em Brasília
+    $t = appMotorTarefa(APPMOTOR_BIZ, 10, [1 => 3000.0]);
+    appMotorComo(7, APPMOTOR_BIZ);
+    $hash = $this->getJson('/api/app/motor/cartoes')->json('cartoes.0.mensagem.hash');
+    $amanha9h = '2026-12-15T09:00:00-03:00';
+
+    $r = $this->postJson('/api/app/motor/'.$t->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => $hash, 'enviar_em' => $amanha9h])->assertOk();
+
+    // O "agora" fixo fica no fuso do app (como no resto do arquivo): o Carbon lê a coluna no fuso do
+    // agora fixado. Compara o instante em UTC; se falhar, a mensagem mostra as duas horas.
+    expect($t->refresh()->desfazer_ate->copy()->utc()->toIso8601String())->toBe(Carbon::parse($amanha9h)->utc()->toIso8601String())
+        ->and($r->json('desfazer_ate'))->toBe($t->desfazer_ate->toIso8601String());
+    $recibo = DB::table('jana_acao_aprovacoes')->where('business_id', APPMOTOR_BIZ)->where('id', $t->aprovacao_id)->value('contexto');
+    expect(Carbon::parse((string) (json_decode((string) $recibo, true)['enviar_em'] ?? ''))->equalTo(Carbon::parse($amanha9h)))->toBeTrue();
+
+    // Antes da hora: o executor não roda (na janela) e o dono ainda desfaz.
+    Carbon::setTestNow(Carbon::parse('2026-12-15 11:30:00', 'UTC')->setTimezone((string) config('app.timezone'))); // 08:30 em Brasília
+    $exec = app(ContextoEmpresa::class)->comEmpresa(APPMOTOR_BIZ, fn () => app(ExecutorDeAcoes::class)->executar(APPMOTOR_BIZ, $t->refresh(), 7));
+    expect($exec['status'])->toBe(ExecutorDeAcoes::NA_JANELA)->and($t->refresh()->executada_em)->toBeNull();
+    $this->postJson('/api/app/motor/'.$t->id.'/desfazer')->assertOk();
+    expect($t->refresh()->status)->toBe(Tarefa::PROPOSTA);
+    Carbon::setTestNow();
+});
+
+it('UC-MOTOR-462 · mandar depois recusa hora passada, mais de 7 dias e decisão que não é aprovar — e nada muda', function () {
+    Carbon::setTestNow(Carbon::parse('2026-12-14 13:00:00', 'UTC')->setTimezone((string) config('app.timezone')));
+    $t = appMotorTarefa(APPMOTOR_BIZ, 10, [1 => 3000.0]);
+    appMotorComo(7, APPMOTOR_BIZ);
+    $hash = $this->getJson('/api/app/motor/cartoes')->json('cartoes.0.mensagem.hash');
+
+    foreach (['2026-12-14T09:00:00-03:00', '2026-12-22T09:00:00-03:00'] as $quando) {
+        $this->postJson('/api/app/motor/'.$t->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => $hash, 'enviar_em' => $quando])
+            ->assertStatus(422)->assertJsonPath('erro', 'decisao');
+    }
+    $this->postJson('/api/app/motor/'.$t->id.'/decidir', ['decisao' => 'parquear', 'enviar_em' => '2026-12-15T09:00:00-03:00'])
+        ->assertStatus(422)->assertJsonPath('erro', 'decisao');
+    expect($t->refresh()->status)->toBe(Tarefa::PROPOSTA)->and($t->desfazer_ate)->toBeNull();
+    Carbon::setTestNow();
+});
