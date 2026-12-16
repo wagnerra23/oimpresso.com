@@ -11,7 +11,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora }: {
+    pedidoDeFora?: { vez: number; texto: string } | null;
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
     semResposta?: boolean;
     registrosDaResposta?: (l: { tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]) => React.ReactNode;
@@ -36,6 +37,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         </button>
         {citados.length > 0 && registrosDaResposta?.(citados)}
         {fimDaConversa?.(enviadas, pedidos)}
+        {pedidoDeFora && <p data-testid="pedido-de-fora">{`${pedidoDeFora.vez}: ${pedidoDeFora.texto}`}</p>}
       </div>
     );
   },
@@ -565,6 +567,23 @@ describe('tela única da Jana', () => {
       expect(ja.textContent).not.toContain('Cobrar cliente 1');
       fireEvent.click(screen.getByRole('button', { name: /Cobrar cliente 1.*toque para trazer agora/ }));
       expect(router.post).toHaveBeenCalledWith('/forja/motor/1/trazer', {}, expect.anything());
+    });
+
+    it('UC-JUNICA-44: "Peça uma tarefa" em Tarefas entrega o texto à conversa; com a IA fora, o campo some', () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const pedir = (t: string) => {
+        fireEvent.change(screen.getByRole('textbox', { name: 'Pedir uma tarefa' }), { target: { value: t } });
+        fireEvent.click(screen.getByRole('button', { name: 'Pedir uma tarefa' }));
+      };
+      pedir('Liste quem parou de comprar');
+      expect(screen.getByTestId('pedido-de-fora').textContent).toBe('1: Liste quem parou de comprar');
+      pedir('Liste quem parou de comprar');
+      expect(screen.getByTestId('pedido-de-fora').textContent).toBe('2: Liste quem parou de comprar');
+      cleanup();
+      montar({ ...dono, iaFora: { motivo: 'sem_credito', desde: new Date().toISOString() } });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      expect(screen.queryByRole('textbox', { name: 'Pedir uma tarefa' })).toBeNull();
     });
 
     it('UC-JUNICA-14: avisa na conversa o que terminou, e "Já vi" vale para a próxima visita', () => {
