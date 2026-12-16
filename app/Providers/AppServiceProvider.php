@@ -379,6 +379,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // UC-JUNICA-31: a venda pedida na conversa da Jana abre ao lado (a busca é a da lista de Pedidos).
         $this->app->tag([\App\Services\Jana\VendaEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-31: o cliente pedido na conversa da Jana abre ao lado (pelo nome, com "só os próprios").
+        $this->app->tag([\App\Services\Jana\ClienteEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
         // Núcleo da gráfica V3 (US-SELL-083): a gaveta da venda mostra o painel da produção e o
         // cartão do gerente. A Produção e a Forja registram as implementações reais; sem elas, a
         // gaveta não mostra nem um nem outro.
