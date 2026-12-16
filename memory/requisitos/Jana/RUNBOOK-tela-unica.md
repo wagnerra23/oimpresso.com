@@ -39,7 +39,7 @@ steps:
 ### Seis mudanças aprovadas em 2026-12-14 (uso como o Claude Duet)
 
 [W]: "Sim, aprovo as seis". Estão no protótipo e na tela do sistema (`/ia/unica`, chave desligada), menos
-"Prontos", que entra na etapa 6. O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
+"Prontos", que entra na etapa 6 (em 2026-12-16 [W] trocou o nome para **Artefatos**; Arquivos não, que é nome de módulo). O arquivo da mudança 4 é hoje a planilha do resultado do trabalho longo.
 
 1. Abre com uma mensagem curta. Caixa, agenda, metas e o que foi feito à noite só aparecem se a pessoa pedir.
 2. A decisão é uma mensagem da Jana, uma por vez, com **Sim**, **Editar** e **Depois**. "Não fazer" fica dentro
@@ -47,7 +47,7 @@ steps:
 3. Tarefas tem duas listas, **Com você** e **Com a Jana**. Agenda, sugestões e adiadas ficam recolhidas.
 4. Quando termina, ela avisa na conversa com o arquivo. A mensagem entra abaixo da decisão aberta, para o botão
    Sim não mudar de lugar, e não apaga o que a pessoa está escrevendo.
-5. A barra tem Tarefas, Prontos e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
+5. A barra tem Tarefas, Artefatos (era Prontos) e Ajustes. **Metas** continua sendo uma parte da Jana, mas abre pela conversa e
    por Ajustes.
 6. No celular ficam só a conversa, o campo de escrever e um ícone, que abre o resto.
 
@@ -83,7 +83,7 @@ A Jana tem cinco partes. Função nova entra em uma delas; não se cria sexta pa
 |---|---|---|---|
 | **Conversa** | Quero falar ou pedir | Resumo da manhã, cartão para decidir, histórico, assuntos | `Pages/Jana/Chat` e conversa do motor |
 | **Tarefas** | O que está andando? | Precisa de você, em andamento, rotinas e lembretes | `Pages/Forja/Motor/Index` e `Tarefas` |
-| **Prontos** | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
+| **Artefatos** (era Prontos) | Onde está o que ela fez? | Documentos e listas terminados, com versões | Não existe (etapa 6) |
 | **Metas** | Como estou indo? | Metas, números do negócio, alerta que não pede ação | `Pages/Jana/Index` e `Alertas` |
 | **Ajustes** | O que ela sabe e pode fazer? | Pausa, o que faz sozinha, regras por cliente, memória, jeito de escrever, avisos | `Pages/Jana/Memoria` e seções de `Motor/Index` |
 
@@ -110,7 +110,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 1. É dado ou regra de outro módulo (preço, título, OS)? Fica nele; a Jana só mostra e pede.
 2. A pessoa precisa dizer sim? É cartão na Conversa, e aparece em Tarefas.
 3. Acontece sem ela olhar? É rotina, em Tarefas.
-4. É resultado para abrir depois? Prontos.
+4. É resultado para abrir depois? Artefatos.
 5. É número para acompanhar? Metas.
 6. Muda o jeito de a Jana agir? Ajustes.
 
@@ -145,7 +145,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
 | Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
-| Prontos com versões | Não existe | Tabela, versões e editor |
+| Artefatos com versões | Não existe | Tabela, versões e editor |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
 
@@ -161,7 +161,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 4. **Telas ao lado.** Título, cliente, OS, venda e produto; caixa da semana; agenda; busca nas conversas.
 5. **O sim que executa.** Aviso de atraso, orçamento parado e recompra; nota; aprovação de pagamento;
    pedido de compra. Um PR por ação, cada um com chave. Preço depende de decisão de [W].
-6. **Guardar e organizar.** Prontos com versões; assuntos com memória própria; "depois" com data.
+6. **Guardar e organizar.** Artefatos com versões; assuntos com memória própria; "depois" com data.
 7. **Pedir de outro jeito.** Orçamento pela conversa; foto de nota; gráfico; voz.
 8. **Troca.** Empresa 1 por 7 dias; depois `/ia` abre a tela única e as abas antigas redirecionam.
 
