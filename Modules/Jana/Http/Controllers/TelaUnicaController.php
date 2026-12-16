@@ -3,6 +3,7 @@
 namespace Modules\Jana\Http\Controllers;
 
 use App\Contracts\Motor\TelaDoDono;
+use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
 use Illuminate\Http\JsonResponse;
@@ -177,22 +178,25 @@ class TelaUnicaController extends ChatController
     }
 
     /**
-     * Ajustes › Plano (UC-JUNICA-49): quantas respostas a Jana deu na empresa neste mês, e a franquia
-     * do Pro (`copiloto.pro_franquia`). Conta as mensagens dela nas conversas da empresa da sessão.
+     * Ajustes › Plano (UC-JUNICA-49): quantas respostas a Jana deu na empresa neste mês, quantos
+     * trabalhos longos a empresa pediu ao gerente (Forja, pelo contrato) e a franquia do Pro
+     * (`copiloto.pro_franquia`). Conta as mensagens dela nas conversas da empresa da sessão.
      *
-     * @return array{respostas: int, franquia: array{respostas: int, trabalhosLongos: int}}
+     * @return array{respostas: int, trabalhosLongos: int, franquia: array{respostas: int, trabalhosLongos: int}}
      */
     public static function usoDaIaNoMes(int $businessId): array
     {
+        $inicio = now()->startOfMonth();
         $respostas = Mensagem::query()
             ->where('role', 'assistant')
-            ->where('created_at', '>=', now()->startOfMonth())
+            ->where('created_at', '>=', $inicio)
             ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
             ->count();
 
         return [
-            'respostas' => $respostas,
-            'franquia'  => [
+            'respostas'       => $respostas,
+            'trabalhosLongos' => app(TrabalhosLongosDoMes::class)->quantos($businessId, $inicio),
+            'franquia'        => [
                 'respostas'       => (int) config('copiloto.pro_franquia.respostas', 1000),
                 'trabalhosLongos' => (int) config('copiloto.pro_franquia.trabalhos_longos', 100),
             ],

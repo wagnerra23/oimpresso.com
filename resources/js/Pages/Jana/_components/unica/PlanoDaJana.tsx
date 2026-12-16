@@ -1,6 +1,7 @@
 // Ajustes › Plano (UC-JUNICA-49; protótipo jana-tela-unica.html, `ajustes()` bloco `pla` e painel `pro()`).
 // O plano vem do pacote da empresa (`jana_pro_module`, marcado no Superadmin), lido por `useJanaPro`;
-// o uso do mês, das respostas da Jana gravadas nas conversas da empresa; a franquia do Pro, da config
+// o uso do mês, das respostas da Jana gravadas nas conversas da empresa e dos trabalhos longos pedidos
+// ao gerente (Forja, pelo contrato `TrabalhosLongosDoMes`); a franquia do Pro, da config
 // do servidor (`copiloto.pro_franquia`), nunca escrita aqui. Sem "Testar 14 dias grátis" por enquanto
 // ([W] 2026-12-16). O comparativo abre aqui mesmo, e "Agora não" volta.
 
@@ -13,6 +14,7 @@ import useJanaPro from '../useJanaPro';
 
 export type UsoDaIa = {
     respostas: number;
+    trabalhosLongos: number;
     franquia: { respostas: number; trabalhosLongos: number };
 };
 
@@ -108,8 +110,40 @@ function Comparativo({ uso, onFechar }: { uso?: UsoDaIa; onFechar: () => void })
     );
 }
 
+/** Uma linha de uso contra a franquia: "N de M", com barra. */
+function UsoContraFranquia({
+    titulo,
+    detalhe,
+    usado,
+    franquia,
+    testId,
+}: {
+    titulo: string;
+    detalhe: string;
+    usado: number;
+    franquia: number;
+    testId: string;
+}) {
+    const pct = Math.min(100, (usado / Math.max(1, franquia)) * 100);
+    return (
+        <li className="space-y-1 py-2">
+            <Inline justify="between" gap={3}>
+                <span>
+                    {titulo}
+                    <small className="block text-xs text-muted-foreground">{detalhe}</small>
+                </span>
+                <span className="text-sm tabular-nums" data-testid={testId}>
+                    {n(usado)} de {n(franquia)}
+                </span>
+            </Inline>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+            </div>
+        </li>
+    );
+}
+
 function UsoNoPro({ uso }: { uso: UsoDaIa }) {
-    const pct = Math.min(100, (uso.respostas / Math.max(1, uso.franquia.respostas)) * 100);
     return (
         <>
             <li className="py-2">
@@ -118,35 +152,20 @@ function UsoNoPro({ uso }: { uso: UsoDaIa }) {
                     Por mês, para a empresa toda.
                 </small>
             </li>
-            <li className="space-y-1 py-2">
-                <Inline justify="between" gap={3}>
-                    <span>
-                        Respostas da IA
-                        <small className="block text-xs text-muted-foreground">
-                            Na conversa com a Jana
-                        </small>
-                    </span>
-                    <span className="text-sm tabular-nums" data-testid="jana-plano-respostas">
-                        {n(uso.respostas)} de {n(uso.franquia.respostas)}
-                    </span>
-                </Inline>
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-                </div>
-            </li>
-            <Inline asChild justify="between" gap={3}>
-                <li className="py-2">
-                    <span>
-                        Trabalhos longos
-                        <small className="block text-xs text-muted-foreground">
-                            Levantamentos, relatórios e listas
-                        </small>
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                        {n(uso.franquia.trabalhosLongos)} por mês
-                    </span>
-                </li>
-            </Inline>
+            <UsoContraFranquia
+                titulo="Respostas da IA"
+                detalhe="Na conversa com a Jana"
+                usado={uso.respostas}
+                franquia={uso.franquia.respostas}
+                testId="jana-plano-respostas"
+            />
+            <UsoContraFranquia
+                titulo="Trabalhos longos"
+                detalhe="Levantamentos, relatórios e listas"
+                usado={uso.trabalhosLongos}
+                franquia={uso.franquia.trabalhosLongos}
+                testId="jana-plano-trabalhos-longos"
+            />
         </>
     );
 }

@@ -7,7 +7,11 @@ const pagina = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 vi.mock('@inertiajs/react', () => ({ usePage: () => pagina }));
 
 // Números diferentes dos do protótipo de propósito: prova que a tela usa os do servidor.
-const uso = (respostas: number): UsoDaIa => ({ respostas, franquia: { respostas: 2000, trabalhosLongos: 150 } });
+const uso = (respostas: number, trabalhosLongos = 0): UsoDaIa => ({
+  respostas,
+  trabalhosLongos,
+  franquia: { respostas: 2000, trabalhosLongos: 150 },
+});
 
 describe('UC-JUNICA-49 · Ajustes › Plano', () => {
   afterEach(cleanup);
@@ -53,13 +57,19 @@ describe('UC-JUNICA-49 · Ajustes › Plano', () => {
 
   it('UC-JUNICA-49 · com o Pro no pacote: uso contra a franquia e sem oferecer o Pro de novo', () => {
     pagina.props = { jana: { pro: true } };
-    render(<PlanoDaJana uso={uso(412)} />);
+    render(<PlanoDaJana uso={uso(412, 63)} />);
 
     expect(screen.getAllByText('Jana Pro').length).toBeGreaterThan(0);
     expect(screen.getByTestId('jana-plano-respostas').textContent).toBe('412 de 2.000');
-    expect(screen.getByText('150 por mês')).toBeTruthy();
+    expect(screen.getByTestId('jana-plano-trabalhos-longos').textContent).toBe('63 de 150');
     expect(screen.queryByText('Jana no seu plano')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Conhecer o Jana Pro' })).toBeNull();
+  });
+
+  it('UC-JUNICA-49 · sem o Pro, o contador de trabalhos longos não aparece (é recurso do Pro)', () => {
+    render(<PlanoDaJana uso={uso(5, 2)} />);
+
+    expect(screen.queryByTestId('jana-plano-trabalhos-longos')).toBeNull();
   });
 
   it('UC-JUNICA-49 · enquanto o uso chega, não mostra número', () => {

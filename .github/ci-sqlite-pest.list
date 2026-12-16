@@ -197,6 +197,8 @@ Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerentePedidosTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTarefasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
+# UC-JUNICA-49: trabalhos longos do mês para o Plano da Jana, tabela do gerente pela migration.
+Modules/Forja/Tests/Feature/Motor/TrabalhosLongosDoMesTest.php
 # US-FORJA-015 onda C: memória única do dono e motivo do não, tabelas sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorMemoriaDoDonoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php
