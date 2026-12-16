@@ -265,10 +265,11 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
 ## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
-Status: 🧪 parcial: só a OS da gráfica (`AbrirOsAoLadoPelaJanaTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda e o cliente (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
-procura pelo módulo dono do registro (pelo número ou pelo nome do cliente do orçamento de origem). Um registro só: ele
+procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
+vê OS não acha orçamento, como na ficha. Um registro só: ele
 abre ao lado sozinho, no fim da resposta, sem a pessoa tocar em nada. Mais de um (o mesmo número em anos diferentes,
 ou vários do mesmo cliente): nada abre, a Jana pergunta qual e a lista curta (até cinco) vira botões. Nenhum, de outra
 empresa ou sem permissão: "não encontrei", sem dizer o motivo. Cada candidato passa pela mesma ficha do painel antes de
@@ -276,7 +277,13 @@ aparecer, e de novo no fim da resposta. O registro pedido abre direto em "Tela" 
 sem menu), e "Resumo" fica a um toque; se ele já estava numa aba, a mesma aba passa à tela. O que abre por botão
 continua no "Resumo", e sem endereço interno também. Abrir não muda nada. Chave desligada: a ferramenta nem entra na conversa.
 
-Falta: os outros tipos (orçamento da gráfica, venda, cliente).
+A venda (e o orçamento de venda) é achada pelo número ("venda 45" acha a 0045) ou pelo cliente, com a regra da lista de
+Pedidos: quem só vê as próprias vendas não recebe a de outro vendedor.
+
+O cliente é achado pelo nome ou razão social: o nome igual ao pedido vem sozinho, senão os que contêm o nome, já sem
+os que a pessoa não vê ("só os próprios").
+
+Falta: os outros tipos de registro, um por PR.
 
 **Regressão que defende:** abrir registro de outra empresa, ou a Jana escolher um registro quando havia dúvida.
 
