@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\AlertaService;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
 use Modules\Jana\Services\BuscaNasConversas;
@@ -235,7 +236,42 @@ class TelaUnicaController extends ChatController
         foreach (TelaDoDono::PARTES as $parte) {
             $props[$parte] = $acabouDeAgir ? fn () => $ler($parte) : Inertia::defer(fn () => $ler($parte), 'dono');
         }
+        $businessId = (int) $request->session()->get('user.business_id');
+        $props['avisos'] = Inertia::defer(fn () => self::avisosDaJana($businessId), 'dono');
 
         return $props;
+    }
+
+    /**
+     * "Avisos da Jana" em Tarefas (UC-JUNICA-45): os desvios de meta que passaram do corte. A conta é
+     * a do {@see AlertaService} (a mesma de /ia/alertas e do sino): aqui só filtra o que dispara e
+     * escolhe os campos. Só leitura, só a empresa pedida (e as metas da plataforma, como em /ia/alertas).
+     *
+     * @return list<array{id: int, meta: string, unidade: string, projetado: float, realizado: float, desvio_pct: float, data_ref: string}>
+     */
+    public static function avisosDaJana(int $businessId): array
+    {
+        if ($businessId <= 0) {
+            return [];
+        }
+        $avisos = [];
+        foreach (app(AlertaService::class)->listar($businessId) as $a) {
+            if (! $a['dispara']) {
+                continue;
+            }
+            $avisos[] = [
+                'id'         => (int) $a['id'],
+                'meta'       => (string) $a['meta'],
+                'unidade'    => (string) $a['unidade'],
+                'projetado'  => (float) $a['projetado'],
+                'realizado'  => (float) $a['realizado'],
+                'desvio_pct' => (float) $a['desvio_pct'],
+                'data_ref'   => (string) $a['data_ref'],
+            ];
+        }
+        // O maior desvio primeiro.
+        usort($avisos, fn (array $x, array $y) => abs($y['desvio_pct']) <=> abs($x['desvio_pct']));
+
+        return $avisos;
     }
 }
