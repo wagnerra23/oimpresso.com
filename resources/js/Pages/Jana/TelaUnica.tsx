@@ -27,6 +27,7 @@ import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
+import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
@@ -56,6 +57,8 @@ type Props = Partial<PartesDoDono> & {
   podeGerenciarMetas: boolean;
   podeVerCaixa?: boolean;
   modulos?: ModuloNaJana[];
+  /** Ajustes › Plano: respostas da Jana na empresa neste mês (UC-JUNICA-49). */
+  usoDaIa?: UsoDaIa;
   /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
   iaFora?: IaFora | null;
   ehDono: boolean;
@@ -251,6 +254,7 @@ export default function TelaUnica(daTela: Props) {
       podeGerenciarMetas={props.podeGerenciarMetas}
       podeVerCaixa={props.podeVerCaixa}
       modulos={props.modulos}
+      usoDaIa={props.usoDaIa}
       onAbrir={abrir}
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
