@@ -353,7 +353,7 @@ it('UC-MOTOR-462 · mandar depois: a hora escolhida vira o fim da janela, nada s
     expect($t->refresh()->desfazer_ate->equalTo(Carbon::parse($amanha9h)))->toBeTrue()
         ->and($r->json('desfazer_ate'))->toBe($t->desfazer_ate->toIso8601String());
     $recibo = DB::table('jana_acao_aprovacoes')->where('business_id', APPMOTOR_BIZ)->where('id', $t->aprovacao_id)->value('contexto');
-    expect(json_decode((string) $recibo, true)['enviar_em'] ?? null)->toBe(Carbon::parse($amanha9h)->toIso8601String());
+    expect(Carbon::parse((string) (json_decode((string) $recibo, true)['enviar_em'] ?? ''))->equalTo(Carbon::parse($amanha9h)))->toBeTrue();
 
     // Antes da hora: o executor não roda (na janela) e o dono ainda desfaz.
     Carbon::setTestNow(Carbon::parse('2026-12-15 11:30:00', 'UTC')); // 08:30 em Brasília
