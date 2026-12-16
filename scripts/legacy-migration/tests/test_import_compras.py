@@ -89,6 +89,46 @@ class ImportCompras(unittest.TestCase):
                                      "FROM itens_historico_texto ORDER BY legacy_codigo"),
                          [(BIZ, "2", "PS2", "Placa PS 2mm", 3.0, "UN"), (BIZ, "3", None, "", 1.0, None)])
 
+    # Casos de uso do item de compra cujo produto não está cadastrado (regra 5 + decisão [W] 2A).
+
+    def test_caso_produto_apagado_sem_troca_fica_so_texto_e_a_compra_mantem_o_total(self):
+        self.banco([nota("1-1")], [(1, "1-1", "LONA", 2, 10, 20, "Lona 440g", "M2"),
+                                   (2, "1-1", "APAGADO", 3, 4, 12, "Placa PS 2mm", "UN")])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT codigo_produto, descricao, quantidade, unidade, valor_unitario "
+                                     "FROM itens_historico_texto"), [("APAGADO", "Placa PS 2mm", 3.0, "UN", 4.0)])
+        # Não vira linha da compra: não mexe em estoque nem em custo.
+        self.assertEqual(self.oi.ver("SELECT product_id, quantity FROM purchase_lines"), [(10, 2.0)])
+        # O total é o da nota do Delphi, não a soma das linhas.
+        self.assertEqual(self.oi.ver("SELECT final_total FROM transactions"), [(50.0,)])
+
+    def test_caso_codigo_trocado_com_troca_registrada_liga_ao_produto_novo(self):
+        self.oi.tabela("product_codigos_anteriores", ["business_id", "product_id", "codigo"],
+                       [(BIZ, 10, "LN10"), (99, 20, "PS-VELHO")])
+        self.banco([nota("1-1")], [(1, "1-1", "LN10", 2, 10, 20, "Lona 440g", "M2"),
+                                   (2, "1-1", "PS-VELHO", 1, 4, 4, "Placa PS 2mm", "UN")])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT product_id, variation_id, quantity FROM purchase_lines"), [(10, 100, 2.0)])
+        # A troca registrada em outra empresa não vale aqui.
+        self.assertEqual(self.oi.ver("SELECT codigo_produto FROM itens_historico_texto"), [("PS-VELHO",)])
+
+    def test_caso_item_digitado_sem_codigo_fica_so_texto_com_a_descricao(self):
+        self.banco([nota("1-1")], [(1, "1-1", None, 5, 2, 10, "Diesel comum", "L")])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT legacy_codigo, codigo_produto, descricao, quantidade, unidade "
+                                     "FROM itens_historico_texto"), [("1", None, "Diesel comum", 5.0, "L")])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM purchase_lines"), [(0,)])
+
+    def test_caso_produto_cadastrado_depois_sai_do_texto_na_rodada_seguinte(self):
+        self.banco([nota("1-1")], [(1, "1-1", "NOVO", 1, 4, 4, "Placa PS 2mm", "UN")])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(1,)])
+        self.oi.ver("INSERT INTO products (id, business_id, officeimpresso_codigo) VALUES (30, 98, 'NOVO')")
+        self.oi.ver("INSERT INTO variations (id, product_id, product_variation_id) VALUES (300, 30, 1)")
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(0,)])
+        self.assertEqual(self.oi.ver("SELECT product_id FROM purchase_lines"), [(30,)])
+
     def test_compra_gravada_antes_pela_tabela_antiga_e_reaproveitada(self):
         self.oi.ver("INSERT INTO transactions (id, business_id, location_id, type, status, payment_status, ref_no, "
                     "transaction_date, created_by, final_total, essentials_duration) VALUES (40, 98, 1, 'purchase', 'received', 'due', '7', "
