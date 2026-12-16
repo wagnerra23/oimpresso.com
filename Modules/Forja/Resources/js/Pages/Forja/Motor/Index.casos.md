@@ -1217,3 +1217,7 @@ Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
 ## UC-MOTOR-472 · Orientar e assumir: só o dono, só na empresa dele, só em tarefa aberta
 Quem não é dono recebe 403; o dono de outra empresa não acha a tarefa. Parada pelo dono, a tarefa aceita orientação mas não é assumida antes de retomar. Feita, cancelada ou trabalho longo (o job regrava os passos) não aceitam nenhum dos dois.
 Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-473 · Ao vivo: a última leitura do trabalho longo na tela
+A tarefa de trabalho longo leva para a tela a última leitura gravada pelo trabalhador: o passo e até 3 linhas (primeira coluna e o resto juntos com " · ", sem célula vazia), com `lendo` só enquanto ela trabalha. Sem leitura, feita ou cancelada: nada. Outro tipo de tarefa não tem. A tarefa de uma empresa não aparece na lista de outra.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)

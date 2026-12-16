@@ -11,6 +11,7 @@ import { CartaoProposta, DecisoesDoDia, JanelaDeDesfazer, AvisoDePausa, Relatori
 import type { Cartao, RegistroLigado, TrabalhoDoGerente } from './motor';
 import { TelasLigadas } from './FichaAoLado';
 import { BotaoAssumir, OrientarAJana } from './OrientarEAssumir';
+import TarefaAoVivo from './TarefaAoVivo';
 import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
@@ -83,6 +84,7 @@ function Trabalho({ t }: { t: TrabalhoDoGerente }) {
   return (
     <Stack gap={3} className="text-sm">
       {t.pode_devolver && <p className="text-muted-foreground">Está com você. A Jana espera.</p>}
+      <TarefaAoVivo t={t} />
       <ol aria-label="Etapas" className="space-y-1">
         {t.passos.map((p, i) => (
           <li key={i} aria-current={i === agora ? 'step' : undefined} className={i === agora ? 'font-medium' : 'text-muted-foreground'}>

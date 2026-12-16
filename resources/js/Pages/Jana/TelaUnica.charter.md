@@ -55,7 +55,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
-- No detalhe da tarefa, a pessoa orienta a Jana (o texto entra nos passos) e assume a tarefa ou a devolve; só onde a tarefa aceita (UC-JUNICA-48).
+- No detalhe da tarefa, a janela Ao vivo mostra o que a Jana está lendo (só com leitura de verdade), a pessoa orienta a Jana (o texto entra nos passos) e assume a tarefa ou a devolve; só onde a tarefa aceita (UC-JUNICA-48).
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.
 - Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
 - Quando a resposta da Jana fala de um registro (OS, orçamento, cliente, título), a conversa oferece abri-lo ao lado. Os registros vêm do resultado das ferramentas do turno, nunca do texto da IA, e só aparecem os que a pessoa pode abrir. Atrás da chave `useJanaTelasAoLadoNaConversa`.

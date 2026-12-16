@@ -459,14 +459,18 @@ para decidir de novo do jeito de sempre. Nada é aprovado nem enviado ao trazer.
 
 **Regressão que defende:** a decisão adiada ficar perdida no meio das já decididas, sem caminho de volta.
 
-## UC-JUNICA-48 — Orientar e assumir a tarefa da Jana
-Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 472)
+## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
+Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
 
-**Aceite:** No detalhe de uma tarefa em Tarefas, o campo "Oriente: inclua, tire, mude…" manda o texto à tarefa, que
+**Aceite:** No detalhe de uma tarefa que lê dados da empresa (trabalho longo), a janela **Ao vivo** mostra a etapa
+que ela está fazendo e as primeiras linhas da última leitura; a linha de baixo fica destacada ("lendo agora") só
+enquanto ela trabalha. Parada, a janela fica sem destaque; feita, cancelada, sem leitura ou leitura vazia, não
+aparece. Ela se atualiza com a lista de tarefas, que é perguntada de novo a cada 30 s enquanto alguma trabalha.
+No detalhe de uma tarefa em Tarefas, o campo "Oriente: inclua, tire, mude…" manda o texto à tarefa, que
 ganha o passo "Você orientou: …" antes do que falta; o campo limpa quando o servidor anota. "Assumir" passa à pessoa
 os passos que faltam: a tarefa vai para Com você, diz "Está com você. A Jana espera.", troca o botão por "Devolver para
 a Jana" e não mostra Parar. Campo e botão só aparecem quando o servidor diz que a tarefa aceita (trabalho longo, feita
 ou cancelada não aceitam). Nada é enviado a cliente.
 
-**Regressão que defende:** orientação que some, a Jana seguir mexendo numa tarefa que a pessoa assumiu, ou botão de
+**Regressão que defende:** janela ao vivo inventada (sem leitura de verdade) ou destacando tarefa parada, orientação que some, a Jana seguir mexendo numa tarefa que a pessoa assumiu, ou botão de
 orientar e assumir onde a tarefa não aceita.

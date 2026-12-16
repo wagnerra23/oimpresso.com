@@ -12,6 +12,7 @@ use Modules\Forja\Entities\Motor\Trabalho;
 use Modules\Forja\Http\Controllers\Motor\GerenteController;
 use Modules\Forja\Services\Motor\ConversaComDono;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
+use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhosLongos;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -20,13 +21,13 @@ uses(Tests\TestCase::class);
 require_once __DIR__.'/../../Support/gerente-do-motor.php';
 
 /**
- * Orientar e assumir uma tarefa do gerente (tela única da Jana, detalhe da tarefa em "Com a Jana").
+ * Ao vivo, orientar e assumir uma tarefa do gerente (tela única da Jana, detalhe da tarefa em "Com a Jana").
  * Orientar acrescenta "Você orientou: …" nos passos, antes do que falta; assumir passa os passos
  * que faltam para o dono e o gerente para de tocar a tarefa até ele devolver. Nada é enviado.
  *
  * Duas empresas (1 e 2, nunca a 4). Donos: 7 na empresa 1 e 8 na 2. Só roda no sqlite :memory:
  * (tabelas de origem sintéticas). Casos em Resources/js/Pages/Forja/Motor/Index.casos.md
- * (UC-MOTOR-470 a 472).
+ * (UC-MOTOR-470 a 473).
  *
  * @covers-us US-FORJA-014
  */
@@ -195,4 +196,37 @@ it('UC-MOTOR-470 · orientar a cobrança enquanto ela acompanha os pagamentos n�
     $t->refresh();
     expect($t->estado)->toBe(Trabalho::FEITO)
         ->and($t->resultado)->toBe('0 de 1 já pagaram em 14 dias.');
+});
+
+it('UC-MOTOR-473 · ao vivo: o detalhe mostra a última leitura do trabalho longo, com a linha de agora só enquanto ele trabalha', function () {
+    $coleta = fn (string $passo, array $linhas) => ['ferramenta' => 'clientes_parados', 'argumentos' => [], 'passo' => $passo, 'resumo' => 'x', 'colunas' => ['Cliente', 'Última compra', 'Pedidos'], 'linhas' => $linhas, 'chaves' => [], 'de_onde' => 'Vendas'];
+    $longo = Trabalho::query()->create([
+        'business_id' => 1, 'user_id' => 7, 'chave' => 'longo:vivo', 'origem' => Trabalho::ORIGEM_CONVERSA, 'tipo' => TrabalhoLongoReceita::TIPO,
+        'titulo' => 'Clientes sem comprar há mais de 90 dias', 'estado' => Trabalho::TRABALHANDO, 'proxima_acao' => '', 'passos' => [],
+        'dados' => ['coletas' => [
+            $coleta('Levantar as vendas do ano', [['Antiga', '01/01/2026', '1']]),
+            $coleta('Levantar os clientes sem comprar há mais de 90 dias', [
+                ['Farmácia Vida', '12/03/2026', '4'], ['Academia Força', '', '2'], ['Pet Amigo', '03/05/2026', '7'], ['Quarta linha', '01/06/2026', '1'],
+            ]),
+        ]],
+    ]);
+
+    $vivo = app(TrabalhosDoGerente::class)->paraTela($longo)['trabalho_longo']['ao_vivo'];
+    expect($vivo)->toBe([
+        'onde'   => 'Levantar os clientes sem comprar há mais de 90 dias',
+        'linhas' => [['Farmácia Vida', '12/03/2026 · 4'], ['Academia Força', '2'], ['Pet Amigo', '03/05/2026 · 7']],
+        'lendo'  => true,
+    ])->and(app(TrabalhosDoGerente::class)->lista(2, oaAgora()))->toBe([]);
+
+    // Parada pelo dono: a janela fica, sem a linha de agora.
+    app(TrabalhosDoGerente::class)->parar(1, (int) $longo->id, 7, oaAgora());
+    expect(TrabalhosLongos::aoVivo($longo->fresh())['lendo'])->toBeFalse();
+
+    // Sem leitura ainda, ou feita: nada ao vivo. Tarefa que não é trabalho longo não tem a janela.
+    $longo->forceFill(['dados' => ['parado_pelo_dono' => 7]])->save();
+    expect(TrabalhosLongos::aoVivo($longo->fresh()))->toBeNull();
+    $longo->forceFill(['estado' => Trabalho::FEITO, 'dados' => ['coletas' => [$coleta('x', [['a', 'b']])]]])->save();
+    expect(TrabalhosLongos::aoVivo($longo->fresh()))->toBeNull();
+    [, $repor] = oaReposicao();
+    expect(app(TrabalhosDoGerente::class)->paraTela($repor)['trabalho_longo'])->toBeNull();
 });

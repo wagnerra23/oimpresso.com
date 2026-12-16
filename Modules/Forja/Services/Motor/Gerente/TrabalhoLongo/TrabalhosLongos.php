@@ -138,6 +138,37 @@ class TrabalhosLongos
             'relatorio'    => is_array($r) ? $r : null,
             'cancelado'    => self::cancelado($t),
             'pode_cancelar' => ! self::cancelado($t) && $t->estado !== Trabalho::FEITO,
+            'ao_vivo'      => self::aoVivo($t),
+        ];
+    }
+
+    /** Quantas linhas da última leitura o detalhe mostra "ao vivo". */
+    public const LINHAS_AO_VIVO = 3;
+
+    /**
+     * O que a Jana está lendo agora, para o detalhe da tarefa (tela única, UC-JUNICA-48): a última
+     * leitura gravada pelo trabalhador, com o passo e as primeiras linhas (primeira coluna e o
+     * resto). `lendo` só enquanto ela trabalha. Sem leitura, feita ou cancelada: null.
+     *
+     * @return array{onde: string, linhas: list<array{0: string, 1: string}>, lendo: bool}|null
+     */
+    public static function aoVivo(Trabalho $t): ?array
+    {
+        $coletas = (array) (((array) ($t->dados ?? []))['coletas'] ?? []);
+        $ultima = $coletas === [] ? null : (array) end($coletas);
+        if ($ultima === null || $t->estado === Trabalho::FEITO || self::cancelado($t)) {
+            return null;
+        }
+        $linhas = array_map(static function ($l): array {
+            $l = array_values(array_map(static fn ($c): string => trim((string) $c), (array) $l));
+
+            return [$l[0] ?? '', implode(' · ', array_filter(array_slice($l, 1), static fn (string $c): bool => $c !== ''))];
+        }, array_slice((array) ($ultima['linhas'] ?? []), 0, self::LINHAS_AO_VIVO));
+
+        return [
+            'onde'   => mb_substr((string) ($ultima['passo'] ?? ''), 0, 200),
+            'linhas' => $linhas,
+            'lendo'  => $t->estado === Trabalho::TRABALHANDO,
         ];
     }
 

@@ -1,4 +1,4 @@
-/** Orientar e assumir no detalhe da tarefa da Jana: UC-JUNICA-48 em Pages/Jana/TelaUnica.casos.md. */
+/** Ao vivo, orientar e assumir no detalhe da tarefa da Jana: UC-JUNICA-48 em Pages/Jana/TelaUnica.casos.md. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
@@ -96,5 +96,47 @@ describe('UC-JUNICA-48: orientar e assumir a tarefa da Jana', () => {
     expect(screen.queryByRole('textbox', { name: 'Orientar a Jana' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Assumir' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Devolver para a Jana' })).toBeNull();
+  });
+});
+
+describe('UC-JUNICA-48: ao vivo, o que a Jana está lendo agora', () => {
+  const longo = (lendo: boolean, estado: TrabalhoDoGerente['estado'] = 'trabalhando') =>
+    tarefa({
+      tipo: 'trabalho_longo',
+      estado,
+      pode_orientar: false,
+      pode_assumir: false,
+      trabalho_longo: {
+        relatorio: null,
+        cancelado: false,
+        pode_cancelar: true,
+        ao_vivo: { onde: 'Levantar os clientes sem comprar há mais de 90 dias', linhas: [['Farmácia Vida', '12/03/2026 · 4'], ['Pet Amigo', '03/05/2026 · 7']], lendo },
+      },
+    });
+
+  it('mostra a etapa e as linhas lidas, com a última destacada enquanto ela trabalha', () => {
+    abrir(longo(true));
+    const janela = screen.getByRole('region', { name: 'Ao vivo' });
+    expect(within(janela).getByText('Levantar os clientes sem comprar há mais de 90 dias')).toBeTruthy();
+    const linhas = within(janela).getAllByRole('listitem');
+    expect(linhas.map((l) => l.textContent)).toEqual(['Farmácia Vida12/03/2026 · 4', 'Pet Amigo03/05/2026 · 7 (lendo agora)']);
+    expect(linhas[1].className).toContain('bg-primary/10');
+    expect(linhas[0].className).not.toContain('bg-primary/10');
+  });
+
+  it('parada, a janela fica sem a linha de agora; sem leitura, não aparece', () => {
+    abrir(longo(false, 'parado'));
+    const linhas = within(screen.getByRole('region', { name: 'Ao vivo' })).getAllByRole('listitem');
+    expect(linhas.some((l) => l.className.includes('bg-primary/10'))).toBe(false);
+    expect(screen.queryByText(/lendo agora/)).toBeNull();
+    cleanup();
+
+    abrir(tarefa());
+    expect(screen.queryByRole('region', { name: 'Ao vivo' })).toBeNull();
+    cleanup();
+
+    // A leitura não achou ninguém: não há o que mostrar ao vivo.
+    abrir(tarefa({ tipo: 'trabalho_longo', trabalho_longo: { relatorio: null, cancelado: false, pode_cancelar: true, ao_vivo: { onde: 'Levantar', linhas: [], lendo: true } } }));
+    expect(screen.queryByRole('region', { name: 'Ao vivo' })).toBeNull();
   });
 });
