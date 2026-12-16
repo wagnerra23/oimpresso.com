@@ -372,7 +372,12 @@ Feito também: o antes → depois de um registro que já existia. No desconto do
 número; a faixa da calculadora mostra o total de antes e o de agora, e o Salvar com o total de antes do desconto
 responde 409 sem gravar.
 
-Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho.
+Começado na venda (`SellsItemDaJanaContratoTest`): a Jana propõe a quantidade de um item com a mesma regra da
+edição (quem edita venda, prazo de edição, sem devolução, sem a trava de nota, pagamento ou acerto) e o total novo
+calculado pelo núcleo, com o desconto da venda; nada é gravado. Ainda não está ligada na conversa: entra junto com a
+edição da venda aberta ao lado com o rascunho e o Salvar conferindo o total.
+
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o Salvar e a tela.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
