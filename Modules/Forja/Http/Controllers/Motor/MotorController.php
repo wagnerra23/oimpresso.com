@@ -998,6 +998,9 @@ class MotorController extends Controller
         // valores e as datas vêm do sistema e não mudam na edição.
         $livre = (bool) ($p['texto_livre'] ?? true);
         $papel = (string) ($p['destinatario']['papel'] ?? '');
+        // Recado que já teve mais de uma pessoa possível: as opções seguem no cartão, para o dono trocar
+        // o contato antes de aprovar (UC-MOTOR-464). Só as que continuam no cadastro desta empresa.
+        $candidatos = app(DestinatariosDaEmpresa::class)->confirmar($businessId, (array) (((array) $t->explicacao)['candidatos'] ?? []));
 
         return [
             'status'       => 'pronto',
@@ -1016,6 +1019,7 @@ class MotorController extends Controller
             'livre'        => $livre,
             'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
             'jeito'        => (array) ($p['jeito'] ?? []),
+            'candidatos'   => count($candidatos) > 1 ? $candidatos : [],
         ];
     }
 
