@@ -6,6 +6,7 @@
 import { router } from '@inertiajs/react';
 import { ArrowUp } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import type { TrabalhoDoGerente } from './motor';
@@ -32,18 +33,20 @@ export function OrientarAJana({ t }: { t: TrabalhoDoGerente }) {
   };
 
   return (
-    <form onSubmit={enviar} className="flex items-center gap-2">
-      <Input
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        maxLength={300}
-        autoComplete="off"
-        aria-label="Orientar a Jana"
-        placeholder="Oriente: inclua, tire, mude…"
-      />
-      <Button type="submit" size="icon" variant="outline" disabled={enviando || !texto.trim()} aria-label="Enviar orientação">
-        <ArrowUp className="h-4 w-4" aria-hidden />
-      </Button>
+    <form onSubmit={enviar}>
+      <Inline gap={2} wrap={false}>
+        <Input
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          maxLength={300}
+          autoComplete="off"
+          aria-label="Orientar a Jana"
+          placeholder="Oriente: inclua, tire, mude…"
+        />
+        <Button type="submit" size="icon" variant="outline" disabled={enviando || !texto.trim()} aria-label="Enviar orientação">
+          <ArrowUp className="h-4 w-4" aria-hidden />
+        </Button>
+      </Inline>
     </form>
   );
 }
