@@ -83,7 +83,7 @@ class AssuntosDaJana
     {
         $a = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->where('conversa_id', $conversaId)->first();
 
-        return $a === null ? null : ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'meu' => (bool) $a->criado_pela_pessoa, 'combinados' => array_values($a->combinados ?? [])];
+        return $a === null ? null : ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'meu' => (bool) $a->criado_pela_pessoa, 'combinados' => $a->combinados ?? []];
     }
 
     /** Cria um assunto da pessoa e devolve o id da conversa dele. */

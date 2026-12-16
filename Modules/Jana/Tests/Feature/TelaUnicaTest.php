@@ -409,6 +409,25 @@ it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem 
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
 });
 
+it('UC-JUNICA-55 · [T0] a conversa do assunto cabe em jana_conversas.status (o enum nasceu só com ativa e arquivada)', function () {
+    Schema::drop('jana_conversas');
+    Schema::create('jana_conversas', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('titulo')->nullable();
+        $t->enum('status', ['ativa', 'arquivada'])->default('ativa');
+        $t->timestamp('iniciada_em')->nullable();
+        $t->timestamps();
+    });
+    $doAssunto = fn () => DB::table('jana_conversas')->insert(['business_id' => 98, 'user_id' => 10, 'titulo' => 'Cobrança', 'status' => 'assunto']);
+    expect($doAssunto)->toThrow(\Illuminate\Database\QueryException::class);
+
+    (require base_path('Modules/Jana/Database/Migrations/2026_12_16_121000_jana_conversas_aceita_status_assunto.php'))->up();
+    $doAssunto();
+    expect(DB::table('jana_conversas')->where('status', 'assunto')->count())->toBe(1);
+});
+
 /** AlertaService de mentira: a conta tem teste próprio (AlertasContratoTest); aqui só o que a tela pega. */
 function tuAlertas(array $linhas): object
 {
