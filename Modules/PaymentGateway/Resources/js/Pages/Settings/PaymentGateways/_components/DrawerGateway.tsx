@@ -477,6 +477,59 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                   Depois de salvar, o aviso de pagamento é cadastrado com <span className="font-mono">paymentgateway:cora:register-webhook</span>.
                 </div>
               </>}
+              {d.key === 'sicredi_api' && <>
+                <Field label="X-API-Key (atualizar)">
+                  <input
+                    type="password"
+                    value={config.x_api_key ?? ''}
+                    onChange={e => setConfigField('x_api_key', e.target.value)}
+                    placeholder="access token do Portal do Desenvolvedor"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <Field label="Código de acesso (atualizar)">
+                  <input
+                    type="password"
+                    value={config.codigo_acesso ?? ''}
+                    onChange={e => setConfigField('codigo_acesso', e.target.value)}
+                    placeholder="gerado no Internet Banking"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <div className="grid grid-cols-3 gap-3">
+                  <Field label="Cooperativa (atualizar)">
+                    <input
+                      value={config.cooperativa ?? ''}
+                      onChange={e => setConfigField('cooperativa', e.target.value.replace(/\D/g, ''))}
+                      placeholder="4 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                    />
+                  </Field>
+                  <Field label="Posto (atualizar)">
+                    <input
+                      value={config.posto ?? ''}
+                      onChange={e => setConfigField('posto', e.target.value.replace(/\D/g, ''))}
+                      placeholder="2 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                    />
+                  </Field>
+                  <Field label="Código do beneficiário (atualizar)">
+                    <input
+                      value={config.codigo_beneficiario ?? ''}
+                      onChange={e => setConfigField('codigo_beneficiario', e.target.value.replace(/\D/g, ''))}
+                      placeholder="5 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                    />
+                  </Field>
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  O Sicredi não usa certificado: entra a chave da API do Portal do Desenvolvedor e o código de acesso gerado no Internet Banking (Cobrança → Código de Acesso). Boleto híbrido, com Pix.
+                  O aviso de pagamento só existe em produção: depois de salvar, cadastre com <span className="font-mono">paymentgateway:sicredi:register-webhook</span>.
+                </div>
+              </>}
               {d.key === 'asaas' && (
                 <Field label="API Key (atualizar)">
                   <input

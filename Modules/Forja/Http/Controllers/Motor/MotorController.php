@@ -1054,7 +1054,7 @@ class MotorController extends Controller
      *
      * @return array<string, mixed>|null
      */
-    private function mensagemRegistrada(Tarefa $t): ?array
+    protected function mensagemRegistrada(Tarefa $t): ?array
     {
         $p = ExecutorDeAcoes::json($t->getAttribute('preparado'));
         if (($p['status'] ?? null) !== 'pronto' || ! isset($p['mensagem'])) {
@@ -1152,12 +1152,34 @@ class MotorController extends Controller
             return 'Aprovada. O envio ao cliente está desligado na sua empresa: nada vai para ele até você ligar.';
         }
 
+        // Marcada para depois: a hora escolhida passa do teto da janela de desfazer.
+        if ($t->desfazer_ate !== null && $t->decidida_em !== null
+            && $t->desfazer_ate->greaterThan($t->decidida_em->copy()->addMinutes(DecisaoDoDono::DESFAZER_MAXIMO))) {
+            return 'Aprovada. A mensagem sai '.self::quandoSai($t->desfazer_ate).', no horário de envio ('.$this->horarioEmPalavras().'). Dá para desfazer até lá.';
+        }
         $texto = 'Aprovada. A mensagem sai na próxima rodada, em '.$this->horarioEmPalavras().'.';
         if ($t->desfazer_ate !== null) {
             $texto .= ' Dá para desfazer até as '.$t->desfazer_ate->copy()->setTimezone('America/Sao_Paulo')->format('H:i').'.';
         }
 
         return $texto;
+    }
+
+    /** "hoje às 15:00", "amanhã às 09:00" ou "sex, 18/12 às 09:00" (Brasília). */
+    public static function quandoSai(\Carbon\CarbonInterface $quando): string
+    {
+        $local = $quando->copy()->setTimezone('America/Sao_Paulo');
+        $hoje = \Illuminate\Support\Carbon::now('America/Sao_Paulo')->startOfDay();
+        $hora = $local->format('H:i');
+        if ($local->isSameDay($hoje)) {
+            return 'hoje às '.$hora;
+        }
+        if ($local->isSameDay($hoje->copy()->addDay())) {
+            return 'amanhã às '.$hora;
+        }
+        $dias = [1 => 'seg', 2 => 'ter', 3 => 'qua', 4 => 'qui', 5 => 'sex', 6 => 'sáb', 7 => 'dom'];
+
+        return $dias[(int) $local->dayOfWeekIso].', '.$local->format('d/m').' às '.$hora;
     }
 
     /** @return array<string, mixed> */

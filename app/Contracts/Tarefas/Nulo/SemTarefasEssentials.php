@@ -24,4 +24,14 @@ final class SemTarefasEssentials implements TarefasEssentials
     {
         return null;
     }
+
+    public function responsaveis(User $user, int $businessId): array
+    {
+        return [];
+    }
+
+    public function criar(User $user, int $businessId, string $titulo, ?int $responsavelId, ?string $prazo): array
+    {
+        throw new \RuntimeException('Módulo de tarefas indisponível.');
+    }
 }

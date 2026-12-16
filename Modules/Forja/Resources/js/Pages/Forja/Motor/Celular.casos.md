@@ -63,3 +63,55 @@ Status: 🧪 (`MotorCelularTest.php`)
 ## UC-MOTOR-222 · Desfazer fora da janela, já feita ou de outra empresa é recusado
 Sem o link, desfazer dá 403. Com o link da empresa 1, desfazer tarefa da empresa 2 dá 404 e o lote dela responde "Não achei esse lote para desfazer.", sem mexer na aprovação dela. Ação já feita responde "Esta ação já foi feita: não dá mais para desfazer." no cartão certo. Depois do tempo, responde "O tempo para desfazer acabou. A ação segue na próxima rodada." e a aprovação fica. As duas rotas novas da tela do celular não usam o login do sistema e o lote só aceita UUID.
 Status: 🧪 (`MotorCelularTest.php`)
+
+## UC-MOTOR-450 · O app das lojas recebe os cartões do dono, só da empresa dele
+`GET /api/app/motor/cartoes`, com o token do app, devolve ao dono as propostas da empresa do usuário do token, na ordem da nota, com o mesmo cartão da tela do celular: a mensagem pronta (celular mascarado) e os registros ligados (cliente e títulos). Diz quantas são de hoje (aviso imediato ou no resumo) e o total. Nenhum cartão de outra empresa vem junto. O orçamento pedido pela conversa fica fora (o "sim" dele grava o orçamento e segue no computador).
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-451 · No app, quem não é dono não vê nem decide
+Usuário que não é dono recebe 403 `sem_permissao` nas duas rotas do app, e a tarefa continua proposta. O app esconde o bloco da Jana nesse caso.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-452 · Aprovar pelo app é a mesma decisão do celular
+`POST /api/app/motor/{id}/decidir` com o hash do texto que o dono viu aprova pela mesma `DecisaoDoDono`: a tarefa fica aprovada pelo dono e o recibo guarda o texto, o hash e a origem "celular". A resposta traz a frase de sempre ("Aprovada. A mensagem sai…").
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-453 · Hash velho ou decisão inválida não aprovam pelo app
+Hash diferente do texto montado agora volta 422 `decisao`; decisão fora de aprovar/parquear/recusar volta 422 `validacao`. Nos dois casos a tarefa segue proposta.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-454 · Dono de outra empresa não decide pelo app
+O dono da empresa 99 tentando decidir uma tarefa da 98 recebe 404 e a lista dele vem vazia; a tarefa da 98 segue proposta.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-460 · O dono vê no app o histórico do que decidiu
+`GET /api/app/motor/historico` traz as aprovadas, parqueadas e recusadas dos últimos 7 dias (`?dias=30` para o mês), as mais recentes primeiro, cada uma com o estado de agora (esperando o cliente, resolvido, parado e por quê, dá para desfazer até…). Proposta não entra; outra empresa não aparece.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-461 · Desfazer pelo app nos primeiros minutos
+`POST /api/app/motor/{id}/desfazer` dentro da janela volta o cartão a proposta e nada sai; fora dela 422 `decisao`. Tarefa de outra empresa é 404 e quem não é dono recebe 403.
+Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-455 · A Jana deixa o resumo da manhã para o dono, sem Firebase
+Na hora do resumo, no fuso da empresa, uma vez por dia e só com decisão esperando, grava um aviso em `notifications` (sino da web e tela de notificações do app): "Bom dia! N coisas precisam de você hoje. Primeiro: …", sem valor em reais e com destino na conversa da Jana. Com o app fechado, quem toca o celular é a notificação local que o app agenda na mesma hora (ADR 0428).
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-456 · Decisão urgente nova vira aviso uma vez só
+Cartão urgente que ainda não virou aviso gera "Nova decisão: … Toque para ver.", dentro da faixa 09h–22h. O que já foi no resumo ou num aviso anterior não repete.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-457 · Motor desligado ou chave do sistema desligada, nada é gravado
+Motor desligado na empresa ou chave `aviso_dono_app` desligada não geram aviso nem linha de controle.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-458 · O aviso vai só ao dono da empresa do cartão
+Cartão da empresa 99 não gera aviso para o dono da 98; o comando do agendador roda o aviso mesmo com o WhatsApp desligado na empresa.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-459 · O sino mostra o aviso da Jana
+A notificação vira "Jana: …" no sino da web, com link para a tela do motor; no app, chip IA e destino na conversa. Notificação de outro tipo não é traduzida pelo motor.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-462 · Mandar depois: aprovar agora e marcar a hora de sair
+No app, ao aprovar uma mensagem que sai, o dono escolhe "Mandar agora", "Amanhã às 9h" ou outro dia e hora (até 7 dias). A hora vira o fim da janela de desfazer: nada sai antes dela, e até lá ele pode desfazer. Sai pelo mesmo canal e com as mesmas travas (horário comercial, chaves de envio, 1 mensagem por cliente na janela). Hora passada, mais de 7 dias, ou parquear/recusar com hora → 422 e nada muda. A hora fica no recibo da aprovação.
+Status: 🧪 (`MotorAppApiTest.php`)
