@@ -17,8 +17,8 @@ COLS_VP = ["CODIGO", "CODVENDA", "CODPRODUTO", "PRODUTO", "QUANT", "VALOR", "VAL
            "ACRESCIMO_DESCONTO", "UNIDADE", "VICMS", "VICMSST", "IPI_VIPI", "LARG", "COMP", "QTDADEPECA"]
 
 
-def item(codigo, produto, descricao, quant, larg=None, comp=None, pecas=None):
-    return (codigo, "V1", produto, descricao, quant, 10, None, None, "M2", 0, 0, 0, larg, comp, pecas)
+def item(codigo, produto, descricao, quant, larg=None, comp=None, pecas=None, unidade="M2"):
+    return (codigo, "V1", produto, descricao, quant, 10, None, None, unidade, 0, 0, 0, larg, comp, pecas)
 
 
 class ImportVendaItens(unittest.TestCase):
@@ -201,6 +201,24 @@ class ImportVendaItens(unittest.TestCase):
         self.assertIn("1;V1;1;1;1;70.00;20.00", csv)
         self.assertNotIn(";V2;", csv)
 
+    def test_item_vendido_por_peca_traz_as_medidas_com_a_quantidade_em_pecas(self):
+        # Decisão [W] 2026-12-15. 4 placas PS de 0,50 × 0,30 vendidas em UN: 0,6 m² ao todo.
+        self.itens(item(1, "PS3", "Placa PS 3mm", 4, 0.5, 0.3, 1, unidade="UN"),
+                   item(2, "PS3", "Placa PS 3mm", 2, 1.2, 0.8, None, unidade="pç"))
+        saida = self.rodar()
+        self.assertEqual(self.oi.ver("SELECT legacy_codigo, quantity FROM transaction_sell_lines ORDER BY id"),
+                         [("1", 4.0), ("2", 2.0)])
+        self.assertEqual(self.oi.ver("SELECT business_id, pecas, altura, largura, area FROM sell_line_producao ORDER BY id"),
+                         [(BIZ, 4, 0.3, 0.5, 0.6), (BIZ, 2, 0.8, 1.2, 1.92)])
+        self.assertIn("Delas, de item por peça  : 2", saida)
+        self.assertIn("Medidas que não conferem : 0", saida)
+
+    def test_item_por_peca_sem_medida_ou_com_o_padrao_1_por_1_segue_sem_medida(self):
+        self.itens(item(1, "PS3", "Placa PS 3mm", 4, None, None, None, unidade="UN"),
+                   item(2, "PS3", "Placa PS 3mm", 4, 1, 1, 1, unidade="PC"))
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM sell_line_producao"), [(0,)])
+
 
 def vp(codigo, venda, produto, quant, unidade="M2", larg=None, comp=None, pecas=None):
     return (codigo, venda, produto, "Item", quant, 10, None, None, unidade, 0, 0, 0, larg, comp, pecas)
@@ -222,7 +240,7 @@ class DryRunMedeSemMysql(unittest.TestCase):
             vp(1, "V1", "LONA", 1.92, "M2", 0.8, 1.2, 2),       # medida confere
             vp(2, "V1", "LONA", 3, "M2", 1, 3, 1),              # medida confere
             vp(3, "V1", "LONA", 1, "M2", 1, 1, 1),              # padrão 1 × 1: não é medida
-            vp(4, "V1", "PLACA", 4, "UN", 0.5, 0.5, 4),         # quantidade = peças
+            vp(4, "V1", "PLACA", 4, "UN", 0.5, 0.5, 4),         # por peça: grava, peças = 4
             vp(5, "V1", "PLACA", 1.92, "M2", 80, 120, 2),       # em cm: não fecha em M2
             # V2: ADESIVO 2× (1 par, 2 linhas); medida em outra unidade.
             vp(6, "V2", "ADESIVO", 2, "RL", 3, 3, 1),
@@ -250,8 +268,9 @@ class DryRunMedeSemMysql(unittest.TestCase):
             "Itens só texto (sem produto) : 3 (2 produtos fora do cadastro)",
             "Itens sem código de produto  : 1",
             "Itens sem código do item     : 1",
-            "Medidas que seriam gravadas  : 2",
-            "Medidas que não conferem     : 3 (por peça UN/PC: 1 · M2: 1 · outra unidade: 1)",
+            "Medidas que seriam gravadas  : 3",
+            "Delas, de item por peça      : 1",
+            "Medidas que não conferem     : 2 (por peça UN/PC: 0 · M2: 1 · outra unidade: 1)",
         ]:
             self.assertIn(linha, saida)
         self.assertNotIn("Transactions lookup", saida)
@@ -277,8 +296,9 @@ class DryRunMedeSemMysql(unittest.TestCase):
         self.assertEqual(codigo, 0, saida)
         self.assertEqual(oi.ver("SELECT COUNT(*) FROM transaction_sell_lines"), [(7,)])
         self.assertEqual(oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(3,)])
-        self.assertEqual(oi.ver("SELECT COUNT(*) FROM sell_line_producao"), [(2,)])
-        self.assertIn("Medidas que não conferem : 3", saida)
+        self.assertEqual(oi.ver("SELECT COUNT(*) FROM sell_line_producao"), [(3,)])
+        self.assertIn("Delas, de item por peça  : 1", saida)
+        self.assertIn("Medidas que não conferem : 2", saida)
         self.assertIn("Skipped (sem transaction): 2", saida)
         self.assertNotIn("Medição sem gravar", saida)
 
