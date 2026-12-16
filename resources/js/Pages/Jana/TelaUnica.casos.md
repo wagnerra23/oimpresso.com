@@ -486,3 +486,14 @@ começo do pedido no campo, sem enviar, com o foco no campo; Esc fecha e devolve
 
 **Regressão que defende:** botão de coisa que não existe (o microfone num navegador sem ditado, ou uma ação do "+" que
 a Jana não atende), ou a fala sair enviada sem a pessoa ter falado.
+
+## UC-JUNICA-52 — "Pedir uma tarefa" no "+" do campo
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-voz.test.tsx`, os `UC-JUNICA-52 …`)
+
+**Aceite:** Para o dono, com a IA no ar, o "+" do campo tem "Pedir uma tarefa". Escolher abre Tarefas ao lado com o foco
+no campo "Pedir uma tarefa" do painel, e nada é escrito no campo da conversa; escolher de novo devolve o foco ao campo.
+Abrir Tarefas pela barra não puxa o foco para lá. Com a IA fora, ou para quem não é dono, o item não aparece (o painel
+também não deixa pedir).
+
+**Regressão que defende:** item do "+" que leva a um campo que a pessoa não pode usar, ou o foco roubado ao abrir
+Tarefas por outro caminho.

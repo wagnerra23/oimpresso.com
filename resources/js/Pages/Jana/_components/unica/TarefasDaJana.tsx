@@ -4,7 +4,7 @@
 
 import { Link, router } from '@inertiajs/react';
 import { ChevronLeft, Plus } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -129,8 +129,15 @@ function Adiada({ c }: { c: Cartao }) {
 }
 
 /** "Peça uma tarefa" (UC-JUNICA-44): o texto vai para a conversa, que é por onde tarefa nasce. */
-function PedirTarefa({ onPedir }: { onPedir: (texto: string) => void }) {
+function PedirTarefa({ onPedir, focar = 0 }: { onPedir: (texto: string) => void; focar?: number }) {
   const [texto, setTexto] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
+  // Veio do "+" do campo da conversa (UC-JUNICA-52): o foco vem para cá depois de a moldura focar o painel.
+  useEffect(() => {
+    if (focar <= 0) return;
+    const quadro = requestAnimationFrame(() => campo.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(quadro);
+  }, [focar]);
   const [pedi, setPedi] = useState(false);
   const pedir = (e: FormEvent) => {
     e.preventDefault();
@@ -144,6 +151,7 @@ function PedirTarefa({ onPedir }: { onPedir: (texto: string) => void }) {
     <form onSubmit={pedir} className="pt-2" data-jana-pedir-tarefa>
       <Inline gap={2}>
         <Input
+          ref={campo}
           value={texto}
           onChange={(e) => { setTexto(e.target.value); setPedi(false); }}
           aria-label="Pedir uma tarefa"
@@ -166,7 +174,7 @@ function linhaDoTrabalho(t: TrabalhoDoGerente): string {
   return `${feitos(t)} de ${t.passos.length} etapas · ${t.proxima_acao}`;
 }
 
-export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: PartesDoDono; onAbrirFicha: (r: RegistroLigado) => void; onPedir?: (texto: string) => void }) {
+export default function TarefasDaJana({ dono, onAbrirFicha, onPedir, focarPedido }: { dono: PartesDoDono; onAbrirFicha: (r: RegistroLigado) => void; onPedir?: (texto: string) => void; focarPedido?: number }) {
   const [completa, setCompleta] = useState(false);
   const [alvo, setAlvo] = useState<number | null>(null);
 
@@ -254,7 +262,7 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
             </Linha>
           ))}
         </Lista>
-        {onPedir && <PedirTarefa onPedir={onPedir} />}
+        {onPedir && <PedirTarefa onPedir={onPedir} focar={focarPedido} />}
       </div>
 
       <div>
