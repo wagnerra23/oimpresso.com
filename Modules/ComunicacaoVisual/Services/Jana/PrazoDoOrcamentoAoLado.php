@@ -23,6 +23,10 @@ use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
  * O desconto é a entrada da calculadora, em reais (o campo "Desconto (R$)"). A Jana só propõe o número; o total
  * sai do `OrcamentoCalculator` na tela e o Salvar grava o total que a tela mostrou (UC-JUNICA-36). Não passa do
  * valor do orçamento sem desconto, para o total não ficar negativo, e não tem Desfazer depois de salvo.
+ *
+ * Nas peças a Jana muda só as entradas de uma peça que já existe, pela posição na calculadora: quantidade, largura
+ * e altura (UC-JUNICA-36). Preço, acabamentos e total saem da conta de sempre; também sem Desfazer depois de salvo.
+ * Peça e desconto no mesmo pedido não: o valor sem desconto muda com as peças.
  * Não grava nada: devolve a proposta. Tier 0 (ADR 0093): `business_id` explícito em toda consulta.
  */
 final class PrazoDoOrcamentoAoLado implements PreencheAoLado
@@ -36,7 +40,8 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
 
     public function campos(): string
     {
-        return 'prazo: data de entrega prometida ao cliente, AAAA-MM-DD; desconto: valor em reais, como 50 ou 50,00 (não é porcentagem)';
+        return 'prazo: data de entrega prometida ao cliente, AAAA-MM-DD; desconto: valor em reais, como 50 ou 50,00 (não é porcentagem); '
+            .'item_N_quantidade, item_N_largura, item_N_altura: a peça N do orçamento (1 é a primeira), quantidade inteira e medidas em metros, como 1,5';
     }
 
     /** "ORC-2026-00012" exato, ou só o número ("12", "orçamento 12"): vale se houver um orçamento só com ele. */
@@ -120,20 +125,31 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
             ];
         }
 
+        $pecas = self::pecas($businessId, $id, $pedido);
+        if (isset($pecas['erro'])) {
+            return ['ok' => false, 'erro' => $pecas['erro']];
+        }
+        if ($pecas !== [] && array_key_exists('desconto', $pedido)) {
+            return ['ok' => false, 'erro' => 'Peça e desconto juntos não: o valor sem desconto muda com as peças. Salve as peças e peça o desconto depois.'];
+        }
+        $campos = [...$campos, ...$pecas];
+
         return $campos === []
-            ? ['ok' => false, 'erro' => 'Neste orçamento a Jana preenche o prazo de entrega e o desconto.']
+            ? ['ok' => false, 'erro' => 'Neste orçamento a Jana preenche o prazo de entrega, o desconto e a quantidade e as medidas das peças.']
             : ['ok' => true, 'campos' => $campos];
     }
 
     /**
      * O rascunho aberto desta pessoa para este orçamento, no formato da calculadora: `{id, motivo, de, para,
-     * para_rotulo, desconto, vencido}`. `de`/`para` são o prazo (null quando a Jana só preencheu o desconto);
-     * `desconto` é `{de, para}` em reais, ou null. `vencido` quando o prazo ou o desconto gravado já não é o `de`
-     * que a Jana viu: aí nada é trocado na tela. Null sem rascunho.
+     * para_rotulo, desconto, itens, vencido}`. `de`/`para` são o prazo (null quando a Jana não preencheu prazo);
+     * `desconto` é `{de, para}` em reais, ou null; `itens` são as peças mudadas, `{posicao, campo, de, para}`, com
+     * `campo` sendo a coluna da calculadora. `vencido` quando o prazo, o desconto ou uma peça gravada já não é o `de`
+     * que a Jana viu (ou a peça sumiu): aí nada é trocado na tela. Null sem rascunho.
      *
-     * @return array{id: int, motivo: string|null, de: string|null, para: string|null, para_rotulo: string|null, desconto: array{de: float, para: float}|null, vencido: bool}|null
+     * @param  array<int, array<string, mixed>>  $itensGravados  as peças do orçamento, na ordem da calculadora
+     * @return array{id: int, motivo: string|null, de: string|null, para: string|null, para_rotulo: string|null, desconto: array{de: float, para: float}|null, itens: list<array{posicao: int, campo: string, de: float, para: float}>, vencido: bool}|null
      */
-    public static function paraTela(int $businessId, int $userId, int $orcamentoId, ?string $prazoGravado, float $descontoGravado = 0.0): ?array
+    public static function paraTela(int $businessId, int $userId, int $orcamentoId, ?string $prazoGravado, float $descontoGravado = 0.0, array $itensGravados = []): ?array
     {
         $r = app(RascunhosAoLado::class)->aberto($businessId, $userId, self::TIPO, $orcamentoId);
         $campos = collect($r['campos'] ?? []);
@@ -141,11 +157,23 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
         $prazo = is_string($prazo['para'] ?? null) ? $prazo : null;
         $desconto = $campos->firstWhere('campo', 'desconto');
         $desconto = is_numeric($desconto['para'] ?? null) && is_numeric($desconto['de'] ?? null) ? $desconto : null;
-        if ($r === null || ($prazo === null && $desconto === null)) {
+        $itens = [];
+        $pecaMudou = false;
+        foreach ($campos as $c) {
+            if (preg_match(self::PECA, (string) ($c['campo'] ?? ''), $m) !== 1 || ! is_numeric($c['de'] ?? null) || ! is_numeric($c['para'] ?? null)) {
+                continue;
+            }
+            $coluna = self::MEDIDAS[$m[2]][0];
+            $gravada = $itensGravados[(int) $m[1] - 1][$coluna] ?? null;
+            $pecaMudou = $pecaMudou || ! is_numeric($gravada) || abs((float) $gravada - (float) $c['de']) >= 0.0005;
+            $itens[] = ['posicao' => (int) $m[1], 'campo' => $coluna, 'de' => (float) $c['de'], 'para' => (float) $c['para']];
+        }
+        if ($r === null || ($prazo === null && $desconto === null && $itens === [])) {
             return null;
         }
         $vencido = ($prazo !== null && ($prazo['de'] ?? null) !== $prazoGravado)
-            || ($desconto !== null && abs(round((float) $desconto['de'], 2) - round($descontoGravado, 2)) >= 0.005);
+            || ($desconto !== null && abs(round((float) $desconto['de'], 2) - round($descontoGravado, 2)) >= 0.005)
+            || $pecaMudou;
 
         return [
             'id' => (int) $r['id'],
@@ -154,8 +182,85 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
             'para' => $prazo['para'] ?? null,
             'para_rotulo' => $prazo === null ? null : (string) ($prazo['para_rotulo'] ?? $prazo['para']),
             'desconto' => $desconto === null ? null : ['de' => round((float) $desconto['de'], 2), 'para' => round((float) $desconto['para'], 2)],
+            'itens' => $itens,
             'vencido' => $vencido,
         ];
+    }
+
+    private const PECA = '/^item_(\d{1,3})_(quantidade|largura|altura)$/';
+
+    /** @var array<string, array{0: string, 1: string}> campo do pedido => [coluna da peça, nome falado] */
+    private const MEDIDAS = ['quantidade' => ['quantidade', 'quantidade'], 'largura' => ['largura_m', 'largura'], 'altura' => ['altura_m', 'altura']];
+
+    /**
+     * As mudanças nas peças que já existem, na ordem da calculadora (`ordem`, depois `id`, como `OrcamentoController::paraTela`).
+     *
+     * @param  array<string, mixed>  $pedido
+     * @return array<int, array<string, string>>|array{erro: string}
+     */
+    private static function pecas(int $businessId, int $orcamentoId, array $pedido): array
+    {
+        $pedidas = array_filter(array_keys($pedido), fn ($k) => preg_match(self::PECA, (string) $k) === 1);
+        if ($pedidas === []) {
+            return [];
+        }
+        $gravadas = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orcamentoId)
+            ->orderBy('ordem')->orderBy('id')->get(['descricao', 'largura_m', 'altura_m', 'quantidade'])->values();
+        $campos = [];
+        foreach ($pedidas as $chave) {
+            preg_match(self::PECA, $chave, $m);
+            $n = (int) $m[1];
+            [$coluna, $nome] = self::MEDIDAS[$m[2]];
+            $peca = $gravadas[$n - 1] ?? null;
+            if ($n < 1 || $peca === null) {
+                return ['erro' => "Este orçamento não tem a peça {$n}: ele tem {$gravadas->count()}. A Jana muda só peça que já existe."];
+            }
+            $para = $coluna === 'quantidade' ? self::inteiro($pedido[$chave]) : self::metros($pedido[$chave]);
+            if ($para === null) {
+                return ['erro' => $coluna === 'quantidade'
+                    ? "Diga a quantidade da peça {$n} com um número inteiro, como 10."
+                    : "Diga a {$nome} da peça {$n} em metros, como 1,5."];
+            }
+            $de = $coluna === 'quantidade' ? (int) $peca->quantidade : round((float) $peca->{$coluna}, 3);
+            $rotulo = fn (int|float $v) => $coluna === 'quantidade' ? (string) $v : number_format((float) $v, 3, ',', '') .' m';
+            $campos[] = [
+                'campo' => $chave,
+                'rotulo' => "Peça {$n} ({$peca->descricao}), {$nome}",
+                'de' => (string) $de,
+                'para' => (string) $para,
+                'de_rotulo' => self::semZeros($rotulo($de)),
+                'para_rotulo' => self::semZeros($rotulo($para)),
+            ];
+        }
+        $campos[0]['sem_volta'] = 'Depois de salvo, a mudança nas peças não volta pelo Desfazer: para voltar, mude a peça de novo no orçamento.';
+
+        return $campos;
+    }
+
+    /** Quantidade de peça: inteiro de 1 a 99999. */
+    private static function inteiro(mixed $valor): ?int
+    {
+        $t = is_scalar($valor) ? trim((string) $valor) : '';
+
+        return preg_match('/^\d{1,5}$/', $t) === 1 && (int) $t >= 1 ? (int) $t : null;
+    }
+
+    /** Medida em metros como a pessoa fala: "2", "1,5", "0.75 m". Até 3 casas (milímetro), maior que zero, até 999 m. */
+    private static function metros(mixed $valor): ?float
+    {
+        $t = is_scalar($valor) ? preg_replace('/\s*m$/iu', '', trim((string) $valor)) : '';
+        if (preg_match('/^\d{1,3}(?:[.,]\d{1,3})?$/', (string) $t) !== 1) {
+            return null;
+        }
+        $v = round((float) str_replace(',', '.', (string) $t), 3);
+
+        return $v > 0 ? $v : null;
+    }
+
+    /** "1,500 m" → "1,5 m"; "2,000 m" → "2 m". */
+    private static function semZeros(string $rotulo): string
+    {
+        return preg_replace('/,?0+( m)$/', '$1', $rotulo) ?? $rotulo;
     }
 
     /**

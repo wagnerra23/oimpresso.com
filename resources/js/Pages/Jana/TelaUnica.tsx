@@ -27,6 +27,7 @@ import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from
 import { JanaAssistantUiChat } from './_components/AssistantUiChat';
 import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
+import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana } from './_components/unica/AssuntosNaLista';
 import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
@@ -37,6 +38,7 @@ import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
+import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import { artefatosNovos, chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
@@ -56,6 +58,8 @@ type Props = Partial<PartesDoDono> & {
   podeGerenciarMetas: boolean;
   podeVerCaixa?: boolean;
   modulos?: ModuloNaJana[];
+  /** Ajustes › Plano: respostas da Jana na empresa neste mês (UC-JUNICA-49). */
+  usoDaIa?: UsoDaIa;
   /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
   iaFora?: IaFora | null;
   ehDono: boolean;
@@ -106,6 +110,8 @@ export default function TelaUnica(daTela: Props) {
   const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
   const minhas = abasPor[conversa.id] ?? SEM_ABAS;
   const ficha = ativaDe(minhas);
+  // UC-JUNICA-34: rascunho da Jana sem salvar num registro aberto ao lado pergunta antes de sair da conversa.
+  useRascunhoAoSair(minhas.abas, conversa.id, Boolean(props.telasAoLadoNaConversa));
   const mudarAbas = (f: (e: AbasDaConversa) => AbasDaConversa) =>
     setAbasPor((m) => ({ ...m, [conversa.id]: f(m[conversa.id] ?? SEM_ABAS) }));
   // Teclado (UC-JUNICA-24): abrir leva o foco ao painel; fechar devolve a quem abriu.
@@ -254,6 +260,7 @@ export default function TelaUnica(daTela: Props) {
       podeGerenciarMetas={props.podeGerenciarMetas}
       podeVerCaixa={props.podeVerCaixa}
       modulos={props.modulos}
+      usoDaIa={props.usoDaIa}
       onAbrir={abrir}
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}

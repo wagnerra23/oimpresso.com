@@ -105,6 +105,10 @@ Route::group(
             ->middleware('throttle:30,1')->name('jana.unica.assuntos.criar');
         Route::delete('/unica/assuntos/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'apagarAssunto'])
             ->whereNumber('id')->name('jana.unica.assuntos.apagar');
+        // UC-JUNICA-34: dos registros abertos ao lado, os que têm rascunho da Jana sem salvar (pergunta antes de sair).
+        Route::post('/unica/rascunhos/abertos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'rascunhosAbertos'])
+            ->middleware('throttle:60,1')
+            ->name('jana.unica.rascunhos.abertos');
         // Procurar conversas: título e mensagens, só as da própria pessoa (UC-JUNICA-21).
         Route::get('/unica/conversas/busca', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'buscarConversas'])
             ->middleware('throttle:60,1')

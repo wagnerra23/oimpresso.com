@@ -7,7 +7,7 @@ vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Link: ({ href, children }: { href: string; children?: React.ReactNode }) => <a href={href}>{children}</a>,
   usePage: () => ({ url: '/ia/unica', props: { errors: {} } }),
-  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), delete: vi.fn(), on: vi.fn(() => () => undefined) },
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
@@ -880,7 +880,8 @@ describe('tela única da Jana', () => {
         // Duas abertas; a última vista era o cliente.
         tocar('Voltar à tela. Abertas: 2');
         expect(await screen.findByRole('complementary', { name: 'Ficha de cliente 5' })).toBeTruthy();
-        expect(f).toHaveBeenCalledTimes(3);
+        // Três fichas; a pergunta dos rascunhos abertos (UC-JUNICA-34) é outra rota.
+        expect(f.mock.calls.filter(([u]) => String(u).startsWith('/ia/unica/ficha/'))).toHaveLength(3);
         // Com a tela à vista, o botão some (ela já está aberta).
         expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
       });
