@@ -30,7 +30,7 @@ use Modules\PaymentGateway\Services\Webhook\CobrancaWebhookResolver;
  *               (Asaas changelog fev/2026 — token estático, não HMAC)
  *   - inter   → HMAC-SHA256 raw body via header `x-inter-signature`
  *               (espelha InterPixWebhookController canon US-FIN-032)
- *   - c6      → HMAC-SHA256 GitHub-style via header `X-Hub-Signature-256`
+ *   - c6      → aviso sem assinatura (doc oficial): `client_id` do aviso + `?token=` da URL; só gatilho
  *               formato "sha256=<hex>"
  *   - bcb_pix → mTLS cert fingerprint via SSL_CLIENT_CERT server var
  *               ≡ config_json.psp_cert_fingerprint (Open Finance v2.1.0+)
@@ -163,11 +163,28 @@ class WebhookProcessor
         return match ($gatewayKey) {
             'asaas'      => $this->validateAsaas($request, $config),
             'inter'      => $this->validateInterHmac($request, $config),
-            'c6'         => $this->validateC6Hmac($request, $config),
+            'c6'         => $this->validateC6Aviso($request, $config),
             'bcb_pix'    => $this->validateBcbPixMtls($request, $config),
             'sicoob_api' => $this->validateSicoobApiHmac($request, $config),
+            'cora'       => $this->validateCoraToken($request, $config),
             default      => false, // gateway desconhecido → fail-secure
         };
+    }
+
+    /**
+     * Cora — o aviso não é assinado nem tem corpo (só headers). A única prova de origem é o token
+     * aleatório que vai na URL cadastrada (`?token=`, gravado pelo comando de cadastro). Sem token
+     * na credencial, nenhum aviso é aceito.
+     */
+    private function validateCoraToken(Request $request, array $config): bool
+    {
+        $esperado = (string) ($config['webhook_token'] ?? '');
+        $recebido = (string) $request->query('token', '');
+        if ($esperado === '' || $recebido === '') {
+            return false;
+        }
+
+        return hash_equals($esperado, $recebido);
     }
 
     /**
@@ -207,22 +224,29 @@ class WebhookProcessor
     }
 
     /**
-     * C6 — GitHub-style `X-Hub-Signature-256: sha256=<hex>` HMAC-SHA256
-     * raw body (mesmo formato Pagar.me canon Onda 4e).
+     * C6 — o aviso NÃO é assinado. A doc oficial (webhook-api v1.0.12, "Segurança e autenticação
+     * das notificações") diz que ele não traz assinatura, cabeçalho de autenticação nem segredo, e
+     * que deve ser tratado só como gatilho. O valor e a situação nunca vêm daqui: o
+     * ConferirCobrancaDoAvisoJob pergunta ao banco.
+     *
+     * O que se confere: (1) o `client_id` do aviso é o da credencial, e o C6 só notifica o
+     * client_id que gerou o boleto; (2) quando a credencial tem `webhook_token` (gerado pelo
+     * `paymentgateway:c6:register-webhook`), o `?token=` da URL cadastrada no C6 bate.
      */
-    private function validateC6Hmac(Request $request, array $config): bool
+    private function validateC6Aviso(Request $request, array $config): bool
     {
-        $secret = (string) ($config['webhook_secret'] ?? '');
-        if ($secret === '') {
+        $clientId = (string) ($config['client_id'] ?? '');
+        $recebido = (string) $request->input('client_id', '');
+        if ($clientId === '' || $recebido === '' || ! hash_equals($clientId, $recebido)) {
             return false;
         }
-        $providedHeader = (string) $request->header('X-Hub-Signature-256', '');
-        if ($providedHeader === '' || ! str_starts_with($providedHeader, 'sha256=')) {
-            return false;
+
+        $token = (string) ($config['webhook_token'] ?? '');
+        if ($token === '') {
+            return true;
         }
-        $providedHex = substr($providedHeader, 7);
-        $expected = hash_hmac('sha256', $request->getContent(), $secret);
-        return hash_equals($expected, $providedHex);
+
+        return hash_equals($token, (string) $request->query('token', ''));
     }
 
     /**

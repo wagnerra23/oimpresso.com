@@ -186,6 +186,8 @@ Modules/Forja/Tests/Feature/Motor/Fontes/OndaDProducaoFiscalPontoFontesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
 # A Jana fala primeiro: push no app do dono (D17) e a rota do aparelho do app.
 Modules/Forja/Tests/Feature/Motor/MotorAvisoAppTest.php
+# App das lojas: cartões do motor e decisão pela API do app (só o dono; mesma DecisaoDoDono).
+Modules/Forja/Tests/Feature/Motor/MotorAppApiTest.php
 # US-FORJA-014: avisos do motor no WhatsApp do dono (resumo, check-in, resposta)
 Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php
 # Código curto do cartão no WhatsApp do dono: aprovar, desfazer, cobrança só pelo link, resumo, pergunta, bloqueio (UC-MOTOR-378 a 389).
