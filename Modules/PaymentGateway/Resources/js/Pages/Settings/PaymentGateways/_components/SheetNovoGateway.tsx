@@ -190,15 +190,15 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
                 {Object.values(DRIVERS).map(opt => (
                   <button key={opt.key} onClick={() => setDriver(opt.key)} className={cn(
                     'w-full text-left rounded-md border p-3 transition flex items-start gap-3',
-                    driver === opt.key ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
+                    driver === opt.key ? 'border-[var(--text)] ring-2 ring-[var(--text)]/10 bg-stone-50' : 'border-stone-200 hover:border-[var(--text-mute)] hover:bg-stone-50',
                     opt.deprecated && 'opacity-70',
                   )}>
                     <span className={cn('w-9 h-9 rounded-md grid place-items-center text-white text-[13px] font-bold shrink-0', opt.dot)}>{opt.sigla}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <div className="text-[13px] font-semibold">{opt.nome}</div>
-                        {opt.deprecated && <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">deprecated</span>}
-                        {opt.key === 'bcb_pix' && <span className="text-[9px] uppercase tracking-widest font-bold text-violet-700">novo</span>}
+                        {opt.deprecated && <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded bg-[var(--warn-soft)] text-[var(--warn)]">deprecated</span>}
+                        {opt.key === 'bcb_pix' && <span className="text-[9px] uppercase tracking-widest font-bold text-[var(--accent)]">novo</span>}
                       </div>
 
                       <div className="flex flex-wrap gap-1 mt-1.5">
@@ -249,7 +249,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
                   href="/financeiro/contas-bancarias"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full text-left rounded-md border border-dashed border-stone-300 p-3 transition flex items-start gap-3 hover:border-stone-500 hover:bg-stone-50"
+                  className="w-full text-left rounded-md border border-dashed border-stone-300 p-3 transition flex items-start gap-3 hover:border-[var(--text-mute)] hover:bg-stone-50"
                 >
                   <span className="w-9 h-9 rounded-md grid place-items-center text-stone-700 text-[12px] font-bold shrink-0 bg-stone-100 border border-stone-300">BC</span>
                   <div className="flex-1 min-w-0">
@@ -299,12 +299,12 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
                   href={d.credentialSource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded p-2.5 text-[11px] text-sky-900 hover:bg-sky-100 hover:border-sky-300 transition mb-3"
+                  className="flex items-start gap-2 bg-[var(--stage-blue)]/10 border border-[var(--stage-blue)]/30 rounded p-2.5 text-[11px] text-[var(--stage-blue)] hover:bg-[var(--stage-blue)]/15 hover:border-[var(--stage-blue)]/50 transition mb-3"
                 >
                   <ExternalLink className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <div className="flex-1">
                     <div className="font-medium">Onde gerar a credencial</div>
-                    <div className="text-sky-700">{d.credentialSource.label}</div>
+                    <div className="text-[var(--stage-blue)]">{d.credentialSource.label}</div>
                   </div>
                 </a>
               )}
@@ -598,10 +598,10 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initia
                   <div className={cn(
                     'border rounded p-2.5 text-[10.5px]',
                     nfeCertificadoAtivo.vencido
-                      ? 'bg-rose-50 border-rose-200 text-rose-900'
+                      ? 'bg-[var(--neg-soft)] border-[var(--neg)]/30 text-[var(--neg)]'
                       : nfeCertificadoAtivo.proximoVencer
-                        ? 'bg-amber-50 border-amber-200 text-amber-900'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-900',
+                        ? 'bg-[var(--warn-soft)] border-[var(--warn)]/30 text-[var(--warn)]'
+                        : 'bg-[var(--pos-soft)] border-[var(--pos)]/30 text-[var(--pos)]',
                   )}>
                     <div className="font-semibold mb-0.5">
                       {nfeCertificadoAtivo.vencido
