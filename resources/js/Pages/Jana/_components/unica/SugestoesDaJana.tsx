@@ -30,7 +30,7 @@ function Sugestao({ s, onPedir }: { s: SugestaoDaJana; onPedir?: (texto: string)
       ) : (
         <Inline gap={2}>
           {onPedir && (
-            <Button size="sm" onClick={() => { onPedir(s.pedido); setPedi(true); }} aria-label={`Pode fazer: ${s.titulo}`}>
+            <Button size="sm" variant="outline" onClick={() => { onPedir(s.pedido); setPedi(true); }} aria-label={`Pode fazer: ${s.titulo}`}>
               Pode fazer
             </Button>
           )}
