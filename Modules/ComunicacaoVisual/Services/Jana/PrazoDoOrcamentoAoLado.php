@@ -13,12 +13,16 @@ use Modules\ComunicacaoVisual\Http\Controllers\OrcamentoController;
 use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
 
 /**
- * A Jana propõe o prazo de entrega de um orçamento já gravado, e a pessoa salva na calculadora ao lado da
- * conversa (`/comunicacao-visual?orcamento={id}`) · UC-JUNICA-34/35.
+ * A Jana propõe o prazo de entrega e o desconto de um orçamento já gravado, e a pessoa salva na calculadora ao
+ * lado da conversa (`/comunicacao-visual?orcamento={id}`) · UC-JUNICA-34/35/36.
  *
  * Mesma regra do Salvar da calculadora (`OrcamentoController::update`): quem cria orçamento, pacote da
  * empresa ativo, orçamento ainda editável (`EDITAVEIS`) e sem OS; prazo a partir de hoje (o Salvar manda
  * `data_emissao` = hoje e o prazo não pode ser antes dela). O prazo não muda o valor.
+ *
+ * O desconto é a entrada da calculadora, em reais (o campo "Desconto (R$)"). A Jana só propõe o número; o total
+ * sai do `OrcamentoCalculator` na tela e o Salvar grava o total que a tela mostrou (UC-JUNICA-36). Não passa do
+ * valor do orçamento sem desconto, para o total não ficar negativo, e não tem Desfazer depois de salvo.
  * Não grava nada: devolve a proposta. Tier 0 (ADR 0093): `business_id` explícito em toda consulta.
  */
 final class PrazoDoOrcamentoAoLado implements PreencheAoLado
@@ -32,7 +36,7 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
 
     public function campos(): string
     {
-        return 'prazo: data de entrega prometida ao cliente, AAAA-MM-DD';
+        return 'prazo: data de entrega prometida ao cliente, AAAA-MM-DD; desconto: valor em reais, como 50 ou 50,00 (não é porcentagem)';
     }
 
     /** "ORC-2026-00012" exato, ou só o número ("12", "orçamento 12"): vale se houver um orçamento só com ele. */
@@ -66,7 +70,7 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
             ->where('business_id', $businessId)
             ->where('id', $id)
             ->whereNull('deleted_at')
-            ->first(['numero', 'status', 'data_prazo']);
+            ->first(['numero', 'status', 'data_prazo', 'desconto', 'total']);
         if ($o === null) {
             return $naoAchei;
         }
@@ -75,47 +79,113 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
             return ['ok' => false, 'erro' => "O orçamento {$o->numero} está {$o->status} e não pode mais ser alterado."];
         }
 
-        $para = self::data($pedido['prazo'] ?? null);
-        if ($para === null) {
-            return ['ok' => false, 'erro' => 'Diga a data de entrega, com dia, mês e ano.'];
+        $campos = [];
+        if (array_key_exists('prazo', $pedido)) {
+            $para = self::data($pedido['prazo']);
+            if ($para === null) {
+                return ['ok' => false, 'erro' => 'Diga a data de entrega, com dia, mês e ano.'];
+            }
+            if ($para->lt(Carbon::today())) {
+                return ['ok' => false, 'erro' => 'O prazo de entrega não pode ser antes de hoje.'];
+            }
+            $de = $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null;
+            $campos[] = [
+                'campo' => 'prazo',
+                'rotulo' => 'Prazo de entrega',
+                'de' => $de,
+                'para' => $para->toDateString(),
+                'de_rotulo' => $de ? Carbon::parse($de)->format('d/m/Y') : 'sem prazo',
+                'para_rotulo' => $para->format('d/m/Y'),
+            ];
         }
-        if ($para->lt(Carbon::today())) {
-            return ['ok' => false, 'erro' => 'O prazo de entrega não pode ser antes de hoje.'];
+        if (array_key_exists('desconto', $pedido)) {
+            $para = self::reais($pedido['desconto']);
+            if ($para === null) {
+                return ['ok' => false, 'erro' => 'Diga o desconto em reais, como 50 ou 50,00. A calculadora não guarda desconto em porcentagem.'];
+            }
+            $de = round((float) $o->desconto, 2);
+            // Sem desconto, o orçamento vale o total gravado mais o desconto que já tinha.
+            $semDesconto = round((float) $o->total + $de, 2);
+            if ($para > $semDesconto) {
+                return ['ok' => false, 'erro' => 'O desconto não pode passar do valor do orçamento sem desconto, '.self::rotuloReais($semDesconto).'.'];
+            }
+            $campos[] = [
+                'campo' => 'desconto',
+                'rotulo' => 'Desconto',
+                'de' => number_format($de, 2, '.', ''),
+                'para' => number_format($para, 2, '.', ''),
+                'de_rotulo' => self::rotuloReais($de),
+                'para_rotulo' => self::rotuloReais($para),
+                'sem_volta' => 'Depois de salvo, o desconto não volta pelo Desfazer: para voltar, mude o desconto de novo no orçamento.',
+            ];
         }
-        $de = $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null;
 
-        return ['ok' => true, 'campos' => [[
-            'campo' => 'prazo',
-            'rotulo' => 'Prazo de entrega',
-            'de' => $de,
-            'para' => $para->toDateString(),
-            'de_rotulo' => $de ? Carbon::parse($de)->format('d/m/Y') : 'sem prazo',
-            'para_rotulo' => $para->format('d/m/Y'),
-        ]]];
+        return $campos === []
+            ? ['ok' => false, 'erro' => 'Neste orçamento a Jana preenche o prazo de entrega e o desconto.']
+            : ['ok' => true, 'campos' => $campos];
     }
 
     /**
      * O rascunho aberto desta pessoa para este orçamento, no formato da calculadora: `{id, motivo, de, para,
-     * para_rotulo, vencido}`. `vencido` quando o prazo gravado já não é o `de` que a Jana viu. Null sem rascunho.
+     * para_rotulo, desconto, vencido}`. `de`/`para` são o prazo (null quando a Jana só preencheu o desconto);
+     * `desconto` é `{de, para}` em reais, ou null. `vencido` quando o prazo ou o desconto gravado já não é o `de`
+     * que a Jana viu: aí nada é trocado na tela. Null sem rascunho.
      *
-     * @return array{id: int, motivo: string|null, de: string|null, para: string, para_rotulo: string, vencido: bool}|null
+     * @return array{id: int, motivo: string|null, de: string|null, para: string|null, para_rotulo: string|null, desconto: array{de: float, para: float}|null, vencido: bool}|null
      */
-    public static function paraTela(int $businessId, int $userId, int $orcamentoId, ?string $prazoGravado): ?array
+    public static function paraTela(int $businessId, int $userId, int $orcamentoId, ?string $prazoGravado, float $descontoGravado = 0.0): ?array
     {
         $r = app(RascunhosAoLado::class)->aberto($businessId, $userId, self::TIPO, $orcamentoId);
-        $campo = $r === null ? null : collect($r['campos'])->firstWhere('campo', 'prazo');
-        if ($campo === null || ! is_string($campo['para'] ?? null)) {
+        $campos = collect($r['campos'] ?? []);
+        $prazo = $campos->firstWhere('campo', 'prazo');
+        $prazo = is_string($prazo['para'] ?? null) ? $prazo : null;
+        $desconto = $campos->firstWhere('campo', 'desconto');
+        $desconto = is_numeric($desconto['para'] ?? null) && is_numeric($desconto['de'] ?? null) ? $desconto : null;
+        if ($r === null || ($prazo === null && $desconto === null)) {
             return null;
         }
+        $vencido = ($prazo !== null && ($prazo['de'] ?? null) !== $prazoGravado)
+            || ($desconto !== null && abs(round((float) $desconto['de'], 2) - round($descontoGravado, 2)) >= 0.005);
 
         return [
             'id' => (int) $r['id'],
             'motivo' => $r['motivo'],
-            'de' => $campo['de'] ?? null,
-            'para' => $campo['para'],
-            'para_rotulo' => (string) ($campo['para_rotulo'] ?? $campo['para']),
-            'vencido' => ($campo['de'] ?? null) !== $prazoGravado,
+            'de' => $prazo['de'] ?? null,
+            'para' => $prazo['para'] ?? null,
+            'para_rotulo' => $prazo === null ? null : (string) ($prazo['para_rotulo'] ?? $prazo['para']),
+            'desconto' => $desconto === null ? null : ['de' => round((float) $desconto['de'], 2), 'para' => round((float) $desconto['para'], 2)],
+            'vencido' => $vencido,
         ];
+    }
+
+    /**
+     * Reais como a pessoa fala: "50", "50,5", "50,00", "R$ 1.250,50", "1250.50". Ponto seguido de três dígitos é
+     * milhar (o separador de milhar tem sempre três); com vírgula e ponto juntos, o último é o dos centavos.
+     * Vírgula seguida de três dígitos sem centavos ("1,250") é ambíguo: null, e a Jana pergunta.
+     * Porcentagem, negativo, mais de dois centavos ou texto: null.
+     */
+    private static function reais(mixed $valor): ?float
+    {
+        if (! is_string($valor) && ! is_int($valor) && ! is_float($valor)) {
+            return null;
+        }
+        $t = preg_replace('/^r\$\s*/iu', '', trim((string) $valor)) ?? '';
+        if (preg_match('/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/', $t) === 1) {
+            $t = str_replace(['.', ','], ['', '.'], $t);
+        } elseif (preg_match('/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/', $t) === 1) {
+            $t = str_replace(',', '', $t);
+        } elseif (preg_match('/^\d+(?:[.,]\d{1,2})?$/', $t) === 1) {
+            $t = str_replace(',', '.', $t);
+        } else {
+            return null;
+        }
+
+        return round((float) $t, 2);
+    }
+
+    private static function rotuloReais(float $v): string
+    {
+        return 'R$ '.number_format($v, 2, ',', '.');
     }
 
     /** AAAA-MM-DD ou DD/MM/AAAA, só data que existe no calendário. */
