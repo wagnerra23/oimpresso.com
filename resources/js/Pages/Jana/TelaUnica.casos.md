@@ -537,6 +537,23 @@ sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
 **Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
 alertas não sustenta.
 
+## UC-JUNICA-49 — Ajustes mostra o plano da Jana, o uso do mês e a franquia do Pro
+Status: 🧪 (`tests/js/jana-tela-unica-plano.test.tsx`, `TelaUnicaTest` e `TrabalhosLongosDoMesTest`, os `UC-JUNICA-49 …`)
+
+**Aceite:** Em Ajustes, a seção **Plano** diz "Jana no seu plano" ou "Jana Pro", conforme o pacote da empresa
+(`jana_pro_module`, marcado no Superadmin), e mostra quantas respostas a Jana deu na empresa neste mês, contando as
+dela nas conversas da empresa da sessão (fala da pessoa, mês passado e outra empresa ficam fora). Com o Pro, o uso
+aparece contra a franquia, com barra: respostas ("N de 1.000") e trabalhos longos pedidos ao gerente da Forja no mês
+("N de 100", em qualquer estado, só da empresa, pelo contrato `TrabalhosLongosDoMes`); os números da franquia vêm de
+`jana.pro_franquia` no servidor (decisão [W] 2026-12-15, confirmada em 2026-12-16). Sem o Pro, lista o que fica no
+Pro e oferece "Conhecer o Jana Pro", que abre ali mesmo a tabela "No seu plano × Jana Pro" (com "Trabalhos longos
+(100 por mês)"), "Por mês: Do seu pacote", "Para: a empresa toda" e "Respostas da IA: 1.000"; "Agora não" volta. Com o
+Pro, não oferece o Pro de novo. Sem "Testar 14 dias grátis" por enquanto ([W] 2026-12-16: "teste grátis não no
+início").
+
+**Regressão que defende:** franquia escrita à mão na tela divergir da do servidor, oferecer teste grátis que não
+existe, ou contar no uso da empresa respostas ou trabalhos longos de outra empresa.
+
 ## UC-JUNICA-53 — A pausa dita na própria conversa
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
 
