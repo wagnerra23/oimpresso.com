@@ -271,15 +271,6 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
             </ul>
           </Recolhido>
         )}
-        {adiadas.length > 0 && (
-          <Recolhido titulo={`Você deixou para depois (${adiadas.length})`}>
-            <ul className="divide-y divide-border" aria-label="Você deixou para depois">
-              {adiadas.map((c) => (
-                <Adiada key={c.id} c={c} />
-              ))}
-            </ul>
-          </Recolhido>
-        )}
         {decididas.length > 0 && (
           <Recolhido titulo={`Você já decidiu (${decididas.length})`}>
             <ul className="divide-y divide-border">
@@ -312,6 +303,16 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
           <Recolhido titulo="Resultados da semana e do mês">
             <ResultadoDaSemana semana={dono.semana} />
             <RelatorioMensal relatorio={dono.relatorio} />
+          </Recolhido>
+        )}
+        {/* Como no protótipo: o que ficou para depois vem por último. */}
+        {adiadas.length > 0 && (
+          <Recolhido titulo={`Você deixou para depois (${adiadas.length})`}>
+            <ul className="divide-y divide-border" aria-label="Você deixou para depois">
+              {adiadas.map((c) => (
+                <Adiada key={c.id} c={c} />
+              ))}
+            </ul>
           </Recolhido>
         )}
       </div>
