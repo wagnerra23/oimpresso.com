@@ -80,3 +80,12 @@ it('UC-JUNICA-54 · [T0] "Novo" até abrir, só para o que terminou nos últimos
         ->and($recente->fresh()->dados['relatorio']['frase'])->toBe('Resultado de Recente.')
         ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.aberto')?->uri())->toBe('forja/motor/artefatos/{trabalho}/aberto');
 });
+
+it('UC-JUNICA-54 · Artefatos fica atrás da própria chave, por empresa', function () {
+    config(['feature-flags.forced_on' => '']);
+    expect(ArtefatosDoDono::ligada(1))->toBeFalse();
+
+    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE]);
+    expect(ArtefatosDoDono::ligada(1))->toBeTrue()
+        ->and(ArtefatosDoDono::ligada(0))->toBeFalse();
+});

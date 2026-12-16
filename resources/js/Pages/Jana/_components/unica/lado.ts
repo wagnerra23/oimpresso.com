@@ -29,13 +29,14 @@ export const GUARDA = {
 
 // Link para um cartão (?cartao=ID) abre Tarefas. Senão vale a última escolha; sem escolha, só a
 // conversa: a decisão chega nela, como no protótipo.
-export function ladoInicial(ehDono: boolean): Lado | null {
+export function ladoInicial(ehDono: boolean, comArtefatos = ehDono): Lado | null {
   if (typeof window === 'undefined') return null;
   if (ehDono && new URLSearchParams(window.location.search).has('cartao')) return 'tarefas';
   if (window.innerWidth <= 1180) return null;
   const guardado = GUARDA.getItem(CHAVE_LADO);
   if (guardado === '') return null;
-  if (guardado && LADOS.includes(guardado) && ((guardado !== 'tarefas' && guardado !== 'artefatos') || ehDono)) return guardado as Lado;
+  if (guardado === 'artefatos') return comArtefatos ? 'artefatos' : null;
+  if (guardado && LADOS.includes(guardado) && (guardado !== 'tarefas' || ehDono)) return guardado as Lado;
   return null;
 }
 

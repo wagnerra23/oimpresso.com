@@ -964,19 +964,19 @@ describe('UC-JUNICA-54: Artefatos', () => {
   ];
 
   it('UC-JUNICA-54: na barra entre Tarefas e Ajustes, com quantos são novos; quem não é dono não vê', () => {
-    montar({ ...dono, artefatos });
+    montar({ ...dono, artefatosLigados: true, artefatos });
     const grupo = screen.getByRole('group', { name: 'Abrir ao lado' });
     const nomes = Array.from(grupo.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'));
     expect(nomes).toEqual(['Tarefas, 3 para decidir', 'Artefatos, 2 novos', 'Ajustes']);
     cleanup();
     window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
-    montar({ ehDono: false, artefatos });
+    montar({ ehDono: false, artefatosLigados: true, artefatos });
     expect(screen.queryByRole('button', { name: /^Artefatos/ })).toBeNull();
     expect(screen.queryByRole('complementary')).toBeNull();
   });
 
   it('UC-JUNICA-54: lista o mais novo primeiro com "Novo"; abrir mostra o resultado e tira o "Novo" no servidor', () => {
-    montar({ ...dono, artefatos });
+    montar({ ...dono, artefatosLigados: true, artefatos });
     fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 2 novos' }));
     const lista = screen.getByRole('list', { name: 'Artefatos' });
     const itens = Array.from(lista.querySelectorAll('li')).map((li) => li.textContent);
@@ -996,13 +996,20 @@ describe('UC-JUNICA-54: Artefatos', () => {
     expect(router.post).not.toHaveBeenCalled();
   });
 
+  it('UC-JUNICA-54: com a chave desligada, o dono não vê Artefatos, nem guardado da visita anterior', () => {
+    window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
+    montar({ ...dono, artefatosLigados: false, artefatos });
+    expect(screen.queryByRole('button', { name: /^Artefatos/ })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
   it('UC-JUNICA-54: sem nada pronto, diz onde vai aparecer; sem tabela, sem planilha', () => {
-    montar({ ...dono, artefatos: [] });
+    montar({ ...dono, artefatosLigados: true, artefatos: [] });
     fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
     expect(screen.getByText(/Ainda não tem nada pronto/)).toBeTruthy();
     cleanup();
     window.localStorage.clear(); // senão Artefatos já abre, guardado da visita anterior
-    montar({ ...dono, artefatos: [artefatos[1]] });
+    montar({ ...dono, artefatosLigados: true, artefatos: [artefatos[1]] });
     fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 1 novo' }));
     fireEvent.click(screen.getByRole('button', { name: /Clientes parados/ }));
     expect(screen.queryByRole('button', { name: 'Baixar planilha' })).toBeNull();

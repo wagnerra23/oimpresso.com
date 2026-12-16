@@ -501,6 +501,7 @@ class MotorController extends Controller
     public function artefatoAberto(Request $request, int $trabalho, \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono $artefatos): RedirectResponse
     {
         $businessId = $this->empresaDoDono($request);
+        abort_unless(\Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId), 404);
         abort_unless($artefatos->marcarAberto($businessId, $trabalho, \Carbon\CarbonImmutable::now()), 404);
 
         return back();

@@ -42,8 +42,11 @@ final class TelaDoDonoDoMotor implements TelaDoDono
     public function dados(Request $request): array
     {
         $dados = $this->motor->dadosDaTela($request);
-        // Só a tela única mostra os artefatos (UC-JUNICA-54).
-        $dados['artefatos'] = app(ArtefatosDoDono::class)->lista((int) $request->session()->get('user.business_id'), CarbonImmutable::now());
+        // Só a tela única mostra os artefatos (UC-JUNICA-54), e só com a chave deles ligada.
+        $businessId = (int) $request->session()->get('user.business_id');
+        if (ArtefatosDoDono::ligada($businessId)) {
+            $dados['artefatos'] = app(ArtefatosDoDono::class)->lista($businessId, CarbonImmutable::now());
+        }
 
         return array_intersect_key($dados, array_flip(self::PARTES));
     }

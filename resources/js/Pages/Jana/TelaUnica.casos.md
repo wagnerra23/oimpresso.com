@@ -482,7 +482,8 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tes
 ("Artefatos, 2 novos") e abre ao lado como os outros. A lista traz o resultado de cada tarefa longa feita, da
 empresa da sessão, o mais novo primeiro, com "Novo" até abrir; só acende como novo o que terminou nos últimos
 14 dias. Abrir mostra a frase e as tabelas, com **Baixar planilha** quando há tabela, e tira o "Novo" no servidor.
-Quem não é dono não vê o botão, nem com a escolha guardada no navegador. Ainda não há Corrigir, Pedir uma mudança
+Quem não é dono não vê o botão, nem com a escolha guardada no navegador. Fica atrás da chave
+`useJanaArtefatos`, por empresa: desligada, nem o dono vê o botão e a rota de abrir responde 404. Ainda não há Corrigir, Pedir uma mudança
 nem versões: entram nas próximas partes. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
 (`prontos()`, `doc()`, `arq()`) e charter, seção "Etapa 6".
 

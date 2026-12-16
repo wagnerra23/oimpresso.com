@@ -60,6 +60,8 @@ type Props = Partial<PartesDoDono> & {
   ehDono: boolean;
   /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`, UC-JUNICA-29). */
   telasAoLadoNaConversa?: boolean;
+  /** Artefatos ligado para a empresa (chave `useJanaArtefatos`, UC-JUNICA-54); só conta para o dono. */
+  artefatosLigados?: boolean;
 };
 
 /** Atalho de cada botão do lado (UC-JUNICA-27); quem não tem atalho fica sem. */
@@ -92,7 +94,8 @@ export default function TelaUnica(daTela: Props) {
   const trabalhos = useTrabalhosVivos(daTela.trabalhos);
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
-  const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono));
+  const comArtefatos = ehDono && !!props.artefatosLigados;
+  const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
   const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
   const minhas = abasPor[conversa.id] ?? SEM_ABAS;
@@ -254,7 +257,7 @@ export default function TelaUnica(daTela: Props) {
     />
   );
   // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).
-  const botoes = BOTOES.filter((b) => ehDono || (b.lado !== 'tarefas' && b.lado !== 'artefatos'));
+  const botoes = BOTOES.filter((b) => (b.lado === 'artefatos' ? comArtefatos : ehDono || b.lado !== 'tarefas'));
   const novos = artefatosNovos(props);
   const contagem = (l: Lado) => (l === 'tarefas' ? esperando : l === 'artefatos' ? novos : 0);
   const nome = (l: Lado, rotulo: string) => {

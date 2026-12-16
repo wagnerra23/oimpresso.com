@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Gerente;
 
+use App\Services\FeatureFlagService;
 use Carbon\CarbonImmutable;
 use Modules\Forja\Entities\Motor\Trabalho;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
@@ -21,11 +22,20 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
  */
 final class ArtefatosDoDono
 {
+    /** Chave por empresa no GrowthBook (charter, etapa 6: cada parte atrás da própria chave). */
+    public const CHAVE = 'useJanaArtefatos';
+
     /** Por quantos dias um artefato não aberto ainda conta como novo. */
     public const DIAS_DE_NOVO = 14;
 
     /** Quantos artefatos a lista traz. */
     public const LIMITE = 50;
+
+    /** Ligada para a empresa. Desligada, a tela única não mostra Artefatos e a rota não marca nada. */
+    public static function ligada(int $businessId): bool
+    {
+        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+    }
 
     /**
      * @return list<array{id: int, titulo: string, terminado_em: string|null, novo: bool, relatorio: array<string, mixed>}>
