@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 7 |
 | Telas com `casos.md` | 7 |
-| UC declarados | 182 |
-| UC com teste que os cita | 182 |
+| UC declarados | 183 |
+| UC com teste que os cita | 183 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -231,6 +231,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-JUNICA-32 | Ordem | 🧪 aguarda veredito da lane |
 | UC-JUNICA-34 | Ordem | 🧪 aguarda veredito da lane |
 | UC-JUNICA-37 | Ordem | 🧪 aguarda veredito da lane |
+| UC-JUNICA-38 | Ordem | 🧪 aguarda veredito da lane |
 | UC-MOTOR-300 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-308 | Index | 🧪 aguarda veredito da lane |
 | UC-PCV-25 | Agenda | 🧪 aguarda veredito da lane |

@@ -71,7 +71,7 @@ export interface ApontamentoOs {
 /** Mudança que a Jana preencheu pela conversa e espera a pessoa salvar (UC-JUNICA-34 · UC-CVOSF-09). */
 export interface RascunhoJana {
   id: number;
-  campos: { campo: string; rotulo: string; de: string; para: string; de_rotulo: string; para_rotulo: string }[];
+  campos: { campo: string; rotulo: string; de: string; para: string; de_rotulo: string; para_rotulo: string; sem_volta?: string }[];
   motivo: string | null;
   vencido: boolean;
 }
@@ -455,6 +455,15 @@ function RascunhoDaJana({
             ))}
           </ul>
           {rascunho.motivo && <p className="text-sm text-muted-foreground">{rascunho.motivo}</p>}
+          {/* Dito antes do Salvar (UC-JUNICA-38): o que a tela não sabe desfazer depois de salvo. */}
+          {!rascunho.vencido &&
+            rascunho.campos
+              .filter((c) => c.sem_volta)
+              .map((c) => (
+                <p key={`sem-volta-${c.campo}`} className="text-sm" data-contract="rascunho-sem-volta">
+                  {c.sem_volta}
+                </p>
+              ))}
           {rascunho.vencido && (
             <p className="text-sm">
               Agora a OS está em <strong>{etapaAgora}</strong>. Nada foi gravado. Descarte e peça de novo na conversa,

@@ -202,6 +202,19 @@ it('UC-JUNICA-37 · o Salvar só vale com o rascunho aberto da própria pessoa e
         ->toBe(['aberto', 'aberto']);
 });
 
+it('UC-JUNICA-38 · a OS só avança etapa: a Jana e a ficha dizem antes do Salvar que não tem volta', function () {
+    $r = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
+    $frase = 'Depois de salvar, a OS não volta para Produção: a tela só avança etapa.';
+
+    expect($r['sem_volta'])->toBe([$frase])
+        ->and(cvrFicha($this, $this->operador, $this->os)['rascunho']['campos'][0]['sem_volta'])->toBe($frase);
+
+    // A frase é verdade: depois de salvo, a própria tela recusa voltar para a etapa de antes.
+    cvrAvancar($this, $this->operador, $this->os, ['etapa' => 'finalizando', 'rascunho' => $r['rascunho']]);
+    expect(cvrAvancar($this, $this->operador, $this->os, ['etapa' => 'producao'])->getStatusCode())->toBe(422)
+        ->and(cvrEtapa($this->os))->toBe('finalizando');
+});
+
 it('UC-JUNICA-35 [T0] · só preenche o que a pessoa pode mudar, na própria empresa e pela regra da tela', function () {
     $semPermissao = (new PreencherAoLadoTool($this->biz->id, $this->soVer->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
     $daOutra = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numeroLa, ['etapa' => 'finalizando'], null);

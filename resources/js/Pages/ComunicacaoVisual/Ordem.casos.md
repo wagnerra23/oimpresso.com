@@ -99,6 +99,7 @@ Status: ⬜
 com o id do rascunho; o servidor confere de novo permissão e etapa. **Descartar** fecha o rascunho e a OS fica como
 estava. Se a OS mudou depois que a Jana preencheu, o aviso diz isso, mostra a etapa de agora e só oferece
 Descartar; se um colega salvou com a ficha já aberta, o Salvar volta "mudou" e a ficha recarrega (UC-JUNICA-37).
+Acima do Salvar, o aviso diz que a OS não volta de etapa depois de salva (UC-JUNICA-38).
 
 Status: 🧪 (`tests/js/cv-ordem-rascunho-jana.test.tsx` e `OsRascunhoDaJanaTest`)
 
@@ -112,3 +113,4 @@ Status: 🧪 (`tests/js/cv-ordem-rascunho-jana.test.tsx` e `OsRascunhoDaJanaTest
 - 2026-12-15 · [CC] UC-CVOSF-08: a ficha ao lado da conversa da Jana, medida a 576px (etapa 3 do RUNBOOK-tela-unica §8).
 - 2026-12-15 · [CC] UC-CVOSF-09: o rascunho da Jana aparece na ficha com Salvar e Descartar.
 - 2026-12-15 · [CC] UC-CVOSF-09: o Salvar sobre OS que um colega mudou não grava e mostra a etapa de agora (UC-JUNICA-37).
+- 2026-12-15 · [CC] UC-CVOSF-09: o aviso diz antes do Salvar que a etapa não tem volta (UC-JUNICA-38).

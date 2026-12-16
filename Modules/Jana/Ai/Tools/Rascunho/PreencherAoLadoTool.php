@@ -98,7 +98,10 @@ class PreencherAoLadoTool implements Tool, DeclaraPermissao
             'rascunho' => $rascunho,
             'mudancas' => array_map(fn (array $c) => "{$c['rotulo']}: {$c['de_rotulo']} → {$c['para_rotulo']}", $proposta['campos']),
             'registros' => [['tipo' => $tipo, 'id' => $id]],
-            'lembrete' => 'Nada foi gravado. Diga o que você preencheu e que a pessoa confere e toca em Salvar na tela ao lado.',
+            // O que a tela não sabe desfazer depois de salvo (UC-JUNICA-38): a Jana avisa antes do Salvar.
+            'sem_volta' => array_values(array_filter(array_map(fn (array $c) => $c['sem_volta'] ?? null, $proposta['campos']))),
+            'lembrete' => 'Nada foi gravado. Diga o que você preencheu e que a pessoa confere e toca em Salvar na tela ao lado. '
+                .'Se houver `sem_volta`, diga isso antes: depois de salvo, não tem como desfazer.',
         ];
     }
 
