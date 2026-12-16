@@ -1,0 +1,116 @@
+"""Bancos de mentira para testar os importadores sem Firebird e sem MySQL.
+
+Os dois lados são SQLite em memória. As tabelas do oimpresso saem de
+database/schema/mysql-schema.sql, então coluna que não existe, ou NOT NULL esquecido,
+derruba o teste como derrubaria o MySQL.
+"""
+import importlib.util
+import io
+import re
+import sqlite3
+import sys
+import types
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+PASTA = Path(__file__).resolve().parents[1]
+SCHEMA = PASTA.parents[1] / "database" / "schema" / "mysql-schema.sql"
+
+
+def colunas_mysql(tabela: str) -> list[str]:
+    corpo = re.search(rf"CREATE TABLE `{tabela}` \((.*?)\n\) ENGINE", SCHEMA.read_text(encoding="utf-8"), re.S).group(1)
+    cols = []
+    for nome, resto in re.findall(r"^\s+`(\w+)` (.*?),?$", corpo, re.M):
+        if "AUTO_INCREMENT" in resto:
+            cols.append(f"{nome} INTEGER PRIMARY KEY")
+            continue
+        padrao = re.search(r"DEFAULT ('[^']*'|[\d.]+)", resto)
+        cols.append(nome + (" NOT NULL" if "NOT NULL" in resto else "") + (f" DEFAULT {padrao.group(1)}" if padrao else ""))
+    return cols
+
+
+class Cursor:
+    def __init__(self, con, traduz, dicionario):
+        self.c, self.traduz, self.dicionario = con.cursor(), traduz, dicionario
+
+    def execute(self, sql, params=()):
+        self.c.execute(self.traduz(sql), tuple(params))
+        return self.c.rowcount
+
+    def _linha(self, r):
+        return dict(zip([d[0] for d in self.c.description], r)) if r is not None and self.dicionario else r
+
+    def fetchone(self):
+        return self._linha(self.c.fetchone())
+
+    def fetchall(self):
+        return [self._linha(r) for r in self.c.fetchall()]
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def close(self):
+        pass
+
+    description = property(lambda s: s.c.description)
+    rowcount = property(lambda s: s.c.rowcount)
+    lastrowid = property(lambda s: s.c.lastrowid)
+
+
+class Banco:
+    """Conexão que não fecha de verdade: o teste ainda vai olhar o que ficou gravado."""
+
+    def __init__(self, mysql: bool):
+        self.con = sqlite3.connect(":memory:")
+        self.mysql = mysql
+
+    def traduz(self, sql):
+        if self.mysql:
+            return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP")
+        m = re.search(r"SELECT\s+FIRST\s+(\d+)", sql)
+        return sql if not m else re.sub(r"FIRST\s+\d+", "", sql, count=1) + f" LIMIT {m.group(1)}"
+
+    def cursor(self, *_):
+        return Cursor(self.con, self.traduz, self.mysql)
+
+    def tabela(self, nome, colunas, linhas=()):
+        self.con.execute(f"CREATE TABLE {nome} ({', '.join(colunas)})")
+        for linha in linhas:
+            self.con.execute(f"INSERT INTO {nome} VALUES ({','.join('?' * len(linha))})", linha)
+
+    def ver(self, sql):
+        return self.con.execute(sql).fetchall()
+
+    commit = lambda self: self.con.commit()
+    rollback = lambda self: self.con.rollback()
+    close = lambda self: None
+
+
+def rodar(script: str, delphi: Banco, oimpresso: Banco, *args: str) -> tuple[int, str]:
+    """Roda o main() do script com os dois bancos de mentira. Devolve (código, texto impresso)."""
+    @contextmanager
+    def firebird_connect(*_a, **_k):
+        yield delphi
+
+    leitor = types.ModuleType("lib.firebird_reader")
+    leitor.firebird_connect = firebird_connect
+    cursores = types.ModuleType("pymysql.cursors")
+    cursores.DictCursor = object
+    pymysql = types.ModuleType("pymysql")
+    pymysql.cursors, pymysql.connect = cursores, lambda **_: oimpresso
+    falsos = {"lib.firebird_reader": leitor, "pymysql": pymysql, "pymysql.cursors": cursores}
+    saida = io.StringIO()
+    with mock.patch.dict(sys.modules, falsos), mock.patch.object(sys, "argv", [script, *args]), \
+            mock.patch.object(sys, "path", [str(PASTA), *sys.path]), redirect_stdout(saida), redirect_stderr(saida):
+        spec = importlib.util.spec_from_file_location("script_testado", PASTA / script)
+        modulo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        codigo = modulo.main()
+    return codigo, saida.getvalue()

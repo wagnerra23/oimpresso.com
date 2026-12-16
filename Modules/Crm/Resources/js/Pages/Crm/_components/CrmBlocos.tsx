@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { router } from '@inertiajs/react';
 import { Icon } from '@/Components/Icon';
 import { Button } from '@/Components/ui/button';
+import { contarFiltros } from './filtros';
 
 /**
  * O `os-btn sm` do protótipo: 26px de altura, 11.5px, 10px de padding e ícone de 12px.
@@ -86,13 +87,19 @@ export function CrmCartao({ 'data-contract': contrato, titulo, nota, acao, semPa
 }
 
 /** A âncora vem da tela: o gate `contrato-de-tela` lê o `data-contract` no arquivo da Page. */
-export function CrmFiltros({ 'data-contract': contrato, children }: { 'data-contract': string; children: ReactNode }) {
+export function CrmFiltros({ 'data-contract': contrato, ativos = 0, children }: {
+  'data-contract': string;
+  /** Quantos filtros estão ligados — aparece ao lado do título, aberto ou recolhido. */
+  ativos?: number;
+  children: ReactNode;
+}) {
   const [aberto, setAberto] = useState(true);
+  const ligados = ativos > 0 ? (ativos === 1 ? '1 ligado' : `${ativos} ligados`) : null;
   return (
     <CrmCartao
       data-contract={contrato}
       titulo={<><Icon name="search" size={13} aria-hidden /> Filtros</>}
-      nota={aberto ? null : 'recolhidos'}
+      nota={aberto ? ligados : ['recolhidos', ligados].filter(Boolean).join(' · ')}
       acao={
         <Button variant="ghost" size="sm" className={CRM_BOTAO} aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
           {aberto ? 'Recolher' : 'Expandir'}
@@ -101,6 +108,35 @@ export function CrmFiltros({ 'data-contract': contrato, children }: { 'data-cont
     >
       {aberto ? children : null}
     </CrmCartao>
+  );
+}
+
+/**
+ * Saída do estado vazio quando há filtro ligado: diz quantos filtros podem estar escondendo
+ * resultados e oferece "Limpar filtros", que volta à mesma rota sem eles (as outras chaves da URL,
+ * como a vista Lista/Kanban, ficam). Sem filtro ligado não mostra nada — o vazio é real.
+ */
+export function CrmLimparFiltros({ rota, filtros, campos }: {
+  rota: string;
+  filtros: Record<string, string | undefined>;
+  /** Chaves da URL que contam como filtro (inclua `q` quando a tela tem busca). */
+  campos: string[];
+}) {
+  const n = contarFiltros(filtros, campos);
+  if (!n) return null;
+  const resto = Object.fromEntries(Object.entries(filtros).filter(([k, v]) => !campos.includes(k) && k !== 'page' && v));
+  return (
+    <div data-slot="crm-limpar-filtros" className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+      <span>{n === 1 ? 'Há 1 filtro ligado' : `Há ${n} filtros ligados`} — eles podem estar escondendo o que você procura.</span>
+      <Button
+        variant="outline"
+        size="sm"
+        className={CRM_BOTAO}
+        onClick={() => router.get(rota, resto, { preserveScroll: true, replace: true })}
+      >
+        <Icon name="x" size={12} aria-hidden /> Limpar filtros
+      </Button>
+    </div>
   );
 }
 

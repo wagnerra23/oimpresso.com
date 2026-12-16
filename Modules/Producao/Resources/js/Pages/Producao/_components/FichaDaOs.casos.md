@@ -5,7 +5,7 @@ irmaos: FichaDaOs.charter.md (lei) · FichaDaOs.tsx (conteúdo, no painel do Qua
 tecnica: Caso de uso = narrativa do PCP + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS por item só tinha rota JSON para Liberar, Refazer e Cancelar; sem tela, a OS de empresa sem sinal mínimo ficava parada em Aguardando liberação.
 owner: wagner
-last_run: "2026-11-17"
+last_run: "2026-12-14"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL rodar o ProducaoFichaOsContratoTest."
 ---
 
@@ -126,6 +126,21 @@ e UC-PCV-10) e o teste de navegador `ProducaoTelasBrowserTest` (abre o endereço
 
 Status: 🧪
 
+## UC-PCOSF-11 · O dono decide o cartão do gerente dentro da Ficha da OS · `should` `[T0]`
+
+**Dado** uma OS por item atrasada que gerou o cartão "Avisar o cliente do atraso" no gerente (motor da Forja), e a venda
+que a originou com o cartão "Lembrar o cliente do orçamento" **Quando** o dono abre a Ficha **Então** vê o bloco "O gerente
+propõe" com os dois cartões inteiros (mensagem exata, destinatário mascarado, estado) e aprova com o texto que viu, edita e
+aprova, parqueia ou recusa com motivo ali mesmo, pelo mesmo `POST /forja/motor/{id}/decidir` da tela do motor (o mesmo
+recibo) · decidido, o cartão fica à vista com o estado novo · a OS irmã da mesma venda não entra · **Dado** quem não é o
+dono **Então** o bloco não aparece · OS de outra empresa **Então** 404 · sem `producao.access` ou sem o módulo no pacote
+**Então** 403 · o grupo de controle nunca aparece. A lista vem de `GET /producao/ordens/{id}/cartoes-do-gerente` (contrato
+do núcleo `CartoesDoTrabalho`, a Produção não conhece o motor) e o cartão completo do motor. Onda D do gerente
+(UC-MOTOR-300..310). Teste: `Modules/Forja/Tests/Feature/Motor/CartaoQueDecideNoTrabalhoTest.php` (UC-MOTOR-307, lista
+sqlite do CI).
+
+Status: 🧪
+
 ## UC-PCESC-01 · A empresa que vem do registro não depende da sessão · `must`
 
 **Dado** uma OS da empresa A e a sessão logada na empresa B **Quando** a rota pública, o gancho do núcleo ou o job consulta a
@@ -155,11 +170,35 @@ mesma linha ou nas 3 anteriores.
 
 Status: 🧪
 
+## UC-PCTEL-02 · A Ficha abre no Quadro para a OS da empresa; a da outra é 404 · `must`
+
+**Dado** uma OS da 98 e uma da 99 **Quando** o gestor da 98 abre `/producao/ordens/{id}` **Então** a da 98 leva ao Quadro com
+o painel aberto (`/producao/quadro?os={id}`, a ficha com "OP {id}") · a da 99 → 404 e, pedida pela URL do Quadro, a
+`ficha` vem nula · sem `producao.access` → 403. O bloco dos cartões do gerente (onda D, UC-PCOSF-11) não mudou.
+Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-02`).
+
+Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCOSF-12 · A OP aberta ao lado da conversa · `should`
+
+**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e uma OS da empresa **Quando** a Jana (ou a pessoa) abre o link da
+ficha da OP, `/producao/ordens/{id}`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa **Então** o
+redirecionamento para o Quadro mantém `lado=1`, a tela abre sem o menu do sistema e a Ficha mostra "OP {id}" com as
+etapas · a página não rola de lado e nada passa da largura (só tabela larga em contêiner que rola e cabe não conta) ·
+sem erro de JavaScript nem violação de acessibilidade.
+Âncora: `Modules/Producao/Services/Jana/OrdemAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` (redirecionamento
+segue no quadro, UC-SHELL-09) · RUNBOOK-tela-unica §8.
+Teste: `tests/Browser/Producao/ProducaoTelasBrowserTest.php` (`UC-PCOSF-12 …`, step advisory "E2E de comportamento · Producao").
+
+Status: ⬜ — medição na primeira rodada do CI.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Refugo e Histórico da OS — fora do lote 3.
 
 ## Trilha do tempo
+- 2026-12-14 · [C] Onda E do gerente (telas da gráfica no ar): UC-PCTEL-02 (portões e isolamento da Ficha). O bloco dos cartões do gerente da onda D ficou como estava.
+- 2026-12-14 · [C] O cartão do gerente aparece na Ficha e decide ali mesmo (UC-PCOSF-11, onda D do gerente). Rota nova `producao.ordens.cartoes-do-gerente`.
 - 2026-11-17 · [M+C] `/producao/ordens/{id}` passa a levar ao Quadro com a Ficha aberta no painel (UC-PCOSF-10), com os portões de antes. Os testes da Ficha leem os dados pelo painel do Quadro.
 - 2026-11-17 · [M+C] A página `OsShow` (`Show.tsx`) foi apagada: ninguém mais a renderiza. O conteúdo da Ficha é o `FichaDaOs.tsx`, no painel; este arquivo e o charter vieram de `Os/` para o lado dele.
 - 2026-11-17 · [M+C] A Linha do tempo abre a Ficha no mesmo painel lateral do Quadro (UC-PCOSF-09). As props do painel ficam num lugar só, `PropsDaFicha::doPainel`.

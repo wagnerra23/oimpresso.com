@@ -112,3 +112,20 @@ describe('PageHeaderTabs — axe (jsdom), 0 violações serious/critical', () =>
     expect((await violacoesGraves(container)).length).toBeGreaterThan(0);
   });
 });
+
+describe('PageHeaderTabs — overflow ⋯ Mais fora do tablist (aria-required-children)', () => {
+  // axe CRITICAL medido na sub-nav do Financeiro (scorecard da Cobrança, 2026-12-09): o botão
+  // "Mais N opções" morava DENTRO do role=tablist, e tablist só pode ter role=tab como filho.
+  it('com abas excedentes, o tablist só contém abas e o botão Mais é irmão dele', async () => {
+    const { container } = render(<PageHeaderTabs ghosts={GHOSTS} activeGhostKey="a" maxVisible={2} />);
+    const lista = container.querySelector<HTMLElement>('[role="tablist"]');
+    const mais = container.querySelector<HTMLElement>('button[aria-label^="Mais "]');
+    // Anti-vácuo: sem o botão, o assert de "fora do tablist" passaria por ausência.
+    expect(mais).not.toBeNull();
+    expect(lista).not.toBeNull();
+    expect(lista!.contains(mais)).toBe(false);
+    const filhosInterativos = Array.from(lista!.querySelectorAll('a, button'));
+    expect(filhosInterativos.every((el) => el.getAttribute('role') === 'tab')).toBe(true);
+    expect(await violacoesGraves(container)).toEqual([]);
+  });
+});

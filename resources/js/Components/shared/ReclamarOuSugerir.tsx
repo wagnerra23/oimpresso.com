@@ -62,7 +62,22 @@ interface PropsCompartilhadas {
   [k: string]: unknown;
 }
 
-export default function ReclamarOuSugerir({ variante = 'topbar' }: { variante?: 'topbar' | 'flutuante' }) {
+/**
+ * Onde o gatilho aparece:
+ * - `sidebar` (padrão): item fixo no pé da barra lateral, acima do usuário. Não cobre nada da
+ *   tela — o flutuante no canto inferior direito ficava em cima das opções da venda
+ *   (ROTA LIVRE, 2026-12-11). `compacto` = barra recolhida (rail): só o ícone.
+ * - `flutuante`: só quando a barra lateral está escondida (modo `hidden`) — ícone pequeno no
+ *   canto inferior ESQUERDO, longe dos botões de ação, que ficam à direita.
+ * - `topbar`: mantido para quem ainda o use; o shell não o monta mais.
+ */
+export default function ReclamarOuSugerir({
+  variante = 'sidebar',
+  compacto = false,
+}: {
+  variante?: 'topbar' | 'flutuante' | 'sidebar';
+  compacto?: boolean;
+}) {
   const { props } = usePage<PropsCompartilhadas>();
   const [aberto, setAberto] = useState(false);
   const [tipo, setTipo] = useState<TipoSinal>('problema');
@@ -132,18 +147,33 @@ export default function ReclamarOuSugerir({ variante = 'topbar' }: { variante?: 
   };
 
   const gatilho =
-    variante === 'flutuante' ? (
+    variante === 'sidebar' ? (
+      <button
+        type="button"
+        className="sb-item"
+        onClick={() => setAberto(true)}
+        data-contract="shell-reclamar"
+        data-variante="sidebar"
+        aria-label="Reclamar ou sugerir"
+        title="Reclamar ou sugerir — vai junto a tela em que você está"
+        style={compacto ? { justifyContent: 'center', padding: 0 } : undefined}
+      >
+        <MessageSquareWarning size={15} aria-hidden="true" style={{ flex: '0 0 auto' }} />
+        {!compacto && <span>Reclamar ou sugerir</span>}
+      </button>
+    ) : variante === 'flutuante' ? (
       <Button
         type="button"
         variant="outline"
-        size="sm"
+        size="icon"
         onClick={() => setAberto(true)}
         data-contract="shell-reclamar"
+        data-variante="flutuante"
         aria-label="Reclamar ou sugerir"
-        style={{ position: 'fixed', right: 76, bottom: 20, zIndex: 40, boxShadow: 'var(--shadow-md, 0 2px 8px rgb(0 0 0 / 0.12))' }}
+        title="Reclamar ou sugerir — vai junto a tela em que você está"
+        style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 40, boxShadow: 'var(--shadow-md, 0 2px 8px rgb(0 0 0 / 0.12))' }}
       >
         <MessageSquareWarning className="size-4" aria-hidden="true" />
-        <span className="hidden md:inline">Reclamar ou sugerir</span>
       </Button>
     ) : (
       <Button

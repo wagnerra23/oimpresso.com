@@ -1178,9 +1178,11 @@ jobs:
             Modules/Clinica/Tests/Feature/ClinicaNiveisContratoTest.php \
             Modules/Clinica/Tests/Feature/UsabilidadeU2ContratoTest.php \
             Modules/Cms/Tests/Feature/CmsConteudoIndexContratoTest.php \
+            Modules/Cms/Tests/Feature/CmsPaginasRamoMigrationTest.php \
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ApontamentoControllerTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ApontamentoTrackerTest.php \
@@ -1207,15 +1209,22 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoControllerTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoCustoMaquinaPrevistoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoCustoPrevistoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDescontoDaJanaTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPecasDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoEmpresaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoMargemContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoMinimoAcabamentoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoNovoDaJanaTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPdfAcabamentosContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPerdaEmendaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPrazoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoSalvarReabrirContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoViraOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrdensCvContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsConcluidaPelaTelaViraVendaTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsFichaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsPosCalculoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsRascunhoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PacoteRotasContratoTest.php \
@@ -1500,6 +1509,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoOperadoresDoPostoContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoOrdemPorItemContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoOrdemSituacaoRotasContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoOsDaVendaV3ContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoPostosOperadoresTelaTest.php \
             Modules/Producao/Tests/Feature/ProducaoPrazoPelaFilaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoPrevistoRealizadoContratoTest.php \
@@ -1513,6 +1523,7 @@ jobs:
             Modules/Producao/Tests/Feature/ProducaoRoteirosContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSinalPagoLiberaContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoSituacaoDaOrdemContratoTest.php \
+            Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoTurnoCalendarioContratoTest.php \
             Modules/Producao/Tests/Feature/ProducaoVendaExigeOsProntaContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaDocumentosContratoTest.php \

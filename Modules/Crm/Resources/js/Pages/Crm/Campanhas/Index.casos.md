@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: campanhas carregam os destinatários de SMS e e-mail de um negócio. Errar o escopo mostra campanha de outro negócio ou de colega; errar o desvio Inertia × DataTables entrega JSON cru no lugar da tela; renderizar o corpo como HTML abre script gravado por quem cria a campanha.
 owner: wagner
-last_run: "2026-11-26"
-last_run_nota: "2026-11-26 a pilha do inventário (CRM-03 + CRM-10/11) entra junta no main; a tela só junta os imports dos dois lados (CrmCabecalho e useCockpit), nenhum UC muda — UCs relidos contra o diff. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. Também 2026-11-25 CRM-03: portais no .cockpit, nenhum UC muda. Antes: 2026-10-13 thread Crm/11 F3: trio nasce; os testes moram em Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php (lane verticais-pest)."
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F-backend: excluir e enviar com confirmação, ordenar por situação (UC-CRMCAM-09/10/11). 2026-12-14 onda F de usabilidade (só apresentação): molde de Leads, coluna \"Ação\" do protótipo (ver, editar, ir à tela clássica), selos no tom do CRM, gaveta CrmGaveta, vazio que diz o próximo passo, carga adiada com \"Tentar de novo\". Nenhuma prop mudou; enviar e excluir seguem na tela clássica. 2026-11-26 a pilha do inventário (CRM-03 + CRM-10/11) entra junta no main; a tela só junta os imports dos dois lados (CrmCabecalho e useCockpit), nenhum UC muda — UCs relidos contra o diff. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff. Também 2026-11-25 CRM-03: portais no .cockpit, nenhum UC muda. Antes: 2026-10-13 thread Crm/11 F3: trio nasce; os testes moram em Modules/Crm/Tests/Feature/CrmCampanhasContratoTest.php (lane verticais-pest)."
 last_run_ci: "_pendente_ — o veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -91,3 +91,47 @@ Status: 🧪
 **Então** recebo a view `crm::campaign.index`, que segue hospedando a escrita e o envio.
 
 Status: 🧪
+
+---
+
+## UC-CRMCAM-08 · Cada campanha tem a coluna "Ação" e o vazio orienta · `should`
+
+**Dado** uma campanha na lista
+**Então** a linha tem o menu "Ações de <nome>" (ver campanha, editar se não enviada, excluir ou enviar na tela clássica) ·
+**E** sem campanha e sem filtro, o vazio manda usar "Adicionar" para montar a primeira.
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.
+
+---
+
+## UC-CRMCAM-09 · Excluir a campanha pela própria tela · `must` `[T0]`
+
+**Dado** uma campanha do meu negócio e outra do vizinho
+**Quando** escolho "Excluir" no menu da linha (ou na gaveta) e confirmo
+**Então** a campanha some da lista (mesmo `DELETE /crm/campaigns/{id}` da Blade, com o escopo de sempre:
+negócio da sessão e "só as minhas" para quem só vê as próprias) · **e** a do vizinho não é apagada · sem permissão de campanha, 403.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmCampanhasContratoTest` (lane Verticais).
+
+---
+
+## UC-CRMCAM-10 · Enviar a campanha pela própria tela, pelo canal de sempre · `must` `[T0]`
+
+**Dado** uma campanha não enviada com contatos do meu negócio (e um id de contato do vizinho perdido na lista)
+**Quando** escolho "Enviar" e confirmo
+**Então** a tela chama `POST /crm/campaigns/{id}/enviar` (CSRF; o GET antigo fica só para a Blade), que usa o mesmo envio
+de sempre (e-mail pela `SendCampaignNotification`, SMS pelo `NotificationUtil`) só para contato do meu negócio e marca a
+campanha como enviada · campanha já enviada não sai de novo (422) · a do vizinho, ou a do colega para quem só vê as próprias, dá 404.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmCampanhasContratoTest` com `Notification::fake()` (nada sai a contato real).
+
+---
+
+## UC-CRMCAM-11 · Ordenar por situação em todas as páginas · `should`
+
+**Dado** campanhas enviadas e rascunhos em várias páginas
+**Quando** clico em "Situação" (ordem crescente: rascunhos primeiro; decrescente: enviadas primeiro)
+**Então** a ordem vem do servidor (`?ordem=situacao&direcao=asc|desc`, whitelist; valor fora dela é ignorado),
+a paginação preserva filtros e ordem, e o desempate é a mais recente primeiro.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmCampanhasContratoTest`.

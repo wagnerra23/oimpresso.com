@@ -23,7 +23,7 @@
 import { useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 
-import LedgerTab from '../_show/LedgerTab';
+import ExtratoResumoTab, { type ExtratoResumo } from './ExtratoResumoTab';
 import SalesTab from '../_show/SalesTab';
 import PaymentsTab from '../_show/PaymentsTab';
 import DocumentsTab from '../_show/DocumentsTab';
@@ -70,9 +70,22 @@ export interface OssTabProps {
     delete_document?: boolean;
     edit_note?: boolean;
   };
-  /** Lista de filiais do business pra filtro do LedgerTab. Default []. */
-  locations?: Array<{ id: number; name: string }>;
+  /**
+   * G-17 (2026-12-16) — números do resumo do Extrato (vêm da linha do cliente na lista).
+   * Ausente = zeros; a lista de lançamentos busca sozinha.
+   */
+  resumo?: ExtratoResumo;
 }
+
+const RESUMO_VAZIO: ExtratoResumo = {
+  totalOs: 0,
+  osAbertas: 0,
+  osAtrasadas: 0,
+  valorTotal: 0,
+  saldoDevedor: 0,
+  creditoAFavor: 0,
+  lastPurchaseAt: null,
+};
 
 const SUB_TABS: Array<{ key: OssSubTabKey; label: string }> = [
   { key: 'ledger', label: 'Extrato' },
@@ -91,7 +104,7 @@ export default function OssTab({
   onSubTabChange,
   onDocumentsCountChange,
   permissions = {},
-  locations = [],
+  resumo,
 }: OssTabProps) {
   // Estado interno = fallback quando OssTab roda sem controle externo. Quando o
   // pai passa `activeSubTab` (Index.tsx via chip header), ELE manda na renderização.
@@ -154,11 +167,8 @@ export default function OssTab({
         aria-labelledby={`oss-subtab-${active}`}
       >
         {active === 'ledger' && (
-          <LedgerTab
-            contactId={contact.id}
-            contactName={contact.name}
-            locations={locations}
-          />
+          // G-17 — resumo na forma do protótipo; período, formato, PDF e e-mail ficam na página cheia.
+          <ExtratoResumoTab contactId={contact.id} resumo={resumo ?? RESUMO_VAZIO} />
         )}
         {active === 'sales' && (
           // Fix 2026-06-08: no drawer, SalesTab busca os dados sozinho via

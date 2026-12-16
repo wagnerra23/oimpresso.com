@@ -1,0 +1,70 @@
+name: Vigia do agendador de produção (rotina diária que não começou)
+
+# Pergunta ao app, uma vez por dia, quais rotinas de hora fixa não começaram, e fica
+# vermelho se houver alguma. Só lê: `agenda:vigia` não escreve e não dispara rotina.
+#
+# Roda aqui, e não no agendador do próprio app, porque vigia agendado morre junto com o
+# que vigia. Foi assim de 18 a 28/11/2026: sem backup por 11 dias, e o `backup:monitor`,
+# que deveria avisar, estava no mesmo agendador que pulava os minutos.
+#
+# Não roda em pull_request. O vermelho chega aos PRs pelo eixo 3 do cron-watchdog
+# ("dispara mas falha"), e a morte deste workflow pelo eixo 1.
+
+on:
+  schedule:
+    - cron: '40 14 * * *' # 11:40 BRT: depois das rotinas das 10:00 + 90 min de tolerância
+  workflow_dispatch:
+
+concurrency:
+  group: agenda-vigia
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  vigia:
+    name: Rotinas diárias de produção começaram?
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RDIR: /home/u906587222/domains/oimpresso.com/public_html
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH (receita do deploy.yml)
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          cat > "$RUNNER_TEMP/ssh_exec.sh" <<'EOF'
+          #!/bin/bash
+          # Flags canônicos Hostinger, iguais ao deploy.yml (IPv4, timeout em minutos, sem mux).
+          ssh -4 \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=180 \
+              -o ConnectionAttempts=3 \
+              -o ServerAliveInterval=3 \
+              -o ServerAliveCountMax=200 \
+              -i ~/.ssh/id_ed25519 -p ${{ secrets.SSH_PORT }} \
+              ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+              "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/ssh_exec.sh"
+
+      - name: Warm-up do caminho SSH (Hostinger flaky)
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -4 -s -o /dev/null -w "$i:%{http_code} " https://oimpresso.com/login --max-time 15 || true
+          done; echo
+          "$RUNNER_TEMP/ssh_exec.sh" "true" && echo "warm-up SSH OK" \
+            || echo "warm-up SSH frio — a leitura abaixo tem ConnectionAttempts=3"
+
+      - name: Pergunta ao app e julga
+        run: |
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan agenda:vigia --json --no-ansi" > "$RUNNER_TEMP/agenda.txt" \
+            || echo "::warning::agenda:vigia não respondeu — o julgamento abaixo sai NÃO MEDIDO"
+          node scripts/governance/cron-watchdog.mjs --agenda "$RUNNER_TEMP/agenda.txt" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"

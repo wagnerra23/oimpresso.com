@@ -9,7 +9,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // Hover puxa o primary 12% em direção ao --color-foreground: no claro escurece (texto
+        // branco), no escuro clareia (texto escuro) — o contraste SOBE nos dois temas. O antigo
+        // `bg-primary/90` deixava o fundo vazar e caía a 4,04:1 no claro (WCAG AA = 4,5).
+        // Contrato: tests/js/ds-contraste-botoes.test.ts.
+        default: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--color-primary)_88%,var(--color-foreground))]",
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:

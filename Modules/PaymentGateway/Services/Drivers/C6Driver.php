@@ -7,6 +7,7 @@ namespace Modules\PaymentGateway\Services\Drivers;
 use Carbon\Carbon;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Modules\PaymentGateway\Contracts\PaymentDriverContract;
 use Modules\PaymentGateway\Dto\CardToken;
 use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
@@ -21,34 +22,49 @@ use Modules\PaymentGateway\Models\PaymentGatewayCredential;
 use Modules\PaymentGateway\Services\HttpClientFactory;
 
 /**
- * Driver C6 Bank — Open Banking C6 API.
+ * Driver C6 Bank — API "Boleto com Liquidação via Barra ou Pix" (Bolepix, v2).
  *
- * Onda 4b — ADR 0170. C6 historicamente é CNAB-based (boleto via remessa),
- * mas C6 Bank tem API Open Banking PJ (https://developers.c6bank.com.br).
- * Esta impl segue o padrão REST/OAuth2 dela.
+ * Fonte: as especificações OpenAPI oficiais do portal developers.c6bank.com.br, baixadas em
+ * 2026-12-15 — `authentication-api.yaml` v1.1.3, `bankslip-v2-api.yaml` v1.2.0 e
+ * `webhook-api.yaml` v1.0.12. A versão anterior deste driver (Onda 4b, maio/2026) foi escrita sem
+ * a documentação: host, caminhos e campos eram suposições e nenhuma chamada teria funcionado.
  *
- * NOTA: cliente real C6 pode precisar ativar Open Banking PJ antes
- * (suporte C6 conta gerente). Fallback CNAB legacy fica em RecurringBilling
- * via eduardokum/laravel-boleto até deprecação.
+ *   - Hosts: `baas-api-sandbox.c6bank.info` (sandbox, seg–sex 07h–22h) e `baas-api.c6bank.info`.
+ *   - Autenticação: mTLS obrigatório em TODAS as chamadas, com o .crt/.key que o C6 envia junto
+ *     das credenciais (não é o A1 ICP-Brasil da empresa); token em POST /v1/auth/ (form,
+ *     client_credentials), válido por 600 s.
+ *   - Cobrança: POST /v2/bank_slips · GET/PATCH /v2/bank_slips/{ref} · PUT …/{ref}/cancel ·
+ *     GET …/{ref}/pdf. Toda operação usa o `external_reference_id` que NÓS geramos (26 caracteres
+ *     [A-Z0-9]); ele é derivado da chave de idempotência, então reenviar a mesma emissão não cria
+ *     um segundo boleto no banco.
+ *   - Carteira: 21 no sandbox e 15 em produção (o campo `carteira` da credencial sobrepõe).
+ *   - Pix no boleto: só com chave aleatória (EVP) cadastrada no C6 — campo `pix_chave_evp`.
+ *   - Webhook: o C6 NÃO assina o aviso (doc oficial); o aviso só serve de gatilho para consultar.
  *
- * Onda 4b suporta:
- *   ✓ boleto, pix_cob
- *   ✓ cancelar, consultar, healthCheck, processWebhook
- *   ✗ pix_cobv/recv (não na API atual)
- *   ✗ card (C6 PJ não emite cartão de cobrança)
- *   ✗ refund (CNAB-based via remessa async — Onda 4c se evoluir)
+ * Campos em `config_json`: client_id, client_secret, certificado_crt e certificado_key (gravados
+ * pela tela de gateways na pasta da credencial). Opcionais: carteira, pix_chave_evp.
  *
- * Credenciais (config_json):
- *   client_id:     OAuth2 PJ
- *   client_secret: OAuth2 PJ
- *   ambiente:      'sandbox' | 'production'
- *   conta:         conta corrente C6 (FK negócio)
+ * Valor (regra mestre): centavos viram reais com 2 casas; juros (% ao mês) e multa (% sobre o
+ * valor) são as taxas da carteira, sem cálculo nosso. Desconto fixo de pontualidade NÃO é
+ * enviado: o C6 só aceita desconto por dia ou percentual mensal, e converter mudaria o valor
+ * cobrado — a emissão é recusada com mensagem, em vez de emitir boleto com valor diferente.
  */
 class C6Driver implements PaymentDriverContract
 {
-    private const API_BASE_PRODUCTION = 'https://baas-api.c6bank.info/api/v1';
-    private const API_BASE_SANDBOX = 'https://sandbox-baas-api.c6bank.info/api/v1';
+    private const HOST_PRODUCAO = 'https://baas-api.c6bank.info';
 
+    private const HOST_SANDBOX = 'https://baas-api-sandbox.c6bank.info';
+
+    private const CARTEIRA_PRODUCAO = '15';
+
+    private const CARTEIRA_SANDBOX = '21';
+
+    private const SOFTWARE = 'oimpresso';
+
+    /** Serviço de aviso do Bolepix v2 (boleto com liquidação por código de barras ou Pix). */
+    public const WEBHOOK_SERVICE = 'BANK_SLIP_PIX';
+
+    /** @var array<string, string> */
     private array $tokenCache = [];
 
     public function key(): string
@@ -58,7 +74,9 @@ class C6Driver implements PaymentDriverContract
 
     public function supports(string $tipo): bool
     {
-        return in_array($tipo, ['boleto', 'pix_cob'], true);
+        // O Pix da cobrança vai dentro do boleto (Bolepix). A API de Pix avulso do C6 é outra
+        // (padrão BACEN em /v2/pix) e ainda não está ligada aqui.
+        return $tipo === 'boleto';
     }
 
     public function emitirBoleto(EmitirCobrancaInput $input, object $cred): CobrancaEmitidaResult
@@ -66,92 +84,63 @@ class C6Driver implements PaymentDriverContract
         $this->assertCredential($cred);
 
         $response = HttpClientFactory::send(fn () => $this->client($cred)
-            ->post('/cobrancas', $this->buildBoletoPayload($input)));
+            ->post('/v2/bank_slips', $this->buildBoletoPayload($input, $cred)));
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "C6 boleto falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "C6 boleto falhou ({$response->status()}): " . substr($response->body(), 0, 300)
             );
         }
 
         $data = $response->json() ?? [];
-        $externalId = (string) ($data['id'] ?? $data['nossoNumero'] ?? '');
-        if ($externalId === '') {
-            throw new InvalidPayerException('C6 retornou sem id/nossoNumero');
+        $ref = (string) ($data['external_reference_id'] ?? '');
+        if ($ref === '') {
+            throw new InvalidPayerException('C6 retornou a cobrança sem external_reference_id');
         }
+        $boleto = $data['payment_method']['bank_slip'] ?? [];
+        $pix = $data['payment_method']['pix'] ?? [];
 
         return new CobrancaEmitidaResult(
             cobrancaId: 0,
-            gatewayExternalId: $externalId,
+            gatewayExternalId: $ref,
             tipo: 'boleto',
             emitidaEm: new \DateTimeImmutable(),
-            linhaDigitavel: (string) ($data['linhaDigitavel'] ?? '') ?: null,
-            codigoBarras: (string) ($data['codigoBarras'] ?? '') ?: null,
-            nossoNumero: (string) ($data['nossoNumero'] ?? $externalId) ?: null,
-            payloadGateway: $data,
+            linhaDigitavel: $this->texto($boleto['digitable_line'] ?? null),
+            codigoBarras: $this->texto($boleto['bar_code'] ?? null),
+            pixEmv: $this->texto($pix['qr_code'] ?? null),
+            nossoNumero: $this->texto($boleto['our_number'] ?? null),
+            payloadGateway: $this->semImagem($data),
         );
     }
 
     public function emitirPix(EmitirCobrancaInput $input, object $cred, string $tipo): CobrancaEmitidaResult
     {
-        if ($tipo !== 'cob') {
-            throw new DriverNotSupportedException("C6 só suporta PIX cob; recebido '{$tipo}'");
-        }
-        $this->assertCredential($cred);
-
-        $response = HttpClientFactory::send(fn () => $this->client($cred)
-            ->post('/pix/cobrancas', $this->buildPixPayload($input)));
-
-        if ($response->failed()) {
-            throw new GatewayUnavailableException(
-                "C6 PIX falhou ({$response->status()}): " . substr($response->body(), 0, 200)
-            );
-        }
-
-        $data = $response->json() ?? [];
-        $externalId = (string) ($data['txid'] ?? $data['id'] ?? '');
-        if ($externalId === '') {
-            throw new InvalidPayerException('C6 PIX retornou sem txid');
-        }
-
-        return new CobrancaEmitidaResult(
-            cobrancaId: 0,
-            gatewayExternalId: $externalId,
-            tipo: 'pix_cob',
-            emitidaEm: new \DateTimeImmutable(),
-            pixEmv: (string) ($data['emv'] ?? $data['copiaECola'] ?? '') ?: null,
-            payloadGateway: $data,
+        throw new DriverNotSupportedException(
+            'C6: o Pix vai junto do boleto (QR Code no mesmo documento). Pix avulso ainda não está ligado.'
         );
     }
 
     public function emitirPixAutomatico(EmitirCobrancaInput $input, object $cred): CobrancaEmitidaResult
     {
-        throw new DriverNotSupportedException(
-            'C6 não suporta PIX Automático recv. Use bcb_pix driver dedicado (Onda 4d).'
-        );
+        throw new DriverNotSupportedException('C6: Pix Automático ainda não está ligado.');
     }
 
     public function cobrarCartao(EmitirCobrancaInput $input, object $cred, CardToken $token): CobrancaEmitidaResult
     {
-        throw new DriverNotSupportedException(
-            'C6 PJ não emite cartão de cobrança. Use Asaas.'
-        );
+        throw new DriverNotSupportedException('C6: cobrança em cartão (Checkout) não está ligada. Use Asaas.');
     }
 
     public function cancelar(object $cobranca, object $cred, string $motivo): void
     {
         $this->assertCredential($cred);
-        $extId = (string) ($cobranca->gateway_external_id ?? '');
-        if ($extId === '') {
-            throw new InvalidPayerException('Cobranca sem gateway_external_id pra cancelar no C6');
-        }
+        $ref = $this->referencia($cobranca);
 
         $response = HttpClientFactory::send(fn () => $this->client($cred)
-            ->delete("/cobrancas/{$extId}", ['motivo' => $motivo]));
+            ->put("/v2/bank_slips/{$ref}/cancel"));
 
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "C6 cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "C6 cancelar falhou ({$response->status()}): " . substr($response->body(), 0, 300)
             );
         }
     }
@@ -159,35 +148,69 @@ class C6Driver implements PaymentDriverContract
     public function refund(object $cobranca, object $cred, ?int $valorCentavos, string $motivo): void
     {
         throw new DriverNotSupportedException(
-            'C6 refund não suportado nesta onda. Evolução condicional Onda 4c se cliente real demandar.'
+            'C6: a API de cobrança não estorna boleto pago — a devolução é por transferência.'
         );
     }
 
     public function consultar(object $cobranca, object $cred): CobrancaStatus
     {
         $this->assertCredential($cred);
-        $extId = (string) ($cobranca->gateway_external_id ?? '');
-        if ($extId === '') {
-            throw new InvalidPayerException('Cobranca sem gateway_external_id pra consultar no C6');
-        }
+        $ref = $this->referencia($cobranca);
 
-        $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/cobrancas/{$extId}"));
+        $response = HttpClientFactory::send(fn () => $this->client($cred)->get("/v2/bank_slips/{$ref}"));
         if ($response->failed()) {
             throw new GatewayUnavailableException(
-                "C6 consultar falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "C6 consultar falhou ({$response->status()}): " . substr($response->body(), 0, 300)
             );
         }
 
         $data = $response->json() ?? [];
-        $status = (string) ($data['status'] ?? $data['situacao'] ?? '');
+        $status = strtoupper((string) ($data['status'] ?? ''));
+
+        if ($status !== 'PAID') {
+            return new CobrancaStatus(status: $this->mapStatus($status), payloadGateway: $this->semImagem($data));
+        }
+
+        // A consulta unitária não traz os pagamentos; a listagem traz (valor, data, boleto ou Pix).
+        // Filtro pelo próprio vencimento + a nossa referência: devolve só esta cobrança.
+        $pagamentos = $this->pagamentos($cred, $ref, (string) ($data['due_date'] ?? ''));
+        $valorPago = null;
+        $pagaEm = null;
+        $forma = null;
+        foreach ($pagamentos as $p) {
+            $valorPago = ($valorPago ?? 0) + (int) round(((float) ($p['amount'] ?? 0)) * 100);
+            if (! empty($p['payment_date'])) {
+                $pagaEm = new \DateTimeImmutable((string) $p['payment_date']);
+            }
+            $forma = ($p['payment_type'] ?? '') === 'PIX' ? 'pix' : 'boleto';
+        }
 
         return new CobrancaStatus(
-            status: $this->mapStatus($status),
-            pagaEm: ! empty($data['dataPagamento']) ? new \DateTimeImmutable($data['dataPagamento']) : null,
-            valorPagoCentavos: isset($data['valorPago']) ? (int) round((float) $data['valorPago'] * 100) : null,
-            formaPagamento: $status === 'PAGO' ? 'boleto' : null,
-            payloadGateway: $data,
+            status: 'paga',
+            pagaEm: $pagaEm,
+            valorPagoCentavos: $valorPago,
+            formaPagamento: $forma ?? 'boleto',
+            payloadGateway: $this->semImagem($data) + ['payments' => $pagamentos],
         );
+    }
+
+    /**
+     * PDF da cobrança como o C6 gera (boleto + QR Code Pix). Binário cru.
+     */
+    public function pdf(object $cobranca, object $cred): string
+    {
+        $this->assertCredential($cred);
+        $ref = $this->referencia($cobranca);
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)
+            ->accept('application/pdf')
+            ->get("/v2/bank_slips/{$ref}/pdf"));
+
+        if ($response->failed()) {
+            throw new GatewayUnavailableException("C6 PDF falhou ({$response->status()})");
+        }
+
+        return $response->body();
     }
 
     public function healthCheck(object $cred): DriverHealth
@@ -196,14 +219,7 @@ class C6Driver implements PaymentDriverContract
         $start = microtime(true);
 
         try {
-            $response = Http::asForm()
-                ->timeout(10)
-                ->post($this->baseUrl($cred) . '/oauth/token', [
-                    'client_id'     => $cred->config_json['client_id'] ?? '',
-                    'client_secret' => $cred->config_json['client_secret'] ?? '',
-                    'grant_type'    => 'client_credentials',
-                ]);
-
+            $response = $this->pedirToken($cred);
             $latencyMs = (int) round((microtime(true) - $start) * 1000);
 
             if ($response->successful() && ! empty($response->json('access_token'))) {
@@ -220,7 +236,7 @@ class C6Driver implements PaymentDriverContract
                 status: 'down',
                 latencyMs: $latencyMs,
                 checkedAt: new \DateTimeImmutable(),
-                errorMessage: "C6 OAuth failed ({$response->status()})",
+                errorMessage: "C6 autenticação falhou ({$response->status()})",
             );
         } catch (\Throwable $e) {
             return new DriverHealth(
@@ -233,21 +249,229 @@ class C6Driver implements PaymentDriverContract
         }
     }
 
+    /**
+     * Aviso do C6: `{external_id, status, service, information}`, onde `information` é o objeto
+     * atualizado em JSON (string). O aviso não é assinado — vale só para achar a cobrança e
+     * disparar a consulta; o estado vem do `consultar`.
+     */
     public function processWebhook(array $payload, object $cred): ?object
     {
-        $extId = (string) ($payload['transactionId'] ?? $payload['id'] ?? '');
-        if ($extId === '') {
+        $info = $payload['information'] ?? null;
+        if (is_string($info)) {
+            $info = json_decode($info, true);
+        }
+        $ref = is_array($info) ? (string) ($info['external_reference_id'] ?? '') : '';
+        if ($ref === '') {
+            $ref = (string) ($payload['external_reference_id'] ?? $payload['external_id'] ?? '');
+        }
+        if ($ref === '') {
             return null;
         }
 
         return (object) [
-            'gateway_external_id' => $extId,
+            'gateway_external_id' => $ref,
             'gateway_key'         => $this->key(),
             'raw_payload'         => $payload,
         ];
     }
 
+    /**
+     * Cadastra no C6 a URL que recebe os avisos do boleto com Pix (`service` BANK_SLIP_PIX).
+     * O C6 só aceita https e notifica só o client_id que gerou o boleto.
+     */
+    public function registerWebhook(object $cred, string $url): bool
+    {
+        $this->assertCredential($cred);
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)
+            ->post('/v1/webhooks/', ['url' => $url, 'service' => self::WEBHOOK_SERVICE]));
+
+        return $response->successful();
+    }
+
+    /** URL cadastrada no C6 para os avisos do boleto com Pix, ou null se não houver. */
+    public function webhookCadastrado(object $cred): ?string
+    {
+        $this->assertCredential($cred);
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)
+            ->get('/v1/webhooks/', ['service' => self::WEBHOOK_SERVICE]));
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        return $this->texto($response->json('url'));
+    }
+
+    /**
+     * Lançamentos do extrato da conta (API Saldo & Extrato v2.0.1, `GET /v1/statement/`).
+     * O C6 aceita no máximo 30 dias por consulta: o período é quebrado em janelas.
+     * Cada lançamento: reference (chave estável de conciliação), entry_date, amount (texto,
+     * sempre positivo), operation_type INCOMING|OUTGOING, transaction_type, title, description.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function extrato(object $cred, \DateTimeInterface $de, \DateTimeInterface $ate): array
+    {
+        $this->assertCredential($cred);
+
+        $lancamentos = [];
+        $inicio = \DateTimeImmutable::createFromInterface($de)->setTime(0, 0);
+        $fim = \DateTimeImmutable::createFromInterface($ate)->setTime(0, 0);
+
+        while ($inicio <= $fim) {
+            $fimJanela = min($inicio->modify('+29 days'), $fim);
+
+            $response = HttpClientFactory::send(fn () => $this->client($cred)
+                ->get('/v1/statement/', [
+                    'start_date' => $inicio->format('Y-m-d'),
+                    'end_date'   => $fimJanela->format('Y-m-d'),
+                ]));
+
+            if ($response->failed()) {
+                throw new GatewayUnavailableException("C6 extrato falhou ({$response->status()})");
+            }
+
+            foreach ((array) $response->json('entries', []) as $l) {
+                if (is_array($l)) {
+                    $lancamentos[] = $l;
+                }
+            }
+
+            $inicio = $fimJanela->modify('+1 day');
+        }
+
+        return $lancamentos;
+    }
+
+    /**
+     * `external_reference_id` determinístico: 26 caracteres [A-Z0-9] tirados do hash da chave de
+     * idempotência. A mesma emissão reenviada leva a mesma referência e o C6 recusa a duplicata.
+     */
+    public static function referenciaDaChave(string $idempotencyKey): string
+    {
+        return strtoupper(substr(hash('sha256', 'c6:' . $idempotencyKey), 0, 26));
+    }
+
     // ─── helpers ─────────────────────────────────────────────────────────
+
+    private function buildBoletoPayload(EmitirCobrancaInput $input, PaymentGatewayCredential $cred): array
+    {
+        if ((int) ($input->desconto['valor_centavos'] ?? 0) > 0) {
+            throw new DriverNotSupportedException(
+                'C6 não aceita desconto fixo de pontualidade (só por dia ou percentual). '
+                . 'Emita sem desconto ou use outro banco nesta carteira.'
+            );
+        }
+
+        $meta = $input->meta;
+        $config = $cred->config_json ?? [];
+
+        $boleto = ['billing_scheme' => $this->carteira($cred)];
+        $instrucao = mb_substr(trim((string) $input->instrucoesPagador), 0, 80);
+        if ($instrucao !== '') {
+            $boleto['instructions'] = [$instrucao];
+        }
+
+        $payload = [
+            'external_reference_id' => self::referenciaDaChave($input->idempotencyKey),
+            'amount'                => round($input->valorCentavos / 100, 2),
+            'due_date'              => Carbon::instance($input->vencimento)->toDateString(),
+            'description'           => mb_substr($input->descricao, 0, 100),
+            'payer'                 => array_filter([
+                'name'    => mb_substr((string) ($meta['payer_name'] ?? ''), 0, 40),
+                'tax_id'  => preg_replace('/\D/', '', (string) ($meta['payer_cpf_cnpj'] ?? '')),
+                'email'   => $meta['payer_email'] ?? null,
+                'address' => [
+                    'address'      => mb_substr((string) ($meta['payer_address'] ?? ''), 0, 40),
+                    'neighborhood' => mb_substr((string) ($meta['payer_district'] ?? ''), 0, 40),
+                    'city'         => mb_substr((string) ($meta['payer_city'] ?? ''), 0, 40),
+                    'state'        => strtoupper((string) ($meta['payer_uf'] ?? '')),
+                    'zip_code'     => preg_replace('/\D/', '', (string) ($meta['payer_cep'] ?? '')),
+                ],
+            ], fn ($v) => $v !== null && $v !== ''),
+            'payment_method'        => ['bank_slip' => $boleto],
+            'origin'                => 'ERP',
+        ];
+
+        if (! empty($config['pix_chave_evp'])) {
+            $payload['payment_method']['pix'] = ['key' => (string) $config['pix_chave_evp'], 'type' => 'EVP'];
+        }
+
+        // Juros e multa da carteira (JurosMultaCarteira): % ao mês e % sobre o valor, a partir do
+        // dia seguinte ao vencimento.
+        $fees = [];
+        $jurosPct = (float) ($input->juros['percentual'] ?? 0);
+        if ($jurosPct > 0) {
+            $fees += ['interest_type' => 'MONTHLY_PERCENTAGE', 'interest_value' => round($jurosPct, 2), 'interest_deadline' => 1];
+        }
+        $multaPct = (float) ($input->multa['percentual'] ?? 0);
+        if ($multaPct > 0) {
+            $fees += ['fine_type' => 'PERCENTAGE', 'fine_value' => round($multaPct, 2), 'fine_deadline' => 1];
+        }
+        if ($fees !== []) {
+            $payload['fees'] = $fees;
+        }
+
+        return $payload;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function pagamentos(PaymentGatewayCredential $cred, string $ref, string $vencimento): array
+    {
+        if ($vencimento === '') {
+            return [];
+        }
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)->get('/v2/bank_slips', [
+            'external_reference_id' => $ref,
+            'due_date_from'         => $vencimento,
+            'due_date_to'           => $vencimento,
+        ]));
+        if ($response->failed()) {
+            return [];
+        }
+
+        foreach ((array) $response->json('content', []) as $item) {
+            if (($item['external_reference_id'] ?? null) === $ref) {
+                return array_values((array) ($item['payments'] ?? []));
+            }
+        }
+
+        return [];
+    }
+
+    private function mapStatus(string $status): string
+    {
+        return match ($status) {
+            'PAID'     => 'paga',
+            'CANCELED' => 'cancelada',
+            // Pago, mas o dinheiro ainda não entrou na conta: segue em aberto até o PAID.
+            'CREATED', 'WAITING_CONFIRMATION' => 'emitida',
+            default    => 'pending',
+        };
+    }
+
+    private function carteira(PaymentGatewayCredential $cred): string
+    {
+        $config = $cred->config_json ?? [];
+        if (! empty($config['carteira'])) {
+            return (string) $config['carteira'];
+        }
+
+        return $cred->ambiente === 'sandbox' ? self::CARTEIRA_SANDBOX : self::CARTEIRA_PRODUCAO;
+    }
+
+    private function referencia(object $cobranca): string
+    {
+        $ref = (string) ($cobranca->gateway_external_id ?? '');
+        if ($ref === '') {
+            throw new InvalidPayerException('Cobrança sem referência do C6 (gateway_external_id).');
+        }
+
+        return $ref;
+    }
 
     private function assertCredential(object $cred): void
     {
@@ -262,29 +486,24 @@ class C6Driver implements PaymentDriverContract
             );
         }
         if (empty($cred->config_json['client_id']) || empty($cred->config_json['client_secret'])) {
-            throw new CredentialMisconfiguredException(
-                'C6 credential precisa client_id + client_secret em config_json'
-            );
+            throw new CredentialMisconfiguredException('C6: falta client_id e client_secret na credencial.');
         }
     }
 
-    private function baseUrl(PaymentGatewayCredential $cred): string
+    private function host(PaymentGatewayCredential $cred): string
     {
-        return $cred->ambiente === 'sandbox'
-            ? self::API_BASE_SANDBOX
-            : self::API_BASE_PRODUCTION;
+        return $cred->ambiente === 'sandbox' ? self::HOST_SANDBOX : self::HOST_PRODUCAO;
     }
 
-    /**
-     * Cliente principal — com retry + 429 handler via HttpClientFactory
-     * (Auditoria 2026-05-23 Onda 4e gap #1+#2).
-     */
     private function client(PaymentGatewayCredential $cred): PendingRequest
     {
-        return HttpClientFactory::make(
-            baseUrl: $this->baseUrl($cred),
-            timeoutSec: 30,
-        )->withToken($this->getAccessToken($cred));
+        return HttpClientFactory::make(baseUrl: $this->host($cred), timeoutSec: 30)
+            ->withToken($this->getAccessToken($cred))
+            ->withHeaders([
+                'partner-software-name'    => self::SOFTWARE,
+                'partner-software-version' => (string) config('app.version', '1.0.0'),
+            ])
+            ->withOptions($this->mtlsOptions($cred));
     }
 
     private function getAccessToken(PaymentGatewayCredential $cred): string
@@ -294,67 +513,84 @@ class C6Driver implements PaymentDriverContract
             return $this->tokenCache[$key];
         }
 
-        $config = $cred->config_json ?? [];
-        $response = Http::asForm()
-            ->timeout(10)
-            ->post($this->baseUrl($cred) . '/oauth/token', [
-                'client_id'     => $config['client_id'] ?? '',
-                'client_secret' => $config['client_secret'] ?? '',
-                'grant_type'    => 'client_credentials',
-            ]);
-
+        $response = $this->pedirToken($cred);
         if (! $response->successful() || empty($response->json('access_token'))) {
             throw new CredentialMisconfiguredException(
-                "C6 OAuth falhou ({$response->status()}): " . substr($response->body(), 0, 200)
+                "C6 autenticação falhou ({$response->status()}): " . substr($response->body(), 0, 200)
             );
         }
 
         return $this->tokenCache[$key] = (string) $response->json('access_token');
     }
 
-    private function buildBoletoPayload(EmitirCobrancaInput $input): array
+    private function pedirToken(PaymentGatewayCredential $cred): \Illuminate\Http\Client\Response
     {
-        return [
-            'tipo'         => 'BOLETO',
-            'seuNumero'    => substr($input->idempotencyKey, 0, 15),
-            'valor'        => round($input->valorCentavos / 100, 2),
-            'vencimento'   => Carbon::instance($input->vencimento)->toDateString(),
-            'descricao'    => substr($input->descricao, 0, 80),
-            'pagador'      => [
-                'cpfCnpj' => preg_replace('/\D/', '', $input->meta['payer_cpf_cnpj'] ?? ''),
-                'nome'    => $input->meta['payer_name'] ?? 'Pagador',
-                'email'   => $input->meta['payer_email'] ?? null,
-            ],
-        ];
+        $config = $cred->config_json ?? [];
+
+        return Http::asForm()
+            ->timeout(10)
+            ->withOptions($this->mtlsOptions($cred))
+            ->post($this->host($cred) . '/v1/auth/', [
+                'client_id'     => (string) ($config['client_id'] ?? ''),
+                'client_secret' => (string) ($config['client_secret'] ?? ''),
+                'grant_type'    => 'client_credentials',
+            ]);
     }
 
-    private function buildPixPayload(EmitirCobrancaInput $input): array
+    /**
+     * mTLS com o .crt/.key do C6. Só aceita arquivo dentro da pasta desta credencial
+     * (`payment-gateway/{business}/{credencial}/`, onde a tela grava o upload): o caminho vem do
+     * `config_json`, e fora dela apontaria para o certificado de outra empresa (auditoria
+     * PaymentGateway 2026-11-19, A5 — mesma regra do Inter).
+     */
+    private function mtlsOptions(PaymentGatewayCredential $cred): array
     {
-        return [
-            'calendario' => [
-                'expiracao' => 3600, // 1h
-            ],
-            'devedor' => [
-                'cpf'  => preg_replace('/\D/', '', $input->meta['payer_cpf_cnpj'] ?? ''),
-                'nome' => $input->meta['payer_name'] ?? 'Pagador',
-            ],
-            'valor' => [
-                'original' => number_format($input->valorCentavos / 100, 2, '.', ''),
-            ],
-            'chave'             => $input->meta['pix_key'] ?? '',
-            'solicitacaoPagador' => substr($input->descricao, 0, 80),
-            'externalReference' => $input->idempotencyKey,
-        ];
+        $config = $cred->config_json ?? [];
+        $dir = $this->certDir($cred);
+        $opts = [];
+
+        foreach (['certificado_crt' => 'cert', 'certificado_key' => 'ssl_key'] as $campo => $opcao) {
+            $path = (string) ($config[$campo] ?? '');
+            if ($path === '' || ! is_file($path)) {
+                continue;
+            }
+            $real = realpath($path);
+            if ($real === false || $dir === null || ! str_starts_with($real, $dir . DIRECTORY_SEPARATOR)) {
+                throw new CredentialMisconfiguredException(
+                    'Certificado do C6 fora da pasta desta credencial. Envie o certificado de novo pela tela de gateways.'
+                );
+            }
+            $opts[$opcao] = $real;
+        }
+
+        return $opts;
     }
 
-    private function mapStatus(string $c6Status): string
+    private function certDir(PaymentGatewayCredential $cred): ?string
     {
-        return match (strtoupper($c6Status)) {
-            'PAGO', 'CONFIRMED', 'LIQUIDADO'         => 'paga',
-            'EMITIDO', 'A_RECEBER', 'PENDING'        => 'emitida',
-            'VENCIDO', 'OVERDUE'                     => 'vencida',
-            'CANCELADO', 'CANCELED', 'EXPIRADO'      => 'cancelada',
-            default                                  => 'pending',
-        };
+        if (empty($cred->business_id) || empty($cred->id)) {
+            return null;
+        }
+
+        $dir = realpath(Storage::disk('local')->path(
+            'payment-gateway/' . (int) $cred->business_id . '/' . (int) $cred->id
+        ));
+
+        return ($dir !== false && is_dir($dir)) ? $dir : null;
+    }
+
+    private function texto(mixed $v): ?string
+    {
+        $s = trim((string) ($v ?? ''));
+
+        return $s === '' ? null : $s;
+    }
+
+    /** A imagem do QR Code vem em base64 (dezenas de KB) — não vai para o payload guardado. */
+    private function semImagem(array $data): array
+    {
+        unset($data['payment_method']['pix']['image_content']);
+
+        return $data;
     }
 }

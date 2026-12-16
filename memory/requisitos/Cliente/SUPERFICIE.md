@@ -15,7 +15,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 >
 > **O que isto é:** o módulo `Cliente` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Cliente/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`contacts`, `customer_groups`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 420 arquivos em 18 papéis.
+**Total mapeado:** 427 arquivos em 18 papéis.
 
 ## Controllers — 30
 
@@ -74,7 +74,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [CheckContactLogin.php](../../../Modules/Crm/Http/Middleware/CheckContactLogin.php)
 - [ContactSidebarMenu.php](../../../Modules/Crm/Http/Middleware/ContactSidebarMenu.php)
 
-## Services — 15
+## Services — 16
 
 - [AgendaDeTarefasDoCrm.php](../../../Modules/Crm/Services/AgendaDeTarefasDoCrm.php)
 - [BrLookupService.php](../../../Modules/Crm/Services/BrLookupService.php)
@@ -88,6 +88,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [DealPipelineService.php](../../../Modules/Crm/Services/DealPipelineService.php)
 - [SegmentacaoRfmDoCrm.php](../../../Modules/Crm/Services/Fidelidade/SegmentacaoRfmDoCrm.php)
 - [LeadAssignmentService.php](../../../Modules/Crm/Services/LeadAssignmentService.php)
+- [NegocioParadoSinal.php](../../../Modules/Crm/Services/Motor/NegocioParadoSinal.php)
 - [PortalContatoMenu.php](../../../Modules/Crm/Services/PortalContatoMenu.php)
 - [ProposalService.php](../../../Modules/Crm/Services/ProposalService.php)
 - [ScheduleService.php](../../../Modules/Crm/Services/ScheduleService.php)
@@ -286,7 +287,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [Map.tsx](../../../resources/js/Pages/Cliente/Map.tsx)
 - [Show.tsx](../../../resources/js/Pages/Cliente/Show.tsx)
 
-## Componentes / apoio de tela — 45
+## Componentes / apoio de tela — 49
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -298,11 +299,14 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [FunilQuadro.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/_components/FunilQuadro.tsx)
 - [ConverterLead.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/_components/ConverterLead.tsx)
 - [LeadsKanban.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/_components/LeadsKanban.tsx)
+- [CrmLoginGaveta.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Logins/_components/CrmLoginGaveta.tsx)
+- [CrmModeloGaveta.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/_components/CrmModeloGaveta.tsx)
 - [PortalContatoLayout.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/_layout/PortalContatoLayout.tsx)
 - [CrmBlocos.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmBlocos.tsx)
 - [CrmCabecalho.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmCabecalho.tsx)
 - [ActiveChip.tsx](../../../resources/js/Pages/Cliente/_components/ActiveChip.tsx)
 - [Avatar.tsx](../../../resources/js/Pages/Cliente/_components/Avatar.tsx)
+- [EnviarExtratoEmail.tsx](../../../resources/js/Pages/Cliente/_components/EnviarExtratoEmail.tsx)
 - [KpiStripClickable.tsx](../../../resources/js/Pages/Cliente/_components/KpiStripClickable.tsx)
 - [Pills.tsx](../../../resources/js/Pages/Cliente/_components/Pills.tsx)
 - [AuditoriaTab.tsx](../../../resources/js/Pages/Cliente/_drawer/AuditoriaTab.tsx)
@@ -311,6 +315,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [ContatoTab.tsx](../../../resources/js/Pages/Cliente/_drawer/ContatoTab.tsx)
 - [EnderecoTab.tsx](../../../resources/js/Pages/Cliente/_drawer/EnderecoTab.tsx)
 - [EnderecosEntregaList.tsx](../../../resources/js/Pages/Cliente/_drawer/EnderecosEntregaList.tsx)
+- [ExtratoResumoTab.tsx](../../../resources/js/Pages/Cliente/_drawer/ExtratoResumoTab.tsx)
 - [IATab.tsx](../../../resources/js/Pages/Cliente/_drawer/IATab.tsx)
 - [IdentificacaoTab.tsx](../../../resources/js/Pages/Cliente/_drawer/IdentificacaoTab.tsx)
 - [OssTab.tsx](../../../resources/js/Pages/Cliente/_drawer/OssTab.tsx)
@@ -391,7 +396,7 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - 48 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 51
+## Demais arquivos (manifestos, docs, assets e misc) — 53
 
 - [ClienteProximaAcaoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php)
 - [ClienteResumoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php)
@@ -418,6 +423,8 @@ tabelas_dominio: ["contacts", "customer_groups"]
 - [crm.css](../../../Modules/Crm/Resources/assets/sass/crm.css)
 - [acompanhamento.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/acompanhamento.ts)
 - [garantia.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/garantia.ts)
+- [crmJson.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/crmJson.ts)
+- [filtros.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/filtros.ts)
 - [lead.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/lead.ts)
 - [.gitkeep](../../../Modules/Crm/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Crm/Resources/lang/ar/lang.php)

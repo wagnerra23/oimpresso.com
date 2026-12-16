@@ -4,7 +4,7 @@
 // Só números e nomes de associação — nenhum dado pessoal de associada, nenhum dado clínico. Não
 // existe mais "rede" nem nome com aceite: o alcance `plataforma` (só superadmin) vê número, plano e
 // módulos ligados por associação, pelo AgregadoDaPlataforma; o detalhe só entrando na empresa dela.
-import { Deferred } from '@inertiajs/react';
+import { Deferred, Link } from '@inertiajs/react';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
 import KpiGrid from '@/Components/shared/KpiGrid';
@@ -43,6 +43,14 @@ interface LinhaAssociacao {
   pendencias: number;
 }
 
+/** "1 dia" / "3 dias" — sem o "(s)" (microcopy). Só formata; a conta dos dias fica onde estava. */
+const dias = (n: number): string => (n === 1 ? '1 dia' : `${n} dias`);
+
+/** Carregando: o leitor de tela ouve o que está chegando, não um bloco cinza mudo. */
+const Carregando = ({ rotulo, className = 'h-40 w-full' }: { rotulo: string; className?: string }) => (
+  <Skeleton className={className} role="status" aria-busy="true" aria-label={`Carregando ${rotulo}`} />
+);
+
 const ROTULO_PLANO: Record<string, string> = { associacao: 'Associação', premium: 'Premium' };
 
 interface Pendencia {
@@ -78,10 +86,10 @@ const ROTULO_PENDENCIA: Record<Pendencia['tipo'], string> = {
 
 function SeloPendencia({ p, prazo }: { p: Pendencia; prazo: number }) {
   if (p.situacao === 'atrasada') {
-    return <Badge variant="danger">Atrasada há {(p.dias ?? 0) - prazo} dia(s)</Badge>;
+    return <Badge variant="danger">Atrasada há {dias((p.dias ?? 0) - prazo)}</Badge>;
   }
   if (p.situacao === 'no_prazo') {
-    return <Badge variant="warning">No prazo · {Math.max(prazo - (p.dias ?? 0), 0)} dia(s) restantes</Badge>;
+    return <Badge variant="warning">No prazo · faltam {dias(Math.max(prazo - (p.dias ?? 0), 0))}</Badge>;
   }
   return <Badge variant="neutral">Pendente</Badge>;
 }
@@ -92,10 +100,10 @@ const dataBR = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('
 function CartaoProntidao({ p, docs }: { p: Prontidao; docs: Record<string, string> }) {
   const podem = p.oportunidades.filter((o) => o.pode).length;
   return (
-    <Card>
+    <Card role="region" aria-labelledby={`pront-${p.associacao_id}`}>
       <CardHeader>
         <Inline justify="between" gap={3}>
-          <CardTitle>{p.associacao}</CardTitle>
+          <CardTitle id={`pront-${p.associacao_id}`}>{p.associacao}</CardTitle>
           <Badge variant={podem > 0 ? 'success' : 'neutral'}>{podem} de {p.oportunidades.length} prontas</Badge>
         </Inline>
       </CardHeader>
@@ -150,7 +158,7 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
         <PageHeader title={titulo} subtitle={subtitulo} />
       </div>
       <div data-contract="kpis">
-        <Deferred data="kpis" fallback={<Skeleton className="h-28 w-full rounded-lg" />}>
+        <Deferred data="kpis" fallback={<Carregando rotulo="os números" className="h-28 w-full rounded-lg" />}>
           <KpiGrid cols={4}>
             <KpiCard
               label="Associações"
@@ -180,34 +188,39 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
       </div>
 
       <Grid fit="lg" gap={6} className="mt-6">
-        <Card>
-          <CardHeader><CardTitle>Associadas ativas por associação</CardTitle></CardHeader>
+        <Card role="region" aria-labelledby="painel-ativas">
+          <CardHeader><CardTitle id="painel-ativas">Associadas ativas por associação</CardTitle></CardHeader>
           <CardContent>
-            <Deferred data="associadasPorAssociacao" fallback={<Skeleton className="h-40 w-full" />}>
+            <Deferred data="associadasPorAssociacao" fallback={<Carregando rotulo="as associadas por associação" />}>
               {(associadasPorAssociacao ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma associação ativa no seu alcance.</p>
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma associação ativa no seu alcance.{' '}
+                  <Link href="/associacoes/lista" className="font-medium text-primary underline-offset-4 hover:underline">Abrir a lista de associações</Link>
+                </p>
               ) : (
+                <div className="overflow-x-auto">
                 <table className="w-full text-sm">
+                  <caption className="sr-only">Associadas ativas, planos de cuidado{plataforma ? ', plano, módulos e pendências' : ''} por associação</caption>
                   <thead>
                     <tr className="text-left text-muted-foreground">
-                      <th className="py-2 font-medium">Associação</th>
-                      <th className="py-2 font-medium">Cidade</th>
-                      <th className="py-2 text-right font-medium">Ativas</th>
-                      <th className="py-2 pr-4 text-right font-medium">Planos ativos</th>
-                      {plataforma && <th className="py-2 pl-4 pr-4 font-medium">Plano</th>}
-                      {plataforma && <th className="py-2 font-medium">Módulos ligados</th>}
-                      {plataforma && <th className="py-2 text-right font-medium">Pendências</th>}
+                      <th scope="col" className="py-2 font-medium">Associação</th>
+                      <th scope="col" className="py-2 font-medium">Cidade</th>
+                      <th scope="col" className="py-2 text-right font-medium">Ativas</th>
+                      <th scope="col" className="py-2 pr-4 text-right font-medium">Planos ativos</th>
+                      {plataforma && <th scope="col" className="py-2 pl-4 pr-4 font-medium">Plano</th>}
+                      {plataforma && <th scope="col" className="py-2 font-medium">Módulos ligados</th>}
+                      {plataforma && <th scope="col" className="py-2 text-right font-medium">Pendências</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {(associadasPorAssociacao ?? []).map((a) => (
                       <tr key={a.id} className="border-t border-border">
-                        <td className="py-2">
+                        <th scope="row" className="py-2 text-left font-normal">
                           <Inline gap={2}>
                             <span>{a.nome}</span>
                             {!a.vinculada && <Badge variant="neutral">Sem empresa própria</Badge>}
                           </Inline>
-                        </td>
+                        </th>
                         <td className="py-2 text-muted-foreground">{a.cidade}</td>
                         <td className="py-2 text-right tabular-nums">{a.ativas}</td>
                         <td className="py-2 pr-4 text-right tabular-nums">{a.planosAtivos ?? <span className="text-muted-foreground">—</span>}</td>
@@ -218,17 +231,18 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </Deferred>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Pendências de documentação</CardTitle></CardHeader>
+        <Card role="region" aria-labelledby="painel-pendencias">
+          <CardHeader><CardTitle id="painel-pendencias">Pendências de documentação</CardTitle></CardHeader>
           <CardContent>
-            <Deferred data="pendencias" fallback={<Skeleton className="h-40 w-full" />}>
+            <Deferred data="pendencias" fallback={<Carregando rotulo="as pendências" />}>
               {(pendencias ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma pendência de documentação.</p>
+                <p className="text-sm text-muted-foreground">Nenhuma pendência de documentação. Estatuto, ata e certidões estão em dia.</p>
               ) : (
                 <ul className="divide-y divide-border">
                   {(pendencias ?? []).map((p) => (
@@ -249,14 +263,17 @@ export default function PainelDasAssociacoes({ alcance, prazoAtaDias, kpis, asso
         </Card>
       </Grid>
 
-      <section data-contract="prontidao" className="mt-8">
-        <h2 className="text-lg font-semibold">Prontidão para as oportunidades</h2>
+      <section data-contract="prontidao" className="mt-8" aria-labelledby="painel-prontidao">
+        <h2 id="painel-prontidao" className="text-lg font-semibold">Prontidão para as oportunidades</h2>
         <p className="mb-4 text-sm text-muted-foreground">
           O que cada associação já pode pedir e o que falta. Os documentos entram pela ficha da associação.
         </p>
-        <Deferred data="prontidao" fallback={<Skeleton className="h-40 w-full" />}>
+        <Deferred data="prontidao" fallback={<Carregando rotulo="a prontidão" />}>
           {(prontidao ?? []).length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma associação ativa no seu alcance.</p>
+            <p className="text-sm text-muted-foreground">
+              Nenhuma associação ativa no seu alcance.{' '}
+              <Link href="/associacoes/lista" className="font-medium text-primary underline-offset-4 hover:underline">Abrir a lista de associações</Link>
+            </p>
           ) : (
             <Grid fit="lg" gap={6}>
               {(prontidao ?? []).map((p) => <CartaoProntidao key={p.associacao_id} p={p} docs={documentosProntidao} />)}

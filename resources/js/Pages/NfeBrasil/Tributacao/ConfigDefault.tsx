@@ -37,11 +37,19 @@ const REGIME_DEFAULTS: Record<string, {
 interface Config {
   regime: string;
   tributacao_default: Record<string, unknown>;
+  reforma_tributaria_modo?: string;
 }
 
 interface Props {
   config: Config;
 }
+
+/** US-FISCAL-021 / ADR 0321: chave da reforma por empresa (nfe_business_configs.reforma_tributaria_modo). */
+const MODOS_REFORMA: Array<{ value: string; label: string }> = [
+  { value: 'legacy', label: 'Desligado: nota no leiaute atual, sem CBS e IBS' },
+  { value: 'hybrid_2026', label: 'Transição 2026: nota com o grupo CBS e IBS' },
+  { value: 'full', label: 'Ligado: nota com o grupo CBS e IBS' },
+];
 
 const REGIMES: Array<{ value: string; label: string; hint: string }> = [
   { value: 'mei', label: 'MEI', hint: 'CSOSN 102, ICMS 0%, PIS/COFINS isentos' },
@@ -67,6 +75,7 @@ function ConfigDefault({ config }: Props) {
     aliquota_cofins:  Number(td.aliquota_cofins ?? 0),
     aliquota_ipi:     Number(td.aliquota_ipi ?? 0),
     substituto_tributario: Boolean(td.substituto_tributario ?? false),
+    reforma_tributaria_modo: config.reforma_tributaria_modo ?? 'legacy',
   });
 
   const submit = (e: FormEvent) => {
@@ -104,6 +113,8 @@ function ConfigDefault({ config }: Props) {
   };
 
   const regimeAtual = REGIMES.find((r) => r.value === form.data.regime);
+  // ADR 0442: regime normal (CRT 3) já emite o grupo IBS/CBS sempre; a chave vale só para Simples e MEI.
+  const regimeNormal = form.data.regime === 'lucro_presumido' || form.data.regime === 'lucro_real';
 
   return (
     <>
@@ -273,6 +284,34 @@ function ConfigDefault({ config }: Props) {
                   );
                 })}
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="text-base">Reforma tributária (CBS e IBS)</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              <Label htmlFor="reforma_tributaria_modo">CBS e IBS na nota</Label>
+              <Select
+                value={form.data.reforma_tributaria_modo}
+                onValueChange={(v) => form.setData('reforma_tributaria_modo', v)}
+              >
+                <SelectTrigger id="reforma_tributaria_modo" aria-describedby="reforma-ajuda"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {MODOS_REFORMA.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p id="reforma-ajuda" className="text-xs text-muted-foreground">
+                {regimeNormal
+                  ? 'Lucro Presumido e Lucro Real já saem sempre com o grupo CBS e IBS; esta escolha não muda a nota deles.'
+                  : 'Vale para Simples e MEI. O grupo só sai nos itens cuja regra fiscal tem o CST de IBS e CBS. Ligue depois de emitir uma nota de teste em homologação.'}
+              </p>
+              {form.errors.reforma_tributaria_modo && (
+                <p className="text-xs text-destructive">{form.errors.reforma_tributaria_modo}</p>
+              )}
             </CardContent>
           </Card>
 

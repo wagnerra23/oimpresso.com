@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Inbox;
 
+use App\Services\Pessoa\CelularDoContato;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -88,6 +89,24 @@ final class EnvioDeTextoNoCanal
                 ->timeout(15)
                 ->post("{$daemonUrl}{$endpoint}", $payload);
 
+            // Nono dígito (incidente 2026-12-15, aviso da Jana ao dono): conta antiga de WhatsApp no
+            // Brasil fica registrada sem o 9 depois do DDD. O cadastro guarda 55+DDD+9+8 dígitos, o
+            // whatsmeow procura esse número e o servidor responde "no LID found". Tenta uma vez o
+            // mesmo número sem o 9; a conversa segue com o número que tinha.
+            $semNono = $isWhatsmeow ? self::semNonoDigito((string) $toPhone) : null;
+            if ($semNono !== null && ! $response->successful() && self::naoAchouNoWhatsapp($response->body())) {
+                $payload['Phone'] = $semNono;
+                $response = Http::withHeaders($authHeaders)
+                    ->withoutVerifying() // FIXME(US-WA-058): cert LE pendente CT 100
+                    ->timeout(15)
+                    ->post("{$daemonUrl}{$endpoint}", $payload);
+                Log::info('[atendimento.inbox.send] nova tentativa sem o nono dígito', [
+                    'channel_id' => $channel->id,
+                    'message_id' => $message->id,
+                    'ok' => $response->successful(),
+                ]);
+            }
+
             if (! $response->successful()) {
                 $message->forceFill([
                     'status' => 'failed',
@@ -142,6 +161,27 @@ final class EnvioDeTextoNoCanal
 
             return $this->falha('rede', 'Erro de rede com daemon: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Celular brasileiro com o nono dígito (55 + DDD + 9 + 8 dígitos) → o mesmo número sem o 9.
+     * Qualquer outro formato → null (não há segunda tentativa).
+     */
+    public static function semNonoDigito(string $numero): ?string
+    {
+        $d = CelularDoContato::soNumeros($numero);
+        if (strlen($d) !== 13 || ! str_starts_with($d, '55')) {
+            return null;
+        }
+        $variantes = CelularDoContato::variantesNacionais($d);
+
+        return strlen($variantes[0] ?? '') === 11 && isset($variantes[1]) ? '55' . $variantes[1] : null;
+    }
+
+    /** O daemon whatsmeow respondeu que o número não existe no WhatsApp ("no LID found"). */
+    private static function naoAchouNoWhatsapp(string $corpo): bool
+    {
+        return stripos($corpo, 'no LID found') !== false;
     }
 
     /** @return array{ok: false, motivo: string, erro: string} */

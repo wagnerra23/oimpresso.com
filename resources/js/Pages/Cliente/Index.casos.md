@@ -5,8 +5,12 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-08"
+last_run: "2026-12-16"
 ---
+
+> ℹ️ **`last_run` 2026-12-08 → 2026-12-10 (G-6): linha acima das abas.** A faixa do título ganhou a linha de
+> baixo (`border-b` com `var(--border)`), a mesma que a Fabricação tem entre o cabeçalho e as abas, como no
+> `PageHeader` do protótipo. Nenhum UC cita a borda do cabeçalho; comportamento, abas e contagens não mudaram.
 
 > ℹ️ **`last_run` 2026-12-02 → 2026-12-04 (G-6): duas correções de forma pedidas sobre o protótipo.** Na lista, a
 > caixa da tabela ganha 14px de folga abaixo da linha da barra de filtros (`mt-[14px]`, o `padding-top` do
@@ -175,8 +179,8 @@ last_run: "2026-12-08"
 ---
 
 ## UC-CIDX-12 · Enviar o extrato por e-mail sai de verdade, com o modelo da empresa `[must]`
-- **Persona:** quem atende o cliente e manda o extrato pela aba Extrato da gaveta (Operações).
-- **Como usa:** Extrato → **Enviar por e-mail** → digita o e-mail → Enviar.
+- **Persona:** quem atende o cliente e manda o extrato pela página cheia do extrato (`/contacts/ledger`, aberta pelo "Abrir extrato completo" da gaveta) ou pela aba Extrato da ficha antiga.
+- **Como usa:** **Enviar por e-mail** → digita o e-mail (a página cheia já traz o e-mail do cadastro) → Enviar. Desde 2026-12-16 o modal é um só (`_components/EnviarExtratoEmail.tsx`), usado pelas duas telas.
 - **Aceite:** Dado o modelo "Enviar razão" da empresa com assunto e texto · Quando envio só com o e-mail e o formato · Então sai um e-mail para o endereço digitado com o assunto do modelo · E sem e-mail nada sai e a resposta diz por quê · E quando o servidor recusa (200 com `success: 0`) a tela mostra "Falha: …", nunca "Extrato enviado".
 - **Âncora de contrato:** `ContactController::sendLedger` lê `to_email`, `ledger_format`, `subject`, `email_body` (os nomes do modal Blade `notification/show_template`); modelo via `NotificationTemplate::getTemplate(…, 'send_ledger')`, o mesmo que o modal Blade abre. Antes de 2026-11-12 a aba mandava `email`/`format`, o método caía no erro e a tela dizia "Extrato enviado".
 - **Teste:** `tests/Feature/Cliente/ClienteExtratoEmailTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-extrato-email.test.tsx` (Vitest, `Frontend / Vite build`) — `UC-CIDX-12 …`.
@@ -327,7 +331,7 @@ last_run: "2026-12-08"
 ## UC-CIDX-31 · Aba Contato no desenho do protótipo `[should]`
 - **Persona:** quem cadastra ou confere telefones e e-mails do cliente na gaveta (balcão, financeiro).
 - **Como usa:** aba Contato da gaveta do cliente.
-- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Telefone principal, Telefone alternativo, Telefone 3, Canal preferido, E-mail, E-mail comercial, E-mail NF-e, Site · E "Canal preferido" é uma lista (WhatsApp, E-mail, Telefone, Presencial), não mais botões, e mostra o canal gravado · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo. Nada muda no que é gravado nem em como.
+- **Aceite:** Dado a aba aberta · Então os campos vêm nesta ordem: Telefone principal, Telefone alternativo, Telefone 3, Canal preferido, Cobrança por (UC-CIDX-47), E-mail, E-mail comercial, E-mail NF-e, Site · E "Canal preferido" é uma lista (WhatsApp, E-mail, Telefone, Presencial), não mais botões, e mostra o canal gravado · E o rótulo vem em caixa alta, sem "(opcional)": a dica fica embaixo do campo. Nada muda no que é gravado nem em como.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdContato`) · itens G-07 e G-11 da medição de 2026-11-25 em `memory/requisitos/Crm/cliente-index-visual-comparison.md`. O campo WhatsApp do protótipo (G-10) fica de fora: não há coluna própria, decisão do [W].
 - **Teste:** `tests/js/cliente-contato-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-31 …`.
 - **Status: 🧪** — o teste (Vitest) passa no job Frontend do `ci.yml`, que não grava no manifesto; ✅ quando esse job emitir JUnit.
@@ -407,10 +411,18 @@ last_run: "2026-12-08"
 ## UC-CIDX-41 · "Novo cliente" abre no último tipo de pessoa escolhido `[should]`
 - **Persona:** Larissa (ROTA LIVRE, loja de roupas) — quase todo cliente dela é pessoa física.
 - **Como usa:** "Novo cliente" na lista, que abre a gaveta na aba Identificação.
-- **Aceite:** Dado que a pessoa escolheu "Pessoa física" num cadastro · Quando clica em "Novo cliente" de novo, no mesmo navegador · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo (como se ela tivesse clicado) · E sem escolha anterior a gaveta abre em "Pessoa jurídica" e nada é gravado · E um cadastro existente sem tipo não muda pela lembrança (segue PJ) · E se o navegador bloquear o armazenamento local a gaveta abre em PJ, sem erro.
+- **Aceite:** Dado que a pessoa escolheu "Pessoa física" num cadastro · Quando clica em "Novo cliente" de novo, no mesmo navegador · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo (como se ela tivesse clicado) · E com "Pessoa jurídica" lembrada a gaveta abre em PJ e nada é gravado · E um cadastro existente sem tipo não muda pela lembrança (segue PJ) · E sem escolha anterior vale o UC-CIDX-48 (abre em PF).
 - **Âncora de contrato:** pedido [W] 2026-12-07 para a ROTA LIVRE; desvio consciente do protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx`, que abre sempre em PJ (o padrão sem histórico continua o do protótipo). Cadastro novo = o que `POST /cliente/draft` cria (`ClienteAutosaveController::draft`: nome vazio, sem tipo). A lembrança é por navegador (`localStorage`, chave `oimpresso.cliente.ultimoTipo`), não por usuário no servidor.
 - **Teste:** `tests/js/cliente-novo-ultimo-tipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-41 …`. Falha no código anterior (o cadastro novo abria em PJ mesmo com PF escolhido).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-48 · Cliente novo sem escolha anterior abre em Pessoa física `[should]`
+- **Persona:** balcão de gráfica ou de loja: quem compra sem empresa é pessoa física, com CPF.
+- **Como usa:** "Novo cliente" na lista, num navegador que ainda não escolheu tipo de pessoa.
+- **Aceite:** Dado um navegador sem escolha guardada · Quando a pessoa clica em "Novo cliente" · Então a gaveta abre em "Pessoa física" e o tipo PF é gravado no cadastro novo · E se o navegador bloquear o armazenamento local, também abre em PF, sem erro · E fornecedor novo sem escolha guardada segue abrindo em PJ · E um cadastro existente sem tipo continua PJ.
+- **Âncora de contrato:** atrito T5 da medição por tarefa (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md` §10, 2026-12-14: "o cadastro novo abre em Pessoa jurídica — cliente de balcão exige trocar") e pedido [W] 2026-12-14 para consertar. Desvio consciente do protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx`, que abre em PJ. A lembrança do UC-CIDX-41 continua valendo por cima deste padrão.
+- **Teste:** `tests/js/cliente-novo-ultimo-tipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-48 …`. Com o padrão antigo (PJ) os dois casos `UC-CIDX-48` ficam vermelhos (medido local em 2026-12-14).
+- **Status: ⬜** — contrato nasce neste PR; local 2026-12-14: 5/5 verdes.
 
 ## UC-CIDX-42 · "Novo fornecedor" cria fornecedor, que aparece na compra `[must]`
 - **Persona:** Larissa (ROTA LIVRE) dando entrada numa nota de compra de fornecedor novo.
@@ -451,6 +463,30 @@ last_run: "2026-12-08"
 - **Âncora de contrato:** UC-CIDX-43/44 corrigem dali para frente; este alinha o que já estava gravado. Antes guardado em `storage/logs/alinhar-papeis-*.json` (só ids e flags).
 - **Teste:** `tests/Feature/Cliente/AlinharPapeisContatosCommandTest.php` (lane `PHP / Pest (Cliente · MySQL)`) — `UC-CIDX-46 …`.
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
+
+## UC-CIDX-47 · "Cobrança por" na aba Contato `[must]`
+- **Persona:** atendente ou financeiro que registra como o cliente quer receber boleto, Pix e lembretes.
+- **Como usa:** aba Contato da gaveta do cliente, logo depois de "Canal preferido".
+- **Aceite:** Dado a aba aberta · Então "Cobrança por" é uma lista com "WhatsApp e e-mail", "Só WhatsApp" e "Só e-mail", e sem valor gravado mostra "WhatsApp e e-mail" · Quando escolho "Só WhatsApp" · Então grava `contacts.canal_cobranca = whatsapp` e a régua e o envio ao emitir mandam só pelo WhatsApp, com o e-mail de reserva se ele não sair · E "Só e-mail" não manda WhatsApp · E valor fora da lista volta 422 sem gravar · E **[T0]** usuário de outra empresa recebe 404 e nada é gravado. Separado do "Canal preferido", que é o contato em geral.
+- **Âncora de contrato:** US-RB-059 · `Modules/Crm/Http/Controllers/ClienteAutosaveController.php` (`contato`) · `Modules/Financeiro/Services/CanaisDeCobranca.php` · protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdContato`).
+- **Teste:** `tests/Feature/Cliente/ClienteCanalCobrancaTest.php` (lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-contato-prototipo.test.tsx` — `UC-CIDX-47 …`.
+- **Status: 🧪** — 4 casos verdes no CT 100 em 2026-12-11; mutação (tirar o campo da validação) derruba 3.
+
+## UC-CIDX-48 · Ficha do cliente aberta ao lado da conversa `[should]`
+- **Persona:** quem conversa com a Jana e pede para ver o cliente sem sair do chat.
+- **Como usa:** a Jana (ou a pessoa) abre `/cliente/{id}?lado=1` no quadro ao lado da conversa, com a moldura sem menu.
+- **Aceite:** Dado a chave `useJanaTelasAoLadoNaConversa` ligada · Quando abro `/cliente/{id}?lado=1` a 576 px · Então a tela abre sem o menu lateral, sem rolagem horizontal e sem elemento vazando da largura · E com a listagem nova ligada o redirecionamento para `/cliente?contact_id=…` mantém `lado=1` e a gaveta abre dentro da largura · E com a listagem nova desligada a tela antiga também abre sem menu · E a página não tem erro de JavaScript nem violação de acessibilidade.
+- **Âncora de contrato:** `app/Support/Shell/MolduraAoLado.php` (`seguirNoQuadro`) · `routes/web.php` (`/cliente/{id}`) · RUNBOOK-tela-unica §8.
+- **Teste:** `tests/Browser/Cliente/ClienteAoLadoBrowserTest.php` (step advisory "E2E de render · cliente ao lado" em `visual-regression.yml`) — `UC-CIDX-48 …`.
+- **Status: ⬜** — medição na primeira rodada do CI.
+
+## UC-CIDX-49 · Extrato da gaveta na forma do protótipo: resumo e lançamentos `[must]`
+- **Persona:** quem atende o cliente e quer ver, sem sair da lista, quanto ele comprou, o que está em aberto e o que tem a favor.
+- **Como usa:** gaveta do cliente → Operações → Extrato.
+- **Aceite:** Dado um cliente com OS, vendas e saldo a favor · Quando abro Operações › Extrato · Então aparecem 4 números (OS no total · Em aberto · Atrasadas, em vermelho quando há atraso · Valor total) · E o botão "Abrir extrato completo" leva a `/contacts/ledger?contact_id=…`, onde ficam período, formato, PDF e envio por e-mail · E a linha Frescor · Saldo em aberto · Crédito a favor, com o bloco "Créditos a favor" só quando há crédito · E a lista dos lançamentos (vendas: nº, referência ou filial, situação, data, valor), com "Nenhum lançamento no extrato." quando não há, e o aviso "Mostrando os N mais recentes de M" quando a lista é parcial.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdOperacoes`, `sub === "ledger"`) · item G-17 de `memory/requisitos/Crm/cliente-index-visual-comparison.md` (decisão [F] 2026-12-16) · `ContactController::buildClienteIndexCustomers` (`valor_total` = soma das vendas sem rascunho nem cancelada — o recorte da aba Vendas — e sem bonificação, como o saldo em aberto; `credito_a_favor` = `contacts.balance` > 0) · lista por `/cliente/{id}/sales-json`. Diferença declarada: a coluna "item" mostra a referência da venda ou a filial, porque uma venda tem vários produtos. Antes, a sub-aba mostrava os filtros do `_show/LedgerTab` sem dados e um carregando que não terminava.
+- **Teste:** `tests/js/cliente-extrato-resumo-gaveta.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteExtratoResumoValoresTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`, os números do servidor) — `UC-CIDX-49 …`.
+- **Status: 🧪** — Vitest verde local; o Pest roda na lane MySQL do CI (nunca local).
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
@@ -573,6 +609,8 @@ last_run: "2026-12-08"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-16 · [F+C] **UC-CIDX-49** (G-17): o Extrato da gaveta passa à forma do protótipo — resumo com 4 números, "Abrir extrato completo", frescor, saldo e crédito, lista de lançamentos. O envio por e-mail (**UC-CIDX-12**) vai para a página cheia do extrato com o mesmo modal. `last_run` 2026-12-14 → 2026-12-16: o `Index.tsx` passa os números do resumo para a aba Operações; os outros UC não citam o Extrato.
+- 2026-12-11 · [W+C] **UC-CIDX-47**: "Cobrança por" na aba Contato grava `contacts.canal_cobranca` (US-RB-059); a ordem do UC-CIDX-31 ganha o campo depois de "Canal preferido".
 - 2026-12-08 · [W+C] **UC-CIDX-46**: comando `contatos:alinhar-papeis` alinha `type` e papéis dos cadastros já gravados (simulação por padrão, `--aplicar`, `--desfazer`).
 - 2026-12-08 · [W+C] **UC-CIDX-44** e **UC-CIDX-45** (varredura de todos os cadastros após o relato da ROTA LIVRE): o modelo `Contact` grava o papel junto com o `type` em qualquer criação e acompanha a troca de tipo; os botões "Novo" de Funcionários, Representantes e Outros mandam `papel` ao `POST /cliente/draft`.
 - 2026-12-08 · [W+C] **UC-CIDX-42** e **UC-CIDX-43** (relato ROTA LIVRE: fornecedor cadastrado não aparecia na compra nem na aba Fornecedores): "Novo fornecedor" passa a mandar `type=supplier` (`Index.tsx` + `_drawer/tipo-do-rascunho.ts`), e Papéis mantém o `type` de acordo com cliente/fornecedor (`ClienteAutosaveController::papeis`).

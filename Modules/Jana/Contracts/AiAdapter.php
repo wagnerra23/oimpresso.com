@@ -43,7 +43,7 @@ interface AiAdapter
      *
      * Não duplica a telemetria do provider/Langfuse: expõe somente a decisão
      * que o controller não consegue inferir dos chunks (cache, clarificação,
-     * LLM e erro convertido em resposta amigável).
+     * LLM e erro convertido em resposta amigável) e os cartões que o motor montou no turno.
      *
      * @return array{
      *   path: 'idle'|'dry_run'|'semantic_cache'|'clarify'|'llm',
@@ -51,7 +51,9 @@ interface AiAdapter
      *   cache_hit: bool,
      *   recall_count: int,
      *   jobs_dispatched: int,
-     *   error_class: class-string<\Throwable>|null
+     *   error_class: class-string<\Throwable>|null,
+     *   cartoes?: list<int>,
+     *   citados?: list<array{tipo: string, id: int}>
      * }
      */
     public function ultimoResultadoStream(): array;

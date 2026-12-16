@@ -4,6 +4,7 @@
 
 import type { PaginatorShape } from '@/Components/shared/DataTable';
 import { brl, qtdComUnidade } from './formato';
+import type { TipoDeOrigem } from '../tipo-do-item';
 
 export type TipoProduto = 'single' | 'variable' | 'combo' | string;
 
@@ -47,6 +48,8 @@ export interface LinhaProduto {
   requisicao?: RequisicaoAberta | null;
   /** Natureza fiscal decidida pelo contador (UC-PIDX-31). Ausente = sem o módulo Fiscal. */
   natureza_fiscal?: NaturezaFiscal;
+  /** UC-PIDX-58: quantos avisos "a conferir" em aberto o produto tem (só vem quando tem algum). */
+  a_conferir?: number;
   /**
    * Saldo de cada variação (UC-PIDX-37 · D7). Só vem em produto variável que controla estoque;
    * a soma é o `estoque` da linha (mesma conta no servidor).
@@ -112,6 +115,8 @@ export interface FiltrosLista {
   abaixo_do_alerta: boolean;
   /** UC-PIDX-42 — produtos sem NCM válido; só em empresa que emite nota. */
   falta_ncm?: boolean;
+  /** UC-PIDX-58 — só produtos com aviso "a conferir" em aberto (migração do Delphi). */
+  a_conferir?: boolean;
   /** UC-PIDX-44 — "Uso" (CV1): para vender, material (entra em receita) ou serviço (natureza fiscal). */
   uso?: Uso | null;
   q: string;
@@ -264,6 +269,11 @@ export interface DetalheProdutoDados {
     nao_para_venda: boolean;
     garantia: string | null;
     tempo_preparo: number | null;
+    /** UC-PIDX-56: o tipo do item (null = não informado) e como o tipo veio do Delphi. */
+    tipo_item?: string | null;
+    tipo_origem?: TipoDeOrigem | null;
+    /** UC-PIDX-58: os avisos "a conferir" (em aberto primeiro; os conferidos ficam como histórico). */
+    conferencias?: ConferenciaDoProduto[];
     descricao: string;
     campos: Array<{ rotulo: string; valor: string }>;
   };
@@ -378,6 +388,16 @@ export interface OpcoesLista {
   modelos_dispositivo: Opcao[] | null;
 }
 
+/** UC-PIDX-58: um aviso "a conferir" do produto. Datas em aaaa-mm-dd. */
+export interface ConferenciaDoProduto {
+  id: number;
+  motivo: string;
+  rotulo: string;
+  detalhe: string | null;
+  conferido_em: string | null;
+  conferido_por: string | null;
+}
+
 export interface ContextoLista {
   empresa: string;
   grupos_de_preco: number;
@@ -388,6 +408,8 @@ export interface ContextoLista {
   rotulos_campos: Record<string, string | null>;
   /** O filtro "Natureza fiscal" existe (módulo Fiscal ligado). */
   natureza_fiscal?: boolean;
+  /** UC-PIDX-58 — a empresa tem aviso "a conferir" em aberto: o filtro aparece. */
+  a_conferir?: boolean;
   /** UC-PIDX-44 — opções do filtro "Uso" que a empresa tem; com uma só, o filtro não aparece. */
   usos?: Uso[];
   /** Chave `useV2ProdutoCadastro` ligada para a empresa: as ações abrem as telas React prontas. */
@@ -620,6 +642,7 @@ export function chipsDosFiltros(f: FiltrosLista, o: OpcoesLista): ChipDeFiltro[]
   if (f.repair_model_id) out.push({ chave: 'repair_model_id', rotulo: 'Modelo', valor: nome(o.modelos_dispositivo, f.repair_model_id) });
   if (f.abaixo_do_alerta) out.push({ chave: 'abaixo_do_alerta', rotulo: 'Abaixo do alerta' });
   if (f.falta_ncm) out.push({ chave: 'falta_ncm', rotulo: 'Falta NCM' });
+  if (f.a_conferir) out.push({ chave: 'a_conferir', rotulo: 'A conferir' });
   if (f.uso) out.push({ chave: 'uso', rotulo: 'Uso', valor: nome(USOS, f.uso) });
   if (f.not_for_selling) out.push({ chave: 'not_for_selling', rotulo: 'Não para venda' });
   if (f.woocommerce_enabled) out.push({ chave: 'woocommerce_enabled', rotulo: 'WooCommerce habilitado' });

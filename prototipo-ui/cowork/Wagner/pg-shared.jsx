@@ -84,11 +84,15 @@ const DRIVERS = {
   inter:   { key:'inter',   nome:'Inter PJ',     sigla:'IN', dot:'bg-orange-500',  bg:'bg-orange-50',  fg:'text-orange-700',  border:'border-orange-200',
              tipos:['boleto','pix_cob','pix_cobv'], ambientes:['sandbox','production'], cred:'mTLS · client_id+secret · cert.crt + cert.key' },
   c6:      { key:'c6',      nome:'C6 Bank',      sigla:'C6', dot:'bg-stone-800',   bg:'bg-stone-100',  fg:'text-stone-800',   border:'border-stone-300',
-             tipos:['boleto'],                  ambientes:['production'],            cred:'agência + conta + código_cliente · CNAB 240' },
+             tipos:['boleto'],                  ambientes:['sandbox','production'], cred:'mTLS · client_id+secret · cert.crt + cert.key · Bolepix' },
   asaas:   { key:'asaas',   nome:'Asaas',        sigla:'AS', dot:'bg-blue-600',    bg:'bg-blue-50',    fg:'text-blue-700',    border:'border-blue-200',
              tipos:['boleto','pix_cob','card'], ambientes:['sandbox','production'], cred:'api_key + webhook_secret' },
   bcb_pix: { key:'bcb_pix', nome:'BCB · PIX Automático', sigla:'BC', dot:'bg-emerald-600', bg:'bg-emerald-50', fg:'text-emerald-700', border:'border-emerald-200',
              tipos:['pix_recv'], ambientes:['sandbox','production'], cred:'mTLS BCB + CNPJ recebedor homologado · Resolução BCB 380/2024' },
+  cora:    { key:'cora',    nome:'Cora',         sigla:'CO', dot:'bg-pink-600',    bg:'bg-pink-50',    fg:'text-pink-700',    border:'border-pink-200',
+             tipos:['boleto'], ambientes:['sandbox','production'], cred:'Integração Direta · client_id + certificado e chave (mTLS) · sem client secret' },
+  sicredi_api: { key:'sicredi_api', nome:'Sicredi API', sigla:'SR', dot:'bg-lime-700', bg:'bg-lime-50', fg:'text-lime-800', border:'border-lime-300',
+             tipos:['boleto'], ambientes:['sandbox','production'], cred:'API Cobrança · x-api-key + código de acesso + cooperativa/posto/beneficiário · sem certificado' },
 };
 
 const TIPOS = {
@@ -267,12 +271,12 @@ function KpiCard({ label, value, sub, tone = 'default', icon, contextual }) {
 // ───────────────────── header padrão Cockpit V2 ─────────────────────
 function Header({ title, breadcrumb, right }) {
   return (
-    <header className="flex items-center gap-4 shrink-0" style={{ padding: '12px 24px', minHeight: 44, background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 shrink-0" style={{ padding: '12px clamp(16px, 4vw, 24px)', minHeight: 44, background: 'var(--bg)', borderBottom: '1px solid var(--border)' }}>
       <div className="min-w-0 flex-1">
         <div className="tracking-tight whitespace-nowrap" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2, marginBottom: 2, color: 'var(--text)' }}>{title}</div>
         {breadcrumb && <div className="whitespace-nowrap truncate" style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--text-mute)' }}>{breadcrumb}</div>}
       </div>
-      <div className="flex items-center gap-2 shrink-0">{right}</div>
+      <div className="flex flex-wrap items-center gap-2">{right}</div>
     </header>
   );
 }

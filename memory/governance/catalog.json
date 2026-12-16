@@ -26,28 +26,28 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1370,
-    "edges": 1864,
+    "nodes": 1416,
+    "edges": 1917,
     "by_node_type": {
       "module": 63,
-      "table": 156,
-      "adr": 177,
-      "component": 848,
+      "table": 179,
+      "adr": 181,
+      "component": 867,
       "api": 126
     },
     "by_edge_type": {
-      "ownsTable": 129,
+      "ownsTable": 152,
       "ownsLegacyView": 13,
       "consumesTable": 28,
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 857,
-      "dependsOn": 236,
-      "delegatesTo": 188,
+      "hasComponent": 876,
+      "dependsOn": 240,
+      "delegatesTo": 192,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 91,
+      "supersedesPartially": 94,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1291,6 +1291,34 @@
       "type": "adr",
       "num": "0492",
       "slug": "0492-proibicoes-boot-sem-limites-das-lapides",
+      "exists": true
+    },
+    {
+      "id": "adr:0493",
+      "type": "adr",
+      "num": "0493",
+      "slug": "0493-financeiro-abas-por-assunto",
+      "exists": true
+    },
+    {
+      "id": "adr:0496",
+      "type": "adr",
+      "num": "0496",
+      "slug": "0496-motor-de-decisao-regra-medida-ia-so-escreve",
+      "exists": true
+    },
+    {
+      "id": "adr:0500",
+      "type": "adr",
+      "num": "0500",
+      "slug": "0500-motor-de-decisao-muda-da-forja-para-a-jana",
+      "exists": true
+    },
+    {
+      "id": "adr:0501",
+      "type": "adr",
+      "num": "0501",
+      "slug": "0501-jana-modulo-nucleo-todo-modulo-se-conecta",
       "exists": true
     },
     {
@@ -3286,6 +3314,13 @@
       "desc": "PR 16 propostas-app)"
     },
     {
+      "id": "component:ComunicacaoVisual/CartoesDoOrcamentoController",
+      "type": "component",
+      "module": "ComunicacaoVisual",
+      "name": "CartoesDoOrcamentoController",
+      "desc": "cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
+    },
+    {
       "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
       "type": "component",
       "module": "ComunicacaoVisual",
@@ -4329,20 +4364,6 @@
       "desc": ""
     },
     {
-      "id": "component:Financeiro/ContaPagarController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaPagarController",
-      "desc": ""
-    },
-    {
-      "id": "component:Financeiro/ContaReceberController",
-      "type": "component",
-      "module": "Financeiro",
-      "name": "ContaReceberController",
-      "desc": ""
-    },
-    {
       "id": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "component",
       "module": "Financeiro",
@@ -4427,6 +4448,13 @@
       "desc": ""
     },
     {
+      "id": "component:Financeiro/PagamentoSemDestinoController",
+      "type": "component",
+      "module": "Financeiro",
+      "name": "PagamentoSemDestinoController",
+      "desc": "US-FIN-089 PR 3 (2026-12-09): destino do boleto pago sem título aberto, a partir do aviso da Cobrança (lista de títulos, baixar em outro título, devolver ao cliente)"
+    },
+    {
       "id": "component:Financeiro/PlanoContaController",
       "type": "component",
       "module": "Financeiro",
@@ -4480,7 +4508,7 @@
       "type": "component",
       "module": "Financeiro",
       "name": "UnificadoController",
-      "desc": ""
+      "desc": "tela Unificada /financeiro/unificado; atende as abas A pagar e A receber (ContaPagarController e ContaReceberController removidos nos PRs #12185 e #12187, as rotas antigas redirecionam para cá) e trava a aba pela permissão financeiro.contas_pagar.view / financeiro.contas_receber.view"
     },
     {
       "id": "component:Fiscal/AcoesController",
@@ -5162,6 +5190,13 @@
       "desc": "registry de tools MCP; URL /ads/admin/tools mantida"
     },
     {
+      "id": "component:Forja/AppMotorController",
+      "type": "component",
+      "module": "Forja",
+      "name": "AppMotorController",
+      "desc": "decisões da Jana no app do celular (/api/app/motor, auth:api, tela-25): lista os cartões do dono, aprova/parqueia/recusa pelo mesmo DecisaoDoDono com origem celular e o hash do texto visto, desfaz dentro da janela e mostra o histórico; só o dono da empresa do token"
+    },
+    {
       "id": "component:Forja/AprovacoesController + ForjaAprovacoesService",
       "type": "component",
       "module": "Forja",
@@ -5190,11 +5225,32 @@
       "desc": "KB de sessões Claude Code do time"
     },
     {
+      "id": "component:Forja/CelularController + LinkDoCelular + AvisoAoDonoNoCelular",
+      "type": "component",
+      "module": "Forja",
+      "name": "CelularController + LinkDoCelular + AvisoAoDonoNoCelular",
+      "desc": "decisões do dia no celular do dono (/forja/motor/celular, motor fase 4): link assinado de 12 h (GET forja/motor/celular/entrar/{business}/{user}, middleware signed) que NÃO faz login e só abre esta tela; aprovar pelo hash do texto visto, editar texto, recusar com motivo e aprovar as mensagens em lote pela mesma DecisaoDoDono, com origem celular no recibo; avisos no WhatsApp do dono (US-FORJA-014: forja:motor:aviso-celular a cada 15 min; resumo da manhã na hora escolhida no fuso da empresa, check-in de 3 em 3 horas 9h–22h só com cartão urgente novo com o código curto de cada cartão; o dono aprova ou desfaz respondendo o código do próprio número (só aquele cartão, uma vez, por 30 min; cobrança e pagamento só pelo link assinado; CodigoDoCartao), pergunta e pede o resumo pelo WhatsApp, e qualquer outra resposta devolve um link novo; desligado por padrão na política da empresa, a config é só a chave geral de emergência; uma linha por aviso em forja_motor_avisos_dono) pelo contrato AvisaUsuarioWhatsapp, implementado pelo módulo Whatsapp (sem ele, só registra no log)"
+    },
+    {
+      "id": "component:Forja/ConferenciaController + ConferenciaDeCobrancas",
+      "type": "component",
+      "module": "Forja",
+      "name": "ConferenciaController + ConferenciaDeCobrancas",
+      "desc": "conferência das cobranças (/forja/motor/conferencia, motor fase 4): lista os títulos a receber suspeitos (vencido há mais de 1 ano, possível duplicado, pagamentos que cobrem o valor, pagamento maior que o título, cliente sem celular, valor zero ou negativo, vencimento fora do normal, valor errado dito pelo dono na recusa); o motor não cobra nenhum deles até alguém corrigir ou marcar como certo (POST forja/motor/conferencia/{titulo}, só o dono, tabela forja_motor_conferencias); quem cuida do financeiro (financeiro.contas_receber.view) também entra e grava o celular do cliente na linha (POST forja/motor/conferencia/{titulo}/celular, contacts.mobile, customer.update)"
+    },
+    {
       "id": "component:Forja/DataController + InstallController",
       "type": "component",
       "module": "Forja",
       "name": "DataController + InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Forja/EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
+      "type": "component",
+      "module": "Forja",
+      "name": "EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
+      "desc": "o gerente lê o e-mail e a agenda do dono (onda C, US-FORJA-018): OAuth só de leitura com Google (Gmail e Google Agenda) e Microsoft (Outlook e calendário pelo Graph), sem Socialite; desligado até o administrador configurar e o dono conectar; forja:motor:email-agenda a cada 15 min lê só o que mudou e guarda só o mínimo; e-mail de contato sem resposta vira cartão (EmailSemRespostaFonte), compromissos e choque de horário entram no resumo da manhã. Nunca envia e-mail nem mexe na agenda"
     },
     {
       "id": "component:Forja/Entities/CoworkHandoff + HandoffIngestService + HandoffLeverService + GitMainResolver; `cowork_handoffs` é cross-tenant POR DESIGN",
@@ -5225,11 +5281,25 @@
       "desc": "6 abas do loop Cowork"
     },
     {
+      "id": "component:Forja/GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "type": "component",
+      "module": "Forja",
+      "name": "GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "desc": "gerente de gabinete do motor (onda B, US-FORJA-014): tarefas de vários passos (forja_motor_trabalhos) com estado trabalhando, precisa de você, parado ou feito, na seção de /forja/motor e na página /forja/motor/tarefas; lembretes, rotinas e vigias pedidos na conversa (forja_motor_rotinas), disparados por forja:motor:gerente a cada 15 min. Só o dono da empresa; o que sai da empresa continua sendo cartão aprovado pelo dono"
+    },
+    {
       "id": "component:Forja/Http/Requests/StoreActorRequest · Database/Seeders/McpActorsSeeder · comandos mcp:seed-actors e mcp:rotate-token",
       "type": "component",
       "module": "Forja",
       "name": "Http/Requests/StoreActorRequest · Database/Seeders/McpActorsSeeder · comandos mcp:seed-actors e mcp:rotate-token",
       "desc": ""
+    },
+    {
+      "id": "component:Forja/JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
+      "type": "component",
+      "module": "Forja",
+      "name": "JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
+      "desc": "o gerente escreve do jeito do dono (onda C, US-FORJA-016): cada mensagem aprovada pelo dono vira uma linha em forja_motor_edicoes (o par rascunho e texto aprovado quando ele editou); os traços de estilo (saudação, despedida, tratamento, tamanho, emoji, exclamação, frases cortadas e acrescentadas) saem por regra, com 3 edições que concordam, em forja_motor_jeito_tracos; o texto por regra já sai com eles e a IA do recado os recebe como instrução, sem mudar número, valor ou data. Seção Seu jeito de escrever em /forja/motor (POST forja/motor/jeito/{traco}/esquecer e forja/motor/jeito/recomecar), só o dono"
     },
     {
       "id": "component:Forja/Mcp/CcIngestController + CcIngestService + CcIngestRequest",
@@ -5258,6 +5328,20 @@
       "module": "Forja",
       "name": "Mcp/Tools/Handoff{Pending,Ack,Submit,Lever}",
       "desc": "registradas pelo OimpressoMcpServer da Jana; URLs/nomes de tool inalterados"
+    },
+    {
+      "id": "component:Forja/MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "type": "component",
+      "module": "Forja",
+      "name": "MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "desc": "memória única do dono (onda C, US-FORJA-015): o que o dono disse e o motivo de cada não ficam em forja_motor_memoria; cada recusa baixa o peso do aviso (piso de 50%), dois nãos em 60 dias viram palpite para o dono confirmar, e o já falei vale 7 dias. Seção O que o gerente sabe de você em /forja/motor, só o dono edita ou apaga; a Jana lê e guarda o que deduz como palpite (contrato MemoriaDoDono)"
+    },
+    {
+      "id": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
+      "type": "component",
+      "module": "Forja",
+      "name": "MotorController + CicloDoMotor + DecisaoDoDono",
+      "desc": "motor de decisão (/forja/motor, ADR 0496): ciclo diário 05:30 (forja:motor:ciclo) lê títulos vencidos e faturamento de cada empresa, propõe cobranças em ordem de R$ × chance × urgência ÷ minutos × (1 − risco), separa 10% como grupo de controle e mede em 14 dias o que rendeu. Tela do DONO da empresa (Admin#<empresa>); aprovar grava recibo em jana_acao_aprovacoes com o hash da mensagem que o dono viu. Fase 2: 12 fontes nos 5 objetivos (caixa, vendas, entrega, margem, fiscal) via FonteDeTarefas/RegistroDeFontes, conflitos entre ações, resumo da manhã 06:00 (forja:motor:resumo, ResumoDaManha), ciclo de eventos a cada 15 min (forja:motor:ciclo --eventos) e apuração diária das metas da Jana (forja:motor:metas). Fase 3: execução das tarefas aprovadas (forja:motor:executar), leitor de respostas por regra (forja:motor:respostas), prior entre empresas por somas anônimas (forja:motor:pesos-globais), relatório mensal tratado × controle (forja:motor:relatorio) e conversa do dono com o motor (POST forja/motor/conversa). Fase 4 (ADR 0497/0498): envio ao cliente com a chave da empresa (POST forja/motor/envio), mensagem exata no cartão com edição do dono, aprovação pelo hash e em lote (POST forja/motor/lote), recusa com motivo rápido, estado do cartão, regras do dono por cliente (nao_cobrar, tom) e regra de envio sem perguntar dentro dos limites do dono. Cartão no título (GET forja/motor/titulo/{titulo}/cartao, CartaoDoTitulo): o mesmo cartão em JSON para o título a receber da Visão Unificada do financeiro, ligado só no front"
     },
     {
       "id": "component:Forja/RoadmapController",
@@ -5328,6 +5412,13 @@
       "module": "Forja",
       "name": "TrabalhoController + TrabalhoService",
       "desc": "lista única (/forja/trabalho): funde os TRÊS backlogs que respondiam a mesma pergunta com escopos diferentes (Pages/Forja/Backlog rica project=FORJA · _components/ForjaBacklog enxuta · team-mcp/Tasks todas). Base é a NATIVA (filtros/KPIs/memoização) + a projeção forja_* do cockpit + escopo sem recorte de projeto. US-FORJA-006 DECIDIDA por [W] em 2026-09-02 (PARIDADE §11): venceu o protótipo. A Onda 11 revogou a implementação de /project-mgmt (Pages/Forja/Backlog e Board); as do cockpit (_components/ForjaBacklog e ForjaQuadro) seguem no ar porque o Cockpit ainda as importa — só saem na Onda 3, quando Aprovações virar a landing"
+    },
+    {
+      "id": "component:Forja/TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "type": "component",
+      "module": "Forja",
+      "name": "TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "desc": "trabalho longo do gerente (onda C, US-FORJA-017): o dono pede um levantamento que leva tempo e o gerente faz num job na fila forja-motor, só com ferramentas de leitura da própria empresa, com limite de passos, de tempo e teto de custo de IA por dia (forja_motor_gastos_ia); o resultado fica no cartão da tarefa e ação sugerida vira cartão de proposta, que espera o sim do dono"
     },
     {
       "id": "component:Governance/ActionGate middleware",
@@ -5526,6 +5617,13 @@
       "desc": "metas do business"
     },
     {
+      "id": "component:Jana/ModulosController",
+      "type": "component",
+      "module": "Jana",
+      "name": "ModulosController",
+      "desc": "salva configuração de módulo conectado (/ia/modulos/*); Services/Modulos/ModulosConectados confere e registra"
+    },
+    {
       "id": "component:Jana/PeriodosController",
       "type": "component",
       "module": "Jana",
@@ -5559,6 +5657,13 @@
       "module": "Jana",
       "name": "SuperadminController",
       "desc": "superadmin package"
+    },
+    {
+      "id": "component:Jana/TelaUnicaController",
+      "type": "component",
+      "module": "Jana",
+      "name": "TelaUnicaController",
+      "desc": "tela única (/ia/unica), atrás da chave useV2JanaTelaUnica"
     },
     {
       "id": "component:Juridico/Autorização do associado",
@@ -6891,6 +6996,13 @@
       "desc": "C6 Open Banking PJ OAuth2 (boleto + pix_cob + cancelar + consultar + healthCheck + processWebhook); Onda 4b. CNAB legacy fallback fica em RB"
     },
     {
+      "id": "component:PaymentGateway/Services/Drivers/CoraDriver",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Drivers/CoraDriver",
+      "desc": "Cora Integração Direta mTLS + client_credentials (boleto registrado v2 com Pix + cancelar + consultar + healthCheck + processWebhook + registerWebhook); valores em centavos"
+    },
+    {
       "id": "component:PaymentGateway/Services/Drivers/InterDriver",
       "type": "component",
       "module": "PaymentGateway",
@@ -6910,6 +7022,13 @@
       "module": "PaymentGateway",
       "name": "Services/Drivers/SicoobApiDriver",
       "desc": "Sicoob API Cobrança Bancária v3 REST OAuth2+mTLS (boleto + cancelar + consultar + healthCheck + processWebhook); Onda 4f.sicoob_api · US-FIN-044 + US-FIN-046. Convênio + carteira (1 Simples / 3 Caucionada) + modalidade. Cache token Redis-safe por business_id. mTLS REUSA NfeCertificado canon via CertificadoService::carregarParaSefaz (single source of truth — mesmo cert A1 usado pra NFe SEFAZ)"
+    },
+    {
+      "id": "component:PaymentGateway/Services/Drivers/SicrediApiDriver",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Drivers/SicrediApiDriver",
+      "desc": "Sicredi API de Cobrança v4.0 (x-api-key + token password; boleto híbrido/normal + baixa + consultar + healthCheck + processWebhook + contrato de webhook); valores em reais 14,2; homologação pelo prefixo /sb"
     },
     {
       "id": "component:PaymentGateway/Services/PaymentGatewayService",
@@ -6961,6 +7080,13 @@
       "desc": "POST /paymentgateway/webhooks/c6/{businessId} (Onda 3 sem cutover)"
     },
     {
+      "id": "component:PaymentGateway/Webhooks/CoraWebhookController",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Webhooks/CoraWebhookController",
+      "desc": "POST /paymentgateway/webhooks/cora/{businessId}?token= — aviso da Cora sem corpo e sem assinatura: headers viram o payload, token aleatório na URL, valor conferido na consulta ao banco"
+    },
+    {
       "id": "component:PaymentGateway/Webhooks/InterPixWebhookController",
       "type": "component",
       "module": "PaymentGateway",
@@ -6987,6 +7113,13 @@
       "module": "PaymentGateway",
       "name": "Webhooks/SicoobApiWebhookController",
       "desc": "POST /paymentgateway/webhooks/sicoob-api/{businessId} (Onda 4f.sicoob_api · US-FIN-044) — HMAC-SHA256 via header x-sicoob-signature"
+    },
+    {
+      "id": "component:PaymentGateway/Webhooks/SicrediApiWebhookController",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Webhooks/SicrediApiWebhookController",
+      "desc": "POST /paymentgateway/webhooks/sicredi-api/{businessId}?token= — aviso de liquidação do Sicredi sem assinatura: token aleatório na URL, valor conferido na consulta ao banco"
     },
     {
       "id": "component:PaymentGateway/Webhooks/WebhookProcessor + Services/Webhook/CobrancaWebhookResolver",
@@ -7157,6 +7290,13 @@
       "desc": "simulador de aproveitamento de mídia na bobina (US-PCP-024 · UC-FLX-13): pcp_bobinas (largura útil, margem, giro por mídia), arranjo em faixas com metros, perda e o uma a uma; aceitar grava pcp_arranjos + pcp_arranjo_os (consumo previsto por OS, rateio pela área) e gera o romaneio de cada OS; simular com producao.access, aceitar com o papel producao.liberar, JSON"
     },
     {
+      "id": "component:Producao/CartoesDaOsController",
+      "type": "component",
+      "module": "Producao",
+      "name": "CartoesDaOsController",
+      "desc": "cartões do gerente (motor da Forja) na Ficha da OS, pelo contrato CartoesDoTrabalho (UC-PCOSF-11 · UC-MOTOR-307)"
+    },
+    {
       "id": "component:Producao/ColaboradorCustoController",
       "type": "component",
       "module": "Producao",
@@ -7269,6 +7409,13 @@
       "desc": "ações de tela da OS por item em JSON: Liberar, Refazer e Cancelar item (POST ordens/{id}/liberar|refazer|cancelar); pacote + producao.access na rota, papel do motor FSM (producao.liberar · vendas.gerente) na ação; a Ficha da OS chama"
     },
     {
+      "id": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "type": "component",
+      "module": "Producao",
+      "name": "OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "desc": "\\\"1 OS por produto\\\" da venda vira OS do PCP (US-SELL-082 · UC-PCROT-10..12): POST /producao/vendas/{id}/criar-os cria uma pcp_ordens por item com o roteiro do produto ou o padrão da empresa (pcp_roteiros.padrao, RoteirosController::padrao) e as medidas do item (sell_line_producao), idempotente; pacote Producao (sem flag desde 2026-12-13), senão caminho=oficina; sell.update, direct_sell.update ou producao.access; JSON"
+    },
+    {
       "id": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
       "type": "component",
       "module": "Producao",
@@ -7302,6 +7449,13 @@
       "module": "Producao",
       "name": "PrevistoRealizadoController + PrevistoRealizadoDaOrdem",
       "desc": "previsto × realizado por OS e por venda: custo guardado na linha da venda × custo real congelado, diferença e margem, JSON só com producao.desempenho.ver (US-COMVIS-005 · UC-FLX-15)"
+    },
+    {
+      "id": "component:Producao/ProducaoDaVendaService",
+      "type": "component",
+      "module": "Producao",
+      "name": "ProducaoDaVendaService",
+      "desc": "implementa app/Contracts/Producao/ProducaoDaVenda.php (US-SELL-083 · UC-SH-01..05): o painel da produção na gaveta da venda, só leitura — OS da venda e placar pelo OsDaVenda, Entregue travado pela própria guarda OsDaVenda::guardar, prova mais recente de pcp_aprovacoes_arte com a ação do botão (o link é gerado pelo AprovacaoArteController) e material somado de pcp_consumos, sem custo"
     },
     {
       "id": "component:Producao/PrometerPrazoDaVenda",
@@ -7358,6 +7512,13 @@
       "module": "Producao",
       "name": "RoteirosController",
       "desc": "roteiros por família, até 2 trilhas com junção nomeada (UC-PCV-13, thread 03), e os produtos ligados ao roteiro (US-PCP-026, UC-FLX-07)"
+    },
+    {
+      "id": "component:Producao/Sells/ProducaoDaVendaController",
+      "type": "component",
+      "module": "Producao",
+      "name": "Sells/ProducaoDaVendaController",
+      "desc": "núcleo, frente F3 do núcleo da gráfica V3): GET /sells/{id}/producao e /sells/{id}/cartoes-do-gerente, leitura com a permissão de ver a venda; lê a Produção pelo contrato ProducaoDaVenda e o motor da Forja pelo contrato Motor/CartoesDoTrabalho"
     },
     {
       "id": "component:Producao/SinalDaOrdem",
@@ -9182,6 +9343,17 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:check",
+      "type": "table",
+      "name": "check",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:cnab_retorno_uploads",
       "type": "table",
       "name": "cnab_retorno_uploads",
@@ -9371,6 +9543,39 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:dentro",
+      "type": "table",
+      "name": "dentro",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:dia",
+      "type": "table",
+      "name": "dia",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:dono",
+      "type": "table",
+      "name": "dono",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:failed_jobs",
       "type": "table",
       "name": "failed_jobs",
@@ -9380,6 +9585,171 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:forja_motor_avisos_dono",
+      "type": "table",
+      "name": "forja_motor_avisos_dono",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_compromissos",
+      "type": "table",
+      "name": "forja_motor_compromissos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_contas_email",
+      "type": "table",
+      "name": "forja_motor_contas_email",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_conversas",
+      "type": "table",
+      "name": "forja_motor_conversas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_emails",
+      "type": "table",
+      "name": "forja_motor_emails",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_pesos",
+      "type": "table",
+      "name": "forja_motor_pesos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_pesos_globais",
+      "type": "table",
+      "name": "forja_motor_pesos_globais",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_politicas",
+      "type": "table",
+      "name": "forja_motor_politicas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_regras_cliente",
+      "type": "table",
+      "name": "forja_motor_regras_cliente",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_regras_envio",
+      "type": "table",
+      "name": "forja_motor_regras_envio",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_relatorios",
+      "type": "table",
+      "name": "forja_motor_relatorios",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_resultados",
+      "type": "table",
+      "name": "forja_motor_resultados",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_resumos",
+      "type": "table",
+      "name": "forja_motor_resumos",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_sinais",
+      "type": "table",
+      "name": "forja_motor_sinais",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:forja_motor_tarefas",
+      "type": "table",
+      "name": "forja_motor_tarefas",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:gateway_webhook_events",
@@ -10660,6 +11030,17 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:por",
+      "type": "table",
+      "name": "por",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:product_variations",
       "type": "table",
       "name": "product_variations",
@@ -10691,6 +11072,17 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:sem",
+      "type": "table",
+      "name": "sem",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:subscriptions",
@@ -10748,6 +11140,17 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:tom",
+      "type": "table",
+      "name": "tom",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:transaction_sell_lines",
       "type": "table",
       "name": "transaction_sell_lines",
@@ -10768,6 +11171,17 @@
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:um",
+      "type": "table",
+      "name": "um",
+      "owners": [
+        "Forja"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
     },
     {
       "id": "table:units",
@@ -11695,6 +12109,24 @@
     {
       "from": "adr:0492",
       "to": "adr:0376",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0493",
+      "to": "adr:0313",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0500",
+      "to": "adr:0496",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0501",
+      "to": "adr:0500",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
@@ -13522,6 +13954,12 @@
     },
     {
       "from": "module:ComunicacaoVisual",
+      "to": "component:ComunicacaoVisual/CartoesDoOrcamentoController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:ComunicacaoVisual",
       "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
       "type": "hasComponent",
       "source": "contains"
@@ -14932,18 +15370,6 @@
     },
     {
       "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaPagarController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
-      "to": "component:Financeiro/ContaReceberController",
-      "type": "hasComponent",
-      "source": "contains"
-    },
-    {
-      "from": "module:Financeiro",
       "to": "component:Financeiro/CorrigirTipoLegadoCommand",
       "type": "hasComponent",
       "source": "contains"
@@ -15011,6 +15437,12 @@
     {
       "from": "module:Financeiro",
       "to": "component:Financeiro/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Financeiro",
+      "to": "component:Financeiro/PagamentoSemDestinoController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16012,6 +16444,27 @@
     },
     {
       "from": "module:Forja",
+      "to": "module:Compras",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Regra de estoque mínimo (quantidade sugerida e última compra) do rascunho de requisição do motor"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:ComunicacaoVisual",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Orçamento pela conversa (cálculo pelo OrcamentoCalculator, gravação só depois do sim e liberação do pacote)"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:Financeiro",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Link de pagamento do título nas mensagens de cobrança do motor"
+    },
+    {
+      "from": "module:Forja",
       "to": "module:Jana",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -16037,6 +16490,27 @@
       "type": "delegatesTo",
       "source": "not_contains",
       "note": "UltimatePOS Project legado (TimeLog, Invoice, ClientProjects)"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:Compras",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Regra de estoque mínimo (quantidade sugerida e última compra) do rascunho de requisição do motor"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:ComunicacaoVisual",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Orçamento pela conversa (cálculo pelo OrcamentoCalculator, gravação só depois do sim e liberação do pacote)"
+    },
+    {
+      "from": "module:Forja",
+      "to": "module:Financeiro",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Link de pagamento do título nas mensagens de cobrança do motor"
     },
     {
       "from": "module:Forja",
@@ -16110,6 +16584,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/AppMotorController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/AprovacoesController + ForjaAprovacoesService",
       "type": "hasComponent",
       "source": "contains"
@@ -16134,7 +16614,25 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/CelularController + LinkDoCelular + AvisoAoDonoNoCelular",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/ConferenciaController + ConferenciaDeCobrancas",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/DataController + InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/EmailEAgendaController + ConexaoDoDono + LeituraDoEmailEAgenda",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16164,7 +16662,19 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/GerenteController + TrabalhosDoGerente + RotinasDoDono + PaginaDasTarefas",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/Http/Requests/StoreActorRequest · Database/Seeders/McpActorsSeeder · comandos mcp:seed-actors e mcp:rotate-token",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/JeitoDeEscreverController + JeitoDoDono + TracosDeEstilo",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16189,6 +16699,18 @@
     {
       "from": "module:Forja",
       "to": "component:Forja/Mcp/Tools/Handoff{Pending,Ack,Submit,Lever}",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/MemoriaController + MemoriaDoDono + MotivoDoNao + CedoDemais",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "component:Forja/MotorController + CicloDoMotor + DecisaoDoDono",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -16254,7 +16776,127 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/TrabalhoLongoController + TrabalhosLongos + TrabalhadorLongo + TrabalhoLongoJob",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:check",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
       "to": "table:cowork_handoffs",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:dentro",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:dia",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:dono",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_avisos_dono",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_compromissos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_contas_email",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_conversas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_emails",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_pesos_globais",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_pesos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_politicas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_regras_cliente",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_regras_envio",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_relatorios",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_resultados",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_resumos",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_sinais",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:forja_motor_tarefas",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
@@ -16561,6 +17203,30 @@
     {
       "from": "module:Forja",
       "to": "table:mcp_workflows",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:por",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:sem",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:tom",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Forja",
+      "to": "table:um",
       "type": "ownsTable",
       "source": "db_tables_owned"
     },
@@ -17263,6 +17929,12 @@
     },
     {
       "from": "module:Jana",
+      "to": "component:Jana/ModulosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
       "to": "component:Jana/PeriodosController",
       "type": "hasComponent",
       "source": "contains"
@@ -17288,6 +17960,12 @@
     {
       "from": "module:Jana",
       "to": "component:Jana/SuperadminController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Jana",
+      "to": "component:Jana/TelaUnicaController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -18748,6 +19426,13 @@
     },
     {
       "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
+    },
+    {
+      "from": "module:NfeBrasil",
       "to": "module:Fiscal",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -18794,6 +19479,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Schema nfse_emissoes"
+    },
+    {
+      "from": "module:NfeBrasil",
+      "to": "module:PaymentGateway",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Boletos em aberto da venda anexados ao e-mail da NF-e (BoletosDaVendaParaAnexo, US-FIN-091)"
     },
     {
       "from": "module:NfeBrasil",
@@ -20092,6 +20784,12 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Drivers/CoraDriver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Drivers/InterDriver",
       "type": "hasComponent",
       "source": "contains"
@@ -20105,6 +20803,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Drivers/SicoobApiDriver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Drivers/SicrediApiDriver",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20152,6 +20856,12 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Webhooks/CoraWebhookController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Webhooks/InterPixWebhookController",
       "type": "hasComponent",
       "source": "contains"
@@ -20171,6 +20881,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Webhooks/SicoobApiWebhookController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Webhooks/SicrediApiWebhookController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20498,6 +21214,12 @@
     },
     {
       "from": "module:Producao",
+      "to": "component:Producao/CartoesDaOsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
       "to": "component:Producao/ColaboradorCustoController",
       "type": "hasComponent",
       "source": "contains"
@@ -20594,6 +21316,12 @@
     },
     {
       "from": "module:Producao",
+      "to": "component:Producao/OsDaVendaController + CriarOsDaVenda + MedidasDoItemDaVenda",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
       "to": "component:Producao/PainelController + PainelDaProducao + ArteDasOrdens",
       "type": "hasComponent",
       "source": "contains"
@@ -20619,6 +21347,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/PrevistoRealizadoController + PrevistoRealizadoDaOrdem",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/ProducaoDaVendaService",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20667,6 +21401,12 @@
     {
       "from": "module:Producao",
       "to": "component:Producao/RoteirosController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Producao",
+      "to": "component:Producao/Sells/ProducaoDaVendaController",
       "type": "hasComponent",
       "source": "contains"
     },

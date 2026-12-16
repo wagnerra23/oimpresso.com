@@ -15,6 +15,8 @@ use Modules\Financeiro\Models\PlanoConta;
  *   Então só vê registros com business_id = A
  *
  * Baseline de testes Sub-Onda 1A.
+ *
+ * @covers-us US-FIN-064 (redirects de contas-receber e contas-pagar para a Unificada)
  */
 
 uses(FinanceiroTestCase::class);
@@ -30,26 +32,16 @@ it('dashboard responde sem 500', function () {
     );
 });
 
-it('contas receber legacy redireciona pra dashboard', function () {
+it('contas receber legacy redireciona pra aba A receber da Unificada', function () {
     $this->actAsAdmin();
-    $response = $this->inertiaGet('/financeiro/contas-receber');
 
-    $this->assertContains(
-        $response->status(),
-        [200, 301, 302, 409],
-        'Rota legada /financeiro/contas-receber não respondeu corretamente'
-    );
+    $this->get('/financeiro/contas-receber')->assertRedirect('/financeiro/unificado?lente=receber');
 });
 
-it('contas pagar legacy redireciona pra dashboard', function () {
+it('contas pagar legacy redireciona pra aba A pagar da Unificada', function () {
     $this->actAsAdmin();
-    $response = $this->inertiaGet('/financeiro/contas-pagar');
 
-    $this->assertContains(
-        $response->status(),
-        [200, 301, 302, 409],
-        'Rota legada /financeiro/contas-pagar não respondeu corretamente'
-    );
+    $this->get('/financeiro/contas-pagar')->assertRedirect('/financeiro/unificado?lente=pagar');
 });
 
 it('business scope isola planos conta cross tenant', function () {
@@ -153,7 +145,6 @@ it('UC-CTB-04 · d1 todas models financeiro usam business scope', function () {
         \Modules\Financeiro\Models\ContaBancaria::class,
         \Modules\Financeiro\Models\PlanoConta::class,
         \Modules\Financeiro\Models\Categoria::class,
-        \Modules\Financeiro\Models\BoletoRemessa::class,
         \Modules\Financeiro\Models\ExtratoLancamento::class,
         \Modules\Financeiro\Models\AccountsLegacyMap::class,
     ];
@@ -181,7 +172,6 @@ it('d7 models sensiveis tem logs activity', function () {
         \Modules\Financeiro\Models\CaixaMovimento::class,
         \Modules\Financeiro\Models\ContaBancaria::class,
         \Modules\Financeiro\Models\PlanoConta::class,
-        \Modules\Financeiro\Models\BoletoRemessa::class,
         \Modules\Financeiro\Models\Categoria::class,         // Wave 17 D7
         \Modules\Financeiro\Models\ExtratoLancamento::class, // Wave 17 D7
     ];
@@ -231,7 +221,6 @@ it('d8 form requests novos existem e validam', function () {
 it('d9 controllers principais tem otel span', function () {
     $controllersComSpan = [
         'DashboardController.php' => "OtelHelper::spanBiz('financeiro.dashboard",
-        'ContaReceberController.php' => "OtelHelper::spanBiz('financeiro.boleto.emitir'",
         // Wave 17 D9 renomeou o span 'financeiro.fluxo.projetar' → '.render'
         // (FluxoController::index agrega projetado+realizado num só span de
         // render). A observability continua presente; só o nome mudou.

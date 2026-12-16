@@ -56,53 +56,69 @@ class ReservarEstoque implements SideEffectInterface
         $businessId = (int) $subject->business_id;
         $transactionId = $subject->getKey();
 
+        // Soma por (produto, variação, local) antes de reservar. Desde a decisão [W] 2026-12-15 (1A)
+        // a venda pode ter o mesmo produto em mais de uma linha (a mesma lona em duas medidas), e
+        // dois kits podem ter o mesmo componente. Sem somar, a checagem de idempotência abaixo
+        // reservaria só a primeira linha.
+        $porComponente = [];
         foreach ($items as $item) {
-            $productId = (int) $item['product_id'];
-            $variationId = (int) $item['variation_id'];
             $locationId = (int) $item['location_id'];
-            $qty = (float) $item['qty'];
 
             // Resolve BOM — produto simples retorna 1 row (ele mesmo);
             // kit retorna N rows (componentes-folha).
             $resolved = $this->bomResolver->resolve(
                 businessId: $businessId,
-                productId: $productId,
-                variationId: $variationId,
-                qtyParent: $qty
+                productId: (int) $item['product_id'],
+                variationId: (int) $item['variation_id'],
+                qtyParent: (float) $item['qty']
             );
 
             foreach ($resolved as $componentRow) {
                 $compProductId = (int) $componentRow['product_id'];
                 $compVariationId = (int) ($componentRow['variation_id'] ?? 0);
-                $compQty = (float) $componentRow['qty'];
-
-                // Idempotência: pula se já reservou esse componente nesta transaction.
-                // Use withoutGlobalScope + business_id explícito porque side-effect
-                // pode rodar em job/CLI sem session (ADR 0093 §Job assíncrono).
-                $exists = StockReservation::withoutGlobalScope(ScopeByBusiness::class)
-                    ->where('business_id', $businessId)
-                    ->where('transaction_id', $transactionId)
-                    ->where('product_id', $compProductId)
-                    ->where('variation_id', $compVariationId)
-                    ->where('location_id', $locationId)
-                    ->where('status', StockReservation::STATUS_ACTIVE)
-                    ->exists();
-
-                if ($exists) {
-                    continue;
-                }
-
-                StockReservation::create([
-                    'business_id' => $businessId,
-                    'transaction_id' => $transactionId,
+                $chave = $compProductId.'|'.$compVariationId.'|'.$locationId;
+                $porComponente[$chave] ??= [
                     'product_id' => $compProductId,
                     'variation_id' => $compVariationId,
                     'location_id' => $locationId,
-                    'qty_reserved' => $compQty,
-                    'status' => StockReservation::STATUS_ACTIVE,
-                    'expires_at' => $expiresAt,
-                ]);
+                    'qty' => 0.0,
+                ];
+                $porComponente[$chave]['qty'] += (float) $componentRow['qty'];
             }
+        }
+
+        foreach ($porComponente as $componente) {
+            $compProductId = $componente['product_id'];
+            $compVariationId = $componente['variation_id'];
+            $locationId = $componente['location_id'];
+            $compQty = $componente['qty'];
+
+            // Idempotência: pula se já reservou esse componente nesta transaction.
+            // Use withoutGlobalScope + business_id explícito porque side-effect
+            // pode rodar em job/CLI sem session (ADR 0093 §Job assíncrono).
+            $exists = StockReservation::withoutGlobalScope(ScopeByBusiness::class)
+                ->where('business_id', $businessId)
+                ->where('transaction_id', $transactionId)
+                ->where('product_id', $compProductId)
+                ->where('variation_id', $compVariationId)
+                ->where('location_id', $locationId)
+                ->where('status', StockReservation::STATUS_ACTIVE)
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            StockReservation::create([
+                'business_id' => $businessId,
+                'transaction_id' => $transactionId,
+                'product_id' => $compProductId,
+                'variation_id' => $compVariationId,
+                'location_id' => $locationId,
+                'qty_reserved' => $compQty,
+                'status' => StockReservation::STATUS_ACTIVE,
+                'expires_at' => $expiresAt,
+            ]);
         }
     }
 

@@ -182,3 +182,45 @@ it('UC-CRMPAI-06 · ?classico=1 devolve a tela Blade', function () {
     $resposta->assertOk();
     $resposta->assertViewIs('crm::crm_dashboard.index');
 });
+
+/** Props do painel com query string (o seletor de período). */
+function paiPropsCom(User $user, string $query): array
+{
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $resposta = test()->actingAs($user)->get(PAI_ROTA.$query, [
+        'X-Inertia' => 'true',
+        'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => (string) $versao,
+        'X-Inertia-Partial-Data' => 'periodo,pessoal,negocio',
+        'X-Inertia-Partial-Component' => 'Crm/Painel/Index',
+    ]);
+    $resposta->assertOk();
+
+    return (array) $resposta->json('props');
+}
+
+it('UC-CRMPAI-08 · o período recorta as conversões no servidor, só deste negócio, e "todo o período" é o número de antes [T0]', function () {
+    $admin = paiUsuario('pai_periodo_test', [], true);
+    DB::table('users')->where('id', $admin->id)->update(['first_name' => 'Periodo']); // nome único no quadro por usuário
+    paiContato(PAI_BIZ, 'Convertido hoje', 'customer', $admin, ['converted_by' => $admin->id, 'converted_on' => now()]);
+    paiContato(PAI_BIZ, 'Convertido faz tempo', 'customer', $admin, ['converted_by' => $admin->id, 'converted_on' => now()->subDays(60)]);
+    paiContato(PAI_OUTRO, 'Convertido no vizinho', 'customer', $admin, ['converted_by' => $admin->id, 'converted_on' => now()]);
+
+    $tudo = paiPropsCom($admin, '');
+    $mes30 = paiPropsCom($admin, '?periodo=30d');
+
+    expect($tudo['periodo'])->toBe('tudo');
+    expect($mes30['periodo'])->toBe('30d');
+    // Pessoal: os 2 convertidos deste negócio no total; só o de hoje nos últimos 30 dias; o do vizinho nunca.
+    expect((int) $tudo['pessoal']['convertidos'])->toBe(2);
+    expect((int) $mes30['pessoal']['convertidos'])->toBe(1);
+    // Quadro do negócio: a linha do usuário segue o mesmo recorte.
+    $linha = fn (array $props) => (int) (collect($props['negocio']['conversao'])->firstWhere('usuario', 'Periodo Teste')['total'] ?? 0);
+    expect($linha($tudo))->toBe(2);
+    expect($linha($mes30))->toBe(1);
+
+    // Valor fora da lista volta a "todo o período" (o painel de antes).
+    $invalido = paiPropsCom($admin, '?periodo=sempre');
+    expect($invalido['periodo'])->toBe('tudo');
+    expect((int) $invalido['pessoal']['convertidos'])->toBe(2);
+});

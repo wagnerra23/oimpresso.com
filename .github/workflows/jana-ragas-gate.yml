@@ -32,7 +32,8 @@ name: Jana RAGAS smoke (tautológico — plumbing, não qualidade)
 #
 # Thresholds W28 (calibrados pra Vellum 50-100 target W27):
 #   - faithfulness   ≥ 0.80
-#   - answer_relevancy ≥ 0.75
+#   - answer_relevancy ≥ 0.65  (era 0.75; baixado em 2026-12-15 por [W]: o juiz gpt-6-luna
+#     pontua relevância mais duro — mesmo eval tautológico caiu de ~0.85 para 0.71)
 #
 # Gate fail = merge bloqueado. Sobe threshold conforme baseline matura.
 #
@@ -163,11 +164,11 @@ jobs:
           RAGAS_MODE: ${{ steps.mode.outputs.effective }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           RAGAS_THRESHOLD_FAITHFULNESS: '0.80'
-          RAGAS_THRESHOLD_RELEVANCY: '0.75'
+          RAGAS_THRESHOLD_RELEVANCY: '0.65'
         run: |
           php artisan jana:ragas-ci-eval \
             --threshold-faithfulness=0.80 \
-            --threshold-relevancy=0.75 \
+            --threshold-relevancy=0.65 \
             --mode="${RAGAS_MODE}" \
             --json > ragas-result.json
           cat ragas-result.json
@@ -218,7 +219,7 @@ jobs:
                   f"## {icon} Gate — {gate}",
                   "",
                   f"- faithfulness_avg: `{r.get('faithfulness_avg', 0):.4f}` (threshold 0.80)",
-                  f"- relevancy_avg: `{r.get('relevancy_avg', 0):.4f}` (threshold 0.75)",
+                  f"- relevancy_avg: `{r.get('relevancy_avg', 0):.4f}` (threshold 0.65)",
                   f"- Perguntas: `{r.get('n_passed', 0)}/{r.get('n_questions', 0)}` acima do threshold",
               ]
           summary = os.environ.get('GITHUB_STEP_SUMMARY')
@@ -249,7 +250,7 @@ jobs:
               `| Métrica | Score médio | Threshold | Status |`,
               `|---|---|---|---|`,
               `| Faithfulness | ${result.faithfulness_avg.toFixed(3)} | 0.80 | ${result.faithfulness_avg >= 0.80 ? '✅' : '❌'} |`,
-              `| Answer Relevancy | ${result.relevancy_avg.toFixed(3)} | 0.75 | ${result.relevancy_avg >= 0.75 ? '✅' : '❌'} |`,
+              `| Answer Relevancy | ${result.relevancy_avg.toFixed(3)} | 0.65 | ${result.relevancy_avg >= 0.65 ? '✅' : '❌'} |`,
               `| **Score Avg** | **${result.score_avg.toFixed(3)}** | — | — |`,
               '',
               `Perguntas: ${result.n_passed}/${result.n_questions} acima do threshold (${result.n_failed} falharam).`,
@@ -294,7 +295,7 @@ jobs:
             exit 0
           fi
           if [ "$gate" != "pass" ]; then
-            echo "::error::Jana RAGAS gate FAIL (modo REAL) — faithfulness ou answer_relevancy abaixo threshold (0.80/0.75)"
+            echo "::error::Jana RAGAS gate FAIL (modo REAL) — faithfulness ou answer_relevancy abaixo threshold (0.80/0.65)"
             exit 1
           fi
           echo "::notice::Jana RAGAS gate PASS (modo REAL)"

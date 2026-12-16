@@ -1,0 +1,40 @@
+# Scorecard de tela — primeira medição (2026-12-12), método SCREEN-GRADE
+# (memory/requisitos/_DesignSystem/SCREEN-GRADE-METODO.md · skill screen-grade).
+# AVALIAÇÃO POR RUBRICA A PARTIR DO CÓDIGO (.tsx + charter + casos), NÃO teste com usuário:
+# sem browser de prod, sem axe/smoke. brand_confidence fica contido até o gate visual [W].
+# Persona não resolvida: personas-por-modulo.yml não tem o módulo Juridico e o charter
+# (draft) não declara personas_alvo → peso uniforme; o público vem da Mission do charter (comentário em persona).
+# nota = média simples das 16 dimensões, arredondada. Ponto de partida do ratchet.
+screen: Juridico/EscritorioAuditoria
+path: resources/js/Pages/Juridico/EscritorioAuditoria.tsx
+archetype: lista
+persona: nao-resolvida   # público do charter: sócio/gestor do escritório que confere quem acessou o quê
+nota: 82
+nivel: "Advanced"
+baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+peso_real: 1.0
+source: gerente-usabilidade-onda2-2026-12-12
+graded_at: "2026-12-12"
+resumo: "Registro imutável com filtros por tipo e contagem, busca ao digitar, exportação e aviso claro do limite. Carregamento só em texto, sem filtro por período nem por pessoa, e a busca local não alcança o que passou do limite. A busca no servidor e o filtro por período exigem backend."
+dimensoes: { density: 82, discoverability: 80, speed_to_task: 80, error_recovery: 80, cognitive_load: 84, aesthetic_usability: 80, affordance: 80, brand_confidence: 82, mobile_fit: 72, a11y_wcag: 80, i18n_ptbr: 92, performance_perceived: 80, information_hierarchy: 82, microcopy: 88, internal_consistency: 86, preflight_conformance: 86 }
+gaps:
+  - dim: "Speed-to-task"
+    best_of_class: "Datadog (filtro por intervalo de tempo)"
+    fix: "Sem filtro de período nem de pessoa. Seletor de período e de pessoa enviados ao servidor (exige parâmetro novo na rota)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Performance percebida"
+    best_of_class: "Linear (skeleton com forma de tabela)"
+    fix: "Fallback do Deferred é só texto. Skeleton com linhas da tabela."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Error-recovery"
+    best_of_class: "Sentry (busca que vai ao servidor)"
+    fix: "A busca filtra só os registros carregados; o que passou do limite some sem aviso. Avisar \"buscando só nos N mais recentes\" quando há termo, ou buscar no servidor (exige backend)."
+    esforco: medio
+    origin: gerente-usabilidade-onda2-2026-12-12
+  - dim: "Mobile fit"
+    best_of_class: "Stripe (lista empilhada no celular)"
+    fix: "Cinco colunas de texto longo sem empilhamento. Ocultar Detalhe abaixo de md e mostrá-lo na linha."
+    esforco: baixo
+    origin: gerente-usabilidade-onda2-2026-12-12

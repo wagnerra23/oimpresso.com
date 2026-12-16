@@ -42,23 +42,20 @@ class CategoriaController extends Controller
 
     public function index(Request $request): Response|\Illuminate\Http\Response
     {
-
-        $categorias = Categoria::query()
-            ->orderBy('ativo', 'desc')
-            ->orderBy('nome')
-            ->get([
-                'id', 'nome', 'cor', 'plano_conta_id', 'tipo', 'ativo',
-            ]);
-
-        $planosConta = PlanoConta::query()
-            ->where('ativo', true)
-            ->where('aceita_lancamento', true)
-            ->orderBy('codigo')
-            ->get(['id', 'codigo', 'nome', 'natureza']);
-
+        // Lista e planos vêm adiados (Inertia::defer — regra do projeto para prop com consulta): a tela
+        // pinta cabeçalho, busca e esqueleto na hora; o BusinessScope dos dois models segue valendo.
         return Inertia::render('Financeiro/Categorias/Index', [
-            'categorias' => $categorias,
-            'planos_conta' => $planosConta,
+            'categorias' => Inertia::defer(fn () => Categoria::query()
+                ->orderBy('ativo', 'desc')
+                ->orderBy('nome')
+                ->get([
+                    'id', 'nome', 'cor', 'plano_conta_id', 'tipo', 'ativo',
+                ])),
+            'planos_conta' => Inertia::defer(fn () => PlanoConta::query()
+                ->where('ativo', true)
+                ->where('aceita_lancamento', true)
+                ->orderBy('codigo')
+                ->get(['id', 'codigo', 'nome', 'natureza'])),
         ]);
     }
 

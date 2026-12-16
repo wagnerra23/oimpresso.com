@@ -1,12 +1,12 @@
 // Onda 3 · bloco "Financeiro" do registro de devolução de venda: as parcelas da venda, o "caixa"
-// (prazo de edição da empresa) e o que fazer com o valor desta ocorrência — abater as parcelas
-// (da última para a primeira; a sobra vira crédito), crédito com validade, vale-troca, parcela a
+// (prazo de edição da empresa) e o que fazer com o valor desta ocorrência — abater (desde
+// 2026-12-09: parcela a pagar que o Financeiro agrupa com a da venda; a parcela da venda não muda),
+// crédito com validade, vale-troca, parcela a
 // pagar (forma e vencimento), estorno na adquirente (venda no cartão) ou cobrar normalmente (venda
 // sem nota). Protótipo Devolução V3.2, `blocoFinanceiro`.
 //
 // REGRA MESTRE: a tela não decide valor. As opções e os bloqueios vêm do servidor
-// (FinanceiroDaDevolucao::situacao) e o efeito do abatimento vem da prévia do servidor
-// (DevolucaoVendaTituloService::previa). O servidor confere a escolha de novo ao concluir.
+// (FinanceiroDaDevolucao::situacao). O servidor confere a escolha de novo ao concluir.
 
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
@@ -16,6 +16,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
 import { fmtBRL } from './ocorrencia';
+import { parcelasEmAberto, previaDoAgrupamento } from './regrasDaEscolha';
 
 export type OpcaoFinanceira = 'abater' | 'credito' | 'vale' | 'parcela' | 'estorno' | 'cobrar';
 
@@ -59,6 +60,8 @@ export interface Escolha {
   forma: string;
   vencimento: string;
   autorizacao: string;
+  /** "Abater": de qual parcela a receber sai o abatimento (decisão 8). O servidor confere. */
+  parcela: number | null;
 }
 
 interface Props {
@@ -67,15 +70,13 @@ interface Props {
   onChange: (e: Escolha) => void;
   /** Total desta ocorrência (prévia da tela; o servidor confere). */
   valor: number;
-  /** Prévia do servidor: abatimento por parcela e o que sobra além do aberto. */
-  previa: { parcelas: ParcelaNaPrevia[]; credito: number } | null;
   receberAgora: boolean;
 }
 
 const hojeIso = (): string => new Date().toISOString().slice(0, 10);
 
 /** O que a escolha faz, em duas linhas (protótipo `efeitoFin`). */
-function efeito(s: SituacaoFinanceira, e: Escolha, valor: number, previa: Props['previa']): [string, string] {
+function efeito(s: SituacaoFinanceira, e: Escolha, valor: number): [string, string] {
   const forma = s.formas_parcela.find((f) => f.valor === e.forma)?.rotulo ?? '';
   switch (e.opcao) {
     case 'cobrar':
@@ -92,30 +93,35 @@ function efeito(s: SituacaoFinanceira, e: Escolha, valor: number, previa: Props[
         `${s.prazo.aberto ? '' : 'O caixa da venda continua fechado; a devolução entra no Financeiro de hoje. '}Forma: ${forma.toLowerCase()}.`,
       ];
     case 'abater': {
-      if (!previa) return ['Abate das parcelas em aberto.', 'Calculando o efeito…'];
-      const mexidas = previa.parcelas.filter((p) => p.abate > 0.005);
-      const linhas = mexidas.map((p) => `Parcela ${p.numero}: ${fmtBRL(p.aberto)} → ${fmtBRL(p.depois)}`).join(' · ');
-      const sobra = Math.min(valor, previa.credito);
-      const boletos = mexidas.some((p) => p.boleto);
-      return [
-        linhas || 'Nada a abater agora.',
-        sobra > 0.005
-          ? `Sobram ${fmtBRL(sobra)} além do que está em aberto: viram crédito do cliente, válido até ${fmtData(s.credito.vence_em)}.`
-          : boletos
-            ? 'O boleto das parcelas alteradas fica marcado para reemitir na gaveta.'
-            : 'As parcelas ficam com o valor novo no Financeiro.',
-      ];
+      // Decisão 8: o abatimento sai da parcela escolhida. Decisão 4 (2026-12-10): ao concluir, a
+      // parcela a pagar já sai agrupada com ela (+aberto − valor), vencendo com ela; com boleto
+      // registrado no banco, não agrupa sozinho (fica para o Financeiro).
+      const primeira = `Parcela a pagar de ${fmtBRL(valor)} ao cliente, pela nota de entrada, agrupada com a parcela escolhida.`;
+      const p = previaDoAgrupamento(parcelasEmAberto(s).find((x) => x.titulo_id === e.parcela), valor, hojeIso());
+      if (!p) return [primeira, 'Não há parcela em aberto para agrupar.'];
+      if (p.comBoleto) {
+        return [
+          primeira,
+          `A parcela ${p.numero} tem boleto registrado no banco, então não agrupa sozinho. O Financeiro agrupa depois de cancelar o boleto, senão o boleto antigo continua pagável.`,
+        ];
+      }
+      const com = `Ao receber, agrupada com a parcela ${p.numero} (${fmtBRL(p.aberto)})`;
+      const vence = p.vencimento ? `, vence em ${fmtData(p.vencimento).slice(0, 5)}` : '';
+      if (p.saldo > 0.005) return [primeira, `${com}: fica ${fmtBRL(p.saldo)} a receber${vence}.`];
+      if (p.saldo < -0.005) return [primeira, `${com}: sobra ${fmtBRL(-p.saldo)} a pagar ao cliente${vence}.`];
+      return [primeira, `${com}: fica quitada, o cliente não paga mais nada por ela.`];
     }
     default:
       return ['Escolha o que fazer com o valor.', ''];
   }
 }
 
-export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, previa, receberAgora }: Props) {
+export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, receberAgora }: Props) {
   const mudar = (parcial: Partial<Escolha>) => onChange({ ...escolha, ...parcial });
   const pagas = s.parcelas.filter((p) => p.aberto <= 0.005).length;
   const situacaoTitulo = s.parcelas.length === 0 ? null : pagas === s.parcelas.length ? 'Pago' : pagas > 0 ? 'Parcial' : 'Em aberto';
-  const [ef1, ef2] = efeito(s, escolha, valor, previa);
+  const [ef1, ef2] = efeito(s, escolha, valor);
+  const abertas = parcelasEmAberto(s);
 
   return (
     <Stack gap={3} className="text-sm" data-contract="escolha-financeira">
@@ -149,8 +155,11 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, previ
           <Inline key={o.valor} gap={2} className="items-start" data-contract={`opcao-${o.valor}`}>
             <RadioGroupItem id={`fin-${o.valor}`} value={o.valor} disabled={o.bloqueio !== null} />
             <Label htmlFor={`fin-${o.valor}`} className={`font-normal ${o.bloqueio ? 'text-muted-foreground' : ''}`}>
-              {o.rotulo}
-              <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+              {/* Um filho só: o Label do DS é flex e poria o título e a explicação lado a lado. */}
+              <span className="text-sm">
+                {o.rotulo}
+                <span className="block text-xs text-muted-foreground">{o.bloqueio ?? o.descricao}</span>
+              </span>
             </Label>
           </Inline>
         ))}
@@ -180,6 +189,24 @@ export function EscolhaFinanceira({ situacao: s, escolha, onChange, valor, previ
             </Select>
           </Stack>
         </Inline>
+      )}
+
+      {escolha.opcao === 'abater' && abertas.length > 0 && (
+        <Stack gap={1} className="ml-6" data-contract="abater-parcela">
+          <Label className="text-xs">Abater da parcela</Label>
+          <Select value={escolha.parcela === null ? undefined : String(escolha.parcela)} onValueChange={(v) => mudar({ parcela: Number(v) })}>
+            <SelectTrigger className="h-[35px] w-80" aria-label="Parcela de onde sai o abatimento">
+              <SelectValue placeholder="Escolha a parcela" />
+            </SelectTrigger>
+            <SelectContent>
+              {abertas.map((p) => (
+                <SelectItem key={p.titulo_id} value={String(p.titulo_id)}>
+                  {`${p.numero} · vence ${fmtData(p.vencimento)} · ${fmtBRL(p.aberto)}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Stack>
       )}
 
       {escolha.opcao === 'estorno' && (

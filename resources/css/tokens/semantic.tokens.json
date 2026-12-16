@@ -24,7 +24,7 @@
     "secondary":            { "$value": "oklch(0.968 0.007 247.9)", "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-secondary", "com.oimpresso.dark": "oklch(0.235 0.010 240)" } },
     "secondary-foreground": { "$value": "oklch(0.208 0.04 265.7)", "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-secondary-foreground", "com.oimpresso.dark": "oklch(0.965 0.004 240)" } },
     "muted":                { "$value": "oklch(0.97 0.004 90)",   "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-muted", "com.oimpresso.dark": "oklch(0.235 0.010 240)" } },
-    "muted-foreground":     { "$value": "oklch(0.55 0.012 90)",   "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-muted-foreground", "com.oimpresso.dark": "oklch(0.74 0.008 240)" } },
+    "muted-foreground":     { "$value": "oklch(0.535 0.012 90)",  "$description": "Contraste AA (4,5:1) sobre --color-muted no claro (aba inativa do SubNav segmented) — 2026-12-10. Antes 0.55 (4,45:1).", "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-muted-foreground", "com.oimpresso.dark": "oklch(0.74 0.008 240)" } },
     "accent":               { "$value": "oklch(0.968 0.007 247.9)", "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-accent", "com.oimpresso.dark": "oklch(0.235 0.010 240)" } },
     "accent-foreground":    { "$value": "oklch(0.208 0.04 265.7)", "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-accent-foreground", "com.oimpresso.dark": "oklch(0.965 0.004 240)" } },
     "destructive":          { "$value": "oklch(0.58 0.20 18)",    "$extensions": { "com.oimpresso.source": "inertia.css @theme --color-destructive", "com.oimpresso.dark": "oklch(0.55 0.17 18)" } },
@@ -78,7 +78,10 @@
       "border-2":      { "$value": "oklch(0.93 0.004 90)",  "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --border-2", "com.oimpresso.dark": "oklch(0.31 0.008 240)" } },
       "text":          { "$value": "oklch(0.22 0.01 80)",   "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --text", "com.oimpresso.dark": "oklch(0.94 0.005 90)" } },
       "text-dim":      { "$value": "oklch(0.50 0.01 80)",   "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --text-dim", "com.oimpresso.dark": "oklch(0.72 0.005 90)" } },
-      "text-mute":     { "$value": "oklch(0.555 0.01 80)",  "$description": "Contraste AA (4,5:1) sobre --bg e --surface nos dois temas — [W] 2026-10-02, opção B: não passa sobre --accent-soft, para não colar no --text-dim. Antes 0.65 / 0.58 (3,10 e 3,18:1).", "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --text-mute", "com.oimpresso.dark": "oklch(0.67 0.005 90)" } }
+      "text-mute":     { "$value": "oklch(0.555 0.01 80)",  "$description": "Contraste AA (4,5:1) sobre --bg e --surface nos dois temas — [W] 2026-10-02, opção B: não passa sobre --accent-soft, para não colar no --text-dim. Antes 0.65 / 0.58 (3,10 e 3,18:1).", "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --text-mute", "com.oimpresso.dark": "oklch(0.67 0.005 90)" } },
+      "ink":           { "$value": "oklch(0.24 0.012 80)",  "$description": "Superfície TINTA: cartão/linha de destaque escuro nos dois temas (KPI principal, linha de resultado da DRE). Origem: `.fin-ink` do protótipo (financeiro.css:777-780). [W] 2026-12-10 autorizou o token.", "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --ink", "com.oimpresso.dark": "oklch(0.32 0.014 80)" } },
+      "ink-fg":        { "$value": "oklch(1 0 0)",          "$description": "Texto sobre --ink (7,3:1 no claro, 10:1 no escuro).", "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --ink-fg", "com.oimpresso.dark": "oklch(1 0 0)" } },
+      "ink-mute":      { "$value": "oklch(0.75 0.012 80)",  "$description": "Texto secundário sobre --ink (rótulo/legenda): AA sobre --ink nos dois temas (~7:1 claro, ~5,6:1 escuro).", "$extensions": { "com.oimpresso.source": "cockpit.css .cockpit --ink-mute", "com.oimpresso.dark": "oklch(0.75 0.012 80)" } }
     },
     "accent": {
       "$type": "color",

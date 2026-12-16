@@ -751,8 +751,9 @@ class EssentialsLeaveController extends Controller
 
         $leave_types = EssentialsLeaveType::where('business_id', $business_id)
                                     ->get();
+        // Usuário de outra empresa (ou inexistente) é 404, não 500 na view (user_full_name de null).
         $user = User::where('business_id', $business_id)
-                    ->find($user_id);
+                    ->findOrFail($user_id);
 
         return view('essentials::leave.user_leave_summary')->with(compact('leaves_summary', 'leave_types', 'statuses', 'user', 'status_summary'));
     }

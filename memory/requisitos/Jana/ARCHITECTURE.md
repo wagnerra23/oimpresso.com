@@ -9,7 +9,7 @@ lifecycle: ativo
 
 # Arquitetura viva da Jana
 
-> ⚙️ **Gerado por `scripts/governance/system-map.mjs` em 2026-12-08.** NÃO edite à mão.
+> ⚙️ **Gerado por `scripts/governance/system-map.mjs` em 2026-12-16.** NÃO edite à mão.
 > Esta página deriva o que o repositório consegue provar. Saúde de máquina é verificada por probe — compose existente não significa container vivo.
 > Resumo do sistema inteiro: [`PAINEL-SISTEMA.md`](../../reference/PAINEL-SISTEMA.md). Decisões donas: [ADR 0035](../../decisions/0035-stack-ai-canonica-wagner-2026-04-26.md), [ADR 0048](../../decisions/0048-framework-agentes-laravel-ai-vizra-rejeitada.md) e [ADR 0062](../../decisions/0062-separacao-runtime-hostinger-ct100.md).
 
@@ -55,7 +55,7 @@ O desenho mostra **quem chama quem**. Ele não multiplica um serviço compartilh
 ```mermaid
 flowchart TB
   subgraph B["B · agentes do projeto"]
-    AG["25 agentes PHP"]
+    AG["27 agentes PHP"]
     DATA["5 tools SQL do Brief Diário"]
     DATA --> AG
   end
@@ -147,10 +147,10 @@ A tool e a avaliação chamam o mesmo serviço para não criar um pipeline de te
 
 | Medida | Valor derivado | Fonte dona |
 |---|---:|---|
-| Agentes PHP de produto | **25** | `Modules/*/Ai/Agents/*Agent.php` + contrato `implements Agent` |
+| Agentes PHP de produto | **27** | contrato `implements Agent` em `Modules/`, fora de `Tests/` |
 | Módulos com agentes PHP | **7** | árvore `Modules/` |
 | Agentes sem referência de produção | **0** | referências PHP fora de `Tests/` |
-| Tools registradas no MCP | **44** | [`OimpressoMcpServer.php`](../../../Modules/Jana/Mcp/OimpressoMcpServer.php) |
+| Tools registradas no MCP | **50** | [`OimpressoMcpServer.php`](../../../Modules/Jana/Mcp/OimpressoMcpServer.php) |
 | Tools SQL do Brief Diário | **5** | `Modules/Jana/Ai/Tools/BriefDiario/` |
 | Provedores declarados | **15** · default `openai` | `config/ai.php` — declaração, não credencial viva |
 | Implementações de `MemoriaContrato` | **4** | contrato PHP, fora de `Tests/` |
@@ -165,7 +165,7 @@ A tool e a avaliação chamam o mesmo serviço para não criar um pipeline de te
 |---|---:|---|
 | Crm | 3 | [ClienteProximaAcaoAgent](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php) · [ClienteResumoAgent](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php) · [ClienteSegmentoAgent](../../../Modules/Crm/Ai/Agents/ClienteSegmentoAgent.php) |
 | Fisio | 2 | [AssistentePesquisaAgent](../../../Modules/Fisio/Ai/Agents/AssistentePesquisaAgent.php) · [TranscricaoDocumentoAgent](../../../Modules/Fisio/Ai/Agents/TranscricaoDocumentoAgent.php) |
-| Forja | 1 | [ProjectDecomposerAgent](../../../Modules/Forja/Ai/Agents/ProjectDecomposerAgent.php) |
+| Forja | 3 | [AgenteDoTrabalhador](../../../Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/AgenteDoTrabalhador.php) · [AgenteRedatorDaConversa](../../../Modules/Forja/Services/Motor/AgenteRedatorDaConversa.php) · [ProjectDecomposerAgent](../../../Modules/Forja/Ai/Agents/ProjectDecomposerAgent.php) |
 | Jana | 15 | [BriefDiarioAgent](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php) · [BriefingAgent](../../../Modules/Jana/Ai/Agents/BriefingAgent.php) · [ChatCopilotoAgent](../../../Modules/Jana/Ai/Agents/ChatCopilotoAgent.php) · [ClarificadorAgent](../../../Modules/Jana/Ai/Agents/ClarificadorAgent.php) · [DetectarSupersedeAgent](../../../Modules/Jana/Ai/Agents/DetectarSupersedeAgent.php) · [ExtrairFatosAgent](../../../Modules/Jana/Ai/Agents/ExtrairFatosAgent.php) · [HealthNarratorAgent](../../../Modules/Jana/Ai/Agents/HealthNarratorAgent.php) · [KbAnswerAgent](../../../Modules/Jana/Ai/Agents/KbAnswerAgent.php) · [ProximaPerguntaAgent](../../../Modules/Jana/Ai/Agents/ProximaPerguntaAgent.php) · [PrUiJudgeAgent](../../../Modules/Jana/Ai/Agents/PrUiJudgeAgent.php) · [SaleInsightAgent](../../../Modules/Jana/Ai/Agents/SaleInsightAgent.php) · [SinteseSemanalAgent](../../../Modules/Jana/Ai/Agents/SinteseSemanalAgent.php) · [SugestaoFiscalAgent](../../../Modules/Jana/Ai/Agents/SugestaoFiscalAgent.php) · [SugestoesMetasAgent](../../../Modules/Jana/Ai/Agents/SugestoesMetasAgent.php) · [WeeklyDigestAgent](../../../Modules/Jana/Ai/Agents/WeeklyDigestAgent.php) |
 | Juridico | 2 | [LeitorDeProvaAgent](../../../Modules/Juridico/Services/Provas/LeitorDeProvaAgent.php) · [SugestaoMatrizAgent](../../../Modules/Juridico/Services/Quesitos/SugestaoMatrizAgent.php) |
 | ServicoSocial | 1 | [RascunhoDaSecaoAgent](../../../Modules/ServicoSocial/Ai/Agents/RascunhoDaSecaoAgent.php) |
@@ -189,9 +189,9 @@ A tool e a avaliação chamam o mesmo serviço para não criar um pipeline de te
 | Módulo dono | Qtd. | Registro |
 |---|---:|---|
 | Forja | 5 | BriefFetchTool · HandoffPendingTool · HandoffAckTool · HandoffSubmitTool · HandoffLeverTool |
-| Jana | 39 | CyclesActiveTool · MyWorkTool · MyInboxTool · TriageTool · CycleGoalsTrackTool · CyclesCloseTool · CyclesCreateTool · TasksListTool · TasksDetailTool · TasksUpdateTool · TasksCommentTool · TasksCreateTool · TasksCurrentTool · DecisionsSearchTool · DecisionsFetchTool · SessionsRecentTool · ClaudeCodeUsageSelfTool · MemoriaSearchTool · MemoriaHistoricaTool · CcSearchTool · WhatsActiveTool · TasksClaimTool · TasksHeartbeatTool · WhatsLockedTool · SystemHealthAuditTool · TasksHealthTool · KbAnswerTool · HandoffFetchSummarizedTool · HandoffDiffTool · WeeklyDigestFetchTool · CharterFetchTool · HandoffDraftTool · FlagListTool · FlagGetTool · FlagSetTool · FlagEnvToggleTool · FlagCacheClearTool · LgpdEsquecerTitularTool · AutomationsListTool |
+| Jana | 45 | CyclesActiveTool · MyWorkTool · MyInboxTool · TriageTool · CycleGoalsTrackTool · CyclesCloseTool · CyclesCreateTool · TasksListTool · TasksDetailTool · TasksUpdateTool · TasksCommentTool · TasksCreateTool · TasksCurrentTool · DecisionsSearchTool · DecisionsFetchTool · SessionsRecentTool · ClaudeCodeUsageSelfTool · MemoriaSearchTool · MemoriaHistoricaTool · CcSearchTool · WhatsActiveTool · TasksClaimTool · TasksHeartbeatTool · WhatsLockedTool · SystemHealthAuditTool · TasksHealthTool · KbAnswerTool · HandoffFetchSummarizedTool · HandoffDiffTool · WeeklyDigestFetchTool · CharterFetchTool · HandoffDraftTool · FlagListTool · FlagGetTool · FlagSetTool · FlagEnvToggleTool · FlagCacheClearTool · LgpdEsquecerTitularTool · AutomationsListTool · MotorResumoTool · MotorCartoesTool · MotorCartaoTool · MotorPerguntarTool · FinanceiroTitulosVencidosTool · ProducaoOsAtrasadasTool |
 
-As **44** entradas acima são classes efetivamente registradas no array `$tools`. Uma classe `*Tool.php` solta não entra na contagem.
+As **50** entradas acima são classes efetivamente registradas no array `$tools`. Uma classe `*Tool.php` solta não entra na contagem.
 
 ## Stacks Docker versionados
 
@@ -237,4 +237,4 @@ A página **não grava “verde”** no Markdown: esse estado venceria no minuto
 - interpretar falha de probe e impacto no negócio.
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-08 · arquitetura derivada das fontes canônicas._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-16 · arquitetura derivada das fontes canônicas._

@@ -5,7 +5,7 @@ irmaos: Escalas.charter.md (lei) · Escalas.tsx (tela) · Modules/Fisio/Services
 tecnica: Caso de uso = narrativa do paciente + critério de aceite verificável (Dado/Quando/Então)
 por_que: o laudo se monta com o que o paciente já disse. Se ele digitar na consulta o que podia ter respondido no celular, a consulta perde tempo e o laudo perde dado.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-13"
 last_run_ci: "_pendente_ — FisioJornadaE1ContratoTest entra na lane verticais-pest (MySQL) neste PR."
 related_us: [US-FISIO-100]
 ---

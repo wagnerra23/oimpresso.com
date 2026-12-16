@@ -27,6 +27,7 @@ import {
   ComposerPrimitive,
   useMessage,
   useThread,
+  useThreadRuntime,
   type AppendMessage,
   type ThreadMessageLike,
 } from '@assistant-ui/react';
@@ -36,6 +37,7 @@ import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react';
 import { Inline } from '@/Components/layout';
+import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
 
 // ---- Tipos do nosso backend Laravel -----------------------------------
 
@@ -46,13 +48,52 @@ interface MensagemBackend {
   created_at: string;
 }
 
+/** Cartões que o motor montou para a mensagem de número `vez` desta visita. */
+export type CartoesPedidos = { vez: number; ids: number[] };
+
+const NENHUM_PEDIDO: CartoesPedidos = { vez: 0, ids: [] };
+
+
 interface Props {
   conversaId: number;
   mensagensIniciais: MensagemBackend[];
   /** Sugestões de prompt iniciais (quando conversa vazia) */
   sugestoesIniciais?: string[];
   /** Renderiza extras abaixo do Thread, antes do Composer (ex: cards) */
+  /** Depois da última mensagem, dentro da rolagem (a abertura e a decisão, na tela única). Recebe
+      quantas mensagens a pessoa mandou nesta visita (quem perguntou quer ler a resposta primeiro) e
+      os cartões que o último pedido montou. */
+  fimDaConversa?: (enviadas: number, pedidos: CartoesPedidos) => ReactNode;
+  /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
+      Sem esta prop, `ligadas` é ignorado. */
+  registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
+  /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
+  abrirSozinho?: (registro: RegistroCitado) => void;
+  /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
+  compacto?: boolean;
   belowThread?: ReactNode;
+  /** Enquanto a IA não responde (a faixa da tela única avisa o porquê): o campo e os chips ficam
+      travados, para a pessoa não escrever algo que vai falhar (UC-JUNICA-25). */
+  semResposta?: boolean;
+  /** Tela única: o que o campo resolve sem a IA ("pare", "volte", "aprova"). Devolve a resposta, que
+      aparece logo abaixo do campo, ou `null` para a mensagem seguir à Jana (UC-JUNICA-50). */
+  comandos?: (texto: string) => string | null;
+  /** Um pedido feito fora do campo (o "Peça uma tarefa" de Tarefas, UC-JUNICA-44): cada `vez` nova vira
+      uma mensagem da pessoa na conversa, como se ela tivesse escrito aqui. */
+  pedidoDeFora?: { vez: number; texto: string } | null;
+}
+
+/** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
+function PedidoDeFora({ pedido, semResposta }: { pedido?: { vez: number; texto: string } | null; semResposta: boolean }) {
+  const thread = useThreadRuntime();
+  const ultima = useRef(pedido?.vez ?? 0);
+  useEffect(() => {
+    if (!pedido || pedido.vez <= ultima.current) return;
+    ultima.current = pedido.vez;
+    if (semResposta || pedido.texto.trim() === '') return;
+    thread.append(pedido.texto.trim());
+  }, [pedido, semResposta, thread]);
+  return null;
 }
 
 // ---- Mensagem interna ----------------------------------------------------
@@ -103,6 +144,34 @@ export const SUGESTOES_RAPIDAS = [
   { Icone: Compass, label: 'Onde estou perdendo?' },
   { Icone: Target,  label: 'Quais ações hoje?'    },
 ] as const;
+
+// Os chips da tela única (âncora `jana-tela-unica.html`, `.chips`): texto puro, acima do campo, e somem
+// depois que a pessoa fala (UC-JUNICA-41).
+export const SUGESTOES_TELA_UNICA = [
+  'Como está o caixa da semana?',
+  'Qual é a agenda de hoje?',
+  'Como estão as metas?',
+  'O que você fez à noite?',
+] as const;
+
+/** Chips de uma linha da tela única: cada um manda a pergunta pelo mesmo `autoSend` do runtime. */
+function ChipsDaTelaUnica() {
+  return (
+    <Inline gap={1} className="mb-2 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" data-jana-chips-tela-unica>
+      {SUGESTOES_TELA_UNICA.map((pergunta) => (
+        <ThreadPrimitive.Suggestion
+          key={pergunta}
+          prompt={pergunta}
+          method="replace"
+          autoSend
+          className="min-h-[30px] flex-none whitespace-nowrap rounded-full border border-border px-3 py-0.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          {pergunta}
+        </ThreadPrimitive.Suggestion>
+      ))}
+    </Inline>
+  );
+}
 
 const SUGESTOES_DEFAULT = [
   'Qual o faturamento de hoje?',
@@ -261,7 +330,7 @@ function AssistantMessage() {
   return (
     <MessagePrimitive.Root className="flex gap-3 px-4 py-3">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-        CP
+        J
       </div>
       <div className="flex-1 max-w-[85%] rounded-lg rounded-bl-sm bg-card border border-border px-4 py-2.5 text-sm">
         <AssistantMessageContent />
@@ -276,7 +345,7 @@ function ScrollToBottomBtn() {
       <button
         type="button"
         aria-label="Rolar pro fim"
-        className="absolute bottom-24 right-6 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background shadow-md transition hover:bg-accent disabled:invisible"
+        className="absolute bottom-3 right-6 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background shadow-md transition hover:bg-accent disabled:invisible"
       >
         <ArrowDown className="h-4 w-4" />
       </button>
@@ -346,15 +415,25 @@ function useAtalhoFocoComposer(alvoRef: RefObject<HTMLDivElement | null>) {
   }, [alvoRef]);
 }
 
-function Composer() {
+function Composer({ compacto, semResposta = false }: { compacto: boolean; semResposta?: boolean }) {
+  // No celular, focar sozinho abre o teclado por cima da decisão que a pessoa veio ver.
+  const focar = !compacto || (typeof window !== 'undefined' && window.innerWidth >= 768);
   return (
     <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background">
       <ComposerPrimitive.Input
-        autoFocus
+        autoFocus={focar && !semResposta}
         rows={1}
-        placeholder={COMPOSER_PLACEHOLDER}
+        disabled={semResposta}
+        placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
         className="min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
       />
+      {semResposta ? (
+        <Inline asChild gap={0} justify="center" className="h-9 w-9 rounded-lg bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" disabled aria-label="Enviar">
+            <ArrowUp className="h-4 w-4" />
+          </button>
+        </Inline>
+      ) : (
       <ThreadPrimitive.If running={false}>
         <ComposerPrimitive.Send asChild>
           <button
@@ -366,6 +445,7 @@ function Composer() {
           </button>
         </ComposerPrimitive.Send>
       </ThreadPrimitive.If>
+      )}
       <ThreadPrimitive.If running>
         <ComposerPrimitive.Cancel asChild>
           <button
@@ -387,12 +467,26 @@ export function JanaAssistantUiChat({
   conversaId,
   mensagensIniciais,
   sugestoesIniciais,
+  fimDaConversa,
+  registrosDaResposta,
+  abrirSozinho,
+  compacto = false,
   belowThread,
+  semResposta = false,
+  comandos,
+  pedidoDeFora,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
   );
   const [isRunning, setIsRunning] = useState(false);
+  const [enviadas, setEnviadas] = useState(0);
+  const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
+  const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
+  const abrirPedido = useRef(abrirSozinho);
+  abrirPedido.current = abrirSozinho;
+  const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
 
@@ -402,6 +496,9 @@ export function JanaAssistantUiChat({
   useEffect(() => {
     setMessages(mensagensIniciais.map(fmtFromBackend));
   }, [mensagensIniciais]);
+
+  // Outra conversa: os registros eram da resposta de lá.
+  useEffect(() => setCitados([]), [conversaId]);
 
   // Cleanup: aborta stream em andamento se user sair da página
   useEffect(
@@ -419,6 +516,10 @@ export function JanaAssistantUiChat({
         return;
       }
       const userText = part.text;
+      if (semResposta) return;
+      const doCampo = compacto ? comandos?.(userText) ?? null : null;
+      setRespostaDoCampo(doCampo);
+      if (doCampo !== null) return;
 
       const userMsgId = newId();
       const assistantMsgId = newId();
@@ -429,6 +530,10 @@ export function JanaAssistantUiChat({
       ]);
 
       setIsRunning(true);
+      const vez = ++ultimaVez.current;
+      let montouCartao = false;
+      setEnviadas(vez);
+      setCitados([]);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -464,6 +569,12 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
+              if (ev.type === 'end' && registrosDaResposta) {
+                const ligadas = registrosDoFim(ev.ligadas);
+                setCitados(ligadas);
+                const pedido = ligadas.find((r) => r.abrir);
+                if (pedido) abrirPedido.current?.(pedido);
+              }
               if (ev.type === 'chunk' && typeof ev.content === 'string') {
                 setMessages((prev) =>
                   prev.map((m) =>
@@ -472,6 +583,9 @@ export function JanaAssistantUiChat({
                       : m,
                   ),
                 );
+              } else if (ev.type === 'end' && Array.isArray(ev.cartoes) && ev.cartoes.length > 0) {
+                montouCartao = true;
+                setPedidos({ vez, ids: ev.cartoes });
               } else if (ev.type === 'error') {
                 toast.error(ev.message ?? 'Erro no streaming.');
               }
@@ -488,13 +602,13 @@ export function JanaAssistantUiChat({
         setIsRunning(false);
         // Inertia partial reload pra trazer IDs reais do DB + sugestoesPendentes
         router.reload({
-          only: ['mensagens', 'sugestoesPendentes'],
+          only: ['mensagens', 'sugestoesPendentes', ...(montouCartao && fimDaConversa ? ['propostas', 'objetivos'] : [])],
           preserveScroll: true,
           preserveState: true,
         });
       }
     },
-    [conversaId],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, compacto, comandos],
   );
 
   const onCancel = useCallback(async () => {
@@ -518,6 +632,7 @@ export function JanaAssistantUiChat({
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <PedidoDeFora pedido={pedidoDeFora} semResposta={semResposta} />
       {/* `flex-1 min-h-0` é crítico: ancestor .main-body é flex-col com min-height:0
           mas SEM altura explícita; sem isso, nosso viewport infla pra altura do
           conteúdo (todas as mensagens) e empurra o composer pra fora da tela. */}
@@ -529,12 +644,17 @@ export function JanaAssistantUiChat({
               AssistantMessage,
             }}
           />
+          {citados.length > 0 && registrosDaResposta?.(citados)}
+          {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
         </ThreadPrimitive.Viewport>
 
-        <ScrollToBottomBtn />
+        {/* Logo acima do que vem depois da conversa: a altura do campo e dos chips varia, e a seta cobria o Enviar. */}
+        <div className="relative h-0 shrink-0">
+          <ScrollToBottomBtn />
+        </div>
 
-        {!hasUserMessage && <QuickPrompts sugestoes={sugestoes} />}
+        {!compacto && !hasUserMessage && <QuickPrompts sugestoes={sugestoes} />}
 
         {belowThread}
 
@@ -542,10 +662,21 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
-          <Composer />
+          {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica />}
+          <Composer compacto={compacto} semResposta={semResposta} />
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
-              aparece é o `QuickPrompts`, como na âncora. */}
-          {hasUserMessage && <SugestoesRapidas />}
+              aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
+          {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
+          {compacto && respostaDoCampo !== null && (
+            <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
+              {respostaDoCampo}
+            </p>
+          )}
+          {compacto && respostaDoCampo === null && (
+            <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
+              A Jana é uma IA e pode errar. Confira antes de aprovar.
+            </p>
+          )}
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

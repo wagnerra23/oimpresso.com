@@ -71,11 +71,17 @@ class AgendaController extends Controller
             ])
             ->values();
 
+        // UC-CVOSF-05: a ficha da OS manda para cá com `?os={id}` e o formulário já abre com ela escolhida.
+        // Só vale OS aberta desta empresa (a da lista acima); outra qualquer é ignorada.
+        $osPedida = (int) $request->query('os', 0);
+        $osInicial = $os->contains(fn ($o) => $o['id'] === $osPedida) ? (string) $osPedida : '';
+
         return Inertia::render('ComunicacaoVisual/Agenda', [
             'bizName' => session('business.name', 'oimpresso'),
             'semana' => $semana->toDateString(),
             'equipe' => $equipe,
             'os' => $os,
+            'osInicial' => $osInicial,
             'instalacoes' => Inertia::defer(fn () => $this->agenda->listar($businessId, $semana, $fimSemana)),
             'podeAgendar' => $superadmin || (bool) $user?->can('comvis.os.update_status'),
         ]);

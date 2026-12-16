@@ -72,6 +72,8 @@ def main() -> int:
     parser.add_argument("--firebird-password", default=os.environ.get("FIREBIRD_PASSWORD", "masterkey"))
     parser.add_argument("--created-by", type=int, default=int(os.environ.get("CREATED_BY", "1")))
     parser.add_argument("--confirm", action="store_true")
+    parser.add_argument("--nomes-tabela", default="MECÂNICA,FABRICANTE",
+                        help="Nome das tabelas de preço 1, 2, ... (vazio = 'TABELA 1', 'TABELA 2')")
     args = parser.parse_args()
 
     if args.target == "prod" and not args.confirm:
@@ -178,10 +180,16 @@ def main() -> int:
             print("\n[2/3] Tabelas de Preço")
             # Cria selling_price_groups "Tabela <TIPO>" pra cada TIPO único
             fb_cur = fb_con.cursor()
-            fb_cur.execute("SELECT DISTINCT TIPO FROM PRODUTO_PRECO WHERE TIPO IS NOT NULL ORDER BY TIPO")
-            tipos = [r[0] for r in fb_cur.fetchall()]
+            fb_cur.execute("SELECT FIRST 1 * FROM PRODUTO_PRECO")
+            tem_valor = "VALOR" in {d[0] for d in fb_cur.description}
+            tipos = []
+            if tem_valor:
+                fb_cur.execute("SELECT DISTINCT TIPO FROM PRODUTO_PRECO WHERE TIPO IS NOT NULL ORDER BY TIPO")
+                tipos = [r[0] for r in fb_cur.fetchall()]
+            else:
+                print("  [AVISO] PRODUTO_PRECO sem a coluna VALOR neste banco: tabelas de preço não importadas")
             tipo_to_group: dict[int, int] = {}
-            tipo_names_map = {1: "MECÂNICA", 2: "FABRICANTE"}  # Hardcoded Martinho
+            tipo_names_map = dict(enumerate((n for n in args.nomes_tabela.split(",") if n), 1))
 
             with my_con.cursor() as wcur:
                 wcur.execute("SELECT id, name FROM selling_price_groups WHERE business_id=%s",
@@ -215,13 +223,14 @@ def main() -> int:
             print(f"  Variations indexadas: {len(sku_to_var)}")
 
             # Lê PRODUTO_PRECO e insere
-            fb_cur.execute(
-                "SELECT CODPRODUTO, TIPO, VALOR FROM PRODUTO_PRECO "
-                "WHERE VALOR > 0 AND TIPO IS NOT NULL ORDER BY CODPRODUTO"
-            )
+            if tem_valor:
+                fb_cur.execute(
+                    "SELECT CODPRODUTO, TIPO, VALOR FROM PRODUTO_PRECO "
+                    "WHERE VALOR > 0 AND TIPO IS NOT NULL ORDER BY CODPRODUTO"
+                )
             with my_con.cursor() as wcur:
                 batch = 0
-                for r in fb_cur.fetchall():
+                for r in fb_cur.fetchall() if tem_valor else ():
                     stats["precos_lidos"] += 1
                     sku = str(r[0]).strip()
                     tipo = int(r[1]) if r[1] is not None else 0

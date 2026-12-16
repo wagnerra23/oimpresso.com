@@ -10,6 +10,7 @@ use Modules\Financeiro\Events\TituloCriado;
 use Modules\Financeiro\Listeners\OnCashRegisterClosedCreateFinanceiroTitulo;
 use Modules\Financeiro\Listeners\OnCobrancaPagaCreateFinanceiroTitulo;
 use Modules\Financeiro\Listeners\OnTituloCriadoLog;
+use Modules\PaymentGateway\Events\CobrancaEmitida;
 use Modules\PaymentGateway\Events\CobrancaPaga;
 
 class FinanceiroServiceProvider extends ServiceProvider
@@ -65,6 +66,10 @@ class FinanceiroServiceProvider extends ServiceProvider
 
         $events->listen(CobrancaPaga::class, [OnCobrancaPagaCreateFinanceiroTitulo::class, 'handle']);
 
+        // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
+        // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
+        $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
+
         // ADR 0183 — Ponte cash_registers → fin_titulos (multi-caixa canon)
         $events->listen(CashRegisterClosed::class, [OnCashRegisterClosedCreateFinanceiroTitulo::class, 'handle']);
 
@@ -101,14 +106,6 @@ class FinanceiroServiceProvider extends ServiceProvider
     {
         $this->app->register(RouteServiceProvider::class);
 
-        // Default BoletoStrategy: CnabDirectStrategy via lib eduardokum/laravel-boleto.
-        // Sobrescrever via container binding em testes ou para usar GatewayStrategy
-        // (futura — ADR ARQ-0003).
-        $this->app->bind(
-            \Modules\Financeiro\Contracts\BoletoStrategy::class,
-            \Modules\Financeiro\Strategies\CnabDirectStrategy::class
-        );
-
         // US-FIN-079 — banco que paga título a pagar. Só é chamado por PagamentoBancoService,
         // atrás de FINANCEIRO_PAGAMENTO_BANCO_ENABLED e da aprovação do usuário.
         $this->app->bind(
@@ -126,6 +123,27 @@ class FinanceiroServiceProvider extends ServiceProvider
         );
         // Wave 18 RETRY D4 saturação granular — BaixaRepository agrupa baixas (read-side).
         $this->app->singleton(\Modules\Financeiro\Repositories\BaixaRepository::class);
+
+        // Aprovação de pagamento de título: a regra é do Financeiro; o cartão da Jana aprova por aqui
+        // e nunca paga (etapa 5 da tela única).
+        $this->app->bind(
+            \App\Contracts\Financeiro\AprovacaoDePagamento::class,
+            \Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo::class
+        );
+
+        // Onda D do gerente (US-FORJA-014): o Financeiro conta ao motor da Forja as contas a pagar sem
+        // saldo e o extrato sem conciliar. Só leitura; a Forja não lê as tabelas fin_* destes sinais.
+        $this->app->tag([
+            \Modules\Financeiro\Services\Motor\ContasAPagarSemSaldoSinal::class,
+            \Modules\Financeiro\Services\Motor\ExtratoSemConciliarSinal::class,
+        ], \App\Contracts\Motor\SinaisDoModulo::TAG);
+
+        // ADR 0501: o título e o caixa previsto abrem ao lado da conversa da Jana.
+        $this->app->tag([\Modules\Financeiro\Services\Jana\TituloAoLado::class, \Modules\Financeiro\Services\Jana\CaixaAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // UC-JUNICA-31: o título pedido na conversa da Jana abre ao lado (pelo número ou pelo cliente/fornecedor).
+        $this->app->tag([\Modules\Financeiro\Services\Jana\TituloEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-31: o caixa previsto pedido na conversa da Jana abre ao lado ("o caixa da semana").
+        $this->app->tag([\Modules\Financeiro\Services\Jana\CaixaEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
     }
 
     /**
@@ -140,6 +158,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\IssRetidoAjusteCommand::class,
                 // ADR 0482 D-G6 — simulação (só --dry-run) das regras D4, D2 e D3 na DRE, por mês.
                 \Modules\Financeiro\Console\Commands\SimularRegrasDreCommand::class,
+                // 2026-12-10 — antes → depois (só leitura) do recebido/pago no período: cálculos atuais × regra única.
+                \Modules\Financeiro\Console\Commands\SimularRegraRecebidoCommand::class,
                 // ADR 0482 D2 — liga por empresa e regulariza (dry-run por padrão).
                 \Modules\Financeiro\Console\Commands\AplicarRegraD2Command::class,
                 // Wave 17 D9.c — Health check do módulo (governance v3 saturação 66→81).

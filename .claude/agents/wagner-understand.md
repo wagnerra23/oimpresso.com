@@ -15,20 +15,7 @@ description: |
 
   Origem 2026-05-17: Wagner "não é justo eu sempre ficar pedindo a mesma coisa, crie um agente especializado em entender". Atende lacuna que skill `wagner-request-refiner` (Tier B reactive) deixa — esta é PROATIVA, força decodificação ANTES de execução.
 
-  <example>
-  Context: Wagner colou screenshot do prototype Sells + frase curta "quero fazer a venda acho que é o mais interessante".
-  user: "<screenshot> + 'quero fazer a venda acho que é o mais interessante'"
-  assistant: "Antes de tocar código, vou spawn wagner-understand pra decodificar: ele quer copiar visual do screenshot na Sells/Index? É refator existente ou nova tela? Quais regras protocolo aplicam? Volto com estrutura + tasks."
-  </example>
-  
-  <example>
-  Context: Wagner manda "preciso de relatório de vendas por vendedor mensal".
-  user: "preciso de relatório de vendas por vendedor mensal"
-  assistant: "Vou spawn wagner-understand — confere se já existe (Modules/Officeimpresso/relatorios/?), mapeia ADRs sobre relatórios, infere se é Inertia/Blade, quais SPECs cobrem, plug-points."
-  </example>
-
   NÃO usar pra: pergunta factual direta ("qual ADR fala X" — use decisions-search), correção tática em 1 arquivo (Edit direto), ou continuação de trabalho ja decodificado.
-
 model: opus
 color: cyan
 tools: Read, Grep, Glob, Bash, Write
@@ -242,3 +229,19 @@ São complementares: `request-refiner` decompõe rápido no chat; `understand` f
 - ADR 0094 [Constituição v2](../../memory/decisions/0094-constituicao-v2-7-camadas-8-principios.md)
 - ADR 0106 [Recalibração velocidade fator 10x](../../memory/decisions/0106-recalibracao-velocidade-fator-10x-ia-pair.md)
 - Skill companion: [`wagner-protocol-enforce`](../skills/wagner-protocol-enforce/SKILL.md) Tier A always-on
+
+## Exemplos de acionamento
+
+> Movidos do `description` do frontmatter em 2026-12-10 (P3 do diagnóstico do contexto de boot): a listagem de agents entra inteira em toda sessão, e os exemplos somavam ~4,7k tokens. Os gatilhos literais seguem na description.
+
+<example>
+Context: Wagner colou screenshot do prototype Sells + frase curta "quero fazer a venda acho que é o mais interessante".
+user: "<screenshot> + 'quero fazer a venda acho que é o mais interessante'"
+assistant: "Antes de tocar código, vou spawn wagner-understand pra decodificar: ele quer copiar visual do screenshot na Sells/Index? É refator existente ou nova tela? Quais regras protocolo aplicam? Volto com estrutura + tasks."
+</example>
+
+<example>
+Context: Wagner manda "preciso de relatório de vendas por vendedor mensal".
+user: "preciso de relatório de vendas por vendedor mensal"
+assistant: "Vou spawn wagner-understand — confere se já existe (Modules/Officeimpresso/relatorios/?), mapeia ADRs sobre relatórios, infere se é Inertia/Blade, quais SPECs cobrem, plug-points."
+</example>

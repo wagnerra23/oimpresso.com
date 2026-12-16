@@ -6,6 +6,20 @@ id: requisitos-comunicacao-visual-changelog
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [Semver](https://semver.org/).
 
+## [Unreleased] - 2026-12-11 — orçamento por m² pronto para o primeiro cliente (I2, I3, D-2)
+
+### Added
+
+- **Acabamentos por peça na calculadora**: escolha do catálogo ativo da empresa (bainha, ilhós, solda…), com metros ou quantidade quando o tipo pede; o servidor calcula e a tela mostra área cobrada e emenda. UC-CVACB-01, UC-CVACB-04, UC-CVACB-05.
+- **Instalação e entrega em campos próprios** ao lado de "Outros acréscimos" e "Desconto", com o total quebrado em linhas. UC-CVACB-02.
+- **PDF do orçamento** (`GET /comunicacao-visual/orcamentos/{id}/pdf` e `GET /orcamento-cv/{token}/pdf`), sem custo, margem nem nota interna. `Services/OrcamentoParaCliente`. UC-CVPDF-01/02.
+- **Página do aceite** mostra acabamentos por peça e as linhas do total, com "Baixar em PDF". UC-CVACEP-07/08.
+
+### Fixed
+
+- Reabrir e salvar de novo um orçamento não perde mais os acabamentos nem instalação e entrega. UC-CVACB-03.
+- Numeração do orçamento trava a empresa antes de ler o próximo número (SDD §9 D-2). UC-CVNUM-01.
+
 ## [Unreleased] - 2026-12-06 — bloqueadores de uso da auditoria (B2, B3, B4, I1)
 
 ### Added

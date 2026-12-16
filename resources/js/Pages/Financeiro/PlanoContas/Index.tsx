@@ -11,7 +11,7 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Lock, FileText, Search, BookOpen } from 'lucide-react';
 import { Deferred, router } from '@inertiajs/react';
-import FinanceiroSubNav from '@/Pages/Financeiro/_shared/FinanceiroSubNav';
+import FinanceiroAbas from '@/Pages/Financeiro/_shared/FinanceiroAbas';
 import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
 import FinStatStrip, { FinStat } from '@/Pages/Financeiro/_shared/FinStatStrip';
 import { useBusiness, usePageProps } from '@/Hooks/usePageProps';
@@ -182,9 +182,9 @@ function FinanceiroPlanoContas({ planos, stats, movimento, pode_classificar_cust
         title="Financeiro"
         suffix=" · Plano de contas"
         subtitle={empresa ? `${empresa} · caixa unificado` : 'caixa unificado'}
+        below={<FinanceiroAbas active="plano-contas" />}
       >
         <div className="flex-shrink-0 flex items-center gap-1.5 ml-auto">
-          <FinanceiroSubNav active="plano-contas" hidePrimary />
           <PageHeaderPrimary
             label="Novo título"
             onClick={() => router.visit('/financeiro/unificado/novo')}
@@ -321,7 +321,7 @@ function FinanceiroPlanoContas({ planos, stats, movimento, pode_classificar_cust
               <tr>
                 <td colSpan={9} className="py-12 text-center text-[var(--text-dim)]">
                   {planos.length === 0
-                    ? 'Plano de contas ainda não seedado pra este business. Rode `php artisan tinker --execute=\"(new \\Modules\\Financeiro\\Database\\Seeders\\PlanoContasBrSeeder)->run({biz_id});\"` no SSH.'
+                    ? 'O plano de contas da sua empresa ainda não foi criado. Fale com o suporte do oimpresso e peça para ativar o plano de contas padrão — é rápido e você não precisa fazer nada aqui.'
                     : 'Nenhuma conta com os filtros atuais.'}
                 </td>
               </tr>

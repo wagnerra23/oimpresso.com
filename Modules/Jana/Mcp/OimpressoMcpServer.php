@@ -50,6 +50,14 @@ class OimpressoMcpServer extends Server
           - `cc-search`: sessões Claude Code do time
           - `claude-code-usage-self`: meu consumo
 
+        Negócio (só para o DONO da empresa do token — só leitura, nada é aprovado nem enviado):
+          - `motor-resumo`: resumo do dia (números, comparação com a mesma época, decisões esperando)
+          - `motor-cartoes estado:propostas so_o_que_precisa_de_mim:true`: cartões de decisão + link
+          - `motor-cartao cartao_id:123`: um cartão com a mensagem exata que iria ao cliente
+          - `motor-perguntar pergunta:"o que faço hoje?"`: a conversa do motor (só responde)
+          - `financeiro-titulos-vencidos` · `producao-os-atrasadas`
+          Decidir (aprovar/editar/recusar) é SEMPRE no cartão dentro do oimpresso, pelo link.
+
         Stack: Laravel 13.6 + PHP 8.4 · Multi-tenant via business_id.
         ADRs canônicas: 0035 (stack IA), 0053 (este server), 0055 (Team plan equiv),
         0070 (Jira-style task management).
@@ -173,6 +181,18 @@ class OimpressoMcpServer extends Server
         // auditada+idempotente da fila cowork_handoffs; scope fino jana.mcp.handoff.lever.
         // Sem auto-merge (o merge segue 1-clique do [W]).
         \Modules\Forja\Mcp\Tools\HandoffLeverTool::class,
+        // US-COPI-152 — tools de NEGÓCIO: o dono da empresa usa o próprio Claude como
+        // "chefe de gabinete", lendo o motor de decisão (/forja/motor) da empresa dele.
+        // SÓ LEEM e PROPÕEM: nenhuma grava, aprova, decide ou manda mensagem (decidir é no
+        // cartão do oimpresso, pelo link). Empresa = a do usuário do token, nunca argumento.
+        // Só aparecem para o dono da empresa (Admin#<empresa>) ou superadmin — a permissão da
+        // tela do motor (trait ToolDeNegocio::shouldRegister + checagem de novo no handle).
+        Tools\MotorResumoTool::class,
+        Tools\MotorCartoesTool::class,
+        Tools\MotorCartaoTool::class,
+        Tools\MotorPerguntarTool::class,
+        Tools\FinanceiroTitulosVencidosTool::class,
+        Tools\ProducaoOsAtrasadasTool::class,
     ];
 
     /** @var array<int, class-string<\Laravel\Mcp\Server\Resource>> */

@@ -87,12 +87,15 @@ it('aba default = demonstrativo (sem query string) e shape canon preservado', fu
         ->component('Financeiro/Dre/Index')
         ->where('aba', 'demonstrativo')
         // Shape Demonstrativo (DRE) preservado: tabs Balanço/Balancete null
-        ->has('meta.business_id')
-        ->has('linhas')
-        ->has('margem_operacional')
-        ->has('top_categorias_receita')
         ->where('balanco', null)
         ->where('balancete', null)
+        // Desde 2026-12-10 o demonstrativo é Inertia::defer: chega na 2ª request.
+        ->loadDeferredProps(fn (AssertableInertia $r) => $r
+            ->has('meta.business_id')
+            ->has('linhas')
+            ->has('margem_operacional')
+            ->has('top_categorias_receita')
+        )
     );
 });
 

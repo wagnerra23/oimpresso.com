@@ -324,7 +324,12 @@ class SellPosController extends Controller
                 'priceGroups'          => $price_groups,
                 'defaultPriceGroupId'  => $default_price_group_id,
                 'shippingStatuses'     => $shipping_statuses,
-                'defaultDatetime'      => $default_datetime,
+                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+                // A Blade segue recebendo `$default_datetime` no formato da empresa.
+                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
                 'commissionAgents'     => $commission_agent,
                 'customerGroups'       => $customer_groups,
                 'accounts'             => $accounts,
@@ -893,6 +898,9 @@ class SellPosController extends Controller
                 // Venda V3 (UC-V400/V401): entra no pipeline FSM no estágio do InitialStageResolver,
                 // dentro da mesma transação — se o início falhar, a venda não fica gravada pela metade.
                 if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                    // US-SELL-081 (UC-V417): medidas e produção de cada linha, antes do pipeline, que
+                    // pode abrir a OS lendo-as.
+                    app(\App\Services\Sells\MedidasDaLinhaV3::class)->gravar($transaction, $input['products'], $request->input('producao_linhas'));
                     app(\App\Services\Sells\IniciarPipelineVendaV3::class)->iniciar($transaction, (int) $user_id);
                 }
 
@@ -1484,6 +1492,38 @@ class SellPosController extends Controller
     }
 
     /**
+     * UC-JUNICA-36: a venda que a Jana preencheu grava o total que a tela mostrou, e só ele. Se o total do
+     * servidor saiu outro (preço, desconto ou linha mudou entre mostrar e salvar), nada é gravado e a pessoa
+     * vê o antes e o depois. Sem rascunho ou sem `total_mostrado`, null (o Salvar de sempre).
+     *
+     * `$finalTotal` é o texto do {@see self::totalDaEdicaoReact}: vírgula decimal e sem milhar.
+     *
+     * @return array{success: int, msg: string, era: float|null, agora: float}|null
+     */
+    private function totalDaJanaMudou(Request $request, string $finalTotal): ?array
+    {
+        if ($request->integer('rascunho') <= 0 || ! $request->filled('total_mostrado')) {
+            return null;
+        }
+        $agora = round((float) str_replace(',', '.', $finalTotal), 2);
+        $texto = $request->input('total_mostrado');
+        $mostrado = is_numeric($texto) ? round((float) $texto, 2) : null;
+        if ($mostrado !== null && abs($agora - $mostrado) < 0.005) {
+            return null;
+        }
+        $reais = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
+        $era = $mostrado === null ? 'outro' : $reais($mostrado);
+
+        return [
+            'success' => 0,
+            'msg' => "O valor mudou desde que a tela mostrou: era {$era} e agora é {$reais($agora)}. "
+                .'Nada foi gravado. Confira o novo total e salve de novo.',
+            'era' => $mostrado,
+            'agora' => $agora,
+        ];
+    }
+
+    /**
      * US-SELL-072 — aplica a TravaDaVenda ao update. null = seguir o update de sempre.
      *
      * Pedido que muda algo travado é recusado com a mensagem da trava. Com nota e nada travado
@@ -1516,7 +1556,7 @@ class SellPosController extends Controller
         }
 
         $only_payment = ! $is_direct_sale && ! auth()->user()->can('sell.update') && auth()->user()->can('edit_pos_payment');
-        if (! $estado['nota'] || $only_payment) {
+        if ((! $estado['nota'] && ! $estado['acerto']) || $only_payment) {
             return null;
         }
 
@@ -1555,7 +1595,8 @@ class SellPosController extends Controller
         }
 
         try {
-            $input = $request->except('_token');
+            // rascunho e total_mostrado são da Jana (UC-JUNICA-36), lidos do $request; não vão para a venda.
+            $input = $request->except('_token', 'rascunho', 'total_mostrado');
 
             //status is send as quotation from edit sales screen.
             $input['is_quotation'] = 0;
@@ -1621,6 +1662,11 @@ class SellPosController extends Controller
                         ]),
                         $transaction_before
                     );
+                    // UC-JUNICA-36: com rascunho da Jana, grava só o total que a tela mostrou.
+                    $mudou = $this->totalDaJanaMudou($request, (string) $input['final_total']);
+                    if ($mudou !== null) {
+                        return $is_direct_sale ? back()->with('status', $mudou) : $mudou;
+                    }
                 }
 
                 //Check Customer credit limit
@@ -1816,6 +1862,12 @@ class SellPosController extends Controller
                 //Update Sell lines
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);
 
+                // Venda V3 reaberta (US-SELL-081 · UC-V419/V420): medidas e produção de cada linha, na
+                // mesma transação. Sem a marca (Edit, Blade, PDV) nada muda.
+                if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                    app(\App\Services\Sells\MedidasDaLinhaV3::class)->gravar($transaction, $input['products'], $request->input('producao_linhas'));
+                }
+
                 // US-SELL-078: a edição mantém o ST de antes quando a tela não manda outro; se as
                 // linhas mudaram o ST, a gravação é recusada com o valor certo (a edição ainda não
                 // mostra o ST).
@@ -1898,6 +1950,22 @@ class SellPosController extends Controller
                 $this->transactionUtil->activityLog($transaction, 'edited', $transaction_before);
 
                 SellCreatedOrModified::dispatch($transaction);
+
+                // UC-V422: orçamento da V3 que virou venda roda a ação de aprovar do processo do modelo
+                // (a mesma do botão, pelo mesmo motor), na mesma transação. Só com a marca da V3; o
+                // serviço não muda nada quando a venda não era orçamento ou não está em "orcamento".
+                if ($request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM) {
+                    app(\App\Services\Sells\AprovarOrcamentoConvertidoV3::class)->aprovarSeConvertido($transaction_before, $transaction, auth()->user());
+                }
+
+                // UC-JUNICA-36: salvou a venda que a Jana preencheu; fecha só o rascunho desta pessoa, desta venda.
+                // Sem volta: depois de salva, a quantidade mexeu em valor e estoque.
+                if ($request->integer('rascunho') > 0) {
+                    app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
+                        (int) $business_id, (int) auth()->id(), $request->integer('rascunho'), 'salvo',
+                        \App\Services\Jana\ItemDaVendaAoLado::TIPO, (int) $transaction->id,
+                    );
+                }
 
                 DB::commit();
 
@@ -2371,6 +2439,7 @@ class SellPosController extends Controller
 
                 $transaction = Transaction::where('business_id', $business_id)
                     ->where('id', $transaction_id)
+                    ->queImprimePara(auth()->user()) // UC-SIDX-14
                     ->with(['location'])
                     ->first();
 
@@ -2536,6 +2605,7 @@ class SellPosController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
             $transaction = Transaction::where('business_id', $business_id)
+                ->queImprimePara(auth()->user()) // UC-SIDX-14: o link público mostra a venda inteira
                 ->findorfail($id);
             $url = $this->transactionUtil->getInvoiceUrl($id, $business_id);
 
@@ -2803,6 +2873,14 @@ class SellPosController extends Controller
                     }
                 )
                 ->removeColumn('id')
+                // A Page React (Sells/Subscriptions) lê o id pelo DT_RowId: o `removeColumn('id')`
+                // acima tira o `id` da saída, e sem ele pausar/retomar e o Enter na linha não
+                // sabiam qual assinatura era. As duas colunas cruas abaixo também são dela: o
+                // `transaction_date` sai no formato do business (d/m/Y), que o `Date` do navegador
+                // lê como m/d/Y, e o `recur_interval` sai como texto ("1Mês"), não como número.
+                ->setRowId('id')
+                ->addColumn('transaction_date_iso', fn ($row) => \Carbon::parse($row->transaction_date)->format('Y-m-d'))
+                ->addColumn('recur_interval_num', fn ($row) => (int) $row->recur_interval)
                 ->editColumn('transaction_date', '{{@format_date($transaction_date)}}')
                 ->editColumn('recur_interval', function ($row) {
                     $type = $row->recur_interval == 1 ? Str::singular(__('lang_v1.' . $row->recur_interval_type)) : __('lang_v1.' . $row->recur_interval_type);
@@ -3507,6 +3585,17 @@ class SellPosController extends Controller
     }
 
     /**
+     * UC-SIDX-14 — 404 se a venda é de outra empresa ou se a pessoa não a vê. O
+     * `getPdfContentsForGivenTransaction` busca só pelo id, sem empresa nem dono: quem confere é aqui.
+     */
+    private function exigirVendaQueImprime($business_id, $id): void
+    {
+        Transaction::where('business_id', $business_id)
+            ->queImprimePara(auth()->user())
+            ->findOrFail($id);
+    }
+
+    /**
      * download pdf for given transaction
      */
     public function downloadPdf($id)
@@ -3517,6 +3606,7 @@ class SellPosController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
+        $this->exigirVendaQueImprime($business_id, $id);
         $receipt_contents = $this->transactionUtil->getPdfContentsForGivenTransaction($business_id, $id);
         $receipt_details = $receipt_contents['receipt_details'];
         $location_details = $receipt_contents['location_details'];
@@ -3562,6 +3652,7 @@ class SellPosController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
         $sub_status = !empty(request()->input('sub_status')) ? request()->input('sub_status') : '';
+        $this->exigirVendaQueImprime($business_id, $id);
         $receipt_contents = $this->transactionUtil->getPdfContentsForGivenTransaction($business_id, $id);
         $receipt_details = $receipt_contents['receipt_details'];
         $location_details = $receipt_contents['location_details'];
@@ -3601,6 +3692,7 @@ class SellPosController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
+        $this->exigirVendaQueImprime($business_id, $id);
         $receipt_contents = $this->transactionUtil->getPdfContentsForGivenTransaction($business_id, $id);
         $receipt_details = $receipt_contents['receipt_details'];
         $location_details = $receipt_contents['location_details'];

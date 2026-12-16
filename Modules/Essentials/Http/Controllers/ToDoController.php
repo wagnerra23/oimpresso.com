@@ -371,19 +371,21 @@ class ToDoController extends Controller
 
     public function deleteDocument($id): RedirectResponse
     {
-        $this->authorizeAccess($this->currentBusinessId());
+        $businessId = $this->currentBusinessId();
+        $this->authorizeAccess($businessId);
 
-        $media = Media::findOrFail($id);
+        // Tier 0 (ADR 0093): anexo e tarefa buscados só dentro do business da sessão —
+        // id de anexo de outra empresa responde 404, sem tocar no arquivo.
+        $media = Media::where('business_id', $businessId)->findOrFail($id);
         if ($media->model_type === ToDo::class) {
-            $todo = ToDo::findOrFail($media->model_id);
-            $authId = auth()->user()->id;
+            $todo = ToDo::where('business_id', $businessId)->findOrFail($media->model_id);
+            $authId = (int) auth()->user()->id;
 
             // Só quem subiu ou o criador da task podem remover
-            if (in_array($authId, [$media->uploaded_by, $todo->created_by], true)) {
-                if (is_file((string) $media->display_path)) {
-                    @unlink($media->display_path);
-                }
-                $media->delete();
+            if (in_array($authId, [(int) $media->uploaded_by, (int) $todo->created_by], true)) {
+                // Media::deleteMedia apaga o arquivo pelo caminho real em disco
+                // (uploads/media/<file_name>) — o display_path é URL e o unlink nele falhava calado.
+                Media::deleteMedia($businessId, $media->id);
             }
         }
 

@@ -85,9 +85,10 @@ class RedePrivadaController extends Controller
     public function importarLeisDoSite(Request $request): RedirectResponse
     {
         $this->exigirEdicao($request);
-        $n = $this->biblioteca->importarDoSite($this->empresa($request));
+        $biz = $this->empresa($request);
+        $n = $this->biblioteca->importarDoSite($biz) + $this->biblioteca->importarDaVivaFibro($biz);
 
-        return back()->with('success', $n === 0 ? 'As leis do site já estavam na biblioteca.' : "{$n} lei(s) do site trazidas para a biblioteca.");
+        return back()->with('success', $n === 0 ? 'As leis já estavam na biblioteca.' : "{$n} lei(s) trazidas para a biblioteca.");
     }
 
     /**

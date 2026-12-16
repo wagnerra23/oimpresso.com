@@ -14,7 +14,7 @@ module: Crm
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Crm/**` + `resources/js/Pages/Crm/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 341 arquivos em 18 papéis.
+**Total mapeado:** 346 arquivos em 18 papéis.
 
 ## Controllers — 29
 
@@ -72,7 +72,7 @@ module: Crm
 - [CheckContactLogin.php](../../../Modules/Crm/Http/Middleware/CheckContactLogin.php)
 - [ContactSidebarMenu.php](../../../Modules/Crm/Http/Middleware/ContactSidebarMenu.php)
 
-## Services — 15
+## Services — 16
 
 - [AgendaDeTarefasDoCrm.php](../../../Modules/Crm/Services/AgendaDeTarefasDoCrm.php)
 - [BrLookupService.php](../../../Modules/Crm/Services/BrLookupService.php)
@@ -86,6 +86,7 @@ module: Crm
 - [DealPipelineService.php](../../../Modules/Crm/Services/DealPipelineService.php)
 - [SegmentacaoRfmDoCrm.php](../../../Modules/Crm/Services/Fidelidade/SegmentacaoRfmDoCrm.php)
 - [LeadAssignmentService.php](../../../Modules/Crm/Services/LeadAssignmentService.php)
+- [NegocioParadoSinal.php](../../../Modules/Crm/Services/Motor/NegocioParadoSinal.php)
 - [PortalContatoMenu.php](../../../Modules/Crm/Services/PortalContatoMenu.php)
 - [ProposalService.php](../../../Modules/Crm/Services/ProposalService.php)
 - [ScheduleService.php](../../../Modules/Crm/Services/ScheduleService.php)
@@ -256,7 +257,7 @@ module: Crm
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Propostas/Index.tsx)
 - [Index.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Relatorios/Index.tsx)
 
-## Componentes / apoio de tela — 13
+## Componentes / apoio de tela — 15
 
 - [DrawerAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/DrawerAcompanhamento.tsx)
 - [FormAcompanhamento.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/FormAcompanhamento.tsx)
@@ -268,6 +269,8 @@ module: Crm
 - [FunilQuadro.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Funil/_components/FunilQuadro.tsx)
 - [ConverterLead.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/_components/ConverterLead.tsx)
 - [LeadsKanban.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Leads/_components/LeadsKanban.tsx)
+- [CrmLoginGaveta.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Logins/_components/CrmLoginGaveta.tsx)
+- [CrmModeloGaveta.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/ModeloProposta/_components/CrmModeloGaveta.tsx)
 - [PortalContatoLayout.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/Portal/_layout/PortalContatoLayout.tsx)
 - [CrmBlocos.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmBlocos.tsx)
 - [CrmCabecalho.tsx](../../../Modules/Crm/Resources/js/Pages/Crm/_components/CrmCabecalho.tsx)
@@ -313,7 +316,7 @@ module: Crm
 - 48 em [Modules/Crm/Tests/Feature/](../../../Modules/Crm/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 49
+## Demais arquivos (manifestos, docs, assets e misc) — 51
 
 - [ClienteProximaAcaoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteProximaAcaoAgent.php)
 - [ClienteResumoAgent.php](../../../Modules/Crm/Ai/Agents/ClienteResumoAgent.php)
@@ -340,6 +343,8 @@ module: Crm
 - [crm.css](../../../Modules/Crm/Resources/assets/sass/crm.css)
 - [acompanhamento.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/acompanhamento.ts)
 - [garantia.ts](../../../Modules/Crm/Resources/js/Pages/Crm/Acompanhamentos/_components/garantia.ts)
+- [crmJson.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/crmJson.ts)
+- [filtros.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/filtros.ts)
 - [lead.ts](../../../Modules/Crm/Resources/js/Pages/Crm/_components/lead.ts)
 - [.gitkeep](../../../Modules/Crm/Resources/lang/.gitkeep)
 - [lang.php](../../../Modules/Crm/Resources/lang/ar/lang.php)

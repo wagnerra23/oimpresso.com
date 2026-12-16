@@ -355,9 +355,9 @@ return [
         [
             'nivel' => 'estadual', 'numero' => 'Lei 18.928', 'data' => '10/06/2024',
             'titulo' => 'Fibromialgia como deficiência em Santa Catarina',
-            'resumo' => 'Inclui a fibromialgia (CID M79.7) entre as deficiências da lei estadual e permite ao governo criar a carteira estadual de identificação (CIPF).',
+            'resumo' => 'Inclui a fibromialgia (CID M79.7) na lei estadual da pessoa com deficiência e permite ao governo criar a carteira estadual (CIPF). O Tribunal de Justiça manteve a lei, mas o diagnóstico sozinho não basta: o reconhecimento e a carteira dependem do laudo da avaliação biopsicossocial.',
             'situacao' => 'vigor', 'oficial' => 'https://portalelegis.alesc.sc.gov.br/documentos/K9XMa',
-            'guia' => 'lei-estadual-sc', 'nota' => '',
+            'guia' => 'lei-estadual-sc', 'nota' => 'TJSC, ADI 5033647-81.2025.8.24.0000, julgada em 20/05/2026',
         ],
         [
             'nivel' => 'municipal', 'cidade' => 'criciuma', 'numero' => 'Lei 8.394', 'data' => '13/07/2023',

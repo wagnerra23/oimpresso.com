@@ -13,7 +13,6 @@
     { "label": "financeiro-unificado", "path": "/financeiro/unificado", "auth": true, "source": "resources/js/Pages/Financeiro/Unificado/Index.tsx", "clientes": ["rota-livre"] },
     { "label": "financeiro-cobranca", "path": "/financeiro/cobranca", "auth": true, "source": "resources/js/Pages/Financeiro/Cobranca/Index.tsx" },
     { "label": "financeiro-caixa", "path": "/financeiro/caixa", "auth": true, "source": "resources/js/Pages/Financeiro/Caixa/Index.tsx", "clientes": ["rota-livre"] },
-    { "label": "financeiro-contas-receber", "path": "/financeiro/contas-receber", "auth": true, "source": "resources/js/Pages/Financeiro/ContasReceber/Index.tsx", "clientes": ["rota-livre"] },
     { "label": "cliente-index", "path": "/cliente", "auth": true, "source": "resources/js/Pages/Cliente/Index.tsx", "clientes": ["rota-livre"] },
     { "label": "financeiro-fluxo", "path": "/financeiro/fluxo", "auth": true, "source": "resources/js/Pages/Financeiro/Fluxo/Index.tsx" },
     { "label": "financeiro-conciliacao", "path": "/financeiro/conciliacao", "auth": true, "source": "resources/js/Pages/Financeiro/Conciliacao/Index.tsx" },

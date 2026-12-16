@@ -61,7 +61,10 @@ inscrição em conselho (1 ano no Fundo do Idoso) começam a contar só a partir
 
 | Recurso | O que achei | Status |
 |---|---|---|
-| **Lei 6.241/2023 — CIPFIBRO** | PL 130/2022 do vereador **Jandir da Rosa**, sancionada em 31/05/2023. Carteira para atendimento preferencial; pede relatório médico com CID; **1ª via gratuita, válida por 5 anos**. Emissão por "órgão municipal competente", a regulamentar pelo Executivo — **decreto e órgão emissor não encontrados** | 🟢 lei · 🔴 decreto |
+| **Lei 6.241/2023 — CIPFIBRO** | PL 130/2022 do vereador **Jandir da Rosa**, sancionada em 31/05/2023. Carteira para atendimento preferencial; pede relatório médico com CID; **1ª via gratuita, válida por 5 anos**. Emissão por "órgão municipal competente". Regulamentada pelo **Decreto 19.347/2023**, citado na Indicação 6507/2023 da Câmara (texto do decreto não lido; órgão emissor a confirmar — correção de 15/12/2026) | 🟢 lei · 🟡 decreto |
+| **Lei 6.391/2024** | PL 16/2024 do vereador **Jandir da Rosa**: a pessoa com fibromialgia é pessoa com deficiência no município, "para todos os efeitos legais" (achada em 15/12/2026) | 🟢 |
+| **Lei 5.400/2014** | Semana Municipal de Conscientização, na semana de 12 de maio (ver. Adriano de Brito) | 🟢 |
+| **PL 160/2025** | Política Municipal de Proteção e Atenção à Pessoa com Fibromialgia, da vereadora Vera Pinheiro. Parecer da CCJ aprovado em 14/12/2026 (redação final): **a AFASJ pode apoiar na votação** | 🟢 |
 | Conselho Municipal da Pessoa com Deficiência | Existe; Lei 4.123/2004 e Decreto 2.947/2014 (nome antigo "dos Portadores de Deficiência") | 🟡 (fonte de terceiros) |
 | Fundo Municipal da Pessoa com Deficiência | Não achei lei de criação | 🔴 |
 | Fundo Municipal do Idoso | Chamamento visto em 2023: OSC com sede em São José e registro no Conselho do Idoso **há mais de 1 ano** | 🟡 (site fora do ar ao conferir) |
@@ -78,7 +81,7 @@ inscrição em conselho (1 ano no Fundo do Idoso) começam a contar só a partir
 | ACIF — Programa de Apoio a Projetos (tem área de inclusão PcD) | **Sim** ("sede ou filial em Florianópolis") | 🟡 |
 | Fundação ESAG (edital OSC, faixa de 8 a 50 mil) | Critério "benefício para a região de Florianópolis"; regra de sede não lida | 🟡 |
 | **ICOM — Instituto Comunitário Grande Florianópolis** | Atua nos 22 municípios da região; edital 2026 não encontrado | 🟡 (em tese serve) |
-| Lei municipal de fibromialgia em Florianópolis | Não achei | 🔴 |
+| Lei municipal de fibromialgia em Florianópolis | **Existem quatro** (correção de 15/12/2026): Leis 10.941/2022, 11.252/2024 (direitos de PcD), 11.281/2024 (prioridade e carteira) e 11.485/2025. Valem para quem mora em Florianópolis, não exigem sede. Detalhe em [legislacao-fibromialgia.md](legislacao-fibromialgia.md) §3 | 🟢 |
 
 **Leitura:** o dinheiro "da capital" exige sede lá. A AFASJ só acessa com **filial em Florianópolis** ou com uma
 associação local formalizada (o perfil @fibrofloripa não tem CNPJ confirmado).
@@ -98,6 +101,7 @@ associação local formalizada (o perfil @fibrofloripa não tem CNPJ confirmado)
 | Item | Achado | Status |
 |---|---|---|
 | **ERE da Grande Florianópolis** (Equipe de Reabilitação Especializada, cofinanciada pela SES) | A Deliberação CIB 451/2024 dizia que a macrorregião **não tinha ERE**; informe de out/2025 lista só Serra e Meio-Oeste. Referência regional hoje: CER II do Centro Catarinense de Reabilitação | 🟡 (nada mais recente) |
+| Leis estaduais | Lista completa (inclui a Lei 19.417/2025, semana da dor crônica) em [legislacao-fibromialgia.md](legislacao-fibromialgia.md) §2 | 🟢 |
 | Linha de Cuidado da Dor Crônica | Deliberação CIB 481/2024 (2ª versão jul/2026). Dor crônica entra na ERE só com grau funcional 3 ou 4 | 🟢 |
 | **Lei 18.162/2021 — Programa Estadual de Cuidados à Pessoa com Fibromialgia** | Pedido de informação na Alesc em 2025 cita **serviço interrompido e cerca de 300 pacientes sem atendimento** | 🟡 |
 | Lei 18.928/2024 (dep. Maurício Peixer) | Fibromialgia pode ser reconhecida como deficiência (análise individual, TJSC); carteira estadual pela FCEE | 🟢 |

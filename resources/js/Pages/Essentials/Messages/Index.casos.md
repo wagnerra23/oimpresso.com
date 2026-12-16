@@ -4,7 +4,7 @@ casos: Essentials · Mural de mensagens · /essentials/messages
 irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-14"
 ---
 
 # Casos de uso — /essentials/messages · Mural de mensagens
@@ -46,6 +46,13 @@ Status: 🧪 sem veredito
 - **Aceite:** Dado, no meu tenant, uma mensagem de colega **depois** do último visto, uma de colega **antes**, uma minha **depois**, e uma de colega de **outro** tenant depois · Quando o cliente chama `GET /essentials/get-new-messages?last_chat_time=<último visto>` · Então o JSON `messages` traz **só** a primeira.
 - **Teste:** `tests/Feature/Essentials/MessagesIndexContratoTest.php` — `UC-EMSG-03 · o polling …`
 - **Regressão que defende:** charter §Goals *"Polling de novas mensagens … deduplicando"*. Polling que devolvesse a própria mensagem ou as antigas a duplicaria na tela; sem o filtro de tenant, vazaria.
+
+## UC-EMSG-04 · Aba oculta não consulta o servidor `[should]`
+Status: 🧪 sem veredito
+- **Persona:** operador que deixa o mural aberto numa aba e vai trabalhar em outra — o navegador não fica chamando o servidor à toa.
+- **Aceite:** Dado o mural aberto com intervalo do backend de 10 s · Quando a aba está oculta · Então nenhuma chamada a `GET /essentials/get-new-messages` acontece e não há relógio armado; quando a aba volta a ficar visível, busca na hora e volta a consultar a cada 10 s; escondê-la de novo desarma.
+- **Teste:** `tests/js/essentials-messages-polling-visibilidade.test.tsx` — `UC-EMSG-04 · …` (componente, Page Visibility simulada).
+- **Regressão que defende:** polling rodando em aba de fundo (custo de servidor sem ninguém olhando). Centrifugo (push) fica de fora: não há canal por business do Essentials pronto no repo.
 
 ---
 

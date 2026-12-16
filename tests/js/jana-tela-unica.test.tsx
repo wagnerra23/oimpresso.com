@@ -1,0 +1,1060 @@
+/** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 27). */
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+vi.mock('@inertiajs/react', () => ({
+  Head: () => null,
+  Link: ({ href, children }: { href: string; children?: React.ReactNode }) => <a href={href}>{children}</a>,
+  usePage: () => ({ url: '/ia/unica', props: { errors: {} } }),
+  router: { reload: vi.fn(), get: vi.fn(), post: vi.fn(), on: vi.fn(() => () => undefined) },
+}));
+vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, comandos }: {
+    pedidoDeFora?: { vez: number; texto: string } | null;
+    comandos?: (texto: string) => string | null;
+    fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
+    semResposta?: boolean;
+    registrosDaResposta?: (l: { tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]) => React.ReactNode;
+    abrirSozinho?: (r: { tipo: string; id: number; rotulo: string; valor: null; destaque: null; abrir: true }) => void;
+  }) => {
+    const [enviadas, setEnviadas] = useState(0);
+    const [pedidos, setPedidos] = useState({ vez: 0, ids: [] as number[] });
+    // O `ligadas` do fim do stream, já filtrado pelo chat (o filtro é testado à parte, em registrosDoFim).
+    const [doCampo, setDoCampo] = useState<string | null | undefined>(undefined);
+    const [citados, setCitados] = useState<{ tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]>([]);
+    const responder = (regs: [string, number, string][]) =>
+      setCitados(regs.map(([tipo, id, rotulo]) => ({ tipo, id, rotulo, valor: null, destaque: null })));
+    return (
+      <div data-testid="chat-da-jana">
+        <textarea aria-label="Mensagem para a Jana" disabled={semResposta} />
+        <button type="button" onClick={() => setEnviadas((n) => n + 1)}>Mandar pergunta</button>
+        <button type="button" onClick={() => { setEnviadas(enviadas + 1); setPedidos({ vez: enviadas + 1, ids: [2] }); }}>Pedir cobrança</button>
+        <button type="button" onClick={() => responder([['orcamento_grafica', 12, 'Orçamento 12'], ['os_grafica', 4, 'OS 4'], ['cliente', 5, 'Fictício'], ['titulo', 7, 'Título 7']])}>
+          Resposta com registros
+        </button>
+        <button type="button" onClick={() => abrirSozinho?.({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true })}>
+          Resposta que abre a OS
+        </button>
+        {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
+          <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
+        ))}
+        <p data-testid="resposta-do-campo">{doCampo === undefined ? 'sem comandos' : doCampo === null ? 'vai para a Jana' : doCampo}</p>
+        {citados.length > 0 && registrosDaResposta?.(citados)}
+        {fimDaConversa?.(enviadas, pedidos)}
+        {pedidoDeFora && <p data-testid="pedido-de-fora">{`${pedidoDeFora.vez}: ${pedidoDeFora.texto}`}</p>}
+      </div>
+    );
+  },
+}));
+
+import { router } from '@inertiajs/react';
+import TelaUnica from '@/Pages/Jana/TelaUnica';
+import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
+import { abrirAba, chaveDe, esconder, fecharAba, reabrir, SEM_ABAS } from '@/Pages/Jana/_components/unica/abas';
+import { registrosDoFim } from '@/Pages/Jana/_components/registrosDaResposta';
+import { quandoParou } from '@/Pages/Jana/_components/unica/quandoParou';
+
+const base = {
+  businessNome: 'Empresa', businesses: [], usuarioNome: 'Teste', usuarioNomeCurto: 'T', usuarioEmail: '',
+  usuarioCargo: '', usuarioIniciais: 'T', conversas: { fixadas: [], rotinas: [], recentes: [] },
+  conversa: { id: 1, titulo: 'Conversa', status: 'ativa' }, mensagens: [], metas: [], podeGerenciarMetas: false,
+};
+const dono = {
+  ehDono: true, resumo: null, semana: null, relatorio: null, propostas: [], decididas: [], motivosRecusa: [],
+  objetivos: [{ chave: 'caixa', rotulo: 'Caixa', total: 3, rs_em_jogo: 0 }], envioLigado: false,
+  emPausa: false, trabalhos: [], rotinas: [], desfazer: [], valoresParaConfirmar: [],
+};
+
+// Largura que a tela "mede": o jsdom não tem layout.
+let largura = 1200;
+beforeEach(() => {
+  largura = 1200;
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  window.innerWidth = 1440;
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => largura);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const montar = (p: object) => render(<TelaUnica {...(base as never)} {...(p as never)} />);
+
+describe('tela única da Jana', () => {
+  it('UC-JUNICA-06: começa só com a conversa; Tarefas diz quantas esperam e Metas abre por Ajustes', () => {
+    montar(dono);
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Metas' })).toBeNull();
+    cleanup();
+    montar({ ehDono: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Metas' }));
+    expect(screen.getByRole('complementary', { name: 'Metas' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para Ajustes' }));
+    expect(screen.getByRole('complementary', { name: 'Ajustes' })).toBeTruthy();
+  });
+
+  it('UC-JUNICA-06: abrir, fechar e reabrir a tela guarda a escolha; a conversa nunca sai', () => {
+    montar(dono);
+    fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    cleanup();
+    montar(dono);
+    expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+    const conversa = screen.getByTestId('chat-da-jana');
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar Tarefas' }));
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+  });
+
+  it('UC-JUNICA-07: usuário comum não vê Tarefas nem estado do motor, nem com a escolha guardada', () => {
+    window.localStorage.setItem('oimpresso.jana.lado', 'tarefas');
+    montar({ ehDono: false });
+    expect(screen.queryByRole('button', { name: /^Tarefas/ })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(document.querySelector('[data-contract="unica-estado"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    expect(screen.queryByRole('button', { name: /Pausar/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'O que a Jana lembra' })).toBeTruthy();
+  });
+
+  it('UC-JUNICA-08: estreito, a frase do estado sai da barra, mas a pausa continua à vista', () => {
+    largura = 375;
+    window.innerWidth = 375;
+    montar(dono);
+    expect(screen.queryByText('Sem tarefas agora')).toBeNull();
+    expect(screen.queryByRole('separator')).toBeNull();
+    // Um ícone só, com a contagem: Conversas, Tarefas e Ajustes ficam dentro dele.
+    expect(screen.getByRole('button', { name: 'Abrir, 3 para decidir' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Conversas' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ajustes' })).toBeNull();
+    cleanup();
+    montar({ ...dono, emPausa: true });
+    expect(screen.getByText('Em pausa')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-53: em pausa, a conversa diz que ela só responde, e "Voltar a trabalhar" tira a pausa', () => {
+    vi.mocked(router.post).mockClear();
+    montar({ ...dono, emPausa: true });
+    const linha = document.querySelector('[data-contract="jana-pausa-na-conversa"]') as HTMLElement;
+    expect(linha.textContent).toContain('Estou em pausa: respondo, mas não faço nada sozinha.');
+    fireEvent.click(within(linha).getByRole('button', { name: 'Voltar a trabalhar' }));
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/pausa', { pausado: false }, expect.objectContaining({ preserveScroll: true }));
+    cleanup();
+    montar(dono);
+    expect(document.querySelector('[data-contract="jana-pausa-na-conversa"]')).toBeNull();
+  });
+
+  describe('UC-JUNICA-11 e 12: a decisão na conversa', () => {
+    const cartao = (id: number, p: object = {}) => ({
+      id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
+      rs_em_jogo: 100, chance: 0.5, aviso: 'imediato', status: 'proposta', conta: null, estado: null, codigo: null, tela: null,
+      detalhe: { quantidade: 1, maior_atraso_dias: 3, faixa: null, fonte_chance: null, historico: null },
+      mensagem: { status: 'pronto', texto: 'Olá', hash: `h${id}`, canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
+      ...p,
+    });
+    const com = (propostas: object[], p: object = {}) => montar({ ...dono, envioLigado: true, propostas, ...p });
+    const clicar = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const corpo = () => vi.mocked(router.post).mock.calls[0]![1];
+
+    it('UC-JUNICA-11: uma por vez, e o sim manda o hash do texto que o dono viu', () => {
+      com([cartao(1), cartao(2)]);
+      expect(screen.getByText(/2 coisas precisam de você hoje/)).toBeTruthy();
+      expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
+      expect(screen.queryByText('Cobrar cliente 2')).toBeNull();
+      clicar('Sim, mandar');
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/1/decidir', expect.anything(), expect.anything());
+      expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1', mensagem: null });
+    });
+
+    it('UC-JUNICA-11: texto editado vai junto com o hash do texto do sistema', () => {
+      com([cartao(1)]);
+      clicar('Editar');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Texto da mensagem' }), { target: { value: 'Oi, Ana' } });
+      clicar('Sim, mandar');
+      expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1', mensagem: 'Oi, Ana' });
+    });
+
+    it('UC-JUNICA-42: Ctrl+Enter aprova a decisão à vista, mas não de dentro de um campo', () => {
+      com([cartao(1)]);
+      expect(screen.getByRole('button', { name: 'Sim, mandar' }).getAttribute('aria-keyshortcuts')).toBe('Control+Enter');
+      // De dentro de um campo o Enter é de quem escreve: nada é decidido.
+      const campo = document.createElement('textarea');
+      document.body.appendChild(campo);
+      fireEvent.keyDown(campo, { key: 'Enter', ctrlKey: true });
+      campo.remove();
+      // Sem o Ctrl, também nada.
+      fireEvent.keyDown(document.body, { key: 'Enter' });
+      expect(router.post).not.toHaveBeenCalled();
+      fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/1/decidir', expect.anything(), expect.anything());
+      expect(corpo()).toMatchObject({ decisao: 'aprovar', preparado_hash: 'h1' });
+    });
+
+    it('UC-JUNICA-42: editando o texto, Ctrl+Enter não aprova', () => {
+      com([cartao(1)]);
+      clicar('Editar');
+      fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+      expect(router.post).not.toHaveBeenCalled();
+    });
+
+    it('UC-JUNICA-26: o registro em que a decisão se apoia fica à vista, fora do Ver detalhes', () => {
+      com([cartao(1, { ligadas: [{ tipo: 'titulo', id: 7, rotulo: 'Título', valor: 107, destaque: 'vencimento' }] })]);
+      const registro = screen.getByRole('button', { name: /^Título de .*107,00/ });
+      expect(registro.closest('details')).toBeNull();
+      expect(registro.closest('[data-contract="telas-ligadas"]')).toBeTruthy();
+    });
+
+    describe('UC-JUNICA-16: o título ao lado da conversa', () => {
+      const titulo = (id: number) => ({ tipo: 'titulo', id, rotulo: 'Título', valor: 100 + id, destaque: 'vencimento' });
+      const ficha = {
+        caminho: 'Finanças › Contas a receber', titulo: 'Título 2231', href: '/financeiro/unificado?lente=receber&busca=2231',
+        rotuloDoLink: 'Abrir em Contas a receber',
+        campos: [{ chave: 'contraparte', rotulo: 'Cliente', valor: 'Fictício' }, { chave: 'vencimento', rotulo: 'Venceu em', valor: '02/12/2026' }],
+      };
+      const responde = (r: object) => {
+        const f = vi.fn().mockResolvedValue(r);
+        vi.stubGlobal('fetch', f);
+        return f;
+      };
+      const tocar = (id: number) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`Título de .*${100 + id},00`) }));
+
+      it('abre com o dado que pesou em destaque, sem tirar a conversa, e volta ao painel de antes', async () => {
+        const f = responde({ ok: true, status: 200, json: async () => ficha });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        clicar('Tarefas, 3 para decidir');
+        const conversa = screen.getByTestId('chat-da-jana');
+        tocar(7);
+        expect(f).toHaveBeenCalledWith('/ia/unica/ficha/titulo/7', expect.anything());
+        expect(await screen.findByRole('complementary', { name: 'Título 2231' })).toBeTruthy();
+        expect(document.querySelector('[data-destaque="true"]')?.textContent).toContain('02/12/2026');
+        expect(screen.getByRole('link', { name: 'Abrir em Contas a receber' }).getAttribute('href')).toBe(ficha.href);
+        expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+        // as abas estão na barra de cima: tocar na aba à vista volta ao painel de antes
+        fireEvent.click(screen.getByRole('tab', { selected: true }));
+        expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      });
+
+      it('sem permissão avisa; com falha deixa tentar de novo', async () => {
+        responde({ ok: false, status: 404 });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        tocar(7);
+        expect(await screen.findByText(/Não encontrei este registro/)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull();
+        cleanup();
+        responde({ ok: false, status: 500 });
+        com([cartao(1, { ligadas: [titulo(7)] })]);
+        tocar(7);
+        await screen.findByText('Não consegui abrir agora.');
+        responde({ ok: true, status: 200, json: async () => ficha });
+        clicar('Tentar de novo');
+        expect(await screen.findByText('Título 2231')).toBeTruthy();
+      });
+
+      it('muitos títulos: mostra cinco e o resto a pedido', () => {
+        com([cartao(1, { ligadas: [1, 2, 3, 4, 5, 6, 7].map(titulo) })]);
+        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(5);
+        clicar('Mais 2');
+        expect(screen.getAllByRole('button', { name: /^Título de/ })).toHaveLength(7);
+      });
+    });
+
+    describe('UC-JUNICA-23: os registros abertos ao lado ficam em abas, por conversa', () => {
+      const reg = (id: number) => ({ tipo: 'titulo', id, rotulo: `Título ${id}`, valor: 100 + id, destaque: null });
+      const fichas = () => {
+        const f = vi.fn((url: string) => Promise.resolve({
+          ok: true, status: 200,
+          json: async () => ({ caminho: 'Finanças', titulo: `Ficha ${url.split('/').pop()}`, href: '/x', rotuloDoLink: 'Abrir', campos: [] }),
+        }));
+        vi.stubGlobal('fetch', f);
+      };
+      const tocar = (id: number) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Título ${id} de`) }));
+      const abas = () => screen.queryAllByRole('tab').map((t) => t.textContent + (t.getAttribute('aria-selected') === 'true' ? '*' : ''));
+      const props = (conversa: number) => ({ ...dono, envioLigado: true, propostas: [cartao(1, { ligadas: [1, 2, 3, 4].map(reg) })], conversa: { id: conversa, titulo: 'C', status: 'ativa' } });
+      const tela = (conversa: number) => <TelaUnica {...(base as never)} {...(props(conversa) as never)} />;
+
+      it('até três, no fim da barra de cima: a quarta tira a mais antiga e o mesmo registro volta à aba que já existe', async () => {
+        fichas();
+        render(tela(1));
+        tocar(1);
+        expect(abas()).toEqual(['Título 1*']);
+        expect(screen.getByRole('banner').contains(screen.getByRole('tab'))).toBe(true);
+        expect(screen.queryByRole('button', { name: /^Fechar Ficha/ })).toBeNull();
+        [2, 3, 4].forEach(tocar);
+        expect(abas()).toEqual(['Título 2', 'Título 3', 'Título 4*']);
+        expect(screen.getByRole('tablist', { name: 'Abertos ao lado' })).toBeTruthy();
+        tocar(3);
+        expect(abas()).toEqual(['Título 2', 'Título 3*', 'Título 4']);
+        expect(await screen.findByRole('complementary', { name: 'Ficha 3' })).toBeTruthy();
+      });
+
+      it('fechar a aba à vista mostra a vizinha; tocar na aba à vista esconde o painel', async () => {
+        fichas();
+        render(tela(1));
+        tocar(1);
+        tocar(2);
+        fireEvent.click(document.querySelector('[data-fechar-aba="titulo-2"]')!);
+        expect(abas()).toEqual(['Título 1*']);
+        expect(await screen.findByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('tab', { name: /Título 1/ }));
+        expect(screen.queryByRole('complementary')).toBeNull();
+        expect(abas()).toEqual(['Título 1']);
+      });
+
+      it('largo, abrir leva o foco à aba à vista (o título é só do leitor de tela) e Esc nela fecha o painel', async () => {
+        fichas();
+        render(tela(1));
+        tocar(1);
+        const aba = screen.getByRole('tab', { selected: true });
+        await waitFor(() => expect(document.activeElement).toBe(aba));
+        fireEvent.keyDown(aba, { key: 'Escape' });
+        expect(screen.queryByRole('complementary')).toBeNull();
+      });
+
+      it('os botões de cima mostram o nome sem abas e ficam só com o ícone quando há abas', () => {
+        fichas();
+        render(tela(1));
+        const tarefas = () => screen.getByRole('button', { name: /^Tarefas/ });
+        expect(tarefas().textContent).toContain('Tarefas');
+        tocar(1);
+        expect(tarefas().textContent).not.toContain('Tarefas');
+        expect(tarefas().getAttribute('title')).toMatch(/^Tarefas/);
+      });
+
+      it('pelo teclado: só a aba à vista entra no Tab, as setas trocam e Delete fecha', () => {
+        fichas();
+        render(tela(1));
+        [1, 2, 3].forEach(tocar);
+        expect(screen.getAllByRole('tab').map((t) => t.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+        fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'ArrowRight' });
+        expect(abas()).toEqual(['Título 1*', 'Título 2', 'Título 3']);
+        fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'ArrowLeft' });
+        expect(abas()).toEqual(['Título 1', 'Título 2', 'Título 3*']);
+        fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'Delete' });
+        expect(abas()).toEqual(['Título 1', 'Título 2*']);
+        expect(screen.getByRole('tabpanel').id).toBe('jana-lado-conteudo');
+      });
+
+      it('cada conversa guarda as suas abas, como cada sessão no Claude Code', () => {
+        fichas();
+        const { rerender } = render(tela(1));
+        tocar(1);
+        tocar(2);
+        rerender(tela(2));
+        expect(abas()).toEqual([]);
+        expect(screen.queryByRole('complementary')).toBeNull();
+        tocar(3);
+        tocar(4);
+        expect(abas()).toEqual(['Título 3', 'Título 4*']);
+        rerender(tela(1));
+        expect(abas()).toEqual(['Título 1', 'Título 2*']);
+      });
+    });
+
+    it('UC-JUNICA-17: o cliente abre ao lado pela lista de Tarefas, sem destaque quando nenhum dado dele pesou', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Cadastro › Clientes', titulo: 'Fictício', href: '/cliente/5', rotuloDoLink: 'Abrir em Clientes',
+        campos: [{ chave: 'ultima_compra', rotulo: 'Última compra', valor: '02/12/2026' }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      const cliente = { tipo: 'cliente', id: 5, rotulo: 'Cliente: Fictício', valor: null, destaque: null };
+      com([cartao(1, { aviso: null, ligadas: [cliente] })]);
+      clicar('Tarefas, 3 para decidir');
+      fireEvent.click(screen.getByRole('button', { name: /^Cobrar cliente 1/ }));
+      clicar('Cliente: Fictício');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/cliente/5', expect.anything());
+      expect((await screen.findByRole('link', { name: 'Abrir em Clientes' })).getAttribute('href')).toBe('/cliente/5');
+      expect(document.querySelector('[data-destaque]')).toBeNull();
+      expect(screen.queryByText(/O destaque é o dado/)).toBeNull();
+      clicar('Tarefas, 3 para decidir');
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+    });
+
+    it('UC-JUNICA-18: a OS atrasada abre ao lado pela conversa, com o prazo em destaque', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Produção › Quadro', titulo: 'OP 4', href: '/producao/ordens/4', rotuloDoLink: 'Abrir na Produção',
+        campos: [{ chave: 'prazo', rotulo: 'Prazo', valor: '14/12/2026' }, { chave: 'etapa', rotulo: 'Etapa', valor: 'Impressão' }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      com([cartao(1, { ligadas: [{ tipo: 'op', id: 4, rotulo: 'OP 4', valor: null, destaque: 'prazo' }] })]);
+      clicar('OP 4');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/op/4', expect.anything());
+      expect(await screen.findByRole('link', { name: 'Abrir na Produção' })).toBeTruthy();
+      expect(document.querySelector('[data-destaque]')?.textContent).toContain('14/12/2026');
+    });
+
+    it('UC-JUNICA-20: a decisão de caixa abre a projeção com o gráfico e o pior dia em destaque', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+        caminho: 'Finanças › Fluxo de caixa', titulo: 'Caixa dos próximos 30 dias', href: '/financeiro/fluxo', rotuloDoLink: 'Abrir em Fluxo de caixa',
+        campos: [{ chave: 'pior_dia', rotulo: 'Dia mais apertado', valor: '17/12, com 10' }],
+        serie: [{ rotulo: '14/12', valor: 20 }, { rotulo: '15/12', valor: 10 }],
+      }) });
+      vi.stubGlobal('fetch', f);
+      com([cartao(1, { ligadas: [{ tipo: 'caixa', id: 30, rotulo: 'Caixa previsto', valor: null, destaque: 'pior_dia' }] })]);
+      clicar('Caixa previsto');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/caixa/30', expect.anything());
+      expect(await screen.findByRole('group', { name: 'Saldo previsto, dia a dia' })).toBeTruthy();
+      expect(document.querySelector('[data-destaque]')?.textContent).toContain('17/12');
+    });
+
+    it('UC-JUNICA-20: em Metas, o botão do caixa só aparece para quem pode ver o fluxo de caixa', async () => {
+      const f = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+      vi.stubGlobal('fetch', f);
+      const { unmount } = montar({ ehDono: false });
+      fireEvent.click(screen.getByRole('button', { name: /^Ajustes/ }));
+      clicar('Metas');
+      expect(screen.queryByRole('button', { name: 'Caixa da semana' })).toBeNull();
+      unmount();
+      montar({ ehDono: false, podeVerCaixa: true }); // volta em Metas: o painel fica guardado
+      clicar('Caixa da semana');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/caixa/7', expect.anything());
+    });
+
+    it('UC-JUNICA-11: Depois não decide sozinho; adiar e não fazer ficam dentro dele', () => {
+      com([cartao(1)]);
+      clicar('Depois');
+      expect(router.post).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Não fazer' })).toBeTruthy();
+      clicar('Daqui a uma semana');
+      expect(corpo()).toMatchObject({ decisao: 'parquear', preparado_hash: null });
+    });
+
+    it('UC-JUNICA-11: com o envio desligado ou em pausa, o botão não promete mandar', () => {
+      com([cartao(1)], { envioLigado: false });
+      expect(screen.queryByRole('button', { name: 'Sim, mandar' })).toBeNull();
+      expect(screen.getByText('O envio está desligado: nada sai.')).toBeTruthy();
+      cleanup();
+      com([cartao(1)], { emPausa: true });
+      expect(screen.getByRole('button', { name: 'Sim, aprovar' })).toBeTruthy();
+    });
+
+    it('UC-JUNICA-12: o que não é de hoje espera "Ver agora"', () => {
+      com([cartao(1, { aviso: 'lista' })]);
+      expect(screen.queryByText('Cobrar cliente 1')).toBeNull();
+      clicar('Ver agora');
+      expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
+    });
+
+    it('UC-JUNICA-15: o cartão que a pessoa pediu abre na conversa, na frente da fila, e espera o sim', () => {
+      com([cartao(1), cartao(2, { aviso: 'nenhum' })]);
+      clicar('Pedir cobrança');
+      expect(screen.getByRole('heading', { name: 'Cobrar cliente 2' })).toBeTruthy();
+      expect(screen.queryByText(/Cobrar cliente 1/)).toBeNull();
+      expect(router.post).not.toHaveBeenCalled();
+      clicar('Sim, mandar');
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/2/decidir', expect.anything(), expect.anything());
+      // A próxima pergunta recolhe também o cartão pedido, sem perdê-lo.
+      clicar('Mandar pergunta');
+      expect(screen.getByText('Espera você: Cobrar cliente 2')).toBeTruthy();
+    });
+
+    it('UC-JUNICA-12: perguntar recolhe a decisão, e "Voltar à decisão" traz de volta', () => {
+      com([cartao(1)]);
+      clicar('Mandar pergunta');
+      expect(screen.queryByRole('button', { name: 'Sim, mandar' })).toBeNull();
+      clicar('Voltar à decisão');
+      expect(screen.getByRole('button', { name: 'Sim, mandar' })).toBeTruthy();
+    });
+  });
+
+  describe('UC-JUNICA-13 e 14: as duas listas e o aviso de término', () => {
+    const trabalho = (id: number, estado: string, p: object = {}) => ({
+      id, tipo: 'trabalho_longo', origem: 'conversa', titulo: `Tarefa ${id}`, pedido: null, estado, motivo: null, resultado: null,
+      proxima_acao: 'Ler as vendas', passos: [], pode_marcar_feito: false, pode_parar: estado === 'trabalhando', pode_retomar: false,
+      trabalho_longo: null, criado_em: null, atualizado_em: new Date().toISOString(), ...p,
+    });
+    const relatorio = { frase: 'Três clientes pararam.', tabelas: [{ titulo: 'Clientes', colunas: ['Nome'], linhas: [['Ana']] }], origens: [], numeros: [], redigido_por: 'regra', barrado: false, parcial: false, propostas: null };
+    const feita = (p: object = {}) => trabalho(9, 'feito', { trabalho_longo: { relatorio, cancelado: false, pode_cancelar: false }, ...p });
+    const aviso = () => screen.getByRole('status', { name: 'O que a Jana terminou' });
+
+    it('UC-JUNICA-13: o que espera a pessoa fica em "Com você"; o resto, em "Com a Jana" ou recolhido', () => {
+      montar({ ...dono, trabalhos: [trabalho(1, 'precisa_de_voce', { pode_marcar_feito: true }), trabalho(2, 'trabalhando'), feita()] });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const voce = screen.getByRole('region', { name: 'Com você' });
+      const jana = screen.getByRole('region', { name: 'Com a Jana' });
+      expect(voce.textContent).toContain('Tarefa 1');
+      expect(voce.textContent).not.toContain('Tarefa 2');
+      expect(jana.textContent).toContain('Tarefa 2');
+      expect(jana.textContent).not.toContain('Tarefa 9');
+      expect(screen.getByText('Terminadas (1)').closest('details')!.open).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefa 2/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/gerente/trabalhos/2/parar', {}, expect.anything());
+    });
+
+    it('UC-JUNICA-43: o que a pessoa deixou para depois fica à parte, e um toque traz de volta', () => {
+      const decidida = (id: number, status: string) => ({
+        id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5, rs_em_jogo: 100,
+        chance: 0.5, aviso: 'imediato', status, conta: null, estado: { chave: status, rotulo: status, detalhe: null, proximo: null, precisa_de_voce: false },
+        codigo: null, tela: null, mensagem: null,
+      });
+      montar({ ...dono, decididas: [decidida(1, 'parqueada'), decidida(2, 'aprovada')] });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const depois = screen.getByText('Você deixou para depois (1)').closest('details')!;
+      expect(depois.open).toBe(false);
+      expect(depois.textContent).toContain('Cobrar cliente 1');
+      expect(depois.textContent).not.toContain('Cobrar cliente 2');
+      // A adiada não aparece também em "Você já decidiu".
+      const ja = screen.getByText('Você já decidiu (1)').closest('details')!;
+      expect(ja.textContent).toContain('Cobrar cliente 2');
+      expect(ja.textContent).not.toContain('Cobrar cliente 1');
+      fireEvent.click(screen.getByRole('button', { name: /Cobrar cliente 1.*toque para trazer agora/ }));
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/1/trazer', {}, expect.anything());
+    });
+
+    it('UC-JUNICA-44: "Peça uma tarefa" em Tarefas entrega o texto à conversa; com a IA fora, o campo some', () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const pedir = (t: string) => {
+        fireEvent.change(screen.getByRole('textbox', { name: 'Pedir uma tarefa' }), { target: { value: t } });
+        fireEvent.click(screen.getByRole('button', { name: 'Pedir uma tarefa' }));
+      };
+      pedir('Liste quem parou de comprar');
+      expect(screen.getByTestId('pedido-de-fora').textContent).toBe('1: Liste quem parou de comprar');
+      pedir('Liste quem parou de comprar');
+      expect(screen.getByTestId('pedido-de-fora').textContent).toBe('2: Liste quem parou de comprar');
+      cleanup();
+      montar({ ...dono, iaFora: { motivo: 'sem_credito', desde: new Date().toISOString() } });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      expect(screen.queryByRole('textbox', { name: 'Pedir uma tarefa' })).toBeNull();
+    });
+
+    it('UC-JUNICA-14: avisa na conversa o que terminou, e "Já vi" vale para a próxima visita', () => {
+      montar({ ...dono, trabalhos: [feita(), trabalho(3, 'feito', { tipo: 'aviso' }), trabalho(4, 'parado', { pode_retomar: true })] });
+      expect(aviso().textContent).toContain('Terminei: Tarefa 9');
+      expect(aviso().textContent).toContain('Três clientes pararam.');
+      // Lembrete e tarefa que a própria pessoa parou não são notícia.
+      expect(aviso().textContent).not.toMatch(/Tarefa [34]/);
+      fireEvent.click(screen.getByRole('button', { name: 'Já vi' }));
+      cleanup();
+      montar({ ...dono, trabalhos: [feita()] });
+      expect(aviso().textContent).toBe('');
+    });
+
+    it('UC-JUNICA-14: pergunta só pelas tarefas, sem recarregar a tela', async () => {
+      vi.useFakeTimers();
+      try {
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [feita()] }) });
+        vi.stubGlobal('fetch', fetch);
+        montar({ ...dono, trabalhos: [trabalho(9, 'trabalhando')] });
+        expect(aviso().textContent).toBe('');
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(fetch).toHaveBeenCalledWith('/ia/unica/trabalhos', expect.anything());
+        expect(aviso().textContent).toContain('Terminei: Tarefa 9');
+        expect(router.reload).not.toHaveBeenCalled();
+        cleanup();
+        fetch.mockClear();
+        montar({ ehDono: false });
+        await act(() => vi.advanceTimersByTimeAsync(300_000));
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('UC-JUNICA-14: a planilha não deixa texto virar fórmula', () => {
+      const csv = montarPlanilha([{ titulo: 'T', colunas: ['Nome', 'Saldo'], linhas: [['=1+1', '-10,50'], ['A; "B"', '3']] }]);
+      expect(csv).toBe('T\r\nNome;Saldo\r\n\'=1+1;-10,50\r\n"A; ""B""";3');
+    });
+  });
+
+  describe('UC-JUNICA-50: comandos no campo', () => {
+    const resposta = () => screen.getByTestId('resposta-do-campo').textContent;
+    const escrever = (t: string) => fireEvent.click(screen.getByRole('button', { name: `Escrever ${t}` }));
+
+    it('UC-JUNICA-50: "pare" põe em pausa pela rota do botão Pausar, e "volte" só tira quando está em pausa', () => {
+      montar(dono);
+      escrever('pare');
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/pausa', { pausado: true }, expect.anything());
+      expect(resposta()).toBe('Parei. Respondo, mas não faço nada sozinha até você mandar voltar.');
+      escrever('volte');
+      expect(resposta()).toBe('Já estou trabalhando.');
+      expect(router.post).toHaveBeenCalledTimes(1);
+      cleanup();
+      montar({ ...dono, emPausa: true });
+      escrever('volte');
+      expect(router.post).toHaveBeenLastCalledWith('/forja/motor/pausa', { pausado: false }, expect.anything());
+      expect(resposta()).toBe('Voltei a trabalhar.');
+    });
+
+    it('UC-JUNICA-50: "aprova" escrito não aprova nada, e o resto vai para a Jana', () => {
+      montar(dono);
+      escrever('aprova');
+      expect(resposta()).toBe('Para aprovar, toque em Sim na mensagem. Assim nada sai por engano.');
+      escrever('quem está devendo?');
+      expect(resposta()).toBe('vai para a Jana');
+      expect(router.post).not.toHaveBeenCalled();
+    });
+
+    it('UC-JUNICA-50: quem não é dono não tem comandos no campo', () => {
+      montar({ ehDono: false });
+      escrever('pare');
+      expect(resposta()).toBe('sem comandos');
+      expect(router.post).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('UC-JUNICA-10: ajustes dos módulos', () => {
+    const ajuste = (p: object) => ({ chave: 'x', tipo: 'liga', rotulo: 'Ajuste X', valor: false, ajuda: 'Muda o preço.', pedeConfirmacao: false, min: 0, max: 0, opcoes: {}, ...p });
+    const abrir = (...ajustes: object[]) => {
+      montar({ ehDono: false, modulos: [{ modulo: 'Manufacturing', nome: 'Fabricação', telaCompleta: '/manufacturing/settings', ajustes }] });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    };
+
+    it('o ajuste simples salva no toque, e só recarrega os módulos', () => {
+      abrir(ajuste({}));
+      fireEvent.click(screen.getByRole('switch', { name: 'Ajuste X' }));
+      expect(router.post).toHaveBeenCalledTimes(1);
+      expect(router.post).toHaveBeenCalledWith('/ia/modulos/Manufacturing/ajustes/x', { valor: true, confirmado: false }, expect.objectContaining({ only: ['modulos'], preserveState: true }));
+    });
+
+    it('o que mexe em preço não salva antes do sim, e cancelar não salva nada', () => {
+      abrir(ajuste({ pedeConfirmacao: true }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Ajuste X' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(router.post).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('switch', { name: 'Ajuste X' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sim, mudar' }));
+      expect(router.post).toHaveBeenCalledWith('/ia/modulos/Manufacturing/ajustes/x', { valor: true, confirmado: true }, expect.anything());
+    });
+
+    it('texto só salva quando mudou', () => {
+      abrir(ajuste({ tipo: 'texto', valor: 'OP', max: 50 }));
+      const salvar = screen.getByRole('button', { name: 'Salvar Ajuste X' }) as HTMLButtonElement;
+      expect(salvar.disabled).toBe(true);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Ajuste X' }), { target: { value: 'PROD' } });
+      fireEvent.click(salvar);
+      expect(router.post).toHaveBeenCalledWith('/ia/modulos/Manufacturing/ajustes/x', { valor: 'PROD', confirmado: false }, expect.anything());
+    });
+
+    it('sem módulo para configurar, a seção não aparece', () => {
+      montar({ ehDono: false, modulos: [] });
+      fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+      expect(screen.queryByText('Módulos')).toBeNull();
+    });
+  });
+
+  describe('UC-JUNICA-21: procurar conversas', () => {
+    const conv = (id: string, titulo: string, preview: string | null = null) => ({ id, titulo, unread: 0, origem: 'COPI', status: 'ativa', ativa: false, preview, ultima_em: null });
+    const conversas = { fixadas: [], rotinas: [], recentes: [conv('1', 'Conversa de hoje', 'Faltam dois títulos.'), conv('2', 'Cobrança da Escola'), conv('3', 'Pedido de lona')] };
+    const abrir = () => {
+      montar({ conversas });
+      fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+      return screen.getByRole('searchbox', { name: 'Buscar conversas' });
+    };
+
+    it('acha pelo que foi dito, no servidor, e mostra o trecho', async () => {
+      vi.useFakeTimers();
+      const f = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ conversas: [{ id: '1', titulo: 'Conversa de hoje', trecho: '…receber da Escola este mês?' }, { id: '2', titulo: 'Cobrança da Escola', trecho: null }] }) });
+      vi.stubGlobal('fetch', f);
+      const campo = abrir();
+      fireEvent.change(campo, { target: { value: 'escola' } });
+      // Antes da resposta, só o título casa.
+      expect(screen.queryByText('Conversa de hoje')).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+      vi.useRealTimers();
+      expect(f).toHaveBeenCalledWith('/ia/unica/conversas/busca?q=escola', expect.anything());
+      expect(screen.getByText('Conversa de hoje')).toBeTruthy();
+      expect(screen.getByText('…receber da Escola este mês?')).toBeTruthy();
+      expect(screen.getByText('Cobrança da Escola')).toBeTruthy();
+      expect(screen.queryByText('Pedido de lona')).toBeNull();
+    });
+
+    it('uma letra só procura pelo título, sem ir ao servidor; sem resposta, fica o título', async () => {
+      vi.useFakeTimers();
+      const f = vi.fn().mockRejectedValue(new Error('fora do ar'));
+      vi.stubGlobal('fetch', f);
+      const campo = abrir();
+      fireEvent.change(campo, { target: { value: 'p' } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      expect(f).not.toHaveBeenCalled();
+      fireEvent.change(campo, { target: { value: 'lona' } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+      vi.useRealTimers();
+      expect(f).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Pedido de lona')).toBeTruthy();
+      expect(screen.queryByText('Conversa de hoje')).toBeNull();
+    });
+  });
+
+  describe('UC-JUNICA-24: o painel pelo teclado', () => {
+    it('abrir leva o foco ao painel; Esc fecha e devolve o foco a quem abriu', () => {
+      montar(dono);
+      const botao = screen.getByRole('button', { name: 'Tarefas, 3 para decidir' });
+      botao.focus();
+      fireEvent.click(botao);
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tarefas' }));
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(screen.queryByRole('complementary')).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }));
+    });
+
+    it('Conversas: abrir leva o foco à busca; Esc fecha e devolve o foco ao botão', async () => {
+      montar(dono);
+      const botao = screen.getByRole('button', { name: 'Conversas' });
+      botao.focus();
+      fireEvent.click(botao);
+      const busca = screen.getByRole('searchbox', { name: 'Buscar conversas' });
+      await waitFor(() => expect(document.activeElement).toBe(busca));
+      fireEvent.keyDown(busca, { key: 'Escape' });
+      expect(document.querySelector('[data-contract="unica-historico"]')).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Conversas' }));
+    });
+
+    it('largo, as conversas abrem por cima e a conversa sai do Tab até fecharem', async () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).not.toBeNull();
+      fireEvent.keyDown(await screen.findByRole('searchbox', { name: 'Buscar conversas' }), { key: 'Escape' });
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();
+    });
+
+    it('estreito, com o painel por cima, a conversa sai do Tab e do leitor de tela', () => {
+      largura = 375;
+      window.innerWidth = 375;
+      montar(dono);
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeNull();
+      fireEvent.keyDown(document.body, { code: 'KeyT', altKey: true, shiftKey: true });
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      expect(screen.getByTestId('chat-da-jana').closest('[inert]')).toBeTruthy();
+    });
+
+    it('abrir a página com o painel guardado não tira o foco de onde está', () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      cleanup();
+      montar(dono);
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  describe('UC-JUNICA-27: atalhos de teclado', () => {
+    const atalho = (code: string, extra: object = {}) => fireEvent.keyDown(document.body, { code, altKey: true, shiftKey: true, ...extra });
+
+    it('Alt+Shift+T abre e fecha Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre as conversas', () => {
+      montar(dono);
+      expect(screen.getByRole('button', { name: 'Tarefas, 3 para decidir' }).getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+T');
+      atalho('KeyT');
+      expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
+      atalho('KeyT');
+      expect(screen.queryByRole('complementary')).toBeNull();
+      cleanup();
+      montar({ ehDono: false });
+      atalho('KeyA');
+      expect(screen.getByRole('complementary', { name: 'Ajustes' })).toBeTruthy();
+      atalho('KeyC');
+      expect(document.querySelector('[data-contract="unica-historico"]')).toBeTruthy();
+    });
+
+    it('sem o Alt+Shift a letra é só letra, e quem não é dono não abre Tarefas', () => {
+      montar(dono);
+      fireEvent.keyDown(document.body, { code: 'KeyT', key: 't' });
+      expect(screen.queryByRole('complementary')).toBeNull();
+      atalho('KeyT', { shiftKey: false });
+      expect(screen.queryByRole('complementary')).toBeNull();
+      cleanup();
+      montar({ ehDono: false });
+      atalho('KeyT');
+      expect(screen.queryByRole('complementary')).toBeNull();
+    });
+  });
+
+  describe('UC-JUNICA-22: a agenda de hoje em Tarefas', () => {
+    const abrirTarefas = (p: object) => {
+      montar({ ...dono, ...p });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+    };
+
+    it('com agenda conectada, mostra hora, compromisso e o choque, já aberta', () => {
+      abrirTarefas({
+        agenda: {
+          compromissos: [
+            { hora: '09:00', ate: '10:00', titulo: 'Reunião fictícia', choque: false },
+            { hora: '14:00', ate: null, titulo: 'Instalação fictícia', choque: true },
+            { hora: null, ate: null, titulo: 'Feriado fictício', choque: false },
+          ],
+        },
+      });
+      const secao = screen.getByText('Agenda e rotinas (3)').closest('details')!;
+      expect(secao.open).toBe(true);
+      const agenda = screen.getByRole('list', { name: 'Agenda de hoje' });
+      expect(agenda.textContent).toContain('09:00 · Reunião fictícia');
+      expect(agenda.textContent).toContain('Até 10:00');
+      expect(agenda.textContent).toContain('Cruza com outro compromisso');
+      expect(agenda.textContent).toContain('O dia todo');
+    });
+
+    it('sem agenda conectada não mostra agenda; sem choque fica fechada', () => {
+      abrirTarefas({ agenda: null });
+      expect(screen.queryByText(/Agenda e rotinas/)).toBeNull();
+      expect(screen.getByText('Lembretes e rotinas (0)')).toBeTruthy();
+      cleanup();
+      window.localStorage.clear();
+      abrirTarefas({ agenda: { compromissos: [] } });
+      expect(screen.getByText('Agenda e rotinas (0)').closest('details')!.open).toBe(false);
+      expect(screen.getByText('Nada marcado hoje.')).toBeTruthy();
+    });
+  });
+
+  describe('UC-JUNICA-29 e 30: o registro de que a Jana fala abre ao lado', () => {
+    const ficha = (titulo: string) => ({ caminho: 'Algum lugar', titulo, href: '/x', rotuloDoLink: 'Abrir', campos: [] });
+    const responde = () => {
+      const f = vi.fn().mockImplementation(async (url: string) => ({ ok: true, status: 200, json: async () => ficha(`Ficha de ${url.split('/').slice(-2).join(' ')}`) }));
+      vi.stubGlobal('fetch', f);
+      return f;
+    };
+    const tocar = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('chave ligada: a resposta mostra os registros e o clique abre a ficha pela rota que confere a permissão', async () => {
+      const f = responde();
+      montar({ ehDono: false, telasAoLadoNaConversa: true });
+      expect(screen.queryByRole('group', { name: 'Telas ligadas' })).toBeNull();
+      tocar('Resposta com registros');
+      expect(screen.getByText('Abrir ao lado')).toBeTruthy();
+      const conversa = screen.getByTestId('chat-da-jana');
+      tocar('Orçamento 12');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/orcamento_grafica/12', expect.anything());
+      expect(await screen.findByRole('complementary', { name: 'Ficha de orcamento_grafica 12' })).toBeTruthy();
+      expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+      // Entra como aba, como qualquer registro aberto ao lado (UC-JUNICA-23).
+      expect(screen.getByRole('tab', { name: /Orçamento 12/ })).toBeTruthy();
+    });
+
+    it('UC-JUNICA-31: "mostra a OS 4" com uma só: a tela abre sozinha, em aba, pela rota que confere', async () => {
+      const f = responde();
+      montar({ ehDono: false, telasAoLadoNaConversa: true });
+      const conversa = screen.getByTestId('chat-da-jana');
+      tocar('Resposta que abre a OS');
+      expect(f).toHaveBeenCalledWith('/ia/unica/ficha/os_grafica/4', expect.anything());
+      expect(await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' })).toBeTruthy();
+      expect(screen.getByRole('tab', { name: /OS 4/ })).toBeTruthy();
+      expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+      // Abre direto na tela do módulo, não no resumo.
+      expect((screen.getByTitle('Tela de Ficha de os_grafica 4') as HTMLIFrameElement).getAttribute('src')).toBe('/x?lado=1');
+      expect(screen.getByRole('button', { name: 'Tela' }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('UC-JUNICA-31: o registro aberto por botão continua no resumo; pedido depois na conversa, a mesma aba passa à tela', async () => {
+      responde();
+      montar({ ehDono: false, telasAoLadoNaConversa: true });
+      tocar('Resposta com registros');
+      tocar('OS 4');
+      expect(await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' })).toBeTruthy();
+      expect(screen.queryByTitle('Tela de Ficha de os_grafica 4')).toBeNull();
+
+      tocar('Resposta que abre a OS');
+      expect(await screen.findByTitle('Tela de Ficha de os_grafica 4')).toBeTruthy();
+      expect(screen.getAllByRole('tab', { name: /OS 4/ })).toHaveLength(1);
+    });
+
+    it('UC-JUNICA-31: chave desligada, a tela não abre sozinha', () => {
+      const f = responde();
+      montar({ ehDono: false });
+      tocar('Resposta que abre a OS');
+      expect(f).not.toHaveBeenCalled();
+      expect(screen.queryByRole('complementary')).toBeNull();
+    });
+
+    it('chave desligada: nenhum botão a partir da resposta', () => {
+      montar({ ehDono: false });
+      tocar('Resposta com registros');
+      expect(screen.queryByText('Abrir ao lado')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Orçamento 12' })).toBeNull();
+    });
+
+    it('o chat só aceita registro com tipo, id inteiro positivo e rótulo; valor e destaque nunca vêm do stream', () => {
+      expect(registrosDoFim(undefined)).toEqual([]);
+      expect(registrosDoFim([
+        { tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: 999, destaque: 'valor' },
+        { tipo: 'cliente', id: '5', rotulo: 'X' },
+        { tipo: 'cliente', id: 0, rotulo: 'X' },
+        { tipo: 'cliente', id: 1.5, rotulo: 'X' },
+        { id: 3, rotulo: 'X' },
+        null,
+      ])).toEqual([{ tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: null, destaque: null }]);
+    });
+
+    describe('UC-JUNICA-40: no celular a tela cobre a conversa', () => {
+      const celular = () => {
+        largura = 375;
+        window.innerWidth = 375;
+      };
+
+      it('estreito, a tela abre por cima, a conversa fica viva por baixo e "Voltar à conversa" guarda o que foi digitado', async () => {
+        responde();
+        celular();
+        montar({ ehDono: false, telasAoLadoNaConversa: true });
+        const conversa = screen.getByTestId('chat-da-jana');
+        const caixa = screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement;
+        fireEvent.change(caixa, { target: { value: 'e o prazo da OS 4?' } });
+        tocar('Resposta com registros');
+        tocar('OS 4');
+        const lado = await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' });
+        // Por cima: fora do painel redimensionável, e a conversa sai do Tab e do leitor de tela sem desmontar.
+        expect(lado.closest('.absolute.inset-0')).not.toBeNull();
+        expect(conversa.closest('[inert]')).not.toBeNull();
+        expect(screen.queryByRole('button', { name: 'Fechar Ficha de os_grafica 4' })).toBeNull();
+        tocar('Voltar à conversa');
+        expect(screen.queryByRole('complementary')).toBeNull();
+        expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
+        expect(conversa.closest('[inert]')).toBeNull();
+        expect((screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement).value).toBe('e o prazo da OS 4?');
+      });
+
+      it('a tela escondida continua aberta: "Tela" volta à última vista, sem buscar de novo à toa', async () => {
+        const f = responde();
+        celular();
+        montar({ ehDono: false, telasAoLadoNaConversa: true });
+        expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
+        tocar('Resposta com registros');
+        tocar('OS 4');
+        await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' });
+        tocar('Voltar à conversa');
+        tocar('Fictício');
+        await screen.findByRole('complementary', { name: 'Ficha de cliente 5' });
+        tocar('Voltar à conversa');
+        // Duas abertas; a última vista era o cliente.
+        tocar('Voltar à tela. Abertas: 2');
+        expect(await screen.findByRole('complementary', { name: 'Ficha de cliente 5' })).toBeTruthy();
+        // Três fichas; a pergunta dos rascunhos abertos (UC-JUNICA-34) é outra rota.
+        expect(f.mock.calls.filter(([u]) => String(u).startsWith('/ia/unica/ficha/'))).toHaveLength(3);
+        // Com a tela à vista, o botão some (ela já está aberta).
+        expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
+      });
+
+      it('"Tela" volta à que estava à vista, não à mais recente; se ela foi fechada, à mais recente', () => {
+        const reg = (tipo: string, id: number) => ({ tipo, id, rotulo: `${tipo} ${id}`, valor: null, destaque: null });
+        const os = reg('os_grafica', 4);
+        const cli = reg('cliente', 5);
+        // Abertas a OS e o cliente; a pessoa volta para a OS e então para a conversa.
+        let e = abrirAba(abrirAba(SEM_ABAS, os), cli);
+        e = esconder({ ...e, ativa: chaveDe(os) });
+        expect(e.ativa).toBeNull();
+        expect(reabrir(e).ativa).toBe(chaveDe(os));
+        // Esconder de novo, já escondida, não esquece qual era.
+        expect(reabrir(esconder(e)).ativa).toBe(chaveDe(os));
+        // A OS foi fechada: volta à mais recente que sobrou.
+        expect(reabrir(fecharAba(e, chaveDe(os))).ativa).toBe(chaveDe(cli));
+        expect(reabrir(SEM_ABAS)).toBe(SEM_ABAS);
+      });
+
+      it('largo, nada muda: o painel fica ao lado e fecha pelo X', async () => {
+        responde();
+        montar({ ehDono: false, telasAoLadoNaConversa: true });
+        tocar('Resposta com registros');
+        tocar('OS 4');
+        const lado = await screen.findByRole('complementary', { name: 'Ficha de os_grafica 4' });
+        expect(lado.closest('.absolute.inset-0')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Voltar à conversa' })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Voltar à tela/ })).toBeNull();
+      });
+    });
+  });
+
+  describe('UC-JUNICA-25: a faixa da IA fora', () => {
+    it('com a IA fora diz que a Jana não responde, desde quando e por quê, para dono e não dono', () => {
+      const desde = new Date();
+      desde.setHours(14, 5, 0, 0);
+      for (const quem of [dono, { ehDono: false }]) {
+        montar({ ...quem, iaFora: { motivo: 'sem_credito', desde: desde.toISOString() } });
+        const faixa = document.querySelector('[data-contract="unica-ia-fora"]') as HTMLElement;
+        expect(faixa.getAttribute('role')).toBe('alert');
+        expect(faixa.textContent).toContain('A Jana não consegue responder agora');
+        expect(faixa.textContent).toContain('hoje às 14:05');
+        expect(faixa.textContent).toContain('por falta de crédito na conta da IA');
+        cleanup();
+      }
+    });
+
+    it('com a IA fora o campo de mensagem fica travado; com ela respondendo, livre', () => {
+      montar({ ...dono, iaFora: { motivo: 'sem_credito', desde: new Date().toISOString() } });
+      expect((screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement).disabled).toBe(true);
+      cleanup();
+      montar({ ...dono, iaFora: null });
+      expect((screen.getByRole('textbox', { name: 'Mensagem para a Jana' }) as HTMLTextAreaElement).disabled).toBe(false);
+    });
+
+    it('com a IA respondendo não há faixa', () => {
+      montar({ ...dono, iaFora: null });
+      expect(document.querySelector('[data-contract="unica-ia-fora"]')).toBeNull();
+    });
+
+    it('diz hoje, ontem ou a data', () => {
+      const agora = new Date(2026, 11, 15, 10, 0);
+      expect(quandoParou(new Date(2026, 11, 15, 8, 30).toISOString(), agora)).toBe('hoje às 08:30');
+      expect(quandoParou(new Date(2026, 11, 14, 22, 0).toISOString(), agora)).toBe('ontem às 22:00');
+      expect(quandoParou(new Date(2026, 11, 10, 14, 5).toISOString(), agora)).toBe('em 10/12 às 14:05');
+      expect(quandoParou('lixo', agora)).toBe('');
+    });
+  });
+});
+
+describe('UC-JUNICA-54: Artefatos', () => {
+  const tabela = { titulo: 'Ordens de serviço', colunas: ['Ordem', 'Atraso'], linhas: [['OS 1', '2 dias']] };
+  const relatorio = (frase: string, tabelas = [tabela]) => ({
+    frase, tabelas, origens: [], numeros: [], redigido_por: 'regra', barrado: false, parcial: false, propostas: null,
+  });
+  const artefatos = [
+    { id: 9, titulo: 'OS atrasadas e por quê', terminado_em: '2026-12-15T16:40:00-03:00', novo: true, relatorio: relatorio('4 OS atrasadas.') },
+    { id: 8, titulo: 'Clientes parados', terminado_em: '2026-12-10T09:00:00-03:00', novo: true, relatorio: relatorio('2 clientes parados.', []) },
+    { id: 5, titulo: 'Compras por fornecedor', terminado_em: '2026-12-01T09:00:00-03:00', novo: false, relatorio: relatorio('3 fornecedores.') },
+  ];
+
+  it('UC-JUNICA-54: na barra entre Tarefas e Ajustes, com quantos são novos; quem não é dono não vê', () => {
+    montar({ ...dono, artefatosLigados: true, artefatos });
+    const grupo = screen.getByRole('group', { name: 'Abrir ao lado' });
+    const nomes = Array.from(grupo.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'));
+    expect(nomes).toEqual(['Tarefas, 3 para decidir', 'Artefatos, 2 novos', 'Ajustes']);
+    cleanup();
+    window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
+    montar({ ehDono: false, artefatosLigados: true, artefatos });
+    expect(screen.queryByRole('button', { name: /^Artefatos/ })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('UC-JUNICA-54: lista o mais novo primeiro com "Novo"; abrir mostra o resultado e tira o "Novo" no servidor', () => {
+    montar({ ...dono, artefatosLigados: true, artefatos });
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 2 novos' }));
+    const lista = screen.getByRole('list', { name: 'Artefatos' });
+    const itens = Array.from(lista.querySelectorAll('li')).map((li) => li.textContent);
+    expect(itens[0]).toContain('OS atrasadas e por quê');
+    expect(itens[0]).toContain('Novo');
+    expect(itens[2]).not.toContain('Novo');
+
+    fireEvent.click(screen.getByRole('button', { name: /OS atrasadas e por quê/ }));
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/artefatos/9/aberto', {}, expect.objectContaining({ preserveScroll: true }));
+    expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
+    expect(screen.getByRole('button', { name: 'Baixar planilha' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Corrigir|Pedir uma mudança|Cancelar este trabalho/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
+    vi.mocked(router.post).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /Compras por fornecedor/ }));
+    expect(router.post).not.toHaveBeenCalled();
+  });
+
+  it('UC-JUNICA-54: com a chave desligada, o dono não vê Artefatos, nem guardado da visita anterior', () => {
+    window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
+    montar({ ...dono, artefatosLigados: false, artefatos });
+    expect(screen.queryByRole('button', { name: /^Artefatos/ })).toBeNull();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('UC-JUNICA-54: sem nada pronto, diz onde vai aparecer; sem tabela, sem planilha', () => {
+    montar({ ...dono, artefatosLigados: true, artefatos: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
+    expect(screen.getByText(/Ainda não tem nada pronto/)).toBeTruthy();
+    cleanup();
+    window.localStorage.clear(); // senão Artefatos já abre, guardado da visita anterior
+    montar({ ...dono, artefatosLigados: true, artefatos: [artefatos[1]] });
+    fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 1 novo' }));
+    fireEvent.click(screen.getByRole('button', { name: /Clientes parados/ }));
+    expect(screen.queryByRole('button', { name: 'Baixar planilha' })).toBeNull();
+  });
+});

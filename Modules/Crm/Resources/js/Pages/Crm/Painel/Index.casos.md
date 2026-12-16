@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o painel agrega contatos, conversões e agenda do negócio inteiro. Errar o escopo mostra número de outro negócio; errar o gate entrega o quadro do negócio a quem não é Admin.
 owner: wagner
-last_run: "2026-11-27"
-last_run_nota: "2026-11-25: a tabela do Painel passa a ser a CrmMini compartilhada, mesma forma; nenhum UC muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff."
+last_run: "2026-12-14"
+last_run_nota: "2026-12-14 onda F-backend: seletor de período filtrando no servidor (UC-CRMPAI-08). 2026-12-14 onda F de usabilidade (só apresentação): KPIs pessoais abrem a lista filtrada (acompanhamentos e chamadas de hoje, leads), vazios das tabelas no vocabulário do usuário, carga adiada com \"Tentar de novo\". Nenhuma prop mudou. 2026-11-25: a tabela do Painel passa a ser a CrmMini compartilhada, mesma forma; nenhum UC muda. 2026-11-25 CRM-10/11: cabeçalho único do CRM (título, contexto, selo, Adicionar lead) e barra de abas — nenhum UC muda de comportamento; UCs relidos contra o diff."
 last_run_ci: "_pendente_ — o trio nasce na thread Crm/04. O veredito por UC entra no manifesto quando a lane verticais-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -81,3 +81,26 @@ Status: 🧪
 **Então** recebo a view `crm::crm_dashboard.index`.
 
 Status: 🧪
+
+---
+
+## UC-CRMPAI-07 · O KPI abre a lista que ele resume · `should`
+
+**Dado** o KPI "Acompanhamentos de hoje"
+**Quando** clico nele
+**Então** vou para `/crm/follow-ups` filtrado pela data de hoje (`start_date_time`/`end_date_time`).
+
+Status: 🧪 — `tests/js/crm-onda-f-usabilidade.test.tsx` verde no vitest local em 2026-12-14 (13/13); o veredito do CI entra no manifesto quando o job Frontend rodar no PR.
+
+---
+
+## UC-CRMPAI-08 · O seletor de período recorta os eventos no servidor · `should` `[T0]`
+
+**Dado** conversões minhas de hoje e de 60 dias atrás neste negócio (e uma no negócio vizinho)
+**Quando** escolho "Últimos 30 dias" no seletor de período
+**Então** o painel pede `?periodo=30d` e o servidor recorta só o que é evento com data — acompanhamentos por status
+(`start_datetime`) e conversões (`converted_on`), no meu quadro e no do negócio · "Todo o período" (padrão) devolve os
+números de antes · valor fora da lista volta a "Todo o período" · clientes, leads, fontes, fases, aniversários e chamadas
+não mudam com o período (a tela diz isso) · a conversão do vizinho nunca entra.
+
+Status: 🧪 — onda F-backend 2026-12-14; `CrmPainelContratoTest` (lane Verticais).

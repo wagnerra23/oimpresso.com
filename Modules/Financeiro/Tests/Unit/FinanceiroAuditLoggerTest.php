@@ -124,9 +124,9 @@ test('config retention financeiro carrega + valida bases legais BR', function ()
     expect($config)->toBeArray();
     expect($config['enabled'])->toBeFalse(); // ADR 0105: sem job ainda
     expect($config['titulos']['days'])->toBe(1825); // CTN Art. 195
-    expect($config['boletos']['days'])->toBe(730);  // Lei 5.474/68 buffer
+    // 'boletos' (fin_boleto_remessas) saiu em 2026-12-10 com a tabela; o boleto vivo é do PaymentGateway.
+    expect($config)->not->toHaveKey('boletos');
     expect($config['caixa']['days'])->toBe(1825);
     expect($config['titulos']['legal_basis'])->toContain('CTN Art. 195');
-    expect($config['boletos']['legal_basis'])->toContain('Lei 5.474/68');
     expect($config['contas_bancarias']['pii_fields'])->toContain('beneficiario_documento');
 });

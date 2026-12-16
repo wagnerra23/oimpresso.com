@@ -17,6 +17,8 @@ import { Label } from '@/Components/ui/label';
 import { Badge } from '@/Components/ui/badge';
 import { cn } from '@/Lib/utils';
 import { AVISO_QR } from './_components/avisoQr';
+import { teclasRadio } from './_components/teclasRadio';
+import { FieldError } from '@/Components/ui/field-state';
 import FisioAreaHeader from './_components/FisioAreaHeader';
 import FisioConfigAbas from './_components/FisioConfigAbas';
 
@@ -54,7 +56,7 @@ const CANAIS: { k: Canal; t: string; d: string; tag: string; tom: 'neutral' | 's
 
 function Escolha({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: ReactNode; disabled: boolean }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} disabled={disabled}
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} disabled={disabled} tabIndex={on ? 0 : -1} onKeyDown={teclasRadio}
       className={cn('flex flex-col gap-1 rounded-lg border bg-card p-3 text-left', on ? 'border-2 border-primary bg-primary/5' : 'border-border')}>
       {children}
     </button>
@@ -64,7 +66,7 @@ function Escolha({ on, onClick, children, disabled }: { on: boolean; onClick: ()
 export default function FisioOnboarding(props: Props) {
   const [n, setN] = useState(0);
   const passo = PASSOS[n] ?? PASSOS[0];
-  const { data, setData, put, processing, errors } = useForm({
+  const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
     nome_exibicao: props.perfil.nome_exibicao,
     crefito: props.perfil.crefito,
     atendimento: props.atendimento ?? 'pf',
@@ -75,7 +77,7 @@ export default function FisioOnboarding(props: Props) {
 
   const continuar = (e: FormEvent) => {
     e.preventDefault();
-    put(`/fisio/onboarding/${passo.k}`, { preserveScroll: true, preserveState: true, onSuccess: () => setN((x) => Math.min(PASSOS.length - 1, x + 1)) });
+    put(`/fisio/onboarding/${passo.k}`, { preserveScroll: true, preserveState: true, onSuccess: () => { setDefaults(); setN((x) => Math.min(PASSOS.length - 1, x + 1)); } });
   };
   const ro = !props.pode_editar;
 
@@ -93,22 +95,29 @@ export default function FisioOnboarding(props: Props) {
             <span className="font-mono text-xs">{i < n ? '✓' : i + 1}</span>{p.t}
           </button>
         ))}
+        {isDirty && props.pode_editar && (
+          <span role="status" className="mt-2 text-xs text-muted-foreground">Trocar de passo por aqui não grava o que mudou. Use “Continuar” para gravar este passo.</span>
+        )}
       </nav>
 
       <form onSubmit={continuar} className="w-full max-w-xl" data-contract="fisio-onboarding-passo">
         <Card>
           <CardContent className="flex flex-col gap-4 p-6">
             <span className="font-mono text-xs text-muted-foreground">passo {n + 1} de 5</span>
-            <h1 className="text-xl font-semibold">{passo.t}</h1>
+            {/* h2: o h1 da página é o título do FisioAreaHeader. */}
+            <h2 className="text-xl font-semibold">{passo.t}</h2>
             <span className="text-sm text-muted-foreground">{passo.s}</span>
 
             {passo.k === 'perfil' && (
               <div className="grid gap-3">
                 <Label htmlFor="ob-n">Nome como o paciente vê</Label>
-                <Input id="ob-n" value={data.nome_exibicao} onChange={(e) => setData('nome_exibicao', e.target.value)} disabled={ro} />
-                {errors.nome_exibicao && <p className="text-xs text-destructive">{errors.nome_exibicao}</p>}
+                <Input id="ob-n" value={data.nome_exibicao} onChange={(e) => setData('nome_exibicao', e.target.value)} disabled={ro}
+                  aria-invalid={errors.nome_exibicao ? true : undefined} aria-describedby={errors.nome_exibicao ? 'ob-n-erro' : undefined} />
+                <FieldError id="ob-n-erro">{errors.nome_exibicao}</FieldError>
                 <Label htmlFor="ob-c">CREFITO</Label>
-                <Input id="ob-c" value={data.crefito} onChange={(e) => setData('crefito', e.target.value)} disabled={ro} />
+                <Input id="ob-c" value={data.crefito} onChange={(e) => setData('crefito', e.target.value)} disabled={ro}
+                  aria-invalid={errors.crefito ? true : undefined} aria-describedby={errors.crefito ? 'ob-c-erro' : undefined} />
+                <FieldError id="ob-c-erro">{errors.crefito}</FieldError>
               </div>
             )}
 
@@ -136,7 +145,7 @@ export default function FisioOnboarding(props: Props) {
                     <span>{AVISO_QR}</span>
                   </label>
                 )}
-                {errors.aceite_qr && <p className="text-sm text-destructive" role="alert">{errors.aceite_qr}</p>}
+                <FieldError>{errors.aceite_qr}</FieldError>
                 <span className="text-sm text-muted-foreground">Dá para trocar de canal depois em <Link href="/fisio/configuracoes/whatsapp" className="text-primary hover:underline">Configurações › WhatsApp</Link>, sem perder pacientes.</span>
               </div>
             )}

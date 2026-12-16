@@ -1,11 +1,11 @@
 // DrawerGateway.tsx — drawer 4 tabs (Identificação · Credenciais · Webhook · Health)
 // Onda 5+ (2026-05-19): wiring backend PUT /settings/payment-gateways/{id}
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { router } from '@inertiajs/react';
 import {
   X, Copy, Shield, RefreshCw, Zap, Check, Trash2, History, Plus, Minus, ExternalLink,
 } from 'lucide-react';
-import { Btn, KpiCard } from '@/Pages/Financeiro/Cobranca/_components/atoms';
+import { Btn, KpiCard } from './atoms-settings';
 import {
   DriverChip, HealthBadge, Toggle, FileField, Field,
 } from './atoms-settings';
@@ -13,9 +13,18 @@ import {
   DRIVERS, cn, fmtDate, type GatewayKey,
 } from '../_lib/gateway-shared';
 import type { SettingsGateway, Account } from '../_lib/gateway-shared';
+import { useFocoNoDialogo } from '../_lib/useFocoNoDialogo';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
 type Tab = 'identificacao' | 'credenciais' | 'webhook' | 'health' | 'historico';
+
+const ABAS: ReadonlyArray<{ id: Tab; label: string }> = [
+  { id: 'identificacao', label: 'Identificação' },
+  { id: 'credenciais',   label: 'Credenciais' },
+  { id: 'webhook',       label: 'Webhook' },
+  { id: 'health',        label: 'Health' },
+  { id: 'historico',     label: 'Histórico' },
+];
 
 interface HistoryEntry {
   id: number;
@@ -52,13 +61,30 @@ interface Props {
   accounts: Account[];
   onClose: () => void;
   onToggle: (newVal: boolean) => void;
+  initialTab?: Tab;
 }
 
-export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: Props) {
+export default function DrawerGateway({ gateway, accounts, onClose, onToggle, initialTab = 'identificacao' }: Props) {
   const drawerRef = useRef<HTMLDivElement>(null);
   const d = DRIVERS[gateway.driver as GatewayKey];
   const acct = accounts.find(a => a.id === gateway.account_id);
-  const [tab, setTab] = useState<Tab>('identificacao');
+  const [tab, setTab] = useState<Tab>(initialTab);
+  useFocoNoDialogo(drawerRef);
+
+  // Setas, Home e End trocam de aba (padrão WAI-ARIA de tabs); a aba escolhida recebe o foco.
+  const moverAba = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const i = ABAS.findIndex(a => a.id === tab);
+    const alvo = e.key === 'ArrowRight' ? (i + 1) % ABAS.length
+      : e.key === 'ArrowLeft' ? (i - 1 + ABAS.length) % ABAS.length
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? ABAS.length - 1
+      : -1;
+    const proxima = ABAS[alvo];
+    if (!proxima) return;
+    e.preventDefault();
+    setTab(proxima.id);
+    document.getElementById(`gw-aba-${proxima.id}`)?.focus();
+  };
   const [revealSecret, setRevealSecret] = useState(false);
   const [testStatus, setTestStatus] = useState<'idle' | 'testando' | 'ok' | 'fail'>('idle');
 
@@ -208,10 +234,6 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    setTimeout(() => {
-      const focusable = drawerRef.current?.querySelector<HTMLElement>('button, input, select');
-      focusable?.focus();
-    }, 100);
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
@@ -254,24 +276,19 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
 
         {/* Tabs */}
         <div className="border-b border-stone-200 bg-stone-50/40 px-5">
-          <div className="flex gap-1" role="tablist">
-            {([
-              { id: 'identificacao', label: 'Identificação' },
-              { id: 'credenciais',   label: 'Credenciais' },
-              { id: 'webhook',       label: 'Webhook' },
-              { id: 'health',        label: 'Health' },
-              { id: 'historico',     label: 'Histórico' },
-            ] as const).map(t => (
+          <div className="flex gap-1" role="tablist" aria-label="Seções do gateway">
+            {(ABAS).map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} role="tab" aria-selected={tab === t.id}
+                id={`gw-aba-${t.id}`} aria-controls="gw-painel" tabIndex={tab === t.id ? 0 : -1} type="button" onKeyDown={moverAba}
                 className={cn(
                   'h-9 px-3 text-[12px] border-b-2 -mb-px transition',
-                  tab === t.id ? 'border-stone-900 text-stone-900 font-medium' : 'border-transparent text-stone-500 hover:text-stone-800',
+                  tab === t.id ? 'border-[var(--text)] text-stone-900 font-medium' : 'border-transparent text-stone-500 hover:text-[var(--text)]',
                 )}>{t.label}</button>
             ))}
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto px-5 py-4 space-y-4">
+        <div id="gw-painel" role="tabpanel" aria-labelledby={`gw-aba-${tab}`} tabIndex={0} className="flex-1 overflow-auto px-5 py-4 space-y-4 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40">
 
           {tab === 'identificacao' && (
             <div className="space-y-3">
@@ -345,12 +362,12 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                   href={d.credentialSource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded p-2.5 text-[11px] text-sky-900 hover:bg-sky-100 hover:border-sky-300 transition"
+                  className="flex items-start gap-2 bg-[var(--stage-blue)]/10 border border-[var(--stage-blue)]/30 rounded p-2.5 text-[11px] text-[var(--stage-blue)] hover:bg-[var(--stage-blue)]/15 hover:border-[var(--stage-blue)]/50 transition"
                 >
                   <ExternalLink className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <div className="flex-1">
                     <div className="font-medium">Onde gerar/rotacionar a credencial</div>
-                    <div className="text-sky-700">{d.credentialSource.label}</div>
+                    <div className="text-[var(--stage-blue)]">{d.credentialSource.label}</div>
                   </div>
                 </a>
               )}
@@ -401,30 +418,135 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                 </>
               )}
               {d.key === 'c6' && (
+                <>
+                  <Field label="Client ID (atualizar)">
+                    <input
+                      value={config.client_id ?? ''}
+                      onChange={e => setConfigField('client_id', e.target.value)}
+                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                    />
+                  </Field>
+                  <Field label="Client Secret (atualizar)">
+                    <input
+                      type="password"
+                      value={config.client_secret ?? ''}
+                      onChange={e => setConfigField('client_secret', e.target.value)}
+                      placeholder="•••••••••••••••• (digite novo pra trocar)"
+                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
+                    />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <FileField
+                      label="Certificado .crt (substituir)"
+                      accept=".crt,.pem,.cer"
+                      onFile={setCertFile}
+                      selectedFileName={certFile?.name}
+                      hint="O arquivo do C6 vem sem extensão: renomeie para .crt"
+                    />
+                    <FileField
+                      label="Chave .key (substituir)"
+                      accept=".key,.pem"
+                      onFile={setKeyFile}
+                      selectedFileName={keyFile?.name}
+                      hint="Renomeie para .key · nunca exibida"
+                    />
+                  </div>
+                  <Field label="Chave Pix aleatória (opcional)">
+                    <input
+                      value={config.pix_chave_evp ?? ''}
+                      onChange={e => setConfigField('pix_chave_evp', e.target.value)}
+                      placeholder="cadastrada no C6 · põe o Pix no boleto"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                    />
+                  </Field>
+                  <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                    O C6 exige o certificado em toda chamada, inclusive no sandbox. Carteira 21 no sandbox e 15 em produção.
+                  </div>
+                </>
+              )}
+              {d.key === 'cora' && <>
+                <Field label="Client ID (atualizar)">
+                  <input
+                    value={config.client_id ?? ''}
+                    onChange={e => setConfigField('client_id', e.target.value)}
+                    placeholder="int-…"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField
+                    label="Certificado .pem"
+                    accept=".pem,.crt,.cer"
+                    onFile={setCertFile}
+                    selectedFileName={certFile?.name}
+                    hint="certificate.pem da Cora"
+                  />
+                  <FileField
+                    label="Chave .key"
+                    accept=".key,.pem"
+                    onFile={setKeyFile}
+                    selectedFileName={keyFile?.name}
+                    hint="private-key.key · nunca exibida"
+                  />
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.
+                  Depois de salvar, o aviso de pagamento é cadastrado com <span className="font-mono">paymentgateway:cora:register-webhook</span>.
+                </div>
+              </>}
+              {d.key === 'sicredi_api' && <>
+                <Field label="X-API-Key (atualizar)">
+                  <input
+                    type="password"
+                    value={config.x_api_key ?? ''}
+                    onChange={e => setConfigField('x_api_key', e.target.value)}
+                    placeholder="access token do Portal do Desenvolvedor"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <Field label="Código de acesso (atualizar)">
+                  <input
+                    type="password"
+                    value={config.codigo_acesso ?? ''}
+                    onChange={e => setConfigField('codigo_acesso', e.target.value)}
+                    placeholder="gerado no Internet Banking"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
                 <div className="grid grid-cols-3 gap-3">
-                  <Field label="Agência">
+                  <Field label="Cooperativa (atualizar)">
                     <input
-                      value={config.agencia ?? ''}
-                      onChange={e => setConfigField('agencia', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      value={config.cooperativa ?? ''}
+                      onChange={e => setConfigField('cooperativa', e.target.value.replace(/\D/g, ''))}
+                      placeholder="4 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
                     />
                   </Field>
-                  <Field label="Conta">
+                  <Field label="Posto (atualizar)">
                     <input
-                      value={config.conta ?? ''}
-                      onChange={e => setConfigField('conta', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      value={config.posto ?? ''}
+                      onChange={e => setConfigField('posto', e.target.value.replace(/\D/g, ''))}
+                      placeholder="2 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
                     />
                   </Field>
-                  <Field label="Código cliente">
+                  <Field label="Código do beneficiário (atualizar)">
                     <input
-                      value={config.codigo_cliente ?? ''}
-                      onChange={e => setConfigField('codigo_cliente', e.target.value)}
-                      className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                      value={config.codigo_beneficiario ?? ''}
+                      onChange={e => setConfigField('codigo_beneficiario', e.target.value.replace(/\D/g, ''))}
+                      placeholder="5 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
                     />
                   </Field>
                 </div>
-              )}
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  O Sicredi não usa certificado: entra a chave da API do Portal do Desenvolvedor e o código de acesso gerado no Internet Banking (Cobrança → Código de Acesso). Boleto híbrido, com Pix.
+                  O aviso de pagamento só existe em produção: depois de salvar, cadastre com <span className="font-mono">paymentgateway:sicredi:register-webhook</span>.
+                </div>
+              </>}
               {d.key === 'asaas' && (
                 <Field label="API Key (atualizar)">
                   <input
@@ -438,7 +560,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
               )}
               {d.key === 'bcb_pix' && (
                 <>
-                  <div className="bg-violet-50 border border-violet-200 rounded p-3 text-[11px] text-violet-900 mb-2 flex gap-2">
+                  <div className="bg-[var(--accent-soft)] border border-[var(--accent)]/30 rounded p-3 text-[11px] text-[var(--accent)] mb-2 flex gap-2">
                     <Shield className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                     <div><strong>Resolução BCB 380/2024:</strong> exige homologação prévia do CNPJ recebedor + certificado mTLS válido. Sandbox BCB libera o PSP testar antes da homologação production.</div>
                   </div>
@@ -531,7 +653,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                 )}
 
                 {webhookEventsError && (
-                  <div className="bg-rose-50 border border-rose-200 rounded p-3 text-[11.5px] text-rose-900">
+                  <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
                     Erro ao carregar eventos: {webhookEventsError}
                   </div>
                 )}
@@ -557,7 +679,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                           </span>
                           <span className="font-mono text-stone-900 truncate flex-1">{e.evento ?? '(unknown)'}</span>
                           {!e.signature_valid && (
-                            <span className="text-[10px] bg-amber-50 text-amber-700 px-1 rounded shrink-0" title="HMAC signature inválida ou ausente">!HMAC</span>
+                            <span className="text-[10px] bg-[var(--warn-soft)] text-[var(--warn)] px-1 rounded shrink-0" title="HMAC signature inválida ou ausente">!HMAC</span>
                           )}
                           {e.cobranca_id && (
                             <span className="text-[10px] text-stone-400 shrink-0 font-mono">cob #{e.cobranca_id}</span>
@@ -619,7 +741,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                 </div>
               )}
               {testStatus === 'fail' && (
-                <div className="bg-rose-50 border border-rose-200 rounded p-3 text-[11.5px] text-rose-900">
+                <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
                   Falha no health check — verifique credenciais e tente novamente.
                 </div>
               )}
@@ -640,7 +762,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
               )}
 
               {historyError && (
-                <div className="bg-rose-50 border border-rose-200 rounded p-3 text-[11.5px] text-rose-900">
+                <div className="bg-[var(--neg-soft)] border border-[var(--neg)]/30 rounded p-3 text-[11.5px] text-[var(--neg)]">
                   Erro ao carregar histórico: {historyError}
                 </div>
               )}
@@ -658,9 +780,9 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle }: 
                       <div className="flex items-center gap-2">
                         <span className={cn(
                           'inline-flex items-center justify-center w-5 h-5 rounded-full text-white text-[10px]',
-                          e.event === 'created' ? 'bg-emerald-500'
-                            : e.event === 'deleted' ? 'bg-rose-500'
-                            : 'bg-stone-500',
+                          e.event === 'created' ? 'bg-[var(--pos)]'
+                            : e.event === 'deleted' ? 'bg-[var(--neg)]'
+                            : 'bg-[var(--text-mute)]',
                         )}>
                           {e.event === 'created' ? <Plus className="h-3 w-3" />
                             : e.event === 'deleted' ? <Minus className="h-3 w-3" />

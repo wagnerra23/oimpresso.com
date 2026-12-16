@@ -138,7 +138,7 @@ class SupersedeDetector
     protected function perguntarAoLlm(string $novoFato, array $candidatos): ?array
     {
         $modelo = (string) config('jana.memoria.supersede_detection.model', 'claude-haiku-4-5-20251001');
-        $fallback = (string) config('jana.memoria.supersede_detection.fallback_model', 'gpt-4o-mini');
+        $fallback = (string) config('jana.memoria.supersede_detection.fallback_model', 'gpt-6-luna');
         $temAnthropic = (string) config('ai.providers.anthropic.key', '') !== '';
 
         // Ordem de tentativa: Haiku primeiro (se houver chave), depois o fallback.

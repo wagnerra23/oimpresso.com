@@ -193,7 +193,7 @@ class JanaRagasRealEvalCommand extends Command
             'app_env' => (string) app()->environment(),
             'docs_pipeline' => (bool) config('copiloto.mcp_search.docs_pipeline', false),
             'docs_embedder' => (string) config('copiloto.mcp_search.docs_embedder', ''),
-            'judge_model' => (string) config('ragas.judge_model', 'gpt-4o-mini'),
+            'judge_model' => (string) config('ragas.judge_model', 'gpt-6-luna'),
             'topk' => max(1, (int) $this->option('topk')),
             'max_citacoes' => max(1, (int) $this->option('max-citacoes')),
         ];

@@ -94,3 +94,30 @@ schtasks /create /tn "fb-export-weekly" /tr "python C:\path\export-customers.py 
 ## Schema referência
 
 [memory/requisitos/Officeimpresso/OFFICEIMPRESSO-FIREBIRD-SCHEMA.md §2.5 (CLIENTES)](../../memory/requisitos/Officeimpresso/OFFICEIMPRESSO-FIREBIRD-SCHEMA.md)
+
+---
+
+# Catálogo de comunicação visual (WR2 → JSON) — `export-catalogo-cv.py`
+
+Exporta produtos, preços praticados nos últimos 12 meses e acabamentos de um banco WR2, para montar o catálogo do orçamento por m² do piloto. **Só leitura**: o script faz apenas `SELECT`.
+
+## Passo a passo (no servidor onde fica o banco do cliente)
+
+1. Instale o Python 3.10+ e o driver: `pip install firebird-driver` (servidor Firebird 2.5: `pip install fdb`).
+2. Rode, trocando a senha:
+
+```powershell
+python scripts/firebird/export-catalogo-cv.py `
+    --dsn "192.168.0.55:D:\DadosClientes\Extreme\Dados\BANCO.FDB" `
+    --user SYSDBA --password SUA_SENHA `
+    --output C:\temp\catalogo-extreme.json
+```
+
+3. O script mostra no fim quantos produtos (e quantos por m²) e acabamentos saíram.
+4. Guarde o arquivo fora do repositório. Ele tem os preços reais do cliente: não commitar e não mandar por canal aberto.
+
+## O que vai no arquivo
+
+- `produtos[]`: código, descrição, unidade do WR2 e unidade convertida (`m2`, `metro_linear`, `unidade`), grupo, preço de cadastro, custo, medidas, ativo, e `uso` (linhas de venda, quantidade e preço unitário mediano praticado na janela).
+- `acabamentos[]`: código, descrição, ativo e quantas linhas de venda usaram cada um. A tabela `ACABAMENTO` do WR2 não guarda preço; o preço do acabamento sai do produto de mesmo nome, quando existir.
+- Nenhum dado de cliente final (nome, documento, telefone) é lido.

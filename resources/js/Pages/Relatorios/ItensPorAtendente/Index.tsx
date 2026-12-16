@@ -5,12 +5,15 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/Components/PageHeader';
-import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Inline, Stack } from '@/Components/layout';
 import { formatDecimalPtBR } from '@/Lib/numberPtBR';
 import { Paginacao, type PaginacaoInfo } from '../_shared/Paginacao';
+import { CampoFiltro } from '../_shared/CampoFiltro';
+import { PeriodoRelatorio } from '../_shared/PeriodoRelatorio';
+import { classeCarregando, useCarregando } from '../_shared/useCarregando';
+import { EstadoDaConsulta, LinhaVazia } from '../_shared/EstadoDaConsulta';
 
 type Opcao = { id: number; nome: string };
 type Filtros = { service_staff_id: string; location_id: string; start_date: string; end_date: string };
@@ -35,6 +38,7 @@ type Props = {
 const TODOS = 'todos';
 
 function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes, locais, moeda }: Props) {
+  const consulta = useCarregando();
   const dinheiro = (v: number) => `${moeda.simbolo} ${formatDecimalPtBR(Number(v), moeda.casas)}`;
   const qtd = (v: number, unidade: string) => `${formatDecimalPtBR(Number(v), 2)} ${unidade}`.trim();
 
@@ -45,7 +49,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
 
   /** '' = todos, como o select da Blade; o sentinela só existe porque o Radix não aceita value vazio. */
   const filtro = (rotulo: string, todos: string, opcoes: Opcao[], campo: 'service_staff_id' | 'location_id') => (
-    <div className="w-52">
+    <CampoFiltro rotulo={rotulo} largura="w-52">
       <Select value={filtros[campo] || TODOS} onValueChange={v => navegar({ [campo]: v === TODOS ? '' : v })}>
         <SelectTrigger aria-label={rotulo}><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -53,7 +57,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
           {opcoes.filter(o => o.id).map(o => <SafeSelectItem key={o.id} value={String(o.id)}>{o.nome}</SafeSelectItem>)}
         </SelectContent>
       </Select>
-    </div>
+    </CampoFiltro>
   );
 
   const th = 'px-[10px] py-[7px] font-semibold';
@@ -69,11 +73,12 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
         <Inline data-contract="filtros" wrap gap={2}>
           {filtro('Atendente', 'Todos os atendentes', atendentes, 'service_staff_id')}
           {filtro('Local', 'Todos os locais', locais, 'location_id')}
-          <div className="w-40"><Input type="date" aria-label="Início" value={filtros.start_date} onChange={e => navegar({ start_date: e.target.value })} /></div>
-          <div className="w-40"><Input type="date" aria-label="Fim" value={filtros.end_date} onChange={e => navegar({ end_date: e.target.value })} /></div>
+          <PeriodoRelatorio inicio={filtros.start_date} fim={filtros.end_date} onChange={(start_date, end_date) => navegar({ start_date, end_date })} aceitaVazio />
         </Inline>
 
-        <div data-contract="tabela" className="overflow-x-auto rounded-lg border bg-card">
+        <EstadoDaConsulta {...consulta} />
+
+        <div data-contract="tabela" aria-busy={consulta.carregando} className={`overflow-x-auto rounded-lg border bg-card ${classeCarregando(consulta.carregando)}`}>
           <table className="w-full text-[12.5px]">
             <caption className="sr-only">Itens vendidos por atendente, página {paginacao.atual}</caption>
             <thead className="bg-muted text-[10px] leading-[1.2] uppercase tracking-[.05em] text-muted-foreground">
@@ -92,7 +97,7 @@ function ItensPorAtendenteIndex({ linhas, rodape, paginacao, filtros, atendentes
             </thead>
             <tbody>
               {linhas.length === 0 ? (
-                <tr><td colSpan={10} className="px-3 py-6 text-center text-muted-foreground">Nenhum item vendido por atendente no período.</td></tr>
+                <LinhaVazia colSpan={10} texto="Nenhum item vendido por atendente no período." />
               ) : linhas.map((l, i) => (
                 <tr key={`${l.venda}-${i}`} className="border-t">
                   <td className="px-[10px] py-[5px] whitespace-nowrap">{l.data}</td>

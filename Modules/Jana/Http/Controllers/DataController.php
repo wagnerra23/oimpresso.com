@@ -365,6 +365,11 @@ class DataController extends Controller
                             // deixaria de acender) sem nenhum ganho visível. As `key` viram
                             // `painel`/`conversa` na onda 3, junto com o rename do arquivo.
                             ['key' => 'dashboard', 'label' => 'Painel',   'href' => '/ia'],
+                            // Decisões do dia (ADR 0496/0499): a tela vive na Forja, a porta é a
+                            // Jana. Só o dono da empresa; o spread vazio some para os demais.
+                            ...(self::podeVerDecisoes()
+                                ? [['key' => 'decisoes', 'label' => 'Decisões', 'href' => '/forja/motor']]
+                                : []),
                             ['key' => 'copiloto',  'label' => 'Conversa', 'href' => '/ia/conversa'],
                             // Alertas — 3ª aba da âncora `jana-merge.jsx` §JmTabs (ordem:
                             // Painel · Conversa · Alertas · Ações · Memória · Plataforma).
@@ -482,5 +487,22 @@ class DataController extends Controller
         }
 
         return $temPermissaoReal || in_array($user?->user_type, ['superadmin', 'user_oimpresso'], true);
+    }
+
+    /**
+     * A aba "Decisões" aparece para este usuário? Só para o dono da empresa da sessão
+     * (papel `Admin#<empresa>`) ou o superadmin, a mesma regra que o `MotorController`
+     * repete ao abrir a tela. A pergunta é pela ROTA, não por classe da Forja: sem o
+     * módulo, a rota não existe e a aba some.
+     */
+    public static function podeVerDecisoes(): bool
+    {
+        $user = auth()->user();
+        $businessId = (int) session()->get('user.business_id');
+        if (! $user || $businessId <= 0 || ! \Illuminate\Support\Facades\Route::has('forja.motor.index')) {
+            return false;
+        }
+
+        return $user->hasRole('Admin#' . $businessId) || $user->can('superadmin');
     }
 }

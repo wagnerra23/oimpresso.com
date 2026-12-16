@@ -5,18 +5,17 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Cms\Entities\CmsPage;
-use Modules\Financeiro\Models\BoletoRemessa;
 use Modules\Repair\Entities\JobSheet;
 
 uses(Tests\TestCase::class);
 
 /**
- * Sprint 4 — adoção trait HasArquivos em 3 consumers (ADR 0123).
+ * Sprint 4 — adoção trait HasArquivos nos consumers (ADR 0123). Eram 3; o BoletoRemessa
+ * (Financeiro) saiu em 2026-12-10 junto com a tabela fin_boleto_remessas (0 linhas em produção).
  *
  * Cobertura:
  * - JobSheet (Repair) — fotos OS via foto_arquivos
  * - CmsPage (CMS) — feature_image via feature_image_arquivo
- * - BoletoRemessa (Financeiro) — PDF via pdf_arquivo
  *
  * Backward compat: cada accessor retorna null se sem arquivo (não throw),
  * preservando coluna legacy (`feature_image`/`pdf_path`/Media morphMany).
@@ -69,23 +68,4 @@ it('Cms CmsPage feature_image_url accessor preserva fallback legacy', function (
     $page2 = new CmsPage();
     $page2->feature_image = 'logo.png';
     expect($page2->feature_image_url)->toContain('uploads/cms/logo.png');
-});
-
-it('Financeiro BoletoRemessa usa trait HasArquivos', function () {
-    $traits = (new ReflectionClass(BoletoRemessa::class))->getTraitNames();
-    expect($traits)->toContain('Modules\\Arquivos\\Concerns\\HasArquivos');
-});
-
-it('Financeiro BoletoRemessa pdf_arquivo accessor retorna null sem arquivo', function () {
-    $boleto = new BoletoRemessa();
-    expect($boleto->pdf_arquivo)->toBeNull();
-});
-
-it('Financeiro BoletoRemessa preserva HasFactory + SoftDeletes + BusinessScope', function () {
-    $traits = (new ReflectionClass(BoletoRemessa::class))->getTraitNames();
-    expect($traits)->toContain('Illuminate\Database\Eloquent\Factories\HasFactory');
-    expect($traits)->toContain('Illuminate\Database\Eloquent\SoftDeletes');
-    expect($traits)->toContain('Modules\Financeiro\Models\Concerns\BusinessScope');
-    // HasArquivos coexiste sem conflito
-    expect($traits)->toContain('Modules\Arquivos\Concerns\HasArquivos');
 });

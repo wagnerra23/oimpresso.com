@@ -5,7 +5,7 @@
 //         shell.menu via Inertia shared props. Shell ÚNICO do ERP em React —
 //         AppShell legado removido em 2026-05-04 (ver git log).
 
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -86,11 +86,13 @@ const TOPNAV_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 import { useAutoModuleNav } from '@/Hooks/usePageProps';
+import { avisarQueAtualizou } from '@/Lib/tela-ao-lado';
 import CommandPalette from '@/Components/CommandPalette';
 import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoas';
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
+import PainelDoAssistente, { BotaoDoAssistente } from '@/Components/shared/PainelDoAssistente';
 
 import '../../css/foundations.css';
 import '../../css/cockpit.css';
@@ -104,7 +106,6 @@ import {
 import { useSidebarShortcut } from '@/Components/cockpit/useSidebarShortcut';
 import { LinkedAppsPanel } from '@/Components/cockpit/LinkedApps';
 import { NfeCertBadge } from '@/Components/cockpit/NfeCertBadge';
-import { TweaksPanel } from '@/Components/cockpit/TweaksPanel';
 import {
   AUTO_RAIL_MQ,
   CockpitShellProps,
@@ -255,13 +256,34 @@ export default function AppShellV2({
       cockpit?: CockpitShellPropsRaw;
       /** ADR 0475 · PR U2: espaço da empresa (`associacao`, `clinica`) ou null. */
       espaco?: string | null;
+      /** HandleInertiaRequests::sidebarShortcuts — `ia` = módulo Jana liberado (false no espaço/VivaFibro). */
+      /** `lado` = a mesma tela sem o menu, no painel ao lado da conversa (MolduraAoLado, UC-SHELL). */
+      moldura?: 'lado' | 'inteira';
+      shortcuts?: { ia?: boolean; tarefas?: boolean; atendimento?: boolean } | null;
     };
     auth?: {
-      user?: { ui_theme?: 'light' | 'dark' | null };
+      user?: { id?: number; business_id?: number; ui_theme?: 'light' | 'dark' | null };
       switched_from?: { user_id: number; username: string } | null;
     };
   };
   const shellProps = allProps?.shell;
+  // Moldura ao lado (RUNBOOK-tela-unica §8, etapa 1): a MESMA tela, sem menu, barra de cima, painéis
+  // e botões flutuantes, para caber no painel ao lado da conversa da Jana. O servidor só manda `lado`
+  // quando a chave está ligada para a empresa.
+  const aoLado = shellProps?.moldura === 'lado';
+  // Nas navegações dentro do quadro a URL perde o `?lado=1`: o cabeçalho mantém a moldura.
+  useEffect(() => {
+    if (!aoLado) return undefined;
+    return router.on('before', (evento) => {
+      const visita = evento.detail.visit;
+      visita.headers = { ...visita.headers, 'X-Moldura': 'lado' };
+    });
+  }, [aoLado]);
+  // Salvou e recarregou dentro do quadro: avisa o painel, que conta à conversa o que mudou (UC-JUNICA-33).
+  useEffect(() => {
+    if (!aoLado) return undefined;
+    return router.on('success', () => avisarQueAtualizou());
+  }, [aoLado]);
   // [W] 2026-11-19: os itens de admin de plataforma (Módulos, Backup, CMS...)
   // viram sub-itens do "Super Admin" da PLATAFORMA. Os que sobram (sem o item
   // "Super Admin" no menu) seguem pra cascata do avatar — ver aninharSuperadmin.
@@ -408,6 +430,27 @@ export default function AppShellV2({
   const espaco = shellProps?.espaco ?? null;
   const [buscaOpen, setBuscaOpen] = useState<boolean>(false);
 
+  // ── Painel do assistente (onda A): a Jana em toda tela, num Sheet à direita — Ctrl/Cmd+J.
+  // Só com o módulo de IA liberado (`shell.shortcuts.ia === true`); no espaço da associação e no
+  // endereço VivaFibro o backend manda false. Quem não tem `jana.chat` vê o aviso do próprio painel.
+  const iaAtiva = shellProps?.shortcuts?.ia === true;
+  const [assistenteOpen, setAssistenteOpen] = useState<boolean>(false);
+  // Conversa guardada por usuário + empresa: trocar de empresa não reaproveita a conversa da outra.
+  const escopoAssistente = `${allProps?.auth?.user?.id ?? 0}:${allProps?.auth?.user?.business_id ?? 0}`;
+  useEffect(() => {
+    if (!iaAtiva) return;
+    function onKeyAssistente(e: KeyboardEvent) {
+      // Como o ⌘K: vale com qualquer foco, inclusive digitando (J não é digitado com Ctrl/⌘).
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === 'j' || e.key === 'J')) {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        setAssistenteOpen((v) => !v);
+      }
+    }
+    window.addEventListener('keydown', onKeyAssistente);
+    return () => window.removeEventListener('keydown', onKeyAssistente);
+  }, [iaAtiva]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       // Cmd+K (Mac) ou Ctrl+K (Windows/Linux) — Command Palette
@@ -450,16 +493,16 @@ export default function AppShellV2({
   const effectiveActiveConvId = activeConvId ?? internalActiveConv;
   const effectiveOnSelectConv = onSelectConv ?? setInternalActiveConv;
 
-  // ── Tweaks state (vibe / densidade / accent hue)
-  const [tweaksOpen, setTweaksOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem(LS.TW_OPEN) === '1';
-  });
+  // ── Vibe (no menu do usuário) e densidade.
+  // O painel flutuante "Tweaks" saiu em 2026-12-09: era ferramenta do protótipo, o CSS dele
+  // (`.cockpit-tweaks*`) foi apagado em 2026-04-30 (5a7074d93a) e desde então ele aparecia
+  // aberto como texto solto no canto da tela. A vibe já tinha ido pro menu do usuário; a
+  // densidade fica no valor que o navegador já guardou (padrão 50).
   const [vibe, setVibe] = useState<Vibe>(() => {
     if (typeof window === 'undefined') return 'workspace';
     return (localStorage.getItem(LS.TW_VIBE) as Vibe) || 'workspace';
   });
-  const [density, setDensity] = useState<number>(() => {
+  const [density] = useState<number>(() => {
     if (typeof window === 'undefined') return 50;
     const v = Number(localStorage.getItem(LS.TW_DENSITY));
     return isFinite(v) && v > 0 ? v : 50;
@@ -472,8 +515,6 @@ export default function AppShellV2({
     if (effectiveActiveConvId) localStorage.setItem(LS.CONV, effectiveActiveConvId);
   }, [effectiveActiveConvId]);
   useEffect(() => { localStorage.setItem(LS.TW_VIBE, vibe); }, [vibe]);
-  useEffect(() => { localStorage.setItem(LS.TW_DENSITY, String(density)); }, [density]);
-  useEffect(() => { localStorage.setItem(LS.TW_OPEN, tweaksOpen ? '1' : '0'); }, [tweaksOpen]);
 
   // ── CSS vars dinâmicas (só DENSIDADE — UI-0034)
   // Este style inline já reescreveu `--accent`/`--accent-2`/`--accent-soft`/`--bubble-me` a
@@ -536,12 +577,12 @@ export default function AppShellV2({
       {title && <Head title={title} />}
       {/* PWA install banner (US-FIN-036) — auto-detecta rota /financeiro/* e
           beforeinstallprompt; fora desse contexto renderiza null. */}
-      <PwaInstallBanner />
+      {!aoLado && <PwaInstallBanner />}
       {/* Consent banner LGPD (ADR 0191) — portão pra analytics/tracking.
           Auto-detecta `consent.needs_banner` via Inertia share; fora desse
           contexto renderiza null. */}
-      <ConsentBanner />
-      {switchedFrom && (
+      {!aoLado && <ConsentBanner />}
+      {!aoLado && switchedFrom && (
         <a
           href={`/sign-in-as-user/${switchedFrom.user_id}`}
           role="alert"
@@ -567,8 +608,9 @@ export default function AppShellV2({
       )}
       <div
         className="cockpit"
-        data-linked={!conversaFoco || linkedCollapsed ? 'off' : 'on'}
-        data-sidebar={sidebarMode}
+        data-linked={aoLado || !conversaFoco || linkedCollapsed ? 'off' : 'on'}
+        data-sidebar={aoLado ? 'hidden' : sidebarMode}
+        data-moldura={aoLado ? 'lado' : 'inteira'}
         data-mobile-menu={mobileMenuOpen ? 'open' : 'closed'}
         data-vibe={vibe}
         data-density={densityLabel}
@@ -581,7 +623,7 @@ export default function AppShellV2({
             abrir é a `SidebarReopenHandle` logo abaixo (ou ⌘⇧ barra invertida).
             No MOBILE ela monta sempre — lá o menu é drawer off-canvas e `hidden` não
             se aplica (mesma condição do protótipo, `app.jsx`). */}
-        {(isMobile || sidebarMode !== 'hidden') && (
+        {!aoLado && (isMobile || sidebarMode !== 'hidden') && (
           <aside className={`sb${renderSidebarMode === 'rail' ? ' sb--rail' : ''}`} data-contract="sb-modos">
             <div className="sb-top" data-contract="sb-topo">
               <CompanyPicker businesses={business.opcoes} fallbackNome={business.nome} />
@@ -593,6 +635,23 @@ export default function AppShellV2({
             <nav className="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">
               <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
             </nav>
+            {/* Assistente (onda A) logo acima, mesmo formato de item da barra. */}
+            {iaAtiva && (
+              <div style={{ padding: '4px 8px 0' }} data-contract="sb-assistente">
+                <BotaoDoAssistente
+                  compacto={renderSidebarMode === 'rail'}
+                  onAbrir={() => {
+                    setMobileMenuOpen(false);
+                    setAssistenteOpen(true);
+                  }}
+                />
+              </div>
+            )}
+            {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante
+                no canto inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11). */}
+            <div style={{ padding: '4px 8px' }} data-contract="sb-reclamar">
+              <ReclamarOuSugerir variante="sidebar" compacto={renderSidebarMode === 'rail'} />
+            </div>
             <SidebarFooter
               nome={user.nome}
               email={user.email}
@@ -619,13 +678,13 @@ export default function AppShellV2({
         )}
         {/* Alça de reabrir — só no desktop em `hidden`. É `position: fixed`, logo NÃO
             entra no grid; quem tira a coluna é `.cockpit[data-sidebar="hidden"]`. */}
-        {!isMobile && sidebarMode === 'hidden' && (
+        {!aoLado && !isMobile && sidebarMode === 'hidden' && (
           <SidebarReopenHandle onOpen={() => chooseSidebarMode('expanded')} />
         )}
 
         {/* Mobile (≤768px): hambúrguer flutuante + backdrop — Wagner 2026-06-17
             (handoff Cowork). Só monta no mobile; no desktop não existe no DOM. */}
-        {isMobile && (
+        {!aoLado && isMobile && (
           <button
             type="button"
             className="sb-mobile-toggle"
@@ -636,7 +695,7 @@ export default function AppShellV2({
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         )}
-        {isMobile && mobileMenuOpen && (
+        {!aoLado && isMobile && mobileMenuOpen && (
           <div
             className="sb-mobile-backdrop"
             onClick={() => setMobileMenuOpen(false)}
@@ -645,8 +704,8 @@ export default function AppShellV2({
         )}
 
         {/* MAIN COLUMN */}
-        <div className="main" data-topbar={hideTopbar ? 'hidden' : 'on'}>
-          {!hideTopbar && (
+        <div className="main" data-topbar={hideTopbar || aoLado ? 'hidden' : 'on'}>
+          {!hideTopbar && !aoLado && (
           /* ADR 0191 — data-clarity-unmask: breadcrumb + topnav são contexto
              de navegação não-PII; desmascarar pra heatmap fazer sentido
              visual no dashboard Clarity. Forms/listagens com dados de
@@ -719,11 +778,9 @@ export default function AppShellV2({
                então o botão chevron ficava órfão e confundia o usuário com o
                chevron de páginas que têm sidebar própria (ex: Whatsapp UX
                polish round 2 — Wagner 2026-05-11). */}
-            {/* Lado direito: "Reclamar ou sugerir" (ADR 0105 — some sozinho sem o VozDoCliente
-               na empresa; UC-SHELL-05) + toggle LinkedApps. Um só `marginLeft: auto`: dois
-               dividiriam o espaço livre e jogariam o botão pro meio da barra. */}
+            {/* Lado direito: toggle LinkedApps. "Reclamar ou sugerir" mora no pé da barra
+               lateral desde 2026-12-11 (um lugar só, em toda tela). */}
             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ReclamarOuSugerir />
               {conversaFoco && (
                 <button
                   className="icon-btn"
@@ -745,8 +802,12 @@ export default function AppShellV2({
             </div>
           </header>
           )}
-          {/* Tela sem topbar (hideTopbar) continua com o botão — flutuante, ao lado do Tweaks. */}
-          {hideTopbar && <ReclamarOuSugerir variante="flutuante" />}
+          {/* Barra lateral escondida (modo `hidden`, desktop): o botão volta como ícone flutuante
+             no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
+          {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
+          {!aoLado && !isMobile && sidebarMode === 'hidden' && iaAtiva && (
+            <BotaoDoAssistente variante="flutuante" onAbrir={() => setAssistenteOpen(true)} />
+          )}
 
           <main className="main-body">
             {espaco && (
@@ -759,21 +820,15 @@ export default function AppShellV2({
         </div>
 
         {/* APPS VINCULADOS (opcional, só aparece se tem conversaFoco) */}
-        {!linkedCollapsed && conversaFoco && <LinkedAppsPanel conv={conversaFoco} />}
+        {!aoLado && !linkedCollapsed && conversaFoco && <LinkedAppsPanel conv={conversaFoco} />}
 
         {/* COMMAND PALETTE (Cmd+K global — PMG-002, ADR 0100) */}
-        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+        {!aoLado && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
         {espaco && <BuscaPessoas open={buscaOpen} onOpenChange={setBuscaOpen} />}
-
-        {/* TWEAKS PANEL (flutuante, fora do grid) */}
-        <TweaksPanel
-          vibe={vibe}
-          onVibe={setVibe}
-          density={density}
-          onDensity={setDensity}
-          open={tweaksOpen}
-          onToggle={() => setTweaksOpen((v) => !v)}
-        />
+        {/* PAINEL DO ASSISTENTE (Ctrl/Cmd+J — onda A): Jana em toda tela, só lê e explica. */}
+        {!aoLado && iaAtiva && (
+          <PainelDoAssistente open={assistenteOpen} onOpenChange={setAssistenteOpen} escopo={escopoAssistente} />
+        )}
       </div>
     </>
   );

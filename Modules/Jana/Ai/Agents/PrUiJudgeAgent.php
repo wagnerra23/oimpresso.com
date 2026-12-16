@@ -7,7 +7,6 @@ namespace Modules\Jana\Ai\Agents;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\Model;
 use Laravel\Ai\Attributes\Provider;
-use Laravel\Ai\Attributes\Temperature;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Promptable;
 use Stringable;
@@ -61,16 +60,18 @@ use Stringable;
  *
  * SELF-CONSISTENCY (2026-06-23 · dossiê arte-validacao-L3): o juiz roda N vezes
  * (UiJudgeConsensus) e a MEDIANA das amostras mata o "single-shot com sorte que
- * alucina ok". Pra isso #[Temperature(0.7)] é OBRIGATÓRIO — sem variância as N
- * amostras seriam idênticas (greedy) e a confiança derivada da concordância seria
- * FALSA (sempre 1.0). NÃO remover — catraca R-JANA-UI-JUDGE-005 trava. Sem troca
- * de modelo: continua gpt-4o-mini (decisão Wagner 2026-06-23).
+ * alucina ok". As N amostras precisam VARIAR — senão a confiança derivada da
+ * concordância seria FALSA (sempre 1.0). Até 2026-12-14 a variância vinha de
+ * #[Temperature(0.7)] no gpt-4o-mini. Com o gpt-6-luna ([W] 2026-12-14) o atributo
+ * SAIU: o modelo recusa `temperature` (HTTP 400 `unsupported_value`) e já amostra
+ * com variância sem ele — medido em prod 2026-12-15, mesmo prompt 3× sem
+ * temperatura deu 3 respostas diferentes; com 0.7 deu 400. Catraca
+ * R-JANA-UI-JUDGE-005 trava a ausência do atributo.
  *
  * @see Modules/Jana/Ai/UiJudgeConsensus.php (agregação mediana + confiança)
  */
 #[Provider('openai')]
-#[Model('gpt-4o-mini')]
-#[Temperature(0.7)]
+#[Model('gpt-6-luna')]
 #[MaxSteps(3)]
 class PrUiJudgeAgent implements Agent
 {

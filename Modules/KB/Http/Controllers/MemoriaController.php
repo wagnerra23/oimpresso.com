@@ -45,6 +45,8 @@ class MemoriaController extends Controller
             'memorias' => collect($memorias)->map(fn ($m) => $m->toArray())->values()->all(),
             'businessId' => $businessId,
             'userId' => $userId,
+            // Memória única (UC-MEM-14): só o dono recebe; os demais ficam com `null`.
+            'memoriaDoDono' => app(\App\Contracts\Motor\MemoriaDoDono::class)->resumo($businessId, $userId),
 
             // Onda 2 da paridade da área Jana — ver a nota gêmea no `ChatController`.
             // `businessId` já vinha (a tela usa no corpo); o header precisa do NOME

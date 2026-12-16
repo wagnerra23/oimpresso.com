@@ -5,7 +5,7 @@ irmaos: MeusProfissionais.charter.md (lei) · MeusProfissionais.tsx (tela)
 tecnica: Caso de uso + critério de aceite verificável (Dado/Quando/Então)
 por_que: o paciente só indica se puder escolher e tirar o acesso quando quiser.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-12"
 last_run_ci: "_pendente_ — veredito quando a lane verticais-pest publicar o manifesto."
 related_us: [US-ASSOC-029, US-ASSOC-047]
 ---
@@ -39,7 +39,7 @@ related_us: [US-ASSOC-029, US-ASSOC-047]
 - **Status: 🧪**
 
 ## UC-AMPROF-04 · Retirar o acesso · `must`
-- **Aceite:** Dado um profissional com acesso · Quando o associado retira · Então a clínica não lê mais nada, e o que ela já escreveu fica no prontuário dela.
+- **Aceite:** Dado um profissional com acesso · Quando o associado retira (a tela pede confirmação antes) · Então a clínica não lê mais nada, e o que ela já escreveu fica no prontuário dela.
 - **Status: 🧪**
 
 ## UC-AMPROF-05 · Quem abriu o quê · `must`

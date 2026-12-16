@@ -25,10 +25,10 @@ uses(Tests\TestCase::class);
  * Estes testes TRAVAM a consistência model↔anúncio pra não regredir a "mentira".
  *
  *  001. provider declarado = openai (canon pós-migração)
- *  002. model declarado = gpt-4o-mini (modelo com acesso confirmado)
+ *  002. model declarado = gpt-6-luna ([W] 2026-12-14 "Mude tudo")
  *  003. instructions() carrega contrato G-Eval (rationale ANTES do score)
  *  004. instructions() ainda carrega a Constituição UI v2 (4 camadas + AP1-AP8)
- *  005. declara #[Temperature] >0 (self-consistency precisa de variância · 2026-06-23)
+ *  005. NÃO declara #[Temperature] (gpt-6-luna recusa com 400 · 2026-12-15)
  *
  * @see memory/handoffs/2026-06-05-1430-parecer-pr2270-julgamento-ia-design.md
  * @see memory/decisions/0141-agents-tool-use-pattern-claude-code.md
@@ -40,11 +40,11 @@ it('R-JANA-UI-JUDGE-001 — declara provider openai (canon pós-migração)', fu
     expect($attrs[0]->getArguments()[0])->toBe('openai');
 });
 
-it('R-JANA-UI-JUDGE-002 — declara model gpt-4o-mini (modelo com acesso no projeto OpenAI)', function () {
+it('R-JANA-UI-JUDGE-002 — declara model gpt-6-luna (padrão da Jana desde 2026-12-14)', function () {
     $attrs = (new ReflectionClass(PrUiJudgeAgent::class))->getAttributes(Model::class);
 
     expect($attrs)->not->toBeEmpty();
-    expect($attrs[0]->getArguments()[0])->toBe('gpt-4o-mini');
+    expect($attrs[0]->getArguments()[0])->toBe('gpt-6-luna');
 });
 
 it('R-JANA-UI-JUDGE-003 — instructions() exige rationale ANTES do score (G-Eval)', function () {
@@ -67,12 +67,12 @@ it('R-JANA-UI-JUDGE-004 — instructions() carrega Constituição UI v2 (4 camad
         ->toContain('AP8');
 });
 
-it('R-JANA-UI-JUDGE-005 — declara #[Temperature] >0 (self-consistency exige variância)', function () {
-    // Sem temperatura as N amostras do UiJudgeConsensus seriam idênticas (greedy)
-    // e a confiança derivada da concordância seria FALSA (sempre 1.0). Esta catraca
-    // impede que um Edit futuro remova o atributo e reintroduza a "alucinação de ok".
+it('R-JANA-UI-JUDGE-005 — NÃO declara #[Temperature] (o gpt-6-luna recusa com 400)', function () {
+    // Medido em prod 2026-12-15: gpt-6-luna + temperature 0.7 -> HTTP 400
+    // unsupported_value; sem temperatura -> 200, e o mesmo prompt 3x deu 3 respostas
+    // diferentes. A variância que o UiJudgeConsensus precisa vem do próprio modelo.
+    // Com o atributo de volta, toda chamada do juiz quebra.
     $attrs = (new ReflectionClass(PrUiJudgeAgent::class))->getAttributes(Temperature::class);
 
-    expect($attrs)->not->toBeEmpty();
-    expect((float) $attrs[0]->getArguments()[0])->toBeGreaterThan(0.0);
+    expect($attrs)->toBeEmpty();
 });

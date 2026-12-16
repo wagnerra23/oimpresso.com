@@ -4,11 +4,54 @@ irmaos: Index.charter.md (lei) · Index.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-08"
-last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test"
+last_run: "2026-12-10"
+last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3); passo 4 trouxe UC-DVOC-10..16 (situação do pagamento, vale-troca, impressão, NF-e de devolução e menu); 2026-12-04 trouxe UC-DVOC-18 (aba Anteriores, só leitura); onda 2 (2026-12-04) refez UC-DVOC-10..12 e trouxe UC-DVOC-19..26 (NF-e de devolução por ocorrência). Veredito dos UCs segue o da lane Domain · Pest (MySQL); onda 3 (2026-12-08) trouxe UC-DVOC-27 e 28 (bloco Financeiro da gaveta: escolha gravada, reembolso ao cliente e "Reemitir boleto"), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVOC-29..31 (resolução por item, refação e Nota de Crédito na gaveta, documentos pendentes e cancelamento), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVOC-32 e 33 (aba Rastro), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVOC-34 (refação na OS do setor), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVOC-35 e 36 (aprovar pela gaveta e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; onda 5 · RMA (2026-12-09) trouxe UC-DVOC-37 (Fabricante (RMA) na gaveta), teste em DevolucaoRmaOnda5Test; relatório por causa (2026-12-10) trouxe UC-DVOC-38 (botão \"Por causa\" no cabeçalho), teste em DevolucaoPorCausaRelatorioTest; 2026-12-10 (PR #12201, [L+C]) revalidação G-6 só de espaçamento: cards, abas Todas/Anteriores e lista recuados 24px e linha em cima da barra das abas, nenhum UC muda"
 ---
 
 # Casos de Uso & Aceite — Index — ocorrências de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-10 (G-6, relatório por causa): o cabeçalho ganha o botão "Por causa"
+     (/vendas/devolucoes/por-causa, tela nova SellReturn/PorCausa, só leitura). Esse botão é a
+     mudança desta tela, coberta pelo UC-DVOC-38 novo. Fora dele, a tabela e a gaveta não mudam:
+     mesmas props e mesmas ações. UC-DVOC-01..37 intactos. -->
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · RMA, decisão do Luiz "rma OK"): a gaveta ganha o bloco
+     "Fabricante (RMA)" (RmaDaGaveta) na ocorrência com item "Devolver": lista o que já foi ao
+     fabricante (RMA-0001, estado, quantidade, link para o RMA) e, com a mercadoria recebida e algo
+     ainda disponível, "Enviar ao fabricante" (fornecedor da empresa + quantidade até o disponível →
+     POST /vendas/devolucoes/rma). A prop `detalhe` ganha `rma` e `acoes.rma`. O cabeçalho ganha o
+     link "RMA" (/vendas/devolucoes/rma). Cancelar a ocorrência com item num RMA não cancelado é
+     recusado (o estoque sairia duas vezes). UC-DVOC-01..36 intactos. Novo: UC-DVOC-37. -->
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 5 · decisão do Luiz "8 pode fazer"): a gaveta ganha o bloco
+     "Aprovação" no rascunho acima do limite da empresa (quem pediu e quando; "Aprovar devolução" só
+     para o administrador ou quem tem `sell_return.aprovar`; aprovada mostra até quanto) e, na
+     ocorrência aguardando o recebimento, o bloco "Inspeção no recebimento": o laudo de cada item vai
+     com "Receber mercadoria"; obrigatória sem laudo desliga o botão. Cada item mostra o laudo dado.
+     Novos: UC-DVOC-35 e 36. -->
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, comparação com o mercado, PR #12132): na gaveta, a Refação de uma
+     venda que veio de OS da Oficina ou da Assistência técnica mostra "OS de garantia na Oficina"
+     (número, situação e link para a OS) no lugar da OS de retrabalho da Produção e da venda em
+     rascunho; o subtítulo cobrável diz "na própria OS". Cancelar a ocorrência cancela essa OS se ela
+     não andou. Novo: UC-DVOC-34. UC-DVOC-07 ganha a ressalva da parcela agrupada. -->
+
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, decisão do Luiz no PR #12132): no bloco Financeiro da gaveta, a
+     escolha "abater" mostra a parcela a pagar que a devolução gerou e, depois que o Financeiro agrupa,
+     o grupo (G-0001) e o saldo; antes disso, "aguardando o agrupamento". Cancelar a ocorrência com a
+     parcela agrupada é recusado até o Financeiro desfazer o grupo. A aba Rastro explica por que não há
+     baixa nas parcelas da venda. UC-DVOC-28 muda (boleto da parcela agrupada). -->
+<!-- REVALIDAÇÃO 2026-12-09 (G-6, onda 4 · pontos do Wagner): a gaveta ganha as abas Resumo e Rastro
+     (RastroDaGaveta). O Rastro lista cada efeito (parte, motivo, causa, conta, valor, documento com
+     link: NF-e, Nota de Crédito, OS com custo, título), as baixas no Financeiro feitas por esta
+     ocorrência e o total por causa. O item mostra a parte ("parte 2 de 2") e a causa. A prop
+     `detalhe` ganha `rastro`; nenhuma rota nova. UC-DVOC-01..31 intactos. Novos: UC-DVOC-32 e 33. -->
+<!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 4): a gaveta mostra a resolução de cada item (devolver,
+refazer, abater com percentual e base), o abatimento no bloco Valor, a refação (OS de retrabalho com a
+etapa e a venda nova em rascunho), a Nota de Crédito (ou "só no financeiro") e "Gerar documentos
+pendentes" (`acoes.documentos`, POST /{ocorrencia}/documentos). "Receber mercadoria" agora também gera
+a Nota de Crédito e a OS da ocorrência. UC-DVOC-01..28 intactos (mesmo payload, campos a mais).
+Novos: UC-DVOC-29..31. -->
 
 <!-- REVALIDAÇÃO 2026-12-08 (G-6, onda 3): a gaveta ganha o bloco "Financeiro" (FinanceiroDaGaveta): o que
 a escolha da ocorrência gravou (crédito e validade, parcela a pagar, estorno, abatimento), as parcelas da
@@ -54,7 +97,7 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 - **Status: 🧪**
 
 ## UC-DVOC-07 · Cancelar exige motivo e desfaz tudo `[V0]` `[E0]` `[must]`
-- **Aceite:** Dado uma ocorrência concluída de 2 un · Quando cancela sem motivo · Então 422 · Quando cancela com motivo · Então estado cancelada e estoque, devolvido e sell_return voltam exatamente ao antes.
+- **Aceite:** Dado uma ocorrência concluída de 2 un · Quando cancela sem motivo · Então 422 · Quando cancela com motivo · Então estado cancelada e estoque, devolvido e sell_return voltam exatamente ao antes · Com a parcela a pagar da devolução já agrupada no Financeiro, recusa até o Financeiro desfazer o grupo.
 - **Teste:** `DevolucaoVendaTelasContratoTest` — `UC-DVOC-07`.
 - **Status: 🧪**
 
@@ -158,7 +201,59 @@ intactos (mesmo payload, só um campo a mais). Novos: UC-DVOC-27 e 28. -->
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-27` (com UC-FDEV-17).
 - **Status: 🧪**
 
-## UC-DVOC-28 · Parcela abatida com boleto: avisar e "Reemitir boleto" `[must]`
-- **Aceite:** Dado a parcela 2 com boleto de 15,00 · Quando a devolução abate 5,00 dela · Então a gaveta marca "boleto a reemitir" (15,00 → 10,00) · Quando clica "Reemitir boleto" · Então o boleto antigo é cancelado no banco e a marca sai; o novo só sai com conta Inter ativa · Título de outra empresa ou de outra venda: 404.
+## UC-DVOC-28 · Parcela com boleto agrupada: avisar e "Reemitir boleto" `[must]`
+- **Aceite:** Dado a parcela 2 com boleto de 15,00 · Quando a devolução escolhe "abater" · Então a parcela 2 não muda e não é marcada · Quando o Financeiro agrupa a parcela 2 com a parcela a pagar da devolução · Então a gaveta marca "boleto a reemitir" (15,00 → 0,00) · Quando clica "Reemitir boleto" · Então o boleto antigo é cancelado no banco, não há valor a cobrar em boleto e a marca sai · Com valor em aberto, o novo só sai com conta bancária ativa · Título de outra empresa ou de outra venda: 404.
 - **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoFinanceiroOnda3Test.php` — `UC-DVOC-28` (com UC-FDEV-18 e 19).
+- **Status: 🧪**
+
+## UC-DVOC-29 · Gaveta mostra a resolução, a refação e a Nota de Crédito `[must]`
+- **Aceite:** Dado uma ocorrência que devolveu 1, refez 2 (cobrável) e abateu 20% de outro · Quando abre a gaveta · Então cada item diz a resolução ("Refazer 2 un → OS de retrabalho", "Abater 20% de 300,00"), o Valor traz o abatimento, a Refação lista a OS com a etapa e a venda nova em rascunho, e a Nota de Crédito aparece com número e situação (ou "só no financeiro" na venda sem NF-e).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVOC-29`.
+- **Status: 🧪**
+
+## UC-DVOC-30 · "Gerar documentos pendentes" refaz só o que falta `[must]`
+- **Aceite:** Dado uma ocorrência efetivada cuja OS ou Nota de Crédito não saiu · Então `acoes.documentos` vem ligado · Quando clica "Gerar documentos pendentes" · Então só o que falta é criado (duas chamadas não criam duas OS nem duas vendas) · Ocorrência de outra empresa: 404.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVOC-30`.
+- **Status: 🧪**
+
+## UC-DVOC-31 · Cancelar desfaz a refação; Nota de Crédito valendo trava `[E0]` `[must]`
+- **Aceite:** Dado a refação com a OS ainda aguardando liberação e a venda nova em rascunho · Quando cancela a ocorrência · Então a OS fica cancelada e a venda rascunho é excluída · Se a OS já foi liberada ou a venda nova foi finalizada · Então o cancelamento é recusado e nada muda · Com Nota de Crédito valendo · Então recusa pedindo para cancelar a nota no Fiscal antes.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRefazerAbaterOnda4Test.php` — `UC-DVOC-31`.
+- **Status: 🧪**
+
+## UC-DVOC-32 · Aba Rastro: para onde foi cada valor `[V0]` `[must]`
+- **Aceite:** Dado uma ocorrência efetivada que devolveu 3 placas (Produção) e abateu 10% do banner (Comercial) · Quando abre a gaveta na aba Rastro · Então aparecem as linhas do razão com conta e valor (300,00 em devolução de vendas, 50,00 em abatimento concedido), a baixa no Financeiro com o título e a observação "DV-…", o total por causa (Produção 300,00 · Comercial 50,00) e "confere" (soma = total da ocorrência).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVOC-32`.
+- **Status: 🧪**
+
+## UC-DVOC-33 · Rastro de outra empresa: 404 `[T0]` `[must]`
+- **Aceite:** Dado uma ocorrência do tenant 99 · Quando o tenant 98 abre `?ver=` com o id dela · Então não recebe o detalhe nem o rastro, e o razão do 98 não ganha linha do 99.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRastroOnda4Test.php` — `UC-DVOC-33`.
+- **Status: 🧪**
+
+## UC-DVOC-34 · Refação na OS do setor: a gaveta mostra a OS de garantia `[E0]` `[must]`
+- **Aceite:** Dado uma ocorrência de venda que veio de OS da Oficina, com 1 item refeito em garantia · Quando abre a gaveta · Então a Refação mostra "OS de garantia na Oficina", o número (OS-000NN), a situação (etapa) e o link `/oficina-auto/ordens-servico/{id}`; não lista OS da Produção nem venda em rascunho, e "Gerar documentos pendentes" não pede a OS de novo · Na Assistência técnica, o mesmo com o número da OS do reparo.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-22` (a gaveta lê o mesmo `resumo` da refação). · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVOC-35 · Aprovar a devolução acima do limite pela gaveta `[E0]` `[T0]` `[must]`
+- **Aceite:** Dado um rascunho de 200,00 com o limite de 150,00 e a aprovação pedida · Quando o administrador abre a gaveta · Então vê "Passa do limite de 150,00 ... Pedida em dd/mm/aaaa" e "Aprovar devolução" · Quando aprova · Então a aprovação vale até 200,00 e quem registrou conclui · Quem não aprova não vê o botão (e o POST aprovar devolve 422) · O administrador de outra empresa recebe 404 · Aprovada, a gaveta mostra "Aprovada em ... até 200,00".
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoAlcadaInspecaoOnda5Test.php` — `UC-DVOC-35`. · tela: `tests/js/devolucao-onda5-alcada-inspecao.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVOC-36 · Receber pela gaveta com o laudo da inspeção `[E0]` `[must]`
+- **Aceite:** Dado a inspeção obrigatória e uma ocorrência aguardando o recebimento de 1 placa (estoque 20) · Quando recebe sem laudo · Então 422 e estoque 20 · Quando o laudo aponta para um item que não é desta ocorrência · Então 422 e estoque 20 · Quando recebe com "Conforme" e a observação "Lacre ok" · Então recebe (20 + 1 = 21) e a gaveta mostra "Inspeção: Conforme · Lacre ok" no item · Avariado vai para Perdas (como no UC-DVREG-25).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoAlcadaInspecaoOnda5Test.php` — `UC-DVOC-36`. · tela: `tests/js/devolucao-onda5-alcada-inspecao.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVOC-37 · Enviar ao fabricante (RMA) pela gaveta `[E0]` `[T0]` `[must]`
+- **Narrativa:** O atendente recebeu de volta 2 placas com defeito de fábrica. Na gaveta da devolução, o bloco "Fabricante (RMA)" mostra que nada foi ao fabricante; ele clica "Enviar ao fabricante", escolhe o fornecedor e abre o RMA com as 2. Depois a gaveta mostra "RMA-000N · Aberto · 2 un" e não oferece mais o botão.
+- **Aceite:** Dado a DV-x efetivada com 2 P no local L (estoque 22) e o fornecedor F da empresa · Quando abre a gaveta · Então `rma.itens[0]` tem disponível 2, `acoes.rma` ligado e F na lista de fornecedores (o fornecedor de outra empresa não aparece) · Quando abre o RMA de 2 · Então o estoque segue 22, a gaveta mostra o RMA no item (em RMA 2, disponível 0) e `acoes.rma` desligado · Na tela, a quantidade vem com o disponível e acima dele é barrada · Cancelar a DV-x com o item no RMA: 422 citando o RMA (estoque 22).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoRmaOnda5Test.php` — `UC-DVOC-37` (e UC-RMA-08 para o cancelamento). · tela: `tests/js/devolucao-onda5-rma.test.tsx` (Vitest).
+- **Status: 🧪**
+
+## UC-DVOC-38 · Abrir o relatório por causa pela lista `[should]`
+- **Narrativa:** O gerente está na lista de devoluções e quer ver o mês inteiro por causa (Produção, Arte, Comercial, Transporte, Cliente). Clica "Por causa" no cabeçalho e cai no relatório do mês atual.
+- **Aceite:** Dado a lista de devoluções · Quando olha o cabeçalho · Então o botão "Por causa" leva a `/vendas/devolucoes/por-causa` · Quando abre essa rota com a mesma permissão da lista · Então 200 com o relatório do mês (casos em `SellReturn/PorCausa/Index.casos.md`).
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoPorCausaRelatorioTest.php` — `UC-DVOC-38`. · tela: `tests/js/devolucao-por-causa.test.tsx` — `UC-DVOC-38`.
 - **Status: 🧪**

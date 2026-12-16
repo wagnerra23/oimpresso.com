@@ -13,8 +13,10 @@
 import { router } from '@inertiajs/react';
 import { btnProps } from '../_lib/botao-fiscal';
 import { Button } from '@/Components/ui/button';
+import { Checkbox } from '@/Components/ui/checkbox';
 import { Eraser, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Inline, Stack } from '@/Components/layout';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 
@@ -37,6 +39,10 @@ export default function InutilizacaoModal({
   const [numeroAte, setNumeroAte] = useState('');
   const [justificativa, setJustificativa] = useState('');
   const [busy, setBusy] = useState(false);
+  // Inutilizar não tem volta: o 1º clique mostra o resumo (quantos números, série, modelo) e só
+  // o 2º, com a caixa marcada, envia (auditoria Fiscal 2026-12-11, A3 · UC-FNFE-87).
+  const [confirmando, setConfirmando] = useState(false);
+  const [entendi, setEntendi] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -54,6 +60,8 @@ export default function InutilizacaoModal({
       setNumeroDe('');
       setNumeroAte('');
       setJustificativa('');
+      setConfirmando(false);
+      setEntendi(false);
     }
   }, [open, defaultModelo, defaultSerie]);
 
@@ -64,9 +72,11 @@ export default function InutilizacaoModal({
   const faixaValida = !Number.isNaN(nDe) && !Number.isNaN(nAte) && nDe >= 1 && nAte >= nDe;
   const justValida = justificativa.trim().length >= 15 && justificativa.length <= 255;
   const podeEnviar = faixaValida && justValida && !busy;
+  const quantos = faixaValida ? nAte - nDe + 1 : 0;
+  const rotuloModelo = modelo === '65' ? 'NFC-e' : 'NF-e';
 
   const handleEnviar = () => {
-    if (!podeEnviar) return;
+    if (!podeEnviar || !confirmando || !entendi) return;
     setBusy(true);
     router.post(
       '/fiscal/acoes/nfe/inutilizar',
@@ -119,8 +129,8 @@ export default function InutilizacaoModal({
           </button>
         </header>
         <p style={{ fontSize: 12.5, color: 'var(--fx-text-dim)', margin: '0 0 14px' }}>
-          Fecha "buracos" no sequencial fiscal (NFe rejeitada/erro_envio que pegou número mas não autorizou).
-          SEFAZ cstat=102 · CONFAZ SINIEF 07/2005 Art. 14.
+          Fecha números que ficaram sem nota (uma nota recusada ou que não chegou à SEFAZ pegou o número
+          e não foi autorizada). A SEFAZ registra que esses números não serão usados.
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 10, marginBottom: 12 }}>
@@ -178,7 +188,7 @@ export default function InutilizacaoModal({
         </div>
 
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, color: 'var(--fx-text-dim)', marginBottom: 6 }}>
-          Justificativa (15-255 chars · obrigatória SEFAZ)
+          Motivo (de 15 a 255 letras, a SEFAZ exige)
           <textarea
             value={justificativa}
             onChange={(e) => setJustificativa(e.target.value.slice(0, 255))}
@@ -203,13 +213,39 @@ export default function InutilizacaoModal({
           {!faixaValida && (numeroDe || numeroAte) && ' · ⚠️ faixa inválida (de ≤ até)'}
         </div>
 
+        {confirmando && faixaValida && (
+          <Stack gap={2} role="alert" data-contract="inutilizar-resumo" className="mb-3 rounded-md border border-warning bg-warning/10 p-3 text-[12.5px]">
+            <b>
+              Vai inutilizar {quantos === 1 ? `o número ${nDe}` : `${quantos} números, do ${nDe} ao ${nAte}`}, da série {serie} de {rotuloModelo}.
+            </b>
+            <span>Não tem volta: esses números nunca mais poderão ser usados em nota. Confira com o seu contador se a faixa está certa.</span>
+            <Inline gap={2} align="center">
+              <Checkbox
+                id="inutilizar-entendi"
+                checked={entendi}
+                onCheckedChange={(v) => setEntendi(v === true)}
+                disabled={busy}
+              />
+              <label htmlFor="inutilizar-entendi" className="text-[12.5px]">
+                Entendi que não tem volta
+              </label>
+            </Inline>
+          </Stack>
+        )}
+
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <Button {...btnProps('ghost')} onClick={onClose} disabled={busy}>
+          <Button {...btnProps('ghost')} onClick={confirmando ? () => { setConfirmando(false); setEntendi(false); } : onClose} disabled={busy}>
             Voltar
           </Button>
-          <Button {...btnProps('warn')} onClick={handleEnviar} disabled={!podeEnviar}>
-            {busy ? 'Enviando…' : `Inutilizar ${faixaValida ? `[${nDe}..${nAte}]` : 'faixa'}`}
-          </Button>
+          {confirmando ? (
+            <Button {...btnProps('warn')} onClick={handleEnviar} disabled={!podeEnviar || !entendi}>
+              {busy ? 'Enviando…' : `Inutilizar ${quantos === 1 ? '1 número' : `${quantos} números`}`}
+            </Button>
+          ) : (
+            <Button {...btnProps('warn')} onClick={() => setConfirmando(true)} disabled={!podeEnviar}>
+              Revisar e inutilizar
+            </Button>
+          )}
         </div>
       </div>
     </div>

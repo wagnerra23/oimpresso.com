@@ -88,7 +88,8 @@ function fmenuHrefs(object $test): array
     // A entrada do sidebar vem com url() (absoluta) e as abas com caminho; compara só o caminho.
     $hrefs = array_map(fn ($h) => (string) (parse_url($h, PHP_URL_PATH) ?? $h), $hrefs);
 
-    return array_values(array_filter($hrefs, fn ($h) => str_contains($h, '/financeiro/') || str_contains($h, '/settings/payment-gateways')));
+    return array_values(array_filter($hrefs, fn ($h) => str_contains($h, '/financeiro/') || str_contains($h, '/settings/payment-gateways')
+        || str_starts_with($h, '/expense')));
 }
 
 it('só com a permissão do contador, o menu mostra só o contador', function () {
@@ -127,12 +128,72 @@ it('com o caixa, a entrada aparece sem as abas que dariam 403', function () {
         ->and($hrefs)->not->toContain('/financeiro/extrato');
 });
 
+// [W] 2026-12-10: a sidebar diz o assunto. Caixa é a gaveta do PDV, sozinho; Banco junta extrato,
+// conciliação e contas; Cobrança é aba do Financeiro, junto da configuração (botão Configurar).
+it('entradas por assunto: Caixa sozinho, Banco e Financeiro com as abas deles', function () {
+    fmenuEntrar($this, ['view_cash_register', 'financeiro.dashboard.view', 'financeiro.extrato.view',
+        'financeiro.conciliacao.manage', 'financeiro.contas_bancarias.manage']);
+    $resposta = $this->get('/financeiro/configuracoes/contador');
+    $resposta->assertOk();
+
+    // Pelo atalho, não pelo rótulo: o rótulo do Financeiro vem da tradução (module_label) e muda
+    // com o idioma que outro teste deixou na sessão (ordem aleatória).
+    $porAtalho = ['G C' => 'Caixa', 'G F' => 'Financeiro', 'G B' => 'Banco'];
+    $abas = [];
+    foreach ((array) data_get($resposta->viewData('page'), 'props.shell.menu', []) as $item) {
+        $nome = ($item['label'] ?? '') === 'Cobrança' ? 'Cobrança' : ($porAtalho[$item['shortcut'] ?? ''] ?? null);
+        if ($nome !== null) {
+            $abas[$nome] = array_column((array) ($item['ghosts'] ?? []), 'key');
+        }
+    }
+
+    expect($abas)->not->toHaveKey('Cobrança')
+        ->and($abas['Caixa'] ?? null)->toBe(['caixa'])
+        ->and($abas['Banco'] ?? null)->toBe(['extrato', 'conciliacao', 'contas-bancarias'])
+        ->and($abas['Financeiro'] ?? [])->toContain('cobranca')
+        ->and($abas['Financeiro'] ?? [])->toContain('gateway')
+        ->and($abas['Financeiro'] ?? [])->not->toContain('extrato');
+});
+
 it('todo link que o menu mostra abre sem 403', function () {
     fmenuEntrar($this, ['financeiro.relatorios.view', 'financeiro.contas_pagar.view', 'view_cash_register']);
 
     foreach (array_unique(fmenuHrefs($this)) as $href) {
         expect($this->get($href)->status())->not->toBe(403, "o menu mostrou {$href}, que dá 403");
     }
+});
+
+// Despesas e Categorias de despesa só têm tela no Financeiro com a flag `useV2FinanceiroDespesas`.
+// Desligada, /expenses redireciona pra Unificada e a aba "Despesas" da barra levava a outra tela
+// (medido em prod 2026-12-10). A barra (financeiroMenu.ts `abasDaBarra`) só mostra o que vem aqui.
+it('flag de Despesas desligada: o menu não manda Despesas nem Categorias de despesa', function () {
+    config(['feature-flags.forced_on' => '']);
+    // dashboard.view = a permissão da aba Categorias (o destino do redirect de /expense-categories).
+    fmenuEntrar($this, ['all_expense.access', 'expense.add', 'financeiro.dashboard.view']);
+
+    $hrefs = fmenuHrefs($this);
+
+    expect($hrefs)->toContain('/financeiro/categorias')
+        ->and($hrefs)->not->toContain('/expenses')
+        ->and($hrefs)->not->toContain('/expense-categories');
+});
+
+it('flag de Despesas ligada: o menu manda as duas, só pra quem tem a permissão da tela', function () {
+    config(['feature-flags.forced_on' => 'useV2FinanceiroDespesas']);
+
+    fmenuEntrar($this, ['all_expense.access', 'expense.add']);
+    $hrefs = fmenuHrefs($this);
+    expect($hrefs)->toContain('/expenses')->and($hrefs)->toContain('/expense-categories');
+});
+
+it('flag de Despesas ligada, sem permissão de despesa: nenhuma das duas', function () {
+    config(['feature-flags.forced_on' => 'useV2FinanceiroDespesas']);
+
+    fmenuEntrar($this, ['financeiro.dashboard.view']);
+    $hrefs = fmenuHrefs($this);
+    expect($hrefs)->toContain('/financeiro/unificado')
+        ->and($hrefs)->not->toContain('/expenses')
+        ->and($hrefs)->not->toContain('/expense-categories');
 });
 
 it('o log do login do contador não carrega o e-mail', function () {

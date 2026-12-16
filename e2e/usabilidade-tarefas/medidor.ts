@@ -51,7 +51,11 @@ export class Medidor {
     this.id = id;
     this.titulo = titulo;
     page.on('console', (m) => {
-      if (m.type() === 'error') this.errosConsole.push(m.text().slice(0, 240));
+      if (m.type() !== 'error') return;
+      // "Failed to load resource" não diz QUAL recurso: o endereço vem em location().url.
+      // Sem ele o 404 da reimpressão (T6) ficou anônimo e só dava para deduzir a causa.
+      const onde = m.text().startsWith('Failed to load resource') ? m.location().url : '';
+      this.errosConsole.push(`${m.text().slice(0, 240)}${onde ? ` — ${onde.slice(0, 200)}` : ''}`);
     });
     page.on('pageerror', (e) => this.errosConsole.push(`pageerror: ${String(e.message).slice(0, 240)}`));
     page.on('framenavigated', (f) => {

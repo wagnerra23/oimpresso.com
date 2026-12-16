@@ -66,6 +66,7 @@ class ImportarGerente
             }
 
             $leis = $this->leis->importarDoSite($businessId)
+                + $this->leis->importarDaVivaFibro($businessId)
                 + $this->leis->importarDoGerente($businessId, array_values((array) ($export['leis'] ?? [])));
 
             return [

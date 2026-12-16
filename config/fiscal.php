@@ -72,6 +72,36 @@ return [
      */
     'devolucao_pis_cofins' => env('NFEBRASIL_DEVOLUCAO_PIS_COFINS', 'credito'),
 
+    /**
+     * Onda 4 Devolução V3.2 · "Abater" com Nota de Crédito (finNFe 5, tpNFCredito 04 · redução de
+     * valores, NT 2025.002-RTC v1.52). DESLIGADA: venda com NF-e 55 autorizada não pode abater até o
+     * contador e o [W] validarem a nota em homologação (decisão do Luiz em 2026-12-08: a nota sai
+     * sem ICMS/PIS/COFINS, com valor + IBS/CBS proporcionais; CFOP espelho da devolução [VAR]).
+     * Exige também `nfebrasil.devolucao_pela_venda` ligada para a empresa. Por empresa:
+     * `NFEBRASIL_NOTA_CREDITO_BIZ=1` liga só a empresa 1 (lista vazia = todas). Venda sem NF-e 55
+     * abate só no financeiro, com a chave ligada ou não.
+     */
+    'nota_credito' => env('NFEBRASIL_NOTA_CREDITO', false),
+    'nota_credito_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFEBRASIL_NOTA_CREDITO_BIZ', ''))
+    ))),
+
+    /**
+     * Onda 6 Devolução V3.2 · NF-e de devolução de COMPRA (saída, finNFe 4, tpNF 1) por ocorrência
+     * DC-xxxx, emitida a partir do XML da nota do fornecedor (DevolucaoCompraService). DESLIGADA:
+     * mexe em imposto declarado (REGRA MESTRE). O [W] liga depois da homologação de cada caso de
+     * compra (UC-01..12, 14 e 19) e da validação do contador ([VAR] PIS/COFINS CST 49, CSOSN 900 no
+     * Simples, ST retido por UF). Ligar para todas as empresas é a decisão 8 do roteiro. Por empresa:
+     * `NFEBRASIL_DEVOLUCAO_COMPRA_BIZ=1` liga só a empresa 1 (lista vazia = todas). Desligada, a
+     * devolução de compra segue como na onda 5 (só lançamentos) e as rotas da NF-e respondem 404.
+     */
+    'devolucao_compra' => env('NFEBRASIL_DEVOLUCAO_COMPRA', false),
+    'devolucao_compra_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFEBRASIL_DEVOLUCAO_COMPRA_BIZ', ''))
+    ))),
+
     /*
     |---------------------------------------------------------------------------
     | Matriz UFs suportadas pelo SEFAZ ConsultaCadastro (ADR 0186 §Decisão)

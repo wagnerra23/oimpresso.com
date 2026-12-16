@@ -503,7 +503,7 @@ class HandoffDraftTool extends Tool
             DB::table('mcp_handoff_drafts')->insert([
                 'filename' => $filename,
                 'cost_brl' => $costBrl,
-                'model' => 'gpt-4o-mini',
+                'model' => 'gpt-6-luna',
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

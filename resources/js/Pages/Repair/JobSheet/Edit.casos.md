@@ -6,7 +6,7 @@ tecnica: Caso de uso = narrativa do operador + critério de aceite verificável 
 por_que: comportamento é durável — "editar não move o estágio" e "o cliente só é avisado quando o status muda" valem em qualquer refactor
 owner: wagner
 autor: "[C] 2026-09-05"
-last_run: "2026-09-05"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Edição de OS
@@ -83,6 +83,26 @@ last_run: "2026-09-05"
 - **Teste:** `JobSheetEditContratoTest` — *"UC-JSE-06: o custo estimado editado em pt-BR é gravado pelo parser canônico"*.
 - **Status: 🧪** _passou no CT 100 — as 3 entradas pt-BR batem com o parser canônico_
 
+## UC-JSE-07 · As seções da OS são abas do DS e trocar de aba não envia a OS
+- **Persona:** o técnico que navega entre Cliente, Aparelho, Defeitos e Checklist (inclusive pelo Tab ou leitor de tela).
+- **Aceite:** Dado a edição aberta · Então as seções são um `tablist` ("Seções da OS") do `SubNav` do DS, com
+  `aria-selected` na ativa e o painel como `tabpanel` nomeado pela aba · Quando troco de aba · Então o painel muda
+  e **nada é enviado** (a barra fica fora do `<form>`; o Salvar do cabeçalho segue ligado ao form por `form=`).
+- **Fonte:** charter §UX (*"Tabs UX: Cliente · Aparelho · Defeitos · Checklist"*). Antes eram quatro `<button>`
+  soltos, sem papel de aba (gap Pre-Flight "tabs hand-roll").
+- **Teste:** `tests/js/repair-jobsheet-edit-abas.test.tsx` — *"UC-JSE-07 · as seções são abas do DS, fora do form, e trocar de aba não envia a OS"*.
+- **Status: 🧪** _vitest local verde em 2026-12-14_
+
+## UC-JSE-08 · A recusa do servidor diz o campo e leva até ele
+- **Persona:** quem salvou e não percebeu que o erro estava numa aba fechada.
+- **Aceite:** Dado uma recusa com erro num campo · Então aparece um resumo `role="alert"` com "rótulo: mensagem",
+  a aba do campo ganha o indicador "com erro" e clicar no item abre a aba e foca o campo; ao salvar com
+  recusa, a aba do primeiro erro abre sozinha. Sem erro, não há resumo (controle negativo).
+- **Fonte:** charter §UX Anti-patterns (*"❌ Tabs sem indicação de erro"*). Antes só 6 campos acendiam a aba e
+  o erro não tinha texto fora do campo.
+- **Teste:** `tests/js/repair-jobsheet-edit-abas.test.tsx` — *"UC-JSE-08 · recusa do servidor vira resumo com link ao campo e marca a aba com erro"* + *"UC-JSE-08 · sem erro, não há resumo de recusa (controle negativo)"*.
+- **Status: 🧪** _vitest local verde em 2026-12-14_
+
 ---
 
 ## Rastreabilidade
@@ -95,6 +115,8 @@ last_run: "2026-09-05"
 | 04 | `JobSheetEditContratoTest` | contrato destrutivo da gravação |
 | 05 | `JobSheetEditContratoTest` | permissão |
 | 06 | `JobSheetEditContratoTest` | Tier 0 — VALOR (REGRA MESTRE) |
+| 07 | `repair-jobsheet-edit-abas.test.tsx` | abas do DS / a11y |
+| 08 | `repair-jobsheet-edit-abas.test.tsx` | recuperação de erro |
 
 ## Onde estes casos são provados — e onde **não** são
 
@@ -144,3 +166,10 @@ Durante a revisão, um destes testes ficou verde por engano meu: `not->toHaveKey
 compara CHAVE + VALOR, então o texto virou o valor esperado e o assert deixou de morder. Corrigido
 para comparar a lista de chaves, e re-medido — voltou a acusar. É a família da lápide §5 2026-07-28
 (mensagem passada como needle), e fica registrado porque um falso verde é pior que um vermelho.
+
+## Revalidação — 2026-12-14 (usabilidade, só apresentação)
+
+Cabeçalho no `@/Components/PageHeader` canônico, botão "Salvando…" com spinner, seções no `SubNav` do DS, resumo da
+recusa do servidor e microcopy ("Código do cliente", "Status" sem "legacy", checklist dito como consulta).
+`put`, endpoint, campos do formulário e reenvio do checklist inteiro (UC-JSE-04) **intactos** — nenhum
+UC-JSE-01..06 mudou de comportamento; o Status deles segue o do último run no CT 100.

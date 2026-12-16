@@ -77,6 +77,7 @@
 #
 # Comentários começam com # e linhas em branco são ignoradas.
 Modules/Jana/Tests/Feature/Ai/PrUiJudgeAgentTest.php
+Modules/Jana/Tests/Feature/Ai/OpenAiDirectDriverParametrosTest.php
 Modules/Jana/Tests/Feature/Ai/UiJudgeConsensusTest.php
 Modules/Jana/Tests/Feature/Ai/UiJudgeRunMeasurementTest.php
 Modules/Jana/Tests/Feature/Mcp/Ct100CircuitBreakerTest.php
@@ -147,7 +148,70 @@ Modules/Forja/Tests/Feature/ForjaMcpServiceTest.php
 # onde a série É a história da própria métrica. Sqlite-safe: build(null) não semeia nada
 # e todo builder consultado guarda com Schema::hasTable, então degrada pra zeros.
 Modules/Forja/Tests/Feature/ForjaSaudeServiceTest.php
+# Motor de decisão (ADR 0496): regras puras, isolamento por empresa (fin_titulos/transactions
+# sintéticas, empresas 1 e 2) e arquitetura (motor × tabelas mcp_* do time). Sqlite-safe.
+Modules/Forja/Tests/Feature/Motor/MotorRegrasTest.php
+Modules/Forja/Tests/Feature/Motor/MotorIsolamentoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorArquiteturaTest.php
+# Fase 2: resumo da manhã, ciclo de eventos e as 11 fontes dos 5 objetivos (tabelas sintéticas).
+Modules/Forja/Tests/Feature/Motor/MotorResumoTest.php
+Modules/Forja/Tests/Feature/Motor/Fontes/CaixaVendasFontesTest.php
+Modules/Forja/Tests/Feature/Motor/Fontes/EmpresaInteiraFontesTest.php
+Modules/Forja/Tests/Feature/Motor/Fontes/EntregaMargemFiscalFontesTest.php
+# Fase 3: ações com envio desligado, leitor de respostas, pesos entre empresas, relatório mensal, conversa.
+Modules/Forja/Tests/Feature/Motor/MotorExecucaoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorRespostasTest.php
+Modules/Forja/Tests/Feature/Motor/MotorAcoesArquiteturaTest.php
+Modules/Forja/Tests/Feature/Motor/TelaDoCartaoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorPesosGlobaisTest.php
+Modules/Forja/Tests/Feature/Motor/MotorRelatorioTest.php
+Modules/Forja/Tests/Feature/Motor/MotorConversaTest.php
+# Fase 4: envio com aprovação pelo hash, lote, recusa com motivo, regras do dono, regra de envio (ADR 0498).
+Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php
+Modules/Forja/Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php
+Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
+# Simulação do financeiro (não dono) arrumando a conferência na empresa 98 e o motor cobrando depois.
+Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
+# Cartão do motor dentro do título a receber da Visão Unificada do financeiro.
+Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php
+# Núcleo da gráfica V3 (US-SELL-083): cartão do gerente e painel da produção na gaveta da venda.
+Modules/Forja/Tests/Feature/Motor/CartaoNaVendaTest.php
+Modules/Forja/Tests/Feature/Motor/CartaoQueDecideNoTrabalhoTest.php
+Modules/Forja/Tests/Feature/Motor/CartaoNasComprasTest.php
+tests/Feature/Sells/ProducaoDaVendaPainelTest.php
+Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
+# Onda D, parte 4 (US-FORJA-014): arte, instalação, refugo, nota recebida, ponto e férias pelo sinal do módulo dono.
+Modules/Forja/Tests/Feature/Motor/Fontes/OndaDProducaoFiscalPontoFontesTest.php
+# Fase 4: tela do celular do dono (link assinado de 12 h, sem login) e aviso diário ao dono (só log).
+Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
+# A Jana fala primeiro: push no app do dono (D17) e a rota do aparelho do app.
+Modules/Forja/Tests/Feature/Motor/MotorAvisoAppTest.php
+# App das lojas: cartões do motor e decisão pela API do app (só o dono; mesma DecisaoDoDono).
+Modules/Forja/Tests/Feature/Motor/MotorAppApiTest.php
+# US-FORJA-014: avisos do motor no WhatsApp do dono (resumo, check-in, resposta)
+Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php
+# Código curto do cartão no WhatsApp do dono: aprovar, desfazer, cobrança só pelo link, resumo, pergunta, bloqueio (UC-MOTOR-378 a 389).
+Modules/Forja/Tests/Feature/Motor/MotorCodigoDoCartaoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
+# US-FORJA-014 onda B: gerente do motor (tarefas, lembretes, rotinas e vigias), tabelas sintéticas.
+Modules/Forja/Tests/Feature/Motor/MotorGerentePedidosTest.php
+Modules/Forja/Tests/Feature/Motor/MotorGerenteTarefasTest.php
+Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
+# UC-JUNICA-49: trabalhos longos do mês para o Plano da Jana, tabela do gerente pela migration.
+Modules/Forja/Tests/Feature/Motor/TrabalhosLongosDoMesTest.php
+# US-FORJA-015 onda C: memória única do dono e motivo do não, tabelas sintéticas.
+Modules/Forja/Tests/Feature/Motor/MotorMemoriaDoDonoTest.php
+Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php
+# Onda C · o gerente escreve do jeito do dono (US-FORJA-016, UC-MOTOR-250 a 259).
+Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
+Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
+# UC-JUNICA-54: Artefatos da tela única da Jana (tabelas do motor montadas pelo gerente-do-motor).
+Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php
+Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
+# US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
+Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
 tests/Feature/Form
+tests/Feature/Shell/MolduraAoLadoTest.php
 tests/Feature/Services/FeatureFlagServiceTest.php
 tests/Feature/Services/GrowthBookCriarFeatureTest.php
 Modules/Jana/Tests/Feature/TaskRegistry/FsmTransitionGuardTest.php
@@ -229,6 +293,8 @@ Modules/Whatsapp/Tests/Feature/PropagateTraceparentTest.php
 Modules/Whatsapp/Tests/Feature/SidebarCountsTest.php
 # Menu Atendimento não aponta pra rota que devolve JSON cru (auditoria Whatsapp 2026-11-05, lote 0). Reflection + leitura do fonte, DB-less.
 Modules/Whatsapp/Tests/Feature/MenuSemRotaJsonTest.php
+# US-FORJA-014: canal real do aviso ao dono + celular do dono fora da caixa e do robô
+Modules/Whatsapp/Tests/Feature/AvisoAoDonoWhatsappTest.php
 Modules/Whatsapp/Tests/Feature/Wave23SaturationTest.php
 Modules/Whatsapp/Tests/Feature/Wave25WhatsappSaturationTest.php
 Modules/Whatsapp/Tests/Feature/Wave26WhatsappSaturationTest.php
@@ -308,6 +374,7 @@ Modules/PaymentGateway/Tests/Feature/RetryOrphanWebhookJobTest.php
 # (credencial em memória + Http::fake). Antes criava a credencial no banco do business 1 e
 # não rodava em lane nenhuma; agora defende o contrato da API Pix v2.10 (/rec, /cobr).
 Modules/PaymentGateway/Tests/Feature/BcbPixDriverTest.php
+Modules/PaymentGateway/Tests/Feature/BBApiDriverTest.php
 
 # Colisão de número de ADR (AdrNumberCollisionTest) — teste PURO de arquivo (lê
 # governance/adr-collisions-baseline.json + glob memory/decisions/, sem DB) → sqlite-safe.
@@ -329,6 +396,8 @@ Modules/Whatsapp/Tests/Feature/FeedbackPublicoSignedUrlTest.php
 # Observabilidade do chat SSE — raiz/correlação, ponto único Langfuse, retrieval
 # filho e contrato estrutural dos dois adapters. SQLite/HTTP fake, sem provider real.
 Modules/Jana/Tests/Feature/Telemetry/ChatStreamObservabilityTest.php
+# UC-JCHAT-18: pedido e decisão nunca recebem resposta guardada. Cache e IA dublês, sem banco.
+Modules/Jana/Tests/Feature/Chat/RespostaGuardadaNaoValeParaPedidoTest.php
 Modules/Jana/Tests/Feature/Memoria/Telemetry/RetrievalTelemetryDecoratorTest.php
 Modules/Jana/Tests/Feature/Telemetry/LangfuseAgentTelemetryListenerTest.php
 tests/Feature/Modules/Copiloto/AdapterResolverTest.php
@@ -696,6 +765,8 @@ tests/Feature/Site/PrivacidadeFisioContratoTest.php
 tests/Feature/Modules/OficinaAuto/PlacaStubForaDeProducaoTest.php
 tests/Feature/Modules/ModuleManagerServiceTest.php
 Modules/Producao/Tests/Feature/ProducaoModuloAtivacaoTest.php
+# Onda E (2026-12-14) · UC-PCAPA-07: o Apontamento (celular) no menu da Produção — pacote + permissão no modifyAdminMenu (sem DB).
+Modules/Producao/Tests/Feature/ProducaoMenuDoOperadorTest.php
 
 # [W] 2026-10-19: departamento do sidebar de Produção/Fisio/Arquivos (leitura de fonte, sem DB).
 tests/Feature/Sidebar/DepartamentoDoModuloSidebarTest.php
@@ -886,3 +957,51 @@ tests/Unit/Associacoes/PedidoDeCarteirinhaTest.php
 # 98×99, recusa de PII, chave desligada, agregado do relatório conferido à mão). Roda a migration
 # real sobre uma `business` mínima criada no próprio teste. Sqlite-safe.
 tests/Feature/Usabilidade/UsabilidadeUsoRealTest.php
+tests/Unit/TransactionPrazoTextoTest.php
+# US-COPI-152 — tools de negócio do MCP (dono lê o motor): isolamento por empresa + nenhuma escreve.
+# Tabelas do motor pelas migrations do motor + financeiro sintético (sqlite :memory:).
+Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
+# US-FORJA-014 onda D parte 2 — ações das revisões (recados por chave, rascunhos internos), empresas 98/99 sintéticas.
+Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
+# Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.
+Modules/Forja/Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php
+# Agendador: worker em segundo plano solta a trava do cron do hPanel (incidente 2026-12-14). Sem banco.
+tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php
+# Agendador: rotina diária que perdeu o minuto roda depois, uma vez só, e o vigia acusa a que não começou.
+tests/Feature/Console/AgendaRecuperaRotinaPerdidaTest.php
+# Jana núcleo (ADR 0501): módulos entregam as configurações; [T0] permissão do módulo e só a empresa pedida.
+Modules/Jana/Tests/Feature/ModulosConectadosTest.php
+# Jana numa tela só (RUNBOOK-tela-unica, etapa 2): chave por empresa, [T0] parte do dono só para o dono.
+Modules/Jana/Tests/Feature/TelaUnicaTest.php
+# Contador de decisões no item Jana do menu (UC-SB-23): [T0] só da empresa da sessão, só para o dono.
+Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php
+# Importadores do Delphi (Python): roda scripts/legacy-migration/tests com bancos de mentira.
+tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php
+# Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
+Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
+# Título do Financeiro ao lado da conversa da Jana (UC-JUNICA-16): [T0] empresa e permissão.
+Modules/Jana/Tests/Feature/FichaAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirCaixaAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirTituloAoLadoTest.php
+# Cliente ao lado da conversa da Jana (UC-JUNICA-17): [T0] empresa, permissão e "só os próprios".
+Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirClienteAoLadoTest.php
+# Venda e OS ao lado da conversa da Jana (UC-JUNICA-18): [T0] empresa, local, pacote, permissão e "só as próprias".
+Modules/Jana/Tests/Feature/VendaEOsAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirVendaAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirOrdemDeProducaoAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirProdutoAoLadoTest.php
+# Orçamento da gráfica ao lado da conversa da Jana (UC-JUNICA-30): [T0] empresa, permissão, pacote e cliente da mesma empresa.
+Modules/Jana/Tests/Feature/OrcamentoGraficaAoLadoTest.php
+# Registro de que a Jana fala abre ao lado (UC-JUNICA-29): só do resultado das ferramentas, [T0] conferido pela porta das fichas, atrás de chave.
+Modules/Jana/Tests/Feature/RegistrosCitadosTest.php
+# Rascunho da Jana sem salvar pergunta antes de sair da conversa (UC-JUNICA-34): [T0] só da própria pessoa e empresa.
+Modules/Jana/Tests/Feature/RascunhoAoSairTest.php
+# Fluxo de caixa previsto (UC-FLX-08): cada título no dia do vencimento, conferido por dois cálculos.
+Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
+# Produto e caixa previsto ao lado da conversa da Jana (UC-JUNICA-19 e 20): [T0] empresa, local, preço, custo e permissão.
+Modules/Jana/Tests/Feature/ProdutoECaixaAoLadoTest.php
+Modules/Jana/Tests/Feature/BuscaNasConversasTest.php
+Modules/Forja/Tests/Feature/Motor/AgendaNaTelaUnicaTest.php
+# Orçamento pela conversa (UC-JUNICA-28, etapa 7): [T0] o valor é do cálculo da CV, só grava no sim do dono e nada sai ao cliente, empresas 98/99.
+Modules/Jana/Tests/Feature/OrcamentoPelaConversaTest.php

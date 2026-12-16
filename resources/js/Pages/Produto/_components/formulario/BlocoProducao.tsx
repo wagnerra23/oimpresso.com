@@ -21,12 +21,14 @@ export function BlocoProducao({ producao }: { producao: ProducaoDoProduto }) {
 
   return (
     <SecaoCadastro titulo="Produção" nota="roteiro" data-testid="bloco-producao">
-        <p className="text-[12px] text-muted-foreground">Roteiro de produção · só leitura</p>
-        <p className="text-[13px] font-medium mt-1">
+      {/* Quadro `.pb-natureza` do protótipo (bloco Produção, sem margem embaixo). */}
+      <div className="pb-natureza" style={{ marginBottom: 0 }}>
+        <span className="pb-natureza-l">Roteiro de produção · só leitura</span>
+        <b>
           {r ? `${r.nome} · ${etapas(r.etapas)}` : 'Sem roteiro: este produto não vira OS.'}
           {r && !r.ativo && <span className="text-warning-fg font-normal"> · roteiro inativo</span>}
-        </p>
-        <p className="text-[12px] text-muted-foreground mt-1">
+        </b>
+        <p className="m-0 text-[12px] text-[var(--text-dim)]">
           {r
             ? 'A OS deste produto copia essas etapas. Para trocar, use Produção → Roteiros.'
             : 'Para gerar OS, ligue um roteiro em Produção → Roteiros.'}
@@ -39,6 +41,7 @@ export function BlocoProducao({ producao }: { producao: ProducaoDoProduto }) {
             </>
           )}
         </p>
+      </div>
     </SecaoCadastro>
   );
 }

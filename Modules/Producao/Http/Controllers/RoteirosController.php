@@ -91,6 +91,28 @@ class RoteirosController extends Controller
     }
 
     /**
+     * Roteiro padrão da empresa (US-SELL-082 · UC-PCROT-07): a OS de item cujo produto não tem
+     * roteiro ligado usa este. Um por empresa: marcar um desmarca os outros, na mesma transação.
+     * Desmarcar deixa a empresa sem padrão (item sem roteiro volta a não gerar OS, UC-PCROT-02).
+     */
+    public function padrao(Request $request, int $id): RedirectResponse
+    {
+        abort_unless($request->user()->can('producao.access'), 403);
+        $biz = $this->empresaComPacote($request);
+        $roteiro = Roteiro::query()->where('business_id', $biz)->findOrFail($id);
+        $marcar = $request->validate(['padrao' => ['required', 'boolean']])['padrao'];
+
+        DB::transaction(function () use ($biz, $roteiro, $marcar) {
+            if ($marcar) {
+                Roteiro::query()->where('business_id', $biz)->where('id', '!=', $roteiro->id)->where('padrao', true)->update(['padrao' => false]);
+            }
+            $roteiro->update(['padrao' => (bool) $marcar]);
+        });
+
+        return back()->with('status', ['success' => 1, 'msg' => $marcar ? 'Roteiro padrão da empresa marcado.' : 'A empresa ficou sem roteiro padrão.']);
+    }
+
+    /**
      * Busca de produto para o seletor "Produtos que usam este roteiro" (UC-FLX-07). Só da empresa da
      * sessão e só os ativos; responde o roteiro em que o produto já está, porque ligar aqui o tira de lá.
      */
@@ -170,7 +192,7 @@ class RoteirosController extends Controller
             ->orderBy('p.name')->get(['p.id', 'p.name', 'p.sku'])
             ->map(fn ($p) => ['id' => (int) $p->id, 'nome' => $p->name, 'sku' => $p->sku])->values()->all();
 
-        return ['id' => $r->id, 'familia' => $r->familia, 'nome' => $r->nome, 'etapas' => $etapas,
+        return ['id' => $r->id, 'familia' => $r->familia, 'nome' => $r->nome, 'padrao' => (bool) $r->padrao, 'etapas' => $etapas,
             'produto_ids' => array_column($produtos, 'id'), 'produtos' => $produtos];
     }
 }

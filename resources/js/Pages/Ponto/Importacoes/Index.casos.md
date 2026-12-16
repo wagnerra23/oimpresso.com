@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · SDD-espelho-e-jornada-v1.0.md §5.3 F7 + §6.4
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é o registro de origem das marcações vindas de REP-A — a rastreabilidade que a fiscalização pede começa aqui.
 owner: wagner
-last_run: "2026-09-29"
+last_run: "2026-12-14"
 last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-test-results.json (fonte: test-results/pest-ponto-junit.xml). Lane PHP / Pest (Ponto - MySQL) run 34215745965 em main (sha dced5fd3d8, 2026-09-08T10:32Z): 302 passed - 1 skipped - 1009 assertions, coherent=true, provou_algo=true. Li ASSERTIONS, nao a conclusion: 1009 > 0 prova que a suite rodou e nao caiu no skip-as-pass da lane (LC-13). O unico skipped da run nao e UC (o coletor trata skip como nao-pass, e os 69 vieram pass). A lane e ADVISORY: reprova e visivel, nao bloqueia merge."
 ---
 
@@ -32,6 +32,7 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
 | UC-IMPIDX-01 | O histórico traz as importações do meu empregador, recentes primeiro | must | `CU-PONTO-11` + US-PONTO-002 | `ImportacaoIndexContratoTest` | ✅ verde na lane |
 | UC-IMPIDX-02 | Importação de outro empregador não aparece no histórico | must `[T0]` | `CU-PONTO-12` + ADR 0093 | `ImportacaoIndexContratoTest` | ✅ verde na lane |
 | UC-IMPIDX-03 | A contagem exibida na lista reflete o que foi processado | must | `CU-PONTO-11` + SDD §9 D-8 | `ImportacaoIndexContratoTest` | ✅ verde na lane (predição de vermelho caducou) |
+| UC-IMPIDX-04 | Filtro por estado, busca pelo nome do arquivo e ordem no servidor, em todas as páginas | should | protótipo `ponto-telas.jsx` (Importações) + gap do scorecard (filtros) + onda F backend | `ListasFiltroServidorContratoTest` + `ponto-usabilidade-onda-f.test.tsx` | 🧪 teste cita o UC, sem veredito |
 
 **[BACKLOG]:**
 
@@ -115,3 +116,19 @@ last_run_ci: "69 de 69 UC do Ponto com veredito pass no manifesto scripts/casos-
   Só o chrome do header mudou — `label` e `onClick` idênticos; nenhum UC descreve o botão e
   nenhum `Status:` foi promovido. O bump afirma "trio reconciliado com a tela nesta data",
   não "testes rodados" (rodam no CT 100).
+
+- 2026-12-12 · revalidado na onda de usabilidade do Ponto (PR claude/ux-ponto): mudanças só de apresentação (header canon, rótulos acessíveis, confirmação no DS, feedback de erro no campo). Nenhum UC muda de aceite nem de status.
+
+---
+
+## UC-IMPIDX-04 · Filtro por estado, busca pelo nome do arquivo e ordem no servidor, em todas as páginas · `should`
+
+- **Aceite:** Dado o histórico de importações · Quando escolho um estado (`?estado=` pendente · processando · sucesso · erro — "erro" junta FALHOU e CONCLUIDA_COM_ERROS), busco pelo nome do arquivo (`?q=`) ou escolho a ordem (`?ordem=` recentes · antigas · arquivo) · Então o servidor devolve só as que casam, em todas as páginas, e a paginação leva os filtros; importação de outro empregador nunca vem; o selo de estado reconhece o que o parser grava (CONCLUIDA → Sucesso); sem resultado, "Limpar filtros"; a coluna Linhas diz "de N lidas". Sem permissão do Ponto, 403.
+- **Teste:** [`ListasFiltroServidorContratoTest.php`](../../../../../Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php) — `UC-IMPIDX-04` (98 × 99) · [`tests/js/ponto-usabilidade-onda-f.test.tsx`](../../../../../tests/js/ponto-usabilidade-onda-f.test.tsx) — `UC-IMPIDX-04` (cliente).
+- **Âncora:** protótipo `ponto-telas.jsx` (Importações) + gap do scorecard + pedido da onda F (#12356).
+- **Histórico:** até a onda F backend (2026-12-14) o filtro valia só para a página carregada — e não reconhecia CONCLUIDA (o normalizador só conhecia `concluido`).
+- **Status: 🧪 teste cita o UC, sem veredito de lane.**
+
+- 2026-12-14 · revalidado na onda F de usabilidade do Ponto (PR claude/admiring-brahmagupta-n35u12-ponto): só apresentação — filtro por estado e busca do arquivo na página, "N de M lidas", cabeçalho fixo, paginação nomeada. Nenhuma regra de marcação, banco de horas, apuração ou fechamento mudou; nenhum UC antigo muda de aceite nem de status.
+
+- 2026-12-14 · onda F backend (PR claude/onda-f-backend-ponto): busca, filtro e ordem passam ao servidor (todas as páginas, whitelist, paginação com os filtros). Só leitura: nenhuma regra de marcação, banco de horas, apuração, HE, tolerância ou fechamento mudou.

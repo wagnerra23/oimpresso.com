@@ -63,12 +63,22 @@
  * deste eixo (não dá pra medir idade do que não se data). Medição de 2026-07-26:
  * 5 parados (os scorecards, 71d) · próximo mais velho 44d → limite 60d com FP=0.
  *
+ * ── EIXO 4 (2026-12-14): AGENDADOR DE PRODUÇÃO — "a rotina começou?" ─────────
+ * O parágrafo do eixo 2 dizia que para os schedules Laravel não existe API de liveness.
+ * Era verdade até `agenda_execucoes`: o app passou a anotar cada início, e
+ * `php artisan agenda:vigia --json` diz quais rotinas de hora fixa não começaram.
+ * Origem: de 18 a 28/11/2026 não houve backup e ninguém foi avisado (`backup:run` nunca
+ * começava, e rotina que não começa não falha). Quem coleta é o `agenda-vigia.yml`, por
+ * SSH, uma vez por dia; aqui fica só o julgamento. O vermelho desse workflow aparece
+ * nos PRs pelo eixo 3, e a morte dele pelo eixo 1.
+ *
  * Advisory ao nascer (ADR 0275). Sai != 0 pra ficar VERMELHO e visível — job advisory
  * pode e deve falhar; advisory = não bloqueia merge, nunca = não pode ficar vermelho.
  *
  * Uso: node scripts/governance/cron-watchdog.mjs            (os 2 eixos; eixo 1 precisa de `gh`)
  *      node scripts/governance/cron-watchdog.mjs --entrega  (só eixo 2 — sem rede)
  *      node scripts/governance/cron-watchdog.mjs --json     (só eixo 2, JSON pro Daily Brief)
+ *      node scripts/governance/cron-watchdog.mjs --agenda <arquivo.json>  (só eixo 4 — ver abaixo)
  *      node scripts/governance/cron-watchdog.mjs --selftest (núcleo puro morde e libera)
  * Refs: ADR 0317 §2 (auto-canário) · 0256 (sentinela). Molde: memory-health.yml job cron-liveness.
  */
@@ -164,13 +174,23 @@ function lastScheduledRun(file, tentativa = 0) {
  * (`gh run list`, que vira `…/runs?per_page=1&exclude_pull_requests=true&status=completed
  * &event=schedule`). As outras mudam `per_page` e tiram `exclude_pull_requests` — chaves
  * de cache diferentes para a MESMA pergunta. Ver o bloco CONFIRMAÇÃO para a medição.
+ *
+ * EMENDA 2026-12-11 — a forma 2 NÃO passa `status=completed` na URL; o filtro de
+ * "completa" é aplicado em JS (`interpretarRespostaApi`). Medido: o índice do filtro
+ * `status=completed` da API ficou 4 dias atrás para `route-hits-export.yml` — a run
+ * agendada 47859427772 (2026-12-07, status=completed, success) NÃO aparecia em NENHUMA
+ * das 3 formas (todas com o filtro), em 3 rodadas seguidas; sem o filtro ela vinha em
+ * 1º lugar. Variar `per_page`/`exclude_pull_requests` não muda o índice consultado, e
+ * o watchdog acusou o cron "MORTO há 11d" em todo PR. A pergunta é a MESMA (última run
+ * agendada e completa); muda só qual índice do GitHub responde.
  */
 export function argsConsulta(file, tentativa = 0) {
-  const base = `api "repos/{owner}/{repo}/actions/workflows/${file}/runs?event=schedule&status=completed`;
+  const raiz = `api "repos/{owner}/{repo}/actions/workflows/${file}/runs?event=schedule`;
+  const base = `${raiz}&status=completed`;
   const formas = [
     { args: `run list --workflow ${file} --event schedule --status completed --limit 1 --json createdAt,conclusion`, formato: 'run-list' },
     { args: `${base}&per_page=3"`, formato: 'api' },
-    { args: `${base}&per_page=10&exclude_pull_requests=false"`, formato: 'api' },
+    { args: `${raiz}&per_page=10&exclude_pull_requests=false"`, formato: 'api' },
   ];
   return formas[Math.min(Math.max(tentativa, 0), formas.length - 1)];
 }
@@ -184,8 +204,11 @@ export function argsConsulta(file, tentativa = 0) {
 export function interpretarRespostaApi(r) {
   if (!r || r.ok !== true) return { ok: false };
   try {
-    const runs = JSON.parse(r.out || '{}').workflow_runs;
-    if (!Array.isArray(runs)) return { ok: false };
+    const todas = JSON.parse(r.out || '{}').workflow_runs;
+    if (!Array.isArray(todas)) return { ok: false };
+    // Só runs COMPLETAS contam: a forma 2 não filtra na URL (emenda 2026-12-11). Run
+    // sem campo `status` passa — o filtro de URL das outras formas já respondeu por ela.
+    const runs = todas.filter((x) => x && (x.status === undefined || x.status === 'completed'));
     if (!runs.length) return { ok: true, at: '' };
     const top = runs.reduce((a, b) => ((b.created_at || '') > (a.created_at || '') ? b : a));
     return { ok: true, at: top.created_at || '', conclusion: top.conclusion || '' };
@@ -762,6 +785,40 @@ if (EH_MAIN && ARGS.has('--heartbeat')) {
   process.exit(0);
 }
 
+// ── EIXO 4: o agendador de produção começou o que devia? ────────────────────
+/**
+ * Julga a saída de `php artisan agenda:vigia --json`. Texto que não é a medida esperada
+ * é NÃO MEDIDO (exit 2), nunca "nada faltou": SSH que falhou, comando ausente e zero
+ * rotinas acompanhadas chegam aqui como texto ruim.
+ */
+export function avaliarAgenda(texto) {
+  const linha = String(texto || '').split(/\r?\n/).find((l) => l.includes('"agenda-vigia/v1"'));
+  let j;
+  try { j = JSON.parse(linha); } catch { j = null; }
+  if (!j || !Array.isArray(j.nao_comecaram) || !(j.acompanhadas > 0)) {
+    return { exit: 2, linhas: ['⛔ NÃO MEDIDO: sem a saída de agenda:vigia. Nada se afirma sobre o agendador.'] };
+  }
+  if (!j.nao_comecaram.length) {
+    return { exit: 0, linhas: [`✓ agendador — ${j.acompanhadas} rotinas de hora fixa, todas começaram (medido em ${j.medido_em}).`] };
+  }
+  return {
+    exit: 1,
+    linhas: [
+      ...j.nao_comecaram.map((f) => `🔴 ${f.devido_em} ${f.comando} — ${f.motivo}`),
+      `✗ ${j.nao_comecaram.length} de ${j.acompanhadas} rotina(s) não começaram. Receita: memory/reference/deploy-recovery-patterns.md §13.`,
+    ],
+  };
+}
+
+if (EH_MAIN && ARGS.has('--agenda')) {
+  const arquivo = process.argv[process.argv.indexOf('--agenda') + 1];
+  let texto = '';
+  try { texto = readFileSync(arquivo, 'utf8'); } catch { /* vira NÃO MEDIDO */ }
+  const r = avaliarAgenda(texto);
+  for (const l of r.linhas) (r.exit ? console.error : console.log)(l);
+  process.exit(r.exit);
+}
+
 // ── selftest: o núcleo morde e libera (fixture ruim + fixture boa) ───────────
 if (EH_MAIN && ARGS.has('--selftest')) {
   const NOW = Date.parse('2026-07-26T00:00:00Z');
@@ -1113,8 +1170,15 @@ if (EH_MAIN && ARGS.has('--selftest')) {
   const formas = [0, 1, 2].map((i) => argsConsulta('x.yml', i).args);
   ok(new Set(formas).size === CONFIRMACOES,
     `as ${CONFIRMACOES} leituras perguntam por ${CONFIRMACOES} FORMAS distintas (chaves diferentes p/ a mesma pergunta)`);
-  ok(formas.every((a) => /event[= ]schedule/.test(a) && /status[= ]completed/.test(a) && a.includes('x.yml')),
-    'e todas seguem perguntando a MESMA coisa: última run AGENDADA e COMPLETA daquele workflow');
+  ok(formas.every((a) => /event[= ]schedule/.test(a) && a.includes('x.yml'))
+    && formas.slice(0, 2).every((a) => /status[= ]completed/.test(a)),
+    'e todas seguem perguntando a MESMA coisa: última run AGENDADA daquele workflow (0 e 1 filtram COMPLETA na URL)');
+  ok(!/status=completed/.test(formas[2]),
+    'emenda 12-11: a forma 2 NÃO usa o índice `status=completed` (ele serviu retrato 4d atrasado) — filtra em JS');
+  ok(interpretarRespostaApi({ ok: true, out: '{"workflow_runs":[{"created_at":"2026-12-11T10:00:00Z","status":"in_progress","conclusion":null},{"created_at":"2026-12-07T15:52:39Z","status":"completed","conclusion":"success"}]}' }).at === '2026-12-07T15:52:39Z',
+    'interpretarRespostaApi: run em andamento NÃO conta — fica com a COMPLETA mais recente (o filtro saiu da URL, não da pergunta)');
+  ok(interpretarRespostaApi({ ok: true, out: '{"workflow_runs":[{"created_at":"2026-12-11T10:00:00Z","status":"queued"}]}' }).at === '',
+    'interpretarRespostaApi: só runs não-completas → nenhuma completa (bootstrap), não "viva"');
 
   const avCorr = avaliarCrons([{ file: 'mcp-drift-sentinel.yml', cron: '*/30 * * * *' }], porForma, NOW_0930);
   ok(avCorr.dead.length === 0 && avCorr.estados[0] === 'vivo' && avCorr.reconsultas === 1,
@@ -1139,6 +1203,14 @@ if (EH_MAIN && ARGS.has('--selftest')) {
   const hbBoot =confirmarHeartbeat(() => (++nBoot === 1 ? { ok: true, at: '' } : CAN_FRESCO), 'memory-health.yml', LIM_CAN, NOW_CAN);
   ok(hbBoot.at === CAN_FRESCO.at,
     'BOOTSTRAP paga re-consulta (divergência deliberada do laço principal: no canário ele sai VERDE)');
+
+  // ── EIXO 4: agendador de produção ──────────────────────────────────────────
+  const AG = { schema: 'agenda-vigia/v1', medido_em: '2026-12-14T10:00:00-03:00', acompanhadas: 60, nao_comecaram: [] };
+  ok(avaliarAgenda(JSON.stringify(AG)).exit === 0, 'agenda: todas começaram → verde');
+  const agFalta = avaliarAgenda('aviso do php\n' + JSON.stringify({ ...AG, nao_comecaram: [{ comando: 'backup:run', devido_em: '2026-12-14 01:30', motivo: 'não começou' }] }));
+  ok(agFalta.exit === 1 && agFalta.linhas[0].includes('backup:run'), 'MORDE: backup que não começou é acusado pelo nome');
+  ok([undefined, '', 'ssh: timeout', '{"schema":"agenda-vigia/v1"', JSON.stringify({ ...AG, acompanhadas: 0 })]
+    .every((t) => avaliarAgenda(t).exit === 2), 'agenda: sem medida → NÃO MEDIDO, nunca verde');
 
   console.log(falhas ? `\n✗ selftest: ${falhas} falha(s)` : '\n✓ selftest: núcleo morde e libera certo');
   process.exit(falhas ? 1 : 0);

@@ -11,7 +11,9 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use App\Scopes\ScopeByBusiness;
 use Modules\Whatsapp\Entities\Message;
@@ -53,19 +55,30 @@ class TranscribeAudioJob implements ShouldQueue
     ) {}
 
     /**
-     * PR C1 (ADR 0476): empresa com dado de saúde (associação, clínica, Fisio, VivaFibro) não manda
-     * áudio a provedor de IA — nem despacha, nem transcreve se um job antigo chegar.
+     * Quem decide é o CANAL de atendimento da conversa (`channels.transcreve_audio`), decisão [W]
+     * 2026-12-11: "preciso por canal de atendimento. Cada cliente vai pagar pelo uso". O canal nasce
+     * desligado; quem liga aceita mandar o áudio ao provedor e pagar pelo uso.
+     *
+     * Substitui a trava por empresa de saúde (PR C1, ADR 0476), que lia o pacote inteiro e misturava
+     * módulos: a WR2 tem o Fisio só para testar e treinar e perdeu a transcrição do WhatsApp
+     * ([W]: "não misture os módulos"). Empresa de saúde segue protegida pelo padrão desligado.
      */
-    public static function permitida(int $businessId): bool
+    public static function canalTranscreve(int $businessId, int $conversationId): bool
     {
-        return ! \App\Support\Saude\AnaliseDeTerceiros::bloqueada($businessId);
+        if ($businessId <= 0 || $conversationId <= 0 || ! Schema::hasColumn('channels', 'transcreve_audio')) {
+            return false;
+        }
+
+        return (bool) DB::table('conversations')
+            ->join('channels', 'channels.id', '=', 'conversations.channel_id')
+            ->where('conversations.business_id', $businessId)
+            ->where('channels.business_id', $businessId)
+            ->where('conversations.id', $conversationId)
+            ->value('channels.transcreve_audio');
     }
 
     public function handle(AudioTranscriber $transcriber): void
     {
-        if (! self::permitida($this->businessId)) {
-            return; // job antigo na fila de empresa que passou a guardar dado de saúde
-        }
         $message = Message::withoutGlobalScope(ScopeByBusiness::class)
             ->where('business_id', $this->businessId)
             ->where('id', $this->messageId)
@@ -81,6 +94,10 @@ class TranscribeAudioJob implements ShouldQueue
 
         if ($message->type !== 'audio') {
             return;
+        }
+
+        if (! self::canalTranscreve($this->businessId, (int) $message->conversation_id)) {
+            return; // canal desligado (ou desligado depois que o job entrou na fila)
         }
 
         if (! $message->media_url) {
@@ -132,6 +149,8 @@ class TranscribeAudioJob implements ShouldQueue
             'media_transcription' => $text !== '' ? $text : '[áudio sem fala detectada]',
         ])->save();
 
+        $this->registrarUso($message);
+
         // Incrementa rate-limit counter + TTL 24h
         Cache::put(
             $cacheKey,
@@ -146,5 +165,53 @@ class TranscribeAudioJob implements ShouldQueue
             'chars' => mb_strlen($text),
             'tag' => 'whatsapp_audio',
         ]);
+    }
+
+    /**
+     * Um registro por áudio transcrito: base da cobrança por uso (empresa, canal, segundos).
+     * `insertOrIgnore` na chave (empresa, mensagem): o retry do job não cobra duas vezes.
+     */
+    private function registrarUso(Message $message): void
+    {
+        if (! Schema::hasTable('whatsapp_transcricao_usos')) {
+            return;
+        }
+        $canal = DB::table('conversations')
+            ->where('business_id', $this->businessId)
+            ->where('id', (int) $message->conversation_id)
+            ->value('channel_id');
+
+        DB::table('whatsapp_transcricao_usos')->insertOrIgnore([
+            'business_id' => $this->businessId,
+            'channel_id' => $canal !== null ? (int) $canal : null,
+            'message_id' => (int) $message->id,
+            'segundos' => $message->media_duration_s !== null ? (int) $message->media_duration_s : null,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Uso do canal no mês corrente, para a tela do canal: áudios transcritos e segundos somados
+     * (só os que têm duração conhecida). Sempre filtrado pela empresa (Tier 0).
+     *
+     * @return array{audios: int, segundos: int, sem_duracao: int}
+     */
+    public static function usoDoMes(int $businessId, int $channelId): array
+    {
+        if (! Schema::hasTable('whatsapp_transcricao_usos')) {
+            return ['audios' => 0, 'segundos' => 0, 'sem_duracao' => 0];
+        }
+        $linha = DB::table('whatsapp_transcricao_usos')
+            ->where('business_id', $businessId)
+            ->where('channel_id', $channelId)
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->selectRaw('count(*) as audios, coalesce(sum(segundos), 0) as segundos, sum(case when segundos is null then 1 else 0 end) as sem_duracao')
+            ->first();
+
+        return [
+            'audios' => (int) ($linha->audios ?? 0),
+            'segundos' => (int) ($linha->segundos ?? 0),
+            'sem_duracao' => (int) ($linha->sem_duracao ?? 0),
+        ];
     }
 }

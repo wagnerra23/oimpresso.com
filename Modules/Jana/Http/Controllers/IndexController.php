@@ -36,6 +36,11 @@ class IndexController extends Controller
         $businessId = (int) $request->session()->get('user.business_id');
         $businessName = (string) ($request->session()->get('business.name') ?? '');
 
+        // Empresa com a tela única ligada entra por ela; `?classico=1` abre este Painel.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada($businessId)) {
+            return redirect()->route('jana.unica');
+        }
+
         // Wagner 2026-05-25 HOTFIX pós-PR #1547: `metas` SEM Inertia::defer porque
         // a Page lê `metas.length` direto. coworkAggregates pode usar defer
         // (o cockpit é resiliente — sparkline opcional, idem em /sells).
@@ -66,7 +71,7 @@ class IndexController extends Controller
      * D6.a defer closure — hidrata metas ativas do business com eager loads.
      * Multi-tenant Tier 0: filtra por business_id (ou repo-wide null) — ADR 0093.
      */
-    protected function buildMetasPayload(int $businessId, ApuracaoService $apuracao): \Illuminate\Support\Collection
+    public function buildMetasPayload(int $businessId, ApuracaoService $apuracao): \Illuminate\Support\Collection
     {
         $metas = Meta::where('ativo', true)
             ->where(function ($q) use ($businessId) {

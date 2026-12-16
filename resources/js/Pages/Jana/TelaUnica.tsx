@@ -1,0 +1,542 @@
+// /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
+//
+// A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas e
+// Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
+// própria tela: estreito, o painel cobre a conversa, que continua viva por baixo.
+//
+// O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
+
+import { Head, Link, router } from '@inertiajs/react';
+import { AppWindow, FileText, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useDefaultLayout } from 'react-resizable-panels';
+import { Inline, Stack } from '@/Components/layout';
+import { Badge } from '@/Components/ui/badge';
+import { Button } from '@/Components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/Components/ui/dropdown-menu';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Components/ui/resizable';
+import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
+import AppShellV2 from '@/Layouts/AppShellV2';
+import { cn } from '@/Lib/utils';
+import { ConvSidePanel, PropostaCard, type MensagemBackend, type Sugestao } from './Chat';
+import { JanaAssistantUiChat } from './_components/AssistantUiChat';
+import type { Meta } from './_components/metaFormat';
+import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
+import type { UsoDaIa } from './_components/unica/PlanoDaJana';
+import AbasDoLado from './_components/unica/AbasDoLado';
+import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import AvisoDeTermino from './_components/unica/AvisoDeTermino';
+import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
+import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
+import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
+import PainelAoLado from './_components/unica/PainelAoLado';
+import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
+import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
+import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
+import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
+import { comandoDoCampo } from './_components/unica/comandosDoCampo';
+import { artefatosNovos, chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+
+type Props = Partial<PartesDoDono> & {
+  businessNome: string;
+  businesses: BusinessOpt[];
+  usuarioNome: string;
+  usuarioNomeCurto: string;
+  usuarioEmail: string;
+  usuarioCargo: string;
+  usuarioIniciais: string;
+  conversas: { fixadas: ConversaResumo[]; rotinas: Rotina[]; recentes: ConversaResumo[] };
+  conversa: { id: number; titulo: string; status: string };
+  mensagens: MensagemBackend[];
+  sugestoesPendentes?: Sugestao[];
+  metas?: Meta[];
+  podeGerenciarMetas: boolean;
+  podeVerCaixa?: boolean;
+  modulos?: ModuloNaJana[];
+  /** Ajustes › Plano: respostas da Jana na empresa neste mês (UC-JUNICA-49). */
+  usoDaIa?: UsoDaIa;
+  /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
+  iaFora?: IaFora | null;
+  ehDono: boolean;
+  /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`, UC-JUNICA-29). */
+  telasAoLadoNaConversa?: boolean;
+  /** Artefatos ligado para a empresa (chave `useJanaArtefatos`, UC-JUNICA-54); só conta para o dono. */
+  artefatosLigados?: boolean;
+};
+
+/** Atalho de cada botão do lado (UC-JUNICA-27); quem não tem atalho fica sem. */
+const ATALHO: Partial<Record<Lado, string>> = { tarefas: 'Alt+Shift+T', ajustes: 'Alt+Shift+A' };
+
+const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
+  { lado: 'tarefas', rotulo: 'Tarefas', Icone: ListChecks },
+  { lado: 'artefatos', rotulo: 'Artefatos', Icone: FileText },
+  { lado: 'ajustes', rotulo: 'Ajustes', Icone: Settings },
+];
+
+const DIVISA = 'oimpresso.jana.divisa';
+
+function useCabeAoLado() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cabe, setCabe] = useState(true);
+  // Mede antes da primeira pintura: no celular a barra não pode nascer larga e depois encolher.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    setCabe(el.clientWidth >= LARGURA_LADO_A_LADO);
+    const ro = new ResizeObserver(([e]) => e && setCabe(e.contentRect.width >= LARGURA_LADO_A_LADO));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, cabe };
+}
+
+export default function TelaUnica(daTela: Props) {
+  const trabalhos = useTrabalhosVivos(daTela.trabalhos);
+  const props = { ...daTela, trabalhos };
+  const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
+  const comArtefatos = ehDono && !!props.artefatosLigados;
+  const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
+  // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
+  const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
+  const minhas = abasPor[conversa.id] ?? SEM_ABAS;
+  const ficha = ativaDe(minhas);
+  // UC-JUNICA-34: rascunho da Jana sem salvar num registro aberto ao lado pergunta antes de sair da conversa.
+  useRascunhoAoSair(minhas.abas, conversa.id, Boolean(props.telasAoLadoNaConversa));
+  const mudarAbas = (f: (e: AbasDaConversa) => AbasDaConversa) =>
+    setAbasPor((m) => ({ ...m, [conversa.id]: f(m[conversa.id] ?? SEM_ABAS) }));
+  // Teclado (UC-JUNICA-24): abrir leva o foco ao painel; fechar devolve a quem abriu.
+  const [focoVez, setFocoVez] = useState(0);
+  // "Peça uma tarefa" (UC-JUNICA-44): tarefa nasce pela conversa; o painel só entrega o texto a ela.
+  const [pedidoDeFora, setPedidoDeFora] = useState<{ vez: number; texto: string } | null>(null);
+  const pedirNaConversa = (texto: string) => setPedidoDeFora((p) => ({ vez: (p?.vez ?? 0) + 1, texto }));
+  const voltaFoco = useRef<HTMLElement | null>(null);
+  const [historico, setHistorico] = useState(false);
+  // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
+  const [desfazerPor, setDesfazerPor] = useState<Record<number, OfertaDeDesfazer | null>>({});
+  const [releitura, setReleitura] = useState(0);
+  const desfazerAqui = desfazerPor[conversa.id] ?? null;
+  const { ref, cabe } = useCabeAoLado();
+  // Com e sem painel são dois arranjos: cada um guarda a sua medida.
+  const divisa = useDefaultLayout({
+    id: DIVISA,
+    panelIds: cabe && (lado || ficha) ? ['conversa', 'lado'] : ['conversa'],
+    storage: GUARDA,
+  });
+  const esperando = totalParaDecidir(props);
+  const estado = estadoDaJana(props);
+
+  const lembrarDeOnde = () => {
+    if (!lado && !ficha && document.activeElement instanceof HTMLElement) voltaFoco.current = document.activeElement;
+  };
+  const abrir = (novo: Lado | null) => {
+    if (novo) lembrarDeOnde();
+    mudarAbas(esconder);
+    setLado(novo);
+    guardarLado(novo);
+    if (novo) setFocoVez((v) => v + 1);
+  };
+  const setFicha = (r: RegistroAberto) => {
+    lembrarDeOnde();
+    mudarAbas((e) => abrirAba(e, r));
+    setFocoVez((v) => v + 1);
+  };
+  const aberto = Boolean(lado || ficha);
+  const estavaAberto = useRef(aberto);
+  useEffect(() => {
+    if (estavaAberto.current && !aberto) {
+      const alvo = voltaFoco.current?.isConnected ? voltaFoco.current : document.querySelector<HTMLElement>('[aria-controls="jana-lado"]');
+      alvo?.focus({ preventScroll: true });
+      voltaFoco.current = null;
+    }
+    estavaAberto.current = aberto;
+  }, [aberto]);
+
+  // Histórico de conversas pelo teclado: abrir leva o foco à busca, Esc fecha e devolve o foco a
+  // quem abriu (o botão Conversas ou o menu, no celular).
+  const historicoRef = useRef<HTMLDivElement>(null);
+  const voltaHistorico = useRef<HTMLElement | null>(null);
+  const abrirHistorico = (abre: boolean) => {
+    if (abre && document.activeElement instanceof HTMLElement) voltaHistorico.current = document.activeElement;
+    setHistorico(abre);
+  };
+  useEffect(() => {
+    if (!historico) {
+      const alvo = voltaHistorico.current;
+      voltaHistorico.current = null;
+      if (alvo?.isConnected) alvo.focus({ preventScroll: true });
+      return;
+    }
+    const el = historicoRef.current;
+    if (!el) return;
+    const quadro = requestAnimationFrame(() =>
+      (el.querySelector<HTMLElement>('input') ?? el.querySelector<HTMLElement>('[href], button:not([disabled])'))?.focus({ preventScroll: true }),
+    );
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      e.stopPropagation();
+      setHistorico(false);
+    };
+    el.addEventListener('keydown', tecla);
+    return () => {
+      cancelAnimationFrame(quadro);
+      el.removeEventListener('keydown', tecla);
+    };
+  }, [historico]);
+
+  // Atalhos (UC-JUNICA-27): Alt+Shift+T abre Tarefas, Alt+Shift+A abre Ajustes, Alt+Shift+C abre
+  // as conversas. Com modificador, para não roubar letra de quem digita (WCAG 2.1.4).
+  const atalhos = useRef<(codigo: string) => boolean>(() => false);
+  atalhos.current = (codigo) => {
+    if (codigo === 'KeyC') {
+      abrirHistorico(!historico);
+      return true;
+    }
+    const alvo: Lado | null = codigo === 'KeyT' ? 'tarefas' : codigo === 'KeyA' ? 'ajustes' : null;
+    if (!alvo || (alvo === 'tarefas' && !ehDono)) return false;
+    abrir(lado === alvo && !ficha ? null : alvo);
+    return true;
+  };
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
+      if (atalhos.current(e.code)) e.preventDefault();
+    };
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
+  }, []);
+  const escolherConversa = (id: string) =>
+    router.get('/ia/unica', { conversa: id }, {
+      preserveScroll: true,
+      preserveState: true,
+      only: ['conversa', 'mensagens', 'sugestoesPendentes'],
+    });
+
+  const painel = ficha ? (
+    <FichaAoLado
+      registro={ficha}
+      focoVez={focoVez}
+      comTela={props.telasAoLadoNaConversa}
+      conversaId={conversa.id}
+      onDesfazivel={(o) => setDesfazerPor((m) => ({ ...m, [conversa.id]: o }))}
+      releitura={releitura}
+      onVoltar={lado ? () => mudarAbas(esconder) : undefined}
+      onFechar={() => abrir(null)}
+      semCabecalho={cabe}
+      porCima={!cabe}
+      abas={
+        !cabe && minhas.abas.length > 1 ? (
+          <AbasDoLado
+            abas={minhas.abas}
+            ativa={minhas.ativa}
+            estreito
+            onEscolher={(k) => {
+              mudarAbas((e) => ({ ...e, ativa: k }));
+              setFocoVez((v) => v + 1);
+            }}
+            onFechar={(k) => {
+              mudarAbas((e) => fecharAba(e, k));
+              setFocoVez((v) => v + 1);
+            }}
+          />
+        ) : undefined
+      }
+    />
+  ) : lado && (
+    <PainelAoLado
+      lado={lado}
+      ehDono={ehDono}
+      dono={props}
+      metas={props.metas}
+      podeGerenciarMetas={props.podeGerenciarMetas}
+      podeVerCaixa={props.podeVerCaixa}
+      modulos={props.modulos}
+      usoDaIa={props.usoDaIa}
+      onAbrir={abrir}
+      onAbrirFicha={setFicha}
+      onFechar={() => abrir(null)}
+      onPedirTarefa={props.iaFora ? undefined : pedirNaConversa}
+      focoVez={focoVez}
+      porCima={!cabe}
+    />
+  );
+  // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).
+  const botoes = BOTOES.filter((b) => (b.lado === 'artefatos' ? comArtefatos : ehDono || b.lado !== 'tarefas'));
+  const novos = artefatosNovos(props);
+  const contagem = (l: Lado) => (l === 'tarefas' ? esperando : l === 'artefatos' ? novos : 0);
+  const nome = (l: Lado, rotulo: string) => {
+    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} para decidir`;
+    if (l === 'artefatos' && novos > 0) return `${rotulo}, ${novos === 1 ? '1 novo' : `${novos} novos`}`;
+    return rotulo;
+  };
+
+  return (
+    <AppShellV2
+      title="Jana"
+      business={{ nome: props.businessNome, opcoes: props.businesses }}
+      user={{
+        nome: props.usuarioNome,
+        nomeCurto: props.usuarioNomeCurto,
+        email: props.usuarioEmail,
+        cargo: props.usuarioCargo,
+        iniciais: props.usuarioIniciais,
+      }}
+      conversas={conversas}
+      activeConvId={String(conversa.id)}
+      onSelectConv={escolherConversa}
+    >
+      <Head title="Jana" />
+      <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
+        {/* Medidas do protótipo (barra de 46 px, ícones de 18 px, nome da conversa na própria barra). */}
+        <Inline asChild gap={2} className={cn('shrink-0 border-b border-border', cabe ? 'min-h-11.5 gap-2.5 py-1 pl-4 pr-2.5' : 'min-h-14 py-0.5 pl-3 pr-1.5')}>
+          <header data-contract="unica-topo">
+            {cabe && (
+              <Inline gap={0} className="-ml-2 gap-0.5">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={cn('text-muted-foreground', historico && 'bg-primary/10 text-primary')}
+                  aria-label="Conversas"
+                  aria-keyshortcuts="Alt+Shift+C"
+                  title="Conversas (Alt+Shift+C)"
+                  aria-expanded={historico}
+                  onClick={() => abrirHistorico(!historico)}
+                >
+                  <History className="size-4.5" aria-hidden />
+                </Button>
+                <Button variant="ghost" size="icon" className="text-muted-foreground" asChild>
+                  <Link href="/ia/conversas/nova?volta=unica" aria-label="Nova conversa" title="Nova conversa">
+                    <SquarePen className="size-4.5" aria-hidden />
+                  </Link>
+                </Button>
+              </Inline>
+            )}
+            <Inline asChild gap={0} justify="center" aria-hidden className="size-6.5 shrink-0 rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+              <span>J</span>
+            </Inline>
+            <h1 className="text-[length:var(--fs-5)] font-semibold">Jana</h1>
+            {cabe && (
+              <span className="min-w-0 max-w-[34ch] truncate font-medium text-muted-foreground before:mr-2 before:opacity-60 before:content-['/']">
+                {conversa.titulo}
+                {conversa.status === 'arquivada' && <span className="ml-2 text-[length:var(--fs-3)]">(arquivada)</span>}
+              </span>
+            )}
+            {/* Estreito, só a pausa: a frase inteira empurrava Ajustes para fora da tela. */}
+            {estado && (cabe || !estado.ligado) && (
+              <Inline asChild gap={0} data-contract="unica-estado" className="shrink-0 gap-1.75 whitespace-nowrap text-[length:var(--fs-3)] text-muted-foreground">
+                <span>
+                  <span aria-hidden className={cn('size-1.75 rounded-full', estado.ligado ? 'bg-success' : 'bg-muted-foreground')} />
+                  {estado.texto}
+                </span>
+              </Inline>
+            )}
+            {cabe ? (
+              <Inline gap={1} className="ml-auto shrink-0" role="group" aria-label="Abrir ao lado">
+                {botoes.map(({ lado: l, rotulo, Icone }) => {
+                  const ativo = !ficha && (lado === l || (l === 'ajustes' && lado === 'metas'));
+                  // Com abas abertas, só o ícone; sem abas, o nome também ([W] 2026-12-15: "se tiver espaço deixe os nomes").
+                  const soIcone = minhas.abas.length > 0;
+                  return (
+                    <Button
+                      key={l}
+                      variant="ghost"
+                      size={soIcone ? 'icon' : 'sm'}
+                      className={cn(
+                        'relative rounded-lg font-medium text-muted-foreground',
+                        !soIcone && 'h-9 gap-1.75 px-3',
+                        ativo && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+                      )}
+                      aria-expanded={ativo}
+                      aria-controls="jana-lado"
+                      aria-label={nome(l, rotulo)}
+                      aria-keyshortcuts={ATALHO[l]}
+                      title={ATALHO[l] ? `${rotulo} (${ATALHO[l]})` : rotulo}
+                      onClick={() => abrir(ativo ? null : l)}
+                    >
+                      <Icone className="size-4.5" aria-hidden />
+                      {!soIcone && <span>{rotulo}</span>}
+                      {contagem(l) > 0 && (
+                        <Badge
+                          aria-hidden
+                          className={cn(
+                            'rounded-full text-[length:var(--fs-3)]',
+                            soIcone ? 'absolute -right-1 top-0 h-4 min-w-4 px-1 leading-none' : 'h-4.75 min-w-4.75 px-1.25',
+                          )}
+                        >
+                          {contagem(l)}
+                        </Badge>
+                      )}
+                    </Button>
+                  );
+                })}
+              </Inline>
+            ) : (
+              <Inline gap={0} className="ml-auto shrink-0">
+                {/* Celular (UC-JUNICA-40): a tela escondida para voltar à conversa continua aberta; este botão volta a ela. */}
+                {!aberto && minhas.abas.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11 min-w-11 gap-1.5 text-muted-foreground"
+                    aria-label={`Voltar à tela. Abertas: ${minhas.abas.length}`}
+                    aria-controls="jana-lado"
+                    data-contract="voltar-a-tela"
+                    onClick={() => {
+                      lembrarDeOnde();
+                      mudarAbas(reabrir);
+                      setFocoVez((v) => v + 1);
+                    }}
+                  >
+                    <AppWindow className="size-4.5" aria-hidden />
+                    <span>Tela</span>
+                  </Button>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="min-h-11 min-w-11" aria-label={ehDono ? nome('tarefas', 'Abrir') : 'Abrir'}>
+                      <Menu className="h-5 w-5" aria-hidden />
+                      {ehDono && esperando > 0 && <Badge variant="warning">{esperando}</Badge>}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {botoes.map(({ lado: l, rotulo, Icone }) => (
+                      <DropdownMenuItem key={l} className="min-h-11" onSelect={() => abrir(l)}>
+                        <Icone className="h-4 w-4" aria-hidden /> {rotulo}
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuItem className="min-h-11" onSelect={() => abrirHistorico(true)}>
+                      <History className="h-4 w-4" aria-hidden /> Conversas
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </Inline>
+            )}
+            {/* As abas dos registros no fim da barra ([W] 2026-12-15: "venda, produção ou compra vão
+                precisar de cada milímetro"): o painel do registro fica sem linha de título. */}
+            {cabe && minhas.abas.length > 0 && (
+              <AbasDoLado
+                abas={minhas.abas}
+                ativa={minhas.ativa}
+                estreito={false}
+                onEsc={() => abrir(null)}
+                onEscolher={(k) => {
+                  if (k === minhas.ativa) {
+                    mudarAbas(esconder);
+                    return;
+                  }
+                  lembrarDeOnde();
+                  mudarAbas((e) => ({ ...e, ativa: k }));
+                  setFocoVez((v) => v + 1);
+                }}
+                onFechar={(k) => {
+                  mudarAbas((e) => fecharAba(e, k));
+                  setFocoVez((v) => v + 1);
+                }}
+              />
+            )}
+          </header>
+        </Inline>
+        {props.iaFora && (
+          <div className="shrink-0 px-3 pt-2">
+            <FaixaIaFora iaFora={props.iaFora} />
+          </div>
+        )}
+
+        <div className="relative min-h-0 flex-1">
+          <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>
+            <ResizablePanel id="conversa" minSize="35%">
+              {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
+                  cima nos dois tamanhos) e, no estreito, também o painel. */}
+              <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
+                <JanaAssistantUiChat
+                  conversaId={conversa.id}
+                  semResposta={Boolean(props.iaFora)}
+                  pedidoDeFora={pedidoDeFora}
+                  mensagensIniciais={mensagens}
+                  compacto
+                  comandos={
+                    ehDono && chegou(props)
+                      ? (texto) => {
+                          const c = comandoDoCampo(texto, props.emPausa);
+                          if (!c) return null;
+                          // A mesma rota do botão Pausar de Ajustes (UC-JUNICA-50).
+                          if (c.pausar !== undefined) router.post('/forja/motor/pausa', { pausado: c.pausar }, { preserveScroll: true });
+                          return c.resposta;
+                        }
+                      : undefined
+                  }
+                  registrosDaResposta={
+                    props.telasAoLadoNaConversa
+                      ? (ligadas) => (
+                          <Stack gap={1} className="px-4 pb-3" data-contract="unica-registros-da-resposta">
+                            <p className="text-xs text-muted-foreground">Abrir ao lado</p>
+                            <TelasLigadas ligadas={ligadas} onAbrir={setFicha} />
+                          </Stack>
+                        )
+                      : undefined
+                  }
+                  abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
+                  fimDaConversa={(enviadas, pedidos) => (
+                    <>
+                      {ehDono && chegou(props) && (
+                        <>
+                          <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} />
+                          <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
+                        </>
+                      )}
+                      <DesfazerNaConversa
+                        conversaId={conversa.id}
+                        oferta={desfazerAqui}
+                        onDesfeito={() => {
+                          setReleitura((v) => v + 1);
+                          router.reload({ only: ['mensagens'] });
+                        }}
+                      />
+                    </>
+                  )}
+                  belowThread={
+                    sugestoesPendentes.length > 0 ? (
+                      <Stack gap={2} className="max-h-64 overflow-y-auto px-4 pb-3">
+                        {sugestoesPendentes.map((s) => (
+                          <PropostaCard key={s.id} sugestao={s} />
+                        ))}
+                      </Stack>
+                    ) : null
+                  }
+                />
+              </Stack>
+            </ResizablePanel>
+            {cabe && painel && (
+              <>
+                <ResizableHandle withHandle aria-label="Ajustar a divisa entre a conversa e o painel" />
+                <ResizablePanel id="lado" defaultSize="45%" minSize="28%">
+                  {painel}
+                </ResizablePanel>
+              </>
+            )}
+          </ResizablePanelGroup>
+          {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
+          {historico && (
+            <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">
+              <ConvSidePanel
+                fixadas={conversas.fixadas}
+                recentes={conversas.recentes}
+                activeConvId={String(conversa.id)}
+                onSelectConv={escolherConversa}
+                aberto
+                estreito
+                onToggle={() => abrirHistorico(false)}
+                hrefNova="/ia/conversas/nova?volta=unica"
+                urlBusca="/ia/unica/conversas/busca"
+              />
+            </Inline>
+          )}
+        </div>
+      </Stack>
+    </AppShellV2>
+  );
+}

@@ -8,6 +8,7 @@ use App\Util\OtelHelper;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\ContaBancaria;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
@@ -108,6 +109,18 @@ class FluxoCaixaService
             ->where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioHistorico->toDateString(), $hoje->subDay()->toDateString()])
             ->whereNull('estorno_de_id') // ignora estornos
+            // 2026-12-09: e a baixa que foi estornada, e a compensação (sem dinheiro) — mesma regra
+            // do FluxoRealizadoService.
+            ->whereNotExists(function ($q) use ($businessId) {
+                $q->select(DB::raw(1))
+                  ->from('fin_titulo_baixas as e')
+                  ->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id')
+                  ->where('e.business_id', $businessId);
+            })
+            ->where(function ($q) {
+                $q->whereNull('meio_pagamento')
+                  ->orWhere('meio_pagamento', '!=', FluxoRealizadoService::MEIO_SEM_CAIXA);
+            })
             ->with(['titulo:id,tipo,cliente_descricao,categoria_id', 'titulo.categoria:id,nome'])
             ->orderBy('data_baixa')
             ->get();
@@ -125,6 +138,10 @@ class FluxoCaixaService
 
         $saldoAcumulado = $saldoNoInicio;
 
+        // As datas vêm como Carbon: comparar com texto pelo `where()` da coleção nunca casa ("… 00:00:00").
+        $baixasPorDia = $baixasHistoricas->groupBy(fn (TituloBaixa $b) => $b->data_baixa->toDateString());
+        $titulosPorDia = $titulosFuturos->groupBy(fn (Titulo $t) => $t->vencimento->toDateString());
+
         for ($d = $inicioHistorico; $d->lte($fimProjecao); $d = $d->addDay()) {
             $isToday = $d->isSameDay($hoje);
             $isPast = $d->lt($hoje);
@@ -136,7 +153,7 @@ class FluxoCaixaService
 
             if ($isPast) {
                 // Histórico: baixas realizadas
-                foreach ($baixasHistoricas->where('data_baixa', $d->toDateString()) as $b) {
+                foreach ($baixasPorDia->get($dataIso, []) as $b) {
                     /** @var TituloBaixa $b */
                     $titulo = $b->titulo;
                     if (! $titulo) {
@@ -160,7 +177,7 @@ class FluxoCaixaService
                 }
             } else {
                 // Futuro: títulos com vencimento neste dia
-                foreach ($titulosFuturos->where('vencimento', $d->toDateString()) as $t) {
+                foreach ($titulosPorDia->get($dataIso, []) as $t) {
                     /** @var Titulo $t */
                     $valor = (float) $t->valor_aberto;
                     $kind = $t->tipo === 'receber' ? 'receivable' : 'payable';

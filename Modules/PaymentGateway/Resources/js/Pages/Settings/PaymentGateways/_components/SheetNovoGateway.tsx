@@ -1,11 +1,12 @@
 // SheetNovoGateway.tsx — wizard 3 steps (Driver → Credenciais → Vínculo)
 // Onda 5 (2026-05-19): wiring backend POST /settings/payment-gateways
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useFocoNoDialogo } from '../_lib/useFocoNoDialogo';
 import { router } from '@inertiajs/react';
 import {
   X, ChevronRight, ChevronLeft, Plus, Check, Shield, ExternalLink,
 } from 'lucide-react';
-import { Btn } from '@/Pages/Financeiro/Cobranca/_components/atoms';
+import { Btn } from './atoms-settings';
 import { DriverChip, FileField, Field } from './atoms-settings';
 import { DRIVERS, TIPOS, cn, type GatewayKey } from '../_lib/gateway-shared';
 import type { Account } from '../_lib/gateway-shared';
@@ -23,14 +24,61 @@ interface NfeCertificadoAtivo {
 interface Props {
   accounts: Account[];
   nfeCertificadoAtivo?: NfeCertificadoAtivo | null;
+  /** Driver escolhido no card "Configurar" — abre direto no passo 2. */
+  initialDriver?: GatewayKey | null;
   onClose: () => void;
 }
 
 const STEPS = ['Driver', 'Credenciais', 'Vínculo'];
 
-export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClose }: Props) {
-  const [step, setStep] = useState(1);
-  const [driver, setDriver] = useState<GatewayKey | null>(null);
+type Requisito = { campo: string; rotulo: string; tamanho?: number };
+
+/**
+ * O que cada banco precisa para a credencial funcionar. Sem isso o assistente
+ * deixava criar o gateway vazio, e o erro só aparecia no primeiro boleto.
+ * 'cert'/'key' são os arquivos; o resto são chaves de config_json.
+ */
+const REQUISITOS: Partial<Record<GatewayKey, Requisito[]>> = {
+  inter: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'client_secret', rotulo: 'Client Secret' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  asaas: [{ campo: 'api_key', rotulo: 'API Key' }],
+  c6: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'client_secret', rotulo: 'Client Secret' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  cora: [{ campo: 'client_id', rotulo: 'Client ID' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  sicredi_api: [
+    { campo: 'x_api_key', rotulo: 'X-API-Key' },
+    { campo: 'codigo_acesso', rotulo: 'código de acesso' },
+    { campo: 'cooperativa', rotulo: 'cooperativa (4 dígitos)', tamanho: 4 },
+    { campo: 'posto', rotulo: 'posto (2 dígitos)', tamanho: 2 },
+    { campo: 'codigo_beneficiario', rotulo: 'código do beneficiário (5 dígitos)', tamanho: 5 },
+  ],
+  bcb_pix: [{ campo: 'cnpj_recebedor', rotulo: 'CNPJ recebedor' }, { campo: 'cert', rotulo: 'certificado' }, { campo: 'key', rotulo: 'chave' }],
+  sicoob_api: [{ campo: 'client_id', rotulo: 'Client ID' }],
+  pagarme: [{ campo: 'secret_key', rotulo: 'Secret Key' }],
+};
+
+/** Bancos cujo aviso de pagamento é cadastrado pelo oimpresso, não colado no painel do banco. */
+const AVISO_PELO_OIMPRESSO: GatewayKey[] = ['c6', 'cora', 'sicredi_api'];
+
+function faltando(
+  driver: GatewayKey | null,
+  config: Record<string, string>,
+  arquivos: { cert: boolean; key: boolean },
+): string[] {
+  if (!driver) return [];
+  return (REQUISITOS[driver] ?? [])
+    .filter(r => {
+      if (r.campo === 'cert') return !arquivos.cert;
+      if (r.campo === 'key') return !arquivos.key;
+      const v = (config[r.campo] ?? '').trim();
+      return r.tamanho ? v.length !== r.tamanho : v === '';
+    })
+    .map(r => r.rotulo);
+}
+
+export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, initialDriver = null, onClose }: Props) {
+  const dialogoRef = useRef<HTMLDivElement>(null);
+  useFocoNoDialogo(dialogoRef);
+  const [step, setStep] = useState(initialDriver ? 2 : 1);
+  const [driver, setDriver] = useState<GatewayKey | null>(initialDriver);
 
   // Onda 5: state controlado dos campos
   const [apelido, setApelido] = useState('');
@@ -56,7 +104,8 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
   }, [onClose]);
 
   const d = driver ? DRIVERS[driver] : null;
-  const canNext = step === 1 ? !!driver : true;
+  const pendentes = step === 2 ? faltando(driver, config, { cert: certFile !== null, key: keyFile !== null }) : [];
+  const canNext = step === 1 ? !!driver : pendentes.length === 0;
   const isLast = step === STEPS.length;
 
   function setConfigField(key: string, value: string): void {
@@ -102,7 +151,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
   return (
     <div className="fixed inset-0 z-30 flex justify-end">
       <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-stone-900/30" />
-      <div role="dialog" aria-modal="true" aria-label="Novo gateway" className="relative w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col">
+      <div ref={dialogoRef} role="dialog" aria-modal="true" aria-label="Novo gateway" className="relative w-[640px] bg-white h-full shadow-xl border-l border-stone-200 flex flex-col">
 
         <div className="px-5 py-3 border-b border-stone-200 flex items-center gap-3">
           <div className="flex-1">
@@ -136,7 +185,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
           ))}
         </div>
 
-        <div className="flex-1 overflow-auto p-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-5">
           {step === 1 && (
             <div className="space-y-3">
               <div className="text-[11px] text-stone-500">Escolha o driver. Cada um suporta tipos diferentes de cobrança.</div>
@@ -144,16 +193,15 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                 {Object.values(DRIVERS).map(opt => (
                   <button key={opt.key} onClick={() => setDriver(opt.key)} className={cn(
                     'w-full text-left rounded-md border p-3 transition flex items-start gap-3',
-                    driver === opt.key ? 'border-stone-900 ring-2 ring-stone-900/10 bg-stone-50' : 'border-stone-200 hover:border-stone-400 hover:bg-stone-50',
+                    driver === opt.key ? 'border-[var(--text)] ring-2 ring-[var(--text)]/10 bg-stone-50' : 'border-stone-200 hover:border-[var(--text-mute)] hover:bg-stone-50',
                     opt.deprecated && 'opacity-70',
                   )}>
                     <span className={cn('w-9 h-9 rounded-md grid place-items-center text-white text-[13px] font-bold shrink-0', opt.dot)}>{opt.sigla}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <div className="text-[13px] font-semibold">{opt.nome}</div>
-                        {opt.deprecated && <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">deprecated</span>}
-                        {opt.key === 'bcb_pix' && <span className="text-[9px] uppercase tracking-widest font-bold text-violet-700">novo</span>}
-                        {opt.key === 'pagarme' && <span className="text-[9px] uppercase tracking-widest font-bold text-violet-700">Onda 4e</span>}
+                        {opt.deprecated && <span className="text-[9px] uppercase tracking-widest font-bold px-1.5 py-0.5 rounded bg-[var(--warn-soft)] text-[var(--warn)]">deprecated</span>}
+                        {opt.key === 'bcb_pix' && <span className="text-[9px] uppercase tracking-widest font-bold text-[var(--accent)]">novo</span>}
                       </div>
 
                       <div className="flex flex-wrap gap-1 mt-1.5">
@@ -168,16 +216,16 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                       {opt.pricing && !opt.deprecated && (
                         <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[10.5px]">
                           {opt.pricing.boleto && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">Boleto:</span><span className="text-stone-700 truncate" title={opt.pricing.boleto}>{opt.pricing.boleto}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">Boleto:</span><span className="text-stone-700 truncate" title={opt.pricing.boleto}>{opt.pricing.boleto}</span></div>
                           )}
                           {opt.pricing.pix && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">PIX:</span><span className="text-stone-700 truncate" title={opt.pricing.pix}>{opt.pricing.pix}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">PIX:</span><span className="text-stone-700 truncate" title={opt.pricing.pix}>{opt.pricing.pix}</span></div>
                           )}
                           {opt.pricing.card && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">Cartão:</span><span className="text-stone-700 truncate" title={opt.pricing.card}>{opt.pricing.card}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">Cartão:</span><span className="text-stone-700 truncate" title={opt.pricing.card}>{opt.pricing.card}</span></div>
                           )}
                           {opt.pricing.settlement && (
-                            <div className="flex gap-1"><span className="text-stone-400 shrink-0">Liquidação:</span><span className="text-stone-700 truncate" title={opt.pricing.settlement}>{opt.pricing.settlement}</span></div>
+                            <div className="flex gap-1 min-w-0"><span className="text-stone-400 shrink-0">Liquidação:</span><span className="text-stone-700 truncate" title={opt.pricing.settlement}>{opt.pricing.settlement}</span></div>
                           )}
                         </div>
                       )}
@@ -204,7 +252,7 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                   href="/financeiro/contas-bancarias"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full text-left rounded-md border border-dashed border-stone-300 p-3 transition flex items-start gap-3 hover:border-stone-500 hover:bg-stone-50"
+                  className="w-full text-left rounded-md border border-dashed border-stone-300 p-3 transition flex items-start gap-3 hover:border-[var(--text-mute)] hover:bg-stone-50"
                 >
                   <span className="w-9 h-9 rounded-md grid place-items-center text-stone-700 text-[12px] font-bold shrink-0 bg-stone-100 border border-stone-300">BC</span>
                   <div className="flex-1 min-w-0">
@@ -254,12 +302,12 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                   href={d.credentialSource.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start gap-2 bg-sky-50 border border-sky-200 rounded p-2.5 text-[11px] text-sky-900 hover:bg-sky-100 hover:border-sky-300 transition mb-3"
+                  className="flex items-start gap-2 bg-[var(--stage-blue)]/10 border border-[var(--stage-blue)]/30 rounded p-2.5 text-[11px] text-[var(--stage-blue)] hover:bg-[var(--stage-blue)]/15 hover:border-[var(--stage-blue)]/50 transition mb-3"
                 >
                   <ExternalLink className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <div className="flex-1">
                     <div className="font-medium">Onde gerar a credencial</div>
-                    <div className="text-sky-700">{d.credentialSource.label}</div>
+                    <div className="text-[var(--stage-blue)]">{d.credentialSource.label}</div>
                   </div>
                 </a>
               )}
@@ -327,29 +375,133 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                   />
                 </Field>
               </>}
-              {d.key === 'c6' && <div className="grid grid-cols-3 gap-3">
-                <Field label="Agência">
+              {d.key === 'c6' && <>
+                <Field label="Client ID">
                   <input
-                    value={config.agencia ?? ''}
-                    onChange={e => setConfigField('agencia', e.target.value)}
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                    value={config.client_id ?? ''}
+                    onChange={e => setConfigField('client_id', e.target.value)}
+                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
                   />
                 </Field>
-                <Field label="Conta">
+                <Field label="Client Secret">
                   <input
-                    value={config.conta ?? ''}
-                    onChange={e => setConfigField('conta', e.target.value)}
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                    type="password"
+                    value={config.client_secret ?? ''}
+                    onChange={e => setConfigField('client_secret', e.target.value)}
+                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[11.5px] font-mono"
                   />
                 </Field>
-                <Field label="Código cliente">
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField
+                    label="Certificado .crt"
+                    accept=".crt,.pem,.cer"
+                    onFile={setCertFile}
+                    selectedFileName={certFile?.name}
+                    hint="O arquivo do C6 vem sem extensão: renomeie para .crt"
+                  />
+                  <FileField
+                    label="Chave .key"
+                    accept=".key,.pem"
+                    onFile={setKeyFile}
+                    selectedFileName={keyFile?.name}
+                    hint="Renomeie para .key · nunca exibida"
+                  />
+                </div>
+                <Field label="Chave Pix aleatória (opcional)">
                   <input
-                    value={config.codigo_cliente ?? ''}
-                    onChange={e => setConfigField('codigo_cliente', e.target.value)}
-                    className="w-full h-8 bg-white border border-stone-300 rounded px-2 text-[12.5px] font-mono"
+                    value={config.pix_chave_evp ?? ''}
+                    onChange={e => setConfigField('pix_chave_evp', e.target.value)}
+                    placeholder="cadastrada no C6 · põe o Pix no boleto"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
                   />
                 </Field>
-              </div>}
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  O C6 exige o certificado em toda chamada, inclusive no sandbox. Carteira 21 no sandbox e 15 em produção.
+                </div>
+              </>}
+              {d.key === 'cora' && <>
+                <Field label="Client ID">
+                  <input
+                    value={config.client_id ?? ''}
+                    onChange={e => setConfigField('client_id', e.target.value)}
+                    placeholder="int-…"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <FileField
+                    label="Certificado .pem"
+                    accept=".pem,.crt,.cer"
+                    onFile={setCertFile}
+                    selectedFileName={certFile?.name}
+                    hint="certificate.pem da Cora"
+                  />
+                  <FileField
+                    label="Chave .key"
+                    accept=".key,.pem"
+                    onFile={setKeyFile}
+                    selectedFileName={keyFile?.name}
+                    hint="private-key.key · nunca exibida"
+                  />
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  A Cora não usa client secret: o certificado e a chave entram em toda chamada. Stage e produção têm pares diferentes.
+                  Depois de salvar, o suporte do oimpresso ativa o aviso automático de pagamento desta conta.
+                </div>
+              </>}
+              {d.key === 'sicredi_api' && <>
+                <Field label="X-API-Key">
+                  <input
+                    type="password"
+                    value={config.x_api_key ?? ''}
+                    onChange={e => setConfigField('x_api_key', e.target.value)}
+                    placeholder="access token do Portal do Desenvolvedor"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <Field label="Código de acesso">
+                  <input
+                    type="password"
+                    value={config.codigo_acesso ?? ''}
+                    onChange={e => setConfigField('codigo_acesso', e.target.value)}
+                    placeholder="gerado no Internet Banking"
+                    className="w-full h-8 bg-card border border-input rounded px-2 text-[11.5px] font-mono"
+                  />
+                </Field>
+                <div className="grid grid-cols-3 gap-3">
+                  <Field label="Cooperativa">
+                    <input
+                      value={config.cooperativa ?? ''}
+                      onChange={e => setConfigField('cooperativa', e.target.value.replace(/\D/g, ''))}
+                      placeholder="4 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                    />
+                  </Field>
+                  <Field label="Posto">
+                    <input
+                      value={config.posto ?? ''}
+                      onChange={e => setConfigField('posto', e.target.value.replace(/\D/g, ''))}
+                      placeholder="2 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                    />
+                  </Field>
+                  <Field label="Código do beneficiário">
+                    <input
+                      value={config.codigo_beneficiario ?? ''}
+                      onChange={e => setConfigField('codigo_beneficiario', e.target.value.replace(/\D/g, ''))}
+                      placeholder="5 dígitos"
+                      inputMode="numeric"
+                      className="w-full h-8 bg-card border border-input rounded px-2 text-[12.5px] font-mono"
+                    />
+                  </Field>
+                </div>
+                <div className="bg-muted border border-border rounded p-2.5 text-[10.5px] text-muted-foreground">
+                  O Sicredi não usa certificado: entra a chave da API do Portal do Desenvolvedor e o código de acesso gerado no Internet Banking (Cobrança → Código de Acesso). Boleto híbrido, com Pix.
+                  O aviso automático de pagamento só existe em produção: depois de salvar, o suporte do oimpresso o ativa para esta conta.
+                </div>
+              </>}
               {d.key === 'bcb_pix' && <>
                 <Field label="CNPJ recebedor">
                   <input
@@ -449,10 +601,10 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                   <div className={cn(
                     'border rounded p-2.5 text-[10.5px]',
                     nfeCertificadoAtivo.vencido
-                      ? 'bg-rose-50 border-rose-200 text-rose-900'
+                      ? 'bg-[var(--neg-soft)] border-[var(--neg)]/30 text-[var(--neg)]'
                       : nfeCertificadoAtivo.proximoVencer
-                        ? 'bg-amber-50 border-amber-200 text-amber-900'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-900',
+                        ? 'bg-[var(--warn-soft)] border-[var(--warn)]/30 text-[var(--warn)]'
+                        : 'bg-[var(--pos-soft)] border-[var(--pos)]/30 text-[var(--pos)]',
                   )}>
                     <div className="font-semibold mb-0.5">
                       {nfeCertificadoAtivo.vencido
@@ -508,29 +660,37 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                 </div>
               </>}
 
-              <div className="pt-2 border-t border-stone-200 mt-3 flex items-center gap-2">
-                <Btn variant="outline" disabled><Shield className="h-3 w-3" />Testar conexão</Btn>
-                <span className="text-[10.5px] text-stone-500">teste de conexão chega em onda futura — salve e use health check no card</span>
+              <div className="pt-2 border-t border-stone-200 mt-3 flex items-center gap-2 text-[10.5px] text-stone-500">
+                <Shield className="h-3 w-3 shrink-0" />
+                Depois de salvar, use “Testar todos”, no topo da tela, para conferir a conexão com o banco.
               </div>
             </div>
           )}
 
           {step === 3 && d && (
             <div className="space-y-3">
-              <Field label="Conta destino (FK accounts)">
+              <Field label="Conta bancária que recebe">
                 <Select
                   value={contaId || '__none__'}
                   onValueChange={v => setContaId(v === '__none__' ? '' : v)}
                 >
-                  <SelectTrigger variant="shadcn" size="sm" aria-label="Conta destino (FK accounts)" className="w-full text-[12.5px]">
-                    <SelectValue placeholder="— sem vínculo —" />
+                  <SelectTrigger variant="shadcn" size="sm" aria-label="Conta bancária que recebe" className="w-full text-[12.5px]">
+                    <SelectValue placeholder="— escolha a conta —" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none__">— sem vínculo —</SelectItem>
+                    <SelectItem value="__none__">— sem conta vinculada —</SelectItem>
                     {accounts.map(a => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Field>
+              {!contaId && (
+                <div role="status" className="bg-warning-soft border border-warning/20 rounded p-2.5 text-[11px] text-warning-fg">
+                  <strong>Sem conta vinculada, o boleto pago não dá baixa no título nem aparece na conciliação.</strong>
+                  {accounts.length === 0
+                    ? <> Nenhuma conta bancária cadastrada nesta empresa: cadastre em <a href="/account/account" className="underline font-medium">Contas bancárias</a> e volte aqui.</>
+                    : <> Escolha acima a conta onde o {d.nome} deposita o dinheiro.</>}
+                </div>
+              )}
               <Field label="Ambiente inicial">
                 <div className="inline-flex bg-stone-100 rounded p-0.5 border border-stone-200">
                   {d.ambientes.map(a => (
@@ -558,8 +718,10 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
                 </label>
               </div>
               <div className="bg-stone-50 border border-stone-200 rounded p-3 text-[11px] text-stone-700">
-                Ao confirmar, será criada uma linha em <code className="font-mono">payment_gateway_credentials</code> com <code className="font-mono">business_id</code> do business logado.
-                Webhook URL será gerada automaticamente — cole no painel do {d.nome} após criação.
+                O gateway fica disponível só para esta empresa.{' '}
+                {AVISO_PELO_OIMPRESSO.includes(d.key as GatewayKey)
+                  ? <>O aviso automático de pagamento do {d.nome} é ativado pelo suporte do oimpresso depois de salvar.</>
+                  : <>Depois de salvar, abra o gateway na lista, copie o endereço do aviso de pagamento e cole no painel do {d.nome}.</>}
               </div>
               {error && (
                 <div className="bg-destructive-soft border border-destructive/20 rounded p-2.5 text-[11px] text-destructive-fg">
@@ -574,6 +736,11 @@ export default function SheetNovoGateway({ accounts, nfeCertificadoAtivo, onClos
           {step > 1 && <Btn variant="outline" onClick={() => setStep(s => s - 1)}><ChevronLeft className="h-3 w-3" />Voltar</Btn>}
           <div className="flex-1" />
           <Btn variant="outline" onClick={onClose}>Cancelar</Btn>
+          {pendentes.length > 0 && (
+            <span className="text-[10.5px] text-stone-500 mr-1 truncate max-w-[260px]" title={`Falta: ${pendentes.join(', ')}`}>
+              Falta: {pendentes.join(', ')}
+            </span>
+          )}
           {!isLast && (
             <Btn variant="primary" onClick={() => canNext && setStep(s => s + 1)} disabled={!canNext}>
               Avançar<ChevronRight className="h-3 w-3" />

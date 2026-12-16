@@ -65,6 +65,37 @@ it('sem lista de itens, reserva as linhas da venda (vendido − devolvido) e nã
     expect(($this->reservas)($tx->id))->toHaveCount(1);
 });
 
+it('o mesmo produto em duas linhas reserva a soma das duas (decisão [W] 2026-12-15, 1A)', function () {
+    // Venda de 3 + 2 do mesmo produto (a mesma lona em duas medidas). Antes da troca da trava a
+    // segunda linha nem gravava; com ela, a reserva tem de ser 5, não só a primeira linha (3).
+    [$p, $tx] = ($this->venda)($this->biz, $this->loc, true, 3);
+    DB::table('transaction_sell_lines')->insert([
+        'transaction_id' => $tx->id,
+        'product_id' => $p->productId,
+        'variation_id' => $p->variations[0]['variation_id'],
+        'quantity' => 2,
+        'quantity_returned' => 0,
+        'unit_price' => 20,
+        'unit_price_inc_tax' => 20,
+        'item_tax' => 0,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    (new ReservarEstoque())->execute($tx, []);
+
+    $r = ($this->reservas)($tx->id);
+    expect($r)->toHaveCount(1);
+    expect((float) $r[0]->qty_reserved)->toBe(5.0);
+    expect(EstoqueFixture::currentStock($p, 0, $this->loc))->toBe(10.0);
+
+    // Rodar de novo não duplica nem soma outra vez.
+    (new ReservarEstoque())->execute($tx, []);
+    $r = ($this->reservas)($tx->id);
+    expect($r)->toHaveCount(1);
+    expect((float) $r[0]->qty_reserved)->toBe(5.0);
+});
+
 it('não reserva produto sem controle de estoque nem venda já finalizada', function () {
     [, $semEstoque] = ($this->venda)($this->biz, $this->loc, false);
     (new ReservarEstoque())->execute($semEstoque, []);

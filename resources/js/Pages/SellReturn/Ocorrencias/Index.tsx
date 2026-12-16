@@ -15,7 +15,20 @@
 // Onda 3 (2026-12-08): a gaveta mostra o Financeiro da ocorrência — a escolha gravada (crédito com
 // validade, parcela a pagar, estorno, abatimento), as parcelas da venda com "Reemitir boleto" e o
 // reembolso ao cliente (antes era o modal "Pagar devolução" da tela de contatos, aposentado).
-// Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · ADR 0465 · ADR 0093
+// Onda 4 (2026-12-08): a gaveta mostra a resolução de cada item (devolver, refazer, abater), o
+// abatimento no valor, a refação (OS de retrabalho e a venda nova em rascunho), a Nota de Crédito e
+// "Gerar documentos pendentes" para o que não saiu na conclusão.
+// Revisão do Wagner (2026-12-09): o item pode vir em PARTES (cada uma com a causa = setor
+// responsável) e a gaveta ganha a aba "Rastro" (RastroDaGaveta): cada efeito → para onde foi →
+// valor, com os links para o título no Financeiro, a NF-e, a Nota de Crédito e a OS.
+// Onda 5 (2026-12-09): aprovação por valor (alçada) do rascunho acima do limite, com "Aprovar
+// devolução" para quem aprova, e o laudo da inspeção de cada item no "Receber mercadoria"
+// (AlcadaEInspecaoDaGaveta).
+// Onda 5 · RMA (2026-12-09, "rma OK"): bloco "Fabricante (RMA)" na gaveta (RmaDaGaveta) — o que já
+// foi ao fabricante e "Enviar ao fabricante" (abre o RMA); link "RMA" no cabeçalho para a lista.
+// Relatório por causa (2026-12-10): botão "Por causa" no cabeçalho leva a /vendas/devolucoes/por-causa
+// (SellReturn/PorCausa/Index, só leitura: período × causa, ocorrências e valor).
+// Refs: Index.charter.md · Index.casos.md (UC-DVOC-*) · RUNBOOK-devolucoes-ocorrencias · ADR 0465 · ADR 0093
 
 import { useEffect, useState } from 'react';
 import AppShellV2 from '@/Layouts/AppShellV2';
@@ -31,6 +44,7 @@ import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
 import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
+import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
@@ -38,6 +52,10 @@ import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { ESTADOS, SITUACAO_PAGAMENTO, buscar, enviar, fmtBRL } from './_components/ocorrencia';
 import { FinanceiroDaGaveta, type FinanceiroGaveta } from './_components/FinanceiroDaGaveta';
+import { RefazerAbaterDaGaveta, type NotaCreditoGaveta, type RefacaoGaveta } from './_components/RefazerAbaterDaGaveta';
+import { AprovacaoDaGaveta, InspecaoDaGaveta, type AprovacaoGaveta, type InspecaoGaveta, type LaudoDaGaveta } from './_components/AlcadaEInspecaoDaGaveta';
+import { RastroDaGaveta, type RastroGaveta } from './_components/RastroDaGaveta';
+import { RmaDaGaveta, type RmaDaOcorrencia } from './_components/RmaDaGaveta';
 
 // ──────────────────────────────────────────────────────────────
 // TIPOS — paridade DevolucaoVendaController@index
@@ -75,6 +93,15 @@ interface ItemDetalhe {
   destino: string;
   destino_tipo: string;
   movimento_id: number | null;
+  // Onda 4: a resolução do item (devolver, refazer ou abater) e o percentual do abatimento.
+  resolucao: 'devolver' | 'refazer' | 'abater';
+  percentual: number | null;
+  base_abatimento: number | null;
+  // Partes: o mesmo item pode ter várias linhas; a causa é o setor responsável.
+  parte: number;
+  causa: string | null;
+  // Onda 5: laudo da inspeção no recebimento (nulo sem laudo).
+  inspecao?: { condicao: string; rotulo: string; obs: string | null; em: string | null } | null;
 }
 
 interface Detalhe {
@@ -92,11 +119,18 @@ interface Detalhe {
   efetivada_em: string | null;
   cancelada_em: string | null;
   motivo_cancelamento: string | null;
-  totais: { antes_imposto: number; imposto: number; desconto: number; total: number };
+  totais: { antes_imposto: number; imposto: number; desconto: number; total: number; abatimento: number };
   itens: ItemDetalhe[];
+  refacao: RefacaoGaveta | null;
+  nota_credito: NotaCreditoGaveta | null;
   devolucao_venda: DevolucaoVenda | null;
   nfe: NfeOcorrencia | null;
   financeiro: FinanceiroGaveta;
+  rastro: RastroGaveta;
+  aprovacao?: AprovacaoGaveta;
+  inspecao?: InspecaoGaveta;
+  // Onda 5 · RMA: itens "Devolver" com o que já foi ao fabricante (null sem item que volta).
+  rma?: RmaDaOcorrencia | null;
   acoes: {
     continuar: boolean;
     excluir: boolean;
@@ -105,6 +139,9 @@ interface Detalhe {
     vale_troca: boolean;
     imprimir: boolean;
     reembolsar: boolean;
+    documentos: boolean;
+    aprovar?: boolean;
+    rma?: boolean;
   };
 }
 
@@ -486,11 +523,25 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
   const [cancelando, setCancelando] = useState(false);
   const [motivoCancelamento, setMotivoCancelamento] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [aba, setAba] = useState<'resumo' | 'rastro'>('resumo');
+  // Onda 5: laudos da inspeção, por item, enviados com "Receber mercadoria".
+  const [laudos, setLaudos] = useState<Record<number, LaudoDaGaveta>>({});
 
   useEffect(() => {
     setCancelando(false);
     setMotivoCancelamento('');
+    setAba('resumo');
+    setLaudos({});
   }, [detalhe?.id]);
+
+  const itensQueVoltam = (detalhe?.itens ?? []).filter((i) => i.resolucao === 'devolver').map((i) => ({ id: i.id, produto: i.produto }));
+  const faltaLaudo = !!detalhe?.inspecao?.obrigatoria && itensQueVoltam.some((i) => !laudos[i.id]?.condicao);
+  const laudosDoPedido = () =>
+    Object.fromEntries(
+      Object.entries(laudos)
+        .filter(([, l]) => l.condicao)
+        .map(([id, l]) => [id, { condicao: l.condicao, obs: l.obs.trim() || null }]),
+    );
 
   const imprimir = async (dv: DevolucaoVenda) => {
     try {
@@ -502,13 +553,19 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
 
   const agir = async (url: string, metodo: 'POST' | 'DELETE', corpo?: Record<string, unknown>) => {
     setEnviando(true);
-    const r = await enviar(url, metodo, corpo);
+    const r = await enviar<{ documentos?: Record<string, { ok: boolean; mensagem: string } | null> }>(url, metodo, corpo);
     setEnviando(false);
     if (!r.ok) {
       toast.error(r.mensagem);
       return;
     }
     toast.success(r.mensagem);
+    // Onda 4: ao receber, a Nota de Crédito e a OS de retrabalho da ocorrência saem junto.
+    for (const doc of Object.values(r.dados?.documentos ?? {})) {
+      if (!doc) continue;
+      if (doc.ok) toast.success(doc.mensagem);
+      else toast.error(`A ocorrência foi salva, mas: ${doc.mensagem}`);
+    }
     if (metodo === 'DELETE') {
       onFechar();
     } else {
@@ -533,6 +590,20 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
             </SheetHeader>
 
             <Stack gap={4} className="px-4 text-sm">
+              <Segmented
+                aria-label="Ver resumo ou rastro da ocorrência"
+                value={aba}
+                onValueChange={(v) => v && setAba(v as 'resumo' | 'rastro')}
+                options={[
+                  { value: 'resumo', label: 'Resumo' },
+                  { value: 'rastro', label: 'Rastro' },
+                ]}
+                data-contract="aba-gaveta"
+              />
+              {aba === 'rastro' ? (
+                <RastroDaGaveta rastro={detalhe.rastro} />
+              ) : (
+              <>
               <section aria-labelledby="gav-origem">
                 <h3 id="gav-origem" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Origem</h3>
                 <p>
@@ -548,7 +619,7 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
               </section>
 
               <section aria-labelledby="gav-itens">
-                <h3 id="gav-itens" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Itens · motivo → destino</h3>
+                <h3 id="gav-itens" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Itens · resolução → destino</h3>
                 <ul className="divide-y divide-[var(--border-2)]">
                   {detalhe.itens.map((i) => (
                     <li key={i.id} className="py-2">
@@ -556,9 +627,21 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                         <strong className="min-w-0 break-words">{i.produto}</strong>
                         <span className="font-mono">{fmtBRL(i.total)}</span>
                       </Inline>
-                      <span className="text-xs text-muted-foreground">
-                        {fmtQtd(i.quantidade)} {i.unidade} · {i.motivo ?? 'sem motivo'} → {i.destino}
+                      <span className="text-xs text-muted-foreground" data-contract="item-resolucao" data-resolucao={i.resolucao}>
+                        {i.parte > 1 ? `Parte ${i.parte} · ` : ''}
+                        {i.resolucao === 'abater'
+                          ? `Abater ${fmtQtd(i.percentual ?? 0)}% de ${fmtBRL(i.base_abatimento ?? 0)} · ${i.motivo ?? 'sem motivo'} → fica com o cliente`
+                          : i.resolucao === 'refazer'
+                            ? `Refazer ${fmtQtd(i.quantidade)} ${i.unidade} · ${i.motivo ?? 'sem motivo'} → OS de retrabalho`
+                            : `${fmtQtd(i.quantidade)} ${i.unidade} · ${i.motivo ?? 'sem motivo'} → ${i.destino}`}
+                        {i.causa ? ` · causa ${i.causa}` : ''}
                       </span>
+                      {i.inspecao && (
+                        <span className="block text-xs text-muted-foreground" data-contract="item-inspecao" data-condicao={i.inspecao.condicao}>
+                          Inspeção: {i.inspecao.rotulo}
+                          {i.inspecao.obs ? ` · ${i.inspecao.obs}` : ''}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -574,11 +657,35 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   <dd className="text-right font-mono">− {fmtBRL(detalhe.totais.desconto)}</dd>
                   <dt>Imposto</dt>
                   <dd className="text-right font-mono">{fmtBRL(detalhe.totais.imposto)}</dd>
+                  {detalhe.totais.abatimento > 0 && (
+                    <>
+                      <dt>Abatimento</dt>
+                      <dd className="text-right font-mono">{fmtBRL(detalhe.totais.abatimento)}</dd>
+                    </>
+                  )}
                   <dt className="font-semibold">Total</dt>
                   <dd className="text-right font-mono font-semibold">{fmtBRL(detalhe.totais.total)}</dd>
                 </dl>
                 </Grid>
               </section>
+
+              {detalhe.aprovacao && (
+                <AprovacaoDaGaveta
+                  aprovacao={detalhe.aprovacao}
+                  podeAprovar={!!detalhe.acoes.aprovar}
+                  enviando={enviando}
+                  onAprovar={() => agir(`/vendas/devolucoes/${detalhe.id}/aprovar`, 'POST')}
+                />
+              )}
+
+              {detalhe.acoes.receber && detalhe.inspecao && (
+                <InspecaoDaGaveta
+                  inspecao={detalhe.inspecao}
+                  itens={itensQueVoltam}
+                  laudos={laudos}
+                  onChange={(id, laudo) => setLaudos((x) => ({ ...x, [id]: laudo }))}
+                />
+              )}
 
               {detalhe.devolucao_venda && <SecaoDevolucaoDaVenda dv={detalhe.devolucao_venda} />}
 
@@ -593,6 +700,23 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 <SecaoNfe ocorrenciaId={detalhe.id} nfe={detalhe.nfe} onEmitida={() => router.reload({ only: ['abas', 'ocorrencias', 'detalhe'] })} />
               )}
 
+              {detalhe.rma && (
+                <RmaDaGaveta
+                  ocorrenciaId={detalhe.id}
+                  rma={detalhe.rma}
+                  onMudou={() => router.reload({ only: ['detalhe'] })}
+                />
+              )}
+
+              <RefazerAbaterDaGaveta
+                ocorrenciaId={detalhe.id}
+                refacao={detalhe.refacao}
+                notaCredito={detalhe.nota_credito}
+                produtos={Object.fromEntries(detalhe.itens.map((i) => [i.id, i.produto]))}
+                podeGerar={detalhe.acoes.documentos}
+                onMudou={() => router.reload({ only: ['abas', 'kpis', 'ocorrencias', 'detalhe'] })}
+              />
+
               <section aria-labelledby="gav-linha">
                 <h3 id="gav-linha" className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Linha do tempo</h3>
                 <ul className="text-xs text-muted-foreground">
@@ -606,6 +730,8 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                   )}
                 </ul>
               </section>
+              </>
+              )}
 
               {cancelando && (
                 <Stack gap={1} data-contract="cancelar-motivo">
@@ -632,7 +758,12 @@ function Gaveta({ detalhe, onFechar }: { detalhe: Detalhe | null; onFechar: () =
                 </Button>
               )}
               {detalhe.acoes.receber && (
-                <Button disabled={enviando} onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/receber`, 'POST')}>
+                <Button
+                  disabled={enviando || faltaLaudo}
+                  title={faltaLaudo ? 'A inspeção é obrigatória: dê o laudo de cada item.' : undefined}
+                  onClick={() => agir(`/vendas/devolucoes/${detalhe.id}/receber`, 'POST', { inspecao: laudosDoPedido() })}
+                  data-contract="receber"
+                >
                   Receber mercadoria
                 </Button>
               )}
@@ -717,6 +848,16 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
           subnav={<SubNav items={NAV_VENDAS} ariaLabel="Vendas e telas vinculadas" />}
           actions={
             <Inline gap={2}>
+              <Button asChild variant="outline">
+                <Link href="/vendas/devolucoes/por-causa" title="Relatório das devoluções por causa, no período" data-contract="link-por-causa">
+                  Por causa
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/vendas/devolucoes/rma" title="Envios ao fabricante" data-contract="link-rma">
+                  RMA
+                </Link>
+              </Button>
               {permissions.configurar && (
                 <Button asChild variant="outline">
                   <Link href="/vendas/devolucoes/configuracao">Motivo → depósito</Link>
@@ -732,7 +873,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
         />
       </div>
 
-      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4">
+      <Grid data-contract="kpis" min="sm" gap={4} className="mt-4 px-6">
         <KpiCard label="Registradas" value={kpis.registradas_mes} description="devoluções no mês" />
         <KpiCard
           label="Em andamento"
@@ -744,7 +885,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
         <KpiCard label="A pagar ao cliente" value={kpis.a_pagar} description="vendas com devolução não paga" />
       </Grid>
 
-      <Inline asChild wrap gap={1} align="end" className="mt-6 border-b border-[var(--border)]">
+      <Inline asChild wrap gap={1} align="end" className="mt-6 border-y border-[var(--border)] px-6">
       <nav aria-label="Filtrar por estado" data-contract="abas">
         {[
           { estado: '', rotulo: 'Todas', n: total },
@@ -769,7 +910,7 @@ export default function OcorrenciasIndex({ abas, anteriores, kpis, ocorrencias, 
       </nav>
       </Inline>
 
-      <div data-contract="lista" className="mt-4">
+      <div data-contract="lista" className="mt-4 px-6 pb-6">
         {vendoAnteriores && (
           <p data-contract="aviso-anteriores" className="mb-3 text-sm text-muted-foreground">
             Devoluções registradas antes desta tela, mostradas como estão gravadas. Aqui é só consulta e

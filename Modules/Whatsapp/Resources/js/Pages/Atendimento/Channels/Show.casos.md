@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: é onde se decide quem atende cada canal (ACL canal=fila, US-WA-068/069) — um acesso errado aqui vira atendente lendo a fila de outro departamento.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Detalhe do canal
@@ -71,6 +71,24 @@ last_run: "2026-12-06"
 - **Teste:** `Modules/Whatsapp/Tests/Feature/BotMenuConfigContratoTest.php` — `UC-CNLD-06 · US-WA-327 · salvar grava o menu do canal e o bot passa a responder com ele` (+ o caso de recusa do arquivo).
 - **Regressão que defende:** US-WA-324/327 — a tela gravar num formato que o motor não lê (o bot ficaria mudo com a configuração "salva").
 - **Status: 🧪** — CT 100 MySQL 2026-10-26: 2 passed (12 assertions); mutante aceitando fila de outra empresa → 1 failed.
+
+---
+
+## UC-CNLD-07 · Ligo a transcrição de áudio só neste canal
+- **Persona:** gestor do atendimento que paga pelo uso da transcrição.
+- **Aceite:** Dado dois canais da minha empresa, um ligado e outro desligado · Quando chega um áudio em cada um · Então só o do canal ligado vira texto, gera um registro de uso e aparece no uso do mês do canal; o pacote da empresa (ex.: Fisio) não interfere; ligar o canal de outra empresa dá 404.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/TranscricaoPorCanalContratoTest.php` — `UC-CNLD-07 · US-WA-330 · ...`.
+- **Fonte:** decisão [W] 2026-12-11 ("preciso por canal de atendimento. Cada cliente vai pagar pelo uso"; "não misture os módulos").
+- **Status: 🧪**
+
+---
+
+## UC-CNLD-08 · Marco este canal como saída padrão da empresa
+- **Persona:** dono ou gestor que quer receber o aviso da Jana no WhatsApp.
+- **Aceite:** Dado dois canais da minha empresa · Quando ligo "Saída padrão" em um deles · Então ele vira a saída padrão, o outro deixa de ser e os avisos da empresa saem por ele; desligar deixa a empresa sem saída padrão; marcar canal de outra empresa dá 404 e não muda nada nela.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/SaidaPadraoPorCanalContratoTest.php` — `UC-CNLD-08 · US-WA-331 · ...`.
+- **Fonte:** decisão [W] 2026-12-15 (opção 1, "consertar a tela": nenhuma tela marcava a saída padrão e o aviso ao dono não achava canal).
+- **Status: 🧪**
 
 ---
 

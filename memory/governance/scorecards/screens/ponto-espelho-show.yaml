@@ -6,14 +6,14 @@ screen: Ponto/Espelho/Show
 path: resources/js/Pages/Ponto/Espelho/Show.tsx
 archetype: detail
 persona: tecnico
-nota: 83
+nota: 84
 nivel: "Advanced"
-baseline_anterior: 82   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 84   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Espelho mensal forte (heatmap clicavel->scroll, totalizadores, imprimir PDF, nav mes); divergencia/atraso/falta tokenizados no #2666 — resta paleta crua de 6 tons c/ azul no totalizador e violet no HE."
-dimensoes: { density: 86, discoverability: 84, speed_to_task: 86, error_recovery: 82, cognitive_load: 82, aesthetic_usability: 84, affordance: 84, brand_confidence: 84, mobile_fit: 74, a11y_wcag: 74, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 86, microcopy: 84, internal_consistency: 84, preflight_conformance: 72 }
+source: onda-f-usabilidade-2026-12-14
+graded_at: "2026-12-14"
+resumo: "2026-12-14 (onda F): carga do espelho que falha mostra erro com Tentar de novo; grade do mês com tokens success/warning (saiu emerald/amber cru); a grade já tem marca não-cor para divergência (ícone). Sem mudança visual no modo tabela (baseline de pixel)."
+dimensoes: { density: 86, discoverability: 84, speed_to_task: 86, error_recovery: 86, cognitive_load: 82, aesthetic_usability: 84, affordance: 84, brand_confidence: 84, mobile_fit: 74, a11y_wcag: 77, i18n_ptbr: 90, performance_perceived: 84, information_hierarchy: 86, microcopy: 84, internal_consistency: 86, preflight_conformance: 75 }
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "DS tokens"

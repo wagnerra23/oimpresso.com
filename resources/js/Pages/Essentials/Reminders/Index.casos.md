@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — o lembrete ser de um usuário só, dentro de um business só, não muda quando a grade do mês for redesenhada.
 owner: wagner
-last_run: "2026-09-23"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Essentials/Reminders/Index
@@ -61,6 +61,15 @@ last_run: "2026-09-23"
 - **Teste:** `tests/Feature/Essentials/RemindersIndexContratoTest.php` — `UC-EREM-04` (prova pelo banco, não pelo redirect).
 - **Regressão que defende:** lembrete gravado sem dono ou no business errado.
 - **Status:** ⬜ sem veredito — teste nasce neste PR.
+
+---
+
+## UC-EREM-05 · A tela abre antes da lista chegar
+- **Persona:** quem abre Lembretes num dia de muitos avisos — o cabeçalho e o botão "Adicionar lembrete" aparecem na hora, a agenda entra logo depois.
+- **Aceite:** Dado um lembrete meu · Quando a página é visitada sem pedir a prop · Então o 1º render traz o componente `Essentials/Reminders/Index` e as opções de repetição, **não** traz `reminders`, e anuncia `reminders` em `deferredProps` (o `<Deferred>` busca no partial reload, com esqueleto enquanto isso). O partial reload devolve a lista com o mesmo escopo dos UC-EREM-01..03.
+- **Teste:** `tests/Feature/Essentials/RemindersIndexContratoTest.php` — `UC-EREM-05`.
+- **Regressão que defende:** a query da lista voltar a rodar no 1º render (prop eager) e travar o shell.
+- **Status:** 🧪
 
 ---
 

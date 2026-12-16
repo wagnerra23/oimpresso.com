@@ -33,6 +33,10 @@ export interface FinanceiroGaveta {
     autorizacao: string | null;
     credito: { valor: number; usado: number; vencido: number; vence_em: string; vencido_em: string | null; cancelado: boolean } | null;
     titulo: { id: number; numero: string; vencimento: string; valor: number; aberto: number; status: string } | null;
+    /** 2026-12-09: "abater" pelo modelo novo — parcela a pagar para o Financeiro agrupar. */
+    modelo?: 'agrupar' | null;
+    agrupar_com?: string[];
+    agrupamento?: { numero: string; saldo: number; titulo_numero: string | null } | null;
   } | null;
   parcelas: ParcelaDaVenda[];
   a_pagar_ao_cliente: number;
@@ -48,6 +52,19 @@ function DetalheDaEscolha({ e }: { e: NonNullable<FinanceiroGaveta['escolha']> }
   if (!e.aplicada) return <span className="text-xs text-muted-foreground">Vale quando a mercadoria for recebida.</span>;
   switch (e.opcao) {
     case 'abater':
+      if (e.modelo === 'agrupar') {
+        if (!e.titulo) return <span className="text-xs text-muted-foreground">Parcela a pagar ainda não lançada no Financeiro.</span>;
+        return (
+          <span className="text-xs text-muted-foreground" data-contract="parcela-para-agrupar">
+            Parcela a pagar <span className="font-mono">{e.titulo.numero}</span> de {fmtBRL(e.titulo.valor)}
+            {e.titulo.status === 'cancelado'
+              ? ' (cancelada).'
+              : e.agrupamento
+                ? ` · agrupada em ${e.agrupamento.numero}: ${e.agrupamento.titulo_numero ? `parcela ${e.agrupamento.titulo_numero} de ${fmtBRL(Math.abs(e.agrupamento.saldo))} ${e.agrupamento.saldo >= 0 ? 'a receber' : 'a pagar'}` : 'saldo zero'}.`
+                : ` · aguardando o agrupamento no Financeiro${e.agrupar_com && e.agrupar_com.length > 0 ? ` com ${e.agrupar_com.join(', ')}` : ''}.`}
+          </span>
+        );
+      }
       return (
         <span className="text-xs text-muted-foreground">
           Abatido das parcelas: {fmtBRL(e.abatido ?? 0)}

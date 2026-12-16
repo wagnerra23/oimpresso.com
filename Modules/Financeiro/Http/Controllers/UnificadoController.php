@@ -21,8 +21,11 @@ use Modules\Financeiro\Models\PlanoConta;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Models\TituloComment;
+use Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo;
 use Modules\Financeiro\Services\BoletoOcrService;
+use Modules\Financeiro\Services\LembretesCobrancaService;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
+use Modules\Financeiro\Services\RetencaoNfseTituloService;
 use Modules\Financeiro\Services\LancamentoDeTitulo;
 use App\Account;
 use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
@@ -47,7 +50,7 @@ use Throwable;
  *  - BankAccount     -> ContaBancaria
  *  - kind            -> tipo (receber|pagar) mapeado pra receivable|payable no shape
  *  - status          -> derivado de Titulo.status + vencimento (recebido|pago|atrasado|vencendo|aberto)
- *  - BaixaService    -> lógica inline (mesmo padrão de ContaPagarController::pagar)
+ *  - BaixaService    -> lógica inline
  */
 class UnificadoController extends Controller
 {
@@ -55,7 +58,31 @@ class UnificadoController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        $this->middleware('can:financeiro.dashboard.view');
+        // A lista, a baixa e a leitura do título também abrem para quem só pode ver
+        // contas a receber ou contas a pagar (redirect das telas antigas, [W] 2026-12-10).
+        // Nesses métodos a trava é por tipo: tiposVisiveis() + autorizarTitulo().
+        $this->middleware('can:financeiro.dashboard.view')
+            ->except(['index', 'baixar', 'comments', 'auditTrail', 'listarAnexos', 'baixarAnexo']);
+    }
+
+    /**
+     * Os tipos de título que a pessoa pode ver ([W] 2026-12-10: a aba vem da permissão).
+     * Ver contas a receber → 'receber'; ver contas a pagar → 'pagar'. Quem tem o painel
+     * do Financeiro sem nenhuma das duas segue vendo tudo, como antes.
+     *
+     * @return list<'receber'|'pagar'>
+     */
+    private function tiposVisiveis(Request $request): array
+    {
+        return Titulo::tiposVisiveisPara($request->user());
+    }
+
+    /** 403 quando o título é de um tipo que a pessoa não pode ver. */
+    private function autorizarTitulo(Request $request, ?Titulo $titulo): void
+    {
+        if ($titulo && ! in_array((string) $titulo->tipo, $this->tiposVisiveis($request), true)) {
+            abort(403);
+        }
     }
 
     public function index(Request $request): Response|\Illuminate\Http\Response
@@ -65,7 +92,14 @@ class UnificadoController extends Controller
         $hoje = now()->toDateString();
         $vencendoLimite = now()->addDays(7)->toDateString();
 
+        $tipos = $this->tiposVisiveis($request);
+        abort_if($tipos === [], 403);
+
         $filters = $this->parseFilters($request);
+        // Quem só vê um tipo fica preso na aba dele; "Caixa" (tudo) é só de quem vê os dois.
+        if (count($tipos) === 1) {
+            $filters['lente'] = $tipos[0];
+        }
         $this->ensureVisregFlowTitulo($request, $businessId);
         [$start, $end] = $this->parsePeriodo($filters['periodo']);
         // Paridade filtros WR (2026-06-03): intervalo explícito sobrepõe o período preset.
@@ -79,6 +113,7 @@ class UnificadoController extends Controller
         // ───────────────── Tabela ─────────────────
         $q = Titulo::query()
             ->where('business_id', $businessId)
+            ->whereIn('tipo', $tipos)
             ->whereNull('deleted_at')
             ->with([
                 'categoria:id,nome',
@@ -106,7 +141,22 @@ class UnificadoController extends Controller
         }
 
         // Filtro por campo de data (default vencimento = comportamento anterior preservado).
-        $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        // "Quem me deve" (2026-12-11, UC-FUNI-17): o período default é o mês corrente, e o
+        // título em aberto vencido em mês anterior sumia da lista justo quando a pessoa
+        // procura devedor. Com "Só atrasados", faixa de atraso ou busca por texto, o período
+        // passa a ser período OU (aberto/parcial vencido antes de hoje) — o atrasado em aberto
+        // entra de qualquer período. Quitado/cancelado antigo continua fora. O OR fica dentro
+        // de um grupo, então o business_id (where explícito + BusinessScope) segue em AND.
+        $incluiAtrasadoForaDoPeriodo = ! $arq
+            && (! empty($filters['overdue']) || ! empty($filters['aging']) || $filters['busca'] !== '');
+        if ($incluiAtrasadoForaDoPeriodo) {
+            $q->where(function ($qq) use ($filters, $start, $end, $hoje) {
+                $qq->where(fn ($p) => $this->aplicarFiltroData($p, $filters['data_campo'], $start->toDateString(), $end->toDateString()))
+                    ->orWhere(fn ($a) => $a->whereIn('status', ['aberto', 'parcial'])->where('vencimento', '<', $hoje));
+            });
+        } else {
+            $this->aplicarFiltroData($q, $filters['data_campo'], $start->toDateString(), $end->toDateString());
+        }
 
         // US-FIN-029 (2026-06-10) — lente (Caixa · A receber · A pagar) é a camada 1 do
         // filtro grosso; chips lifecycle refinam DENTRO da lente (charter v14, direção
@@ -249,8 +299,19 @@ class UnificadoController extends Controller
         $rows = $q->orderBy($sortCol, $sortDir)
             ->offset(($page - 1) * $perPage)
             ->limit($perPage)
-            ->get()
-            ->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite));
+            ->get();
+        // Devolução V3.2 onda 4: o número da ocorrência (DV-xxxx) de cada baixa de devolução, numa
+        // consulta só, para o selo "DV-0012 · item" com link de volta.
+        $devolucoes = $this->ocorrenciasDasBaixas($businessId, $rows);
+        // 2026-12-09: o agrupamento ativo de cada título da página (origem ou parcela nova).
+        $agrupamentos = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+            ->dosTitulos($businessId, $rows->map(fn (Titulo $t) => (int) $t->id)->values()->all());
+        // UC-FIN-BOLETO-PDF: quais boletos da página têm PDF para reimprimir, numa consulta só.
+        $boletosComPdf = app(\Modules\Financeiro\Services\BoletoPdfDosTitulos::class)->comPdf($businessId, $rows->all());
+        // Decisão [W] 2026-12-14: valores novos à espera do dono, numa consulta só para a página.
+        $valoresPendentes = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class)
+            ->pendentesPorTitulo($businessId, $rows->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $rows = $rows->map(fn (Titulo $t) => $this->shapeTitulo($t, $hoje, $vencendoLimite, $devolucoes, $agrupamentos, $boletosComPdf) + ['valor_pendente' => $valoresPendentes[(int) $t->id] ?? null]);
 
         $pagination = [
             'page' => $page,
@@ -263,7 +324,7 @@ class UnificadoController extends Controller
         // Paridade filtros WR (2026-06-03): cards usam o MESMO data_campo da tabela
         // (antes vencimento fixo) — RECEBIDO/A RECEBER/PAGO/A PAGAR ficam consistentes
         // com a lista filtrada.
-        $kpis = $this->kpis($businessId, $start, $end, $filters['data_campo']);
+        $kpis = $this->kpisSoDosTipos($this->kpis($businessId, $start, $end, $filters['data_campo']), $tipos);
 
         // ───────────────── Listas pra filtros (LAZY — D-14) ─────────────────
         // 2026-07-06 [W] "reload da página inteira é o antipadrão, não pode em tela
@@ -312,7 +373,13 @@ class UnificadoController extends Controller
             'planosConta' => $planosConta,
             // PR E (2026-05-25) US-FIN-022 — aging breakdown pra chips de filtro
             // (closure D-14: agregado por business, não muda com filtro — pula no partial)
-            'agingBreakdown' => fn () => $this->agingBreakdown($businessId),
+            'agingBreakdown' => fn () => $this->agingBreakdown($businessId, $tipos),
+            'lentesPermitidas' => count($tipos) === 2 ? ['caixa', 'receber', 'pagar'] : $tipos,
+            // US-FIN-071 — lembretes da régua de cobrança: só calcula quando o painel abre
+            // (reload com only: ['lembretes']) e só pra quem vê contas a receber.
+            'lembretes' => Inertia::optional(fn () => in_array('receber', $tipos, true)
+                ? app(LembretesCobrancaService::class)->doBusiness((int) $businessId)
+                : null),
             'periodLabel' => $periodLabel,
             'businessName' => $businessName,
         ]);
@@ -411,15 +478,27 @@ class UnificadoController extends Controller
             'updated_by' => $request->user()->id,
         ];
 
+        // Decisão [W] 2026-12-14: valor mudado por quem não é o dono espera o dono confirmar no
+        // celular. O título fica com o valor antigo (e o motor cobra o antigo) até a confirmação.
+        $valorDono = app(\Modules\Financeiro\Services\ValorDoTituloPeloDono::class);
+        $pendencia = null;
         if ($request->has('valor_total')) {
             $valorTotal = (float) $request->input('valor_total');
-            // Recalcula valor_aberto preservando baixas existentes.
-            $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
-            $payload['valor_total'] = $valorTotal;
-            $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
+            if ($valorDono->precisaDoDono($request->user(), $businessId, $titulo, $valorTotal)) {
+                $pendencia = $valorDono->pedir($titulo, $valorTotal, $request->user());
+            } else {
+                // Recalcula valor_aberto preservando baixas existentes.
+                $somaBaixas = (float) $titulo->baixas()->sum('valor_baixa');
+                $payload['valor_total'] = $valorTotal;
+                $payload['valor_aberto'] = max(0, $valorTotal - $somaBaixas);
+            }
         }
 
         $titulo->fill($payload)->save();
+
+        if ($pendencia !== null) {
+            return back()->with('success', "Lançamento {$titulo->numero} atualizado. O valor novo espera o dono confirmar no celular; até lá vale o valor atual.");
+        }
 
         return back()->with('success', "Lançamento {$titulo->numero} atualizado.");
     }
@@ -475,7 +554,9 @@ class UnificadoController extends Controller
      *    instantâneos") — mesmos efeitos da baixar() legacy sem body (TituloBaixa
      *    + valor_aberto=0 + status=quitado), pulando quitados/cancelados.
      *  - cancelar = status='cancelado' append-only (Non-Goal do charter: NUNCA
-     *    delete) só em título aberto/parcial; quitado é pulado (estorno é outro fluxo).
+     *    delete) só em título aberto/parcial SEM baixa ativa; quitado é pulado (estorno
+     *    é outro fluxo) e título com pagamento também (decisão [W] 2026-12-10: estorna
+     *    antes). Lote só com títulos pagos = 422 com a explicação.
      *  - Audit trail: 1 Activity por lote com {action, ids, count, total} (AC US-FIN-031).
      */
     public function bulk(Request $request): RedirectResponse|\Symfony\Component\HttpFoundation\StreamedResponse
@@ -483,7 +564,7 @@ class UnificadoController extends Controller
         $businessId = (int) session('user.business_id');
 
         $validated = $request->validate([
-            'action'  => 'required|string|in:baixar,categoria,plano_conta,cancelar,exportar_csv',
+            'action'  => 'required|string|in:baixar,categoria,plano_conta,cancelar,exportar_csv,agrupar',
             'ids'     => 'required|array|min:1|max:500',
             'ids.*'   => 'integer|min:1|distinct',
             'payload' => 'sometimes|array',
@@ -520,6 +601,27 @@ class UnificadoController extends Controller
         };
 
         switch ($action) {
+            case 'agrupar': {
+                // 2026-12-09 (PR #12132, decisão do Luiz): junta a receber + a pagar do mesmo
+                // cliente numa parcela nova pelo saldo; as originais não mudam de valor.
+                abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para agrupar parcelas.');
+                $vencimento = isset($payload['vencimento']) && is_string($payload['vencimento']) && $payload['vencimento'] !== ''
+                    ? $payload['vencimento'] : null;
+                try {
+                    $grupo = app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                        ->agrupar($businessId, $ids, (int) $request->user()->id, $vencimento);
+                } catch (\InvalidArgumentException|\DomainException $e) {
+                    throw ValidationException::withMessages(['ids' => $e->getMessage()]);
+                }
+                $auditar(count($ids), abs($grupo['saldo']));
+                $msg = $grupo['titulo_numero'] === null
+                    ? "Agrupamento {$grupo['numero']}: as parcelas se compensaram, saldo zero."
+                    : "Agrupamento {$grupo['numero']}: parcela {$grupo['titulo_numero']} de ".number_format(abs($grupo['saldo']), 2, ',', '.')
+                        .($grupo['saldo'] > 0 ? ' a receber.' : ' a pagar.');
+
+                return back()->with('success', $msg);
+            }
+
             case 'categoria': {
                 $categoriaId = (int) ($payload['categoria_id'] ?? 0);
                 $ok = $categoriaId > 0 && Categoria::where('business_id', $businessId)
@@ -551,19 +653,46 @@ class UnificadoController extends Controller
             case 'cancelar': {
                 // Append-only: status='cancelado', NUNCA delete (Non-Goal charter +
                 // Titulo::delete() lança DomainException). Quitado/cancelado é pulado.
-                $elegiveis = $titulos->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true));
+                // Decisão [W] 2026-12-10: título com pagamento (baixa ativa) também é
+                // pulado — estorna o pagamento antes de cancelar. Sem isso o dinheiro
+                // que entrou ficava num título cancelado e recebido/pago divergia.
+                $comBaixa = Titulo::idsComBaixaAtiva($businessId, $titulos->pluck('id')->map(fn ($id) => (int) $id)->all());
+                $livres = $titulos->filter(fn (Titulo $t) => ! in_array($t->status, ['quitado', 'cancelado'], true));
+                $elegiveis = $livres->filter(fn (Titulo $t) => ! in_array((int) $t->id, $comBaixa, true));
+                $puladosPagamento = $livres->count() - $elegiveis->count();
+                if ($elegiveis->isEmpty() && $puladosPagamento > 0) {
+                    throw ValidationException::withMessages([
+                        'ids' => $puladosPagamento === 1
+                            ? Titulo::MSG_CANCELAR_COM_BAIXA
+                            : "Os $puladosPagamento títulos têm pagamento registrado. Estorne os pagamentos antes de cancelar.",
+                    ]);
+                }
                 $total = (float) $elegiveis->sum(fn (Titulo $t) => (float) $t->valor_aberto);
                 $count = 0;
                 if ($elegiveis->isNotEmpty()) {
+                    // A trava se repete no UPDATE: baixa gravada entre a leitura e a escrita
+                    // não deixa o título ser cancelado com pagamento.
                     $count = Titulo::where('business_id', $businessId)
                         ->whereIn('id', $elegiveis->pluck('id')->all())
+                        ->whereNotIn('status', ['quitado', 'cancelado'])
+                        ->whereNotExists(fn ($q) => $q->from('fin_titulo_baixas as b')
+                            ->where('b.business_id', $businessId)
+                            ->whereColumn('b.titulo_id', 'fin_titulos.id')
+                            ->whereNull('b.estorno_de_id')
+                            ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')
+                                ->where('e.business_id', $businessId)
+                                ->whereColumn('e.estorno_de_id', 'b.id')))
                         ->update(['status' => 'cancelado', 'updated_by' => $request->user()->id]);
                 }
                 $auditar($count, $total);
-                $pulados = count($ids) - $count;
+                $puladosStatus = count($ids) - $livres->count();
                 $msg = "$count títulos cancelados em lote (R$ ".number_format($total, 2, ',', '.').').';
-                if ($pulados > 0) {
-                    $msg .= " $pulados pulados (já quitados/cancelados).";
+                if ($puladosPagamento > 0) {
+                    $msg .= " $puladosPagamento pulado".($puladosPagamento === 1 ? '' : 's')
+                        .' por ter pagamento registrado (estorne o pagamento antes de cancelar).';
+                }
+                if ($puladosStatus > 0) {
+                    $msg .= " $puladosStatus pulados (já quitados/cancelados).";
                 }
 
                 return back()->with('success', $msg);
@@ -603,6 +732,7 @@ class UnificadoController extends Controller
                         $total += $valor;
                     }
                 });
+                $this->situacaoDaVendaDepoisDaBaixa($businessId, $elegiveis->map(fn (Titulo $t) => (int) $t->id)->values()->all());
                 $count = $elegiveis->count();
                 $auditar($count, $total);
                 $pulados = count($ids) - $count;
@@ -688,13 +818,22 @@ class UnificadoController extends Controller
     /**
      * POST /financeiro/unificado/{id}/baixar
      * 1-clique: marca como recebido/pago com data=hoje, conta=primeira ativa do tenant.
-     * Lógica inline (mesmo padrão de ContaPagarController::pagar).
+     * Lógica inline.
      */
     public function baixar(Request $request, int $id): RedirectResponse
     {
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $this->autorizarTitulo($request, $titulo);
+        // Quem não tem o painel precisa da permissão de baixa do tipo (a mesma que as
+        // telas antigas de Contas a Receber/Pagar pediam).
+        $user = $request->user();
+        abort_unless(
+            $user->can('financeiro.dashboard.view')
+            || $user->can($titulo->tipo === 'receber' ? 'financeiro.contas_receber.baixar' : 'financeiro.contas_pagar.pagar'),
+            403
+        );
 
         if ($titulo->status === 'quitado' || $titulo->status === 'cancelado') {
             return back()->with('error', 'Titulo ja '.$titulo->status.'. Nao pode receber baixa.');
@@ -814,6 +953,8 @@ class UnificadoController extends Controller
             }
         });
 
+        $this->situacaoDaVendaDepoisDaBaixa($businessId, [(int) $titulo->id]);
+
         $base = $titulo->tipo === 'receber' ? 'Recebimento' : 'Pagamento';
         $paiNum = (string) $titulo->getAttribute('numero');
         $msg = $parcial
@@ -824,9 +965,28 @@ class UnificadoController extends Controller
     }
 
     /**
+     * UC-SH-19 — depois da baixa já gravada, a venda do título passa a `paid`/`partial` no núcleo
+     * (só a situação; nenhum pagamento nem valor). Título que não é de venda: nada. A baixa está
+     * gravada e não depende disto: falha vai para o report() e o recebimento segue confirmado.
+     *
+     * @param  list<int>  $tituloIds
+     */
+    private function situacaoDaVendaDepoisDaBaixa(int $businessId, array $tituloIds): void
+    {
+        $situacao = app(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::class);
+        foreach ($tituloIds as $id) {
+            try {
+                $situacao->sincronizarDoTitulo($businessId, $id);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+    }
+
+    /**
      * POST /financeiro/unificado/{tituloId}/boleto
      *
-     * Gera boleto registrado (Banco Inter) PRA UM TÍTULO QUE JÁ EXISTE — direto
+     * Gera boleto registrado PRA UM TÍTULO QUE JÁ EXISTE — direto
      * do drawer da Visão Unificada, sem ir pra /financeiro/cobranca. Reaproveita
      * o MESMO motor real do PaymentGateway que o CobrancaController::store usa
      * ($gateway->for($coreAccount)->emitirBoleto()), que está LIVE em prod biz=1.
@@ -836,9 +996,11 @@ class UnificadoController extends Controller
      * OnCobrancaPagaCreateFinanceiroTitulo dá BAIXA neste título — em vez de
      * criar um título novo (PG-xxx), o que contaria o recebível em dobro.
      *
-     * Pré-condição: conta Banco Inter (banco_codigo 077) ativa para boleto, com
-     * credencial PaymentGateway configurada em /settings/payment-gateways. Sem
-     * isso, o gateway lança CredentialMisconfiguredException (tratada abaixo).
+     * Pré-condição: conta ativa para boleto, em qualquer banco, com credencial
+     * PaymentGateway ligada (/settings/payment-gateways). A conta sai de
+     * ContaBancaria::paraBoleto() e o driver (inter, bb_api, bb_cnab…) da
+     * credencial dela — até 2026-12-09 era só Banco Inter (077) fixo. Sem
+     * credencial, o gateway lança CredentialMisconfiguredException (tratada abaixo).
      */
     public function emitirBoletoTitulo(Request $request, int $tituloId, PaymentGatewayContract $gateway): RedirectResponse
     {
@@ -860,14 +1022,10 @@ class UnificadoController extends Controller
             return back()->with('success', 'Boleto já emitido: '.$metadata['boleto']['linha_digitavel']);
         }
 
-        // Conta Banco Inter (077) ativa para boleto neste business.
-        $conta = ContaBancaria::where('business_id', $businessId)
-            ->where('banco_codigo', '077')
-            ->where('ativo_para_boleto', true)
-            ->orderBy('id')
-            ->first();
+        // Conta ativa para boleto neste business, em qualquer banco (o driver vem da credencial).
+        $conta = ContaBancaria::paraBoleto($businessId);
         if (! $conta) {
-            return back()->with('error', 'Sem conta Banco Inter ativa para boleto. Configure a credencial em /settings/payment-gateways.');
+            return back()->with('error', 'Sem conta bancária ativa para boleto. Configure a credencial em /settings/payment-gateways.');
         }
 
         $coreAccount = Account::query()->find($conta->account_id);
@@ -913,11 +1071,11 @@ class UnificadoController extends Controller
             // DriverNotSupportedException não chega aqui (Inter suporta boleto); se
             // chegar via for(), cai no catch Throwable abaixo. Catch específico
             // removido pra não regredir o ratchet PHPStan (dead catch).
-            return back()->with('error', 'Credencial Inter não configurada para boleto: '.$e->getMessage());
+            return back()->with('error', 'Credencial do banco não configurada para boleto: '.$e->getMessage());
         } catch (InvalidPayerException $e) {
             return back()->with('error', 'Pagador inválido (CPF/CNPJ/endereço incompletos): '.$e->getMessage());
         } catch (GatewayUnavailableException $e) {
-            return back()->with('error', 'Banco Inter indisponível agora: '.$e->getMessage());
+            return back()->with('error', 'Banco indisponível agora: '.$e->getMessage());
         } catch (PaymentGatewayException | Throwable $e) {
             report($e);
             return back()->with('error', 'Falha ao gerar boleto. Detalhe registrado no log.');
@@ -930,13 +1088,13 @@ class UnificadoController extends Controller
                 'codigo_barras'   => $result->codigoBarras,
                 'nosso_numero'    => $result->nossoNumero,
                 'cobranca_id'     => $result->cobrancaId,
-                'gateway'         => 'inter',
+                'gateway'         => $conta->credencialGateway()?->gateway_key,
                 'emitido_em'      => now()->toIso8601String(),
             ],
         ]);
         $titulo->save();
 
-        return back()->with('success', 'Boleto Inter gerado: '.($result->linhaDigitavel ?: $result->nossoNumero));
+        return back()->with('success', 'Boleto gerado: '.($result->linhaDigitavel ?: $result->nossoNumero));
     }
 
     /**
@@ -975,7 +1133,7 @@ class UnificadoController extends Controller
      * Response shape (espelha contrato JSX FinCommentsThread):
      *   { comments: [{ id, body, author, when, user_id }], total }
      */
-    public function comments(int $tituloId): JsonResponse
+    public function comments(Request $request, int $tituloId): JsonResponse
     {
         $businessId = (int) session('user.business_id');
 
@@ -983,6 +1141,7 @@ class UnificadoController extends Controller
         // (defesa-em-profundidade contra IDOR — BusinessScope já filtra, mas
         // sem o título a UI nem deveria estar mostrando o drawer).
         $titulo = Titulo::where('business_id', $businessId)->find($tituloId);
+        $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['comments' => [], 'total' => 0], 404);
         }
@@ -1076,11 +1235,12 @@ class UnificadoController extends Controller
      * Diff inferido das properties.old / properties.attributes (Spatie LogsActivity
      * com logOnly + logOnlyDirty popula essas chaves).
      */
-    public function auditTrail(int $tituloId): JsonResponse
+    public function auditTrail(Request $request, int $tituloId): JsonResponse
     {
         $businessId = (int) session('user.business_id');
 
         $titulo = Titulo::where('business_id', $businessId)->find($tituloId);
+        $this->autorizarTitulo($request, $titulo);
         if (! $titulo) {
             return response()->json(['entries' => [], 'total' => 0], 404);
         }
@@ -1505,10 +1665,12 @@ class UnificadoController extends Controller
      *
      * Multi-tenant Tier 0: scope business_id obrigatório.
      */
-    private function agingBreakdown(int $businessId): array
+    /** @param list<'receber'|'pagar'> $tipos */
+    private function agingBreakdown(int $businessId, array $tipos = ['receber', 'pagar']): array
     {
         $hoje = now()->toDateString();
         $base = Titulo::where('business_id', $businessId)
+            ->whereIn('tipo', $tipos)
             ->whereIn('status', ['aberto', 'parcial'])
             ->where('vencimento', '<', $hoje);
 
@@ -1528,6 +1690,32 @@ class UnificadoController extends Controller
         ];
     }
 
+    /**
+     * Zera os indicadores do tipo que a pessoa não vê, e o saldo previsto (que soma os
+     * dois lados e o saldo das contas). A tela também esconde esses cartões.
+     *
+     * @param list<'receber'|'pagar'> $tipos
+     */
+    private function kpisSoDosTipos(array $kpis, array $tipos): array
+    {
+        if (count($tipos) === 2) {
+            return $kpis;
+        }
+        $esconder = in_array('receber', $tipos, true) ? ['pago', 'a_pagar'] : ['recebido', 'a_receber'];
+        foreach ($esconder as $k) {
+            $kpis[$k] = ['valor' => 0.0, 'qtd' => 0];
+            $kpis['delta_pct'][$k] = null;
+        }
+        // O atrasado a receber de todos os períodos não tem delta; só zera pra quem não vê a receber.
+        if (! in_array('receber', $tipos, true)) {
+            $kpis['receber_em_atraso'] = ['valor' => 0.0, 'qtd' => 0];
+        }
+        $kpis['saldo_previsto'] = 0.0;
+        $kpis['delta_pct']['saldo_previsto'] = null;
+
+        return $kpis;
+    }
+
     private function kpis(int $businessId, Carbon $start, Carbon $end, string $campo = 'vencimento'): array
     {
         $atual = $this->kpisCore($businessId, $start, $end, $campo);
@@ -1538,6 +1726,19 @@ class UnificadoController extends Controller
         $startPrior = (clone $start)->subMonth();
         $endPrior = (clone $end)->subMonth();
         $anterior = $this->kpisCore($businessId, $startPrior, $endPrior, $campo);
+
+        // "Quem me deve" (2026-12-11, UC-FUNI-17): o cartão A receber segue o período (bate
+        // com a lista sem filtro e com o delta vs mês anterior). O atrasado de meses
+        // anteriores, que não cabe no período, vem num número à parte, de todos os períodos:
+        // a receber, aberto/parcial, vencido antes de hoje. Sem delta (não é do período).
+        $emAtraso = Titulo::where('business_id', $businessId)
+            ->where('tipo', 'receber')
+            ->whereIn('status', ['aberto', 'parcial'])
+            ->where('vencimento', '<', now()->toDateString());
+        $atual['receber_em_atraso'] = [
+            'valor' => (float) (clone $emAtraso)->sum('valor_aberto'),
+            'qtd' => (clone $emAtraso)->count(),
+        ];
 
         $atual['delta_pct'] = [
             'saldo_previsto' => $this->deltaPct($anterior['saldo_previsto'], $atual['saldo_previsto']),
@@ -1646,7 +1847,111 @@ class UnificadoController extends Controller
     /**
      * Mapeia Titulo (schema real) pro shape esperado pelo Index.tsx (schema do protótipo).
      */
-    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite): array
+    /**
+     * Quem pode agrupar (e desfazer) parcelas. Decisão 6 do Luiz (2026-12-10): vale para quem já
+     * dá baixa em contas a receber — mesmo nível de risco — além de quem tem a permissão própria.
+     * Feito na checagem, não por migration, para não mexer nos papéis que as empresas já têm.
+     */
+    private function podeAgrupar(Request $request): bool
+    {
+        $user = $request->user();
+
+        return (bool) ($user?->can('financeiro.titulo.agrupar')
+            || $user?->can('financeiro.contas_receber.baixar')
+            || $user?->can('superadmin'));
+    }
+
+    /**
+     * POST /financeiro/unificado/agrupamentos/{id}/desfazer — desfaz o agrupamento de parcelas:
+     * estorna as baixas de compensação das originais e cancela a parcela nova (recusado se ela já
+     * teve recebimento). Mesma permissão de agrupar. Tier 0: o grupo é procurado na empresa.
+     */
+    public function desfazerAgrupamento(Request $request, int $id): RedirectResponse
+    {
+        abort_unless($this->podeAgrupar($request), 403, 'Sem permissão para desfazer agrupamento.');
+        $businessId = (int) session('user.business_id');
+        $validated = $request->validate(['motivo' => 'required|string|min:3|max:255']);
+        try {
+            app(\Modules\Financeiro\Services\AgrupamentoDeTitulos::class)
+                ->desfazer($businessId, $id, (int) $request->user()->id, (string) $validated['motivo']);
+        } catch (\InvalidArgumentException $e) {
+            abort(404, $e->getMessage());
+        } catch (\DomainException $e) {
+            throw ValidationException::withMessages(['motivo' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Agrupamento desfeito: as parcelas voltaram ao aberto de antes.');
+    }
+
+    /**
+     * Devolução V3.2 onda 4 · id → número (DV-xxxx) das ocorrências de devolução que deram baixa
+     * nos títulos da página. Vazio sem a coluna de origem (migração do Financeiro) ou sem baixa de
+     * devolução. Tier 0: só ocorrências da empresa.
+     *
+     * @param  \Illuminate\Support\Collection<int, Titulo>  $titulos
+     * @return array<int, string>
+     */
+    private function ocorrenciasDasBaixas(int $businessId, \Illuminate\Support\Collection $titulos): array
+    {
+        $ids = $titulos
+            ->flatMap(fn (Titulo $t) => $t->relationLoaded('baixas') ? $t->baixas->map(fn ($b) => $b->getAttribute('devolucao_ocorrencia_id')) : [])
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+        if ($ids === [] || ! \Illuminate\Support\Facades\Schema::hasTable('devolucao_ocorrencias')) {
+            return [];
+        }
+
+        return DB::table('devolucao_ocorrencias')
+            ->where('business_id', $businessId)
+            ->whereIn('id', $ids)
+            ->pluck('numero', 'id')
+            ->mapWithKeys(fn ($numero, $id) => [(int) $id => (string) $numero])
+            ->all();
+    }
+
+    /**
+     * Selos "DV-0012 · item" das baixas de devolução do título: uma por ocorrência, com o valor que
+     * vale (baixas − estornos), o resumo (a observação da baixa) e o link para a gaveta da
+     * ocorrência. Baixas antigas (sem origem) não têm selo.
+     *
+     * @param  array<int, string>  $devolucoes
+     * @return list<array{ocorrencia_id:int, numero:string, valor:float, resumo:string, link:string}>
+     */
+    private function selosDeDevolucao(Titulo $t, array $devolucoes): array
+    {
+        if ($devolucoes === [] || ! $t->relationLoaded('baixas')) {
+            return [];
+        }
+        $selos = [];
+        foreach ($t->baixas->sortBy('id') as $b) {
+            $id = (int) $b->getAttribute('devolucao_ocorrencia_id');
+            if ($id === 0 || ! isset($devolucoes[$id])) {
+                continue;
+            }
+            $selos[$id] ??= [
+                'ocorrencia_id' => $id,
+                'numero' => $devolucoes[$id],
+                'valor' => 0.0,
+                'resumo' => '',
+                'link' => '/vendas/devolucoes?ver='.$id,
+            ];
+            $selos[$id]['valor'] = round($selos[$id]['valor'] + (float) $b->getAttribute('valor_baixa'), 2);
+            if ($selos[$id]['resumo'] === '' && $b->getAttribute('estorno_de_id') === null) {
+                $selos[$id]['resumo'] = (string) $b->getAttribute('observacoes');
+            }
+        }
+
+        return array_values($selos);
+    }
+
+    /**
+     * @param  array<int, string>  $devolucoes  ocorrência de devolução → número (selo da baixa)
+     * @param  array<int, array<string, mixed>>  $agrupamentos  título → agrupamento ativo (AgrupamentoDeTitulos::dosTitulos)
+     */
+    private function shapeTitulo(Titulo $t, string $hoje, string $vencendoLimite, array $devolucoes = [], array $agrupamentos = [], array $boletosComPdf = []): array
     {
         $kind = $t->tipo === 'receber' ? 'receivable' : 'payable';
         $status = $this->deriveStatus($t, $hoje, $vencendoLimite);
@@ -1741,13 +2046,80 @@ class UnificadoController extends Controller
             'conferido_at' => $t->conferido_at?->toIso8601String(),
             'conferido_user_nome' => $conferidoNome,
             'valor_mutavel' => ! in_array($t->status, ['quitado', 'cancelado'], true),
+            // Decisão [W] 2026-12-10: título com pagamento ativo não se cancela (estorna antes).
+            // Só exibição — a trava real é no servidor (`bulk` action=cancelar).
+            'tem_baixa_ativa' => $this->temBaixaAtiva($t),
             // Onda 21 #55 — Workflow aprovação (nullable: títulos sem fluxo)
             'aprovacao_status' => $t->aprovacao_status ?? null,
             // Gerar Boleto no drawer (2026-06-08) — linha digitável persistida em
             // metadata.boleto após emissão via PaymentGateway (InterDriver). Null
             // até o título ter um boleto emitido.
-            'boleto' => $metadata['boleto'] ?? null,
+            'boleto' => \Modules\Financeiro\Services\BoletoPdfDosTitulos::boletoDoTitulo($metadata, $boletosComPdf),
+            // US-FIN-072 — bruto / retido (NFS-e) / líquido do título a receber com retenção.
+            // Só exibição: os valores vêm de RetencaoNfseTituloService::valoresDoTitulo (a mesma
+            // conta da Contas a Receber), em centavos → reais. Null quando não há retenção.
+            'retencao' => $this->retencaoDoTitulo($t, $metadata),
+            // Devolução V3.2 onda 4: de qual ocorrência (DV-xxxx) veio cada baixa de devolução.
+            'devolucoes' => $this->selosDeDevolucao($t, $devolucoes),
+            // 2026-12-09: parcela a pagar gerada por uma devolução (a nota de entrada) e o
+            // agrupamento ativo em que o título está.
+            'devolucao_parcela' => $this->parcelaDeDevolucao($t, $metadata),
+            'agrupamento' => $agrupamentos[(int) $t->id] ?? null,
         ];
+    }
+
+    /**
+     * Baixa ativa pelas baixas já carregadas: não é estorno e nenhum estorno aponta para ela
+     * (mesma noção de `Titulo::idsComBaixaAtiva`, sem query a mais por linha).
+     */
+    private function temBaixaAtiva(Titulo $t): bool
+    {
+        if (! $t->relationLoaded('baixas')) {
+            return false;
+        }
+        $estornadas = $t->baixas
+            ->map(fn ($b) => $b->getAttribute('estorno_de_id'))
+            ->filter(fn ($id) => $id !== null)
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        return $t->baixas->contains(fn ($b) => $b->getAttribute('estorno_de_id') === null
+            && ! in_array((int) $b->getKey(), $estornadas, true));
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @return array{bruto: float, retido: float, liquido: float}|null
+     */
+    private function retencaoDoTitulo(Titulo $t, array $metadata): ?array
+    {
+        if ($t->tipo !== 'receber' || ! is_array($metadata['retencao_nfse'] ?? null)) {
+            return null;
+        }
+        $v = app(RetencaoNfseTituloService::class)->valoresDoTitulo($t->valor_total, $metadata);
+        if ($v['retido'] <= 0) {
+            return null;
+        }
+
+        return ['bruto' => $v['bruto'] / 100, 'retido' => $v['retido'] / 100, 'liquido' => $v['liquido'] / 100];
+    }
+
+    /**
+     * A parcela a pagar que uma ocorrência de devolução gerou (`metadata.devolucao_ocorrencia_id`,
+     * gravado por ParcelaDeDevolucaoAPagar): número da ocorrência e link para a gaveta.
+     *
+     * @param  array<string, mixed>  $metadata
+     * @return array{ocorrencia_id:int, numero:string, link:string}|null
+     */
+    private function parcelaDeDevolucao(Titulo $t, array $metadata): ?array
+    {
+        $id = (int) ($metadata['devolucao_ocorrencia_id'] ?? 0);
+        if ($id <= 0 || $t->tipo !== 'pagar') {
+            return null;
+        }
+        $numero = preg_match('/^Devolução (\S+)/u', (string) ($metadata['descricao'] ?? ''), $m) ? $m[1] : ('#'.$id);
+
+        return ['ocorrencia_id' => $id, 'numero' => $numero, 'link' => '/vendas/devolucoes?ver='.$id];
     }
 
     private function deriveStatus(Titulo $t, string $hoje, string $vencendoLimite): string
@@ -1832,9 +2204,10 @@ class UnificadoController extends Controller
      * Listar anexos de um título.
      * GET /financeiro/unificado/{id}/anexos
      */
-    public function listarAnexos(int $id): JsonResponse
+    public function listarAnexos(Request $request, int $id): JsonResponse
     {
         $businessId = (int) session('user.business_id');
+        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
 
         $anexos = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)
@@ -1902,6 +2275,7 @@ class UnificadoController extends Controller
     public function baixarAnexo(Request $request, int $id, int $anexoId)
     {
         $businessId = (int) session('user.business_id');
+        $this->autorizarTitulo($request, Titulo::where('business_id', $businessId)->find($id));
 
         $anexo = \Modules\Financeiro\Models\TituloAnexo::query()
             ->where('business_id', $businessId)
@@ -1963,35 +2337,21 @@ class UnificadoController extends Controller
      * Aprovar título (Wagner ou owner de permissão `financeiro.titulo.aprovar`).
      * POST /financeiro/unificado/{id}/aprovar
      */
-    public function aprovar(Request $request, int $id): RedirectResponse
+    public function aprovar(Request $request, int $id, AprovacaoDePagamentoDoTitulo $aprovacao): RedirectResponse
     {
         // US-FIN-028 (Onda 22) — gate Spatie. Solicitar continua aberto (qualquer
         // user do biz solicita), aprovar/rejeitar precisa permissão dedicada.
-        abort_unless(
-            $request->user()?->can('financeiro.titulo.aprovar') || $request->user()?->can('superadmin'),
-            403,
-            'Sem permissão pra aprovar títulos financeiros.'
-        );
+        // A regra mora no serviço (dono único: esta tela e o cartão da Jana).
+        $user = $request->user();
+        abort_unless($user instanceof \App\User && $aprovacao->podeAprovar($user), 403, AprovacaoDePagamentoDoTitulo::SEM_PERMISSAO);
 
         $businessId = (int) session('user.business_id');
-        $userId = $request->user()?->id;
-        $titulo = Titulo::where('business_id', $businessId)->findOrFail($id);
+        $r = $aprovacao->aprovarComo($businessId, $id, $user);
+        abort_unless($r['encontrado'], 404);
 
-        if ($titulo->aprovacao_status !== 'pendente') {
-            return back()->with('error', 'Só títulos pendentes podem ser aprovados.');
-        }
-
-        // forceFill: as colunas de aprovação não estão no $fillable do Titulo (de propósito —
-        // nenhum form deve gravá-las), então update() as descartava EM SILÊNCIO e o fluxo de
-        // aprovação nunca persistia (medido 2026-11-05, Onda22AnexosPillPermissionTest).
-        $titulo->forceFill([
-            'aprovacao_status' => 'aprovado',
-            'aprovado_by' => $userId,
-            'aprovado_at' => now(),
-            'aprovacao_motivo' => null,
-        ])->save();
-
-        return back()->with('success', 'Título aprovado.');
+        return $r['aprovado']
+            ? back()->with('success', 'Título aprovado.')
+            : back()->with('error', (string) $r['motivo']);
     }
 
     /**

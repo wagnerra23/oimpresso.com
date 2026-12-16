@@ -32,6 +32,7 @@ interface JanaSubNavProps {
  *  Não exportado de propósito: este arquivo exporta só o componente (react-refresh). */
 const JANA_TAB_ICON: Record<string, string> = {
   dashboard: 'bar-chart-3',   // painel   → `chart`
+  decisoes: 'list-checks',    // Decisões do dia (só o dono) — fora da âncora, ver UC-JPAIN-38
   copiloto: 'sparkles',       // conversa → `sparkles`
   alertas: 'triangle-alert',  // alertas  → `alert`
   acoes: 'lightbulb',         // ações    → `bulb`
@@ -44,10 +45,11 @@ export default function JanaSubNav({ active, extraOverflowItems, hidePrimary }: 
     menu?: Array<{ label: string; group?: string; primary?: PageHeaderPrimary; ghosts?: PageHeaderGhost[] }>;
   } | undefined;
 
-  // Procura entry da Jana no shell.menu (declarada pelo DataController).
-  // Match por group='ia' OU label='Jana' (depending on DataController setup).
+  // Procura a entry da Jana no shell.menu (declarada pelo DataController): a que TEM abas.
+  // O grupo `ia` pode ter mais de um item: "Decisões do dia" (Forja) também é `ia`, não tem
+  // abas e vem antes. Pegar o primeiro do grupo apagava a barra inteira (produção, 2026-12-14).
   const janaItem = sharedShell?.menu?.find(
-    (m) => m.group === 'ia' || m.label?.toLowerCase() === 'jana',
+    (m) => !!m.ghosts?.length && (m.group === 'ia' || m.label?.toLowerCase() === 'jana'),
   );
 
   if (!janaItem?.ghosts?.length) return null;
@@ -70,7 +72,8 @@ export default function JanaSubNav({ active, extraOverflowItems, hidePrimary }: 
       group="ia"
       // 6 desde 2026-09-02: a área tem 6 abas com Plataforma (só superadmin), e a âncora
       // (`jana-merge.jsx` §JmTabs) mostra todas inline — nada cai no "⋯ Mais".
-      maxVisible={6}
+      // 7 desde 2026-12-14, com "Decisões" (só o dono da empresa).
+      maxVisible={7}
       // A âncora da Jana (`jana-merge.jsx` §`JmTabs`) pede `13px/500` com `padding 0 14px`;
       // o default do `PageHeaderTabs` é a métrica do protótipo do CLIENTES (`14px/400`,
       // `px-3`), fixada por [W] em 2026-07-14. Divergência medida e registrada em

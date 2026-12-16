@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Transaction;
+use App\TransactionPayment;
+use App\Utils\TransactionUtil;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Financeiro\Models\CaixaMovimento;
+use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
+use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Models\TituloBaixa;
+use Modules\Financeiro\Services\RegrasDreDaEmpresa;
+use Tests\Support\EstoqueFixture;
+
+/**
+ * Jornada venda a prazo → recebimento, pelo CAMINHO REAL da tela de venda.
+ *
+ * O TransactionPaymentController@store faz DOIS passos: cria o TransactionPayment e, logo
+ * depois, chama TransactionUtil::updatePaymentStatus(), que grava `payment_status` na venda.
+ * O UC-F02 (RetencaoLoopE2ETest) para no primeiro passo; o usuário nunca vê esse estado
+ * intermediário. Aqui os dois passos rodam, e o título é lido no estado final:
+ *   - chave D2 desligada (ADR 0482, comportamento antigo) → venda paga = título cancelado,
+ *     e a baixa e a entrada no caixa continuam lá;
+ *   - chave D2 ligada → título quitado;
+ *   - pagamento parcial → título parcial com o aberto certo, nas duas chaves.
+ *
+ * Tenant 98 (ADR 0358), período 2099-06, transação desfeita (fin_titulos não aceita delete).
+ * Casos: UC-FJV-01..03 em resources/js/Pages/Financeiro/Unificado/Index.casos.md.
+ */
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('fin_titulos')) {
+        $this->markTestSkipped('Financeiro usa schema MySQL (fin_titulos ausente).');
+    }
+
+    $this->bizId = (int) $this->seededTenant()->id;
+    $this->local = EstoqueFixture::locationId($this->bizId, '-FJV-'.uniqid());
+    $this->userId = EstoqueFixture::userId($this->bizId);
+});
+
+/** Venda final a prazo (30 dias), ainda sem pagamento: como a tela de venda grava. */
+function fjvVendaAPrazo(int $biz, int $local, int $userId, float $total): Transaction
+{
+    return Transaction::create([
+        'business_id' => $biz,
+        'location_id' => $local,
+        'type' => 'sell',
+        'status' => 'final',
+        'payment_status' => 'due',
+        'pay_term_number' => 30,
+        'pay_term_type' => 'days',
+        'contact_id' => null,
+        'invoice_no' => 'FJV-'.Str::random(8),
+        'transaction_date' => '2099-06-10 10:00:00',
+        'total_before_tax' => $total,
+        'final_total' => $total,
+        'created_by' => $userId,
+    ]);
+}
+
+/** Os dois passos do TransactionPaymentController@store: pagamento + payment_status da venda. */
+function fjvReceber(Transaction $tx, int $userId, float $valor): TransactionPayment
+{
+    $tp = TransactionPayment::create([
+        'transaction_id' => $tx->id,
+        'business_id' => $tx->business_id,
+        'amount' => $valor,
+        'method' => 'bank_transfer',
+        'paid_on' => '2099-06-20 10:00:00',
+        'created_by' => $userId,
+    ]);
+
+    app(TransactionUtil::class)->updatePaymentStatus($tx->id, $tx->final_total);
+
+    return $tp;
+}
+
+function fjvTitulo(Transaction $tx): ?Titulo
+{
+    // SUPERADMIN: leitura do teste por business_id explícito
+    return Titulo::query()->withoutGlobalScope(BusinessScopeImpl::class)
+        ->where('business_id', $tx->business_id)->where('origem', 'venda')
+        ->where('origem_id', $tx->id)->whereNull('parcela_numero')->first();
+}
+
+/** Soma das baixas do título: o segundo caminho do valor (Regra Mestre). */
+function fjvSomaBaixas(Titulo $t): float
+{
+    // SUPERADMIN: leitura do teste por business_id explícito
+    return (float) TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)
+        ->where('business_id', $t->business_id)->where('titulo_id', $t->id)->sum('valor_baixa');
+}
+
+function fjvEntradaNoCaixa(TransactionPayment $tp, int $biz): ?CaixaMovimento
+{
+    // SUPERADMIN: leitura do teste por business_id explícito
+    $baixa = TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)
+        ->where('business_id', $biz)->where('transaction_payment_id', $tp->id)->first();
+
+    return $baixa === null ? null : CaixaMovimento::query()->withoutGlobalScope(BusinessScopeImpl::class)
+        ->where('business_id', $biz)->where('origem_tipo', 'titulo_baixa')
+        ->where('origem_id', $baixa->id)->first();
+}
+
+test('UC-FJV-01 chave D2 desligada: venda a prazo recebida pelo caminho real termina com título cancelado, baixa e caixa preservados', function () {
+    RegrasDreDaEmpresa::definir($this->bizId, 'd2', false);
+
+    $tx = fjvVendaAPrazo($this->bizId, $this->local, $this->userId, 800.00);
+    expect(fjvTitulo($tx)?->status)->toBe('aberto');
+
+    $tp = fjvReceber($tx, $this->userId, 800.00);
+
+    expect($tx->fresh()->payment_status)->toBe('paid');
+    $titulo = fjvTitulo($tx);
+    expect($titulo)->not->toBeNull();
+    expect($titulo->status)->toBe('cancelado');
+    expect(fjvSomaBaixas($titulo))->toBe(800.0);
+    expect(fjvEntradaNoCaixa($tp, $this->bizId)?->tipo)->toBe('entrada');
+});
+
+test('UC-FJV-02 chave D2 ligada: venda a prazo recebida pelo caminho real termina com título quitado', function () {
+    RegrasDreDaEmpresa::definir($this->bizId, 'd2', true);
+
+    $tx = fjvVendaAPrazo($this->bizId, $this->local, $this->userId, 800.00);
+    $tp = fjvReceber($tx, $this->userId, 800.00);
+
+    expect($tx->fresh()->payment_status)->toBe('paid');
+    $titulo = fjvTitulo($tx);
+    expect($titulo)->not->toBeNull();
+    expect($titulo->status)->toBe('quitado');
+    // Dois caminhos do mesmo valor: o aberto gravado e o bruto menos as baixas.
+    expect((float) $titulo->valor_aberto)->toBe(0.0);
+    expect((float) $titulo->valor_total - fjvSomaBaixas($titulo))->toBe(0.0);
+    expect(fjvEntradaNoCaixa($tp, $this->bizId)?->tipo)->toBe('entrada');
+});
+
+test('UC-FJV-03 pagamento parcial pelo caminho real deixa o título parcial com o aberto certo, nas duas chaves', function () {
+    foreach ([false, true] as $d2) {
+        RegrasDreDaEmpresa::definir($this->bizId, 'd2', $d2);
+
+        $tx = fjvVendaAPrazo($this->bizId, $this->local, $this->userId, 1000.00);
+        fjvReceber($tx, $this->userId, 400.00);
+
+        expect($tx->fresh()->payment_status)->toBe('partial');
+        $titulo = fjvTitulo($tx);
+        expect($titulo?->status)->toBe('parcial');
+        // Dois caminhos: o aberto gravado e o bruto menos as baixas.
+        expect((float) $titulo->valor_aberto)->toBe(600.0);
+        expect((float) $titulo->valor_total - fjvSomaBaixas($titulo))->toBe(600.0);
+    }
+});

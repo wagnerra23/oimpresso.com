@@ -50,14 +50,20 @@ class MeioDePagarDoTitulo
             ->orderByDesc('id')
             ->first(['linha_digitavel', 'pix_emv', 'boleto_pdf_url']);
 
-        if ($cobranca === null) {
-            return null;
-        }
+        return $cobranca === null ? null : $this->daCobranca($cobranca);
+    }
 
+    /**
+     * Meio de pagar de UMA cobrança já carregada (envio ao emitir, US-RB-060).
+     *
+     * @return array{linha_digitavel: ?string, pix_copia_cola: ?string, boleto_url: ?string}|null
+     */
+    public function daCobranca(object $cobranca): ?array
+    {
         $meio = [
-            'linha_digitavel' => $this->texto($cobranca->linha_digitavel),
-            'pix_copia_cola' => $this->texto($cobranca->pix_emv),
-            'boleto_url' => $this->texto($cobranca->boleto_pdf_url),
+            'linha_digitavel' => $this->texto($cobranca->linha_digitavel ?? null),
+            'pix_copia_cola' => $this->texto($cobranca->pix_emv ?? null),
+            'boleto_url' => $this->texto($cobranca->boleto_pdf_url ?? null),
         ];
 
         return array_filter($meio) === [] ? null : $meio;

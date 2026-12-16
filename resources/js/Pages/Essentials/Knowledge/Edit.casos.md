@@ -4,7 +4,7 @@ casos: Essentials · Editar livro, seção ou artigo · /essentials/knowledge-ba
 irmaos: Edit.charter.md (lei) · Edit.tsx (tela)
 tecnica: Caso de uso = narrativa + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
-last_run: "2026-10-06"
+last_run: "2026-12-12"
 ---
 
 # Casos de uso — /essentials/knowledge-base/{id}/edit · Editar livro, seção ou artigo

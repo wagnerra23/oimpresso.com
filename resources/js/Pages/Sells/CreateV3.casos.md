@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-04"
+last_run: "2026-12-14"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -541,7 +541,7 @@ Valor (REGRA MESTRE): a mensagem entre abas leva só id, SKU e nome. O preço sa
 - **Quando** confirma "Adicionar à venda",
 - **Então** a linha da venda guarda os três, e as colunas "Tipo de impressão" e "Funcionário", quando ligadas, mostram o que foi escolhido.
 - **E** campo deixado em branco continua sem fonte: a coluna mostra travessão (UC-V368), não texto vazio.
-- **E** nada disso mexe em valor nem em estoque: preço, quantidade, desconto e total seguem o caminho de antes, e os três campos não entram no payload da gravação (`paraGravar` lista os campos um a um). O "local" aqui é o **local da aplicação** do serviço (fachada, interno, veículo…), não o local de estoque da venda (`location_id`).
+- **E** nada disso mexe em valor nem em estoque: preço, quantidade, desconto e total seguem o caminho de antes, e os três campos não entram em preço, quantidade nem total da gravação (`paraGravar` lista os campos um a um). _Desde o UC-V417 (2026-12-13) eles vão à parte, em `producao_linhas[]`, e ficam em `sell_line_producao`; o valor continua o mesmo._ O "local" aqui é o **local da aplicação** do serviço (fachada, interno, veículo…), não o local de estoque da venda (`location_id`).
 
 Âncora: a seção de produção do protótipo `prototipo-ui/cowork/Wagner/venda-v3.jsx` (tipo de impressão, local de aplicação, funcionário), comparada em [`CreateV3-visual-comparison.md` §3](../../../../memory/requisitos/Sells/CreateV3-visual-comparison.md), e as colunas de produção do catálogo (UC-V415). "Local da aplicação" ainda não tem coluna no catálogo de produção (fica no backlog do UC-V415); o dado já fica na linha para quando ela existir. Gravando, o lançamento não oferece local nem impressão (UC-V408), então só o funcionário pode chegar preenchido.
 
@@ -1508,3 +1508,131 @@ pertence a `Sells/Create`, não aqui:
 - O que os 32 UCs **não** cobrem: nada de auth, permissão, render, persistência ou fiação de UI (`disabled`, rótulo, mensagem). São contrato de **roteamento/fronteira** (V301..V303) e de **lógica de domínio pura** (V330..V366) — os itens de `[BACKLOG]` acima seguem sem prova, e os resíduos por onda dizem exatamente qual metade ficou de fora.
 - Smoke real de tela: pendente. O RUNBOOK ([`RUNBOOK-create-v3.md`](../../../../memory/requisitos/Sells/RUNBOOK-create-v3.md) §F4) prevê smoke em staging; nada disso rodou.
 - Tenant de teste é o fictício **98** ([ADR 0358](../../../../memory/decisions/0358-doutrina-de-teste-tenant-98-supersede-0101.md)) — `biz=4` é proibido em teste, fixture ou smoke.
+
+---
+
+## Núcleo da gráfica V3 — F1: orçamento com medidas, reaberto na V3 (US-SELL-081)
+
+Resultado esperado: com a flag `useV3SellsGravar` ligada, a gráfica grava o orçamento (ex.: 2 peças de 3 × 2 m), reabre na V3 (`/sells/{id}/edit-v3`, sem flag desde [W] 2026-12-13), transforma em venda, e as medidas e os dados de produção continuam em cada linha. Estoque e Financeiro não mudam de código: a gravação e a conversão passam pelos caminhos que já existem (`POST /pos`, `PUT /pos/{id}`).
+
+## UC-V417 · A gravação da V3 leva as medidas e a produção de cada linha
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (2 testes, lane `Pest (Sells · MySQL)`) e `tests/js/medidas-linha-dominio.test.ts` (3 testes, lane `sells-v3-dominio-gate`); sem veredito no manifesto ainda.
+
+- **Dado** a gravação ligada e um item lançado com medidas (peças, altura, largura → área) e com tipo de impressão, local da aplicação ou funcionário,
+- **Quando** o operador grava a venda ou o orçamento,
+- **Então** o payload leva `producao_linhas[]` alinhado com `products[]` (nulo na linha comum), e o store grava em `sell_line_producao` uma linha por linha da venda, com `business_id` e `transaction_id`.
+- **E** funcionário de outra empresa não entra (fica nulo, com aviso no log).
+- **E** só o ramo `origem_tela` do `SellPosController@store` grava medidas: sem a marca da V3 (Create, Blade, PDV) nada muda.
+- **E** venda sem medida nenhuma sai com o payload de sempre, sem a chave (a fixture do UC-V380 segue igual).
+- **E** item com medidas nunca soma em linha já existente: cada lançamento é uma linha.
+
+Valor: a quantidade continua a área que o lançamento calculou; as medidas vão à parte e não entram em preço, desconto nem total.
+
+## UC-V418 · A leitura das medidas é por empresa
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (1 teste, lane `Pest (Sells · MySQL)`); sem veredito no manifesto ainda.
+
+- **Dado** medidas gravadas na empresa A,
+- **Quando** alguém lê com `MedidasDaLinhaV3::daLinha($businessId, $sellLineId)` ou `daVenda($businessId, $transactionId)`,
+- **Então** só recebe as medidas se o `business_id` for o da linha; com outra empresa recebe nulo ou lista vazia.
+
+É a leitura que a frente seguinte (ordem de produção) usa.
+
+## UC-V419 · O orçamento reabre na V3 com as medidas e grava pelo update que já existe
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (4 testes, lane `Pest (Sells · MySQL)`) e `tests/js/medidas-linha-dominio.test.ts` (1 teste, lane `sells-v3-dominio-gate`); sem veredito no manifesto ainda.
+
+- **Dado** um orçamento gravado com medidas (sem flag: ligado para todas as empresas em 2026-12-13),
+- **Quando** o operador abre `/sells/{id}/edit-v3`,
+- **Então** a V3 abre com cliente, local, itens, medidas, funcionário, local da aplicação, tipo de impressão, notas, desconto e frete da venda.
+- **E** ao salvar, a tela manda `PUT /pos/{id}` com `origem_tela`, o id de cada linha gravada e números em texto pt-BR; o update regrava as medidas (muda a linha alterada, apaga a da linha removida, cria a da linha nova).
+- **E** a rota abre sem flag nenhuma ligada; orçamento de outra empresa ou inexistente, 404; sem `direct_sell.update`/`so.update`, 403; local que o usuário não alcança, 403.
+- **E** venda que não é rascunho, ou com linha que a V3 ainda não edita (combo, modificador, sub-unidade, desconto fixo na linha), vai para o editor atual (`SellController@edit`).
+
+## UC-V420 · Transformar o orçamento reaberto em venda mantém as medidas em cada linha
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (2 testes, lane `Pest (Sells · MySQL)`) e `tests/js/medidas-linha-dominio.test.ts` (2 testes, lane `sells-v3-dominio-gate`); sem veredito no manifesto ainda.
+
+- **Dado** o orçamento reaberto na V3 e o usuário com permissão de vender,
+- **Quando** clica "Transformar em venda",
+- **Então** o mesmo `PUT /pos/{id}` muda o status para `final`, pede número de venda novo (`invoice_no` vazio), baixa o estoque pelo caminho de sempre e as medidas ficam em cada linha.
+- **E** a conversão é venda a prazo, sem pagamento: com pagamento preenchido na tela, a conversão recusa com motivo em vez de sumir com ele; salvar o orçamento não recusa.
+- **E** sem a marca da V3, o update (Edit, Blade) não mexe nas medidas gravadas.
+
+## UC-V421 · Gráfica virtual: a jornada inteira, do orçamento ao recebimento, medida passo a passo
+
+**Status:** 🧪 — `tests/Feature/Sells/GraficaVirtualJornadaTest.php` (1 teste, lane `Pest (Sells · MySQL)`): verde na run de 2026-12-13 (commit 272c76f7), média 8,70 de 10, com 3 lacunas medidas (área, preço e desconto de 3 casas; venda final que fica em Orçamento; baixa que não marca a venda paga). As três foram fechadas no mesmo PR (sem run nova ainda): área, preço e desconto de 3 casas pelo UC-V423 (o passo 2b vira obrigatório); a venda final em Orçamento pelo UC-V422 (o passo 4 exige Aprovado com 1 OS por item e o 5 confere que não há como aprovar de novo nem duplicar OS); a baixa pelo UC-SH-19 (Sells/Index.casos.md; o passo 8 confere `payment_status = paid`). Sem veredito no manifesto ainda.
+
+Pedido do [W] (2026-12-13): "criar uma gráfica virtual, fazer as operações esperadas, testar todas e medir tudo".
+
+- **Dado** a gráfica virtual no tenant fictício 98 (nunca 4 nem 1), com o modelo de fluxo `grafica` aplicado pela tela de Fluxos, a Produção no pacote, lona e adesivo com estoque, um roteiro ligado à lona e o roteiro padrão marcado pela tela da Produção,
+- **Quando** ela faz, pelas rotas que a tela chama: orçamento na V3 com medidas → gaveta "Abrir na V3" → transforma em venda, o que aprova no processo do modelo (UC-V422) → painel da produção e cartões do gerente → pronto para faturar → baixa do título no Financeiro,
+- **Então** cada passo confere o resultado (valor à mão 141,60; estoque da lona 50 → 48,08; 1 OS por item com roteiro e medidas; "1 OS por produto" não duplica; checklist diz o que falta e onde; a receber zera com a baixa).
+- **E** nada sai para fora: nenhum WhatsApp, e-mail, notificação, chamada HTTP, NF-e ou NFS-e (a nota continua manual).
+- **E** cada passo é medido (tempo em ms, consultas SQL, nota de 0 a 10 pela regra do docblock do teste) e a tabela sai no log do CI com o prefixo `GRAFICA-VIRTUAL`.
+- **E** o que o sistema ainda não faz entra na tabela como lacuna, com nota baixa e a causa; nunca como verde fingido. O teste só fica vermelho por passo obrigatório que falhou.
+
+### Revalidação de 2026-12-13 (G-6)
+
+`CreateV3.tsx` passou a mandar `producao_linhas` quando algum item tem medidas ou produção (UC-V417), a oferecer os funcionários da empresa no lançamento gravando (`gravacao.funcionarios`) e a abrir em modo edição quando recebe `edicao` (UC-V419/V420). Sem `edicao` e sem medidas, o payload e os UCs anteriores seguem iguais; o UC-V416 ganhou a nota de que os três campos agora vão à parte.
+
+## UC-V422 · Transformar o orçamento em venda aprova no processo do modelo
+
+**Status:** 🧪 — `tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php` (3 testes, lane `Pest (Sells · MySQL)`) e passos 4 e 5 do `GraficaVirtualJornadaTest.php` (UC-V421). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a lacuna medida no passo 4 da gráfica virtual (UC-V421) — "Transformar em venda não avança o processo do modelo: a venda final fica na etapa Orçamento até alguém aprovar".
+
+- **Dado** um orçamento da V3 (rascunho marcado como cotação) de empresa com modelo de fluxo que produz por OS e vai direto de Orçamento a Aprovado (cv-pequena, grafica), na etapa "Orçamento" do processo de venda do modelo, e o usuário com o papel que aprova,
+- **Quando** clica "Transformar em venda" (`PUT /pos/{id}` com `origem_tela=venda_v3` e status `final`),
+- **Então** a mesma gravação roda a ação da etapa atual com destino "Aprovado" — a que `GET /api/sells/{id}/fsm-actions` lista e o botão de aprovar executa — pelo mesmo motor (`ExecuteStageActionService`): a venda fica em Aprovado, o histórico (`sale_stage_history`) registra a ação e o usuário, e depois do commit nasce 1 OS do PCP por item (gancho do ProducaoServiceProvider), como no botão.
+- **E** venda final editada de novo não roda a ação outra vez: só age quando a venda era orçamento antes desta gravação e está em "Orçamento"; aprovação e OS não duplicam.
+- **E** quem não pode aprovar (a `StageActionPolicy` do botão diz não) converte a venda normalmente e a etapa fica em Orçamento; editar essa venda final depois não aprova.
+- **E** empresa sem processo (processo desativado, `current_stage_id` nulo) ou no `venda_com_producao` (etapas quote_*, sem "Orçamento"), e modelo sem ação direta de Orçamento para Aprovado (o cv-pcp passa por Enviado), convertem como antes, sem mudar a etapa.
+- **E** sem a marca da V3 (Edit, Blade, PDV) nada muda. Sem flag (decisão [W]: sem flags).
+
+Valor: nada muda em valor, estoque ou pagamento; a conversão continua a do UC-V420.
+
+## UC-V423 · Número de 3 casas da V3 grava como digitado, não como milhar
+
+**Status:** 🧪 — `tests/Unit/Utils/NumUfHeuristicPtBRTest.php` (casos novos + varredura float × texto pt-BR) e o passo 2b do `GraficaVirtualJornadaTest.php` (UC-V421), agora obrigatório. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: a lacuna medida no passo 2b da gráfica virtual — a V3 posta quantidade, preço e desconto como número JSON, e o `num_uf` do store lia "ponto + 3 dígitos" como milhar: 1,125 m² gravava 1125, preço 12,345 gravava 12345 e desconto 3,333% gravava 3333%. O total da venda ficava certo, então as linhas não batiam com ele. Conserto com o sim do [W] (13/12/2026), REGRA MESTRE.
+
+- **Dado** um orçamento ou venda da V3 com área 0,75 × 1,50 m = 1,125 m², preço 12,345 ou desconto de linha 3,333%,
+- **Quando** a V3 grava (`POST /pos` com os valores como número JSON),
+- **Então** a linha grava 1,125 / 12,345 / 3,333 — o `num_uf` devolve número nativo (int/float) como veio, sem passar pela heurística de texto.
+- **E** texto continua pela heurística pt-BR de sempre: "1.125" é milhar (1125), "1,125" é 1,125, "80.00" é 80.
+- **E** o mesmo número dá o mesmo valor venha como float ou como texto pt-BR com vírgula (segunda prova).
+- **E** a soma das linhas (quantidade × preço com desconto) bate com o total gravado.
+
+Valor: muda só o que número nativo grava: antes 1.125 → 1125, 12.345 → 12345, 3.333 → 3333, 1234.567 → 1234567; depois igual ao enviado. Número com 1, 2 ou 4+ casas já gravava certo e não muda. Dado já gravado não é corrigido aqui: a lista das linhas suspeitas vem antes, para o [W] ver.
+
+## UC-V424 · Preço unitário guarda até 10 casas, como a NF-e
+
+**Status:** 🧪 — passo 2c do `GraficaVirtualJornadaTest.php` (UC-V421), obrigatório: grava 1,1234 × 12,3456789012 pela V3 e confere as 10 casas no banco e a escala das colunas de preço da venda e da compra. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pergunta do [W] (13/12/2026) — "até quantas casas decimais? Isso é importante na nota de importação". O leiaute da NF-e aceita 4 casas em qCom/qTrib e 10 em vUnCom/vUnTrib; o banco guardava o preço unitário da venda e da compra com 4 (decimal(22,4)) e a NF-e de entrada própria saía com o unitário em 2 casas.
+
+- **Dado** uma linha com quantidade de 4 casas e preço unitário de 10 casas (unitário convertido de moeda estrangeira, como numa nota de importação),
+- **Quando** a V3 grava (`POST /pos`) ou a compra grava a linha,
+- **Então** o preço unitário fica com as 10 casas (`transaction_sell_lines.unit_price_before_discount/unit_price/unit_price_inc_tax` e `purchase_lines.pp_without_discount/purchase_price/purchase_price_inc_tax` em decimal(28,10)).
+- **E** a quantidade continua com 4 casas, o limite da NF-e.
+- **E** a NF-e de entrada própria (`NFeEntradaService`) leva o unitário com 10 casas em vUnCom e vUnTrib; vProd continua com 2.
+
+Valor: nenhum valor gravado muda — as colunas só ganham casas à direita (as 18 casas inteiras de antes ficam). Linhas novas com mais de 4 casas no unitário deixam de ser arredondadas. Não cobre a NF-e de importação com DI e adições, que o oimpresso ainda não emite.
+
+## UC-V425 · Casas decimais da quantidade e do preço unitário por empresa
+
+**Status:** 🧪 — `tests/Feature/Sells/CasasDecimaisPorEmpresaTest.php` (ajuste salvo em Configurações > Empresa, config da venda e casas da nota) e `tests/js/casas-decimais-empresa.test.ts` (formatação e envio). NASCE SEM RUN: sem veredito no manifesto ainda.
+
+Âncora: pedido do [W] (14/12/2026) — "isso deve ser configurável por empresa", aprovado com "Pode seguir". Leiaute NF-e 4.00 (`tiposBasico_v4.00.xsd`): qCom/qTrib de 0 a 4 casas, vUnCom/vUnTrib de 0 a 10, vProd e totais com 2 exatas. Rejeição 629 (NT 2011.004): round(qCom × vUnCom, 2) tem de dar vProd, com folga de um centavo.
+
+- **Dado** a empresa com "Casas decimais da quantidade" (0 a 4, ajuste que já existia) e "Casas decimais do preço unitário" (2 a 10, novo) em Configurações > Empresa,
+- **Quando** o operador lança ou edita um item na Venda V3,
+- **Então** a quantidade e o unitário ficam nas casas da empresa ao lançar e ao sair da célula; o que a tela mostra é o que grava, e a edição não corta o unitário em 4 casas.
+- **E** os totais (linha, venda, pagamentos) seguem com 2 casas.
+- **E** a NF-e e a NF-e de entrada própria saem com qCom/qTrib e vUnCom/vUnTrib nas casas da empresa, subindo até 4 e 10 só quando o valor gravado tem mais casas (nunca corta, contra a 629).
+- **E** empresa que nunca escolheu o unitário fica como antes: a V3 mostra 2 casas e a nota sai com até 10. A quantidade passa a seguir o ajuste que a empresa já tinha (padrão 2).
+
+Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a ser arredondados nas casas da empresa ao lançar (antes, sempre 2). Na nota, só muda o número de casas escrito (ex.: qCom "2.0000" vira "2.00" numa empresa de 2 casas); o valor e os totais são os mesmos.

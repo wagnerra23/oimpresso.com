@@ -344,6 +344,9 @@ jobs:
         # zero linha de REP/usuário/importação/marcação sobrando no tenant 98 (conferido).
         # FeriasCltContratoTest (2026-10-26, US-PONTO-018): ferias CLT lidas da admissao, da
         # apuracao e das licencas do HRM de tipo `ferias_clt`. Tenant 98 x 99, limpeza por id.
+        # ListasFiltroServidorContratoTest (2026-12-14, onda F backend): busca/filtro/ordem das 5 listas no
+        # servidor, divergência por colaborador no Espelho, erro JSON do gerador de relatório e
+        # permite_banco_horas da escala. Tenant 98 x 99, transação revertida por caso.
         # FeriadoApuracaoContratoTest (2026-10-08, issue #8200 · D5 da ADR 0014): o Ponto le o
         # feriado do HRM. Tenant 98 x 99, limpeza por id coletado (sem RefreshDatabase).
         run: |
@@ -365,6 +368,7 @@ jobs:
             Modules/Ponto/Tests/Feature/ColaboradorContratoTest.php \
             Modules/Ponto/Tests/Feature/CompetenciaAppendOnlyTest.php \
             Modules/Ponto/Tests/Feature/ConfiguracaoContratoTest.php \
+            Modules/Ponto/Tests/Feature/ConfiguracaoPorEmpresaContratoTest.php \
             Modules/Ponto/Tests/Feature/ConformidadeContratoTest.php \
             Modules/Ponto/Tests/Feature/CrossTenantMarcacaoTest.php \
             Modules/Ponto/Tests/Feature/CustomerJourneyTest.php \
@@ -375,6 +379,7 @@ jobs:
             Modules/Ponto/Tests/Feature/EscalaFormContratoTest.php \
             Modules/Ponto/Tests/Feature/EscalaIndexContratoTest.php \
             Modules/Ponto/Tests/Feature/EscalaRemocaoContratoTest.php \
+            Modules/Ponto/Tests/Feature/EscalaTurnosContratoTest.php \
             Modules/Ponto/Tests/Feature/EspelhoCienciaContratoTest.php \
             Modules/Ponto/Tests/Feature/EspelhoContratoTest.php \
             Modules/Ponto/Tests/Feature/EspelhoTest.php \
@@ -392,6 +397,7 @@ jobs:
             Modules/Ponto/Tests/Feature/JornadaWorkflowContratoTest.php \
             Modules/Ponto/Tests/Feature/LembretesPushContratoTest.php \
             Modules/Ponto/Tests/Feature/LicencaAbonaDiaContratoTest.php \
+            Modules/Ponto/Tests/Feature/ListasFiltroServidorContratoTest.php \
             Modules/Ponto/Tests/Feature/MarcacaoServiceTest.php \
             Modules/Ponto/Tests/Feature/ModuleManagerTest.php \
             Modules/Ponto/Tests/Feature/ModuleSpecBranchPresenceTest.php \

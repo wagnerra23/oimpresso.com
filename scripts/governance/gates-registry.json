@@ -11,6 +11,14 @@
     }
   },
   "workflows": {
+    "uc-critico-guard.yml": {
+      "nome": "Casos críticos (aviso) — comentário no PR quando um caso [T0]/[V0]/[E0] é removido, perde a marca, muda o Aceite, ou perde/pula o teste que o cita. Autorização = rótulo uc-critico-W aplicado pela conta do [W] (o workflow confere quem aplicou).",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-31",
+      "anchor": "Decisão [W] 2026-12-11 (\"para mudar tem que pedir minha autorização\") + FP medido antes: 30 de 4.655 commits do main em 3 meses, nenhum acidental (memory/sessions/2026-12-11-auditoria-integridade-pontes-entre-modulos.md). Script scripts/governance/uc-critico-guard.mjs, teste de mordida com 9 cenários e 5 mutantes mortos.",
+      "promote_by_razao": "Required só por decisão [W] depois de algumas semanas de aviso (ADR 0275). Na promoção: tirar o paths: do workflow (required-always-run.mjs) e re-postar a branch protection só via gh api --input com arquivo UTF-8 sem BOM (o nome tem U+00B7 e acento)."
+    },
     "deadlink-gate.yml": {
       "nome": "deadlink-gate (ratchet · integridade referencial) — catraca de integridade referencial doc↔doc: links markdown internos mortos no corpo VIVO (memory/** menos história append-only + *.md da raiz). Ratchet POR ARQUIVO vs governance/deadlink-baseline.json (dívida grandfathered; reprova só quem PIORA). Case-sensitive sempre (paridade Linux). Require-safe (sem paths-filter, roda em todo PR). GENERALIZA o Check V do memory-health (warn num subconjunto front-facing) pro corpus vivo inteiro com mordida — Check V segue como sentinela do subconjunto; este é a catraca do todo.",
       "classe": "gate",
@@ -801,6 +809,14 @@
       "anchor": "tests/Feature/Home/ nao rodava em lane NENHUMA — varredura contada 2026-08-27 sobre as 18 lanes *-pest.yml: git grep -l \"tests/Feature/Home\" -- .github/workflows devolveu VAZIO. Sem lane o teste nasce mudo: registro no phpunit.xml nao e execucao (sec.5 2026-08-02) e skip sai exit 0 (LC-13). Provado neste PR: 122 checks VERDES com os 9 casos novos do GradesDoPainelTest jamais executados, e o HomeIndexInertiaTest (6 casos, US-DASH-001) mudo desde que nasceu. Cobre o gate de dashboard.data, o gate por permissao E por setting de cada uma das 8 abas, a resolucao de aba vinda da query string, o isolamento Tier 0 (ADR 0093) da grade, a paridade com o endpoint legado e o guard dos 4 endpoints AJAX que o charter manda preservar intactos. MySQL e nao sqlite porque os casos autenticam usuario, montam permissao Spatie e batem em rota HTTP com sessao de negocio; a action pest-mysql-setup semeia mais de um tenant, sem o que o caso cross-tenant nao existe.",
       "promote_by_razao": "Nasce advisory (ADR 0275) porque a area nunca teve execucao conhecida — promocao so com mordida provada (ADR 0336). O conteudo tem peca Tier 0 (vazamento cross-tenant na grade) e e candidato natural a required assim que a lane acumular mordida; o flip e de [W]. Sem continue-on-error de proposito: advisory = nao bloqueia merge, nunca = nao pode ficar vermelha (lapide 2026-07-09)."
     },
+    "textos-de-venda-promessas.yml": {
+      "nome": "Textos de venda · promessas provadas — roda usabilidade-historico.mjs --promessas no memory/requisitos/Cms/TEXTOS-DE-VENDA.md contra governance/usabilidade-historico.json: acusa promessa sem tarefa [Tn], tarefa fora da série, abaixo do piso 8,5, que não concluiu, ou que promete menos cliques que o medido; série ou texto ausente = NÃO MEDIDO (exit 2), nunca verde",
+      "classe": "gate",
+      "terminal": "advisory",
+      "promote_by": "2027-01-11",
+      "anchor": "[W] 2026-12-11 pediu os textos de venda por ramo e porte; promessa como \"poucos cliques\" não tinha prova. Bite medido no corpus real: a primeira versão do texto (66f2523f51) dava 55 acusações (rc=1); a versão com as tags dá 16 promessas, rc=0. Selftest com fixture boa/ruim/ausente na lane governance-script-tests.",
+      "promote_by_razao": "nasce advisory (ADR 0275) com amostra zero de runs; promoção a required é flip [W] com mordida provada (ADR 0336)."
+    },
     "cobranca-filtros-gate.yml": {
       "nome": "Cobrança filtros gate — precedência localStorage × querystring (UC-COB-03). Trava o comportamento reescrito com prova em 2026-09-03: o servidor filtra pela querystring e o cliente aplica por cima a preferência salva dos 5 filtros que o charter exige (linha 45). vitest determinístico (jsdom, sem browser, sem rede); componente e lsGet REAIS, mocks só na casca.",
       "classe": "gate",
@@ -918,6 +934,12 @@
       "terminal": "cron",
       "anchor": "RUNBOOK-route-hits passo 3 · custo medido: export manual parou 2x (2026-07-25 religado #6155; 2026-08-22 religado #9765) e nas duas o eixo entrega do cron-watchdog (G6, 60d) avermelhou todo PR — a coleta (tabela route_hits) nunca parou"
     },
+    "agenda-vigia.yml": {
+      "nome": "Vigia do agendador de produção — lê `php artisan agenda:vigia --json` por SSH uma vez por dia e julga com `cron-watchdog.mjs --agenda`; só leitura, não dispara rotina",
+      "classe": "automacao",
+      "terminal": "cron",
+      "anchor": "deploy-recovery-patterns §13 · custo medido: 11 dias sem backup (18 a 28/11/2026) sem aviso, porque o backup:monitor estava no mesmo agendador que pulava os minutos"
+    },
     "load-test.yml": {
       "nome": "Load test k6 (manual, só staging)",
       "classe": "automacao",
@@ -937,6 +959,84 @@
       "classe": "automacao",
       "terminal": "cron",
       "anchor": "2026-12-07: o passo `Install Playwright system dependencies` caiu no teto de 8 min em 3 de 51 execuções dos últimos 120 runs do visual-regression (47877394924 · 47879328332 · 47883598370 — 128 MB a ~50 kB/s do espelho apt) e o e2e-gate levou 1min49s no mesmo apt (47879327054). Reabre o cache de .deb na condição que o comentário de 2026-10-01 do visual-regression.yml registrou: produtor em main + restore-only no PR."
+    },
+    "sells-datas-trocadas.yml": {
+      "nome": "Vendas com dia e mês trocados — roda sells:datas-trocadas --json (só leitura, sem modo de correção) no Hostinger via SSH (receita do route-hits-export.yml) uma vez quando o comando chega ao main e sob demanda; publica só contagem por empresa no resumo do job",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "#12361 consertou a data padrão da venda React em empresa m/d/Y (14/12 gravava 12/02/2027); a contagem das vendas antigas afetadas só existe no banco de prod, inalcançável pela sessão (PR #12379, UC-SDT-01)"
+    },
+    "jana-modelo-smoke.yml": {
+      "nome": "Jana — modelo em produção: roda scripts/deploy/jana-modelo-smoke.php (só leitura) no Hostinger via SSH quando o script ou o workflow chegam ao main e sob demanda; publica as variáveis do .env que fixam modelo, a config resolvida e uma chamada de chat e uma de sugestão pelo laravel/ai",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "#12399 trocou o modelo padrão da Jana para gpt-6-luna; o modelo que responde em produção e as variáveis que o fixam só existem no servidor, inalcançável pela sessão"
+    },
+    "jana-tela-unica-liga-biz1.yml": {
+      "nome": "Jana — liga useV2JanaTelaUnica só na empresa 1 via php artisan flag:set (rule biz-1, auditoria em feature_flag_audits) quando o arquivo chega ao main; confere só lendo que a flag avalia true na 1 e false em 4, 98 e 99, e reprova se não",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-14: tela única da Jana na empresa 1 por uns dias (RUNBOOK-tela-unica etapa 2); a sessão não tem SSH nem acesso ao GrowthBook do CT 100"
+    },
+    "jana-aviso-dono-liga-biz1.yml": {
+      "nome": "Jana — liga os avisos no WhatsApp do dono só na empresa 1 pelo mesmo caminho do botão (resumo_whatsapp + reserva do celular do cadastro) quando o arquivo chega ao main; não grava se o celular não está cadastrado; confere só lendo 1, 4, 98 e 99",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-14: avisos da Jana no WhatsApp do dono na empresa 1 (RUNBOOK-tela-unica §3); a sessão não tem SSH"
+    },
+    "jana-sim-chaves-liga-biz1.yml": {
+      "nome": "Jana — liga janaSimAvisoAtrasoOs e janaSimAprovaPagamento só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as duas avaliam true na 1 e false em 4, 98 e 99",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-14 ('Ligue e ative tudo', só na empresa 1): chaves da etapa 5 ligadas depois do merge de #12436 e #12438; a sessão não tem SSH nem acesso ao GrowthBook"
+    },
+    "jana-orcamento-ao-lado-liga-biz1.yml": {
+      "nome": "Jana — liga useJanaOrcamentoPelaConversa e useJanaTelasAoLadoNaConversa só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as duas avaliam true na 1 e false em 4, 98 e 99",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-15 ('Ligar só na empresa 1, atrás de chave'): orçamento pela conversa e telas ao lado do PR #12480; a sessão não tem SSH nem acesso ao GrowthBook"
+    },
+    "jana-envio-cliente-liga-biz1.yml": {
+      "nome": "Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia quando o arquivo chega ao main; conta só lendo os cartões de cobrança, lembrete e atraso que o motor proporia; confere 1, 4, 98 e 99",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-14: envio ao cliente na empresa 1 para teste com números de teste; cada mensagem só sai com o sim do dono no cartão; a sessão não tem SSH"
+    },
+    "jana-dono-confere-biz1.yml": {
+      "nome": "Jana — confere só lendo quem é o dono da empresa 1 para a Jana (business.owner_id, ativo, login liberado, papel Admin#1) quando o arquivo chega ao main; não grava nada",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15: avisos no WhatsApp do dono (#12435) parados por dono não reconhecido; a sessão não tem SSH"
+    },
+    "jana-aviso-dono-teste-biz1.yml": {
+      "nome": "Jana — lê de onde sai o celular do dono e o canal de WhatsApp da empresa 1 (4 últimos dígitos) e manda um único aviso de teste ao dono, só se ele é reconhecido; nunca a cliente",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15: mandar o teste do aviso da Jana direto para o celular dele; a sessão não tem SSH"
+    },
+    "onda-f-smoke-98-99.yml": {
+      "nome": "Onda F — smoke só leitura (só GET, por dentro do Laravel) das telas de CRM, Ponto, RH e Relatórios nas empresas de teste 98 e 99 quando o arquivo chega ao main; não grava nada",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15: smoke da onda F nas empresas 98/99 ficou aberto por falta de login (handoff 2026-12-14-1150); a sessão não tem SSH nem login"
+    },
+    "jana-dono-troca-biz1.yml": {
+      "nome": "Jana — troca business.owner_id da empresa 1 de 1 para 635 (Wagner-01), confere que a Jana reconhece o dono e manda um único aviso de teste ao celular dele; nunca a cliente",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-15: o Wagner-01 vira o dono da empresa 1; só esta troca; a sessão não tem SSH"
+    },
+    "onda-f-smoke-ci.yml": {
+      "nome": "Onda F — smoke só GET das telas de CRM, Ponto, RH e Relatórios nas empresas 98 e 99 do banco de teste do CI (papel Admin com todas as permissões); sem SSH, sem produção",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "decisão [W] 2026-12-15: rodar o teste das telas da onda F fora de produção; prod não tem usuário em 98/99 e o staging do CT 100 não é alcançável desta sessão"
+    },
+    "ponto-prod-check.yml": {
+      "nome": "Ponto — conferência só leitura em produção (tabela nova, padrão sem ajuste, bundle e telas GET por dentro do Laravel como usuário em memória da empresa 98) quando o arquivo chega ao main; não grava nada",
+      "classe": "automacao",
+      "terminal": "automacao",
+      "anchor": "pedido [W] 2026-12-15 'confere as telas do Ponto em produção' após #12460/#12462; a sessão não tem SSH nem login e a empresa 98 não tem usuário em produção"
     }
   }
 }

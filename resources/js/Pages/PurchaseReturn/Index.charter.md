@@ -6,11 +6,11 @@ related_prototype: prototipo-ui/cowork/Wagner/compras-extras.jsx
 related_us: [US-MWART-008]
 owner: wagner
 status: draft
-last_validated: "2026-10-13"
+last_validated: "2026-12-10"
 parent_module: Compras
-related_adrs: [66, 93, 104, 358]
+related_adrs: [66, 93, 104, 358, 465]
 tier: A
-charter_version: 1
+charter_version: 2
 mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/compras-extras.jsx"
   blueprint_screenshot_approval: "pendente [W]"
@@ -27,6 +27,11 @@ related_runbook: memory/requisitos/Compras/_telas/RUNBOOK-purchase-return-index.
 > Âncora de design: `compras-extras.jsx` → `telaDevs()` (rota `cmp-devolucoes`), alvo medido em
 > `governance/design/targets/compras--devolucoes--index.alvo.json` (thread A2).
 > **Tela de valor** (regra mestre): os números vêm do servidor, já formatados; a tela não calcula nem soma.
+
+> **Onda 5 (2026-12-10, roteiro Devolução V3.2):** cada devolução ao fornecedor é uma **ocorrência DC-xxxx**
+> (ADR 0465 item 11), com estado (rascunho → concluída → cancelada), várias parciais por compra até o saldo. A tela
+> abre nas ocorrências (abas por estado, KPIs, busca, gaveta) e a lista de antes ficou na aba **"Por compra"**, sem
+> mudança. Registrar é a tela irmã [`Registrar.tsx`](./Registrar.tsx) ([charter](./Registrar.charter.md)).
 
 ## Mission
 
@@ -57,6 +62,16 @@ devido — com os mesmos números que a Blade mostra.
 | R3 | Sem `access_all_locations`, só devoluções dos locais permitidos | `consultaDevolucoes` (`permitted_locations`) |
 | R4 | Devido = `final_total − SUM(pagamentos)`, pago nulo vale zero — a mesma conta da DataTable | `devolucoesDaTela` |
 | R5 | Valor chega formatado pelo `num_f`; o navegador só mostra | `devolucoesDaTela` |
+| R6 | Ocorrências DC só do negócio e dos locais permitidos; `?ver=` de outra empresa é null | `ConsultaDevolucoesCompra::base` |
+| R7 | Cancelar devolve ao estoque do local da compra e recalcula a devolução da compra; precisa de motivo e de `purchase.delete` | `OcorrenciaDevolucaoCompra::cancelar` |
+| R8 | Empresa sem ocorrência abre em "Por compra"; `estado=todas` fica em "Todas" | `PurchaseReturnController::index` |
+| R9 | A tela antiga não grava nem exclui devolução de compra com ocorrência | `PurchaseReturnController::store`/`destroy` |
+| R10 | Onda 7: "Expedida" = o estoque saiu. Com a NF-e, sai na autorização e volta no cancelamento; abrir a gaveta acerta o estoque pela nota | `ExpedicaoDaDevolucaoCompra::sincronizar` |
+| R11 | Onda 7: cancelar desfaz o acerto antes (parcela a receber cancelada, crédito retirado) e recusa se a parcela foi agrupada ou recebida, ou se o crédito já foi usado; o estoque volta ao local de onde saiu, só se saiu | `OcorrenciaDevolucaoCompra::cancelar` · `FinanceiroDaDevolucaoCompra::desfazer` |
+| R12 | Saída por local diferente do da compra = transferência de estoque até o local da compra e saída de lá; sem saldo no local, recusa ao concluir e antes de emitir a NF-e | `TransferenciaDaExpedicao` · `ExpedicaoDaDevolucaoCompra::conferirSaida` |
+| R13 | A NF-e de devolução com valor diferente do da devolução é avisada na prévia, na emissão e na gaveta | `NfeDaDevolucaoCompra::diferencaDoAcerto` |
+| R14 | "Registrar saída": devolução a expedir, sem NF-e valendo, sai à mão com a chave da nota emitida fora daqui (dígito conferido, nunca a da entrada nem uma já usada) ou sem nota, com o motivo; depois disso não emite NF-e por aqui | `ExpedicaoDaDevolucaoCompra::registrarSaida` |
+| R15 | Compra com NF-e: o acerto só entra no Financeiro quando a mercadoria sai, e é desfeito se a nota for cancelada. Se ele já andou (agrupado, recebido, crédito usado), a NF-e não é cancelada por aqui | `FinanceiroDaDevolucaoCompra::aplicarNaSaida`/`suspender`/`bloqueioParaDesfazer` |
 
 ## Refs
 

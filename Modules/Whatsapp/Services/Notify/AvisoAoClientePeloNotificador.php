@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Whatsapp\Services\Notify;
 
+use App\Contracts\Atendimento\AvisaClienteCobrancaWhatsapp;
 use App\Contracts\Atendimento\AvisaClienteWhatsapp;
 use App\Contracts\Atendimento\AvisaClienteWhatsappSigiloso;
 
@@ -14,8 +15,11 @@ use App\Contracts\Atendimento\AvisaClienteWhatsappSigiloso;
  * contrato; até esta ligação, `app()->bound()` dava falso e nada saía. Usa o canal de saída padrão
  * (`outbound_default`). Canal, cliente da mesma empresa (Tier 0), opt-out LGPD e celular são conferidos
  * pelo notificador; aqui só se traduz o desfecho para os motivos que o contrato documenta.
+ *
+ * `AvisaClienteCobrancaWhatsapp` usa o evento `billing`: canal marcado "atende cobrança", com fallback
+ * no de saída padrão (US-FIN-033 · US-RB-059/061).
  */
-final class AvisoAoClientePeloNotificador implements AvisaClienteWhatsapp, AvisaClienteWhatsappSigiloso
+final class AvisoAoClientePeloNotificador implements AvisaClienteCobrancaWhatsapp, AvisaClienteWhatsapp, AvisaClienteWhatsappSigiloso
 {
     private const MOTIVO = [
         'sem_numero_configurado' => 'sem_canal',
@@ -29,6 +33,11 @@ final class AvisoAoClientePeloNotificador implements AvisaClienteWhatsapp, Avisa
     public function avisar(int $businessId, int $contactId, string $texto): array
     {
         return $this->traduzir($this->notificador->notificar($businessId, $contactId, 'outbound_default', $texto));
+    }
+
+    public function avisarCobranca(int $businessId, int $contactId, string $texto): array
+    {
+        return $this->traduzir($this->notificador->notificar($businessId, $contactId, 'billing', $texto));
     }
 
     /** O segredo (PIN) só vai no envio; a conversa guarda `$gravado`, mascarado (E1 · ADR 0478). */
