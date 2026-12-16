@@ -16,6 +16,7 @@ import type { Meta } from '../metaFormat';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
 import type { Lado } from './lado';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
+import PlanoDaJana, { type UsoDaIa } from './PlanoDaJana';
 import { chegou, type PartesDoDono } from './partesDoDono';
 import TarefasDaJana from './TarefasDaJana';
 
@@ -98,6 +99,7 @@ export default function PainelAoLado({
   podeGerenciarMetas,
   podeVerCaixa,
   modulos,
+  usoDaIa,
   onAbrir,
   onAbrirFicha,
   onFechar,
@@ -112,6 +114,8 @@ export default function PainelAoLado({
   podeVerCaixa?: boolean;
   /** Módulos que esta pessoa pode configurar; `undefined` = ainda chegando. */
   modulos?: ModuloNaJana[];
+  /** Ajustes › Plano: uso do mês (UC-JUNICA-49); `undefined` = ainda chegando. */
+  usoDaIa?: UsoDaIa;
   onAbrir: (lado: Lado) => void;
   onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
@@ -142,6 +146,7 @@ export default function PainelAoLado({
             <ChartLine className="h-4 w-4" aria-hidden /> Metas
           </Button>
           <AjustesDaJana ehDono={ehDono} dono={dono} />
+          <PlanoDaJana uso={usoDaIa} />
           {modulos ? <AjustesDosModulos modulos={modulos} /> : <Skeleton className="mt-8 h-24 w-full" />}
         </>
       )}

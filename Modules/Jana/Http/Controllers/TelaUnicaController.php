@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Entities\Mensagem;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
 use Modules\Jana\Services\BuscaNasConversas;
@@ -55,6 +56,7 @@ class TelaUnicaController extends ChatController
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
+                'usoDaIa'            => Inertia::defer(fn () => self::usoDaIaNoMes($businessId), 'plano'),
             ],
             $this->parteDoDono($request)
         ));
@@ -172,6 +174,23 @@ class TelaUnicaController extends ChatController
         $estado = app(MonitorDaIa::class)->estado();
 
         return $estado === null ? null : ['motivo' => $estado['motivo'], 'desde' => $estado['desde']];
+    }
+
+    /**
+     * Ajustes › Plano (UC-JUNICA-49): quantas respostas a Jana deu na empresa neste mês. Conta as
+     * mensagens dela nas conversas da empresa da sessão; não há franquia guardada, então só o número.
+     *
+     * @return array{respostas: int}
+     */
+    public static function usoDaIaNoMes(int $businessId): array
+    {
+        $respostas = Mensagem::query()
+            ->where('role', 'assistant')
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->whereHas('conversa', fn ($q) => $q->where('business_id', $businessId))
+            ->count();
+
+        return ['respostas' => $respostas];
     }
 
     public static function ligada(int $businessId): bool

@@ -447,3 +447,16 @@ hash do texto que o dono viu). O botão anuncia o atalho (`aria-keyshortcuts`). 
 editado.
 
 **Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
+
+## UC-JUNICA-49 — Ajustes mostra o plano da Jana e o uso do mês
+Status: 🧪 (`tests/js/jana-tela-unica-plano.test.tsx` e `TelaUnicaTest`, os `UC-JUNICA-49 …`)
+
+**Aceite:** Em Ajustes, a seção **Plano** diz "Jana no seu plano" ou "Jana Pro", conforme o pacote da empresa
+(`jana_pro_module`, marcado no Superadmin), e mostra quantas respostas a Jana deu na empresa neste mês, contando as
+dela nas conversas da empresa da sessão (fala da pessoa, mês passado e outra empresa ficam fora). Sem o Pro, lista o
+que fica no Pro e oferece "Conhecer o Jana Pro", que abre ali mesmo a tabela "No seu plano × Jana Pro", com "Por mês:
+Do seu pacote" e "Para: a empresa toda"; "Agora não" volta. Com o Pro, não oferece o Pro de novo. Não mostra franquia
+("de 1.000") nem "Testar 14 dias grátis": o sistema ainda não guarda franquia nem tem fluxo de teste.
+
+**Regressão que defende:** prometer ao cliente franquia ou teste grátis que o sistema não cumpre, ou contar no uso da
+empresa respostas de outra empresa.

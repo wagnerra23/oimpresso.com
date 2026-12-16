@@ -301,3 +301,20 @@ it('UC-JUNICA-25 · com a IA respondendo a prop vem null', function () {
     expect(tuProps(tuReq(tuUsuario(true))))->toHaveKey('iaFora')
         ->and(tuProps(tuReq(tuUsuario(true)))['iaFora'])->toBeNull();
 });
+
+it('UC-JUNICA-49 · [T0] o uso da IA do mês conta só as respostas da Jana na empresa da sessão', function () {
+    tuMotor(true);
+    $msg = fn (int $conversa, string $role, $quando) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => 'x', 'created_at' => $quando]);
+    $msg(1, 'assistant', now());
+    $msg(2, 'assistant', now());          // outra pessoa, mesma empresa: conta (o plano é da empresa)
+    $msg(1, 'user', now());               // fala da pessoa: não conta
+    $msg(1, 'assistant', now()->subMonthNoOverflow()->startOfMonth()); // mês passado: não conta
+    $msg(3, 'assistant', now());          // empresa 99: não conta
+
+    $props = tuProps(tuReq(tuUsuario(true)));
+
+    expect($props['usoDaIa'])->toBeInstanceOf(DeferProp::class)
+        ->and(($props['usoDaIa'])())->toBe(['respostas' => 2])
+        // Pedir a 99 com a sessão na 98 também não vaza: o escopo da empresa da Mensagem segura.
+        ->and(TelaUnicaController::usoDaIaNoMes(99))->toBe(['respostas' => 0]);
+});

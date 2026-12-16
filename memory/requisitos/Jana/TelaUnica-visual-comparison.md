@@ -43,7 +43,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 23 | Prontos e arquivos (541-542, 471) | — | falta (charter, etapa 6) | — |
 | 24 | Metas e caixa (543-544) | `PainelAoLado` | feito | 06, 20 |
 | 25 | Ajustes: pausa, metas, o que faz sozinha, avisos, regras, jeito, memória, conexões (545-565) | `PainelAoLado` | feito pelo motor | 09, 10 |
-| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) | — | falta (aceito pelo [W] em 2026-12-16) | — |
+| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): uso do mês sem franquia ("de 1.000", "63 de 100"); comparativo abre dentro de Ajustes, não como painel próprio; sem "Testar 14 dias grátis", "Comprar mais" e "Ver equipe" (não existem no sistema) | 49 |
 | 27 | Abas, até 3 (204-221, 572-577) | `AbasDoLado` | feito | 23 |
 | 28 | Divisa arrastável e guardada (190-195, 719-731) | `TelaUnica.tsx` | feito | — |
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
