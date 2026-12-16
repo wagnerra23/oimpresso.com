@@ -56,6 +56,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
 - Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
+- "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).
 - Em pausa, a conversa diz que a Jana só responde e oferece "Voltar a trabalhar" ali mesmo (UC-JUNICA-53).

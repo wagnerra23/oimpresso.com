@@ -10,6 +10,7 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { CartaoProposta, DecisoesDoDia, JanelaDeDesfazer, AvisoDePausa, RelatorioMensal, ResultadoDaSemana, ResultadoDoTrabalhoLongo, RotinasDoDono, ValoresParaConfirmar, brl } from './motor';
 import type { Cartao, RegistroLigado, TrabalhoDoGerente } from './motor';
+import AvisosDaJana from './AvisosDaJana';
 import { TelasLigadas } from './FichaAoLado';
 import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 
@@ -185,6 +186,7 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
   const rotinas = dono.rotinas ?? [];
   const agenda = dono.agenda?.compromissos ?? null;
   const valores = dono.valoresParaConfirmar ?? [];
+  const avisos = dono.avisos ?? [];
   const nada = propostas.length + cobram.length + suas.length + valores.length === 0;
 
   if (completa) {
@@ -247,7 +249,7 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
       </div>
 
       <div>
-        <Lista titulo="Com a Jana" vazia={dela.length === 0 ? (onPedir ? 'Nenhuma tarefa agora.' : 'Nenhuma tarefa agora. Peça uma na conversa.') : null}>
+        <Lista titulo="Com a Jana" vazia={dela.length === 0 ? (onPedir ? 'Nenhuma tarefa agora. Peça uma abaixo.' : 'Nenhuma tarefa agora. Peça uma na conversa.') : null}>
           {dela.map((t) => (
             <Linha key={t.id} titulo={t.titulo} detalhe={linhaDoTrabalho(t)}>
               <Trabalho t={t} />
@@ -265,15 +267,6 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
                 <Linha key={t.id} titulo={t.titulo} detalhe={t.resultado ?? t.trabalho_longo?.relatorio?.frase ?? 'Terminada'}>
                   <Trabalho t={t} />
                 </Linha>
-              ))}
-            </ul>
-          </Recolhido>
-        )}
-        {adiadas.length > 0 && (
-          <Recolhido titulo={`Você deixou para depois (${adiadas.length})`}>
-            <ul className="divide-y divide-border" aria-label="Você deixou para depois">
-              {adiadas.map((c) => (
-                <Adiada key={c.id} c={c} />
               ))}
             </ul>
           </Recolhido>
@@ -301,10 +294,25 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
           {agenda && <AgendaDeHoje compromissos={agenda} />}
           <RotinasDoDono rotinas={rotinas} />
         </Recolhido>
+        {avisos.length > 0 && (
+          <Recolhido titulo={`Avisos da Jana (${avisos.length})`}>
+            <AvisosDaJana avisos={avisos} onPerguntar={onPedir} />
+          </Recolhido>
+        )}
         {(dono.semana || dono.relatorio) && (
           <Recolhido titulo="Resultados da semana e do mês">
             <ResultadoDaSemana semana={dono.semana} />
             <RelatorioMensal relatorio={dono.relatorio} />
+          </Recolhido>
+        )}
+        {/* Como no protótipo: o que ficou para depois vem por último. */}
+        {adiadas.length > 0 && (
+          <Recolhido titulo={`Você deixou para depois (${adiadas.length})`}>
+            <ul className="divide-y divide-border" aria-label="Você deixou para depois">
+              {adiadas.map((c) => (
+                <Adiada key={c.id} c={c} />
+              ))}
+            </ul>
           </Recolhido>
         )}
       </div>

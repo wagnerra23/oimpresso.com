@@ -266,7 +266,7 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
 ## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
-Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente, o produto e o título do Financeiro (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirTituloAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente, o produto, o título do Financeiro e o caixa previsto (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirTituloAoLadoTest`, `AbrirCaixaAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
 procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
@@ -291,6 +291,10 @@ contêm o nome.
 O título do Financeiro é achado pelo número ("título 2231", "boleto 2231") ou pelo cliente ou fornecedor ("a conta
 da Padaria"), só nos tipos que a pessoa vê na Visão Unificada (a receber, a pagar ou os dois), os em aberto primeiro.
 Número que não existe não vira busca por nome.
+
+O caixa previsto, que não é registro, é achado pelo prazo: "o caixa da semana" (7 dias, também quando não se diz
+prazo), "caixa dos próximos 15 dias", "de 2 semanas", "da quinzena", "do mês" (30). Prazo fora de 7 a 30 dias não
+vira outro: "não encontrei". Com a permissão do fluxo de caixa.
 
 Falta: os outros tipos de registro, um por PR.
 
@@ -486,6 +490,20 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-45 — Avisos da Jana em Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
+
+**Aceite:** Em Tarefas, depois de "Agenda e rotinas", um recolhido **Avisos da Jana (n)** com os desvios de meta que
+passaram do corte, o maior primeiro. A conta é a de `/ia/alertas` e do sino (`AlertaService`): a tela só escreve
+"{meta} está N% abaixo/acima do previsto" e, embaixo, o previsto até a data da apuração e o realizado. **Perguntar**
+leva a frase do aviso para a conversa (o mesmo caminho do UC-JUNICA-44); com a IA fora não há botão. Sem desvio
+acima do corte, o grupo não aparece. Só o dono recebe os avisos, depois da primeira pintura, e só da empresa da
+sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`mais('avi', …)`).
+
+**Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
+alertas não sustenta.
 
 ## UC-JUNICA-46 — Usar outro contato no recado, antes do sim
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-46 …`; o motor em `MotorEnvioTest.php`, UC-MOTOR-464)
