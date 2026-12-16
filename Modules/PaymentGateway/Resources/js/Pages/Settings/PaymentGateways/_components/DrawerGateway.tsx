@@ -72,7 +72,7 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
   useFocoNoDialogo(drawerRef);
 
   // Setas, Home e End trocam de aba (padrão WAI-ARIA de tabs); a aba escolhida recebe o foco.
-  const moverAba = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+  const moverAba = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const i = ABAS.findIndex(a => a.id === tab);
     const alvo = e.key === 'ArrowRight' ? (i + 1) % ABAS.length
       : e.key === 'ArrowLeft' ? (i - 1 + ABAS.length) % ABAS.length
@@ -276,10 +276,10 @@ export default function DrawerGateway({ gateway, accounts, onClose, onToggle, in
 
         {/* Tabs */}
         <div className="border-b border-stone-200 bg-stone-50/40 px-5">
-          <div className="flex gap-1" role="tablist" aria-label="Seções do gateway" onKeyDown={moverAba}>
+          <div className="flex gap-1" role="tablist" aria-label="Seções do gateway">
             {(ABAS).map(t => (
               <button key={t.id} onClick={() => setTab(t.id)} role="tab" aria-selected={tab === t.id}
-                id={`gw-aba-${t.id}`} aria-controls="gw-painel" tabIndex={tab === t.id ? 0 : -1} type="button"
+                id={`gw-aba-${t.id}`} aria-controls="gw-painel" tabIndex={tab === t.id ? 0 : -1} type="button" onKeyDown={moverAba}
                 className={cn(
                   'h-9 px-3 text-[12px] border-b-2 -mb-px transition',
                   tab === t.id ? 'border-[var(--text)] text-stone-900 font-medium' : 'border-transparent text-stone-500 hover:text-[var(--text)]',
