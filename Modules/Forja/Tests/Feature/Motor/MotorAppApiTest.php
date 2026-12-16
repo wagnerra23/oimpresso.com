@@ -350,7 +350,8 @@ it('UC-MOTOR-462 · mandar depois: a hora escolhida vira o fim da janela, nada s
 
     $r = $this->postJson('/api/app/motor/'.$t->id.'/decidir', ['decisao' => 'aprovar', 'preparado_hash' => $hash, 'enviar_em' => $amanha9h])->assertOk();
 
-    expect($t->refresh()->desfazer_ate->equalTo(Carbon::parse($amanha9h)))->toBeTrue()
+    // Compara o instante em UTC: se falhar, a mensagem mostra as duas horas.
+    expect($t->refresh()->desfazer_ate->copy()->utc()->toIso8601String())->toBe(Carbon::parse($amanha9h)->utc()->toIso8601String())
         ->and($r->json('desfazer_ate'))->toBe($t->desfazer_ate->toIso8601String());
     $recibo = DB::table('jana_acao_aprovacoes')->where('business_id', APPMOTOR_BIZ)->where('id', $t->aprovacao_id)->value('contexto');
     expect(Carbon::parse((string) (json_decode((string) $recibo, true)['enviar_em'] ?? ''))->equalTo(Carbon::parse($amanha9h)))->toBeTrue();

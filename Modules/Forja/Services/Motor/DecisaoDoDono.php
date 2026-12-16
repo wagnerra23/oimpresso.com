@@ -164,9 +164,9 @@ final class DecisaoDoDono
         }
 
         if ($enviarEm !== null) {
-            // A coluna guarda "Y-m-d H:i:s" sem fuso e é lida no fuso do app: converte antes, senão
-            // "09:00-03:00" seria gravado como 09:00 do fuso do app (horas de diferença).
-            $enviarEm = $enviarEm->copy()->setTimezone((string) config('app.timezone'));
+            // A coluna guarda "Y-m-d H:i:s" sem fuso, e o Eloquent a lê no fuso padrão do PHP: converte
+            // para ele antes, senão "09:00-03:00" seria gravado como 09:00 de outro fuso.
+            $enviarEm = $enviarEm->copy()->setTimezone(date_default_timezone_get());
             if ($decisao !== self::APROVAR) {
                 throw new \InvalidArgumentException('Só uma aprovação pode ser marcada para depois.');
             }
