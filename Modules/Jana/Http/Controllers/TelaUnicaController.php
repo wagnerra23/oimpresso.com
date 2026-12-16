@@ -187,7 +187,7 @@ class TelaUnicaController extends ChatController
         $respostas = Mensagem::query()
             ->where('role', 'assistant')
             ->where('created_at', '>=', now()->startOfMonth())
-            ->whereHas('conversa', fn ($q) => $q->where('business_id', $businessId))
+            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
             ->count();
 
         return [
