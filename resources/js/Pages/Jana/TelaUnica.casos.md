@@ -448,15 +448,41 @@ editado.
 
 **Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
 
-## UC-JUNICA-49 — Ajustes mostra o plano da Jana e o uso do mês
+## UC-JUNICA-43 — Você deixou para depois: um toque traz de volta
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-43 …`; o motor em `MotorEnvioTest.php`, UC-MOTOR-463)
+
+**Aceite:** Em Tarefas, as decisões que a pessoa deixou para depois (parqueadas nos últimos 7 dias) ficam num recolhido
+próprio, **Você deixou para depois (n)**, e saem de "Você já decidiu". Cada linha mostra a tarefa, o valor e "toque para
+trazer agora"; o toque pede ao motor (`POST /forja/motor/{id}/trazer`) e a decisão volta para "Com você" como proposta,
+para decidir de novo do jeito de sempre. Nada é aprovado nem enviado ao trazer. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas.
+
+**Regressão que defende:** a decisão adiada ficar perdida no meio das já decididas, sem caminho de volta.
+
+## UC-JUNICA-44 — "Peça uma tarefa" em Com a Jana
+Status: 🧪 (`tests/js/jana-tela-unica-pedir-tarefa.test.tsx` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-44 …`)
+
+**Aceite:** Abaixo da lista **Com a Jana**, um campo "Peça uma tarefa e ela começa já" com o botão **Pedir uma tarefa**
+(travado sem texto). Pedir entrega o texto à conversa como mensagem da pessoa, que é por onde tarefa nasce no motor;
+o campo esvazia e avisa "Pedi na conversa. A tarefa aparece aqui quando a Jana começar." O painel fica aberto. Com a
+IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`manda('ft', …)`).
+
+**Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
+da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-49 — Ajustes mostra o plano da Jana, o uso do mês e a franquia do Pro
 Status: 🧪 (`tests/js/jana-tela-unica-plano.test.tsx` e `TelaUnicaTest`, os `UC-JUNICA-49 …`)
 
 **Aceite:** Em Ajustes, a seção **Plano** diz "Jana no seu plano" ou "Jana Pro", conforme o pacote da empresa
 (`jana_pro_module`, marcado no Superadmin), e mostra quantas respostas a Jana deu na empresa neste mês, contando as
-dela nas conversas da empresa da sessão (fala da pessoa, mês passado e outra empresa ficam fora). Sem o Pro, lista o
-que fica no Pro e oferece "Conhecer o Jana Pro", que abre ali mesmo a tabela "No seu plano × Jana Pro", com "Por mês:
-Do seu pacote" e "Para: a empresa toda"; "Agora não" volta. Com o Pro, não oferece o Pro de novo. Não mostra franquia
-("de 1.000") nem "Testar 14 dias grátis": o sistema ainda não guarda franquia nem tem fluxo de teste.
+dela nas conversas da empresa da sessão (fala da pessoa, mês passado e outra empresa ficam fora). Com o Pro, o uso
+aparece contra a franquia ("N de 1.000", com barra) e os trabalhos longos dizem "100 por mês"; os números vêm de
+`jana.pro_franquia` no servidor (decisão [W] 2026-12-15, confirmada em 2026-12-16). Sem o Pro, lista o que fica no
+Pro e oferece "Conhecer o Jana Pro", que abre ali mesmo a tabela "No seu plano × Jana Pro" (com "Trabalhos longos
+(100 por mês)"), "Por mês: Do seu pacote", "Para: a empresa toda" e "Respostas da IA: 1.000"; "Agora não" volta. Com o
+Pro, não oferece o Pro de novo. Sem "Testar 14 dias grátis" por enquanto ([W] 2026-12-16: "teste grátis não no
+início").
 
-**Regressão que defende:** prometer ao cliente franquia ou teste grátis que o sistema não cumpre, ou contar no uso da
-empresa respostas de outra empresa.
+**Regressão que defende:** franquia escrita à mão na tela divergir da do servidor, oferecer teste grátis que não
+existe, ou contar no uso da empresa respostas de outra empresa.

@@ -484,6 +484,19 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => self::textoDoDesfeito(null)]);
     }
 
+    /** "Você deixou para depois": traz de volta, agora, um cartão parqueado (UC-JUNICA-43). */
+    public function trazerDeVolta(Request $request, int $tarefa, DecisaoDoDono $decisao): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $decisao->trazerDeVolta($businessId, $tarefa, (int) $request->user()->id);
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['trazer' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Trouxe de volta. O cartão está esperando você decidir.']);
+    }
+
     /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
     public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
     {

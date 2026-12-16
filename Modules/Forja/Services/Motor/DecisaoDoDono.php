@@ -332,6 +332,48 @@ final class DecisaoDoDono
     }
 
     /**
+     * "Você deixou para depois" (UC-JUNICA-43): o dono traz de volta, agora, um cartão que ele parqueou.
+     * Só cartão `parqueada` da própria empresa; ele volta a ser proposta, para decidir de novo do jeito de
+     * sempre (nada é aprovado nem enviado aqui). A volta fica anotada em `explicacao.trazidas`.
+     *
+     * @throws \DomainException cartão que não está parqueado
+     */
+    public function trazerDeVolta(int $businessId, int $tarefaId, int $userId, ?string $origem = null): Tarefa
+    {
+        $this->conferirQuem($businessId, $userId, $origem);
+
+        return DB::transaction(function () use ($businessId, $tarefaId, $userId, $origem): Tarefa {
+            /** @var Tarefa $tarefa */
+            $tarefa = Tarefa::query()
+                ->where('business_id', $businessId)
+                ->whereKey($tarefaId)
+                ->lockForUpdate()
+                ->firstOrFail();
+            if ($tarefa->status !== Tarefa::PARQUEADA) {
+                throw new \DomainException('Este cartão não está guardado para depois.');
+            }
+            $explicacao = (array) $tarefa->explicacao;
+            $trazidas = (array) ($explicacao['trazidas'] ?? []);
+            $volta = ['em' => Carbon::now()->toIso8601String(), 'por' => $userId, 'parqueada_por' => $tarefa->decidida_por, 'parqueada_em' => $tarefa->decidida_em?->toIso8601String()];
+            if ($origem !== null) {
+                $volta['origem'] = $origem;
+            }
+            $trazidas[] = $volta;
+            $explicacao['trazidas'] = $trazidas;
+            $tarefa->update([
+                'status'       => Tarefa::PROPOSTA,
+                'decidida_em'  => null,
+                'decidida_por' => null,
+                'motivo'       => null,
+                'explicacao'   => $explicacao,
+            ]);
+            Log::info('forja.motor.parqueada.trazida', ['business_id' => $businessId, 'tarefa_id' => $tarefa->id, 'user_id' => $userId]);
+
+            return $tarefa->refresh();
+        });
+    }
+
+    /**
      * Desfaz uma aprovação em lote inteira: todos os cartões do lote que ainda estão na janela
      * voltam a ser proposta. Se algum já saiu da janela, nada é desfeito (o lote volta junto ou não volta).
      *

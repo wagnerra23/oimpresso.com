@@ -11,7 +11,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora }: {
+    pedidoDeFora?: { vez: number; texto: string } | null;
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
     semResposta?: boolean;
     registrosDaResposta?: (l: { tipo: string; id: number; rotulo: string; valor: null; destaque: null }[]) => React.ReactNode;
@@ -36,6 +37,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         </button>
         {citados.length > 0 && registrosDaResposta?.(citados)}
         {fimDaConversa?.(enviadas, pedidos)}
+        {pedidoDeFora && <p data-testid="pedido-de-fora">{`${pedidoDeFora.vez}: ${pedidoDeFora.texto}`}</p>}
       </div>
     );
   },
@@ -465,6 +467,43 @@ describe('tela única da Jana', () => {
       fireEvent.click(screen.getByRole('button', { name: /^Tarefa 2/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Parar' }));
       expect(router.post).toHaveBeenCalledWith('/forja/motor/gerente/trabalhos/2/parar', {}, expect.anything());
+    });
+
+    it('UC-JUNICA-43: o que a pessoa deixou para depois fica à parte, e um toque traz de volta', () => {
+      const decidida = (id: number, status: string) => ({
+        id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5, rs_em_jogo: 100,
+        chance: 0.5, aviso: 'imediato', status, conta: null, estado: { chave: status, rotulo: status, detalhe: null, proximo: null, precisa_de_voce: false },
+        codigo: null, tela: null, mensagem: null,
+      });
+      montar({ ...dono, decididas: [decidida(1, 'parqueada'), decidida(2, 'aprovada')] });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const depois = screen.getByText('Você deixou para depois (1)').closest('details')!;
+      expect(depois.open).toBe(false);
+      expect(depois.textContent).toContain('Cobrar cliente 1');
+      expect(depois.textContent).not.toContain('Cobrar cliente 2');
+      // A adiada não aparece também em "Você já decidiu".
+      const ja = screen.getByText('Você já decidiu (1)').closest('details')!;
+      expect(ja.textContent).toContain('Cobrar cliente 2');
+      expect(ja.textContent).not.toContain('Cobrar cliente 1');
+      fireEvent.click(screen.getByRole('button', { name: /Cobrar cliente 1.*toque para trazer agora/ }));
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/1/trazer', {}, expect.anything());
+    });
+
+    it('UC-JUNICA-44: "Peça uma tarefa" em Tarefas entrega o texto à conversa; com a IA fora, o campo some', () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const pedir = (t: string) => {
+        fireEvent.change(screen.getByRole('textbox', { name: 'Pedir uma tarefa' }), { target: { value: t } });
+        fireEvent.click(screen.getByRole('button', { name: 'Pedir uma tarefa' }));
+      };
+      pedir('Liste quem parou de comprar');
+      expect(screen.getByTestId('pedido-de-fora').textContent).toBe('1: Liste quem parou de comprar');
+      pedir('Liste quem parou de comprar');
+      expect(screen.getByTestId('pedido-de-fora').textContent).toBe('2: Liste quem parou de comprar');
+      cleanup();
+      montar({ ...dono, iaFora: { motivo: 'sem_credito', desde: new Date().toISOString() } });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      expect(screen.queryByRole('textbox', { name: 'Pedir uma tarefa' })).toBeNull();
     });
 
     it('UC-JUNICA-14: avisa na conversa o que terminou, e "Já vi" vale para a próxima visita', () => {
