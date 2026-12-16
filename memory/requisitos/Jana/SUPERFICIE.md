@@ -389,9 +389,9 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 222
+## Testes (Pest) — 223
 
-- 60 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 61 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 13 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
@@ -530,6 +530,7 @@ module: Jana
 - [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)
 - [planilha.ts](../../../resources/js/Pages/Jana/_components/unica/planilha.ts)
 - [quandoParou.ts](../../../resources/js/Pages/Jana/_components/unica/quandoParou.ts)
+- [rascunhoAoSair.ts](../../../resources/js/Pages/Jana/_components/unica/rascunhoAoSair.ts)
 - [telaDoLado.ts](../../../resources/js/Pages/Jana/_components/unica/telaDoLado.ts)
 - [terminadas.ts](../../../resources/js/Pages/Jana/_components/unica/terminadas.ts)
 - [useBuscaNasConversas.ts](../../../resources/js/Pages/Jana/_components/unica/useBuscaNasConversas.ts)
