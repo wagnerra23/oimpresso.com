@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Cobranca\FalhaCobranca;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -373,7 +374,7 @@ it('UC-COBJ-04 · banco fora do ar na conferência: nada muda, o aviso fica pend
     $job = Queue::pushed(ConferirCobrancaDoAvisoJob::class)->first();
     expect($job)->not->toBeNull();
 
-    expect(fn () => $job->handle(app(CobrancaDoAppGateway::class)))->toThrow(\Throwable::class);
+    expect(fn () => $job->handle(app(CobrancaDoAppGateway::class)))->toThrow(FalhaCobranca::class, 'O banco não respondeu');
     $aviso = GatewayWebhookEvent::withoutGlobalScopes()->where('business_id', $this->biz)->where('cobranca_id', $j['cobranca'])->sole();
     expect($aviso->processed_at)->toBeNull()
         ->and(DB::table('cobrancas')->where('id', $j['cobranca'])->value('status'))->toBe('emitida')
