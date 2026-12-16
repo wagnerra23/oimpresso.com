@@ -237,7 +237,7 @@ authority: generated
 | UC-JUNICA-43 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-44 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-45 | TelaUnica | 🧪 aguarda veredito da lane |
-| UC-JUNICA-50 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-49 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-53 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-54 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |

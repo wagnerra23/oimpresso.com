@@ -334,7 +334,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 28
+## Componentes / apoio de tela — 29
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -362,6 +362,7 @@ module: Jana
 - [FichaAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/FichaAoLado.tsx)
 - [MolduraDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx)
 - [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
+- [PlanoDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/PlanoDaJana.tsx)
 - [TarefasDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefasDaJana.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)
 
