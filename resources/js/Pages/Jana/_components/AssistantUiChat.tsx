@@ -37,7 +37,8 @@ import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react';
 import { Inline } from '@/Components/layout';
 import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
-import { BotaoDeVoz, lerEmVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
+import { BotaoDeVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
+import { lerEmVoz } from './unica/voz';
 
 // ---- Tipos do nosso backend Laravel -----------------------------------
 

@@ -6,44 +6,7 @@
 import { useComposerRuntime } from '@assistant-ui/react';
 import { Mic, Plus, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
-
-type Resultado = { isFinal: boolean; 0: { transcript: string } };
-type Reconhecedor = {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  start(): void;
-  stop(): void;
-  abort(): void;
-  onstart: (() => void) | null;
-  onresult: ((e: { results: ArrayLike<Resultado> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-};
-
-export function reconhecedorDoNavegador(): (new () => Reconhecedor) | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as { SpeechRecognition?: new () => Reconhecedor; webkitSpeechRecognition?: new () => Reconhecedor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-/** Lê a resposta em voz alta, sem a marcação do markdown. Sem leitura no navegador, não faz nada. */
-export function lerEmVoz(texto: string) {
-  if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
-  const limpo = texto.replace(/[*_`#>|]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
-  if (!limpo) return;
-  const fala = new SpeechSynthesisUtterance(limpo);
-  fala.lang = 'pt-BR';
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(fala);
-}
-
-export const LINHAS_DA_VOZ = {
-  abrindo: 'Abrindo o microfone…',
-  ouvindo: 'Ouvindo. Quando você parar de falar, eu respondo.',
-  semMicrofone: 'O microfone não está liberado aqui. Dá para continuar escrevendo.',
-  naoOuvi: 'Não consegui ouvir. Tente de novo ou escreva.',
-} as const;
+import { LINHAS_DA_VOZ, reconhecedorDoNavegador, type Reconhecedor } from './voz';
 
 /** Microfone do campo. `onLinha` é o que aparece abaixo do campo; `onPelaVoz` avisa que o envio veio da fala. */
 export function BotaoDeVoz({ onLinha, onPelaVoz }: { onLinha: (t: string | null) => void; onPelaVoz: () => void }) {
@@ -126,15 +89,21 @@ export function MenuDoMais({ acoes }: { acoes: AcaoDoMais[] }) {
   const grupo = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (aberto) grupo.current?.querySelector('button')?.focus();
+    const g = grupo.current;
+    if (!aberto || !g) return;
+    g.querySelector('button')?.focus();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setAberto(false);
+      botao.current?.focus();
+    };
+    g.addEventListener('keydown', esc);
+    return () => g.removeEventListener('keydown', esc);
   }, [aberto]);
 
   if (acoes.length === 0) return null;
 
-  const fechar = () => {
-    setAberto(false);
-    botao.current?.focus();
-  };
   const escolher = (a: AcaoDoMais) => {
     composer.setText(a.texto);
     setAberto(false);
@@ -160,12 +129,6 @@ export function MenuDoMais({ acoes }: { acoes: AcaoDoMais[] }) {
           ref={grupo}
           role="group"
           aria-label="O que você quer fazer?"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              fechar();
-            }
-          }}
           className="absolute bottom-full left-0 z-10 mb-2 grid w-full max-w-sm gap-1 rounded-lg border border-border bg-card p-1.5 shadow-md"
         >
           {acoes.map((a) => (

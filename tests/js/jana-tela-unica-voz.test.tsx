@@ -7,7 +7,8 @@ vi.mock('@inertiajs/react', () => ({ router: { reload: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 import { JanaAssistantUiChat } from '@/Pages/Jana/_components/AssistantUiChat';
-import { LINHAS_DA_VOZ, type AcaoDoMais } from '@/Pages/Jana/_components/unica/VozEMaisDoCampo';
+import type { AcaoDoMais } from '@/Pages/Jana/_components/unica/VozEMaisDoCampo';
+import { LINHAS_DA_VOZ } from '@/Pages/Jana/_components/unica/voz';
 
 const AVISO = 'A Jana é uma IA e pode errar. Confira antes de aprovar.';
 
