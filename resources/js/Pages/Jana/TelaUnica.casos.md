@@ -266,7 +266,7 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
 ## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
-Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda e o cliente (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente e o produto (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
 procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
@@ -283,6 +283,10 @@ Pedidos: quem só vê as próprias vendas não recebe a de outro vendedor.
 
 O cliente é achado pelo nome ou razão social: o nome igual ao pedido vem sozinho, senão os que contêm o nome, já sem
 os que a pessoa não vê ("só os próprios").
+
+O produto é achado pelo código (o do produto ou o de uma variação) ou pelo nome, com a permissão de ver produto e
+sem o modificador, que a lista de Produtos não mostra: código igual vem sozinho, depois o nome igual, depois os que
+contêm o nome.
 
 Falta: os outros tipos de registro, um por PR.
 
@@ -465,3 +469,15 @@ para decidir de novo do jeito de sempre. Nada é aprovado nem enviado ao trazer.
 `prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas.
 
 **Regressão que defende:** a decisão adiada ficar perdida no meio das já decididas, sem caminho de volta.
+
+## UC-JUNICA-44 — "Peça uma tarefa" em Com a Jana
+Status: 🧪 (`tests/js/jana-tela-unica-pedir-tarefa.test.tsx` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-44 …`)
+
+**Aceite:** Abaixo da lista **Com a Jana**, um campo "Peça uma tarefa e ela começa já" com o botão **Pedir uma tarefa**
+(travado sem texto). Pedir entrega o texto à conversa como mensagem da pessoa, que é por onde tarefa nasce no motor;
+o campo esvazia e avisa "Pedi na conversa. A tarefa aparece aqui quando a Jana começar." O painel fica aberto. Com a
+IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`manda('ft', …)`).
+
+**Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
+da conversa sem passar pelo que a Jana confere.
