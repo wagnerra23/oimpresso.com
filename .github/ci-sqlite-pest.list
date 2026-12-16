@@ -203,6 +203,8 @@ Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php
 # Onda C · o gerente escreve do jeito do dono (US-FORJA-016, UC-MOTOR-250 a 259).
 Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
+# UC-JUNICA-54: Artefatos da tela única da Jana (tabelas do motor montadas pelo gerente-do-motor).
+Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php
 Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 # US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php

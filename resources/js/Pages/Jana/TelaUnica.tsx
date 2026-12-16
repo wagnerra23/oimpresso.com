@@ -38,7 +38,7 @@ import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/D
 import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
-import { chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -63,6 +63,8 @@ type Props = Partial<PartesDoDono> & {
   telasAoLadoNaConversa?: boolean;
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
   orcamentoPelaConversa?: boolean;
+  /** Artefatos ligado para a empresa (chave `useJanaArtefatos`, UC-JUNICA-54); só conta para o dono. */
+  artefatosLigados?: boolean;
 };
 
 /** Atalho de cada botão do lado (UC-JUNICA-27); quem não tem atalho fica sem. */
@@ -70,6 +72,7 @@ const ATALHO: Partial<Record<Lado, string>> = { tarefas: 'Alt+Shift+T', ajustes:
 
 const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'tarefas', rotulo: 'Tarefas', Icone: ListChecks },
+  { lado: 'artefatos', rotulo: 'Artefatos', Icone: FileText },
   { lado: 'ajustes', rotulo: 'Ajustes', Icone: Settings },
 ];
 
@@ -94,7 +97,8 @@ export default function TelaUnica(daTela: Props) {
   const trabalhos = useTrabalhosVivos(daTela.trabalhos);
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
-  const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono));
+  const comArtefatos = ehDono && !!props.artefatosLigados;
+  const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
   const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
   const minhas = abasPor[conversa.id] ?? SEM_ABAS;
@@ -269,8 +273,15 @@ export default function TelaUnica(daTela: Props) {
       porCima={!cabe}
     />
   );
-  const botoes = BOTOES.filter((b) => ehDono || b.lado !== 'tarefas');
-  const nome = (l: Lado, rotulo: string) => (l === 'tarefas' && esperando > 0 ? `${rotulo}, ${esperando} para decidir` : rotulo);
+  // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).
+  const botoes = BOTOES.filter((b) => (b.lado === 'artefatos' ? comArtefatos : ehDono || b.lado !== 'tarefas'));
+  const novos = artefatosNovos(props);
+  const contagem = (l: Lado) => (l === 'tarefas' ? esperando : l === 'artefatos' ? novos : 0);
+  const nome = (l: Lado, rotulo: string) => {
+    if (l === 'tarefas' && esperando > 0) return `${rotulo}, ${esperando} para decidir`;
+    if (l === 'artefatos' && novos > 0) return `${rotulo}, ${novos === 1 ? '1 novo' : `${novos} novos`}`;
+    return rotulo;
+  };
 
   return (
     <AppShellV2
@@ -357,7 +368,7 @@ export default function TelaUnica(daTela: Props) {
                     >
                       <Icone className="size-4.5" aria-hidden />
                       {!soIcone && <span>{rotulo}</span>}
-                      {l === 'tarefas' && esperando > 0 && (
+                      {contagem(l) > 0 && (
                         <Badge
                           aria-hidden
                           className={cn(
@@ -365,7 +376,7 @@ export default function TelaUnica(daTela: Props) {
                             soIcone ? 'absolute -right-1 top-0 h-4 min-w-4 px-1 leading-none' : 'h-4.75 min-w-4.75 px-1.25',
                           )}
                         >
-                          {esperando}
+                          {contagem(l)}
                         </Badge>
                       )}
                     </Button>

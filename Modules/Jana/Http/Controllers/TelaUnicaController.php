@@ -56,6 +56,8 @@ class TelaUnicaController extends ChatController
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
                 // "Fazer um orçamento" no menu "+" do campo só para quem a Jana monta orçamento (UC-JUNICA-51).
                 'orcamentoPelaConversa' => $this->orcamentoPelaConversa($businessId, (int) $userId),
+                // Artefatos (UC-JUNICA-54) atrás da própria chave; os dados vêm na parte do dono.
+                'artefatosLigados'   => \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
