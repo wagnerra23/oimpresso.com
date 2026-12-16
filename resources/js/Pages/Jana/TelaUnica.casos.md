@@ -475,6 +475,17 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
 
+## UC-JUNICA-53 — A pausa dita na própria conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
+
+**Aceite:** Com o motor em pausa, a conversa mostra, logo depois da abertura, a linha "Estou em pausa: respondo, mas
+não faço nada sozinha." com **Voltar a trabalhar**, que tira a pausa (a mesma do painel e de `/forja/motor`). Fora da
+pausa, a linha não aparece. A barra de cima segue dizendo "Em pausa". Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, a linha da pausa na thread (`data-a="acordar"`).
+
+**Regressão que defende:** a pessoa pausa, volta à conversa e não vê que a Jana parou de agir; ou precisa abrir o
+painel para tirar a pausa.
+
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
 
