@@ -496,6 +496,21 @@ IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
 
+## UC-JUNICA-54 — Artefatos: o que a Jana terminou, num lugar só
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-54 …`)
+
+**Aceite:** Só para o dono, **Artefatos** entra na barra entre Tarefas e Ajustes, com quantos são novos
+("Artefatos, 2 novos") e abre ao lado como os outros. A lista traz o resultado de cada tarefa longa feita, da
+empresa da sessão, o mais novo primeiro, com "Novo" até abrir; só acende como novo o que terminou nos últimos
+14 dias. Abrir mostra a frase e as tabelas, com **Baixar planilha** quando há tabela, e tira o "Novo" no servidor.
+Quem não é dono não vê o botão, nem com a escolha guardada no navegador. Fica atrás da chave
+`useJanaArtefatos`, por empresa: desligada, nem o dono vê o botão e a rota de abrir responde 404. Ainda não há Corrigir, Pedir uma mudança
+nem versões: entram nas próximas partes. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+(`prontos()`, `doc()`, `arq()`) e charter, seção "Etapa 6".
+
+**Regressão que defende:** o resultado de uma tarefa sumir junto com o cartão depois de alguns dias, ou o
+artefato de uma empresa aparecer (ou ser marcado como lido) a partir de outra.
+
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
 
