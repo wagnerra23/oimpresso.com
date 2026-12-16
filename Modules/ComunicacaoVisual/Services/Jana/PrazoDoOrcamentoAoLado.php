@@ -200,7 +200,7 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
      */
     private static function pecas(int $businessId, int $orcamentoId, array $pedido): array
     {
-        $pedidas = array_filter(array_keys($pedido), fn ($k) => is_string($k) && preg_match(self::PECA, $k) === 1);
+        $pedidas = array_filter(array_keys($pedido), fn ($k) => preg_match(self::PECA, (string) $k) === 1);
         if ($pedidas === []) {
             return [];
         }
