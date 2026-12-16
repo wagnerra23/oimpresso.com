@@ -80,11 +80,12 @@ final class ArtefatosDoDono
             return false;
         }
         $dados = (array) ($t->dados ?? []);
-        if (! isset($dados['artefato_aberto_em'])) {
-            $dados['artefato_aberto_em'] = $agora->toIso8601String();
-            $t->dados = $dados;
-            $t->save();
+        // Já aberto antes: guarda a primeira vez, não a última.
+        if (array_key_exists('artefato_aberto_em', $dados)) {
+            return true;
         }
+        $t->dados = [...$dados, 'artefato_aberto_em' => $agora->toIso8601String()];
+        $t->save();
 
         return true;
     }
