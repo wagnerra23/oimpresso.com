@@ -322,7 +322,7 @@ registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
 **Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
 
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
-Status: 🧪 parcial: a etapa da OS e o prazo do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
+Status: 🧪 parcial: a etapa da OS, o prazo e o desconto do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest`, `OrcamentoDescontoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
 OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
@@ -335,7 +335,12 @@ Feito também: o prazo de entrega de um orçamento gravado da gráfica. A calcul
 novo no campo e uma faixa com o antes → depois; o Salvar é o de sempre e fecha o rascunho, Descartar volta o prazo
 gravado, e prazo mudado depois marca o rascunho como vencido sem trocar nada.
 
-Falta: os outros registros e campos (desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
+Feito também: o desconto de um orçamento gravado da gráfica, em reais, sozinho ou junto com o prazo. A calculadora
+reabre com o desconto novo no campo e a faixa diz o desconto e o total antes → depois; Descartar volta o desconto
+gravado, e desconto mudado depois marca o rascunho como vencido. A Jana recusa porcentagem e desconto maior que o valor
+do orçamento sem desconto, e avisa antes que o desconto salvo não volta pelo Desfazer.
+
+Falta: os outros registros e campos (itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
 com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
@@ -350,7 +355,7 @@ guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o s
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
 
 ## UC-JUNICA-36 — [T0] Valor e estoque: o módulo calcula, a IA não
-Status: 🧪 parcial: só o orçamento novo da gráfica (`OrcamentoNovoDaJanaTest` e `tests/js/cv-rascunho-jana-orcamento.test.tsx`)
+Status: 🧪 parcial: o orçamento novo da gráfica e o desconto do orçamento gravado (`OrcamentoNovoDaJanaTest`, `OrcamentoDescontoDaJanaTest`, `tests/js/cv-rascunho-jana-orcamento.test.tsx` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** A Jana preenche só as entradas (cliente, peça, material, medida, quantidade); preço por m², acabamentos e
 total saem do cadastro de agora e do cálculo do módulo (`OrcamentoCalculator`). O Salvar do orçamento que a Jana
@@ -359,8 +364,11 @@ preencheu leva o total que a tela mostrou; se o servidor calcular outro (o cadas
 continua aberto. Salvar de novo grava exatamente esse total. Salvar não envia nada ao cliente. Sem rascunho da Jana, o
 Salvar de sempre não muda.
 
-Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho; o antes → depois de um registro que já
-existia, quando a Jana preencher uma alteração.
+Feito também: o antes → depois de um registro que já existia. No desconto do orçamento gravado, a Jana propõe só o
+número; a faixa da calculadora mostra o total de antes e o de agora, e o Salvar com o total de antes do desconto
+responde 409 sem gravar.
+
+Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
