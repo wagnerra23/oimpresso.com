@@ -37,13 +37,13 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado` | parcial: sem linha na conversa | 07, 08 |
 | 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | parcial: sem Avisos, Sugestões, "Você deixou para depois", pedir tarefa no painel | 13, 22 |
 | 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana` | parcial: sem ao vivo, Orientar, Assumir | — |
-| 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): franquia do servidor ("N de 1.000", "100 por mês"); sem contador de trabalhos longos usados ("63 de 100"); comparativo abre dentro de Ajustes, não como painel próprio; sem "Testar 14 dias grátis" ([W] 2026-12-16: não no início), "Comprar mais" e "Ver equipe" | 49 |
+| 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): franquia do servidor ("N de 1.000", "100 por mês"); sem contador de trabalhos longos usados ("63 de 100"); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis" ([W] 2026-12-16: não no início), "Comprar mais" e "Ver equipe" | 49 |
 | 21 | Tela ligada / ficha (538) | `FichaAoLado`, `MolduraDoLado` | feito | 16-20, 30, 32 |
 | 22 | Aprovar várias (540) | `DecisoesDoDia` | feito | 13 |
 | 23 | Prontos e arquivos (541-542, 471) | — | falta (charter, etapa 6) | — |
 | 24 | Metas e caixa (543-544) | `PainelAoLado` | feito | 06, 20 |
 | 25 | Ajustes: pausa, metas, o que faz sozinha, avisos, regras, jeito, memória, conexões (545-565) | `PainelAoLado` | feito pelo motor | 09, 10 |
-| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): uso do mês sem franquia ("de 1.000", "63 de 100"); comparativo abre dentro de Ajustes, não como painel próprio; sem "Testar 14 dias grátis", "Comprar mais" e "Ver equipe" (não existem no sistema) | 49 |
+| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): uso do mês sem franquia ("de 1.000", "63 de 100"); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis", "Comprar mais" e "Ver equipe" (não existem no sistema) | 49 |
 | 27 | Abas, até 3 (204-221, 572-577) | `AbasDoLado` | feito | 23 |
 | 28 | Divisa arrastável e guardada (190-195, 719-731) | `TelaUnica.tsx` | feito | — |
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
