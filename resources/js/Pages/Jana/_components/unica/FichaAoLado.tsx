@@ -4,14 +4,17 @@
 // verdade do módulo, a mesma rota num quadro sem o menu (UC-JUNICA-32).
 
 import { Link } from '@inertiajs/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import Chart from '@/Components/shared/Chart';
 import { Button } from '@/Components/ui/button';
 import { brl } from './motor';
 import type { RegistroLigado } from './motor';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
+import type { RegistroAberto } from './abas';
 import { enderecoDoLado } from './telaDoLado';
+import { ehAvisoDaTela } from '@/Lib/tela-ao-lado';
+import type { OfertaDeDesfazer } from './DesfazerNaConversa';
 
 type Ficha = {
   caminho: string;
@@ -53,29 +56,46 @@ export default function FichaAoLado({
   onFechar,
   abas,
   semCabecalho = false,
+  porCima = false,
   focoVez,
   comTela = false,
+  conversaId,
+  onDesfazivel,
+  releitura = 0,
 }: {
-  registro: RegistroLigado;
+  /** Com `naTela`, abre direto na tela (o registro que a pessoa pediu); sem, no resumo. */
+  registro: RegistroAberto;
   /** Havia um painel aberto antes: volta para ele. */
   onVoltar?: () => void;
   onFechar: () => void;
   abas?: ReactNode;
   /** Largo, as abas estão na barra de cima: o painel do registro não tem linha de título. */
   semCabecalho?: boolean;
+  /** Celular: cobre a conversa (UC-JUNICA-40). */
+  porCima?: boolean;
   focoVez?: number;
   /** Chave `useJanaTelasAoLadoNaConversa` ligada: oferece a tela de verdade ao lado do resumo. */
   comTela?: boolean;
+  /** Conversa que recebe a linha do que mudou quando a pessoa salva na tela (UC-JUNICA-33). */
+  conversaId?: number;
+  /** O Salvar da tela tem volta (UC-JUNICA-38): a conversa mostra o "Desfazer". `null` quando não tem. */
+  onDesfazivel?: (oferta: OfertaDeDesfazer | null) => void;
+  /** Muda quando a conversa desfez: relê o registro e recarrega a tela do quadro. */
+  releitura?: number;
 }) {
   const [leitura, setLeitura] = useState<Leitura>({ estado: 'lendo' });
   const [vista, setVista] = useState<Vista>('resumo');
   const [vez, setVez] = useState(0);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const quadro = useRef<HTMLIFrameElement | null>(null);
   const { tipo, id, destaque } = registro;
+  const pedidaNaTela = registro.naTela === true;
 
   useEffect(() => {
     const parar = new AbortController();
     setLeitura({ estado: 'lendo' });
-    setVista('resumo');
+    // Trocar de registro volta ao resumo (UC-JUNICA-32); o que a pessoa pediu na conversa abre na tela (UC-JUNICA-31).
+    setVista(pedidaNaTela ? 'tela' : 'resumo');
     fetch(`/ia/unica/ficha/${tipo}/${id}`, {
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       signal: parar.signal,
@@ -86,13 +106,55 @@ export default function FichaAoLado({
         if (!parar.signal.aborted) setLeitura(nova);
       });
     return () => parar.abort();
-  }, [tipo, id, vez]);
+  }, [tipo, id, vez, pedidaNaTela, releitura]);
 
   const ficha = leitura.estado === 'ok' ? leitura.ficha : null;
   const tela = comTela && ficha ? enderecoDoLado(ficha.href) : null;
   const naTela = tela !== null && vista === 'tela';
+
+  // A tela do quadro salvou (UC-JUNICA-33): o servidor relê o registro com a permissão da pessoa, compara com o
+  // que este painel mostrava e guarda na conversa a linha do que mudou. O resumo passa a ser o de agora.
+  const fichaAgora = useRef<Ficha | null>(null);
+  fichaAgora.current = ficha;
+  const desfazivel = useRef(onDesfazivel);
+  desfazivel.current = onDesfazivel;
+  useEffect(() => {
+    setAviso(null);
+  }, [tipo, id]);
+  useEffect(() => {
+    if (!naTela || !conversaId) return undefined;
+    let ocupado = false;
+    const ouvir = (e: MessageEvent) => {
+      const antes = fichaAgora.current;
+      if (ocupado || !antes || !ehAvisoDaTela(e, quadro.current?.contentWindow)) return;
+      ocupado = true;
+      const csrf = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
+      fetch(`/ia/unica/conversas/${conversaId}/mudou-ao-lado`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ tipo, registro: id, antes: antes.campos.map((c) => ({ chave: c.chave, valor: c.valor })) }),
+      })
+        .then(async (r) => {
+          if (!r.ok) return;
+          const corpo = (await r.json()) as {
+            linha: string | null;
+            ficha: Ficha;
+            desfazer?: { rascunho: number; ate: string; rotulo: string } | null;
+          };
+          setLeitura({ estado: 'ok', ficha: corpo.ficha });
+          if (corpo.linha) setAviso(corpo.linha);
+          desfazivel.current?.(corpo.desfazer ? { ...corpo.desfazer, tipo, registro: id, titulo: corpo.ficha.titulo } : null);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          ocupado = false;
+        });
+    };
+    window.addEventListener('message', ouvir);
+    return () => window.removeEventListener('message', ouvir);
+  }, [naTela, conversaId, tipo, id]);
   return (
-    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} semCabecalho={semCabecalho} focoVez={focoVez}>
+    <MolduraDoLado titulo={ficha?.titulo ?? registro.rotulo} onVoltar={onVoltar} onFechar={onFechar} abas={abas} semCabecalho={semCabecalho} porCima={porCima} focoVez={focoVez}>
       <Stack gap={3} className="text-sm" data-contract="ficha-ao-lado">
         {leitura.estado === 'lendo' && <Carregando />}
         {leitura.estado === 'sem' && <p role="status">Não encontrei este registro, ou você não pode vê-lo.</p>}
@@ -117,7 +179,8 @@ export default function FichaAoLado({
         )}
         {naTela && ficha && (
           <iframe
-            key={tela}
+            ref={quadro}
+            key={`${tela}#${releitura}`}
             src={tela}
             title={`Tela de ${ficha.titulo}`}
             className="h-[70vh] min-h-96 w-full rounded-lg border border-border bg-background"
@@ -167,6 +230,11 @@ export default function FichaAoLado({
               </Inline>
             )}
           </>
+        )}
+        {aviso && (
+          <p role="status" className="text-xs text-muted-foreground" data-contract="ficha-mudou">
+            A conversa já sabe: {aviso}
+          </p>
         )}
         {naTela && ficha && (
           <Inline>

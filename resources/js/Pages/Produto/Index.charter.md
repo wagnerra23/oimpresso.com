@@ -79,6 +79,10 @@ função da lista Blade que roda hoje em produção.
   natureza fiscal; só com pelo menos duas opções (UC-PIDX-44 · CV1, 2026-11-06).
 - Excluir não apaga: o produto vai para "Situação: Excluídos" e "Restaurar" o devolve, com estoque e
   histórico (UC-PIDX-45 · `AR-PROD-022`, 2026-11-06).
+- Avisos "a conferir" da migração do Delphi (`product_conferencias`, um por motivo): marca "A conferir"
+  na linha, filtro "A conferir" só em empresa com aviso em aberto, e no painel (aba Dados) os avisos
+  com "Marcar como conferido" para quem tem `product.update`; o conferido fica como histórico, com
+  quem e quando (UC-PIDX-58, 2026-12-15).
 - Abas: **Todos os produtos** (com contagem) e **Relatório de estoque** (as colunas da lista Blade,
   linhas por página à escolha, lucro potencial da linha verde/vermelho,
   com totais), esta só com `stock_report.view`.

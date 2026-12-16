@@ -27,6 +27,7 @@ import {
   ComposerPrimitive,
   useMessage,
   useThread,
+  useThreadRuntime,
   type AppendMessage,
   type ThreadMessageLike,
 } from '@assistant-ui/react';
@@ -66,12 +67,30 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
+  /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
+  abrirSozinho?: (registro: RegistroCitado) => void;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
   compacto?: boolean;
   belowThread?: ReactNode;
   /** Enquanto a IA não responde (a faixa da tela única avisa o porquê): o campo e os chips ficam
       travados, para a pessoa não escrever algo que vai falhar (UC-JUNICA-25). */
   semResposta?: boolean;
+  /** Um pedido feito fora do campo (o "Peça uma tarefa" de Tarefas, UC-JUNICA-44): cada `vez` nova vira
+      uma mensagem da pessoa na conversa, como se ela tivesse escrito aqui. */
+  pedidoDeFora?: { vez: number; texto: string } | null;
+}
+
+/** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
+function PedidoDeFora({ pedido, semResposta }: { pedido?: { vez: number; texto: string } | null; semResposta: boolean }) {
+  const thread = useThreadRuntime();
+  const ultima = useRef(pedido?.vez ?? 0);
+  useEffect(() => {
+    if (!pedido || pedido.vez <= ultima.current) return;
+    ultima.current = pedido.vez;
+    if (semResposta || pedido.texto.trim() === '') return;
+    thread.append(pedido.texto.trim());
+  }, [pedido, semResposta, thread]);
+  return null;
 }
 
 // ---- Mensagem interna ----------------------------------------------------
@@ -122,6 +141,34 @@ export const SUGESTOES_RAPIDAS = [
   { Icone: Compass, label: 'Onde estou perdendo?' },
   { Icone: Target,  label: 'Quais ações hoje?'    },
 ] as const;
+
+// Os chips da tela única (âncora `jana-tela-unica.html`, `.chips`): texto puro, acima do campo, e somem
+// depois que a pessoa fala (UC-JUNICA-41).
+export const SUGESTOES_TELA_UNICA = [
+  'Como está o caixa da semana?',
+  'Qual é a agenda de hoje?',
+  'Como estão as metas?',
+  'O que você fez à noite?',
+] as const;
+
+/** Chips de uma linha da tela única: cada um manda a pergunta pelo mesmo `autoSend` do runtime. */
+function ChipsDaTelaUnica() {
+  return (
+    <Inline gap={1} className="mb-2 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" data-jana-chips-tela-unica>
+      {SUGESTOES_TELA_UNICA.map((pergunta) => (
+        <ThreadPrimitive.Suggestion
+          key={pergunta}
+          prompt={pergunta}
+          method="replace"
+          autoSend
+          className="min-h-[30px] flex-none whitespace-nowrap rounded-full border border-border px-3 py-0.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          {pergunta}
+        </ThreadPrimitive.Suggestion>
+      ))}
+    </Inline>
+  );
+}
 
 const SUGESTOES_DEFAULT = [
   'Qual o faturamento de hoje?',
@@ -419,9 +466,11 @@ export function JanaAssistantUiChat({
   sugestoesIniciais,
   fimDaConversa,
   registrosDaResposta,
+  abrirSozinho,
   compacto = false,
   belowThread,
   semResposta = false,
+  pedidoDeFora,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -430,6 +479,8 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const abrirPedido = useRef(abrirSozinho);
+  abrirPedido.current = abrirSozinho;
   const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
@@ -510,7 +561,12 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
-              if (ev.type === 'end' && registrosDaResposta) setCitados(registrosDoFim(ev.ligadas));
+              if (ev.type === 'end' && registrosDaResposta) {
+                const ligadas = registrosDoFim(ev.ligadas);
+                setCitados(ligadas);
+                const pedido = ligadas.find((r) => r.abrir);
+                if (pedido) abrirPedido.current?.(pedido);
+              }
               if (ev.type === 'chunk' && typeof ev.content === 'string') {
                 setMessages((prev) =>
                   prev.map((m) =>
@@ -568,6 +624,7 @@ export function JanaAssistantUiChat({
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <PedidoDeFora pedido={pedidoDeFora} semResposta={semResposta} />
       {/* `flex-1 min-h-0` é crítico: ancestor .main-body é flex-col com min-height:0
           mas SEM altura explícita; sem isso, nosso viewport infla pra altura do
           conteúdo (todas as mensagens) e empurra o composer pra fora da tela. */}
@@ -597,10 +654,16 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
+          {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica />}
           <Composer compacto={compacto} semResposta={semResposta} />
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
-              aparece é o `QuickPrompts`, como na âncora. */}
-          {(compacto || hasUserMessage) && !semResposta && <SugestoesRapidas />}
+              aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
+          {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
+          {compacto && (
+            <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
+              A Jana é uma IA e pode errar. Confira antes de aprovar.
+            </p>
+          )}
         </div>
       </ThreadPrimitive.Root>
     </AssistantRuntimeProvider>

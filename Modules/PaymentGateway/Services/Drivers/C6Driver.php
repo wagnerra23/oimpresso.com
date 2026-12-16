@@ -61,6 +61,9 @@ class C6Driver implements PaymentDriverContract
 
     private const SOFTWARE = 'oimpresso';
 
+    /** Serviço de aviso do Bolepix v2 (boleto com liquidação por código de barras ou Pix). */
+    public const WEBHOOK_SERVICE = 'BANK_SLIP_PIX';
+
     /** @var array<string, string> */
     private array $tokenCache = [];
 
@@ -270,6 +273,76 @@ class C6Driver implements PaymentDriverContract
             'gateway_key'         => $this->key(),
             'raw_payload'         => $payload,
         ];
+    }
+
+    /**
+     * Cadastra no C6 a URL que recebe os avisos do boleto com Pix (`service` BANK_SLIP_PIX).
+     * O C6 só aceita https e notifica só o client_id que gerou o boleto.
+     */
+    public function registerWebhook(object $cred, string $url): bool
+    {
+        $this->assertCredential($cred);
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)
+            ->post('/v1/webhooks/', ['url' => $url, 'service' => self::WEBHOOK_SERVICE]));
+
+        return $response->successful();
+    }
+
+    /** URL cadastrada no C6 para os avisos do boleto com Pix, ou null se não houver. */
+    public function webhookCadastrado(object $cred): ?string
+    {
+        $this->assertCredential($cred);
+
+        $response = HttpClientFactory::send(fn () => $this->client($cred)
+            ->get('/v1/webhooks/', ['service' => self::WEBHOOK_SERVICE]));
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        return $this->texto($response->json('url'));
+    }
+
+    /**
+     * Lançamentos do extrato da conta (API Saldo & Extrato v2.0.1, `GET /v1/statement/`).
+     * O C6 aceita no máximo 30 dias por consulta: o período é quebrado em janelas.
+     * Cada lançamento: reference (chave estável de conciliação), entry_date, amount (texto,
+     * sempre positivo), operation_type INCOMING|OUTGOING, transaction_type, title, description.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function extrato(object $cred, \DateTimeInterface $de, \DateTimeInterface $ate): array
+    {
+        $this->assertCredential($cred);
+
+        $lancamentos = [];
+        $inicio = \DateTimeImmutable::createFromInterface($de)->setTime(0, 0);
+        $fim = \DateTimeImmutable::createFromInterface($ate)->setTime(0, 0);
+
+        while ($inicio <= $fim) {
+            $fimJanela = min($inicio->modify('+29 days'), $fim);
+
+            $response = HttpClientFactory::send(fn () => $this->client($cred)
+                ->get('/v1/statement/', [
+                    'start_date' => $inicio->format('Y-m-d'),
+                    'end_date'   => $fimJanela->format('Y-m-d'),
+                ]));
+
+            if ($response->failed()) {
+                throw new GatewayUnavailableException("C6 extrato falhou ({$response->status()})");
+            }
+
+            foreach ((array) $response->json('entries', []) as $l) {
+                if (is_array($l)) {
+                    $lancamentos[] = $l;
+                }
+            }
+
+            $inicio = $fimJanela->modify('+1 day');
+        }
+
+        return $lancamentos;
     }
 
     /**

@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-15"
+last_run: "2026-12-16"
 ---
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -235,13 +235,14 @@ cliente, itens, medidas, m² e valor. O valor sai do `OrcamentoCalculator` da Co
 é gravado até o Sim; o Sim grava o orçamento em rascunho com o mesmo valor do cartão. Depois e Não não gravam. Se o
 preço do cadastro mudou entre o cartão e o Sim, o sim é recusado e nada é gravado. Cliente com homônimo, material não
 achado ou item sem medida vira pergunta, sem cartão. Chave desligada, quem não é dono ou pacote da Comunicação visual
-inativo: sem cartão. Nada é enviado ao cliente.
+inativo: sem cartão. Nada é enviado ao cliente. Com a calculadora ao lado ligada, no lugar do cartão abre a calculadora
+preenchida (UC-JUNICA-39).
 
 **Regressão que defende:** a IA inventar preço, gravar sem o sim, gravar valor diferente do mostrado, usar cliente,
 material ou preço de outra empresa, ou uma mensagem sair para o cliente.
 
 ## UC-JUNICA-29 — [T0] O registro de que a Jana fala abre ao lado
-Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx` e `tests/js/jana-ficha-tela-ao-lado.test.tsx`)
 
 **Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, quando as ferramentas do turno devolvem registros (cliente,
 produto, OS, orçamento, título), a resposta mostra "Abrir ao lado" com até 8 botões, com o título da ficha. Clicar
@@ -264,6 +265,33 @@ Outra empresa, apagado, só permissão de OS, sem permissão ou sem pacote: a me
 
 **Regressão que defende:** orçamento ou cliente vazando entre empresas, ou permissão mais frouxa que a da tela do orçamento.
 
+## UC-JUNICA-31 — [T0] Pedir no chat abre o registro ao lado
+Status: 🧪 parcial: a OS e o orçamento da gráfica, a venda, o cliente e o produto (`AbrirOsAoLadoPelaJanaTest`, `AbrirOrcamentoAoLadoPelaJanaTest`, `AbrirVendaAoLadoTest`, `AbrirClienteAoLadoTest`, `AbrirProdutoAoLadoTest`, `AbrirAoLadoTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx`)
+
+**Aceite:** Com a chave `useJanaTelasAoLadoNaConversa`, a pessoa pede ("mostra a OS 123", "abre a OS do João") e a Jana
+procura pelo módulo dono do registro (pelo número ou pelo nome do cliente; na OS, o do orçamento de origem). Quem só
+vê OS não acha orçamento, como na ficha. Um registro só: ele
+abre ao lado sozinho, no fim da resposta, sem a pessoa tocar em nada. Mais de um (o mesmo número em anos diferentes,
+ou vários do mesmo cliente): nada abre, a Jana pergunta qual e a lista curta (até cinco) vira botões. Nenhum, de outra
+empresa ou sem permissão: "não encontrei", sem dizer o motivo. Cada candidato passa pela mesma ficha do painel antes de
+aparecer, e de novo no fim da resposta. O registro pedido abre direto em "Tela" (a tela do módulo no quadro
+sem menu), e "Resumo" fica a um toque; se ele já estava numa aba, a mesma aba passa à tela. O que abre por botão
+continua no "Resumo", e sem endereço interno também. Abrir não muda nada. Chave desligada: a ferramenta nem entra na conversa.
+
+A venda (e o orçamento de venda) é achada pelo número ("venda 45" acha a 0045) ou pelo cliente, com a regra da lista de
+Pedidos: quem só vê as próprias vendas não recebe a de outro vendedor.
+
+O cliente é achado pelo nome ou razão social: o nome igual ao pedido vem sozinho, senão os que contêm o nome, já sem
+os que a pessoa não vê ("só os próprios").
+
+O produto é achado pelo código (o do produto ou o de uma variação) ou pelo nome, com a permissão de ver produto e
+sem o modificador, que a lista de Produtos não mostra: código igual vem sozinho, depois o nome igual, depois os que
+contêm o nome.
+
+Falta: os outros tipos de registro, um por PR.
+
+**Regressão que defende:** abrir registro de outra empresa, ou a Jana escolher um registro quando havia dúvida.
+
 ## UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Status: 🧪 (`tests/js/jana-ficha-tela-ao-lado.test.tsx`, `tests/js/shell-moldura-ao-lado.test.tsx` e `MolduraAoLadoTest`)
 
@@ -276,8 +304,21 @@ A permissão é a da própria tela do módulo, porque é ela que carrega.
 **Regressão que defende:** duas telas para o mesmo registro com regras que se separam, ou o quadro abrir endereço de
 fora do sistema.
 
+## UC-JUNICA-33 — [T0] A pessoa salva na tela ao lado e a conversa sabe o que mudou
+Status: 🧪 (`MudouAoLadoTest`, `tests/js/jana-ficha-tela-ao-lado.test.tsx` e `tests/js/shell-moldura-ao-lado.test.tsx`)
+
+**Aceite:** A pessoa salva na tela de verdade ao lado (Tela, UC-JUNICA-32). A gravação é a da própria tela. Quando a
+tela termina a visita no quadro, ela avisa o painel (só para o pai, na mesma origem; o painel só acredita no próprio
+quadro). O painel manda ao servidor o que mostrava; o servidor relê o registro pelo módulo dono, com a permissão da
+pessoa, e guarda na conversa uma linha só com o que mudou ("Salvo na tela ao lado, OS 12: Etapa: Produção →
+Acabamento."). O painel mostra "A conversa já sabe: …" e o resumo passa a ser o de agora. A Jana recebe as linhas
+salvas depois da última resposta dela e usa o dado novo. Nada mudou: nada é guardado. Conversa de outra pessoa,
+registro que a pessoa não vê ou chave desligada: 404 e nada guardado.
+
+**Regressão que defende:** a conversa falar do registro com o dado de antes de a pessoa salvar.
+
 ## UC-JUNICA-34 — [T0] A Jana preenche e espera a pessoa salvar
-Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+Status: 🧪 parcial: a etapa da OS e o prazo do orçamento da gráfica (`OsRascunhoDaJanaTest`, `OrcamentoPrazoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** Com as chaves `useJanaTelasAoLadoNaConversa` e `useJanaRascunhoAoLado`, a pessoa pede uma mudança ("passa a
 OS 12 para acabamento") e a Jana guarda um rascunho no servidor com o valor de antes e o novo, e abre a OS ao lado.
@@ -286,16 +327,161 @@ rascunho. Descartar fecha o rascunho e a OS fica como estava; só quem pediu des
 substitui o anterior. Se a OS mudou depois que a Jana preencheu, a ficha marca o rascunho como vencido. Marcar como
 entregue gera a venda, por isso a Jana não preenche essa etapa: manda fazer pelo botão da tela.
 
-Falta: os outros registros e campos (prazo, desconto, itens), o aviso ao trocar de conversa com rascunho aberto e o
-banner de Salvar/Descartar na tela da OS.
+Feito também: o prazo de entrega de um orçamento gravado da gráfica. A calculadora reabre o orçamento com o prazo
+novo no campo e uma faixa com o antes → depois; o Salvar é o de sempre e fecha o rascunho, Descartar volta o prazo
+gravado, e prazo mudado depois marca o rascunho como vencido sem trocar nada.
+
+Falta: os outros registros e campos (desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O aviso
+com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
 ## UC-JUNICA-35 — [T0] A Jana só preenche o que a pessoa pode mudar
-Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest`)
+Status: 🧪 parcial: a etapa da OS e o prazo do orçamento da gráfica (`OsRascunhoDaJanaTest` e `OrcamentoPrazoDaJanaTest`)
 
 **Aceite:** O rascunho passa pela regra da tela para a pessoa da sessão: sem permissão de mudar a etapa, OS de outra
 empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entregue: a Jana responde o motivo e nada é
 guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o salvar é o endpoint da própria tela.
 
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
+
+## UC-JUNICA-36 — [T0] Valor e estoque: o módulo calcula, a IA não
+Status: 🧪 parcial: só o orçamento novo da gráfica (`OrcamentoNovoDaJanaTest` e `tests/js/cv-rascunho-jana-orcamento.test.tsx`)
+
+**Aceite:** A Jana preenche só as entradas (cliente, peça, material, medida, quantidade); preço por m², acabamentos e
+total saem do cadastro de agora e do cálculo do módulo (`OrcamentoCalculator`). O Salvar do orçamento que a Jana
+preencheu leva o total que a tela mostrou; se o servidor calcular outro (o cadastro mudou entre mostrar e salvar), nada
+é gravado, a mensagem diz o antes → depois ("era … e agora é …"), a tela passa a mostrar o novo total e o rascunho
+continua aberto. Salvar de novo grava exatamente esse total. Salvar não envia nada ao cliente. Sem rascunho da Jana, o
+Salvar de sempre não muda.
+
+Falta: estoque e outros registros com valor (venda, OS), quando tiverem rascunho; o antes → depois de um registro que já
+existia, quando a Jana preencher uma alteração.
+
+**Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
+
+## UC-JUNICA-37 — [T0] Outro mudou o registro enquanto o rascunho esperava
+Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`)
+
+**Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: o servidor
+compara a etapa de onde a Jana partiu com a da OS agora, dentro da mesma trava do salvar, e responde 409 com o que
+mudou ("estava em Produção e agora está em Acabamento"). Nada é gravado e o rascunho fica aberto; a ficha recarrega,
+mostra a OS de agora e o rascunho vencido, só com Descartar, e pede para refazer o pedido na conversa. O Salvar também
+recusa rascunho que não é aberto da própria pessoa, ou etapa diferente da que a Jana preencheu.
+
+Falta: os outros registros e campos, quando tiverem rascunho.
+
+**Regressão que defende:** apagar sem aviso a mudança de um colega.
+
+## UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
+Status: 🧪 parcial: a etapa da OS da gráfica, que não tem volta (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`), e o prazo do orçamento da gráfica, que tem, na calculadora e na conversa (`OrcamentoPrazoDaJanaTest`, `tests/js/cv-rascunho-jana-prazo.test.tsx` e `tests/js/jana-desfazer-na-conversa.test.tsx`)
+
+**Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar. Onde não há volta, o
+Salvar diz isso antes: o módulo marca o campo com `sem_volta` e a frase aparece na resposta da Jana e no aviso da ficha,
+acima do Salvar. A etapa da OS só avança pela tela (`OrdemController::proximas`), então a frase é "Depois de salvar, a
+OS não volta para Produção: a tela só avança etapa"; o teste confere que a tela de fato recusa voltar.
+
+Feito: o prazo de entrega do orçamento da gráfica. Quando o Salvar do prazo que a Jana preencheu mudou só o prazo
+(mesmos valores e nenhum link do cliente fechado), a calculadora mostra logo abaixo "Desfazer: o prazo volta para …"
+até 5 minutos depois. Desfazer põe de volta só o prazo de antes, para a mesma pessoa, uma vez; se o prazo mudou de novo
+nesse meio tempo, nada é desfeito. Se o Salvar mudou valor ou fechou o link do cliente, não há Desfazer.
+
+Feito também: o "Desfazer" aparece na conversa. Quando a tela ao lado salva e conta à conversa o que mudou, o servidor
+diz se aquele Salvar tem volta (o último rascunho da pessoa naquele registro, salvo há menos de 5 minutos, com o que
+voltar guardado) e a conversa mostra no fim "Salvo na tela ao lado: …" com o botão do módulo até o tempo acabar.
+Desfazer pela conversa é o mesmo caminho do desfazer da calculadora (o módulo diz que sabe voltar com
+`DesfazAoLado`): mesma pessoa, mesma empresa, uma vez, e nada se o prazo mudou depois. A conversa recebe a linha do
+que voltou e a tela ao lado recarrega. A ficha do orçamento passou a mostrar o prazo de entrega, sem o qual a linha do
+que mudou não via a troca de prazo.
+
+Falta: os outros registros, quando tiverem rascunho com volta.
+
+**Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
+
+## UC-JUNICA-39 — [T0] O cartão fica para o que não tem tela
+Status: 🧪 (`OrcamentoNovoDaJanaTest`, `OrcamentoPelaConversaTest` e `tests/js/cv-rascunho-jana-orcamento.test.tsx`)
+
+**Aceite:** Cobrança, recado, ação em lote e trabalho em segundo plano continuam no cartão de decisão (UC-JUNICA-11 e
+15). Mudança num registro que tem tela ao lado é sempre o formulário (UC-JUNICA-34). O orçamento pela conversa
+(UC-JUNICA-28) passa a abrir a calculadora da Comunicação visual preenchida quando ela couber ao lado.
+
+Feito: `/comunicacao-visual?rascunho={id}` abre a calculadora com o rascunho aberto da própria pessoa (tipo
+`orcamento_grafica_novo`), com cliente e material relidos na empresa e o preço por m² do cadastro de agora; material ou
+cliente de fora fica vazio para escolher na tela. Nada é gravado até o Salvar, que é o de sempre (confere e grava pelo
+servidor) e fecha o rascunho; Descartar fecha o rascunho e esvazia a calculadora.
+
+Feito também: com as chaves da tela ao lado e do rascunho ligadas, o orçamento pela conversa não monta mais o cartão
+do UC-JUNICA-28. A Jana guarda o rascunho (só ids, medidas e quantidades, nenhum preço) e a calculadora abre sozinha ao
+lado, com a ficha "Orçamento novo" só para quem pediu. A resposta não diz valor: o total é o da calculadora, o mesmo
+que o cartão daria. Sem essas chaves, segue o cartão.
+
+**Regressão que defende:** dois jeitos de confirmar a mesma mudança.
+
+## UC-JUNICA-40 — No celular a tela cobre a conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/Browser/Jana/TelaUnicaBrowserTest.php`, os `UC-JUNICA-40 …`)
+
+**Aceite:** Estreito (o espaço da conversa não cabe dois lados), o que abre ao lado (registro, Tarefas, Ajustes, Metas)
+abre por cima da conversa, na largura toda e sem rolagem lateral. A conversa continua montada por baixo, fora do Tab e
+do leitor de tela enquanto está coberta. O fechar do painel diz para onde leva: **Voltar à conversa**, e o que a pessoa
+já tinha digitado na caixa da conversa continua lá. Os registros abertos não se perdem: com a conversa à vista, a barra
+de cima mostra **Tela**, que volta à última tela vista (se ela foi fechada, à mais recente). Largo, nada muda: o painel
+fica ao lado e fecha pelo X.
+
+**Regressão que defende:** a tela espremida ao lado da conversa num celular, ou voltar à conversa e perder o que foi
+digitado ou a tela que estava aberta.
+
+## UC-JUNICA-41 — Perguntas prontas até a pessoa falar, e o aviso de que a IA erra
+Status: 🧪 (`tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-41 …`)
+
+**Aceite:** Acima do campo, quatro perguntas prontas, como no protótipo: "Como está o caixa da semana?", "Qual é a
+agenda de hoje?", "Como estão as metas?" e "O que você fez à noite?". Tocar numa manda a pergunta pela conversa, igual a
+escrever. Depois que a pessoa falou nesta conversa, as perguntas somem; com a IA fora, não aparecem. Abaixo do campo,
+"A Jana é uma IA e pode errar. Confira antes de aprovar.", que sai no celular e em tela baixa. O Chat da Jana
+(`/ia/conversa`) continua com os chips dele.
+
+**Regressão que defende:** perguntas prontas disputando espaço com a conversa depois que ela começou, ou o aviso de
+que a IA erra sumir de perto do Sim.
+
+## UC-JUNICA-42 — Ctrl+Enter aprova a decisão à vista
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-42 …`)
+
+**Aceite:** Com uma decisão na conversa e o Sim habilitado, Ctrl+Enter faz o mesmo que tocar no Sim (mesma rota, mesmo
+hash do texto que o dono viu). O botão anuncia o atalho (`aria-keyshortcuts`). Nada acontece com o foco num campo
+(inclusive o da conversa e o do texto em edição), no painel ao lado ou numa janela, nem enquanto o texto está sendo
+editado.
+
+**Regressão que defende:** aprovar sem querer quem está escrevendo, ou o atalho do protótipo não existir.
+
+## UC-JUNICA-43 — Você deixou para depois: um toque traz de volta
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-43 …`; o motor em `MotorEnvioTest.php`, UC-MOTOR-463)
+
+**Aceite:** Em Tarefas, as decisões que a pessoa deixou para depois (parqueadas nos últimos 7 dias) ficam num recolhido
+próprio, **Você deixou para depois (n)**, e saem de "Você já decidiu". Cada linha mostra a tarefa, o valor e "toque para
+trazer agora"; o toque pede ao motor (`POST /forja/motor/{id}/trazer`) e a decisão volta para "Com você" como proposta,
+para decidir de novo do jeito de sempre. Nada é aprovado nem enviado ao trazer. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas.
+
+**Regressão que defende:** a decisão adiada ficar perdida no meio das já decididas, sem caminho de volta.
+
+## UC-JUNICA-44 — "Peça uma tarefa" em Com a Jana
+Status: 🧪 (`tests/js/jana-tela-unica-pedir-tarefa.test.tsx` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-44 …`)
+
+**Aceite:** Abaixo da lista **Com a Jana**, um campo "Peça uma tarefa e ela começa já" com o botão **Pedir uma tarefa**
+(travado sem texto). Pedir entrega o texto à conversa como mensagem da pessoa, que é por onde tarefa nasce no motor;
+o campo esvazia e avisa "Pedi na conversa. A tarefa aparece aqui quando a Jana começar." O painel fica aberto. Com a
+IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`manda('ft', …)`).
+
+**Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
+da conversa sem passar pelo que a Jana confere.
+
+## UC-JUNICA-53 — A pausa dita na própria conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
+
+**Aceite:** Com o motor em pausa, a conversa mostra, logo depois da abertura, a linha "Estou em pausa: respondo, mas
+não faço nada sozinha." com **Voltar a trabalhar**, que tira a pausa (a mesma do painel e de `/forja/motor`). Fora da
+pausa, a linha não aparece. A barra de cima segue dizendo "Em pausa". Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, a linha da pausa na thread (`data-a="acordar"`).
+
+**Regressão que defende:** a pessoa pausa, volta à conversa e não vê que a Jana parou de agir; ou precisa abrir o
+painel para tirar a pausa.

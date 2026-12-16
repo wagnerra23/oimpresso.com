@@ -29,6 +29,8 @@ interface Props {
   emiteNota?: boolean;
   /** UC-PIDX-44: opções do filtro "Uso" que a empresa tem; com menos de duas, o filtro não aparece. */
   usos?: Uso[];
+  /** UC-PIDX-58: a empresa tem aviso "a conferir" em aberto (ou o filtro já está ligado). */
+  aConferir?: boolean;
   aplicar: (patch: Partial<FiltrosLista>) => void;
   /** Onde os seletores abrem: o `.cockpit`, que entrega a fonte e os tokens (lápide §5 2026-10-19). */
   container?: HTMLElement | null;
@@ -78,7 +80,7 @@ function Campo({
   );
 }
 
-export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, naturezaFiscal = false, emiteNota = false, usos = [], aplicar, container = null, adaptarAltura = false }: Props) {
+export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, naturezaFiscal = false, emiteNota = false, usos = [], aConferir = false, aplicar, container = null, adaptarAltura = false }: Props) {
   const [aberto, setAberto] = useState(() => filtrosAbertosAoEntrar(adaptarAltura));
   const alternar = () => {
     const proximo = !aberto;
@@ -158,6 +160,20 @@ export default function FiltrosListaProdutos({ filtros, opcoes, woocommerce, nat
                   />
                   <label htmlFor="filtro-falta-ncm">
                     <b>Falta NCM</b>
+                  </label>
+                </div>
+              </div>
+            )}
+            {(aConferir || filtros.a_conferir === true) && (
+              <div className="pb-fld" style={{ justifyContent: 'flex-end' }}>
+                <div className="pb-chk">
+                  <Checkbox
+                    id="filtro-a-conferir"
+                    checked={filtros.a_conferir === true}
+                    onCheckedChange={(v) => aplicar({ a_conferir: v === true })}
+                  />
+                  <label htmlFor="filtro-a-conferir">
+                    <b>A conferir</b>
                   </label>
                 </div>
               </div>

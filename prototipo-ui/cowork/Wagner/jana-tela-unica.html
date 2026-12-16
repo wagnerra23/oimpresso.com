@@ -303,6 +303,11 @@ th{color:var(--text-dim);font-weight:500}
 @container jana (max-width:639px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span,.ex span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}}
 .telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:4px}
 .ficha{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg-vt{display:inline-flex;justify-self:start;border:1px solid var(--border);border-radius:8px;overflow:hidden}.seg-vt button{min-height:32px;padding:0 12px;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.seg-vt button[aria-pressed=true]{background:var(--border);font-weight:600}
+/* a tela do sistema foi feita para a largura do computador: no painel ela e desenhada a 1300px e reduzida para caber (ate 75%); o que ainda passar rola */
+.vt-barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vt-barra .amplia{margin-left:auto}
+.lado.cheia{position:absolute;inset:0;width:100%!important;border:0;z-index:3}.lado.cheia+.divisa,.corpo:has(.lado.cheia) .divisa{display:none}
+.lc:has(iframe.tl){grid-template-rows:auto 1fr;align-content:stretch}.tlw{position:relative;overflow:hidden;min-height:420px;border:1px solid var(--border);border-radius:8px;background:#fff}.tlw iframe{position:absolute;top:0;left:0;width:calc(100% / var(--s,1));height:calc(100% / var(--s,1));transform:scale(var(--s,1));transform-origin:0 0;border:0}
 .ficha div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:10px 14px}
 .ficha div+div{border-top:1px solid var(--border)}
 .ficha dt{color:var(--text-dim)}.ficha dd{font-weight:500}
@@ -384,6 +389,11 @@ const LIG=[
  [['Achei o pedido do ano passado','Conferi que a arte está salva','Escrevi a mensagem'],['Mandar pelo WhatsApp','Montar o pedido se ela aceitar'],[['Comercial › Pedidos','Pedido do ano passado',[['Cliente','Escola Aprender'],['Item','160 agendas'],['Valor','R$ 640'],['Arte','Salva']],1]]]];
 
 /* dentro do sistema (window.__go), a tela ligada abre a tela de verdade pelo caminho dela no menu */
+/* Ampliar: a tela cobre a conversa (que continua viva por baixo), como no estreito; sai ao voltar para Resumo ou fechar */
+const amplia=v=>{cheia=v;$('#lado')?.classList.toggle('cheia',v);const b=$('#lado [data-amplia]');if(b){b.setAttribute('aria-pressed',v);b.textContent=v?'Voltar para o lado':'Ampliar';}};
+const roTela=new ResizeObserver(es=>es.forEach(x=>x.target.style.setProperty('--s',Math.max(.75,Math.min(1,x.contentRect.width/1300)).toFixed(3))));
+/* Resumo | Tela (como na producao, UC-JUNICA-32): Tela abre a mesma rota do sistema num quadro, sem o menu (?lado=) */
+let vtela='resumo',cheia=false;const ladoUrl=r=>{const u=new URL(location.href);u.searchParams.set('lado',r);u.hash='';return u.href;};
 const ROTA={'Finanças › Contas a receber':'fin-receber','Finanças › Contas a pagar':'fin-pagar','Cadastro › Clientes':'clientes','Cadastro › Produtos':'produtos','Produção › Ordens de serviço':'os','Estoque › Produtos':'estoque','Compras › Pedidos':'cmp-pedidos','Comercial › Orçamentos':'venda-cotacoes','Comercial › Pedidos':'venda-pedidos','Fiscal › Notas':'nfe'};
 /* passos: 1 feito · 2 agora · 0 depois. ver = o que ela está olhando */
 const TAR=[
@@ -535,7 +545,7 @@ const P={
   <div><p class="gp">Telas ligadas</p><div class="telas">${tl.map((x,j)=>`<button class="arq" data-sub="tela|${i}|${j}">${miniTela}<span><strong>${x[1]}</strong><small>${x[0]}</small></span></button>`).join('')}</div></div>
   <div><p class="gp">Etapas</p>${passos([...f.map(t=>[1,t]),...d.n.map(t=>[1,'Você disse: '+t]),[d.s==='aberta'?2:d.s==='sim'?1:0,'Você decidir'],...g.map(t=>[0,t])])}</div>
   <div class="pq"><dl class="fatos">${d.f.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${d.s==='aberta'?`<p><b>Se você esperar:</b> ${d.e}</p>`:''}<p class="dim">Vi em ${d.src}.${d.s0?' '+d.s0:d.r?' Se quiser, posso fazer sozinha: '+min(d.r)+'.':''}</p></div>${manda('fr','Responder à tarefa','Responder à tarefa')}`];},
- tela(i,j){const [c,t,l,h]=LIG[i][2][j];return [t,`<p class="dim">${c}</p><dl class="ficha">${l.map(([a,b],k)=>`<div class="${k===h?'vivo':''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="dim">O destaque é o dado que a Jana usou nesta decisão.</p>${window.__go&&ROTA[c]?`<button class="btn" data-rota="${ROTA[c]}">Abrir em ${c.split(' › ')[1]}</button>`:''}`];},
+ tela(i,j){const [c,t,l,h]=LIG[i][2][j],r=window.__go&&ROTA[c];const vt=r?`<div class="seg-vt" role="group" aria-label="Como mostrar">${['resumo','tela'].map(v=>`<button data-vt="${v}" aria-pressed="${vtela===v}">${v==='resumo'?'Resumo':'Tela'}</button>`).join('')}</div>`:'';if(r&&vtela==='tela')return [t,`<div class="vt-barra">${vt}<button class="btn amplia" data-amplia aria-pressed="${cheia}">${cheia?'Voltar para o lado':'Ampliar'}</button></div><div class="tlw"><iframe class="tl" data-r="${r}" src="${ladoUrl(r)}" title="${c}"></iframe></div>`];return [t,`${vt}<p class="dim">${c}</p><dl class="ficha">${l.map(([a,b],k)=>`<div class="${k===h?'vivo':''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="dim">O destaque é o dado que a Jana usou nesta decisão.</p>${window.__go&&ROTA[c]?`<button class="btn" data-rota="${ROTA[c]}">Abrir em ${c.split(' › ')[1]}</button>`:''}`];},
  conferir(){return ['Conferir cobranças',`<p class="dim">${CONF.some(c=>!c.r)?'Não cobro estes clientes até você conferir.':'Todas conferidas. Já posso seguir.'}</p><div>${CONF.map((c,i)=>`<div class="row cl"><span><strong>${c.n} · ${c.v}</strong><small>${c.r||c.m}</small></span><span class="bt">${c.r?`<button class="lk" data-cf="${i}|">Desfazer</button>`:`<button class="btn m1" data-cf="${i}|Pode cobrar">Pode cobrar</button><button class="btn m1" data-cf="${i}|Já foi paga">Já foi paga</button><button class="btn q m1" data-cf="${i}|Não cobrar este cliente">Não cobrar</button>`}</span></div>`).join('')}</div>`];},
  lote(){const l=abertas().filter(d=>d.k==='msg'),o=abertas().length-l.length;return ['Aprovar várias',`<div>${l.map(d=>`<label class="row"><span><strong>${d.t}</strong><small>${esc(d.m)}</small></span><input class="ck" type="checkbox" data-lt="${d.id}" checked></label>`).join('')}</div>${o?`<p class="dim">${pl(o,'decisão fica de fora: envolve','decisões ficam de fora: envolvem')} dinheiro, nota ou preço.</p>`:''}<button class="btn p" data-a="lotesim">Aprovar ${pl(l.length,'mensagem','mensagens')}</button>`];},
  prontos(){return ['Prontos',`<p class="dim">Tudo que a Jana terminou. Abra, corrija ou peça uma mudança.</p><div class="arqs">${[...DOCS.keys()].sort((a,b)=>(b>2?b:-b)-(a>2?a:-a)).map(i=>arq(i)).join('')}</div><div class="bt"><button class="btn m1" data-faz="q:Faça um orçamento de banner 3 x 1 m">Fazer orçamento</button><button class="btn m1" data-faz="q:Faça um relatório das vendas do mês">Fazer relatório</button></div>`];},
@@ -567,12 +577,13 @@ const val=(v,u)=>u==='R$'?'R$ '+v.toLocaleString('pt-BR'):v+'%';
 const obs=m=>m.at>=m.al?'Meta batida':m.u==='R$'?`Faltam ${val(m.al-m.at,'R$')}. Dá ${val(Math.ceil((m.al-m.at)/17/10)*10,'R$')} por dia até o dia 31`:m.o||'Começo a medir hoje';
 const grafico=()=>{const W=350,H=132,x=i=>18+i*(W-36)/6,y=v=>H-20-v*3.9,p=CX.map(([,v],i)=>x(i).toFixed(1)+' '+y(v).toFixed(1));
  return `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo previsto do caixa: 18 mil hoje, 6 mil na quinta, 25 mil no domingo"><path d="M${x(0)} ${H-20}L${p.join('L')}L${x(6)} ${H-20}Z" fill="var(--accent-soft)"/><path d="M${p.join('L')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(3)}" cy="${y(6.2)}" r="5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/><text class="f1" x="${x(3)}" y="${y(6.2)-14}" text-anchor="middle">R$ 6.200</text>${CX.map(([d],i)=>`<text x="${x(i)}" y="${H-3}" text-anchor="middle"${i===3?' class="f1"':''}>${d}</text>`).join('')}</svg>`;};
-const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||''),y=e.querySelector('.lc')?.scrollTop||0;e.hidden=!pn;e.classList.toggle('novo',!!pn&&!era);e.dataset.k=pn?k:'';if(!pn){e.innerHTML='';abasTopo();return;}
+const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||'')+(/^tela/.test(sub||'')?'|'+vtela:''),y=e.querySelector('.lc')?.scrollTop||0;e.hidden=!pn;e.classList.toggle('novo',!!pn&&!era);e.dataset.k=pn?k:'';if(cheia&&!(pn&&/^tela/.test(sub||'')&&vtela==='tela'))amplia(false);if(!pn){e.innerHTML='';abasTopo();return;}
+ if(era===k&&!foco&&e.querySelector('iframe.tl')){abasTopo();return;}
  const [v,i,j]=sub?sub.split('|'):[pn],[t,c]=P[v](i,j);e.classList.toggle('larga',/^(dec|tela|tarefa|doc)/.test(sub||''));e.setAttribute('aria-label',t.replace(/&#\d+;/g,''));
  const reg=/^(tela|doc)/.test(sub||''),nome=t.replace(/&#\d+;/g,'');if(reg){const n=AB().findIndex(x=>x.ch===nome);if(n<0){AB().push({ch:nome,pn,sub,t});if(AB().length>3)AB().shift();}else Object.assign(AB()[n],{pn,sub,t});ON_DE[as]=nome;}
  const ativa=reg?nome:'',abas=reg?`<select class="cp abas-m" data-abasel aria-label="Abertos ao lado">${AB().map((x,n)=>`<option value="${n}"${x.ch===ativa?' selected':''}>${x.t}</option>`).join('')}</select>`:'';
  e.innerHTML=`${reg?`<h2 tabindex="-1" id="lh" class="so-leitor">${t}</h2>`:''}<div class="lt${reg?' reg':''}">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}${reg?'':`<h2 tabindex="-1" id="lh">${t}</h2>`}${abas}<button data-a="fecha" aria-label="Fechar o painel">${ic(X)}</button></div><div class="lc">${c}</div>`;
- abasTopo();if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)(emReg()&&getComputedStyle($('#abt')).display!=='none'&&$('#abt [aria-current]')||$('#lh')).focus({preventScroll:true});};
+ abasTopo();const tw=e.querySelector('.tlw');if(tw)roTela.observe(tw);try{aplicaDiv()}catch{}if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)(emReg()&&getComputedStyle($('#abt')).display!=='none'&&$('#abt [aria-current]')||$('#lh')).focus({preventScroll:true});};
 /* as abas ficam na barra de cima; a ativa é o registro que o painel mostra agora */
 const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>`<div class="aba${x.ch===on?' on':''}"><button data-aba="${n}" aria-controls="lado"${x.ch===on?' aria-current="true"':''} title="${esc(x.ch)}">${x.t}</button><button data-abax="${n}" aria-label="Fechar ${esc(x.ch)}" title="Fechar">${ic(X)}</button></div>`).join('');};
 const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;mEd=memEd=-1;topo();painel(true);};
@@ -639,12 +650,14 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  if(hAb&&sobrepoe()&&!e.target.closest('#hs,.hb')){hAb=false;novoAs=false;lista();}
  const b=e.target.closest('button');if(menu&&!e.target.closest('#faz')&&b?.dataset.a!=='mais'){menu=false;conversa();if(!b)return;}if(!b)return;const s=b.dataset,d=DEC[atual],a=s.a;
  if(s.rota)window.__go(s.rota);
+ else if(s.vt){vtela=s.vt;if(vtela!=='tela')amplia(false);painel(true);}
+ else if(s.amplia!==undefined)amplia(!cheia);
  else if(s.pn){if(s.pn==='ag'){ABER.add('ag');abrir('tarefas');$('[data-aj=ag]').scrollIntoView({block:'start'});}else if(s.pn==='conferir')abrir('tarefas','conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();volteFoco(s.pn);}else abrir(s.pn);}
  else if(s.aba!==undefined){const x=AB()[+s.aba];if(emReg()&&x.ch===ON_DE[as])$('[data-a=fecha]').click();else abrir(x.pn,x.sub);}
  else if(s.abax!==undefined){const n=+s.abax,era=emReg()&&AB()[n].ch===ON_DE[as];AB().splice(n,1);if(era){const x=AB()[Math.min(n,AB().length-1)];x?abrir(x.pn,x.sub):abrir(pn);}else painel();$('[data-aba]')?.focus();}
  else if(s.sub){if(s.sub.startsWith('tela'))volta=sub;abrir(pn||'tarefas',s.sub);}
  else if(s.doc!==undefined){DOCS[s.doc].nv=0;abrir(pn==='tarefas'?'tarefas':'prontos','doc|'+s.doc);conversa();}
- else if(a==='fecha'){const k=pn;pn='';sub=null;ON_DE[as]=null;topo();painel();volteFoco(k);}
+ else if(a==='fecha'){amplia(false);const k=pn;pn='';sub=null;ON_DE[as]=null;topo();painel();volteFoco(k);}
  else if(a==='sobe'){abrir(pn,sub?.startsWith('tela')?volta:null);conversa();}
  else if(s.ir!==undefined){atual=+s.ir;segue=true;if(!aqui(atual))as='tudo';modo='';if(cobre())praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
@@ -717,10 +730,11 @@ new ResizeObserver(()=>{if(!$('.main').clientWidth)return;const o=sobrepoe();if(
  if(c&&pn==='tarefas'&&!sub&&!$('#lado').contains(document.activeElement)){guardado=true;pn='';topo();painel();}
  else if(!c&&guardado){guardado=false;if(!pn){pn='tarefas';topo();painel();}}}).observe($('.main'));
 /* ---- divisa ajustável: parte do painel na largura da tela, guardada neste navegador ---- */
-const DIV='jana.divisa',corpo=$('.corpo'),dv=$('#divisa');
+const corpo=$('.corpo'),dv=$('#divisa'),emTela=()=>!!$('#lado iframe.tl'),chaveDiv=()=>emTela()?'jana.divisa.tela':'jana.divisa';
 const divide=(v,grava)=>{const w=corpo.clientWidth;if(v&&w)v=Math.min(Math.max(v,300/w),Math.max(300/w,1-(360+(parseInt(corpo.style.getPropertyValue('--hs'))||0))/w));
  corpo.classList.toggle('medida',!!v);if(v){corpo.style.setProperty('--div',(v*100).toFixed(2)+'%');dv.setAttribute('aria-valuenow',Math.round(v*100));}else{corpo.style.removeProperty('--div');dv.removeAttribute('aria-valuenow');}
- if(grava)try{v?localStorage.setItem(DIV,v.toFixed(4)):localStorage.removeItem(DIV)}catch{}};
+ if(grava)try{v?localStorage.setItem(chaveDiv(),v.toFixed(4)):localStorage.removeItem(chaveDiv())}catch{}};
+let divDe='';const aplicaDiv=()=>{const m=chaveDiv();if(m===divDe)return;divDe=m;let v=0;try{v=+localStorage.getItem(m)||0}catch{}if(!(v>0&&v<1))v=0;if(!v&&emTela())v=1;divide(v,0);};
 const parte=()=>$('#lado').offsetWidth/corpo.clientWidth;
 let puxou=0;
 dv.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();dv.focus({preventScroll:true});dv.setPointerCapture(e.pointerId);corpo.classList.add('puxa');puxou=0;});
@@ -728,7 +742,7 @@ dv.addEventListener('pointermove',e=>{if(!corpo.classList.contains('puxa'))retur
 dv.addEventListener('lostpointercapture',()=>{corpo.classList.remove('puxa');if(puxou)divide(parte(),1);});
 dv.addEventListener('dblclick',()=>divide(0,1));
 dv.addEventListener('keydown',e=>{const p={ArrowLeft:.02,ArrowRight:-.02}[e.key];if(p){e.preventDefault();e.stopPropagation();corpo.classList.add('puxa');divide(parte()+p,1);parte();corpo.classList.remove('puxa');}else if(e.key==='Home'){e.preventDefault();divide(0,1);}});
-try{const v=+localStorage.getItem(DIV);if(v>0&&v<1){corpo.classList.add('medida');corpo.style.setProperty('--div',v*100+'%');dv.setAttribute('aria-valuenow',Math.round(v*100));}}catch{}
+aplicaDiv();
 $('#abh').innerHTML=ic(REV);$('.hb [data-a=novac]').innerHTML=ic(LAP);try{hAb=!sobrepoe()&&!!localStorage.getItem('jana.conversas')}catch{}
 /* Plano: nesta prévia o clique só troca o estado mostrado (sem Pro / com Pro) */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plano]');if(!b)return;e.stopPropagation();PLANO=b.dataset.plano;pn='ajustes';sub=null;topo();painel();},true);

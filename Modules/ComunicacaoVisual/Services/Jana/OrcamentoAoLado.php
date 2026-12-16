@@ -47,7 +47,7 @@ final class OrcamentoAoLado implements FichaAoLado
             ->where('o.business_id', $businessId)
             ->whereNull('o.deleted_at')
             ->where('o.id', $id)
-            ->first(['o.numero', 'o.status', 'o.total', 'o.data_emissao', 'o.data_validade', 'c.name as cliente']);
+            ->first(['o.numero', 'o.status', 'o.total', 'o.data_emissao', 'o.data_validade', 'o.data_prazo', 'c.name as cliente']);
         if ($o === null) {
             return null;
         }
@@ -72,6 +72,8 @@ final class OrcamentoAoLado implements FichaAoLado
                 ['valor', 'Valor', Ficha::reais($o->total)],
                 ['data', 'Data', $data($o->data_emissao)],
                 ['validade', 'Válido até', $data($o->data_validade)],
+                // UC-JUNICA-38: o prazo entra na linha do que mudou e no Desfazer da conversa.
+                ['prazo', 'Prazo de entrega', $data($o->data_prazo)],
                 ['situacao', 'Situação', self::SITUACAO[$o->status] ?? (string) $o->status],
             ]),
             href: "/comunicacao-visual?orcamento={$id}",

@@ -13,6 +13,13 @@ vai em transactions.sub_type (um para um, ver SUB_TYPE_POR_TIPO) e DT_FATURAMENT
 invoiced_at. Finalizada → status received; aberta → pending; inativa (ATIVO='N') → draft.
 Item cujo produto não existe vai para itens_historico_texto (decisão [W] 2026-12-15, 2A).
 
+Nota ABERTA (DT_FATURAMENTO vazio, não inativa) com item sem produto no Delphi BLOQUEIA a
+migração (decisão [W] 2026-12-15: "os produtos sem código devem ser resolvidos antes de migrar").
+A nota aberta ainda vai ser recebida, e o item só texto não entra no estoque; criar produto aqui
+geraria cadastro de lixo. O importador lista as pendências (tela e CSV no --output-dir), não grava
+nada e sai com código 6. Resolve-se no Delphi (vincular o item a um produto, ou faturar/cancelar a
+nota) e roda de novo. Nota já finalizada segue a regra 2A: é histórico.
+
 UPSERT idempotente via (business_id, ref_no=NOTA_FISCAL_ENTRADA.CODIGO).
 purchase_lines re-criadas (DELETE + INSERT) por transaction_id pra
 preservar atomicidade quando NF tem itens corrigidos legacy.
@@ -200,6 +207,32 @@ def ler_itens(con, cols_presentes: set[str], codigo) -> list[dict]:
                     "FROM NF_ENTRADA_PRODUTOS I WHERE I.CODNF_ENTRADA = ?", (codigo,))
         nomes = [d[0] for d in cur.description]
         return [dict(zip(nomes, r)) for r in cur.fetchall()]
+    finally:
+        cur.close()
+
+
+def notas_abertas_sem_produto(con) -> list[tuple] | None:
+    """Itens de nota ABERTA cujo produto não existe no Delphi: (nota, item, código, descrição, quant).
+
+    None quando a NF_ENTRADA não tem DT_FATURAMENTO (não dá para saber o que está aberto).
+    """
+    try:
+        cols = get_existing_cols(con, "NF_ENTRADA")
+    except Exception:  # versão sem NF_ENTRADA
+        return None
+    if "DT_FATURAMENTO" not in cols:
+        return None
+    nao_inativa = "AND (N.ATIVO IS NULL OR N.ATIVO <> 'N') " if "ATIVO" in cols else ""
+    cur = con.cursor()
+    try:
+        cur.execute(
+            "SELECT N.CODIGO, I.CODIGO, I.CODPRODUTO, I.DESCRICAO, I.QUANT "
+            "FROM NF_ENTRADA N JOIN NF_ENTRADA_PRODUTOS I ON I.CODNF_ENTRADA = N.CODIGO "
+            f"WHERE N.DT_FATURAMENTO IS NULL {nao_inativa}"
+            "AND (I.CODPRODUTO IS NULL OR TRIM(I.CODPRODUTO) = '' "
+            "OR NOT EXISTS (SELECT 1 FROM PRODUTO PR WHERE PR.CODIGO = I.CODPRODUTO)) "
+            "ORDER BY N.CODIGO, I.CODIGO")
+        return [tuple(r) for r in cur.fetchall()]
     finally:
         cur.close()
 
@@ -460,6 +493,8 @@ def main() -> int:
     parser.add_argument("--only-ativo", action="store_true", help="Filtra ATIVO='S'")
     parser.add_argument("--fonte", choices=["auto", "nf_entrada", "nota_fiscal_entrada"], default="auto",
                         help="Tabela das compras. auto = NF_ENTRADA quando os itens são dela (o normal)")
+    parser.add_argument("--so-conferir", action="store_true",
+                        help="Só confere as notas abertas com item sem produto (o migrar-tudo roda antes de tudo)")
     parser.add_argument("--skip-lines", action="store_true", help="Importa só cabeçalhos (sem purchase_lines)")
     parser.add_argument(
         "--delta-since-last-sync",
@@ -506,6 +541,35 @@ def main() -> int:
         "nfe_inativas": 0,
         "errors": 0,
     }
+
+    # Antes de tocar qualquer banco do oimpresso: nota aberta com item sem produto bloqueia.
+    with firebird_connect(args.alias, password_override=args.firebird_password) as fb_chk:
+        pendentes = notas_abertas_sem_produto(fb_chk)
+    if pendentes is None:
+        print("[AVISO] NF_ENTRADA sem DT_FATURAMENTO: não dá para conferir as notas abertas")
+    elif pendentes:
+        out = Path(args.output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        arq = out / f"pendencias-compras-abertas-biz{args.target_business}-{datetime.now():%Y%m%d-%H%M%S}.csv"
+        with arq.open("w", encoding="utf-8", newline="") as f:
+            f.write("nota;item;codigo_produto;descricao;quantidade\n")
+            for nf, item, cod, desc, quant in pendentes:
+                f.write(";".join(str(x if x is not None else "").replace(";", ",").strip()
+                                 for x in (nf, item, cod, desc, quant)) + "\n")
+        notas = sorted({str(p[0]).strip() for p in pendentes})
+        print(f"[BLOQUEADO] {len(pendentes)} item(ns) sem produto em {len(notas)} nota(s) ABERTA(s) no Delphi.",
+              file=sys.stderr)
+        print("            Resolva no Delphi antes de migrar: vincule o item a um produto, ou fature/cancele "
+              "a nota. Nada foi gravado.", file=sys.stderr)
+        for nf, item, cod, desc, _q in pendentes[:20]:
+            print(f"            nota {str(nf).strip()} · item {str(item).strip()} · "
+                  f"código {(str(cod).strip() if cod else '(vazio)')} · {str(desc or '').strip()[:60]}",
+                  file=sys.stderr)
+        print(f"            Lista completa: {arq}", file=sys.stderr)
+        return 6
+    if args.so_conferir:
+        print("[OK] nenhuma nota aberta com item sem produto no Delphi")
+        return 0
 
     audit_records_nfe: list[dict] = []
     audit_records_nfep: list[dict] = []

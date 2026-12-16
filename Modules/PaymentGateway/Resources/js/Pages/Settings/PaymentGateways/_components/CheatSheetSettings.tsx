@@ -1,5 +1,6 @@
 // CheatSheetSettings.tsx — overlay atalhos teclado Settings
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useFocoNoDialogo } from '../_lib/useFocoNoDialogo';
 import { Btn } from './atoms-settings';
 
 const ATALHOS = [
@@ -12,6 +13,8 @@ const ATALHOS = [
 ];
 
 export default function CheatSheetSettings({ onClose }: { onClose: () => void }) {
+  const dialogoRef = useRef<HTMLDivElement>(null);
+  useFocoNoDialogo(dialogoRef);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === '?') {
@@ -26,7 +29,7 @@ export default function CheatSheetSettings({ onClose }: { onClose: () => void })
   return (
     <div className="fixed inset-0 z-40 grid place-items-center p-6">
       <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-stone-900/40" />
-      <div role="dialog" aria-modal="true" aria-label="Atalhos do teclado" className="relative w-[460px] bg-white rounded-lg shadow-2xl border border-stone-200 p-5">
+      <div ref={dialogoRef} role="dialog" aria-modal="true" aria-label="Atalhos do teclado" className="relative w-[460px] bg-white rounded-lg shadow-2xl border border-stone-200 p-5">
         <h3 className="text-[14px] font-semibold text-stone-900 mb-3">Atalhos · Gateways</h3>
         <div className="space-y-1.5 text-[12.5px]">
           {ATALHOS.map(({ k, d }) => (

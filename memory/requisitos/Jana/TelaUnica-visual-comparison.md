@@ -1,0 +1,60 @@
+---
+id: requisitos-jana-telaunica-visual-comparison
+slug: jana-telaunica-visual-comparison
+title: "Jana/TelaUnica — protótipo × tela viva, por vista"
+type: visual-comparison
+module: Jana
+status: draft
+target_page: resources/js/Pages/Jana/TelaUnica.tsx
+target_charter: resources/js/Pages/Jana/TelaUnica.charter.md
+visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
+---
+
+# Jana numa tela só (`/ia/unica`): protótipo × tela viva
+
+- **Data:** 2026-12-16 · **âncora:** `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (o `related_prototype` do charter, conferido por `node scripts/design/ancora.mjs Jana/TelaUnica`).
+- **Método desta versão: leitura do protótipo e do código, sem medição.** Nenhuma linha abaixo é "igual" medido. A sonda (`design-diff.mjs --probe` nos dois renders) não rodou porque a tela viva precisa do app autenticado, que não sobe neste ambiente. Os vereditos são, portanto, **provisórios**: `feito` = a capacidade existe no código; não afirma forma igual.
+- **Copy adaptada de propósito não é ausência** (§5 2026-07-15): onde o código renomeou, a linha diz.
+
+| # | Vista do protótipo (linha no HTML) | Tela viva | Veredito | UC |
+|---|---|---|---|---|
+| 1 | Barra de cima: conversas, assunto, estado, Tarefas · Prontos · Ajustes, abas (341, 450-452) | `TelaUnica.tsx` | parcial: sem Prontos (charter, etapa 6) | 06, 08, 23 |
+| 2 | Faixa "IA fora", campo travado (342, 352, 500-501) | `FaixaIaFora.tsx`, `AssistantUiChat` `semResposta` | feito | 25 |
+| 3 | Histórico, busca, grupos (456-465) | `ConvSidePanel` | feito | 21, 24 |
+| 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | — | falta (charter, etapa 6) | — |
+| 5 | Abertura curta (474) | `DecisaoNaConversa` | feito, sem "Ouvir" (voz, etapa 7) | 11 |
+| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: destinatário fixo, sem seletor | 11, 15 |
+| 7 | Ctrl+Enter no Sim (486, 710) | `DecisaoNaConversa` | feito no #12577 | 42 |
+| 8 | Depois / Não com motivo (485) | `DecisaoNaConversa`, `MotivoDoNao` | diferente de propósito (prazos do Depois) | 11 |
+| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: sem "Usar outro contato" | — |
+| 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | — | falta | — |
+| 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
+| 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
+| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `AssistantUiChat` | falta (menu e voz, etapa 7) | — |
+| 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
+| 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
+| 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta | parcial: gráfico só no painel | 20, 29, 31 |
+| 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado` | parcial: sem linha na conversa | 07, 08 |
+| 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | parcial: sem Avisos, Sugestões, "Você deixou para depois", pedir tarefa no painel | 13, 22 |
+| 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana` | parcial: sem ao vivo, Orientar, Assumir | — |
+| 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 |
+| 21 | Tela ligada / ficha (538) | `FichaAoLado`, `MolduraDoLado` | feito | 16-20, 30, 32 |
+| 22 | Aprovar várias (540) | `DecisoesDoDia` | feito | 13 |
+| 23 | Prontos e arquivos (541-542, 471) | — | falta (charter, etapa 6) | — |
+| 24 | Metas e caixa (543-544) | `PainelAoLado` | feito | 06, 20 |
+| 25 | Ajustes: pausa, metas, o que faz sozinha, avisos, regras, jeito, memória, conexões (545-565) | `PainelAoLado` | feito pelo motor | 09, 10 |
+| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) | — | falta (aceito pelo [W] em 2026-12-16) | — |
+| 27 | Abas, até 3 (204-221, 572-577) | `AbasDoLado` | feito | 23 |
+| 28 | Divisa arrastável e guardada (190-195, 719-731) | `TelaUnica.tsx` | feito | — |
+| 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
+| 30 | Teclado: Esc fecha, foco volta (454, 708) | `TelaUnica.tsx` | feito | 24 |
+| 31 | Voz (581-595) | — | falta (charter, etapa 7) | — |
+| 32 | Comandos no chat: "lembre que…", limite sozinha, pare/volte (612-624) | — | falta (etapa 5) | — |
+
+## O que a tela viva tem e o protótipo não mostra
+
+Atalhos Alt+Shift (UC-27), resumo da manhã recolhido, "Voltar à decisão" (UC-12), "Tela" na barra do celular (UC-40), rascunho da Jana e salvar na tela ao lado (UC-28, 32-39), ajustes dos módulos (UC-09, 10). Nenhuma delas contradiz o protótipo; são capacidades que ele não desenhou.
+
+## Para fechar este inventário
+
+Cada linha vira `igual` / `diferente` só com a sonda nos dois renders (skill `comparar-design-prod`). Até lá, "igualado" não pode ser afirmado.

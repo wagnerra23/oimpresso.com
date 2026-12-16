@@ -143,6 +143,10 @@ class OrdemController extends Controller
         return DB::transaction(function () use ($biz, $os, $dados) {
             $ordem = Os::query()->where('comvis_os.business_id', $biz)->whereKey($os)->lockForUpdate()->first()
                 ?? abort(404, 'OS não encontrada.');
+            // Antes da regra de etapa: o colega pode ter levado a OS adiante, e a resposta certa é "mudou".
+            if (! empty($dados['rascunho']) && ($conflito = $this->conflitoDoRascunho($biz, $ordem, (int) $dados['rascunho'], $dados['etapa'])) !== null) {
+                return $conflito;
+            }
             $permitidas = self::proximas((string) $ordem->status_etapa);
             if (! in_array($dados['etapa'], $permitidas, true)) {
                 $msg = $permitidas === []
@@ -165,6 +169,41 @@ class OrdemController extends Controller
 
             return response()->json(['os' => $this->formato($ordem->refresh())]);
         });
+    }
+
+    /**
+     * Salvar o rascunho da Jana não sobrescreve a mudança de um colega (UC-JUNICA-37): se a OS já não está na
+     * etapa de onde a Jana partiu, nada é gravado e a resposta diz o que mudou. O rascunho fica aberto (a ficha o
+     * mostra vencido) para a pessoa descartar e pedir de novo sobre a OS como está agora.
+     */
+    private function conflitoDoRascunho(int $biz, Os $ordem, int $rascunhoId, string $para): ?JsonResponse
+    {
+        $r = app(\App\Services\Jana\RascunhosAoLado::class)->abertoPorId($biz, (int) auth()->id(), $rascunhoId, 'os_grafica', (int) $ordem->id);
+        if ($r === null) {
+            return response()->json(['message' => 'Esse rascunho da Jana não está mais aberto. Nada foi gravado; peça de novo na conversa.'], 409);
+        }
+        $etapa = collect($r['campos'])->firstWhere('campo', 'etapa');
+        $agora = (string) $ordem->status_etapa;
+        if (($etapa['para'] ?? null) !== $para) {
+            return response()->json(['message' => 'Essa não é a etapa que a Jana preencheu. Nada foi gravado.'], 422);
+        }
+        if (($etapa['de'] ?? null) === $agora) {
+            return null;
+        }
+        $era = (string) ($etapa['de'] ?? '');
+
+        return response()->json([
+            'message' => "A OS {$ordem->numero} mudou depois que a Jana preencheu: estava em {$this->rotulo($era)} e agora está em "
+                ."{$this->rotulo($agora)}. Nada foi gravado. Descarte o rascunho e peça de novo na conversa, sobre a OS como está agora.",
+            'mudou' => [[
+                'campo' => 'etapa',
+                'rotulo' => 'Etapa',
+                'era' => $era,
+                'agora' => $agora,
+                'era_rotulo' => $this->rotulo($era),
+                'agora_rotulo' => $this->rotulo($agora),
+            ]],
+        ], 409);
     }
 
     /** Etapas para onde a OS pode ir a partir de `$atual` (vazio = fim do caminho). @return list<string> */

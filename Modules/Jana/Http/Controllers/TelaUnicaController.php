@@ -13,8 +13,10 @@ use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
 use Modules\Jana\Services\BuscaNasConversas;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
+use Modules\Jana\Services\Modulos\DesfazerAoLado;
 use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 
 /**
  * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
@@ -75,6 +77,65 @@ class TelaUnicaController extends ChatController
         abort_if($ficha === null, 404);
 
         return response()->json($ficha->paraTela());
+    }
+
+    /**
+     * A pessoa salvou na tela ao lado: a conversa recebe a linha do que mudou (UC-JUNICA-33). O "depois" é a
+     * ficha relida agora pelo módulo dono, com a permissão da pessoa; conversa e registro só os dela.
+     */
+    public function mudouAoLado(Request $request, FichasAoLado $fichas, MudouAoLado $mudou, DesfazerAoLado $desfazer, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(RegistrosCitados::ligada($businessId), 404);
+        $dados = $request->validate([
+            'tipo' => ['required', 'string', 'max:40'],
+            'registro' => ['required', 'integer', 'min:1'],
+            'antes' => ['present', 'array', 'max:40'],
+            'antes.*.chave' => ['required', 'string', 'max:60'],
+            'antes.*.valor' => ['present', 'nullable', 'string', 'max:500'],
+        ]);
+        $conversa = Conversa::where('business_id', $businessId)->where('user_id', auth()->id())->findOrFail($id);
+        $ficha = $fichas->abrir($request->user(), $businessId, $dados['tipo'], (int) $dados['registro']);
+        abort_if($ficha === null, 404);
+
+        $antes = array_map(fn (array $c) => ['chave' => $c['chave'], 'valor' => (string) ($c['valor'] ?? '')], $dados['antes']);
+        $linha = $mudou->registrar($conversa, $ficha, $antes);
+
+        // UC-JUNICA-38: se o Salvar foi de um rascunho da Jana e o módulo sabe voltar, a conversa oferece Desfazer.
+        $oferta = $desfazer->oferta($businessId, (int) auth()->id(), $dados['tipo'], (int) $dados['registro']);
+
+        return response()->json(['linha' => $linha, 'ficha' => $ficha->paraTela(), 'desfazer' => $oferta], $linha === null ? 200 : 201);
+    }
+
+    /**
+     * "Desfazer" na conversa (UC-JUNICA-38): volta o que a pessoa salvou na tela ao lado a partir do rascunho
+     * da Jana, pelo mesmo caminho do módulo dono, e a conversa recebe a linha do que mudou. Conversa, rascunho e
+     * registro só os dela, na empresa dela; o módulo confere tempo, permissão e se o registro mudou depois.
+     */
+    public function desfazerAoLado(Request $request, FichasAoLado $fichas, MudouAoLado $mudou, DesfazerAoLado $desfazer, int $id): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(RegistrosCitados::ligada($businessId), 404);
+        $dados = $request->validate([
+            'tipo' => ['required', 'string', 'max:40'],
+            'registro' => ['required', 'integer', 'min:1'],
+            'rascunho' => ['required', 'integer', 'min:1'],
+        ]);
+        $conversa = Conversa::where('business_id', $businessId)->where('user_id', auth()->id())->findOrFail($id);
+        $modulo = $desfazer->doTipo($dados['tipo']);
+        $antes = $modulo === null ? null : $fichas->abrir($request->user(), $businessId, $dados['tipo'], (int) $dados['registro']);
+        abort_if($modulo === null || $antes === null, 404);
+
+        $r = $modulo->desfazer($request->user(), $businessId, (int) $dados['rascunho'], (int) $dados['registro']);
+        if (! $r['ok']) {
+            abort_if($r['status'] === 404, 404);
+
+            return response()->json(['message' => $r['erro']], $r['status']);
+        }
+        $depois = $fichas->abrir($request->user(), $businessId, $dados['tipo'], (int) $dados['registro']) ?? $antes;
+        $linha = $mudou->registrar($conversa, $depois, array_map(fn (array $c) => ['chave' => $c['chave'], 'valor' => $c['valor']], $antes->campos));
+
+        return response()->json(['message' => $r['mensagem'], 'linha' => $linha, 'ficha' => $depois->paraTela()]);
     }
 
     /**

@@ -1182,6 +1182,7 @@ jobs:
             Modules/Cms/Tests/Feature/CmsSiteDetailsPainelTest.php \
             Modules/Cms/Tests/Feature/ContatoPublicoTest.php \
             Modules/Cms/Tests/Feature/SitePublicoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/AbrirOrcamentoAoLadoPelaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/AgendaTelaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ApontamentoControllerTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/ApontamentoTrackerTest.php \
@@ -1211,14 +1212,17 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoEmpresaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoMargemContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoMinimoAcabamentoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoNovoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPdfAcabamentosContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPerdaEmendaContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoPrazoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoSalvarReabrirContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoViraOsContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrdensCvContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsConcluidaPelaTelaViraVendaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsFichaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsPosCalculoContratoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OsRascunhoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsRoteiroPadraoContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OsViraVendaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/PacoteRotasContratoTest.php \

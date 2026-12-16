@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-16"
 ---
 
 > ℹ️ **`last_run` 2026-11-19 → 2026-12-09 (G-6), e o que mudou na tela NÃO foi comportamento.**
@@ -120,6 +120,47 @@ last_run: "2026-12-09"
 
 ---
 
+## UC-PGSET-10 · Cadastrar a Cora pela Integração Direta
+- **Persona:** dono da empresa com conta PJ Cora que criou a Integração Direta no app da Cora e baixou o certificado e a chave.
+- **Aceite:** Dado o wizard Novo gateway com o driver Cora · Quando chego nas credenciais · Então o formulário pede Client ID, certificado e chave, e **não** pede client secret; ao criar, o client_id vai em `config_json` com `gateway_key=cora` e os dois arquivos em `cert_file`/`key_file`.
+- **Teste:** `tests/js/paymentgateway-cora-credencial.test.tsx` — `UC-PGSET-10 — credencial da Cora` (2 casos).
+- **Regressão que defende:** a Cora some do wizard, ou o formulário pede um secret que a Cora não fornece e trava o cadastro.
+- **Status: 🧪** sem veredito.
+
+---
+
+## UC-PGSET-11 · Cadastrar o Sicredi pela API Cobrança
+- **Persona:** dono da empresa associado a uma cooperativa Sicredi que gerou a chave da API no Portal do Desenvolvedor e o código de acesso no Internet Banking.
+- **Aceite:** Dado o wizard Novo gateway com o driver Sicredi API · Quando chego nas credenciais · Então o formulário pede X-API-Key e código de acesso (campos de senha), cooperativa, posto e código do beneficiário, e **não** pede certificado nem chave; ao criar, os cinco campos vão em `config_json` com `gateway_key=sicredi_api`, só com dígitos nos três códigos, e nenhum arquivo é enviado.
+- **Teste:** `tests/js/paymentgateway-sicredi-credencial.test.tsx` — `UC-PGSET-11 — credencial do Sicredi` (2 casos).
+- **Regressão que defende:** o Sicredi some do wizard, ou o formulário pede certificado que a API Cobrança não usa, ou manda cooperativa/posto/beneficiário com máscara que o driver recusa.
+- **Status: 🧪** sem veredito.
+
+---
+
+## UC-PGSET-12 · O assistente de gateway não cria credencial incompleta e fala sem jargão
+- **Persona:** dono da empresa cadastrando o primeiro gateway, sem saber o que é FK, webhook ou comando de servidor.
+- **Aceite:** Dado o assistente Novo gateway · Quando clico em "Configurar" num banco · Então ele abre direto nas credenciais desse banco. Quando falta um campo obrigatório (ou a cooperativa/posto/beneficiário do Sicredi não tem o tamanho certo) · Então "Avançar" fica desabilitado e a tela diz o que falta. Quando chego ao passo 3 sem conta vinculada · Então a tela avisa que o boleto pago não dá baixa nem entra na conciliação e aponta onde cadastrar a conta. Em nenhum passo aparece FK, nome de tabela, "onda futura" ou comando de servidor; no C6, na Cora e no Sicredi o aviso de pagamento é ativado pelo suporte, não colado no painel do banco. Nenhuma tarifa aparece como valor apagado, e cada banco tem selo próprio.
+- **Teste:** `tests/js/paymentgateway-wizard-usabilidade.test.tsx` — `UC-PGSET-12 — assistente de gateway completo e sem jargão` (8 casos; com a trava e o aviso antigos, 4 ficam vermelhos).
+- **Regressão que defende:** QA de tela em produção 2026-12-16 — avançava com credencial vazia, salvava "sem vínculo" calado, mostrava "Conta destino (FK accounts)" e "R$ [redacted…]" nas tarifas.
+- **Status: 🧪** sem veredito.
+
+## UC-PGSET-13 · As ações da linha testam a conexão e levam ao que o gateway precisa
+- **Persona:** dono da empresa conferindo se o banco está respondendo, sem abrir cada gateway.
+- **Aceite:** Dado um gateway na lista · Quando clico no botão de testar a conexão da linha · Então só aquele gateway é testado (`POST /settings/payment-gateways/{id}/health-check`) e um aviso diz "conexão OK" ou o problema com a mensagem do banco. Quando clico em "Testar todos" · Então o botão mostra "Testando…", os testes ficam travados até voltar a resposta e o aviso resume quantos falharam; falha de rede vira aviso de erro, nunca silêncio. Quando abro "Mais ações" · Então o menu leva às abas Webhook, Health e Histórico do drawer e oferece Ativar/Desativar, que passa pela confirmação antes de mudar.
+- **Teste:** `tests/js/paymentgateway-acoes-linha.test.tsx` — `Gateways · ações da linha` (7 casos; sem o onClick do teste, com a aba errada no menu ou sem o ativar/desativar, 2 a 3 ficam vermelhos).
+- **Regressão que defende:** scorecard 2026-07-05 (gap Affordance) — os botões de testar e "Mais ações" da linha não tinham handler, e "Testar todos" não mostrava resultado.
+- **Status: 🧪** sem veredito.
+
+## UC-PGSET-14 · A tela funciona só com teclado e é lida certo pelo leitor de tela
+- **Persona:** operador que navega por teclado ou com leitor de tela.
+- **Aceite:** Dado a lista · Então o liga/desliga de cada linha é um `switch` com o nome do gateway ("Inter matriz ativo") e o estado em `aria-checked`, e a coluna dos botões tem cabeçalho "Ações". Quando abro o drawer, o assistente, a confirmação ou os atalhos · Então o foco entra no diálogo, Tab e Shift+Tab ficam dentro dele e, ao fechar, o foco volta ao botão que o abriu. No drawer, as setas, Home e End trocam de aba e o painel diz qual aba o rotula. Em todos esses estados o axe não acusa violação de ARIA ou estrutura (contraste fica fora: jsdom não mede cor).
+- **Teste:** `tests/js/paymentgateway-a11y.test.tsx` — `Gateways · acessibilidade` (6 casos; desfazendo o foco, as setas, o switch e o cabeçalho, os 6 ficam vermelhos). O teste de navegador `tests/Browser/PaymentGateway/GatewaysIndexBrowserTest.php` passa a achar o liga/desliga por `role=switch`.
+- **Regressão que defende:** scorecard 2026-07-05 (a11y_wcag 76) — `aria-pressed` com rótulo que mudava e não nomeava o gateway, cabeçalho vazio, abas sem painel e diálogos sem foco preso nem devolvido.
+- **Status: 🧪** sem veredito.
+
+---
+
 ## Backlog de casos (sem id — entram quando um teste citar o UC-id)
 
 > Regra G-2: UC declarado em heading `## UC-*` sem teste que o cite = órfão → quebra `casos-gate`. Mantidos como bullets até o id ser wired no teste correspondente.
@@ -128,14 +169,18 @@ last_run: "2026-12-09"
 - **[BACKLOG] KPI `cobs_hoje` por valor** — cobranças criadas hoje no business. Precisa fixture de `cobrancas`; não asserido por valor no UC-PGSET-06.
 - **[BACKLOG · 🧪 tem teste] Novo gateway (wizard) cria credencial Inter sandbox** — e rejeita duplicata `(business_id, gateway_key, ambiente)`, rejeita conta de outro business (Tier 0), valida enum de `gateway_key`. _Coberto por `PaymentGatewaysControllerStoreTest` (4 casos)._
 - **[BACKLOG · ⬜ sem teste] Health check on-demand atualiza `health_status`** — Dado botão "Testar todos" / "Rodar agora" · Quando aciono · Então o endpoint atualiza `health_status`/`latencia`/`last_check` no DB. _Charter prevê Pest GUARD `health-check endpoint atualiza health_status` mas o teste ainda não existe — candidato a UC + Pest._
-- **[BACKLOG · ⬜ sem teste · UI] Ações de linha não-wired** — os botões por-linha `RefreshCw` (rodar health check) e `MoreHorizontal` (mais ações) não têm `onClick` (Index.tsx:248 (verificado@d4afe95),250). Candidato a UC E2E quando forem ligados.
 
 ## Como rodar a suíte
 1. **Pest (MySQL real):** lane do PaymentGateway no CT100 ([ADR 0062]) — `PaymentGatewaysControllerTest` + `...StoreTest` já verdes.
 2. **Cadência:** rodar ao fim de toda mexida na tela. UC ❌ = regressão → lição + conserto.
 
 ## Trilha do tempo
+- 2026-12-16 · [W+C] Acessibilidade: liga/desliga vira `switch` com o nome do gateway, cabeçalho "Ações", abas do drawer com setas e painel, e foco preso e devolvido nos 4 diálogos (`useFocoNoDialogo`). Novo `UC-PGSET-14`.
+- 2026-12-16 · [W+C] Ações da linha ligadas: testar a conexão de um gateway, "Testar todos" com resultado e "Mais ações" com menu (abas do drawer + ativar/desativar com confirmação). Sai do backlog o item "Ações de linha não-wired". Novo `UC-PGSET-13`.
+- 2026-12-16 · [W+C] QA de tela em produção: assistente exige a credencial do banco, avisa conta sem vínculo, abre no banco do card, perde o jargão; tarifas apagadas voltam com fonte oficial (página do banco ou teto no Banco Central, dez/2026); KPI de health mostra traço sem gateway. Novo `UC-PGSET-12`.
+- 2026-12-15 · [W+C] Sicredi pela API Cobrança: driver novo no wizard e no painel (x-api-key + código de acesso + cooperativa/posto/beneficiário, sem certificado); novo `UC-PGSET-11` com teste de tela.
 - 2026-12-15 · [W+C] Driver C6 pela API oficial (Bolepix v2, mTLS): as credenciais do C6 no wizard e no painel passam a ser client_id/secret + certificado + chave Pix; novo `UC-PGSET-09` com teste de tela.
+- 2026-12-15 · [W+C] Cora pela Integração Direta: driver novo no wizard e no painel (client_id + certificado e chave, sem secret); novo `UC-PGSET-10` com teste de tela.
 - 2026-11-19 · [CC] Auditoria PaymentGateway lote 4.1: status dos 7 UC de 🧪 para ✅ pelo veredito do run 43956364526 (a lane de PR roda o contrato desde 2026-10-28); E2E de navegador + axe criado para os 7.
 - 2026-11-19 · [CC] Auditoria PaymentGateway L0: grupo de rotas `settings.` passa a exigir `can:business_settings.access`; novo `UC-PGSET-08` com teste de 403 + controle positivo por verbo.
 - 2026-09-23 · [CL] Prontidão thread 05: 5 bullets do backlog + 2 anti-hooks do charter promovidos a `UC-PGSET-01..07`, citados por `tests/Feature/PaymentGateway/PaymentGatewaysSettingsContratoTest.php` (tenant 98). Health check, ações de linha, wizard e warn PesaPal seguem no backlog.

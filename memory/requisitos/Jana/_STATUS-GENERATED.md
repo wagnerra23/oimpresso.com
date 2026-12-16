@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 67 |
+| US no SPEC | 68 |
 | CU no SDD | 0 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
-| UC declarados | 141 |
-| UC com teste que os cita | 139 |
+| UC declarados | 151 |
+| UC com teste que os cita | 149 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -104,6 +104,7 @@ authority: generated
 | US-COPI-147 | `todo` | Higiene de schema da camada de IA — 2 resíduos reais, 4 falsos positivos e 1 pro |
 | US-COPI-148 | `todo` | Fundir as telas da Jana numa tela única `/ia` com abas Painel | Conversa | Memór |
 | US-COPI-151 | `todo` | Jana propõe ação, usuário confirma no cartão, só então grava |
+| US-COPI-153 | `todo` | Cartão da Jana: compras do Delphi ligadas ao produto errado — **P2** |
 
 ## UC por status
 
@@ -132,6 +133,7 @@ authority: generated
 | UC-ALERTA-02 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-03 | Alertas | 🧪 aguarda veredito da lane |
 | UC-ALERTA-04 | Alertas | 🧪 aguarda veredito da lane |
+| UC-CVOSF-09 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-FLX-08 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JCHAT-01 | Chat | 🧪 aguarda veredito da lane |
 | UC-JCHAT-02 | Chat | 🧪 aguarda veredito da lane |
@@ -220,9 +222,18 @@ authority: generated
 | UC-JUNICA-28 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-29 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-30 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-31 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-32 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-33 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-34 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-35 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-36 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-37 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-38 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-39 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-40 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-41 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-42 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-02 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-03 | Memoria | 🧪 aguarda veredito da lane |
