@@ -91,6 +91,8 @@ const DRIVERS = {
              tipos:['pix_recv'], ambientes:['sandbox','production'], cred:'mTLS BCB + CNPJ recebedor homologado · Resolução BCB 380/2024' },
   cora:    { key:'cora',    nome:'Cora',         sigla:'CO', dot:'bg-pink-600',    bg:'bg-pink-50',    fg:'text-pink-700',    border:'border-pink-200',
              tipos:['boleto'], ambientes:['sandbox','production'], cred:'Integração Direta · client_id + certificado e chave (mTLS) · sem client secret' },
+  sicredi_api: { key:'sicredi_api', nome:'Sicredi API', sigla:'SR', dot:'bg-lime-700', bg:'bg-lime-50', fg:'text-lime-800', border:'border-lime-300',
+             tipos:['boleto'], ambientes:['sandbox','production'], cred:'API Cobrança · x-api-key + código de acesso + cooperativa/posto/beneficiário · sem certificado' },
 };
 
 const TIPOS = {

@@ -56,6 +56,7 @@
     "Jana/Index",
     "Jana/Memoria",
     "Jana/Plataforma",
+    "Jana/TelaUnica",
     "Juridico/Escritorio",
     "Juridico/EscritorioAuditoria",
     "Juridico/EscritorioCaso",
@@ -316,16 +317,6 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/venda-blade-telas.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Jana/TelaUnica",
-      "arquivo": "resources/js/Pages/Jana/TelaUnica.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/jana-tela-unica.html",
       "falta": [
         "scorecard"
       ]
@@ -613,6 +604,16 @@
     {
       "tela": "SellReturn/Ocorrencias/Registrar",
       "arquivo": "resources/js/Pages/SellReturn/Ocorrencias/Registrar.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "SellReturn/Rma/Index",
+      "arquivo": "resources/js/Pages/SellReturn/Rma/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
@@ -952,5 +953,5 @@
       ]
     }
   ],
-  "total": 255
+  "total": 256
 }

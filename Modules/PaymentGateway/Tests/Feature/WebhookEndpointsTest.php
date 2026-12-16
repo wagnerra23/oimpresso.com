@@ -118,7 +118,7 @@ beforeEach(function () {
         'ativo'        => true,
         'nome_display' => 'C6 Test biz=1',
         'config_json'  => [
-            'webhook_secret' => 'c6-secret-1',
+            'client_id' => 'c6-client-1',
         ],
     ]);
 });
@@ -178,12 +178,11 @@ function postAsa(\Tests\TestCase $test, int $businessId, array $payload, string 
 }
 
 /**
- * Helper C6: HMAC-SHA256 GitHub-style `X-Hub-Signature-256: sha256=<hex>`.
+ * Helper C6: o aviso não é assinado; a credencial confere o client_id que vem nele.
  */
-function postC6h(\Tests\TestCase $test, int $businessId, array $payload, string $secret = 'c6-secret-1')
+function postC6h(\Tests\TestCase $test, int $businessId, array $payload, string $clientId = 'c6-client-1')
 {
-    $raw = json_encode($payload, JSON_THROW_ON_ERROR);
-    $sig = 'sha256=' . hash_hmac('sha256', $raw, $secret);
+    $raw = json_encode($payload + ['client_id' => $clientId], JSON_THROW_ON_ERROR);
 
     return $test->call(
         method: 'POST',
@@ -192,9 +191,8 @@ function postC6h(\Tests\TestCase $test, int $businessId, array $payload, string 
         cookies: [],
         files: [],
         server: [
-            'CONTENT_TYPE'             => 'application/json',
-            'HTTP_X_HUB_SIGNATURE_256' => $sig,
-            'HTTP_ACCEPT'              => 'application/json',
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT'  => 'application/json',
         ],
         content: $raw,
     );
@@ -281,15 +279,15 @@ it('Asaas webhook extrai event_id de id ou payment.id', function () {
     expect($event->gateway_event_id)->toBe('PAYMENT_CONFIRMED:p123');
 });
 
-it('C6 webhook usa transactionId composto com o evento (auditoria PG 2.3)', function () {
+it('C6 webhook usa external_id composto com a situação (auditoria PG 2.3)', function () {
     postC6h($this, 1, [
-        'eventType'     => 'PAYMENT_OK',
-        'transactionId' => 'c6-tx-999',
+        'external_id' => 'c6-tx-999',
+        'status'      => 'PAID',
     ])->assertOk();
 
     $event = GatewayWebhookEvent::query()->withoutGlobalScopes()->first();
     expect($event->gateway_key)->toBe('c6');
-    expect($event->gateway_event_id)->toBe('c6-tx-999|payment_ok');
+    expect($event->gateway_event_id)->toBe('c6-tx-999|paid');
 });
 
 it('Webhook sem id/txid usa fallback md5 (não trava)', function () {

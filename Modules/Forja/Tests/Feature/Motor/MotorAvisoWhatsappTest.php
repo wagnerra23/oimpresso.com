@@ -266,7 +266,8 @@ it('UC-MOTOR-171 · com o aviso desligado na empresa (padrão) nada sai, e a cha
         ->and(waDonoCheckIn(1, '2026-12-14 09:30')['status'])->toBe('desligado_sistema');
 
     expect(collect($canal->chamadas)->where('business_id', 1)->count())->toBe(0)
-        ->and(DB::table('forja_motor_avisos_dono')->where('business_id', 1)->count())->toBe(0);
+        // Só os avisos do WhatsApp: o aviso no app (app_resumo/app_urgente) vale com o motor ligado e tem chave própria.
+        ->and(DB::table('forja_motor_avisos_dono')->where('business_id', 1)->where('tipo', 'not like', 'app_%')->count())->toBe(0);
 
     // O padrão do módulo: chave geral ligada, quem decide é a empresa.
     $cfg = require base_path('Modules/Forja/Config/config.php');
