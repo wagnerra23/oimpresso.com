@@ -25,7 +25,7 @@ interface TelaDoDono
         'resumo', 'semana', 'relatorio', 'objetivos', 'propostas', 'decididas', 'motivosRecusa',
         'desfazer', 'valoresParaConfirmar', 'trabalhos', 'rotinas', 'emPausa', 'envioLigado', 'envio',
         'envioPessoas', 'regrasCliente', 'regrasEnvio', 'degraus', 'avisoCelular', 'emailEAgenda',
-        'memoria', 'jeito', 'agenda', 'sugestoes',
+        'memoria', 'jeito', 'agenda', 'sugestoes', 'artefatos',
     ];
 
     public function disponivelPara(Request $request): bool;

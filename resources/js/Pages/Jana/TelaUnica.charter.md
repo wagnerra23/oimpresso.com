@@ -56,6 +56,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
 - Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
+- Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado, atrás da chave `useJanaArtefatos` (UC-JUNICA-54).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - "Sugestões da Jana" traz levantamentos que os dados justificam; "Pode fazer" pede na conversa e "Agora não" tira por uma semana (UC-JUNICA-52).
 - Em pausa, a conversa diz que a Jana só responde e oferece "Voltar a trabalhar" ali mesmo (UC-JUNICA-53).

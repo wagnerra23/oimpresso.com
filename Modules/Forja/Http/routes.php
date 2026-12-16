@@ -490,6 +490,9 @@ Route::group(
             ->whereNumber('tarefa')->name('forja.motor.desfazer');
         Route::post('/lote/{lote}/desfazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'desfazerLote'])
             ->whereUuid('lote')->name('forja.motor.lote.desfazer');
+        // Artefatos (tela única da Jana, UC-JUNICA-54): abrir o artefato tira o "Novo".
+        Route::post('/artefatos/{trabalho}/aberto', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'artefatoAberto'])
+            ->whereNumber('trabalho')->name('forja.motor.artefato.aberto');
         // "Você deixou para depois" (tela única da Jana, UC-JUNICA-43): o cartão parqueado volta agora.
         Route::post('/{tarefa}/trazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'trazerDeVolta'])
             ->whereNumber('tarefa')->name('forja.motor.trazer');

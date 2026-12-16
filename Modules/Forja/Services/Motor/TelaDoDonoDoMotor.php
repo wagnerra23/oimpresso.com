@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
+use Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono;
 use Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente;
 use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 
@@ -42,10 +43,15 @@ final class TelaDoDonoDoMotor implements TelaDoDono
     public function dados(Request $request): array
     {
         $dados = $this->motor->dadosDaTela($request);
-        // Só a tela única mostra as sugestões (UC-JUNICA-52); /forja/motor não paga as leituras.
+        // Só a tela única mostra as sugestões (UC-JUNICA-52) e os artefatos (UC-JUNICA-54); /forja/motor não paga as leituras.
+        $businessId = (int) $request->session()->get('user.business_id');
         $dados['sugestoes'] = app(SugestoesDoGerente::class)->paraODono(
-            (int) $request->session()->get('user.business_id'), (int) $request->user()->id, CarbonImmutable::now(),
+            $businessId, (int) $request->user()->id, CarbonImmutable::now(),
         );
+        // Os artefatos, só com a chave deles ligada.
+        if (ArtefatosDoDono::ligada($businessId)) {
+            $dados['artefatos'] = app(ArtefatosDoDono::class)->lista($businessId, CarbonImmutable::now());
+        }
 
         return array_intersect_key($dados, array_flip(self::PARTES));
     }
