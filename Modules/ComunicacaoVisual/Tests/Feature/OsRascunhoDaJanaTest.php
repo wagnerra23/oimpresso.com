@@ -58,7 +58,11 @@ beforeEach(function () {
     $this->sufixo = str_pad((string) random_int(1, 99999), 5, '0', STR_PAD_LEFT);
     $this->numero = 'OS-1999-'.$this->sufixo;
     $this->os = $novaOs($this->biz->id, $this->numero);
-    $this->osLa = $novaOs($this->outra->id, 'OS-1998-'.$this->sufixo);
+    // A OS da outra empresa tem outro final: o `achar` cai no final do número quando não acha o número
+    // inteiro, e com o mesmo final acharia a OS da própria empresa (o que não seria vazamento, mas não
+    // provaria nada sobre a outra empresa).
+    $this->numeroLa = 'OS-1998-'.str_pad((string) (((int) $this->sufixo % 99999) + 1), 5, '0', STR_PAD_LEFT);
+    $this->osLa = $novaOs($this->outra->id, $this->numeroLa);
 
     $this->operador = $this->usuarioComPermissoes(['comvis.os.update_status'], $this->biz);
     $this->soVer = $this->usuarioComPermissoes(['comvis.os.view'], $this->biz);
@@ -72,6 +76,8 @@ afterEach(function () {
 function cvrSessao($t, \App\User $user): void
 {
     $t->actingAs($user);
+    // Controllers que leem `$request->session()` (o Descartar) precisam da sessão no request.
+    request()->setLaravelSession(app('session.store'));
     session(['user.business_id' => (int) $user->business_id, 'business.id' => (int) $user->business_id, 'user.id' => $user->id]);
 }
 
@@ -198,7 +204,7 @@ it('UC-JUNICA-37 · o Salvar só vale com o rascunho aberto da própria pessoa e
 
 it('UC-JUNICA-35 [T0] · só preenche o que a pessoa pode mudar, na própria empresa e pela regra da tela', function () {
     $semPermissao = (new PreencherAoLadoTool($this->biz->id, $this->soVer->id))->preencher('os_grafica', $this->numero, ['etapa' => 'finalizando'], null);
-    $daOutra = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', 'OS-1998-'.$this->sufixo, ['etapa' => 'finalizando'], null);
+    $daOutra = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numeroLa, ['etapa' => 'finalizando'], null);
     $pulando = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numero, ['etapa' => 'instalacao'], null);
     $entregue = (new PreencherAoLadoTool($this->biz->id, $this->operador->id))->preencher('os_grafica', $this->numero, ['etapa' => 'concluida'], null);
     // Usuário de outra empresa numa conversa da 98: não acha a pessoa, não preenche.
