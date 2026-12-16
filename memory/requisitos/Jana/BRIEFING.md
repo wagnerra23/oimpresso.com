@@ -2,7 +2,7 @@
 id: requisitos-jana-briefing
 module: Jana
 status: producao
-updated_at: "2026-10-14"
+updated_at: "2026-12-16"
 distilled_at: "2026-10-14"
 distilled_by: jana:distill-module-truth
 ---
@@ -10,22 +10,26 @@ distilled_by: jana:distill-module-truth
 # BRIEFING — Jana (verdade destilada)
 
 ## Estado atual
-O módulo Jana opera como a camada de inteligência artificial do Oimpresso, providenciando um chat com memória persistente, briefs diários, sugestões de metas e avaliações. Está atualmente em produção, com controle de qualidade ativo e melhorias na interface, incluindo uma nova tela de superadmin e reorganização do código.
+O módulo Jana opera como a camada de inteligência artificial do Oimpresso, providenciando um chat com memória persistente, briefs diários, sugestões de metas e avaliações. Está atualmente em produção, com controle de qualidade ativo e melhorias na interface, incluindo uma nova tela de superadmin e reorganização do código. Desde dezembro de 2026 tem a **tela única** (`/ia/unica`), em que o dono conversa, decide e acompanha as tarefas da Jana sem sair da conversa; ela só abre para a empresa com a chave `useV2JanaTelaUnica` (a troca geral de `/ia` é a etapa 8 do RUNBOOK).
 
 ## Capacidades
 - Chat com memória persistente, interagindo com `MemoriaContrato` e `MeilisearchDriver`.
 - Disponibilidade de diversos agents para sugestões de metas.
 - Geração automatizada de briefs diários e decisões por meio do `HitlEscalationService`.
 - Avaliações regulares (RAGAS) e sistema de telemetria implementados.
-- Telas Inertia em funcionamento: Index, Chat, Memoria, Alertas, Ações, Pro e Plataforma.
+- Telas Inertia em funcionamento: Index, Chat, Memoria, Alertas, Ações, Pro, Plataforma e TelaUnica.
+- Tela única (`/ia/unica`, charter `TelaUnica.charter.md`, casos UC-JUNICA): a conversa fica no centro; a decisão chega como mensagem, uma por vez, com Sim, Editar e Depois, e Ctrl+Enter aprova a que está à vista; "Desfazer" aparece também na conversa; perguntas prontas até a pessoa falar e o aviso de que a IA pode errar; Tarefas em duas listas (Com você, Com a Jana), com "Você deixou para depois" trazendo de volta a decisão adiada; o registro que a decisão usou abre ao lado, em até três abas; no detalhe da tarefa, a janela **Ao vivo** mostra o que a Jana está lendo (só no trabalho longo, o único que lê dados), e o dono **orienta** a Jana (o texto entra nas etapas) e **assume** a tarefa ou a devolve. As peças e as rotas são as do motor da Forja (`/forja/motor`): nada sai para cliente sem o sim.
 
 ## Gaps
 - Aprimoramento necessário na função `context_recall`, que ainda não atende plenamente às expectativas.
 - Gestão de dados nas telas da Plataforma requer melhorias, pois as tabelas de meta estão sem informações.
 - Expansão da cobertura de testes para minimizar a ocorrência de falsos positivos.
+- Tela única, o que ainda falta do protótipo (inventário `TelaUnica-visual-comparison.md`): Prontos e assuntos (etapa 6), voz e o menu "+" do campo (etapa 7), comandos na conversa como "lembre que…" e "pare" (etapa 5), aprender depois do sim ("escrever sempre assim"), Plano / Jana Pro em Ajustes, escolher o destinatário na decisão e "Usar outro contato" no registro. Nenhuma linha do inventário foi medida ainda: os vereditos são de leitura do protótipo e do código.
 
 ## Última mudança
 Desde a destilação anterior (2026-10-02): o chat da Jana chegou ao app (tela 25, #8596), e as telas 39 e 25 passaram a falar com a Jana por contrato do núcleo (#8614); a Jana passou a sugerir tributação no NfeBrasil (#8997), com a catraca de acoplamento NfeBrasil/Jana fechada (#9052); o SPEC das sessões CC fixou que `cc.read.team` vê só as próprias sessões (#9091); e o `FonteApuraRecorteCorretoTest` deixou de depender do dia do mês (#8613). Os contratos Pest das telas de governança Custos e QualidadeIa, que testam `CustosService` e `MemoriaMetrica`, passaram a morar em `Modules/Jana/Tests/Feature/Governance/` e rodam na lane `jana-pest` (#9368).
+
+Atualização manual em 2026-12-16 (o destilador não rodou desde 2026-10-14): a tela única ganhou perguntas prontas, o aviso de que a IA pode errar e Ctrl+Enter no Sim (#12577), o "Desfazer" do prazo também na conversa (#12574), "Você deixou para depois" em Tarefas (#12580) e, no detalhe da tarefa, ao vivo, orientar e assumir (#12590).
 
 ## Proveniência (destilado de)
 
