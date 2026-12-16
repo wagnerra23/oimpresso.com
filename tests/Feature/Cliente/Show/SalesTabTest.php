@@ -56,15 +56,17 @@ test('SalesTab.tsx — status pagamento PT-BR + dark mode tokens', function () {
     $contents = file_get_contents($tsxPath);
 
     expect($contents)
-        ->toContain("'Pago'")
-        ->toContain("'A receber'")
-        ->toContain("'Parcial'")
-        ->toContain("'Vencido'")
-        // Pago/A receber/Vencido em token do DS desde o #2666 (2026-06-13, eram emerald/amber/rose
-        // + dark: cru); os tokens carregam o tema escuro. Parcial segue azul cru com dark:.
+        // G-18 (2026-12-16, UC-CIDX-50): a pílula usa a palavra do protótipo (`.cd-st`), a mesma
+        // do Extrato da gaveta, e Parcial deixa o azul cru pelo token de "em aberto". Os tokens do
+        // DS carregam o tema escuro (desde o #2666, 2026-06-13).
+        ->toContain("paid: 'paga'")
+        ->toContain("due: 'em aberto'")
+        ->toContain("partial: 'parcial'")
+        ->toContain("overdue: 'vencida'")
         ->toContain("paid: 'bg-success-soft")
         ->toContain("due: 'bg-warning-soft")
-        ->toContain('dark:bg-blue-950')
+        ->toContain("partial: 'bg-warning-soft")
+        ->not->toContain('bg-blue-')
         ->toContain("overdue: 'bg-destructive-soft");
 });
 
@@ -98,8 +100,10 @@ test('SalesTab.tsx — empty state PT-BR', function () {
     $contents = file_get_contents($tsxPath);
 
     expect($contents)
-        ->toContain('Nenhuma venda encontrada.')
-        ->toContain('Ajuste os filtros ou registre uma nova venda.')
+        // G-18 (2026-12-16, UC-CIDX-50): vazio do protótipo (`.cd-empty`); com filtro, a frase diz
+        // que foi o filtro que esvaziou a lista.
+        ->toContain('Nenhuma venda registrada.')
+        ->toContain('Nenhuma venda com esses filtros.')
         ->toContain('data-testid="sales-empty"');
 });
 
