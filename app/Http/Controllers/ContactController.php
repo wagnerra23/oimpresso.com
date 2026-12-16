@@ -1086,6 +1086,10 @@ class ContactController extends Controller
                 DB::raw('SUM(CASE WHEN payment_status IN (\'due\',\'partial\') AND '.Transaction::sqlSemBonificacao().' AND due_date IS NOT NULL AND due_date < NOW() THEN 1 ELSE 0 END) AS os_atrasadas'),
                 // FIX 2026-05-21: subquery em transaction_payments (total_paid NÃO existe no schema).
                 DB::raw('SUM(CASE WHEN payment_status IN (\'due\',\'partial\') AND '.Transaction::sqlSemBonificacao().' THEN (final_total - (SELECT COALESCE(SUM(tp.amount), 0) FROM transaction_payments tp WHERE tp.transaction_id = transactions.id)) ELSE 0 END) AS valor_aberto'),
+                // G-17 (2026-12-16) — "Valor total" do resumo do Extrato na gaveta: soma das vendas
+                // sem rascunho nem cancelada (o recorte da aba Vendas, buildClienteSalesPaginator) e
+                // sem bonificação, como o valor_aberto (UC-SBON-09). Só leitura.
+                DB::raw("SUM(CASE WHEN status NOT IN ('draft','cancelled') AND ".Transaction::sqlSemBonificacao()." THEN final_total ELSE 0 END) AS valor_total"),
                 DB::raw('MAX(transaction_date) AS last_os_at'),
                 // Wave G — última compra real (qualquer status, não só due/partial) pra FrescorPill.
                 // Distingue de last_os_at que é última OS aberta. Wave G FrescorPill calcula
@@ -1118,6 +1122,7 @@ class ContactController extends Controller
             $abertas = $row ? (int) $row->os_abertas : 0;
             $atrasadas = $row ? (int) $row->os_atrasadas : 0;
             $valorAberto = $row ? (float) $row->valor_aberto : 0.0;
+            $valorTotal = $row ? (float) $row->valor_total : 0.0;
             $lastOsAt = $row ? $row->last_os_at : null;
             $lastPurchaseAt = $row ? $row->last_purchase_at : null;
             $status = $atrasadas > 0 ? 'late' : ($abertas > 0 ? 'active' : 'idle');
@@ -1140,6 +1145,10 @@ class ContactController extends Controller
                 'os_abertas' => $abertas,
                 'os_atrasadas' => $atrasadas,
                 'valor_aberto' => $valorAberto,
+                // G-17 — resumo do Extrato na gaveta: soma das vendas válidas e o saldo a favor do
+                // cliente (contacts.balance > 0 = adiantamento), que já entra no saldo_devedor.
+                'valor_total' => round($valorTotal, 2),
+                'credito_a_favor' => round(max(0.0, $balance), 2),
                 'status' => $status,
                 'last_os_at' => $lastOsAt,
                 // Thread cliente/02 — nº da última OS (link /sells/{id} na lista). null sem venda.
