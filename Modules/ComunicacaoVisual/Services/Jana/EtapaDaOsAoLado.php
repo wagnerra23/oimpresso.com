@@ -97,6 +97,8 @@ final class EtapaDaOsAoLado implements PreencheAoLado
             'para' => $para,
             'de_rotulo' => OrdemController::rotulo($atual),
             'para_rotulo' => OrdemController::rotulo($para),
+            // A tela da OS só avança etapa (`OrdemController::proximas`): depois de salvo, não há como voltar.
+            'sem_volta' => 'Depois de salvar, a OS não volta para '.OrdemController::rotulo($atual).': a tela só avança etapa.',
         ]]];
     }
 }

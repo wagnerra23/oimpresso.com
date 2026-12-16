@@ -322,8 +322,8 @@ rascunho. Descartar fecha o rascunho e a OS fica como estava; só quem pediu des
 substitui o anterior. Se a OS mudou depois que a Jana preencheu, a ficha marca o rascunho como vencido. Marcar como
 entregue gera a venda, por isso a Jana não preenche essa etapa: manda fazer pelo botão da tela.
 
-Falta: os outros registros e campos (prazo, desconto, itens), o aviso ao trocar de conversa com rascunho aberto e o
-banner de Salvar/Descartar na tela da OS.
+Falta: os outros registros e campos (prazo, desconto, itens) e o aviso ao trocar de conversa com rascunho aberto. O
+aviso com Salvar/Descartar na tela da OS é o UC-CVOSF-09; o Salvar sobre OS que um colega mudou é o UC-JUNICA-37.
 
 **Regressão que defende:** a IA gravar sozinha, ou a pessoa salvar sem ver o que a IA mudou.
 
@@ -335,6 +335,31 @@ empresa, pessoa de outra empresa, pulo de etapa que a tela não deixa, ou entreg
 guardado. A permissão é conferida ao preencher e de novo ao salvar, porque o salvar é o endpoint da própria tela.
 
 **Regressão que defende:** a IA servir de atalho para mudar o que a pessoa não pode.
+
+## UC-JUNICA-37 — [T0] Outro mudou o registro enquanto o rascunho esperava
+Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`)
+
+**Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: o servidor
+compara a etapa de onde a Jana partiu com a da OS agora, dentro da mesma trava do salvar, e responde 409 com o que
+mudou ("estava em Produção e agora está em Acabamento"). Nada é gravado e o rascunho fica aberto; a ficha recarrega,
+mostra a OS de agora e o rascunho vencido, só com Descartar, e pede para refazer o pedido na conversa. O Salvar também
+recusa rascunho que não é aberto da própria pessoa, ou etapa diferente da que a Jana preencheu.
+
+Falta: os outros registros e campos, quando tiverem rascunho.
+
+**Regressão que defende:** apagar sem aviso a mudança de um colega.
+
+## UC-JUNICA-38 — Desfazer depois de salvar, onde o módulo permite
+Status: 🧪 parcial: só a etapa da OS da gráfica, que não tem volta (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`)
+
+**Aceite:** Logo depois de salvar, a conversa oferece "Desfazer" quando o módulo sabe voltar. Onde não há volta, o
+Salvar diz isso antes: o módulo marca o campo com `sem_volta` e a frase aparece na resposta da Jana e no aviso da ficha,
+acima do Salvar. A etapa da OS só avança pela tela (`OrdemController::proximas`), então a frase é "Depois de salvar, a
+OS não volta para Produção: a tela só avança etapa"; o teste confere que a tela de fato recusa voltar.
+
+Falta: o "Desfazer" na conversa, quando houver um registro cuja tela sabe voltar. Hoje nenhum registro com rascunho sabe.
+
+**Regressão que defende:** a pessoa achar que pode voltar atrás em algo que não tem volta.
 
 ## UC-JUNICA-39 — [T0] O cartão fica para o que não tem tela
 Status: 🧪 parcial: a calculadora da gráfica já abre preenchida pelo rascunho (`OrcamentoNovoDaJanaTest` e `tests/js/cv-rascunho-jana-orcamento.test.tsx`); o orçamento pela conversa ainda monta cartão
