@@ -60,8 +60,8 @@ class ComunicacaoVisualServiceProvider extends ServiceProvider
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // Etapa 2 da tela única: a Jana propõe a etapa da OS e a pessoa salva na ficha ao lado.
         $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\EtapaDaOsAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
-        // Achar a OS pelo pedido na conversa da Jana, para abrir ao lado (UC-JUNICA-31).
-        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // Achar a OS e o orçamento pelo pedido na conversa da Jana, para abrir ao lado (UC-JUNICA-31).
+        $this->app->tag([\Modules\ComunicacaoVisual\Services\Jana\OsEncontradaAoLado::class, \Modules\ComunicacaoVisual\Services\Jana\OrcamentoEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
     }
 
     protected function registerConfig(): void

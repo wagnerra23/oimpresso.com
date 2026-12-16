@@ -286,6 +286,7 @@ possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não p
 > 2026-12-15: o registro pedido abre direto em "Tela"; o aberto por botão segue no "Resumo".
 > 2026-12-15: a venda também (pelo número ou pelo cliente, com a regra da lista de Pedidos).
 > 2026-12-15: o cliente também (pelo nome, com "só os próprios").
+> 2026-12-15: o orçamento da gráfica também (pelo número ou pelo cliente).
 
 #### UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Construído: "Resumo | Tela" no registro ao lado (contrato em `TelaUnica.casos.md`). Falta por tela, na etapa 3:
