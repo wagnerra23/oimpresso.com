@@ -396,3 +396,12 @@ getByText('R$ 585,00')
 toContain('R$ 50,00/m² = R$ 450,00')
 toContain('Total: R$ 541,60')
 toContain('Total: R$ 451,60')
+# Gateways de pagamento (2026-12-16): tarifa PÚBLICA de banco como string de UI (ADR 0407), não valor de cliente.
+# Fonte: páginas de preço oficiais e tabela de tarifas do Banco Central, dez/2026.
+por boleto pago (tabela de dez/2026
+por Pix recebido (tabela de dez/2026)
+nos 3 primeiros meses · depois 2,99%
+(tabelas PJ de 2026:
+por título registrado (teto declarado ao Banco Central
+teto do Banco Sicoob no Banco Central
+teto do Banco Sicredi no Banco Central
