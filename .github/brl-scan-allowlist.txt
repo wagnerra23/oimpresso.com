@@ -405,6 +405,19 @@ nos 3 primeiros meses · depois 2,99%
 por título registrado (teto declarado ao Banco Central
 teto do Banco Sicoob no Banco Central
 teto do Banco Sicredi no Banco Central
+# ── ComunicacaoVisual · desconto preenchido pela Jana (2026-12-16, #12596) ──────
+# Vetores de asserção de um orçamento FICTÍCIO montado no próprio teste (empresa 98,
+# banner 2 m × 1 m a 60/m²) e o exemplo de formato aceito no docblock do parser de
+# reais. Não é valor de cliente, faturamento nem meta.
+"50,00", "R$ 1.250,50", "1250.50"
+1 banner de 2 m × 1 m a R$ 60/m²
+* desconto, R$ 110,00. O teste confere
+['desconto' => 'R$ 10,00']
+'Desconto: R$ 0,00 → R$ 10,00'
+'O desconto não pode passar do valor do orçamento sem desconto, R$ 120,00.'
+'Desconto: R$ 0,00 → R$ 15,50'
+'de R$ 0,00 para R$ 10,00'
+'O total vai de R$ 60,00 para R$ 50,00'
 # ── Venda · quantidade preenchida pela Jana (2026-12-16) ──────────────────────
 # Venda FICTÍCIA montada no próprio teste (empresa 98): 1 linha 2 × 50, com e sem desconto de 10.
 'Total da venda: R$ 100,00 → R$ 150,00'
