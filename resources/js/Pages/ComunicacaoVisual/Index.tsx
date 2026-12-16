@@ -166,7 +166,16 @@ export interface RascunhoPrazo {
   para: string | null;
   para_rotulo: string | null;
   desconto?: { de: number; para: number } | null;
+  /** Peças que a Jana mudou: posição na calculadora (1 é a primeira), coluna e antes → depois. */
+  itens?: Array<{ posicao: number; campo: 'quantidade' | 'largura_m' | 'altura_m'; de: number; para: number }>;
   vencido: boolean;
+}
+
+const NOME_DA_MEDIDA = { quantidade: 'quantidade', largura_m: 'largura', altura_m: 'altura' } as const;
+
+/** "1,5 m" para medida, "10" para quantidade. */
+function rotuloDaMedida(campo: keyof typeof NOME_DA_MEDIDA, v: number): string {
+  return campo === 'quantidade' ? String(v) : `${NUM.format(v)} m`;
 }
 
 /** O orçamento que a Jana preencheu (OrcamentoNovoDaJana::paraTela): preço por m² do cadastro de agora. */
@@ -362,9 +371,13 @@ export default function Index({
   // UC-JUNICA-39: sem orçamento reaberto, o rascunho da Jana preenche a calculadora; nada é gravado até o Salvar.
   const daJana = orcamento ? null : rascunhoJana;
   const [rascunho, setRascunho] = useState<RascunhoJana | null>(daJana);
+  // UC-JUNICA-34/36: as peças que a Jana mudou (rascunho não vencido) já vêm na calculadora; o total é a conta de sempre.
+  const pecasDaJana = orcamento && rascunhoPrazo && !rascunhoPrazo.vencido ? (rascunhoPrazo.itens ?? []) : [];
   const [itens, setItens] = useState<ItemUI[]>(() =>
     orcamento && orcamento.itens.length > 0
-      ? orcamento.itens.map(itemDoOrcamento)
+      ? orcamento.itens.map(itemDoOrcamento).map((item, idx) =>
+          pecasDaJana.filter((p) => p.posicao === idx + 1).reduce((i, p) => ({ ...i, [p.campo]: p.para }), item),
+        )
       : daJana && daJana.itens.length > 0
         ? daJana.itens.map(itemDoOrcamento)
         : [novoItem()],
@@ -657,6 +670,14 @@ export default function Index({
       if (!rascunhoDoPrazo.vencido) {
         setPrazo(orcamento?.data_prazo ?? '');
         if (rascunhoDoPrazo.desconto) setDesconto(orcamento?.desconto ?? 0);
+        const pecas = rascunhoDoPrazo.itens ?? [];
+        if (pecas.length > 0) {
+          setItens((prev) =>
+            prev.map((item, idx) =>
+              pecas.filter((p) => p.posicao === idx + 1).reduce((i, p) => ({ ...i, [p.campo]: p.de }), item),
+            ),
+          );
+        }
       }
       setRascunhoDoPrazo(null);
       setConferido(null);
@@ -806,6 +827,13 @@ export default function Index({
                           outro. Nada foi trocado.
                         </p>
                       </>
+                    ) : (rascunhoDoPrazo.itens ?? []).length > 0 ? (
+                      <>
+                        <p className="font-medium">O orçamento mudou depois que a Jana preencheu</p>
+                        <p className="text-muted-foreground">
+                          A Jana tinha sugerido mudar as peças, mas as peças gravadas já são outras. Nada foi trocado.
+                        </p>
+                      </>
                     ) : (
                       <>
                         <p className="font-medium">O prazo mudou depois que a Jana preencheu</p>
@@ -832,6 +860,21 @@ export default function Index({
                           O total vai de {BRL.format(orcamento?.total ?? 0)} para {BRL.format(conferido?.total ?? totalLocal)}.
                         </p>
                         <p className="text-muted-foreground">Depois de salvo, o desconto não volta pelo Desfazer.</p>
+                      </div>
+                    )}
+                    {(rascunhoDoPrazo.itens ?? []).length > 0 && (
+                      <div data-contract="rascunho-pecas-jana">
+                        {(rascunhoDoPrazo.itens ?? []).map((p) => (
+                          <p key={`${p.posicao}-${p.campo}`} className="font-medium">
+                            A Jana preencheu a {NOME_DA_MEDIDA[p.campo]} da peça {p.posicao}
+                            {orcamento?.itens[p.posicao - 1]?.descricao ? ` (${orcamento.itens[p.posicao - 1]?.descricao})` : ''}: de{' '}
+                            {rotuloDaMedida(p.campo, p.de)} para {rotuloDaMedida(p.campo, p.para)}
+                          </p>
+                        ))}
+                        <p>
+                          O total vai de {BRL.format(orcamento?.total ?? 0)} para {BRL.format(conferido?.total ?? totalLocal)}.
+                        </p>
+                        <p className="text-muted-foreground">Depois de salvo, a mudança nas peças não volta pelo Desfazer.</p>
                       </div>
                     )}
                     {rascunhoDoPrazo.motivo && <p className="text-muted-foreground">{rascunhoDoPrazo.motivo}</p>}

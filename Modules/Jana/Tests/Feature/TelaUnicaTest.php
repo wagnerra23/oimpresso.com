@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Contracts\Jana\Ajuste;
 use App\Contracts\Jana\ModuloConectado;
 use App\Contracts\Motor\TelaDoDono;
+use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\User;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -321,6 +323,59 @@ it('UC-JUNICA-51 · se o contrato do orçamento falhar, o "+" fica sem orçament
     app()->instance(\App\Contracts\Motor\OrcamentoNaConversa::class, $contrato);
 
     expect(tuProps(tuReq(tuUsuario(true)))['orcamentoPelaConversa'])->toBeFalse();
+});
+
+/** Trabalhos longos de mentira: guarda por qual empresa e desde quando a tela perguntou. */
+function tuTrabalhosLongos(int $quantos): object
+{
+    $fake = new class($quantos) implements TrabalhosLongosDoMes
+    {
+        /** @var list<array{int, string}> */
+        public array $perguntas = [];
+
+        public function __construct(private int $n) {}
+
+        public function quantos(int $businessId, CarbonInterface $desde): int
+        {
+            $this->perguntas[] = [$businessId, $desde->toDateTimeString()];
+
+            return $this->n;
+        }
+    };
+    app()->instance(TrabalhosLongosDoMes::class, $fake);
+
+    return $fake;
+}
+
+it('UC-JUNICA-49 · [T0] o uso da IA do mês conta só as respostas da Jana na empresa da sessão', function () {
+    tuMotor(true);
+    $longos = tuTrabalhosLongos(7);
+    $msg = fn (int $conversa, string $role, $quando) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => 'x', 'created_at' => $quando]);
+    $msg(1, 'assistant', now());
+    $msg(2, 'assistant', now());          // outra pessoa, mesma empresa: conta (o plano é da empresa)
+    $msg(1, 'user', now());               // fala da pessoa: não conta
+    $msg(1, 'assistant', now()->subMonthNoOverflow()->startOfMonth()); // mês passado: não conta
+    $msg(3, 'assistant', now());          // empresa 99: não conta
+
+    $props = tuProps(tuReq(tuUsuario(true)));
+
+    expect($props['usoDaIa'])->toBeInstanceOf(DeferProp::class)
+        ->and(($props['usoDaIa'])()['respostas'])->toBe(2)
+        // Pedir a 99 com a sessão na 98 também não vaza: o escopo da empresa da Mensagem segura.
+        ->and(TelaUnicaController::usoDaIaNoMes(99)['respostas'])->toBe(0)
+        // Os trabalhos longos vêm do contrato do motor, perguntados pela empresa da sessão, desde o dia 1º.
+        ->and(($props['usoDaIa'])()['trabalhosLongos'])->toBe(7)
+        ->and($longos->perguntas[0])->toBe([98, now()->startOfMonth()->toDateTimeString()]);
+});
+
+it('UC-JUNICA-49 · a franquia do Pro vem do servidor, não da tela', function () {
+    tuMotor(true);
+    tuTrabalhosLongos(0);
+    config(['copiloto.pro_franquia' => ['respostas' => 1000, 'trabalhos_longos' => 100]]);
+    expect(TelaUnicaController::usoDaIaNoMes(98)['franquia'])->toBe(['respostas' => 1000, 'trabalhosLongos' => 100]);
+
+    config(['copiloto.pro_franquia' => ['respostas' => 2000, 'trabalhos_longos' => 150]]);
+    expect(TelaUnicaController::usoDaIaNoMes(98)['franquia'])->toBe(['respostas' => 2000, 'trabalhosLongos' => 150]);
 });
 
 /** AlertaService de mentira: a conta tem teste próprio (AlertasContratoTest); aqui só o que a tela pega. */
