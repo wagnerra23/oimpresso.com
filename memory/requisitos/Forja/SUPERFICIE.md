@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 618 arquivos em 16 papéis.
+**Total mapeado:** 620 arquivos em 16 papéis.
 
 ## Controllers — 28
 
@@ -73,7 +73,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 185
+## Services — 186
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -219,6 +219,7 @@ module: Forja
 - [TrabalhadorLongo.php](../../../Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/TrabalhadorLongo.php)
 - [TrabalhoLongoReceita.php](../../../Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/TrabalhoLongoReceita.php)
 - [TrabalhosLongos.php](../../../Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/TrabalhosLongos.php)
+- [TrabalhosLongosDoMesDoMotor.php](../../../Modules/Forja/Services/Motor/Gerente/TrabalhoLongo/TrabalhosLongosDoMesDoMotor.php)
 - [TrabalhosDoGerente.php](../../../Modules/Forja/Services/Motor/Gerente/TrabalhosDoGerente.php)
 - [Vigias.php](../../../Modules/Forja/Services/Motor/Gerente/Vigias.php)
 - [LeitorDeRespostas.php](../../../Modules/Forja/Services/Motor/LeitorDeRespostas.php)
@@ -522,10 +523,10 @@ module: Forja
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Tasks/Index.casos.md)
 - [Index.casos.md](../../../Modules/Forja/Resources/js/Pages/team-mcp/Team/Index.casos.md)
 
-## Testes (Pest) — 125
+## Testes (Pest) — 126
 
 - 76 em [Modules/Forja/Tests/Feature/](../../../Modules/Forja/Tests/Feature)
-- 40 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
+- 41 em [Modules/Forja/Tests/Feature/Motor/](../../../Modules/Forja/Tests/Feature/Motor)
 - 5 em [Modules/Forja/Tests/Feature/Motor/Fontes/](../../../Modules/Forja/Tests/Feature/Motor/Fontes)
 - 2 em [Modules/Forja/Tests/Feature/Roadmap/](../../../Modules/Forja/Tests/Feature/Roadmap)
 - 2 em [Modules/Forja/Tests/Support/](../../../Modules/Forja/Tests/Support)
