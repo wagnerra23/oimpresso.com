@@ -66,6 +66,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Quando a resposta da Jana fala de um registro (OS, orçamento, cliente, título), a conversa oferece abri-lo ao lado. Os registros vêm do resultado das ferramentas do turno, nunca do texto da IA, e só aparecem os que a pessoa pode abrir. Atrás da chave `useJanaTelasAoLadoNaConversa`.
 - O orçamento da gráfica abre ao lado com cliente, itens, m², valor, data, validade e situação.
 - Até três registros abertos ao lado, em abas na linha do título: abrir de novo leva à aba que existe, a quarta fecha a mais antiga, o X fecha a aba à vista e mostra a vizinha. A barra só aparece com duas ou mais.
+- Trocar de conversa ou fechar a aba com rascunho da Jana sem salvar num registro aberto ao lado pergunta antes; o rascunho fica guardado (UC-JUNICA-34).
 - Enquanto a IA não responde, uma faixa logo abaixo da barra diz que a Jana não consegue responder e desde quando.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 

@@ -171,6 +171,24 @@ class TelaUnicaController extends ChatController
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * Dos registros abertos ao lado, os que têm rascunho da Jana sem salvar (UC-JUNICA-34): trocar de conversa ou
+     * fechar a aba pergunta antes. Só os rascunhos da própria pessoa, na própria empresa.
+     */
+    public function rascunhosAbertos(Request $request, RascunhosAoLado $rascunhos): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(RegistrosCitados::ligada($businessId), 404);
+        $dados = $request->validate([
+            'registros' => ['present', 'array', 'max:10'],
+            'registros.*.tipo' => ['required', 'string', 'max:40'],
+            'registros.*.id' => ['required', 'integer', 'min:1'],
+        ]);
+        $registros = array_map(fn (array $r) => ['tipo' => (string) $r['tipo'], 'id' => (int) $r['id']], $dados['registros']);
+
+        return response()->json(['abertos' => $rascunhos->abertosEntre($businessId, (int) auth()->id(), $registros)]);
+    }
+
     /** "Procurar conversas": título e mensagens, só da própria pessoa na própria empresa. */
     public function buscarConversas(Request $request, BuscaNasConversas $busca): JsonResponse
     {
