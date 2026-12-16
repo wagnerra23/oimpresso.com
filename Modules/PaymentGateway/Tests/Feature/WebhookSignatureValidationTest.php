@@ -21,7 +21,7 @@ uses(Tests\TestCase::class, Illuminate\Foundation\Testing\DatabaseTransactions::
  * Strategy pattern por gateway_key em WebhookProcessor::validateSignature():
  *   - asaas:   header `asaas-access-token` ≡ config.webhook_token (hash_equals)
  *   - inter:   HMAC-SHA256 raw body via header `x-inter-signature`
- *   - c6:      HMAC-SHA256 GitHub-style `X-Hub-Signature-256: sha256=<hex>`
+ *   - c6:      aviso sem assinatura (doc oficial C6): client_id do aviso + `?token=` da URL
  *   - bcb_pix: mTLS cert fingerprint (SHA-256) via `SSL_CLIENT_CERT` server var
  *
  * Fail-secure: sem secret/token/fingerprint em config_json → 401.
@@ -228,7 +228,7 @@ beforeEach(function () {
         ],
     ]);
 
-    // C6: HMAC-SHA256 GitHub-style
+    // C6: aviso sem assinatura — client_id do aviso + token da URL cadastrada
     $this->credC6 = PaymentGatewayCredential::query()->create([
         'business_id'  => 1,
         'gateway_key'  => 'c6',
@@ -236,7 +236,8 @@ beforeEach(function () {
         'ativo'        => true,
         'nome_display' => 'C6 SEC test',
         'config_json'  => [
-            'webhook_secret' => 'c6-hmac-secret-qwe',
+            'client_id'     => 'c6-client-qwe',
+            'webhook_token' => 'c6-token-qwe',
         ],
     ]);
 
@@ -319,20 +320,18 @@ it('inter legacy: signature válida (HMAC-SHA256 x-inter-signature) → 200 + si
     expect($event->signature_valid)->toBeTrue();
 });
 
-it('c6: signature válida (HMAC GitHub-style sha256=<hex>) → 200 + signature_valid=true', function () {
-    $payload = ['eventType' => 'PAYMENT_OK', 'transactionId' => 'c6-tx-good'];
+it('c6: client_id e token da URL conferem → 200 + signature_valid=true', function () {
+    $payload = ['external_id' => 'c6-tx-good', 'status' => 'PAID', 'client_id' => 'c6-client-qwe', 'service' => 'BANK_SLIP_PIX'];
     $raw = json_encode($payload);
-    $sig = 'sha256=' . hash_hmac('sha256', $raw, 'c6-hmac-secret-qwe');
 
     $response = $this->call(
         method: 'POST',
-        uri: '/paymentgateway/webhooks/c6/1',
+        uri: '/paymentgateway/webhooks/c6/1?token=c6-token-qwe',
         parameters: [],
         cookies: [],
         files: [],
         server: [
-            'CONTENT_TYPE'             => 'application/json',
-            'HTTP_X_HUB_SIGNATURE_256' => $sig,
+            'CONTENT_TYPE' => 'application/json',
         ],
         content: $raw,
     );
@@ -414,8 +413,8 @@ it('inter legacy: HMAC inválido → 401 + NÃO grava evento (anti-spoofing)', f
     expect(GatewayWebhookEvent::withoutGlobalScopes()->count())->toBe(0);
 });
 
-it('c6: header X-Hub-Signature-256 ausente → 401 + NÃO grava evento', function () {
-    $payload = ['eventType' => 'PAYMENT_OK', 'transactionId' => 'fake-c6'];
+it('c6: token da URL ausente → 401 + NÃO grava evento', function () {
+    $payload = ['external_id' => 'fake-c6', 'status' => 'PAID', 'client_id' => 'c6-client-qwe'];
 
     $response = $this->call(
         method: 'POST',
@@ -425,7 +424,7 @@ it('c6: header X-Hub-Signature-256 ausente → 401 + NÃO grava evento', functio
         files: [],
         server: [
             'CONTENT_TYPE' => 'application/json',
-            // sem HTTP_X_HUB_SIGNATURE_256
+            // sem ?token= na URL
         ],
         content: json_encode($payload),
     );
