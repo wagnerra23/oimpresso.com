@@ -108,6 +108,26 @@ function Trabalho({ t }: { t: TrabalhoDoGerente }) {
   );
 }
 
+/** "Você deixou para depois" (UC-JUNICA-43): um toque e a decisão volta para "Com você". */
+function Adiada({ c }: { c: Cartao }) {
+  const [enviando, setEnviando] = useState(false);
+  const trazer = () => {
+    setEnviando(true);
+    router.post(`/forja/motor/${c.id}/trazer`, {}, { preserveScroll: true, onFinish: () => setEnviando(false) });
+  };
+  return (
+    <li className="py-1">
+      <button type="button" disabled={enviando} onClick={trazer} className="min-h-11 w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted disabled:opacity-60">
+        <Inline justify="between" align="start" gap={2}>
+          <span className="min-w-0 font-medium">{c.titulo}</span>
+          {c.rs_em_jogo > 0 && <span className="shrink-0 tabular-nums">{brl(c.rs_em_jogo)}</span>}
+        </Inline>
+        <span className="text-xs text-muted-foreground">{enviando ? 'Trazendo…' : 'Deixada para depois · toque para trazer agora'}</span>
+      </button>
+    </li>
+  );
+}
+
 /** "Peça uma tarefa" (UC-JUNICA-44): o texto vai para a conversa, que é por onde tarefa nasce. */
 function PedirTarefa({ onPedir }: { onPedir: (texto: string) => void }) {
   const [texto, setTexto] = useState('');
@@ -160,7 +180,8 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
   const suas = trabalhos.filter((t) => t.estado === 'precisa_de_voce' && !esperaCartao(t));
   const dela = trabalhos.filter((t) => t.estado !== 'feito' && !suas.includes(t));
   const prontas = trabalhos.filter((t) => t.estado === 'feito');
-  const decididas = dono.decididas.filter((c) => !cobram.includes(c));
+  const adiadas = dono.decididas.filter((c) => c.status === 'parqueada' && !cobram.includes(c));
+  const decididas = dono.decididas.filter((c) => !cobram.includes(c) && !adiadas.includes(c));
   const rotinas = dono.rotinas ?? [];
   const agenda = dono.agenda?.compromissos ?? null;
   const valores = dono.valoresParaConfirmar ?? [];
@@ -244,6 +265,15 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir }: { dono: P
                 <Linha key={t.id} titulo={t.titulo} detalhe={t.resultado ?? t.trabalho_longo?.relatorio?.frase ?? 'Terminada'}>
                   <Trabalho t={t} />
                 </Linha>
+              ))}
+            </ul>
+          </Recolhido>
+        )}
+        {adiadas.length > 0 && (
+          <Recolhido titulo={`Você deixou para depois (${adiadas.length})`}>
+            <ul className="divide-y divide-border" aria-label="Você deixou para depois">
+              {adiadas.map((c) => (
+                <Adiada key={c.id} c={c} />
               ))}
             </ul>
           </Recolhido>

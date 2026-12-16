@@ -14,6 +14,7 @@ import { Carregando, MolduraDoLado } from './MolduraDoLado';
 import type { RegistroAberto } from './abas';
 import { enderecoDoLado } from './telaDoLado';
 import { ehAvisoDaTela } from '@/Lib/tela-ao-lado';
+import type { OfertaDeDesfazer } from './DesfazerNaConversa';
 
 type Ficha = {
   caminho: string;
@@ -59,6 +60,8 @@ export default function FichaAoLado({
   focoVez,
   comTela = false,
   conversaId,
+  onDesfazivel,
+  releitura = 0,
 }: {
   /** Com `naTela`, abre direto na tela (o registro que a pessoa pediu); sem, no resumo. */
   registro: RegistroAberto;
@@ -75,6 +78,10 @@ export default function FichaAoLado({
   comTela?: boolean;
   /** Conversa que recebe a linha do que mudou quando a pessoa salva na tela (UC-JUNICA-33). */
   conversaId?: number;
+  /** O Salvar da tela tem volta (UC-JUNICA-38): a conversa mostra o "Desfazer". `null` quando não tem. */
+  onDesfazivel?: (oferta: OfertaDeDesfazer | null) => void;
+  /** Muda quando a conversa desfez: relê o registro e recarrega a tela do quadro. */
+  releitura?: number;
 }) {
   const [leitura, setLeitura] = useState<Leitura>({ estado: 'lendo' });
   const [vista, setVista] = useState<Vista>('resumo');
@@ -99,7 +106,7 @@ export default function FichaAoLado({
         if (!parar.signal.aborted) setLeitura(nova);
       });
     return () => parar.abort();
-  }, [tipo, id, vez, pedidaNaTela]);
+  }, [tipo, id, vez, pedidaNaTela, releitura]);
 
   const ficha = leitura.estado === 'ok' ? leitura.ficha : null;
   const tela = comTela && ficha ? enderecoDoLado(ficha.href) : null;
@@ -109,6 +116,8 @@ export default function FichaAoLado({
   // que este painel mostrava e guarda na conversa a linha do que mudou. O resumo passa a ser o de agora.
   const fichaAgora = useRef<Ficha | null>(null);
   fichaAgora.current = ficha;
+  const desfazivel = useRef(onDesfazivel);
+  desfazivel.current = onDesfazivel;
   useEffect(() => {
     setAviso(null);
   }, [tipo, id]);
@@ -127,9 +136,14 @@ export default function FichaAoLado({
       })
         .then(async (r) => {
           if (!r.ok) return;
-          const corpo = (await r.json()) as { linha: string | null; ficha: Ficha };
+          const corpo = (await r.json()) as {
+            linha: string | null;
+            ficha: Ficha;
+            desfazer?: { rascunho: number; ate: string; rotulo: string } | null;
+          };
           setLeitura({ estado: 'ok', ficha: corpo.ficha });
           if (corpo.linha) setAviso(corpo.linha);
+          desfazivel.current?.(corpo.desfazer ? { ...corpo.desfazer, tipo, registro: id, titulo: corpo.ficha.titulo } : null);
         })
         .catch(() => undefined)
         .finally(() => {
@@ -166,7 +180,7 @@ export default function FichaAoLado({
         {naTela && ficha && (
           <iframe
             ref={quadro}
-            key={tela}
+            key={`${tela}#${releitura}`}
             src={tela}
             title={`Tela de ${ficha.titulo}`}
             className="h-[70vh] min-h-96 w-full rounded-lg border border-border bg-background"

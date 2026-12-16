@@ -469,6 +469,26 @@ describe('tela única da Jana', () => {
       expect(router.post).toHaveBeenCalledWith('/forja/motor/gerente/trabalhos/2/parar', {}, expect.anything());
     });
 
+    it('UC-JUNICA-43: o que a pessoa deixou para depois fica à parte, e um toque traz de volta', () => {
+      const decidida = (id: number, status: string) => ({
+        id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5, rs_em_jogo: 100,
+        chance: 0.5, aviso: 'imediato', status, conta: null, estado: { chave: status, rotulo: status, detalhe: null, proximo: null, precisa_de_voce: false },
+        codigo: null, tela: null, mensagem: null,
+      });
+      montar({ ...dono, decididas: [decidida(1, 'parqueada'), decidida(2, 'aprovada')] });
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      const depois = screen.getByText('Você deixou para depois (1)').closest('details')!;
+      expect(depois.open).toBe(false);
+      expect(depois.textContent).toContain('Cobrar cliente 1');
+      expect(depois.textContent).not.toContain('Cobrar cliente 2');
+      // A adiada não aparece também em "Você já decidiu".
+      const ja = screen.getByText('Você já decidiu (1)').closest('details')!;
+      expect(ja.textContent).toContain('Cobrar cliente 2');
+      expect(ja.textContent).not.toContain('Cobrar cliente 1');
+      fireEvent.click(screen.getByRole('button', { name: /Cobrar cliente 1.*toque para trazer agora/ }));
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/1/trazer', {}, expect.anything());
+    });
+
     it('UC-JUNICA-44: "Peça uma tarefa" em Tarefas entrega o texto à conversa; com a IA fora, o campo some', () => {
       montar(dono);
       fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
