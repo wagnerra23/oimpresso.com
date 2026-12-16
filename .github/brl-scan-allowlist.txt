@@ -405,3 +405,7 @@ nos 3 primeiros meses · depois 2,99%
 por título registrado (teto declarado ao Banco Central
 teto do Banco Sicoob no Banco Central
 teto do Banco Sicredi no Banco Central
+# ── Venda · quantidade preenchida pela Jana (2026-12-16) ──────────────────────
+# Venda FICTÍCIA montada no próprio teste (empresa 98): 1 linha 2 × 50, com e sem desconto de 10.
+'Total da venda: R$ 100,00 → R$ 150,00'
+'Total da venda: R$ 90,00 → R$ 140,00'
