@@ -12,6 +12,7 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
+use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
 use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
@@ -21,6 +22,7 @@ use Modules\Jana\Ai\Tools\Motor\MotorPerguntarChatTool;
 use Modules\Jana\Ai\Tools\Orcamento\OrcamentoPelaConversaTool;
 use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Support\ContextoNegocio;
 use Stringable;
 
@@ -115,6 +117,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $partes[] = trim($this->memoriaContexto);
         }
 
+        // UC-JUNICA-33 — o que a pessoa salvou na tela ao lado desde a última resposta.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $partes[] = $salvo;
+        }
+
         return implode("\n\n", $partes);
     }
 
@@ -186,6 +193,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $rascunho;
         }
 
+        $abrir = $this->toolDeAbrir($businessId);
+        if ($abrir !== null) {
+            $tools[] = $abrir;
+        }
+
         return $tools;
     }
 
@@ -226,6 +238,25 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
         try {
             return PreencherAoLadoTool::ligada($businessId) ? new PreencherAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-31 — a pessoa pede um registro e a tela dele abre ao lado. Só com as telas ao lado
+     * ligadas na empresa e usuário na conversa; quem acha e confere a permissão é o módulo dono.
+     */
+    protected function toolDeAbrir(int $businessId): ?AbrirAoLadoTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return AbrirAoLadoTool::disponivel($businessId) ? new AbrirAoLadoTool($businessId, $userId) : null;
         } catch (\Throwable $e) {
             report($e);
 
@@ -301,6 +332,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temConsulta = false;
         $temOrcamento = false;
         $temRascunho = false;
+        $temAbrir = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -308,6 +340,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temOrcamento = true;
             } elseif ($tool instanceof PreencherAoLadoTool) {
                 $temRascunho = true;
+            } elseif ($tool instanceof AbrirAoLadoTool) {
+                $temAbrir = true;
             } else {
                 $temConsulta = true;
             }
@@ -356,6 +390,17 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ferramenta de preencher com as palavras dela. Ela abre a tela do registro ao lado, com o antes e
             o depois marcados. NUNCA diga que mudou ou salvou: diga o que preencheu e que ela confere e toca
             em Salvar. Se a ferramenta devolver erro, repasse com as palavras dela.
+            PROMPT;
+        }
+
+        // UC-JUNICA-31 — só quando a tool de abrir foi de fato declarada (telas ao lado + usuário).
+        if ($temAbrir) {
+            $partes[] = <<<PROMPT
+            ABRIR UM REGISTRO AO LADO (só mostra, não muda nada):
+            Quando a pessoa pedir para ver, abrir ou mostrar um registro (ex.: "mostra a OS 123", "abre a venda 45", "abre o cliente João"), use a
+            ferramenta de abrir com as palavras dela. Se vier um só, a tela já abriu ao lado: diga isso em uma
+            frase. Se vierem vários, pergunte qual, com a lista; nunca escolha por ela. Se não encontrar,
+            diga só que não encontrou, sem supor o motivo.
             PROMPT;
         }
 
@@ -555,6 +600,32 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $lastIdx = count($blocks) - 1;
         $blocks[$lastIdx]['cache_control'] = PromptCacheConfig::cacheControlMarker();
 
+        // UC-JUNICA-33 — muda a cada salvar: vai DEPOIS do marcador, fora do prefixo cacheado.
+        if (($salvo = $this->salvoAoLado()) !== '') {
+            $blocks[] = ['type' => 'text', 'text' => $salvo];
+        }
+
         return $blocks;
+    }
+
+    /**
+     * O que a pessoa salvou na tela ao lado depois da última resposta (UC-JUNICA-33), para a Jana usar o dado
+     * novo e não o de antes. Vazio quando não houve nada.
+     */
+    protected function salvoAoLado(): string
+    {
+        try {
+            $notas = MudouAoLado::desdeAUltimaResposta($this->conversa);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '';
+        }
+        if ($notas === []) {
+            return '';
+        }
+
+        return "SALVO PELA PESSOA NA TELA AO LADO DEPOIS DA SUA ÚLTIMA RESPOSTA (já gravado pelo módulo; use estes valores, não os de antes):\n- "
+            .implode("\n- ", $notas);
     }
 }

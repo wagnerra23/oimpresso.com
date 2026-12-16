@@ -281,6 +281,12 @@ possível: a Jana pergunta qual, com a lista curta. Registro que a pessoa não p
 
 **Regressão que defende:** abrir registro de outra empresa, ou a Jana "adivinhar" um registro quando havia dúvida.
 
+> 2026-12-15: entregue para a OS da gráfica (contrato em `TelaUnica.casos.md`). Cada módulo diz como achar o tipo
+> dele pela tag `jana.encontra-ao-lado`; os outros tipos entram um por PR.
+> 2026-12-15: o registro pedido abre direto em "Tela"; o aberto por botão segue no "Resumo".
+> 2026-12-15: a venda também (pelo número ou pelo cliente, com a regra da lista de Pedidos).
+> 2026-12-15: o cliente também (pelo nome, com "só os próprios").
+
 #### UC-JUNICA-32 — A tela ao lado é a mesma tela do sistema
 Construído: "Resumo | Tela" no registro ao lado (contrato em `TelaUnica.casos.md`). Falta por tela, na etapa 3:
 caber em cerca de 45% de uma tela de 1280px e o teste que a tela já tem rodar também no modo lateral.
@@ -340,3 +346,5 @@ o que mudou e pede para refazer o rascunho sobre o registro novo.
 perde o rascunho.
 
 **Regressão que defende:** a tela espremida ao lado da conversa num celular.
+
+> **2026-12-15:** entregue. O caso vivo, com o botão "Tela" que volta à tela escondida, está em `resources/js/Pages/Jana/TelaUnica.casos.md` (UC-JUNICA-40).

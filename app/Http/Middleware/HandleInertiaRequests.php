@@ -184,8 +184,13 @@ class HandleInertiaRequests extends Middleware
 
                 // Moldura da tela: `lado` = a mesma tela sem o menu, para o painel ao lado da conversa
                 // da Jana (`?lado=1`, atrás de chave, RUNBOOK-tela-unica §8 etapa 1). Barato: lê o
-                // pedido e a chave, sem consulta ao banco.
-                'moldura' => \App\Support\Shell\MolduraAoLado::ligada($request, $businessId ? (int) $businessId : null) ? 'lado' : 'inteira',
+                // pedido e a chave, sem consulta ao banco. Preguiçosa e lendo a empresa da sessão na
+                // hora de desenhar: este middleware roda antes do SetSessionData, e na 1ª tela depois
+                // do login a empresa ainda não estava na sessão; a moldura saía sempre `inteira`.
+                'moldura' => fn () => \App\Support\Shell\MolduraAoLado::ligada(
+                    $request,
+                    ($id = (int) $request->session()->get('user.business_id')) > 0 ? $id : null,
+                ) ? 'lado' : 'inteira',
             ],
             // Tier da Jana (`jana.pro`) — lazy, só computa quando a Page pede.
             //

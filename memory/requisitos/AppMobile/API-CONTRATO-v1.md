@@ -168,6 +168,20 @@ checklist:[{texto, feito}], comentarios:[{quando, autor, texto, detalhe}], concl
 - O ToDo do Essentials não tem checklist, cliente nem origem: `checklist: []`, `cliente`/`origem`
   `null`. Comentários do mais antigo para o mais novo; `detalhe` sai `null`.
 
+### 3.2 Tarefa nova pela conversa da Jana
+
+Pedido [W] 2026-12-15 ("Tarefas na conversa"). O usuário confere e confirma num cartão da conversa;
+só então o app grava (ADR 0440). A gravação é a da tela web (`TodoService::criar`): número, atribuído,
+activity log e aviso ao atribuído.
+
+- `GET /api/app/tarefas/responsaveis` → `{ responsaveis:[{id, nome}], eu }`. Com `essentials.assign_todos`,
+  as pessoas ativas da empresa; sem, só o próprio usuário.
+- `POST /api/app/tarefas` `{ titulo (3–255), responsavel_id?, prazo? (AAAA-MM-DD) }` →
+  `201 { id: "todo:N", titulo, responsavel, prazo, mensagem }`. Sem permissão de atribuir, a tarefa fica
+  com quem criou (a regra da tela).
+- Responsável de outra empresa → `422 { erro: "responsavel" }` e nada é gravado. Sem o Essentials → 403.
+  Throttle 30/min.
+
 ## 4. Pessoas ⬜
 
 `GET /api/app/pessoas?papel=todos|clientes|fornecedores|funcionarios|em_debito&q=&pagina=`

@@ -71,7 +71,7 @@ it('UC-SHELL-09 · tela pedida para emoldurar só pode ser emoldurada pelo próp
 it('UC-SHELL-09 · pelo middleware: mesma rota, mesmo status; ao lado vem a moldura e o cabeçalho, só com a chave', function () {
     // Rota de teste com o mesmo middleware das telas: devolve a moldura que ele compartilhou.
     Route::middleware([StartSession::class, HandleInertiaRequests::class])
-        ->get('/_teste/moldura-ao-lado', fn () => response((string) (Inertia::getShared('shell')['moldura'] ?? 'sem')));
+        ->get('/_teste/moldura-ao-lado', fn () => response((string) (value(Inertia::getShared('shell')['moldura'] ?? 'sem'))));
 
     $inteira = $this->withSession(['user.business_id' => 98])->get('/_teste/moldura-ao-lado');
     $inteira->assertOk();
@@ -93,6 +93,27 @@ it('UC-SHELL-09 · pelo middleware: mesma rota, mesmo status; ao lado vem a mold
     expect($semChave->getContent())->toBe('inteira')
         ->and($semChave->headers->get('Content-Security-Policy'))->toBe("frame-ancestors 'self'");
 });
+
+it('UC-SHELL-09 · a empresa gravada na sessão depois deste middleware (1ª tela após o login) ainda abre ao lado', function () {
+    // Na pilha real o HandleInertiaRequests (grupo web) roda antes do SetSessionData, que só
+    // então grava `user.business_id`. A moldura tem de ler a empresa na hora de desenhar.
+    Route::middleware([StartSession::class, HandleInertiaRequests::class, MolduraGravaEmpresaDepois::class])
+        ->get('/_teste/moldura-pos-login', fn () => response((string) value(Inertia::getShared('shell')['moldura'] ?? 'sem')));
+
+    expect($this->get('/_teste/moldura-pos-login?lado=1')->getContent())->toBe('lado')
+        ->and($this->get('/_teste/moldura-pos-login')->getContent())->toBe('inteira');
+});
+
+/** Faz o papel do SetSessionData: grava a empresa na sessão DEPOIS do HandleInertiaRequests. */
+final class MolduraGravaEmpresaDepois
+{
+    public function handle($request, \Closure $next)
+    {
+        $request->session()->put('user.business_id', 98);
+
+        return $next($request);
+    }
+}
 
 it('UC-SHELL-09 · redirecionamento dentro do sistema segue no quadro; para fora fica como está', function () {
     $seguir = fn (string $alvo, string $pedido = '/cliente/5?lado=1') => MolduraAoLado::cabecalhos(

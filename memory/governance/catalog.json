@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 52,
-    "nodes": 1411,
-    "edges": 1912,
+    "nodes": 1416,
+    "edges": 1917,
     "by_node_type": {
       "module": 63,
       "table": 179,
       "adr": 181,
-      "component": 862,
+      "component": 867,
       "api": 126
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 130,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 871,
+      "hasComponent": 876,
       "dependsOn": 240,
       "delegatesTo": 192,
       "migratesTo": 1,
@@ -5190,6 +5190,13 @@
       "desc": "registry de tools MCP; URL /ads/admin/tools mantida"
     },
     {
+      "id": "component:Forja/AppMotorController",
+      "type": "component",
+      "module": "Forja",
+      "name": "AppMotorController",
+      "desc": "decisões da Jana no app do celular (/api/app/motor, auth:api, tela-25): lista os cartões do dono, aprova/parqueia/recusa pelo mesmo DecisaoDoDono com origem celular e o hash do texto visto, desfaz dentro da janela e mostra o histórico; só o dono da empresa do token"
+    },
+    {
       "id": "component:Forja/AprovacoesController + ForjaAprovacoesService",
       "type": "component",
       "module": "Forja",
@@ -6989,6 +6996,13 @@
       "desc": "C6 Open Banking PJ OAuth2 (boleto + pix_cob + cancelar + consultar + healthCheck + processWebhook); Onda 4b. CNAB legacy fallback fica em RB"
     },
     {
+      "id": "component:PaymentGateway/Services/Drivers/CoraDriver",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Drivers/CoraDriver",
+      "desc": "Cora Integração Direta mTLS + client_credentials (boleto registrado v2 com Pix + cancelar + consultar + healthCheck + processWebhook + registerWebhook); valores em centavos"
+    },
+    {
       "id": "component:PaymentGateway/Services/Drivers/InterDriver",
       "type": "component",
       "module": "PaymentGateway",
@@ -7008,6 +7022,13 @@
       "module": "PaymentGateway",
       "name": "Services/Drivers/SicoobApiDriver",
       "desc": "Sicoob API Cobrança Bancária v3 REST OAuth2+mTLS (boleto + cancelar + consultar + healthCheck + processWebhook); Onda 4f.sicoob_api · US-FIN-044 + US-FIN-046. Convênio + carteira (1 Simples / 3 Caucionada) + modalidade. Cache token Redis-safe por business_id. mTLS REUSA NfeCertificado canon via CertificadoService::carregarParaSefaz (single source of truth — mesmo cert A1 usado pra NFe SEFAZ)"
+    },
+    {
+      "id": "component:PaymentGateway/Services/Drivers/SicrediApiDriver",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Services/Drivers/SicrediApiDriver",
+      "desc": "Sicredi API de Cobrança v4.0 (x-api-key + token password; boleto híbrido/normal + baixa + consultar + healthCheck + processWebhook + contrato de webhook); valores em reais 14,2; homologação pelo prefixo /sb"
     },
     {
       "id": "component:PaymentGateway/Services/PaymentGatewayService",
@@ -7059,6 +7080,13 @@
       "desc": "POST /paymentgateway/webhooks/c6/{businessId} (Onda 3 sem cutover)"
     },
     {
+      "id": "component:PaymentGateway/Webhooks/CoraWebhookController",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Webhooks/CoraWebhookController",
+      "desc": "POST /paymentgateway/webhooks/cora/{businessId}?token= — aviso da Cora sem corpo e sem assinatura: headers viram o payload, token aleatório na URL, valor conferido na consulta ao banco"
+    },
+    {
       "id": "component:PaymentGateway/Webhooks/InterPixWebhookController",
       "type": "component",
       "module": "PaymentGateway",
@@ -7085,6 +7113,13 @@
       "module": "PaymentGateway",
       "name": "Webhooks/SicoobApiWebhookController",
       "desc": "POST /paymentgateway/webhooks/sicoob-api/{businessId} (Onda 4f.sicoob_api · US-FIN-044) — HMAC-SHA256 via header x-sicoob-signature"
+    },
+    {
+      "id": "component:PaymentGateway/Webhooks/SicrediApiWebhookController",
+      "type": "component",
+      "module": "PaymentGateway",
+      "name": "Webhooks/SicrediApiWebhookController",
+      "desc": "POST /paymentgateway/webhooks/sicredi-api/{businessId}?token= — aviso de liquidação do Sicredi sem assinatura: token aleatório na URL, valor conferido na consulta ao banco"
     },
     {
       "id": "component:PaymentGateway/Webhooks/WebhookProcessor + Services/Webhook/CobrancaWebhookResolver",
@@ -16549,6 +16584,12 @@
     },
     {
       "from": "module:Forja",
+      "to": "component:Forja/AppMotorController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Forja",
       "to": "component:Forja/AprovacoesController + ForjaAprovacoesService",
       "type": "hasComponent",
       "source": "contains"
@@ -20743,6 +20784,12 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Drivers/CoraDriver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Drivers/InterDriver",
       "type": "hasComponent",
       "source": "contains"
@@ -20756,6 +20803,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Services/Drivers/SicoobApiDriver",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Services/Drivers/SicrediApiDriver",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20803,6 +20856,12 @@
     },
     {
       "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Webhooks/CoraWebhookController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Webhooks/InterPixWebhookController",
       "type": "hasComponent",
       "source": "contains"
@@ -20822,6 +20881,12 @@
     {
       "from": "module:PaymentGateway",
       "to": "component:PaymentGateway/Webhooks/SicoobApiWebhookController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:PaymentGateway",
+      "to": "component:PaymentGateway/Webhooks/SicrediApiWebhookController",
       "type": "hasComponent",
       "source": "contains"
     },

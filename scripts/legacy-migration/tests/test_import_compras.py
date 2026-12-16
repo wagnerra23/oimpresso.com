@@ -27,6 +27,8 @@ class ImportCompras(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.delphi = Banco(mysql=False)
         self.delphi.tabela("NOTA_FISCAL_ENTRADA", ["CODIGO", "ATIVO", "CODNF_ENTRADA"], [(7, "S", None)])
+        # PS2 existe no Delphi; o que falta no oimpresso é outra coisa (ver o teste do histórico).
+        self.delphi.tabela("PRODUTO", ["CODIGO"], [("LONA",), ("PS2",)])
         self.delphi.tabela("PESSOAS", ["CODIGO", "CNPJCPF", "RAZAOSOCIAL"], [(21, None, "Fornecedor Fictício")])
         self.oi = Banco(mysql=True)
         self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "cpf_cnpj", "name", "officeimpresso_codigo"],
@@ -102,6 +104,37 @@ class ImportCompras(unittest.TestCase):
         self.assertIn("Fonte                   : NOTA_FISCAL_ENTRADA", saida)
         self.assertEqual(self.oi.ver("SELECT ref_no FROM transactions"), [])  # sem fornecedor: pulada, como antes
 
+
+    def test_nota_aberta_com_item_sem_produto_bloqueia_e_nao_grava_nada(self):
+        # 2-1 aberta: um item sem código e um com código que não existe na PRODUTO.
+        # 3-1 aberta mas inativa e 1-1 finalizada não entram na trava.
+        self.banco([nota("1-1"), nota("2-1", finalizada=False), nota("3-1", ativo="N", finalizada=False)],
+                   [(1, "1-1", "SUMIU", 1, 5, 5, "Item antigo", "UN"),
+                    (2, "2-1", "LONA", 2, 10, 20, "Lona 440g", "M2"),
+                    (3, "2-1", None, 1, 7, 7, "Parafuso novo", "UN"),
+                    (4, "2-1", "XPTO", 1, 7, 7, "Tinta nova", "UN"),
+                    (5, "3-1", None, 1, 7, 7, "Descartada", "UN")])
+        codigo, saida = rodar("import-compras.py", self.delphi, self.oi, "--alias", "x", "--target-business",
+                              str(BIZ), "--target", "local", "--output-dir", self.dir.name)
+        self.assertEqual(codigo, 6, saida)
+        self.assertIn("[BLOQUEADO] 2 item(ns) sem produto em 1 nota(s) ABERTA(s)", saida)
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(0,)])
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM itens_historico_texto"), [(0,)])
+        csv = next(Path(self.dir.name).glob("pendencias-compras-abertas-biz98-*.csv")).read_text(encoding="utf-8")
+        self.assertEqual(csv.splitlines(), ["nota;item;codigo_produto;descricao;quantidade",
+                                            "2-1;3;;Parafuso novo;1", "2-1;4;XPTO;Tinta nova;1"])
+
+    def test_so_conferir_nao_grava_e_diz_ok_quando_nao_ha_pendencia(self):
+        self.banco([nota("2-1", finalizada=False)], [(1, "2-1", "LONA", 2, 10, 20, "Lona 440g", "M2")])
+        saida = self.rodar("--so-conferir")
+        self.assertIn("[OK] nenhuma nota aberta com item sem produto", saida)
+        self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM transactions"), [(0,)])
+
+    def test_nota_aberta_com_todos_os_produtos_migra_como_pendente(self):
+        self.banco([nota("2-1", finalizada=False)], [(1, "2-1", "LONA", 2, 10, 20, "Lona 440g", "M2")])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT ref_no, status FROM transactions"), [("2-1", "pending")])
+        self.assertEqual(self.oi.ver("SELECT product_id, quantity FROM purchase_lines"), [(10, 2.0)])
 
 if __name__ == "__main__":
     unittest.main()

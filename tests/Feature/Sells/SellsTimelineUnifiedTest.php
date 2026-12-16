@@ -266,10 +266,10 @@ it('Show.tsx listener pra eventos venda-invoiced/paid/emitted-{nfe,nfse}', funct
 
 // ─── Wire-up SaleSheet.tsx ─────────────────────────────────────────────
 
-it('SaleSheet.tsx atualiza SaleTimeline pra mode unified', function () {
+it('SaleSheet.tsx atualiza SaleTimeline pra mode unified (variante linha do protótipo, 2026-12-15)', function () {
     $source = p4Read(P4_SHEET_TSX_PATH);
     expect($source)
-        ->toContain('<SaleTimeline saleId={data.id} enabled={open} mode="unified" />');
+        ->toContain('<SaleTimeline saleId={data.id} enabled={open} mode="unified" variante="linha" />');
 });
 
 // ─── CSS tokens ────────────────────────────────────────────────────────
