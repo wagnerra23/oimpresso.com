@@ -1209,6 +1209,7 @@ jobs:
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoControllerTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoCustoMaquinaPrevistoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoCustoPrevistoTest.php \
+            Modules/ComunicacaoVisual/Tests/Feature/OrcamentoDescontoDaJanaTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoEmpresaContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoMargemContratoTest.php \
             Modules/ComunicacaoVisual/Tests/Feature/OrcamentoMinimoAcabamentoContratoTest.php \
