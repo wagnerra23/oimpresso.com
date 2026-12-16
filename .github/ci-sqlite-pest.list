@@ -184,6 +184,8 @@ Modules/Forja/Tests/Feature/Motor/Fontes/PrevisaoDeAtrasoTest.php
 Modules/Forja/Tests/Feature/Motor/Fontes/OndaDProducaoFiscalPontoFontesTest.php
 # Fase 4: tela do celular do dono (link assinado de 12 h, sem login) e aviso diário ao dono (só log).
 Modules/Forja/Tests/Feature/Motor/MotorCelularTest.php
+# A Jana fala primeiro: push no app do dono (D17) e a rota do aparelho do app.
+Modules/Forja/Tests/Feature/Motor/MotorAvisoAppTest.php
 # App das lojas: cartões do motor e decisão pela API do app (só o dono; mesma DecisaoDoDono).
 Modules/Forja/Tests/Feature/Motor/MotorAppApiTest.php
 # US-FORJA-014: avisos do motor no WhatsApp do dono (resumo, check-in, resposta)

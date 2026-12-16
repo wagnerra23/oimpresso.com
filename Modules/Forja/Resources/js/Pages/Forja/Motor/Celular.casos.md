@@ -91,3 +91,23 @@ Status: 🧪 (`MotorAppApiTest.php`)
 ## UC-MOTOR-461 · Desfazer pelo app nos primeiros minutos
 `POST /api/app/motor/{id}/desfazer` dentro da janela volta o cartão a proposta e nada sai; fora dela 422 `decisao`. Tarefa de outra empresa é 404 e quem não é dono recebe 403.
 Status: 🧪 (`MotorAppApiTest.php`)
+
+## UC-MOTOR-455 · A Jana deixa o resumo da manhã para o dono, sem Firebase
+Na hora do resumo, no fuso da empresa, uma vez por dia e só com decisão esperando, grava um aviso em `notifications` (sino da web e tela de notificações do app): "Bom dia! N coisas precisam de você hoje. Primeiro: …", sem valor em reais e com destino na conversa da Jana. Com o app fechado, quem toca o celular é a notificação local que o app agenda na mesma hora (ADR 0428).
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-456 · Decisão urgente nova vira aviso uma vez só
+Cartão urgente que ainda não virou aviso gera "Nova decisão: … Toque para ver.", dentro da faixa 09h–22h. O que já foi no resumo ou num aviso anterior não repete.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-457 · Motor desligado ou chave do sistema desligada, nada é gravado
+Motor desligado na empresa ou chave `aviso_dono_app` desligada não geram aviso nem linha de controle.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-458 · O aviso vai só ao dono da empresa do cartão
+Cartão da empresa 99 não gera aviso para o dono da 98; o comando do agendador roda o aviso mesmo com o WhatsApp desligado na empresa.
+Status: 🧪 (`MotorAvisoAppTest.php`)
+
+## UC-MOTOR-459 · O sino mostra o aviso da Jana
+A notificação vira "Jana: …" no sino da web, com link para a tela do motor; no app, chip IA e destino na conversa. Notificação de outro tipo não é traduzida pelo motor.
+Status: 🧪 (`MotorAvisoAppTest.php`)
