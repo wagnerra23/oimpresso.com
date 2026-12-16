@@ -206,7 +206,8 @@ it('UC-MOTOR-459 · o sino traduz o aviso da Jana e ignora notificação de outr
     avappTarefa(AVAPP_BIZ, 'Cobrar Ana Souza', ['aviso' => 'imediato']);
     avappNa(AVAPP_BIZ, fn () => avapp()->decisaoNova(AVAPP_BIZ, avappEm('2026-12-14 10:05')));
     $linha = new \Illuminate\Notifications\DatabaseNotification();
-    $linha->forceFill((array) DB::table('notifications')->first());
+    // Como vem do banco: forceFill passaria o JSON pelo cast de novo e o texto sumiria.
+    $linha->setRawAttributes((array) DB::table('notifications')->first());
 
     $sino = (new DataController())->parse_notification($linha);
     expect($sino['msg'])->toBe('Jana: Nova decisão: Cobrar Ana Souza. Toque para ver.')
