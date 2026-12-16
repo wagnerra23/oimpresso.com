@@ -2,7 +2,7 @@
 // A decisão é a mesma do motor (useDecisao): mesma rota, mesmo texto conferido pelo servidor. O que o
 // motor marcou só para a lista espera a pessoa tocar em "Ver agora".
 
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -241,6 +241,26 @@ function Decisao({
   );
 }
 
+/**
+ * A pausa dita na conversa (UC-JUNICA-53; protótipo jana-tela-unica.html, a linha `pausa` na thread): quem
+ * pausou vê ali mesmo que a Jana só responde, e volta com um toque. A pausa é a mesma do painel e do motor.
+ */
+function PausaNaConversa() {
+  const [salvando, setSalvando] = useState(false);
+  const voltar = () => {
+    setSalvando(true);
+    router.post('/forja/motor/pausa', { pausado: false }, { preserveScroll: true, onFinish: () => setSalvando(false) });
+  };
+  return (
+    <Inline wrap gap={2} role="status" data-contract="jana-pausa-na-conversa" className="py-2 pl-15 pr-4 text-sm">
+      <span className="text-muted-foreground">Estou em pausa: respondo, mas não faço nada sozinha.</span>
+      <button type="button" disabled={salvando} onClick={voltar} className="min-h-11 text-primary hover:underline disabled:opacity-60">
+        {salvando ? 'Voltando…' : 'Voltar a trabalhar'}
+      </button>
+    </Inline>
+  );
+}
+
 export default function DecisaoNaConversa({
   dono,
   enviadas,
@@ -287,6 +307,7 @@ export default function DecisaoNaConversa({
           </Inline>
         </Fala>
       )}
+      {dono.emPausa && <PausaNaConversa />}
       <Desfazer janelas={dono.desfazer ?? []} />
       {atual && !aberta ? (
         <Inline wrap gap={2} className="py-2 pl-15 pr-4 text-sm">
