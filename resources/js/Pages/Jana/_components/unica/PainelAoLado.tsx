@@ -1,4 +1,4 @@
-// O que abre ao lado da conversa: Tarefas, Metas e Ajustes. Nenhuma peça é nova: são as de
+// O que abre ao lado da conversa: Tarefas, Artefatos, Metas e Ajustes. Fora Artefatos (UC-JUNICA-54), nenhuma peça é nova: são as de
 // /forja/motor e do Painel da Jana, com as mesmas rotas; em Ajustes entram também os módulos conectados. Aprovar confere o texto que o dono viu.
 
 import { Link } from '@inertiajs/react';
@@ -13,16 +13,18 @@ import { MetaCard } from '../MetaCard';
 import JanaMetaDrawer from '../JanaMetaDrawer';
 import JanaMetaNovaDrawer from '../JanaMetaNovaDrawer';
 import type { Meta } from '../metaFormat';
+import ArtefatosDaJana from './ArtefatosDaJana';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
 import type { Lado } from './lado';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
+import PlanoDaJana, { type UsoDaIa } from './PlanoDaJana';
 import { chegou, type PartesDoDono } from './partesDoDono';
 import TarefasDaJana from './TarefasDaJana';
 
 /** `id` é quantos dias à frente (CaixaAoLado, no Financeiro). */
 const CAIXA_DA_SEMANA: RegistroLigado = { tipo: 'caixa', id: 7, rotulo: 'Caixa da semana', valor: null, destaque: null };
 
-const TITULO: Record<Lado, string> = { tarefas: 'Tarefas', metas: 'Metas', ajustes: 'Ajustes' };
+const TITULO: Record<Lado, string> = { tarefas: 'Tarefas', artefatos: 'Artefatos', metas: 'Metas', ajustes: 'Ajustes' };
 
 function Metas({ metas, podeGerenciar, onAbrirCaixa }: { metas?: Meta[]; podeGerenciar: boolean; onAbrirCaixa?: () => void }) {
   const [aberta, setAberta] = useState<{ meta: Meta; periodo: string | null } | null>(null);
@@ -98,6 +100,7 @@ export default function PainelAoLado({
   podeGerenciarMetas,
   podeVerCaixa,
   modulos,
+  usoDaIa,
   onAbrir,
   onAbrirFicha,
   onFechar,
@@ -113,6 +116,8 @@ export default function PainelAoLado({
   podeVerCaixa?: boolean;
   /** Módulos que esta pessoa pode configurar; `undefined` = ainda chegando. */
   modulos?: ModuloNaJana[];
+  /** Ajustes › Plano: uso do mês (UC-JUNICA-49); `undefined` = ainda chegando. */
+  usoDaIa?: UsoDaIa;
   onAbrir: (lado: Lado) => void;
   onAbrirFicha: (r: RegistroLigado) => void;
   onFechar: () => void;
@@ -132,6 +137,7 @@ export default function PainelAoLado({
       porCima={porCima}
     >
       {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} onPedir={onPedirTarefa} /> : <Carregando />)}
+      {lado === 'artefatos' && ehDono && (dono.artefatos ? <ArtefatosDaJana artefatos={dono.artefatos} /> : <Carregando />)}
       {lado === 'metas' && (
         <Metas
           metas={metas}
@@ -145,6 +151,7 @@ export default function PainelAoLado({
             <ChartLine className="h-4 w-4" aria-hidden /> Metas
           </Button>
           <AjustesDaJana ehDono={ehDono} dono={dono} />
+          <PlanoDaJana uso={usoDaIa} />
           {modulos ? <AjustesDosModulos modulos={modulos} /> : <Skeleton className="mt-8 h-24 w-full" />}
         </>
       )}

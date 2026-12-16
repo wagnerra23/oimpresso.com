@@ -422,6 +422,8 @@ teto do Banco Sicredi no Banco Central
 # Venda FICTÍCIA montada no próprio teste (empresa 98): 1 linha 2 × 50, com e sem desconto de 10.
 'Total da venda: R$ 100,00 → R$ 150,00'
 'Total da venda: R$ 90,00 → R$ 140,00'
+# Peças mudadas pela Jana (2026-12-16): o mesmo orçamento fictício do teste da calculadora, 1,5 × 1 × 3 a 60/m².
+'O total vai de R$ 60,00 para R$ 270,00'
 # UC-JUNICA-36 (Salvar da venda com rascunho da Jana): vetor do teste, era 140 e agora 150 na mensagem de recusa.
 'era R$ 140,00 e agora é R$ 150,00'
 # UC-JUNICA-36 (edição da venda com a quantidade da Jana): vetor do teste de tela, venda fictícia 2 × 50 → 3 × 50.

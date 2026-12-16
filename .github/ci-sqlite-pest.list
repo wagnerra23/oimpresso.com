@@ -197,12 +197,16 @@ Modules/Forja/Tests/Feature/Motor/MotorSugestoesTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerentePedidosTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTarefasTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteRotinasTest.php
+# UC-JUNICA-49: trabalhos longos do mês para o Plano da Jana, tabela do gerente pela migration.
+Modules/Forja/Tests/Feature/Motor/TrabalhosLongosDoMesTest.php
 # US-FORJA-015 onda C: memória única do dono e motivo do não, tabelas sintéticas.
 Modules/Forja/Tests/Feature/Motor/MotorMemoriaDoDonoTest.php
 Modules/Forja/Tests/Feature/Motor/MotorMemoriaNaJanaTest.php
 # Onda C · o gerente escreve do jeito do dono (US-FORJA-016, UC-MOTOR-250 a 259).
 Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
+# UC-JUNICA-54: Artefatos da tela única da Jana (tabelas do motor montadas pelo gerente-do-motor).
+Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php
 Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 # US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
@@ -977,6 +981,7 @@ tests/Feature/LegacyMigration/ImportadorDelphiPythonTest.php
 Modules/Financeiro/Tests/Feature/FluxoCaixaPrevistosTest.php
 # Título do Financeiro ao lado da conversa da Jana (UC-JUNICA-16): [T0] empresa e permissão.
 Modules/Jana/Tests/Feature/FichaAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirCaixaAoLadoTest.php
 Modules/Jana/Tests/Feature/AbrirTituloAoLadoTest.php
 # Cliente ao lado da conversa da Jana (UC-JUNICA-17): [T0] empresa, permissão e "só os próprios".
 Modules/Jana/Tests/Feature/ClienteAoLadoTest.php
@@ -984,6 +989,7 @@ Modules/Jana/Tests/Feature/AbrirClienteAoLadoTest.php
 # Venda e OS ao lado da conversa da Jana (UC-JUNICA-18): [T0] empresa, local, pacote, permissão e "só as próprias".
 Modules/Jana/Tests/Feature/VendaEOsAoLadoTest.php
 Modules/Jana/Tests/Feature/AbrirVendaAoLadoTest.php
+Modules/Jana/Tests/Feature/AbrirOrdemDeProducaoAoLadoTest.php
 Modules/Jana/Tests/Feature/AbrirProdutoAoLadoTest.php
 # Orçamento da gráfica ao lado da conversa da Jana (UC-JUNICA-30): [T0] empresa, permissão, pacote e cliente da mesma empresa.
 Modules/Jana/Tests/Feature/OrcamentoGraficaAoLadoTest.php

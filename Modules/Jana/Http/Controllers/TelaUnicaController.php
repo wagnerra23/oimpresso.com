@@ -3,12 +3,14 @@
 namespace Modules\Jana\Http\Controllers;
 
 use App\Contracts\Motor\TelaDoDono;
+use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Entities\Mensagem;
 use Modules\Jana\Services\AlertaService;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
@@ -53,9 +55,12 @@ class TelaUnicaController extends ChatController
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
                 // Botões "abrir ao lado" a partir da resposta (UC-JUNICA-29). Desligada, o servidor nem manda `ligadas`.
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
+                // Artefatos (UC-JUNICA-54) atrás da própria chave; os dados vêm na parte do dono.
+                'artefatosLigados'   => \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
+                'usoDaIa'            => Inertia::defer(fn () => self::usoDaIaNoMes($businessId), 'plano'),
             ],
             $this->parteDoDono($request)
         ));
@@ -173,6 +178,32 @@ class TelaUnicaController extends ChatController
         $estado = app(MonitorDaIa::class)->estado();
 
         return $estado === null ? null : ['motivo' => $estado['motivo'], 'desde' => $estado['desde']];
+    }
+
+    /**
+     * Ajustes › Plano (UC-JUNICA-49): quantas respostas a Jana deu na empresa neste mês, quantos
+     * trabalhos longos a empresa pediu ao gerente (Forja, pelo contrato) e a franquia do Pro
+     * (`copiloto.pro_franquia`). Conta as mensagens dela nas conversas da empresa da sessão.
+     *
+     * @return array{respostas: int, trabalhosLongos: int, franquia: array{respostas: int, trabalhosLongos: int}}
+     */
+    public static function usoDaIaNoMes(int $businessId): array
+    {
+        $inicio = now()->startOfMonth();
+        $respostas = Mensagem::query()
+            ->where('role', 'assistant')
+            ->where('created_at', '>=', $inicio)
+            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
+            ->count();
+
+        return [
+            'respostas'       => $respostas,
+            'trabalhosLongos' => app(TrabalhosLongosDoMes::class)->quantos($businessId, $inicio),
+            'franquia'        => [
+                'respostas'       => (int) config('copiloto.pro_franquia.respostas', 1000),
+                'trabalhosLongos' => (int) config('copiloto.pro_franquia.trabalhos_longos', 100),
+            ],
+        ];
     }
 
     public static function ligada(int $businessId): bool
