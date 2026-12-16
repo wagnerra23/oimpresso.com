@@ -1,7 +1,7 @@
 /** Tela única da Jana: contrato em Pages/Jana/TelaUnica.casos.md (UC-JUNICA-06 a 08 e 10 a 27). */
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
@@ -134,6 +134,18 @@ describe('tela única da Jana', () => {
     cleanup();
     montar({ ...dono, emPausa: true });
     expect(screen.getByText('Em pausa')).toBeTruthy();
+  });
+
+  it('UC-JUNICA-53: em pausa, a conversa diz que ela só responde, e "Voltar a trabalhar" tira a pausa', () => {
+    vi.mocked(router.post).mockClear();
+    montar({ ...dono, emPausa: true });
+    const linha = document.querySelector('[data-contract="jana-pausa-na-conversa"]') as HTMLElement;
+    expect(linha.textContent).toContain('Estou em pausa: respondo, mas não faço nada sozinha.');
+    fireEvent.click(within(linha).getByRole('button', { name: 'Voltar a trabalhar' }));
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/pausa', { pausado: false }, expect.objectContaining({ preserveScroll: true }));
+    cleanup();
+    montar(dono);
+    expect(document.querySelector('[data-contract="jana-pausa-na-conversa"]')).toBeNull();
   });
 
   describe('UC-JUNICA-11 e 12: a decisão na conversa', () => {
