@@ -350,6 +350,11 @@ fica para o primeiro registro cuja tela saiba voltar.
 
 **Regressão que defende:** dois jeitos de confirmar a mesma mudança.
 
+_2026-12-15 · primeira metade:_ a calculadora da gráfica abre preenchida por um rascunho da Jana
+(`/comunicacao-visual?rascunho={id}`, tipo `orcamento_grafica_novo`), com o preço por m² do cadastro de agora; o
+Salvar é o de sempre e fecha o rascunho. A segunda metade troca o cartão do UC-JUNICA-28 por esse rascunho aberto ao
+lado, depois da medição da calculadora a 576px.
+
 #### UC-JUNICA-40 — No celular a tela cobre a conversa
 **Aceite:** Estreito, a tela ao lado abre por cima da conversa, que continua viva por baixo; "Voltar à conversa" não
 perde o rascunho.

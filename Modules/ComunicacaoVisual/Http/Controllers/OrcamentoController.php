@@ -95,6 +95,13 @@ class OrcamentoController extends Controller
         }
 
         $orcamento = $this->gravador->gravar($this->businessId(), $calculado);
+        // UC-JUNICA-39: salvou o orçamento que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
+        $rascunho = $request->integer('rascunho');
+        if ($rascunho > 0) {
+            app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
+                $this->businessId(), (int) auth()->id(), $rascunho, 'salvo', \Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana::TIPO, 0,
+            );
+        }
 
         return response()->json($orcamento, 201);
     }

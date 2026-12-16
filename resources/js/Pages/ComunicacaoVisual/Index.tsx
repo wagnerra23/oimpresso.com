@@ -141,7 +141,17 @@ interface Props {
   podeVerCusto?: boolean;
   orcamento?: OrcamentoTela | null;
   orcamentoAusente?: boolean;
+  /** UC-JUNICA-39: orçamento novo que a Jana preencheu pela conversa, à espera do Salvar. */
+  rascunhoJana?: RascunhoJana | null;
   recentes?: OrcamentoResumo[];
+}
+
+/** O orçamento que a Jana preencheu (OrcamentoNovoDaJana::paraTela): preço por m² do cadastro de agora. */
+export interface RascunhoJana {
+  id: number;
+  motivo: string | null;
+  cliente: ClienteTela | null;
+  itens: OrcamentoTela['itens'];
 }
 
 /** Status em que o orçamento reaberto ainda grava (espelha OrcamentoController::EDITAVEIS). */
@@ -313,10 +323,18 @@ export default function Index({
   podeVerCusto = false,
   orcamento = null,
   orcamentoAusente = false,
+  rascunhoJana = null,
   recentes,
 }: Props) {
+  // UC-JUNICA-39: sem orçamento reaberto, o rascunho da Jana preenche a calculadora; nada é gravado até o Salvar.
+  const daJana = orcamento ? null : rascunhoJana;
+  const [rascunho, setRascunho] = useState<RascunhoJana | null>(daJana);
   const [itens, setItens] = useState<ItemUI[]>(() =>
-    orcamento && orcamento.itens.length > 0 ? orcamento.itens.map(itemDoOrcamento) : [novoItem()],
+    orcamento && orcamento.itens.length > 0
+      ? orcamento.itens.map(itemDoOrcamento)
+      : daJana && daJana.itens.length > 0
+        ? daJana.itens.map(itemDoOrcamento)
+        : [novoItem()],
   );
   const [extras, setExtras] = useState(orcamento?.extras ?? 0); // outros acréscimos (o que não é peça, acabamento, instalação ou entrega)
   const [desconto, setDesconto] = useState(orcamento?.desconto ?? 0);
@@ -343,7 +361,7 @@ export default function Index({
   const [gerandoLink, setGerandoLink] = useState(false);
   const [linkCopiado, setLinkCopiado] = useState(false);
   // UC-CVCLI-02: cliente do orçamento — vai como contato_id e dá o número ao "Abrir no WhatsApp".
-  const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? null);
+  const [cliente, setCliente] = useState<ClienteTela | null>(orcamento?.cliente ?? daJana?.cliente ?? null);
   // UC-CVPRZ-01: prazo de entrega prometido ao cliente; vai como data_prazo e vira o prazo da OS.
   const [prazo, setPrazo] = useState<string>(orcamento?.data_prazo ?? '');
 
@@ -565,6 +583,22 @@ export default function Index({
     }
   }
 
+  // UC-JUNICA-39: descartar fecha o rascunho da Jana (rota da conversa) e esvazia a calculadora.
+  async function descartarRascunho() {
+    if (!rascunho) return;
+    setErro(null);
+    try {
+      await chamarApi('POST', `/ia/unica/rascunhos/${rascunho.id}/descartar`);
+      setRascunho(null);
+      setItens([novoItem()]);
+      setCliente(null);
+      setConferido(null);
+      window.history.replaceState(window.history.state, '', '/comunicacao-visual');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não deu para descartar agora.');
+    }
+  }
+
   // Grava o orçamento: POST na 1ª vez, PUT no reaberto. O servidor recalcula tudo de novo e o
   // número fica o mesmo. A URL passa a ter ?orcamento={id}, então recarregar reabre o mesmo.
   async function salvarOrcamento() {
@@ -578,9 +612,11 @@ export default function Index({
       const data = (await chamarApi(
         salvo ? 'PUT' : 'POST',
         salvo ? `/comunicacao-visual/api/orcamentos/${salvo.id}` : '/comunicacao-visual/api/orcamentos',
-        montarPayload(),
+        // UC-JUNICA-39: o 1º Salvar leva o id do rascunho da Jana, que o servidor fecha.
+        !salvo && rascunho ? { ...montarPayload(), rascunho: rascunho.id } : montarPayload(),
       )) as { id: number; numero: string; status: string };
       setSalvo({ id: data.id, numero: data.numero, status: data.status });
+      setRascunho(null);
       setAlterado(false);
       // UC-CVACE-04: salvar fecha o link aberto no servidor; o antigo não pode continuar na tela.
       setLinkCliente(null);
@@ -648,6 +684,19 @@ export default function Index({
           </CardHeader>
 
           <CardContent className="space-y-3">
+            {rascunho && !salvo && (
+              <div data-contract="rascunho-jana" className="space-y-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+                <p className="font-medium">A Jana preencheu este orçamento, falta você conferir e salvar</p>
+                {rascunho.motivo && <p className="text-muted-foreground">{rascunho.motivo}</p>}
+                <p className="text-muted-foreground">
+                  Nada foi gravado. O preço por m² é o do cadastro; confira as peças e toque em Salvar orçamento.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={descartarRascunho}>
+                  Descartar
+                </Button>
+              </div>
+            )}
+
             {orcamentoAusente && (
               <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 Não achei esse orçamento nesta empresa. A calculadora abriu vazia.
