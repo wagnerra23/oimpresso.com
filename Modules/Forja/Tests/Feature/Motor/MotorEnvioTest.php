@@ -1553,3 +1553,30 @@ it('UC-MOTOR-415 · só o dono pausa, só a própria empresa, e a chave de envio
     expect(recadoControlador(1, ['Admin#1'], 'pausa', ['pausado' => false]))->toBe(302)
         ->and(Politica::emPausa(1))->toBeFalse();
 });
+
+it('UC-MOTOR-463 · trazer de volta o cartão deixado para depois: volta a esperar o dono, a volta fica anotada, e só vale para parqueado da própria empresa', function () {
+    $decisao = app(DecisaoDoDono::class);
+    $t = envioMotorCobranca();
+    envioMotorDecidir(1, $t, DecisaoDoDono::PARQUEAR);
+    expect($t->refresh()->status)->toBe(Tarefa::PARQUEADA);
+
+    // Outra empresa não acha o cartão, e ele continua guardado.
+    expect(fn () => $decisao->trazerDeVolta(2, (int) $t->id, 7))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class)
+        ->and($t->refresh()->status)->toBe(Tarefa::PARQUEADA);
+
+    $volta = $decisao->trazerDeVolta(1, (int) $t->id, 7);
+    expect($volta->status)->toBe(Tarefa::PROPOSTA)
+        ->and($volta->decidida_em)->toBeNull()
+        ->and($volta->decidida_por)->toBeNull()
+        ->and($volta->explicacao['trazidas'])->toHaveCount(1)
+        ->and($volta->explicacao['trazidas'][0]['por'])->toBe(7)
+        ->and($volta->explicacao['trazidas'][0]['parqueada_por'])->toBe(7)
+        ->and($this->canal->chamadas)->toBe([]);
+
+    // Já voltou: não volta de novo. Aprovado ou recusado também não "volta" por aqui.
+    expect(fn () => $decisao->trazerDeVolta(1, (int) $t->id, 7))->toThrow(DomainException::class, 'Este cartão não está guardado para depois.');
+    $outra = envioMotorCobranca(1, 11, [3 => 100.0]);
+    envioMotorDecidir(1, $outra, DecisaoDoDono::RECUSAR, motivo: 'não', tipo: DecisaoDoDono::MOTIVO_OUTRO);
+    expect(fn () => $decisao->trazerDeVolta(1, (int) $outra->id, 7))->toThrow(DomainException::class, 'Este cartão não está guardado para depois.')
+        ->and($outra->refresh()->status)->toBe(Tarefa::RECUSADA);
+});
