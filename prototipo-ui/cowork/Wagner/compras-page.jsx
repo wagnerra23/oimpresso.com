@@ -374,57 +374,45 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
   );
 }
 
-// ─── Toolbar: por-página + exports + visibilidade de colunas (espelha git) ───
-function CmpToolbar({ perPage, setPerPage, total, cols, setCols, onExport }) {
-  const [colOpen, setColOpen] = useState(false);
-  const ref = React.useRef(null);
-  useEffect(() => {
-    if (!colOpen) return;
-    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setColOpen(false); };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [colOpen]);
+// ─── Toolbar: total + exports + visibilidade de colunas (espelha git) ───
+// Button e DropdownMenu do DS (mesmo padrão do Patrimônio). O "por página" saiu daqui: é do
+// Pagination do DS, no rodapé.
+function CmpToolbar({ total, cols, setCols, onExport }) {
+  const { Button, DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const I = window.I || {};
+  const ic = (n) => I[n] ? React.createElement(I[n], { size: 14 }) : null;
+  const botao = (rotulo, icone, onClick) => Button
+    ? <Button key={rotulo} size="sm" variant="ghost" onClick={onClick}><span className="cmp-tb-btn">{ic(icone)}<span>{rotulo}</span></span></Button>
+    : <button key={rotulo} type="button" className="btn sm" onClick={onClick}>{rotulo}</button>;
   return (
     <div className="cmp-toolbar">
-      <label className="cmp-tb-perpage">Mostrar
-        <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))}>
-          {[10, 25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
-        </select>
-        entradas
-      </label>
-      <span className="cmp-tb-total">· {total} total</span>
+      <span className="cmp-tb-total">{total} {total === 1 ? "compra" : "compras"}</span>
       <div className="sp" />
-      <button className="btn sm" onClick={() => onExport("csv")}>↓ CSV</button>
-      <button className="btn sm" onClick={() => onExport("excel")}>↓ Excel</button>
-      <button className="btn sm" onClick={() => onExport("print")}>⎙ Imprimir</button>
-      <button className="btn sm" onClick={() => onExport("pdf")}>↓ PDF</button>
-      <div className="cmp-colsel" ref={ref}>
-        <button className="btn sm" onClick={() => setColOpen(v => !v)}>▤ Colunas</button>
-        {colOpen &&
-          <div className="cmp-colsel-menu">
-            {CMP_COLUMNS.map(c =>
-              <label key={c.id} className={"cmp-colsel-item" + (c.req ? " req" : "")}>
-                <input type="checkbox" checked={!!cols[c.id]} disabled={c.req}
-                  onChange={() => !c.req && setCols(o => ({ ...o, [c.id]: !o[c.id] }))} />
-                {c.l}
-              </label>
-            )}
-          </div>
-        }
-      </div>
+      {botao("CSV", "sheet", () => onExport("csv"))}
+      {botao("Excel", "sheet", () => onExport("excel"))}
+      {botao("Imprimir", "printer", () => onExport("print"))}
+      {botao("PDF", "doc", () => onExport("pdf"))}
+      {DropdownMenu &&
+        <DropdownMenu align="end" width={210}
+          trigger={({ onClick }) => botao("Colunas", "grid", onClick)}
+          // O menu do DS só emite role="menuitem" (sem aria-checked): o estado vai no nome
+          // acessível; o ✓ é só visual.
+          items={CMP_COLUMNS.map((c) => ({ id: c.id, disabled: c.req,
+            label: <><span aria-hidden="true" style={{ display: "inline-block", width: "1.2em" }}>{cols[c.id] ? "✓" : ""}</span>{c.l}<span className="cmp-sr">{c.req ? " — sempre visível" : cols[c.id] ? " — visível" : " — oculta"}</span></>,
+            onSelect: () => !c.req && setCols((o) => ({ ...o, [c.id]: !o[c.id] })) }))} />}
     </div>
   );
 }
 
 // ─── Rodapé de totais + paginação (espelha SummaryFooter do git) ───
-function CmpSummary({ rows, page, perPage, setPage }) {
+// Paginação e "por página" = Pagination do DS.
+function CmpSummary({ rows, page, perPage, setPage, setPerPage }) {
+  const { Pagination } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const totalCount = rows.length;
   const total = rows.reduce((s, p) => s + p.total, 0);
   const pago = rows.reduce((s, p) => s + p.paid, 0);
   const apagar = rows.reduce((s, p) => s + p.due, 0);
   const lastPage = Math.max(1, Math.ceil(totalCount / perPage));
-  const start = totalCount === 0 ? 0 : (page - 1) * perPage + 1;
-  const end = Math.min(page * perPage, totalCount);
   return (
     <div className="cmp-summary">
       <div className="cmp-sum-cells">
@@ -434,12 +422,9 @@ function CmpSummary({ rows, page, perPage, setPage }) {
         <div className="cmp-sum-cell err"><small>Reembolsado</small><b>{fmt(0)}</b></div>
       </div>
       <div className="sp" />
-      <span className="cmp-sum-range">Mostrando <b>{start}</b>–<b>{end}</b> de <b>{totalCount}</b></span>
-      <div className="cmp-pager">
-        <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>← Anterior</button>
-        <span className="cmp-pager-cur">{page} / {lastPage}</span>
-        <button className="btn sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>Próximo →</button>
-      </div>
+      {Pagination &&
+        <Pagination page={page} pageCount={lastPage} onChange={setPage} total={totalCount} totalLabel="compras"
+          pageSize={perPage} onPageSize={setPerPage} pageSizeOptions={[10, 25, 50, 100]} />}
     </div>
   );
 }
@@ -479,6 +464,8 @@ function ComprasPage() {
   const [sel, setSel] = useState(null);
   const [tab, setTab] = useState("resumo");
   const [filter, setFilter] = useState("all");
+  const DSK = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const kpiIc = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
   const [aba, setAba] = (MP.useAba || (() => useState("painel")))("oimpresso.compras.aba", "painel");
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
@@ -619,29 +606,25 @@ function ComprasPage() {
 
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
         <main className="list">
-            <div className="kpis">
-              <div className="kpi warn">
-                <small>A pagar</small><b>{fmt(kpi.aberto)}</b>
-                <div className="ln">{PURCHASES.filter(p => p.due > 0).length} compras em aberto · próx. venc. 09/05</div>
-              </div>
-              <div className="kpi">
-                <small>Em trânsito</small><b>{kpi.transito}</b>
-                <div className="ln">aguardando entrega · {fmt(PURCHASES.filter(p => p.stage === "transito").reduce((s, p) => s + p.total, 0))}</div>
-              </div>
-              <div className="kpi">
-                <small>Volume do mês</small><b>{fmt(kpi.mes)}</b>
-                <div className="ln">+12,4% vs. abr/26 · meta {fmt(45000)}</div>
-              </div>
-              <div className="kpi ok">
-                <small>Fornecedores ativos</small><b>{kpi.fornec}</b>
-                <div className="ln">3 com compra recorrente · 1 novo</div>
-              </div>
-            </div>
+            {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Estoque e
+                Produção. Clicar filtra a lista; os valores e as legendas são os de antes. */}
+            {DSK.KpiCard ? <div className="kpis" role="group" aria-label="Contadores (filtram a lista)">
+              <DSK.KpiCard variant="filter" label="A pagar" value={fmt(kpi.aberto)} tone="amber" icon={kpiIc("cash")}
+                sub={PURCHASES.filter(p => p.due > 0).length + " compras em aberto · próx. venc. 09/05"}
+                selected={filter === "abertas"} onClick={() => setFilter(filter === "abertas" ? "all" : "abertas")} />
+              <DSK.KpiCard variant="filter" label="Em trânsito" value={kpi.transito} tone="violet" icon={kpiIc("truck")}
+                sub={"aguardando entrega · " + fmt(PURCHASES.filter(p => p.stage === "transito").reduce((s, p) => s + p.total, 0))}
+                selected={filter === "transito"} onClick={() => setFilter(filter === "transito" ? "all" : "transito")} />
+              <DSK.KpiCard variant="filter" label="Volume do mês" value={fmt(kpi.mes)} tone="primary" icon={kpiIc("chart")}
+                sub={"+12,4% vs. abr/26 · meta " + fmt(45000)} onClick={() => setFilter("all")} />
+              <DSK.KpiCard variant="filter" label="Fornecedores ativos" value={kpi.fornec} tone="emerald" icon={kpiIc("users")}
+                sub="3 com compra recorrente · 1 novo" onClick={() => setAba("fornecedores")} />
+            </div> : null}
 
             <CmpFiltros f={f} setFiltro={setFiltro} busca={busca} setBusca={setBusca}
               limpar={() => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setBusca(""); }} />
 
-            <CmpToolbar perPage={perPage} setPerPage={setPerPage} total={sortedFiltered.length}
+            <CmpToolbar total={sortedFiltered.length}
               cols={cols} setCols={setCols} onExport={onExport} />
 
             <div className="tbl">
@@ -712,7 +695,7 @@ function ComprasPage() {
               </table>
             </div>
 
-            <CmpSummary rows={sortedFiltered} page={page} perPage={perPage} setPage={setPage} />
+            <CmpSummary rows={sortedFiltered} page={page} perPage={perPage} setPage={setPage} setPerPage={setPerPage} />
         </main>
 
         {/* FOOTER */}
