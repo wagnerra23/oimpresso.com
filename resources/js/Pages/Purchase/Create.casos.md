@@ -5,9 +5,11 @@ irmaos: Create.charter.md (lei) · Create.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o contrato da grade (1 célula = 1 variation_id, 1 POST único) e o ownership das variations são duráveis — não mudam quando a tela ganhar campo novo.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-17"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 3 com defesa de COMPORTAMENTO (PurchaseGradeMatrixTest, que emite request e cujo bloco cross-tenant hoje roda em MySQL real) e 4 ESTRUTURAL (Wave2Create*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos (a pasta tem 10 arquivos, nao 8; e 4 ja rodavam quando foi escrito): 🔴 A DIVIDA CONTINUA ABERTA — NENHUM teste de tests/Feature/Purchase/ roda em lane alguma (8 arquivos orfaos de CI); o uc-lane-coverage reprova estes UC por isso e esta certo. Ver §Divida de prova. O bump de 2026-09-04 -> 2026-09-05 NAO paga essa divida e nao afirma execucao: ele registra a REVISAO exigida pelo G-6 depois que o .tsx foi tocado. O que foi revisado, e verificavel: o diff contra 153a65b558 (commit que criou este arquivo) e exatamente 5 atributos `data-contract` em <Card>, zero mudanca de logica/props/copy; e nenhum dos 7 UC depende de atributo/DOM/seletor (grep por data-contract|atributo|DOM|seletor|className neste arquivo: rc=1, zero hits) — os 7 sao de backend/tenant/dado. TENTATIVA DE PROVA REAL, e por que ela NAO vale como recibo: rodei tests/Feature/Purchase/ no CT 100 (90 passed, 6 failed, 6 skipped, 214 assertions), mas o checkout do container esta em c1abe9548f (2026-08-26) e NAO contem as ancoras (grep -c data-contract = 0). Run de outra arvore nao prova esta — citar aquele numero aqui seria medir a coisa errada."
 ---
+
+> ℹ️ **`last_run` 2026-12-14 → 2026-12-17 (UC-JUNICA-36): entrou o UC-PURCRE-22.** A tela recebe `?rascunho={id}` com a compra que a Jana preencheu na conversa e o Salvar manda o `rascunho` para fechá-lo. Nenhum UC antigo mudou nem foi reexecutado.
 
 > ℹ️ **`last_run` 2026-12-07 → 2026-12-14 (onda E parte 3): entrou o UC-PURCRE-20.** O botão "Receber" da lista de pedidos abre `/purchases/create?pedido={id}`: a tela entra com o fornecedor e a filial do pedido e traz as linhas pelo mesmo caminho do UC-PURCRE-13. Nenhum UC antigo mudou nem foi reexecutado.
 
@@ -702,6 +704,25 @@ O saldo fiscal do produto e o aviso na emissão estão em `Produto/Index.casos.m
   medido no navegador pela tarefa T13 de [`tarefas.spec.ts`](../../../../e2e/usabilidade-tarefas/tarefas.spec.ts)
   (o clique na filial única era um defeito descontado na nota).
 - **Origem:** simulação da semana da gráfica, 2026-12-14.
+- **Status: 🧪 comportamento**
+
+---
+
+## UC-PURCRE-22 · A compra que a Jana preencheu abre pronta para conferir · `must` `[T0]`
+
+- **Persona:** quem compra, depois de pedir na conversa da Jana "comprar 2 rolos de lona".
+- **Aceite:** Dado o rascunho de compra da Jana (fornecedor e itens com quantidade, sem preço) · Quando a
+  pessoa toca "Abrir a compra" na ficha (`/purchases/create?rascunho={id}`) · Então a tela entra com o
+  fornecedor e cada item pelo mesmo caminho da busca, com o custo do cadastro e a quantidade da Jana, e um
+  aviso diz que falta conferir e salvar · E o primeiro item com grade abre a grade e para: os seguintes a
+  pessoa escolhe na busca · E o Salvar manda `rascunho`, que fecha o rascunho como salvo · E só o rascunho
+  aberto da própria pessoa, na empresa da sessão, chega à tela; vindo de um pedido (`?pedido=`) o rascunho
+  é ignorado.
+- **Teste:** [`purchase-rascunho-jana.test.tsx`](../../../../tests/js/purchase-rascunho-jana.test.tsx) (tela) ·
+  [`CompraNovaDaJanaTest.php`](../../../../tests/Feature/Purchase/CompraNovaDaJanaTest.php) (o que o servidor
+  entrega, o colega e a outra empresa não veem, e o POST fecha o rascunho).
+- **Contrato:** ADR 0093; rascunho sem valor: o preço é sempre o do cadastro, na tela.
+- **Origem:** UC-JUNICA-36 (protótipo `jana-tela-unica.html`, decisão "Comprar 2 rolos de lona").
 - **Status: 🧪 comportamento**
 
 ---
