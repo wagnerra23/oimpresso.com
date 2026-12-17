@@ -7,7 +7,7 @@
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, Link, router } from '@inertiajs/react';
-import { AlarmClock, AppWindow, FileText, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
+import { AlarmClock, AppWindow, FileText, History, ListChecks, ListPlus, Menu, Settings, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
@@ -108,11 +108,6 @@ export default function TelaUnica(daTela: Props) {
   const trabalhos = useTrabalhosVivos(daTela.trabalhos);
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
-  // O "+" do campo só com o que a Jana atende aqui (UC-JUNICA-51): orçamento com a ferramenta dele, lembrete pelo motor (só o dono).
-  const mais: AcaoDoMais[] = [
-    ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
-    ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
-  ];
   const comArtefatos = ehDono && !!props.artefatosLigados;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
@@ -128,6 +123,9 @@ export default function TelaUnica(daTela: Props) {
   // "Peça uma tarefa" (UC-JUNICA-44): tarefa nasce pela conversa; o painel só entrega o texto a ela.
   const [pedidoDeFora, setPedidoDeFora] = useState<{ vez: number; texto: string } | null>(null);
   const pedirNaConversa = (texto: string) => setPedidoDeFora((p) => ({ vez: (p?.vez ?? 0) + 1, texto }));
+  // "Pedir uma tarefa" no "+" do campo (UC-JUNICA-52): abre Tarefas com o foco no campo de pedir. Zera em qualquer outra abertura.
+  const [focarPedido, setFocarPedido] = useState(0);
+  const pedidosDoMais = useRef(0);
   const voltaFoco = useRef<HTMLElement | null>(null);
   const [historico, setHistorico] = useState(false);
   // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
@@ -153,7 +151,17 @@ export default function TelaUnica(daTela: Props) {
     setLado(novo);
     guardarLado(novo);
     if (novo) setFocoVez((v) => v + 1);
+    setFocarPedido(0);
   };
+  // O "+" do campo só com o que a Jana atende aqui (UC-JUNICA-51): orçamento com a ferramenta dele, lembrete pelo motor (só o dono).
+  const mais: AcaoDoMais[] = [
+    ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
+    ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
+    // Quem vê o campo de pedir em Tarefas: o dono, com a IA respondendo (UC-JUNICA-52).
+    ...(ehDono && !props.iaFora
+      ? [{ rotulo: 'Pedir uma tarefa', detalhe: 'Levantar, comparar, preparar', Icone: ListPlus, fazer: () => { abrir('tarefas'); setFocarPedido(++pedidosDoMais.current); } }]
+      : []),
+  ];
   const setFicha = (r: RegistroAberto) => {
     lembrarDeOnde();
     mudarAbas((e) => abrirAba(e, r));
@@ -274,6 +282,7 @@ export default function TelaUnica(daTela: Props) {
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
       onPedirTarefa={props.iaFora ? undefined : pedirNaConversa}
+      focarPedido={focarPedido}
       focoVez={focoVez}
       porCima={!cabe}
     />

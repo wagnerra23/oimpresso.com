@@ -30,7 +30,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | diferente de propósito: jeito informado (aprende por empresa e tipo, não por cliente); "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
-| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem orçamento e lembrete; foto de nota, relatório, regra e pedir tarefa não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51 |
+| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); foto de nota, relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51, 52 |
 | 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta | parcial: gráfico só no painel | 20, 29, 31 |

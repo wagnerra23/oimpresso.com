@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 16
+charter_version: 17
 permissao: jana.access
 ---
 
@@ -108,7 +108,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 ## Non-Goals
 
 - Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
-- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave. No "+" do campo, foto de nota, relatório, regra e pedir tarefa ficam de fora até existirem.
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave. No "+" do campo, foto de nota, relatório e regra ficam de fora até existirem.
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks

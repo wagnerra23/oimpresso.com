@@ -13,7 +13,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: Rea
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
   JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos }: {
     pedidoDeFora?: { vez: number; texto: string } | null;
-    mais?: { rotulo: string }[];
+    mais?: { rotulo: string; fazer?: () => void }[];
     voz?: boolean;
     comandos?: (texto: string) => string | null;
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
@@ -40,6 +40,9 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
           Resposta que abre a OS
         </button>
         <p data-testid="mais-do-campo">{(mais ?? []).map((a) => a.rotulo).join(' | ') || 'sem mais'}</p>
+        {(mais ?? []).filter((a) => a.fazer).map((a) => (
+          <button key={a.rotulo} type="button" onClick={a.fazer}>Mais: {a.rotulo}</button>
+        ))}
         {voz && <p>com voz</p>}
         {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
@@ -652,11 +655,11 @@ describe('tela única da Jana', () => {
 
     it('UC-JUNICA-51: o "+" tem só o que a Jana atende para esta pessoa, e a voz vai ao campo', () => {
       montar({ ...dono, orcamentoPelaConversa: true });
-      expect(mais()).toBe('Fazer um orçamento | Criar um lembrete');
+      expect(mais()).toBe('Fazer um orçamento | Criar um lembrete | Pedir uma tarefa');
       expect(screen.getByText('com voz')).toBeTruthy();
       cleanup();
       montar(dono);
-      expect(mais()).toBe('Criar um lembrete');
+      expect(mais()).toBe('Criar um lembrete | Pedir uma tarefa');
       cleanup();
       montar({ ehDono: false });
       expect(mais()).toBe('sem mais');
@@ -696,6 +699,38 @@ describe('tela única da Jana', () => {
       escrever('pare');
       expect(resposta()).toBe('sem comandos');
       expect(router.post).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('UC-JUNICA-52: "Pedir uma tarefa" no "+" do campo', () => {
+    const campoDeTarefa = () => screen.getByRole('textbox', { name: 'Pedir uma tarefa' });
+
+    it('UC-JUNICA-52: abre Tarefas com o foco no campo de pedir, também na segunda vez', async () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: 'Mais: Pedir uma tarefa' }));
+      await waitFor(() => expect(document.activeElement).toBe(campoDeTarefa()));
+      (document.activeElement as HTMLElement).blur();
+      fireEvent.click(screen.getByRole('button', { name: 'Mais: Pedir uma tarefa' }));
+      await waitFor(() => expect(document.activeElement).toBe(campoDeTarefa()));
+    });
+
+    it('UC-JUNICA-52: abrir Tarefas pela barra não puxa o foco para o campo de pedir', async () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: 'Mais: Pedir uma tarefa' }));
+      await waitFor(() => expect(document.activeElement).toBe(campoDeTarefa()));
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      expect(campoDeTarefa()).toBeTruthy();
+      await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+      expect(document.activeElement).not.toBe(campoDeTarefa());
+    });
+
+    it('UC-JUNICA-52: com a IA fora ou para quem não é dono, o "+" não tem "Pedir uma tarefa"', () => {
+      montar({ ...dono, iaFora: { motivo: 'sem_credito', desde: new Date().toISOString() } });
+      expect(screen.getByTestId('mais-do-campo').textContent).toBe('Criar um lembrete');
+      cleanup();
+      montar({ ehDono: false });
+      expect(screen.queryByRole('button', { name: 'Mais: Pedir uma tarefa' })).toBeNull();
     });
   });
 
