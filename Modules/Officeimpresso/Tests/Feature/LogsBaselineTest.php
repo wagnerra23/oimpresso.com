@@ -74,10 +74,8 @@ beforeEach(function () {
     $this->oiMarcador = 'BASE' . strtoupper(substr(uniqid(), -8));
     $this->oiLicencaIds = [];
 
-    // Desde 2026-10-14 a flag é ligada por default (fallbackDefaults). Os casos de
-    // baseline leem `viewData` do Blade, então fixam a flag OFF aqui; quem quer o
-    // caminho React chama forcaFlagV2(true) ou usa o serviço real (UC-LOGS-15/16).
-    forcaFlagV2($this, false);
+    // A Blade saiu na F5 (2026-12-17): as duas telas são só React. Os casos de baseline
+    // leem as props adiadas por partial reload (oiLogsProps), como o navegador faz.
 });
 
 afterEach(function () {
@@ -129,7 +127,7 @@ it('UC-LOGS-02 · publica os 4 KPIs da tela como inteiros', function () {
     $business = $this->seededTenant();
     $user = actingAsOiLeitor($this, $business->id);
 
-    $kpis = $this->get('/officeimpresso/licenca_log')->viewData('kpis');
+    $kpis = oiLogsProps($this, '/officeimpresso/licenca_log', 'Officeimpresso/Logs/Index', 'kpis');
 
     // Valor exato é do mundo (muda a cada run); o CONTRATO é quais chaves
     // existem e que são numéricas — é isso que a Page React vai consumir.
@@ -154,7 +152,7 @@ it('UC-LOGS-03 · filtra por hd exato e ignora as outras máquinas', function ()
     $alvo  = criaMaquinaOi($this, $business->id, ['hd' => $this->oiMarcador . '-HD-ALVO']);
     $outra = criaMaquinaOi($this, $business->id, ['hd' => $this->oiMarcador . '-HD-OUTRA']);
 
-    $ids = idsDasMaquinas($this->get('/officeimpresso/licenca_log?hd=' . $this->oiMarcador . '-HD-ALVO'));
+    $ids = idsDasMaquinas($this, '/officeimpresso/licenca_log?hd=' . $this->oiMarcador . '-HD-ALVO');
 
     expect($ids)->toContain($alvo)->and($ids)->not->toContain($outra);
 
@@ -168,7 +166,7 @@ it('UC-LOGS-04 · filtra por licenca_id e devolve só aquele equipamento', funct
     $alvo  = criaMaquinaOi($this, $business->id, ['user_win' => $this->oiMarcador . '-A']);
     $outra = criaMaquinaOi($this, $business->id, ['user_win' => $this->oiMarcador . '-B']);
 
-    $ids = idsDasMaquinas($this->get('/officeimpresso/licenca_log?licenca_id=' . $alvo));
+    $ids = idsDasMaquinas($this, '/officeimpresso/licenca_log?licenca_id=' . $alvo);
 
     expect($ids)->toContain($alvo)->and($ids)->not->toContain($outra);
 
@@ -184,7 +182,7 @@ it('UC-LOGS-05 · busca livre q acha por hostname e não traz quem não casa', f
 
     // A busca do controller varre nome/CNPJ/razão da empresa E hd/user_win/
     // hostname/ip_interno da máquina. Este caso trava o ramo da máquina.
-    $ids = idsDasMaquinas($this->get('/officeimpresso/licenca_log?q=' . $this->oiMarcador . 'ACHAVEL'));
+    $ids = idsDasMaquinas($this, '/officeimpresso/licenca_log?q=' . $this->oiMarcador . 'ACHAVEL');
 
     expect($ids)->toContain($alvo)->and($ids)->not->toContain($outra);
 
@@ -198,12 +196,12 @@ it('UC-LOGS-06 · estado_atual separa máquina bloqueada de ativa', function () 
     $bloqueada = criaMaquinaOi($this, $business->id, ['bloqueado' => 1, 'user_win' => $this->oiMarcador . '-BLOQ']);
     $ativa     = criaMaquinaOi($this, $business->id, ['bloqueado' => 0, 'user_win' => $this->oiMarcador . '-ATIVA']);
 
-    $bloqueadas = idsDasMaquinas($this->get('/officeimpresso/licenca_log?estado_atual=bloqueada'));
+    $bloqueadas = idsDasMaquinas($this, '/officeimpresso/licenca_log?estado_atual=bloqueada');
     expect($bloqueadas)->toContain($bloqueada)->and($bloqueadas)->not->toContain($ativa);
 
     // Os dois lados: um filtro que só acerta metade é filtro quebrado, e sem o
     // caso oposto o teste passaria com um WHERE que devolve tudo.
-    $ativas = idsDasMaquinas($this->get('/officeimpresso/licenca_log?estado_atual=ativa'));
+    $ativas = idsDasMaquinas($this, '/officeimpresso/licenca_log?estado_atual=ativa');
     expect($ativas)->toContain($ativa)->and($ativas)->not->toContain($bloqueada);
 
     $user->forceDelete();
@@ -237,13 +235,15 @@ it('UC-TL-08 · timeline devolve a máquina e só os acessos dela', function () 
     criaLogOi($alvo, $business->id, ['http_status' => 403, 'metadata' => ['was_blocked' => true]]);
     criaLogOi($outra, $business->id, ['http_status' => 200]);
 
-    $resposta = $this->get('/officeimpresso/licenca_log/timeline/' . $alvo);
+    $url = '/officeimpresso/licenca_log/timeline/' . $alvo;
 
-    expect($resposta->viewData('maquina')->id)->toBe($alvo);
+    $this->get($url)->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Officeimpresso/Logs/Timeline')
+        ->where('maquina.id', $alvo));
 
-    $logs = $resposta->viewData('logs');
+    $logs = collect(oiLogsProps($this, $url, 'Officeimpresso/Logs/Timeline', 'logs'));
     expect($logs)->toHaveCount(2)
-        ->and($logs->pluck('licenca_id')->unique()->all())->toBe([$alvo]);
+        ->and($logs->pluck('licenca_id')->unique()->values()->all())->toBe([$alvo]);
 
     $user->forceDelete();
 });
@@ -258,8 +258,8 @@ it('UC-TL-09 · timeline preserva o was_blocked do metadata (tri-estado da colun
     // Pegadinha 5 e 7 do RUNBOOK: `was_blocked` é tri-estado e `metadata` chega
     // como string OU array conforme o caminho de leitura. Se a F3 ler errado, a
     // coluna mente sobre o estado da licença no momento do acesso.
-    $log  = $this->get('/officeimpresso/licenca_log/timeline/' . $alvo)->viewData('logs')->first();
-    $meta = is_string($log->metadata) ? json_decode($log->metadata, true) : $log->metadata;
+    $log  = oiLogsProps($this, '/officeimpresso/licenca_log/timeline/' . $alvo, 'Officeimpresso/Logs/Timeline', 'logs')[0];
+    $meta = is_string($log['metadata']) ? json_decode($log['metadata'], true) : $log['metadata'];
 
     expect($meta['was_blocked'])->toBeTrue();
 
@@ -276,14 +276,14 @@ it('UC-LOGS-17 · a lista mostra Bloqueada no último login quando o acesso foi 
     criaLogOi($recusada, $business->id, ['metadata' => ['was_blocked' => true, 'licenca_blocked' => true]]);
     criaLogOi($liberada, $business->id, ['metadata' => ['was_blocked' => false]]);
 
-    $porId = collect($this->get('/officeimpresso/licenca_log?q=' . $this->oiMarcador)->viewData('maquinas'))
+    $porId = collect(oiLogsProps($this, '/officeimpresso/licenca_log?q=' . $this->oiMarcador, 'Officeimpresso/Logs/Index', 'maquinas'))
         ->keyBy('licenca_id');
 
     // Antes do conserto a lista só lia `metadata` se viesse string; pelo cast `array`
     // do LicencaLog ela vem array, e a máquina recusada aparecia como liberada.
-    expect($porId[$recusada]->was_blocked_last)->toBeTrue()
-        ->and($porId[$liberada]->was_blocked_last)->toBeFalse()
-        ->and($porId[$semLog]->was_blocked_last)->toBeNull();
+    expect($porId[$recusada]['was_blocked_last'])->toBeTrue()
+        ->and($porId[$liberada]['was_blocked_last'])->toBeFalse()
+        ->and($porId[$semLog]['was_blocked_last'])->toBeNull();
 
     $user->forceDelete();
 });
@@ -296,17 +296,21 @@ it('UC-LOGS-17 · a lista mostra Bloqueada no último login quando o acesso foi 
 // (OrphanRenderGateTest — render órfão é 500 esperando a flag ligar).
 // ─────────────────────────────────────────────────────────────────────────────
 
-it('UC-LOGS-08 · com a flag OFF a lista continua servindo Blade', function () {
+it('UC-LOGS-08 · a Blade saiu: mesmo com a chave desligada, lista e timeline são React', function () {
     $business = $this->seededTenant();
     $user = actingAsOiLeitor($this, $business->id);
+    $alvo = criaMaquinaOi($this, $business->id, ['user_win' => $this->oiMarcador . '-F5']);
 
-    // Até 2026-10-14 este era o default; desde então é a rota de fuga (flag OFF
-    // explícita). O caminho real do GrowthBook está no UC-LOGS-16.
+    // F5 do MWART (2026-12-17): a chave não decide mais nada. Se alguém religar um ramo
+    // Blade atrás dela, a resposta deixa de ser Inertia e o teste quebra aqui.
     forcaFlagV2($this, false);
 
-    // `viewData` só existe em resposta de view: se um dia isto virar Inertia sem
-    // alguém ligar a flag, o teste quebra aqui.
-    expect($this->get('/officeimpresso/licenca_log')->viewData('kpis'))->toBeArray();
+    $this->get('/officeimpresso/licenca_log')
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->component('Officeimpresso/Logs/Index'));
+    $this->get('/officeimpresso/licenca_log/timeline/' . $alvo)
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->component('Officeimpresso/Logs/Timeline'));
 
     $user->forceDelete();
 });
@@ -372,7 +376,7 @@ it('UC-LOGS-15 · cutover: sem regra no GrowthBook, o serviço real serve a tela
     }
 });
 
-it('UC-LOGS-16 · rota de fuga: flag OFF no GrowthBook volta o Blade, sem deploy', function () {
+it('UC-LOGS-16 · sem rota de fuga: flag OFF no GrowthBook não volta mais o Blade', function () {
     $casa = $this->seededTenant();
     $outro = $this->seededSupportClientTenant();
     $user = actingAsOiLeitor($this, $casa->id);
@@ -390,9 +394,11 @@ it('UC-LOGS-16 · rota de fuga: flag OFF no GrowthBook volta o Blade, sem deploy
             ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
                 ->component('Officeimpresso/Logs/Index'));
 
-        // Flag desligada: volta o Blade.
+        // Flag desligada: até a F5 (2026-12-17) voltava o Blade; a Blade saiu, então segue React.
         oiLogsGrowthbook(['defaultValue' => false]);
-        expect($this->get('/officeimpresso/licenca_log')->viewData('kpis'))->toBeArray();
+        $this->get('/officeimpresso/licenca_log')
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('Officeimpresso/Logs/Index'));
     } finally {
         oiLogsGrowthbook(null);
         $user->forceDelete();
@@ -475,7 +481,7 @@ it('UC-LOGS-11 · quem tem officeimpresso.access enxerga máquina de OUTRA empre
     // cliente (docblock de `podeVerTodasEmpresas()`, relato do Luiz em 29/07). Este teste
     // existe pra que estreitar isso seja uma decisão DELIBERADA, não um efeito colateral:
     // a consulta é `DB::table` cru (sem global scope), logo nada além deste teste avisa.
-    $ids = idsDasMaquinas($this->get('/officeimpresso/licenca_log'));
+    $ids = idsDasMaquinas($this, '/officeimpresso/licenca_log');
     expect($ids)->toContain($minha)->and($ids)->toContain($doCliente);
 
     $user->forceDelete();
@@ -491,7 +497,7 @@ it('UC-LOGS-12 · filtro business_id devolve só as máquinas daquela empresa', 
 
     // O contraponto do UC-LOGS-11: a visão é ampla por default, e o filtro é o que
     // estreita. Os dois sentidos, senão um WHERE que devolve tudo passaria.
-    $ids = idsDasMaquinas($this->get('/officeimpresso/licenca_log?business_id=' . $cliente->id));
+    $ids = idsDasMaquinas($this, '/officeimpresso/licenca_log?business_id=' . $cliente->id);
     expect($ids)->toContain($doCliente)->and($ids)->not->toContain($minha);
 
     $user->forceDelete();
@@ -510,12 +516,12 @@ it('UC-LOGS-13 · os filtros compõem: business_id + hd juntos estreitam, e sozi
     // Composição de verdade: os dois filtros ao mesmo tempo têm que ser MAIS estreitos
     // que cada um sozinho. Sem o caso "hd sozinho traz os dois", um AND quebrado que
     // ignorasse o business_id passaria despercebido.
-    $juntos = idsDasMaquinas($this->get('/officeimpresso/licenca_log?business_id=' . $casa->id . '&hd=' . $hd));
+    $juntos = idsDasMaquinas($this, '/officeimpresso/licenca_log?business_id=' . $casa->id . '&hd=' . $hd);
     expect($juntos)->toContain($mesmaHdCasa)
         ->and($juntos)->not->toContain($mesmaHdCliente)
         ->and($juntos)->not->toContain($outraHdCasa);
 
-    $soHd = idsDasMaquinas($this->get('/officeimpresso/licenca_log?hd=' . $hd));
+    $soHd = idsDasMaquinas($this, '/officeimpresso/licenca_log?hd=' . $hd);
     expect($soHd)->toContain($mesmaHdCasa)->and($soHd)->toContain($mesmaHdCliente);
 
     $user->forceDelete();
@@ -628,10 +634,34 @@ function criaLogOi(int $licencaId, int $businessId, array $attrs = []): void
     ], $attrs));
 }
 
-/** Extrai os ids das máquinas que a tela devolveu. */
-function idsDasMaquinas($resposta): array
+/** Extrai os ids das máquinas que a lista devolveu na prop adiada `maquinas`. */
+function idsDasMaquinas($test, string $url): array
 {
-    return collect($resposta->viewData('maquinas'))->pluck('licenca_id')->all();
+    return collect(oiLogsProps($test, $url, 'Officeimpresso/Logs/Index', 'maquinas'))->pluck('licenca_id')->all();
+}
+
+/**
+ * Lê uma prop adiada do jeito que o navegador lê: partial reload com os headers do
+ * @inertiajs/core 3.x (os mesmos do UC-LOGS-14). Substitui o `viewData` da Blade, que saiu na F5.
+ */
+function oiLogsProps($test, string $url, string $component, string $prop): array
+{
+    $r = $test->withHeaders([
+        'X-Requested-With' => 'XMLHttpRequest',
+        'Accept' => 'text/html, application/xhtml+xml',
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => $component,
+        'X-Inertia-Partial-Data' => $prop,
+    ])->get($url);
+    // `withHeaders` fica no TestCase até o fim do caso; sem limpar, o próximo GET do mesmo
+    // caso sairia como partial reload.
+    $test->flushHeaders();
+
+    $r->assertOk();
+    expect($r->json('component'))->toBe($component);
+
+    return (array) $r->json('props.' . $prop);
 }
 
 /**
