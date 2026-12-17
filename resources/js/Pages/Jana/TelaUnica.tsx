@@ -67,7 +67,7 @@ type Props = Partial<PartesDoDono> & {
   /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`, UC-JUNICA-29). */
   telasAoLadoNaConversa?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
-  assunto?: { id: number; nome: string; meu: boolean } | null;
+  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[] } | null;
   assuntos?: AssuntoDaJana[];
   /** Assuntos ligado para a empresa (chave `useJanaAssuntos`, UC-JUNICA-55). */
   assuntosLigados?: boolean;
@@ -486,6 +486,7 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
+                  aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>

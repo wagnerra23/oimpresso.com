@@ -105,6 +105,9 @@ Route::group(
             ->middleware('throttle:30,1')->name('jana.unica.assuntos.criar');
         Route::delete('/unica/assuntos/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'apagarAssunto'])
             ->whereNumber('id')->name('jana.unica.assuntos.apagar');
+        // "O que combinamos aqui" (UC-JUNICA-56): esquecer um combinado do assunto.
+        Route::delete('/unica/assuntos/{id}/combinados/{indice}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'esquecerCombinado'])
+            ->whereNumber(['id', 'indice'])->name('jana.unica.assuntos.combinado.esquecer');
         // UC-JUNICA-34: dos registros abertos ao lado, os que têm rascunho da Jana sem salvar (pergunta antes de sair).
         Route::post('/unica/rascunhos/abertos', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'rascunhosAbertos'])
             ->middleware('throttle:60,1')
