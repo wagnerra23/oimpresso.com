@@ -16,6 +16,7 @@ use Modules\Jana\Services\AlertaService;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\ApuracaoService;
 use Modules\Jana\Services\AssuntosDaJana;
+use Modules\Jana\Services\CombinadosDoAssunto;
 use Modules\Jana\Services\BuscaNasConversas;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Modules\Jana\Services\Modulos\DesfazerAoLado;
@@ -174,6 +175,20 @@ class TelaUnicaController extends ChatController
         }
 
         return redirect()->route('jana.unica', ['conversa' => $conversa]);
+    }
+
+    /** Esquece um combinado do assunto (UC-JUNICA-56), pela posição em "O que combinamos aqui". */
+    public function esquecerCombinado(Request $request, CombinadosDoAssunto $combinados, int $id, int $indice): RedirectResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(self::ligada($businessId) && AssuntosDaJana::ligada($businessId), 404);
+        try {
+            $combinados->esquecer($businessId, (int) auth()->id(), $id, $indice);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['assunto' => $e->getMessage()]);
+        }
+
+        return back();
     }
 
     /** Apaga um assunto que a pessoa criou (UC-JUNICA-55): as mensagens voltam para Tudo. */

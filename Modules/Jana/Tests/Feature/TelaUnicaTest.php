@@ -19,7 +19,10 @@ use Inertia\DeferProp;
 use Modules\Forja\Services\Motor\TelaDoDonoDoMotor;
 use Modules\Jana\Http\Controllers\IndexController;
 use Modules\Jana\Http\Controllers\TelaUnicaController;
+use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Ai\LaravelAiSdkDriver;
 use Modules\Jana\Services\AssuntosDaJana;
+use Modules\Jana\Services\CombinadosDoAssunto;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -69,6 +72,7 @@ beforeEach(function () {
         DB::table('jana_conversas')->insert(['id' => $id, 'business_id' => $biz, 'user_id' => $user, 'titulo' => "c{$id}", 'status' => 'ativa', 'iniciada_em' => now()]);
     }
     (require base_path('Modules/Jana/Database/Migrations/2026_12_16_120000_create_jana_assuntos_table.php'))->up();
+    (require base_path('Modules/Jana/Database/Migrations/2026_12_16_130000_add_combinados_to_jana_assuntos.php'))->up();
     // Assuntos de partida (UC-JUNICA-55): no teste a empresa 98 tem o Financeiro e a 99 não tem nada.
     app()->instance(AssuntosDaJana::class, new AssuntosDaJana(fn (int $biz, string $m): bool => $biz === 98 && $m === 'financeiro_module'));
     config(['feature-flags.forced_on' => TelaUnicaController::CHAVE]);
@@ -339,7 +343,7 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
     expect(AssuntosDaJana::ligada(0))->toBeFalse();
 
     $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
-    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false])
+    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => []])
         ->and($props['assuntos'])->toBeInstanceOf(DeferProp::class)
         ->and(array_column(($props['assuntos'])(), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas']);
 
@@ -376,6 +380,39 @@ it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se
         ->and(DB::table('jana_mensagens')->where('content', 'a lona chegou?')->value('conversa_id'))->toBe(1)
         ->and(DB::table('jana_conversas')->where('id', $conversa)->exists())->toBeFalse()
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.apagar')?->uri())->toBe('ia/unica/assuntos/{id}');
+});
+
+it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem a IA e vai junto para a IA dali', function () {
+    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.AssuntosDaJana::CHAVE]);
+    $ass = app(AssuntosDaJana::class);
+    $comb = app(CombinadosDoAssunto::class);
+    [$cobranca, $vendas] = $ass->daPessoa(98, 10);
+    $daOutraPessoa = $ass->daPessoa(98, 11)[0];
+    // SUPERADMIN: o teste lê a conversa sem sessão; o serviço confere empresa e pessoa.
+    $conv = fn (int $id): Conversa => Conversa::query()->withoutGlobalScopes()->findOrFail($id);
+    $combinados = fn (int $user, array $a): array => $ass->daConversa(98, $user, $a['conversa_id'])['combinados'];
+
+    expect((new LaravelAiSdkDriver())->responderChat($conv($cobranca['conversa_id']), 'Lembre que  o João só paga no dia 10.'))
+        ->toBe('Guardei, e vale só em Cobrança.')
+        ->and($combinados(10, $cobranca))->toBe(['O João só paga no dia 10'])
+        ->and($combinados(10, $vendas))->toBe([])
+        ->and($combinados(11, $daOutraPessoa))->toBe([])
+        ->and($comb->paraConversa($conv($cobranca['conversa_id'])))->toContain('assunto "Cobrança"')->toContain('- O João só paga no dia 10')
+        ->and($comb->paraConversa($conv($vendas['conversa_id'])))->toBe('')
+        // Em Tudo e em pergunta comum, segue o caminho de sempre.
+        ->and($comb->guardarSePedido($conv(1), 'lembre que o caixa fecha às 18h'))->toBeNull()
+        ->and($comb->guardarSePedido($conv($cobranca['conversa_id']), 'quem está devendo?'))->toBeNull();
+
+    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE]);
+    expect($comb->guardarSePedido($conv($vendas['conversa_id']), 'lembre que tem promoção'))->toBeNull()
+        ->and($combinados(10, $vendas))->toBe([]);
+
+    foreach ([[99, 10, 0], [98, 11, 0], [98, 10, 5]] as [$biz, $user, $indice]) {
+        expect(fn () => $comb->esquecer($biz, $user, $cobranca['id'], $indice))->toThrow(InvalidArgumentException::class);
+    }
+    $comb->esquecer(98, 10, $cobranca['id'], 0);
+    expect($combinados(10, $cobranca))->toBe([])
+        ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
 });
 
 it('UC-JUNICA-55 · [T0] a conversa do assunto cabe em jana_conversas.status (o enum nasceu só com ativa e arquivada)', function () {
