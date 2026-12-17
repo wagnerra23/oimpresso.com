@@ -413,7 +413,12 @@ Produto de outra empresa, inativo ou sem controle de estoque não entra, como na
 A tela de compra aplica o rascunho (UC-PURCRE-22, `purchase-rascunho-jana.test.tsx`): fornecedor e itens entram pelo
 caminho da busca, com o custo do cadastro; item com grade abre a grade e para, e um aviso pede conferir e salvar.
 
-Falta: a conversa da Jana guardar a compra; outros registros com valor (OS), quando tiverem rascunho.
+Na conversa, "compra 2 rolos de lona da Lonas do Sul" preenche a compra e a abre ao lado
+(`CompraPelaConversaTool`, só para quem cria compra): fornecedor e produto são achados pelo nome na empresa, com a
+regra da busca da tela; nome que não acha ou que acha mais de um volta como pergunta, e preço falado não entra
+(`CompraNovaDaJanaTest`).
+
+Falta: outros registros com valor (OS), quando tiverem rascunho.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 

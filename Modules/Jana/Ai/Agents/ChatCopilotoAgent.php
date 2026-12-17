@@ -4,6 +4,7 @@ namespace Modules\Jana\Ai\Agents;
 
 use App\Contracts\Motor\ConversaDoMotor;
 use App\Contracts\Motor\OrcamentoNaConversa;
+use App\User;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasProviderOptions;
@@ -13,6 +14,7 @@ use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
 use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
+use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
@@ -199,6 +201,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $abrir;
         }
 
+        $compra = $this->toolDaCompra($businessId);
+        if ($compra !== null) {
+            $tools[] = $compra;
+        }
+
         $caixa = $this->toolDoCaixa($businessId);
         if ($caixa !== null) {
             $tools[] = $caixa;
@@ -263,6 +270,30 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
         try {
             return AbrirAoLadoTool::disponivel($businessId) ? new AbrirAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-36 (estoque) — a compra pedida na conversa abre preenchida na tela de compra ao lado. Com as chaves
+     * da Jana que preenche ao lado e só para quem cria compra, na empresa da conversa; o serviço confere de novo.
+     */
+    protected function toolDaCompra(int $businessId): ?CompraPelaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            if (! CompraPelaConversaTool::ligada($businessId)) {
+                return null;
+            }
+            $usuario = User::query()->where('business_id', $businessId)->find($userId);
+
+            return $usuario?->can('purchase.create') ? new CompraPelaConversaTool($businessId, $userId) : null;
         } catch (\Throwable $e) {
             report($e);
 
@@ -360,6 +391,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temRascunho = false;
         $temAbrir = false;
         $temCaixa = false;
+        $temCompra = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -371,6 +403,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temAbrir = true;
             } elseif ($tool instanceof CaixaNaConversaTool) {
                 $temCaixa = true;
+            } elseif ($tool instanceof CompraPelaConversaTool) {
+                $temCompra = true;
             } else {
                 $temConsulta = true;
             }
@@ -441,6 +475,17 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             use a ferramenta do caixa e responda aqui, com os números que ela devolver: o saldo, o que entra e o que sai no
             prazo e o dia mais apertado. Não abra a tela do caixa para isso; abra ao lado só se a pessoa pedir para abrir
             ou mostrar o caixa. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-JUNICA-36 (estoque) — só quando a tool da compra foi de fato declarada (chaves + quem cria compra).
+        if ($temCompra) {
+            $partes[] = <<<PROMPT
+            COMPRA DE MERCADORIA (você preenche, a pessoa salva):
+            Quando a pessoa pedir para comprar ou repor um produto (ex.: "compra 2 rolos de lona da Lonas do Sul"), use a
+            ferramenta de compra com as palavras dela: o fornecedor, se disse, e cada produto com a quantidade. NUNCA
+            invente nem passe preço: o custo é o do cadastro, na tela ao lado. NUNCA diga que comprou, gravou ou enviou o
+            pedido ao fornecedor: diga o que preencheu e que ela confere e toca em Salvar compra. Se vier pergunta, repasse.
             PROMPT;
         }
 
