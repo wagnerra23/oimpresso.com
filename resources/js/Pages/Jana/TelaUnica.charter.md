@@ -7,7 +7,7 @@ status: draft
 last_validated: "2026-12-16"
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
-related_prototype: prototipo-ui/cowork/Wagner/jana-tela-unica.html
+related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 related_adrs: [93, 104, 438, 496, 499]
 related_charters:
   - resources/js/Pages/Jana/Chat.charter.md
@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 16
+charter_version: 17
 permissao: jana.access
 ---
 
