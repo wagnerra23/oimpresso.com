@@ -23,7 +23,6 @@ use Menu;
  *  - copiloto::copiloto.permissao_chat
  *  - copiloto::copiloto.permissao_metas
  *  - copiloto::copiloto.permissao_admin_custos
- *  - copiloto::copiloto.menu.jana
  *  - copiloto::copiloto.menu.conversar
  *  - copiloto::copiloto.menu.dashboard
  *  - copiloto::copiloto.menu.metas
@@ -250,7 +249,9 @@ class DataController extends Controller
                         // o grupo `/ia` já exige — é o mesmo alcance do "Painel" que ela substitui.
                         $sub->url(
                             route('jana.unica'),
-                            __('copiloto::copiloto.menu.jana'),
+                            // Nome do produto, literal como o "Conversar com Jana" do `primary`:
+                            // o lang do módulo só existe em `pt`, e fora dele `__()` devolveria a chave.
+                            'Jana',
                             [
                                 'icon'   => 'fa fas fa-robot',
                                 'active' => request()->segment(1) === 'ia'

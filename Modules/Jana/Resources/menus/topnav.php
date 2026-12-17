@@ -20,7 +20,7 @@ return [
     'items' => [
         // 2026-12-17 [W]: a tela única é a porta da Jana (`/ia` abre ela desde o #12645).
         // O Painel antigo só abre com `?classico=1` — sem isso o item "Dashboard" caía na tela única.
-        ['label' => 'copiloto::copiloto.menu.jana',       'href' => '/ia/unica',            'icon' => 'Bot',             'can' => 'jana.access'],
+        ['label' => 'Jana',                              'href' => '/ia/unica',            'icon' => 'Bot',             'can' => 'jana.access'],
         ['label' => 'copiloto::copiloto.menu.conversar',  'href' => '/ia/conversa',         'icon' => 'MessageSquare',   'can' => 'jana.chat'],
         ['label' => 'copiloto::copiloto.menu.dashboard',  'href' => '/ia?classico=1',       'icon' => 'LayoutDashboard', 'can' => 'jana.access'],
         ['label' => 'copiloto::copiloto.menu.metas',      'href' => '/ia/metas',            'icon' => 'Target',          'can' => 'jana.metas.manage'],

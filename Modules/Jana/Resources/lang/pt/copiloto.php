@@ -22,7 +22,6 @@ return [
     'permissao_admin_custos'   => 'Copiloto: Visualizar custos de IA (admin)',
 
     'menu' => [
-        'jana'       => 'Jana',
         'conversar'  => 'Conversar',
         'dashboard'  => 'Dashboard',
         'metas'      => 'Metas',
