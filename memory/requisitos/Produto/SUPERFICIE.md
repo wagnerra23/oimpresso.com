@@ -15,7 +15,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 >
 > **O que isto é:** o módulo `Produto` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Produto/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`products`, `variations`, `product_variations`, `variation_location_details`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 161 arquivos em 9 papéis.
+**Total mapeado:** 159 arquivos em 9 papéis.
 
 ## Controllers — 8
 
@@ -47,7 +47,7 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [VariationTemplate.php](../../../app/VariationTemplate.php)
 - [VariationValueTemplate.php](../../../app/VariationValueTemplate.php)
 
-## Views (Blade) — 40
+## Views (Blade) — 38
 
 - [create.blade.php](../../../resources/views/brand/create.blade.php)
 - [edit.blade.php](../../../resources/views/brand/edit.blade.php)
@@ -87,8 +87,6 @@ tabelas_dominio: ["products", "variations", "product_variations", "variation_loc
 - [view-product-group-prices.blade.php](../../../resources/views/product/view-product-group-prices.blade.php)
 - [create.blade.php](../../../resources/views/selling_price_group/create.blade.php)
 - [edit.blade.php](../../../resources/views/selling_price_group/edit.blade.php)
-- [index.blade.php](../../../resources/views/selling_price_group/index.blade.php)
-- [update_product_price.blade.php](../../../resources/views/selling_price_group/update_product_price.blade.php)
 
 ## Telas (Inertia/React) — 11
 
