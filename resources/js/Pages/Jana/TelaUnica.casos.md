@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-16"
+last_run: "2026-12-17"
 ---
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -393,10 +393,13 @@ Começado na venda (`SellsItemDaJanaContratoTest`): a Jana propõe a quantidade 
 edição (quem edita venda, prazo de edição, sem devolução, sem a trava de nota, pagamento ou acerto) e o total novo
 calculado pelo núcleo, com o desconto da venda; nada é gravado. O Salvar da edição (`PUT /pos/{id}`) com o
 rascunho grava só o total que a tela mostrou: se o servidor calcular outro, nada é gravado e a mensagem diz era e
-agora; salvo, o rascunho fecha. Ainda não está ligada na conversa: entra junto com a edição da venda aberta ao lado
-com o rascunho.
+agora; salvo, o rascunho fecha. Ligada na conversa: a ficha da venda com rascunho abre a edição ao lado
+(`/sells/{id}/edit`), que já vem com a quantidade da Jana, mostra o antes → depois e o total recalculado agora
+(`sells-edit-rascunho-jana.test.tsx`); se a pessoa mexe na venda depois, o Salvar é o de sempre, e venda que mudou
+desde a conversa não troca nada.
 
-Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o Salvar e a tela.
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o preço e o desconto, e a
+quantidade de item com unidade, combo ou adicional (hoje a Jana manda mudar na tela).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -575,6 +578,21 @@ sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
 **Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
 alertas não sustenta.
 
+## UC-JUNICA-52 — Sugestões da Jana em Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica-sugestoes.test.tsx` e `Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php`, os `UC-JUNICA-52 …`)
+
+**Aceite:** Em Tarefas, depois de "Resultados da semana e do mês" e antes de "Você deixou para depois", um recolhido
+**Sugestões da Jana (n)** com levantamentos que os dados da empresa justificam: clientes que pararam de comprar, quem
+está devendo e OS atrasadas. Cada sugestão diz o que fazer e o porquê (o resumo da mesma ferramenta de leitura que a
+tarefa usa); os passos aparecem na tarefa, depois que ela nasce. **Pode fazer** manda para a conversa um pedido que ela já entende como tarefa (o mesmo caminho do
+UC-JUNICA-44), e a tarefa nasce por lá; com a IA fora não há esse botão. **Agora não** tira a sugestão por uma
+semana, só para quem disse. Sem dado, sem sugestão; com a mesma tarefa já aberta, a sugestão some. Só leitura, só o
+dono, só a empresa da sessão; nada é enviado a cliente. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`SUG` e `data-sug`).
+
+**Regressão que defende:** sugestão sem dado que a sustente, sugestão de uma empresa aparecendo na outra, ou um
+"Pode fazer" que cria tarefa por fora da conversa.
+
 ## UC-JUNICA-49 — Ajustes mostra o plano da Jana, o uso do mês e a franquia do Pro
 Status: 🧪 (`tests/js/jana-tela-unica-plano.test.tsx`, `TelaUnicaTest` e `TrabalhosLongosDoMesTest`, os `UC-JUNICA-49 …`)
 
@@ -602,3 +620,51 @@ pausa, a linha não aparece. A barra de cima segue dizendo "Em pausa". Fonte: pr
 
 **Regressão que defende:** a pessoa pausa, volta à conversa e não vê que a Jana parou de agir; ou precisa abrir o
 painel para tirar a pausa.
+
+## UC-JUNICA-55 — Assuntos: conversas por assunto, de cada pessoa
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-55 …`)
+
+**Aceite:** Nas conversas, acima das anteriores, o grupo **Assuntos** com **Tudo** primeiro e um **+** para criar
+(nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
+Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas e notas (Financeiro ou NF-e). Cada assunto
+é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
+fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
+criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
+empresa da sessão. Fica atrás da chave `useJanaAssuntos`, por empresa: desligada, as conversas não mostram
+Assuntos e criar ou apagar responde 404. Nesta parte as decisões ficam só em Tudo; o selo em Tudo, a memória do assunto e as decisões de
+cada assunto entram nas próximas. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
+`sobre()`, `novoas`, `tiraas`) e charter, seção "Etapa 6".
+
+**Regressão que defende:** o assunto de uma pessoa ou empresa aparecer para outra, um assunto de partida ser
+apagado, ou a conversa de um assunto virar a conversa de hoje.
+
+## UC-JUNICA-56 — O que combinamos aqui, só no assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-56 …`)
+
+**Aceite:** Dentro de um assunto, "lembre que…" (ou "guarde que…", "anote que…") guarda a frase só naquele
+assunto e a Jana responde "Guardei, e vale só em {assunto}." sem chamar a IA. O topo do assunto mostra **O que
+combinamos aqui**, com **Esquecer** em cada frase, e lembra que para guardar algo basta dizer "lembre que…"; num
+assunto criado pela pessoa e ainda sem nada combinado, diz "Assunto novo. O que você disser aqui fica guardado só
+aqui." Cada resposta naquele assunto leva o combinado para a IA; outro assunto, Tudo e outra pessoa não. O que se
+diz num assunto não vira fato da memória geral. Em Tudo, "lembre que…" segue o caminho de sempre. Atrás da chave
+`useJanaAssuntos`, por empresa e por pessoa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+(`sobre()`, "O que combinamos aqui", `lembre|guarde|anote … que`) e charter, seção "Etapa 6".
+
+**Regressão que defende:** algo combinado num assunto mudar as respostas de outro assunto ou de outra pessoa, ou
+o combinado sumir da resposta dali.
+
+## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
+Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
+
+**Aceite:** No detalhe de uma tarefa que lê dados da empresa (trabalho longo), a janela **Ao vivo** mostra a etapa
+que ela está fazendo e as primeiras linhas da última leitura; a linha de baixo fica destacada ("lendo agora") só
+enquanto ela trabalha. Parada, a janela fica sem destaque; feita, cancelada, sem leitura ou leitura vazia, não
+aparece. Ela se atualiza com a lista de tarefas, que é perguntada de novo a cada 30 s enquanto alguma trabalha.
+No detalhe de uma tarefa em Tarefas, o campo "Oriente: inclua, tire, mude…" manda o texto à tarefa, que
+ganha o passo "Você orientou: …" antes do que falta; o campo limpa quando o servidor anota. "Assumir" passa à pessoa
+os passos que faltam: a tarefa vai para Com você, diz "Está com você. A Jana espera.", troca o botão por "Devolver para
+a Jana" e não mostra Parar. Campo e botão só aparecem quando o servidor diz que a tarefa aceita (trabalho longo, feita
+ou cancelada não aceitam). Nada é enviado a cliente.
+
+**Regressão que defende:** janela ao vivo inventada (sem leitura de verdade) ou destacando tarefa parada, orientação que some, a Jana seguir mexendo numa tarefa que a pessoa assumiu, ou botão de
+orientar e assumir onde a tarefa não aceita.

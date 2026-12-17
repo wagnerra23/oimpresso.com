@@ -19,6 +19,10 @@ use Inertia\DeferProp;
 use Modules\Forja\Services\Motor\TelaDoDonoDoMotor;
 use Modules\Jana\Http\Controllers\IndexController;
 use Modules\Jana\Http\Controllers\TelaUnicaController;
+use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Services\Ai\LaravelAiSdkDriver;
+use Modules\Jana\Services\AssuntosDaJana;
+use Modules\Jana\Services\CombinadosDoAssunto;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -34,7 +38,10 @@ beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'sqlite') {
         $this->markTestSkipped('Cria tabelas sintéticas: só no sqlite em memória.');
     }
-    foreach (['jana_conversas', 'jana_mensagens', 'jana_sugestoes'] as $t) {
+    // A Conversa tem LogsActivity: a conversa de um assunto nasce pelo Eloquent, e activity_log não é
+    // garantida aqui (outro arquivo pode apagá-la antes). O log de auditoria não é o que este arquivo testa.
+    config(['activitylog.enabled' => false]);
+    foreach (['jana_conversas', 'jana_mensagens', 'jana_sugestoes', 'jana_assuntos'] as $t) {
         Schema::dropIfExists($t);
     }
     Schema::create('jana_conversas', function ($t) {
@@ -64,6 +71,10 @@ beforeEach(function () {
     foreach ([[1, 98, 10], [2, 98, 11], [3, 99, 10]] as [$id, $biz, $user]) {
         DB::table('jana_conversas')->insert(['id' => $id, 'business_id' => $biz, 'user_id' => $user, 'titulo' => "c{$id}", 'status' => 'ativa', 'iniciada_em' => now()]);
     }
+    (require base_path('Modules/Jana/Database/Migrations/2026_12_16_120000_create_jana_assuntos_table.php'))->up();
+    (require base_path('Modules/Jana/Database/Migrations/2026_12_16_130000_add_combinados_to_jana_assuntos.php'))->up();
+    // Assuntos de partida (UC-JUNICA-55): no teste a empresa 98 tem o Financeiro e a 99 não tem nada.
+    app()->instance(AssuntosDaJana::class, new AssuntosDaJana(fn (int $biz, string $m): bool => $biz === 98 && $m === 'financeiro_module'));
     config(['feature-flags.forced_on' => TelaUnicaController::CHAVE]);
 });
 
@@ -230,11 +241,12 @@ it('UC-JUNICA-14 · [T0] perguntar pelas tarefas responde só ao dono e não rem
 it('UC-JUNICA-03 · toda parte do contrato existe na montagem de /forja/motor', function () {
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function dadosDaTela\(.*?\n    \}/s', $src, $m))->toBe(1);
-    // Os artefatos (UC-JUNICA-54) só a tela única monta, em TelaDoDonoDoMotor::dados.
+    // As sugestões (UC-JUNICA-52) e os artefatos (UC-JUNICA-54) só a tela única monta, em TelaDoDonoDoMotor::dados:
+    // /forja/motor não paga as leituras.
     $daTela = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/TelaDoDonoDoMotor.php'));
     expect(preg_match('/public function dados\(.*?\n    \}/s', $daTela, $t))->toBe(1);
     foreach (TelaDoDono::PARTES as $parte) {
-        expect($parte === 'artefatos' ? $t[0] : $m[0])->toContain("'{$parte}'");
+        expect(in_array($parte, ['sugestoes', 'artefatos'], true) ? $t[0] : $m[0])->toContain("'{$parte}'");
     }
 });
 
@@ -323,6 +335,121 @@ it('UC-JUNICA-51 · se o contrato do orçamento falhar, o "+" fica sem orçament
     app()->instance(\App\Contracts\Motor\OrcamentoNaConversa::class, $contrato);
 
     expect(tuProps(tuReq(tuUsuario(true)))['orcamentoPelaConversa'])->toBeFalse();
+});
+
+it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de cada pessoa, e não entram nas conversas anteriores', function () {
+    $ass = app(AssuntosDaJana::class);
+    // Antes de entrar na sessão da 98 (o escopo da empresa vale daí em diante).
+    $daOutra = $ass->daPessoa(99, 10)[0]['conversa_id'];
+
+    expect(array_column($ass->daPessoa(98, 10), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas'])
+        ->and(DB::table('jana_assuntos')->where('business_id', 99)->pluck('nome')->all())->toBe(['Vendas'])
+        ->and($ass->daPessoa(98, 10)[0])->toHaveKeys(['id', 'nome', 'conversa_id', 'meu'])
+        ->and($ass->daPessoa(98, 10)[0]['meu'])->toBeFalse()
+        ->and($ass->daPessoa(0, 10))->toBe([]);
+    // Abrir de novo não duplica.
+    expect(DB::table('jana_assuntos')->where('business_id', 98)->where('user_id', 10)->count())->toBe(3);
+
+    $cobranca = $ass->daPessoa(98, 10)[0]['conversa_id'];
+    // Atrás da própria chave: desligada, a tela não leva Assuntos.
+    $desligada = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
+    expect($desligada['assuntosLigados'])->toBeFalse()
+        ->and($desligada['assunto'])->toBeNull()
+        ->and($desligada)->not->toHaveKey('assuntos')
+        ->and(AssuntosDaJana::ligada(98))->toBeFalse();
+    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.AssuntosDaJana::CHAVE]);
+    expect(AssuntosDaJana::ligada(0))->toBeFalse();
+
+    $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
+    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => []])
+        ->and($props['assuntos'])->toBeInstanceOf(DeferProp::class)
+        ->and(array_column(($props['assuntos'])(), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas']);
+
+    // A conversa do assunto não vira a conversa de hoje nem aparece em Anteriores.
+    $hoje = tuProps(tuReq(tuUsuario(false)));
+    expect($hoje['assunto'])->toBeNull()
+        ->and((int) $hoje['conversa']['id'])->not->toBe($cobranca)
+        ->and(array_column((new ReflectionMethod(TelaUnicaController::class, 'buildConversasListPayload'))->invoke(app(TelaUnicaController::class), 98, 10, null)['recentes'], 'titulo'))->not->toContain('Cobrança');
+
+    // Conversa de assunto de outra empresa não abre aqui.
+    expect(fn () => tuProps(tuReq(tuUsuario(false), ['conversa' => $daOutra])))->toThrow(ModelNotFoundException::class);
+});
+
+it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se apaga, e as mensagens voltam para Tudo', function () {
+    $ass = app(AssuntosDaJana::class);
+    $conversa = $ass->criar(98, 10, '  Instalações  ');
+    $meu = collect($ass->daPessoa(98, 10))->firstWhere('nome', 'Instalações');
+
+    expect($meu['conversa_id'])->toBe($conversa)->and($meu['meu'])->toBeTrue()
+        ->and(array_column($ass->daPessoa(98, 10), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas', 'Instalações'])
+        ->and(array_column($ass->daPessoa(98, 11), 'nome'))->not->toContain('Instalações');
+    foreach (['', str_repeat('a', 25), 'instalações', 'Vendas'] as $ruim) {
+        expect(fn () => $ass->criar(98, 10, $ruim))->toThrow(InvalidArgumentException::class);
+    }
+
+    DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => 'user', 'content' => 'a lona chegou?']);
+    $vendas = collect($ass->daPessoa(98, 10))->firstWhere('nome', 'Vendas');
+    expect(fn () => $ass->apagar(98, 10, $vendas['id']))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $ass->apagar(99, 10, $meu['id']))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $ass->apagar(98, 11, $meu['id']))->toThrow(InvalidArgumentException::class);
+
+    $ass->apagar(98, 10, $meu['id']);
+    expect(array_column($ass->daPessoa(98, 10), 'nome'))->not->toContain('Instalações')
+        ->and(DB::table('jana_mensagens')->where('content', 'a lona chegou?')->value('conversa_id'))->toBe(1)
+        ->and(DB::table('jana_conversas')->where('id', $conversa)->exists())->toBeFalse()
+        ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.apagar')?->uri())->toBe('ia/unica/assuntos/{id}');
+});
+
+it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem a IA e vai junto para a IA dali', function () {
+    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.AssuntosDaJana::CHAVE]);
+    $ass = app(AssuntosDaJana::class);
+    $comb = app(CombinadosDoAssunto::class);
+    [$cobranca, $vendas] = $ass->daPessoa(98, 10);
+    $daOutraPessoa = $ass->daPessoa(98, 11)[0];
+    // SUPERADMIN: o teste lê a conversa sem sessão; o serviço confere empresa e pessoa.
+    $conv = fn (int $id): Conversa => Conversa::query()->withoutGlobalScopes()->findOrFail($id);
+    $combinados = fn (int $user, array $a): array => $ass->daConversa(98, $user, $a['conversa_id'])['combinados'];
+
+    expect((new LaravelAiSdkDriver())->responderChat($conv($cobranca['conversa_id']), 'Lembre que  o João só paga no dia 10.'))
+        ->toBe('Guardei, e vale só em Cobrança.')
+        ->and($combinados(10, $cobranca))->toBe(['O João só paga no dia 10'])
+        ->and($combinados(10, $vendas))->toBe([])
+        ->and($combinados(11, $daOutraPessoa))->toBe([])
+        ->and($comb->paraConversa($conv($cobranca['conversa_id'])))->toContain('assunto "Cobrança"')->toContain('- O João só paga no dia 10')
+        ->and($comb->paraConversa($conv($vendas['conversa_id'])))->toBe('')
+        // Em Tudo e em pergunta comum, segue o caminho de sempre.
+        ->and($comb->guardarSePedido($conv(1), 'lembre que o caixa fecha às 18h'))->toBeNull()
+        ->and($comb->guardarSePedido($conv($cobranca['conversa_id']), 'quem está devendo?'))->toBeNull();
+
+    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE]);
+    expect($comb->guardarSePedido($conv($vendas['conversa_id']), 'lembre que tem promoção'))->toBeNull()
+        ->and($combinados(10, $vendas))->toBe([]);
+
+    foreach ([[99, 10, 0], [98, 11, 0], [98, 10, 5]] as [$biz, $user, $indice]) {
+        expect(fn () => $comb->esquecer($biz, $user, $cobranca['id'], $indice))->toThrow(InvalidArgumentException::class);
+    }
+    $comb->esquecer(98, 10, $cobranca['id'], 0);
+    expect($combinados(10, $cobranca))->toBe([])
+        ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
+});
+
+it('UC-JUNICA-55 · [T0] a conversa do assunto cabe em jana_conversas.status (o enum nasceu só com ativa e arquivada)', function () {
+    Schema::drop('jana_conversas');
+    Schema::create('jana_conversas', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('titulo')->nullable();
+        $t->enum('status', ['ativa', 'arquivada'])->default('ativa');
+        $t->timestamp('iniciada_em')->nullable();
+        $t->timestamps();
+    });
+    $doAssunto = fn () => DB::table('jana_conversas')->insert(['business_id' => 98, 'user_id' => 10, 'titulo' => 'Cobrança', 'status' => 'assunto']);
+    expect($doAssunto)->toThrow(\Illuminate\Database\QueryException::class);
+
+    (require base_path('Modules/Jana/Database/Migrations/2026_12_16_121000_jana_conversas_aceita_status_assunto.php'))->up();
+    $doAssunto();
+    expect(DB::table('jana_conversas')->where('status', 'assunto')->count())->toBe(1);
 });
 
 /** Trabalhos longos de mentira: guarda por qual empresa e desde quando a tela perguntou. */

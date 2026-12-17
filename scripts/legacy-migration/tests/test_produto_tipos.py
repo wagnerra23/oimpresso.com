@@ -13,7 +13,7 @@ class TiposEAvisos(unittest.TestCase):
         self.delphi, self.oi = Banco(mysql=False), Banco(mysql=True)
         self.delphi.tabela("PRODUTO_TIPO", ["CODIGO", "DESCRICAO"] + ["CLASSIFICACAO"] * com_modelo,
                            [t if com_modelo else t[:2] for t in tipos])
-        self.delphi.tabela("PRODUTO", ["CODIGO", "DESCRICAO", "CODPRODUTO_TIPO", "CODNF_NCM"], produtos)
+        self.delphi.tabela("PRODUTO", ["CODIGO", "DESCRICAO", "CODPRODUTO_TIPO", "CODNF_NCM"], produtos)  # NCM fica no banco: não pode gerar aviso
         self.delphi.tabela("PRODUTO_COMPOSICAO", ["CODPRODUTO"], [(c,) for c in lista])
         self.delphi.tabela("HISTORICO", ["TABELA", "OBS", "DATA", "HORA"], historico)
         self.oi.tabela("products", colunas_mysql("products") + ["tipo_item", "tipo_origem_nome", "tipo_origem_modelo"])
@@ -52,6 +52,11 @@ class TiposEAvisos(unittest.TestCase):
         self.assertEqual(self.oi.ver("SELECT COUNT(*) FROM products WHERE business_id=99 AND tipo_origem_nome IS NOT NULL"),
                          [(0,)])
 
+    def test_uc_mig_05_ncm_invalido_nao_gera_aviso(self):
+        self.montar([(1, "Produto", "PRODUTO")], [("A", "X", 1, ""), ("B", "X", 1, "0"), ("C", "X", 1, "00000000")])
+        self.rodar()
+        self.assertEqual(self.avisos(), set())
+
     def test_um_aviso_para_cada_motivo(self):
         self.montar([(1, "SERVIÇO", "PRODUTO"), (2, "Fórmula", "PRODUTO"), (3, "Matéria-prima", "MATERIAPRIMA"),
                      (4, "Outro", "INVENTADO"), (5, "Kit", "COMPOSICAO")],
@@ -59,10 +64,28 @@ class TiposEAvisos(unittest.TestCase):
                      ("D", "X", 4, NCM), ("E", "X", None, NCM), ("F", "X", 5, NCM), ("G", "Com lista", 2, NCM)], lista=["G"])
         self.rodar()
         self.assertEqual(self.avisos(), {
-            ("A", "tipo_nome_diverge"), ("B", "formula_sem_composicao"), ("C", "sem_nome"), ("C", "sem_ncm"),
-            ("D", "sem_tipo"), ("E", "sem_tipo"), ("F", "formula_sem_composicao")})
+            ("B", "formula_sem_composicao"), ("C", "sem_nome"), ("D", "sem_tipo"), ("F", "formula_sem_composicao")})
         self.assertEqual(self.tipos()["A"], "produto")  # vale o modelo, mesmo chamado "Serviço"
         self.assertIsNone(self.tipos()["D"])
+
+    def test_uc_mig_03_produto_sem_tipo_entra_como_produto_sem_aviso(self):
+        self.montar([(1, "Outro", "INVENTADO")], [("A", "X", None, NCM), ("B", "X", 1, NCM)])
+        self.rodar()
+        self.assertEqual(self.tipos(), {"A": "produto", "B": None})
+        self.assertEqual(self.avisos(), {("B", "sem_tipo")})
+
+    def test_uc_mig_02_nome_de_outro_modelo_nao_gera_aviso_e_sai_na_lista_para_corrigir(self):
+        self.montar([(1, "SERVIÇO", "PRODUTO"), (2, "Matéria-prima", "MATERIAPRIMA"), (3, "Kit", "PRODUTO")],
+                    [("A", "X", 1, NCM), ("B", "X", 1, NCM), ("C", "X", 2, NCM), ("D", "X", 3, NCM)])
+        rc, saida = rodar("import-produto-tipos.py", self.delphi, self.oi, "--alias", "x", "--target-business", "98")
+        self.assertEqual(rc, 0, saida)
+        self.assertIn("Tipos para corrigir no Delphi ANTES de migrar", saida)
+        self.assertIn("SERVIÇO (modelo PRODUTO): 2 produto(s)", saida)
+        self.assertNotIn("Matéria-prima (modelo", saida)
+        self.assertNotIn("Kit (modelo", saida)
+        self.rodar()
+        self.assertEqual(self.tipos(), {"A": "produto", "B": "produto", "C": "materia_prima", "D": "produto"})
+        self.assertEqual(self.avisos(), set())
 
     def test_banco_sem_o_modelo_nao_adivinha_pelo_nome(self):
         self.montar([(1, "SERVIÇO", None)], [("A", "X", 1, NCM)], com_modelo=False)
@@ -70,7 +93,7 @@ class TiposEAvisos(unittest.TestCase):
         self.assertEqual((self.tipos(), self.avisos()), ({"A": None}, {("A", "sem_tipo")}))
         self.assertEqual(self.tipos("tipo_origem_nome"), {"A": "SERVIÇO"})
 
-    def test_troca_de_codigo_segue_a_corrente(self):
+    def test_uc_mig_06_troca_de_codigo_segue_a_corrente(self):
         self.montar([(1, "Produto", "PRODUTO")], [("C", "X", 1, NCM)], historico=[
             ("PRODUTO", "CODIGO||B||C", "2024-02-01", "10:00"), ("PRODUTO", "CODIGO||A||B", "2023-01-01", "10:00"),
             ("PRODUTO", "CODIGO||||C", "2022-01-01", "10:00"), ("PRODUTO", "VALOR||1||2", "2022-01-01", "10:00"),
@@ -81,14 +104,14 @@ class TiposEAvisos(unittest.TestCase):
                          [("C", 98, "A", "2023-01-01"), ("C", 98, "B", "2024-02-01")])
 
     def test_recarga_respeita_correcao_e_conferencia(self):
-        self.montar([(1, "SERVIÇO", "PRODUTO")], [("A", "X", 1, NCM)])
+        self.montar([(1, "Grade", "VARIACAO")], [("A", "X", 1, NCM)])
         self.rodar()
         self.oi.ver("UPDATE products SET tipo_item='servico' WHERE business_id=98")
         self.oi.ver("UPDATE product_conferencias SET conferido_em='2026-12-14'")
         self.rodar()
         self.assertEqual(self.tipos(), {"A": "servico"})
         self.assertEqual(self.oi.ver("SELECT motivo, conferido_em FROM product_conferencias"),
-                         [("tipo_nome_diverge", "2026-12-14")])
+                         [("variacao", "2026-12-14")])
 
     def test_colunas_existem_na_migracao(self):
         arquivo = next((PASTA.parents[1] / "database" / "migrations").glob("*_add_campos_da_migracao_delphi_to_products.php"))

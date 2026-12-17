@@ -5,8 +5,14 @@ irmaos: Edit.charter.md (lei) · tests/Feature/Sells/SellsEditContratoTest.php (
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-06"
+last_run: "2026-12-16"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-16 (UC-JUNICA-36, quantidade preenchida pela Jana). O .tsx ganha a faixa
+     do rascunho da Jana e manda `rascunho` + `total_mostrado` no salvar só quando a prop `rascunhoJana`
+     vem preenchida e a venda não mudou depois. Sem rascunho da Jana (prop null), o re-populate, o
+     payload e o salvar são os de antes: UC-SEDIT-01..12 não mudam (`tests/js/sells-edicao-venda.test.ts`
+     verde, e `tests/js/sells-edit-rascunho-jana.test.tsx` cobre o caminho novo). -->
 
 <!-- REVALIDAÇÃO 2026-10-20 (US-SELL-072, trava após nota). Este PR não muda o .tsx; a última
      mudança dele é a seção Reparo (#8578, 2026-10-03), já revalidada no comentário do UC-SEDIT-12

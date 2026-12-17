@@ -3456,6 +3456,8 @@ class SellController extends Controller
                 // US-SELL-072 — o que a nota/pagamento travam (o servidor recusa no update; a tela
                 // pode desabilitar os campos): nota, pagamento, itens_valores, cliente, motivo.
                 'trava' => app(\App\Services\Sells\TravaDaVenda::class)->estado($transaction),
+                // UC-JUNICA-36: a quantidade que a Jana preencheu na conversa, recalculada agora (null sem rascunho).
+                'rascunhoJana' => app(\App\Services\Jana\ItemDaVendaAoLado::class)->paraTela(auth()->user(), (int) $business_id, (int) $id),
                 'urls' => array_filter([
                     // PUT /pos/{id} = SellPosController@update, o caminho canônico de valor (o
                     // mesmo do form Blade sell.edit). /sells/{id} caía em SellController@update,
