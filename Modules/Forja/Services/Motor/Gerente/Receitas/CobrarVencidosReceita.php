@@ -242,7 +242,9 @@ final class CobrarVencidosReceita implements ReceitaDeTrabalho
             }
         }
         $n = count($estados);
-        $desde = isset($passos[$i - 1]['feito_em']) ? CarbonImmutable::parse((string) $passos[$i - 1]['feito_em']) : $hoje;
+        // Conta do sim nos cartões, não do passo de cima: uma orientação do dono pode estar entre os dois.
+        $aprovar = collect($passos)->firstWhere('chave', 'aprovar');
+        $desde = isset($aprovar['feito_em']) ? CarbonImmutable::parse((string) $aprovar['feito_em']) : $hoje;
         $prazo = max(1, (int) config('projectmgmt.motor.gerente_acompanhar_dias', 14));
         $resumo = sprintf('%d de %d já %s', $pagos, $n, $pagos === 1 ? 'pagou' : 'pagaram').($entrou > 0 ? ', entrou '.Passos::rs($entrou) : '');
 

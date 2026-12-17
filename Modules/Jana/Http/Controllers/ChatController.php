@@ -211,7 +211,9 @@ class ChatController extends Controller
         $conversasReais = Conversa::where('user_id', $userId)
             ->where('business_id', $businessId)
             ->orderByDesc('iniciada_em')
-            ->get(['id', 'titulo', 'status', 'iniciada_em']);
+            ->get(['id', 'titulo', 'status', 'iniciada_em'])
+            // A conversa de um assunto (UC-JUNICA-55) fica no grupo Assuntos, não nas anteriores.
+            ->reject(fn ($c) => $c->status === \Modules\Jana\Entities\Assunto::STATUS_DA_CONVERSA)->values();
 
         $ultimas = $this->ultimaMensagemPorConversa($conversasReais->pluck('id')->all());
 

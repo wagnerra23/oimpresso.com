@@ -16,6 +16,9 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * D7 LGPD audit trail — Wave 10 (2026-05-16): LogsActivity registra mudanças
  * estruturais (titulo, status, iniciada_em) — NÃO loga conteúdo livre (que
  * vive em Mensagem). Stack IA canônica preservada ([ADR 0035]).
+ *
+ * @property 'ativa'|'arquivada'|'assunto' $status  `assunto` = a conversa de um assunto (UC-JUNICA-55; o enum
+ *           cresceu na migration 2026_12_16_121000, que o Larastan não lê por ser `->change()`)
  */
 class Conversa extends Model
 {
