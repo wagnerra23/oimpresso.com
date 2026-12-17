@@ -144,6 +144,11 @@ it('UC-MOTOR-08 · nenhum código do motor envia mensagem a cliente nesta fase',
             continue; // o único ponto de envio, travado por config + chave da empresa + recibo (MotorAcoesArquiteturaTest)
         }
         $src = (string) file_get_contents($arq);
+        // Única exceção, por nome exato: o turno de chat da Jana com o próprio dono no WhatsApp (UC-MOTOR-474).
+        // Não é envio a cliente: a resposta volta só ao dono por responderTextoAoDono, e o UC-MOTOR-474 prova isso.
+        if (str_ends_with($arq, '/Services/Motor/Celular/RespostaDoDonoNoWhatsapp.php')) {
+            $src = str_replace('app(ChatAssistente::class)->enviar(', '', $src);
+        }
         expect(preg_match('/EnvioDeCobrancaAoCliente|->enviar\\(|Whatsapp\\\\|Mail::to|Notification::send/', $src))
             ->toBe(0, "motor envia algo ao cliente em {$arq} — o envio espera a ADR 0497");
     }
