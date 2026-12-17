@@ -67,9 +67,9 @@ test('UC-FUNC-01 com a flag ligada, GET /roles renderiza Inertia (não a DataTab
     expect($r->json('props.pode'))->toBe(['criar' => false, 'editar' => true, 'excluir' => false]);
 });
 
-test('UC-FUNC-02 com a flag desligada, GET /roles segue na Blade', function () {
-    // Desde o cutover [W] 2026-10-13 a flag vem LIGADA pelo fallbackDefaults; zerar o
-    // `feature-flags.forced_on` não a desliga mais. O lado Blade é medido com a flag OFF explícita.
+test('UC-FUNC-02 com a flag desligada, GET /roles segue React (a Blade saiu no F5)', function () {
+    // F5 (2026-12-17): a Blade `role.index` foi apagada. Com a flag OFF explícita a resposta
+    // continua Inertia: se um ramo Blade voltar atrás da chave, o teste quebra aqui.
     config(['feature-flags.forced_on' => '']);
     app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
     {
@@ -79,7 +79,8 @@ test('UC-FUNC-02 com a flag desligada, GET /roles segue na Blade', function () {
         }
     });
 
-    $this->get('/roles')->assertOk()->assertViewIs('role.index');
+    $this->get('/roles')->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Funcoes/Index', false));
 });
 
 test('UC-FUNC-03 Tier 0 — a lista adiada traz só as funções do negócio da sessão, com os usuários de cada uma', function () {
