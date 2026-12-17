@@ -23,7 +23,7 @@ import { quandoFoi } from './quandoFoi';
 
 export type AssuntoDaJana = { id: number; nome: string; conversa_id: number; meu: boolean };
 
-/** A última conversa do assunto (UC-JUNICA-63), como o servidor manda. */
+/** A última conversa do assunto (UC-JUNICA-64), como o servidor manda. */
 export type UltimaDoAssunto = { mensagem_id: number; conversa_id: number; quando: string; pergunta: string; resposta: string | null };
 
 
@@ -105,7 +105,7 @@ export function TopoDoAssunto({
   assunto: { id: number; nome: string; meu: boolean; combinados?: string[] };
   /** Quantas decisões deste assunto esperam o dono (UC-JUNICA-59); `null` para quem não decide. */
   esperam?: number | null;
-  /** A última conversa do assunto (UC-JUNICA-63); `undefined` chegando, `null` nenhuma. */
+  /** A última conversa do assunto (UC-JUNICA-64); `undefined` chegando, `null` nenhuma. */
   ultima?: UltimaDoAssunto | null;
 }) {
   const [confirmar, setConfirmar] = useState(false);

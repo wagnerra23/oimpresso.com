@@ -2,7 +2,7 @@
 id: requisitos-recurring-billing-briefing
 module: RecurringBilling
 status: producao
-updated_at: "2026-11-24"
+updated_at: "2026-12-17"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -23,7 +23,7 @@ Assinaturas e faturas recorrentes com múltiplos gateways, em produção (uso me
 - Cobrança paga no PaymentGateway → fatura paga (US-RB-057, #9844). Atrás de `RB_MARCAR_FATURA_PAGA_POR_COBRANCA` (padrão `false`).
 - Cancelamento: `POST /financeiro/rb-invoices/{invoice}/cancelar` (UI `Faturas/Index.tsx`) — Inter e Asaas pelo driver do gateway da fatura no PaymentGateway ([#11359](https://github.com/wagnerra23/oimpresso.com/pull/11359)); C6 responde 501 de cancelamento manual sem chamar API (US-RB-042 `_parcial_`).
 - Webhook Asaas em `POST /api/webhooks/asaas/{businessId}`: autenticado por segredo cifrado (#11227), idempotente por `(business_id, provider, event_id)` em `pg_webhook_events` (#11242), processado pela fila `rb_webhooks` (worker no `Kernel` desde #11230). Credita uma vez e só na quitação, e dispara `InvoicePaid` só na transição (#11223). O Inter (`/webhooks/inter/pix/{id}`) segue o mesmo contrato desde [#11352](https://github.com/wagnerra23/oimpresso.com/pull/11352): fatura achada pelo `txid` gravado em `gateway_ref`, crédito só na quitação; Pix que não é de fatura do RB deixa de lançar crédito.
-- Fatura paga **não** vira título no Financeiro: a ponte (consumidor de `InvoicePaid`) é do Financeiro (decisão b2). Hoje o efeito é crédito em `account_transactions`. Fluxo completo: SDD F13.
+- Fatura gerada vira título a receber (`TituloDaFatura`, US-RB-058, atrás de `RB_TITULO_NO_FINANCEIRO`, padrão `false`) e, desde 2026-12-17, a fatura paga baixa esse título pelo listener do Financeiro `BaixarTituloDaFaturaRecorrente` (consumidor de `InvoicePaid`, decisão b2). Falta o cancelamento do título quando a fatura é cancelada. Fluxo completo: SDD F13.
 - Acesso: pacote `recurringbilling_module` em todas as rotas web (#11205) e permissão própria por rota (#11247).
 - NFe automática após pagamento: listener `EmitirNFeAoReceberPagamento` (NfeBrasil) wired ao evento de fatura paga, atrás da flag `nfebrasil.auto_emission_on_invoice_paid` (default `false`) — ligar em prod é US-RB-044, SDD §10.
 - Sync bancário de saldos e extratos. Desde 2026-11-24 o saldo usa a credencial do PaymentGateway ([#11412](https://github.com/wagnerra23/oimpresso.com/pull/11412)); a conta ainda é escolhida pelo FK do Financeiro para `rb_boleto_credentials`.
@@ -32,7 +32,7 @@ Assinaturas e faturas recorrentes com múltiplos gateways, em produção (uso me
 ## Gaps
 - ~~🔴 Assinatura com valor negociado sem plano descartada pelo gerador~~ — resolvido em 2026-10-19 (#9606, remédio "a" de [W]; SDD §9.1 Desfecho).
 - ~~O `BoletoService` e os drivers de boleto do RB seguem no código sem chamador de produção~~ — removidos em 2026-11-24 ([#11409](https://github.com/wagnerra23/oimpresso.com/pull/11409)). Resta a tabela `rb_boleto_credentials` e os leitores dela (SDD D9).
-- Fatura paga não gera título/baixa no Financeiro; a ponte é do Financeiro (SDD D10).
+- Fatura cancelada não cancela o título dela no Financeiro (a baixa ao pagar já existe); ligar `RB_TITULO_NO_FINANCEIRO` espera isso (SDD D10).
 - Dunning/retry é régua hardcoded, não motor; proração ausente. A tela da régua mostra e-mail e WhatsApp como não disponíveis (decisão b7, [#11350](https://github.com/wagnerra23/oimpresso.com/pull/11350), 2026-11-23).
 - Flags desligadas em produção: `RB_COBRAR_PIX_AUTOMATICO`, `RB_SALVAR_CARTAO`, `RB_MARCAR_FATURA_PAGA_POR_COBRANCA`, `nfebrasil.auto_emission_on_invoice_paid`. Ligar é do [W] (US-RB-044 e US-RB-057 ficam "parcial (flag desligada)", decisão b8).
 

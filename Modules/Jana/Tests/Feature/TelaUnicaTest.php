@@ -396,7 +396,33 @@ it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.apagar')?->uri())->toBe('ia/unica/assuntos/{id}');
 });
 
-it('UC-JUNICA-63 · [T0] o topo do assunto mostra a última pergunta e a resposta, só da empresa e da pessoa da conversa', function () {
+it('UC-JUNICA-63 · [T0] em Tudo entram as mensagens de hoje dos assuntos da pessoa, cada uma com o assunto; fora de Tudo, não', function () {
+    $ass = app(AssuntosDaJana::class);
+    $daOutraEmpresa = collect($ass->daPessoa(99, 10))->firstWhere('nome', 'Vendas')['conversa_id'];
+    $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
+    $cobranca = $porNome['Cobrança'];
+    $daOutraPessoa = collect($ass->daPessoa(98, 11))->firstWhere('nome', 'Vendas')['conversa_id'];
+    $msg = fn (int $conversa, string $texto, $quando) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => 'user', 'content' => $texto, 'created_at' => $quando, 'updated_at' => $quando]);
+    $msg(1, 'Bom dia, Jana', now()->addMinute());
+    $msg($cobranca['conversa_id'], 'Quem está devendo?', now()->addMinutes(2));
+    $msg($cobranca['conversa_id'], 'de ontem', now()->subDay());
+    $msg($daOutraPessoa, 'da outra pessoa', now()->addMinutes(3));
+    $msg($daOutraEmpresa, 'da outra empresa', now()->addMinutes(3));
+
+    $linhas = fn (array $props) => collect($props['mensagens'])->map(fn ($m) => is_array($m) ? $m : $m->toArray())->values();
+
+    $tudo = $linhas(tuProps(tuReq(tuUsuario(false))));
+    expect($tudo->pluck('content')->all())->toBe(['Bom dia, Jana', 'Quem está devendo?'])
+        ->and($tudo[0])->not->toHaveKey('assunto')
+        ->and($tudo[1]['assunto'])->toBe(['id' => $cobranca['id'], 'nome' => 'Cobrança', 'conversa_id' => $cobranca['conversa_id']]);
+
+    // Dentro do assunto: só as mensagens dele, sem selo.
+    $noAssunto = $linhas(tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca['conversa_id']])));
+    expect($noAssunto->pluck('content')->sort()->values()->all())->toBe(['Quem está devendo?', 'de ontem'])
+        ->and($noAssunto->every(fn ($m) => ! array_key_exists('assunto', $m)))->toBeTrue();
+});
+
+it('UC-JUNICA-64 · [T0] o topo do assunto mostra a última pergunta e a resposta, só da empresa e da pessoa da conversa', function () {
     $ass = app(AssuntosDaJana::class);
     // Antes de entrar na sessão da 98 (o escopo da empresa vale daí em diante).
     $daOutraEmpresa = $ass->daPessoa(99, 10)[0]['conversa_id'];

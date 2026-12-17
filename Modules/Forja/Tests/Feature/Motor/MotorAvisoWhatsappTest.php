@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
+use Modules\Forja\Jobs\Motor\RespostaDaJanaAoDonoJob;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
 use Modules\Forja\Services\Motor\Celular\CodigoDoCartao;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
@@ -399,7 +400,7 @@ it('UC-MOTOR-174 · o dono responde no WhatsApp sem código e recebe um link nov
     // O Whatsapp chama pelo contrato, agora com o texto (vazio = sem texto: só o link).
     expect(app(RecebeMensagemDoDono::class))->toBeInstanceOf(RespostaDoDonoNoWhatsapp::class);
     $m = new \ReflectionMethod(RecebeMensagemDoDono::class, 'mensagemDoDono');
-    expect(array_map(fn ($p) => $p->getName(), $m->getParameters()))->toBe(['businessId', 'userId', 'texto']);
+    expect(array_map(fn ($p) => $p->getName(), $m->getParameters()))->toBe(['businessId', 'userId', 'texto', 'mensagemId']);
 
     app(RecebeMensagemDoDono::class)->mensagemDoDono(1, 7);
     expect($canal->chamadas)->toHaveCount(1)
@@ -709,5 +710,78 @@ it('UC-MOTOR-474 · a Jana falhar devolve a frase de falha ao dono', function ()
     expect($chat->chamadas)->toHaveCount(1)
         ->and($canal->chamadas)->toHaveCount(2)
         ->and($canal->chamadas[1]['texto'])->toBe($falha);
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-475 · [T0] a pergunta à Jana vai para a fila com a empresa e o dono da mensagem, e a repetida não vai de novo', function () {
+    \Illuminate\Support\Facades\Queue::fake();
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    waDonoLigar(98);
+    waDonoLigar(99);
+
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?', 'wamid.A1');
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(99, 8, 'e os boletos?', 'wamid.B1');
+
+    // A mensagem recebida não espera a Jana: nada foi perguntado nem respondido ainda.
+    expect($chat->chamadas)->toBe([])->and($canal->chamadas)->toBe([]);
+    \Illuminate\Support\Facades\Queue::assertPushedOn('forja-motor', RespostaDaJanaAoDonoJob::class);
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, 2);
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, fn ($j) => $j->businessId === 98 && $j->userId === 7 && $j->texto === 'quanto vendi hoje?');
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, fn ($j) => $j->businessId === 99 && $j->userId === 8 && $j->texto === 'e os boletos?');
+
+    // A mesma mensagem entregue de novo (mesmo id) não vai à fila; outra mensagem com o mesmo texto vai.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?', 'wamid.A1');
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, 2);
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?', 'wamid.A2');
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, 3);
+
+    // Sem id da mensagem, o mesmo texto logo em seguida é a mesma mensagem.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'e amanhã?');
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'e amanhã?');
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, 4);
+
+    // Código, "resumo" e "link" seguem respondendo na hora, sem fila.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'manda o resumo', 'wamid.R1');
+    expect($canal->chamadas)->toHaveCount(1)->and($canal->chamadas[0]['texto'])->toStartWith('Resumo do motor de hoje');
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, 4);
+
+    // Quem não é o dono não põe nada na fila.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 8, 'quanto vendi hoje?', 'wamid.X9');
+    \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, 4);
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-475 · [T0] o job, rodado, pergunta à Jana na conversa do dono e responde só a ele', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    waDonoLigar(98);
+    waDonoLigar(99);
+    $aberta = DB::table('jana_conversas')->insertGetId(['business_id' => 98, 'user_id' => 7, 'titulo' => 'Conversa da tela', 'status' => 'ativa', 'iniciada_em' => '2026-12-14 08:00:00']);
+    DB::table('jana_conversas')->insert(['business_id' => 99, 'user_id' => 8, 'titulo' => 'Da Dois', 'status' => 'ativa', 'iniciada_em' => '2026-12-14 09:00:00']);
+
+    app()->call([new RespostaDaJanaAoDonoJob(98, 7, 'quanto vendi hoje?'), 'handle']);
+    expect($chat->chamadas)->toBe([['user_id' => 7, 'business_id' => 98, 'texto' => 'quanto vendi hoje?', 'conversa_id' => (string) $aberta]])
+        ->and($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['business_id'])->toBe(98)
+        ->and($canal->chamadas[0]['user_id'])->toBe(7)
+        ->and($canal->chamadas[0]['texto'])->toBe('Resposta da Jana');
+
+    // Job com um usuário que não é o dono da empresa: a Jana pode até ser chamada, mas nada sai.
+    app()->call([new RespostaDaJanaAoDonoJob(98, 8, 'oi'), 'handle']);
+    expect($canal->chamadas)->toHaveCount(1)
+        ->and(collect($canal->chamadas)->pluck('user_id')->unique()->all())->toBe([7]);
+
+    // A Jana falhar dentro do job devolve a frase de falha ao dono.
+    $chat = waDonoJana(falha: true);
+    app()->call([new RespostaDaJanaAoDonoJob(98, 7, 'e amanhã?'), 'handle']);
+    expect($canal->chamadas)->toHaveCount(2)
+        ->and($canal->chamadas[1]['user_id'])->toBe(7)
+        ->and($canal->chamadas[1]['texto'])->toBe(RespostaDoDonoNoWhatsapp::FALHA);
+
+    expect((new \ReflectionClass(RespostaDaJanaAoDonoJob::class))->implementsInterface(\Illuminate\Contracts\Queue\ShouldQueue::class))->toBeTrue()
+        ->and((new RespostaDaJanaAoDonoJob(98, 7, 'x'))->tries)->toBe(1);
     waDonoJanaDerrubar();
 });

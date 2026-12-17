@@ -1,4 +1,4 @@
-// Quando foi a última conversa de um assunto, como no protótipo ("Última conversa, ontem: …", UC-JUNICA-63).
+// Quando foi a última conversa de um assunto, como no protótipo ("Última conversa, ontem: …", UC-JUNICA-64).
 
 /** "hoje às 14:05", "ontem", "sexta" (até 6 dias) ou "03/12". */
 export function quandoFoi(iso: string, agora: Date = new Date()): string {

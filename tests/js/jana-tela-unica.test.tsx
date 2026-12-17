@@ -1212,7 +1212,7 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
   });
 
-  it('UC-JUNICA-63: o topo do assunto mostra a última conversa (trecho, quando) e leva até ela', () => {
+  it('UC-JUNICA-64: o topo do assunto mostra a última conversa (trecho, quando) e leva até ela', () => {
     const cobranca = { id: 1, nome: 'Cobrança', meu: false, combinados: [] };
     const ultima = { mensagem_id: 77, conversa_id: 21, quando: new Date(Date.now() - 86_400_000).toISOString(), pergunta: 'O Bar do Zé pagou?', resposta: 'Ainda não.' };
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca, ultimaDoAssunto: ultima });
@@ -1238,7 +1238,7 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(linha()).toBeNull();
   });
 
-  it('UC-JUNICA-63: quando foi a última conversa: hoje com a hora, ontem, o dia da semana ou a data', () => {
+  it('UC-JUNICA-64: quando foi a última conversa: hoje com a hora, ontem, o dia da semana ou a data', () => {
     const agora = new Date(2026, 11, 17, 15, 0);
     expect(quandoFoi(new Date(2026, 11, 17, 9, 5).toISOString(), agora)).toBe('hoje às 09:05');
     expect(quandoFoi(new Date(2026, 11, 16, 23, 0).toISOString(), agora)).toBe('ontem');
