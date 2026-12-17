@@ -809,6 +809,20 @@ cliente de exemplo.
 
 **Regressão que defende:** um assunto mostrar pergunta de outro, ou um chip citar cliente que não existe.
 
+## UC-JUNICA-63 — [T0] A última conversa no topo do assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-63 …`)
+
+**Aceite:** Ao abrir um assunto, o topo mostra "Última conversa, {quando}: “{pergunta}” {resposta}": a última
+pergunta da pessoa naquele assunto (até 120 letras) e o começo da resposta da Jana logo depois (até 160), com
+quando foi ("hoje às 14:05", "ontem", o dia da semana até 6 dias, senão a data). **Ver na conversa** leva até essa
+pergunta na conversa do assunto. Assunto sem pergunta ainda não mostra a linha. Só conta a conversa do assunto desta
+pessoa nesta empresa: conversa de outra empresa, de outra pessoa ou de Tudo não aparece. A linha chega depois da
+primeira pintura e se atualiza quando a Jana termina de responder. Vale para toda empresa. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`sobre()`, "Última conversa, …") e charter, seção "Etapa 6".
+
+**Regressão que defende:** a pergunta de outra empresa ou de outra pessoa aparecer no topo, ou o topo trazer uma
+conversa que não é daquele assunto.
+
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
 

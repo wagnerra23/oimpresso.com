@@ -22,6 +22,21 @@ import { cn } from '@/Lib/utils';
 
 export type AssuntoDaJana = { id: number; nome: string; conversa_id: number; meu: boolean };
 
+/** A última conversa do assunto (UC-JUNICA-63), como o servidor manda. */
+export type UltimaDoAssunto = { mensagem_id: number; conversa_id: number; quando: string; pergunta: string; resposta: string | null };
+
+/** "hoje às 14:05", "ontem", "sexta" (até 6 dias) ou "03/12". */
+export function quandoFoi(iso: string, agora: Date = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dias = Math.round((dia(agora) - dia(d)) / 86_400_000);
+  if (dias <= 0) return `hoje às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  if (dias === 1) return 'ontem';
+  if (dias < 7) return d.toLocaleDateString('pt-BR', { weekday: 'long' }).split('-')[0] ?? '';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
 const MAX_NOME_DO_ASSUNTO = 24;
 
 export default function AssuntosNaLista({
@@ -95,10 +110,13 @@ export default function AssuntosNaLista({
 export function TopoDoAssunto({
   assunto,
   esperam = null,
+  ultima,
 }: {
   assunto: { id: number; nome: string; meu: boolean; combinados?: string[] };
   /** Quantas decisões deste assunto esperam o dono (UC-JUNICA-59); `null` para quem não decide. */
   esperam?: number | null;
+  /** A última conversa do assunto (UC-JUNICA-63); `undefined` chegando, `null` nenhuma. */
+  ultima?: UltimaDoAssunto | null;
 }) {
   const [confirmar, setConfirmar] = useState(false);
   const combinados = assunto.combinados ?? [];
@@ -137,6 +155,23 @@ export function TopoDoAssunto({
               ))}
             </ul>
           </Stack>
+        )}
+        {ultima && (
+          <p className="text-xs text-muted-foreground" data-contract="jana-ultima-do-assunto">
+            Última conversa, {quandoFoi(ultima.quando)}: “{ultima.pergunta}”{ultima.resposta ? ` ${ultima.resposta}` : ''}{' '}
+            <a
+              href={`/ia/unica?conversa=${ultima.conversa_id}#jana-msg-${ultima.mensagem_id}`}
+              className="text-primary underline-offset-2 hover:underline"
+              onClick={(e) => {
+                const alvo = document.getElementById(`jana-msg-${ultima.mensagem_id}`);
+                if (!alvo) return;
+                e.preventDefault();
+                alvo.scrollIntoView({ block: 'start', behavior: 'smooth' });
+              }}
+            >
+              Ver na conversa
+            </a>
+          </p>
         )}
         <p className="text-xs text-muted-foreground">Para guardar algo neste assunto, diga “lembre que…”.</p>
       </Stack>

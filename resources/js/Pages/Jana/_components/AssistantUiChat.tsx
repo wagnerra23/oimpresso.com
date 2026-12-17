@@ -228,8 +228,10 @@ function QuickPrompts({ sugestoes }: { sugestoes: string[] }) {
 }
 
 function UserMessage() {
+  // Âncora para "Ver na conversa" do topo do assunto (UC-JUNICA-63).
+  const id = useMessage((s) => s.id);
   return (
-    <MessagePrimitive.Root className="flex justify-end px-4 py-2">
+    <MessagePrimitive.Root id={`jana-msg-${id}`} className="flex scroll-mt-4 justify-end px-4 py-2">
       <div className="max-w-[80%] rounded-lg rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap break-words">
         <MessagePrimitive.Parts />
       </div>

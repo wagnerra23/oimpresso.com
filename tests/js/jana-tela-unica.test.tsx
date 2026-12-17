@@ -64,6 +64,7 @@ import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
 import { abrirAba, chaveDe, esconder, fecharAba, reabrir, SEM_ABAS } from '@/Pages/Jana/_components/unica/abas';
 import { registrosDoFim } from '@/Pages/Jana/_components/registrosDaResposta';
 import { quandoParou } from '@/Pages/Jana/_components/unica/quandoParou';
+import { quandoFoi } from '@/Pages/Jana/_components/unica/AssuntosNaLista';
 
 const base = {
   businessNome: 'Empresa', businesses: [], usuarioNome: 'Teste', usuarioNomeCurto: 'T', usuarioEmail: '',
@@ -1209,6 +1210,41 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(Array.from(lista.querySelectorAll('li span')).map((s) => s.textContent)).toEqual(['O João só paga no dia 10', 'Boleto só por e-mail']);
     fireEvent.click(screen.getByRole('button', { name: 'Esquecer: Boleto só por e-mail' }));
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
+  });
+
+  it('UC-JUNICA-63: o topo do assunto mostra a última conversa (trecho, quando) e leva até ela', () => {
+    const cobranca = { id: 1, nome: 'Cobrança', meu: false, combinados: [] };
+    const ultima = { mensagem_id: 77, conversa_id: 21, quando: new Date(Date.now() - 86_400_000).toISOString(), pergunta: 'O Bar do Zé pagou?', resposta: 'Ainda não.' };
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca, ultimaDoAssunto: ultima });
+    const linha = () => document.querySelector('[data-contract="jana-ultima-do-assunto"]') as HTMLElement | null;
+    expect(linha()!.textContent).toContain('Última conversa, ontem: “O Bar do Zé pagou?” Ainda não.');
+    const ver = within(linha()!).getByRole('link', { name: 'Ver na conversa' });
+    expect(ver.getAttribute('href')).toBe('/ia/unica?conversa=21#jana-msg-77');
+    // A mensagem está na conversa aberta: rola até ela, sem recarregar.
+    const alvo = document.createElement('div');
+    alvo.id = 'jana-msg-77';
+    alvo.scrollIntoView = vi.fn();
+    document.body.appendChild(alvo);
+    fireEvent.click(ver);
+    expect(alvo.scrollIntoView).toHaveBeenCalled();
+    alvo.remove();
+    cleanup();
+
+    // Chegando ou sem pergunta ainda: a linha não aparece.
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca });
+    expect(linha()).toBeNull();
+    cleanup();
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca, ultimaDoAssunto: null });
+    expect(linha()).toBeNull();
+  });
+
+  it('UC-JUNICA-63: quando foi a última conversa: hoje com a hora, ontem, o dia da semana ou a data', () => {
+    const agora = new Date(2026, 11, 17, 15, 0);
+    expect(quandoFoi(new Date(2026, 11, 17, 9, 5).toISOString(), agora)).toBe('hoje às 09:05');
+    expect(quandoFoi(new Date(2026, 11, 16, 23, 0).toISOString(), agora)).toBe('ontem');
+    expect(quandoFoi(new Date(2026, 11, 12, 10, 0).toISOString(), agora)).toBe('sábado');
+    expect(quandoFoi(new Date(2026, 10, 3, 10, 0).toISOString(), agora)).toBe('03/11');
+    expect(quandoFoi('lixo', agora)).toBe('');
   });
 
   it('UC-JUNICA-57: no assunto, o campo recebe as perguntas prontas dele; em Tudo, as de sempre', () => {

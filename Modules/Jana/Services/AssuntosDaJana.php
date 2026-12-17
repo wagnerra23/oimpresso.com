@@ -119,6 +119,48 @@ class AssuntosDaJana
         ];
     }
 
+    /**
+     * A última conversa do assunto (UC-JUNICA-63, protótipo `sobre()`: "Última conversa, ontem: “…” …"): a última
+     * pergunta da pessoa na conversa do assunto e o começo da resposta da Jana logo depois. A conversa só conta se for
+     * desta empresa e desta pessoa; outra empresa, outra pessoa ou conversa sem pergunta = `null`.
+     *
+     * @return array{mensagem_id: int, conversa_id: int, quando: string, pergunta: string, resposta: ?string}|null
+     */
+    public function ultimaConversa(int $businessId, int $userId, int $conversaId): ?array
+    {
+        if ($businessId <= 0 || $userId <= 0) {
+            return null;
+        }
+        $doAssunto = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->where('conversa_id', $conversaId)->exists()
+            && Conversa::query()->where('business_id', $businessId)->where('user_id', $userId)->whereKey($conversaId)->exists();
+        if (! $doAssunto) {
+            return null;
+        }
+        // Conversa já conferida (empresa e pessoa) acima.
+        $pergunta = DB::table('jana_mensagens')->where('conversa_id', $conversaId)->where('role', 'user')
+            ->orderByDesc('created_at')->orderByDesc('id')->first(['id', 'content', 'created_at']);
+        if ($pergunta === null) {
+            return null;
+        }
+        $resposta = DB::table('jana_mensagens')->where('conversa_id', $conversaId)->where('role', 'assistant')
+            ->where('id', '>', $pergunta->id)->orderBy('id')->value('content');
+
+        return [
+            'mensagem_id' => (int) $pergunta->id,
+            'conversa_id' => $conversaId,
+            'quando'      => \Illuminate\Support\Carbon::parse($pergunta->created_at)->toIso8601String(),
+            'pergunta'    => self::trecho((string) $pergunta->content, 120),
+            'resposta'    => $resposta === null ? null : self::trecho((string) $resposta, 160),
+        ];
+    }
+
+    private static function trecho(string $texto, int $max): string
+    {
+        $t = trim((string) preg_replace('/\s+/u', ' ', strip_tags($texto)));
+
+        return mb_strlen($t) > $max ? rtrim(mb_substr($t, 0, $max - 1)).'…' : $t;
+    }
+
     /** Cria um assunto da pessoa e devolve o id da conversa dele. */
     public function criar(int $businessId, int $userId, string $nome): int
     {

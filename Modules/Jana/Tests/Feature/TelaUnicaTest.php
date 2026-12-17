@@ -396,6 +396,50 @@ it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.apagar')?->uri())->toBe('ia/unica/assuntos/{id}');
 });
 
+it('UC-JUNICA-63 · [T0] o topo do assunto mostra a última pergunta e a resposta, só da empresa e da pessoa da conversa', function () {
+    $ass = app(AssuntosDaJana::class);
+    // Antes de entrar na sessão da 98 (o escopo da empresa vale daí em diante).
+    $daOutraEmpresa = $ass->daPessoa(99, 10)[0]['conversa_id'];
+    $deOutraPessoa = $ass->daPessoa(98, 11)[0]['conversa_id'];
+    $cobranca = $ass->daPessoa(98, 10)[0]['conversa_id'];
+
+    // Sem pergunta ainda: nada no topo.
+    expect($ass->ultimaConversa(98, 10, $cobranca))->toBeNull();
+
+    $ontem = now()->subDay();
+    DB::table('jana_mensagens')->insert([
+        ['conversa_id' => $cobranca, 'role' => 'user', 'content' => 'Quem está devendo?', 'created_at' => $ontem->copy()->subHour()],
+        ['conversa_id' => $cobranca, 'role' => 'assistant', 'content' => 'Três clientes.', 'created_at' => $ontem->copy()->subHour()],
+        ['conversa_id' => $cobranca, 'role' => 'user', 'content' => "O   Bar do Zé\npagou?", 'created_at' => $ontem],
+        ['conversa_id' => $cobranca, 'role' => 'assistant', 'content' => str_repeat('Ainda não. ', 30), 'created_at' => $ontem],
+        ['conversa_id' => $daOutraEmpresa, 'role' => 'user', 'content' => 'segredo da 99', 'created_at' => now()],
+        ['conversa_id' => $deOutraPessoa, 'role' => 'user', 'content' => 'segredo da pessoa 11', 'created_at' => now()],
+        ['conversa_id' => 1, 'role' => 'user', 'content' => 'pergunta de Tudo', 'created_at' => now()],
+    ]);
+
+    $u = $ass->ultimaConversa(98, 10, $cobranca);
+    expect($u)->toHaveKeys(['mensagem_id', 'conversa_id', 'quando', 'pergunta', 'resposta'])
+        ->and($u['pergunta'])->toBe('O Bar do Zé pagou?')
+        ->and($u['conversa_id'])->toBe($cobranca)
+        ->and($u['mensagem_id'])->toBe((int) DB::table('jana_mensagens')->where('content', "O   Bar do Zé\npagou?")->value('id'))
+        ->and(mb_strlen($u['resposta']))->toBe(160)
+        ->and($u['resposta'])->toStartWith('Ainda não.')->toEndWith('…')
+        ->and(Carbon\Carbon::parse($u['quando'])->isSameDay($ontem))->toBeTrue();
+
+    // Conversa de outra empresa, de outra pessoa, ou que não é de assunto (Tudo): nada.
+    expect($ass->ultimaConversa(98, 10, $daOutraEmpresa))->toBeNull()
+        ->and($ass->ultimaConversa(99, 10, $cobranca))->toBeNull()
+        ->and($ass->ultimaConversa(98, 10, $deOutraPessoa))->toBeNull()
+        ->and($ass->ultimaConversa(98, 11, $cobranca))->toBeNull()
+        ->and($ass->ultimaConversa(98, 10, 1))->toBeNull();
+
+    // Na tela: chega depois da primeira pintura, no grupo do assunto, e é a mesma resposta.
+    $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
+    expect($props['ultimaDoAssunto'])->toBeInstanceOf(DeferProp::class)
+        ->and(($props['ultimaDoAssunto'])())->toBe($u)
+        ->and((tuProps(tuReq(tuUsuario(false))))['ultimaDoAssunto']())->toBeNull();
+});
+
 it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o criado pela pessoa, nenhuma', function () {
     $ass = app(AssuntosDaJana::class);
     $daPessoa = $ass->criar(98, 10, 'Instalações');

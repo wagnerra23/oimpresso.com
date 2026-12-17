@@ -71,6 +71,8 @@ class TelaUnicaController extends ChatController
                 'usoDaIa'            => Inertia::defer(fn () => self::usoDaIaNoMes($businessId), 'plano'),
             ],
             $comAssuntos ? ['assuntos' => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos')] : [],
+            // A última conversa do assunto aberto (UC-JUNICA-63): consulta às mensagens, depois da primeira pintura.
+            $comAssuntos ? ['ultimaDoAssunto' => Inertia::defer(fn () => app(AssuntosDaJana::class)->ultimaConversa($businessId, (int) $userId, (int) $conversa->id), 'assunto')] : [],
             $this->parteDoDono($request)
         ));
     }
