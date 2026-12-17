@@ -267,26 +267,28 @@ export function ArquivoDaConversa({ arquivo, onAbrir }: { arquivo: { id: number;
   useEffect(() => router.reload({ only: ['artefatos'] }), [arquivo.id]);
   return (
     <div className="px-4 pb-3" data-contract="unica-arquivo-da-resposta">
-      <button
-        type="button"
-        className="flex min-h-11 w-full max-w-md items-center gap-3 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted"
-        aria-label={`Abrir ${arquivo.titulo}`}
-        onClick={() => {
-          onAbrir();
-          router.post(`/forja/motor/artefatos/${arquivo.id}/aberto`, {}, { preserveScroll: true, preserveState: true });
-        }}
-      >
-        <FileText className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-        <span>
-          <strong className="block font-medium">{arquivo.titulo}</strong>
-          <span className="block text-xs text-muted-foreground">
-            <Badge variant="info" className="mr-1.5">
-              Novo
-            </Badge>
-            Guardado em Artefatos
+      <Inline asChild gap={3}>
+        <button
+          type="button"
+          className="min-h-11 w-full max-w-md rounded-md border px-3 py-2 text-left text-sm hover:bg-muted"
+          aria-label={`Abrir ${arquivo.titulo}`}
+          onClick={() => {
+            onAbrir();
+            router.post(`/forja/motor/artefatos/${arquivo.id}/aberto`, {}, { preserveScroll: true, preserveState: true });
+          }}
+        >
+          <FileText className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+          <span>
+            <strong className="block font-medium">{arquivo.titulo}</strong>
+            <span className="block text-xs text-muted-foreground">
+              <Badge variant="info" className="mr-1.5">
+                Novo
+              </Badge>
+              Guardado em Artefatos
+            </span>
           </span>
-        </span>
-      </button>
+        </button>
+      </Inline>
     </div>
   );
 }
