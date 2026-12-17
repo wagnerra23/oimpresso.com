@@ -1209,9 +1209,9 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 
 > **Estado 2026-11-30 — parcial (flag desligada):** o código está pronto, mas `RB_TITULO_NO_FINANCEIRO` nasce `false` (`Modules/RecurringBilling/Config/config.php`). Ligar em produção é do [W] — ver "Depende do [W]".
 
-**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) · baixa ao pagar `Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php` (2026-12-17) — falta: cancelar o título quando a fatura é cancelada e ligar `RB_TITULO_NO_FINANCEIRO`
+**Implementado em:** _parcial_ · `Modules/RecurringBilling/Services/TituloDaFatura.php` · chamada em `Modules/RecurringBilling/Services/InvoiceGeneratorService.php` (mesma transação da fatura) · porta do Financeiro `Modules/Financeiro/Contracts/CriaTituloAReceber.php` (US-FIN-085) · baixa ao pagar `Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php` · cancelamento `Modules/RecurringBilling/Events/FaturaCancelada.php` → `Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php` (2026-12-17) — falta: ligar `RB_TITULO_NO_FINANCEIRO` (do [W])
 
-**Testado em:** `Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php`
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php` · `Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php`
 
 **Origem:** lacunas do núcleo levantadas pelo Fisio (`memory/requisitos/Fisio/SPEC.md`, "Lacunas do núcleo", item 3): a fatura recorrente de empresa cliente não aparecia no contas a receber.
 
@@ -1223,9 +1223,9 @@ labels: `plano-perdido`, `backlog-2026-06-20`
 - [x] Tier 0: o título nasce na empresa da fatura; o vizinho (99) não ganha nada.
 - [x] Desligado (padrão) a fatura sai como sempre e nenhum título é lançado. Na empresa dona do SaaS nunca lança: lá a cobrança paga já vira título `PG-` e o recebível contaria em dobro.
 - [x] Baixa do título quando a fatura é paga (`InvoicePaid`, 2026-12-17): principal até o aberto, excedente como juros, em centavos; mesma fatura nunca baixa duas vezes; conta da fatura ou, sem ela, a conta onde a cobrança paga caiu; sem conta o título fica aberto e marcado; título cancelado ou quitado não é tocado; Tier 0 98 × 99.
-- [ ] Cancelamento do título quando a fatura é cancelada.
+- [x] Cancelamento do título quando a fatura é cancelada (evento `FaturaCancelada`, 2026-12-17): só o status muda; título com baixa ativa não se cancela (decisão [W] 2026-12-10) e fica marcado; Tier 0 98 × 99.
 
-**Depende do [W]:** ligar `RB_TITULO_NO_FINANCEIRO`. A baixa ao pagar já existe (2026-12-17); falta o cancelamento — ligado antes dele, a fatura cancelada deixa o título aberto no contas a receber.
+**Depende do [W]:** ligar `RB_TITULO_NO_FINANCEIRO`. A baixa ao pagar e o cancelamento já existem (2026-12-17).
 
 ## 10. Envio da cobrança ao cliente — WhatsApp e e-mail (2026-12-11)
 

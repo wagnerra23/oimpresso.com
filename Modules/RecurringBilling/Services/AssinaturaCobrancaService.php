@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Modules\PaymentGateway\Exceptions\CredentialMisconfiguredException;
 use Modules\RecurringBilling\Events\AssinaturaAtualizada;
+use Modules\RecurringBilling\Events\FaturaCancelada;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
 
@@ -90,6 +91,7 @@ class AssinaturaCobrancaService
         if (! $invoice->gateway || ! $invoice->gateway_ref) {
             // Nunca foi tentada cobrança no gateway — só marca local
             $invoice->update(['status' => 'canceled']);
+            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
 
             return [
                 'ok' => true,
@@ -122,6 +124,8 @@ class AssinaturaCobrancaService
                 );
                 $invoice->update(['status' => 'canceled']);
             });
+            // Depois do commit: o título do Financeiro só cai se a fatura caiu de fato.
+            event(new FaturaCancelada((int) $invoice->business_id, (int) $invoice->id, $motivo));
         } catch (\Throwable $e) {
             return [
                 'ok' => false,
