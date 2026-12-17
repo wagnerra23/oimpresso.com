@@ -64,6 +64,8 @@ trait RodaSondaNode
      * Caminho do node que a sonda vai usar, sem spawnar processo (Process::fake segue valendo).
      *
      * Ordem: config `governance.node_binary` → PATH → nvm do usuário (maior versão) → 'node'.
+     * A config não tem chave em Config/config.php de propósito: um env() lá subiria o baseline
+     * do Larastan (noEnvCallsOutsideOfConfig). Fica nula; serve a teste e a override explícito.
      * O brief:generate roda no cron do Hostinger, que NÃO herda o PATH do nvm: lá o node
      * só existe em ~/.nvm/versions/node/v<x>/bin/ (medido 2026-12-17 com `env -i`, as 7
      * sondas de repo devolveram JSON pelo caminho absoluto). Chamar 'node' cru dava exit 127.
