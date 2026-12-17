@@ -2539,20 +2539,21 @@
 /* ── Fiscal badges ── */
 .sells-cowork .vendas-aplus .vd-fc { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .sells-cowork .vendas-aplus .vd-fb {
-  display: inline-flex; align-items: center; gap: 3px;
-  font-family: var(--font-mono); font-size: var(--fs-1); font-weight: 700;
-  padding: 2px 6px; border-radius: 3px;
-  letter-spacing: 0.02em;
+  /* Formato do Badge de status do DS (ui/badge `success|warning|danger|neutral`):
+     pílula, sans, 11px, peso 500, fundo -soft + texto -fg + borda 20%. Tokens light+dark. */
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: inherit; font-size: 11px; font-weight: 500; line-height: 1.4;
+  padding: 1px 8px; border-radius: 9999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
   position: relative; cursor: help;
 }
-/* DS v6 (PR3 slice 5) — fiscal badges: fg cru → token canônico, espelha o fbadge
-   do gabarito (--pos/--warn/--neg sobre o -soft). bg já era token (slice 2). */
-.sells-cowork .vendas-aplus .vd-fb-ok { background: var(--vd-ok-soft);     color: var(--pos); }
-.sells-cowork .vendas-aplus .vd-fb-wait { background: var(--vd-warn-soft);   color: var(--warn); }
-.sells-cowork .vendas-aplus .vd-fb-bad { background: var(--vd-bad-soft);    color: var(--neg); }
-.sells-cowork .vendas-aplus .vd-fb-canc { background: var(--vd-neutral-soft);color: var(--text-mute); }
-.sells-cowork .vendas-aplus .vd-fb-na { background: transparent; color: var(--text-mute); padding: 2px 4px; }
-.sells-cowork .vendas-aplus .vd-fb-ic { font-size: var(--fs-1); }
+.sells-cowork .vendas-aplus .vd-fb-ok   { background: var(--color-success-soft);     color: var(--color-success-fg);     border-color: color-mix(in oklch, var(--color-success) 20%, transparent); }
+.sells-cowork .vendas-aplus .vd-fb-wait { background: var(--color-warning-soft);     color: var(--color-warning-fg);     border-color: color-mix(in oklch, var(--color-warning) 20%, transparent); }
+.sells-cowork .vendas-aplus .vd-fb-bad  { background: var(--color-destructive-soft); color: var(--color-destructive-fg); border-color: color-mix(in oklch, var(--color-destructive) 20%, transparent); }
+.sells-cowork .vendas-aplus .vd-fb-canc { background: var(--bg-2); color: var(--text-mute); border-color: var(--border); }
+.sells-cowork .vendas-aplus .vd-fb-na { background: transparent; color: var(--text-mute); padding: 1px 4px; border-color: transparent; }
+.sells-cowork .vendas-aplus .vd-fb-ic { flex-shrink: 0; font-size: 11px; }
 .sells-cowork .vendas-aplus .vd-fb-tip {
   position: absolute; bottom: calc(100% + 6px); left: 50%;
   transform: translateX(-50%) translateY(4px);

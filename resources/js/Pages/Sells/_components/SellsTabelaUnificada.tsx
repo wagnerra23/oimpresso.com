@@ -163,7 +163,10 @@ const PILL_STYLE: Record<PillKey, { bg: string; fg: string; label: string }> = {
   // (cockpit.css: --pos/--warn/--neg + -soft), espelham gabarito-vendas c-pill.
   paga: { bg: 'var(--pos-soft)', fg: 'var(--pos)', label: 'Paga' },
   pendente: { bg: 'var(--warn-soft)', fg: 'var(--warn)', label: 'Pendente' },
-  faturada: { bg: 'var(--accent-soft)', fg: 'var(--accent)', label: 'Faturada' },
+  // Faturada = tom INFO (azul), como no protótipo (data-vendas.jsx: hue 240) e no Badge `info`
+  // do DS. Era --accent sobre --accent-soft: roxo sobre roxo (~4,4:1 no dark) e da mesma cor do
+  // botão primário, então a pílula se confundia com ação.
+  faturada: { bg: 'var(--color-info-soft)', fg: 'var(--color-info-fg)', label: 'Faturada' },
   cancelada: { bg: 'var(--neg-soft)', fg: 'var(--neg)', label: 'Cancelada' },
   rascunho: { bg: 'var(--vd-neutral-soft)', fg: 'var(--vd-neutral)', label: 'Rascunho' },
 };

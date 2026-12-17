@@ -19,10 +19,12 @@ import {
 import { usePage } from '@inertiajs/react';
 import {
   Archive,
+  Ban,
   BarChart3,
   Calendar,
   CheckCircle2,
   ChevronDown,
+  Clock,
   DollarSign,
   FileText,
   Folder,
@@ -31,6 +33,7 @@ import {
   Search,
   SlidersHorizontal,
   X,
+  XCircle,
 } from 'lucide-react';
 import SaleSheet from './_components/SaleSheet';
 import AbasVendas from './_components/AbasVendas';
@@ -336,12 +339,15 @@ export function PipelineDots({ row }: { row: SaleRow }): ReactNode {
 // ──────────────────────────────────────────────────────────────
 // Fiscal badges — NF-e / NFS-e por venda
 // ──────────────────────────────────────────────────────────────
-const FBADGE_CLASS: Record<string, { cls: string; ic: string; tip: string }> = {
-  autorizada: { cls: 'ok', ic: '✓', tip: 'Autorizada SEFAZ' },
-  pendente:   { cls: 'wait', ic: '⌛', tip: 'Transmitida · aguardando SEFAZ' },
-  rejeitada:  { cls: 'bad', ic: 'Σ', tip: 'Rejeitada SEFAZ' },
-  denegada:   { cls: 'bad', ic: '✕', tip: 'Denegada SEFAZ' },
-  cancelada:  { cls: 'canc', ic: '⊘', tip: 'Cancelada' },
+// Chip no formato do Badge de status do DS (pílula, texto sans 11px, tom soft + fg) com os
+// mesmos ícones do FiscalStatusBadge. Antes: glifos de texto (a rejeitada saía com "Σ"),
+// fonte mono 10,5px em negrito e cantos de 3px — vinha do protótipo, não do DS.
+const FBADGE_CLASS: Record<string, { cls: string; Ic: typeof CheckCircle2; tip: string }> = {
+  autorizada: { cls: 'ok', Ic: CheckCircle2, tip: 'Autorizada SEFAZ' },
+  pendente:   { cls: 'wait', Ic: Clock, tip: 'Transmitida · aguardando SEFAZ' },
+  rejeitada:  { cls: 'bad', Ic: XCircle, tip: 'Rejeitada SEFAZ' },
+  denegada:   { cls: 'bad', Ic: Ban, tip: 'Denegada SEFAZ' },
+  cancelada:  { cls: 'canc', Ic: Ban, tip: 'Cancelada' },
 };
 
 export function FiscalBadgesCell({ row }: { row: SaleRow }): ReactNode {
@@ -354,14 +360,14 @@ export function FiscalBadgesCell({ row }: { row: SaleRow }): ReactNode {
       </span>
     );
   }
-  const meta = FBADGE_CLASS[row.fiscal_status] ?? { cls: 'wait', ic: '⌛', tip: 'Pendente' };
+  const meta = FBADGE_CLASS[row.fiscal_status] ?? { cls: 'wait', Ic: Clock, tip: 'Pendente' };
   const kindLabel = row.fiscal_modelo === '65' ? 'NFC-e' : 'NF-e';
   return (
     <span className="vd-fc">
-      <span className={`vd-fb vd-fb-${meta.cls}`}>
-        <span className="vd-fb-ic">{meta.ic}</span>
+      <span className={`vd-fb vd-fb-${meta.cls}`} aria-label={`${kindLabel}: ${meta.tip}`}>
+        <meta.Ic size={11} aria-hidden className="vd-fb-ic" />
         {kindLabel}
-        <span className="vd-fb-tip">{meta.tip}</span>
+        <span className="vd-fb-tip" aria-hidden>{meta.tip}</span>
       </span>
     </span>
   );
