@@ -224,6 +224,7 @@ Modules/Jana/Tests/Feature/Mcp/McpAuthUserResolverTest.php
 Modules/Forja/Tests/Feature/LeaseBriefSectionServiceTest.php
 # Linha de saúde dos planos no brief (ADR 0294 Onda 1) — Process::fake, sem DB.
 Modules/Governance/Tests/Feature/PlanHealthBriefLineServiceTest.php
+Modules/Governance/Tests/Feature/RodaSondaNodeBinarioTest.php
 # Linha de revisão de ADR no brief (ADR 0317 Onda 3 · M3) — Process::fake, sem DB.
 Modules/Governance/Tests/Feature/AdrReviewBriefLineServiceTest.php
 # FLAG de ADR pendente no brief (US-GOV-052 · adr-proposto-parado) — Process::fake, sem DB.

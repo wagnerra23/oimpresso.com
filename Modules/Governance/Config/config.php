@@ -18,6 +18,15 @@ return [
     'next_review_at' => env('GOVERNANCE_NEXT_REVIEW_AT', '2026-08-05'),
 
     /*
+     * Binário do node das sondas do Daily Brief (trait RodaSondaNode).
+     * Vazio = resolve sozinho: PATH → ~/.nvm/versions/node/v<maior>/bin/node → 'node'.
+     * O cron do Hostinger não herda o PATH do nvm (medido 2026-12-17: `env -i sh -c
+     * 'command -v node'` rc=1), e o brief:generate roda lá — sem isto as 8 linhas
+     * saíam "não medido (node ausente (exit 127))".
+     */
+    'node_binary' => env('GOVERNANCE_NODE_BINARY'),
+
+    /*
      * D1 heurística hardening (ADR 0158 — aceita Wave 12, ATIVADA Wave 14 2026-05-16).
      *
      * Quando true, ModuleGradeService aplica 3 fixes na heurística D1 multi-tenant:
