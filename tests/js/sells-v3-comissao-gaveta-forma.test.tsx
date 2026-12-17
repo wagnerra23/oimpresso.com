@@ -69,19 +69,23 @@ describe('UC-V411 · a gaveta de comissão tem a forma da âncora', () => {
 
   it('um botão por tipo de beneficiário, e cada um adiciona o seu tipo', () => {
     render(<Gaveta />);
-    for (const nome of ['+ Funcionário', '+ Representante', '+ Agência / parceiro', '+ Técnico / instalador']) {
+    for (const nome of ['Funcionário', 'Representante', 'Agência / parceiro', 'Técnico / instalador']) {
       expect(screen.getByRole('button', { name: nome })).toBeTruthy();
     }
     expect(screen.queryByRole('button', { name: 'Adicionar' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Agência / parceiro' }));
-    expect(screen.getByText('Agência / parceiro')).toBeTruthy();
+    // Antes do clique o nome só existe no botão; depois, também no cartão do beneficiário.
+    expect(screen.getAllByText('Agência / parceiro')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Remover' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Agência / parceiro' }));
+    expect(screen.getAllByText('Agência / parceiro')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Remover' })).toBeTruthy();
   });
 
   it('o rodapé tem o total e só "Fechar"; o total é o mesmo por dois caminhos', () => {
     let bens: Beneficiario[] = [];
     render(<Gaveta onBens={(b) => (bens = b)} />);
-    fireEvent.click(screen.getByRole('button', { name: '+ Funcionário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Funcionário' }));
 
     // Caminho 1: a função do domínio. Caminho 2: à mão — 3% sobre o líquido de 90,00 = 2,70.
     expect(comissaoTotal(bens, totais)).toBe(2.7);
