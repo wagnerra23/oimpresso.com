@@ -832,9 +832,15 @@ def main() -> int:
             cols_reais_pl = get_writable_cols(con, "purchase_lines")
             if not args.skip_lines:
                 try:
-                    get_writable_cols(con, "itens_historico_texto")
+                    cols_hist = get_writable_cols(con, "itens_historico_texto")
                 except Exception:
                     print("[ERRO] falta a tabela itens_historico_texto: rode as migrations antes. "
+                          "Nada foi gravado.", file=sys.stderr)
+                    con.close()
+                    return 7
+                if "tipo_item" not in cols_hist:
+                    # UC-MIG-13: sem a coluna, o tipo do item se perderia ou a carga quebraria no meio.
+                    print("[ERRO] falta a coluna itens_historico_texto.tipo_item: rode as migrations antes. "
                           "Nada foi gravado.", file=sys.stderr)
                     con.close()
                     return 7
