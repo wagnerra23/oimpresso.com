@@ -67,7 +67,7 @@ export function MolduraDoLado({
     return () => el.removeEventListener('keydown', tecla);
   }, []);
   return (
-    <Stack asChild gap={0} className="h-full min-h-0 bg-background">
+    <Stack asChild gap={0} className="h-full min-h-0 bg-card">
       <aside ref={lado} id="jana-lado" aria-label={titulo} data-contract="unica-lado">
         {semCabecalho ? (
           <h2 ref={cabeca} tabIndex={-1} className="sr-only">

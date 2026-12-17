@@ -9,7 +9,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { AlarmClock, AppWindow, FileText, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -19,7 +18,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Components/ui/resizable';
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { cn } from '@/Lib/utils';
@@ -37,7 +35,9 @@ import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
-import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
+import DivisaDoLado from './_components/unica/DivisaDoLado';
+import { useDivisa } from './_components/unica/useDivisa';
+import { guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
@@ -87,8 +87,6 @@ const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'ajustes', rotulo: 'Ajustes', Icone: Settings },
 ];
 
-const DIVISA = 'oimpresso.jana.divisa';
-
 function useCabeAoLado() {
   const ref = useRef<HTMLDivElement>(null);
   const [cabe, setCabe] = useState(true);
@@ -135,12 +133,10 @@ export default function TelaUnica(daTela: Props) {
   const [releitura, setReleitura] = useState(0);
   const desfazerAqui = desfazerPor[conversa.id] ?? null;
   const { ref, cabe } = useCabeAoLado();
-  // Com e sem painel são dois arranjos: cada um guarda a sua medida.
-  const divisa = useDefaultLayout({
-    id: DIVISA,
-    panelIds: cabe && (lado || ficha) ? ['conversa', 'lado'] : ['conversa'],
-    storage: GUARDA,
-  });
+  // A largura do painel sai do que ele mostra (lista, registro ou tela ligada), como no protótipo.
+  const corpoRef = useRef<HTMLDivElement>(null);
+  const ladoRef = useRef<HTMLDivElement>(null);
+  const divisa = useDivisa(corpoRef, ladoRef, ficha ? 'registro' : 'lista', Boolean(cabe && (lado || ficha)));
   const esperando = totalParaDecidir(props);
   const estado = estadoDaJana(props);
 
@@ -461,8 +457,8 @@ export default function TelaUnica(daTela: Props) {
         )}
 
         <div className="relative min-h-0 flex-1">
-          <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>
-            <ResizablePanel id="conversa" minSize="35%">
+          <div ref={corpoRef} className="flex h-full min-h-0" data-contract="unica-corpo">
+            <div className="h-full min-w-0 flex-1">
               {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
                   cima nos dois tamanhos) e, no estreito, também o painel. */}
               <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
@@ -528,16 +524,21 @@ export default function TelaUnica(daTela: Props) {
                   }
                 />
               </Stack>
-            </ResizablePanel>
+            </div>
             {cabe && painel && (
               <>
-                <ResizableHandle withHandle aria-label="Ajustar a divisa entre a conversa e o painel" />
-                <ResizablePanel id="lado" defaultSize="45%" minSize="28%">
+                <DivisaDoLado separador={divisa} controla="jana-lado" />
+                <div
+                  ref={ladoRef}
+                  style={divisa.largura ? { width: divisa.largura } : undefined}
+                  className={cn('h-full min-w-0 flex-none overflow-hidden border-l border-border bg-card', !divisa.largura && 'w-[clamp(300px,32%,500px)]')}
+                  data-contract="unica-lado-largura"
+                >
                   {painel}
-                </ResizablePanel>
+                </div>
               </>
             )}
-          </ResizablePanelGroup>
+          </div>
           {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
           {historico && (
             <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">
