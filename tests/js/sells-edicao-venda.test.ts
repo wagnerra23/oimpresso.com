@@ -4,6 +4,7 @@ import {
   linhaParaEnvio,
   numeroParaEnvio,
   precoComDesconto,
+  quantidadeDaPeca,
   subtotalLinha,
 } from '../../resources/js/Pages/Sells/_components/edicaoVenda';
 
@@ -91,5 +92,43 @@ describe('UC-SEDIT-19 · item em unidade secundária', () => {
     expect(e).not.toHaveProperty('sub_unit_id');
     expect(e).not.toHaveProperty('base_unit_multiplier');
     expect(linhaDoBanco({ ...caixa, sub_unit_id: null }).discount).toBe(0.5);
+  });
+});
+
+// UC-SEDIT-20 (Sells/Edit.casos.md) — kit (combo) e adicional. As linhas filhas não aparecem na tela,
+// mas têm de ir de volta ao salvar: sem elas o servidor apaga as peças (devolvendo-as ao estoque) e os
+// adicionais. O lado do servidor é tests/Feature/Sells/SellsEditContratoTest.php.
+describe('UC-SEDIT-20 · kit e adicional', () => {
+  // 2 kits a 30,00; cada kit leva 3 peças (6 gravadas).
+  const kit = {
+    transaction_sell_lines_id: 20, product_id: 5, variation_id: 6, quantity_ordered: '2.0000',
+    unit_price_before_discount: 30, sell_price_inc_tax: 30, line_discount_amount: 0, line_discount_type: 'fixed' as const,
+    item_tax: 0, product_type: 'combo',
+    combo_products: [{ id: 21, product_id: 7, variation_id: 8, quantity: '6.0000', unit_price_inc_tax: '10.0000' }],
+  };
+
+  it('salvar sem mexer devolve as peças com a quantidade gravada', () => {
+    const e = linhaParaEnvio(linhaDoBanco(kit));
+    expect(e).toMatchObject({ product_type: 'combo', combo: [{ transaction_sell_lines_id: 21, product_id: 7, variation_id: 8, quantity: 6 }] });
+  });
+
+  it('mudar para 3 kits leva as peças para 9 (3 por kit)', () => {
+    const l = { ...linhaDoBanco(kit), quantity: 3 };
+    expect(linhaParaEnvio(l)).toMatchObject({ combo: [{ quantity: 9 }] });
+    expect(quantidadeDaPeca({ sell_line_id: 1, product_id: 1, variation_id: 1, quantidade: 1, kits: 3 }, 2)).toBe(0.6667);
+  });
+
+  it('item que não é kit não manda peças', () => {
+    expect(linhaParaEnvio(linhaDoBanco({ ...kit, product_type: 'single' }))).not.toHaveProperty('combo');
+  });
+
+  it('adicional volta com a linha, a quantidade e o preço gravados', () => {
+    const l = linhaDoBanco({
+      ...kit, product_type: 'single', combo_products: null,
+      modifiers: [{ id: 31, product_id: 9, variation_id: 10, quantity: '2.0000', unit_price_inc_tax: '3.0000' }],
+    });
+    expect(linhaParaEnvio(l)).toMatchObject({
+      modifier: [10], modifier_sell_line_id: [31], modifier_quantity: [2], modifier_price: ['3,0000'], modifier_set_id: [9],
+    });
   });
 });

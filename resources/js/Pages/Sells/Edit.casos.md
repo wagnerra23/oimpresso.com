@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-17"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-20, kit e adicional). A linha passa a guardar as peças do kit e os
+     adicionais e a mandá-los ao salvar; a quantidade do item com adicional fica travada. Linha sem kit nem
+     adicional: nada muda — UC-SEDIT-01..19 seguem com os status que tinham. UC-SEDIT-20 nasce 🧪. -->
+
 <!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-19, item em caixa). A linha passa a guardar a unidade e a mandá-la ao
      salvar; o desconto fixo de linha em caixa vai para a caixa. Linha na unidade do produto: nada muda no
      que a tela mostra nem no que envia — UC-SEDIT-01..18 seguem com os status que tinham. UC-SEDIT-19 nasce 🧪. -->
@@ -250,7 +254,19 @@ last_run: "2026-12-17"
   - o nome da unidade aparece embaixo da quantidade.
 - **Aceite:** Dado 24 unidades a 5,00 com 0,50 fixo/un de desconto (total 108,00), gravadas como 2 caixas de 12 · Quando o editor abre · Então a linha mostra 2 caixas a 60,00 com 6,00 de desconto · Quando salva sem mexer · Então linha, unidade, total (108,00) e estoque (76) ficam iguais · Quando muda para 3 caixas · Então a linha grava 36 unidades em caixa, o total vira 162,00 (= 108 + 54) e o estoque cai 12 (76 → 64).
 - **Teste:** `tests/js/sells-edicao-venda.test.ts` (UC-SEDIT-19) + `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-19, lane `PHP / Pest (Sells · MySQL)`).
-- **Falta:** combo e adicional (a linha filha ainda some ao salvar pela tela React).
+- **Status: 🧪** _(nasce sem run.)_
+
+## UC-SEDIT-20 · Kit e adicional continuam na venda depois de editar
+- **Persona:** Larissa corrigindo uma venda que tem um kit (combo) ou um item com adicional.
+- **Por que existe:** as peças do kit e os adicionais são linhas filhas que a tela React não mostra, e ela salvava sem elas. O servidor apagava as peças (devolvendo-as ao estoque) e os adicionais, sem mudar o total.
+- **Regras (VALOR e ESTOQUE — REGRA MESTRE):**
+  - a linha do kit manda `product_type = combo` e a lista `combo` (linha, produto, variação, quantidade de cada peça), como `sale_pos/product_row.blade.php`;
+  - kit sem mudança de quantidade devolve a quantidade gravada de cada peça; mudou, a peça vai na proporção (peças por kit × kits), com 4 casas;
+  - adicional volta como está (`modifier`, `modifier_sell_line_id`, `modifier_quantity`, `modifier_price`, `modifier_set_id`, como `add_selected_modifiers.blade.php`); a quantidade do item com adicional fica travada na tela, com o aviso "Com adicional: a quantidade não muda aqui.";
+  - as quantidades das filhas vão como número: o servidor não passa `num_uf` nelas;
+  - o total por diferença (UC-SEDIT-09) soma os adicionais gravados no lado de antes, como já soma os enviados no lado de depois. Sem isso o adicional entrava duas vezes (66,00 virava 72,00) — pego pelo Pest deste caso.
+- **Aceite:** Dado 2 kits a 30,00 (3 peças por kit, 6 gravadas) e um adicional de 2 × 3,00 (total 66,00, estoque da peça 94) · Quando o editor abre · Então a tela tem uma linha só, com o kit e as peças · Quando salva sem mexer · Então peças (6), adicional (2), total (66,00) e estoque (94) ficam iguais · Quando muda para 3 kits · Então as peças vão a 9, o total a 96,00 (= 66 + 30) e o estoque cai 3 (94 → 91) · E sem as filhas no envio (o defeito antigo) as peças somem e o estoque volta a 100.
+- **Teste:** `tests/js/sells-edicao-venda.test.ts` + `tests/js/sells-edit-rascunho-jana.test.tsx` (UC-SEDIT-20) + `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-20, lane `PHP / Pest (Sells · MySQL)`).
 - **Status: 🧪** _(nasce sem run.)_
 
 ## UC-SDUP-07 · O topo do rascunho duplicado mostra de qual venda veio

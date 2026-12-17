@@ -882,10 +882,14 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
                           value={p.quantity}
                           onChange={(e) => onUpdateProduct(idx, { quantity: parseFloat(e.target.value) || 0 })}
                           className="text-right tabular-nums h-8"
-                          disabled={!permissions.update}
+                          disabled={!permissions.update || (p.adicionais?.length ?? 0) > 0}
                         />
                         {/* UC-SEDIT-19 — quantidade e preço estão na unidade da linha (caixa, fardo…). */}
                         {p.unidade?.nome && <div className="mt-1 text-xs text-muted-foreground">{p.unidade.nome}</div>}
+                        {/* UC-SEDIT-20 — o adicional acompanha a quantidade do item; aqui ele volta como está. */}
+                        {(p.adicionais?.length ?? 0) > 0 && (
+                          <div className="mt-1 text-xs text-muted-foreground">Com adicional: a quantidade não muda aqui.</div>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <Input

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\EstoqueFixture;
+use Tests\Support\EstoqueProduto;
 
 /**
  * Contrato de COMPORTAMENTO do editor de venda (`GET /sells/{id}/edit` → `Sells/Edit`).
@@ -864,4 +865,141 @@ it('UC-SEDIT-19 · uma caixa a mais grava 36 unidades, tira 12 do estoque e soma
     expect((float) $linha['unit_price_inc_tax'])->toBe(4.5);
     expect((string) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toBe('162.0000'); // 108 + 54
     expect(EstoqueFixture::currentStock($v['p'], 0, $v['loc']))->toBe(64.0); // 76 − 12
+});
+
+// =============================================================================
+// UC-SEDIT-20 — kit (combo) e adicional sobrevivem à edição React. Antes a tela não mandava as linhas
+//   filhas: o servidor apagava as peças do kit (devolvendo-as ao estoque) e os adicionais. Payload =
+//   `edicaoVenda.ts::linhaParaEnvio` (tests/js/sells-edicao-venda.test.ts, mesmos casos).
+// =============================================================================
+
+/** Venda de 2 kits a 30,00 (cada kit = 3 peças a 10,00) e um adicional de 2 × 3,00. Total 66,00. */
+function sedit20Venda(object $test): array
+{
+    $loc = EstoqueFixture::locationId($test->bizId);
+    $kit = EstoqueFixture::singleProduct($test->bizId);
+    DB::table('products')->where('id', $kit->productId)->update(['type' => 'combo']);
+    $peca = EstoqueFixture::singleProduct($test->bizId);
+    $extra = EstoqueFixture::singleProduct($test->bizId, false);
+    EstoqueFixture::setStock($peca, 0, $loc, 100);
+    $compra = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $test->bizId, 'type' => 'purchase', 'status' => 'received', 'location_id' => $loc,
+        'payment_status' => 'paid', 'transaction_date' => now()->subDays(3), 'total_before_tax' => 0, 'final_total' => 0,
+        'created_by' => $test->user->id, 'essentials_duration' => 0, 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+    ]);
+    DB::table('purchase_lines')->insert([
+        'transaction_id' => $compra, 'product_id' => $peca->productId, 'variation_id' => $peca->variations[0]['variation_id'],
+        'quantity' => 100, 'quantity_sold' => 0, 'quantity_adjusted' => 0, 'quantity_returned' => 0,
+        'purchase_price' => 0, 'purchase_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+    ]);
+    $contato = (int) DB::table('contacts')->where('business_id', $test->bizId)->orderBy('id')->value('id');
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $test->bizId, 'location_id' => $loc, 'contact_id' => $contato, 'type' => 'sell', 'status' => 'final',
+        'is_direct_sale' => 1, 'payment_status' => 'due', 'transaction_date' => now()->subDay()->startOfMinute(),
+        'discount_type' => 'fixed', 'discount_amount' => 0, 'shipping_charges' => 0,
+        'total_before_tax' => 66, 'final_total' => 66, 'created_by' => $test->user->id,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $linha = fn (EstoqueProduto $p, float $qtd, float $preco, ?int $pai = null, ?string $tipo = null) => (int) DB::table('transaction_sell_lines')->insertGetId([
+        'transaction_id' => $venda, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'],
+        'quantity' => $qtd, 'quantity_returned' => 0, 'unit_price_before_discount' => $preco, 'unit_price' => $preco,
+        'line_discount_type' => 'fixed', 'line_discount_amount' => 0, 'unit_price_inc_tax' => $preco, 'item_tax' => 0,
+        'parent_sell_line_id' => $pai, 'children_type' => $tipo ?? '', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $kitId = $linha($kit, 2, 30);
+    $pecaId = $linha($peca, 6, 10, $kitId, 'combo');
+    $extraId = $linha($extra, 2, 3, $kitId, 'modifier');
+    DB::table('variation_location_details')->where('variation_id', $peca->variations[0]['variation_id'])
+        ->where('location_id', $loc)->update(['qty_available' => 94]);
+
+    return compact('venda', 'loc', 'contato', 'kit', 'peca', 'extra', 'kitId', 'pecaId', 'extraId');
+}
+
+function sedit20Payload(array $v, float $kits, float $pecas, bool $comFilhas = true): array
+{
+    $pt = fn ($n) => number_format((float) $n, 4, ',', '');
+    $linha = [
+        'transaction_sell_lines_id' => $v['kitId'], 'product_id' => $v['kit']->productId,
+        'variation_id' => $v['kit']->variations[0]['variation_id'], 'quantity' => $pt($kits),
+        'unit_price' => $pt(30), 'unit_price_inc_tax' => $pt(30), 'item_tax' => $pt(0), 'tax_id' => null,
+        'line_discount_amount' => $pt(0), 'line_discount_type' => 'fixed', 'imei_number' => '',
+    ];
+    if ($comFilhas) {
+        $linha += [
+            'product_type' => 'combo',
+            'combo' => [['transaction_sell_lines_id' => $v['pecaId'], 'product_id' => $v['peca']->productId,
+                'variation_id' => $v['peca']->variations[0]['variation_id'], 'quantity' => $pecas]],
+            'modifier' => [$v['extra']->variations[0]['variation_id']], 'modifier_sell_line_id' => [$v['extraId']],
+            'modifier_quantity' => [2], 'modifier_price' => [$pt(3)], 'modifier_set_id' => [$v['extra']->productId],
+        ];
+    }
+
+    return [
+        '_method' => 'PUT', 'transaction_date' => (string) DB::table('transactions')->where('id', $v['venda'])->value('transaction_date'),
+        'contact_id' => $v['contato'], 'location_id' => $v['loc'], 'status' => 'final', 'discount_type' => 'fixed',
+        'discount_amount' => $pt(0), 'tax_rate_id' => null, 'shipping_charges' => $pt(0), 'calcular_total_no_servidor' => 1,
+        'products' => [$linha],
+    ];
+}
+
+/** Sessão do update com o módulo de adicionais ligado (o servidor só guarda adicional com ele). */
+function sedit20Sessao(object $test): void
+{
+    sedit9Sessao($test);
+    $business = session('business');
+    $business->enabled_modules = array_values(array_unique(array_merge((array) $business->enabled_modules, ['modifiers'])));
+    // No banco também: o SetSessionData pode recarregar a empresa no request (rollback no fim do teste).
+    DB::table('business')->where('id', $test->bizId)->update(['enabled_modules' => json_encode($business->enabled_modules)]);
+    session(['business' => $business]);
+}
+
+function sedit20Salvar(object $test, array $payload): void
+{
+    $test->put("/pos/{$payload['_v']}", array_diff_key($payload, ['_v' => 1]))->assertSessionHasNoErrors();
+    \PHPUnit\Framework\Assert::assertSame(1, (int) data_get(session('status'), 'success', 0), json_encode(session('status')));
+}
+
+it('UC-SEDIT-20 · o editor entrega o kit com as peças', function () {
+    $v = sedit20Venda($this);
+    $r = sellsEditGet($this, $v['venda'], ['X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form']);
+    $r->assertOk();
+    $detalhes = json_decode($r->getContent(), true)['props']['form']['sellDetails'];
+
+    expect(count($detalhes))->toBe(1); // as filhas não viram linha da tela
+    expect($detalhes[0]['product_type'])->toBe('combo');
+    expect((int) $detalhes[0]['combo_products'][0]['id'])->toBe($v['pecaId']);
+    expect((float) $detalhes[0]['combo_products'][0]['quantity'])->toBe(6.0);
+});
+
+it('UC-SEDIT-20 · salvar sem mexer mantém peças, adicional, total e estoque', function () {
+    sedit20Sessao($this);
+    $v = sedit20Venda($this);
+
+    sedit20Salvar($this, sedit20Payload($v, 2, 6) + ['_v' => $v['venda']]);
+
+    expect((float) DB::table('transaction_sell_lines')->where('id', $v['pecaId'])->value('quantity'))->toBe(6.0);
+    expect((float) DB::table('transaction_sell_lines')->where('id', $v['extraId'])->value('quantity'))->toBe(2.0);
+    expect((string) DB::table('transactions')->where('id', $v['venda'])->value('final_total'))->toBe('66.0000');
+    expect(EstoqueFixture::currentStock($v['peca'], 0, $v['loc']))->toBe(94.0);
+});
+
+it('UC-SEDIT-20 · sem as filhas no envio (o defeito) as peças somem e voltam ao estoque', function () {
+    sedit20Sessao($this);
+    $v = sedit20Venda($this);
+
+    sedit20Salvar($this, sedit20Payload($v, 2, 6, false) + ['_v' => $v['venda']]);
+
+    expect(DB::table('transaction_sell_lines')->where('id', $v['pecaId'])->exists())->toBeFalse();
+    expect(EstoqueFixture::currentStock($v['peca'], 0, $v['loc']))->toBe(100.0);
+});
+
+it('UC-SEDIT-20 · 3 kits levam as peças para 9, tiram 3 do estoque e somam 30 ao total', function () {
+    sedit20Sessao($this);
+    $v = sedit20Venda($this);
+
+    sedit20Salvar($this, sedit20Payload($v, 3, 9) + ['_v' => $v['venda']]);
+
+    expect((float) DB::table('transaction_sell_lines')->where('id', $v['pecaId'])->value('quantity'))->toBe(9.0);
+    expect((string) DB::table('transactions')->where('id', $v['venda'])->value('final_total'))->toBe('96.0000'); // 66 + 30
+    expect(EstoqueFixture::currentStock($v['peca'], 0, $v['loc']))->toBe(91.0); // 94 − 3
 });

@@ -1462,15 +1462,28 @@ class SellPosController extends Controller
      * carrega o que a tela React não edita (embalagem, despesas, arredondamento, pontos).
      * Salvar sem mudar nada devolve EXATAMENTE o total gravado (UC-SEDIT-09).
      *
+     * Adicionais (UC-SEDIT-20): o F soma `modifier_price × modifier_quantity` de cada linha enviada, e a
+     * tela React manda os adicionais gravados quando o módulo está ligado. O lado gravado soma os mesmos
+     * adicionais, senão o valor deles entra duas vezes (no resíduo e no envio).
+     *
      * Devolve texto pt-BR com 4 casas ("204,9961"): o updateSellTransaction passa o valor
      * pelo num_uf, e número com ponto e 3 casas seria lido como milhar (incidente 2026-06-05).
      */
     private function totalDaEdicaoReact(array $input, array $invoiceTotal, Transaction $antes): string
     {
+        $adicionais = $this->transactionUtil->isModuleEnabled('modifiers')
+            ? $antes->sell_lines()->where('children_type', 'modifier')->get(['parent_sell_line_id', 'unit_price_inc_tax', 'quantity'])
+                ->groupBy('parent_sell_line_id')
+            : collect();
         $linhasAntes = $antes->sell_lines()
             ->whereNull('parent_sell_line_id')
-            ->get(['unit_price_inc_tax', 'quantity'])
-            ->map(fn ($l) => ['unit_price_inc_tax' => (float) $l->unit_price_inc_tax, 'quantity' => (float) $l->quantity])
+            ->get(['id', 'unit_price_inc_tax', 'quantity'])
+            ->map(fn ($l) => [
+                'unit_price_inc_tax' => (float) $l->unit_price_inc_tax,
+                'quantity' => (float) $l->quantity,
+                'modifier_price' => $adicionais->get($l->id, collect())->map(fn ($m) => (float) $m->unit_price_inc_tax)->all(),
+                'modifier_quantity' => $adicionais->get($l->id, collect())->map(fn ($m) => (float) $m->quantity)->all(),
+            ])
             ->all();
 
         $calcAntes = $this->productUtil->calculateInvoiceTotal(

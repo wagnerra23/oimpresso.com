@@ -228,3 +228,28 @@ describe('preço preenchido pela Jana', () => {
     expect(texto()).toContain('a quantidade, o preço e o desconto não voltam');
   });
 });
+
+// UC-SEDIT-20 (Sells/Edit.casos.md) — item com adicional: a quantidade fica travada na tela e o Salvar
+// devolve o adicional como está (o servidor apagaria a linha dele sem isso).
+describe('item com adicional', () => {
+  const comAdicional = {
+    modifiers: [{ id: 601, product_id: 11, variation_id: 12, quantity: '2.0000', unit_price_inc_tax: '3.0000' }],
+  } as unknown as Record<string, string>;
+
+  it('a quantidade fica travada e a tela diz por quê', () => {
+    render(<SellsEdit {...props(null, comAdicional)} />);
+    expect((document.querySelector('input[type="number"][step="1"]') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText('Com adicional: a quantidade não muda aqui.')).toBeTruthy();
+  });
+
+  it('o Salvar devolve o adicional', () => {
+    render(<SellsEdit {...props(null, comAdicional)} />);
+    salvar();
+    expect((enviado().products as Record<string, unknown>[])[0]).toMatchObject({ modifier_sell_line_id: [601], modifier_quantity: [2] });
+  });
+
+  it('item sem adicional segue editável', () => {
+    render(<SellsEdit {...props(null)} />);
+    expect((document.querySelector('input[type="number"][step="1"]') as HTMLInputElement).disabled).toBe(false);
+  });
+});
