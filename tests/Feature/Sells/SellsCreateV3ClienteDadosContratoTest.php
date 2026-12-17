@@ -66,7 +66,7 @@ function v3cliContato(int $businessId, string $tipo, array $fiscais = []): int
 
 it('UC-V428 — lê os dados fiscais de um cliente do business da sessão', function () {
     $id = v3cliContato($this->bizId, 'customer', [
-        'tax_number' => '11.111.111/0001-11',
+        'tax_number' => 'DOC-FICTICIO-0001',
         'inscricao_estadual' => '000.000.000',
         'inscricao_municipal' => '12345',
         'indicador_ie' => 1,
@@ -77,7 +77,7 @@ it('UC-V428 — lê os dados fiscais de um cliente do business da sessão', func
 
     $r = $this->getJson("/sells/create-v3/clientes/{$id}/dados")->assertOk()->json();
 
-    expect($r['doc'])->toBe('11.111.111/0001-11')
+    expect($r['doc'])->toBe('DOC-FICTICIO-0001')
         ->and($r['ie'])->toBe('000.000.000')
         ->and($r['contrib'])->toBe('sim')
         ->and($r['email'])->toBe('compras@exemplo.test');
@@ -93,12 +93,12 @@ it('UC-V428 — lê os dados fiscais de um cliente do business da sessão', func
 });
 
 it('UC-V428 — Tier 0: cliente de outra empresa é 404, e o documento dele não vaza', function () {
-    $alheio = v3cliContato($this->outroBizId, 'customer', ['tax_number' => '22.222.222/0001-22']);
+    $alheio = v3cliContato($this->outroBizId, 'customer', ['tax_number' => 'DOC-ALHEIO-0002']);
 
     $resposta = $this->getJson("/sells/create-v3/clientes/{$alheio}/dados");
 
     $resposta->assertNotFound();
-    expect((string) $resposta->getContent())->not->toContain('22.222.222/0001-22');
+    expect((string) $resposta->getContent())->not->toContain('DOC-ALHEIO-0002');
 });
 
 it('UC-V428 — contato que é só fornecedor é 404', function () {

@@ -48,7 +48,7 @@ const gravacao = {
 };
 
 const dados = {
-  doc: '11.111.111/0001-11', ie: '000.000.000', im: '12345', contrib: 'sim',
+  doc: 'DOC-FICTICIO-0001', ie: '000.000.000', im: '12345', contrib: 'sim',
   email: 'compras@exemplo.test', emailNfe: 'nfe@exemplo.test', issRetido: true,
 };
 
@@ -70,7 +70,7 @@ describe('UC-V428 · dados fiscais do cliente no detalhe do destinatário', () =
     expect(String(fetchFalso.mock.calls[0][0])).toBe('/sells/create-v3/clientes/7/dados');
 
     fireEvent.click(screen.getByRole('button', { name: /Detalhes do destinatário/ }));
-    expect(await screen.findByText('11.111.111/0001-11')).toBeTruthy();
+    expect(await screen.findByText('DOC-FICTICIO-0001')).toBeTruthy();
     expect(screen.getByText('12345')).toBeTruthy();
     expect(screen.getByText('Contribuinte')).toBeTruthy();
     expect(screen.getByText('nfe@exemplo.test')).toBeTruthy();
@@ -82,7 +82,7 @@ describe('UC-V428 · dados fiscais do cliente no detalhe do destinatário', () =
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
     render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: /Detalhes do destinatário/ }));
-    expect(screen.queryByText('11.111.111/0001-11')).toBeNull();
+    expect(screen.queryByText('DOC-FICTICIO-0001')).toBeNull();
     expect(screen.getByText('Marcadores fiscais')).toBeTruthy();
   });
 
