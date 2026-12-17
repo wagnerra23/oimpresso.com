@@ -173,16 +173,18 @@ function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) 
           <h4 className="text-xs font-semibold uppercase text-muted-foreground">Versões</h4>
           <ul aria-label="Versões" className="divide-y rounded-md border text-sm">
             {[...versoes].reverse().map((v) => (
-              <li key={v.numero} className="flex items-center justify-between gap-2 px-3 py-1.5">
-                <span>{rotuloDaVersao(v)}</span>
-                {v.numero === (antiga?.numero ?? atual) ? (
-                  <Badge variant="neutral">{v.numero === atual ? 'Atual' : 'Aberta'}</Badge>
-                ) : (
-                  <Button size="sm" variant="link" onClick={() => setVendo(v.numero === atual ? null : v.numero)}>
-                    Ver
-                  </Button>
-                )}
-              </li>
+              <Inline asChild key={v.numero} gap={2} justify="between" className="px-3 py-1.5">
+                <li>
+                  <span>{rotuloDaVersao(v)}</span>
+                  {v.numero === (antiga?.numero ?? atual) ? (
+                    <Badge variant="neutral">{v.numero === atual ? 'Atual' : 'Aberta'}</Badge>
+                  ) : (
+                    <Button size="sm" variant="link" onClick={() => setVendo(v.numero === atual ? null : v.numero)}>
+                      Ver
+                    </Button>
+                  )}
+                </li>
+              </Inline>
             ))}
           </ul>
         </Stack>
