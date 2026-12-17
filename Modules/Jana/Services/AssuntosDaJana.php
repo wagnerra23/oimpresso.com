@@ -145,7 +145,7 @@ class AssuntosDaJana
             ->join('jana_conversas as c', 'c.id', '=', 'm.conversa_id')
             ->where('c.business_id', $businessId)->where('c.user_id', $userId)
             ->whereIn('m.conversa_id', $porConversa->keys()->all())
-            ->when($tudo->iniciada_em !== null, fn ($q) => $q->where('m.created_at', '>=', $tudo->iniciada_em))
+            ->when($tudo->iniciada_em, fn ($q, $desde) => $q->where('m.created_at', '>=', $desde))
             ->orderBy('m.created_at')->orderBy('m.id')->limit(200)
             ->get(['m.id', 'm.conversa_id', 'm.role', 'm.content', 'm.created_at']);
 

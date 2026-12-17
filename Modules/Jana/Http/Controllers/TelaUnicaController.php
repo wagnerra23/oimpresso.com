@@ -308,7 +308,7 @@ class TelaUnicaController extends ChatController
             return $daqui;
         }
 
-        return collect($daqui->map(fn (Mensagem $m) => $m->toArray())->all())->concat($dosAssuntos)
+        return collect($daqui->map(fn ($m) => $m->toArray())->all())->concat($dosAssuntos)
             ->sort(fn (array $a, array $b): int => [CarbonImmutable::parse($a['created_at'])->getTimestamp(), (int) $a['id']]
                 <=> [CarbonImmutable::parse($b['created_at'])->getTimestamp(), (int) $b['id']])
             ->values();
