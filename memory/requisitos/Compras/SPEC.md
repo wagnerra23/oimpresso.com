@@ -245,12 +245,12 @@ Como Larissa criando compra de modelo `type='variable'` no `/purchases/create`, 
 > owner: — · priority: p0 · estimate: 2h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/Compras/Routes/web.php` · `Modules/Compras/Http/Requests/ListarComprasRequest.php` · `Modules/Compras/Tests/Feature/GapsHardeningTest.php` · verificado@176f9bc (2026-07-01) — falta Pest comportamental do 429 (61º request; GapsHardeningTest é source-grep de throttle:60,1, admite diferimento pra CI MySQL que nunca nasceu)
+**Implementado em:** `Modules/Compras/Routes/web.php` · `Modules/Compras/Http/Requests/ListarComprasRequest.php` · `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php` · `Modules/Compras/Tests/Feature/GapsHardeningTest.php` · verificado@e7a5cf2 (2026-12-17) — o 429 é provado por 61 requisições reais no tenant 98, na lane compras-pest; com o throttle removido o teste fica vermelho
 
 **Acceptance:**
-- [ ] `Route::middleware(['web', 'throttle:60,1'])` em route group `/compras`
-- [ ] FormRequest `ListarComprasRequest` com validação de filtros (period, status, supplier_id)
-- [ ] Pest cobre rate limit (61º request → 429)
+- [x] `Route::middleware(['web', 'throttle:60,1'])` em route group `/compras`
+- [x] FormRequest `ListarComprasRequest` com validação de filtros (os filtros reais da tela são q, stage, sort, dir, per_page e compra_id; period e supplier_id não existem nela)
+- [x] Pest cobre rate limit (61º request → 429)
 
 **Refs:** AUDIT-SENIOR-2026-05-25.md §3.3
 
