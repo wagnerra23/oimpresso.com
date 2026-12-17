@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1238 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1237 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -38,8 +38,8 @@
 | [`Autopecas`](#autopecas) | 15 | 0 | 0 | 0 | 15 |
 | [`PaymentGateway`](#paymentgateway) | 14 | 0 | 0 | 0 | 14 |
 | [`NFSe`](#nfse) | 13 | 0 | 0 | 0 | 13 |
-| [`Produto`](#produto) | 13 | 1 | 0 | 0 | 12 |
 | [`PontoWr2`](#pontowr2) | 12 | 0 | 0 | 0 | 12 |
+| [`Produto`](#produto) | 12 | 1 | 0 | 0 | 11 |
 | [`Superadmin`](#superadmin) | 12 | 0 | 0 | 0 | 12 |
 | [`Medicina`](#medicina) | 11 | 0 | 0 | 0 | 11 |
 | [`NucleoPaciente`](#nucleopaciente) | 11 | 0 | 0 | 0 | 10 |
@@ -1292,6 +1292,24 @@
 - **US-NFSE-023** — Definir o prazo de guarda das notas fiscais (NFS-e e NF-e) de cada empresa cliente _(`p2` · @eliana)_
 - **US-NFSE-011** — Testes Pest end-to-end
 
+## PontoWr2
+
+
+### todo
+
+- **US-PONT-001** — Listar Aprovacao
+- **US-PONT-002** — Listar Banco Horas
+- **US-PONT-003** — Ver detalhe de Banco Horas
+- **US-PONT-004** — Listar Colaborador
+- **US-PONT-005** — Listar Configuracao
+- **US-PONT-006** — Listar Core
+- **US-PONT-007** — Listar Espelho
+- **US-PONT-008** — Ver detalhe de Espelho
+- **US-PONT-009** — Listar Importacao
+- **US-PONT-010** — Criar Importacao
+- **US-PONT-011** — Ver detalhe de Importacao
+- **US-PONT-012** — Listar Relatorio
+
 ## Produto
 
 
@@ -1311,26 +1329,7 @@
 - **US-PROD-029** — Cadastro de produto em ROTA PARALELA (o `ProductController` da Larissa não é tocado) _(`p2` · @felipe)_
 - **US-PROD-030** — ⚠️Tier0 · Política de preço por produto: atualizar a cada custo novo OU manter o preço _(`p2` · @wagner)_
 - **US-PROD-032** — ⚠️Tier0 · Formação de preço: imposto do Simples, comissão e lucro tirados do preço de venda _(`p2`)_
-- **US-PROD-033** — Decisão [W]: Fórmula do Delphi sem lista de materiais entra como Produto "a conferir" _(`p2` · @wagner)_
 - **US-PROD-026** — Fornecedores/cotação por produto (melhor preço no drawer) _(`p3` · @wagner)_
-
-## PontoWr2
-
-
-### todo
-
-- **US-PONT-001** — Listar Aprovacao
-- **US-PONT-002** — Listar Banco Horas
-- **US-PONT-003** — Ver detalhe de Banco Horas
-- **US-PONT-004** — Listar Colaborador
-- **US-PONT-005** — Listar Configuracao
-- **US-PONT-006** — Listar Core
-- **US-PONT-007** — Listar Espelho
-- **US-PONT-008** — Ver detalhe de Espelho
-- **US-PONT-009** — Listar Importacao
-- **US-PONT-010** — Criar Importacao
-- **US-PONT-011** — Ver detalhe de Importacao
-- **US-PONT-012** — Listar Relatorio
 
 ## Superadmin
 
