@@ -1,7 +1,8 @@
 <?php
 
 declare(strict_types=1);
-// @covers-us US-REST-001 US-REST-002
+// @covers-us US-REST-001
+// @covers-us US-REST-002
 
 use App\Contracts\Jana\ModuloConectado;
 use App\Utils\ModuleUtil;
