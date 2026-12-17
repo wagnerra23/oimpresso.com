@@ -23,6 +23,11 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Plus, Trash2, Search, ShoppingCart, ArrowLeft, Save } from 'lucide-react';
+import {
+  camposDespesasAdicionais,
+  somaDespesasAdicionais,
+  type AdditionalExpense,
+} from './_components/despesasAdicionais';
 
 // ---------- Tipos ----------
 
@@ -81,6 +86,8 @@ interface PurchaseEditPayload {
   tax_id: number | null;
   tax_amount: number;
   shipping_charges: number;
+  /** Sempre as 4 posições. Opcional só para payload antigo (cache do Inertia). */
+  additional_expenses?: AdditionalExpense[];
   additional_notes: string | null;
   exchange_rate: number;
   total_before_tax: number;
@@ -137,6 +144,10 @@ function PurchaseEdit({
     purchases: linhas,
   });
 
+  // As despesas não são editadas nesta tela: são exibidas, somadas e devolvidas como vieram.
+  const despesas = purchase.additional_expenses ?? [];
+  const totalDespesas = somaDespesasAdicionais(despesas);
+
   const totais = useMemo(() => {
     const subtotal = linhas.reduce((acc, l) => acc + l.purchase_price_inc_tax * l.quantity, 0);
     const descontoValor =
@@ -145,7 +156,7 @@ function PurchaseEdit({
         : form.data.discount_amount || 0;
     const totalImpostos = form.data.tax_amount || 0;
     const frete = form.data.shipping_charges || 0;
-    const final = subtotal - descontoValor + totalImpostos + frete;
+    const final = subtotal - descontoValor + totalImpostos + frete + totalDespesas;
     return { subtotal, descontoValor, totalImpostos, frete, final };
   }, [
     linhas,
@@ -153,6 +164,7 @@ function PurchaseEdit({
     form.data.discount_amount,
     form.data.tax_amount,
     form.data.shipping_charges,
+    totalDespesas,
   ]);
 
   const adicionarLinhaVazia = () => {
@@ -220,6 +232,7 @@ function PurchaseEdit({
         ...(id ? { purchase_line_id: id } : {}),
         purchase_line_tax_id: l.tax_id ?? '',
       })),
+      ...camposDespesasAdicionais(despesas),
       total_before_tax: totais.subtotal,
       final_total: totais.final,
     }));
@@ -493,9 +506,14 @@ function PurchaseEdit({
             <div className="flex justify-between"><span className="text-stone-500">Subtotal itens</span><span className="tabular-nums">{brl(totais.subtotal)}</span></div>
             <div className="flex justify-between"><span className="text-stone-500">Desconto</span><span className="tabular-nums text-destructive">- {brl(totais.descontoValor)}</span></div>
             <div className="flex justify-between"><span className="text-stone-500">Impostos</span><span className="tabular-nums">+ {brl(totais.totalImpostos)}</span></div>
-            {totais.frete > 0 && (
-              <div className="flex justify-between"><span className="text-stone-500">Frete</span><span className="tabular-nums">+ {brl(totais.frete)}</span></div>
-            )}
+            {[
+              ...(totais.frete > 0 ? [{ rotulo: 'Frete', valor: totais.frete }] : []),
+              ...despesas
+                .filter((d) => Number(d.value) !== 0)
+                .map((d) => ({ rotulo: d.key?.trim() || 'Despesa adicional', valor: Number(d.value) })),
+            ].map((acrescimo, i) => (
+              <div key={`acrescimo-${i}`} className="flex justify-between"><span className="text-stone-500">{acrescimo.rotulo}</span><span className="tabular-nums">+ {brl(acrescimo.valor)}</span></div>
+            ))}
             <div className="flex justify-between border-t border-stone-200 pt-2 mt-2">
               <span className="font-semibold">Total final</span>
               <span className="tabular-nums font-semibold text-[15px]">{brl(totais.final)}</span>

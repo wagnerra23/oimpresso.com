@@ -24,6 +24,7 @@ use Spatie\Permission\Models\Permission;
  * (ADR 0358). Exemplo fictício.
  *
  * @covers-uc UC-PURSHW-14
+ * @covers-uc UC-PURSHW-15
  *
  * @see app/Http/Controllers/PurchaseController.php::itensSoTextoDaCompra
  * @see resources/js/Pages/Purchase/Show.casos.md (UC-PURSHW-14)
@@ -167,4 +168,35 @@ it('UC-PURSHW-14 · o item só texto de outra empresa não aparece nem entra na 
 
     expect(array_column($p['itens_texto'], 'descricao'))->toBe(['Placa PS 2mm']);
     expect(round((float) $p['itens_texto_total'], 2))->toBe(37.5);
+});
+
+/*
+ * UC-PURSHW-15 `[V0]` — compra sem alíquota mostra o imposto da nota e as despesas adicionais.
+ *
+ * Decisões 2 e 3 de memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md.
+ *
+ * Números à mão (dois caminhos, REGRA MESTRE): imposto 100,00 + outras despesas 30,00 aparecem como
+ * linhas; o total da nota segue 1234,56 (o do banco, UC-PURSHW-05). O segundo caminho é o antes →
+ * depois: a mesma compra lida sem e com os valores gravados.
+ */
+it('UC-PURSHW-15 · compra sem alíquota mostra "Impostos da nota" e as despesas adicionais; o total segue o do banco', function () {
+    $antes = ($this->abrir)();
+    expect($antes['tax_breakdown'])->toBe([]);
+    expect($antes['additional_expenses'])->toBe([]);
+
+    DB::table('transactions')->where('id', $this->compraId)->update([
+        'tax_id' => null, 'tax_amount' => 100,
+        'additional_expense_key_1' => 'Outras despesas', 'additional_expense_value_1' => 30,
+        // Posição com valor e sem nome: aparece com nome genérico.
+        'additional_expense_key_2' => null, 'additional_expense_value_2' => 5.5,
+    ]);
+
+    $depois = ($this->abrir)();
+    expect(array_map(fn ($t) => [$t['name'], (float) $t['amount']], $depois['tax_breakdown']))
+        ->toBe([['Impostos da nota', 100.0]]);
+    expect(array_map(fn ($d) => [$d['name'], (float) $d['amount']], $depois['additional_expenses']))
+        ->toBe([['Outras despesas', 30.0], ['Despesa adicional', 5.5]]);
+
+    expect((float) $antes['final_total'])->toBe(PURTXT_TOTAL_GRAVADO);
+    expect((float) $depois['final_total'])->toBe(PURTXT_TOTAL_GRAVADO);
 });

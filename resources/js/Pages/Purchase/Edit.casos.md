@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei) · Edit.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: os três gates de escrita (tenant, janela temporal, devolução existente) são duráveis — não mudam quando o formulário ganhar campo novo.
 owner: wagner
-last_run: "2026-10-16"
+last_run: "2026-12-17"
 last_run_ci: "✅ 2026-09-05: os 10 arquivos de tests/Feature/Purchase/ entraram na allowlist do purchase-pest.yml (#6824/#6827/#6841). Medido em origin/main b863647741: 0 orfaos no diretorio e uc-lane-coverage --check EXIT=0. Os 7 UC desta tela tem lane; 1 com defesa de COMPORTAMENTO (UpdateCrossTenantIdorTest - o IDOR de escrita cross-tenant em dinheiro; nao esta em quarantine.list nenhuma, e o markTestSkipped que sobrou so protege sqlite) e 6 ESTRUTURAL (Wave2Edit*, presence-gate LC-11). Nao restatear a mao: rode scripts/qa/uc-lane-coverage.mjs. ⚠ O TEXTO A SEGUIR ESTA SUPERADO e fica como fato datado - os dois numeros dele ja nasciam falsos: 🔴 NENHUM teste de tests/Feature/Purchase/ roda em lane alguma — 8 arquivos órfãos de CI; o do IDOR soma quarentena por cima. Ver §Dívida de prova."
 ---
 
@@ -100,6 +100,7 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
 | UC-PUREDT-06 | O formulário chega pré-populado com a compra, tipada | should | RUNBOOK §4 · §9 | `Wave2EditInertiaTest` | 🧪 estrutural · na lane |
 | UC-PUREDT-07 | A Page não decide tenant — `business_id` vem das props | must `[T0]` | RUNBOOK §3 | `Wave2EditInertiaTest` | 🧪 estrutural · na lane |
 | UC-PUREDT-08 | Salvar a edição atualiza a linha existente e o estoque pela diferença | must `[T0]` `[V0]` | reclamação ROTA LIVRE 2026-10-16 · charter R-PUR-001 | `PurchaseGradeMatrixTest` | 🧪 comportamento · na lane |
+| UC-PUREDT-09 | Salvar preserva as despesas adicionais e o total as inclui | must `[V0]` | decisão 2 de 2026-12-17 · `PurchaseController@update` | `PurchaseGradeMatrixTest` · `purchase-despesas-adicionais.test.ts` | 🧪 comportamento · na lane |
 
 ---
 
@@ -240,6 +241,14 @@ allowlist por conta própria — por que ela existe (custo de CI? teste instáve
   que chega com `purchase_line_id`; sem ele cria outra e apaga a antiga). Antes deste conserto o
   `Edit.tsx` mandava `id` e não mandava `purchase_line_tax_id`, e todo salvar caía em
   *"Undefined array key"* — nenhuma edição pela tela React chegava ao banco.
+- **Status: 🧪 comportamento · na lane**
+
+## UC-PUREDT-09 · Salvar preserva as despesas adicionais e o total as inclui · `must` `[V0]`
+
+- **Persona:** quem corrige uma compra que tem despesa adicional (por exemplo, as "outras despesas" de uma nota trazida do Delphi).
+- **Aceite:** Dada uma compra com 2 unidades a 22,50, imposto 10,00 e "Outras despesas" 30,00 (total 85,00) · Quando abro a edição · Então a tela recebe as 4 posições de despesa adicional, a primeira com "Outras despesas" 30,00, e as mostra nos totais. Quando salvo com 3 unidades · Então a despesa segue "Outras despesas" 30,00 e o total gravado é 107,50 (67,50 + 10,00 + 30,00). Como controle, o mesmo salvar sem os campos de despesa (o pedido de antes do conserto) zera a despesa.
+- **Teste:** [`PurchaseGradeMatrixTest`](../../../../tests/Feature/Purchase/PurchaseGradeMatrixTest.php) (bloco MySQL, transação revertida) e [`purchase-despesas-adicionais.test.ts`](../../../../tests/purchase-despesas-adicionais.test.ts) (a tela devolve as 4 posições, arredondadas a 2 casas, e as soma).
+- **Contrato:** decisão 2 de [`2026-12-16-compra-importada-impostos-no-total-decisao-w.md`](../../../../memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md) · `PurchaseController@update` grava zero em toda despesa adicional que não vem no pedido · o total da compra no sistema base soma as despesas (`public/js/purchase.js`).
 - **Status: 🧪 comportamento · na lane**
 
 ## `[BACKLOG]` — achados sem contrato em 2 fontes, ou sem teste que os defenda
