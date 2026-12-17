@@ -410,8 +410,10 @@ compra nova só com fornecedor, produto e quantidade, sem valor (`CompraNovaDaJa
 quem cria compra, a tela de compra recebe o rascunho da pessoa (`?rascunho={id}`) e o Salvar de sempre o fecha.
 Produto de outra empresa, inativo ou sem controle de estoque não entra, como na busca da tela.
 
-Falta: a tela de compra aplicar o rascunho (o produto entra pelo caminho do "Comprar" da lista, com o custo dela) e a
-conversa da Jana guardar a compra; outros registros com valor (OS), quando tiverem rascunho.
+A tela de compra aplica o rascunho (UC-PURCRE-22, `purchase-rascunho-jana.test.tsx`): fornecedor e itens entram pelo
+caminho da busca, com o custo do cadastro; item com grade abre a grade e para, e um aviso pede conferir e salvar.
+
+Falta: a conversa da Jana guardar a compra; outros registros com valor (OS), quando tiverem rascunho.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 

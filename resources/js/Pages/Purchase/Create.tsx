@@ -104,6 +104,18 @@ export interface PurchaseCreatePageProps {
    * já entrar com fornecedor, filial e as linhas que faltam receber. Nulo = sem o parâmetro ou pedido que não serve.
    */
   pedido_inicial?: { id: number; ref: string; contact_id: number; contact_name: string; location_id: number } | null;
+  /**
+   * UC-PURCRE-22 (UC-JUNICA-36) — a compra que a Jana preencheu na conversa (`?rascunho={id}`): fornecedor, produto e
+   * quantidade, sem valor. O produto entra pelo caminho da busca (custo da tela); o Salvar manda o `rascunho`.
+   */
+  rascunho_jana?: RascunhoCompraJana | null;
+}
+
+export interface RascunhoCompraJana {
+  id: number;
+  motivo: string | null;
+  fornecedor: { id: number; nome: string } | null;
+  itens: { product_id: number; label: string; quantidade: number }[];
 }
 
 // Layout da grade vindo de GET /purchases/grade-matrix (US-COM-005).
@@ -137,7 +149,11 @@ function PurchaseCreate({
   produto_inicial = null,
   curva_compra_disponivel = false,
   pedido_inicial = null,
+  rascunho_jana = null,
 }: PurchaseCreatePageProps) {
+  // UC-PURCRE-22: só sem pedido a receber; o fornecedor da Jana entra como se a pessoa o tivesse escolhido.
+  const jana = pedido_inicial ? null : rascunho_jana;
+  const [janaGrade, setJanaGrade] = useState(false);
   // US-COM-013: o pedido de compra só aparece quando a empresa o usa (mesmo interruptor do Blade).
   const usaPedidoDeCompra = !!common_settings?.enable_purchase_order;
   const [busca, setBusca] = useState('');
@@ -160,8 +176,8 @@ function PurchaseCreate({
     ref_no: '' as string,
     // Receber um pedido é registrar a mercadoria que chegou: a compra já abre como Recebida (a pessoa pode trocar).
     status: (pedido_inicial && 'received' in order_statuses ? 'received' : (default_purchase_status ?? 'pending')) as PurchaseStatus,
-    contact_id: (pedido_inicial ? String(pedido_inicial.contact_id) : '') as string,
-    contact_name: (pedido_inicial?.contact_name ?? '') as string,
+    contact_id: (pedido_inicial ? String(pedido_inicial.contact_id) : jana?.fornecedor ? String(jana.fornecedor.id) : '') as string,
+    contact_name: (pedido_inicial?.contact_name ?? jana?.fornecedor?.nome ?? '') as string,
     transaction_date: default_datetime,
     location_id: filialInicial(pedido_inicial, business_locations) as string,
     discount_type: 'fixed' as DiscountType,
@@ -325,7 +341,8 @@ function PurchaseCreate({
     setGradeVersao((v) => v + 1);
   };
 
-  const escolherProduto = async (p: PickedProduct) => {
+  // `qtd`: a quantidade da linha de item simples (1 na busca; a da Jana no rascunho). Devolve o modo da grade.
+  const escolherProduto = async (p: PickedProduct, qtd = 1): Promise<GradeLayout['mode'] | null> => {
     fecharGrade();
     setGradeLoading(true);
     try {
@@ -337,7 +354,7 @@ function PurchaseCreate({
       });
       if (!res.ok) {
         setGradeErro('Não foi possível carregar a grade deste produto.');
-        return;
+        return null;
       }
       const data = (await res.json()) as GradeLayout;
       const custo = Number(data.unit_cost) || 0;
@@ -345,12 +362,14 @@ function PurchaseCreate({
       if (data.mode === 'single') {
         // Item simples — adiciona 1 linha direto, sem abrir a matriz.
         const vid = data.cellVariationMap['single__qtd'] ?? null;
-        adicionarLinhasGrade([{ variation_id: vid, qty: 1, sufixo: '' }], data, custo);
-        return;
+        adicionarLinhasGrade([{ variation_id: vid, qty: qtd, sufixo: '' }], data, custo);
+        return data.mode;
       }
       setGrade(data);
+      return data.mode;
     } catch {
       setGradeErro('Erro ao carregar a grade.');
+      return null;
     } finally {
       setGradeLoading(false);
     }
@@ -360,6 +379,22 @@ function PurchaseCreate({
   // o custo e a grade vêm do grade-matrix como se a pessoa tivesse escolhido o produto.
   useEffect(() => {
     if (produto_inicial) void escolherProduto(produto_inicial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na abertura da tela
+  }, []);
+
+  // UC-PURCRE-22: os itens da Jana entram pelo mesmo caminho, um por vez. Item com grade abre a grade para a pessoa
+  // dividir a quantidade (só cabe uma aberta), e os seguintes esperam: a pessoa os escolhe na busca.
+  useEffect(() => {
+    if (!jana || jana.itens.length === 0) return;
+    void (async () => {
+      for (const i of jana.itens) {
+        const modo = await escolherProduto({ product_id: i.product_id, label: i.label }, i.quantidade);
+        if (modo !== null && modo !== 'single') {
+          setJanaGrade(true);
+          return;
+        }
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só na abertura da tela
   }, []);
 
@@ -401,6 +436,8 @@ function PurchaseCreate({
       purchases: linhas.map((l) => ({ ...l, purchase_line_tax_id: l.tax_id ?? '' })),
       total_before_tax: totais.subtotal,
       final_total: totais.final,
+      // UC-PURCRE-22: salvar a compra que a Jana preencheu fecha o rascunho dela.
+      ...(jana ? { rascunho: jana.id } : {}),
     }));
     form.post('/purchases', {
       forceFormData: true,
@@ -446,6 +483,14 @@ function PurchaseCreate({
           {recebendo === 'erro' && (
             <>Não foi possível trazer o pedido {pedido_inicial.ref}: ele não tem mais nada a receber ou não está mais aberto. Escolha os itens abaixo.</>
           )}
+        </p>
+      )}
+
+      {jana && (
+        <p role="status" data-contract="purchase-rascunho-jana" className="mt-4 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground">
+          A Jana preencheu esta compra{jana.motivo ? ` (${jana.motivo.toLowerCase()})` : ''}: o custo é o do cadastro. Confira e toque em Salvar compra.
+          {janaGrade && ' Divida a quantidade na grade; os itens seguintes, escolha na busca.'}
+          {jana.itens.length === 0 && ' Os itens que ela tinha escolhido saíram do cadastro: escolha na busca.'}
         </p>
       )}
 
