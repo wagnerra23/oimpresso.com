@@ -121,7 +121,49 @@ class AssuntosDaJana
     }
 
     /**
-     * A última conversa do assunto (UC-JUNICA-63): a pergunta mais recente que a pessoa fez ali num dia
+     * As mensagens dos assuntos da pessoa que entram em Tudo (UC-JUNICA-63): as ditas desde que a conversa
+     * de hoje começou, cada uma com o assunto a que pertence, para a tela mostrar o selo. Conversa que não
+     * é a de hoje (anterior ou de assunto) não recebe nada.
+     *
+     * @return list<array{id: int, role: string, content: string, created_at: string, assunto: array{id: int, nome: string, conversa_id: int}}>
+     */
+    public function mensagensEmTudo(Conversa $tudo): array
+    {
+        $businessId = (int) $tudo->business_id;
+        $userId = (int) $tudo->user_id;
+        if ($businessId <= 0 || $userId <= 0 || $tudo->status !== 'ativa' || ! self::ligada($businessId)
+            || (int) (Conversa::abertaDe($businessId, $userId)?->id ?? 0) !== (int) $tudo->id) {
+            return [];
+        }
+        $porConversa = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->get(['id', 'nome', 'conversa_id'])
+            ->keyBy('conversa_id');
+        if ($porConversa->isEmpty()) {
+            return [];
+        }
+        // As conversas são da mesma empresa e pessoa (conferido acima); o join repete a conferência na consulta.
+        $linhas = DB::table('jana_mensagens as m')
+            ->join('jana_conversas as c', 'c.id', '=', 'm.conversa_id')
+            ->where('c.business_id', $businessId)->where('c.user_id', $userId)
+            ->whereIn('m.conversa_id', $porConversa->keys()->all())
+            ->when($tudo->iniciada_em, fn ($q, $desde) => $q->where('m.created_at', '>=', $desde))
+            ->orderBy('m.created_at')->orderBy('m.id')->limit(200)
+            ->get(['m.id', 'm.conversa_id', 'm.role', 'm.content', 'm.created_at']);
+
+        return $linhas->map(static function (object $m) use ($porConversa): array {
+            $a = $porConversa[$m->conversa_id];
+
+            return [
+                'id'         => (int) $m->id,
+                'role'       => (string) $m->role,
+                'content'    => (string) $m->content,
+                'created_at' => Carbon::parse($m->created_at)->toIso8601String(),
+                'assunto'    => ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'conversa_id' => (int) $a->conversa_id],
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * A última conversa do assunto (UC-JUNICA-64): a pergunta mais recente que a pessoa fez ali num dia
      * anterior a hoje, com o começo da resposta da Jana. A de hoje já está na conversa logo abaixo.
      * Só da conversa de um assunto desta pessoa nesta empresa; fora disso, `null`.
      *

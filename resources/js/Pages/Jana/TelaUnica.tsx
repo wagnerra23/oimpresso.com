@@ -74,7 +74,7 @@ type Props = Partial<PartesDoDono> & {
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
   assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
-  /** A última conversa do assunto aberto, de um dia anterior (UC-JUNICA-63); vem depois da primeira pintura. */
+  /** A última conversa do assunto aberto, de um dia anterior (UC-JUNICA-64); vem depois da primeira pintura. */
   ultimaDoAssunto?: UltimaDoAssunto | null;
   /** Assuntos ligado para a empresa (toda empresa desde 2026-12-17, UC-JUNICA-55). */
   assuntosLigados?: boolean;
@@ -525,6 +525,7 @@ export default function TelaUnica(daTela: Props) {
                       : undefined
                   }
                   aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}
+                  aoAbrirAssunto={props.assuntosLigados && !props.assunto ? (a) => escolherConversa(String(a.conversa_id)) : undefined}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>
