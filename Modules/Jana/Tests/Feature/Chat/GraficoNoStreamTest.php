@@ -24,12 +24,12 @@ final class GraficoStreamAdapterFake implements AiAdapter
 
     public function sugerirMetas(ContextoNegocio $ctx, string $prompt): array { return []; }
 
-    public function responderChat(Conversa $conv, string $mensagem): string { return 'O caixa está em R$ 100,00.'; }
+    public function responderChat(Conversa $conv, string $mensagem): string { return 'O caixa está no previsto.'; }
 
     public function responderChatStream(Conversa $conv, string $mensagem): Generator
     {
         yield 'O caixa está ';
-        yield 'em R$ 100,00.';
+        yield 'no previsto.';
     }
 
     public function ultimoResultadoStream(): array { return $this->outcome; }
