@@ -16,7 +16,7 @@
 // Ainda em mock: /kb/paths e /kb/decision-trees. Sem props, a página cai em MOCK_NODES.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import * as React from 'react';
@@ -29,6 +29,7 @@ import {
   Wrench,
   HeartPulse,
   Network,
+  BookOpen,
 } from 'lucide-react';
 
 import CategorySidebar from './_components/CategorySidebar';
@@ -360,14 +361,14 @@ function KbIndexV2(props: KbIndexProps) {
   return (
     <div className="flex flex-col gap-3 px-4 py-3 min-h-0 h-[calc(100vh-3.5rem)]">
       <PageHeader
-        icon="book-open"
+        leading={<BookOpen className="size-5 text-muted-foreground" aria-hidden="true" />}
         title="Procedimentos Operacionais Padrão"
-        description={
+        subtitle={
           usingMock
             ? `${numBR(baseNodes.length)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
             : `${numBR(kpis.total)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
         }
-        action={
+        actions={
           <div className="flex items-center gap-1.5 flex-wrap">
             <Button
               variant="ghost"

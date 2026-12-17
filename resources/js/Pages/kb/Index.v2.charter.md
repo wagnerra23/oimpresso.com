@@ -5,6 +5,7 @@ component: resources/js/Pages/kb/Index.v2.tsx
 controller: Modules\KB\Http\Controllers\KbController@indexV2
 route: kb.index
 status: live
+smoke: "2026-12-17 — render prod OK (Chrome MCP, sessão WR2 Sistemas, https://oimpresso.com/kb/v2): HTTP 200, componente Inertia kb/Index.v2, cabeçalho 'Procedimentos Operacionais Padrão', lateral de categorias e lista de SOPs carregadas. Depois do merge do PR da decisão D2, /kb passa a servir este componente."
 owner: wagner
 parent_module: KB
 related_us: [US-KB-001]
@@ -425,7 +426,7 @@ it('abre em 1280px sem scroll horizontal')                        // visual/manu
 
 - Blueprint Cowork: `prototipo-ui/cowork/Wagner/kb-page.jsx`
 - Casos (contrato executável): [`Index.v2.casos.md`](Index.v2.casos.md)
-- V3 atual (docs canônicos, dado real): [`Index.charter.md`](Index.charter.md)
+- V3 (docs canônicos, dado real): `Index.charter.md`, removido em 2026-12-17 com a decisão D2 ("fica a v2")
 - Switcher de empresa (NOVO-A): `resources/js/Components/cockpit/Sidebar.tsx` (`CompanyPicker`, ~L342)
 - Isolamento (NOVO-A/NOVO-B): `Modules/KB/Entities/Concerns/BelongsToBusinessTrait.php` (global scope)
 - Bridge que popula o acervo: `Modules/KB/Jobs/KbBridgeFromMcpJob.php` (cron 15min, `app/Console/Kernel.php`)

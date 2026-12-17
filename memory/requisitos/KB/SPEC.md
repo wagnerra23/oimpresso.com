@@ -22,8 +22,9 @@ owner: wagner
 > o browser do acervo canon sobre `mcp_memory_documents`) **não é coberta por nenhuma US-KB-***: ela
 > descende de `MEM-KB-1` / [ADR 0053](../../decisions/0053-mcp-server-governanca-como-produto.md),
 > anterior a esta numeração (ver o cabeçalho `@memcofre` de `resources/js/Pages/kb/Index.tsx`).
-> Seu contrato executável vive em [`Index.casos.md`](../../../resources/js/Pages/kb/Index.casos.md)
-> (`UC-KB-01..06`) e no SDD §6.1 — **não** aqui. Criar uma US pra ela é decisão de [W], não do agente.
+> Seu contrato executável era o `Index.casos.md` (`UC-KB-01..06`) e o SDD §6.1. Em 2026-12-17 [W] decidiu
+> *"Fica a v2"* (D2 no [charter da v2](../../../resources/js/Pages/kb/Index.v2.charter.md)): a tela antiga saiu e
+> `/kb` passou a servir a `Index.v2`, cujo contrato é o [`Index.v2.casos.md`](../../../resources/js/Pages/kb/Index.v2.casos.md).
 
 ## 1. Missão
 
