@@ -66,6 +66,12 @@ class FinanceiroServiceProvider extends ServiceProvider
 
         $events->listen(CobrancaPaga::class, [OnCobrancaPagaCreateFinanceiroTitulo::class, 'handle']);
 
+        // US-RB-058: fatura recorrente paga → baixa do título `recurring:{fatura}` (só existe com
+        // RB_TITULO_NO_FINANCEIRO ligado). A ponte é do Financeiro (decisão b2).
+        if (class_exists(\Modules\RecurringBilling\Events\InvoicePaid::class)) {
+            $events->listen(\Modules\RecurringBilling\Events\InvoicePaid::class, [\Modules\Financeiro\Listeners\BaixarTituloDaFaturaRecorrente::class, 'handle']);
+        }
+
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
         $events->listen(CobrancaEmitida::class, [\Modules\Financeiro\Listeners\EnviarCobrancaEmitidaAoCliente::class, 'handle']);
