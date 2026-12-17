@@ -66,8 +66,6 @@ on:
       - 'app/Http/Controllers/RoleController.php'
       - 'app/Http/Controllers/Restaurant/**'
       - 'app/Utils/RestaurantUtil.php'
-      - 'resources/js/Pages/Restaurante/**'
-      - 'tests/Feature/Restaurante/**'
       - 'app/Http/Controllers/ContactController.php'
       - 'app/Services/Pessoas/**'
       - 'app/Http/Controllers/Api/App/PessoasController.php'
@@ -143,11 +141,7 @@ on:
       - 'app/Http/Controllers/AccountController.php'
       - 'app/Services/Contas/**'
       - 'Modules/Financeiro/Http/Controllers/ContaBancariaController.php'
-      - 'app/Http/Controllers/Restaurant/TableController.php'
-      - 'app/Http/Controllers/Restaurant/ModifierSetsController.php'
       - 'app/Utils/RestaurantUtil.php'
-      - 'resources/js/Pages/Restaurante/**'
-      - 'tests/Feature/Restaurante/**'
       - 'resources/views/printer/**'
       - 'tests/Feature/Configuracoes/**'
       # Listas dos módulos em React (RUNBOOK-taxonomias).
@@ -200,8 +194,6 @@ jobs:
               - 'app/Http/Controllers/RoleController.php'
               - 'app/Http/Controllers/Restaurant/**'
               - 'app/Utils/RestaurantUtil.php'
-              - 'resources/js/Pages/Restaurante/**'
-              - 'tests/Feature/Restaurante/**'
               - 'app/Http/Controllers/ContactController.php'
               - 'app/Services/Pessoas/**'
               - 'app/Http/Controllers/Api/App/PessoasController.php'
@@ -275,11 +267,7 @@ jobs:
               - 'app/Http/Controllers/AccountController.php'
               - 'app/Services/Contas/**'
               - 'Modules/Financeiro/Http/Controllers/ContaBancariaController.php'
-              - 'app/Http/Controllers/Restaurant/TableController.php'
-              - 'app/Http/Controllers/Restaurant/ModifierSetsController.php'
               - 'app/Utils/RestaurantUtil.php'
-              - 'resources/js/Pages/Restaurante/**'
-              - 'tests/Feature/Restaurante/**'
               - 'resources/views/printer/**'
               - 'tests/Feature/Configuracoes/**'
               # Listas dos módulos em React (RUNBOOK-taxonomias).
@@ -346,7 +334,6 @@ jobs:
             tests/Feature/VozDoCliente/CaixaContratoTest.php \
             tests/Feature/VozDoCliente/ReclamarContratoTest.php \
             tests/Feature/Configuracoes/ \
-            tests/Feature/Restaurante/ \
             tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php \
             tests/Feature/Documentacao/CasosPorTelaContratoTest.php
 

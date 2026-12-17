@@ -2,7 +2,6 @@
 
 namespace App\Utils;
 
-use App\Restaurant\Booking;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\User;
@@ -227,87 +226,5 @@ class RestaurantUtil extends Util
                 ->get();
 
         return $orders;
-    }
-
-    /**
-     * Function to show booking events on a calendar
-     *
-     * @param  array  $filters
-     * @return array
-     */
-    public function getBookingsForCalendar($filters)
-    {
-        $start_date = request()->start;
-        $end_date = request()->end;
-        $query = Booking::where('business_id', $filters['business_id'])
-                        ->whereBetween(DB::raw('date(booking_start)'), [$filters['start_date'], $filters['end_date']])
-                        ->with(['customer', 'table']);
-
-        if (! empty($filters['user_id'])) {
-            $query->where('created_by', $filters['user_id']);
-
-            $query->where(function ($q) use ($filters) {
-                $q->where('created_by', $filters['user_id'])
-                    ->orWhere('correspondent_id', $filters['user_id'])
-                    ->orWhere('waiter_id', $filters['user_id']);
-            });
-        }
-
-        if (! empty($filters['location_id'])) {
-            $query->where('bookings.location_id', $filters['location_id']);
-        }
-        $bookings = $query->get();
-
-        $events = [];
-
-        foreach ($bookings as $booking) {
-
-            //Skip event if customer not found
-            if (empty($booking->customer)) {
-                continue;
-            }
-
-            $customer_name = $booking->customer->name;
-            $table_name = $booking->table?->name;
-
-            $backgroundColor = '#3c8dbc';
-            $borderColor = '#3c8dbc';
-            if ($booking->booking_status == 'completed') {
-                $backgroundColor = '#00a65a';
-                $borderColor = '#00a65a';
-            } elseif ($booking->booking_status == 'cancelled') {
-                $backgroundColor = '#f56954';
-                $borderColor = '#f56954';
-            } elseif ($booking->booking_status == 'waiting') {
-                $backgroundColor = '#FFAD46';
-                $borderColor = '#FFAD46';
-            }
-            if (! empty($filters['color'])) {
-                $backgroundColor = $filters['color'];
-                $borderColor = $filters['color'];
-            }
-            $title = $customer_name;
-            if (! empty($table_name)) {
-                $title .= ' - '.$table_name;
-            }
-            $events[] = [
-                'title' => $title,
-                'title_html' => $customer_name.'<br>'.$table_name,
-                'start' => $booking->booking_start,
-                'end' => $booking->booking_end,
-                'customer_name' => $customer_name,
-                'table' => $table_name,
-                'url' => action([\App\Http\Controllers\Restaurant\BookingController::class, 'show'], [$booking->id]),
-                'event_url' => action([\App\Http\Controllers\Restaurant\BookingController::class, 'index']),
-                // 'start_time' => $start_time,
-                // 'end_time' =>  $end_time,
-                'backgroundColor' => $backgroundColor,
-                'borderColor' => $borderColor,
-                'allDay' => false,
-                'event_type' => 'bookings',
-            ];
-        }
-
-        return $events;
     }
 }

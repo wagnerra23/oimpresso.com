@@ -5,13 +5,16 @@ type: runbook
 module: Restaurante
 tela: Restaurante/Pedidos/Index
 owner: W
-status: ativo
+status: arquivado
 last_validated: "2026-10-13"
 related_adrs:
   - '0104-processo-mwart-canonico-unico-caminho'
   - '0093-multi-tenant-isolation-tier-0'
   - '0358-doutrina-de-teste-tenant-98-supersede-0101'
 ---
+
+> **Arquivado em 2026-12-17.** A tela foi apagada (Blade e React) por decisão [W]; ver [`BRIEFING.md`](BRIEFING.md). Este RUNBOOK fica como registro histórico.
+
 
 # RUNBOOK — Pedidos (`/modules/orders`)
 
