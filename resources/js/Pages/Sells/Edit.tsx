@@ -36,6 +36,12 @@ import {
 } from '@/Pages/Sells/_components/edicaoVenda';
 import ReparoSection, { type RepairPosProps } from '@/Pages/Sells/_components/ReparoSection';
 import {
+  aplicarQuantidades,
+  assinatura,
+  camposDoSalvar,
+  type RascunhoJanaVenda,
+} from '@/Pages/Sells/_components/rascunhoJanaVenda';
+import {
   camposDeReparoEdicao,
   itensDoChecklist,
   reparoValido,
@@ -130,6 +136,8 @@ export interface SellsEditPageProps {
   form?: EditFormPayload;  // deferred
   permissions: { editPrice: boolean; editDiscount: boolean; update: boolean };
   urls: { submit: string; cancel: string; back: string; commission_split?: string };
+  /** UC-JUNICA-36 — a quantidade que a Jana preencheu na conversa (null sem rascunho). */
+  rascunhoJana?: RascunhoJanaVenda | null;
 }
 
 function FormSkeleton() {
@@ -145,6 +153,10 @@ function FormSkeleton() {
 
 export default function SellsEdit(props: SellsEditPageProps) {
   const { headline, urls, permissions } = props;
+  // UC-JUNICA-36 — rascunho da Jana: a assinatura da venda logo depois de aplicado (null = não aplicado).
+  const jana = props.rascunhoJana ?? null;
+  const [janaAplicada, setJanaAplicada] = useState<string | null>(null);
+  const [janaFora, setJanaFora] = useState(false);
 
   // useForm chamado SEMPRE no top-level (regra hooks React). Inicializado vazio
   // e re-populado via useEffect quando form deferred chegar.
@@ -193,9 +205,12 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // ('—', qtd 1, R$ 0,00). Também honra line_discount_type real.
       // UC-SEDIT-09 — preço ANTES do desconto (unit_price_before_discount), não o preço já
       // descontado: antes a tela reaplicava o desconto e salvar sem mexer mudava o valor.
-      const productsFromBackend: EditProductLine[] =
+      const gravadas: EditProductLine[] =
         (props.form.sellDetails as BackendSellDetail[] | undefined)?.map(linhaDoBanco) ?? [];
-      setData({
+      // UC-JUNICA-36 — com rascunho da Jana em dia, a tela já abre com as quantidades dela.
+      const comJana = jana !== null && !jana.vencido && jana.total !== null;
+      const productsFromBackend = comJana ? aplicarQuantidades(gravadas, jana, 'para') : gravadas;
+      const inicial = {
         transaction_date: tx.transaction_date,
         contact_id: tx.contact_id,
         location_id: tx.location_id,
@@ -219,7 +234,9 @@ export default function SellsEdit(props: SellsEditPageProps) {
         commission_agent: (tx as unknown as { commission_agent?: number | null }).commission_agent ?? null,
         sell_document: null,
         reparo: props.form.reparo?.valor ?? null,
-      });
+      };
+      setData(inicial);
+      setJanaAplicada(comJana ? assinatura(inicial) : null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.form?.transaction?.id]);
@@ -288,6 +305,9 @@ export default function SellsEdit(props: SellsEditPageProps) {
       calcular_total_no_servidor: 1,
       discount_amount: numeroParaEnvio(Number(data.discount_amount) || 0),
       shipping_charges: numeroParaEnvio(Number(data.shipping_charges) || 0),
+      // UC-JUNICA-36 — o rascunho e o total mostrado, se a venda está como a Jana deixou (descartar ou mexer
+      // muda a assinatura, e aí não vai).
+      ...camposDoSalvar(jana, janaAplicada, assinatura(data)),
       // UC-SEDIT-12 — o estado aninhado não vai; vão só os campos repair_* (o hook do Repair).
       reparo: undefined,
       ...(reparo && data.reparo
@@ -505,6 +525,16 @@ export default function SellsEdit(props: SellsEditPageProps) {
                   </div>
                 )}
               </div>
+              {jana && !janaFora && (
+                <RascunhoDaJana
+                  rascunho={jana}
+                  mexida={janaAplicada !== null && janaAplicada !== assinatura(data)}
+                  onDescartar={() => {
+                    setData('products', aplicarQuantidades(data.products, jana, 'de'));
+                    setJanaFora(true);
+                  }}
+                />
+              )}
               {/* PR parking-lot P2 — Descartar rascunho (visível só quando draft restaurado). */}
               {draftRestored && (
                 <Button
@@ -1140,3 +1170,32 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
 }
 
 SellsEdit.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
+
+/** UC-JUNICA-36 — a faixa do que a Jana preencheu: antes → depois, o total e o aviso de que não volta. */
+function RascunhoDaJana({ rascunho, mexida, onDescartar }: { rascunho: RascunhoJanaVenda; mexida: boolean; onDescartar: () => void }) {
+  const reais = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const qtd = (v: string) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+  if (rascunho.vencido || !rascunho.total) {
+    return (
+      <div className="mt-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-fg" role="status" data-contract="rascunho-venda-jana-vencido">
+        <p className="font-medium">A venda mudou depois que a Jana preencheu</p>
+        <p>{rascunho.erro ?? 'A Jana tinha sugerido mudar as quantidades, mas a venda gravada já é outra. Nada foi trocado.'}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground" role="status" data-contract="rascunho-venda-jana">
+      <ul className="list-disc pl-5">
+        {rascunho.itens.map((i) => (
+          <li key={i.linha}>A Jana preencheu: {i.rotulo} de {qtd(i.de)} para {qtd(i.para)}</li>
+        ))}
+      </ul>
+      <p className="mt-1 font-medium">O total vai de {reais(rascunho.total.de)} para {reais(rascunho.total.para)}.</p>
+      {mexida && <p className="mt-1">Você mudou a venda depois: o Salvar grava o que está na tela.</p>}
+      <p className="mt-1 text-muted-foreground">Depois de salvo, a quantidade não volta pelo Desfazer.</p>
+      <Button type="button" variant="outline" size="sm" className="mt-2" onClick={onDescartar}>
+        Descartar o que a Jana preencheu
+      </Button>
+    </div>
+  );
+}
