@@ -78,3 +78,35 @@ describe('UC-JUNICA-60 · Artefatos › Corrigir e versões', () => {
     expect(screen.getByRole('button', { name: 'Corrigir' })).toBeTruthy();
   });
 });
+
+describe('UC-JUNICA-61 · Artefatos › Pedir uma mudança', () => {
+  it('UC-JUNICA-61 · sem a chave ou com a IA fora (o servidor não marca), não há o campo', () => {
+    abrir(comVersoes);
+    expect(screen.queryByRole('textbox', { name: 'Pedir uma mudança' })).toBeNull();
+  });
+
+  it('UC-JUNICA-61 · o pedido vai ao servidor, o campo esvazia e a Jana diz que avisa quando ficar pronto', () => {
+    abrir({ ...comVersoes, pedir_mudanca: true, mudando: null });
+    const botao = screen.getByRole('button', { name: 'Pedir uma mudança' }) as HTMLButtonElement;
+    expect(botao.disabled).toBe(true);
+    const campo = screen.getByRole('textbox', { name: 'Pedir uma mudança' }) as HTMLInputElement;
+    fireEvent.change(campo, { target: { value: '  só a pior  ' } });
+    fireEvent.click(botao);
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/artefatos/5/mudanca', { pedido: 'só a pior' }, expect.objectContaining({ preserveState: true }));
+    act(() => vi.mocked(router.post).mock.calls[0]![2]!.onSuccess!({} as never));
+    expect(campo.value).toBe('');
+    expect(screen.getByRole('status').textContent).toBe('Vou mudar o arquivo e aviso quando ficar pronto.');
+  });
+
+  it('UC-JUNICA-61 · com um pedido em andamento, mostra o pedido no lugar do campo; a versão mudada diz que foi a pedido', () => {
+    abrir({
+      ...comVersoes,
+      pedir_mudanca: true,
+      mudando: 'só a pior',
+      versoes: [...comVersoes.versoes!, { numero: 3, origem: 'mudanca', em: '2026-12-17T10:00:00Z', relatorio: rel('A pior tem 6 dias.', '6') }],
+    });
+    expect(screen.queryByRole('textbox', { name: 'Pedir uma mudança' })).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('A Jana está mudando este arquivo: “só a pior”. Ela avisa na conversa quando ficar pronto.');
+    expect(within(screen.getByRole('list', { name: 'Versões' })).getAllByRole('listitem')[0]!.textContent).toMatch(/^Versão 3 · mudada a pedido em /);
+  });
+});

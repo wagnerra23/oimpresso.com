@@ -583,7 +583,7 @@ empresa da sessão, o mais novo primeiro, com "Novo" até abrir; só acende como
 14 dias. Abrir mostra a frase e as tabelas, com **Baixar planilha** quando há tabela, e tira o "Novo" no servidor.
 Quem não é dono não vê o botão, nem com a escolha guardada no navegador. Fica atrás da chave
 `useJanaArtefatos`, por empresa: desligada, nem o dono vê o botão e a rota de abrir responde 404. Corrigir e as versões estão no UC-JUNICA-60;
-Pedir uma mudança entra na próxima parte. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+Pedir uma mudança, no UC-JUNICA-61. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
 (`prontos()`, `doc()`, `arq()`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** o resultado de uma tarefa sumir junto com o cartão depois de alguns dias, ou o
@@ -606,6 +606,43 @@ charter, seção "Etapa 6" (a lista de versões não está no protótipo: segue 
 
 **Regressão que defende:** a correção do dono apagar o que a Jana entregou, ou o artefato de uma empresa ser
 corrigido a partir de outra.
+
+## UC-JUNICA-61 — Artefatos: Pedir uma mudança
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica-artefatos.test.tsx`, os `UC-JUNICA-61 …`)
+
+**Aceite:** Com o artefato aberto (na versão atual), um campo "Peça uma mudança neste arquivo" com o botão **Pedir uma
+mudança**, travado sem texto. Pedir vira tarefa da Jana, "Mudar o arquivo: {título}", com os passos Entender o pedido,
+Mudar o arquivo e Avisar você; o campo esvazia e diz "Vou mudar o arquivo e aviso quando ficar pronto.". A Jana refaz
+a versão atual e o resultado vira uma versão nova ("Versão N · mudada a pedido em …"); a anterior continua em Versões.
+Ela só pode tirar, reordenar, filtrar ou renomear o que já está no arquivo: célula que não existia, linha a mais ou
+número na frase que não está no arquivo param a tarefa com o motivo, e nada é gravado. Quando termina (ou para), o
+aviso de tarefa terminada aparece na conversa. Enquanto um pedido está em andamento, o campo dá lugar a "A Jana está
+mudando este arquivo: “{pedido}”…", e pedir de novo não cria outra tarefa. Conta no teto de gasto de IA do dia; sem
+teto ou com a IA fora, a tarefa para dizendo isso. Só o dono, só da empresa da sessão: o artefato tem de ser dela
+(404). Atrás da chave `useJanaArtefatosMudanca`, que só vale com `useJanaArtefatos` e `useJanaArtefatosCorrigir`;
+desligada ou com a IA fora do ar, o servidor não marca o artefato, o campo não aparece e a rota responde 404. Nada
+sai da empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`doc()`, `manda('fd', …)`: vira
+tarefa "Mudar o arquivo" com os três passos) e charter, seção "Etapa 6". O pedido não aparece escrito na conversa: ele
+vira tarefa, como no protótipo, e a conversa recebe o aviso do fim.
+
+**Regressão que defende:** a Jana inventar número ou linha ao mudar um arquivo, a mudança apagar a versão anterior,
+ou um pedido mudar o artefato de outra empresa.
+
+## UC-JUNICA-62 — Artefatos: o arquivo aberto vira aba
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-62 …`)
+
+**Aceite:** Abrir um arquivo em Artefatos põe uma aba com o nome dele, junto das abas dos registros abertos ao lado
+(UC-JUNICA-23): no fim da barra de cima, até três por conversa, a quarta fecha a mais antiga; no celular, no menu da
+linha do título. A aba mostra o mesmo arquivo que abria dentro da lista, com Corrigir, Versões e Pedir uma mudança
+quando as chaves deles estão ligadas. **Artefatos** volta à lista e a aba fica; tocar na aba volta ao arquivo, e o X
+fecha. O arquivo não é registro de módulo: não busca ficha nem entra na conferência de rascunho ao sair da conversa.
+Se o arquivo sumir da lista, a aba diz "Não achei mais este arquivo.". Vale onde Artefatos já vale, atrás da chave
+`useJanaArtefatos`; não tem chave própria porque não muda o que o servidor mostra, só onde o arquivo abre. Fonte:
+protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`painel()`: `reg=/^(tela|doc)/` põe na aba tanto a tela
+ligada quanto o arquivo `doc`) e charter, regra das abas.
+
+**Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
+"registro" que não existe.
 
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)

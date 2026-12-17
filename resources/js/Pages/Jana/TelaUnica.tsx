@@ -28,7 +28,9 @@ import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana } from './_components/unica/AssuntosNaLista';
-import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import { Artefato } from './_components/unica/ArtefatosDaJana';
+import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
@@ -115,7 +117,7 @@ export default function TelaUnica(daTela: Props) {
   const minhas = abasPor[conversa.id] ?? SEM_ABAS;
   const ficha = ativaDe(minhas);
   // UC-JUNICA-34: rascunho da Jana sem salvar num registro aberto ao lado pergunta antes de sair da conversa.
-  useRascunhoAoSair(minhas.abas, conversa.id, Boolean(props.telasAoLadoNaConversa));
+  useRascunhoAoSair(soRegistros(minhas.abas), conversa.id, Boolean(props.telasAoLadoNaConversa));
   const mudarAbas = (f: (e: AbasDaConversa) => AbasDaConversa) =>
     setAbasPor((m) => ({ ...m, [conversa.id]: f(m[conversa.id] ?? SEM_ABAS) }));
   // Teclado (UC-JUNICA-24): abrir leva o foco ao painel; fechar devolve a quem abriu.
@@ -236,7 +238,39 @@ export default function TelaUnica(daTela: Props) {
       only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto'],
     });
 
-  const painel = ficha ? (
+  // Estreito, com duas ou mais abas, elas ocupam a linha do título do painel.
+  const abasEstreitas =
+    !cabe && minhas.abas.length > 1 ? (
+      <AbasDoLado
+        abas={minhas.abas}
+        ativa={minhas.ativa}
+        estreito
+        onEscolher={(k) => {
+          mudarAbas((e) => ({ ...e, ativa: k }));
+          setFocoVez((v) => v + 1);
+        }}
+        onFechar={(k) => {
+          mudarAbas((e) => fecharAba(e, k));
+          setFocoVez((v) => v + 1);
+        }}
+      />
+    ) : undefined;
+  // O arquivo de Artefatos numa aba (UC-JUNICA-62): o mesmo que abria dentro da lista.
+  const arquivo = ficha?.tipo === TIPO_ARTEFATO ? (props.artefatos?.find((a) => a.id === ficha.id) ?? null) : undefined;
+
+  const painel = ficha && arquivo !== undefined ? (
+    <MolduraDoLado titulo={ficha.rotulo} onFechar={() => abrir(null)} abas={abasEstreitas} semCabecalho={cabe} porCima={!cabe} focoVez={focoVez}>
+      {arquivo ? (
+        <Artefato key={arquivo.id} a={arquivo} onVoltar={() => abrir('artefatos')} />
+      ) : props.artefatos ? (
+        <p role="status" className="text-sm">
+          Não achei mais este arquivo.
+        </p>
+      ) : (
+        <Carregando />
+      )}
+    </MolduraDoLado>
+  ) : ficha ? (
     <FichaAoLado
       registro={ficha}
       focoVez={focoVez}
@@ -248,23 +282,7 @@ export default function TelaUnica(daTela: Props) {
       onFechar={() => abrir(null)}
       semCabecalho={cabe}
       porCima={!cabe}
-      abas={
-        !cabe && minhas.abas.length > 1 ? (
-          <AbasDoLado
-            abas={minhas.abas}
-            ativa={minhas.ativa}
-            estreito
-            onEscolher={(k) => {
-              mudarAbas((e) => ({ ...e, ativa: k }));
-              setFocoVez((v) => v + 1);
-            }}
-            onFechar={(k) => {
-              mudarAbas((e) => fecharAba(e, k));
-              setFocoVez((v) => v + 1);
-            }}
-          />
-        ) : undefined
-      }
+      abas={abasEstreitas}
     />
   ) : lado && (
     <PainelAoLado

@@ -228,3 +228,28 @@
 
 /* Drawer largo não pode passar por baixo da sidebar em telas estreitas (medido a 924px: 850px a partir de x=94). */
 .os-drawer.wide.cmp-drawer{max-width:calc(100vw - 260px)}
+
+/* ─── Onda 1 da mescla com /purchases (2026-12-17): filtros, colunas e marcas da produção ─── */
+.compras-root .tbs select.filter-pill{font:inherit;font-size:11px;padding:2px 6px;max-width:170px;text-overflow:ellipsis}
+.compras-root .tbs select.filter-pill.on{background-color:var(--cmp-accent-soft)}
+.compras-root .tbs button.filter-pill{font:inherit;font-size:11px}
+.compras-root .cmp-periodo{position:relative}
+.compras-root .cmp-periodo-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius-sm);box-shadow:0 8px 24px color-mix(in oklch,var(--text) 14%,transparent);min-width:190px}
+.compras-root .cmp-periodo-pop label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--cmp-ink-2)}
+.compras-root .cmp-periodo-pop input{font:inherit;font-size:11.5px;padding:3px 6px;border:1px solid var(--cmp-line);border-radius:var(--radius-sm);background:var(--bg-2);color:var(--cmp-ink)}
+.compras-root .cmp-limpar{border:0;background:transparent;color:var(--cmp-accent);font:inherit;font-size:11px;cursor:pointer;padding:3px 4px}
+.compras-root .cmp-limpar:hover{text-decoration:underline}
+.compras-root table.purchases td small .cmp-devol{color:var(--cmp-err);font-weight:600}
+.compras-root table.purchases td small.cmp-devol-saldo{color:var(--cmp-err);font-weight:500}
+.compras-root .pill.pg-pago{background:var(--cmp-ok-soft);color:var(--cmp-ok)}
+.compras-root .pill.pg-aberto{background:var(--cmp-warn-soft);color:var(--cmp-warn)}
+.compras-root .pill.pg-parcial{background:var(--cmp-info-soft);color:var(--cmp-info)}
+.compras-root .pill.pg-vencido{background:var(--cmp-err-soft);color:var(--cmp-err)}
+.compras-root .cmp-perfil{display:flex;align-items:center;gap:6px;border-left:1px solid var(--cmp-line);padding-left:12px}
+.compras-root .cmp-perfil select{font:inherit;font-size:11px;padding:2px 6px;border:1px dashed var(--cmp-line);border-radius:var(--radius-sm);background:var(--bg-2);color:var(--cmp-ink-2)}
+.cmp-confirma{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:1001;width:min(420px,calc(100vw - 32px));background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-md,8px);padding:18px 20px;font-size:13px}
+.cmp-confirma h2{margin:0 0 8px;font-size:15px}
+.cmp-confirma-f{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+/* Com Filial e Pagamento a 1280px, os valores quebravam em "R$ / 8.420,00" (medido no preview). */
+.compras-root table.purchases td.num,.compras-root table.purchases td.mono{white-space:nowrap}
+.compras-root table.purchases td.num small,.compras-root table.purchases td.mono small{white-space:normal}

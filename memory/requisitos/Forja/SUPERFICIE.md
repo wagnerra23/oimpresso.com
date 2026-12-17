@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 622 arquivos em 16 papéis.
+**Total mapeado:** 625 arquivos em 16 papéis.
 
 ## Controllers — 28
 
@@ -73,7 +73,7 @@ module: Forja
 - [UpdateTaskStatusRequest.php](../../../Modules/Forja/Http/Requests/UpdateTaskStatusRequest.php)
 - [WatchTaskRequest.php](../../../Modules/Forja/Http/Requests/WatchTaskRequest.php)
 
-## Services — 187
+## Services — 189
 
 - [ActorResolver.php](../../../Modules/Forja/Services/ActorResolver.php)
 - [BriefGeneratorService.php](../../../Modules/Forja/Services/BriefGeneratorService.php)
@@ -190,11 +190,13 @@ module: Forja
 - [Agenda.php](../../../Modules/Forja/Services/Motor/Gerente/Agenda.php)
 - [ArtefatosDoDono.php](../../../Modules/Forja/Services/Motor/Gerente/ArtefatosDoDono.php)
 - [InterpretadorDePedidos.php](../../../Modules/Forja/Services/Motor/Gerente/InterpretadorDePedidos.php)
+- [MudancaNoArtefato.php](../../../Modules/Forja/Services/Motor/Gerente/MudancaNoArtefato.php)
 - [PaginaDasTarefas.php](../../../Modules/Forja/Services/Motor/Gerente/PaginaDasTarefas.php)
 - [Passos.php](../../../Modules/Forja/Services/Motor/Gerente/Passos.php)
 - [PedidoAoGerente.php](../../../Modules/Forja/Services/Motor/Gerente/PedidoAoGerente.php)
 - [AvisoReceita.php](../../../Modules/Forja/Services/Motor/Gerente/Receitas/AvisoReceita.php)
 - [CobrarVencidosReceita.php](../../../Modules/Forja/Services/Motor/Gerente/Receitas/CobrarVencidosReceita.php)
+- [MudarArtefatoReceita.php](../../../Modules/Forja/Services/Motor/Gerente/Receitas/MudarArtefatoReceita.php)
 - [ReceitaDeTrabalho.php](../../../Modules/Forja/Services/Motor/Gerente/Receitas/ReceitaDeTrabalho.php)
 - [ReporEstoqueReceita.php](../../../Modules/Forja/Services/Motor/Gerente/Receitas/ReporEstoqueReceita.php)
 - [RodadaDoGerente.php](../../../Modules/Forja/Services/Motor/Gerente/RodadaDoGerente.php)
@@ -283,8 +285,9 @@ module: Forja
 - [Tarefa.php](../../../Modules/Forja/Entities/Motor/Tarefa.php)
 - [Trabalho.php](../../../Modules/Forja/Entities/Motor/Trabalho.php)
 
-## Jobs — 1
+## Jobs — 2
 
+- [MudarArtefatoJob.php](../../../Modules/Forja/Jobs/Motor/MudarArtefatoJob.php)
 - [TrabalhoLongoJob.php](../../../Modules/Forja/Jobs/Motor/TrabalhoLongoJob.php)
 
 ## Console / Commands — 20
