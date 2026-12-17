@@ -11,7 +11,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas }: {
+    perguntasProntas?: readonly string[];
     pedidoDeFora?: { vez: number; texto: string } | null;
     mais?: { rotulo: string }[];
     voz?: boolean;
@@ -41,6 +42,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         </button>
         <p data-testid="mais-do-campo">{(mais ?? []).map((a) => a.rotulo).join(' | ') || 'sem mais'}</p>
         {voz && <p>com voz</p>}
+        <p data-testid="perguntas-prontas">{(perguntasProntas ?? []).join(' | ') || 'as de Tudo'}</p>
         {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
         ))}
@@ -1172,6 +1174,16 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(Array.from(lista.querySelectorAll('li span')).map((s) => s.textContent)).toEqual(['O João só paga no dia 10', 'Boleto só por e-mail']);
     fireEvent.click(screen.getByRole('button', { name: 'Esquecer: Boleto só por e-mail' }));
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
+  });
+
+  it('UC-JUNICA-57: no assunto, o campo recebe as perguntas prontas dele; em Tudo, as de sempre', () => {
+    const perguntas = () => screen.getByTestId('perguntas-prontas').textContent;
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: [], perguntas: ['Quem está devendo?'] } });
+    expect(perguntas()).toBe('Quem está devendo?');
+    cleanup();
+
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
+    expect(perguntas()).toBe('as de Tudo');
   });
 });
 
