@@ -150,3 +150,36 @@ it('UC-JUNICA-58: a tool e o trecho do prompt existem em toda empresa (sem chave
         ->and((string) $agente(98, 10)->instructions())->toContain('O CAIXA (responda na conversa)')
         ->and((string) $agente(98, null)->instructions())->not->toContain('O CAIXA (responda na conversa)');
 });
+
+// @covers-uc UC-JUNICA-63 — o gráfico do caixa vem dentro da resposta, com a série da ficha, nunca do texto da IA.
+it('UC-JUNICA-63 [T0]: o caixa devolve o gráfico dia a dia, igual à conta feita à mão e à ficha ao lado', function () {
+    $r = (new CaixaNaConversaTool(98, 10))->ver(cncUsuario('financeiro.dashboard.view'), 7);
+    $serie = array_column($r['grafico']['serie'], 'valor', 'rotulo');
+
+    // Caminho 1: a conta à mão (saldo 100; +30 em 14/12, −120 em 17/12, +50 em 21/12; 22/12 fora).
+    expect($r['grafico']['titulo'])->toBe('Saldo previsto, dia a dia')
+        ->and((float) $serie['14/12'])->toBe(130.0)
+        ->and((float) $serie['16/12'])->toBe(130.0)
+        ->and((float) $serie['17/12'])->toBe(10.0)
+        ->and((float) $serie['21/12'])->toBe(60.0)
+        ->and($serie)->not->toHaveKey('22/12');
+
+    // Caminho 2: a série da ficha que a tela ao lado desenha é a mesma.
+    $ficha = app(FichasAoLado::class)->abrir(cncUsuario('financeiro.dashboard.view'), 98, 'caixa', 7);
+    expect($r['grafico']['serie'])->toBe($ficha->serie);
+
+    // E o que a conversa recebe sai só do resultado da ferramenta, já no formato do evento.
+    $json = json_encode($r, JSON_THROW_ON_ERROR);
+    $graficos = \Modules\Jana\Services\Ai\GraficosDaResposta::doResultado($json);
+    expect($graficos)->toHaveCount(1)
+        ->and(array_column($graficos[0]['serie'], 'valor', 'rotulo')['17/12'])->toBe(10.0);
+});
+
+it('UC-JUNICA-63 [T0]: sem a permissão do caixa, nem gráfico; a empresa 99 não desenha a série da 98', function () {
+    $sem = (new CaixaNaConversaTool(98, 10))->ver(cncUsuario('financeiro.contas_receber.view'), 7);
+    $outra = (new CaixaNaConversaTool(99, 10))->ver(cncUsuario('financeiro.dashboard.view'), 7);
+
+    expect($sem)->not->toHaveKey('grafico')
+        ->and(\Modules\Jana\Services\Ai\GraficosDaResposta::doResultado(json_encode($sem, JSON_THROW_ON_ERROR)))->toBe([])
+        ->and(array_column($outra['grafico']['serie'] ?? [], 'valor'))->not->toContain(130.0);
+});

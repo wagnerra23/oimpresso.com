@@ -36,7 +36,7 @@ class LaravelAiSdkDriver implements AiAdapter
      */
     protected array $ultimoUso = ['tokens_in' => null, 'tokens_out' => null];
 
-    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string,cartoes?:list<int>,citados?:list<array{tipo:string,id:int}>} */
+    /** @var array{path:string,status:string,cache_hit:bool,recall_count:int,jobs_dispatched:int,error_class:?string,cartoes?:list<int>,citados?:list<array{tipo:string,id:int}>,graficos?:list<array<string,mixed>>} */
     protected array $ultimoResultadoStream = [
         'path' => 'idle',
         'status' => 'idle',
@@ -265,6 +265,11 @@ class LaravelAiSdkDriver implements AiAdapter
                         ...($this->ultimoResultadoStream['citados'] ?? []),
                         ...RegistrosCitados::doResultado($event->toolResult->name, $event->toolResult->result),
                     ];
+                    // Gráfico que a ferramenta devolveu (nunca o texto da IA): vai num evento próprio (UC-JUNICA-63).
+                    $this->ultimoResultadoStream['graficos'] = GraficosDaResposta::juntar(
+                        $this->ultimoResultadoStream['graficos'] ?? [],
+                        GraficosDaResposta::doResultado($event->toolResult->result),
+                    );
                 }
                 // Outros eventos (StreamEnd) são ignorados aqui — usage
                 // fica disponível em $stream->usage após iteração completa.

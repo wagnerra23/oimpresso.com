@@ -458,6 +458,7 @@ class ChatController extends Controller
      *   data: {"type":"chunk","content":"Olá"}\n\n
      *   data: {"type":"chunk","content":", como"}\n\n
      *   ...
+     *   data: {"type":"grafico","graficos":[{"titulo":"…","serie":[…]}]}\n\n  (só se a ferramenta devolveu, UC-JUNICA-63)
      *   data: {"type":"end","assistant_message_id":43,"chars":120}\n\n
      *
      * Em erro:
@@ -610,6 +611,10 @@ class ChatController extends Controller
                     ]);
 
                     if (! $cancelled) {
+                        // O gráfico que a ferramenta devolveu, num evento próprio antes do fim (UC-JUNICA-63).
+                        if (($outcome['graficos'] ?? []) !== []) {
+                            $write(['type' => 'grafico', 'graficos' => $outcome['graficos']]);
+                        }
                         $write([
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,
