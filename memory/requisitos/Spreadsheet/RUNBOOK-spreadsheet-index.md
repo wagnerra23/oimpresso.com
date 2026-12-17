@@ -30,6 +30,10 @@ related:
 está ligada (**default OFF** — não está em `FeatureFlagService::$fallbackDefaults`). Flag OFF, ou
 `?legacy=1`, serve a Blade intacta. Ligar é cutover do [W] (F5: aviso + canary 7d).
 
+> **F5 feito em 2026-12-17.** A Blade `sheet.index` e o partial `sheet.partials.share_sheet` saíram; a
+> lista é sempre React, e `?legacy=1` devolve 302 para a mesma URL sem o parâmetro. O
+> `getShareSpreadsheet` responde só JSON. A chave `useV2SpreadsheetIndex` ficou sem efeito no código.
+
 ## Escopo
 
 - **Entra:** árvore de pastas recolhível (Sem pasta = `folder_id null`), linha por planilha (nome,

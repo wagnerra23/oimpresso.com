@@ -202,13 +202,16 @@ it('UC-PLED-06 · planilha recebida abre como não-minha', function () {
     }
 });
 
-it('UC-PLED-07 · ?legacy=1 abre as Blades até o F5', function () {
+it('UC-PLED-07 · F5: ?legacy=1 redireciona para o editor React, sem o parâmetro', function () {
     $eu = edUser($this, $this->edBiz);
     $minha = edPlanilha($this, $this->edBiz, (int) $eu->id, 'ED minha');
     $this->actingAs($eu);
 
-    $this->get('/spreadsheet/sheets/'.$minha.'?legacy=1')->assertOk()->assertViewIs('spreadsheet::sheet.show');
-    $this->get('/spreadsheet/sheets/create?legacy=1')->assertOk()->assertViewIs('spreadsheet::sheet.create');
+    // As Blades `sheet.show` e `sheet.create` saíram em 2026-12-17. O link antigo não pode dar 500:
+    // cai no editor React, e os outros parâmetros (folder_id) seguem na URL.
+    $this->get('/spreadsheet/sheets/'.$minha.'?legacy=1')->assertRedirect(url('/spreadsheet/sheets/'.$minha));
+    $this->get('/spreadsheet/sheets/create?legacy=1&folder_id=7')->assertRedirect(url('/spreadsheet/sheets/create?folder_id=7'));
+    $this->get('/spreadsheet/sheets/'.$minha)->assertOk()->assertInertia(fn ($p) => $p->component('Spreadsheet/Editor'));
 });
 
 // ── Compartilhar (thread telas-soltas/04, ações da lista) — UC-PLAN-06 a 08 ───────────────

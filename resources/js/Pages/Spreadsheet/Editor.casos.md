@@ -61,10 +61,11 @@ tarefas do Essentials quando a rota dele existe.
 
 Status: 🧪
 
-## UC-PLED-07 · `?legacy=1` abre a Blade até o F5 · `must`
+## UC-PLED-07 · F5: `?legacy=1` redireciona para o editor React · `must`
 
 **Quando** abro `/spreadsheet/sheets/{id}?legacy=1` ou `/spreadsheet/sheets/create?legacy=1` **Então**
-recebo as Blades `spreadsheet::sheet.show` e `spreadsheet::sheet.create`.
+recebo um 302 para a mesma URL sem `legacy` (os outros parâmetros ficam) **E** ela abre `Spreadsheet/Editor`.
+**Por quê:** as Blades `spreadsheet::sheet.show` e `spreadsheet::sheet.create` saíram no F5 (2026-12-17).
 
 Status: 🧪
 

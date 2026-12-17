@@ -18,11 +18,13 @@ last_run: "2026-10-13"
 > (lane `spreadsheet-pest`, MySQL, tenant 98 × 99).
 > Status: 🧪 escrito e na lane, veredito ainda não emitido.
 
-## UC-PLAN-01 · Flag decide a tela; `?legacy=1` volta à Blade · `must`
+## UC-PLAN-01 · A Blade saiu: a lista é sempre React · `must`
 
 **Dado** a flag `useV2SpreadsheetIndex` desligada **Quando** a pessoa abre `/spreadsheet/sheets`
-**Então** recebe a Blade `spreadsheet::sheet.index` **E** com a flag ligada recebe `Spreadsheet/Index`
-com `planilhas` e `pastas` adiadas **E** com `?legacy=1` volta à Blade.
+**Então** recebe `Spreadsheet/Index` com `planilhas` e `pastas` adiadas **E** com `?legacy=1` é
+redirecionada (302) para a mesma URL sem o parâmetro.
+**Por quê:** F5 de 2026-12-17 ([W]: *"não deixe telas duplicadas no sistema"*): a Blade
+`spreadsheet::sheet.index` e o partial de compartilhar foram apagados.
 
 Status: 🧪
 
