@@ -11,8 +11,10 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, comandos }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos }: {
     pedidoDeFora?: { vez: number; texto: string } | null;
+    mais?: { rotulo: string }[];
+    voz?: boolean;
     comandos?: (texto: string) => string | null;
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
     semResposta?: boolean;
@@ -37,6 +39,8 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         <button type="button" onClick={() => abrirSozinho?.({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true })}>
           Resposta que abre a OS
         </button>
+        <p data-testid="mais-do-campo">{(mais ?? []).map((a) => a.rotulo).join(' | ') || 'sem mais'}</p>
+        {voz && <p>com voz</p>}
         {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
         ))}
@@ -640,6 +644,22 @@ describe('tela única da Jana', () => {
     it('UC-JUNICA-14: a planilha não deixa texto virar fórmula', () => {
       const csv = montarPlanilha([{ titulo: 'T', colunas: ['Nome', 'Saldo'], linhas: [['=1+1', '-10,50'], ['A; "B"', '3']] }]);
       expect(csv).toBe('T\r\nNome;Saldo\r\n\'=1+1;-10,50\r\n"A; ""B""";3');
+    });
+  });
+
+  describe('UC-JUNICA-51: voz e o "+" do campo', () => {
+    const mais = () => screen.getByTestId('mais-do-campo').textContent;
+
+    it('UC-JUNICA-51: o "+" tem só o que a Jana atende para esta pessoa, e a voz vai ao campo', () => {
+      montar({ ...dono, orcamentoPelaConversa: true });
+      expect(mais()).toBe('Fazer um orçamento | Criar um lembrete');
+      expect(screen.getByText('com voz')).toBeTruthy();
+      cleanup();
+      montar(dono);
+      expect(mais()).toBe('Criar um lembrete');
+      cleanup();
+      montar({ ehDono: false });
+      expect(mais()).toBe('sem mais');
     });
   });
 

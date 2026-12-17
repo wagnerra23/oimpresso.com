@@ -38,6 +38,8 @@ import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react';
 import { Inline } from '@/Components/layout';
 import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
+import { BotaoDeVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
+import { lerEmVoz } from './unica/voz';
 
 // ---- Tipos do nosso backend Laravel -----------------------------------
 
@@ -75,6 +77,10 @@ interface Props {
   /** Enquanto a IA não responde (a faixa da tela única avisa o porquê): o campo e os chips ficam
       travados, para a pessoa não escrever algo que vai falhar (UC-JUNICA-25). */
   semResposta?: boolean;
+  /** Tela única: o "+" do campo, só com o que a Jana atende (UC-JUNICA-51). Vazio, sem botão. */
+  mais?: AcaoDoMais[];
+  /** Tela única: microfone, quando o navegador tem ditado; a resposta ao que foi falado é lida em voz alta. */
+  voz?: boolean;
   /** Tela única: o que o campo resolve sem a IA ("pare", "volte", "aprova"). Devolve a resposta, que
       aparece logo abaixo do campo, ou `null` para a mensagem seguir à Jana (UC-JUNICA-50). */
   comandos?: (texto: string) => string | null;
@@ -417,11 +423,14 @@ function useAtalhoFocoComposer(alvoRef: RefObject<HTMLDivElement | null>) {
   }, [alvoRef]);
 }
 
-function Composer({ compacto, semResposta = false }: { compacto: boolean; semResposta?: boolean }) {
+type VozDoCampo = { onLinha: (t: string | null) => void; onPelaVoz: () => void };
+
+function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto: boolean; semResposta?: boolean; mais?: AcaoDoMais[]; voz?: VozDoCampo }) {
   // No celular, focar sozinho abre o teclado por cima da decisão que a pessoa veio ver.
   const focar = !compacto || (typeof window !== 'undefined' && window.innerWidth >= 768);
   return (
     <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background">
+      {compacto && !semResposta && <MenuDoMais acoes={mais} />}
       <ComposerPrimitive.Input
         autoFocus={focar && !semResposta}
         rows={1}
@@ -429,6 +438,7 @@ function Composer({ compacto, semResposta = false }: { compacto: boolean; semRes
         placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
         className="min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
       />
+      {compacto && !semResposta && voz && <BotaoDeVoz {...voz} />}
       {semResposta ? (
         <Inline asChild gap={0} justify="center" className="h-9 w-9 rounded-lg bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40">
           <button type="button" disabled aria-label="Enviar">
@@ -475,6 +485,8 @@ export function JanaAssistantUiChat({
   compacto = false,
   belowThread,
   semResposta = false,
+  mais,
+  voz = false,
   comandos,
   pedidoDeFora,
   aoTerminarResposta,
@@ -486,6 +498,8 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const [linhaDaVoz, setLinhaDaVoz] = useState<string | null>(null);
+  const pelaVoz = useRef(false);
   const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
   const abrirPedido = useRef(abrirSozinho);
   abrirPedido.current = abrirSozinho;
@@ -524,7 +538,12 @@ export function JanaAssistantUiChat({
       if (semResposta) return;
       const doCampo = compacto ? comandos?.(userText) ?? null : null;
       setRespostaDoCampo(doCampo);
-      if (doCampo !== null) return;
+      if (doCampo !== null) {
+        // Comando falado: a resposta do campo também é lida em voz alta (UC-JUNICA-51).
+        if (pelaVoz.current) lerEmVoz(doCampo);
+        pelaVoz.current = false;
+        return;
+      }
 
       const userMsgId = newId();
       const assistantMsgId = newId();
@@ -560,6 +579,9 @@ export function JanaAssistantUiChat({
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
+        const falada = pelaVoz.current;
+        pelaVoz.current = false;
+        let resposta = '';
 
         while (true) {
           const { done, value } = await reader.read();
@@ -582,6 +604,7 @@ export function JanaAssistantUiChat({
                 if (pedido) abrirPedido.current?.(pedido);
               }
               if (ev.type === 'chunk' && typeof ev.content === 'string') {
+                resposta += ev.content;
                 setMessages((prev) =>
                   prev.map((m) =>
                     m.id === assistantMsgId
@@ -600,6 +623,7 @@ export function JanaAssistantUiChat({
             }
           }
         }
+        if (falada) lerEmVoz(resposta);
       } catch (e: any) {
         if (e?.name !== 'AbortError') {
           toast.error('Erro ao enviar mensagem.');
@@ -669,16 +693,26 @@ export function JanaAssistantUiChat({
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
           {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica />}
-          <Composer compacto={compacto} semResposta={semResposta} />
+          <Composer
+            compacto={compacto}
+            semResposta={semResposta}
+            mais={mais}
+            voz={voz ? { onLinha: setLinhaDaVoz, onPelaVoz: () => { pelaVoz.current = true; } } : undefined}
+          />
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
               aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
           {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
-          {compacto && respostaDoCampo !== null && (
+          {compacto && linhaDaVoz !== null && (
+            <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-linha-voz>
+              {linhaDaVoz}
+            </p>
+          )}
+          {compacto && linhaDaVoz === null && respostaDoCampo !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
               {respostaDoCampo}
             </p>
           )}
-          {compacto && respostaDoCampo === null && (
+          {compacto && linhaDaVoz === null && respostaDoCampo === null && (
             <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>

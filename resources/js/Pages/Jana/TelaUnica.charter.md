@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 15
+charter_version: 16
 permissao: jana.access
 ---
 
@@ -49,6 +49,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
 - Ctrl+Enter aprova a decisão à vista, fora de campos e do painel ao lado (UC-JUNICA-42).
 - No campo, o dono escreve "pare" e "volte" para pausar e tirar da pausa; "aprova" escrito não aprova, manda tocar no Sim (UC-JUNICA-50).
+- No campo, um microfone quando o navegador tem ditado: a pausa na fala envia e a resposta é lida em voz alta. O "+" mostra só o que a Jana atende para a pessoa: orçamento (com a ferramenta dele) e lembrete (dono) (UC-JUNICA-51).
 - Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
 - No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
@@ -107,7 +108,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 ## Non-Goals
 
 - Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
-- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave; não tem voz (etapa 7).
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave. No "+" do campo, foto de nota, relatório, regra e pedir tarefa ficam de fora até existirem.
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks

@@ -2,6 +2,7 @@
 
 namespace Modules\Jana\Http\Controllers;
 
+use App\Contracts\Motor\OrcamentoNaConversa;
 use App\Contracts\Motor\TelaDoDono;
 use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\Services\FeatureFlagService;
@@ -58,6 +59,8 @@ class TelaUnicaController extends ChatController
                 'podeVerCaixa'       => (bool) $request->user()?->can('financeiro.dashboard.view'),
                 // Botões "abrir ao lado" a partir da resposta (UC-JUNICA-29). Desligada, o servidor nem manda `ligadas`.
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
+                // "Fazer um orçamento" no menu "+" do campo só para quem a Jana monta orçamento (UC-JUNICA-51).
+                'orcamentoPelaConversa' => $this->orcamentoPelaConversa($businessId, (int) $userId),
                 // Artefatos (UC-JUNICA-54) atrás da própria chave; os dados vêm na parte do dono.
                 'artefatosLigados'   => \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
@@ -71,6 +74,18 @@ class TelaUnicaController extends ChatController
             $comAssuntos ? ['assuntos' => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos')] : [],
             $this->parteDoDono($request)
         ));
+    }
+
+    /** O mesmo contrato que dá à Jana a ferramenta do orçamento: dono, chave ligada e a Forja presente. */
+    private function orcamentoPelaConversa(int $businessId, int $userId): bool
+    {
+        try {
+            return app(OrcamentoNaConversa::class)->disponivelPara($businessId, $userId);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     /** As tarefas da Jana agora, para a conversa avisar quando uma termina. Só o dono. */
