@@ -424,7 +424,8 @@ nenhum (`ProducaoMaterialContratoTest`). A ficha ao lado leva ao Apontamento, qu
 a baixa de sempre (`POST /producao/apontamento/material`) com o rascunho tira do estoque e o fecha. Antes de baixar, a
 Jana avisa que o material não volta pela tela.
 
-Falta: o formulário de material do Apontamento abrir preenchido com o rascunho.
+No Apontamento, o formulário de material da etapa abre sozinho, preenchido com o material e a quantidade da conversa,
+com o aviso de que não volta; o operador confere ou corrige e baixa (UC-PCAPA-08, `producao-apontamento-rascunho-jana.test.tsx`).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
