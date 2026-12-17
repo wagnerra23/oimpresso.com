@@ -238,3 +238,31 @@ Lado design: `compras-page.jsx`, aba Pedidos (override `Purchase--Index.json`). 
 A máquina acusou 14 divergências, a maioria nas linhas `colN.*`. Ela alinha as colunas por posição, e as duas tabelas têm ordem diferente: `col3` é Fornecedor na produção e Data no protótipo. Essas linhas não dizem nada por coluna até a ordem bater, e por isso o item 7 fica sem medida.
 
 **Declaração:** PARCIALMENTE PUBLICADA. A tela é a lista portada do legado e o protótipo desenha o cockpit; o charter diz que `/purchases` e `/compras` coexistem. Aproximar as duas é pedido próprio.
+
+---
+
+## Mescla com o protótipo — onda 1 (2026-12-17)
+
+Pedido: comparar `/purchases` em produção com o protótipo e mesclar os dois, sem substituir o protótipo. Esta onda só mexe no **protótipo** (`prototipo-ui/cowork/Wagner/compras-page.jsx` + `compras-page.css`, aba Pedidos). Nenhum `.tsx` foi tocado.
+
+O que a produção tinha e o protótipo passou a desenhar:
+
+| Item da produção | Fonte em produção | Como ficou no protótipo |
+|---|---|---|
+| Filtros Filial, Fornecedor, Status, Pagamento (com Vencido), período | `Purchase/Index.tsx` + `PurchaseController@indexInertia` | Os 4 selects e o "Período" (De/Até) no lugar das etiquetas "em breve", somando com as abas de estágio; "Limpar (n)". O filtro de status usa os estágios do protótipo |
+| Busca por ref/fornecedor | `Purchase/Index.tsx` (busca local) | A busca do cabeçalho passou a filtrar (compra, ref, fornecedor, CNPJ, chave) |
+| Coluna Filial | idem | Coluna nova no seletor; nasce visível só com mais de uma filial |
+| Coluna Pagamento (Pago/Em aberto/Parcial/Vencido) | idem | Coluna nova; Vencido = saldo em aberto com data + prazo antes de "hoje" (fixo no mock) |
+| Data com hora | idem | Hora na segunda linha da célula Data |
+| Marca ↶ devolução na ref | idem (`return_exists`) | Marca na célula Compra |
+| Saldo da devolução no "A pagar" | Blade clássica (`return_due`) | Segunda linha "devolução" na célula A pagar |
+| Devolver só quando pode (`pode_devolver`) | idem | "Reembolso de compra" virou "Devolver ao fornecedor", visível só de Recebido em diante |
+| Ações por permissão (`purchase.view/create/update/delete`) | idem | Seletor "Ver como" no rodapé, com 4 perfis; esconde ações, o botão Nova compra e o detalhe |
+| Confirmação de exclusão com o impacto | idem (AlertDialog, UC-PURIDX-08) | Diálogo com o mesmo texto, pelo Modal do DS |
+| Documento anexado (baixar/ver) | Blade clássica | Itens no menu Ações quando a compra tem documento |
+| Aviso ao fornecedor por situação | Blade clássica (1 de 3 conforme status) | "Elementos pendentes de notificação" virou o aviso certo do estágio: novo pedido, itens pendentes ou itens recebidos |
+| Tela vazia com "primeira compra" | idem | Mensagem + botão quando não há nenhuma compra |
+
+Verificado no preview local a 1280×860 (protótipo servido do worktree): os 5 filtros e a busca filtram (Vencido → só COMP-2845, conferido à mão: 06/05 + 15 dias = 21/05, antes de 22/05), o menu de ações muda por perfil e por estágio, o diálogo abre com foco em Cancelar e fecha com Esc, console sem erro. Não houve `design-diff --compare` (o lado produção ainda é a lista antiga; a medição entra na onda 2).
+
+Próxima onda (2, código): levar para `Pages/Purchase/Index.tsx` o desenho do protótipo, mantendo os filtros server-side (D-14) e os gates de permissão. Antes dela, decisão [W] sobre `/purchases` virar a aba Pedidos do cockpit `/compras` (hoje o charter diz que as duas coexistem) e o contrato da tela.
