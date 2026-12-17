@@ -11,6 +11,7 @@ use App\User;
 use App\Utils\ModuleUtil;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Modules\Producao\Exceptions\ApontamentoRecusado;
 use Modules\Producao\Services\FichaDaOrdem;
 
@@ -43,7 +44,9 @@ final class OrdemAoLado implements FichaAoLado
         $etapas = collect($etapas);
         $atual = $etapas->firstWhere('status', 'iniciada') ?? $etapas->firstWhere('status', 'pendente');
         // UC-JUNICA-36: com o material que a Jana preencheu para esta pessoa, a baixa é no Apontamento.
-        $material = app(RascunhosAoLado::class)->aberto($businessId, ($usuario instanceof User ? (int) $usuario->id : 0), 'op', $id) !== null;
+        // Sem a tabela dos rascunhos (base que não rodou a migração da Jana), a ficha segue a de sempre.
+        $material = $usuario instanceof User && Schema::hasTable('jana_rascunhos')
+            && app(RascunhosAoLado::class)->aberto($businessId, (int) $usuario->id, 'op', $id) !== null;
 
         return new Ficha(
             caminho: 'Produção › Quadro',
