@@ -113,6 +113,8 @@ interface PurchaseDetail {
   discount_value: number;
   tax_breakdown: { name: string; amount: number }[];
   shipping_charges: number;
+  /** Só as despesas adicionais com valor, já com o nome de exibição (UC-PURSHW-15). */
+  additional_expenses?: { name: string; amount: number }[];
   final_total: number;
   amount_paid: number;
   payment_due: number;
@@ -417,6 +419,9 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
             {purchase.shipping_charges > 0 && (
               <div className="flex justify-between"><span className="text-muted-foreground">Frete</span><span className="tabular-nums">+ {brl(purchase.shipping_charges)}</span></div>
             )}
+            {(purchase.additional_expenses ?? []).map((d, i) => (
+              <div key={`despesa-${i}`} className="flex justify-between"><span className="text-muted-foreground">{d.name}</span><span className="tabular-nums">+ {brl(d.amount)}</span></div>
+            ))}
             <div className="flex justify-between border-t border-border pt-1.5 mt-1.5">
               <span className="font-semibold">Total geral</span>
               <span className="tabular-nums font-semibold text-[15px]">{brl(purchase.final_total)}</span>

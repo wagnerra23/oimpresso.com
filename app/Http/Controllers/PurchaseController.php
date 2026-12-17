@@ -864,6 +864,13 @@ class PurchaseController extends Controller
         foreach ($purchase_taxes as $name => $amount) {
             $tax_breakdown[] = ['name' => (string) $name, 'amount' => (float) $amount];
         }
+        // Compra sem alíquota cadastrada (a importada do Delphi, ou lançada sem alíquota) pode ter
+        // imposto gravado: o IPI e a substituição tributária da nota. Sem esta linha o detalhe não
+        // fechava a conta. Decisão 3 de memory/decisions/proposals/2026-12-16-compra-importada-
+        // impostos-no-total-decisao-w.md (UC-PURSHW-15).
+        if ($tax_breakdown === [] && round((float) ($purchase->tax_amount ?? 0), 4) != 0.0) {
+            $tax_breakdown[] = ['name' => 'Impostos da nota', 'amount' => (float) $purchase->tax_amount];
+        }
 
         $amount_paid = (float) $purchase->payment_lines->sum('amount');
         $final_total = (float) $purchase->final_total;
@@ -918,6 +925,7 @@ class PurchaseController extends Controller
                 'discount_value' => $discount_value,
                 'tax_breakdown' => $tax_breakdown,
                 'shipping_charges' => (float) ($purchase->shipping_charges ?? 0),
+                'additional_expenses' => $this->despesasAdicionaisDaCompra($purchase, true),
                 'final_total' => $final_total,
                 'amount_paid' => $amount_paid,
                 'payment_due' => $final_total - $amount_paid,
@@ -947,6 +955,39 @@ class PurchaseController extends Controller
      *
      * @return list<array{id:int, codigo:?string, descricao:string, quantidade:float, unidade:?string, valor_unitario:?float, subtotal:float}>
      */
+    /**
+     * As despesas adicionais da compra (`additional_expense_key_1..4` / `additional_expense_value_1..4`),
+     * colunas do sistema base que já entram no total da compra (`public/js/purchase.js`).
+     *
+     * Com `$soPreenchidas`, devolve só as que têm valor, com nome de exibição (o detalhe). Sem, devolve
+     * as 4 posições como estão, para a tela de editar mandá-las de volta: o `update()` zera a posição
+     * que não vier no pedido.
+     *
+     * @return array<int, array{key: ?string, value: float}>|array<int, array{name: string, amount: float}>
+     */
+    private function despesasAdicionaisDaCompra(Transaction $purchase, bool $soPreenchidas): array
+    {
+        $despesas = [];
+        foreach ([1, 2, 3, 4] as $n) {
+            $nome = $purchase->{"additional_expense_key_{$n}"};
+            $valor = (float) ($purchase->{"additional_expense_value_{$n}"} ?? 0);
+
+            if (! $soPreenchidas) {
+                $despesas[] = ['key' => $nome !== null ? (string) $nome : null, 'value' => $valor];
+
+                continue;
+            }
+            if (round($valor, 4) != 0.0) {
+                $despesas[] = [
+                    'name' => trim((string) $nome) !== '' ? (string) $nome : 'Despesa adicional',
+                    'amount' => $valor,
+                ];
+            }
+        }
+
+        return $despesas;
+    }
+
     private function itensSoTextoDaCompra(Transaction $purchase): array
     {
         if (! \Illuminate\Support\Facades\Schema::hasTable('itens_historico_texto')) {
@@ -1156,6 +1197,9 @@ class PurchaseController extends Controller
                 'tax_id' => $purchase->tax_id,
                 'tax_amount' => (float) ($purchase->tax_amount ?? 0),
                 'shipping_charges' => (float) ($purchase->shipping_charges ?? 0),
+                // As 4 posições, sempre: a tela devolve cada uma no salvar, senão o update() as zera
+                // (UC-PUREDT-09).
+                'additional_expenses' => $this->despesasAdicionaisDaCompra($purchase, false),
                 'additional_notes' => $purchase->additional_notes,
                 'exchange_rate' => (float) ($purchase->exchange_rate ?? 1),
                 'total_before_tax' => (float) ($purchase->total_before_tax ?? 0),

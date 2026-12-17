@@ -501,6 +501,100 @@ describe('Tier 0 cross-tenant (MySQL real)', function () {
         }
     });
 
+    /*
+     * UC-PUREDT-09 `[V0]` — salvar pela tela de editar preserva as despesas adicionais e o total as inclui.
+     *
+     * Decisão 2 de memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md.
+     * O update() grava zero em toda despesa adicional que não vem no pedido; antes deste conserto a tela
+     * não as enviava, e salvar apagava a despesa e baixava o total.
+     *
+     * Números à mão (dois caminhos, REGRA MESTRE):
+     *   criação: 2 × 22,50 = 45,00 · imposto 10,00 · outras despesas 30,00 → total 85,00
+     *   edição:  3 × 22,50 = 67,50 · imposto 10,00 · outras despesas 30,00 → total 107,50
+     * O segundo caminho é o controle: o mesmo salvar SEM os campos (o pedido de antes do conserto)
+     * zera a despesa — o que prova que o teste distingue os dois.
+     */
+    it('UC-PUREDT-09 · salvar pela tela de editar preserva as despesas adicionais e o total as inclui', function () {
+        DB::beginTransaction();
+        try {
+            $bizId = (int) $this->gmBizProprio->id;
+            $local = DB::table('business_locations')->where('business_id', $bizId)->value('id');
+            $produto = gmProduto($bizId, (int) $this->gmUser->id, 'Produto despesa adicional');
+            DB::table('products')->where('id', $produto)->update(['enable_stock' => 1]);
+            $variacao = gmVariacao($produto, 'P/Preto');
+            $fornecedor = (int) DB::table('contacts')->insertGetId([
+                'business_id' => $bizId, 'type' => 'supplier', 'name' => 'Fornecedor UC-PUREDT-09',
+                'contact_id' => 'UCE09' . uniqid(), 'created_by' => (int) $this->gmUser->id,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $refNo = 'UCE09-' . uniqid();
+            $cabecalho = [
+                'ref_no' => $refNo, 'status' => 'received', 'contact_id' => $fornecedor,
+                'transaction_date' => now()->format('Y-m-d H:i'), 'location_id' => $local,
+                'discount_type' => 'fixed', 'discount_amount' => '0', 'tax_id' => '', 'tax_amount' => '10',
+                'shipping_charges' => '0', 'additional_notes' => '', 'exchange_rate' => '1',
+            ];
+            $linha = fn (string $qtd) => [
+                'product_name' => 'Produto despesa adicional P/Preto', 'product_id' => $produto,
+                'variation_id' => $variacao, 'unit_id' => '', 'unit_name' => 'un', 'quantity' => $qtd,
+                'pp_without_discount' => '22.5', 'discount_percent' => '0', 'item_tax' => '0', 'tax_id' => '',
+                'purchase_price' => '22.5', 'purchase_price_inc_tax' => '22.5', 'purchase_line_tax_id' => '',
+            ];
+
+            $this->actingAs($this->gmUser)->post('/purchases', $cabecalho + [
+                'total_before_tax' => '45', 'final_total' => '85', 'purchases' => [$linha('2')],
+                'additional_expense_key_1' => 'Outras despesas', 'additional_expense_value_1' => '30',
+            ]);
+            $compra = DB::table('transactions')->where('business_id', $bizId)->where('ref_no', $refNo)->first();
+            expect($compra)->not->toBeNull();
+            expect((float) $compra->additional_expense_value_1)->toBe(30.0);
+            $linhaId = (int) DB::table('purchase_lines')->where('transaction_id', $compra->id)->value('id');
+
+            // O que a tela recebe: as 4 posições, na ordem.
+            $props = $this->actingAs($this->gmUser)
+                ->withHeaders([
+                    'X-Inertia' => 'true',
+                    'X-Inertia-Version' => file_exists(public_path('build-inertia/manifest.json'))
+                        ? md5_file(public_path('build-inertia/manifest.json'))
+                        : '1',
+                ])
+                ->get('/purchases/' . $compra->id . '/edit')
+                ->assertStatus(200)
+                ->json('props.purchase');
+            $despesas = $props['additional_expenses'];
+            expect($despesas)->toHaveCount(4);
+            expect([$despesas[0]['key'], (float) $despesas[0]['value']])->toBe(['Outras despesas', 30.0]);
+            expect((float) $despesas[1]['value'] + (float) $despesas[2]['value'] + (float) $despesas[3]['value'])->toBe(0.0);
+
+            // O que o Edit.tsx manda (camposDespesasAdicionais): as 4 posições de volta, como vieram.
+            $campos = [];
+            foreach ($despesas as $i => $d) {
+                $n = $i + 1;
+                $campos["additional_expense_key_{$n}"] = $d['key'] ?? '';
+                $campos["additional_expense_value_{$n}"] = (string) round((float) $d['value'], 2);
+            }
+            $salvar = fn (array $extra, string $final) => $this->actingAs($this->gmUser)
+                ->post('/purchases/' . $compra->id, $cabecalho + $extra + [
+                    '_method' => 'PUT', 'total_before_tax' => '67.5', 'final_total' => $final,
+                    'purchases' => [$linha('3') + ['purchase_line_id' => $linhaId]],
+                ]);
+
+            $salvar($campos, '107.5')->assertRedirect('/purchases');
+            expect(session('status.success'))->toBe(1, 'update() falhou: ' . json_encode(session('status')));
+            $depois = DB::table('transactions')->where('id', $compra->id)->first();
+            expect([$depois->additional_expense_key_1, (float) $depois->additional_expense_value_1])
+                ->toBe(['Outras despesas', 30.0]);
+            expect((float) $depois->final_total)->toBe(107.5);
+
+            // Controle: o pedido de antes do conserto (sem os campos) zera a despesa.
+            $salvar([], '77.5')->assertRedirect('/purchases');
+            expect((float) DB::table('transactions')->where('id', $compra->id)->value('additional_expense_value_1'))
+                ->toBe(0.0);
+        } finally {
+            DB::rollBack();
+        }
+    });
+
     it('UC-PUREDT-08 · purchase_line_id de outra compra é recusado (422) antes de gravar', function () {
         $resposta = $this->actingAs($this->gmUser)->post('/purchases/999999999', [
             '_method' => 'PUT',
