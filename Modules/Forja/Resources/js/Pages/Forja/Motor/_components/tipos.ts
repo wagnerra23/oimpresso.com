@@ -241,6 +241,10 @@ export type TrabalhoDoGerente = {
   pode_marcar_feito: boolean;
   pode_parar: boolean;
   pode_retomar: boolean;
+  // Tela única da Jana: orientar (o texto entra nos passos), assumir e devolver à Jana.
+  pode_orientar?: boolean;
+  pode_assumir?: boolean;
+  pode_devolver?: boolean;
   trabalho_longo?: TrabalhoLongoNaTela | null;
   criado_em: string | null;
   atualizado_em: string | null;

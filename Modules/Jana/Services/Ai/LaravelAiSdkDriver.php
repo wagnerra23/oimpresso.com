@@ -169,6 +169,15 @@ class LaravelAiSdkDriver implements AiAdapter
             'error_class' => null,
         ];
 
+        // UC-JUNICA-56: "lembre que…" num assunto guarda só ali e responde sem chamar a IA.
+        if (($guardado = $this->guardarCombinado($conv, $mensagem)) !== null) {
+            $this->ultimoResultadoStream['path'] = 'combinado';
+            $this->ultimoResultadoStream['status'] = 'ok';
+            yield $guardado;
+
+            return;
+        }
+
         if (config('copiloto.dry_run')) {
             $this->ultimoResultadoStream['path'] = 'dry_run';
             $this->ultimoResultadoStream['status'] = 'ok';
@@ -312,7 +321,8 @@ class LaravelAiSdkDriver implements AiAdapter
             }
 
             // Sprint 5 — extrair fatos em background (Horizon)
-            if (config('copiloto.memoria.write_enabled', true)) {
+            // UC-JUNICA-56: o que se diz num assunto fica nele; não vira fato da pessoa.
+            if (config('copiloto.memoria.write_enabled', true) && $conv->status !== \Modules\Jana\Entities\Assunto::STATUS_DA_CONVERSA) {
                 ExtrairFatosDaConversaJob::dispatch(
                     conversaId: $conv->id,
                     businessId: (int) $conv->business_id,
@@ -351,6 +361,10 @@ class LaravelAiSdkDriver implements AiAdapter
     {
         // Zera — ver responderChatStream().
         $this->ultimoUso = ['tokens_in' => null, 'tokens_out' => null];
+
+        if (($guardado = $this->guardarCombinado($conv, $mensagem)) !== null) {
+            return $guardado;
+        }
 
         if (config('copiloto.dry_run')) {
             return "(dry-run) Recebi: \"{$mensagem}\". Quando a IA estiver plugada, eu respondo de verdade.";
@@ -463,7 +477,8 @@ class LaravelAiSdkDriver implements AiAdapter
             }
 
             // Sprint 5 — após resposta, extrair fatos novos em background (Horizon).
-            if (config('copiloto.memoria.write_enabled', true)) {
+            // UC-JUNICA-56: o que se diz num assunto fica nele; não vira fato da pessoa.
+            if (config('copiloto.memoria.write_enabled', true) && $conv->status !== \Modules\Jana\Entities\Assunto::STATUS_DA_CONVERSA) {
                 ExtrairFatosDaConversaJob::dispatch(
                     conversaId: $conv->id,
                     businessId: (int) $conv->business_id,
@@ -651,7 +666,7 @@ class LaravelAiSdkDriver implements AiAdapter
             return ['texto' => '', 'ids' => []];
         }
 
-        $doDono = $this->memoriaDoDono($conv);
+        $doDono = $this->memoriaDoDono($conv).$this->combinadosDoAssunto($conv);
 
         try {
             /** @var MemoriaContrato $memoria */
@@ -704,6 +719,30 @@ class LaravelAiSdkDriver implements AiAdapter
                 'conversa_id' => $conv->id,
                 'error' => $e->getMessage(),
             ]);
+
+            return '';
+        }
+    }
+
+    /** UC-JUNICA-56: "lembre que…" num assunto; null quando não é isso. Falha nunca derruba a conversa. */
+    private function guardarCombinado(Conversa $conv, string $mensagem): ?string
+    {
+        try {
+            return app(\Modules\Jana\Services\CombinadosDoAssunto::class)->guardarSePedido($conv, $mensagem);
+        } catch (\Throwable $e) {
+            Log::channel('copiloto-ai')->warning('guardarCombinado falhou (segue para a IA)', ['conversa_id' => $conv->id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /** UC-JUNICA-56: o combinado no assunto vai junto, mascarado como a memória do dono. */
+    private function combinadosDoAssunto(Conversa $conv): string
+    {
+        try {
+            return $this->mascararDocumentos(app(\Modules\Jana\Services\CombinadosDoAssunto::class)->paraConversa($conv));
+        } catch (\Throwable $e) {
+            Log::channel('copiloto-ai')->warning('combinadosDoAssunto falhou (degradação silenciosa)', ['conversa_id' => $conv->id, 'error' => $e->getMessage()]);
 
             return '';
         }
