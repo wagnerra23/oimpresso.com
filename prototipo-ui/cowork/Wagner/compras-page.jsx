@@ -320,6 +320,60 @@ function SortTh({ col, label, sort, setSort, align, width }) {
   );
 }
 
+// ─── Filtros (onda 1 da mescla) — Select e DatePicker do DS na faixa da lista, alinhados aos
+// cards e à grade; cada filtro ativo vira FilterChip removível (padrão PT-01, igual Patrimônio).
+const isoLocal = (d) => d ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : "";
+function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
+  const { Select, DatePicker, FilterChip } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const campo = (k, label, todos, opcoes) => {
+    const options = [{ value: "", label: todos }].concat(opcoes);
+    return (
+      <div className="cmp-filtro" key={k}>
+        {Select
+          ? <Select label={label} value={f[k]} onChange={(e) => setFiltro(k, e.target.value)} options={options} />
+          : <label>{label} <select value={f[k]} onChange={(e) => setFiltro(k, e.target.value)}>
+              {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
+      </div>
+    );
+  };
+  const data = (k, label) => (
+    <div className="cmp-filtro cmp-filtro-data" key={k}>
+      {DatePicker
+        ? <DatePicker label={label} value={f[k] ? new Date(f[k] + "T12:00") : null} onChange={(d) => setFiltro(k, isoLocal(d))} />
+        : <label>{label} <input type="date" value={f[k]} onChange={(e) => setFiltro(k, e.target.value)} /></label>}
+    </div>
+  );
+  const chips = [
+    busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
+    f.filial && { id: "filial", label: "Filial", value: f.filial, limpar: () => setFiltro("filial", "") },
+    f.fornecedor && { id: "fornecedor", label: "Fornecedor", value: (SUPPLIERS[f.fornecedor] || {}).name, limpar: () => setFiltro("fornecedor", "") },
+    f.estagio && { id: "estagio", label: "Estágio", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
+    f.pagamento && { id: "pagamento", label: "Pagamento", value: (PAG[f.pagamento] || {}).l, limpar: () => setFiltro("pagamento", "") },
+    f.de && { id: "de", label: "De", value: fmtDate(f.de + "T12:00"), limpar: () => setFiltro("de", "") },
+    f.ate && { id: "ate", label: "Até", value: fmtDate(f.ate + "T12:00"), limpar: () => setFiltro("ate", "") },
+  ].filter(Boolean);
+  return (
+    <>
+      <div className="cmp-filtros" role="group" aria-label="Filtros da lista de compras">
+        {CMP_FILIAIS.length > 1 && campo("filial", "Filial", "Todas", CMP_FILIAIS.map((l) => ({ value: l, label: l })))}
+        {campo("fornecedor", "Fornecedor", "Todos", Object.keys(SUPPLIERS).map((k) => ({ value: k, label: SUPPLIERS[k].name })))}
+        {campo("estagio", "Estágio", "Todos", STAGES.map((s) => ({ value: s.id, label: s.l })))}
+        {campo("pagamento", "Pagamento", "Todos", Object.keys(PAG).map((k) => ({ value: k, label: PAG[k].l })))}
+        {data("de", "De")}
+        {data("ate", "Até")}
+      </div>
+      {chips.length > 0 &&
+        <div className="cmp-chips" aria-label="Filtros ativos">
+          <span className="cmp-chips-l">filtros</span>
+          {chips.map((c) => FilterChip
+            ? <FilterChip key={c.id} label={c.label} value={c.value} onRemove={c.limpar} />
+            : <button type="button" key={c.id} className="cmp-limpar" onClick={c.limpar}>{c.label}: {c.value} ×</button>)}
+          {chips.length > 1 && <button type="button" className="cmp-limpar" onClick={limpar}>limpar tudo</button>}
+        </div>}
+    </>
+  );
+}
+
 // ─── Toolbar: por-página + exports + visibilidade de colunas (espelha git) ───
 function CmpToolbar({ perPage, setPerPage, total, cols, setCols, onExport }) {
   const [colOpen, setColOpen] = useState(false);
@@ -438,8 +492,6 @@ function ComprasPage() {
   const [busca, setBusca] = useState("");
   const [f, setF] = useState({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" });
   const setFiltro = (k, v) => setF((o) => ({ ...o, [k]: v }));
-  const nFiltros = Object.values(f).filter(Boolean).length;
-  const [periodoAberto, setPeriodoAberto] = useState(false);
   const [alvoExclusao, setAlvoExclusao] = useState(null);
 
   const base = useMemo(() => {
@@ -563,43 +615,6 @@ function ComprasPage() {
           <a className={filter === "transito" ? "active" : ""} onClick={() => setFilter("transito")}>Em trânsito <span className="ct">{base.filter(p => p.stage === "transito").length}</span></a>
           <a>Cancelados</a>
           <div className="sp"></div>
-          {/* Onda 1 da mescla: os filtros da produção, no lugar das etiquetas "em breve". */}
-          <div className="filters" role="group" aria-label="Filtros da lista de compras">
-            <span style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".04em", color: "var(--cmp-ink-3)" }}>filtros</span>
-            {CMP_FILIAIS.length > 1 &&
-              <select className={"filter-pill" + (f.filial ? " on" : "")} aria-label="Filial" value={f.filial} onChange={(e) => setFiltro("filial", e.target.value)}>
-                <option value="">Todas as filiais</option>
-                {CMP_FILIAIS.map((l) => <option key={l} value={l}>{l}</option>)}
-              </select>}
-            <select className={"filter-pill" + (f.fornecedor ? " on" : "")} aria-label="Fornecedor" value={f.fornecedor} onChange={(e) => setFiltro("fornecedor", e.target.value)}>
-              <option value="">Todos os fornecedores</option>
-              {Object.keys(SUPPLIERS).map((k) => <option key={k} value={k}>{SUPPLIERS[k].name}</option>)}
-            </select>
-            <select className={"filter-pill" + (f.estagio ? " on" : "")} aria-label="Estágio" value={f.estagio} onChange={(e) => setFiltro("estagio", e.target.value)}>
-              <option value="">Todos os estágios</option>
-              {STAGES.map((s) => <option key={s.id} value={s.id}>{s.l}</option>)}
-            </select>
-            <select className={"filter-pill" + (f.pagamento ? " on" : "")} aria-label="Pagamento" value={f.pagamento} onChange={(e) => setFiltro("pagamento", e.target.value)}>
-              <option value="">Pagamento (todos)</option>
-              {Object.keys(PAG).map((k) => <option key={k} value={k}>{PAG[k].l}</option>)}
-            </select>
-            <div className="cmp-periodo">
-              <button type="button" className={"filter-pill" + (f.de || f.ate ? " on" : "")} aria-expanded={periodoAberto}
-                onClick={() => setPeriodoAberto((v) => !v)}>
-                {f.de || f.ate ? (f.de ? fmtDate(f.de + "T12:00") : "…") + " – " + (f.ate ? fmtDate(f.ate + "T12:00") : "…") : "Período"}
-              </button>
-              {periodoAberto &&
-                <div className="cmp-periodo-pop" role="group" aria-label="Período da compra">
-                  <label>De <input type="date" value={f.de} onChange={(e) => setFiltro("de", e.target.value)} /></label>
-                  <label>Até <input type="date" value={f.ate} onChange={(e) => setFiltro("ate", e.target.value)} /></label>
-                  <button type="button" className="btn sm" onClick={() => setPeriodoAberto(false)}>Aplicar</button>
-                </div>}
-            </div>
-            {nFiltros > 0 &&
-              <button type="button" className="cmp-limpar" onClick={() => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setPeriodoAberto(false); }}>
-                Limpar ({nFiltros})
-              </button>}
-          </div>
         </nav>
 
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
@@ -622,6 +637,9 @@ function ComprasPage() {
                 <div className="ln">3 com compra recorrente · 1 novo</div>
               </div>
             </div>
+
+            <CmpFiltros f={f} setFiltro={setFiltro} busca={busca} setBusca={setBusca}
+              limpar={() => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setBusca(""); }} />
 
             <CmpToolbar perPage={perPage} setPerPage={setPerPage} total={sortedFiltered.length}
               cols={cols} setCols={setCols} onExport={onExport} />
