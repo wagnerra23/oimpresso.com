@@ -6,6 +6,7 @@ namespace App\Services\Jana;
 
 use App\Contracts\Jana\PreencheAoLado;
 use App\Http\Controllers\Api\App\PedidosController;
+use App\Services\FeatureFlagService;
 use App\Services\Sells\TravaDaVenda;
 use App\Transaction;
 use App\User;
@@ -32,6 +33,9 @@ use Illuminate\Support\Facades\DB;
 final class ItemDaVendaAoLado implements PreencheAoLado
 {
     public const TIPO = 'venda';
+
+    /** A chave do rascunho da Jana (`PreencherAoLadoTool::CHAVE`): desligada, a venda não procura rascunho. */
+    public const CHAVE = 'useJanaRascunhoAoLado';
 
     private const ITEM = '/^item_(\d{1,3})_quantidade$/';
 
@@ -159,6 +163,67 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         ];
 
         return ['ok' => true, 'campos' => $campos];
+    }
+
+    /**
+     * UC-JUNICA-36: o rascunho aberto desta pessoa para a venda, recalculado agora, para a edição ao lado mostrar
+     * o antes → depois. `null` sem rascunho. Vencido quando a quantidade gravada já não é a que a Jana viu (ou a
+     * venda travou): a tela não troca nada. O total é o de agora: se mudou desde a conversa, a tela já mostra o novo.
+     *
+     * @phpstan-impure
+     *
+     * @return array{id: int, itens: list<array{linha: int, rotulo: string, de: string, para: string}>, total: array{de: string, para: string}|null, vencido: bool, erro: string|null}|null
+     */
+    public function paraTela(Authorizable $usuario, int $businessId, int $id): ?array
+    {
+        if (! $usuario instanceof User) {
+            return null;
+        }
+        $rascunho = $this->rascunhoAberto($businessId, (int) $usuario->id, $id);
+        if ($rascunho === null) {
+            return null;
+        }
+        $itens = array_values(array_filter($rascunho['campos'], fn ($c) => preg_match(self::ITEM, (string) ($c['campo'] ?? '')) === 1));
+        $agora = $itens === []
+            ? ['ok' => false, 'erro' => 'Nesta venda a Jana preenche a quantidade de um item.']
+            : $this->propor($usuario, $businessId, $id, array_column($itens, 'para', 'campo'));
+        $porCampo = $agora['ok'] ? array_column($agora['campos'], null, 'campo') : [];
+        $vencido = ! $agora['ok'];
+        foreach ($itens as $c) {
+            // O contrato não declara `linha`; este módulo a põe em cada item (propor acima).
+            /** @var array<string, mixed>|null $atual */
+            $atual = $porCampo[$c['campo']] ?? null;
+            if ($atual === null || (int) $atual['linha'] !== (int) ($c['linha'] ?? 0) || (string) $atual['de'] !== (string) ($c['de'] ?? '')) {
+                $vencido = true;
+            }
+        }
+
+        return [
+            'id' => $rascunho['id'],
+            'itens' => array_map(fn (array $c) => [
+                'linha' => (int) ($c['linha'] ?? 0), 'rotulo' => (string) ($c['rotulo'] ?? ''),
+                'de' => (string) ($c['de'] ?? ''), 'para' => (string) ($c['para'] ?? ''),
+            ], $itens),
+            'total' => $vencido ? null : ['de' => (string) $porCampo['total']['de'], 'para' => (string) $porCampo['total']['para']],
+            'vencido' => $vencido,
+            'erro' => $agora['ok'] ? null : (string) $agora['erro'],
+        ];
+    }
+
+    /**
+     * O rascunho aberto desta pessoa nesta venda, só com a chave ligada na empresa: desligada, nem consulta.
+     *
+     * @phpstan-impure
+     *
+     * @return array{id: int, campos: list<array<string, mixed>>, motivo: string|null}|null
+     */
+    public function rascunhoAberto(int $businessId, int $userId, int $id): ?array
+    {
+        if (! app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId])) {
+            return null;
+        }
+
+        return app(RascunhosAoLado::class)->aberto($businessId, $userId, self::TIPO, $id);
     }
 
     /**

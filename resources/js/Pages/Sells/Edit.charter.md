@@ -52,6 +52,7 @@ Editar venda existente — produtos, descontos, pagamento, frete — preservando
   - Responsável/comissionado (`commission_agent`) select
   - Anexar documento (`sell_document`) — .pdf/.csv/.zip/.doc/.docx/.jpg/.png · máx 5MB · multipart via POST+_method=put
   - Endereço cobrança ≠ entrega (`customer_secondary_address`) textarea
+- Quantidade preenchida pela Jana (UC-JUNICA-36): com `rascunhoJana` em dia, a linha abre com a quantidade dela e uma faixa mostra o antes → depois e o total recalculado pelo servidor; o Salvar leva `rascunho` + `total_mostrado` só se a venda está como a Jana deixou; vencido não troca nada
 - Multi-tenant Tier 0 backend (ADR 0093) — draft key inclui `bizId.userId.saleId`
 - FSM safety: NUNCA setar `current_stage_id` no useForm
 
