@@ -1636,3 +1636,18 @@ Valor: nenhum valor gravado muda — as colunas só ganham casas à direita (as 
 - **E** empresa que nunca escolheu o unitário fica como antes: a V3 mostra 2 casas e a nota sai com até 10. A quantidade passa a seguir o ajuste que a empresa já tinha (padrão 2).
 
 Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a ser arredondados nas casas da empresa ao lançar (antes, sempre 2). Na nota, só muda o número de casas escrito (ex.: qCom "2.0000" vira "2.00" numa empresa de 2 casas); o valor e os totais são os mesmos.
+
+## UC-V427 · O prazo de pagamento começa no do cliente e o vendedor troca só nesta venda
+
+**Status:** 🧪 — `tests/js/sells-v3-prazo-editavel.test.tsx` (domínio e tela, verde local em 2026-12-17). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (17/12/2026) — "seguir a tela atual": número + dias/meses, como a `Sells/Create.tsx` (`pay_term_number`/`pay_term_type`), em vez da lista do protótipo, porque "30/60" são duas datas e o prazo guarda uma só (duas datas é o "Parcelar…").
+
+- **Dado** a venda gravando e o cliente com prazo no cadastro (ou a venda reaberta com prazo),
+- **Quando** o operador abre "Observações e produção",
+- **Então** "Prazo de pagamento" mostra o número e "dias"/"meses" desse prazo, e diz qual é o prazo do cadastro.
+- **Quando** troca o número ou a unidade,
+- **Então** "Finalizar venda" e "Salvar como orçamento" mandam o prazo trocado em `pay_term_number`/`pay_term_type`; o cadastro do cliente não muda. Vazio é à vista. Trocar de cliente volta a seguir o prazo do cliente novo.
+- **E** sem gravar, o prazo segue só como texto do cadastro.
+
+Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pelo mesmo campo da tela de venda atual.
