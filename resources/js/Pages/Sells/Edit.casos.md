@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-17"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-17 (UC-SEDIT-19, item em caixa). A linha passa a guardar a unidade e a mandá-la ao
+     salvar; o desconto fixo de linha em caixa vai para a caixa. Linha na unidade do produto: nada muda no
+     que a tela mostra nem no que envia — UC-SEDIT-01..18 seguem com os status que tinham. UC-SEDIT-19 nasce 🧪. -->
+
 <!-- REVALIDAÇÃO 2026-12-17 (UC-JUNICA-36, preço preenchido pela Jana). A faixa aplica também o preço do item
      (`rascunhoJana.precos`) e o Descartar devolve o preço gravado, com a linha mandando os valores gravados.
      Sem rascunho da Jana, nada muda (`tests/js/sells-edicao-venda.test.ts` verde). -->
@@ -234,6 +238,19 @@ last_run: "2026-12-17"
 
 ## UC-SEDIT-18 · Sem nota nem pagamento, a edição é a de antes
 - **Aceite:** Dado uma venda de 2 × 50,00 = 100,00 sem nota nem pagamento · Quando a quantidade vai a 3 · Então o total fica 150,00 e o estoque cai de 8 para 7, como antes desta US.
+- **Status: 🧪** _(nasce sem run.)_
+
+## UC-SEDIT-19 · Item vendido em caixa continua em caixa depois de editar
+- **Persona:** Larissa corrigindo uma venda que tem item vendido em caixa, fardo ou outra unidade com multiplicador.
+- **Por que existe:** a tela React recebia a linha já convertida para a caixa (2 caixas, preço da caixa) e salvava sem dizer que era caixa. O servidor gravava **2 unidades** no lugar de 24, devolvia 22 ao estoque e tirava a unidade da linha. O total em dinheiro não mudava, então ninguém via.
+- **Regras (VALOR e ESTOQUE — REGRA MESTRE):**
+  - a linha manda de volta `sub_unit_id`, `product_unit_id` e `base_unit_multiplier`, como o form Blade (`sale_pos/product_row.blade.php`);
+  - o multiplicador vai como **número**: o servidor divide por ele sem `num_uf`;
+  - o edit converte preço e imposto para a caixa, mas não o desconto **fixo** (gravado por unidade base); a tela multiplica o desconto fixo pelo multiplicador, e o servidor divide de volta;
+  - o nome da unidade aparece embaixo da quantidade.
+- **Aceite:** Dado 24 unidades a 5,00 com 0,50 fixo/un de desconto (total 108,00), gravadas como 2 caixas de 12 · Quando o editor abre · Então a linha mostra 2 caixas a 60,00 com 6,00 de desconto · Quando salva sem mexer · Então linha, unidade, total (108,00) e estoque (76) ficam iguais · Quando muda para 3 caixas · Então a linha grava 36 unidades em caixa, o total vira 162,00 (= 108 + 54) e o estoque cai 12 (76 → 64).
+- **Teste:** `tests/js/sells-edicao-venda.test.ts` (UC-SEDIT-19) + `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-19, lane `PHP / Pest (Sells · MySQL)`).
+- **Falta:** combo e adicional (a linha filha ainda some ao salvar pela tela React).
 - **Status: 🧪** _(nasce sem run.)_
 
 ## UC-SDUP-07 · O topo do rascunho duplicado mostra de qual venda veio
