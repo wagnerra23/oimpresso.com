@@ -1,7 +1,8 @@
 // UC-JUNICA-58 — Ajustes › Registro da tela única da Jana (resources/js/Pages/Jana/TelaUnica.casos.md).
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import RegistroDaJana, { quandoFoi } from '@/Pages/Jana/_components/unica/RegistroDaJana';
+import RegistroDaJana from '@/Pages/Jana/_components/unica/RegistroDaJana';
+import { quandoFoi } from '@/Pages/Jana/_components/unica/quandoFoi';
 
 afterEach(cleanup);
 
