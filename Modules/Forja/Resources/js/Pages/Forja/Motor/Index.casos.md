@@ -1206,6 +1206,10 @@ Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
 O dono traz de volta um cartão parqueado (`POST /forja/motor/{id}/trazer`): ele volta a ser proposta, sem data, autor nem motivo da decisão, e a volta fica anotada em `explicacao.trazidas` (quem, quando, quem tinha parqueado). Só vale para cartão parqueado da própria empresa: de outra empresa não acha, e aprovado, recusado ou já trazido é recusado com "Este cartão não está guardado para depois.". Nada é enviado. Usado pela tela única da Jana (UC-JUNICA-43).
 Status: 🧪 (`MotorEnvioTest.php`)
 
+## UC-MOTOR-464 · Recado com mais de uma pessoa possível segue com as opções depois da escolha
+Depois que o dono escolhe para quem vai o recado, o cartão pronto continua mandando as opções (só as que seguem no cadastro da empresa), para trocar o contato antes do sim. A troca pela rota de escolha remonta o texto e o hash; o sim com o hash de antes não passa; outra empresa não troca; recado com uma pessoa só não oferece troca. Nada é enviado ao trocar.
+Status: 🧪 (`MotorEnvioTest.php`)
+
 ## UC-MOTOR-470 · A orientação do dono entra nos passos da tarefa do gerente
 O dono escreve uma orientação numa tarefa aberta e ela entra nos passos como "Você orientou: …", feita, antes do primeiro passo que falta. O estado da tarefa não muda e a receita segue achando o passo dela. Texto vazio não grava; mais de 300 letras é recusado. Na cobrança, o prazo de acompanhar conta do sim nos cartões, não da orientação. Nada é enviado.
 Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
