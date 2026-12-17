@@ -522,6 +522,8 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
+                  // Em Tudo, o selo da mensagem que veio de um assunto abre o assunto (UC-JUNICA-63).
+                  aoAbrirAssunto={props.assunto ? undefined : (id) => escolherConversa(String(id))}
                   aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (

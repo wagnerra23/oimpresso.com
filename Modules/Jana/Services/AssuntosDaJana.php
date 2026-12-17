@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Jana\Entities\Assunto;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Entities\Mensagem;
 
 /**
  * Os assuntos de uma pessoa na tela única da Jana (UC-JUNICA-55, etapa 6 do charter).
@@ -117,6 +118,35 @@ class AssuntosDaJana
             'perguntas'  => $meu ? [] : (self::PERGUNTAS[(string) $a->nome] ?? []),
             'decisoes'   => $meu ? [] : (self::DECISOES[(string) $a->nome] ?? []),
         ];
+    }
+
+    /**
+     * O que Tudo mostra (UC-JUNICA-63): as mensagens da conversa de hoje e, junto, as dos assuntos da
+     * pessoa desde que ela começou, em ordem de chegada (protótipo: `CHAT.filter(...)` em Tudo). Cada
+     * mensagem leva `assunto` ({conversa_id, nome}) quando veio de um assunto; a de Tudo leva `null`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function mensagensEmTudo(int $businessId, int $userId, Conversa $tudo): array
+    {
+        $assuntos = $businessId > 0 && $userId > 0
+            ? Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->pluck('nome', 'conversa_id')->all()
+            : [];
+        $desde = $tudo->iniciada_em ?? $tudo->created_at;
+
+        return Mensagem::query()
+            ->where(function ($q) use ($tudo, $assuntos, $desde): void {
+                $q->where('conversa_id', $tudo->id);
+                if ($assuntos !== [] && $desde !== null) {
+                    $q->orWhere(fn ($d) => $d->whereIn('conversa_id', array_keys($assuntos))->where('created_at', '>=', $desde));
+                }
+            })
+            ->orderBy('created_at')->orderBy('id')->get()
+            ->map(static fn (Mensagem $m): array => $m->toArray() + [
+                'assunto' => (int) $m->conversa_id === (int) $tudo->id || ! isset($assuntos[$m->conversa_id])
+                    ? null
+                    : ['conversa_id' => (int) $m->conversa_id, 'nome' => (string) $assuntos[$m->conversa_id]],
+            ])->values()->all();
     }
 
     /** Cria um assunto da pessoa e devolve o id da conversa dele. */

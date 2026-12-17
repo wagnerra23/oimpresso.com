@@ -47,6 +47,8 @@ export interface MensagemBackend {
   content: string;
   created_at: string;
   propostas?: Proposta[];
+  /** Tela única, em Tudo: o assunto de onde a mensagem veio (UC-JUNICA-63). */
+  assunto?: { conversa_id: number; nome: string } | null;
 }
 
 interface Proposta {

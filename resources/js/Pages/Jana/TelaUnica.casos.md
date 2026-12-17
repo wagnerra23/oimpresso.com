@@ -809,6 +809,20 @@ cliente de exemplo.
 
 **Regressão que defende:** um assunto mostrar pergunta de outro, ou um chip citar cliente que não existe.
 
+## UC-JUNICA-63 — Selo do assunto nas mensagens de Tudo
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-selo-assunto.test.tsx`, os `UC-JUNICA-63 …`)
+
+**Aceite:** Em Tudo (a conversa aberta de hoje) aparecem também as mensagens que a pessoa trocou nos assuntos dela
+desde que essa conversa começou, na ordem em que chegaram. A mensagem da pessoa que veio de um assunto leva um selo
+com o nome dele acima do texto; tocar no selo abre o assunto. Mensagem de Tudo não leva selo, e a resposta da Jana
+segue logo abaixo da pergunta, sem selo. Dentro de um assunto e numa conversa anterior, só as mensagens dela, sem
+selo. Só entram os assuntos da própria pessoa, na empresa da sessão. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`bolha()`, `.lk.de` com `data-as`, e `CHAT.filter` em Tudo) e
+charter, seção "Etapa 6". O selo é o `Badge` do DS, sem token novo.
+
+**Regressão que defende:** mensagem de assunto de outra pessoa ou empresa aparecer em Tudo, mensagem sem assunto
+ganhar selo, ou o selo abrir outro assunto.
+
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
 
