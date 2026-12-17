@@ -24,7 +24,8 @@ use Modules\Jana\Entities\Conversa;
  *  3. **O resto**: todo texto que não é código, "resumo" nem "link" vai para a Jana ({@see janaLigada},
  *     toda empresa desde 2026-12-17, decisão [W]), na conversa aberta da tela única do dono
  *     ({@see ChatAssistente::enviar}), e a resposta dela volta só para ele. A Jana só responde texto:
- *     aprovar continua sendo pelo cartão (ADR 0499).
+ *     aprovar continua sendo pelo cartão (ADR 0499). Com o limite de respostas do dia já usado, a Jana
+ *     não é chamada ({@see AvisoAoDonoNoCelular::conversaNoLimiteDoDia}).
  *  4. **"link"** (ou "manda o link") e o texto vazio: um link novo, como sempre.
  *
  * Toda resposta volta só para o dono, pelo canal dos avisos ao dono. Com "Avisos no meu WhatsApp"
@@ -100,6 +101,12 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         }
 
         if (self::janaLigada($businessId) && $normal !== '' && preg_match(self::LINK, $normal) !== 1) {
+            // Limite do dia já usado: a resposta não sairia, então a Jana não é chamada (mesma conta e
+            // mesmo status de responderTextoAoDono).
+            if ($this->aviso->conversaNoLimiteDoDia($businessId, $userId)) {
+                return ['tipo' => 'jana', 'status' => 'limite_do_dia'];
+            }
+
             return ['tipo' => 'jana', 'status' => $this->aviso->responderTextoAoDono($businessId, $userId, $this->perguntarAJana($businessId, $userId, $texto))['status']];
         }
 
