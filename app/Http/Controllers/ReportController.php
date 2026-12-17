@@ -226,7 +226,7 @@ class ReportController extends Controller
     /**
      * Shows product report of a business
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response|array<string, mixed>
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse|array<string, mixed>
      */
     public function getPurchaseSell(Request $request)
     {
@@ -1514,7 +1514,7 @@ class ReportController extends Controller
     /**
      * Shows expense report of a business
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function getExpenseReport(Request $request)
     {
