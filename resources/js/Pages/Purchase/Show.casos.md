@@ -134,6 +134,7 @@ comprovadamente verde e crescer daí — o caminho é converter, um UC por vez.
 | UC-PURSHW-11 | Inspeção desligada por padrão; soma errada, reprovado sem motivo, segunda inspeção e compra de outra empresa são recusados | must `[T0]` | SPEC US-COM-034 · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md) | `InspecaoDoRecebimentoTest` | ⬜ não verificado (lane compras-pest sem veredito ainda) |
 | UC-PURSHW-12 | Aprovar a proposta de preço deixa registro no `activity_log`, com o preço de antes e o de depois | must `[V0]` | SPEC US-COM-028 · auditoria Compras 2026-11-05 D4 | `PropostasDePrecoContratoTest` | 🧪 sem veredito |
 | UC-PURSHW-14 | Item da compra importada sem produto aparece como texto e entra no subtotal; o total segue o do banco | must `[T0]` `[V0]` | decisão [W] 2026-12-15 (2A) · `CASOS-DE-USO.md` UC-MIG-CMP-02 | `PurchaseShowItensTextoContratoTest` | 🧪 sem veredito |
+| UC-PURSHW-15 | Compra sem alíquota mostra "Impostos da nota" e as despesas adicionais; o total segue o do banco | must `[V0]` | decisões 2 e 3 de 2026-12-17 · UC-PURSHW-05 | `PurchaseShowItensTextoContratoTest` | 🧪 sem veredito |
 
 ---
 
@@ -358,6 +359,13 @@ comprovadamente verde e crescer daí — o caminho é converter, um UC por vez.
 - **Aceite:** Dado uma compra sem item em texto · Quando abro `/purchases/{id}` · Então `purchase.itens_texto` é uma lista vazia e o subtotal não muda. Dado os itens "PS2 · Placa PS 2mm · 3 UN a 12,50" e "Parafuso · 2 UN a 0,335", gravados pelo importador em `itens_historico_texto` · Então os dois vêm em `purchase.itens_texto` com código, descrição, quantidade, unidade, valor unitário e subtotal (37,50 e 0,67), `itens_texto_total` é 38,17, o subtotal (`net_total`) sobe exatamente 38,17, e o total da nota (`final_total`) segue o do banco, sem mudar. A tela mostra cada um na tabela de itens com "produto não cadastrado". Um item em texto de outra empresa apontando para a mesma compra não aparece nem entra na soma.
 - **Âncora:** decisão [W] 2026-12-15, "2A" (`memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md`) · `scripts/legacy-migration/CASOS-DE-USO.md` UC-MIG-CMP-02. Mesmo contrato da venda (`Sells/Show.casos.md` UC-VSHOW-28).
 - **Teste:** `tests/Feature/Purchase/PurchaseShowItensTextoContratoTest.php` — `UC-PURSHW-14`.
+- **Status: 🧪** — roda na lane `purchase-pest`.
+
+## UC-PURSHW-15 · Compra sem alíquota mostra "Impostos da nota" e as despesas adicionais · `must` `[V0]`
+- **Persona:** quem abre uma compra trazida do Delphi (ou lançada sem alíquota) e confere a conta do detalhe. Sem essas linhas, subtotal − desconto + frete não chega ao total mostrado.
+- **Aceite:** Dado uma compra sem alíquota (`tax_id` vazio) e sem imposto nem despesa · Quando abro `/purchases/{id}` · Então `tax_breakdown` e `additional_expenses` vêm vazios. Dado a mesma compra com imposto 100,00, "Outras despesas" 30,00 e uma despesa de 5,50 sem nome · Então `tax_breakdown` traz "Impostos da nota" 100,00, `additional_expenses` traz "Outras despesas" 30,00 e "Despesa adicional" 5,50, e o total da nota (`final_total`) segue o do banco, sem mudar.
+- **Âncora:** decisões 2 e 3 de [`2026-12-16-compra-importada-impostos-no-total-decisao-w.md`](../../../../memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md) · UC-PURSHW-05 (a tela não recalcula o total).
+- **Teste:** `tests/Feature/Purchase/PurchaseShowItensTextoContratoTest.php` — `UC-PURSHW-15`.
 - **Status: 🧪** — roda na lane `purchase-pest`.
 
 ## `[BACKLOG]` — achados sem contrato em 2 fontes, ou sem teste que os defenda
