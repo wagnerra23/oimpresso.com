@@ -89,3 +89,69 @@ it('UC-JUNICA-54 · Artefatos fica atrás da própria chave, por empresa', funct
     expect(ArtefatosDoDono::ligada(1))->toBeTrue()
         ->and(ArtefatosDoDono::ligada(0))->toBeFalse();
 });
+
+/** Artefato com uma tabela de 2 linhas, para Corrigir (UC-JUNICA-60). */
+function artComTabela(int $biz, string $titulo): Trabalho
+{
+    $t = artTrabalho($biz, $titulo, '2026-12-15 16:40');
+    $t->dados = ['relatorio' => [
+        'frase'   => 'São 2 OS atrasadas.',
+        'tabelas' => [['titulo' => 'OS atrasadas', 'colunas' => ['OS', 'Dias'], 'linhas' => [['OS 10', 3], ['OS 11', 5]]]],
+        'origens' => [], 'numeros' => [['numero' => '2', 'de' => 'OS atrasadas']], 'redigido_por' => 'regra', 'barrado' => false, 'parcial' => false, 'propostas' => null,
+    ]];
+    $t->save();
+
+    return $t;
+}
+
+it('UC-JUNICA-60 · [T0] Corrigir salva uma versão nova e a anterior continua; artefato de outra empresa não se corrige', function () {
+    $a = artComTabela(98, 'OS atrasadas');
+    $daOutra = artComTabela(99, 'Da outra empresa');
+    $art = app(ArtefatosDoDono::class);
+    $tabelas = [[['OS 10', '3'], ['OS 11', '6']]];
+
+    expect($art->corrigir(98, (int) $a->id, 7, ['frase' => 'São 2 OS atrasadas, a pior com 6 dias.', 'tabelas' => $tabelas], artAgora()))->toBe(2)
+        ->and($art->corrigir(98, (int) $a->id, 7, ['frase' => 'Agora sim.', 'tabelas' => $tabelas], artAgora()))->toBe(3)
+        ->and($art->corrigir(98, (int) $daOutra->id, 7, ['frase' => 'Invadi.', 'tabelas' => $tabelas], artAgora()))->toBeNull()
+        ->and($art->corrigir(99, (int) $a->id, 8, ['frase' => 'Invadi.', 'tabelas' => $tabelas], artAgora()))->toBeNull();
+
+    $item = $art->comVersoes(98, $art->lista(98, artAgora()))[0];
+    expect(array_column($item['versoes'], 'numero'))->toBe([1, 2, 3])
+        ->and(array_column($item['versoes'], 'origem'))->toBe(['jana', 'correcao', 'correcao'])
+        ->and($item['versoes'][0]['relatorio']['frase'])->toBe('São 2 OS atrasadas.')
+        ->and($item['versoes'][1]['relatorio']['frase'])->toBe('São 2 OS atrasadas, a pior com 6 dias.')
+        ->and($item['relatorio']['frase'])->toBe('Agora sim.')
+        // A célula igual guarda o valor de antes; a mudada vem como foi escrita; a origem dos números deixa de valer.
+        ->and($item['relatorio']['tabelas'][0]['linhas'])->toBe([['OS 10', 3], ['OS 11', '6']])
+        ->and($item['relatorio']['numeros'])->toBe([])
+        ->and($item['relatorio']['redigido_por'])->toBe('dono')
+        ->and($a->fresh()->dados['relatorio']['frase'])->toBe('São 2 OS atrasadas.')
+        ->and(array_column($art->comVersoes(99, $art->lista(99, artAgora()))[0]['versoes'], 'numero'))->toBe([1]);
+});
+
+it('UC-JUNICA-60 · Corrigir não muda colunas nem linhas, não aceita frase vazia e, sem mudança, não cria versão', function () {
+    $a = artComTabela(98, 'OS atrasadas');
+    $art = app(ArtefatosDoDono::class);
+    $igual = [[['OS 10', '3'], ['OS 11', '5']]];
+
+    expect($art->corrigir(98, (int) $a->id, 7, ['frase' => ' São 2 OS atrasadas. ', 'tabelas' => $igual], artAgora()))->toBe(0)
+        ->and(fn () => $art->corrigir(98, (int) $a->id, 7, ['frase' => '  ', 'tabelas' => $igual], artAgora()))->toThrow(InvalidArgumentException::class, 'A frase não pode ficar vazia.')
+        ->and(fn () => $art->corrigir(98, (int) $a->id, 7, ['frase' => 'x', 'tabelas' => [[['OS 10', '3']]]], artAgora()))->toThrow(InvalidArgumentException::class, 'A tabela mudou')
+        ->and(fn () => $art->corrigir(98, (int) $a->id, 7, ['frase' => 'x', 'tabelas' => [[['OS 10', '3', 'a mais'], ['OS 11', '5']]]], artAgora()))->toThrow(InvalidArgumentException::class, 'A tabela mudou')
+        ->and(fn () => $art->corrigir(98, (int) $a->id, 7, ['frase' => 'x', 'tabelas' => [[['OS 10', str_repeat('9', 201)], ['OS 11', '5']]]], artAgora()))->toThrow(InvalidArgumentException::class, 'Uma célula passou');
+
+    expect(array_column($art->comVersoes(98, $art->lista(98, artAgora()))[0]['versoes'], 'numero'))->toBe([1]);
+});
+
+it('UC-JUNICA-60 · Corrigir fica atrás da própria chave, que só vale com Artefatos ligado', function () {
+    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE]);
+    expect(ArtefatosDoDono::corrigirLigada(98))->toBeFalse();
+
+    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE_CORRIGIR]);
+    expect(ArtefatosDoDono::corrigirLigada(98))->toBeFalse();
+
+    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_CORRIGIR]);
+    expect(ArtefatosDoDono::corrigirLigada(98))->toBeTrue()
+        ->and(ArtefatosDoDono::corrigirLigada(0))->toBeFalse()
+        ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.corrigir')?->uri())->toBe('forja/motor/artefatos/{trabalho}/corrigir');
+});

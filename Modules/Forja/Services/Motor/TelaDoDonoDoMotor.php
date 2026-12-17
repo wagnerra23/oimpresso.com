@@ -50,7 +50,9 @@ final class TelaDoDonoDoMotor implements TelaDoDono
         );
         // Os artefatos, só com a chave deles ligada.
         if (ArtefatosDoDono::ligada($businessId)) {
-            $dados['artefatos'] = app(ArtefatosDoDono::class)->lista($businessId, CarbonImmutable::now());
+            $artefatos = app(ArtefatosDoDono::class)->lista($businessId, CarbonImmutable::now());
+            // Com Corrigir ligado, cada artefato vem na versão atual e com as anteriores (UC-JUNICA-60).
+            $dados['artefatos'] = ArtefatosDoDono::corrigirLigada($businessId) ? app(ArtefatosDoDono::class)->comVersoes($businessId, $artefatos) : $artefatos;
         }
 
         return array_intersect_key($dados, array_flip(self::PARTES));
