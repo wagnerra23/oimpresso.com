@@ -501,6 +501,13 @@ Status: 🧪 (`MotorAvisoWhatsappTest.php`)
 Quando o dono escreve para o número da empresa algo que não é código de cartão, "resumo" nem pergunta (ex.: "oi"), recebe um link novo para os cartões, com o rodapé que explica como aprovar por código (cobrança e pagamento só pelo link). Nenhum cartão muda, e dentro de 2 minutos não sai outro link. O código do cartão está nos UC-MOTOR-378 a 389.
 Status: 🧪 (`MotorAvisoWhatsappTest.php`)
 
+## UC-MOTOR-474 · [T0] A Jana responde no WhatsApp do dono
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php`, os `UC-MOTOR-474 …`)
+
+**Aceite:** Com a chave `useJanaNoWhatsappDoDono` ligada na empresa, todo texto que o dono escreve do celular dele para o número da empresa e que não é código de cartão nem "resumo" vai para a Jana, na conversa que ele tem aberta na tela única (sem conversa aberta, abre uma), e a resposta dela volta só para ele, pelo canal dos avisos ao dono, com o mesmo limite do dia. Código de cartão e "resumo" vêm antes e seguem iguais; "link" (ou "manda o link") e mensagem vazia seguem devolvendo o link. Se a Jana falhar ou não responder, o dono recebe "Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco." Com a chave desligada (o padrão), tudo como no UC-MOTOR-174. Fonte: ADR 0499 e o pedido do [W] em 2026-12-17 (medição de usabilidade rev 20).
+
+**Regressão que defende:** a resposta da Jana aprovar ou decidir algum cartão (aprovar continua só pelo cartão, ADR 0499); a resposta sair para outra pessoa que não o dono, ou para cliente; quem não é o dono, ou o dono de outra empresa, acionar a Jana; usar a conversa de outra empresa ou de outra pessoa; a chave desligada mudar o que o dono recebe.
+
 ## UC-MOTOR-175 · Avisos de uma empresa nunca vão ao dono de outra
 Cartões, resumo, check-in e resposta são sempre da empresa do dono; ligar na empresa 2 não liga na 1, e o dono de uma empresa não recebe nada da outra.
 Status: 🧪 (`MotorAvisoWhatsappTest.php`)
