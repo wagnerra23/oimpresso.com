@@ -138,7 +138,7 @@ class NotaDetalheService
                 'descricao' => mb_substr((string) ($e->justificativa ?? ''), 0, 200),
                 'status'    => (string) $e->status,
                 'cstat'     => $e->cstat_evento !== null ? (int) $e->cstat_evento : null,
-                'quando'    => $e->created_at ? $e->created_at->format('d/m H:i') : '',
+                'quando'    => $e->created_at->format('d/m H:i'), // NOT NULL em nfe_eventos
             ])
             ->values()
             ->all();
