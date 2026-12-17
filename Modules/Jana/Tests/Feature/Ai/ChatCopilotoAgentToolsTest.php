@@ -209,10 +209,15 @@ function ucMotor179DonoConfere(bool $ehDono): DonoDaEmpresa
 it('UC-MOTOR-179 — a tool do motor só aparece para o dono, com a flag ligada e a conversa com empresa', function () {
     app()->instance(ConversaDoMotor::class, ucMotor179Contrato());
 
-    // Independe da flag das 5 tools do brief (aqui desligada, o default).
+    // Independe da flag das 5 tools do brief (aqui desligada, o default). As tools da tela única (abrir ao
+    // lado, rascunho, caixa) valem para toda empresa desde 2026-12-17 e não entram nesta conta.
+    $doBrief = fn ($agente): int => count(array_filter(
+        iterator_to_array($agente->tools(), false),
+        static fn ($t): bool => str_contains($t::class, '\\Tools\\BriefDiario\\'),
+    ));
     $doDono = ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO));
     expect($doDono)->toHaveCount(1)
-        ->and(iterator_to_array(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)->tools(), false))->toHaveCount(1);
+        ->and($doBrief(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)))->toBe(0);
 
     expect(ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_OUTRO)))->toBe([])
         ->and(ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, null)))->toBe([])
@@ -220,7 +225,8 @@ it('UC-MOTOR-179 — a tool do motor só aparece para o dono, com a flag ligada 
 
     // Com as tools do brief ligadas, o dono recebe as 5 + a do motor.
     config()->set('copiloto.chat_tools.enabled', true);
-    expect(iterator_to_array(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)->tools(), false))->toHaveCount(6);
+    expect($doBrief(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)))->toBe(5)
+        ->and(ucMotor179ToolsDoMotor(ucMotor179Agente(R_COPI_141_BIZ, UC_MOTOR_179_DONO)))->toHaveCount(1);
 
     // Kill-switch próprio.
     config()->set('copiloto.chat_motor.enabled', false);
