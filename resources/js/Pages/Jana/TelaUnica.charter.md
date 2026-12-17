@@ -106,7 +106,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
   decisão cai no assunto do módulo dela.
 - Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as
   perguntas prontas do assunto. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
-- Em Tudo, cada mensagem que pertence a um assunto leva um selo com o nome dele, e o selo abre o assunto.
+- Em Tudo entram as mensagens de hoje dos assuntos; a da pessoa que veio de um assunto leva um selo com o nome dele, e o selo abre o assunto (UC-JUNICA-63).
 - Só o assunto que a pessoa criou tem **Apagar assunto**. Apagar devolve as mensagens para Tudo e apaga a memória
   daquele assunto, depois de confirmar.
 - Cada pessoa tem os seus assuntos; a memória do assunto é da empresa e da pessoa, nunca passa para outra empresa.

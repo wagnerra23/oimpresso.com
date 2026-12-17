@@ -21,7 +21,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 1 | Barra de cima: conversas, assunto, estado, Tarefas · Prontos · Ajustes, abas (341, 450-452) | `TelaUnica.tsx` | parcial: sem Prontos (charter, etapa 6) | 06, 08, 23 |
 | 2 | Faixa "IA fora", campo travado (342, 352, 500-501) | `FaixaIaFora.tsx`, `AssistantUiChat` `semResposta` | feito | 25 |
 | 3 | Histórico, busca, grupos (456-465) | `ConvSidePanel` | feito | 21, 24 |
-| 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | — | falta (charter, etapa 6) | — |
+| 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | `AssuntosNaLista`, `TopoDoAssunto`, `AssistantUiChat` `SeloDoAssunto` | feito em 2026-12-17 (selo: `Badge` secondary na bolha da pessoa, no lugar do link `.lk.de`; não medido) | 55, 56, 63 |
 | 5 | Abertura curta (474) | `DecisaoNaConversa` | feito, sem "Ouvir" (voz, etapa 7) | 11 |
 | 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: troca de contato no recado com mais de uma pessoa (cobrança tem um contato só) | 11, 15, 46 |
 | 7 | Ctrl+Enter no Sim (486, 710) | `DecisaoNaConversa` | feito no #12577 | 42 |
