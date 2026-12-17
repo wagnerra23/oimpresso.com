@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services\Ai;
 
-use App\Services\FeatureFlagService;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Modules\Jana\Http\Controllers\TelaUnicaController;
 use Modules\Jana\Services\Modulos\FichasAoLado;
@@ -30,8 +29,6 @@ use Modules\Jana\Services\Modulos\FichasAoLado;
  */
 final class RegistrosCitados
 {
-    /** Chave por empresa no GrowthBook. Sem ela, a resposta não leva `ligadas`. */
-    public const CHAVE = 'useJanaTelasAoLadoNaConversa';
 
     /** Botões por resposta, no máximo; também limita quantas fichas são conferidas. */
     public const MAXIMO = 8;
@@ -41,12 +38,10 @@ final class RegistrosCitados
 
     public function __construct(private readonly FichasAoLado $fichas) {}
 
-    /** Ligada para a empresa: esta chave e a da tela única (sem ela a ficha não abre). */
+    /** Ligada onde a tela única vale (sem ela a ficha não abre). Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"). */
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0
-            && TelaUnicaController::ligada($businessId)
-            && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return $businessId > 0 && TelaUnicaController::ligada($businessId);
     }
 
     /**

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Orcamentos;
 
 use App\Contracts\Motor\OrcamentoNaConversa;
-use App\Services\FeatureFlagService;
 use App\Tenancy\ContextoEmpresa;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Modules\ComunicacaoVisual\Http\Middleware\ComunicacaoVisualLiberado;
 use Modules\ComunicacaoVisual\Services\Jana\OrcamentoNovoDaJana;
 use Modules\ComunicacaoVisual\Services\OrcamentoPelaConversa;
@@ -25,7 +25,7 @@ use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
  *
  * Regras de casa:
  * - Só o dono (papel `Admin#<empresa>`, ativo e com login: {@see DonoDaEmpresa::confere}), só com a
- *   chave {@see OrcamentoNaConversa::CHAVE} ligada para a empresa e só com o pacote da Comunicação
+ *   empresa válida (a chave por empresa saiu em 2026-12-17, decisão [W]) e só com o pacote da Comunicação
  *   Visual ativo ({@see ComunicacaoVisualLiberado::pacoteAtivo}).
  * - O cliente é achado entre os clientes da PRÓPRIA empresa, pela mesma regra do "cobra o João"
  *   ({@see CobrancaPedidaPeloDono::contatosComONome}): nenhum ou mais de um = pergunta, sem cartão.
@@ -51,13 +51,8 @@ class OrcamentoPedidoPeloDono implements OrcamentoNaConversa
 
     public static function chaveLigada(int $businessId): bool
     {
-        try {
-            return app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
-        } catch (\Throwable $e) {
-            Log::warning('forja.motor.orcamento_conversa.chave_falhou', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
-
-            return false; // fail-safe: sem chave conferida, sem orçamento pela conversa
-        }
+        // Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"). O pacote da Comunicação Visual segue valendo.
+        return $businessId > 0;
     }
 
     public function montar(int $businessId, int $userId, array $pedido): array
@@ -172,13 +167,14 @@ class OrcamentoPedidoPeloDono implements OrcamentoNaConversa
     }
 
     /**
-     * A calculadora preenchida abre ao lado da conversa em vez do cartão (UC-JUNICA-39): as chaves da tela ao lado
-     * e do rascunho ligadas para a empresa. Sem a Jana ou na dúvida, o cartão de sempre.
+     * A calculadora preenchida abre ao lado da conversa em vez do cartão (UC-JUNICA-39), para toda empresa desde
+     * 2026-12-17 (decisão [W]: sem chave). Sem a Jana, sem a tabela dos rascunhos ou na dúvida, o cartão de sempre.
      */
     public static function calculadoraAoLado(int $businessId): bool
     {
         try {
-            return class_exists(PreencherAoLadoTool::class) && PreencherAoLadoTool::ligada($businessId);
+            return class_exists(PreencherAoLadoTool::class) && PreencherAoLadoTool::ligada($businessId)
+                && Schema::hasTable('jana_rascunhos');
         } catch (\Throwable $e) {
             Log::warning('forja.motor.orcamento_conversa.ao_lado_falhou', ['business_id' => $businessId, 'erro' => $e->getMessage()]);
 

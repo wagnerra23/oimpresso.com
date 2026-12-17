@@ -1123,7 +1123,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 ---
 
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um título a receber da empresa
+**Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
 com `lado=1`, no quadro de cerca de 576px ao lado da conversa
 **Então** a lista abre sem o menu do sistema, na lente A receber, com o título encontrado pela busca; a página não
@@ -1135,7 +1135,7 @@ JavaScript nem violação de acessibilidade.
 - **Status: ⬜** — medição na primeira rodada do CI.
 
 ## UC-FUNI-19 · Título a pagar aberto ao lado da conversa `[should]`
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um título a pagar da empresa
+**Dado** um título a pagar da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=pagar&busca={número}`,
 com `lado=1`, no quadro de cerca de 576px ao lado da conversa
 **Então** a lista abre sem o menu do sistema, na lente A pagar, com o título encontrado pela busca; a página não

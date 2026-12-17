@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Gerente;
 
-use App\Services\FeatureFlagService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +20,7 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
  * "Novo" vale até a pessoa abrir o artefato, e só para o que terminou nos últimos dias
  * ({@see self::DIAS_DE_NOVO}): o que já era velho quando Artefatos chegou não acende como novo.
  *
- * Corrigir e versões (UC-JUNICA-60) ficam atrás de outra chave ({@see self::CHAVE_CORRIGIR}): cada
+ * Corrigir e versões (UC-JUNICA-60): cada
  * correção salva uma versão nova em `forja_motor_artefato_versoes`; a versão 1, a da Jana, continua
  * no trabalho, intocada. Nada se apaga.
  *
@@ -30,17 +29,9 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
  */
 final class ArtefatosDoDono
 {
-    /** Chave por empresa no GrowthBook (charter, etapa 6: cada parte atrás da própria chave). */
-    public const CHAVE = 'useJanaArtefatos';
-
     /** Por quantos dias um artefato não aberto ainda conta como novo. */
     public const DIAS_DE_NOVO = 14;
 
-    /** Chave da parte Corrigir e versões (UC-JUNICA-60); só vale com Artefatos ligado. */
-    public const CHAVE_CORRIGIR = 'useJanaArtefatosCorrigir';
-
-    /** Chave da parte Pedir uma mudança (UC-JUNICA-61); só vale com Corrigir ligado. */
-    public const CHAVE_MUDANCA = 'useJanaArtefatosMudanca';
 
     /** Tamanho máximo de uma célula corrigida. */
     public const MAX_CELULA = 200;
@@ -57,22 +48,25 @@ final class ArtefatosDoDono
     /** Quantos artefatos a lista traz. */
     public const LIMITE = 50;
 
-    /** Ligada para a empresa. Desligada, a tela única não mostra Artefatos e a rota não marca nada. */
+    /**
+     * Ligado para toda empresa válida. As chaves por empresa (useJanaArtefatos, useJanaArtefatosCorrigir
+     * e useJanaArtefatosMudanca) saíram por decisão [W] em 2026-12-17: "retire a chave e ligue para todos".
+     */
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return $businessId > 0;
     }
 
-    /** Corrigir ligado para a empresa: precisa das duas chaves. */
+    /** Corrigir e versões (UC-JUNICA-60): onde Artefatos vale. */
     public static function corrigirLigada(int $businessId): bool
     {
-        return self::ligada($businessId) && app(FeatureFlagService::class)->isOn(self::CHAVE_CORRIGIR, ['business_id' => $businessId]);
+        return self::ligada($businessId);
     }
 
-    /** Pedir uma mudança ligado para a empresa: precisa das três chaves. */
+    /** Pedir uma mudança (UC-JUNICA-61): onde Artefatos vale; a IA no ar é conferida por quem chama. */
     public static function mudancaLigada(int $businessId): bool
     {
-        return self::corrigirLigada($businessId) && app(FeatureFlagService::class)->isOn(self::CHAVE_MUDANCA, ['business_id' => $businessId]);
+        return self::ligada($businessId);
     }
 
     /**

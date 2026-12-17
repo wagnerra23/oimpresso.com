@@ -74,7 +74,7 @@ export default function FichaAoLado({
   /** Celular: cobre a conversa (UC-JUNICA-40). */
   porCima?: boolean;
   focoVez?: number;
-  /** Chave `useJanaTelasAoLadoNaConversa` ligada: oferece a tela de verdade ao lado do resumo. */
+  /** Telas ao lado ligadas (toda empresa desde 2026-12-17): oferece a tela de verdade ao lado do resumo. */
   comTela?: boolean;
   /** Conversa que recebe a linha do que mudou quando a pessoa salva na tela (UC-JUNICA-33). */
   conversaId?: number;

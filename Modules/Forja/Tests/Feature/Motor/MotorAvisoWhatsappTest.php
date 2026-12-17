@@ -596,11 +596,10 @@ function waDonoJanaDerrubar(): void
     }
 }
 
-it('UC-MOTOR-474 · com a chave da Jana ligada, texto livre do dono vai para a Jana e a resposta volta só para ele, na conversa aberta', function () {
+it('UC-MOTOR-474 · texto livre do dono vai para a Jana e a resposta volta só para ele, na conversa aberta', function () {
     $canal = waDonoCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
     $chat = waDonoJana();
-    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
     waDonoLigar(98);
     waDonoLigar(99);
     $t = waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
@@ -638,12 +637,11 @@ it('UC-MOTOR-474 · com a chave da Jana ligada, texto livre do dono vai para a J
     waDonoJanaDerrubar();
 });
 
-it('UC-MOTOR-474 · com a chave ligada, código de cartão, "resumo" e "link" seguem como antes, e a Jana não é chamada', function () {
+it('UC-MOTOR-474 · código de cartão, "resumo" e "link" seguem como antes, e a Jana não é chamada', function () {
     $canal = waDonoCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
     $chat = waDonoJana();
     (require base_path('Modules/Forja/Database/Migrations/2026_12_14_200000_create_forja_motor_codigos_cartao_table.php'))->up();
-    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
     waDonoLigar(98);
     waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
 
@@ -667,7 +665,7 @@ it('UC-MOTOR-474 · com a chave ligada, código de cartão, "resumo" e "link" se
     waDonoJanaDerrubar();
 });
 
-it('UC-MOTOR-474 · [T0] com a chave desligada nada muda; e quem não é o dono não aciona a Jana', function () {
+it('UC-MOTOR-474 · [T0] vale para toda empresa, sem chave (decisão [W] 2026-12-17); e quem não é o dono não aciona a Jana', function () {
     $canal = waDonoCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
     $chat = waDonoJana();
@@ -675,20 +673,18 @@ it('UC-MOTOR-474 · [T0] com a chave desligada nada muda; e quem não é o dono 
     waDonoLigar(98);
     waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
 
-    // Desligada (padrão): "oi" devolve o link, como antes, e a Jana não é chamada.
-    expect(RespostaDoDonoNoWhatsapp::janaLigada(98))->toBeFalse();
-    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'oi');
-    expect($canal->chamadas)->toHaveCount(1)
-        ->and($canal->chamadas[0]['texto'])->toStartWith('Aqui está o link novo para os seus cartões');
+    // Sem nenhuma chave ligada, a Jana atende toda empresa válida.
+    expect(RespostaDoDonoNoWhatsapp::janaLigada(98))->toBeTrue()
+        ->and(RespostaDoDonoNoWhatsapp::janaLigada(99))->toBeTrue()
+        ->and(RespostaDoDonoNoWhatsapp::janaLigada(0))->toBeFalse();
 
-    // Ligada: quem não é o dono, o dono de outra empresa e a empresa com o aviso desligado não acionam a Jana.
-    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
+    // Quem não é o dono, o dono de outra empresa e a empresa com o aviso desligado não acionam a Jana.
     app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 8, 'quanto vendi hoje?');
     app(RecebeMensagemDoDono::class)->mensagemDoDono(99, 7, 'quanto vendi hoje?');
     app(RecebeMensagemDoDono::class)->mensagemDoDono(99, 8, 'quanto vendi hoje?'); // empresa 99 sem o aviso ligado
 
     expect($chat->chamadas)->toBe([])
-        ->and($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas)->toBe([])
         ->and(DB::table('jana_conversas')->count())->toBe(0);
     waDonoJanaDerrubar();
 });
@@ -696,7 +692,6 @@ it('UC-MOTOR-474 · [T0] com a chave desligada nada muda; e quem não é o dono 
 it('UC-MOTOR-474 · a Jana falhar devolve a frase de falha ao dono', function () {
     $canal = waDonoCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
-    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
     waDonoLigar(98);
     $falha = 'Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco.';
 

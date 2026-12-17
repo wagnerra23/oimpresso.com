@@ -41,7 +41,7 @@ uses(Tests\TestCase::class);
  * mesmo valor do cartão. Nada sai para o cliente.
  *
  * REGRA MESTRE de valor: cada total esperado é conta à mão (segundo caminho, sem banco) e o valor
- * gravado é comparado com o valor do cartão. GrowthBook e pacote são dublês. Empresas fictícias 98 e
+ * gravado é comparado com o valor do cartão. O pacote é dublê. Empresas fictícias 98 e
  * 99 (ADR 0358; nunca a 1 nem a 4). Era-sqlite: tabelas sintéticas, só na lane sqlite.
  *
  * @covers-us US-FORJA-014
@@ -234,20 +234,6 @@ function opcMontar(): void
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 }
 
-/** Dublê do GrowthBook: a chave liga só nas empresas listadas. */
-function opcChave(array $empresas): void
-{
-    app()->instance(FeatureFlagService::class, new class($empresas) extends FeatureFlagService
-    {
-        public function __construct(private array $empresas) {}
-
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            return $flag === OrcamentoNaConversa::CHAVE && in_array((int) ($attrs['business_id'] ?? 0), $this->empresas, true);
-        }
-    });
-}
-
 function opcUsuario(int $id, int $biz, bool $dono): void
 {
     DB::table('users')->insert(['id' => $id, 'username' => 'teste'.$id, 'email' => 'teste'.$id.'@exemplo.test', 'business_id' => $biz, 'status' => 'active', 'allow_login' => 1, 'created_at' => now(), 'updated_at' => now()]);
@@ -302,7 +288,6 @@ beforeEach(function () {
     ]);
     session()->flush();
     opcMontar();
-    opcChave([98, 99]);
     $this->pacotes = ['comunicacao_visual_module'];
     $this->partialMock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')
         ->andReturnUsing(fn ($b, $modulo) => in_array($modulo, $this->pacotes, true)));
@@ -513,7 +498,7 @@ it('UC-JUNICA-28 · dúvida vira pergunta, sem cartão: homônimos, material que
     expect(Tarefa::query()->count())->toBe(0)->and(opcGravados(98))->toBe(0);
 });
 
-it('UC-JUNICA-28 · chave desligada, quem não é dono ou pacote inativo: sem ferramenta e sem cartão', function () {
+it('UC-JUNICA-28 · quem não é dono ou pacote inativo: sem ferramenta e sem cartão (sem chave desde 2026-12-17)', function () {
     // Não é dono.
     expect(opcMontarCartao(98, 8)['atendida'])->toBeFalse()
         ->and(app(OrcamentoNaConversa::class)->disponivelPara(98, 8))->toBeFalse();
@@ -523,18 +508,11 @@ it('UC-JUNICA-28 · chave desligada, quem não é dono ou pacote inativo: sem fe
     $semPacote = opcMontarCartao();
     expect($semPacote['atendida'])->toBeFalse()->and($semPacote['resposta'])->toContain('Comunicação Visual não está ativo');
 
-    // Chave desligada na empresa.
-    $this->pacotes = ['comunicacao_visual_module'];
-    opcChave([99]);
-    expect(opcMontarCartao()['atendida'])->toBeFalse()
-        ->and(app(OrcamentoNaConversa::class)->disponivelPara(98, 7))->toBeFalse();
-    $semChave = array_filter(iterator_to_array((new ChatCopilotoAgent(new Conversa(['business_id' => 98, 'user_id' => 7])))->tools(), false), fn ($t) => $t instanceof OrcamentoPelaConversaTool);
-    expect($semChave)->toBe([]);
-
     expect(Tarefa::query()->count())->toBe(0)->and(opcGravados(98))->toBe(0);
 
-    // Chave ligada + dono: a Jana oferece a ferramenta e o prompt diz que só grava no sim.
-    opcChave([98]);
+    // Pacote ativo + dono: a Jana oferece a ferramenta e o prompt diz que só grava no sim.
+    $this->pacotes = ['comunicacao_visual_module'];
+    expect(app(OrcamentoNaConversa::class)->disponivelPara(98, 7))->toBeTrue();
     $agente = new ChatCopilotoAgent(new Conversa(['business_id' => 98, 'user_id' => 7]));
     $comChave = array_values(array_filter(iterator_to_array($agente->tools(), false), fn ($t) => $t instanceof OrcamentoPelaConversaTool));
     expect($comChave)->toHaveCount(1)
@@ -567,38 +545,11 @@ it('UC-JUNICA-28 · [T0] a ferramenta usa empresa e usuário da conversa, ignora
         ->and($regra->podeGuardar('qualquer frase', [(object) ['name' => 'OrcamentoPelaConversaTool']]))->toBeFalse();
 });
 
-/**
- * Dublê do GrowthBook com a calculadora ao lado ligada (UC-JUNICA-39): as chaves da tela e do rascunho nas `$empresas`;
- * a do orçamento pela conversa nelas e nas `$soOrcamento` (lá o pedido segue no cartão de sempre).
- */
-function opcChaveAoLado(array $empresas, array $soOrcamento = []): void
-{
-    app()->instance(FeatureFlagService::class, new class($empresas, $soOrcamento) extends FeatureFlagService
-    {
-        public function __construct(private array $empresas, private array $soOrcamento) {}
-
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            $empresa = (int) ($attrs['business_id'] ?? 0);
-            if ($flag === OrcamentoNaConversa::CHAVE) {
-                return in_array($empresa, [...$this->empresas, ...$this->soOrcamento], true);
-            }
-
-            return in_array($flag, [
-                \Modules\Jana\Http\Controllers\TelaUnicaController::CHAVE,
-                \Modules\Jana\Services\Ai\RegistrosCitados::CHAVE,
-                \Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool::CHAVE,
-            ], true) && in_array($empresa, $this->empresas, true);
-        }
-    });
-}
-
 it('UC-JUNICA-39 · [T0] com a calculadora ao lado, o pedido guarda o rascunho e abre a calculadora: sem cartão e nada gravado', function () {
     $tabela = require base_path('database/migrations/2026_12_19_100000_create_jana_rascunhos_table.php');
     $tabela->up();
     try {
-        // Na 99 só a chave do orçamento: sem a calculadora ao lado, o pedido segue no cartão.
-        opcChaveAoLado([98], soOrcamento: [99]);
+        // Sem chave desde 2026-12-17: com a tabela dos rascunhos, o pedido abre a calculadora ao lado.
         $json = (string) (new OrcamentoPelaConversaTool(98, 7))->handle(new ToolRequest([
             'cliente' => 'João Silva',
             'itens'   => [['material' => 'lona', 'descricao' => 'Banner', 'largura_m' => 3, 'altura_m' => 1.5, 'quantidade' => 2, 'acabamentos' => ['ilhós'], 'preco_unitario_m2' => 1.0]],
@@ -635,7 +586,8 @@ it('UC-JUNICA-39 · [T0] com a calculadora ao lado, o pedido guarda o rascunho e
         expect($naTela['total'])->toBe(451.6)
             ->and($cv->calcular(98, 30, 7, $cv->resolver(98, opcBanners()['itens'])['itens'])['total'])->toBe($naTela['total']);
 
-        // Só na empresa com as chaves: na 99 segue o cartão.
+        // Sem a tabela dos rascunhos (na dúvida), o pedido segue no cartão de sempre.
+        $tabela->down();
         expect(opcMontarCartao(99, 9, ['cliente' => 'João Silva', 'itens' => [['material' => 'lona', 'largura_m' => 1, 'altura_m' => 1]]])['cartoes'])->toHaveCount(1);
     } finally {
         $tabela->down();

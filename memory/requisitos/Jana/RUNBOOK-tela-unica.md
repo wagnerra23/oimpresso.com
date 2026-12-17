@@ -179,6 +179,13 @@ chave `useJanaOrcamentoPelaConversa`. As duas chaves ligam só na empresa 1 pelo
 `jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. A resposta do motor cita o cliente, os títulos e a OS de cada cartão,
 então os botões saem também para título e OS. Falta: abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
 
+**Estado em 2026-12-17.** As chaves por empresa da tela única saíram do código por decisão [W] ("retire a chave e
+ligue para todos"): a tela e `/ia` levando a ela, Assuntos, Registro, Artefatos (com Corrigir e Pedir uma mudança),
+as telas ao lado na conversa, o rascunho ao lado, o orçamento pela conversa e a Jana no WhatsApp do dono valem para
+toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calculadora ao lado; o cartão fica só como
+reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
+`jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
+
 ### Módulos ajustados
 
 Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes

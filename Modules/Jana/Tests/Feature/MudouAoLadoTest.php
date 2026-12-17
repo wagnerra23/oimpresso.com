@@ -136,7 +136,7 @@ it('UC-JUNICA-33 · a Jana lê o que foi salvo depois da última resposta dela, 
     expect((string) (new ChatCopilotoAgent($this->conversa->fresh()))->instructions())->not->toContain('SALVO PELA PESSOA NA TELA AO LADO');
 });
 
-it('UC-JUNICA-33 [T0] · conversa de outra pessoa, registro que a pessoa não vê ou chave desligada: 404 e nada guardado', function () {
+it('UC-JUNICA-33 [T0] · conversa de outra pessoa ou registro que a pessoa não vê: 404 e nada guardado (sem chave desde 2026-12-17)', function () {
     $colega = $this->usuarioComPermissoes(['teste.ao_lado.ver'], $this->biz);
     $semVer = $this->usuarioComPermissoes([], $this->biz);
     $deLa = $this->usuarioComPermissoes(['teste.ao_lado.ver'], $this->outra);
@@ -148,9 +148,6 @@ it('UC-JUNICA-33 [T0] · conversa de outra pessoa, registro que a pessoa não v�
     $minha = Conversa::create(['business_id' => $this->biz->id, 'user_id' => $semVer->id, 'titulo' => 'x', 'status' => 'ativa', 'iniciada_em' => now()]);
     expect(malPost($this, $semVer, $minha->id, $dados)[0])->toBe(404)
         ->and(malPost($this, $this->pessoa, $this->conversa->id, ['registro' => 8] + $dados)[0])->toBe(404);
-
-    $this->chaves = false;
-    expect(malPost($this, $this->pessoa, $this->conversa->id, $dados)[0])->toBe(404);
 
     expect(Mensagem::query()->whereIn('conversa_id', [$this->conversa->id, $minha->id])->where('role', 'system')->count())->toBe(0);
 });

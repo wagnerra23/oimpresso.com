@@ -83,7 +83,7 @@ Status: 🧪
 
 ## UC-CVOSF-08 · A OS abre ao lado da conversa da Jana, sem o menu e cabendo em 576px · `must`
 
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada na empresa **Quando** a ficha abre pelo link da Jana
+**Quando** a ficha abre pelo link da Jana
 (`/comunicacao-visual/ordens/{id}`) com `lado=1`, num quadro de 576px **Então** não há o menu do sistema (moldura
 `lado`, UC-SHELL-09), nenhum elemento passa da largura do quadro e não há rolagem lateral; sem erro de JS e sem falha
 crítica ou séria de acessibilidade. É a mesma rota, o mesmo controlador e as mesmas ações da ficha inteira
