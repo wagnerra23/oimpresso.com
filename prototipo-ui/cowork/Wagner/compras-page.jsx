@@ -251,56 +251,39 @@ function ComprasPainel({ onFiltro, onAbrir }) {
 // Onda 1 da mescla: cada item obedece ao perfil (como a produção), "Devolver ao fornecedor" segue
 // a regra `pode_devolver`, entram documento anexado e os 3 avisos separados da tela clássica.
 function AcoesDropdown({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
-  const [open, setOpen] = useState(false);
-  const ref = React.useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const onEsc = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onEsc);
-    return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onEsc); };
-  }, [open]);
-  const act = (fn) => () => { fn && fn(); setOpen(false); };
-  const fora = (txt) => act(() => avisar && avisar(txt));
-  const items = [
-    { id: "ver",  l: "Ver",                                   ic: "⊙", hidden: !perm.view, on: act(() => onView(p.id)) },
-    { id: "imp",  l: "Impressão",                             ic: "⎙", hidden: !perm.view, on: fora("Impressão abre a nota da compra em nova aba — fora deste protótipo.") },
-    { id: "edit", l: "Editar",                                ic: "✎", hidden: !perm.update, on: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
-    { id: "del",  l: "Excluir",                               ic: "✕", danger: true, hidden: !perm.delete, on: act(() => onExcluir(p)) },
-    { id: "rot",  l: "Rótulos",                               ic: "▤", div: true, on: fora("Rótulos abre a impressão de etiquetas dos itens desta compra em nova aba.") },
-    { id: "docb", l: "Baixar documento",                      ic: "↓", hidden: !p.document, on: fora("Baixa " + p.document + ".") },
-    { id: "docv", l: "Ver documento",                         ic: "▣", hidden: !p.document, on: fora("Abre " + p.document + " numa janela.") },
-    { id: "pag",  l: "Ver pagamentos",                        ic: "$", div: true, hidden: !perm.view, on: act(() => onPagamentos(p.id)) },
-    { id: "ree",  l: "Devolver ao fornecedor",                ic: "↩", hidden: !perm.update || !podeDevolver(p), on: fora("Devolver abre a devolução desta compra — veja Devoluções em Compras.") },
-    { id: "sts",  l: "Atualizar status",                      ic: "↻", hidden: !perm.update, on: fora("Atualizar status abre a troca de estágio desta compra.") },
+  // DropdownMenu do DS: gatilho "Ações" dele (com aria-haspopup/aria-expanded), teclado
+  // ↑/↓/↵/esc, clique-fora, ícone por item, tom danger e separadores. Nada de menu à mão.
+  const { DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const I = window.I || {};
+  const ic = (n) => I[n] ? React.createElement(I[n], { size: 14 }) : null;
+  const fora = (txt) => () => avisar && avisar(txt);
+  const lista = [
+    { id: "ver",  label: "Ver",                                icon: "info",    hidden: !perm.view, onSelect: () => onView(p.id) },
+    { id: "imp",  label: "Impressão",                          icon: "printer", hidden: !perm.view, onSelect: fora("Impressão abre a nota da compra em nova aba — fora deste protótipo.") },
+    { id: "edit", label: "Editar",                             icon: "pencil",  hidden: !perm.update, onSelect: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
+    { id: "del",  label: "Excluir",                            icon: "x",       tone: "danger", hidden: !perm.delete, onSelect: () => onExcluir(p) },
+    { sep: true },
+    { id: "rot",  label: "Rótulos",                            icon: "tag",     onSelect: fora("Rótulos abre a impressão de etiquetas dos itens desta compra em nova aba.") },
+    { id: "docb", label: "Baixar documento",                   icon: "paperclip", hidden: !p.document, onSelect: fora("Baixa " + p.document + ".") },
+    { id: "docv", label: "Ver documento",                      icon: "doc",     hidden: !p.document, onSelect: fora("Abre " + p.document + " numa janela.") },
+    { id: "pag",  label: "Ver pagamentos",                     icon: "cash",    hidden: !perm.view, onSelect: () => onPagamentos(p.id) },
+    { sep: true },
+    { id: "ree",  label: "Devolver ao fornecedor",             icon: "truck",   hidden: !perm.update || !podeDevolver(p), onSelect: fora("Devolver abre a devolução desta compra — veja Devoluções em Compras.") },
+    { id: "sts",  label: "Atualizar status",                   icon: "refresh", hidden: !perm.update, onSelect: fora("Atualizar status abre a troca de estágio desta compra.") },
     // Um aviso por vez, conforme o estágio — como na tela clássica: pedido → novo pedido,
     // em trânsito (pendente) → itens pendentes, recebido em diante → itens recebidos.
-    { id: "av1",  l: "Avisar fornecedor: novo pedido",        ic: "✉", hidden: p.stage !== "pedido", on: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
-    { id: "av3",  l: "Avisar fornecedor: itens pendentes",    ic: "✉", hidden: p.stage !== "transito", on: fora("Abre o modelo de aviso de itens pendentes.") },
-    { id: "av2",  l: "Avisar fornecedor: itens recebidos",    ic: "✉", hidden: !["recebido", "conferido", "pago"].includes(p.stage), on: fora("Abre o modelo de aviso de itens recebidos.") },
+    { id: "av1",  label: "Avisar fornecedor: novo pedido",     icon: "send",    hidden: p.stage !== "pedido", onSelect: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
+    { id: "av3",  label: "Avisar fornecedor: itens pendentes", icon: "send",    hidden: p.stage !== "transito", onSelect: fora("Abre o modelo de aviso de itens pendentes.") },
+    { id: "av2",  label: "Avisar fornecedor: itens recebidos", icon: "send",    hidden: !["recebido", "conferido", "pago"].includes(p.stage), onSelect: fora("Abre o modelo de aviso de itens recebidos.") },
   ].filter(i => !i.hidden);
-  return (
-    <div className="cmp-acoes" ref={ref}>
-      <button className="btn sm cmp-acoes-btn" onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}
-        aria-haspopup="menu" aria-expanded={open}>
-        Ações <span className="cmp-acoes-caret">▾</span>
-      </button>
-      {open &&
-        <div className="cmp-acoes-menu" role="menu">
-          {items.map(i =>
-            <React.Fragment key={i.id}>
-              <button className={"cmp-acoes-item" + (i.danger ? " danger" : "")} role="menuitem"
-                onClick={(e) => { e.stopPropagation(); i.on(); }}>
-                <span className="cmp-acoes-ic">{i.ic}</span>{i.l}
-              </button>
-              {i.div && <div className="cmp-acoes-div" />}
-            </React.Fragment>
-          )}
-        </div>
-      }
-    </div>
-  );
+  // Separador só entre grupos que sobraram (perfil sem "Editar/Excluir" não deixa traço solto).
+  const items = [];
+  lista.forEach((i, k) => {
+    if (i.sep) { if (items.length && k < lista.length - 1 && !lista[k + 1].sep) items.push({ id: "sep" + k, separator: true }); return; }
+    items.push({ ...i, icon: ic(i.icon) });
+  });
+  if (!DropdownMenu || !items.length) return null;
+  return <DropdownMenu align="start" width={240} trigger="Ações" items={items} />;
 }
 
 // ─── Th ordenável (espelha SortHeader do git) · acessível: button + aria-sort ───
