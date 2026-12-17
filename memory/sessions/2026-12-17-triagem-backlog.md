@@ -408,7 +408,7 @@ Isso **contraria a orientação de 2026-05-09** ("guarde inativo"). Por isso é 
 
 ## 7. Ações em lote para o [W] aprovar
 
-Cada lote é independente. A execução é editar a linha da US no SPEC e rodar `mcp:tasks:sync` (o `tasks-detail` avisa: *"Pra editar, edite o SPEC"*). É um PR de docs por lote.
+Cada lote é independente. A execução é `tasks-update` no MCP, uma US por vez. Editar o SPEC não muda o status de uma US que já existe no banco: desde a ADR 0144, status, dono, sprint e prioridade vivem no banco, e o `mcp:tasks:sync` só atualiza título e descrição. A única exceção é o fechamento por âncora da ADR 0355, que vale só para âncora carimbada a partir da decisão. O FSM das tasks não deixa ir direto de `todo` para `done`: o caminho é `doing` → `review` → `done`. Para `cancelled`, a passagem é direta.
 
 | # | Lote | US | Efeito | Precisa de quê |
 |---|---|---:|---|---|
@@ -433,3 +433,25 @@ tailscale ssh root@ct100-mcp "docker exec oimpresso-mcp php artisan mcp:tasks:un
 ```
 
 A classificação cruzou esse JSON com os blocos `### US-…` de `memory/requisitos/**/*.md` em `origin/main` `3a5afe865d`. Os três critérios estão na §2.
+
+## 9. Aplicado em 2026-12-17 (L1 e L3, a pedido do [W])
+
+O [W] pediu os dois lotes: *"aplica o lote das obsoletas e o das entregues com teste"*.
+
+**Antes de aplicar**, recontei no CT 100: as 117 US seguiam em `todo` e sem dono. Reli o bloco de cada US da (a1) no SPEC e tirei 3 que o próprio SPEC diz estarem parciais. Elas continuam em `todo`:
+
+- **US-ASSOC-046**: falta o vídeo ao vivo e o registro de presença no prontuário.
+- **US-OI-006**: a âncora é `_parcial_`.
+- **US-RB-060**: falta o link do PDF do boleto CNAB e a fatura recorrente emitir boleto/Pix comum.
+
+**L1 — 64 US fechadas como `done`.** Cada uma passou por `doing` → `review` → `done` via `tasks-update` (autor `claude`). O `acceptance_ref` de cada uma é o primeiro teste citado em **Testado em:** no SPEC. Conferi que todos os arquivos de teste existem. As 64 são a lista (a1) da §5 menos as 3 acima.
+
+**L3 — 50 US canceladas.** Passaram direto de `todo` para `cancelled`, e o motivo de cada uma está na tabela (b) da §5. Os três casos marcados para olhar antes:
+
+- **FIN-7**: o tema segue vivo na US-FIN-032 (webhook Pix que dá baixa sozinho) e na US-FINA-002 (conciliar extrato Asaas).
+- **INFRA-4**: a ADR 0429 trocou o Sentry pelo GlitchTip no CT 100.
+- **INFRA-5**: coberta pela US-INFRA-041.
+
+**Recontagem depois** (`mcp:tasks:unassigned --json`): total **670 → 556**, sem dono 507 → 444. Nenhuma das 114 ficou na lista. As 3 parciais seguem lá.
+
+Não mexi no SPEC. Das 64, 50 não têm linha `status:` e 16 já diziam `done`.
