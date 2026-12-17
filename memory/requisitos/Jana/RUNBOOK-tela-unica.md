@@ -126,7 +126,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Memória do negócio | Pronta, em dois lugares | Uma ler a outra |
 | Desfazer (5 min) | Pronta só para mensagem | Estender a compra e preço |
 | WhatsApp ao cliente | Desligada por empresa | O dono ligar. Só cobrança e lembrete saem hoje |
-| Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" não existe |
+| Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" fica só na tela por ora (decisão [W] 2026-12-17: o aviso "Terminei" na conversa abre o arquivo, UC-JUNICA-63) |
 | Agenda do dia | Desligada | Credencial Google ou Microsoft; lista na tela; instalações e entregas |
 | Conversa única | Pronta | Falta a pergunta feita pelo WhatsApp do dono, que ainda não entra no histórico |
 | Jana criar cartão na conversa | Parcial | Liberar as intenções no contrato; evento de cartão no streaming |

@@ -656,7 +656,8 @@ no servidor. O pedido de mudança de um arquivo (UC-JUNICA-61), ao terminar, abr
 diz qual arquivo cada tarefa deixou; tarefa sem arquivo, ainda trabalhando ou de outra empresa não aponta nenhum, e
 quem não é dono não recebe a lista (o portão do UC-JUNICA-14). Arquivo que acabou de nascer e ainda não está na lista
 mostra "carregando" até a lista de Artefatos voltar, sem "Não achei". Sem arquivo, ou sem Artefatos para a pessoa, o
-aviso segue com "Ver o resultado" ali mesmo. O aviso só aparece na tela: nada é enviado pelo WhatsApp nem a cliente.
+aviso segue com "Ver o resultado" ali mesmo. O aviso só aparece na tela, por decisão [W] em 2026-12-17 ("Só na tela por
+ora"): nada é enviado pelo WhatsApp do dono nem a cliente.
 Fonte: charter, Etapa 6 ("O aviso 'Terminei uma tarefa' na conversa abre o arquivo em Artefatos") e protótipo
 `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`termina()` põe na conversa "Terminei: …" com o arquivo `doc`).
 
