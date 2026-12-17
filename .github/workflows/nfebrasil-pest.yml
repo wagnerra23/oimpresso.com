@@ -346,6 +346,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitControllerTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitMultiTenantTest.php \
+            Modules/Fiscal/Tests/Feature/NotaDetalheGavetaTest.php \
             Modules/Fiscal/Tests/Feature/OndaETelasFiscaisTest.php \
             Modules/Fiscal/Tests/Feature/PaletteSearchControllerTest.php \
             Modules/Fiscal/Tests/Feature/SidebarConsolidacaoTest.php \
