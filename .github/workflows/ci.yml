@@ -204,6 +204,9 @@ jobs:
       - name: Comportamento React — Vestuário, valor digitado na remarcação
         run: npx vitest run tests/js/vestuario-remarcacao-valor.test.tsx
 
+      - name: Comportamento React — Restaurante, preço do modificador na gaveta sem arredondar (UC-MODIF-06)
+        run: npx vitest run tests/js/restaurante-modificador-preco.test.ts
+
       - name: Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
         run: npx vitest run tests/js/sells-adiantamento-sugerido.test.ts
 

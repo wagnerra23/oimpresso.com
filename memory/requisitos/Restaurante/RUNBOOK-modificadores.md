@@ -23,8 +23,14 @@ related_adrs:
 
 `GET /modules/modifiers` (`ModifierSetsController::index`) responde Inertia `Restaurante/Modificadores/Index` **quando
 a flag `useV2RestauranteModificadores` está ligada** para o negócio. Desligada (default), ou com `?classico=1`, segue a
-Blade `restaurant.modifier_sets.index`, que hospeda os modais de cadastrar, editar, ligar produtos e excluir. A
-DataTable da Blade continua respondendo o `ajax()` sem `X-Inertia`.
+Blade `restaurant.modifier_sets.index`. A DataTable da Blade continua respondendo o `ajax()` sem `X-Inertia`.
+
+**Desde 2026-12-17 (ADR 0503):** cadastrar, editar e excluir existem na tela React, na gaveta
+`_components/EditorConjunto` (UC-MODIF-05..07), pelos mesmos `store`/`update`/`destroy`. Ligar produtos ainda abre a
+clássica. Regra mestre de valor: o preço vai ao servidor como o texto digitado e é lido por `Util::num_uf`, como na
+Blade; na edição a gaveta mostra o preço do banco sem arredondar (`precoModificador.ts`). O `update` dava 500
+(`updateVariableProductVariations` sem o 3º argumento `$sku_type`) e foi consertado com `'with_out_variation'`, o mesmo
+valor do `store`.
 
 ## 1. Objetivo
 
