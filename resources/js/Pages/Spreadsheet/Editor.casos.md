@@ -5,7 +5,7 @@ irmaos: Editor.charter.md (lei) · Editor.tsx (código)
 tecnica: Caso de uso = narrativa do usuário + critério de aceite verificável (Dado/Quando/Então)
 por_que: o editor abre e grava conteúdo de planilha compartilhada entre usuário, função e tarefa; quem abre e quem grava é Tier 0.
 owner: wagner
-last_run: "2026-10-27"
+last_run: "2026-12-17"
 ---
 
 # Casos de Uso & Aceite — Planilhas (editor)
