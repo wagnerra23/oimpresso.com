@@ -49,7 +49,7 @@ class TelaUnicaController extends ChatController
             $this->shellPropsForDeferred($businessId, $conversa = $this->conversaPedida($request, $businessId, $userId), $userId),
             [
                 'conversa'           => $conversa->only(['id', 'titulo', 'status']),
-                'mensagens'          => $this->buildMensagensPayload($conversa),
+                'mensagens'          => $this->mensagensDaTela($businessId, (int) $userId, $conversa),
                 'sugestoesPendentes' => $this->buildSugestoesPendentesPayload($conversa),
                 // A IA não está respondendo: a tela mostra a faixa. Só leitura de cache, vai junto.
                 'iaFora'             => $this->iaFora(),
@@ -73,6 +73,19 @@ class TelaUnicaController extends ChatController
             $comAssuntos ? ['assuntos' => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos')] : [],
             $this->parteDoDono($request)
         ));
+    }
+
+    /**
+     * Em Tudo (a conversa aberta de hoje), também as mensagens dos assuntos, com o nome de cada um
+     * (UC-JUNICA-63). Num assunto ou numa conversa anterior, só as dela, como sempre.
+     */
+    private function mensagensDaTela(int $businessId, int $userId, Conversa $conversa)
+    {
+        if (! AssuntosDaJana::ligada($businessId) || $conversa->status !== 'ativa' || Conversa::abertaDe($businessId, $userId)?->id !== $conversa->id) {
+            return $this->buildMensagensPayload($conversa);
+        }
+
+        return app(AssuntosDaJana::class)->mensagensEmTudo($businessId, $userId, $conversa);
     }
 
     /** O mesmo contrato que dá à Jana a ferramenta do orçamento: dono e a Forja presente. */

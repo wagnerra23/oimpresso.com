@@ -16,7 +16,7 @@
 // compõe nossa própria Thread aqui, com nossas classes Tailwind 4.
 
 import {
-  useCallback, useEffect, useRef, useState,
+  createContext, useCallback, useContext, useEffect, useRef, useState,
   type ReactNode, type RefObject,
 } from 'react';
 import {
@@ -37,18 +37,26 @@ import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react';
 import { Inline } from '@/Components/layout';
+import { Badge } from '@/Components/ui/badge';
 import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
 import { BotaoDeVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
 import { lerEmVoz } from './unica/voz';
 
 // ---- Tipos do nosso backend Laravel -----------------------------------
 
+/** O assunto de onde a mensagem veio, quando ela aparece em Tudo (UC-JUNICA-63). */
+export type AssuntoDaMensagem = { conversa_id: number; nome: string };
+
 interface MensagemBackend {
   id: number;
   role: 'user' | 'assistant' | 'system';
   content: string;
   created_at: string;
+  assunto?: AssuntoDaMensagem | null;
 }
+
+/** Quem abre o assunto pelo selo da mensagem; sem ele, a mensagem não leva selo. */
+const AbrirAssunto = createContext<((conversaId: number) => void) | null>(null);
 
 /** Cartões que o motor montou para a mensagem de número `vez` desta visita. */
 export type CartoesPedidos = { vez: number; ids: number[] };
@@ -91,6 +99,8 @@ interface Props {
   pedidoDeFora?: { vez: number; texto: string } | null;
   /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado. */
   aoTerminarResposta?: () => void;
+  /** Tela única, em Tudo: a mensagem que veio de um assunto leva o nome dele, e o selo abre o assunto (UC-JUNICA-63). */
+  aoAbrirAssunto?: (conversaId: number) => void;
 }
 
 /** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
@@ -113,6 +123,7 @@ type ChatMessage = {
   role: 'user' | 'assistant' | 'system';
   content: string;
   createdAt: Date;
+  assunto?: AssuntoDaMensagem | null;
 };
 
 const convertMessage = (m: ChatMessage): ThreadMessageLike => ({
@@ -120,6 +131,7 @@ const convertMessage = (m: ChatMessage): ThreadMessageLike => ({
   role: m.role,
   content: [{ type: 'text', text: m.content }],
   createdAt: m.createdAt,
+  ...(m.assunto ? { metadata: { custom: { assunto: m.assunto } } } : {}),
 });
 
 const newId = () => `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -129,6 +141,7 @@ const fmtFromBackend = (m: MensagemBackend): ChatMessage => ({
   role: m.role === 'system' ? 'assistant' : m.role,
   content: m.content,
   createdAt: new Date(m.created_at),
+  assunto: m.assunto ?? null,
 });
 
 function getCsrfToken(): string {
@@ -227,10 +240,25 @@ function QuickPrompts({ sugestoes }: { sugestoes: string[] }) {
   );
 }
 
+/** Selo do assunto na mensagem da pessoa, em Tudo (protótipo: `.lk.de` acima do texto, UC-JUNICA-63). */
+function SeloDoAssunto() {
+  const abrir = useContext(AbrirAssunto);
+  const assunto = useMessage((m) => (m.metadata?.custom as { assunto?: AssuntoDaMensagem } | undefined)?.assunto ?? null);
+  if (!abrir || !assunto) return null;
+  return (
+    <Badge asChild variant="secondary" className="mb-1 cursor-pointer whitespace-normal hover:bg-secondary/80" data-contract="selo-do-assunto">
+      <button type="button" aria-label={`Abrir o assunto ${assunto.nome}`} title={`Abrir o assunto ${assunto.nome}`} onClick={() => abrir(assunto.conversa_id)}>
+        {assunto.nome}
+      </button>
+    </Badge>
+  );
+}
+
 function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end px-4 py-2">
       <div className="max-w-[80%] rounded-lg rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap break-words">
+        <SeloDoAssunto />
         <MessagePrimitive.Parts />
       </div>
     </MessagePrimitive.Root>
@@ -497,6 +525,7 @@ export function JanaAssistantUiChat({
   comandos,
   pedidoDeFora,
   aoTerminarResposta,
+  aoAbrirAssunto,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -669,6 +698,7 @@ export function JanaAssistantUiChat({
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <AbrirAssunto.Provider value={aoAbrirAssunto ?? null}>
       <PedidoDeFora pedido={pedidoDeFora} semResposta={semResposta} />
       {/* `flex-1 min-h-0` é crítico: ancestor .main-body é flex-col com min-height:0
           mas SEM altura explícita; sem isso, nosso viewport infla pra altura do
@@ -726,6 +756,7 @@ export function JanaAssistantUiChat({
           )}
         </div>
       </ThreadPrimitive.Root>
+      </AbrirAssunto.Provider>
     </AssistantRuntimeProvider>
   );
 }

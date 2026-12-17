@@ -396,6 +396,31 @@ it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.apagar')?->uri())->toBe('ia/unica/assuntos/{id}');
 });
 
+it('UC-JUNICA-63 · [T0] Tudo traz também as mensagens dos assuntos da pessoa desde que começou, com o nome de cada um; o assunto, só as dele', function () {
+    $ass = app(AssuntosDaJana::class);
+    $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
+    $cobranca = $porNome['Cobrança']['conversa_id'];
+    $deOutraPessoa = $ass->daPessoa(98, 11)[0]['conversa_id'];
+    $deOutraEmpresa = $ass->daPessoa(99, 10)[0]['conversa_id'];
+    $hoje = CarbonImmutable::parse('2026-12-17 08:00:00');
+    DB::table('jana_conversas')->where('id', 1)->update(['iniciada_em' => $hoje]);
+    $msg = fn (int $conversa, string $texto, string $quando) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => 'user', 'content' => $texto, 'created_at' => $quando, 'updated_at' => $quando]);
+    $msg(1, 'bom dia', '2026-12-17 08:05:00');
+    $msg($cobranca, 'quem está devendo?', '2026-12-17 08:10:00');
+    $msg($cobranca, 'de ontem', '2026-12-16 18:00:00');
+    $msg($deOutraPessoa, 'da outra pessoa', '2026-12-17 08:20:00');
+    $msg($deOutraEmpresa, 'da outra empresa', '2026-12-17 08:30:00');
+
+    $tudo = collect(tuProps(tuReq(tuUsuario(false)))['mensagens']);
+    expect($tudo->pluck('content')->all())->toBe(['bom dia', 'quem está devendo?'])
+        ->and($tudo->pluck('assunto')->all())->toBe([null, ['conversa_id' => $cobranca, 'nome' => 'Cobrança']]);
+
+    // Dentro do assunto, só as dele, sem selo.
+    $noAssunto = collect(tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]))['mensagens']);
+    expect($noAssunto->pluck('content')->all())->toBe(['de ontem', 'quem está devendo?'])
+        ->and($noAssunto->first())->not->toHaveKey('assunto');
+});
+
 it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o criado pela pessoa, nenhuma', function () {
     $ass = app(AssuntosDaJana::class);
     $daPessoa = $ass->criar(98, 10, 'Instalações');

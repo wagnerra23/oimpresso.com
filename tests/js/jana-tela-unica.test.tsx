@@ -11,7 +11,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas, aoAbrirAssunto }: {
+    aoAbrirAssunto?: (conversaId: number) => void;
     perguntasProntas?: readonly string[];
     pedidoDeFora?: { vez: number; texto: string } | null;
     mais?: { rotulo: string; fazer?: () => void }[];
@@ -40,6 +41,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         <button type="button" onClick={() => abrirSozinho?.({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true })}>
           Resposta que abre a OS
         </button>
+        {aoAbrirAssunto && <button type="button" onClick={() => aoAbrirAssunto(22)}>Selo do assunto 22</button>}
         <p data-testid="mais-do-campo">{(mais ?? []).map((a) => a.rotulo).join(' | ') || 'sem mais'}</p>
         {(mais ?? []).filter((a) => a.fazer).map((a) => (
           <button key={a.rotulo} type="button" onClick={a.fazer}>Mais: {a.rotulo}</button>
@@ -1154,6 +1156,16 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(lista.querySelector('[aria-current="true"]')?.textContent).toBe('Tudo');
     fireEvent.click(screen.getByRole('button', { name: 'Cobrança' }));
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '21' }, expect.objectContaining({ only: expect.arrayContaining(['assunto']) }));
+  });
+
+  it('UC-JUNICA-63: em Tudo, o selo do assunto na mensagem abre a conversa dele; dentro de um assunto não há selo', () => {
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Selo do assunto 22' }));
+    expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '22' }, expect.objectContaining({ only: expect.arrayContaining(['mensagens', 'assunto']) }));
+    cleanup();
+
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false } });
+    expect(screen.queryByRole('button', { name: 'Selo do assunto 22' })).toBeNull();
   });
 
   it('UC-JUNICA-55: sem Assuntos vindos do servidor, as conversas não mostram Assuntos', () => {
