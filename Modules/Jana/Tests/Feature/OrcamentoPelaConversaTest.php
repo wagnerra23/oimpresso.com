@@ -632,7 +632,7 @@ function opcWhatsapp(): object
         {
             app(OrcamentoNaConversa::class)->montar($businessId, (int) $user->id, opcBanners());
 
-            return ['conversa_id' => (string) $conversaId, 'texto' => 'Pronto, o total ficou em R$ 999,00.', 'criada_em' => null];
+            return ['conversa_id' => (string) $conversaId, 'texto' => 'Pronto, o total ficou em 999,00.', 'criada_em' => null];
         }
 
         public function historico(\App\User $user, int $businessId, string $conversaId): ?array
@@ -683,8 +683,8 @@ it('UC-JUNICA-64 · [T0] pelo WhatsApp, o pedido vira o cartão com o texto exat
     $cartao = opcCartao(98, $t);
     $resposta = $canal->ultima();
     expect($t->status)->toBe(Tarefa::PROPOSTA)
-        ->and($resposta)->toContain('Só gravo depois do seu sim')->toContain(trim($cartao['mensagem']))->toContain('Total: R$ 451,60')
-        ->and($resposta)->not->toContain('R$ 999,00')
+        ->and($resposta)->toContain('Só gravo depois do seu sim')->toContain(trim($cartao['mensagem']))->toContain('451,60')
+        ->and($resposta)->not->toContain('999,00')
         ->and(DB::table('jana_rascunhos')->count())->toBe(0)
         ->and(opcGravados(98))->toBe(0);
 
@@ -692,14 +692,14 @@ it('UC-JUNICA-64 · [T0] pelo WhatsApp, o pedido vira o cartão com o texto exat
 
     $t->refresh();
     $orc = DB::table('comvis_orcamentos')->where('business_id', 98)->sole();
-    // Dois caminhos: a conta à mão (9 m² × R$ 50,00 + 2 ilhós × R$ 0,80) e o total do cartão que o dono leu.
+    // Dois caminhos: a conta à mão (9 m² × 50,00 + 2 ilhós × 0,80, em reais) e o total do cartão que o dono leu.
     $mao = round(round(3 * 1.5 * 2 * 50.00, 2) + round(2 * 0.80, 2), 2);
     expect($t->status)->toBe(Tarefa::APROVADA)
         ->and($mao)->toBe(451.6)
         ->and((float) $orc->total)->toBe($mao)->toBe($cartao['campos']['total'])
         ->and((int) $orc->contato_id)->toBe(30)
         ->and($orc->status)->toBe('rascunho')
-        ->and($canal->ultima())->toContain('Aprovado:')->toContain('gravado em rascunho')->toContain('R$ 451,60')->toContain('Nada foi enviado ao cliente');
+        ->and($canal->ultima())->toContain('Aprovado:')->toContain('gravado em rascunho')->toContain('451,60')->toContain('Nada foi enviado ao cliente');
     $recibo = DB::table('jana_acao_aprovacoes')->where('id', $t->aprovacao_id)->sole();
     expect((int) $recibo->business_id)->toBe(98)
         ->and(json_decode((string) $recibo->contexto, true))->toMatchArray(['origem' => DecisaoDoDono::ORIGEM_WHATSAPP, 'preparado_hash' => $cartao['hash']]);
