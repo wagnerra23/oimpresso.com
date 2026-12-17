@@ -24,6 +24,7 @@ import {
   avatarPaletteFor,
 } from '../Index';
 import QuickPaymentPopover from './QuickPaymentPopover';
+import { temPrazoAMostrar } from './prazoPagamento';
 import VdSource, { type VdSourceKind } from './VdSource';
 import MercosulPlate from '@/Components/shared/MercosulPlate';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -425,10 +426,19 @@ function renderCell(id: ColumnId, v: SaleRow, ctx: CellCtx): ReactNode {
       return (
         <td key={id} className="vd-pay">
           <div className="vd-pay-top">
-            <span>{v.payment_method_label ?? '—'}</span>
+            {/* Sem nenhum pagamento a célula diz isso por extenso (era "—" + "● —"). */}
+            {v.payment_method_label ? (
+              <span>{v.payment_method_label}</span>
+            ) : v.total_paid > 0 ? (
+              <span>—</span>
+            ) : (
+              <span className="vd-pay-none">Sem pagamento</span>
+            )}
             {v.installments > 1 && <span className="vd-inst">{v.installments}×</span>}
           </div>
-          <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>
+          {temPrazoAMostrar(v) && (
+            <div className="vd-pay-sla"><SaleSlaPill row={v as never} compact /></div>
+          )}
         </td>
       );
     case 'location':

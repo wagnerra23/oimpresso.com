@@ -2766,11 +2766,14 @@
    ═══════════════════════════════════════════════════════════════════ */
 /* ── SLA pill ── (fresco · atrasando · estourado · paga) → escala canônica --sla-* (ADR 0310) */
 .sells-cowork .vendas-aplus .vd-sla {
+  /* Formato do Badge de status do DS (pílula, sans 11px, peso 500) — 2026-12-17; era mono
+     10,5px negrito com cantos de 4px. As cores seguem a escala --sla-* (ADR 0310). */
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 7px; border-radius: 4px;
-  font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
-  letter-spacing: 0.01em; white-space: nowrap;
+  padding: 1px 8px; border-radius: 9999px;
+  font-family: inherit; font-size: 11px; font-weight: 500; line-height: 1.4;
+  white-space: nowrap;
 }
+.sells-cowork .vendas-aplus .vd-pay-none { color: var(--text-mute); font-weight: 400; }
 .sells-cowork .vendas-aplus .vd-sla .vd-sla-ic { font-size: var(--fs-1); line-height: 1; }
 .sells-cowork .vendas-aplus .vd-sla-fresh { background: var(--sla-fresh-soft); color: var(--sla-fresh); }
 .sells-cowork .vendas-aplus .vd-sla-warning { background: var(--sla-aging-soft); color: var(--sla-aging); }

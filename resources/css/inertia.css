@@ -239,6 +239,40 @@
 
 /* Fix bug 2026-05-18 "vendas até dia 14" — hint visível pra filter stale.
  * Aparece acima da linha de status pills quando há filter de data ativo. */
+/* Chip do filtro de data em uso (2026-12-17): substitui a faixa larga no estado normal.
+   Mesma altura e borda dos botões da linha (Filtros avançados / Colunas). */
+.sells-cowork .vd-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sells-cowork .vd-date-chip > svg { color: var(--text-mute); }
+.sells-cowork .vd-date-chip.stale { border-color: color-mix(in oklch, var(--color-warning) 45%, transparent); }
+.sells-cowork .vd-date-chip.stale > svg { color: var(--color-warning-fg); }
+.sells-cowork .vd-date-chip-x {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-mute);
+  cursor: pointer;
+}
+.sells-cowork .vd-date-chip-x:hover { background: var(--bg-2); color: var(--text); }
+.sells-cowork .vd-date-chip-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 .sells-cowork .vd-date-filter-hint {
   /* Alert do DS, tom info (mesmos tokens do Badge `info`): claro e escuro vêm do token,
      nenhuma cor crua. Antes: azul-claro fixo + botão branco, que no dark virava uma faixa clara. */

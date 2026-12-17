@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import SaleSheet from './_components/SaleSheet';
 import AbasVendas from './_components/AbasVendas';
+import { slaShort } from './_components/prazoPagamento';
 import { AvisoBuscaForaDaVisao } from './_components/AvisoBuscaForaDaVisao';
 import { contarForaDaVisao } from './_components/buscaForaDaVisao';
 import ColunasListaModal from './_components/ColunasListaModal';
@@ -258,12 +259,7 @@ function slaLabel(kind: SlaKind, days: number | null): string {
   if (kind === 'warning') return `atrasando · ${days ?? 0}d`;
   return days != null ? `vence ${days}d` : 'fresco';
 }
-function slaShort(kind: SlaKind, days: number | null): string {
-  if (kind === 'paid') return '✓';
-  if (days == null) return '—';
-  if (kind === 'overdue') return `-${Math.abs(days)}d`;
-  return `${days}d`;
-}
+// slaShort (rótulo curto da pílula de prazo) mora em _components/prazoPagamento.ts.
 
 // status pill labels
 const STATUS_LABEL: Record<PillKey, string> = {
@@ -302,7 +298,7 @@ export function SaleSlaPill({ row, compact = false }: { row: SaleRow; compact?: 
   const label = slaLabel(kind, days);
   return (
     <span className={`vd-sla vd-sla-${kind}`} title={label}>
-      <span className="vd-sla-ic">{SLA_ICON[kind] ?? '·'}</span>
+      {!compact && <span className="vd-sla-ic">{SLA_ICON[kind] ?? '·'}</span>}
       <span className="vd-sla-lbl">{compact ? slaShort(kind, days) : label}</span>
     </span>
   );
@@ -1400,16 +1396,19 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
           </div>
         </div>
 
-        {/* Fix bug 2026-05-18: hint visível pra filter de data ativo (proteção
-            contra localStorage stale que escondia vendas dos últimos dias). */}
-        {dateFilterActive && (
-          <div className={'vd-date-filter-hint' + (dateFilterStale ? ' stale' : '')} role="status">
-            <span className="vd-date-filter-hint-ic">{dateFilterStale ? '⚠' : <Calendar size={12} />}</span>
+        {/* Fix bug 2026-05-18: hint visível pra filter de data (proteção contra localStorage
+            stale que escondia vendas dos últimos dias). Desde 2026-12-17 a FAIXA aparece só
+            quando o filtro está antigo (é um problema); filtro normal vira o chip compacto da
+            linha de filtros (abaixo), porque uma faixa de alerta pra estado normal pesava mais
+            que os cards e repetia o período já marcado em Filtros avançados. */}
+        {dateFilterStale && (
+          <div className="vd-date-filter-hint stale" role="status">
+            <span className="vd-date-filter-hint-ic">⚠</span>
             <span className="vd-date-filter-hint-tx">
-              {dateFilterStale ? <b>Filtro antigo escondendo vendas novas:</b> : <b>Filtro de data ativo:</b>}
+              <b>Filtro antigo escondendo vendas novas:</b>
               {' '}
               <span className="vd-date-filter-hint-range">{dateFilterLabel}</span>
-              {dateFilterStale && <small> · vendas após {dateTo} ficam ocultas</small>}
+              <small> · vendas após {dateTo} ficam ocultas</small>
             </span>
             <button
               type="button"
@@ -1593,6 +1592,29 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
                 }}
               />
             </button>
+            {/* Filtro de data em uso, compacto ([L] 2026-12-17: a faixa larga era pesada). O ✕
+                limpa o filtro como o "Limpar filtro" da faixa. */}
+            {dateFilterActive && (
+              <span
+                className={'vd-date-chip' + (dateFilterStale ? ' stale' : '')}
+                role="status"
+                aria-label={`Filtro de data ativo: ${dateFilterLabel}`}
+              >
+                <Calendar size={12} aria-hidden />
+                <span className="vd-date-chip-tx">
+                  {dateFilterLabel.charAt(0).toUpperCase() + dateFilterLabel.slice(1)}
+                </span>
+                <button
+                  type="button"
+                  className="vd-date-chip-x"
+                  onClick={clearDateFilter}
+                  aria-label="Limpar filtro de data"
+                  title="Limpar filtro de data (mostra todas as vendas)"
+                >
+                  <X size={11} aria-hidden />
+                </button>
+              </span>
+            )}
             {/* Botão Colunas do protótipo (vendas-page.jsx), decisão [W] 2026-11-25. */}
             <button
               type="button"
