@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
-import { AlertTriangle, ChevronLeft, ChevronRight, ExternalLink, Filter, Search, ShoppingCart, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, ExternalLink, Filter, Search, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Input } from '@/Components/ui/input';
@@ -78,18 +78,21 @@ const formatDate = (iso: string | null) => {
   }).format(d);
 };
 
+// G-18 (2026-12-16, decisão [F]: manter a consulta e ajustar só o visual) — situação no vocabulário e
+// na pílula do protótipo (`cliente-drawer760.jsx` · `.cd-st ok/warn`): sem borda, minúscula, mesma
+// palavra do Extrato da gaveta. Parcial deixa de usar azul cru e vira o tom de "em aberto".
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  paid: 'Pago',
-  due: 'A receber',
-  partial: 'Parcial',
-  overdue: 'Vencido',
+  paid: 'paga',
+  due: 'em aberto',
+  partial: 'parcial',
+  overdue: 'vencida',
 };
 
 const PAYMENT_STATUS_STYLES: Record<string, string> = {
-  paid: 'bg-success-soft text-success-fg border-success/20',
-  due: 'bg-warning-soft text-warning-fg border-warning/20',
-  partial: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900',
-  overdue: 'bg-destructive-soft text-destructive-fg border-destructive/20',
+  paid: 'bg-success-soft text-success-fg',
+  due: 'bg-warning-soft text-warning-fg',
+  partial: 'bg-warning-soft text-warning-fg',
+  overdue: 'bg-destructive-soft text-destructive-fg',
 };
 
 export default function SalesTab({
@@ -238,10 +241,10 @@ export default function SalesTab({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">Todos</SelectItem>
-                <SelectItem value="paid">Pago</SelectItem>
-                <SelectItem value="due">A receber</SelectItem>
+                <SelectItem value="paid">Paga</SelectItem>
+                <SelectItem value="due">Em aberto</SelectItem>
                 <SelectItem value="partial">Parcial</SelectItem>
-                <SelectItem value="overdue">Vencido</SelectItem>
+                <SelectItem value="overdue">Vencida</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -287,17 +290,22 @@ export default function SalesTab({
           <SalesSkeleton />
         )
       ) : salesData.data.length === 0 ? (
-        <div className="rounded-lg border border-border bg-background p-12 text-center" data-testid="sales-empty">
-          <ShoppingCart className="mx-auto h-10 w-10 text-muted-foreground/40 mb-2" strokeWidth={1.5} aria-hidden />
-          <p className="text-sm text-muted-foreground">Nenhuma venda encontrada.</p>
-          <p className="text-xs text-muted-foreground/70 mt-1">Ajuste os filtros ou registre uma nova venda.</p>
+        // Vazio na forma do `.cd-empty` do protótipo ("Nenhuma venda registrada."); com filtro ativo,
+        // a frase diz que é o filtro que esvaziou a lista.
+        <div
+          className="rounded-[10px] border border-dashed border-border p-[26px] text-center text-[11.5px] text-muted-foreground"
+          data-testid="sales-empty"
+        >
+          {startDate || endDate || paymentStatus || query
+            ? 'Nenhuma venda com esses filtros.'
+            : 'Nenhuma venda registrada.'}
         </div>
       ) : (
         <>
-          <div className="rounded-lg border border-border bg-background overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
+          {/* Tabela na forma do `.cd-table` do protótipo: sem moldura, 12px, cabeçalho 10px. */}
+          <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-xs">
+                <thead>
                   <tr className="border-b border-border">
                     <Th className="w-24">Data</Th>
                     <Th>Nº Fatura</Th>
@@ -317,9 +325,9 @@ export default function SalesTab({
                       onDoubleClick={() => router.visit(`/sells/${s.id}`)}
                       title="Duplo-clique para abrir a venda"
                     >
-                      <td className="px-4 py-2.5 text-xs text-muted-foreground tabular-nums">{formatDate(s.transaction_date)}</td>
-                      <td className="px-4 py-2.5">
-                        <Link href={`/sells/${s.id}`} className="font-medium text-foreground hover:underline">
+                      <td className="px-2 py-[7px] text-muted-foreground tabular-nums">{formatDate(s.transaction_date)}</td>
+                      <td className="px-2 py-[7px]">
+                        <Link href={`/sells/${s.id}`} className="font-mono text-[11px] text-foreground hover:underline">
                           {s.invoice_no}
                         </Link>
                         {s.ref_no && <span className="ml-2 text-[10px] text-muted-foreground">({s.ref_no})</span>}
@@ -327,17 +335,17 @@ export default function SalesTab({
                           <div className="text-[10px] text-muted-foreground mt-0.5">{s.location_name}</div>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">{formatBRL(s.final_total)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-success-fg">
+                      <td className="px-2 py-[7px] text-right tabular-nums text-foreground">{formatBRL(s.final_total)}</td>
+                      <td className="px-2 py-[7px] text-right tabular-nums text-success-fg">
                         {formatBRL(s.total_paid)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-destructive-fg">
+                      <td className="px-2 py-[7px] text-right tabular-nums text-destructive-fg">
                         {s.total_due > 0 ? formatBRL(s.total_due) : '—'}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className="px-2 py-[7px]">
                         <PaymentBadge status={s.payment_status} />
                       </td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="px-2 py-[7px] text-right">
                         <Button variant="ghost" size="sm" asChild>
                           <Link href={`/sells/${s.id}`} aria-label={`Ver venda ${s.invoice_no}`}>
                             <ExternalLink size={14} />
@@ -348,18 +356,18 @@ export default function SalesTab({
                   ))}
                 </tbody>
                 {totals && (
-                  <tfoot className="bg-muted/30 border-t border-border">
+                  <tfoot className="border-t border-border">
                     <tr>
-                      <td colSpan={2} className="px-4 py-2.5 text-xs text-muted-foreground">
+                      <td colSpan={2} className="px-2 py-[7px] text-muted-foreground">
                         Totais ({salesData.from ?? 0}–{salesData.to ?? 0} de {salesData.total})
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-foreground">
+                      <td className="px-2 py-[7px] text-right tabular-nums font-semibold text-foreground">
                         {formatBRL(totals.final_total)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-success-fg">
+                      <td className="px-2 py-[7px] text-right tabular-nums font-semibold text-success-fg">
                         {formatBRL(totals.total_paid)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-destructive-fg">
+                      <td className="px-2 py-[7px] text-right tabular-nums font-semibold text-destructive-fg">
                         {formatBRL(totals.total_due)}
                       </td>
                       <td colSpan={2} />
@@ -367,7 +375,6 @@ export default function SalesTab({
                   </tfoot>
                 )}
               </table>
-            </div>
           </div>
 
           {/* Paginação */}
@@ -404,10 +411,10 @@ export default function SalesTab({
 }
 
 function PaymentBadge({ status }: { status: string }) {
-  const cls = PAYMENT_STATUS_STYLES[status] ?? 'bg-muted text-muted-foreground border-border';
+  const cls = PAYMENT_STATUS_STYLES[status] ?? 'bg-muted text-muted-foreground';
   const label = PAYMENT_STATUS_LABELS[status] ?? status;
   return (
-    <span className={'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ' + cls}>
+    <span className={'inline-flex items-center rounded-full px-[7px] py-px text-[10.5px] ' + cls}>
       {label}
     </span>
   );
@@ -427,7 +434,7 @@ function Th({ children, className = '' }: { children: React.ReactNode; className
   return (
     <th
       className={
-        'text-left px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ' + className
+        'text-left px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[.06em] text-muted-foreground ' + className
       }
     >
       {children}

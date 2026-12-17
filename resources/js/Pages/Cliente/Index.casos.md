@@ -488,6 +488,14 @@ last_run: "2026-12-16"
 - **Teste:** `tests/js/cliente-extrato-resumo-gaveta.test.tsx` (Vitest, job Frontend) e `tests/Feature/Cliente/ClienteExtratoResumoValoresTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`, os números do servidor) — `UC-CIDX-49 …`.
 - **Status: 🧪** — Vitest verde local; o Pest roda na lane MySQL do CI (nunca local).
 
+## UC-CIDX-50 · Vendas na gaveta: consulta completa com o visual do protótipo `[should]`
+- **Persona:** quem atende o cliente e consulta as vendas dele pela gaveta (inclusive o que ainda está pendente).
+- **Como usa:** gaveta do cliente → Operações → Vendas.
+- **Aceite:** Dado um cliente com vendas paga, em aberto e parcial · Quando abro Operações › Vendas · Então a situação aparece em pílula sem borda com a palavra do protótipo (paga · em aberto · parcial · vencida — a mesma do Extrato), o nº da fatura em fonte mono e a tabela sem moldura, com o cabeçalho pequeno do protótipo · E a consulta completa continua: filtros (período, situação, busca), colunas Pago e Pendente, totais e paginação · E sem venda aparece "Nenhuma venda registrada." na caixa tracejada (com filtro ativo: "Nenhuma venda com esses filtros.").
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdOperacoes`, `sub === "sales"`; estilos `.cd-table`, `.cd-st`, `.cd-empty` em `cliente-drawer760.css`) · item G-18 de `memory/requisitos/Crm/cliente-index-visual-comparison.md` — decisão [F] 2026-12-16: **manter a consulta, ajustar só o visual**. Diferença declarada: o protótipo desenha só Nº · Item · Status · Valor, sem filtros, totais nem paginação; esses ficam. O `_show/SalesTab` também serve a ficha antiga (Show, `deprecated`), que ganha o mesmo visual.
+- **Teste:** `tests/js/cliente-vendas-visual-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-50 …`. Mordida: com o `SalesTab` anterior, os 2 casos falham.
+- **Status: 🧪** — verde local (Vitest); o job Frontend do `ci.yml` não grava no manifesto.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -609,6 +617,7 @@ last_run: "2026-12-16"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-16 · [F+C] **UC-CIDX-50** (G-18): Vendas na gaveta mantém a consulta completa e ganha o visual do protótipo (pílula de situação, tabela sem moldura, vazio tracejado). Decisão [F]: não trocar pela tabela simples.
 - 2026-12-16 · [F+C] **UC-CIDX-49** (G-17): o Extrato da gaveta passa à forma do protótipo — resumo com 4 números, "Abrir extrato completo", frescor, saldo e crédito, lista de lançamentos. O envio por e-mail (**UC-CIDX-12**) vai para a página cheia do extrato com o mesmo modal. `last_run` 2026-12-14 → 2026-12-16: o `Index.tsx` passa os números do resumo para a aba Operações; os outros UC não citam o Extrato.
 - 2026-12-11 · [W+C] **UC-CIDX-47**: "Cobrança por" na aba Contato grava `contacts.canal_cobranca` (US-RB-059); a ordem do UC-CIDX-31 ganha o campo depois de "Canal preferido".
 - 2026-12-08 · [W+C] **UC-CIDX-46**: comando `contatos:alinhar-papeis` alinha `type` e papéis dos cadastros já gravados (simulação por padrão, `--aplicar`, `--desfazer`).

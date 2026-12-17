@@ -469,7 +469,7 @@ claro) e em `https://oimpresso.com/cliente` depois do deploy, gaveta aberta no 1
 | G-15 Segmento e Status em lista | **feito** | #11806 (Status: #11644) | `#cl-segmento` é combobox; os 6 botões saíram |
 | G-16 Operações: sub-abas | **feito** | #11811 | barra horizontal, 8 sub-abas sem ícone, ativa 12px/600, 30px, 14px de lado, sublinhado 2px roxo (= protótipo) |
 | G-17 Extrato | **feito** (decisão [F] 2026-12-16) | este PR | resumo com 4 números (OS no total · Em aberto · Atrasadas · Valor total) + "Abrir extrato completo" + Frescor · Saldo · Crédito + lançamentos (`_drawer/ExtratoResumoTab.tsx`, UC-CIDX-49). Período, formato, PDF e envio por e-mail ficam na página cheia `/contacts/ledger`, que ganhou o botão de e-mail. Diferença declarada: a coluna "item" mostra a referência da venda ou a filial (venda tem vários produtos). Antes, a sub-aba mostrava os filtros do `LedgerTab` sem dados e um carregando sem fim |
-| G-18 Vendas | **pendente — decisão [W]** | — | trocar os filtros pela tabela simples muda comportamento; conferir com contato que tenha venda |
+| G-18 Vendas | **feito — só o visual** (decisão [F] 2026-12-16: manter a consulta) | este PR | filtros, colunas Pago/Pendente, totais e paginação ficam; a tabela perde a moldura e ganha o cabeçalho de 10px, o nº da fatura em mono, a situação em pílula sem borda (paga · em aberto · parcial · vencida) e o vazio tracejado "Nenhuma venda registrada." (UC-CIDX-50) |
 | G-19 Documentos | **pendente — decisão [W]** | — | área de arrastar arquivos + anotações no lugar das abas Notas/Anexos muda comportamento |
 | G-20 Pessoas | **pendente — decisão [W]** | — | depende do A-02 |
 | G-21 IA | **pendente — decisão [W] (B-06)** | — | 3 cartões no protótipo × 4 com endpoints vivos |
