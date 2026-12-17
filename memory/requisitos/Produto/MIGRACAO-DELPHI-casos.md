@@ -100,8 +100,12 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   inclusive no item sem produto cadastrado: banco 1 101 de 316, banco 4 22 de 82, banco 5 129 de
   18.307 (mais 207 sem tipo nenhum). Com produto, o tipo da compra às vezes difere do tipo do produto:
   banco 1 39 de 215 (22 comprados como matéria-prima e cadastrados como produto), banco 5 10.
-- **Em aberto:** onde guardar no oimpresso. A linha de compra exige produto, e o item sem produto vai
-  para `itens_historico_texto`, que não tem tipo.
+- **Decidido (Maiara 2026-12-17) para o item sem produto:** não precisa guardar o tipo. Os itens de
+  compra sem produto vão ser resolvidos no Delphi antes da migração, então não sobra item só texto para
+  carregar o tipo. A coluna `tipo_item` em `itens_historico_texto`, proposta no #12548, foi descartada
+  (PR fechado).
+- **Em aberto:** o item **com** produto cujo tipo na compra é diferente do tipo do cadastro (banco 1
+  39 de 215, banco 5 10). A linha de compra exige produto e não tem campo de tipo próprio.
 
 ## UC-MIG-12 · Composição, Personalizado e Fórmula
 - **No Delphi:** Composição é o produto com lista de materiais (`PRODUTO_COMPOSICAO`). Personalizado é
@@ -115,6 +119,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
   abrindo a Nova receita com o produto já escolhido).
 
 ## Trilha do tempo
+- 2026-12-17 · [M+C] UC-MIG-11: a parte do item sem produto fica resolvida (os itens são acertados no Delphi antes da migração; #12548 fechado). Segue em aberto o tipo do item com produto.
 - 2026-12-15 · [M+C] UC-MIG-01: guardar a origem volta a ficar em aberto e sai para um PR próprio; o importador continua gravando, como no main.
 - 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;
   08 e 12 decididos em parte; 10 descrito como está hoje.
