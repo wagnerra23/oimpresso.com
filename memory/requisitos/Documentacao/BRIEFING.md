@@ -19,7 +19,7 @@ related_adrs:
 
 A superfície de **leitura** da documentação do próprio sistema: renderiza `memory/GUIA-DO-SISTEMA.md` e o acervo (`mcp_memory_documents`) em runtime, com busca e uma vista do programa de documentação. Existe para que o time leia a verdade atual do sistema sem abrir o repositório — e para que essa leitura saia **do git**, nunca de uma cópia.
 
-Não é módulo nWidart: vive no núcleo (`app/Http/Controllers/DocumentacaoController.php` + `resources/views/documentacao/`), e por isso não aparece em `Modules/`.
+Não é módulo nWidart: vive no núcleo (`app/Http/Controllers/DocumentacaoController.php` + `resources/js/Pages/Documentacao/`; as views Blade saíram no cutover da US-DOC-001), e por isso não aparece em `Modules/`.
 
 ## Estado atual
 

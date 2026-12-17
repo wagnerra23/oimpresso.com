@@ -153,7 +153,9 @@ condições do §6, e preencher a coluna de verificação da lista anti-regress�
 - **F2 backend baseline** — controller devolvendo props, com os estados de falha do §6 cobertos.
 - **F3 frontend** — as 4 páginas.
 - **F4 QA** — §11 + os UC dos `.casos.md`.
-- **F5 cutover** — remoção das views Blade, decisão de [W].
+- **F5 cutover** — remoção das views Blade, decisão de [W]. Preparado em 2026-12-17: Doc (onda 3),
+  Busca (onda 4) e a remoção das quatro views (`index`, `doc`, `busca`, `layout`) em PRs separados.
+  O smoke do §11 segue pendente até o deploy.
 
 ## 13. Refs
 

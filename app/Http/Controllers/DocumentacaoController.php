@@ -6,9 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Modules\Jana\Entities\Mcp\McpMemoryDocument;
@@ -119,19 +117,6 @@ class DocumentacaoController extends Controller
     private const LENTES = ['operar' => 'Operar', 'construir' => 'Construir'];
 
     /**
-     * Publica o escopo do acervo pra TODA view desta rota — inclusive o layout, que é
-     * quem carrega o `aria-label` da busca e não recebe payload de método nenhum.
-     *
-     * `View::share` aqui (e não em provider) porque o alcance é exatamente este
-     * controller: quem renderiza `documentacao.*` é só ele.
-     */
-    public function __construct()
-    {
-        ViewFacade::share('escopoTipos', self::TIPOS_DOC);
-        ViewFacade::share('escopoProsa', self::escopoEmProsa());
-    }
-
-    /**
      * Os tipos do acervo em prosa PT-BR: "a, b, c e d".
      *
      * Deriva de `TIPOS_DOC` — a lista de tipos é dona; este método só a veste, na ordem
@@ -170,8 +155,8 @@ class DocumentacaoController extends Controller
      * disco a cada acesso, convertido em HTML AQUI (o cliente não roda parser de markdown) e o
      * rail derivado do frontmatter. Só a camada de render mudou.
      *
-     * `escopo` substitui o `View::share` pra esta tela: Inertia não enxerga variável
-     * compartilhada de Blade. As outras rotas ainda são Blade e seguem lendo o share.
+     * `escopo` vai como prop em toda tela da superfície: Inertia não enxerga variável
+     * compartilhada de Blade, e desde o cutover da US-DOC-001 não sobrou view Blade aqui.
      */
     public function index(Request $request): InertiaResponse
     {
