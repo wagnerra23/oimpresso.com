@@ -29,7 +29,7 @@ final class CompraNovaDaJana
      * Guarda a compra que a Jana preencheu, substituindo o rascunho aberto anterior desta pessoa. Só ids e quantidades.
      * Devolve o id, que abre a tela em `/purchases/create?rascunho={id}`.
      *
-     * @param  list<array{product_id: int, quantidade: float}>  $itens
+     * @param  list<array<string, mixed>>  $itens  produto (`product_id`) e quantidade (`quantidade`)
      */
     public function guardar(int $businessId, int $userId, ?int $fornecedorId, array $itens, ?string $motivo): int
     {
