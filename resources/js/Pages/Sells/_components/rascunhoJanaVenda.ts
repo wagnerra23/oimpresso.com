@@ -1,12 +1,14 @@
-// UC-JUNICA-36 — a quantidade e o desconto que a Jana preencheu na conversa, na edição da venda aberta ao
+// UC-JUNICA-36 — a quantidade, o preço e o desconto que a Jana preencheu na conversa, na edição da venda aberta ao
 // lado. O servidor manda o rascunho recalculado (`rascunhoJana` do SellController@edit); a tela aplica as
-// quantidades e o desconto, mostra o antes → depois e, no Salvar, manda o rascunho e o total que mostrou. Se a pessoa
+// quantidades, os preços e o desconto, mostra o antes → depois e, no Salvar, manda o rascunho e o total que mostrou. Se a pessoa
 // mexeu na venda depois, o Salvar é o de sempre: o total já não é o que a Jana mostrou.
 import { linhaParaEnvio, type LinhaEdicao } from './edicaoVenda';
 
 export interface RascunhoJanaVenda {
   id: number;
   itens: { linha: number; rotulo: string; de: string; para: string }[];
+  /** Preço de uma unidade, antes do desconto do item (o que a tela edita); rótulos prontos. */
+  precos?: { linha: number; rotulo: string; de: string; para: string; de_rotulo: string; para_rotulo: string }[];
   /** O desconto da venda inteira: valor com ponto e tipo da tela (`fixed` | `percentage`); rótulos prontos. */
   desconto?: { de: string; para: string; de_tipo: string; para_tipo: string; de_rotulo: string; para_rotulo: string } | null;
   /** Total de agora, recalculado no servidor; null quando vencido. */
@@ -16,11 +18,17 @@ export interface RascunhoJanaVenda {
   erro: string | null;
 }
 
-/** As linhas com a quantidade da Jana (`para`) ou a gravada (`de`), casando pela linha da venda. */
-export function aplicarQuantidades(linhas: LinhaEdicao[], r: RascunhoJanaVenda, lado: 'de' | 'para'): LinhaEdicao[] {
+/**
+ * As linhas com a quantidade e o preço da Jana (`para`) ou os gravados (`de`), casando pela linha da venda.
+ * O preço volta ao gravado exato no `de`, e a linha volta a mandar os valores gravados (`linhaParaEnvio`).
+ */
+export function aplicarItens(linhas: LinhaEdicao[], r: RascunhoJanaVenda, lado: 'de' | 'para'): LinhaEdicao[] {
   return linhas.map((l) => {
     const item = r.itens.find((i) => i.linha === l.sell_line_id);
-    return item ? { ...l, quantity: Number(item[lado]) } : l;
+    const preco = r.precos?.find((i) => i.linha === l.sell_line_id);
+    let nova = item ? { ...l, quantity: Number(item[lado]) } : l;
+    if (preco) nova = { ...nova, unit_price: lado === 'de' && l.gravado ? l.gravado.unit_price : Number(preco.para) };
+    return nova;
   });
 }
 

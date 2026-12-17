@@ -436,3 +436,11 @@ teto do Banco Sicredi no Banco Central
 'Desconto da venda: R$ 10,00 → 20%', 'Total da venda: R$ 90,00 → R$ 80,00'
 O desconto de R$ 200,00 passa do valor dos itens da venda {$v['numero']}, que é R$ 100,00.
 'O total vai de R$ 100,00 para R$ 90,00.'
+# UC-JUNICA-36 (preço do item pela Jana): vetores do teste, venda fictícia 2 × 50 → 2 × 60, e item com 10% de desconto e 10% de imposto (49,50 → 59,40).
+'preço: R$ 50,00 → R$ 60,00'
+'Total da venda: R$ 100,00 → R$ 120,00'
+'Total da venda: R$ 99,00 → R$ 118,80'
+'para_rotulo' => 'R$ 60,00'
+de_rotulo: 'R$ 50,00', para_rotulo: 'R$ 60,00'
+preço de R$ 50,00 para R$ 60,00
+'O total vai de R$ 100,00 para R$ 120,00.'

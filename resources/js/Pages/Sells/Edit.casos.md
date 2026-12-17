@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-17"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-17 (UC-JUNICA-36, preço preenchido pela Jana). A faixa aplica também o preço do item
+     (`rascunhoJana.precos`) e o Descartar devolve o preço gravado, com a linha mandando os valores gravados.
+     Sem rascunho da Jana, nada muda (`tests/js/sells-edicao-venda.test.ts` verde). -->
+
 <!-- REVALIDAÇÃO 2026-12-17 (UC-JUNICA-36, desconto preenchido pela Jana). A faixa do rascunho da Jana
      passa a aplicar também o desconto da venda (`rascunhoJana.desconto`) na abertura e a devolver o
      desconto gravado no Descartar. Sem rascunho da Jana, nada muda: UC-SEDIT-01..12 seguem
