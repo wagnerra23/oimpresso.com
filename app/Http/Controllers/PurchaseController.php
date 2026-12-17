@@ -477,6 +477,11 @@ class PurchaseController extends Controller
             'produto_inicial' => $this->produtoInicialDaCompra($business_id),
             // Onda E parte 3: "Receber" da lista de pedidos de compra abre esta tela com o pedido (`?pedido={id}`).
             'pedido_inicial' => $this->pedidoInicialDaCompra((int) $business_id),
+            // UC-JUNICA-36 (estoque): a compra nova que a Jana preencheu (`?rascunho={id}`), só o rascunho aberto desta
+            // pessoa. Sem valor: o custo entra pela busca da tela, como no "Comprar" da lista.
+            'rascunho_jana' => request()->integer('rascunho') > 0
+                ? app(\App\Services\Jana\CompraNovaDaJana::class)->paraTela((int) $business_id, (int) $user->id, request()->integer('rascunho'))
+                : null,
             // US-VEST-031: "Sugerir pela curva" só com o módulo instalado e no pacote da empresa.
             // A rota só existe com o módulo ativo. `purchase.create` já foi conferida em create().
             'curva_compra_disponivel' => Route::has('vestuario.curva-compra')
@@ -730,6 +735,13 @@ class PurchaseController extends Controller
             PurchaseCreatedOrModified::dispatch($transaction);
 
             DB::commit();
+
+            // UC-JUNICA-36 (estoque): salvou a compra que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
+            if ($request->integer('rascunho') > 0) {
+                app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
+                    (int) $business_id, (int) auth()->id(), $request->integer('rascunho'), 'salvo', \App\Services\Jana\CompraNovaDaJana::TIPO, 0,
+                );
+            }
 
             $output = ['success' => 1,
                 'msg' => __('purchase.purchase_add_success'),

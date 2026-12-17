@@ -381,6 +381,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // UC-JUNICA-34/36: a Jana preenche a quantidade de um item da venda; a pessoa salva na edição ao lado.
         $this->app->tag([\App\Services\Jana\ItemDaVendaAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
+        // UC-JUNICA-36 (estoque): a compra nova que a Jana preencheu abre ao lado; a pessoa confere e salva na tela de compra.
+        $this->app->tag([\App\Services\Jana\CompraNovaAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // UC-JUNICA-31: a venda pedida na conversa da Jana abre ao lado (a busca é a da lista de Pedidos).
         $this->app->tag([\App\Services\Jana\VendaEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
         // UC-JUNICA-31: o cliente pedido na conversa da Jana abre ao lado (pelo nome, com "só os próprios").

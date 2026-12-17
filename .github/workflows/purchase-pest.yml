@@ -58,6 +58,7 @@ on:
       - 'app/Http/Controllers/PurchaseRequisitionController.php'
       - 'Modules/Compras/Services/NecessidadeDeCompra.php'
       - 'Modules/Compras/Services/AlcadaDoPedido.php'
+      - 'app/Services/Jana/CompraNova*.php'
       # Devoluções de compra (thread compras/playbook/08): DevolucoesCompraBaselineTest trava o index().
       - 'app/Http/Controllers/PurchaseReturnController.php'
       - 'app/Http/Controllers/CombinedPurchaseReturnController.php'
@@ -123,6 +124,7 @@ jobs:
               - 'app/Http/Controllers/PurchaseRequisitionController.php'
               - 'Modules/Compras/Services/NecessidadeDeCompra.php'
               - 'Modules/Compras/Services/AlcadaDoPedido.php'
+              - 'app/Services/Jana/CompraNova*.php'
               - 'app/Http/Controllers/PurchaseReturnController.php'
               - 'app/Http/Controllers/CombinedPurchaseReturnController.php'
               - 'app/Services/Purchase/DevolucaoCompraServidor.php'
@@ -241,6 +243,7 @@ jobs:
             tests/Feature/Calculo/CalculoValorComprasTest.php \
             tests/Feature/Contract/ComprasCreateAutosaveContractTest.php \
             tests/Feature/CutoverMenu/ComprasSemXInertiaTest.php \
+            tests/Feature/Purchase/CompraNovaDaJanaTest.php \
             tests/Feature/Purchase/ComprasStatusPermissaoUnidadeTest.php \
             tests/Feature/Purchase/DevolucaoAvulsaServidorTest.php \
             tests/Feature/Purchase/DevolucaoCompraStoreBaselineTest.php \
