@@ -37,6 +37,7 @@ import {
 import ReparoSection, { type RepairPosProps } from '@/Pages/Sells/_components/ReparoSection';
 import {
   aplicarQuantidades,
+  descontoDoRascunho,
   assinatura,
   camposDoSalvar,
   type RascunhoJanaVenda,
@@ -207,16 +208,17 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // descontado: antes a tela reaplicava o desconto e salvar sem mexer mudava o valor.
       const gravadas: EditProductLine[] =
         (props.form.sellDetails as BackendSellDetail[] | undefined)?.map(linhaDoBanco) ?? [];
-      // UC-JUNICA-36 — com rascunho da Jana em dia, a tela já abre com as quantidades dela.
+      // UC-JUNICA-36 — com rascunho da Jana em dia, a tela já abre com as quantidades e o desconto dela.
       const comJana = jana !== null && !jana.vencido && jana.total !== null;
       const productsFromBackend = comJana ? aplicarQuantidades(gravadas, jana, 'para') : gravadas;
+      const descontoJana = comJana ? descontoDoRascunho(jana, 'para') : null;
       const inicial = {
         transaction_date: tx.transaction_date,
         contact_id: tx.contact_id,
         location_id: tx.location_id,
         status: tx.status,
-        discount_type: (tx.discount_type ?? 'percentage') as 'percentage' | 'fixed',
-        discount_amount: tx.discount_amount ?? 0,
+        discount_type: descontoJana?.discount_type ?? ((tx.discount_type ?? 'percentage') as 'percentage' | 'fixed'),
+        discount_amount: descontoJana?.discount_amount ?? tx.discount_amount ?? 0,
         tax_id: tx.tax_id ?? null,
         shipping_details: tx.shipping_details ?? '',
         shipping_address: tx.shipping_address ?? '',
@@ -530,7 +532,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
                   rascunho={jana}
                   mexida={janaAplicada !== null && janaAplicada !== assinatura(data)}
                   onDescartar={() => {
-                    setData('products', aplicarQuantidades(data.products, jana, 'de'));
+                    setData({ ...data, products: aplicarQuantidades(data.products, jana, 'de'), ...descontoDoRascunho(jana, 'de') });
                     setJanaFora(true);
                   }}
                 />
@@ -1171,6 +1173,12 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
 
 SellsEdit.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
 
+/** "a quantidade não volta", "o desconto não volta" ou os dois. */
+function oQueMudou(r: RascunhoJanaVenda): string {
+  if (!r.desconto) return 'a quantidade não volta';
+  return r.itens.length > 0 ? 'a quantidade e o desconto não voltam' : 'o desconto não volta';
+}
+
 /** UC-JUNICA-36 — a faixa do que a Jana preencheu: antes → depois, o total e o aviso de que não volta. */
 function RascunhoDaJana({ rascunho, mexida, onDescartar }: { rascunho: RascunhoJanaVenda; mexida: boolean; onDescartar: () => void }) {
   const reais = (v: string) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1179,7 +1187,7 @@ function RascunhoDaJana({ rascunho, mexida, onDescartar }: { rascunho: RascunhoJ
     return (
       <div className="mt-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-fg" role="status" data-contract="rascunho-venda-jana-vencido">
         <p className="font-medium">A venda mudou depois que a Jana preencheu</p>
-        <p>{rascunho.erro ?? 'A Jana tinha sugerido mudar as quantidades, mas a venda gravada já é outra. Nada foi trocado.'}</p>
+        <p>{rascunho.erro ?? 'A Jana tinha sugerido mudar a venda, mas a venda gravada já é outra. Nada foi trocado.'}</p>
       </div>
     );
   }
@@ -1189,10 +1197,13 @@ function RascunhoDaJana({ rascunho, mexida, onDescartar }: { rascunho: RascunhoJ
         {rascunho.itens.map((i) => (
           <li key={i.linha}>A Jana preencheu: {i.rotulo} de {qtd(i.de)} para {qtd(i.para)}</li>
         ))}
+        {rascunho.desconto && (
+          <li>A Jana preencheu: desconto da venda de {rascunho.desconto.de_rotulo} para {rascunho.desconto.para_rotulo}</li>
+        )}
       </ul>
       <p className="mt-1 font-medium">O total vai de {reais(rascunho.total.de)} para {reais(rascunho.total.para)}.</p>
       {mexida && <p className="mt-1">Você mudou a venda depois: o Salvar grava o que está na tela.</p>}
-      <p className="mt-1 text-muted-foreground">Depois de salvo, a quantidade não volta pelo Desfazer.</p>
+      <p className="mt-1 text-muted-foreground">Depois de salvo, {oQueMudou(rascunho)} pelo Desfazer.</p>
       <Button type="button" variant="outline" size="sm" className="mt-2" onClick={onDescartar}>
         Descartar o que a Jana preencheu
       </Button>

@@ -46,6 +46,18 @@ class AssuntosDaJana
         'Contas e notas' => ['financeiro_module', 'nfebrasil_module'],
     ];
 
+    /**
+     * As perguntas prontas de cada assunto de partida (UC-JUNICA-57), copiadas do protótipo
+     * (`jana-tela-unica.html`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
+     * mostra as de Tudo. Fica de fora o "O Bar do Zé pagou?" do protótipo: é um cliente de exemplo.
+     */
+    public const PERGUNTAS = [
+        'Cobrança'       => ['Quem está devendo?'],
+        'Produção'       => ['O que pode atrasar?'],
+        'Vendas'         => ['Faça um relatório das vendas do mês'],
+        'Contas e notas' => ['Como está o caixa da semana?'],
+    ];
+
     /** @var Closure(int, string): bool */
     private Closure $temModulo;
 
@@ -83,7 +95,18 @@ class AssuntosDaJana
     {
         $a = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->where('conversa_id', $conversaId)->first();
 
-        return $a === null ? null : ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'meu' => (bool) $a->criado_pela_pessoa, 'combinados' => $a->combinados ?? []];
+        if ($a === null) {
+            return null;
+        }
+        $meu = (bool) $a->criado_pela_pessoa;
+
+        return [
+            'id'         => (int) $a->id,
+            'nome'       => (string) $a->nome,
+            'meu'        => $meu,
+            'combinados' => $a->combinados ?? [],
+            'perguntas'  => $meu ? [] : (self::PERGUNTAS[(string) $a->nome] ?? []),
+        ];
     }
 
     /** Cria um assunto da pessoa e devolve o id da conversa dele. */

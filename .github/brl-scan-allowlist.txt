@@ -428,3 +428,11 @@ teto do Banco Sicredi no Banco Central
 'era R$ 140,00 e agora é R$ 150,00'
 # UC-JUNICA-36 (edição da venda com a quantidade da Jana): vetor do teste de tela, venda fictícia 2 × 50 → 3 × 50.
 'O total vai de R$ 100,00 para R$ 150,00.'
+# UC-JUNICA-36 (desconto da venda pela Jana): vetores do teste, venda fictícia 2 × 50 = 100 com 10%, 15 fixo, 3 itens a 10% e 10 fixo → 20%.
+'desconto' => 'R$ 15,00'
+'Total da venda: R$ 100,00 → R$ 90,00'
+'Total da venda: R$ 100,00 → R$ 85,00'
+'Total da venda: R$ 100,00 → R$ 135,00'
+'Desconto da venda: R$ 10,00 → 20%', 'Total da venda: R$ 90,00 → R$ 80,00'
+O desconto de R$ 200,00 passa do valor dos itens da venda {$v['numero']}, que é R$ 100,00.
+'O total vai de R$ 100,00 para R$ 90,00.'

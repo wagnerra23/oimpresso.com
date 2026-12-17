@@ -1,6 +1,6 @@
 /**
  * Cobre UC-JUNICA-36 (resources/js/Pages/Jana/TelaUnica.casos.md).
- * Edição da venda · a quantidade que a Jana preencheu na conversa (UC-JUNICA-36).
+ * Edição da venda · a quantidade e o desconto que a Jana preencheu na conversa (UC-JUNICA-36).
  *
  * A edição abre com a quantidade da Jana já na linha e uma faixa com o antes → depois e o total que o servidor
  * calculou. O Salvar é o de sempre (PUT /pos/{id}) e leva o rascunho e o total mostrado, que o servidor confere.
@@ -125,5 +125,59 @@ describe('quantidade preenchida pela Jana', () => {
     expect(faixa()).toBeNull();
     salvar();
     expect(enviado()).not.toHaveProperty('rascunho');
+  });
+});
+
+const comDesconto: RascunhoJanaVenda = {
+  id: 47,
+  itens: [],
+  desconto: { de: '0.00', para: '10.00', de_tipo: 'fixed', para_tipo: 'percentage', de_rotulo: 'sem desconto', para_rotulo: '10%' },
+  total: { de: '100.00', para: '90.00' },
+  vencido: false,
+  erro: null,
+};
+const valorDesconto = () => (document.getElementById('discount_amount') as HTMLInputElement).value;
+
+describe('desconto preenchido pela Jana', () => {
+  it('abre com o desconto da Jana e mostra o antes → depois e o total', () => {
+    render(<SellsEdit {...props(comDesconto)} />);
+    expect(texto()).toContain('A Jana preencheu: desconto da venda de sem desconto para 10%');
+    expect(texto()).toContain('O total vai de R$ 100,00 para R$ 90,00.');
+    expect(texto()).toContain('o desconto não volta pelo Desfazer');
+    expect(valorDesconto()).toBe('10');
+    // A quantidade gravada fica.
+    expect((document.querySelector('input[type="number"][step="1"]') as HTMLInputElement).value).toBe('2');
+  });
+
+  it('o Salvar leva o desconto percentual, o rascunho e o total mostrado', () => {
+    render(<SellsEdit {...props(comDesconto)} />);
+    salvar();
+    expect(enviado()).toMatchObject({ rascunho: 47, total_mostrado: '90.00', discount_type: 'percentage' });
+    expect(Number(String(enviado().discount_amount).replace(',', '.'))).toBe(10);
+  });
+
+  it('mudou o desconto depois: o Salvar não leva o rascunho', () => {
+    render(<SellsEdit {...props(comDesconto)} />);
+    fireEvent.change(document.getElementById('discount_amount')!, { target: { value: '5' } });
+    expect(texto()).toContain('Você mudou a venda depois');
+    salvar();
+    expect(enviado()).not.toHaveProperty('rascunho');
+  });
+
+  it('descartar volta o desconto gravado e o Salvar não leva o rascunho', () => {
+    render(<SellsEdit {...props(comDesconto)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar o que a Jana preencheu' }));
+    expect(faixa()).toBeNull();
+    expect(valorDesconto()).toBe('0');
+    salvar();
+    expect(enviado()).not.toHaveProperty('rascunho');
+    expect(enviado()).toMatchObject({ discount_type: 'fixed' });
+  });
+
+  it('quantidade e desconto juntos: as duas linhas e o aviso dos dois', () => {
+    render(<SellsEdit {...props({ ...comDesconto, itens: rascunho.itens, total: { de: '100.00', para: '135.00' } })} />);
+    expect(texto()).toContain('quantidade de 2 para 3');
+    expect(texto()).toContain('desconto da venda de sem desconto para 10%');
+    expect(texto()).toContain('a quantidade e o desconto não voltam');
   });
 });

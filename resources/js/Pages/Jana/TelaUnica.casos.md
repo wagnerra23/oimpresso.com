@@ -396,9 +396,11 @@ rascunho grava só o total que a tela mostrou: se o servidor calcular outro, nad
 agora; salvo, o rascunho fecha. Ligada na conversa: a ficha da venda com rascunho abre a edição ao lado
 (`/sells/{id}/edit`), que já vem com a quantidade da Jana, mostra o antes → depois e o total recalculado agora
 (`sells-edit-rascunho-jana.test.tsx`); se a pessoa mexe na venda depois, o Salvar é o de sempre, e venda que mudou
-desde a conversa não troca nada.
+desde a conversa não troca nada. O desconto da venda inteira vai pelo mesmo caminho: a Jana propõe só o número
+(10% ou um valor em reais), com a permissão do campo na edição; acima de 100% ou maior que os itens, nada é
+proposto. A edição abre com o desconto dela, e o Salvar grava o total que a tela mostrou.
 
-Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o preço e o desconto, e a
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o preço do item e a
 quantidade de item com unidade, combo ou adicional (hoje a Jana manda mudar na tela).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
@@ -690,6 +692,19 @@ diz num assunto não vira fato da memória geral. Em Tudo, "lembre que…" segue
 
 **Regressão que defende:** algo combinado num assunto mudar as respostas de outro assunto ou de outra pessoa, ou
 o combinado sumir da resposta dali.
+
+## UC-JUNICA-57 — Perguntas prontas do assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-57 …`)
+
+**Aceite:** Num assunto de partida, os chips acima do campo são as perguntas daquele assunto: Cobrança "Quem está
+devendo?", Produção "O que pode atrasar?", Vendas "Faça um relatório das vendas do mês" e Contas e notas "Como está
+o caixa da semana?". Tocar num chip manda a pergunta, como em Tudo. Num assunto criado pela pessoa e em Tudo, os
+chips são os de sempre (UC-JUNICA-41). Os chips somem depois que a pessoa fala, como em Tudo. Atrás da chave
+`useJanaAssuntos`. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (campo `q` de `ASS` e
+`A.q||…` nos chips) e charter, seção "Etapa 6". A pergunta "O Bar do Zé pagou?" do protótipo fica de fora: é um
+cliente de exemplo.
+
+**Regressão que defende:** um assunto mostrar pergunta de outro, ou um chip citar cliente que não existe.
 
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
