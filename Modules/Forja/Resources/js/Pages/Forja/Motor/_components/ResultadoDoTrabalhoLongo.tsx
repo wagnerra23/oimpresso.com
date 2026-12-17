@@ -114,7 +114,7 @@ export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: { id: num
         ) : (
           <>
             <Box p={3} rounded="md" border>
-              <p data-testid="trabalho-longo-frase" className="font-medium">
+              <p data-testid="trabalho-longo-frase" className="whitespace-pre-line font-medium">
                 {r.frase}
               </p>
             </Box>

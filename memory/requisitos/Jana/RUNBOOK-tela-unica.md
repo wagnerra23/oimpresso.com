@@ -186,6 +186,10 @@ toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calcula
 reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
 
+Etapa 6, Artefatos: o que a Jana monta pela conversa a pedido ("faça um relatório…", tabela ou texto) entra
+sozinho em Artefatos, com Novo, e a resposta mostra o arquivo para abrir (UC-JUNICA-63). Guarda na mesma tabela das
+tarefas (`forja_motor_trabalhos`, tipo `artefato_conversa`, fora de Tarefas) e as versões na de sempre.
+
 ### Módulos ajustados
 
 Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes

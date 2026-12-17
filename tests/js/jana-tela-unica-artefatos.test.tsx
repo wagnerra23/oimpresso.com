@@ -1,10 +1,10 @@
-// UC-JUNICA-60 — Artefatos › Corrigir e versões, na tela única da Jana (resources/js/Pages/Jana/TelaUnica.casos.md).
+// UC-JUNICA-60 — Artefatos › Corrigir e versões (e UC-JUNICA-63, o arquivo montado pela conversa), na tela única da Jana (resources/js/Pages/Jana/TelaUnica.casos.md).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { router } from '@inertiajs/react';
-import ArtefatosDaJana, { type ArtefatoDaJana } from '@/Pages/Jana/_components/unica/ArtefatosDaJana';
+import ArtefatosDaJana, { ArquivoDaConversa, type ArtefatoDaJana } from '@/Pages/Jana/_components/unica/ArtefatosDaJana';
 
-vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn() } }));
+vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn(), reload: vi.fn() } }));
 
 afterEach(cleanup);
 beforeEach(() => vi.mocked(router.post).mockClear());
@@ -108,5 +108,26 @@ describe('UC-JUNICA-61 · Artefatos › Pedir uma mudança', () => {
     expect(screen.queryByRole('textbox', { name: 'Pedir uma mudança' })).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('A Jana está mudando este arquivo: “só a pior”. Ela avisa na conversa quando ficar pronto.');
     expect(within(screen.getByRole('list', { name: 'Versões' })).getAllByRole('listitem')[0]!.textContent).toMatch(/^Versão 3 · mudada a pedido em /);
+  });
+});
+
+describe('UC-JUNICA-63 · o que a Jana montou pela conversa entra em Artefatos', () => {
+  it('UC-JUNICA-63 · abaixo da resposta, o arquivo com Novo: relê Artefatos, e tocar abre a aba e tira o Novo', () => {
+    vi.mocked(router.reload).mockClear();
+    const onAbrir = vi.fn();
+    render(<ArquivoDaConversa arquivo={{ id: 9, titulo: 'Relatório das vendas do mês' }} onAbrir={onAbrir} />);
+    expect(router.reload).toHaveBeenCalledWith({ only: ['artefatos'] });
+    const botao = screen.getByRole('button', { name: 'Abrir Relatório das vendas do mês' });
+    expect(botao.textContent).toContain('Novo');
+    expect(botao.textContent).toContain('Guardado em Artefatos');
+    fireEvent.click(botao);
+    expect(onAbrir).toHaveBeenCalledTimes(1);
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/artefatos/9/aberto', {}, expect.objectContaining({ preserveState: true }));
+  });
+
+  it('UC-JUNICA-63 · o texto montado pela conversa corrige com o limite que o servidor manda', () => {
+    abrir({ ...comVersoes, max_frase: 4000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir' }));
+    expect(screen.getByRole('textbox', { name: 'Frase' }).getAttribute('maxlength')).toBe('4000');
   });
 });

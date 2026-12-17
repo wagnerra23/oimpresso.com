@@ -29,7 +29,7 @@ import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana } from './_components/unica/AssuntosNaLista';
 import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
-import { Artefato } from './_components/unica/ArtefatosDaJana';
+import { Artefato, ArquivoDaConversa } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
@@ -520,6 +520,11 @@ export default function TelaUnica(daTela: Props) {
                             <TelasLigadas ligadas={ligadas} onAbrir={setFicha} />
                           </Stack>
                         )
+                      : undefined
+                  }
+                  arquivoDaResposta={
+                    comArtefatos
+                      ? (a) => <ArquivoDaConversa arquivo={a} onAbrir={() => setFicha({ tipo: TIPO_ARTEFATO, id: a.id, rotulo: a.titulo, valor: null, destaque: null })} />
                       : undefined
                   }
                   aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}

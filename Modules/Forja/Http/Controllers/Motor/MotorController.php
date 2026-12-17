@@ -544,7 +544,7 @@ class MotorController extends Controller
         $businessId = $this->empresaDoDono($request);
         abort_unless(\Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::mudancaLigada($businessId) && \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\IaDoTrabalhador::ligada(), 404);
         $artefato = \Modules\Forja\Entities\Motor\Trabalho::query()->where('business_id', $businessId)->whereKey($trabalho)
-            ->where('tipo', \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita::TIPO)->where('estado', \Modules\Forja\Entities\Motor\Trabalho::FEITO)->first();
+            ->whereIn('tipo', \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::TIPOS)->where('estado', \Modules\Forja\Entities\Motor\Trabalho::FEITO)->first();
         abort_if($artefato === null, 404);
         $pedido = trim((string) $request->input('pedido', ''));
         if (mb_strlen($pedido) < 3 || mb_strlen($pedido) > 500) {

@@ -450,6 +450,32 @@ class ChatController extends Controller
         }
     }
 
+    private function ehDonoDaTela(Request $request): bool
+    {
+        try {
+            return app(\App\Contracts\Motor\TelaDoDono::class)->disponivelPara($request);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * A resposta vira arquivo em Artefatos quando a pessoa pediu para montar um (UC-JUNICA-63).
+     *
+     * @return array{id: int, titulo: string}|null
+     */
+    private function artefatoDoTurno(int $businessId, int $userId, int $mensagemId, string $pedido, string $resposta): ?array
+    {
+        try {
+            return app(\App\Contracts\Motor\ArtefatosDaConversa::class)->guardar($businessId, $userId, $mensagemId, $pedido, $resposta);
+        } catch (\Throwable $e) {
+            // Guardar o arquivo é um extra: falhar aqui não pode derrubar a resposta já mostrada.
+            \Illuminate\Support\Facades\Log::channel('copiloto-ai')->warning('ArtefatosDaConversa: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
     /**
      * Variante streaming SSE do `send()`. UX token-por-token (sem freeze).
      *
@@ -479,8 +505,10 @@ class ChatController extends Controller
         $userId = (int) $conversa->user_id;
 
         $usuario = $request->user();
+        // Artefatos é só do dono (UC-JUNICA-54): só a resposta dele pode virar arquivo (UC-JUNICA-63).
+        $ehDono = $this->ehDonoDaTela($request);
 
-        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario) {
+        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario, $ehDono) {
             $startedAt = microtime(true);
             $traceId = $this->langfuse->startTrace([
                 'name' => 'jana-chat-stream',
@@ -514,6 +542,7 @@ class ChatController extends Controller
                     $userInput,
                     $businessId,
                     $usuario,
+                    $ehDono,
                     &$result,
                     &$path,
                     &$errorClass,
@@ -610,9 +639,14 @@ class ChatController extends Controller
                     ]);
 
                     if (! $cancelled) {
+                        $artefato = $ehDono && $controllerError === null && $path !== 'brief'
+                            ? $this->artefatoDoTurno($businessId, (int) $conversa->user_id, (int) $msgAssistant->id, $userInput, $textoCompleto)
+                            : null;
                         $write([
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,
+                            // O arquivo que esta resposta virou em Artefatos (UC-JUNICA-63).
+                            'artefato' => $artefato,
                             'chars' => mb_strlen($textoCompleto),
                             // Cartões que o motor montou por este pedido: a tela única os mostra na conversa.
                             'cartoes' => $outcome['cartoes'] ?? [],

@@ -369,6 +369,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\TelaDoDono::class, \App\Contracts\Motor\Nulo\SemTelaDoDono::class);
         // Trabalhos longos do mês para Ajustes › Plano da Jana (UC-JUNICA-49): sem a Forja, nenhum.
         $this->app->bindIf(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \App\Contracts\Motor\Nulo\SemTrabalhosLongosDoMes::class);
+        // Arquivo montado pela conversa vai para Artefatos (UC-JUNICA-63): sem a Forja, nada é guardado.
+        $this->app->bindIf(\App\Contracts\Motor\ArtefatosDaConversa::class, \App\Contracts\Motor\Nulo\SemArtefatosDaConversa::class);
         $this->app->bindIf(\App\Contracts\Motor\ConversaDoMotor::class, \App\Contracts\Motor\Nulo\SemConversaDoMotor::class);
         // Orçamento pela conversa (RUNBOOK-tela-unica, etapa 7): a Forja monta o cartão; sem ela, ninguém pede.
         $this->app->bindIf(\App\Contracts\Motor\OrcamentoNaConversa::class, \App\Contracts\Motor\Nulo\SemOrcamentoNaConversa::class);

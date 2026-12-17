@@ -55,6 +55,14 @@ export type CartoesPedidos = { vez: number; ids: number[] };
 
 const NENHUM_PEDIDO: CartoesPedidos = { vez: 0, ids: [] };
 
+/** O arquivo que a resposta virou em Artefatos (UC-JUNICA-63). */
+export type ArquivoGuardado = { id: number; titulo: string };
+
+function arquivoDoFim(v: unknown): ArquivoGuardado | null {
+  const a = v as Partial<ArquivoGuardado> | null;
+  return a && typeof a.id === 'number' && typeof a.titulo === 'string' ? { id: a.id, titulo: a.titulo } : null;
+}
+
 
 interface Props {
   conversaId: number;
@@ -71,6 +79,9 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
+  /** Logo abaixo da última resposta: o arquivo que ela virou em Artefatos (`artefato` do fim do
+      stream, UC-JUNICA-63). Sem esta prop, `artefato` é ignorado. */
+  arquivoDaResposta?: (arquivo: ArquivoGuardado) => ReactNode;
   /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
   abrirSozinho?: (registro: RegistroCitado) => void;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
@@ -488,6 +499,7 @@ export function JanaAssistantUiChat({
   perguntasProntas,
   fimDaConversa,
   registrosDaResposta,
+  arquivoDaResposta,
   abrirSozinho,
   compacto = false,
   belowThread,
@@ -505,6 +517,7 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const [arquivo, setArquivo] = useState<ArquivoGuardado | null>(null);
   const [linhaDaVoz, setLinhaDaVoz] = useState<string | null>(null);
   const pelaVoz = useRef(false);
   const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
@@ -524,7 +537,10 @@ export function JanaAssistantUiChat({
   }, [mensagensIniciais]);
 
   // Outra conversa: os registros eram da resposta de lá.
-  useEffect(() => setCitados([]), [conversaId]);
+  useEffect(() => {
+    setCitados([]);
+    setArquivo(null);
+  }, [conversaId]);
 
   // Cleanup: aborta stream em andamento se user sair da página
   useEffect(
@@ -565,6 +581,7 @@ export function JanaAssistantUiChat({
       let montouCartao = false;
       setEnviadas(vez);
       setCitados([]);
+      setArquivo(null);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -604,6 +621,7 @@ export function JanaAssistantUiChat({
             try {
               const ev = JSON.parse(json);
               if (ev.type === 'end') terminou.current?.();
+              if (ev.type === 'end' && arquivoDaResposta) setArquivo(arquivoDoFim(ev.artefato));
               if (ev.type === 'end' && registrosDaResposta) {
                 const ligadas = registrosDoFim(ev.ligadas);
                 setCitados(ligadas);
@@ -645,7 +663,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa, semResposta, registrosDaResposta, compacto, comandos],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, arquivoDaResposta, compacto, comandos],
   );
 
   const onCancel = useCallback(async () => {
@@ -682,6 +700,7 @@ export function JanaAssistantUiChat({
             }}
           />
           {citados.length > 0 && registrosDaResposta?.(citados)}
+          {arquivo && arquivoDaResposta?.(arquivo)}
           {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
         </ThreadPrimitive.Viewport>

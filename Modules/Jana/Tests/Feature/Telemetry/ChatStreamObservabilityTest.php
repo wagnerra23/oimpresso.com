@@ -365,3 +365,47 @@ it('abandono fecha exatamente uma raiz como cancelada e preserva o trecho já en
         ->and($attrs['response_partial'])->toBeTrue()
         ->and(Mensagem::where('role', 'assistant')->value('content'))->toBe('primeiro');
 });
+
+// UC-JUNICA-63: o fim do fluxo diz qual arquivo a resposta virou em Artefatos, e só para o dono.
+it('UC-JUNICA-63: a resposta do dono a um pedido de montar vai para Artefatos e o fim do fluxo traz o arquivo; de quem não é dono, nada', function (bool $dono) {
+    app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['| A | B |', "\n|---|---|\n| 1 | 2 |"], streamOutcome()));
+    app()->instance(\App\Contracts\Motor\TelaDoDono::class, new class($dono) implements \App\Contracts\Motor\TelaDoDono {
+        public function __construct(private bool $dono) {}
+
+        public function disponivelPara(\Illuminate\Http\Request $request): bool
+        {
+            return $this->dono;
+        }
+
+        public function esperando(\Illuminate\Http\Request $request): int
+        {
+            return 0;
+        }
+
+        public function dados(\Illuminate\Http\Request $request): array
+        {
+            return [];
+        }
+
+        public function trabalhos(\Illuminate\Http\Request $request): array
+        {
+            return [];
+        }
+    });
+    $guardou = new class implements \App\Contracts\Motor\ArtefatosDaConversa {
+        public array $chamadas = [];
+
+        public function guardar(int $businessId, int $userId, int $mensagemId, string $pedido, string $resposta): ?array
+        {
+            $this->chamadas[] = [$businessId, $pedido, $resposta];
+
+            return ['id' => 5, 'titulo' => 'Tabela de A e B'];
+        }
+    };
+    app()->instance(\App\Contracts\Motor\ArtefatosDaConversa::class, $guardou);
+    app()->instance(ChatController::class, $controller = app(RecordingChatController::class));
+    consumeObservedStream($this, $this->user, $this->conversa, 'monta uma tabela de A e B');
+
+    expect(collect($controller->eventos)->last())->toMatchArray(['type' => 'end', 'artefato' => $dono ? ['id' => 5, 'titulo' => 'Tabela de A e B'] : null])
+        ->and($guardou->chamadas)->toBe($dono ? [[(int) $this->conversa->business_id, 'monta uma tabela de A e B', "| A | B |\n|---|---|\n| 1 | 2 |"]] : []);
+})->with(['dono' => [true], 'não é dono' => [false]]);

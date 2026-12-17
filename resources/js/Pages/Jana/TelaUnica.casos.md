@@ -647,6 +647,28 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
 
+## UC-JUNICA-63 — Artefatos: o que a Jana montou pela conversa
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica-artefatos.test.tsx`, os `UC-JUNICA-63 …`)
+
+**Aceite:** Quando o dono pede na conversa para fazer, montar, preparar, escrever, gerar ou criar um arquivo
+(relatório, tabela, planilha, lista, documento, texto, resumo, roteiro, pauta, pontos, comunicado) e a resposta da
+Jana traz tabela ou texto de pelo menos 120 letras, a resposta entra sozinha em **Artefatos**, com "Novo". O nome é
+o pedido sem o verbo ("Faça um relatório das vendas do mês" → "Relatório das vendas do mês"); as tabelas da resposta
+viram tabelas do arquivo e o resto vira o texto, até 4.000 letras. Logo abaixo da resposta aparece o arquivo
+("Guardado em Artefatos", com Novo); tocar nele abre o arquivo numa aba (UC-JUNICA-62) e tira o "Novo". O arquivo tem
+Corrigir, Versões, Baixar planilha e Pedir uma mudança como o resultado de uma tarefa longa, e Corrigir aceita o
+texto inteiro. Pergunta comum ("quanto tem no caixa?"), resposta curta e orçamento não entram: o orçamento abre a
+calculadora ao lado (UC-JUNICA-36). A mesma resposta não vira dois arquivos, e o arquivo não aparece em Tarefas nem no
+aviso de tarefa terminada. Só o dono, só da empresa da sessão: outra empresa não vê, não abre e não corrige.
+Guardar é um extra: se falhar, a resposta continua na conversa. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`NOVO` e `mandou()`: "faça/monte/prepare um relatório" põe o
+arquivo em `DOCS`, com `nv`, e a resposta leva o cartão do arquivo) e charter, seção "Etapa 6" ("e o que ela montou
+pela conversa"). Na tela do sistema o que conta como pedido é o verbo de montar mais o nome do arquivo; o protótipo
+só tem os dois exemplos (orçamento e relatório), e o orçamento virou registro do módulo.
+
+**Regressão que defende:** o arquivo que a Jana montou na conversa só existir na rolagem da conversa (e sumir dela),
+qualquer resposta com número virar arquivo, ou o arquivo de uma empresa aparecer para outra.
+
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
 

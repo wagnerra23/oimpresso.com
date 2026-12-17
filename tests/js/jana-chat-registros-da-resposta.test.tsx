@@ -1,4 +1,4 @@
-/** O chat da Jana lê `ligadas` do fim do stream (UC-JUNICA-29). Contrato em Pages/Jana/TelaUnica.casos.md. */
+/** O chat da Jana lê `ligadas` (UC-JUNICA-29) e `artefato` (UC-JUNICA-63) do fim do stream. Contrato em Pages/Jana/TelaUnica.casos.md. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -89,5 +89,22 @@ describe('registros da resposta no chat da Jana', () => {
     await perguntar('mostra a OS 4');
     await screen.findByText('2 botões');
     expect(abrir).not.toHaveBeenCalled();
+  });
+
+  it('UC-JUNICA-63: o fim do stream traz `artefato` e a tela mostra o arquivo abaixo da resposta; sem ele, nada', async () => {
+    stream([...fim().slice(0, 2), { type: 'end', assistant_message_id: 2, chars: 10, cartoes: [], artefato: { id: 7, titulo: 'Relatório das vendas do mês' } }]);
+    const visto = vi.fn((a: { id: number; titulo: string }) => <p>arquivo {a.id}: {a.titulo}</p>);
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto arquivoDaResposta={visto} />);
+    await perguntar('faça um relatório das vendas do mês');
+    await screen.findByText('arquivo 7: Relatório das vendas do mês');
+
+    cleanup();
+    stream([...fim().slice(0, 2), { type: 'end', assistant_message_id: 2, chars: 10, cartoes: [], artefato: null }]);
+    const nada = vi.fn(() => <p>arquivo</p>);
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto arquivoDaResposta={nada} />);
+    await perguntar('quanto tem no caixa?');
+    await screen.findByText(/está esperando o cliente/);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeTruthy());
+    expect(nada).not.toHaveBeenCalled();
   });
 });

@@ -1,14 +1,14 @@
 // Artefatos (UC-JUNICA-54, etapa 6): tudo o que a Jana terminou, o mais novo primeiro, com "Novo"
-// até a pessoa abrir. Nesta etapa é o resultado de cada tarefa longa (a frase e as tabelas do cartão
-// da tarefa); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
+// até a pessoa abrir: o resultado de cada tarefa longa (a frase e as tabelas do cartão da tarefa) e o
+// que ela montou pela conversa a pedido (UC-JUNICA-63); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
 // servidor manda as versões, e só então aparecem Corrigir e Versões: a correção vira versão nova e a
 // anterior continua consultável. Com a chave de Pedir uma mudança (UC-JUNICA-61) e a IA no ar, o
 // servidor marca `pedir_mudanca`: o pedido vira tarefa da Jana e volta como versão nova.
 // Na tela única o arquivo aberto vira aba, como um registro (UC-JUNICA-62); sem `onAbrir`, abre aqui mesmo.
 
 import { router } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { ArrowLeft, FileText } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -30,6 +30,8 @@ export type ArtefatoDaJana = {
   pedir_mudanca?: boolean;
   /** O pedido que a Jana ainda está fazendo neste arquivo. */
   mudando?: string | null;
+  /** Quantas letras cabem na frase: o texto montado pela conversa (UC-JUNICA-63) é maior. */
+  max_frase?: number;
 };
 
 export type VersaoDoArtefato = {
@@ -82,7 +84,7 @@ function Corrigir({ a, onFim }: { a: ArtefatoDaJana; onFim: () => void }) {
   };
   return (
     <Stack gap={3} data-contract="jana-artefato-corrigir">
-      <Textarea aria-label="Frase" value={frase} maxLength={400} onChange={(e) => setFrase(e.target.value)} />
+      <Textarea aria-label="Frase" value={frase} maxLength={a.max_frase ?? 400} onChange={(e) => setFrase(e.target.value)} />
       {a.relatorio.tabelas.map((t, i) => (
         <div key={i} className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -256,6 +258,36 @@ export function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => v
         </Stack>
       )}
     </Stack>
+  );
+}
+
+/** O arquivo que a resposta virou (UC-JUNICA-63), logo abaixo dela: abre em Artefatos, como uma aba. */
+export function ArquivoDaConversa({ arquivo, onAbrir }: { arquivo: { id: number; titulo: string }; onAbrir: () => void }) {
+  // Relê a lista para o arquivo novo contar em "Artefatos, 1 novo" e abrir na aba.
+  useEffect(() => router.reload({ only: ['artefatos'] }), [arquivo.id]);
+  return (
+    <div className="px-4 pb-3" data-contract="unica-arquivo-da-resposta">
+      <button
+        type="button"
+        className="flex min-h-11 w-full max-w-md items-center gap-3 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted"
+        aria-label={`Abrir ${arquivo.titulo}`}
+        onClick={() => {
+          onAbrir();
+          router.post(`/forja/motor/artefatos/${arquivo.id}/aberto`, {}, { preserveScroll: true, preserveState: true });
+        }}
+      >
+        <FileText className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+        <span>
+          <strong className="block font-medium">{arquivo.titulo}</strong>
+          <span className="block text-xs text-muted-foreground">
+            <Badge variant="info" className="mr-1.5">
+              Novo
+            </Badge>
+            Guardado em Artefatos
+          </span>
+        </span>
+      </button>
+    </div>
   );
 }
 

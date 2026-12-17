@@ -5,7 +5,9 @@ declare(strict_types=1);
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Modules\Forja\Entities\Motor\Trabalho;
+use Modules\Forja\Services\Motor\Gerente\ArtefatoDaConversa;
 use Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono;
+use Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente;
 
 uses(Tests\TestCase::class);
 
@@ -57,7 +59,7 @@ it('UC-JUNICA-54 · [T0] Artefatos traz só as tarefas longas feitas com resulta
     $lista = app(ArtefatosDoDono::class)->lista(1, artAgora());
 
     expect(array_column($lista, 'titulo'))->toBe(['OS atrasadas', 'Clientes parados'])
-        ->and(array_keys($lista[0]))->toBe(['id', 'titulo', 'terminado_em', 'novo', 'relatorio'])
+        ->and(array_keys($lista[0]))->toBe(['id', 'titulo', 'terminado_em', 'novo', 'relatorio', 'max_frase'])
         ->and($lista[0]['relatorio']['frase'])->toBe('Resultado de OS atrasadas.')
         ->and(array_column(app(ArtefatosDoDono::class)->lista(2, artAgora()), 'titulo'))->toBe(['Da outra empresa'])
         ->and(app(ArtefatosDoDono::class)->lista(0, artAgora()))->toBe([]);
@@ -240,4 +242,50 @@ it('UC-JUNICA-61 · Pedir uma mudança vale onde Artefatos vale, sem chave próp
     expect(ArtefatosDoDono::mudancaLigada(98))->toBeTrue()
         ->and(ArtefatosDoDono::mudancaLigada(0))->toBeFalse()
         ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.mudanca')?->uri())->toBe('forja/motor/artefatos/{trabalho}/mudanca');
+});
+
+// UC-JUNICA-63 — o que a Jana monta pela conversa entra em Artefatos.
+function artResposta(): string
+{
+    return "Aqui está o relatório das vendas do mês:\n\n| Semana | Vendas |\n|---|---|\n| 1 a 6 | **27.590** |\n| 7 a 13 | 21.310 |\n\nA segunda semana vendeu menos que a primeira.";
+}
+
+it('UC-JUNICA-63 · só pedido de montar arquivo vira artefato; pergunta, orçamento e resposta curta não', function () {
+    expect(ArtefatoDaConversa::ehPedidoDeMontar('Faça um relatório das vendas do mês'))->toBeTrue()
+        ->and(ArtefatoDaConversa::ehPedidoDeMontar('Jana, monta uma tabela dos clientes que mais compraram'))->toBeTrue()
+        ->and(ArtefatoDaConversa::ehPedidoDeMontar('escreva um texto para o aviso de fim de ano'))->toBeTrue()
+        ->and(ArtefatoDaConversa::ehPedidoDeMontar('quanto tem no caixa?'))->toBeFalse()
+        ->and(ArtefatoDaConversa::ehPedidoDeMontar('o relatório de ontem ficou bom?'))->toBeFalse()
+        ->and(ArtefatoDaConversa::ehPedidoDeMontar('Faça um orçamento de banner 3 x 1 m'))->toBeFalse()
+        ->and(ArtefatoDaConversa::titulo('Faça um relatório das vendas do mês.'))->toBe('Relatório das vendas do mês')
+        ->and(ArtefatoDaConversa::daResposta('Pronto.'))->toBeNull();
+
+    $r = ArtefatoDaConversa::daResposta(artResposta());
+    expect($r['tabelas'])->toBe([['titulo' => '', 'colunas' => ['Semana', 'Vendas'], 'linhas' => [['1 a 6', '27.590'], ['7 a 13', '21.310']]]])
+        ->and($r['frase'])->toBe("Aqui está o relatório das vendas do mês:\n\nA segunda semana vendeu menos que a primeira.")
+        ->and($r['de_conversa'])->toBeTrue();
+});
+
+it('UC-JUNICA-63 · [T0] a resposta pedida vira artefato novo da empresa, uma vez por mensagem, fora de Tarefas; outra empresa não vê', function () {
+    $art = app(ArtefatosDoDono::class);
+    $guardado = $art->guardarDaConversa(98, 7, 501, 'Faça um relatório das vendas do mês', artResposta(), artAgora());
+    $deNovo = $art->guardarDaConversa(98, 7, 501, 'Faça um relatório das vendas do mês', artResposta(), artAgora());
+
+    expect($guardado['titulo'])->toBe('Relatório das vendas do mês')
+        ->and($deNovo['id'])->toBe($guardado['id'])
+        ->and($art->guardarDaConversa(98, 7, 502, 'quanto vendi no mês?', artResposta(), artAgora()))->toBeNull();
+
+    $lista = $art->lista(98, artAgora());
+    expect(array_column($lista, 'titulo'))->toBe(['Relatório das vendas do mês'])
+        ->and($lista[0]['novo'])->toBeTrue()
+        ->and($lista[0]['relatorio']['tabelas'][0]['linhas'][0])->toBe(['1 a 6', '27.590'])
+        ->and($lista[0]['max_frase'])->toBe(ArtefatoDaConversa::MAX_TEXTO)
+        ->and($art->lista(99, artAgora()))->toBe([])
+        ->and($art->marcarAberto(99, $guardado['id'], artAgora()))->toBeFalse()
+        ->and($art->corrigir(99, $guardado['id'], 8, ['frase' => 'Invadi.', 'tabelas' => [[['1', '2'], ['3', '4']]]], artAgora()))->toBeNull()
+        ->and(array_column(app(TrabalhosDoGerente::class)->lista(98, artAgora()), 'id'))->not->toContain($guardado['id']);
+
+    // Corrigir aceita texto maior que a frase da tarefa longa.
+    $longo = str_repeat('Texto do arquivo. ', 30);
+    expect($art->corrigir(98, $guardado['id'], 7, ['frase' => $longo, 'tabelas' => [[['1 a 6', '27.590'], ['7 a 13', '21.310']]]], artAgora()))->toBe(2);
 });

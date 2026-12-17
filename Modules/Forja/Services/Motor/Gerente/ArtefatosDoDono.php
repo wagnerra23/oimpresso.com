@@ -14,8 +14,9 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
 
 /**
  * Artefatos da tela única da Jana (UC-JUNICA-54, etapa 6): tudo o que ela terminou, o mais novo
- * primeiro. Nesta etapa um artefato é o resultado de uma tarefa longa feita (a frase e as tabelas
- * que hoje ficam no cartão da tarefa); o que ela monta pela conversa entra quando for guardado.
+ * primeiro. Um artefato é o resultado de uma tarefa longa feita (a frase e as tabelas que ficam no
+ * cartão da tarefa) ou o que ela montou pela conversa a pedido (UC-JUNICA-63,
+ * {@see ArtefatoDaConversa}), guardado como trabalho feito do tipo {@see self::TIPO_CONVERSA}.
  *
  * "Novo" vale até a pessoa abrir o artefato, e só para o que terminou nos últimos dias
  * ({@see self::DIAS_DE_NOVO}): o que já era velho quando Artefatos chegou não acende como novo.
@@ -44,6 +45,12 @@ final class ArtefatosDoDono
     public const MUDANCA = 'mudanca';
 
     private const NAO_BATE = 'A tabela mudou desde que você abriu. Abra o artefato de novo e corrija.';
+
+    /** O que a Jana montou pela conversa (UC-JUNICA-63): trabalho já feito, fora de Tarefas. */
+    public const TIPO_CONVERSA = 'artefato_conversa';
+
+    /** Os tipos de trabalho que são artefato. */
+    public const TIPOS = [TrabalhoLongoReceita::TIPO, self::TIPO_CONVERSA];
 
     /** Quantos artefatos a lista traz. */
     public const LIMITE = 50;
@@ -80,7 +87,7 @@ final class ArtefatosDoDono
         $corte = $hoje->subDays(self::DIAS_DE_NOVO)->startOfDay();
 
         return Trabalho::query()->where('business_id', $businessId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)
+            ->whereIn('tipo', self::TIPOS)
             ->where('estado', Trabalho::FEITO)
             ->orderByDesc('concluido_em')->orderByDesc('id')
             ->limit(self::LIMITE * 2)->get()
@@ -95,6 +102,7 @@ final class ArtefatosDoDono
                     'terminado_em' => $t->concluido_em?->toIso8601String(),
                     'novo'         => ! isset($dados['artefato_aberto_em']) && $t->concluido_em !== null && $t->concluido_em->greaterThanOrEqualTo($corte),
                     'relatorio'    => (array) $dados['relatorio'],
+                    'max_frase'    => self::maxFrase((array) $dados['relatorio']),
                 ];
             })
             ->values()->all();
@@ -107,7 +115,7 @@ final class ArtefatosDoDono
             return false;
         }
         $t = Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
+            ->whereIn('tipo', self::TIPOS)->where('estado', Trabalho::FEITO)->first();
         if ($t === null) {
             return false;
         }
@@ -120,6 +128,49 @@ final class ArtefatosDoDono
         $t->save();
 
         return true;
+    }
+
+    /** Quantas letras cabem na frase: o texto montado pela conversa é maior que a frase da tarefa. */
+    public static function maxFrase(array $relatorio): int
+    {
+        return ($relatorio['de_conversa'] ?? false) === true ? ArtefatoDaConversa::MAX_TEXTO : RelatorioDoTrabalho::MAX_FRASE;
+    }
+
+    /**
+     * Guarda em Artefatos o que a Jana montou na resposta (UC-JUNICA-63), quando o pedido mandou
+     * montar um arquivo. Uma vez por mensagem: a mesma resposta não vira dois arquivos. Devolve o
+     * id e o nome, ou null quando a resposta não é arquivo.
+     *
+     * @return array{id: int, titulo: string}|null
+     */
+    public function guardarDaConversa(int $businessId, int $userId, int $mensagemId, string $pedido, string $resposta, CarbonImmutable $agora): ?array
+    {
+        if ($businessId <= 0 || $mensagemId <= 0 || ! self::ligada($businessId) || ! ArtefatoDaConversa::ehPedidoDeMontar($pedido)) {
+            return null;
+        }
+        $relatorio = ArtefatoDaConversa::daResposta($resposta);
+        if ($relatorio === null) {
+            return null;
+        }
+        $titulo = ArtefatoDaConversa::titulo($pedido);
+        $t = Trabalho::query()->where('business_id', $businessId)->firstOrCreate(
+            ['business_id' => $businessId, 'chave' => 'mensagem:'.$mensagemId],
+            [
+                'user_id'      => $userId > 0 ? $userId : null,
+                'origem'       => Trabalho::ORIGEM_CONVERSA,
+                'origem_id'    => $mensagemId,
+                'tipo'         => self::TIPO_CONVERSA,
+                'titulo'       => $titulo,
+                'pedido'       => mb_substr($pedido, 0, 2000),
+                'estado'       => Trabalho::FEITO,
+                'resultado'    => mb_substr((string) $relatorio['frase'], 0, 400),
+                'passos'       => [],
+                'dados'        => ['relatorio' => $relatorio],
+                'concluido_em' => $agora,
+            ],
+        );
+
+        return ['id' => (int) $t->id, 'titulo' => (string) $t->titulo];
     }
 
     /**
@@ -195,8 +246,8 @@ final class ArtefatosDoDono
         if ($frase === '') {
             throw new \InvalidArgumentException('A frase não pode ficar vazia.');
         }
-        if (mb_strlen($frase) > RelatorioDoTrabalho::MAX_FRASE) {
-            throw new \InvalidArgumentException('A frase passou de '.RelatorioDoTrabalho::MAX_FRASE.' letras.');
+        if (mb_strlen($frase) > self::maxFrase($base)) {
+            throw new \InvalidArgumentException('A frase passou de '.self::maxFrase($base).' letras.');
         }
         [$tabelas, $mudou] = self::celulasCorrigidas((array) ($base['tabelas'] ?? []), $novo['tabelas'] ?? []);
         if (! $mudou && $frase === trim((string) ($base['frase'] ?? ''))) {
@@ -217,7 +268,7 @@ final class ArtefatosDoDono
     public function versaoAtual(int $businessId, int $trabalhoId): ?array
     {
         $t = $businessId <= 0 ? null : Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
+            ->whereIn('tipo', self::TIPOS)->where('estado', Trabalho::FEITO)->first();
         $original = $t === null ? null : (((array) ($t->dados ?? []))['relatorio'] ?? null);
         if (! is_array($original)) {
             return null;

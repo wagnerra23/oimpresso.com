@@ -458,6 +458,8 @@ class TrabalhosDoGerente
         $ordem = array_flip(Trabalho::ESTADOS);
 
         return Trabalho::query()->where('business_id', $businessId)
+            // O arquivo montado pela conversa (UC-JUNICA-63) nasce feito: fica em Artefatos, não em Tarefas.
+            ->where('tipo', '!=', ArtefatosDoDono::TIPO_CONVERSA)
             ->where(static function ($q) use ($hoje, $diasFeito): void {
                 $q->whereIn('estado', Trabalho::ABERTOS)
                     ->orWhere(static fn ($q) => $q->where('estado', Trabalho::FEITO)->where('concluido_em', '>=', $hoje->subDays($diasFeito)->startOfDay()));
