@@ -444,3 +444,5 @@ O desconto de R$ 200,00 passa do valor dos itens da venda {$v['numero']}, que é
 de_rotulo: 'R$ 50,00', para_rotulo: 'R$ 60,00'
 preço de R$ 50,00 para R$ 60,00
 'O total vai de R$ 100,00 para R$ 120,00.'
+Total da venda: R$ 108,00 → R$ 162,00
+Total da venda: R$ 108,00 → R$ 132,00

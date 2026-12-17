@@ -27,7 +27,8 @@ use Illuminate\Support\Facades\DB;
  * O total novo é do núcleo: o mesmo `calculateInvoiceTotal` e a mesma conta por diferença do Salvar da
  * edição (`SellPosController::totalDaEdicaoReact`). Ele vai no rascunho como o campo `total` (calculado, a
  * tela não preenche) para a tela mostrar o antes → depois; o Salvar confere de novo no servidor.
- * Item com unidade secundária, combo ou modificador fica de fora: a quantidade dele não é a da linha.
+ * Item vendido em caixa (unidade secundária) fala na unidade da linha, como a tela (UC-SEDIT-19); kit muda pela linha
+ * do kit; item com adicional muda só o preço, porque a tela trava a quantidade dele (UC-SEDIT-20).
  * O desconto da venda segue a permissão do campo na edição (`edit_product_discount_from_sale_screen`): a Jana
  * propõe só o número (10% ou um valor em reais); o total é da mesma conta. O preço do item segue a permissão do
  * preço na edição (`edit_product_price_from_sale_screen`) e é o de antes do desconto do item, como na tela: o
@@ -60,8 +61,9 @@ final class ItemDaVendaAoLado implements PreencheAoLado
 
     public function campos(): string
     {
-        return 'item_N_quantidade: quantidade nova do item N da venda (1 é o primeiro, na ordem da venda), como 3 ou 2,5; '
-            .'item_N_preco: preço novo de uma unidade do item N, antes do desconto do item, em reais (25,90); '
+        return 'item_N_quantidade: quantidade nova do item N da venda (1 é o primeiro, na ordem da venda), como 3 ou 2,5, '
+            .'na unidade em que o item foi vendido (em caixas, se vendido em caixa); '
+            .'item_N_preco: preço novo de uma unidade do item N (da caixa, se vendido em caixa), antes do desconto do item, em reais (25,90); '
             .'desconto: desconto da venda inteira, em percentual (10%) ou em reais (15,00); 0 tira o desconto';
     }
 
@@ -131,9 +133,10 @@ final class ItemDaVendaAoLado implements PreencheAoLado
             ->where('l.transaction_id', $id)
             ->whereNull('l.parent_sell_line_id')
             ->orderBy('l.id')
-            ->get(['l.id', 'l.quantity', 'l.unit_price_inc_tax', 'l.unit_price_before_discount', 'l.line_discount_type', 'l.line_discount_amount', 'l.item_tax', 'l.sub_unit_id', 'l.children_type', 'p.name', 'u.allow_decimal'])
+            ->get(['l.id', 'l.product_id', 'l.quantity', 'l.unit_price_inc_tax', 'l.unit_price_before_discount', 'l.line_discount_type', 'l.line_discount_amount', 'l.item_tax', 'l.sub_unit_id', 'p.unit_id', 'p.name', 'u.allow_decimal'])
             ->values();
-        $comFilhas = DB::table('transaction_sell_lines')->where('transaction_id', $id)->whereNotNull('parent_sell_line_id')
+        // UC-SEDIT-20: o item com adicional tem a quantidade travada na tela (o adicional acompanha o item).
+        $comAdicional = DB::table('transaction_sell_lines')->where('transaction_id', $id)->where('children_type', 'modifier')
             ->pluck('parent_sell_line_id')->map(fn ($v) => (int) $v)->all();
 
         $novas = $linhas->mapWithKeys(fn ($l) => [(int) $l->id => (float) $l->quantity])->all();
@@ -149,12 +152,15 @@ final class ItemDaVendaAoLado implements PreencheAoLado
             if ($n < 1 || $linha === null) {
                 return ['ok' => false, 'erro' => "A venda {$numero} não tem o item {$n}: ela tem {$linhas->count()}."];
             }
-            $oQue = $ehPreco ? 'o preço' : 'a quantidade';
-            if ($linha->sub_unit_id !== null || in_array((int) $linha->id, $comFilhas, true) || (string) $linha->children_type !== '') {
-                return ['ok' => false, 'erro' => "O item {$n} ({$linha->name}) tem unidade, combo ou adicional: mude {$oQue} dele na tela."];
+            if (! $ehPreco && in_array((int) $linha->id, $comAdicional, true)) {
+                return ['ok' => false, 'erro' => "O item {$n} ({$linha->name}) tem adicional: a quantidade dele não muda aqui nem na tela."];
             }
+            // UC-SEDIT-19: item vendido em caixa (ou outra unidade) fala na unidade da linha, como a tela mostra.
+            $unidade = $this->unidadeDaLinha($businessId, $linha);
+            $mult = $unidade['multiplicador'] ?? 1.0;
+            $em = $unidade === null ? '' : " ({$unidade['nome']})";
             if ($ehPreco) {
-                $preco = $this->precoDoItem($linha, $pedido[$chave], $n);
+                $preco = $this->precoDoItem($linha, $pedido[$chave], $n, $mult);
                 if (isset($preco['erro'])) {
                     return ['ok' => false, 'erro' => $preco['erro']];
                 }
@@ -162,7 +168,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
                 $campos[] = [
                     'campo' => $chave,
                     'linha' => (int) $linha->id,
-                    'rotulo' => "Item {$n} ({$linha->name}), preço",
+                    'rotulo' => "Item {$n} ({$linha->name}), preço{$em}",
                     'de' => number_format($preco['de'], 2, '.', ''),
                     'para' => number_format($preco['para'], 2, '.', ''),
                     'de_rotulo' => self::reais($preco['de']),
@@ -171,18 +177,19 @@ final class ItemDaVendaAoLado implements PreencheAoLado
 
                 continue;
             }
-            $para = self::quantidade($pedido[$chave], (bool) $linha->allow_decimal);
+            $fracao = $unidade === null ? (bool) $linha->allow_decimal : $unidade['fracao'];
+            $para = self::quantidade($pedido[$chave], $fracao);
             if ($para === null) {
-                return ['ok' => false, 'erro' => (bool) $linha->allow_decimal
+                return ['ok' => false, 'erro' => $fracao
                     ? "Diga a quantidade do item {$n} com um número maior que zero, como 3 ou 2,5."
                     : "Diga a quantidade do item {$n} com um número inteiro, como 3."];
             }
-            $de = (float) $linha->quantity;
-            $novas[(int) $linha->id] = $para;
+            $de = round((float) $linha->quantity / $mult, 4);
+            $novas[(int) $linha->id] = $para * $mult;
             $campos[] = [
                 'campo' => $chave,
                 'linha' => (int) $linha->id,
-                'rotulo' => "Item {$n} ({$linha->name}), quantidade",
+                'rotulo' => "Item {$n} ({$linha->name}), quantidade{$em}",
                 'de' => self::numero($de),
                 'para' => self::numero($para),
                 'de_rotulo' => self::rotulo($de),
@@ -348,9 +355,12 @@ final class ItemDaVendaAoLado implements PreencheAoLado
      * da tela (`linhaParaEnvio` em `edicaoVenda.ts`). Desconto fixo do item é por unidade, percentual é sobre o
      * preço; o imposto mantém a proporção gravada (imposto ÷ preço com desconto). Com 4 casas, como a tela manda.
      *
+     * Item em caixa: preço, desconto fixo e imposto vão para a caixa (× multiplicador), como a tela, e o `inc`
+     * volta à unidade base (÷), como o servidor grava — o total soma quantidade base × `inc`.
+     *
      * @return array{de: float, para: float, inc: float}|array{erro: string}
      */
-    private function precoDoItem(\stdClass $linha, mixed $valor, int $n): array
+    private function precoDoItem(\stdClass $linha, mixed $valor, int $n, float $mult = 1.0): array
     {
         if ($linha->unit_price_before_discount === null) {
             return ['erro' => "O item {$n} ({$linha->name}) não tem o preço de antes do desconto gravado: mude o preço dele na tela."];
@@ -360,16 +370,36 @@ final class ItemDaVendaAoLado implements PreencheAoLado
             return ['erro' => "Diga o preço do item {$n} em reais, maior que zero, como 25,90."];
         }
         $percentual = $linha->line_discount_type === 'percentage';
-        $desconto = (float) $linha->line_discount_amount;
+        $desconto = (float) $linha->line_discount_amount * ($percentual ? 1 : $mult);
         $comDesconto = fn (float $p) => max($percentual ? $p * (100 - $desconto) / 100 : $p - $desconto, 0.0);
-        $gravado = $comDesconto((float) $linha->unit_price_before_discount);
-        $taxa = $gravado > 0 ? (float) $linha->item_tax / $gravado : 0.0;
+        $gravado = $comDesconto((float) $linha->unit_price_before_discount * $mult);
+        $taxa = $gravado > 0 ? (float) $linha->item_tax * $mult / $gravado : 0.0;
         $novo = $comDesconto($lido['discount_amount']);
         if ($novo <= 0) {
             return ['erro' => "O preço novo do item {$n} ({$linha->name}) fica abaixo do desconto dele: mude o desconto do item na tela."];
         }
 
-        return ['de' => (float) $linha->unit_price_before_discount, 'para' => $lido['discount_amount'], 'inc' => round($novo + $novo * $taxa, 4)];
+        return ['de' => round((float) $linha->unit_price_before_discount * $mult, 4), 'para' => $lido['discount_amount'], 'inc' => round($novo + $novo * $taxa, 4) / $mult];
+    }
+
+    /**
+     * A unidade da linha como a tela a recebe: o `changeSellLineUnit` do edit só converte quando a unidade gravada está
+     * entre as do produto (`getSubUnits`), e a tela ignora multiplicador 1. `null` = unidade do produto.
+     *
+     * @return array{multiplicador: float, nome: string, fracao: bool}|null
+     */
+    private function unidadeDaLinha(int $businessId, \stdClass $linha): ?array
+    {
+        if ($linha->sub_unit_id === null || $linha->unit_id === null) {
+            return null;
+        }
+        $unidade = $this->productUtil->getSubUnits($businessId, (int) $linha->unit_id, false, (int) $linha->product_id)[(int) $linha->sub_unit_id] ?? null;
+        $mult = (float) ($unidade['multiplier'] ?? 0);
+        if ($unidade === null || $mult <= 0 || (int) $linha->sub_unit_id === (int) $linha->unit_id) {
+            return null;
+        }
+
+        return ['multiplicador' => $mult, 'nome' => (string) $unidade['name'], 'fracao' => (bool) $unidade['allow_decimal']];
     }
 
     /** "3", "2,5", "0.75": maior que zero, até 4 casas; inteiro quando a unidade não aceita fração. */
