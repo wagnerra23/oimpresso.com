@@ -49,7 +49,8 @@ class ResponderAoDonoComLink
         }
 
         try {
-            app(RecebeMensagemDoDono::class)->mensagemDoDono($biz, $dono, mb_substr(trim((string) $m->body), 0, 1000));
+            $mensagemId = (string) ($m->provider_message_id ?: ($m->id !== null ? 'local:'.$m->id : ''));
+            app(RecebeMensagemDoDono::class)->mensagemDoDono($biz, $dono, mb_substr(trim((string) $m->body), 0, 1000), $mensagemId);
         } catch (\Throwable $e) {
             Log::warning('[whatsapp.aviso_dono] resposta ao dono falhou', ['business_id' => $biz, 'user_id' => $dono, 'erro' => $e->getMessage()]);
         }

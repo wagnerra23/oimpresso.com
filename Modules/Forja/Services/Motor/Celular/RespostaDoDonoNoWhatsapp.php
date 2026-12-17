@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Celular;
 
 use App\Contracts\Atendimento\RecebeMensagemDoDono;
-use App\Contracts\Chat\ChatAssistente;
 use App\Tenancy\ContextoEmpresa;
-use App\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Modules\Forja\Jobs\Motor\ResponderDonoComJanaJob;
 use Modules\Forja\Services\Motor\ConversaComDono;
-use Modules\Jana\Entities\Conversa;
 
 /**
  * O dono escreveu do celular dele para o número da empresa (US-FORJA-014). O Whatsapp só chama aqui
@@ -22,9 +21,10 @@ use Modules\Jana\Entities\Conversa;
  *     link assinado de sempre ({@see AvisoAoDonoNoCelular::responderAoDono}).
  *  2. **"resumo"**: o resumo do dia, o mesmo corpo do resumo da manhã ({@see AvisoAoDonoNoCelular::resumoDoDia}).
  *  3. **O resto**: todo texto que não é código, "resumo" nem "link" vai para a Jana ({@see janaLigada},
- *     toda empresa desde 2026-12-17, decisão [W]), na conversa aberta da tela única do dono
- *     ({@see ChatAssistente::enviar}), e a resposta dela volta só para ele. A Jana só responde texto:
- *     aprovar continua sendo pelo cartão (ADR 0499).
+ *     toda empresa desde 2026-12-17, decisão [W]), na fila ({@see ResponderDonoComJanaJob}), para o
+ *     webhook não esperar a IA; a resposta dela volta só para ele. A mesma mensagem (mesmo `$mensagemId`)
+ *     recebida de novo não vai à fila outra vez. A Jana só responde texto: aprovar continua sendo pelo
+ *     cartão (ADR 0499).
  *  4. **"link"** (ou "manda o link") e o texto vazio: um link novo, como sempre.
  *
  * Toda resposta volta só para o dono, pelo canal dos avisos ao dono. Com "Avisos no meu WhatsApp"
@@ -35,8 +35,6 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
 
     /** "link", "manda o link", "me envia o link"... (texto normalizado, sem acento). */
     private const LINK = '/^(?:(?:me\s+)?(?:manda|mande|envia|envie|passa|passe)\s+)?(?:o\s+)?link(?:\s+(?:por\s+favor|pfv|pf))?$/';
-
-    private const FALHA = 'Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco.';
 
     /** "resumo", "resumo do dia", "manda o resumo"... (texto normalizado, sem acento). */
     private const RESUMO = '/^(?:(?:me\s+)?(?:manda|mande|envia|envie|mostra|mostre)\s+)?(?:o\s+)?resumo(?:\s+(?:do\s+dia|de\s+hoje|da\s+manha|do\s+motor))?(?:\s+(?:por\s+favor|pfv|pf))?$/';
@@ -53,17 +51,17 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         return $businessId > 0;
     }
 
-    public function mensagemDoDono(int $businessId, int $userId, string $texto = ''): void
+    public function mensagemDoDono(int $businessId, int $userId, string $texto = '', string $mensagemId = ''): void
     {
         if ($businessId <= 0 || $userId <= 0) {
             return;
         }
-        $r = $this->contexto->comEmpresa($businessId, fn () => $this->atender($businessId, $userId, $texto));
+        $r = $this->contexto->comEmpresa($businessId, fn () => $this->atender($businessId, $userId, $texto, $mensagemId));
         Log::info('forja.motor.aviso_celular.resposta', ['business_id' => $businessId, 'user_id' => $userId, 'tipo' => $r['tipo'], 'status' => $r['status']]);
     }
 
     /** @return array{tipo: string, status: string} */
-    private function atender(int $businessId, int $userId, string $texto): array
+    private function atender(int $businessId, int $userId, string $texto, string $mensagemId): array
     {
         // Avisos desligados na empresa (ou o motor): nada acontece, nem decisão por código.
         if (! AvisoAoDonoNoCelular::ligadoNaEmpresa($businessId)) {
@@ -100,41 +98,22 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         }
 
         if (self::janaLigada($businessId) && $normal !== '' && preg_match(self::LINK, $normal) !== 1) {
-            return ['tipo' => 'jana', 'status' => $this->aviso->responderTextoAoDono($businessId, $userId, $this->perguntarAJana($businessId, $userId, $texto))['status']];
+            // A mesma mensagem duas vezes (webhook repetido) não gera duas respostas. Sem id não há como saber.
+            if ($mensagemId !== '' && ! Cache::add(self::chaveDaMensagem($businessId, $userId, $mensagemId), true, now()->addDay())) {
+                return ['tipo' => 'jana', 'status' => 'repetida'];
+            }
+            ResponderDonoComJanaJob::dispatch($businessId, $userId, $texto)
+                ->onQueue((string) config('projectmgmt.motor.trabalho_longo_fila', 'forja-motor'));
+
+            return ['tipo' => 'jana', 'status' => 'na_fila'];
         }
 
         return ['tipo' => 'link', 'status' => $this->aviso->responderAoDono($businessId, $userId)['status']];
     }
 
-    /**
-     * Um turno da Jana na conversa aberta da tela única do dono (a mesma que a tela abre), para a troca
-     * aparecer lá também. Sem conversa aberta, abre uma, como a tela faz. Só devolve texto: nada aqui
-     * aprova, decide ou manda mensagem a cliente.
-     */
-    private function perguntarAJana(int $businessId, int $userId, string $texto): string
+    /** Chave da trava de "esta mensagem já foi à Jana", por empresa e dono (Tier 0). */
+    public static function chaveDaMensagem(int $businessId, int $userId, string $mensagemId): string
     {
-        try {
-            $user = User::find($userId);
-            if (! $user instanceof User) {
-                throw new \RuntimeException('dono sem usuário');
-            }
-            $conversa = Conversa::abertaDe($businessId, $userId) ?? Conversa::create([
-                'business_id' => $businessId,
-                'user_id'     => $userId,
-                'titulo'      => 'Nova conversa',
-                'status'      => 'ativa',
-                'iniciada_em' => now(),
-            ]);
-            $r = app(ChatAssistente::class)->enviar($user, $businessId, $texto, (string) $conversa->id);
-            if ($r === null || trim($r['texto']) === '') {
-                throw new \RuntimeException('a Jana não respondeu');
-            }
-
-            return $r['texto'];
-        } catch (\Throwable $e) {
-            Log::warning('forja.motor.aviso_celular.jana_falhou', ['business_id' => $businessId, 'user_id' => $userId, 'erro' => $e->getMessage()]);
-
-            return self::FALHA;
-        }
+        return 'forja:motor:dono_jana:'.$businessId.':'.$userId.':'.sha1($mensagemId);
     }
 }
