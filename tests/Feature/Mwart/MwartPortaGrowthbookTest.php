@@ -15,8 +15,6 @@ use Illuminate\Http\Request;
  * Sem banco: o FeatureFlagService é um dublê que responde por business_id.
  * Tenants fictícios 98 (dono) e 99 (adversário) — ADR 0358.
  */
-uses(Tests\TestCase::class);
-
 function mwartFlagsSoPara(string $flag, array $bizIds): object
 {
     $dubleh = new class($flag, $bizIds) extends FeatureFlagService {
