@@ -508,6 +508,13 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php`, os
 
 **Regressão que defende:** a resposta da Jana aprovar ou decidir algum cartão (aprovar continua só pelo cartão, ADR 0499); a resposta sair para outra pessoa que não o dono, ou para cliente; quem não é o dono, ou o dono de outra empresa, acionar a Jana; chamar a Jana com o limite de respostas do dia já usado (custo de IA sem resposta); usar a conversa de outra empresa ou de outra pessoa; a chave desligada mudar o que o dono recebe.
 
+## UC-MOTOR-475 · [T0] A pergunta à Jana vai para a fila, uma vez por mensagem
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php`, os `UC-MOTOR-475 …`)
+
+**Aceite:** A mensagem do dono que vai para a Jana (UC-MOTOR-474) não espera a IA: entra num job na fila `forja-motor` com a empresa e o dono da mensagem, e o job pergunta à Jana na conversa aberta da tela única e responde só ao dono, pelo canal dos avisos ao dono. Código de cartão, "resumo" e "link" seguem respondendo na hora. A mesma mensagem entregue duas vezes (mesmo id do provedor) vai à fila uma vez só; sem id, o mesmo texto no mesmo minuto conta como a mesma mensagem. O job roda uma vez só (repetir mandaria duas respostas); se a Jana falhar, o dono recebe a frase de falha do UC-MOTOR-474. Com o limite de respostas do dia já usado, a pergunta nem entra na fila, e o job confere o limite de novo antes de chamar a Jana (ele pode ter acabado enquanto a pergunta esperava). Fonte: pedido do [W] em 2026-12-17 (o webhook não pode esperar a IA).
+
+**Regressão que defende:** o webhook voltar a esperar a resposta da Jana; o job rodar sem a empresa ou sem o dono no construtor (fila não tem sessão, ADR 0093); a mesma mensagem gerar duas respostas; a resposta do job sair para quem não é o dono da empresa, ou para cliente; quem não é o dono pôr pergunta na fila.
+
 ## UC-MOTOR-175 · Avisos de uma empresa nunca vão ao dono de outra
 Cartões, resumo, check-in e resposta são sempre da empresa do dono; ligar na empresa 2 não liga na 1, e o dono de uma empresa não recebe nada da outra.
 Status: 🧪 (`MotorAvisoWhatsappTest.php`)
