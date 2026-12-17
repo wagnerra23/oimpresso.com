@@ -95,7 +95,7 @@ try:
 except ImportError:
     pymysql = None  # type: ignore
 
-IMPORTER_VERSION = "0.3.0"  # bump: lê NF_ENTRADA; item sem produto vira texto
+IMPORTER_VERSION = "0.4.0"  # bump: IPI+ST no imposto da compra, outras despesas em despesa adicional
 LEGACY_SOURCE = "wr-comercial-delphi"
 SYNC_TYPE_DEFAULT = "compras"
 
@@ -148,6 +148,8 @@ NF_ENTRADA_COMO_NFE = {
     "OBSERVACAO": "OBSERVACAO", "ATIVO": "ATIVO", "DT_ALTERACAO": "DT_ALTERACAO", "TIPO": "TIPO",
     "DT_FATURAMENTO": "DT_FATURAMENTO", "PESSOA_RESPONSAVEL_CODIGO": "PESSOA_CODIGO",
     "CODNOTA_FISCAL_ENTRADA": "CODNOTA_FISCAL_ENTRADA",
+    # Somam no TOTAL da nota (decisão 2026-12-16, medida nos bancos 1439 e 1468).
+    "NF_IPI_VIPI": "NF_VIPI", "NF_VICMSST": "NF_VICMSST", "VOUTRO": "NF_VOUTRO",
 }
 # Os dados vão como estão: toda nota de NF_ENTRADA entra, de qualquer tipo, ativa ou não.
 # O tipo do Delphi (lista fixa da tela de compra) vira transactions.sub_type, um para um,
@@ -342,6 +344,11 @@ def map_nfe_to_transaction(
     final_total = normalize_decimal(nfe.get("NF_TOTAL"))
     discount = normalize_decimal(nfe.get("NF_VDESCONTO"))
     frete = normalize_decimal(nfe.get("NF_VFRETE"))
+    # Decisão 2026-12-16 (1 e 2): o TOTAL da nota soma IPI, ST e outras despesas. IPI e ST vão no
+    # imposto da compra; outras despesas, numa despesa adicional. Assim a tela de editar refaz o total.
+    ipi = normalize_decimal(nfe.get("NF_VIPI"))
+    st = normalize_decimal(nfe.get("NF_VICMSST"))
+    outras = normalize_decimal(nfe.get("NF_VOUTRO"))
 
     transaction_date = nfe.get("NF_DT_EMISSAO") or nfe.get("DT_RECEBIMENTO")
     if transaction_date is None or (
@@ -363,6 +370,9 @@ def map_nfe_to_transaction(
         "total_before_tax": final_total,
         "discount_amount": discount,
         "shipping_charges": frete,
+        "tax_amount": round(ipi + st, 4),
+        "additional_expense_key_1": "Outras despesas" if outras else None,
+        "additional_expense_value_1": outras,
         "additional_notes": normalize_str(nfe.get("OBSERVACAO")),  # TEXT: vai inteira
         "sub_type": sub_type_da_nota(nfe.get("TIPO")),
         "invoiced_at": nfe.get("DT_FATURAMENTO"),
@@ -381,6 +391,9 @@ def map_nfe_to_transaction(
         "contact_id_resolved": contact_id,
         "contact_match_kind": contact_match_kind,
         "final_total": final_total,
+        "ipi": ipi,
+        "icms_st": st,
+        "outras_despesas": outras,
         "nf_situacao_delphi": normalize_str(nfe.get("NF_SITUACAO")),
         "situacao_delphi": normalize_str(nfe.get("SITUACAO")),
         "ativo_delphi": normalize_str(nfe.get("ATIVO")),
@@ -403,13 +416,18 @@ def map_nfep_to_purchase_line(
     cod_produto = normalize_str(nfep.get("CODPRODUTO"))
     quant = normalize_decimal(nfep.get("QUANT"))
     valor_compra = normalize_decimal(nfep.get("VALOR_COMPRA"))
-    item_tax = normalize_decimal(nfep.get("NF_VICMS")) + normalize_decimal(nfep.get("NF_VIPI"))
+    # Decisão 2026-12-16 (4): o ICMS já está no preço e o IPI vai no imposto da compra. Gravar a soma
+    # no item_tax (que a tela de editar trata como valor por unidade) somaria os dois de novo.
+    # Ficam só no registro de auditoria.
+    icms_linha = normalize_decimal(nfep.get("NF_VICMS"))
+    ipi_linha = normalize_decimal(nfep.get("NF_VIPI"))
 
     audit = {
         "cod_produto_legacy": cod_produto,
         "quant": quant,
         "valor_compra": valor_compra,
-        "item_tax": item_tax,
+        "icms_linha": icms_linha,
+        "ipi_linha": ipi_linha,
         "descricao_fallback": normalize_str(nfep.get("DESCRICAO"), 100),
     }
 
@@ -431,9 +449,10 @@ def map_nfep_to_purchase_line(
         "product_id": lookup["product_id"],
         "variation_id": lookup["variation_id"],
         "quantity": quant,
+        "pp_without_discount": valor_compra,  # sem ele, mudar o desconto na edição zera o custo
         "purchase_price": valor_compra,
-        "purchase_price_inc_tax": valor_compra,  # Delphi não separa — exclusive default
-        "item_tax": item_tax,
+        "purchase_price_inc_tax": valor_compra,
+        "item_tax": 0,
     }
     audit["status"] = "ok"
     audit["product_id_resolved"] = lookup["product_id"]
