@@ -23,11 +23,11 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 3 | Histórico, busca, grupos (456-465) | `ConvSidePanel` | feito | 21, 24 |
 | 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | — | falta (charter, etapa 6) | — |
 | 5 | Abertura curta (474) | `DecisaoNaConversa` | feito, sem "Ouvir" (voz, etapa 7) | 11 |
-| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: destinatário fixo, sem seletor | 11, 15 |
+| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: troca de contato no recado com mais de uma pessoa (cobrança tem um contato só) | 11, 15, 46 |
 | 7 | Ctrl+Enter no Sim (486, 710) | `DecisaoNaConversa` | feito no #12577 | 42 |
 | 8 | Depois / Não com motivo (485) | `DecisaoNaConversa`, `MotivoDoNao` | diferente de propósito (prazos do Depois) | 11 |
-| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: sem "Usar outro contato" | — |
-| 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | — | falta | — |
+| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: "Usar outro contato" vem antes do sim, no cartão; falha de envio não volta à conversa | 46 |
+| 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | diferente de propósito: jeito informado (aprende por empresa e tipo, não por cliente); "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
 | 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `AssistantUiChat` | falta (menu e voz, etapa 7) | — |
@@ -35,8 +35,8 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta | parcial: gráfico só no painel | 20, 29, 31 |
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado` | parcial: sem linha na conversa | 07, 08 |
-| 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | parcial: sem Avisos, Sugestões, "Você deixou para depois", pedir tarefa no painel | 13, 22 |
-| 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana` | parcial: sem ao vivo, Orientar, Assumir | — |
+| 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | feito ("Você deixou para depois" no #12580; pedir tarefa no painel no #12581; Avisos da Jana no #12586; Sugestões da Jana no #12594) | 13, 22, 43, 44, 45, 52 |
+| 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana`, `TarefaAoVivo`, `OrientarEAssumir` | feito: ao vivo só no trabalho longo (único que lê dados); Orientar e Assumir fora dele | 48 |
 | 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): franquia do servidor, com uso contra ela ("N de 1.000" respostas, "N de 100" trabalhos longos); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis" ([W] 2026-12-16: não no início), "Comprar mais" e "Ver equipe" | 49 |
 | 21 | Tela ligada / ficha (538) | `FichaAoLado`, `MolduraDoLado` | feito | 16-20, 30, 32 |
 | 22 | Aprovar várias (540) | `DecisoesDoDia` | feito | 13 |

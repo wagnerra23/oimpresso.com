@@ -1316,6 +1316,45 @@ it('UC-MOTOR-202 · mais de uma pessoa com o nome: o cartão mostra a escolha e 
     expect(envioMotorDecidir(1, $t, 'aprovar', $p['hash'])->status)->toBe(Tarefa::APROVADA);
 });
 
+it('UC-MOTOR-464 · depois de escolher, o cartão pronto segue com as opções e trocar o contato muda o texto e o hash', function () {
+    recadoMontar();
+    $tela = new class extends MotorController
+    {
+        /** @return array<string, mixed>|null */
+        public function mensagem(int $biz, Tarefa $t): ?array
+        {
+            return $this->mensagemDoCartao($biz, $t);
+        }
+    };
+
+    recadoPedir(1, 'fala com o João que amanhã não abre');
+    $t = recadoTarefa(1);
+    app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'parceiro', 32);
+    $antes = $tela->mensagem(1, $t->refresh());
+    expect($antes['status'])->toBe('pronto')
+        ->and($antes['destinatario']['nome'])->toBe('João Souza')
+        ->and(array_map(fn (array $c) => $c['tipo'].':'.$c['id'], $antes['candidatos']))->toBe(['funcionario:50', 'parceiro:32']);
+
+    // Usar outro contato: a mesma rota da escolha troca a pessoa; nada é enviado, o cartão continua proposto.
+    app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'funcionario', 50);
+    $depois = $tela->mensagem(1, $t->refresh());
+    expect($t->status)->toBe(Tarefa::PROPOSTA)
+        ->and($depois['destinatario']['nome'])->toBe('João Lima')
+        ->and($depois['hash'])->not->toBe($antes['hash']);
+    // O sim com o hash de antes da troca não passa: vale o que está no cartão agora.
+    expect(fn () => envioMotorDecidir(1, $t, 'aprovar', $antes['hash']))->toThrow(DomainException::class);
+
+    // Outra empresa não troca o contato do cartão desta.
+    expect(fn () => app(RecadoPedidoPeloDono::class)->escolher(2, (int) $t->id, 'parceiro', 32))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    // Recado com uma pessoa só não oferece troca.
+    recadoPedir(1, 'avisa o João da produção que a OS 123 atrasou');
+    $um = recadoTarefa(1);
+    expect($um->id)->not->toBe($t->id)
+        ->and($tela->mensagem(1, $um)['candidatos'])->toBe([]);
+});
+
 it('UC-MOTOR-203 · ninguém com o nome, gente demais ou cliente: responde e não cria cartão', function () {
     recadoMontar();
 

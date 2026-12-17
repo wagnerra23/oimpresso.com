@@ -848,7 +848,14 @@ class PurchaseController extends Controller
             ];
         })->values();
 
-        $net_total = (float) $purchase->purchase_lines->sum(fn ($l) => ($l->quantity ?? 0) * ($l->purchase_price ?? 0));
+        // Itens da compra importada do Delphi cujo produto não existe mais (decisão [W] 2026-12-15,
+        // 2A · UC-PURSHW-14). Entram na tabela e no subtotal, senão a soma dos itens fica menor que
+        // o total gravado da nota. O total (final_total) não muda: segue o do banco (UC-PURSHW-05).
+        $itens_texto = $this->itensSoTextoDaCompra($purchase);
+        $itens_texto_total = round((float) array_sum(array_column($itens_texto, 'subtotal')), 4);
+
+        $net_total = (float) $purchase->purchase_lines->sum(fn ($l) => ($l->quantity ?? 0) * ($l->purchase_price ?? 0))
+            + $itens_texto_total;
         $discount_value = $purchase->discount_type === 'percentage'
             ? (float) ($purchase->discount_amount * $net_total / 100)
             : (float) $purchase->discount_amount;
@@ -902,6 +909,8 @@ class PurchaseController extends Controller
                 'document_name' => $purchase->document_name ?? null,
                 // Items + totais
                 'purchase_lines' => $purchase_lines,
+                'itens_texto' => $itens_texto,
+                'itens_texto_total' => $itens_texto_total,
                 'payment_lines' => $payment_lines,
                 'net_total' => $net_total,
                 'discount_type' => (string) ($purchase->discount_type ?? 'fixed'),
@@ -928,6 +937,38 @@ class PurchaseController extends Controller
                     && collect($purchase->getAttribute('purchase_lines'))->contains(fn ($l) => (float) $l->quantity - (float) $l->quantity_sold - (float) $l->quantity_adjusted - (float) $l->quantity_returned > 0.00001),
             ],
         ]);
+    }
+
+    /**
+     * Itens da compra cujo produto não existe mais, guardados só como texto pelo importador do
+     * Delphi em `itens_historico_texto` (decisão [W] 2026-12-15, 2A · UC-PURSHW-14). Lista vazia
+     * quando não há. Tier 0 (ADR 0093): filtrado pelo business_id da compra.
+     * O subtotal é quantidade × valor unitário, como o Delphi gravou; sem valor unitário, 0.
+     *
+     * @return list<array{id:int, codigo:?string, descricao:string, quantidade:float, unidade:?string, valor_unitario:?float, subtotal:float}>
+     */
+    private function itensSoTextoDaCompra(Transaction $purchase): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('itens_historico_texto')) {
+            return [];
+        }
+
+        return DB::table('itens_historico_texto')
+            ->where('business_id', (int) $purchase->business_id)
+            ->where('transaction_id', (int) $purchase->id)
+            ->orderBy('id')
+            ->get(['id', 'codigo_produto', 'descricao', 'quantidade', 'unidade', 'valor_unitario'])
+            ->map(fn ($i) => [
+                'id' => (int) $i->id,
+                'codigo' => $i->codigo_produto !== null ? (string) $i->codigo_produto : null,
+                'descricao' => (string) $i->descricao,
+                'quantidade' => (float) $i->quantidade,
+                'unidade' => $i->unidade !== null ? (string) $i->unidade : null,
+                'valor_unitario' => $i->valor_unitario !== null ? (float) $i->valor_unitario : null,
+                'subtotal' => round((float) $i->quantidade * (float) ($i->valor_unitario ?? 0), 4),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
