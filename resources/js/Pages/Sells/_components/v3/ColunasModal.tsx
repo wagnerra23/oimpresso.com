@@ -54,7 +54,7 @@ export default function ColunasModal({
 
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && onFechar()}>
-      <DialogContent container={cockpit} className="venda-v3 max-h-[88vh] sm:max-w-[900px]">
+      <DialogContent container={cockpit} className="venda-v3 max-h-[88vh] sm:max-w-[860px]">
         <DialogHeader>
           <DialogTitle>Colunas do grid ({ativas.length} de {COLUNAS.length})</DialogTitle>
         </DialogHeader>

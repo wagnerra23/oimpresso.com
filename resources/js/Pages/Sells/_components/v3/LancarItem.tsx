@@ -224,6 +224,7 @@ export function LancarItem({
           linhas e abria vãos entre os blocos. Utilitário do Tailwind perde pro bundle (§5 2026-10-14). */}
       <DialogContent
         container={cockpit}
+        showCloseButton={false}
         className="venda-v3 sells-cowork max-h-[92vh] overflow-y-auto sm:max-w-[720px]"
         style={{ minHeight: 0 }}
       >

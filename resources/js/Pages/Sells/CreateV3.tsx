@@ -31,7 +31,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { PageHeader } from '@/Components/PageHeader';
-import { Search, Settings } from 'lucide-react';
+import { ChevronDown, Search, Settings } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Grid, Inline, Stack } from '@/Components/layout';
@@ -833,9 +833,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           aria-expanded={destAberto}
           className="mt-2 inline-flex cursor-pointer items-center gap-2 py-1 text-[11.5px] font-semibold leading-none text-primary"
         >
-          <span aria-hidden className={cn('inline-flex transition-transform', destAberto && 'rotate-180')}>
-            ▾
-          </span>
+          <ChevronDown aria-hidden size={14} className={cn('flex-none transition-transform', destAberto && 'rotate-180')} />
           Detalhes do destinatário
           {!destAberto && (
             <span className="font-normal text-muted-foreground">
@@ -883,27 +881,25 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           <>
             <Passo n={2} />
             Itens
+            {/* Contagem ao lado do título, como a âncora (`sells-create.jsx`: span mono 600 11.5px). */}
+            <span className="ml-2 font-mono text-[11.5px] font-semibold leading-none text-muted-foreground">
+              {itens.length}
+            </span>
           </>
         }
         hue="primary"
         pad={0}
         right={
           <Inline gap={2} align="center">
-            <Pill tom="neutro" mono>
-              {itens.length === 1 ? '1 item' : `${itens.length} itens`}
-            </Pill>
+            {/* Ordem e forma da âncora: "Colunas (n)" e "Consultar produto… F3", os dois botões pequenos. */}
+            <Button type="button" variant="outline" size="sm" onClick={() => setColunasAberto(true)}>
+              {`Colunas (${colunas.length})`}
+            </Button>
             {!travada && !cancelada && (
               <Button type="button" variant="outline" size="sm" onClick={() => setConsultaProdAberta(true)}>
                 Consultar produto… F3
               </Button>
             )}
-            <button
-              type="button"
-              onClick={() => setColunasAberto(true)}
-              className="cursor-pointer text-[11.5px] font-semibold leading-none text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground"
-            >
-              {`Colunas (${colunas.length})…`}
-            </button>
           </Inline>
         }
       >
@@ -1428,22 +1424,34 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             type="button"
             onClick={() => setSituacaoAberta(!situacaoAberta)}
             aria-expanded={situacaoAberta}
-            className="inline-flex w-full cursor-pointer items-center gap-2 border-b border-border px-4 py-3 text-left"
+            className="flex w-full cursor-pointer items-center gap-2 px-3 py-[9px] text-left"
           >
-            <Lbl className="mb-0">Situação</Lbl>
-            <span className="ml-auto inline-flex items-center gap-2">
-              <Pill tom={cancelada ? 'destructive' : 'info'}>{gravacao ? 'Não gravada' : atual.label}</Pill>
+            {/* Forma da âncora (`SituacaoVenda`, venda-v3.jsx): ponto de tom · rótulo · etapa em
+                negrito · à direita a posição e a seta. Sem selo e sem linha embaixo do cabeçalho. */}
+            <span
+              aria-hidden
+              className={cn(
+                'inline-flex size-1.5 flex-none rounded-full',
+                cancelada ? 'bg-destructive' : travada ? 'bg-warning' : 'bg-success',
+              )}
+            />
+            <span className="text-[11px] font-semibold uppercase leading-none tracking-[.05em] text-muted-foreground">
+              Situação
+            </span>
+            <b className="text-[12.5px] font-semibold leading-none">{gravacao ? 'Não gravada' : atual.label}</b>
+            <span className="ml-auto inline-flex items-center gap-1.5 text-[11.5px] leading-none text-muted-foreground">
               {!cancelada && !gravacao && (
-                <span className="font-mono text-[11.5px] text-muted-foreground">
+                <span>
                   {idxAtual + 1}/{fsm.length - 1}
                 </span>
               )}
+              <ChevronDown aria-hidden size={14} className={cn('transition-transform', situacaoAberta && 'rotate-180')} />
             </span>
           </button>
           {/* Gravando, o pipeline da cena não vem (UC-V406): a venda ainda não existe, e a etapa
               em que ela nasce é a do pipeline real da empresa, escolhida pelo que foi gravado. */}
           {situacaoAberta && gravacao && (
-            <Stack gap={0} className="p-4">
+            <Stack gap={0} className="px-3 pb-2.5">
               {/* As etapas do processo em que a venda vai entrar (UC-V414): nenhuma marcada, porque a
                   venda ainda não existe — a etapa de entrada sai do que for gravado. */}
               {(gravacao.etapas ?? []).length > 0 && (
@@ -1451,7 +1459,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                   {(gravacao.etapas ?? []).map((e) => (
                     <Inline key={e.key} gap={3} align="center" className="py-1.5">
                       <span aria-hidden className="inline-flex size-2 flex-none rounded-full bg-border" />
-                      <span className="text-[12.5px] leading-[1.35] text-muted-foreground">{e.label}</span>
+                      <span className="text-[12px] leading-[1.35] text-muted-foreground">{e.label}</span>
                     </Inline>
                   ))}
                 </div>
@@ -1463,7 +1471,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             </Stack>
           )}
           {situacaoAberta && !gravacao && (
-            <Stack gap={0} className="p-4">
+            <Stack gap={0} className="px-3 pb-2.5">
               {fsm
                 .filter((f) => f.key !== 'cancelada')
                 .map((f, i) => {
@@ -1480,7 +1488,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                       />
                       <span
                         className={cn(
-                          'text-[12.5px] leading-[1.35]',
+                          'text-[12px] leading-[1.35]',
                           agora ? 'font-semibold text-foreground' : 'text-muted-foreground',
                         )}
                       >
@@ -1526,8 +1534,10 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               </Inline>
             )}
 
+            {/* Gravando, o principal é o "Finalizar venda" logo abaixo (como na âncora): este fica secundário. */}
             <Button
               size="lg"
+              variant={gravacao ? 'outline' : 'default'}
               className="w-full"
               disabled={!itens.length || (!gravacao && !podeExecutar) || temInvalida || gravando || reprecificando}
               onClick={executarAcao}
@@ -1556,7 +1566,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             )}
             {/* Reaberto, "Finalizar venda" vira "Transformar em venda" (UC-V420), só com a alçada de criar venda. */}
             {gravacao && (!edicao || edicao.podeConverter) && (
-              <Button size="lg" variant="outline" className="w-full" disabled={!itens.length || temInvalida || gravando || reprecificando} onClick={() => gravar()}>
+              <Button size="lg" className="w-full" disabled={!itens.length || temInvalida || gravando || reprecificando} onClick={() => gravar()}>
                 {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : edicao ? 'Transformar em venda' : 'Finalizar venda'}
               </Button>
             )}
@@ -1623,7 +1633,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         <PageHeader title="Nova venda" subtitle="Cliente, itens, pagamento. O resto tem valor padrão." />
       )}
     </div>
-    <Stack gap={4} className="venda-v3 mx-auto max-w-[1400px] p-4">
+    <Stack gap={4} className="venda-v3 mx-auto max-w-[1400px] px-6 py-4">
       {/* Marcador honesto: quem abrir por engano precisa saber em 1 segundo.
           Só sem `gravacao` — com a flag useV3SellsGravar ligada a tela grava de verdade. */}
       {!gravacao && (
