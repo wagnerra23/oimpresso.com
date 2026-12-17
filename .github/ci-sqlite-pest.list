@@ -1006,3 +1006,4 @@ Modules/Jana/Tests/Feature/BuscaNasConversasTest.php
 Modules/Forja/Tests/Feature/Motor/AgendaNaTelaUnicaTest.php
 # Orçamento pela conversa (UC-JUNICA-28, etapa 7): [T0] o valor é do cálculo da CV, só grava no sim do dono e nada sai ao cliente, empresas 98/99.
 Modules/Jana/Tests/Feature/OrcamentoPelaConversaTest.php
+tests/Feature/Services/GrowthBookAdminDefaultValueTest.php
