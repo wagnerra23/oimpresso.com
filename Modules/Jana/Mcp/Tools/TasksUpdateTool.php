@@ -8,7 +8,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
-use Modules\Jana\Entities\Mcp\McpCycle;
+use Modules\Jana\Services\TaskRegistry\CycleRefResolver;
 use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Mcp\Tools\Concerns\AuthorizesMcpMutation;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
@@ -101,7 +101,7 @@ class TasksUpdateTool extends Tool
                 $campos['cycle_id'] = null;
             } else {
                 try {
-                    $cycle = McpCycle::resolverRef($ref);
+                    $cycle = CycleRefResolver::resolver($ref);
                 } catch (\RuntimeException $e) {
                     return Response::text('❌ ' . $e->getMessage());
                 }

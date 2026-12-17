@@ -78,41 +78,6 @@ class McpCycle extends Model
         return $q->where('status', 'active');
     }
 
-    /**
-     * Resolve a referência de cycle que as tools MCP recebem (ADR 0502):
-     * id numérico, key (ex.: CYCLE-2026-W52) ou `current` (o cycle ativo).
-     * A key é única só dentro do projeto, então key repetida em dois projetos
-     * é recusada em vez de escolher um deles em silêncio.
-     *
-     * @throws \RuntimeException quando não acha ou quando é ambíguo
-     */
-    public static function resolverRef(string $ref): self
-    {
-        $ref = trim($ref);
-        if ($ref === '') {
-            throw new \RuntimeException('Referência de cycle vazia.');
-        }
-
-        $query = static::query();
-        if (strtolower($ref) === 'current') {
-            $query->where('status', 'active');
-        } elseif (ctype_digit($ref)) {
-            $query->whereKey((int) $ref);
-        } else {
-            $query->where('key', strtoupper($ref));
-        }
-
-        $achados = $query->limit(2)->get();
-        if ($achados->isEmpty()) {
-            throw new \RuntimeException("Cycle '{$ref}' não encontrado.");
-        }
-        if ($achados->count() > 1) {
-            throw new \RuntimeException("Cycle '{$ref}' é ambíguo (existe em mais de um projeto). Use o id numérico.");
-        }
-
-        return $achados->first();
-    }
-
     public function isActive(): bool
     {
         return $this->status === 'active';

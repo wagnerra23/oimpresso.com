@@ -8,7 +8,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
-use Modules\Jana\Entities\Mcp\McpCycle;
+use Modules\Jana\Services\TaskRegistry\CycleRefResolver;
 use Modules\Jana\Entities\Mcp\McpTask;
 
 /**
@@ -72,7 +72,7 @@ class TasksListTool extends Tool
                 $cycleLabel = 'none';
             } else {
                 try {
-                    $cycle = McpCycle::resolverRef($cycleRef);
+                    $cycle = CycleRefResolver::resolver($cycleRef);
                 } catch (\RuntimeException $e) {
                     return Response::text('❌ ' . $e->getMessage());
                 }
