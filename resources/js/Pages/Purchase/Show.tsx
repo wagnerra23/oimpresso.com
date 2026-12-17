@@ -53,6 +53,17 @@ interface PurchaseLine {
   exp_date: string | null;
 }
 
+/** Item da compra importada do Delphi cujo produto não existe mais (UC-PURSHW-14 · decisão [W] 2A). */
+interface ItemSoTexto {
+  id: number;
+  codigo: string | null;
+  descricao: string;
+  quantidade: number;
+  unidade: string | null;
+  valor_unitario: number | null;
+  subtotal: number;
+}
+
 interface PaymentLine {
   id: number;
   paid_on: string;
@@ -93,6 +104,8 @@ interface PurchaseDetail {
   document_name: string | null;
   // Items + totais
   purchase_lines: PurchaseLine[];
+  itens_texto?: ItemSoTexto[];
+  itens_texto_total?: number;
   payment_lines: PaymentLine[];
   net_total: number;
   discount_type: 'fixed' | 'percentage';
@@ -324,7 +337,24 @@ function PurchaseShow({ purchase, permissions, precos_propostos }: Props) {
                   <td className="pl-2 pr-4 text-right tabular-nums font-medium">{brl(line.subtotal)}</td>
                 </tr>
               ))}
-              {purchase.purchase_lines.length === 0 && (
+              {(purchase.itens_texto ?? []).map((item, idx) => (
+                <tr key={`texto-${item.id}`} className="h-11 text-[13px] border-b border-border">
+                  <td className="pl-4 pr-2 text-muted-foreground tabular-nums">{purchase.purchase_lines.length + idx + 1}</td>
+                  <td className="px-2">
+                    <div className="font-medium text-foreground">{item.descricao}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {item.codigo ? `${item.codigo} · ` : ''}produto não cadastrado
+                    </div>
+                  </td>
+                  <td className="px-2 text-muted-foreground tabular-nums text-[12px]">—</td>
+                  <td className="px-2 text-right tabular-nums">{item.quantidade} <span className="text-muted-foreground text-[11px]">{item.unidade ?? ''}</span></td>
+                  <td className="px-2 text-right tabular-nums">{item.valor_unitario === null ? '—' : brl(item.valor_unitario)}</td>
+                  <td className="px-2 text-right tabular-nums text-muted-foreground">—</td>
+                  <td className="px-2 text-right tabular-nums text-muted-foreground">—</td>
+                  <td className="pl-2 pr-4 text-right tabular-nums font-medium">{brl(item.subtotal)}</td>
+                </tr>
+              ))}
+              {purchase.purchase_lines.length === 0 && (purchase.itens_texto ?? []).length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-8 text-center text-muted-foreground text-sm">
                     <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
