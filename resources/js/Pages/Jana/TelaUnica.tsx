@@ -28,7 +28,7 @@ import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana } from './_components/unica/AssuntosNaLista';
-import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import { abrirAba, ativaDe, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
 import { Artefato } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
@@ -113,7 +113,9 @@ export default function TelaUnica(daTela: Props) {
   const donoAqui = ehDono && chegou(props) ? (props.assunto ? soDoAssunto(props, props.assunto.decisoes ?? []) : props) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
-  const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
+  // Ficam também no navegador: a visita inteira desmonta a página, e elas voltam escondidas (UC-JUNICA-63).
+  const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>(lerAbasGuardadas);
+  useEffect(() => guardarAbas(abasPor), [abasPor]);
   const minhas = abasPor[conversa.id] ?? SEM_ABAS;
   const ficha = ativaDe(minhas);
   // UC-JUNICA-34: rascunho da Jana sem salvar num registro aberto ao lado pergunta antes de sair da conversa.
