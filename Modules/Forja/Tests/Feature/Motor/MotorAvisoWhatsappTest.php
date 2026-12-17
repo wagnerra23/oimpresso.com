@@ -720,6 +720,7 @@ it('UC-MOTOR-474 · [T0] a pergunta à Jana vai para a fila com a empresa e o do
     $chat = waDonoJana();
     waDonoLigar(98);
     waDonoLigar(99);
+    waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
     Queue::fake();
 
     app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?', 'wamid.A1');
