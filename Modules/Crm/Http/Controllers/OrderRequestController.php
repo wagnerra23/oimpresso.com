@@ -3,7 +3,6 @@
 namespace Modules\Crm\Http\Controllers;
 
 use App\BusinessLocation;
-use App\Services\FeatureFlagService;
 use App\Contact;
 use App\TaxRate;
 use App\User;
@@ -23,15 +22,6 @@ use Yajra\DataTables\Facades\DataTables;
 
 class OrderRequestController extends Controller
 {
-    /**
-     * Flag do caminho React da lista da equipe (thread crm/playbook/17, F3). Convenção `useV2<Modulo><Tela>`.
-     * Sem a chave no GrowthBook o FeatureFlagService cai no fallbackDefaults, que não a lista:
-     * default OFF, a Blade segue servindo. Ligar é toggle (flag:set --biz=1), não deploy.
-     *
-     * @see memory/requisitos/Crm/RUNBOOK-pedidos.md
-     */
-    private const FLAG_V2 = 'useV2CrmPedidos';
-
     protected $transactionUtil;
 
     protected $businessUtil;
@@ -371,22 +361,21 @@ class OrderRequestController extends Controller
         $business_locations = BusinessLocation::forDropdown($business_id, false);
         $customers = Contact::customersDropdown($business_id, false);
 
-        // `?classico=1` mantém a Blade alcançável com a flag ligada (a mudança de status também existe na tela nova).
-        if (! request()->boolean('classico') && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => (int) $business_id])) {
-            $filtros = array_filter(request()->only('location_id', 'customer_id', 'status', 'start_date', 'end_date', 'q'), fn ($v) => $v !== null && $v !== '');
-            $opcao = fn ($lista) => collect($lista)->map(fn ($label, $id) => ['value' => (string) $id, 'label' => (string) $label])->values();
-
-            return Inertia::render('Crm/Pedidos/Index', [
-                'filtros' => $filtros,
-                // Trocar o status na lista segue a mesma regra da Blade: só Admin (UC-CRMPED-07).
-                'pode_mudar_status' => (bool) $this->businessUtil->is_admin(auth()->user()),
-                'opcoes' => Inertia::defer(fn () => ['locais' => $opcao($business_locations), 'clientes' => $opcao($customers), 'status' => $opcao($order_statuses)]),
-                'pedidos' => Inertia::defer(fn () => $this->pedidosDeClientes((int) $business_id, $filtros)),
-            ]);
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if (request()->has('classico')) {
+            return redirect(request()->fullUrlWithoutQuery('classico'));
         }
 
-        return view('crm::order_request.all_list')
-            ->with(compact('business_locations', 'order_statuses', 'customers'));
+        $filtros = array_filter(request()->only('location_id', 'customer_id', 'status', 'start_date', 'end_date', 'q'), fn ($v) => $v !== null && $v !== '');
+        $opcao = fn ($lista) => collect($lista)->map(fn ($label, $id) => ['value' => (string) $id, 'label' => (string) $label])->values();
+
+        return Inertia::render('Crm/Pedidos/Index', [
+            'filtros' => $filtros,
+            // Trocar o status na lista segue a mesma regra da Blade: só Admin (UC-CRMPED-07).
+            'pode_mudar_status' => (bool) $this->businessUtil->is_admin(auth()->user()),
+            'opcoes' => Inertia::defer(fn () => ['locais' => $opcao($business_locations), 'clientes' => $opcao($customers), 'status' => $opcao($order_statuses)]),
+            'pedidos' => Inertia::defer(fn () => $this->pedidosDeClientes((int) $business_id, $filtros)),
+        ]);
     }
 
     /**

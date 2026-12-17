@@ -72,13 +72,13 @@ function pedcNumeros(array $props): array
     return array_column((array) ($props['lista']['data'] ?? []), 'numero');
 }
 
-it('UC-CRMPED-01 · com a flag a lista é Inertia; sem ela, ou com ?classico=1, é a Blade', function () {
+it('UC-CRMPED-01 · a lista é sempre Inertia (F5); ?classico=1 redireciona para ela', function () {
     $user = $this->usuarioComPermissoes(['so.view_all', 'access_all_locations'], $this->business);
 
     $this->actingAs($user)->get('/crm/order-request')->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Pedidos/Index', false)->has('filtros'));
 
-    $this->actingAs($user)->get('/crm/order-request?classico=1')->assertOk()->assertViewIs('crm::order_request.all_list');
+    $this->actingAs($user)->get('/crm/order-request?classico=1&status=ordered')->assertRedirect(url('/crm/order-request?status=ordered'));
 
     config(['feature-flags.forced_on' => '']);
     app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
@@ -88,7 +88,8 @@ it('UC-CRMPED-01 · com a flag a lista é Inertia; sem ela, ou com ?classico=1, 
             return $flag === 'useV2CrmPedidos' ? false : parent::isOn($flag, $attrs);
         }
     });
-    $this->actingAs($user)->get('/crm/order-request')->assertOk()->assertViewIs('crm::order_request.all_list');
+    $this->actingAs($user)->get('/crm/order-request')->assertOk()
+        ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Pedidos/Index', false));
 });
 
 it('UC-CRMPED-02 · só pedidos de cliente do meu negócio [T0]', function () {

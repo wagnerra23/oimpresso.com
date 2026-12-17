@@ -14,15 +14,11 @@ use Modules\Crm\Entities\CrmMarketplace;
 use Modules\Crm\Entities\Schedule;
 use Modules\Crm\Utils\CrmUtil;
 use App\Support\Privacy\PiiRedactor;
-use App\Services\FeatureFlagService;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class CrmMarketplaceController extends Controller
 {
-    /** Tela React do Marketplace B2B (RUNBOOK-marketplace). `?classico=1` mantém a Blade. */
-    private const FLAG_V2 = 'useV2CrmMarketplace';
-
     /**
      * All Utils instance.
      */
@@ -38,7 +34,7 @@ class CrmMarketplaceController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return mixed Blade do formulário ou a tela React (Inertia)
+     * @return mixed a tela React (Inertia), ou 302 quando vem `?classico=1`
      */
     public function index()
     {
@@ -54,24 +50,25 @@ class CrmMarketplaceController extends Controller
 
         $users = User::forDropdown($business_id, false);
 
-        if (! request()->boolean('classico') && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => (int) $business_id])) {
-            $opcao = fn ($lista) => collect($lista)->map(fn ($label, $id) => ['value' => (string) $id, 'label' => (string) $label])->values()->all();
-
-            return Inertia::render('Crm/Marketplace/Index', [
-                'config' => $marketplace ? [
-                    'chave' => (string) $marketplace->site_key,
-                    'email' => (string) $marketplace->site_id,
-                    'usuarios' => array_map('strval', (array) $marketplace->assigned_users),
-                    'fonte' => $marketplace->crm_source_id ? (string) $marketplace->crm_source_id : '',
-                ] : null,
-                'usuarios' => $opcao($users),
-                'fontes' => $opcao($sources),
-                // Resumo da última importação desta sessão (UC-CRMMKT-07): só contagens, nenhum dado de lead.
-                'importacao' => session('crm_importacao'),
-            ]);
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if (request()->has('classico')) {
+            return redirect(request()->fullUrlWithoutQuery('classico'));
         }
 
-        return view('crm::marketplace.index')->with(compact('marketplace', 'users', 'sources'));
+        $opcao = fn ($lista) => collect($lista)->map(fn ($label, $id) => ['value' => (string) $id, 'label' => (string) $label])->values()->all();
+
+        return Inertia::render('Crm/Marketplace/Index', [
+            'config' => $marketplace ? [
+                'chave' => (string) $marketplace->site_key,
+                'email' => (string) $marketplace->site_id,
+                'usuarios' => array_map('strval', (array) $marketplace->assigned_users),
+                'fonte' => $marketplace->crm_source_id ? (string) $marketplace->crm_source_id : '',
+            ] : null,
+            'usuarios' => $opcao($users),
+            'fontes' => $opcao($sources),
+            // Resumo da última importação desta sessão (UC-CRMMKT-07): só contagens, nenhum dado de lead.
+            'importacao' => session('crm_importacao'),
+        ]);
     }
 
     /**

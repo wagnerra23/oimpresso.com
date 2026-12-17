@@ -89,14 +89,14 @@ function modModelo(int $biz, string $assunto, User $quem, string $corpo = '<p>co
     ]);
 }
 
-it('UC-CRMMOD-01 · com a flag ligada responde Inertia; com ?classico=1 responde a Blade', function () {
+it('UC-CRMMOD-01 · responde Inertia; ?classico=1 redireciona para a tela React (F5)', function () {
     $user = modUsuario('crmmod_leitor_test');
 
     $this->actingAs($user)->get(MOD_ROTA)->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/ModeloProposta/Index', false)
             ->has('modelo')->has('pode_editar')->has('pode_mandar'));
 
-    $this->actingAs($user)->get(MOD_ROTA.'?classico=1')->assertOk()->assertViewIs('crm::proposal_template.index');
+    $this->actingAs($user)->get(MOD_ROTA.'?classico=1')->assertRedirect(url(MOD_ROTA));
 });
 
 it('UC-CRMMOD-02 · o modelo exibido é o da minha empresa, nunca o da vizinha', function () {

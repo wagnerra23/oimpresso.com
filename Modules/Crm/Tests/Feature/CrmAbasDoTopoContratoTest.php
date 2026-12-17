@@ -90,7 +90,8 @@ it('CRM-01 · chave desligada marca a aba para recarregar; chave ligada não', f
     expect($porKey['contacts-login']['recarrega'] ?? null)->toBeTrue();
     expect($porKey['proposals']['recarrega'] ?? null)->toBeTrue();
     expect($porKey['reports']['recarrega'] ?? null)->toBeTrue();
-    expect($porKey['settings']['recarrega'] ?? null)->toBeTrue();
+    // Configurações saiu da Blade no F5 (2026-12-17): é Inertia com qualquer chave.
+    expect($porKey['settings'])->not->toHaveKey('recarrega');
     // Painel, Leads e Acompanhamentos são Inertia sem chave.
     expect($porKey['dashboard'])->not->toHaveKey('recarrega');
 });
@@ -129,9 +130,10 @@ it('CRM-04 · Modelo de proposta aparece para quem tem o módulo, antes de Propo
     expect($porKey['proposal-template'])->not->toHaveKey('recarrega');
     expect(array_search('proposal-template', $keys, true))->toBe(array_search('proposals', $keys, true) - 1);
 
+    // F5 (2026-12-17): a Blade saiu, então nem com a chave desligada a aba recarrega.
     abasChaves([]);
     $porKey = collect(DataController::abasDoCrm(98, false))->keyBy('key');
-    expect($porKey['proposal-template']['recarrega'] ?? null)->toBeTrue();
+    expect($porKey['proposal-template'])->not->toHaveKey('recarrega');
 });
 
 it('CRM-05 · Marketplace B2B só para Admin e com o marketplace ligado (a regra do CrmMarketplaceController)', function () {

@@ -98,14 +98,14 @@ function mktConfig(int $biz, string $chave, int $usuario): void
     ]);
 }
 
-it('UC-CRMMKT-01 · Admin abre a tela React; com ?classico=1, a Blade', function () {
+it('UC-CRMMKT-01 · Admin abre a tela React; ?classico=1 redireciona para ela (F5)', function () {
     $admin = mktUsuario('crmmkt_admin_test', true);
 
     $this->actingAs($admin)->get(MKT_ROTA)->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Marketplace/Index', false)
             ->has('config')->has('usuarios')->has('fontes'));
 
-    $this->actingAs($admin)->get(MKT_ROTA.'?classico=1')->assertOk()->assertViewIs('crm::marketplace.index');
+    $this->actingAs($admin)->get(MKT_ROTA.'?classico=1')->assertRedirect(url(MKT_ROTA));
 });
 
 it('UC-CRMMKT-02 · quem não é Admin recebe 403', function () {

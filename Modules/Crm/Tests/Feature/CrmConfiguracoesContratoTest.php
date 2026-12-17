@@ -137,12 +137,12 @@ it('UC-CRMCFG-04 · desmarcar (campo ausente) desliga a solicitação de pedido'
     expect($gravado['order_request_prefix'] ?? null)->toBe('A-');
 });
 
-it('UC-CRMCFG-05 · flag desligada, ou ?classico=1 com ela ligada, seguem na Blade', function () {
+it('UC-CRMCFG-05 · F5: ?classico=1 redireciona para a tela React, e a chave desligada não traz a Blade', function () {
     $sessao = ['currency' => ['code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ',']];
     $admin = cfcUsuario('cfc_admin_test', true);
 
     $this->actingAs($admin)->withSession($sessao)->get(CFC_ROTA.'?classico=1')
-        ->assertOk()->assertViewIs('crm::settings.index');
+        ->assertRedirect(url(CFC_ROTA));
 
     // Desliga a flag explicitamente: desde 2026-11-27 o default é ligado ([F], FeatureFlagService).
     config(['feature-flags.forced_on' => '']);
@@ -154,5 +154,5 @@ it('UC-CRMCFG-05 · flag desligada, ou ?classico=1 com ela ligada, seguem na Bla
         }
     });
     $this->actingAs($admin)->withSession($sessao)->get(CFC_ROTA)
-        ->assertOk()->assertViewIs('crm::settings.index');
+        ->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Crm/Configuracoes/Index', false));
 });

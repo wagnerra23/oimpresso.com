@@ -126,7 +126,7 @@ it('BASE-CFG-03 · checkbox ausente grava desligado, e o JSON fica só com as ch
     expect(cfbGravado(CFB_BIZ))->toBe(['order_request_prefix' => 'PED-']);
 });
 
-it('BASE-CFG-04 · o Admin# abre a Blade com os valores gravados', function () {
+it('BASE-CFG-04 · o Admin# abre a tela com os valores gravados', function () {
     $admin = cfbUsuario('cfb_admin_test', true);
     DB::table('business')->where('id', CFB_BIZ)->update(['crm_settings' => json_encode(['order_request_prefix' => 'PFX98-', 'enable_order_request' => 1])]);
 
@@ -134,6 +134,9 @@ it('BASE-CFG-04 · o Admin# abre a Blade com os valores gravados', function () {
         ->withSession(['currency' => ['code' => 'BRL', 'symbol' => 'R$', 'thousand_separator' => '.', 'decimal_separator' => ',']])
         ->get(CFB_ROTA)
         ->assertOk()
-        ->assertViewIs('crm::settings.index')
-        ->assertSee('PFX98-', false);
+        // A Blade saiu no F5 (2026-12-17): o mesmo valor chega como prop da tela React.
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p
+            ->component('Crm/Configuracoes/Index', false)
+            ->where('configuracoes.prefixo', 'PFX98-')
+            ->where('configuracoes.ativar_pedido', true));
 });
