@@ -71,7 +71,7 @@ test('UC-RTE-01 — ranking da Page = gráfico da Blade = soma direta', function
     [$a, $b] = rteCenario($this->business->id, $this->local, $this->user->id);
 
     // Caminho 1: o gráfico que a Blade recebe (rótulo "produto - sku (unidade)", valor = quantidade).
-    $blade = $this->withHeaders([])->get('/reports/trending-products?'.http_build_query(['location_id' => $this->local, 'limit' => 50]));
+    $blade = $this->withHeaders([])->get('/reports/trending-products?'.http_build_query(['classico' => 1, 'location_id' => $this->local, 'limit' => 50]));
     $blade->assertOk();
     $grafico = $blade->viewData('chart');
     $valoresBlade = array_map('floatval', $grafico->datasets[0]->values);
@@ -117,5 +117,14 @@ test('UC-RTE-02 Tier 0 — o negócio 99 não entra no ranking nem nos locais; p
     // Sem a permissão: 403 na tela nova e na Blade.
     $this->actingAs($this->usuarioComPermissoes([], $this->business));
     $this->withHeaders($this->inertia)->get('/reports/trending-products?tela=nova')->assertForbidden();
-    $this->withHeaders([])->get('/reports/trending-products')->assertForbidden();
+    $this->flushHeaders()->get('/reports/trending-products?classico=1')->assertForbidden();
+});
+
+test('UC-RTE-04 cutover — o GET comum abre a Page; a Blade só com ?classico=1, que o filtro leva adiante', function () {
+    $this->flushHeaders()->get('/reports/trending-products')->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Relatorios/Tendencia/Index', false));
+
+    $blade = $this->flushHeaders()->get('/reports/trending-products?classico=1');
+    $blade->assertOk()->assertViewIs('report.trending_products');
+    expect($blade->getContent())->toMatch('/<input[^>]*name="classico"[^>]*value="1"/');
 });

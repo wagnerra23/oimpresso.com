@@ -1451,7 +1451,9 @@ class ReportController extends Controller
 
         // Tela React (playbook sistema/07): período em ISO (o date_range da Blade vem no formato do
         // negócio); sem período = tudo, como na Blade. Fora isso, os MESMOS filtros e a MESMA consulta.
-        $telaNova = request()->query('tela') === 'nova';
+        // React padrão ([W] 2026-12-17, "pode ligar as telas do React"): a Blade só com `?classico=1`;
+        // `?tela=nova` segue abrindo o React. O formulário da Blade leva o `classico` adiante.
+        $telaNova = request()->query('tela') === 'nova' || ! request()->has('classico');
         if ($telaNova) {
             foreach (['start_date', 'end_date'] as $campo) {
                 $iso = (string) request()->query($campo, '');
@@ -2420,7 +2422,9 @@ class ReportController extends Controller
 
         // Tela React (playbook sistema/07). Vem ANTES do ajax(): a visita Inertia manda
         // X-Requested-With. As linhas saem da MESMA consulta do DataTable da Blade.
-        if ($request->query('tela') === 'nova') {
+        // React padrão ([W] 2026-12-17): a Blade só com `?classico=1`; o JSON do DataTable dela
+        // (X-Requested-With sem X-Inertia) segue no ramo ajax() abaixo.
+        if ($request->query('tela') === 'nova' || (! $request->has('classico') && (! $request->ajax() || $request->header('X-Inertia')))) {
             $filtros = [
                 'customer_group_id' => (string) $request->query('customer_group_id', ''),
                 'location_id' => (string) $request->query('location_id', ''),

@@ -14,6 +14,8 @@
         <div class="col-md-12">
             @component('components.filters', ['title' => __('report.filters')])
               {!! Form::open(['url' => action([\App\Http\Controllers\ReportController::class, 'getTrendingProducts']), 'method' => 'get' ]) !!}
+                {{-- Sem isto o filtro recarregaria na tela React (padrão desde 2026-12-17). --}}
+                <input type="hidden" name="classico" value="1">
                 <div class="col-md-3">
                     <div class="form-group">
                         {!! Form::label('location_id',  __('purchase.business_location') . ':') !!}

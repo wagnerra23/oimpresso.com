@@ -35,5 +35,12 @@ last_run: "2026-12-14"
 - **Aceite:** Dado vendas de dois grupos no período (750 e 80) · Quando abro a tela nova · Então o total do período é a soma das linhas (830) e as participações são 90,4% e 9,6% · E venda do negócio 99 não entra.
 - **Status: 🧪**
 
+## UC-RGC-04 · O menu abre a tela nova; a Blade só com `?classico=1` · `must`
+- **Aceite:** Dado `/reports/customer-group` · Quando abro como o menu navega (sem `X-Inertia`) · Então recebo a Page ·
+  E com `?classico=1` recebo a Blade, com `classico=1` no formulário · E o JSON do DataTable dela (XHR sem `X-Inertia`) não muda.
+- **Origem:** [W] 2026-12-17, *"pode ligar as telas do React"* (grupo C das telas duplicadas; 0 acessos em 90 dias).
+- **Teste:** `tests/Feature/Relatorios/GruposClientesReportPageTest.php` — `UC-RGC-04 cutover — o GET comum abre a Page; a Blade só com ?classico=1; o JSON do DataTable não muda`.
+- **Status: ⬜** — vira 🧪 com o run da lane.
+
 ## Apresentação · onda F de usabilidade (2026-12-14)
 > Só apresentação: nenhuma consulta, conta ou prop mudou; os UCs acima seguem valendo como estão. Enquanto a tela consulta, a tabela esmaece e anuncia "Atualizando o relatório…"; se a consulta falha, a tela diz o que aconteceu e oferece "Tentar de novo" (repete a mesma consulta); o vazio diz o próximo passo; o período só consulta com a data completa (o ano sendo digitado não dispara consulta). Teste dos componentes: [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx).
