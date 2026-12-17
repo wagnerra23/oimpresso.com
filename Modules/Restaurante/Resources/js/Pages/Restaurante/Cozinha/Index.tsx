@@ -4,9 +4,8 @@
 //   stories: thread restaurante/playbook/04 (Cozinha)
 //   permissao: sell.view
 //
-// Fila da cozinha. Atrás da flag `useV2RestauranteCozinha` (KitchenController::FLAG_V2); desligada, a rota segue na
-// Blade `restaurant.kitchen.index`. "Marcar como preparado" chama o MESMO endpoint da Blade
-// (GET /modules/kitchen/mark-as-cooked/{id}) — a tela não muda o que ele grava.
+// Fila da cozinha. Única tela de /modules/kitchen desde 2026-12-17 (ADR 0503: a Blade saiu). "Marcar como preparado"
+// chama GET /modules/kitchen/mark-as-cooked/{id}, o mesmo endpoint que a Blade usava.
 // Charter: ./Index.charter.md · Casos: ./Index.casos.md · RUNBOOK: memory/requisitos/Restaurante/RUNBOOK-cozinha.md
 // Âncora de design: governance/design/targets/restaurante--cozinha--index.alvo.json (A1) ← restaurante-operacao.jsx
 //   RestauranteOperacaoPage view="cfg-cozinha". Contrato: governance/design/contracts/restaurante-cozinha.contract.json.

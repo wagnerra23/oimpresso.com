@@ -35,8 +35,6 @@ Route::middleware(['web', 'setData', 'auth', 'SetSessionData', 'language', 'time
 
             Route::get('/kitchen', [KitchenController::class, 'index']);
             Route::get('/kitchen/mark-as-cooked/{id}', [KitchenController::class, 'markAsCooked']);
-            Route::post('/refresh-orders-list', [KitchenController::class, 'refreshOrdersList']);
-            Route::post('/refresh-line-orders-list', [KitchenController::class, 'refreshLineOrdersList']);
 
             Route::get('/orders', [OrderController::class, 'index']);
             Route::get('/orders/mark-as-served/{id}', [OrderController::class, 'markAsServed']);

@@ -9,10 +9,8 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Thread restaurante/playbook/04, F3 — /modules/kitchen em Inertia atrás da flag useV2RestauranteCozinha.
- *
- * A flag é ligada pelo override de ambiente (`feature-flags.forced_on`, inerte em produção).
- * A Blade e o markAsCooked estão travados em CozinhaBaselineTest. Tenant de teste 98 x cliente fictício 99 (ADR 0358).
+ * /modules/kitchen só em Inertia desde 2026-12-17 (ADR 0503: a Blade saiu).
+ * O gate sell.view e o markAsCooked estão travados em CozinhaBaselineTest. Tenant de teste 98 x cliente fictício 99 (ADR 0358).
  */
 
 uses(DatabaseTransactions::class);
@@ -69,20 +67,7 @@ function cozinhaContratoFila($teste): \Illuminate\Support\Collection
     return collect($r->json('props.pedidos') ?? [])->keyBy('id');
 }
 
-function cozinhaFlagDesligada(): void
-{
-    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
-    {
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            return $flag === 'useV2RestauranteCozinha' ? false : parent::isOn($flag, $attrs);
-        }
-    });
-}
-
-test('UC-COZ-01 com a flag ligada, GET /modules/kitchen renderiza Inertia', function () {
-    config(['feature-flags.forced_on' => 'useV2RestauranteCozinha']);
-
+test('UC-COZ-01 GET /modules/kitchen renderiza Inertia, sem flag', function () {
     $r = $this->withHeaders([
         'X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia, 'X-Requested-With' => 'XMLHttpRequest',
     ])->get('/modules/kitchen');
@@ -91,17 +76,16 @@ test('UC-COZ-01 com a flag ligada, GET /modules/kitchen renderiza Inertia', func
     expect($r->json('component'))->toBe('Restaurante/Cozinha/Index');
 });
 
-test('UC-COZ-02 com a flag desligada, ou com ?classico=1, GET /modules/kitchen segue na Blade', function () {
-    cozinhaFlagDesligada();
-    $this->get('/modules/kitchen')->assertOk()->assertViewIs('restaurant.kitchen.index');
+test('UC-COZ-02 a Blade saiu: ?classico=1 também abre a tela React', function () {
+    $r = $this->withHeaders([
+        'X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia, 'X-Requested-With' => 'XMLHttpRequest',
+    ])->get('/modules/kitchen?classico=1');
 
-    app()->forgetInstance(\App\Services\FeatureFlagService::class);
-    config(['feature-flags.forced_on' => 'useV2RestauranteCozinha']);
-    $this->get('/modules/kitchen?classico=1')->assertOk()->assertViewIs('restaurant.kitchen.index');
+    $r->assertOk();
+    expect($r->json('component'))->toBe('Restaurante/Cozinha/Index');
 });
 
 test('UC-COZ-03 Tier 0 — a fila é a da Blade, com a situação derivada dos itens', function () {
-    config(['feature-flags.forced_on' => 'useV2RestauranteCozinha']);
     $outro = $this->seededSupportClientTenant();
     $naFila = cozinhaContratoPedido($this->business->id, $this->local, $this->user->id, [null, 'cooked']);
     $pronto = cozinhaContratoPedido($this->business->id, $this->local, $this->user->id, ['cooked']);
@@ -117,7 +101,6 @@ test('UC-COZ-03 Tier 0 — a fila é a da Blade, com a situação derivada dos i
 });
 
 test('UC-COZ-04 marcar como preparado pelo endpoint da tela tira o pedido da fila', function () {
-    config(['feature-flags.forced_on' => 'useV2RestauranteCozinha']);
     $pedido = cozinhaContratoPedido($this->business->id, $this->local, $this->user->id, [null, 'received']);
     expect(cozinhaContratoFila($this)->has($pedido))->toBeTrue();
 

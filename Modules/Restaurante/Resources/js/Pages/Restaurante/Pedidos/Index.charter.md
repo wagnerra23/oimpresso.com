@@ -20,9 +20,8 @@ related_runbook: memory/requisitos/Restaurante/RUNBOOK-pedidos.md
 
 # Page Charter — /modules/orders (DRAFT)
 
-> **Status:** draft. Thread `restaurante/playbook/05` (Pedidos). `GET /modules/orders` responde Inertia só com a flag
-> `useV2RestaurantePedidos` ligada para o negócio; desligada, a Blade `restaurant.orders.index` segue. Vira `live` no
-> cutover, decisão [W]. Casos: [`Index.casos.md`](./Index.casos.md). Alvo de design:
+> **Status:** draft. Thread `restaurante/playbook/05` (Pedidos). `GET /modules/orders` responde só Inertia desde
+> 2026-12-17 (ADR 0503: a Blade e a flag `useV2RestaurantePedidos` saíram), atrás do pacote `restaurante_module`. Casos: [`Index.casos.md`](./Index.casos.md). Alvo de design:
 > `governance/design/targets/restaurante--pedidos--index.alvo.json` (thread A1). Contrato:
 > `governance/design/contracts/restaurante-pedidos.contract.json`.
 

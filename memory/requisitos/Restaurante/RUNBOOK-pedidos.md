@@ -21,9 +21,9 @@ related_adrs:
 
 ## Estado final esperado
 
-`GET /modules/orders` (`OrderController::index`) responde Inertia `Restaurante/Pedidos/Index` **quando a flag
-`useV2RestaurantePedidos` está ligada** para o negócio. Desligada (default), ou com `?classico=1`, segue a Blade
-`restaurant.orders.index`. Os dois botões de servir chamam os mesmos endpoints
+`GET /modules/orders` (`OrderController::index`) responde Inertia `Restaurante/Pedidos/Index`. Desde 2026-12-17
+(ADR 0503) é a única tela: a Blade `restaurant.orders.index` e a flag `useV2RestaurantePedidos` saíram, e a rota fica
+atrás do pacote `restaurante_module`. Os dois botões de servir chamam os mesmos endpoints
 (`GET /modules/orders/mark-as-served/{id}` e `GET /modules/orders/mark-line-order-as-served/{id}`).
 
 ## 1. Objetivo
@@ -46,7 +46,7 @@ pelos endpoints que já existem.
 | "Pedidos por item" (`line_orders`): item do atendente ainda não servido | `getLineOrders(['waiter_id'])` — filtra `res_service_staff_id` | lista de itens por servir, com a situação de cada um |
 | "Todos os seus pedidos" | `getAllOrders(['waiter_id'])` — filtra `res_waiter_id` | cartões de pedido com situação derivada dos itens |
 | Marcar pedido como servido / item como servido | `markAsServed` · `markLineOrderAsServed` | mesmos endpoints, recarrega |
-| Imprimir item | `printLineOrder` (HTML) | fica na clássica |
+| Imprimir item | `printLineOrder` (HTML) | botão "Imprimir" no item, mesmo endpoint e comprovante (UC-PEDR-05) |
 
 ## 4. Passo-a-passo
 
@@ -55,7 +55,7 @@ pelos endpoints que já existem.
 2. F3 — `OrderController::index` ganha o ramo Inertia atrás da flag; itens e pedidos saem de props deferidas.
 3. F3 — `Restaurante/Pedidos/Index.tsx` + charter + casos + `PedidosContratoTest`.
 4. F4 — smoke em biz=1 com a flag ligada (`flag:set useV2RestaurantePedidos --biz=1`).
-5. F5 — cutover (flag default ligada) é decisão [W].
+5. F5 — cutover feito em 2026-12-17 (ADR 0503): Blade e flag apagadas; impressão do item veio para a tela React.
 
 ## 5–8. Tokens · estados · responsividade · atalhos
 

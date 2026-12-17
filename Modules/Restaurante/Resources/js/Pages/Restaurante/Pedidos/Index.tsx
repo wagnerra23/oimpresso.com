@@ -4,9 +4,9 @@
 //   stories: thread restaurante/playbook/05 (Pedidos)
 //   permissao: nenhuma no controller (gate comentado desde o legado — RUNBOOK-pedidos §2)
 //
-// Pedidos do atendente. Atrás da flag `useV2RestaurantePedidos` (OrderController::FLAG_V2); desligada, a rota segue na
-// Blade `restaurant.orders.index`. Os dois "Marcar como servido" chamam os MESMOS endpoints da Blade
-// (mark-as-served/{pedido} e mark-line-order-as-served/{item}) — a tela não muda o que eles gravam.
+// Pedidos do atendente. Única tela de /modules/orders desde 2026-12-17 (ADR 0503: a Blade saiu). Os dois "Marcar como
+// servido" chamam mark-as-served/{pedido} e mark-line-order-as-served/{item}; "Imprimir" chama print-line-order, o mesmo
+// endpoint e o mesmo comprovante que a Blade imprimia.
 // Charter: ./Index.charter.md · Casos: ./Index.casos.md · RUNBOOK: memory/requisitos/Restaurante/RUNBOOK-pedidos.md
 // Âncora de design: governance/design/targets/restaurante--pedidos--index.alvo.json (A1) ← restaurante-operacao.jsx
 //   RestauranteOperacaoPage view="cfg-pedidos-rest". Contrato: governance/design/contracts/restaurante-pedidos.contract.json.
@@ -14,7 +14,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { Check, RefreshCw } from 'lucide-react';
+import { Check, Printer, RefreshCw } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -78,6 +78,20 @@ const SITUACAO: Record<string, { rotulo: string; tom: 'info' | 'warning' | 'succ
 const selo = (s: string) => <Badge variant={SITUACAO[s]?.tom ?? 'info'}>{SITUACAO[s]?.rotulo ?? s}</Badge>;
 const data = (iso: string) => new Date(iso.replace(' ', 'T'));
 const espera = (iso: string) => Math.max(0, Math.round((Date.now() - data(iso).getTime()) / 60_000));
+/** Imprime o HTML do comprovante num iframe escondido, sem sair da tela. */
+function imprimirHtml(html: string) {
+  const quadro = document.createElement('iframe');
+  quadro.setAttribute('aria-hidden', 'true');
+  quadro.style.cssText = 'position:fixed;width:0;height:0;border:0';
+  document.body.appendChild(quadro);
+  const doc = quadro.contentDocument!;
+  doc.open();
+  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Item</title></head><body>${html}</body></html>`);
+  doc.close();
+  quadro.contentWindow!.focus();
+  quadro.contentWindow!.print();
+  setTimeout(() => quadro.remove(), 1000);
+}
 const feitoAs = (iso: string) => data(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '');
 
 function RestaurantePedidosIndex({ e_atendente, atendente_escolhido, atendentes, itens, pedidos }: Props) {
@@ -97,6 +111,21 @@ function RestaurantePedidosIndex({ e_atendente, atendente_escolhido, atendentes,
       const corpo = await r.json().catch(() => null);
       if (!r.ok || !corpo?.success) setErro(corpo?.msg ?? 'Não foi possível marcar como servido.');
       atualizar();
+    } finally {
+      setMarcando(null);
+    }
+  }
+
+  async function imprimir(item: ItemPorServir) {
+    setMarcando(`imprimir-${item.id}`);
+    setErro(null);
+    const busca = new URLSearchParams({ line_id: String(item.id) });
+    if (atendente_escolhido) busca.set('service_staff_id', String(atendente_escolhido));
+    try {
+      const r = await fetch(`/modules/print-line-order?${busca}`, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' } });
+      const corpo = await r.json().catch(() => null);
+      if (r.ok && corpo?.success && corpo.html_content) imprimirHtml(corpo.html_content);
+      else setErro(corpo?.msg ?? 'Não foi possível imprimir o item.');
     } finally {
       setMarcando(null);
     }
@@ -147,7 +176,11 @@ function RestaurantePedidosIndex({ e_atendente, atendente_escolhido, atendentes,
                       {i.observacao && <span className="text-muted-foreground">{i.observacao}</span>}
                       <span className="text-muted-foreground">há {espera(i.feito_em)} min</span>
                       {selo(i.situacao)}
-                      <Button className="ml-auto" size="sm" variant="outline" disabled={marcando === `item-${i.id}`}
+                      <Button className="ml-auto" size="sm" variant="ghost" disabled={marcando === `imprimir-${i.id}`}
+                        aria-label={`Imprimir o item da nota ${i.nota}`} onClick={() => imprimir(i)}>
+                        <Printer className="size-4" /> Imprimir
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={marcando === `item-${i.id}`}
                         onClick={() => setConfirmar({ tipo: 'item', id: i.id, nota: i.nota })}>
                         <Check className="size-4" /> Marcar como servido
                       </Button>

@@ -14,7 +14,7 @@ module: _Geral
 >
 > **O que isto é:** a porta geral para componentes, layouts e templates herdáveis por mais de um módulo. A lista é derivada das raízes compartilhadas declaradas em `module-surface.mjs::RAIZES_GERAIS`. **O que NÃO é:** autorização para importar qualquer item sem verificar contrato, status e consumidores; para decidir reuso, consulte também `node scripts/reuse-index.mjs "<símbolo ou intenção>"` e o registry do Design System.
 
-**Total mapeado:** 150 arquivos em 6 papéis.
+**Total mapeado:** 149 arquivos em 6 papéis.
 
 ## Componentes compartilhados (React) — 105
 
@@ -137,7 +137,7 @@ module: _Geral
 - [static.blade.php](../../../resources/views/components/static.blade.php)
 - [widget.blade.php](../../../resources/views/components/widget.blade.php)
 
-## Layouts herdados (Blade) — 31
+## Layouts herdados (Blade) — 30
 
 - [app.blade.php](../../../resources/views/layouts/app.blade.php)
 - [auth.blade.php](../../../resources/views/layouts/auth.blade.php)
@@ -169,7 +169,6 @@ module: _Geral
 - [notification_list.blade.php](../../../resources/views/layouts/partials/notification_list.blade.php)
 - [search_settings.blade.php](../../../resources/views/layouts/partials/search_settings.blade.php)
 - [sidebar.blade.php](../../../resources/views/layouts/partials/sidebar.blade.php)
-- [restaurant.blade.php](../../../resources/views/layouts/restaurant.blade.php)
 
 ## Templates de construção (Design System) — 2
 

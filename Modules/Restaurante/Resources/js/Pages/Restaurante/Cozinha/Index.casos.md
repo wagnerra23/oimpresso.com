@@ -19,15 +19,15 @@ last_run: "2026-11-03"
 
 ---
 
-## UC-COZ-01 · Com a flag ligada, a tela abre em React
+## UC-COZ-01 · A tela abre em React
 - **Persona:** quem cozinha e acompanha a fila de pedidos.
-- **Aceite:** Dado `sell.view` e a flag `useV2RestauranteCozinha` ligada · Quando faço `GET /modules/kitchen` como o
+- **Aceite:** Dado `sell.view` · Quando faço `GET /modules/kitchen` como o
   browser faz (`X-Inertia` **e** `X-Requested-With`) · Então renderiza **`Restaurante/Cozinha/Index`**.
 - **Status: 🧪**
 
-## UC-COZ-02 · Com a flag desligada, ou com `?classico=1`, a Blade continua
-- **Aceite:** Dado a flag desligada · Quando faço `GET /modules/kitchen` · Então a resposta é a Blade
-  `restaurant.kitchen.index` · E com a flag ligada e `?classico=1` também.
+## UC-COZ-02 · Não existe mais tela clássica
+- **Aceite:** Quando faço `GET /modules/kitchen?classico=1` · Então também renderiza `Restaurante/Cozinha/Index`
+  (a Blade saiu em 2026-12-17, ADR 0503).
 - **Status: 🧪**
 
 ## UC-COZ-03 · A fila é a da Blade, com a situação dos itens · `[T0]`
@@ -42,8 +42,9 @@ last_run: "2026-11-03"
 - **Status: 🧪**
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
-- [BACKLOG] Detalhes da venda num drawer (hoje é modal parcial da Blade).
-- [BACKLOG] Gate de permissão em `markAsCooked` e nos `refresh*` — resíduo da US-GOV-059.
+- [BACKLOG] Detalhes da venda num drawer.
+- [BACKLOG] Gate de permissão em `markAsCooked` — resíduo da US-GOV-059 (os `refresh*` saíram com a Blade).
 
 ## Trilha do tempo
 - 2026-10-13 · [CL] criado com a F3 da thread `restaurante/playbook/04`.
+- 2026-12-17 · [W+C] a Blade e a flag saíram (ADR 0503); UC-COZ-01/02 reescritos.

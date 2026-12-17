@@ -2,7 +2,6 @@
 
 namespace Modules\Restaurante\Http\Controllers;
 
-use App\Services\FeatureFlagService;
 use App\TransactionSellLine;
 use App\User;
 use App\Utils\RestaurantUtil;
@@ -14,15 +13,6 @@ use Inertia\Inertia;
 
 class OrderController extends Controller
 {
-    /**
-     * Flag do caminho React (thread restaurante/playbook/05, F3). Convenção `useV2<Modulo><Tela>`.
-     * Sem a chave no GrowthBook o FeatureFlagService cai no fallbackDefaults, que não a lista: default OFF,
-     * a Blade segue servindo. Ligar é toggle no GrowthBook (flag:set --biz=1), não deploy.
-     *
-     * @see memory/requisitos/Restaurante/RUNBOOK-pedidos.md
-     */
-    private const FLAG_V2 = 'useV2RestaurantePedidos';
-
     /**
      * All Utils instance.
      */
@@ -46,7 +36,7 @@ class OrderController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response
+     * @return \Inertia\Response
      */
     public function index()
     {
@@ -56,43 +46,19 @@ class OrderController extends Controller
         $business_id = request()->session()->get('user.business_id');
         $user_id = request()->session()->get('user.id');
 
-        // `?classico=1` mantém a Blade alcançável com a flag ligada (imprimir item segue nela).
-        if (! request()->boolean('classico') && (! request()->ajax() || request()->inertia())
-            && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
-            // Mesma escolha de atendente da Blade: o atendente vê os dele; outro usuário escolhe pelo seletor.
-            $e_atendente = $this->restUtil->is_service_staff($user_id);
-            $atendente = $e_atendente ? $user_id : (request()->service_staff ?: null);
+        // Só React desde 2026-12-17 (ADR 0503): a Blade restaurant.orders.index saiu.
+        // Mesma escolha de atendente da Blade: o atendente vê os dele; outro usuário escolhe pelo seletor.
+        $e_atendente = $this->restUtil->is_service_staff($user_id);
+        $atendente = $e_atendente ? $user_id : (request()->service_staff ?: null);
 
-            return Inertia::render('Restaurante/Pedidos/Index', [
-                'e_atendente' => $e_atendente,
-                'atendente_escolhido' => $e_atendente || empty($atendente) ? null : (int) $atendente,
-                'atendentes' => $e_atendente ? [] : collect($this->restUtil->service_staff_dropdown($business_id))
-                    ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => $nome])->values()->all(),
-                'itens' => Inertia::defer(fn () => $atendente ? $this->itensPorServir((int) $business_id, $atendente) : []),
-                'pedidos' => Inertia::defer(fn () => $atendente ? $this->pedidosDoAtendente((int) $business_id, $atendente) : []),
-            ]);
-        }
-
-        $is_service_staff = false;
-        $orders = [];
-        $service_staff = [];
-        $line_orders = [];
-        if ($this->restUtil->is_service_staff($user_id)) {
-            $is_service_staff = true;
-            $orders = $this->restUtil->getAllOrders($business_id, ['waiter_id' => $user_id]);
-
-            $line_orders = $this->restUtil->getLineOrders($business_id, ['waiter_id' => $user_id]);
-        } elseif (! empty(request()->service_staff)) {
-            $orders = $this->restUtil->getAllOrders($business_id, ['waiter_id' => request()->service_staff]);
-
-            $line_orders = $this->restUtil->getLineOrders($business_id, ['waiter_id' => request()->service_staff]);
-        }
-
-        if (! $is_service_staff) {
-            $service_staff = $this->restUtil->service_staff_dropdown($business_id);
-        }
-
-        return view('restaurant.orders.index', compact('orders', 'is_service_staff', 'service_staff', 'line_orders'));
+        return Inertia::render('Restaurante/Pedidos/Index', [
+            'e_atendente' => $e_atendente,
+            'atendente_escolhido' => $e_atendente || empty($atendente) ? null : (int) $atendente,
+            'atendentes' => $e_atendente ? [] : collect($this->restUtil->service_staff_dropdown($business_id))
+                ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => $nome])->values()->all(),
+            'itens' => Inertia::defer(fn () => $atendente ? $this->itensPorServir((int) $business_id, $atendente) : []),
+            'pedidos' => Inertia::defer(fn () => $atendente ? $this->pedidosDoAtendente((int) $business_id, $atendente) : []),
+        ]);
     }
 
     /**
@@ -239,15 +205,18 @@ class OrderController extends Controller
                 $waiter_id = $request->input('service_staff_id');
             }
 
-            $line_orders = $this->restUtil->getLineOrders($business_id, ['waiter_id' => $waiter_id, 'line_id' => $line_id]);
-            $order = $line_orders[0];
+            // getLineOrders filtra pela empresa da sessão: item de outra empresa não volta (Tier 0).
+            $order = collect($this->restUtil->getLineOrders($business_id, ['waiter_id' => $waiter_id, 'line_id' => $line_id]))->first();
+            if ($order === null) {
+                return ['success' => 0, 'msg' => trans('messages.something_went_wrong')];
+            }
             $html_content = view('restaurant.partials.print_line_order', compact('order'))->render();
             $output = [
                 'success' => 1,
                 'msg' => trans('lang_v1.success'),
                 'html_content' => $html_content,
             ];
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $output = [
                 'success' => 0,
                 'msg' => trans('messages.something_went_wrong'),

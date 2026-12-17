@@ -19,15 +19,15 @@ last_run: "2026-10-14"
 
 ---
 
-## UC-PEDR-01 · Com a flag ligada, a tela abre em React
+## UC-PEDR-01 · A tela abre em React
 - **Persona:** atendente do salão que leva os pedidos à mesa.
-- **Aceite:** Dado a flag `useV2RestaurantePedidos` ligada · Quando faço `GET /modules/orders` como o browser faz
+- **Aceite:** Quando faço `GET /modules/orders` como o browser faz
   (`X-Inertia` **e** `X-Requested-With`) · Então renderiza **`Restaurante/Pedidos/Index`**.
 - **Status: 🧪**
 
-## UC-PEDR-02 · Com a flag desligada, ou com `?classico=1`, a Blade continua
-- **Aceite:** Dado a flag desligada · Quando faço `GET /modules/orders` · Então a resposta é a Blade
-  `restaurant.orders.index` · E com a flag ligada e `?classico=1` também.
+## UC-PEDR-02 · Não existe mais tela clássica
+- **Aceite:** Quando faço `GET /modules/orders?classico=1` · Então também renderiza `Restaurante/Pedidos/Index`
+  (a Blade saiu em 2026-12-17, ADR 0503).
 - **Status: 🧪**
 
 ## UC-PEDR-03 · O atendente vê só os dele, do meu negócio · `[T0]`
@@ -41,10 +41,17 @@ last_run: "2026-10-14"
   `atendente_escolhido` vazio e nenhum pedido · E com `?service_staff=<id>` recebo os pedidos daquele atendente.
 - **Status: 🧪**
 
+## UC-PEDR-05 · Imprimir o item na tela React · `[T0]`
+- **Persona:** atendente que entrega o comprovante do item na mesa.
+- **Aceite:** Dado um item meu por servir e um item de outro negócio · Quando peço `GET /modules/print-line-order?line_id=`
+  · Então o meu volta com `success: 1` e o comprovante com a nota · E o de outro negócio volta `success: 0`, sem comprovante.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 - [BACKLOG] `markLineOrderAsServed` sem filtro de negócio — Tier 0 aberto, conserto em PR próprio (RUNBOOK §10).
 - [BACKLOG] "Itens prontos para servir" só com itens preparados, se [W] decidir pelo protótipo.
-- [BACKLOG] Imprimir item e detalhe da venda fora da clássica.
+- [BACKLOG] Detalhe da venda fora da clássica (a clássica saiu; hoje não há detalhe).
 
 ## Trilha do tempo
 - 2026-10-13 · [CL] criado com a F3 da thread `restaurante/playbook/05`.
+- 2026-12-17 · [W+C] a Blade e a flag saíram (ADR 0503); UC-PEDR-01/02 reescritos; UC-PEDR-05 traz a impressão do item.
