@@ -385,3 +385,62 @@ it('UC-PTAB-05 · a tela React recebe se o produto controla estoque (liga ou des
     $sem->assertOk();
     expect($sem->json('props.product.enableStock'))->toBeFalse();
 });
+
+// =============================================================================
+// UC-PTAB-06 — React padrão (2026-12-17): o link aberto numa aba nova (GET de página inteira) abre o
+//   React. A Blade só com `?classico=1`.
+// =============================================================================
+
+it('UC-PTAB-06 · GET de página inteira abre o React; a Blade só com ?classico=1', function () {
+    $produto = EstoqueFixture::singleProduct((int) $this->business->id);
+
+    $this->get('/products/add-selling-prices/' . $produto->productId)
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Produto/SellingPrices', false));
+
+    $this->get('/products/add-selling-prices/' . $produto->productId . '?classico=1')
+        ->assertOk()
+        ->assertViewIs('product.add-selling-prices');
+});
+
+// =============================================================================
+// UC-PTAB-07 — `[V0]` REGRA MESTRE, o caminho do React de ponta a ponta. Com o React padrão, toda
+//   gravação de tabela vem dele. Ele manda dois tipos de valor: a célula editada vai como NÚMERO
+//   JSON (`Number(e.target.value)`), e a célula que a pessoa não tocou volta como veio do banco
+//   (`variationPrices`, DECIMAL(22,4) → string com 4 casas). Os dois não podem mudar de valor.
+//   Conta à mão: 89,90 gravado → volta "89.9000" → 1 ponto + 4 dígitos = decimal → 89,90.
+//   1234.567 número → `num_uf` devolve número nativo como veio → 1234,567 (não 1.234.567).
+// =============================================================================
+
+it('UC-PTAB-07 · a matriz do React volta ao banco sem mudar o valor (célula intacta e célula editada)', function () {
+    $bizId = (int) $this->business->id;
+    $produto = EstoqueFixture::singleProduct($bizId);
+    $variationId = $produto->variationId();
+    $intacta = tabelaPrecoAtiva($bizId, 'Varejo UC-PTAB-07 intacta');
+    $editada = tabelaPrecoAtiva($bizId, 'Atacado UC-PTAB-07 editada');
+
+    // Estado inicial: 89,90 gravado na tabela que a pessoa não vai tocar.
+    $this->post('/products/save-selling-prices', ptabCincoEnvio($produto->productId, $variationId, $intacta, null));
+    DB::table('variation_group_prices')->where('variation_id', $variationId)->where('price_group_id', $intacta)
+        ->update(['price_inc_tax' => 89.9]);
+
+    // O que o React recebe ao abrir a tela.
+    $pagina = $this->withHeaders(ptabCincoInertia())->get('/products/add-selling-prices/' . $produto->productId);
+    $pagina->assertOk();
+    $doBanco = $pagina->json("props.variationPrices.{$variationId}.{$intacta}.price");
+    expect($doBanco)->not->toBeNull('A tela não recebeu o preço gravado da tabela intacta.');
+
+    // O que o React envia: a célula intacta como veio, a editada como número JSON.
+    $this->flushHeaders()->postJson('/products/save-selling-prices', [
+        'product_id' => $produto->productId,
+        'group_prices' => [
+            $intacta => [$variationId => ['price' => $doBanco, 'price_type' => 'fixed']],
+            $editada => [$variationId => ['price' => 1234.567, 'price_type' => 'fixed']],
+        ],
+    ]);
+
+    expect(precoGravado($variationId, $intacta)['price_inc_tax'])
+        ->toEqualWithDelta(89.9, 0.0001, "A célula intacta mudou de valor ao voltar ao banco (veio como '{$doBanco}').");
+    expect(precoGravado($variationId, $editada)['price_inc_tax'])
+        ->toEqualWithDelta(1234.567, 0.0001, 'O número JSON 1234.567 não gravou 1234,567.');
+});
