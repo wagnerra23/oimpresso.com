@@ -16,8 +16,8 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A Jana propõe a quantidade de um item de uma venda (ou do orçamento dela), e a pessoa salva na edição da
- * venda ao lado da conversa (`/sells/{id}/edit`) · UC-JUNICA-34/35/36.
+ * A Jana propõe a quantidade de um item de uma venda (ou do orçamento dela) e o desconto da venda, e a pessoa
+ * salva na edição da venda ao lado da conversa (`/sells/{id}/edit`) · UC-JUNICA-34/35/36.
  *
  * Mesma regra da edição ({@see \App\Services\Sells\AcessoEdicaoVenda}): quem edita venda (pedido de venda
  * pede `so.update`), venda que a pessoa vê na lista de Pedidos, dentro do prazo de edição da empresa e sem
@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\DB;
  * edição (`SellPosController::totalDaEdicaoReact`). Ele vai no rascunho como o campo `total` (calculado, a
  * tela não preenche) para a tela mostrar o antes → depois; o Salvar confere de novo no servidor.
  * Item com unidade secundária, combo ou modificador fica de fora: a quantidade dele não é a da linha.
+ * O desconto da venda segue a permissão do campo na edição (`edit_product_discount_from_sale_screen`): a Jana
+ * propõe só o número (10% ou um valor em reais); o total é da mesma conta.
  * Não grava nada: devolve a proposta. Tier 0 (ADR 0093): `business_id` explícito em toda consulta.
  */
 final class ItemDaVendaAoLado implements PreencheAoLado
@@ -36,6 +38,8 @@ final class ItemDaVendaAoLado implements PreencheAoLado
 
     /** A chave do rascunho da Jana (`PreencherAoLadoTool::CHAVE`): desligada, a venda não procura rascunho. */
     public const CHAVE = 'useJanaRascunhoAoLado';
+
+    private const SO_ISTO = 'Nesta venda a Jana preenche a quantidade de um item ou o desconto da venda.';
 
     private const ITEM = '/^item_(\d{1,3})_quantidade$/';
 
@@ -52,7 +56,8 @@ final class ItemDaVendaAoLado implements PreencheAoLado
 
     public function campos(): string
     {
-        return 'item_N_quantidade: quantidade nova do item N da venda (1 é o primeiro, na ordem da venda), como 3 ou 2,5';
+        return 'item_N_quantidade: quantidade nova do item N da venda (1 é o primeiro, na ordem da venda), como 3 ou 2,5; '
+            .'desconto: desconto da venda inteira, em percentual (10%) ou em reais (15,00); 0 tira o desconto';
     }
 
     /** O número da venda como está ("AS0045") ou só os dígitos ("45" casa com "0045"), se houver uma venda só. */
@@ -104,8 +109,12 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         }
 
         $pedidas = array_values(array_filter(array_keys($pedido), fn ($k) => preg_match(self::ITEM, (string) $k) === 1));
-        if ($pedidas === []) {
-            return ['ok' => false, 'erro' => 'Nesta venda a Jana preenche a quantidade de um item.'];
+        $pediuDesconto = array_key_exists('desconto', $pedido);
+        if ($pedidas === [] && ! $pediuDesconto) {
+            return ['ok' => false, 'erro' => self::SO_ISTO];
+        }
+        if ($pediuDesconto && ! $usuario->can('edit_product_discount_from_sale_screen')) {
+            return ['ok' => false, 'erro' => "Você não pode mudar o desconto da venda {$numero}."];
         }
         $linhas = DB::table('transaction_sell_lines as l')
             ->join('products as p', fn ($j) => $j->on('p.id', '=', 'l.product_id')->where('p.business_id', $businessId))
@@ -149,9 +158,37 @@ final class ItemDaVendaAoLado implements PreencheAoLado
             ];
         }
 
+        // Como o Salvar lê o desconto gravado (`totalDaEdicaoReact`): sem tipo é valor fixo.
+        $descAntes = ['discount_type' => (string) ($venda->discount_type ?: 'fixed'), 'discount_amount' => (float) $venda->discount_amount];
+        $descNovo = $descAntes;
+        if ($pediuDesconto) {
+            $descNovo = self::desconto($pedido['desconto']);
+            $itens = round($linhas->sum(fn ($l) => (float) $l->unit_price_inc_tax * ($novas[(int) $l->id] ?? (float) $l->quantity)), 2);
+            if ($descNovo === null || ($descNovo['discount_type'] === 'percentage' && $descNovo['discount_amount'] > 100)) {
+                return ['ok' => false, 'erro' => 'Diga o desconto em percentual, de 0 a 100, como 10%, ou em reais, como 15,00.'];
+            }
+            if ($descNovo['discount_type'] === 'fixed' && $descNovo['discount_amount'] > $itens) {
+                return ['ok' => false, 'erro' => 'O desconto de '.self::reais($descNovo['discount_amount'])." passa do valor dos itens da venda {$numero}, que é ".self::reais($itens).'.'];
+            }
+            $campos[] = [
+                'campo' => 'desconto',
+                'rotulo' => 'Desconto da venda',
+                'de' => number_format($descAntes['discount_amount'], 2, '.', ''),
+                'para' => number_format($descNovo['discount_amount'], 2, '.', ''),
+                'de_tipo' => $descAntes['discount_type'],
+                'para_tipo' => $descNovo['discount_type'],
+                'de_rotulo' => self::rotuloDesconto($descAntes),
+                'para_rotulo' => self::rotuloDesconto($descNovo),
+            ];
+        }
+
         $antes = round((float) $venda->final_total, 2);
-        $depois = round($antes + $this->totalDasLinhas($venda, $linhas, $novas) - $this->totalDasLinhas($venda, $linhas, null), 2);
-        $campos[0]['sem_volta'] = 'Depois de salvo, a quantidade não volta pelo Desfazer: para voltar, mude o item de novo na venda.';
+        $depois = round($antes + $this->totalDasLinhas($venda, $linhas, $novas, $descNovo) - $this->totalDasLinhas($venda, $linhas, null, $descAntes), 2);
+        $campos[0]['sem_volta'] = match (true) {
+            $pedidas === [] => 'Depois de salvo, o desconto não volta pelo Desfazer: para voltar, mude o desconto de novo na venda.',
+            $pediuDesconto => 'Depois de salvo, a quantidade e o desconto não voltam pelo Desfazer: para voltar, mude a venda de novo.',
+            default => 'Depois de salvo, a quantidade não volta pelo Desfazer: para voltar, mude o item de novo na venda.',
+        };
         $campos[] = [
             'campo' => 'total',
             'calculado' => true,
@@ -172,7 +209,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
      *
      * @phpstan-impure
      *
-     * @return array{id: int, itens: list<array{linha: int, rotulo: string, de: string, para: string}>, total: array{de: string, para: string}|null, vencido: bool, erro: string|null}|null
+     * @return array{id: int, itens: list<array{linha: int, rotulo: string, de: string, para: string}>, desconto: array{de: string, para: string, de_tipo: string, para_tipo: string, de_rotulo: string, para_rotulo: string}|null, total: array{de: string, para: string}|null, vencido: bool, erro: string|null}|null
      */
     public function paraTela(Authorizable $usuario, int $businessId, int $id): ?array
     {
@@ -184,11 +221,23 @@ final class ItemDaVendaAoLado implements PreencheAoLado
             return null;
         }
         $itens = array_values(array_filter($rascunho['campos'], fn ($c) => preg_match(self::ITEM, (string) ($c['campo'] ?? '')) === 1));
-        $agora = $itens === []
-            ? ['ok' => false, 'erro' => 'Nesta venda a Jana preenche a quantidade de um item.']
-            : $this->propor($usuario, $businessId, $id, array_column($itens, 'para', 'campo'));
+        $desconto = array_values(array_filter($rascunho['campos'], fn ($c) => ($c['campo'] ?? '') === 'desconto'))[0] ?? null;
+        $pedido = array_column($itens, 'para', 'campo');
+        if ($desconto !== null) {
+            $pedido['desconto'] = ($desconto['para'] ?? '').(($desconto['para_tipo'] ?? '') === 'percentage' ? '%' : '');
+        }
+        $agora = $pedido === []
+            ? ['ok' => false, 'erro' => self::SO_ISTO]
+            : $this->propor($usuario, $businessId, $id, $pedido);
         $porCampo = $agora['ok'] ? array_column($agora['campos'], null, 'campo') : [];
         $vencido = ! $agora['ok'];
+        if ($desconto !== null && $agora['ok']) {
+            /** @var array<string, mixed> $descAgora */
+            $descAgora = $porCampo['desconto'];
+            if ((string) $descAgora['de'] !== (string) ($desconto['de'] ?? '') || (string) $descAgora['de_tipo'] !== (string) ($desconto['de_tipo'] ?? '')) {
+                $vencido = true;
+            }
+        }
         foreach ($itens as $c) {
             // O contrato não declara `linha`; este módulo a põe em cada item (propor acima).
             /** @var array<string, mixed>|null $atual */
@@ -204,6 +253,11 @@ final class ItemDaVendaAoLado implements PreencheAoLado
                 'linha' => (int) ($c['linha'] ?? 0), 'rotulo' => (string) ($c['rotulo'] ?? ''),
                 'de' => (string) ($c['de'] ?? ''), 'para' => (string) ($c['para'] ?? ''),
             ], $itens),
+            'desconto' => $desconto === null ? null : [
+                'de' => (string) ($desconto['de'] ?? ''), 'para' => (string) ($desconto['para'] ?? ''),
+                'de_tipo' => (string) ($desconto['de_tipo'] ?? ''), 'para_tipo' => (string) ($desconto['para_tipo'] ?? ''),
+                'de_rotulo' => (string) ($desconto['de_rotulo'] ?? ''), 'para_rotulo' => (string) ($desconto['para_rotulo'] ?? ''),
+            ],
             'total' => $vencido ? null : ['de' => (string) $porCampo['total']['de'], 'para' => (string) $porCampo['total']['para']],
             'vencido' => $vencido,
             'erro' => $agora['ok'] ? null : (string) $agora['erro'],
@@ -227,13 +281,14 @@ final class ItemDaVendaAoLado implements PreencheAoLado
     }
 
     /**
-     * O total das linhas pelo `calculateInvoiceTotal` do núcleo, com o imposto e o desconto da venda. Com
+     * O total das linhas pelo `calculateInvoiceTotal` do núcleo, com o imposto da venda e o desconto dado. Com
      * `$novas` null, as quantidades gravadas. A diferença entre os dois é o que o Salvar soma ao total.
      *
      * @param  \Illuminate\Support\Collection<int, \stdClass>  $linhas
      * @param  array<int, float>|null  $novas  id da linha => quantidade
+     * @param  array{discount_type: string, discount_amount: float}  $desconto
      */
-    private function totalDasLinhas(Transaction $venda, $linhas, ?array $novas): float
+    private function totalDasLinhas(Transaction $venda, $linhas, ?array $novas, array $desconto): float
     {
         $produtos = $linhas->map(fn ($l) => [
             'unit_price_inc_tax' => (float) $l->unit_price_inc_tax,
@@ -242,7 +297,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         $calc = $this->productUtil->calculateInvoiceTotal(
             $produtos,
             $venda->tax_id,
-            ['discount_type' => $venda->discount_type ?: 'fixed', 'discount_amount' => (float) $venda->discount_amount],
+            $desconto,
             false,
         );
 
@@ -260,6 +315,36 @@ final class ItemDaVendaAoLado implements PreencheAoLado
         $v = round((float) str_replace(',', '.', $t), 4);
 
         return $v > 0 ? $v : null;
+    }
+
+    /**
+     * "10%" é percentual; "15", "15,50" ou "1.500,00", com ou sem o símbolo do real, é em reais. Até 2 casas; o ponto só como milhar
+     * de 3 dígitos ("1.500") ou decimal de 1 a 2 ("2.5").
+     *
+     * @return array{discount_type: string, discount_amount: float}|null
+     */
+    private static function desconto(mixed $valor): ?array
+    {
+        $t = is_scalar($valor) ? trim((string) $valor) : '';
+        if (preg_match('/^(R\$\s*)?(\d{1,3}(?:\.\d{3})+|\d{1,7})(?:([.,])(\d{1,2}))?\s*(%?)$/u', $t, $m) !== 1
+            || ($m[1] !== '' && $m[5] === '%') || (str_contains($m[2], '.') && $m[3] === '.')) {
+            return null;
+        }
+        $v = round((float) (str_replace('.', '', $m[2]).'.'.($m[4] !== '' ? $m[4] : '0')), 2);
+
+        return ['discount_type' => $m[5] === '%' ? 'percentage' : 'fixed', 'discount_amount' => $v];
+    }
+
+    /** @param  array{discount_type: string, discount_amount: float}  $d */
+    private static function rotuloDesconto(array $d): string
+    {
+        if ($d['discount_amount'] <= 0) {
+            return 'sem desconto';
+        }
+
+        return $d['discount_type'] === 'percentage'
+            ? str_replace('.', ',', rtrim(rtrim(number_format($d['discount_amount'], 2, '.', ''), '0'), '.')).'%'
+            : self::reais($d['discount_amount']);
     }
 
     private static function numero(float $v): string
