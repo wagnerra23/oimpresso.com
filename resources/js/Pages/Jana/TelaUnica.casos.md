@@ -396,9 +396,11 @@ rascunho grava só o total que a tela mostrou: se o servidor calcular outro, nad
 agora; salvo, o rascunho fecha. Ligada na conversa: a ficha da venda com rascunho abre a edição ao lado
 (`/sells/{id}/edit`), que já vem com a quantidade da Jana, mostra o antes → depois e o total recalculado agora
 (`sells-edit-rascunho-jana.test.tsx`); se a pessoa mexe na venda depois, o Salvar é o de sempre, e venda que mudou
-desde a conversa não troca nada.
+desde a conversa não troca nada. O desconto da venda inteira vai pelo mesmo caminho: a Jana propõe só o número
+(10% ou um valor em reais), com a permissão do campo na edição; acima de 100% ou maior que os itens, nada é
+proposto. A edição abre com o desconto dela, e o Salvar grava o total que a tela mostrou.
 
-Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o preço e o desconto, e a
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o preço do item e a
 quantidade de item com unidade, combo ou adicional (hoje a Jana manda mudar na tela).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
