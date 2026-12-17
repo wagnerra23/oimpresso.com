@@ -1489,15 +1489,18 @@ Route::middleware(['auth'])->group(function () {
     )->name('user.preferences.sidebar');
 
     // Documentação do sistema: a capa (/documentacao) migrou pra Inertia e mora no grupo de
-    // stack completo logo abaixo deste. Daqui, só /buscar ainda é Blade (US-DOC-001, em ondas);
-    // as rotas Inertia levam o stack de sessão na própria declaração.
+    // stack completo logo abaixo deste. As rotas daqui também são Inertia (US-DOC-001) e levam o
+    // stack de sessão na própria declaração, para não sair da ordem em relação ao {slug}.
 
     // Busca no acervo — usa o FULLTEXT que JÁ existe em `mcp_memory_documents`
     // (índice `mcp_md_fulltext_idx`), a tabela sincronizada do git por webhook.
     // Nenhum índice novo foi criado pra esta página.
+    //
+    // Inertia desde a US-DOC-001 (onda 4): stack de sessão NA ROTA, mesmo padrão de /programa.
     Route::get('/documentacao/buscar',
         [\App\Http\Controllers\DocumentacaoController::class, 'buscar']
-    )->name('documentacao.buscar');
+    )->middleware(['setData', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+        ->name('documentacao.buscar');
 
     // Programa de documentação (Trilha D) — vista estruturada do PLANO-MESTRE.
     // Mesma razão de ordem que /buscar abaixo: precisa vir ANTES de /{slug}, senão
