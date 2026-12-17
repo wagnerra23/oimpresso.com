@@ -16,6 +16,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
+use Modules\Forja\Services\Motor\Celular\PedidoPeloWhatsapp;
 use Modules\Forja\Services\Motor\CobrancaPedidaPeloDono;
 use Modules\Jana\Ai\Tools\Rascunho\PreencherAoLadoTool;
 
@@ -100,7 +101,8 @@ class OrcamentoPedidoPeloDono implements OrcamentoNaConversa
 
         // UC-JUNICA-39: com a calculadora ao lado ligada, a mudança é o formulário, não o cartão. A Jana guarda o
         // rascunho e a conversa abre a calculadora preenchida; o valor é o da tela e nada é gravado até o Salvar.
-        if (self::calculadoraAoLado($businessId)) {
+        // Pelo WhatsApp do dono não há tela ao lado: vale o cartão, que se aprova pelo código (UC-JUNICA-64).
+        if (! PedidoPeloWhatsapp::ativo() && self::calculadoraAoLado($businessId)) {
             $rascunho = app(OrcamentoNovoDaJana::class)->guardar($businessId, $userId, (int) $cliente['id'], $r['itens'], 'Pedido na conversa');
 
             return [
@@ -117,6 +119,8 @@ class OrcamentoPedidoPeloDono implements OrcamentoNaConversa
         $chave = 'orcamento:'.substr(sha1($cliente['id'].'|'.json_encode($r['itens'])), 0, 24);
         $viva = $this->vivo($businessId, $chave, $hoje);
         if ($viva !== null) {
+            PedidoPeloWhatsapp::registrar((int) $viva->id);
+
             return ['resposta' => sprintf('Este orçamento já está esperando o seu sim no cartão (tarefa #%d). Não criei outro.', $viva->id), 'atendida' => true, 'cartoes' => [(int) $viva->id]];
         }
 
@@ -155,6 +159,7 @@ class OrcamentoPedidoPeloDono implements OrcamentoNaConversa
         }
         // O R$ do cartão é o total do Calculator (nunca da IA).
         $tarefa->update(['rs_em_jogo' => (float) $preparado['campos']['total']]);
+        PedidoPeloWhatsapp::registrar((int) $tarefa->id);
 
         return [
             'resposta' => implode("\n", [

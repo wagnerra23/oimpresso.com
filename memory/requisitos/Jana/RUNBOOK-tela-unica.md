@@ -144,7 +144,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
-| Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
+| Orçamento pela conversa | Pronta | Monta e grava depois do sim; pelo WhatsApp do dono vira o cartão e o código grava em rascunho (UC-JUNICA-64) |
 | Artefatos com versões | Não existe | Tabela, versões e editor |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
