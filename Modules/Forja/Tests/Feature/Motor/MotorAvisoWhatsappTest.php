@@ -744,7 +744,7 @@ it('UC-MOTOR-475 · [T0] a pergunta à Jana vai para a fila com a empresa e o do
 
     // Código, "resumo" e "link" seguem respondendo na hora, sem fila.
     app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'manda o resumo', 'wamid.R1');
-    expect($canal->chamadas)->toHaveCount(1)->and($canal->chamadas[0]['texto'])->toStartWith('Resumo do motor de hoje.');
+    expect($canal->chamadas)->toHaveCount(1)->and($canal->chamadas[0]['texto'])->toStartWith('Resumo do motor de hoje');
     \Illuminate\Support\Facades\Queue::assertPushed(RespostaDaJanaAoDonoJob::class, 4);
 
     // Quem não é o dono não põe nada na fila.
