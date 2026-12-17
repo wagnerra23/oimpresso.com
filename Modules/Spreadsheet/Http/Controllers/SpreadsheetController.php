@@ -49,7 +49,7 @@ class SpreadsheetController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\View\View|\Inertia\Response
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function index()
     {
@@ -74,7 +74,7 @@ class SpreadsheetController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Inertia\Response|\Illuminate\View\View
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function create()
     {
@@ -135,7 +135,7 @@ class SpreadsheetController extends Controller
      * Show the specified resource.
      *
      * @param  int  $id
-     * @return \Inertia\Response|\Illuminate\View\View
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function show($id)
     {
