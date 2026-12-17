@@ -4,6 +4,8 @@
 // Inertia (`X-Inertia`); por GET de página inteira o servidor ainda serve o Blade. Por isso a lista
 // só navega por Inertia quando a empresa tem a chave `useV2ProdutoCadastro` ligada
 // (`contexto.telas_react`). Chave desligada: página inteira, e cada empresa segue no Blade como antes.
+// Desde 2026-12-17, Preços por tabela e Histórico de estoque abrem o React também por GET de página
+// inteira; a Blade deles só responde com `?classico=1`.
 //
 // Editar produto também abre a tela React (decisão [W] 2026-11-24, para todos os tipos). Até
 // 2026-11-24 ficava de fora porque a edição React não tinha preço; o preço do produto simples

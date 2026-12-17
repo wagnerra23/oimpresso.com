@@ -31,6 +31,8 @@ last_run: "2026-11-30"
 | UC-PTAB-03 | Preço da tabela não infla no parser pt-BR (`num_uf`) | must | item 1 `[V0]` | `TabelaPrecoContratoTest` | 🧪 |
 | UC-PTAB-04 | `price_group` de outro business não grava row (Tier 0) | must | `CU-PROD-10.1` `[T0]` | `TabelaPrecoContratoTest` | 🧪 |
 | UC-PTAB-05 | Rodapé: cada "Salvar e …" salva e abre a tela seguinte, como o Blade | should | item 1 + paridade Blade | `TabelaPrecoContratoTest` + `produto-precos-grupo.test.tsx` | 🧪 |
+| UC-PTAB-06 | Link aberto numa aba nova abre o React; a Blade só com `?classico=1` | must | MWART F5 | `TabelaPrecoContratoTest` | ⬜ |
+| UC-PTAB-07 | A matriz do React volta ao banco sem mudar o valor | must `[V0]` | REGRA MESTRE | `TabelaPrecoContratoTest` | ⬜ |
 
 **Veredito:** os 4 UCs **rodam e passam** na lane `PHP / Pest (Estoque · MySQL)` do
 [#4300](https://github.com/wagnerra23/oimpresso.com/pull/4300) — MySQL real, biz=1 + biz=2 semeados.
@@ -98,6 +100,26 @@ ainda não foi regravado — `✅` sem prova no manifesto o gate classifica como
 - **Teste:** `tests/Feature/Produto/TabelaPrecoContratoTest.php` — os 5 `UC-PTAB-05 · …` (Inertia::location para o estoque inicial e para o cadastro novo, 302 pelo Blade, Salvar volta à lista, a tela recebe se o produto controla estoque) + `tests/js/produto-precos-grupo.test.tsx` (`submit_type` de cada botão, botões desligados sem alteração, a matriz enviada igual à de antes).
 - **Por que `Inertia::location`:** o estoque inicial é Blade e o cadastro novo pode ser Blade; um 302 numa visita Inertia traria o HTML para dentro da página (mesma razão do `UC-PCAD-21` e do `UC-PEDIT-35`). Pelo Blade, o redirect segue igual.
 - **Status: 🧪** — os 5 Pest passaram na lane `PHP / Pest (Estoque · MySQL)` do [#11657](https://github.com/wagnerra23/oimpresso.com/pull/11657) (run 46498607112: 722 passed, 3603 assertions, os 5 `UC-PTAB-05` listados como ✓); Vitest verde (11 testes). ✅ quando o manifesto G-7 for regravado.
+
+---
+
+## UC-PTAB-06 · Link aberto numa aba nova abre o React; a Blade só com `?classico=1` · `must`
+- **Aceite:** Dado `/products/add-selling-prices/{id}` · Quando faço o GET de página inteira (sem `X-Inertia`) ·
+  Então recebo a tela React `Produto/SellingPrices` · E com `?classico=1` recebo a Blade `product.add-selling-prices`.
+- **Teste:** `tests/Feature/Produto/TabelaPrecoContratoTest.php` — `UC-PTAB-06 · GET de página inteira abre o React; a Blade só com ?classico=1`.
+- **Origem:** Pedido do [W] em 2026-12-17 (grupo D das telas duplicadas): reproduzido em produção na biz=1 — o link aberto numa aba nova caía na Blade (`Adicionar ou editar preços do grupo`, AdminLTE).
+- **Status: ⬜** — o teste cita o UC; vira 🧪 com o run da lane Estoque · MySQL.
+
+## UC-PTAB-07 · A matriz do React volta ao banco sem mudar o valor · `must` `[V0]`
+- **Por quê:** com o React padrão, toda gravação da tabela de preço passa a vir dele (REGRA MESTRE).
+- **Aceite:** Dado uma célula com 89,90 gravado e outra que a pessoa edita para 1234,567 · Quando o React
+  envia a matriz (a célula intacta volta como veio do banco, `"89.9000"`; a editada vai como número JSON) ·
+  Então o banco fica com 89,90 e 1234,567.
+- **Dupla prova:** (1) o teste abaixo faz o caminho real (GET da tela → POST com o mesmo valor); (2) conta
+  à mão no `Util::num_uf`: número nativo volta como veio (`is_float`); string com 1 ponto e 4 dígitos depois
+  é decimal (milhar tem sempre 3). A Blade manda texto pt-BR (`"89,90"`), já coberto pelo UC-PTAB-03.
+- **Teste:** `tests/Feature/Produto/TabelaPrecoContratoTest.php` — `UC-PTAB-07 · a matriz do React volta ao banco sem mudar o valor (célula intacta e célula editada)`.
+- **Status: ⬜** — o teste cita o UC; vira 🧪 com o run da lane Estoque · MySQL.
 
 ---
 

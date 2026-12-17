@@ -35,6 +35,7 @@ last_run: "2026-12-11"
 | UC-PSTK-01 | Partial reload retorna a timeline real (venda → saída) | must `[reg]` | item 1/2 | `StockHistoryContratoTest` | 🧪 |
 | UC-PSTK-02 | Produto de outro business → 404 (Tier 0) | must `[T0]` | item 4 | `StockHistoryContratoTest` | 🧪 |
 | UC-PSTK-03 | `movements` é deferido — ausente no render inicial (`[perf]`) | must `[perf]` | item 1/4 | `StockHistoryContratoTest` | 🧪 |
+| UC-PSTK-05 | Link aberto numa aba nova abre o React; a Blade só com `?classico=1` | must `[reg]` | MWART F5 | `StockHistoryContratoTest` | ⬜ |
 
 > **Recibo (2026-07-21):** os 3 UCs rodaram e passaram na lane `PHP / Pest (Estoque · MySQL)` — run
 > `29869075490` (MySQL real, biz=1+biz=2 semeados; execução, não string-match). 🧪 e não ✅ porque o
@@ -92,6 +93,17 @@ last_run: "2026-12-11"
 - **Teste:** [`produto-stock-history-voltar.test.tsx`](../../../../tests/js/produto-stock-history-voltar.test.tsx) — `UC-PSTK-04 · o botão leva à lista com o painel do produto aberto` (Vitest, job Frontend).
 - **Origem:** relato do time em 2026-12-11; protótipo `produto-blade-forms.jsx` (`Historico`, botão "← Voltar ao produto" que volta ao detalhe do produto).
 - **Status: 🧪** — passou local (Vitest) em 2026-12-11; com o link antigo o teste falha.
+
+---
+
+## UC-PSTK-05 · Link aberto numa aba nova abre o React; a Blade só com `?classico=1` · `must` `[reg]`
+- **Persona:** operador que abre o histórico de estoque por um link, numa aba nova ou colando a URL.
+- **Aceite:** Dado `/products/stock-history/{id}` · Quando faço o GET de página inteira (sem `X-Inertia`) ·
+  Então recebo a tela React `Produto/StockHistory` · E com `?classico=1` recebo a Blade `product.stock_history`,
+  que é o link "Abrir relatório completo no sistema legado" enquanto o React não cobre o saldo corrente.
+- **Teste:** `tests/Feature/Produto/StockHistoryContratoTest.php` — `UC-PSTK-05 · GET de página inteira abre o React; a Blade só com ?classico=1`.
+- **Origem:** Pedido do [W] em 2026-12-17 (grupo D das telas duplicadas): reproduzido em produção na biz=1 — o link aberto numa aba nova caía na Blade (`Histórico de estoque do produto`, AdminLTE). Só a visita Inertia abria o React.
+- **Status: ⬜** — o teste cita o UC; vira 🧪 com o run da lane Estoque · MySQL.
 
 ---
 

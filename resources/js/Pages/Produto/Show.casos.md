@@ -57,6 +57,7 @@ last_run_ci: "PR de 2026-11-12 (link Locais de armazenagem na ficha, UC-PSHOW-08
 | UC-PSHOW-06 | Abrir a ficha não escreve no banco (GET é leitura pura) | must | charter §Anti-hooks + `AR-PROD-064` | `ProdutoShowContratoTest` (Pest) | ⬜ guard — verde esperado |
 | UC-PSHOW-07 | Ficha mostra o alerta de estoque mínimo | should | Blade `view-modal:67-70` + `AR-PROD-053` | `e2e/produto-show.spec.ts` (stub) | ⬜ não verificado |
 | UC-PSHOW-08 | Ficha leva ao Editar só com os locais para quem só pode mexer neles | should | `CU-PROD-20` (proposta #10765) · `ProductController::show` (`permissions.armazenagem`): com `product.armazenagem` sem `product.update`, o link "Locais de armazenagem" (para `/products/{id}/edit`) aparece no lugar de "Editar"; produto sem estoque controlado não tem o link | `ProdutoArmazenagemPermissaoTest` (Pest) + `produto-locais-armazenagem-acesso.test.tsx` (Vitest) | ✅ verde no CI (job 131372610661 Pest + Frontend / Vite build) |
+| UC-PSHOW-09 | Link aberto numa aba nova abre a ficha React; o XHR da lista Blade segue com o fragmento | must `[reg]` | MWART F5 | `ProdutoShowContratoTest` | ⬜ |
 
 > ⚠️ **Nenhum status aqui é "✅".** Os 4 UCs com Pest nasceram agora e **não rodei** — testes são
 > CT 100/CI ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
@@ -157,6 +158,17 @@ last_run_ci: "PR de 2026-11-12 (link Locais de armazenagem na ficha, UC-PSHOW-08
 - **Contrato:** Blade `view-modal.blade.php:67-70 (verificado@d4afe95)` — `@if($product->enable_stock) <b>@lang('product.alert_quantity')</b> {{$product->alert_quantity}}` + **Delphi `AR-PROD-053`** (*"Quantidades padrões: Estoque Máx. e Estoque Mín. — base de alerta de reposição"*) + charter Goal *"Faixa de reposição visual (mín/máx) — pattern Cowork blueprint"*.
 - **Regressão que defende:** **prop morta**. O controller manda `alertQuantity` (`:826`), a interface declara (`Show.tsx:23 (verificado@d4afe95)`) — e a tela **nunca** renderiza: varredura contada, `alertQuantity` aparece **1 vez** no arquivo inteiro (a declaração). Mesmo padrão em `image` (`:25`, controller `:828`): **1 ocorrência**, nunca renderizada, enquanto o Blade exibe a foto do produto (`view-modal:112-114`). O dado chega e é jogado fora.
 - **Status: ⬜** — stub.
+
+---
+
+## UC-PSHOW-09 · Link aberto numa aba nova abre a ficha React · `must` `[reg]`
+- **Aceite:** Dado `/products/{id}` · Quando faço o GET de página inteira (sem `X-Inertia`, sem XHR) · Então recebo
+  a ficha React `Produto/Show` · E o XHR da lista Blade (`public/js/product.js`, linha de detalhe) segue recebendo
+  o fragmento `product.show`.
+- **Teste:** `tests/Feature/Produto/ProdutoShowContratoTest.php` — `UC-PSHOW-09 · GET de página inteira abre a ficha React; o XHR legado segue com o fragmento`.
+- **Origem:** pedido do [W] em 2026-12-17 (grupo D das telas duplicadas): medido em produção na biz=1, o GET de
+  página inteira devolvia o fragmento `product.show`, sem layout e sem React.
+- **Status: ⬜** — o teste cita o UC; vira 🧪 com o run da lane Estoque · MySQL.
 
 ---
 
