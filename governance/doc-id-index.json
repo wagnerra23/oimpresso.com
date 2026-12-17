@@ -1965,6 +1965,8 @@
     "2026-12-14-agendador-minutos-pulados": "memory/sessions/2026-12-14-agendador-minutos-pulados.md",
     "2026-12-15-0815-uniafibro-leis-todos-estados-conferidas": "memory/handoffs/2026-12-15-0815-uniafibro-leis-todos-estados-conferidas.md",
     "2026-12-15-arte-registro-ao-lado-da-conversa": "memory/sessions/2026-12-15-arte-registro-ao-lado-da-conversa.md",
+    "2026-12-16-1806-gestao-fila-merges-jana-forja": "memory/handoffs/2026-12-16-1806-gestao-fila-merges-jana-forja.md",
+    "2026-12-17-0758-jana-campo-comandos-voz-tarefa": "memory/handoffs/2026-12-17-0758-jana-campo-comandos-voz-tarefa.md",
     "calculo-total-fatura": "memory/requisitos/Produto/topicos/calculo-total-fatura.md",
     "clientes-rota-livre-smoke": "memory/clientes/rota-livre/SMOKE.md",
     "clientes-wr2-sistemas-smoke": "memory/clientes/wr2-sistemas/SMOKE.md",
@@ -3391,6 +3393,7 @@
     "memory/decisions/proposals/2026-12-01-lista-de-vistas-do-prototipo.md",
     "memory/decisions/proposals/2026-12-14-mesmo-produto-repetido-na-venda-decisao-w.md",
     "memory/decisions/proposals/2026-12-14-migracao-delphi-produtos-e-compras-decisao-w.md",
+    "memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md",
     "memory/decisions/proposals/OIMPRESSO-INSIGHTS-1PAGER.md",
     "memory/decisions/proposals/PRODUTO-OIMPRESSO-INSIGHTS-MASTER-SPEC.md",
     "memory/decisions/proposals/api-docs-mvp-mubisys.md",
@@ -4499,6 +4502,7 @@
     "memory/requisitos/ProductCatalogue/RUNBOOK-catalogue-qr.md",
     "memory/requisitos/ProductCatalogue/SCOPE.md",
     "memory/requisitos/ProductCatalogue/SUPERFICIE.md",
+    "memory/requisitos/Produto/MIGRACAO-DELPHI-casos.md",
     "memory/requisitos/Produto/RUNBOOK-unificado.md",
     "memory/requisitos/Produto/SUPERFICIE.md",
     "memory/requisitos/Produto/UI-CATALOG.md",
@@ -4875,15 +4879,15 @@
   ],
   "collisions": [],
   "stats": {
-    "total": 4869,
-    "resolved": 3259,
-    "unstamped": 1610,
+    "total": 4873,
+    "resolved": 3261,
+    "unstamped": 1612,
     "collisions": 0,
     "by_source": {
-      "unstamped": 1610,
+      "unstamped": 1612,
       "stamped": 1295,
       "derived-adr": 506,
-      "derived-handoffs": 637,
+      "derived-handoffs": 639,
       "derived-sessions": 821
     }
   }
