@@ -94,9 +94,11 @@ seguem um caminho só:
 | **Com** lista de materiais | Receita na **Fabricação**. Aparece na consulta e pode ser vendido, como no Delphi |
 | **Sem** lista de materiais | Só no cadastro, como **Produto**, com o aviso "a conferir" |
 
-A segunda linha é proposta do Claude, **a confirmar por [W]**. São 36 itens "Fórmula" do cliente A, com
-modelo `PRODUTO`: nenhum tem lista de materiais, e 35 já foram comprados. Na Fabricação, seriam
-receitas vazias.
+A segunda linha foi proposta do Claude e **confirmada pelo [W] em 2026-12-17** ("Sim, a conferir",
+US-PROD-033). São 36 itens "Fórmula" do cliente A, com modelo `PRODUTO`: nenhum tem lista de
+materiais, e 35 já foram comprados. Na Fabricação, seriam receitas vazias. O importador já segue a
+regra: `import-produto-tipos.py` dá o tipo pelo modelo e grava o aviso `formula_sem_composicao`
+(teste `test_um_aviso_para_cada_motivo`).
 
 ## O tipo sai do modelo, não do nome
 
