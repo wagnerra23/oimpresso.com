@@ -247,6 +247,8 @@ Como Larissa criando compra de modelo `type='variable'` no `/purchases/create`, 
 
 **Implementado em:** `Modules/Compras/Routes/web.php` · `Modules/Compras/Http/Requests/ListarComprasRequest.php` · `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php` · `Modules/Compras/Tests/Feature/GapsHardeningTest.php` · verificado@e7a5cf2 (2026-12-17) — o 429 é provado por 61 requisições reais no tenant 98, na lane compras-pest; com o throttle removido o teste fica vermelho
 
+**Testado em:** `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php`
+
 **Acceptance:**
 - [x] `Route::middleware(['web', 'throttle:60,1'])` em route group `/compras`
 - [x] FormRequest `ListarComprasRequest` com validação de filtros (os filtros reais da tela são q, stage, sort, dir, per_page e compra_id; period e supplier_id não existem nela)
