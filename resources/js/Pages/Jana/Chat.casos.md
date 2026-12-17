@@ -4,7 +4,7 @@ casos: Jana Conversa · histórico · teclado · acessibilidade · /ia/conversa
 irmaos: Chat.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-chat.md (runbook)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-16"
+last_run: "2026-12-17"
 ---
 
 # Casos de uso — /ia/conversa (Chat da Jana)
@@ -1043,3 +1043,9 @@ cabeçalho da âncora é vocabulário **da Jana**.
 
 **Escopo layout-only preservado:** `ConversaResumo`, `ChatController` e as migrations não foram
 tocados. **Não rodei Pest** — é CT 100 apenas (ADR 0062) e o diff não sai de `.tsx`/`.test.tsx`.
+
+## Revalidação de 2026-12-17 — por que o `last_run` subiu
+
+O G-6 acusou `stale:` porque o `Chat.tsx` mudou depois do `last_run` de 12-16. **O que mudou:** só o tipo
+`MensagemBackend` ganhou o campo opcional `assunto`, usado pela tela única para o selo do assunto em Tudo
+(UC-JUNICA-63, `TelaUnica.casos.md`). O Chat não lê nem mostra esse campo. **Nenhum `Status:` mudou.**
