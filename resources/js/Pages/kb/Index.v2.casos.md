@@ -1,12 +1,18 @@
 ---
 id: resources-js-pages-kb-index-v2-casos
 casos: KB Unificado V2 (tri-pane) — DADO REAL · /kb (302 de /kb/v2 e /sops)
-irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3 atual, coexiste)
+irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 2026-12-17 com a decisão D2)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
 status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-09-11"
+last_run: "2026-12-17"
 ---
+
+> ℹ️ **`last_run` 2026-09-11 → 2026-12-17 (G-6): o toque em `Index.v2.tsx` foi a troca do cabeçalho, não comportamento.**
+> No PR da decisão D2 ("fica a v2") o cabeçalho passou de `@/Components/shared/PageHeader` para o canon
+> `@/Components/PageHeader` (ADR 0409): mesmo título, mesma descrição e os mesmos botões, com `icon`→`leading`,
+> `description`→`subtitle` e `action`→`actions`. Nenhum handler, prop de dado ou UC mudou; nenhum UC foi reexecutado
+> por este bump, que significa *trio reconciliado com a tela nesta data* (mesmo tratamento do #7224 abaixo).
 
 > ℹ️ **`last_run` 2026-08-25 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.v2.tsx` no [#7224](https://github.com/wagnerra23/oimpresso.com/pull/7224) foi **1 linha(s) de COMENTÁRIO** —
