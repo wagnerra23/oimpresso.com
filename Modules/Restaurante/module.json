@@ -1,0 +1,11 @@
+{
+    "name": "Restaurante",
+    "alias": "restaurante",
+    "description": "Restaurante — cozinha, pedidos do atendente, mesas, modificadores e reservas, liberados por empresa pelo pacote restaurante_module (ADR 0503).",
+    "keywords": ["restaurante", "cozinha", "mesas", "reservas", "modificadores"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Restaurante\\Providers\\RestauranteServiceProvider"
+    ],
+    "files": []
+}

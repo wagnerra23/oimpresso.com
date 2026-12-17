@@ -1,0 +1,15 @@
+{
+    "name": "oimpresso/restaurante",
+    "description": "Restaurante — telas de operação de restaurante como módulo (ADR 0503)",
+    "authors": [{"name": "Wagner"}],
+    "extra": {
+        "laravel": {
+            "providers": ["Modules\\Restaurante\\Providers\\RestauranteServiceProvider"]
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Restaurante\\": ""
+        }
+    }
+}
