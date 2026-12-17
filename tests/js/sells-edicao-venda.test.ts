@@ -58,3 +58,38 @@ describe('UC-SEDIT-09 · edicaoVenda', () => {
     expect(linhaParaEnvio({ ...l, unit_price: 200 })).toMatchObject({ item_tax: '20,0000', unit_price_inc_tax: '220,0000', tax_id: 3 });
   });
 });
+
+// UC-SEDIT-19 (Sells/Edit.casos.md) — item vendido em unidade secundária (caixa de 12). O edit manda
+// quantidade e preços já na caixa; a tela devolve a unidade e o multiplicador para o servidor
+// gravar na unidade base. O lado do servidor é tests/Feature/Sells/SellsEditContratoTest.php.
+describe('UC-SEDIT-19 · item em unidade secundária', () => {
+  // 24 unidades a 5,00 com 0,50 de desconto fixo por unidade, gravadas como 2 caixas de 12.
+  const caixa = {
+    transaction_sell_lines_id: 9, product_id: 1, variation_id: 2, quantity_ordered: 2,
+    unit_price_before_discount: 60, sell_price_inc_tax: 54, line_discount_amount: '0.5000',
+    line_discount_type: 'fixed' as const, item_tax: 0, sub_unit_id: 7, unit_id: 3, sub_unit_multiplier: '12.0000',
+    unit_details: { '3': { name: 'Unidade' }, '7': { name: 'Caixa' } },
+  };
+
+  it('a linha guarda a unidade e o desconto fixo vai para a caixa (0,50/un × 12 = 6,00)', () => {
+    const l = linhaDoBanco(caixa);
+    expect(l.unidade).toEqual({ sub_unit_id: 7, product_unit_id: 3, multiplicador: 12, nome: 'Caixa' });
+    expect(l.discount).toBe(6);
+    expect(subtotalLinha(l)).toBe(108); // 2 × (60 − 6) = 24 × (5 − 0,5)
+  });
+
+  it('salvar sem mexer devolve a unidade, o multiplicador (número) e os valores gravados', () => {
+    const e = linhaParaEnvio(linhaDoBanco(caixa));
+    expect(e).toMatchObject({
+      sub_unit_id: 7, product_unit_id: 3, base_unit_multiplier: 12,
+      quantity: '2,0000', unit_price: '60,0000', unit_price_inc_tax: '54,0000', line_discount_amount: '6,0000',
+    });
+  });
+
+  it('linha na unidade do produto não manda unidade', () => {
+    const e = linhaParaEnvio(linhaDoBanco({ ...caixa, sub_unit_id: 3, sub_unit_multiplier: null }));
+    expect(e).not.toHaveProperty('sub_unit_id');
+    expect(e).not.toHaveProperty('base_unit_multiplier');
+    expect(linhaDoBanco({ ...caixa, sub_unit_id: null }).discount).toBe(0.5);
+  });
+});

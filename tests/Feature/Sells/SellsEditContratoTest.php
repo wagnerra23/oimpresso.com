@@ -749,3 +749,119 @@ it('UC-SEDIT-09/16 · base V3 salva sem mexer e preserva pagamentos mesmo com se
     expect(DB::table('transactions')->where('id', $v['id'])->value('custom_field_1'))->toBe('Pedido fictício');
     expect(DB::table('transactions')->where('id', $v['id'])->value('staff_note'))->toBe('Texto original');
 });
+// =============================================================================
+// UC-SEDIT-19 — item vendido em unidade secundária (caixa de 12) sobrevive à edição React.
+//   Antes a tela não mandava a unidade: salvar sem mexer gravava 2 unidades no lugar de 24,
+//   devolvia 22 ao estoque e apagava a unidade da linha. O payload abaixo é o de
+//   `edicaoVenda.ts::linhaParaEnvio` (tests/js/sells-edicao-venda.test.ts, mesmo caso).
+// =============================================================================
+
+/** Venda de 24 unidades a 5,00 com 0,50 fixo/un de desconto (= 108), gravada como 2 caixas. */
+function sedit19Venda(object $test): array
+{
+    $loc = EstoqueFixture::locationId($test->bizId);
+    $p = EstoqueFixture::singleProduct($test->bizId);
+    EstoqueFixture::setStock($p, 0, $loc, 100);
+    $compra = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $test->bizId, 'type' => 'purchase', 'status' => 'received', 'location_id' => $loc,
+        'payment_status' => 'paid', 'transaction_date' => now()->subDays(3), 'total_before_tax' => 0, 'final_total' => 0,
+        'created_by' => $test->user->id, 'essentials_duration' => 0, 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+    ]);
+    DB::table('purchase_lines')->insert([
+        'transaction_id' => $compra, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'],
+        'quantity' => 100, 'quantity_sold' => 0, 'quantity_adjusted' => 0, 'quantity_returned' => 0,
+        'purchase_price' => 0, 'purchase_price_inc_tax' => 0, 'item_tax' => 0, 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+    ]);
+    $caixa = (int) DB::table('units')->insertGetId([
+        'business_id' => $test->bizId, 'actual_name' => 'Caixa SEDIT19', 'short_name' => 'cx', 'allow_decimal' => 0,
+        'base_unit_id' => $p->unitId, 'base_unit_multiplier' => 12, 'created_by' => $test->user->id,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $contato = (int) DB::table('contacts')->where('business_id', $test->bizId)->orderBy('id')->value('id');
+    $venda = (int) DB::table('transactions')->insertGetId([
+        'business_id' => $test->bizId, 'location_id' => $loc, 'contact_id' => $contato, 'type' => 'sell', 'status' => 'final',
+        'is_direct_sale' => 1, 'payment_status' => 'due', 'transaction_date' => now()->subDay()->startOfMinute(),
+        'discount_type' => 'fixed', 'discount_amount' => 0, 'shipping_charges' => 0,
+        'total_before_tax' => 108, 'final_total' => 108, 'created_by' => $test->user->id,
+        'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $linha = (int) DB::table('transaction_sell_lines')->insertGetId([
+        'transaction_id' => $venda, 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'],
+        'quantity' => 24, 'quantity_returned' => 0, 'unit_price_before_discount' => 5, 'unit_price' => 4.5,
+        'line_discount_type' => 'fixed', 'line_discount_amount' => 0.5, 'unit_price_inc_tax' => 4.5, 'item_tax' => 0,
+        'sub_unit_id' => $caixa, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('variation_location_details')->where('variation_id', $p->variations[0]['variation_id'])
+        ->where('location_id', $loc)->update(['qty_available' => 76]);
+
+    return ['id' => $venda, 'loc' => $loc, 'contato' => $contato, 'p' => $p, 'caixa' => $caixa, 'linha' => $linha];
+}
+
+/** O que a tela manda para a linha em caixas (quantidade em caixas, preços da caixa). */
+function sedit19Payload(array $v, float $caixas): array
+{
+    $pt = fn ($n) => number_format((float) $n, 4, ',', '');
+
+    return [
+        '_method' => 'PUT', 'transaction_date' => (string) DB::table('transactions')->where('id', $v['id'])->value('transaction_date'),
+        'contact_id' => $v['contato'], 'location_id' => $v['loc'], 'status' => 'final', 'discount_type' => 'fixed',
+        'discount_amount' => $pt(0), 'tax_rate_id' => null, 'shipping_charges' => $pt(0), 'calcular_total_no_servidor' => 1,
+        'products' => [[
+            'transaction_sell_lines_id' => $v['linha'], 'product_id' => $v['p']->productId,
+            'variation_id' => $v['p']->variations[0]['variation_id'], 'quantity' => $pt($caixas),
+            'unit_price' => $pt(60), 'unit_price_inc_tax' => $pt(54), 'item_tax' => $pt(0), 'tax_id' => null,
+            'line_discount_amount' => $pt(6), 'line_discount_type' => 'fixed', 'imei_number' => '',
+            'sub_unit_id' => $v['caixa'], 'product_unit_id' => $v['p']->unitId, 'base_unit_multiplier' => 12,
+        ]],
+    ];
+}
+
+function sedit19Linha(array $v): array
+{
+    return array_map('strval', (array) DB::table('transaction_sell_lines')->where('id', $v['linha'])
+        ->first(['quantity', 'unit_price_before_discount', 'unit_price', 'line_discount_amount', 'unit_price_inc_tax', 'sub_unit_id']));
+}
+
+it('UC-SEDIT-19 · o editor entrega a linha em caixas, com a unidade e o multiplicador', function () {
+    $v = sedit19Venda($this);
+    $r = sellsEditGet($this, $v['id'], ['X-Inertia-Partial-Component' => 'Sells/Edit', 'X-Inertia-Partial-Data' => 'form']);
+    $r->assertOk();
+    $linha = json_decode($r->getContent(), true)['props']['form']['sellDetails'][0];
+
+    expect((int) $linha['sub_unit_id'])->toBe($v['caixa']);
+    expect((int) $linha['unit_id'])->toBe($v['p']->unitId);
+    expect((float) $linha['sub_unit_multiplier'])->toBe(12.0);
+    expect((float) $linha['quantity_ordered'])->toBe(2.0);        // 24 / 12
+    expect((float) $linha['unit_price_before_discount'])->toBe(60.0); // 5 × 12
+    expect((float) $linha['sell_price_inc_tax'])->toBe(54.0);     // 4,5 × 12
+    expect((float) $linha['line_discount_amount'])->toBe(0.5);    // o edit não converte o fixo: a tela multiplica
+});
+
+it('UC-SEDIT-19 · salvar sem mexer não muda a linha, a unidade, o total nem o estoque', function () {
+    sedit9Sessao($this);
+    $v = sedit19Venda($this);
+    $antes = sedit19Linha($v);
+
+    $this->put("/pos/{$v['id']}", sedit19Payload($v, 2))->assertSessionHasNoErrors();
+    \PHPUnit\Framework\Assert::assertSame(1, (int) data_get(session('status'), 'success', 0), json_encode(session('status')));
+
+    expect(sedit19Linha($v))->toBe($antes);
+    expect((float) $antes['quantity'])->toBe(24.0);
+    expect((string) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toBe('108.0000');
+    expect(EstoqueFixture::currentStock($v['p'], 0, $v['loc']))->toBe(76.0);
+});
+
+it('UC-SEDIT-19 · uma caixa a mais grava 36 unidades, tira 12 do estoque e soma 54 ao total', function () {
+    sedit9Sessao($this);
+    $v = sedit19Venda($this);
+
+    $this->put("/pos/{$v['id']}", sedit19Payload($v, 3))->assertSessionHasNoErrors();
+    \PHPUnit\Framework\Assert::assertSame(1, (int) data_get(session('status'), 'success', 0), json_encode(session('status')));
+
+    $linha = sedit19Linha($v);
+    expect((float) $linha['quantity'])->toBe(36.0);
+    expect((int) $linha['sub_unit_id'])->toBe($v['caixa']);
+    expect((float) $linha['unit_price_inc_tax'])->toBe(4.5);
+    expect((string) DB::table('transactions')->where('id', $v['id'])->value('final_total'))->toBe('162.0000'); // 108 + 54
+    expect(EstoqueFixture::currentStock($v['p'], 0, $v['loc']))->toBe(64.0); // 76 − 12
+});

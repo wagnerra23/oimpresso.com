@@ -34,7 +34,15 @@ export type LinhaGravada = {
   line_discount_type?: DescontoTipo | null;
   item_tax?: number | string | null;
   tax_id?: number | string | null;
+  /** unidade da linha (caixa, fardo…) e a do produto; o SellController@edit já converte quantidade e preços para ela */
+  sub_unit_id?: number | string | null;
+  unit_id?: number | string | null;
+  sub_unit_multiplier?: number | string | null;
+  unit_details?: Record<string, { name?: string }> | null;
 };
+
+/** Unidade secundária da linha: o servidor multiplica a quantidade e divide os preços pelo multiplicador. */
+export type UnidadeDaLinha = { sub_unit_id: number; product_unit_id: number; multiplicador: number; nome: string };
 
 export type LinhaEdicao = {
   sell_line_id: number | null;
@@ -53,6 +61,8 @@ export type LinhaEdicao = {
   taxa_imposto: number;
   /** valores GRAVADOS — devolvidos intactos se preço e desconto não mudarem */
   gravado: { unit_price: number; discount: number; discount_type: DescontoTipo; unit_price_inc_tax: number; item_tax: number } | null;
+  /** unidade secundária (null = unidade do produto) — vai de volta ao salvar, senão a linha vira unidade base */
+  unidade?: UnidadeDaLinha | null;
 };
 
 const num = (v: unknown): number => {
@@ -72,10 +82,20 @@ export function precoComDesconto(preco: number, desconto: number, tipo: Desconto
 }
 
 /** Linha gravada → linha da tela. Preço = ANTES do desconto (não o preço já descontado). */
+export function unidadeDaLinha(sl: LinhaGravada): UnidadeDaLinha | null {
+  const id = num(sl.sub_unit_id);
+  const multiplicador = num(sl.sub_unit_multiplier);
+  if (id <= 0 || id === num(sl.unit_id) || multiplicador <= 0) return null;
+  return { sub_unit_id: id, product_unit_id: num(sl.unit_id), multiplicador, nome: sl.unit_details?.[String(id)]?.name ?? '' };
+}
+
 export function linhaDoBanco(sl: LinhaGravada): LinhaEdicao {
   const tipo: DescontoTipo = sl.line_discount_type === 'percentage' ? 'percentage' : 'fixed';
   const preco = num(sl.unit_price_before_discount ?? sl.default_sell_price);
-  const desconto = num(sl.line_discount_amount);
+  const unidade = unidadeDaLinha(sl);
+  // O edit converte preço e imposto para a unidade da linha, mas não o desconto fixo (gravado por unidade
+  // base); o servidor divide o que recebe pelo multiplicador, então a tela trabalha com ele na unidade da linha.
+  const desconto = num(sl.line_discount_amount) * (tipo === 'fixed' && unidade ? unidade.multiplicador : 1);
   const itemTax = num(sl.item_tax);
   const comDesconto = precoComDesconto(preco, desconto, tipo);
   return {
@@ -98,6 +118,7 @@ export function linhaDoBanco(sl: LinhaGravada): LinhaEdicao {
       unit_price_inc_tax: num(sl.sell_price_inc_tax),
       item_tax: itemTax,
     },
+    unidade,
   };
 }
 
@@ -135,5 +156,9 @@ export function linhaParaEnvio(l: LinhaEdicao) {
     line_discount_amount: numeroParaEnvio(l.discount),
     line_discount_type: l.discount_type,
     imei_number: l.imei_number ?? '',
+    // O multiplicador vai como número: o servidor divide por ele sem num_uf ("12,0000" quebraria a conta).
+    ...(l.unidade
+      ? { sub_unit_id: l.unidade.sub_unit_id, product_unit_id: l.unidade.product_unit_id, base_unit_multiplier: l.unidade.multiplicador }
+      : {}),
   };
 }
