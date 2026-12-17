@@ -1,6 +1,7 @@
 // As abas do que está aberto ao lado (UC-JUNICA-23): cada conversa guarda as suas, como cada sessão no
 // Claude Code. Até três; a quarta fecha a mais antiga. Só estado de tela, nada vai ao servidor.
 
+import type { ArtefatoDaJana } from './ArtefatosDaJana';
 import type { RegistroLigado } from './motor';
 
 export const MAX_ABAS = 3;
@@ -46,3 +47,11 @@ export function reabrir(e: AbasDaConversa): AbasDaConversa {
 }
 
 export const ativaDe = (e: AbasDaConversa) => e.abas.find((a) => chaveDe(a) === e.ativa) ?? null;
+
+/** A aba de um arquivo de Artefatos (UC-JUNICA-62). Não é registro de módulo: não tem ficha nem rascunho. */
+export const TIPO_ARTEFATO = 'artefato';
+
+export const comoAba = (a: ArtefatoDaJana): RegistroLigado => ({ tipo: TIPO_ARTEFATO, id: a.id, rotulo: a.titulo, valor: null, destaque: null });
+
+/** Os registros de módulo entre as abas: o que pode ter ficha ou rascunho no servidor. */
+export const soRegistros = (abas: RegistroAberto[]) => abas.filter((a) => a.tipo !== TIPO_ARTEFATO);

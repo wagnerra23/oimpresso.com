@@ -626,6 +626,22 @@ vira tarefa, como no protótipo, e a conversa recebe o aviso do fim.
 **Regressão que defende:** a Jana inventar número ou linha ao mudar um arquivo, a mudança apagar a versão anterior,
 ou um pedido mudar o artefato de outra empresa.
 
+## UC-JUNICA-62 — Artefatos: o arquivo aberto vira aba
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-62 …`)
+
+**Aceite:** Abrir um arquivo em Artefatos põe uma aba com o nome dele, junto das abas dos registros abertos ao lado
+(UC-JUNICA-23): no fim da barra de cima, até três por conversa, a quarta fecha a mais antiga; no celular, no menu da
+linha do título. A aba mostra o mesmo arquivo que abria dentro da lista, com Corrigir, Versões e Pedir uma mudança
+quando as chaves deles estão ligadas. **Artefatos** volta à lista e a aba fica; tocar na aba volta ao arquivo, e o X
+fecha. O arquivo não é registro de módulo: não busca ficha nem entra na conferência de rascunho ao sair da conversa.
+Se o arquivo sumir da lista, a aba diz "Não achei mais este arquivo.". Vale onde Artefatos já vale, atrás da chave
+`useJanaArtefatos`; não tem chave própria porque não muda o que o servidor mostra, só onde o arquivo abre. Fonte:
+protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`painel()`: `reg=/^(tela|doc)/` põe na aba tanto a tela
+ligada quanto o arquivo `doc`) e charter, regra das abas.
+
+**Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
+"registro" que não existe.
+
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
 

@@ -14,6 +14,7 @@ import JanaMetaDrawer from '../JanaMetaDrawer';
 import JanaMetaNovaDrawer from '../JanaMetaNovaDrawer';
 import type { Meta } from '../metaFormat';
 import ArtefatosDaJana from './ArtefatosDaJana';
+import { comoAba } from './abas';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
 import type { Lado } from './lado';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
@@ -141,7 +142,7 @@ export default function PainelAoLado({
       porCima={porCima}
     >
       {lado === 'tarefas' && ehDono && (chegou(dono) ? <TarefasDaJana dono={dono} onAbrirFicha={onAbrirFicha} onPedir={onPedirTarefa} focarPedido={focarPedido} /> : <Carregando />)}
-      {lado === 'artefatos' && ehDono && (dono.artefatos ? <ArtefatosDaJana artefatos={dono.artefatos} /> : <Carregando />)}
+      {lado === 'artefatos' && ehDono && (dono.artefatos ? <ArtefatosDaJana artefatos={dono.artefatos} onAbrir={(a) => onAbrirFicha(comoAba(a))} /> : <Carregando />)}
       {lado === 'metas' && (
         <Metas
           metas={metas}

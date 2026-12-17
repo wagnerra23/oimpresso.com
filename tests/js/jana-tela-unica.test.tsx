@@ -1321,4 +1321,44 @@ describe('UC-JUNICA-54: Artefatos', () => {
     fireEvent.click(screen.getByRole('button', { name: /Clientes parados/ }));
     expect(screen.queryByRole('button', { name: 'Baixar planilha' })).toBeNull();
   });
+
+  describe('UC-JUNICA-62: o arquivo aberto vira aba, como no protótipo', () => {
+    const abas = () => screen.queryAllByRole('tab').map((t) => t.textContent + (t.getAttribute('aria-selected') === 'true' ? '*' : ''));
+
+    it('UC-JUNICA-62: abrir o arquivo põe uma aba com o nome dele na barra de cima; Artefatos volta à lista e a aba fica', () => {
+      const f = vi.fn();
+      vi.stubGlobal('fetch', f);
+      // Com a tela ao lado ligada, os registros abertos são conferidos no servidor; o arquivo não entra nisso.
+      montar({ ...dono, artefatosLigados: true, telasAoLadoNaConversa: true, artefatos });
+      fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 2 novos' }));
+      fireEvent.click(screen.getByRole('button', { name: /OS atrasadas e por quê/ }));
+      expect(abas()).toEqual(['OS atrasadas e por quê*']);
+      expect(screen.getByRole('banner').contains(screen.getByRole('tab'))).toBe(true);
+      expect(screen.getByRole('complementary', { name: 'OS atrasadas e por quê' })).toBeTruthy();
+      expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
+      // Não é registro de módulo: não busca ficha nem rascunho no servidor.
+      expect(f.mock.calls.map((c) => String(c[0])).filter((u) => /ficha|rascunhos/.test(u))).toEqual([]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
+      expect(screen.getByRole('list', { name: 'Artefatos' })).toBeTruthy();
+      expect(abas()).toEqual(['OS atrasadas e por quê']);
+    });
+
+    it('UC-JUNICA-62: dois arquivos, duas abas; a aba troca o arquivo à vista e o X fecha', () => {
+      montar({ ...dono, artefatosLigados: true, artefatos });
+      fireEvent.click(screen.getByRole('button', { name: 'Artefatos, 2 novos' }));
+      fireEvent.click(screen.getByRole('button', { name: /OS atrasadas e por quê/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
+      fireEvent.click(screen.getByRole('button', { name: /Compras por fornecedor/ }));
+      expect(abas()).toEqual(['OS atrasadas e por quê', 'Compras por fornecedor*']);
+      expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('3 fornecedores.');
+
+      fireEvent.click(screen.getByRole('tab', { name: /OS atrasadas e por quê/ }));
+      expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
+
+      fireEvent.click(document.querySelector('[data-fechar-aba="artefato-9"]')!);
+      expect(abas()).toEqual(['Compras por fornecedor*']);
+      expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('3 fornecedores.');
+    });
+  });
 });
