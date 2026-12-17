@@ -6,6 +6,7 @@ owner: wagner
 status: draft
 last_validated: "2026-12-17"
 parent_module: Documentacao
+related_us: [US-DOC-001]
 related_prototype: prototipo-ui/cowork/Wagner/documentacao-page.jsx
 tier: B
 charter_version: 1
