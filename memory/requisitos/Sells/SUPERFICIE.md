@@ -282,6 +282,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [metodosRapidos.ts](../../../resources/js/Pages/Sells/_components/metodosRapidos.ts)
 - [naturezaLancamento.ts](../../../resources/js/Pages/Sells/_components/naturezaLancamento.ts)
 - [precoDaBusca.ts](../../../resources/js/Pages/Sells/_components/precoDaBusca.ts)
+- [rascunhoJanaVenda.ts](../../../resources/js/Pages/Sells/_components/rascunhoJanaVenda.ts)
 - [reparoVenda.ts](../../../resources/js/Pages/Sells/_components/reparoVenda.ts)
 - [resgate-pontos-valor.ts](../../../resources/js/Pages/Sells/_components/resgate-pontos-valor.ts)
 - [subtipoVenda.ts](../../../resources/js/Pages/Sells/_components/subtipoVenda.ts)

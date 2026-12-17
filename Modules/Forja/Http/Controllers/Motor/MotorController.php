@@ -497,6 +497,19 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Trouxe de volta. O cartão está esperando você decidir.']);
     }
 
+    /** "Agora não" numa sugestão da Jana (UC-JUNICA-52): some para esta pessoa por uma semana. */
+    public function agoraNaoSugestao(Request $request, string $chave, \Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente $sugestoes): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $sugestoes->agoraNao($businessId, (int) $request->user()->id, $chave);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['sugestao' => $e->getMessage()]);
+        }
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Tudo bem. A Jana não sugere isso de novo por uma semana.']);
+    }
+
     /** Abriu um artefato na tela única da Jana (UC-JUNICA-54): deixa de ser novo. Outra empresa = 404. */
     public function artefatoAberto(Request $request, int $trabalho, \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono $artefatos): RedirectResponse
     {
@@ -1021,6 +1034,9 @@ class MotorController extends Controller
         // valores e as datas vêm do sistema e não mudam na edição.
         $livre = (bool) ($p['texto_livre'] ?? true);
         $papel = (string) ($p['destinatario']['papel'] ?? '');
+        // Recado que já teve mais de uma pessoa possível: as opções seguem no cartão, para o dono trocar
+        // o contato antes de aprovar (UC-MOTOR-464). Só as que continuam no cadastro desta empresa.
+        $candidatos = app(DestinatariosDaEmpresa::class)->confirmar($businessId, (array) (((array) $t->explicacao)['candidatos'] ?? []));
 
         return [
             'status'       => 'pronto',
@@ -1039,6 +1055,7 @@ class MotorController extends Controller
             'livre'        => $livre,
             'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
             'jeito'        => (array) ($p['jeito'] ?? []),
+            'candidatos'   => count($candidatos) > 1 ? $candidatos : [],
         ];
     }
 
