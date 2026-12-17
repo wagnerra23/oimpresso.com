@@ -46,6 +46,11 @@ class ChatController extends Controller
         $businessId = $request->session()->get('user.business_id');
         $userId     = auth()->id();
 
+        // RUNBOOK-tela-unica §8 etapa 8: a conversa mora na tela única; `?classico=1` abre esta tela.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica');
+        }
+
         return $this->renderChat($this->conversaAtiva($businessId, $userId), $businessId, $userId);
     }
 
@@ -81,12 +86,17 @@ class ChatController extends Controller
         return $conversa;
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
 
         $businessId = session('user.business_id');
+
+        // Etapa 8: a mesma conversa abre na tela única. A guarda acima vem antes: a alheia segue 403/404.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica', ['conversa' => $conversa->id]);
+        }
 
         return $this->renderChat($conversa, $businessId, auth()->id());
     }

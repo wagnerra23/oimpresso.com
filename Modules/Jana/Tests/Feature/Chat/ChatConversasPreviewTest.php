@@ -88,7 +88,7 @@ function chatPreviewConversas($teste, $user): array
     $user->givePermissionTo('jana.access');
     $user->forgetCachedPermissions();
 
-    $resposta = $teste->actingAs($user)->get(route('jana.chat.index'), [
+    $resposta = $teste->actingAs($user)->get(route('jana.chat.index', ['classico' => 1]), [
         'X-Inertia'                   => 'true',
         'X-Inertia-Version'           => chatPreviewVersaoInertia(),
         'X-Inertia-Partial-Component' => 'Jana/Chat',

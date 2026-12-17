@@ -186,6 +186,13 @@ toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calcula
 reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
 
+**Etapa 8, primeira parte (2026-12-17).** Os 7 dias na empresa 1 foram pulados (decisão [W]). Levam à tela única,
+com `?classico=1` de saída (UC-JUNICA-63): `/ia/conversa` e `/ia/conversas/{id}` (a mesma conversa), `/ia/metas` e
+ver/editar/criar meta (Metas ao lado, `?lado=metas`). Ficam, porque a tela única só tem o link para elas: Alertas
+(`/ia/alertas` e a configuração), Ações (`/ia/acoes`, a fila de aprovação), Memória (`/ia/memoria`, o que a Jana
+lembra). Ficam pela tabela acima: Jana Pro e Plataforma (`/ia/superadmin/metas`). Falta: Decisões do dia e Tarefas
+(`/forja/motor`, rotas da Forja) e trazer Alertas, Ações e Memória para dentro da tela única antes de levá-las.
+
 ### Módulos ajustados
 
 Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes

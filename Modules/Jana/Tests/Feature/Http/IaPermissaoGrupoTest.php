@@ -97,7 +97,7 @@ it('UC-JPERM-01 · com jana.access, as 4 telas abrem com 200 (não só "não é 
     iaPermConcede($this->user, 'jana.access');
 
     foreach (IAPERM_TELAS as $nome) {
-        expect($this->get(route($nome, $nome === 'jana.index' ? ['classico' => 1] : []))->status())->toBe(200, "{$nome} não abriu com jana.access");
+        expect($this->get(route($nome, in_array($nome, ['jana.index', 'jana.chat.index'], true) ? ['classico' => 1] : []))->status())->toBe(200, "{$nome} não abriu com jana.access");
     }
 })->group('tier0');
 

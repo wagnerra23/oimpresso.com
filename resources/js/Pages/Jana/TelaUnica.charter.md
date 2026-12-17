@@ -113,7 +113,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 
 ## Non-Goals
 
-- Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave.
+- Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Nem as telas antigas que levam à tela única desde a etapa 8 (UC-JUNICA-63): Conversa e Metas seguem em `?classico=1`; Alertas, Ações e Memória não levam, porque a tela única não tem parte igual. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave.
 - Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo. No "+" do campo, foto de nota, relatório e regra ficam de fora até existirem.
 - Não mostra botão de coisa que ainda não existe.
 
