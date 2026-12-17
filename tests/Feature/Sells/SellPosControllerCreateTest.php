@@ -3,75 +3,46 @@
 declare(strict_types=1);
 
 /**
- * Pest test — SellPosController@create dual response (US-SELL-002).
+ * Pest test — nova venda abre sempre a tela React `Sells/Create` (V2).
  *
- * Cobre F2 BACKEND BASELINE do processo MWART canônico (ADR 0104):
- *   1. Feature flag OFF → Blade legacy (sale_pos.create) — comportamento atual
- *   2. Feature flag ON → Inertia::render('Sells/Create') com props camelCase
- *   3. Sem permissão sell.create → 403
+ * Até 2026-12-17 `SellPosController@create` e `SellController@create` tinham resposta dupla
+ * (US-SELL-002): flag `useV2SellsCreate` ligada → Inertia; desligada → Blade
+ * `sale_pos.create` / `sell.create`. A flag valia `true` para todas as empresas desde
+ * 2026-05-27 (fallback do FeatureFlagService), então a Blade não era alcançável. Decisão [W]
+ * 2026-12-17, "Apagar agora": as Blades de criação saíram e a flag deixou de ser lida.
  *
- * Não chama API real do GrowthBook — usa Mockery no FeatureFlagService.
- *
- * NOTA: Pest tests baseline ≥5 fixtures do store() (per SPEC US-SELL-002)
- * ainda NÃO foram criados — ficam pra PR follow-up quando alguém for mexer
- * no método store() de fato. Este PR só adiciona dual branch em create()
- * sem tocar store().
+ * Este teste trava as duas pontas: a tela React continua sendo a resposta, e nem a flag nem a
+ * Blade voltam por engano.
  */
 
-use App\Services\FeatureFlagService;
+dataset('controllers de nova venda', [
+    'SellPosController (/pos/create)' => ['app/Http/Controllers/SellPosController.php', 'sale_pos.create'],
+    'SellController (/sells/create)' => ['app/Http/Controllers/SellController.php', 'sell.create'],
+]);
 
-beforeEach(function () {
-    // Mock do FeatureFlagService — testes não dependem de GrowthBook real
-    $this->ffsMock = Mockery::mock(FeatureFlagService::class);
-    $this->app->instance(FeatureFlagService::class, $this->ffsMock);
-});
+it('create() responde com a tela React Sells/Create', function (string $arquivo, string $blade) {
+    $source = file_get_contents(base_path($arquivo));
 
-afterEach(function () {
-    Mockery::close();
-});
+    expect(str_contains($source, "Inertia::render('Sells/Create'"))->toBeTrue();
+})->with('controllers de nova venda');
 
-it('quando flag useV2SellsCreate OFF → retorna view Blade sale_pos.create (comportamento legacy)', function () {
-    $this->ffsMock->shouldReceive('isOn')
-        ->with('useV2SellsCreate', Mockery::on(fn ($attrs) => isset($attrs['business_id'])))
-        ->andReturn(false);
+it('create() não volta a consultar a flag useV2SellsCreate', function (string $arquivo, string $blade) {
+    $source = file_get_contents(base_path($arquivo));
 
-    // Não dispara request real (controller depende de session, perms, register etc).
-    // Em vez disso, valida unit-style que branch correto seria escolhido.
-    expect($this->ffsMock->isOn('useV2SellsCreate', ['business_id' => 1]))->toBeFalse();
-});
+    expect(str_contains($source, "isOn('useV2SellsCreate'"))->toBeFalse();
+})->with('controllers de nova venda');
 
-it('quando flag useV2SellsCreate ON → escolhe branch Inertia em vez de Blade', function () {
-    $this->ffsMock->shouldReceive('isOn')
-        ->with('useV2SellsCreate', Mockery::on(fn ($attrs) => $attrs['business_id'] === 1))
-        ->andReturn(true);
+it('create() não devolve mais a Blade de criação', function (string $arquivo, string $blade) {
+    $source = file_get_contents(base_path($arquivo));
 
-    expect($this->ffsMock->isOn('useV2SellsCreate', ['business_id' => 1]))->toBeTrue();
-});
+    expect(str_contains($source, "return view('{$blade}')"))->toBeFalse();
+})->with('controllers de nova venda');
 
-it('FeatureFlagService está registrado como singleton', function () {
-    $instance1 = app(FeatureFlagService::class);
-    $instance2 = app(FeatureFlagService::class);
-
-    expect($instance1)->toBe($instance2);
-});
-
-it('SellPosController importa FeatureFlagService + Inertia', function () {
-    $source = file_get_contents(base_path('app/Http/Controllers/SellPosController.php'));
-
-    expect($source)->toContain('use App\\Services\\FeatureFlagService;');
-    expect($source)->toContain('use Inertia\\Inertia;');
-});
-
-it('action create() tem branch dual usando FeatureFlagService::isOn(useV2SellsCreate)', function () {
-    $source = file_get_contents(base_path('app/Http/Controllers/SellPosController.php'));
-
-    expect($source)->toMatch('/FeatureFlagService::class.*?isOn\\([\'"]useV2SellsCreate[\'"]/s');
-    expect($source)->toContain("Inertia::render('Sells/Create'");
-});
-
-it('action create() preserva return view(sale_pos.create) como fallback Blade', function () {
-    $source = file_get_contents(base_path('app/Http/Controllers/SellPosController.php'));
-
-    // Garante que branch legacy continua intocado — zero risco se flag OFF
-    expect($source)->toContain("return view('sale_pos.create')");
-});
+it('as Blades de nova venda não existem mais no repo', function (string $view) {
+    expect(file_exists(resource_path("views/{$view}.blade.php")))->toBeFalse();
+})->with([
+    'sale_pos/create',
+    'sale_pos/create_old',
+    'sell/create',
+    'sale_pos/partials/pos_form',
+]);

@@ -64,7 +64,6 @@ use Stripe\Charge;
 use Stripe\Stripe;
 use Yajra\DataTables\Facades\DataTables;
 use App\Events\SellCreatedOrModified;
-use App\Services\FeatureFlagService;
 use Inertia\Inertia;
 
 class SellPosController extends Controller
@@ -290,111 +289,64 @@ class SellPosController extends Controller
         //Added check because $users is of no use if enable_contact_assign if false
         $users = config('constants.enable_contact_assign') ? User::forDropdown($business_id, false, false, false, true) : [];
 
-        // US-SELL-002 — dual response: Inertia/React (MWART) se feature flag on, senão Blade legacy.
-        // Flag `useV2SellsCreate` é gerenciada no GrowthBook self-hosted (US-INFRA-001).
-        // Default OFF; Rule canary `business_id == 1` ativa pra Wagner WR2 SC validar antes de ROTA LIVRE.
-        // Refs: ADR 0104 (MWART canônico §F2 backend baseline), ADR 0105 (3 graus regulação).
-        //
-        // HOTFIX 2026-05-13 (biz=4 rollback) REMOVIDO em 2026-05-27.
-        // Histórico: Larissa @ ROTA LIVRE reportou 3 bugs v2 (variação duplicada, falta
-        // preço diferenciado/tamanho/conversão, erro visível) → guard hardcoded `$business_id !== 4`.
-        // Após cadeia hotfixes 2026-05-27 (PRs #1716/#1719/#1721/#1726/#1729/#1732/#1733/#1746):
-        //   - PR #1729 fixou CustomerSearch concatenação (parte do bug 2 — recalcular preço cliente)
-        //   - Bugs 1 (variação duplicada) e 3 (erro visível) endereçados em PRs separados R4/R5
-        //   - Wagner 2026-05-27: "remova hardcode, ative para todos"
-        // V2 agora controlada APENAS pela feature flag (FeatureFlagService.useV2SellsCreate).
-        $ffs = app(FeatureFlagService::class);
-        $useV2 = $ffs->isOn('useV2SellsCreate', ['business_id' => $business_id]);
-        if ($useV2) {
-            return Inertia::render('Sells/Create', [
-                'businessLocations'    => $business_locations,
-                'blAttributes'         => $bl_attributes,
-                'defaultLocation'      => $default_location,
-                'walkInCustomer'       => $walk_in_customer,
-                'paymentTypes'         => $payment_types,
-                'invoiceSchemes'       => $invoice_schemes,
-                'defaultInvoiceScheme' => $default_invoice_schemes,
-                'invoiceLayouts'       => $invoice_layouts,
-                // TaxRate::forBusinessDropdown(business_id, true, true) retorna
-                // ['tax_rates' => Collection<id,name>, 'attributes' => array<id, attrs>].
-                // Frontend espera Record<id, name> simples.
-                'taxes'                => is_array($taxes) && isset($taxes['tax_rates'])
-                    ? $taxes['tax_rates']
-                    : $taxes,
-                'priceGroups'          => $price_groups,
-                'defaultPriceGroupId'  => $default_price_group_id,
-                'shippingStatuses'     => $shipping_statuses,
-                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
-                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
-                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
-                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
-                // A Blade segue recebendo `$default_datetime` no formato da empresa.
-                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
-                'commissionAgents'     => $commission_agent,
-                'customerGroups'       => $customer_groups,
-                'accounts'             => $accounts,
-                'typesOfService'       => $types_of_service,
-                'categories'           => $categories,
-                'brands'               => $brands,
-                'shortcuts'            => $shortcuts,
-                'featuredProducts'     => $featured_products,
-                'users'                => $users,
-                'permissions'          => [
-                    'editDiscount' => $edit_discount,
-                    'editPrice'    => $edit_price,
-                ],
-                'posSettings'          => $pos_settings,
-                // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
-                'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
-                'subType'              => $sub_type,
-                // Reparo como tipo de venda (UC-S05): as opções que o POS Blade já monta via
-                // getModuleData('get_pos_screen_view') e o React descartava. Sem query nova.
-                'repairPos'            => $this->repairPosProps($pos_module_data, $default_price_group_id),
-                // US-SELL-080 — cliente/produto/origem vindos da query, só do business da sessão.
-                // null = sem parâmetros (a tela de sempre).
-                'prefill'              => app(\App\Services\Sells\VendaPreenchida::class)->paraTela(
-                    (int) $business_id,
-                    request()->query(),
-                    !empty($default_location->id) ? (int) $default_location->id : null,
-                    $default_price_group_id !== null ? (int) $default_price_group_id : null,
-                ),
-            ]);
-        }
-
-        return view('sale_pos.create')
-            ->with(compact(
-                'edit_discount',
-                'edit_price',
-                'business_locations',
-                'bl_attributes',
-                'business_details',
-                'taxes',
-                'payment_types',
-                'walk_in_customer',
-                'payment_lines',
-                'default_location',
-                'shortcuts',
-                'commission_agent',
-                'categories',
-                'brands',
-                'pos_settings',
-                'change_return',
-                'types',
-                'customer_groups',
-                'accounts',
-                'price_groups',
-                'types_of_service',
-                'default_price_group_id',
-                'shipping_statuses',
-                'default_datetime',
-                'featured_products',
-                'sub_type',
-                'pos_module_data',
-                'invoice_schemes',
-                'default_invoice_schemes',
-                'invoice_layouts',
-                'users',
-            ));
+        // Nova venda abre sempre a tela React `Sells/Create` (V2). A Blade de criação foi
+        // apagada em 2026-12-17 por decisão [W] ("Apagar agora"): a flag `useV2SellsCreate`
+        // valia `true` para todas as empresas desde 2026-05-27 (fallback do FeatureFlagService),
+        // então a ramificação Blade não era alcançável. Decisão [W] 2026-12-17: a V2 vira o PDV
+        // de balcão; o cadastro e a edição passam para a V3 no cutover (US-SELL-009).
+        return Inertia::render('Sells/Create', [
+            'businessLocations'    => $business_locations,
+            'blAttributes'         => $bl_attributes,
+            'defaultLocation'      => $default_location,
+            'walkInCustomer'       => $walk_in_customer,
+            'paymentTypes'         => $payment_types,
+            'invoiceSchemes'       => $invoice_schemes,
+            'defaultInvoiceScheme' => $default_invoice_schemes,
+            'invoiceLayouts'       => $invoice_layouts,
+            // TaxRate::forBusinessDropdown(business_id, true, true) retorna
+            // ['tax_rates' => Collection<id,name>, 'attributes' => array<id, attrs>].
+            // Frontend espera Record<id, name> simples.
+            'taxes'                => is_array($taxes) && isset($taxes['tax_rates'])
+                ? $taxes['tax_rates']
+                : $taxes,
+            'priceGroups'          => $price_groups,
+            'defaultPriceGroupId'  => $default_price_group_id,
+            'shippingStatuses'     => $shipping_statuses,
+            // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+            // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+            // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+            // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+            // A Blade segue recebendo `$default_datetime` no formato da empresa.
+            'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
+            'commissionAgents'     => $commission_agent,
+            'customerGroups'       => $customer_groups,
+            'accounts'             => $accounts,
+            'typesOfService'       => $types_of_service,
+            'categories'           => $categories,
+            'brands'               => $brands,
+            'shortcuts'            => $shortcuts,
+            'featuredProducts'     => $featured_products,
+            'users'                => $users,
+            'permissions'          => [
+                'editDiscount' => $edit_discount,
+                'editPrice'    => $edit_price,
+            ],
+            'posSettings'          => $pos_settings,
+            // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
+            'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
+            'subType'              => $sub_type,
+            // Reparo como tipo de venda (UC-S05): as opções que o POS Blade já monta via
+            // getModuleData('get_pos_screen_view') e o React descartava. Sem query nova.
+            'repairPos'            => $this->repairPosProps($pos_module_data, $default_price_group_id),
+            // US-SELL-080 — cliente/produto/origem vindos da query, só do business da sessão.
+            // null = sem parâmetros (a tela de sempre).
+            'prefill'              => app(\App\Services\Sells\VendaPreenchida::class)->paraTela(
+                (int) $business_id,
+                request()->query(),
+                !empty($default_location->id) ? (int) $default_location->id : null,
+                $default_price_group_id !== null ? (int) $default_price_group_id : null,
+            ),
+        ]);
     }
 
     /**
