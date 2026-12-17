@@ -214,7 +214,7 @@ on:
       - 'app/Support/Plataforma/**'
       # US-CAPT-001 — fundo do Captacao (FK e escopo 98×99 exigem MySQL).
       - 'Modules/Captacao/**'
-      # US-REST-001 — pacote do Restaurante (escopo 98×99 exige MySQL · ADR 0503).
+      # US-REST-001 — pacote do Restaurante (escopo 98×99 exige MySQL; ver o SPEC do Restaurante).
       - 'Modules/Restaurante/**'
       # US-LC-001/002/004 — LinhaCuidado (FK, escopo 98×99 e trigger só-inclusão do log exigem MySQL).
       - 'Modules/LinhaCuidado/**'
