@@ -18,6 +18,7 @@ import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
 import type { Lado } from './lado';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
 import PlanoDaJana, { type UsoDaIa } from './PlanoDaJana';
+import RegistroDaJana from './RegistroDaJana';
 import { chegou, type PartesDoDono } from './partesDoDono';
 import TarefasDaJana from './TarefasDaJana';
 
@@ -155,6 +156,8 @@ export default function PainelAoLado({
           </Button>
           <AjustesDaJana ehDono={ehDono} dono={dono} />
           <PlanoDaJana uso={usoDaIa} />
+          {/* Só com a chave ligada o servidor manda o registro (UC-JUNICA-58). */}
+          {ehDono && dono.registro && <RegistroDaJana itens={dono.registro} />}
           {modulos ? <AjustesDosModulos modulos={modulos} /> : <Skeleton className="mt-8 h-24 w-full" />}
         </>
       )}

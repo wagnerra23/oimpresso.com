@@ -1250,6 +1250,15 @@ describe('UC-JUNICA-55: Assuntos', () => {
   });
 });
 
+describe('UC-JUNICA-58: Registro em Ajustes', () => {
+  it('UC-JUNICA-58: quem não é dono não vê o Registro, mesmo se ele vier', () => {
+    montar({ ehDono: false, registro: [{ id: 1, quando: '2026-12-16T09:12:00-03:00', tipo: 'Cobrança', oque: '', quem: 'Você', onde: 'na tela', desfeita: false }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    expect(screen.getByRole('complementary', { name: 'Ajustes' })).toBeTruthy();
+    expect(document.querySelector('[data-contract="jana-registro"]')).toBeNull();
+  });
+});
+
 describe('UC-JUNICA-54: Artefatos', () => {
   const tabela = { titulo: 'Ordens de serviço', colunas: ['Ordem', 'Atraso'], linhas: [['OS 1', '2 dias']] };
   const relatorio = (frase: string, tabelas = [tabela]) => ({
