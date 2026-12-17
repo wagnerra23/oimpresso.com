@@ -207,6 +207,86 @@ describe('tela única da Jana', () => {
       expect(router.post).not.toHaveBeenCalled();
     });
 
+    describe('UC-JUNICA-46: usar outro contato no recado', () => {
+      const candidatos = [
+        { tipo: 'funcionario', id: 50, nome: 'João Lima', rotulo: 'Funcionário' },
+        { tipo: 'parceiro', id: 32, nome: 'João Souza', rotulo: 'Parceiro' },
+      ];
+      const recado = (p: object = {}) => cartao(1, {
+        acao: 'mensagem_a_pessoa',
+        mensagem: { status: 'pronto', texto: 'Oi, João', hash: 'h1', canal: 'WhatsApp', destinatario: { nome: 'João Souza', celular: null }, na_lista: true, envio_ligado: true, para: 'parceiro', candidatos, ...p },
+      });
+
+      it('troca a pessoa pela rota da escolha, sem aprovar nem mandar nada', () => {
+        com([recado()]);
+        clicar('Usar outro contato');
+        // Escolhendo, o sim espera: a mensagem não sai para quem ainda está no cartão.
+        expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(true);
+        fireEvent.click(screen.getByRole('radio', { name: /João Lima/ }));
+        clicar('Mandar para esta pessoa');
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post).toHaveBeenCalledWith('/forja/motor/1/destinatario', { tipo: 'funcionario', pessoa_id: 50 }, expect.anything());
+        clicar('Manter João Souza');
+        expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(false);
+      });
+
+      it('com uma pessoa só, ou na cobrança do cliente, não oferece troca', () => {
+        com([recado({ candidatos: [candidatos[0]] })]);
+        expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+        cleanup();
+        com([cartao(1)]);
+        expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+      });
+    });
+
+    describe('UC-JUNICA-47: o que a Jana aprendeu depois do sim', () => {
+      const sugestao = { acao: 'cobrar_cliente', de: 'cada_um', para: 'lote', rotulo: 'Aprovo em lote', aprovacoes: 10, texto: 'Você aprovou 10 cobranças sem mudar nada. Posso juntar as próximas para você aprovar de uma vez?' };
+      const degrau = (s: object | null) => ({ acao: 'cobrar_cliente', rotulo: 'Cobrar cliente', degrau: 'cada_um', rotulo_degrau: 'Eu aprovo cada um', permitidos: ['cada_um', 'lote'], precisa_limites: false, limite_valor: null, min_titulos_pagos: null, propostas: 10, sugestao: s });
+      // O sim passa no servidor: o Inertia chama onSuccess.
+      const aprovarNoServidor = () => act(() => { vi.mocked(router.post).mock.calls.at(-1)![2]!.onSuccess!({} as never); });
+
+      it('com sugestão de degrau, pergunta e responde pelas rotas de Ajustes', () => {
+        com([cartao(1)], { degraus: [degrau(sugestao)] });
+        expect(screen.queryByText(sugestao.texto)).toBeNull();
+        clicar('Sim, mandar');
+        aprovarNoServidor();
+        expect(screen.getByText(sugestao.texto)).toBeTruthy();
+        clicar('Pode');
+        expect(router.post).toHaveBeenLastCalledWith('/forja/motor/degraus', { acao: 'cobrar_cliente', degrau: 'lote' }, expect.anything());
+        aprovarNoServidor();
+        expect(screen.getByText('Combinado. Cobrar cliente: Aprovo em lote.')).toBeTruthy();
+      });
+
+      it('"Continue perguntando" dispensa a sugestão', () => {
+        com([cartao(1)], { degraus: [degrau(sugestao)] });
+        clicar('Sim, mandar');
+        aprovarNoServidor();
+        clicar('Continue perguntando');
+        expect(router.post).toHaveBeenLastCalledWith('/forja/motor/degraus/sugestao', { acao: 'cobrar_cliente' }, expect.anything());
+      });
+
+      it('texto mudado ensina o jeito; sem edição e sem sugestão, nada aparece; recusa do servidor não conta', () => {
+        com([cartao(1)], { degraus: [degrau(null)] });
+        clicar('Editar');
+        fireEvent.change(screen.getByRole('textbox', { name: 'Texto da mensagem' }), { target: { value: 'Oi, Ana' } });
+        clicar('Sim, mandar');
+        aprovarNoServidor();
+        expect(screen.getByText(/Você mudou o texto/)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Pode' })).toBeNull();
+        cleanup();
+        vi.clearAllMocks();
+        com([cartao(1)], { degraus: [degrau(sugestao)] });
+        clicar('Sim, mandar');
+        // Sem onSuccess (o servidor recusou): nada de aprendizado.
+        expect(document.querySelector('[data-contract="aprendizado-do-sim"]')).toBeNull();
+        cleanup();
+        com([cartao(1)], { degraus: [degrau(null)] });
+        clicar('Sim, mandar');
+        aprovarNoServidor();
+        expect(document.querySelector('[data-contract="aprendizado-do-sim"]')).toBeNull();
+      });
+    });
+
     it('UC-JUNICA-26: o registro em que a decisão se apoia fica à vista, fora do Ver detalhes', () => {
       com([cartao(1, { ligadas: [{ tipo: 'titulo', id: 7, rotulo: 'Título', valor: 107, destaque: 'vencimento' }] })]);
       const registro = screen.getByRole('button', { name: /^Título de .*107,00/ });

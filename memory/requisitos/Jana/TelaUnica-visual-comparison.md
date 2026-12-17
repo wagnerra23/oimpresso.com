@@ -23,11 +23,11 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 3 | Histórico, busca, grupos (456-465) | `ConvSidePanel` | feito | 21, 24 |
 | 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | — | falta (charter, etapa 6) | — |
 | 5 | Abertura curta (474) | `DecisaoNaConversa` | feito, sem "Ouvir" (voz, etapa 7) | 11 |
-| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: destinatário fixo, sem seletor | 11, 15 |
+| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: troca de contato no recado com mais de uma pessoa (cobrança tem um contato só) | 11, 15, 46 |
 | 7 | Ctrl+Enter no Sim (486, 710) | `DecisaoNaConversa` | feito no #12577 | 42 |
 | 8 | Depois / Não com motivo (485) | `DecisaoNaConversa`, `MotivoDoNao` | diferente de propósito (prazos do Depois) | 11 |
-| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: sem "Usar outro contato" | — |
-| 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | — | falta | — |
+| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: "Usar outro contato" vem antes do sim, no cartão; falha de envio não volta à conversa | 46 |
+| 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | diferente de propósito: jeito informado (aprende por empresa e tipo, não por cliente); "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
 | 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem orçamento e lembrete; foto de nota, relatório, regra e pedir tarefa não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51 |

@@ -8,7 +8,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { EscolhaDaPessoa, CodigoNoWhatsapp, DesfazerNoCartao, JeitoNoCartao, MotivoDoNao, falta, useAgora, brl, pct, useDecisao } from './motor';
-import type { Cartao, MotivoRecusa, RegistroLigado } from './motor';
+import type { Cartao, DegrauDoTipo, MotivoRecusa, RegistroLigado, SugestaoDeDegrau } from './motor';
 import type { CartoesPedidos } from '../AssistantUiChat';
 import { TelasLigadas } from './FichaAoLado';
 import type { PartesDoDono } from './partesDoDono';
@@ -67,6 +67,51 @@ function Desfazer({ janelas }: { janelas: PartesDoDono['desfazer'] }) {
   );
 }
 
+/**
+ * Depois do sim, o que a Jana aprendeu (UC-JUNICA-47): o texto mudado ensina o jeito de escrever, e a
+ * sugestão de degrau que o motor já calcula vira a pergunta "posso fazer sozinha?". Responder usa as
+ * mesmas rotas de Ajustes; só o dono muda.
+ */
+function DepoisDoSim({ editada, tipo }: { editada: boolean; tipo: DegrauDoTipo | null }) {
+  // A sugestão do momento do sim: depois de responder, o servidor a tira, e a resposta fica à vista.
+  const [s] = useState<SugestaoDeDegrau | null>(tipo?.sugestao ?? null);
+  const [resposta, setResposta] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const erro = (usePage().props as { errors?: Record<string, string> }).errors?.degrau;
+  if (!editada && !s) return null;
+  const responder = (url: string, dados: Record<string, string>, texto: string) => {
+    setSalvando(true);
+    router.post(url, dados, { preserveScroll: true, onSuccess: () => setResposta(texto), onFinish: () => setSalvando(false) });
+  };
+  return (
+    <Fala>
+      <Stack gap={2} data-contract="aprendizado-do-sim">
+        {editada && <p>Você mudou o texto. Vou aprender com isso: quando as suas correções se repetirem, passo a escrever do seu jeito.</p>}
+        {s && tipo && (resposta ? (
+          <p>{resposta}</p>
+        ) : (
+          <>
+            <p>{s.texto}</p>
+            <Inline wrap gap={2}>
+              <Button className={TOQUE} disabled={salvando} onClick={() => responder('/forja/motor/degraus', { acao: tipo.acao, degrau: s.para }, `Combinado. ${tipo.rotulo}: ${s.rotulo}.`)}>
+                Pode
+              </Button>
+              <Button className={TOQUE} variant="outline" disabled={salvando} onClick={() => responder('/forja/motor/degraus/sugestao', { acao: tipo.acao }, 'Certo, continuo perguntando.')}>
+                Continue perguntando
+              </Button>
+            </Inline>
+          </>
+        ))}
+        {erro && (
+          <p role="alert" className="text-xs text-destructive">
+            {erro}
+          </p>
+        )}
+      </Stack>
+    </Fala>
+  );
+}
+
 function Decisao({
   c,
   envioLigado,
@@ -74,6 +119,7 @@ function Decisao({
   motivos,
   resta,
   onAbrirFicha,
+  onAprovado,
 }: {
   c: Cartao;
   envioLigado: boolean;
@@ -81,16 +127,22 @@ function Decisao({
   motivos: MotivoRecusa[];
   resta: string | null;
   onAbrirFicha: (r: RegistroLigado) => void;
+  onAprovado: (editada: boolean) => void;
 }) {
-  const d = useDecisao(c, envioLigado);
+  const d = useDecisao(c, envioLigado, onAprovado);
   const { m } = d;
   const [modo, setModo] = useState<'ver' | 'editar' | 'depois' | 'nao'>('ver');
+  // Recado com mais de uma pessoa possível: o dono troca o contato antes do sim (UC-JUNICA-46). Trocar só
+  // muda o cartão (o motor remonta o texto e o hash); o envio segue atrás das chaves de sempre.
+  const outros = d.pronta && (m?.candidatos?.length ?? 0) > 1;
+  const [trocando, setTrocando] = useState(false);
+  const podeAprovar = d.podeAprovar && !trocando;
 
   // Ctrl+Enter aprova, como na âncora (UC-JUNICA-42): só com o "Sim" à vista e habilitado, e nunca de dentro
   // de um campo, do painel ao lado ou de uma janela — ali o Enter é de quem está escrevendo.
   const decidirRef = useRef(d.decidir);
   decidirRef.current = d.decidir;
-  const atalho = modo === 'ver' && d.podeAprovar;
+  const atalho = modo === 'ver' && podeAprovar;
   useEffect(() => {
     if (!atalho) return;
     function onKey(e: KeyboardEvent) {
@@ -139,9 +191,27 @@ function Decisao({
                     <>
                       {m.canal} para <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
                       {m.destinatario?.celular && `, ${m.destinatario.celular}`}
+                      {outros && !trocando && (
+                        <>
+                          {' · '}
+                          <button type="button" className="text-primary hover:underline" onClick={() => setTrocando(true)}>
+                            Usar outro contato
+                          </button>
+                        </>
+                      )}
                     </>
                   )}
                 </p>
+                {trocando && (
+                  <Stack gap={2}>
+                    <EscolhaDaPessoa tarefa={c.id} motivo="Para quem vai a mensagem?" candidatos={m.candidatos ?? []} />
+                    <Inline>
+                      <Button size="sm" variant="ghost" onClick={() => setTrocando(false)}>
+                        Manter {m.destinatario?.nome}
+                      </Button>
+                    </Inline>
+                  </Stack>
+                )}
                 {modo === 'editar' ? (
                   <>
                     <Textarea
@@ -200,7 +270,7 @@ function Decisao({
           </Inline>
         ) : (
           <Inline wrap gap={2}>
-            <Button className={TOQUE} disabled={!d.podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
+            <Button className={TOQUE} disabled={!podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
               {sim}
             </Button>
             {d.pronta && (
@@ -282,6 +352,8 @@ export default function DecisaoNaConversa({
   const [inicio] = useState(() => `${saudacao()} ${abertura(hoje.length, depois.length)}`);
   const [verDepois, setVerDepois] = useState(false);
   const [abertaEm, setAbertaEm] = useState(0);
+  // O último sim desta visita: a conversa diz o que a Jana aprendeu até a próxima mensagem.
+  const [aprovou, setAprovou] = useState<{ acao: string; editada: boolean; vez: number; n: number } | null>(null);
 
   const pedida = dono.propostas.find((c) => pedidos.ids.includes(c.id));
   const atual = pedida ?? hoje[0] ?? (verDepois ? depois[0] : undefined);
@@ -309,6 +381,13 @@ export default function DecisaoNaConversa({
       )}
       {dono.emPausa && <PausaNaConversa />}
       <Desfazer janelas={dono.desfazer ?? []} />
+      {aprovou && aprovou.vez === enviadas && (
+        <DepoisDoSim
+          key={aprovou.n}
+          editada={aprovou.editada}
+          tipo={(dono.degraus ?? []).find((g) => g.acao === aprovou.acao) ?? null}
+        />
+      )}
       {atual && !aberta ? (
         <Inline wrap gap={2} className="py-2 pl-15 pr-4 text-sm">
           <span className="text-muted-foreground">Espera você: {atual.titulo}</span>
@@ -319,13 +398,15 @@ export default function DecisaoNaConversa({
       ) : atual ? (
         <Fala>
           <Decisao
-            key={atual.id}
+            // A troca de contato remonta o texto no servidor: o hash novo recomeça a decisão com ele.
+            key={`${atual.id}:${atual.mensagem?.hash ?? ''}`}
             c={atual}
             envioLigado={dono.envioLigado}
             emPausa={dono.emPausa}
             motivos={dono.motivosRecusa ?? []}
             resta={resta}
             onAbrirFicha={onAbrirFicha}
+            onAprovado={(editada) => setAprovou((a) => ({ acao: atual.acao, editada, vez: enviadas, n: (a?.n ?? 0) + 1 }))}
           />
         </Fala>
       ) : depois.length > 0 ? (
