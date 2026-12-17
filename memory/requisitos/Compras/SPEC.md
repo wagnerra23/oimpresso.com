@@ -245,7 +245,7 @@ Como Larissa criando compra de modelo `type='variable'` no `/purchases/create`, 
 > owner: — · priority: p0 · estimate: 2h · type: story
 > blocked_by: —
 
-**Implementado em:** `Modules/Compras/Routes/web.php` · `Modules/Compras/Http/Requests/ListarComprasRequest.php` · `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php` · `Modules/Compras/Tests/Feature/GapsHardeningTest.php` · verificado@e7a5cf2 (2026-12-17) — o 429 é provado por 61 requisições reais no tenant 98, na lane compras-pest; com o throttle removido o teste fica vermelho
+**Implementado em:** `Modules/Compras/Routes/web.php` · `Modules/Compras/Http/Requests/ListarComprasRequest.php` · `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php` · `Modules/Compras/Tests/Feature/GapsHardeningTest.php` · verificado@5dda7b3 (2026-12-17) — o 429 é provado por 61 requisições reais no tenant 98, na lane compras-pest; com o throttle removido o teste fica vermelho
 
 **Testado em:** `Modules/Compras/Tests/Feature/ComprasThrottleComportamentoTest.php`
 
