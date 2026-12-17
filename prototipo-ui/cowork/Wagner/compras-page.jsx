@@ -251,56 +251,39 @@ function ComprasPainel({ onFiltro, onAbrir }) {
 // Onda 1 da mescla: cada item obedece ao perfil (como a produção), "Devolver ao fornecedor" segue
 // a regra `pode_devolver`, entram documento anexado e os 3 avisos separados da tela clássica.
 function AcoesDropdown({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
-  const [open, setOpen] = useState(false);
-  const ref = React.useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const onEsc = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onEsc);
-    return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onEsc); };
-  }, [open]);
-  const act = (fn) => () => { fn && fn(); setOpen(false); };
-  const fora = (txt) => act(() => avisar && avisar(txt));
-  const items = [
-    { id: "ver",  l: "Ver",                                   ic: "⊙", hidden: !perm.view, on: act(() => onView(p.id)) },
-    { id: "imp",  l: "Impressão",                             ic: "⎙", hidden: !perm.view, on: fora("Impressão abre a nota da compra em nova aba — fora deste protótipo.") },
-    { id: "edit", l: "Editar",                                ic: "✎", hidden: !perm.update, on: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
-    { id: "del",  l: "Excluir",                               ic: "✕", danger: true, hidden: !perm.delete, on: act(() => onExcluir(p)) },
-    { id: "rot",  l: "Rótulos",                               ic: "▤", div: true, on: fora("Rótulos abre a impressão de etiquetas dos itens desta compra em nova aba.") },
-    { id: "docb", l: "Baixar documento",                      ic: "↓", hidden: !p.document, on: fora("Baixa " + p.document + ".") },
-    { id: "docv", l: "Ver documento",                         ic: "▣", hidden: !p.document, on: fora("Abre " + p.document + " numa janela.") },
-    { id: "pag",  l: "Ver pagamentos",                        ic: "$", div: true, hidden: !perm.view, on: act(() => onPagamentos(p.id)) },
-    { id: "ree",  l: "Devolver ao fornecedor",                ic: "↩", hidden: !perm.update || !podeDevolver(p), on: fora("Devolver abre a devolução desta compra — veja Devoluções em Compras.") },
-    { id: "sts",  l: "Atualizar status",                      ic: "↻", hidden: !perm.update, on: fora("Atualizar status abre a troca de estágio desta compra.") },
+  // DropdownMenu do DS: gatilho "Ações" dele (com aria-haspopup/aria-expanded), teclado
+  // ↑/↓/↵/esc, clique-fora, ícone por item, tom danger e separadores. Nada de menu à mão.
+  const { DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const I = window.I || {};
+  const ic = (n) => I[n] ? React.createElement(I[n], { size: 14 }) : null;
+  const fora = (txt) => () => avisar && avisar(txt);
+  const lista = [
+    { id: "ver",  label: "Ver",                                icon: "info",    hidden: !perm.view, onSelect: () => onView(p.id) },
+    { id: "imp",  label: "Impressão",                          icon: "printer", hidden: !perm.view, onSelect: fora("Impressão abre a nota da compra em nova aba — fora deste protótipo.") },
+    { id: "edit", label: "Editar",                             icon: "pencil",  hidden: !perm.update, onSelect: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
+    { id: "del",  label: "Excluir",                            icon: "x",       tone: "danger", hidden: !perm.delete, onSelect: () => onExcluir(p) },
+    { sep: true },
+    { id: "rot",  label: "Rótulos",                            icon: "tag",     onSelect: fora("Rótulos abre a impressão de etiquetas dos itens desta compra em nova aba.") },
+    { id: "docb", label: "Baixar documento",                   icon: "paperclip", hidden: !p.document, onSelect: fora("Baixa " + p.document + ".") },
+    { id: "docv", label: "Ver documento",                      icon: "doc",     hidden: !p.document, onSelect: fora("Abre " + p.document + " numa janela.") },
+    { id: "pag",  label: "Ver pagamentos",                     icon: "cash",    hidden: !perm.view, onSelect: () => onPagamentos(p.id) },
+    { sep: true },
+    { id: "ree",  label: "Devolver ao fornecedor",             icon: "truck",   hidden: !perm.update || !podeDevolver(p), onSelect: fora("Devolver abre a devolução desta compra — veja Devoluções em Compras.") },
+    { id: "sts",  label: "Atualizar status",                   icon: "refresh", hidden: !perm.update, onSelect: fora("Atualizar status abre a troca de estágio desta compra.") },
     // Um aviso por vez, conforme o estágio — como na tela clássica: pedido → novo pedido,
     // em trânsito (pendente) → itens pendentes, recebido em diante → itens recebidos.
-    { id: "av1",  l: "Avisar fornecedor: novo pedido",        ic: "✉", hidden: p.stage !== "pedido", on: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
-    { id: "av3",  l: "Avisar fornecedor: itens pendentes",    ic: "✉", hidden: p.stage !== "transito", on: fora("Abre o modelo de aviso de itens pendentes.") },
-    { id: "av2",  l: "Avisar fornecedor: itens recebidos",    ic: "✉", hidden: !["recebido", "conferido", "pago"].includes(p.stage), on: fora("Abre o modelo de aviso de itens recebidos.") },
+    { id: "av1",  label: "Avisar fornecedor: novo pedido",     icon: "send",    hidden: p.stage !== "pedido", onSelect: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
+    { id: "av3",  label: "Avisar fornecedor: itens pendentes", icon: "send",    hidden: p.stage !== "transito", onSelect: fora("Abre o modelo de aviso de itens pendentes.") },
+    { id: "av2",  label: "Avisar fornecedor: itens recebidos", icon: "send",    hidden: !["recebido", "conferido", "pago"].includes(p.stage), onSelect: fora("Abre o modelo de aviso de itens recebidos.") },
   ].filter(i => !i.hidden);
-  return (
-    <div className="cmp-acoes" ref={ref}>
-      <button className="btn sm cmp-acoes-btn" onClick={(e) => { e.stopPropagation(); setOpen(v => !v); }}
-        aria-haspopup="menu" aria-expanded={open}>
-        Ações <span className="cmp-acoes-caret">▾</span>
-      </button>
-      {open &&
-        <div className="cmp-acoes-menu" role="menu">
-          {items.map(i =>
-            <React.Fragment key={i.id}>
-              <button className={"cmp-acoes-item" + (i.danger ? " danger" : "")} role="menuitem"
-                onClick={(e) => { e.stopPropagation(); i.on(); }}>
-                <span className="cmp-acoes-ic">{i.ic}</span>{i.l}
-              </button>
-              {i.div && <div className="cmp-acoes-div" />}
-            </React.Fragment>
-          )}
-        </div>
-      }
-    </div>
-  );
+  // Separador só entre grupos que sobraram (perfil sem "Editar/Excluir" não deixa traço solto).
+  const items = [];
+  lista.forEach((i, k) => {
+    if (i.sep) { if (items.length && k < lista.length - 1 && !lista[k + 1].sep) items.push({ id: "sep" + k, separator: true }); return; }
+    items.push({ ...i, icon: ic(i.icon) });
+  });
+  if (!DropdownMenu || !items.length) return null;
+  return <DropdownMenu align="start" width={240} trigger="Ações" items={items} />;
 }
 
 // ─── Th ordenável (espelha SortHeader do git) · acessível: button + aria-sort ───
@@ -320,57 +303,99 @@ function SortTh({ col, label, sort, setSort, align, width }) {
   );
 }
 
-// ─── Toolbar: por-página + exports + visibilidade de colunas (espelha git) ───
-function CmpToolbar({ perPage, setPerPage, total, cols, setCols, onExport }) {
-  const [colOpen, setColOpen] = useState(false);
-  const ref = React.useRef(null);
-  useEffect(() => {
-    if (!colOpen) return;
-    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setColOpen(false); };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [colOpen]);
+// ─── Filtros (onda 1 da mescla) — Select e DatePicker do DS na faixa da lista, alinhados aos
+// cards e à grade; cada filtro ativo vira FilterChip removível (padrão PT-01, igual Patrimônio).
+const isoLocal = (d) => d ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : "";
+function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
+  const { Select, DatePicker, FilterChip } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const campo = (k, label, todos, opcoes) => {
+    const options = [{ value: "", label: todos }].concat(opcoes);
+    return (
+      <div className="cmp-filtro" key={k}>
+        {Select
+          ? <Select label={label} value={f[k]} onChange={(e) => setFiltro(k, e.target.value)} options={options} />
+          : <label>{label} <select value={f[k]} onChange={(e) => setFiltro(k, e.target.value)}>
+              {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
+      </div>
+    );
+  };
+  const data = (k, label) => (
+    <div className="cmp-filtro cmp-filtro-data" key={k}>
+      {DatePicker
+        ? <DatePicker label={label} value={f[k] ? new Date(f[k] + "T12:00") : null} onChange={(d) => setFiltro(k, isoLocal(d))} />
+        : <label>{label} <input type="date" value={f[k]} onChange={(e) => setFiltro(k, e.target.value)} /></label>}
+    </div>
+  );
+  const chips = [
+    busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
+    f.filial && { id: "filial", label: "Filial", value: f.filial, limpar: () => setFiltro("filial", "") },
+    f.fornecedor && { id: "fornecedor", label: "Fornecedor", value: (SUPPLIERS[f.fornecedor] || {}).name, limpar: () => setFiltro("fornecedor", "") },
+    f.estagio && { id: "estagio", label: "Estágio", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
+    f.pagamento && { id: "pagamento", label: "Pagamento", value: (PAG[f.pagamento] || {}).l, limpar: () => setFiltro("pagamento", "") },
+    f.de && { id: "de", label: "De", value: fmtDate(f.de + "T12:00"), limpar: () => setFiltro("de", "") },
+    f.ate && { id: "ate", label: "Até", value: fmtDate(f.ate + "T12:00"), limpar: () => setFiltro("ate", "") },
+  ].filter(Boolean);
+  return (
+    <>
+      <div className="cmp-filtros" role="group" aria-label="Filtros da lista de compras">
+        {CMP_FILIAIS.length > 1 && campo("filial", "Filial", "Todas", CMP_FILIAIS.map((l) => ({ value: l, label: l })))}
+        {campo("fornecedor", "Fornecedor", "Todos", Object.keys(SUPPLIERS).map((k) => ({ value: k, label: SUPPLIERS[k].name })))}
+        {campo("estagio", "Estágio", "Todos", STAGES.map((s) => ({ value: s.id, label: s.l })))}
+        {campo("pagamento", "Pagamento", "Todos", Object.keys(PAG).map((k) => ({ value: k, label: PAG[k].l })))}
+        {data("de", "De")}
+        {data("ate", "Até")}
+      </div>
+      {chips.length > 0 &&
+        <div className="cmp-chips" aria-label="Filtros ativos">
+          <span className="cmp-chips-l">filtros</span>
+          {chips.map((c) => FilterChip
+            ? <FilterChip key={c.id} label={c.label} value={c.value} onRemove={c.limpar} />
+            : <button type="button" key={c.id} className="cmp-limpar" onClick={c.limpar}>{c.label}: {c.value} ×</button>)}
+          {chips.length > 1 && <button type="button" className="cmp-limpar" onClick={limpar}>limpar tudo</button>}
+        </div>}
+    </>
+  );
+}
+
+// ─── Toolbar: total + exports + visibilidade de colunas (espelha git) ───
+// Button e DropdownMenu do DS (mesmo padrão do Patrimônio). O "por página" saiu daqui: é do
+// Pagination do DS, no rodapé.
+function CmpToolbar({ total, cols, setCols, onExport }) {
+  const { Button, DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const I = window.I || {};
+  const ic = (n) => I[n] ? React.createElement(I[n], { size: 14 }) : null;
+  const botao = (rotulo, icone, onClick) => Button
+    ? <Button key={rotulo} size="sm" variant="ghost" onClick={onClick}><span className="cmp-tb-btn">{ic(icone)}<span>{rotulo}</span></span></Button>
+    : <button key={rotulo} type="button" className="btn sm" onClick={onClick}>{rotulo}</button>;
   return (
     <div className="cmp-toolbar">
-      <label className="cmp-tb-perpage">Mostrar
-        <select value={perPage} onChange={(e) => setPerPage(Number(e.target.value))}>
-          {[10, 25, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
-        </select>
-        entradas
-      </label>
-      <span className="cmp-tb-total">· {total} total</span>
+      <span className="cmp-tb-total">{total} {total === 1 ? "compra" : "compras"}</span>
       <div className="sp" />
-      <button className="btn sm" onClick={() => onExport("csv")}>↓ CSV</button>
-      <button className="btn sm" onClick={() => onExport("excel")}>↓ Excel</button>
-      <button className="btn sm" onClick={() => onExport("print")}>⎙ Imprimir</button>
-      <button className="btn sm" onClick={() => onExport("pdf")}>↓ PDF</button>
-      <div className="cmp-colsel" ref={ref}>
-        <button className="btn sm" onClick={() => setColOpen(v => !v)}>▤ Colunas</button>
-        {colOpen &&
-          <div className="cmp-colsel-menu">
-            {CMP_COLUMNS.map(c =>
-              <label key={c.id} className={"cmp-colsel-item" + (c.req ? " req" : "")}>
-                <input type="checkbox" checked={!!cols[c.id]} disabled={c.req}
-                  onChange={() => !c.req && setCols(o => ({ ...o, [c.id]: !o[c.id] }))} />
-                {c.l}
-              </label>
-            )}
-          </div>
-        }
-      </div>
+      {botao("CSV", "sheet", () => onExport("csv"))}
+      {botao("Excel", "sheet", () => onExport("excel"))}
+      {botao("Imprimir", "printer", () => onExport("print"))}
+      {botao("PDF", "doc", () => onExport("pdf"))}
+      {DropdownMenu &&
+        <DropdownMenu align="end" width={210}
+          trigger={({ onClick }) => botao("Colunas", "grid", onClick)}
+          // O menu do DS só emite role="menuitem" (sem aria-checked): o estado vai no nome
+          // acessível; o ✓ é só visual.
+          items={CMP_COLUMNS.map((c) => ({ id: c.id, disabled: c.req,
+            label: <><span aria-hidden="true" style={{ display: "inline-block", width: "1.2em" }}>{cols[c.id] ? "✓" : ""}</span>{c.l}<span className="cmp-sr">{c.req ? " — sempre visível" : cols[c.id] ? " — visível" : " — oculta"}</span></>,
+            onSelect: () => !c.req && setCols((o) => ({ ...o, [c.id]: !o[c.id] })) }))} />}
     </div>
   );
 }
 
 // ─── Rodapé de totais + paginação (espelha SummaryFooter do git) ───
-function CmpSummary({ rows, page, perPage, setPage }) {
+// Paginação e "por página" = Pagination do DS.
+function CmpSummary({ rows, page, perPage, setPage, setPerPage }) {
+  const { Pagination } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const totalCount = rows.length;
   const total = rows.reduce((s, p) => s + p.total, 0);
   const pago = rows.reduce((s, p) => s + p.paid, 0);
   const apagar = rows.reduce((s, p) => s + p.due, 0);
   const lastPage = Math.max(1, Math.ceil(totalCount / perPage));
-  const start = totalCount === 0 ? 0 : (page - 1) * perPage + 1;
-  const end = Math.min(page * perPage, totalCount);
   return (
     <div className="cmp-summary">
       <div className="cmp-sum-cells">
@@ -380,12 +405,9 @@ function CmpSummary({ rows, page, perPage, setPage }) {
         <div className="cmp-sum-cell err"><small>Reembolsado</small><b>{fmt(0)}</b></div>
       </div>
       <div className="sp" />
-      <span className="cmp-sum-range">Mostrando <b>{start}</b>–<b>{end}</b> de <b>{totalCount}</b></span>
-      <div className="cmp-pager">
-        <button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>← Anterior</button>
-        <span className="cmp-pager-cur">{page} / {lastPage}</span>
-        <button className="btn sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>Próximo →</button>
-      </div>
+      {Pagination &&
+        <Pagination page={page} pageCount={lastPage} onChange={setPage} total={totalCount} totalLabel="compras"
+          pageSize={perPage} onPageSize={setPerPage} pageSizeOptions={[10, 25, 50, 100]} />}
     </div>
   );
 }
@@ -425,6 +447,8 @@ function ComprasPage() {
   const [sel, setSel] = useState(null);
   const [tab, setTab] = useState("resumo");
   const [filter, setFilter] = useState("all");
+  const DSK = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const kpiIc = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
   const [aba, setAba] = (MP.useAba || (() => useState("painel")))("oimpresso.compras.aba", "painel");
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
@@ -438,8 +462,6 @@ function ComprasPage() {
   const [busca, setBusca] = useState("");
   const [f, setF] = useState({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" });
   const setFiltro = (k, v) => setF((o) => ({ ...o, [k]: v }));
-  const nFiltros = Object.values(f).filter(Boolean).length;
-  const [periodoAberto, setPeriodoAberto] = useState(false);
   const [alvoExclusao, setAlvoExclusao] = useState(null);
 
   const base = useMemo(() => {
@@ -563,67 +585,29 @@ function ComprasPage() {
           <a className={filter === "transito" ? "active" : ""} onClick={() => setFilter("transito")}>Em trânsito <span className="ct">{base.filter(p => p.stage === "transito").length}</span></a>
           <a>Cancelados</a>
           <div className="sp"></div>
-          {/* Onda 1 da mescla: os filtros da produção, no lugar das etiquetas "em breve". */}
-          <div className="filters" role="group" aria-label="Filtros da lista de compras">
-            <span style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".04em", color: "var(--cmp-ink-3)" }}>filtros</span>
-            {CMP_FILIAIS.length > 1 &&
-              <select className={"filter-pill" + (f.filial ? " on" : "")} aria-label="Filial" value={f.filial} onChange={(e) => setFiltro("filial", e.target.value)}>
-                <option value="">Todas as filiais</option>
-                {CMP_FILIAIS.map((l) => <option key={l} value={l}>{l}</option>)}
-              </select>}
-            <select className={"filter-pill" + (f.fornecedor ? " on" : "")} aria-label="Fornecedor" value={f.fornecedor} onChange={(e) => setFiltro("fornecedor", e.target.value)}>
-              <option value="">Todos os fornecedores</option>
-              {Object.keys(SUPPLIERS).map((k) => <option key={k} value={k}>{SUPPLIERS[k].name}</option>)}
-            </select>
-            <select className={"filter-pill" + (f.estagio ? " on" : "")} aria-label="Estágio" value={f.estagio} onChange={(e) => setFiltro("estagio", e.target.value)}>
-              <option value="">Todos os estágios</option>
-              {STAGES.map((s) => <option key={s.id} value={s.id}>{s.l}</option>)}
-            </select>
-            <select className={"filter-pill" + (f.pagamento ? " on" : "")} aria-label="Pagamento" value={f.pagamento} onChange={(e) => setFiltro("pagamento", e.target.value)}>
-              <option value="">Pagamento (todos)</option>
-              {Object.keys(PAG).map((k) => <option key={k} value={k}>{PAG[k].l}</option>)}
-            </select>
-            <div className="cmp-periodo">
-              <button type="button" className={"filter-pill" + (f.de || f.ate ? " on" : "")} aria-expanded={periodoAberto}
-                onClick={() => setPeriodoAberto((v) => !v)}>
-                {f.de || f.ate ? (f.de ? fmtDate(f.de + "T12:00") : "…") + " – " + (f.ate ? fmtDate(f.ate + "T12:00") : "…") : "Período"}
-              </button>
-              {periodoAberto &&
-                <div className="cmp-periodo-pop" role="group" aria-label="Período da compra">
-                  <label>De <input type="date" value={f.de} onChange={(e) => setFiltro("de", e.target.value)} /></label>
-                  <label>Até <input type="date" value={f.ate} onChange={(e) => setFiltro("ate", e.target.value)} /></label>
-                  <button type="button" className="btn sm" onClick={() => setPeriodoAberto(false)}>Aplicar</button>
-                </div>}
-            </div>
-            {nFiltros > 0 &&
-              <button type="button" className="cmp-limpar" onClick={() => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setPeriodoAberto(false); }}>
-                Limpar ({nFiltros})
-              </button>}
-          </div>
         </nav>
 
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
         <main className="list">
-            <div className="kpis">
-              <div className="kpi warn">
-                <small>A pagar</small><b>{fmt(kpi.aberto)}</b>
-                <div className="ln">{PURCHASES.filter(p => p.due > 0).length} compras em aberto · próx. venc. 09/05</div>
-              </div>
-              <div className="kpi">
-                <small>Em trânsito</small><b>{kpi.transito}</b>
-                <div className="ln">aguardando entrega · {fmt(PURCHASES.filter(p => p.stage === "transito").reduce((s, p) => s + p.total, 0))}</div>
-              </div>
-              <div className="kpi">
-                <small>Volume do mês</small><b>{fmt(kpi.mes)}</b>
-                <div className="ln">+12,4% vs. abr/26 · meta {fmt(45000)}</div>
-              </div>
-              <div className="kpi ok">
-                <small>Fornecedores ativos</small><b>{kpi.fornec}</b>
-                <div className="ln">3 com compra recorrente · 1 novo</div>
-              </div>
-            </div>
+            {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Estoque e
+                Produção. Clicar filtra a lista; os valores e as legendas são os de antes. */}
+            {DSK.KpiCard ? <div className="kpis" role="group" aria-label="Contadores (filtram a lista)">
+              <DSK.KpiCard variant="filter" label="A pagar" value={fmt(kpi.aberto)} tone="amber" icon={kpiIc("cash")}
+                sub={PURCHASES.filter(p => p.due > 0).length + " compras em aberto · próx. venc. 09/05"}
+                selected={filter === "abertas"} onClick={() => setFilter(filter === "abertas" ? "all" : "abertas")} />
+              <DSK.KpiCard variant="filter" label="Em trânsito" value={kpi.transito} tone="violet" icon={kpiIc("truck")}
+                sub={"aguardando entrega · " + fmt(PURCHASES.filter(p => p.stage === "transito").reduce((s, p) => s + p.total, 0))}
+                selected={filter === "transito"} onClick={() => setFilter(filter === "transito" ? "all" : "transito")} />
+              <DSK.KpiCard variant="filter" label="Volume do mês" value={fmt(kpi.mes)} tone="primary" icon={kpiIc("chart")}
+                sub={"+12,4% vs. abr/26 · meta " + fmt(45000)} onClick={() => setFilter("all")} />
+              <DSK.KpiCard variant="filter" label="Fornecedores ativos" value={kpi.fornec} tone="emerald" icon={kpiIc("users")}
+                sub="3 com compra recorrente · 1 novo" onClick={() => setAba("fornecedores")} />
+            </div> : null}
 
-            <CmpToolbar perPage={perPage} setPerPage={setPerPage} total={sortedFiltered.length}
+            <CmpFiltros f={f} setFiltro={setFiltro} busca={busca} setBusca={setBusca}
+              limpar={() => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setBusca(""); }} />
+
+            <CmpToolbar total={sortedFiltered.length}
               cols={cols} setCols={setCols} onExport={onExport} />
 
             <div className="tbl">
@@ -694,7 +678,7 @@ function ComprasPage() {
               </table>
             </div>
 
-            <CmpSummary rows={sortedFiltered} page={page} perPage={perPage} setPage={setPage} />
+            <CmpSummary rows={sortedFiltered} page={page} perPage={perPage} setPage={setPage} setPerPage={setPerPage} />
         </main>
 
         {/* FOOTER */}

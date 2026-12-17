@@ -63,15 +63,9 @@
 
 /* KPIs */
 .compras-root .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.compras-root .kpi{background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);padding:10px 12px}
-.compras-root .kpi small{font-size:10px;color:var(--cmp-ink-3);text-transform:uppercase;letter-spacing:.05em;font-weight:600;display:block;margin-bottom:3px}
-.compras-root .kpi b{font-size:18px;font-weight:700;letter-spacing:-.01em;font-family:var(--cmp-mono);font-variant-numeric:tabular-nums;display:block}
-.compras-root .kpi .ln{font-size:10.5px;color:var(--cmp-ink-2);margin-top:3px}
-.compras-root .kpi.warn b{color:var(--cmp-warn)} .compras-root .kpi.warn{background:var(--cmp-warn-soft);border-color:color-mix(in oklch,var(--warn-fg) 35%,transparent)}
-.compras-root .kpi.ok b{color:var(--cmp-ok)}     .compras-root .kpi.ok{background:var(--cmp-ok-soft);border-color:color-mix(in oklch,var(--ok-fg) 30%,transparent)}
 
 /* TABELA */
-.compras-root .tbl{background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:hidden}
+.compras-root .tbl{margin:0;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:hidden}
 .compras-root table.purchases{width:100%;border-collapse:collapse;font-size:12.5px}
 .compras-root table.purchases th{text-align:left;padding:8px 10px;background:var(--bg-2);border-bottom:1px solid var(--cmp-line);font-weight:600;color:var(--cmp-ink-2);font-size:10px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:1}
 .compras-root table.purchases td{padding:9px 10px;border-bottom:1px solid var(--cmp-line-2);cursor:pointer;vertical-align:middle}
@@ -181,8 +175,6 @@
 /* ── TOOLBAR (por-página · exports · colunas) ── */
 .compras-root .cmp-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:7px 12px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius)}
 .compras-root .cmp-toolbar .sp{flex:1}
-.compras-root .cmp-tb-perpage{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--cmp-ink-2)}
-.compras-root .cmp-tb-perpage select{padding:3px 6px;border:1px solid var(--cmp-line);border-radius:var(--radius-sm);background:var(--bg-2);font-size:11.5px;color:var(--cmp-ink)}
 .compras-root .cmp-tb-total{font-size:11.5px;font-family:var(--cmp-mono);color:var(--cmp-ink-3)}
 
 /* ── Sort arrow no th ── */
@@ -192,25 +184,8 @@
 .compras-root table.purchases th .cmp-sort-btn:focus-visible{outline:2px solid var(--cmp-accent);outline-offset:2px;border-radius:3px}
 
 /* ── Dropdown "Ações" por linha ── */
-.compras-root .cmp-acoes{position:relative;display:inline-block}
-.compras-root .cmp-acoes-btn{display:inline-flex;align-items:center;gap:4px}
-.compras-root .cmp-acoes-caret{font-size:9px;opacity:.7}
-.compras-root .cmp-acoes-menu{position:absolute;left:0;top:calc(100% + 3px);z-index:20;min-width:218px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);box-shadow:var(--sh-2);padding:4px;display:flex;flex-direction:column}
-.compras-root .cmp-acoes-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:none;background:transparent;padding:6px 9px;border-radius:var(--radius-sm);font-size:12px;color:var(--cmp-ink);cursor:pointer}
-.compras-root .cmp-acoes-item:hover{background:var(--bg-2)}
-.compras-root .cmp-acoes-item.danger{color:var(--cmp-err)}
-.compras-root .cmp-acoes-item.danger:hover{background:var(--cmp-err-soft)}
-.compras-root .cmp-acoes-ic{width:16px;text-align:center;font-size:12px;color:var(--cmp-ink-3)}
-.compras-root .cmp-acoes-item.danger .cmp-acoes-ic{color:var(--cmp-err)}
-.compras-root .cmp-acoes-div{height:1px;background:var(--cmp-line-2);margin:4px 2px}
 
 /* ── Seletor de colunas ── */
-.compras-root .cmp-colsel{position:relative;display:inline-block}
-.compras-root .cmp-colsel-menu{position:absolute;right:0;top:calc(100% + 3px);z-index:20;min-width:176px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);box-shadow:var(--sh-2);padding:5px;display:flex;flex-direction:column;gap:1px}
-.compras-root .cmp-colsel-item{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:var(--radius-sm);font-size:12px;color:var(--cmp-ink);cursor:pointer}
-.compras-root .cmp-colsel-item:hover{background:var(--bg-2)}
-.compras-root .cmp-colsel-item.req{color:var(--cmp-ink-3);cursor:default}
-.compras-root .cmp-colsel-item input{accent-color:var(--cmp-accent)}
 
 /* ── Rodapé de totais + paginação ── */
 .compras-root .cmp-summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius)}
@@ -221,24 +196,20 @@
 .compras-root .cmp-sum-cell.ok b{color:var(--cmp-ok)}
 .compras-root .cmp-sum-cell.warn b{color:var(--cmp-warn)}
 .compras-root .cmp-sum-cell.err b{color:var(--cmp-err)}
-.compras-root .cmp-sum-range{font-size:11.5px;color:var(--cmp-ink-3)}
-.compras-root .cmp-sum-range b{color:var(--cmp-ink);font-weight:600}
-.compras-root .cmp-pager{display:flex;gap:4px;align-items:center}
-.compras-root .cmp-pager-cur{padding:3px 10px;background:var(--cmp-accent-soft);border:1px solid color-mix(in oklch,var(--accent) 25%,transparent);border-radius:var(--radius-sm);font-size:11.5px;color:var(--cmp-accent);font-weight:600;font-family:var(--cmp-mono)}
 
 /* Drawer largo não pode passar por baixo da sidebar em telas estreitas (medido a 924px: 850px a partir de x=94). */
 .os-drawer.wide.cmp-drawer{max-width:calc(100vw - 260px)}
 
 /* ─── Onda 1 da mescla com /purchases (2026-12-17): filtros, colunas e marcas da produção ─── */
-.compras-root .tbs select.filter-pill{font:inherit;font-size:11px;padding:2px 6px;max-width:170px;text-overflow:ellipsis}
-.compras-root .tbs select.filter-pill.on{background-color:var(--cmp-accent-soft)}
-.compras-root .tbs button.filter-pill{font:inherit;font-size:11px}
-.compras-root .cmp-periodo{position:relative}
-.compras-root .cmp-periodo-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius-sm);box-shadow:0 8px 24px color-mix(in oklch,var(--text) 14%,transparent);min-width:190px}
-.compras-root .cmp-periodo-pop label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--cmp-ink-2)}
-.compras-root .cmp-periodo-pop input{font:inherit;font-size:11.5px;padding:3px 6px;border:1px solid var(--cmp-line);border-radius:var(--radius-sm);background:var(--bg-2);color:var(--cmp-ink)}
-.compras-root .cmp-limpar{border:0;background:transparent;color:var(--cmp-accent);font:inherit;font-size:11px;cursor:pointer;padding:3px 4px}
-.compras-root .cmp-limpar:hover{text-decoration:underline}
+.compras-root .cmp-filtros{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.compras-root .cmp-filtro{min-width:132px;max-width:180px;flex:1 1 140px}
+.compras-root .cmp-filtro-data{min-width:140px;max-width:160px}
+.compras-root .cmp-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
+.compras-root .cmp-chips-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--cmp-ink-3)}
+.compras-root .cmp-limpar{appearance:none;border:0;background:none;cursor:pointer;font:inherit;font-size:11px;color:var(--cmp-ink-3);text-decoration:underline;text-underline-offset:2px;padding:2px 4px}
+.compras-root .cmp-limpar:hover{color:var(--cmp-accent)}
+.compras-root .cmp-tb-btn{display:inline-flex;align-items:center;gap:6px}
+.compras-root .cmp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .compras-root table.purchases td small .cmp-devol{color:var(--cmp-err);font-weight:600}
 .compras-root table.purchases td small.cmp-devol-saldo{color:var(--cmp-err);font-weight:500}
 .compras-root .pill.pg-pago{background:var(--cmp-ok-soft);color:var(--cmp-ok)}
