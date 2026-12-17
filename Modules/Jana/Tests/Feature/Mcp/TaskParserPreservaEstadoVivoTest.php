@@ -29,12 +29,12 @@ uses(Tests\TestCase::class);
 
 // ─── Testes unit (rodam local — sem DB) ─────────────────────────────────
 
-it('exporta constante LIVE_STATE_FIELDS com os 4 campos canônicos', function () {
+it('exporta constante LIVE_STATE_FIELDS com os 5 campos canônicos (ADR 0144 + 0502)', function () {
     expect(TaskParserService::LIVE_STATE_FIELDS)
-        ->toBe(['status', 'owner', 'sprint', 'priority']);
+        ->toBe(['status', 'owner', 'sprint', 'priority', 'cycle_id']);
 });
 
-it('extrairCamposDescritivos remove os 4 campos de estado vivo do payload', function () {
+it('extrairCamposDescritivos remove os 5 campos de estado vivo do payload', function () {
     $svc = new TaskParserService();
     $reflect = (new ReflectionClass(TaskParserService::class))
         ->getMethod('extrairCamposDescritivos');
@@ -48,6 +48,7 @@ it('extrairCamposDescritivos remove os 4 campos de estado vivo do payload', func
         'owner' => 'wagner',
         'sprint' => 'CYCLE-08',
         'priority' => 'p1',
+        'cycle_id' => null, // SPEC sem `cycle:` — não pode apagar o vínculo do DB (ADR 0502)
         'type' => 'story',
         'labels' => ['frontend'],
         'estimate_h' => 4.0,
@@ -66,7 +67,8 @@ it('extrairCamposDescritivos remove os 4 campos de estado vivo do payload', func
         ->and($out)->not->toHaveKey('status')
         ->and($out)->not->toHaveKey('owner')
         ->and($out)->not->toHaveKey('sprint')
-        ->and($out)->not->toHaveKey('priority');
+        ->and($out)->not->toHaveKey('priority')
+        ->and($out)->not->toHaveKey('cycle_id');
 });
 
 it('precisaAtualizar IGNORA mudanças em status/owner/sprint/priority no SPEC', function () {
@@ -90,7 +92,7 @@ it('precisaAtualizar IGNORA mudanças em status/owner/sprint/priority no SPEC', 
         'identifier' => null,
         'project_id' => null,
         'epic_id' => null,
-        'cycle_id' => null,
+        'cycle_id' => 18,     // DB: vinculada a um cycle por tool (ADR 0502)
         'component_id' => null,
         'story_points' => null,
         'estimate_unit' => 'points',
@@ -128,7 +130,8 @@ it('precisaAtualizar IGNORA mudanças em status/owner/sprint/priority no SPEC', 
     ];
 
     // Sem mudança em campo descritivo → não precisa atualizar.
-    // (status/owner/sprint/priority divergentes são IGNORADOS — ADR 0144)
+    // (status/owner/sprint/priority divergentes são IGNORADOS — ADR 0144;
+    //  cycle_id 18 no DB × null no SPEC também — ADR 0502)
     expect($reflect->invoke($svc, $existente, $candIgualExcetoEstadoVivo))
         ->toBeFalse();
 

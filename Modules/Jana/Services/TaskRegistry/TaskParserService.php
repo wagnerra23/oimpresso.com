@@ -42,8 +42,8 @@ use Modules\Jana\Entities\Mcp\McpTaskEvent;
  *
  * ADR 0144 (Bug #2 BUGS-MCP-SYNC-2026-05-13) — DB = canon, SPEC = template.
  * Para tasks já existentes no DB, o sync só atualiza campos descritivos
- * (title, description, labels, type, módulo, epic/cycle/component etc).
- * Campos de estado vivo (status, owner, sprint, priority) NUNCA são
+ * (title, description, labels, type, módulo, epic/component etc).
+ * Campos de estado vivo (status, owner, sprint, priority, cycle_id) NUNCA são
  * sobrescritos pelo webhook — `tasks-update` é durável. Novas USs (ainda
  * não no DB) usam o SPEC pra valores iniciais normalmente.
  */
@@ -68,11 +68,13 @@ class TaskParserService
     public const US_HEADING_REGEX = '/^#{2,4}\s+(US-[A-Z0-9]+-\d{3,4}[a-z]?)\s*[·\-:]?\s*(.*)$/mu';
 
     /**
-     * Campos de "estado vivo" — ADR 0144.
+     * Campos de "estado vivo" — ADR 0144, emendada pela ADR 0502 (`cycle_id`).
      * Webhook NUNCA sobrescreve estes em tasks já existentes no DB.
      * Mudança só via tool MCP `tasks-update` (auditada em mcp_task_events).
+     * `cycle_id` entrou em 2026-12-17: sem isso o sync zerava, a cada 10 min,
+     * o vínculo task→cycle gravado por tool ou pelo rollover do `cycles-close`.
      */
-    public const LIVE_STATE_FIELDS = ['status', 'owner', 'sprint', 'priority'];
+    public const LIVE_STATE_FIELDS = ['status', 'owner', 'sprint', 'priority', 'cycle_id'];
 
     /**
      * Campos descritivos onde o git é canon (SPEC sobrescreve o DB no update).
@@ -605,9 +607,10 @@ class TaskParserService
         // foram REMOVIDOS desta lista intencionalmente (ADR 0144).
         $campos = [
             'title', 'description', 'estimate_h', 'source_path', 'identifier',
-            'project_id', 'epic_id', 'cycle_id', 'component_id',
+            'project_id', 'epic_id', 'component_id',
             'type', 'story_points', 'estimate_unit', 'estimate_value',
         ];
+        // `cycle_id` saiu desta lista: é estado vivo desde a ADR 0502.
         foreach ($campos as $campo) {
             if ((string) ($existente->{$campo} ?? '') !== (string) ($cand[$campo] ?? '')) {
                 return true;
