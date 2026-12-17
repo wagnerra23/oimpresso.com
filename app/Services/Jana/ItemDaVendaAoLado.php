@@ -235,8 +235,9 @@ final class ItemDaVendaAoLado implements PreencheAoLado
 
     /**
      * UC-JUNICA-36: o rascunho aberto desta pessoa para a venda, recalculado agora, para a edição ao lado mostrar
-     * o antes → depois. `null` sem rascunho. Vencido quando a quantidade, o preço ou o desconto gravado já não é o que a Jana viu (ou a
-     * venda travou): a tela não troca nada. O total é o de agora: se mudou desde a conversa, a tela já mostra o novo.
+     * o antes → depois. `null` sem rascunho. Vencido quando a quantidade, o preço ou o desconto gravado já não é
+     * o que a Jana viu (ou a venda travou): a tela não troca nada. O total é o de agora: se mudou desde a
+     * conversa, a tela já mostra o novo.
      *
      * @phpstan-impure
      *
