@@ -446,3 +446,4 @@ preço de R$ 50,00 para R$ 60,00
 'O total vai de R$ 100,00 para R$ 120,00.'
 Total da venda: R$ 108,00 → R$ 162,00
 Total da venda: R$ 108,00 → R$ 132,00
+expect(linhas('Itens')).toEqual(['Camiseta lisaCAM-01 · 2×R$ 59,80', 'BonéBON-02 · 1,5×R$ 25,00']);

@@ -159,6 +159,22 @@ adr: 0107
 Baixar XML e Baixar DANFE seguem desabilitados (Non-Goal do charter). Retransmitir não foi medido:
 a primeira linha da lista era autorizada, e o botão só aparece em nota rejeitada.
 
+### Seções da gaveta abaixo do destinatário — 2026-12-17 · código × protótipo
+
+> A medição de 2026-11-30 comparou a forma das partes que existiam e não listou as que faltavam. Lido no
+> `FxNotaDrawer` (`fiscal-page.jsx`) e no `NotaDrawer.tsx` do main, e conferido na gaveta de produção.
+
+| seção do protótipo | produção antes | agora |
+|---|---|---|
+| Itens | ausente | **feito** (UC-FNFE-88): XML da nota, ou linhas da venda quando não há XML |
+| Eventos SEFAZ | ausente | **feito** (UC-FNFE-88): sem autor, como na tela Eventos |
+| Auditoria | ausente | **feito** (UC-FNFE-88): registro de alterações da nota |
+| Etapa ("O que pode acontecer daqui") | ausente | **DÍVIDA A FECHAR**: a NF-e não tem etapas no sistema (ADR 0435) e o painel não existe em React |
+| Cobrança | ausente | **DÍVIDA A FECHAR**: falta buscar o título no Financeiro |
+| Arquivos · E-mails | ausente | **DÍVIDA A FECHAR**: não há registro de envio de e-mail por nota; download de XML/DANFE é Non-Goal do charter |
+
+Produção mostra a mais os prazos "cancelar em" e "CC-e em" ao lado do selo; o protótipo não mostra.
+
 ## Histórico
 
 - **2026-05-20** — Wagner aprovou escopo PR #1 = NF-e sub-página 2. Implementação fiel ao prototype Cowork (port direto). Screenshot baseline visual será criada em PR #2 quando Cockpit (sub-página 1) tiver dados reais agregados. Override `/mwart-override` registrado pra visual-regression CI.

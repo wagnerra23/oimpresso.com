@@ -2,10 +2,12 @@
 
 namespace Modules\Fiscal\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Fiscal\Services\NotaDetalheService;
 use Modules\Fiscal\Services\SefazCstatService;
 use Modules\NfeBrasil\Models\NfeEmissao;
 
@@ -65,6 +67,27 @@ class NfeCockpitController extends Controller
             'rows'       => Inertia::defer(fn () => $this->buildRowsPayload($filters)),
             'notaFoco'   => $notaFoco,
         ]);
+    }
+
+    /**
+     * GET /fiscal/nfe/{nota}/detalhe — Itens, Eventos SEFAZ e Auditoria da gaveta (UC-FNFE-88).
+     *
+     * JSON pedido quando a gaveta abre, não na lista: são três consultas por nota (e a leitura
+     * do XML), caras demais para cada linha. Nota de outra empresa = 404, pelo escopo global
+     * e pelo `where` explícito com a empresa da sessão.
+     */
+    public function detalhe(int $nota, NotaDetalheService $detalhe): JsonResponse
+    {
+        if (! auth()->user()->can('superadmin') && ! auth()->user()->can('fiscal.nfe.view')) {
+            abort(403, 'Sem permissão fiscal.nfe.view');
+        }
+
+        $emissao = NfeEmissao::query()
+            ->where('business_id', (int) session('user.business_id'))
+            ->whereKey($nota)
+            ->firstOrFail();
+
+        return response()->json($detalhe->detalhe($emissao));
     }
 
     /**
