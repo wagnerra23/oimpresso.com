@@ -65,7 +65,8 @@
 .compras-root .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 
 /* TABELA */
-.compras-root .tbl{margin:0;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:hidden}
+/* overflow visível: o menu "⋮" da linha (DropdownMenu do DS) era cortado pela tabela */
+.compras-root .tbl{margin:0;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:visible}
 .compras-root table.purchases{width:100%;border-collapse:collapse;font-size:12.5px}
 .compras-root table.purchases th{text-align:left;padding:8px 10px;background:var(--bg-2);border-bottom:1px solid var(--cmp-line);font-weight:600;color:var(--cmp-ink-2);font-size:10px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:1}
 .compras-root table.purchases td{padding:9px 10px;border-bottom:1px solid var(--cmp-line-2);cursor:pointer;vertical-align:middle}
@@ -224,3 +225,13 @@
 /* Com Filial e Pagamento a 1280px, os valores quebravam em "R$ / 8.420,00" (medido no preview). */
 .compras-root table.purchases td.num,.compras-root table.purchases td.mono{white-space:nowrap}
 .compras-root table.purchases td.num small,.compras-root table.purchases td.mono small{white-space:normal}
+/* Ações da linha: Button de ícone + Kebab do DS */
+.compras-root .cmp-acoes-linha{display:inline-flex;align-items:center;gap:2px}
+/* Campo de filtro com lista do DS: caixa e rótulo iguais aos do Select do DS (controlStyle/fieldShell) */
+.compras-root .cmp-sel{display:flex;flex-direction:column;gap:4px}
+.compras-root .cmp-sel>div{display:flex!important;width:100%}
+.compras-root .cmp-sel-rot{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-mute)}
+.compras-root .cmp-sel-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;font:13px/1.4 var(--font-sans);color:var(--text);padding:7px 10px;border-radius:var(--radius-md,6px);border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;outline:none;transition:border-color .15s,box-shadow .15s}
+.compras-root .cmp-sel-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compras-root .cmp-sel-btn svg{flex:none;color:var(--text-mute)}
+.compras-root .cmp-sel-btn:focus-visible,.compras-root .cmp-sel-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
