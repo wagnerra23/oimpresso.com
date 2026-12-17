@@ -680,6 +680,21 @@ diz num assunto não vira fato da memória geral. Em Tudo, "lembre que…" segue
 **Regressão que defende:** algo combinado num assunto mudar as respostas de outro assunto ou de outra pessoa, ou
 o combinado sumir da resposta dali.
 
+## UC-JUNICA-58 — Registro do que foi aprovado, em Ajustes
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-registro.test.tsx`, os `UC-JUNICA-58 …`)
+
+**Aceite:** Em Ajustes, o dono vê **Registro**: as aprovações dos últimos 30 dias (até 50), a mais nova primeiro. Cada
+linha diz o tipo do trabalho, o começo do que foi aprovado, quem aprovou ("Você", o nome de outra pessoa ou "Sua regra
+'faz e me avisa'"), por onde (na tela, pelo celular, pelo WhatsApp ou pelo app) e quando; a que foi desfeita leva
+"Desfeita". Sem aprovações, diz "Nada aprovado nos últimos 30 dias". Só lê o livro de aprovações
+(`jana_acao_aprovacoes`): nada ali se apaga nem muda. Só o dono vê, só da empresa da sessão. Atrás da chave
+`useJanaRegistro`, por empresa: desligada, o servidor nem manda o registro. Fonte: medição de usabilidade rev 20
+("Controle da empresa": falta a trilha de auditoria numa tela para o dono), pedido do [W] em 2026-12-17, e protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ajustes()`, seção `reg`).
+
+**Regressão que defende:** aprovação de outra empresa aparecer, alguém que não é o dono ver o registro, ou uma
+aprovação feita por regra aparecer como se fosse da pessoa.
+
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
 
