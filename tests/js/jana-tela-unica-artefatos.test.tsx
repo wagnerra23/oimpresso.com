@@ -36,7 +36,7 @@ const abrir = (a: ArtefatoDaJana) => {
 };
 
 describe('UC-JUNICA-60 · Artefatos › Corrigir e versões', () => {
-  it('UC-JUNICA-60 · sem a chave (o servidor não manda versões), não há Corrigir nem Versões', () => {
+  it('UC-JUNICA-60 · quando o servidor não manda versões, não há Corrigir nem Versões', () => {
     abrir(semVersoes);
     expect(screen.queryByRole('button', { name: 'Corrigir' })).toBeNull();
     expect(screen.queryByRole('list', { name: 'Versões' })).toBeNull();
@@ -80,7 +80,7 @@ describe('UC-JUNICA-60 · Artefatos › Corrigir e versões', () => {
 });
 
 describe('UC-JUNICA-61 · Artefatos › Pedir uma mudança', () => {
-  it('UC-JUNICA-61 · sem a chave ou com a IA fora (o servidor não marca), não há o campo', () => {
+  it('UC-JUNICA-61 · com a IA fora (o servidor não marca), não há o campo', () => {
     abrir(comVersoes);
     expect(screen.queryByRole('textbox', { name: 'Pedir uma mudança' })).toBeNull();
   });

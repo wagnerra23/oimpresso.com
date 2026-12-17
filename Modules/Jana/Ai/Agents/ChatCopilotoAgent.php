@@ -215,10 +215,10 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
     }
 
     /**
-     * Etapa 7 da tela única — orçamento de gráfica pela conversa. Só para o DONO e só com a chave
-     * `useJanaOrcamentoPelaConversa` da empresa ligada (o contrato confere as duas; sem a Forja, o
-     * padrão vazio diz que ninguém pede). `businessId` e `userId` saem da conversa, nunca do LLM.
-     * O pedido só monta o cartão: o orçamento é gravado no sim do dono, e nada sai para o cliente.
+     * Etapa 7 da tela única — orçamento de gráfica pela conversa. Só para o DONO, em toda empresa com
+     * o pacote da Comunicação Visual (sem chave desde 2026-12-17; sem a Forja, o padrão vazio diz que
+     * ninguém pede). `businessId` e `userId` saem da conversa, nunca do LLM.
+     * O pedido abre a calculadora ao lado (ou, na falta dela, o cartão): nada é gravado sem a pessoa, e nada sai para o cliente.
      */
     protected function toolDoOrcamento(int $businessId): ?OrcamentoPelaConversaTool
     {
@@ -240,8 +240,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
 
     /**
      * Etapa 2 da tela única (UC-JUNICA-34) — a Jana preenche a mudança e a pessoa salva na tela ao lado.
-     * Só com a chave `useJanaRascunhoAoLado` e as telas ao lado ligadas na empresa, e com usuário na
-     * conversa. A permissão de mudar o registro é conferida pelo módulo dono, para esta pessoa.
+     * Em toda empresa (sem chave desde 2026-12-17), com usuário na conversa. A permissão de mudar o registro é conferida pelo módulo dono, para esta pessoa.
      */
     protected function toolDoRascunho(int $businessId): ?PreencherAoLadoTool
     {

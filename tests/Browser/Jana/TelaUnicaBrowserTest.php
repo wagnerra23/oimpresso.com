@@ -21,7 +21,7 @@ declare(strict_types=1);
  *
  * ── DADO ──────────────────────────────────────────────────────────────────────
  * Tenant fictício 98 (VisregEmptyTenantSeeder): o usuário 98 tem `Admin#98`, que é o dono para
- * o motor. A chave `useV2JanaTelaUnica` é ligada por stub do FeatureFlagService, como no
+ * o motor. A tela vale para toda empresa (sem chave desde 2026-12-17); as outras chaves ficam desligadas por stub do FeatureFlagService, como no
  * SuperadminTelasAssinanteTest. O teste cria uma conversa marcada antes de abrir a tela (sem
  * ela, a tela criaria uma e geraria o resumo inicial) e apaga a conversa e as mensagens no fim.
  * Nada de valor monetário.
@@ -31,7 +31,6 @@ declare(strict_types=1);
  */
 
 use Illuminate\Support\Facades\DB;
-use Modules\Jana\Http\Controllers\TelaUnicaController;
 
 const JTU_BIZ = 98;
 const JTU_ADMIN = 98;
@@ -55,7 +54,7 @@ beforeEach(function () {
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === TelaUnicaController::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

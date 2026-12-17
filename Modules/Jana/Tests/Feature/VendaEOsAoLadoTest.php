@@ -40,6 +40,9 @@ beforeEach(function () {
         $this->markTestSkipped('Cria tabelas sintéticas: só no sqlite em memória.');
     }
     session()->flush();
+    // A venda procura o rascunho aberto em toda empresa desde 2026-12-17 (sem chave): a tabela real dos rascunhos.
+    Schema::dropIfExists('jana_rascunhos');
+    (require base_path('database/migrations/2026_12_19_100000_create_jana_rascunhos_table.php'))->up();
     foreach (VOS_TABELAS as $tabela => $colunas) {
         Schema::dropIfExists($tabela);
         Schema::create($tabela, function ($t) use ($colunas) {
@@ -99,6 +102,7 @@ afterEach(function () {
         foreach (array_keys(VOS_TABELAS) as $t) {
             Schema::dropIfExists($t);
         }
+        Schema::dropIfExists('jana_rascunhos');
     }
 });
 

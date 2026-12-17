@@ -55,7 +55,7 @@ describe('registros da resposta no chat da Jana', () => {
     expect(visto).toHaveBeenLastCalledWith([{ tipo: 'orcamento_grafica', id: 12, rotulo: 'Orçamento 12', valor: null, destaque: null }]);
   });
 
-  it('UC-JUNICA-29: sem `ligadas` no fim (chave desligada no servidor) nada aparece', async () => {
+  it('UC-JUNICA-29: sem `ligadas` no fim (o servidor não mandou) nada aparece', async () => {
     stream(fim());
     const visto = vi.fn(() => <p>registros</p>);
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto registrosDaResposta={visto} />);

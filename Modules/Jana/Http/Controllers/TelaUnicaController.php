@@ -5,7 +5,6 @@ namespace Modules\Jana\Http\Controllers;
 use App\Contracts\Motor\OrcamentoNaConversa;
 use App\Contracts\Motor\TelaDoDono;
 use App\Contracts\Motor\TrabalhosLongosDoMes;
-use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -36,8 +35,6 @@ use Modules\Jana\Services\RegistroDoDono;
  */
 class TelaUnicaController extends ChatController
 {
-    /** Chave por empresa no GrowthBook. Sem ela, desligada. */
-    public const CHAVE = 'useV2JanaTelaUnica';
 
     public function index(Request $request)
     {
@@ -63,12 +60,12 @@ class TelaUnicaController extends ChatController
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
                 // "Fazer um orçamento" no menu "+" do campo só para quem a Jana monta orçamento (UC-JUNICA-51).
                 'orcamentoPelaConversa' => $this->orcamentoPelaConversa($businessId, (int) $userId),
-                // Artefatos (UC-JUNICA-54) atrás da própria chave; os dados vêm na parte do dono.
+                // Artefatos (UC-JUNICA-54); os dados vêm na parte do dono.
                 'artefatosLigados'   => \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
                 // Só os módulos que ESTA pessoa pode configurar (ADR 0501); salvar confere de novo.
                 'modulos'            => Inertia::defer(fn () => app(ModulosConectados::class)->paraTela($request->user(), $businessId), 'modulos'),
-                // Assuntos (UC-JUNICA-55), atrás da própria chave: a lista vem depois; o da conversa aberta vai junto.
+                // Assuntos (UC-JUNICA-55): a lista vem depois; o da conversa aberta vai junto.
                 'assuntosLigados'    => $comAssuntos = AssuntosDaJana::ligada($businessId),
                 'assunto'            => $comAssuntos ? app(AssuntosDaJana::class)->daConversa($businessId, (int) $userId, (int) $conversa->id) : null,
                 'usoDaIa'            => Inertia::defer(fn () => self::usoDaIaNoMes($businessId), 'plano'),
@@ -78,7 +75,7 @@ class TelaUnicaController extends ChatController
         ));
     }
 
-    /** O mesmo contrato que dá à Jana a ferramenta do orçamento: dono, chave ligada e a Forja presente. */
+    /** O mesmo contrato que dá à Jana a ferramenta do orçamento: dono e a Forja presente. */
     private function orcamentoPelaConversa(int $businessId, int $userId): bool
     {
         try {
@@ -292,7 +289,8 @@ class TelaUnicaController extends ChatController
 
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        // Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos").
+        return $businessId > 0;
     }
 
     /** `?conversa=ID` abre aquela (só a da própria pessoa, na própria empresa); sem ele, a aberta. */
@@ -335,7 +333,7 @@ class TelaUnicaController extends ChatController
         }
         $businessId = (int) $request->session()->get('user.business_id');
         $props['avisos'] = Inertia::defer(fn () => self::avisosDaJana($businessId), 'dono');
-        // Ajustes › Registro (UC-JUNICA-58), atrás da própria chave: o que foi aprovado nos últimos 30 dias.
+        // Ajustes › Registro (UC-JUNICA-58): o que foi aprovado nos últimos 30 dias.
         if (RegistroDoDono::ligada($businessId)) {
             $userId = (int) $request->user()->id;
             $props['registro'] = Inertia::defer(fn () => app(RegistroDoDono::class)->lista($businessId, $userId, CarbonImmutable::now()), 'dono');

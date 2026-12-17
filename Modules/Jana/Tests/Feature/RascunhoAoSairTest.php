@@ -96,8 +96,8 @@ it('UC-JUNICA-34 [T0]: rascunho de outra pessoa ou de outra empresa não conta',
         ->and(rasPedir($this, RAS_ABERTOS, 10, 99))->toBe([200, [['tipo' => 'os_grafica', 'id' => 16]]]);
 });
 
-it('UC-JUNICA-34: com a chave desligada, 404', function () {
+it('UC-JUNICA-34: vale para toda empresa, sem chave (decisão [W] 2026-12-17)', function () {
     $this->chaves = false;
 
-    expect(rasPedir($this, RAS_ABERTOS)[0])->toBe(404);
+    expect(rasPedir($this, RAS_ABERTOS)[0])->toBe(200);
 });
