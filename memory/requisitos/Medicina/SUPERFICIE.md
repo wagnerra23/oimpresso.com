@@ -14,7 +14,7 @@ module: Medicina
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Medicina/**` + `resources/js/Pages/Medicina/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 58 arquivos em 14 papéis.
+**Total mapeado:** 59 arquivos em 14 papéis.
 
 ## Controllers — 11
 
@@ -101,11 +101,12 @@ module: Medicina
 - 1 em [Modules/Medicina/Tests/Unit/](../../../Modules/Medicina/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 6
+## Demais arquivos (manifestos, docs, assets e misc) — 7
 
 - [PrescricaoEletronica.php](../../../Modules/Medicina/Contracts/PrescricaoEletronica.php)
 - [medicina.php](../../../Modules/Medicina/Resources/lang/pt-BR/medicina.php)
 - [composer.json](../../../Modules/Medicina/composer.json)
 - [module.json](../../../Modules/Medicina/module.json)
 - [SCOPE.md](../../../memory/requisitos/Medicina/SCOPE.md)
+- [Index.review.md](../../../resources/js/Pages/Medicina/Index.review.md)
 - [tipos.ts](../../../resources/js/Pages/Medicina/_components/tipos.ts)

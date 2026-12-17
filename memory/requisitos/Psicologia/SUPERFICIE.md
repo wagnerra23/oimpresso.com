@@ -14,7 +14,7 @@ module: Psicologia
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Psicologia/**` + `resources/js/Pages/Psicologia/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 50 arquivos em 14 papéis.
+**Total mapeado:** 51 arquivos em 14 papéis.
 
 ## Controllers — 11
 
@@ -97,11 +97,12 @@ module: Psicologia
 - 1 em [Modules/Psicologia/Tests/Support/](../../../Modules/Psicologia/Tests/Support)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 6
+## Demais arquivos (manifestos, docs, assets e misc) — 7
 
 - [CifradoPorEmpresa.php](../../../Modules/Psicologia/Casts/CifradoPorEmpresa.php)
 - [psicologia.php](../../../Modules/Psicologia/Resources/lang/pt-BR/psicologia.php)
 - [composer.json](../../../Modules/Psicologia/composer.json)
 - [module.json](../../../Modules/Psicologia/module.json)
 - [SCOPE.md](../../../memory/requisitos/Psicologia/SCOPE.md)
+- [Index.review.md](../../../resources/js/Pages/Psicologia/Index.review.md)
 - [tipos.ts](../../../resources/js/Pages/Psicologia/_components/tipos.ts)
