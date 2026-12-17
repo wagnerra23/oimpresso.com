@@ -89,8 +89,9 @@ interface Props {
   /** Um pedido feito fora do campo (o "Peça uma tarefa" de Tarefas, UC-JUNICA-44): cada `vez` nova vira
       uma mensagem da pessoa na conversa, como se ela tivesse escrito aqui. */
   pedidoDeFora?: { vez: number; texto: string } | null;
-  /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado. */
-  aoTerminarResposta?: () => void;
+  /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado.
+      `artefato` é o arquivo que a resposta guardou em Artefatos (UC-JUNICA-63), ou null. */
+  aoTerminarResposta?: (fim: { artefato: number | null }) => void;
 }
 
 /** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
@@ -603,7 +604,7 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
-              if (ev.type === 'end') terminou.current?.();
+              if (ev.type === 'end') terminou.current?.({ artefato: typeof ev.artefato === 'number' ? ev.artefato : null });
               if (ev.type === 'end' && registrosDaResposta) {
                 const ligadas = registrosDoFim(ev.ligadas);
                 setCitados(ligadas);

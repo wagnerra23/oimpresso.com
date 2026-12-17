@@ -145,7 +145,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
 | Gráfico na resposta | Parcial | Evento próprio no streaming |
 | Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
-| Artefatos com versões | Não existe | Tabela, versões e editor |
+| Artefatos com versões | Pronta | Tarefa longa e o que ela monta a pedido na conversa (UC-JUNICA-54, 60 a 63) |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
 
@@ -185,6 +185,10 @@ as telas ao lado na conversa, o rascunho ao lado, o orçamento pela conversa e a
 toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calculadora ao lado; o cartão fica só como
 reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
+
+Etapa 6, Artefatos: além do resultado da tarefa longa, entra o que a Jana monta a pedido na conversa (relatório,
+lista, documento, texto), guardado como um trabalho já feito de tipo próprio, na mesma tabela das tarefas e com as
+mesmas versões, sem tabela nova (UC-JUNICA-63). Orçamento fica de fora: é rascunho do módulo (decisão [W] 2026-12-17).
 
 ### Módulos ajustados
 

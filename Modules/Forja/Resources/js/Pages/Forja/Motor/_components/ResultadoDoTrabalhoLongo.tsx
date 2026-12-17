@@ -114,7 +114,7 @@ export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: { id: num
         ) : (
           <>
             <Box p={3} rounded="md" border>
-              <p data-testid="trabalho-longo-frase" className="font-medium">
+              <p data-testid="trabalho-longo-frase" className="whitespace-pre-line font-medium">
                 {r.frase}
               </p>
             </Box>
@@ -152,6 +152,8 @@ export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: { id: num
                 <span className="text-muted-foreground">
                   {r.redigido_por === 'dono'
                     ? 'Corrigido por você; os números mudados à mão não foram conferidos de novo com os dados.'
+                    : r.redigido_por === 'conversa'
+                    ? 'Montado pela Jana na conversa, com o que ela leu ali; guardado como ela respondeu.'
                     : r.redigido_por === 'ia'
                     ? 'Frase escrita pela IA; cada número foi conferido com os dados lidos.'
                     : r.barrado

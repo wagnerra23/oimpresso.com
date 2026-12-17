@@ -28,8 +28,8 @@ import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
 import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana } from './_components/unica/AssuntosNaLista';
-import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
-import { Artefato } from './_components/unica/ArtefatosDaJana';
+import { abrirAba, ativaDe, comoAba, esconder, fecharAba, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
@@ -133,6 +133,9 @@ export default function TelaUnica(daTela: Props) {
   // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
   const [desfazerPor, setDesfazerPor] = useState<Record<number, OfertaDeDesfazer | null>>({});
   const [releitura, setReleitura] = useState(0);
+  // A última resposta que guardou um arquivo em Artefatos (UC-JUNICA-63), só na conversa em que foi feita.
+  const [guardado, setGuardado] = useState<{ conversa: number; id: number } | null>(null);
+  const guardadoAqui = guardado?.conversa === conversa.id ? (props.artefatos?.find((a) => a.id === guardado.id) ?? null) : null;
   const desfazerAqui = desfazerPor[conversa.id] ?? null;
   const { ref, cabe } = useCabeAoLado();
   // A largura do painel sai do que ele mostra (lista, registro ou tela ligada), como no protótipo.
@@ -522,7 +525,14 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
-                  aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}
+                  aoTerminarResposta={({ artefato }) => {
+                    if (props.assunto) router.reload({ only: ['assunto'] });
+                    // O que ela montou a pedido já está em Artefatos (UC-JUNICA-63): relê a lista e mostra aqui.
+                    if (artefato !== null && comArtefatos) {
+                      setGuardado({ conversa: conversa.id, id: artefato });
+                      router.reload({ only: ['artefatos'] });
+                    }
+                  }}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>
@@ -533,6 +543,7 @@ export default function TelaUnica(daTela: Props) {
                           {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} />}
                         </>
                       )}
+                      {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
                       <DesfazerNaConversa
                         conversaId={conversa.id}
                         oferta={desfazerAqui}

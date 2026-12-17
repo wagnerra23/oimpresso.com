@@ -57,7 +57,7 @@ it('UC-JUNICA-54 · [T0] Artefatos traz só as tarefas longas feitas com resulta
     $lista = app(ArtefatosDoDono::class)->lista(1, artAgora());
 
     expect(array_column($lista, 'titulo'))->toBe(['OS atrasadas', 'Clientes parados'])
-        ->and(array_keys($lista[0]))->toBe(['id', 'titulo', 'terminado_em', 'novo', 'relatorio'])
+        ->and(array_keys($lista[0]))->toBe(['id', 'titulo', 'terminado_em', 'novo', 'relatorio', 'limite_frase'])
         ->and($lista[0]['relatorio']['frase'])->toBe('Resultado de OS atrasadas.')
         ->and(array_column(app(ArtefatosDoDono::class)->lista(2, artAgora()), 'titulo'))->toBe(['Da outra empresa'])
         ->and(app(ArtefatosDoDono::class)->lista(0, artAgora()))->toBe([]);
