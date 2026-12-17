@@ -379,6 +379,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Motor\HistoricoDaConversa::class, \App\Contracts\Motor\Nulo\SemHistoricoDaConversa::class);
         // ADR 0501: o cliente, a venda e o produto, que são do núcleo, abrem ao lado da conversa da Jana.
         $this->app->tag([\App\Services\Jana\ClienteAoLado::class, \App\Services\Jana\VendaAoLado::class, \App\Services\Jana\ProdutoAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        // UC-JUNICA-34/36: a Jana preenche a quantidade de um item da venda; a pessoa salva na edição ao lado.
+        $this->app->tag([\App\Services\Jana\ItemDaVendaAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
         // UC-JUNICA-31: a venda pedida na conversa da Jana abre ao lado (a busca é a da lista de Pedidos).
         $this->app->tag([\App\Services\Jana\VendaEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
         // UC-JUNICA-31: o cliente pedido na conversa da Jana abre ao lado (pelo nome, com "só os próprios").

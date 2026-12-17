@@ -81,9 +81,14 @@ interface Props {
   mais?: AcaoDoMais[];
   /** Tela única: microfone, quando o navegador tem ditado; a resposta ao que foi falado é lida em voz alta. */
   voz?: boolean;
+  /** Tela única: o que o campo resolve sem a IA ("pare", "volte", "aprova"). Devolve a resposta, que
+      aparece logo abaixo do campo, ou `null` para a mensagem seguir à Jana (UC-JUNICA-50). */
+  comandos?: (texto: string) => string | null;
   /** Um pedido feito fora do campo (o "Peça uma tarefa" de Tarefas, UC-JUNICA-44): cada `vez` nova vira
       uma mensagem da pessoa na conversa, como se ela tivesse escrito aqui. */
   pedidoDeFora?: { vez: number; texto: string } | null;
+  /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado. */
+  aoTerminarResposta?: () => void;
 }
 
 /** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
@@ -482,7 +487,9 @@ export function JanaAssistantUiChat({
   semResposta = false,
   mais,
   voz = false,
+  comandos,
   pedidoDeFora,
+  aoTerminarResposta,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -493,8 +500,11 @@ export function JanaAssistantUiChat({
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
   const [linhaDaVoz, setLinhaDaVoz] = useState<string | null>(null);
   const pelaVoz = useRef(false);
+  const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
   const abrirPedido = useRef(abrirSozinho);
   abrirPedido.current = abrirSozinho;
+  const terminou = useRef(aoTerminarResposta);
+  terminou.current = aoTerminarResposta;
   const ultimaVez = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
@@ -526,6 +536,14 @@ export function JanaAssistantUiChat({
       }
       const userText = part.text;
       if (semResposta) return;
+      const doCampo = compacto ? comandos?.(userText) ?? null : null;
+      setRespostaDoCampo(doCampo);
+      if (doCampo !== null) {
+        // Comando falado: a resposta do campo também é lida em voz alta (UC-JUNICA-51).
+        if (pelaVoz.current) lerEmVoz(doCampo);
+        pelaVoz.current = false;
+        return;
+      }
 
       const userMsgId = newId();
       const assistantMsgId = newId();
@@ -578,6 +596,7 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
+              if (ev.type === 'end') terminou.current?.();
               if (ev.type === 'end' && registrosDaResposta) {
                 const ligadas = registrosDoFim(ev.ligadas);
                 setCitados(ligadas);
@@ -619,7 +638,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa, semResposta, registrosDaResposta],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, compacto, comandos],
   );
 
   const onCancel = useCallback(async () => {
@@ -688,7 +707,12 @@ export function JanaAssistantUiChat({
               {linhaDaVoz}
             </p>
           )}
-          {compacto && linhaDaVoz === null && (
+          {compacto && linhaDaVoz === null && respostaDoCampo !== null && (
+            <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
+              {respostaDoCampo}
+            </p>
+          )}
+          {compacto && linhaDaVoz === null && respostaDoCampo === null && (
             <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>

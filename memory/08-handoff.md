@@ -1,5 +1,6 @@
 # 08 — Handoff (índice)
 
+- [2026-12-16 18:06 BRT — **Gestão da fila: Jana/Forja e rodada de smoke**](handoffs/2026-12-16-1806-gestao-fila-merges-jana-forja.md) (#12545 mergeado · 5 PRs com derivado regenerado · #12579 #12590 esperam revisão [W] · lanes MySQL com Docker pull falho)
 - [2026-12-15 08:15 BRT — **Uniafibro: leis de todos os estados conferidas, só na VivaFibro**](handoffs/2026-12-15-0815-uniafibro-leis-todos-estados-conferidas.md) (#12464 em rascunho · 172 normas no arquivo da VivaFibro, nunca no site · 18.928 corrigida no site · histórico das revisões preservado · MA e AP não abriram daqui, conferir pelo Chrome)
 - [2026-12-14 11:50 BRT — **Onda F: backend de CRM, Ponto, RH e Relatórios**](handoffs/2026-12-14-1150-onda-f-backend-crm-ponto-rh-relatorios.md) (#12362 #12364 #12366 #12368 #12370 #12380 #12383 no main · Funil e Relatórios passaram pela regra de valor com aprovação [W] · 9 testes de front do Ponto passaram a rodar no CI · falta decidir editar configuração/turnos no Ponto e smoke no 98)
 - [2026-12-08 15:50 BRT — **Sabor Brasil: casos de uso e migração**](handoffs/2026-12-08-1550-sabor-brasil-casos-de-uso-e-migracao.md) (#12099 #12114 #12116 #12122 no main · #12115 fechado: P-259 descartado, parcelas migram como estão · falta boleto BB pela API (US-PG-014), respostas do Ricardo/contador e aplicar cargas na 199 com aprovação)

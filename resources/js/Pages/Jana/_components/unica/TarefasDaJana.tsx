@@ -11,7 +11,10 @@ import { Input } from '@/Components/ui/input';
 import { CartaoProposta, DecisoesDoDia, JanelaDeDesfazer, AvisoDePausa, RelatorioMensal, ResultadoDaSemana, ResultadoDoTrabalhoLongo, RotinasDoDono, ValoresParaConfirmar, brl } from './motor';
 import type { Cartao, RegistroLigado, TrabalhoDoGerente } from './motor';
 import AvisosDaJana from './AvisosDaJana';
+import SugestoesDaJana from './SugestoesDaJana';
 import { TelasLigadas } from './FichaAoLado';
+import { BotaoAssumir, OrientarAJana } from './OrientarEAssumir';
+import TarefaAoVivo from './TarefaAoVivo';
 import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
@@ -83,6 +86,8 @@ function Trabalho({ t }: { t: TrabalhoDoGerente }) {
   const agora = t.passos.findIndex((p) => p.estado !== 'feito');
   return (
     <Stack gap={3} className="text-sm">
+      {t.pode_devolver && <p className="text-muted-foreground">Está com você. A Jana espera.</p>}
+      <TarefaAoVivo t={t} />
       <ol aria-label="Etapas" className="space-y-1">
         {t.passos.map((p, i) => (
           <li key={i} aria-current={i === agora ? 'step' : undefined} className={i === agora ? 'font-medium' : 'text-muted-foreground'}>
@@ -95,10 +100,12 @@ function Trabalho({ t }: { t: TrabalhoDoGerente }) {
       </ol>
       {t.resultado && !t.trabalho_longo?.relatorio && <p>{t.resultado}</p>}
       <ResultadoDoTrabalhoLongo tarefa={t} />
+      <OrientarAJana t={t} />
       <Inline wrap gap={2}>
         {t.pode_marcar_feito && <Button size="sm" disabled={enviando} onClick={() => post('feito')}>Já fiz</Button>}
+        <BotaoAssumir t={t} />
         {t.pode_retomar && <Button size="sm" variant="outline" disabled={enviando} onClick={() => post('retomar')}>Retomar</Button>}
-        {t.pode_parar && !t.trabalho_longo?.pode_cancelar && (
+        {t.pode_parar && !t.pode_devolver && !t.trabalho_longo?.pode_cancelar && (
           <Button size="sm" variant="outline" disabled={enviando} onClick={() => post('parar')}>Parar</Button>
         )}
         <Button size="sm" variant="ghost" asChild>
@@ -195,6 +202,7 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir, focarPedido
   const agenda = dono.agenda?.compromissos ?? null;
   const valores = dono.valoresParaConfirmar ?? [];
   const avisos = dono.avisos ?? [];
+  const sugestoes = dono.sugestoes ?? [];
   const nada = propostas.length + cobram.length + suas.length + valores.length === 0;
 
   if (completa) {
@@ -311,6 +319,11 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir, focarPedido
           <Recolhido titulo="Resultados da semana e do mês">
             <ResultadoDaSemana semana={dono.semana} />
             <RelatorioMensal relatorio={dono.relatorio} />
+          </Recolhido>
+        )}
+        {sugestoes.length > 0 && (
+          <Recolhido titulo={`Sugestões da Jana (${sugestoes.length})`}>
+            <SugestoesDaJana sugestoes={sugestoes} onPedir={onPedir} />
           </Recolhido>
         )}
         {/* Como no protótipo: o que ficou para depois vem por último. */}
