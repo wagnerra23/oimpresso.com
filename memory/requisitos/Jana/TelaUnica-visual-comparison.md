@@ -57,12 +57,12 @@ Atalhos Alt+Shift (UC-27), resumo da manhã recolhido, "Voltar à decisão" (UC-
 
 ## Divisa: medida em 2026-12-17 e corrigida
 
-Medida com o `getBoundingClientRect` e o `getComputedStyle` nos dois lados, janela de 2560 px, tema escuro, produção biz=1 contra o protótipo servido do git:
+Medida com o `getBoundingClientRect` e o `getComputedStyle` nos dois lados, janela de 2560 px, tema escuro, produção biz=1 contra o protótipo servido do git. O lado do protótipo é a Jana dentro do sistema, `oimpresso.com.html` ("Oimpresso ERP — Chat", rota `jana-unica`, que monta o `jana-tela-unica.html` via `jana-unica-page.jsx`), como o [W] pediu em 2026-12-17: nela a área da conversa e do painel tem 2.300 px a partir de x=260, igual à produção. O HTML solto dá a mesma lista (500) e o mesmo registro (820), com 64 px a mais de área por causa do menu dele:
 
 | Medida | Protótipo | Produção antes |
 |---|---|---|
 | Painel de lista (Tarefas) | 500 px (`clamp(300px,32%,500px)`) | 45% por padrão, 1.473 px com a medida guardada (64%) |
-| Painel de registro | 820 px (`min(50%,820px,100% - 360px)`) | a mesma porcentagem |
+| Painel de registro (e decisão aberta ao lado) | 820 px (`min(50%,820px,100% - 360px)`) | a mesma porcentagem |
 | Tela ligada | tudo menos 360 px de conversa (lido no JS, linha 737; não medido) | a mesma porcentagem |
 | Medida guardada | uma para tela ligada, outra para o resto | uma para tudo |
 | Divisa | faixa de 13 px, pílula 4×36 px em `--text-dim`, 64 px e roxa no hover/foco/arraste, cursor `col-resize` | linha de 4 px na altura toda + caixa 12×24 com ícone, cursor `auto` |
