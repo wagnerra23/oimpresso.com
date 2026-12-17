@@ -104,17 +104,20 @@ it('UC-JUNICA-36 [T0] · a tela de compra recebe o rascunho da pessoa e o Salvar
     $this->actingAs($colega)->get("/purchases/create?rascunho={$id}")->assertOk()
         ->assertInertia(fn (AssertableInertia $p) => $p->where('rascunho_jana', null));
 
-    // O Salvar é o mesmo POST da tela; o valor é o que a tela mandou (aqui, 2 × 22,50).
+    // O Salvar é o mesmo POST da tela (como o `enviar()` do Create.tsx, UC-PURCRE-10); o valor é o que ela mandou.
     $this->actingAs($this->quem)->post('/purchases', [
-        'contact_id' => $fornecedor, 'location_id' => EstoqueFixture::locationId($this->bizId),
-        'transaction_date' => now()->format('m/d/Y H:i'), 'status' => 'received', 'ref_no' => 'CNJ-'.uniqid(),
-        'total_before_tax' => '45,00', 'discount_type' => 'fixed', 'discount_amount' => '0', 'tax_amount' => '0',
-        'shipping_charges' => '0', 'final_total' => '45,00', 'exchange_rate' => 1, 'rascunho' => $id,
+        'ref_no' => 'CNJ-'.uniqid(), 'status' => 'received', 'contact_id' => $fornecedor,
+        'transaction_date' => now()->format('Y-m-d H:i'), 'location_id' => EstoqueFixture::locationId($this->bizId),
+        'discount_type' => 'fixed', 'discount_amount' => '0', 'tax_id' => '', 'tax_amount' => '0',
+        'shipping_charges' => '0', 'additional_notes' => '', 'exchange_rate' => '1',
+        'total_before_tax' => '45', 'final_total' => '45', 'rascunho' => $id,
         'purchases' => [[
-            'product_id' => $lona->productId, 'variation_id' => $lona->variationId(),
-            'quantity' => '2', 'purchase_price' => '22,50', 'purchase_price_inc_tax' => '22,50',
+            'product_name' => 'Lona', 'product_id' => $lona->productId, 'variation_id' => $lona->variationId(),
+            'unit_id' => '', 'unit_name' => 'un', 'quantity' => '2', 'pp_without_discount' => '22.5',
+            'discount_percent' => '0', 'item_tax' => '0', 'tax_id' => '', 'purchase_price' => '22.5',
+            'purchase_price_inc_tax' => '22.5', 'purchase_line_tax_id' => '',
         ]],
-    ])->assertRedirect();
+    ])->assertRedirect('/purchases');
 
     expect((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status'), JSON_UNESCAPED_UNICODE))
         ->and(DB::table('jana_rascunhos')->where('id', $id)->value('estado'))->toBe('salvo')
