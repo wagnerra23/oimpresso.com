@@ -361,7 +361,7 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
     expect(AssuntosDaJana::ligada(0))->toBeFalse();
 
     $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
-    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'perguntas' => ['Quem está devendo?']])
+    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'perguntas' => ['Quem está devendo?'], 'decisoes' => AssuntosDaJana::DECISOES['Cobrança']])
         ->and($props['assuntos'])->toBeInstanceOf(DeferProp::class)
         ->and(array_column(($props['assuntos'])(), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas']);
 
@@ -414,6 +414,34 @@ it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o cr
         // Toda pergunta de partida tem um assunto de partida, e nenhuma cita cliente de exemplo.
         ->and(array_diff(array_keys(AssuntosDaJana::PERGUNTAS), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([])
         ->and(implode(' ', array_merge(...array_values(AssuntosDaJana::PERGUNTAS))))->not->toContain('Bar do Zé');
+});
+
+it('UC-JUNICA-59 · cada assunto de partida leva os tipos de decisão dele; o criado pela pessoa, nenhum; recado a uma pessoa só em Tudo', function () {
+    $ass = app(AssuntosDaJana::class);
+    $daPessoa = $ass->criar(98, 10, 'Instalações');
+    $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
+
+    expect($ass->daConversa(98, 10, $porNome['Cobrança']['conversa_id'])['decisoes'])->toBe(['cobrar_cliente', 'lembrar_antes_vencimento', 'lembrar_titulo_grande'])
+        ->and($ass->daConversa(98, 10, $porNome['Contas e notas']['conversa_id'])['decisoes'])->toBe(['corrigir_nfe_rejeitada', 'aprovar_pagamento', 'revisar_furo_caixa', 'renovar_certificado'])
+        ->and($ass->daConversa(98, 10, $porNome['Vendas']['conversa_id'])['decisoes'])->toContain('orcamento_pela_conversa')
+        ->and($ass->daConversa(98, 10, $daPessoa)['decisoes'])->toBe([])
+        // A 98 não tem Produção: as decisões de Produção ficam só em Tudo.
+        ->and($porNome->has('Produção'))->toBeFalse();
+
+    $tipos = array_merge(...array_values(AssuntosDaJana::DECISOES));
+    // Cada tipo em um assunto só; o recado a uma pessoa fica fora (só em Tudo).
+    expect(count($tipos))->toBe(count(array_unique($tipos)))
+        ->and($tipos)->not->toContain('mensagem_a_pessoa')
+        ->and(array_diff(array_keys(AssuntosDaJana::DECISOES), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([]);
+
+    // Todo tipo existe no motor da Forja (um erro de digitação esconderia a decisão do assunto).
+    $doMotor = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('Modules/Forja/Services/Motor'))) as $arq) {
+        if ($arq->isFile() && $arq->getExtension() === 'php' && preg_match_all("/const ACAO = '([a-z_]+)'/", (string) file_get_contents($arq->getPathname()), $m)) {
+            array_push($doMotor, ...$m[1]);
+        }
+    }
+    expect(array_values(array_diff($tipos, $doMotor)))->toBe([]);
 });
 
 it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem a IA e vai junto para a IA dali', function () {

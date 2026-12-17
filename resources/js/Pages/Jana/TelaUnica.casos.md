@@ -673,8 +673,8 @@ Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas 
 fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
 empresa da sessão. Fica atrás da chave `useJanaAssuntos`, por empresa: desligada, as conversas não mostram
-Assuntos e criar ou apagar responde 404. Nesta parte as decisões ficam só em Tudo; o selo em Tudo, a memória do assunto e as decisões de
-cada assunto entram nas próximas. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
+Assuntos e criar ou apagar responde 404. As decisões de cada assunto estão no UC-JUNICA-59 e a memória dele no
+UC-JUNICA-56. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
 `sobre()`, `novoas`, `tiraas`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** o assunto de uma pessoa ou empresa aparecer para outra, um assunto de partida ser
@@ -694,6 +694,24 @@ diz num assunto não vira fato da memória geral. Em Tudo, "lembre que…" segue
 
 **Regressão que defende:** algo combinado num assunto mudar as respostas de outro assunto ou de outra pessoa, ou
 o combinado sumir da resposta dali.
+
+## UC-JUNICA-59 — Decisões do assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-59 …`)
+
+**Aceite:** Num assunto de partida, o dono vê na conversa só as decisões dos tipos daquele assunto, uma por vez, como
+em Tudo, e o topo diz "N decisões esperam você neste assunto." (ou "Nada esperando você neste assunto."). A
+abertura do dia (saudação, resumo da manhã, metas) fica só em Tudo. Distribuição: Cobrança = cobrar cliente,
+lembrete antes do vencimento, lembrete de título grande; Produção = aviso de atraso de OS, repor estoque; Vendas =
+lembrete de orçamento, cliente parado, orçamento pela conversa, margem do orçamento, preço do produto, vendas do
+mês; Contas e notas = corrigir nota recusada, aprovar pagamento, furo de caixa, renovar certificado. Em Tudo ficam
+todas. Tipo fora da lista (o recado a fornecedor, funcionário ou parceiro, entre outros) fica só em Tudo, e a
+decisão de um assunto que a empresa não tem também. Assunto criado pela pessoa não tem decisões. Quem não é dono
+não vê decisões nem contagem. Atrás da chave `useJanaAssuntos`. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`aqui`, `fila` e `sobre`) e distribuição aprovada pelo [W] em
+2026-12-17.
+
+**Regressão que defende:** um assunto mostrar decisão de outro, uma decisão sumir de Tudo, ou um tipo escrito errado
+esconder a decisão do assunto.
 
 ## UC-JUNICA-57 — Perguntas prontas do assunto
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-57 …`)
