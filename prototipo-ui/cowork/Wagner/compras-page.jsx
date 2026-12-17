@@ -64,19 +64,69 @@ const PURCHASES = [
     xmlChave: "35260523456789000101550010000009971000009970", payTerm: "À vista", desc: 0, shipping: 0, notes: "" },
 ];
 
+// ─── Onda 1 da mescla com /purchases (2026-12-17) ───
+// O que a lista em produção (Pages/Purchase/Index.tsx + PurchaseController@indexInertia) mostra e
+// este protótipo não tinha: hora do lançamento, filial, documento anexado, devolução já feita e o
+// saldo dela. Fica num mapa à parte para não reescrever as linhas do mock acima.
+const CMP_EXTRA = {
+  "COMP-2847": { hora: "11:42", document: "NF-e 4521 - Lonas & Vinis.pdf" },
+  "COMP-2846": { hora: "16:05", locName: "Filial Centro" },
+  "COMP-2845": { hora: "09:30" },
+  "COMP-2844": { hora: "10:02", locName: "Filial Centro" },
+  "COMP-2843": { hora: "17:48" },
+  "COMP-2842": { hora: "08:15" },
+  // Devolução parcial: a ref ganha a marca ↶ e o "A pagar" mostra o saldo da devolução (Blade).
+  "COMP-2841": { hora: "14:20", returnExists: true, returnDue: 320.00 },
+};
+PURCHASES.forEach((p) => Object.assign(p, { hora: "", locName: "Matriz", returnExists: false, returnDue: 0, document: "" }, CMP_EXTRA[p.id] || {}));
+const CMP_FILIAIS = [...new Set(PURCHASES.map((p) => p.locName))];
+
+// Situação do pagamento — mesmas 4 da produção (Pago · Em aberto · Parcial · Vencido). Vencido é
+// calculado como no PurchaseController: saldo em aberto e data + prazo do fornecedor já passou.
+// "Hoje" do mock fica fixo para o protótipo dar o mesmo resultado em qualquer dia.
+const CMP_HOJE = new Date("2026-05-22T12:00");
+const PAG = {
+  pago:    { l: "Pago",      cls: "pg-pago" },
+  aberto:  { l: "Em aberto", cls: "pg-aberto" },
+  parcial: { l: "Parcial",   cls: "pg-parcial" },
+  vencido: { l: "Vencido",   cls: "pg-vencido" },
+};
+const prazoDiasDe = (t) => { const m = String(t || "").match(/\d+/); return m ? +m[0] : 0; };
+const vencimentoDe = (p) => { const d = new Date(p.date + "T12:00"); d.setDate(d.getDate() + prazoDiasDe(p.payTerm)); return d; };
+function situacaoPagamento(p) {
+  if (p.total > 0 && p.paid >= p.total) return "pago";
+  if (p.due <= 0) return null; // rascunho ou pedido ainda sem nada a pagar
+  if (vencimentoDe(p) < CMP_HOJE) return "vencido";
+  return p.paid > 0 ? "parcial" : "aberto";
+}
+// Devolver só depois de receber, como o `pode_devolver` da produção (status recebido e linha com saldo).
+const podeDevolver = (p) => ["recebido", "conferido", "pago"].includes(p.stage) && p.items > 0;
+
+// Perfis de permissão — a produção esconde cada ação conforme a permissão (purchase.view/create/
+// update/delete; view_own_purchase só vê as próprias). Aqui é um seletor de simulação no rodapé.
+const PERFIS = {
+  admin:   { l: "Administrador",          view: true,  create: true,  update: true,  delete: true },
+  comprador:{ l: "Comprador (sem excluir)", view: true,  create: true,  update: true,  delete: false },
+  consulta:{ l: "Só consulta",            view: true,  create: false, update: false, delete: false },
+  proprias:{ l: "Só as próprias, sem detalhe", view: false, create: true,  update: false, delete: false },
+};
+
 // ─── Colunas configuráveis (espelha VisibilidadeColunas do git) ───
 const CMP_COLUMNS = [
   { id: "acao",       l: "Ação",       req: true },
   { id: "compra",     l: "Compra",     req: true },
   { id: "fornecedor", l: "Fornecedor" },
+  { id: "filial",     l: "Filial" },
   { id: "data",       l: "Data" },
   { id: "estagio",    l: "Estágio" },
+  { id: "pagamento",  l: "Pagamento" },
   { id: "itens",      l: "Itens" },
   { id: "total",      l: "Total" },
   { id: "apagar",     l: "A pagar" },
   { id: "nfe",        l: "NF-e" },
 ];
-const DEFAULT_COLS = CMP_COLUMNS.reduce((o, c) => (o[c.id] = true, o), {});
+// Filial só nasce visível quando a empresa tem mais de uma (com uma só, a coluna repete o mesmo nome).
+const DEFAULT_COLS = CMP_COLUMNS.reduce((o, c) => (o[c.id] = c.id === "filial" ? CMP_FILIAIS.length > 1 : true, o), {});
 
 // ─── PAINEL (padrão Jana · modulo-padrao.jsx) ───
 // Abertura do módulo: leitura do dia → KPIs → análises com drill → ações sugeridas.
@@ -198,7 +248,9 @@ function ComprasPainel({ onFiltro, onAbrir }) {
 }
 
 // ─── Dropdown "Ações" por linha (paridade Blade /purchases · 9 opções) ───
-function AcoesDropdown({ p, onView, onPagamentos }) {
+// Onda 1 da mescla: cada item obedece ao perfil (como a produção), "Devolver ao fornecedor" segue
+// a regra `pode_devolver`, entram documento anexado e os 3 avisos separados da tela clássica.
+function AcoesDropdown({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
   const [open, setOpen] = useState(false);
   const ref = React.useRef(null);
   useEffect(() => {
@@ -210,16 +262,23 @@ function AcoesDropdown({ p, onView, onPagamentos }) {
     return () => { document.removeEventListener("mousedown", onClick); document.removeEventListener("keydown", onEsc); };
   }, [open]);
   const act = (fn) => () => { fn && fn(); setOpen(false); };
+  const fora = (txt) => act(() => avisar && avisar(txt));
   const items = [
-    { id: "ver",  l: "Ver",                                   ic: "⊙", on: act(() => onView(p.id)) },
-    { id: "imp",  l: "Impressão",                             ic: "⎙", on: act(() => console.log("imprimir", p.id)) },
-    { id: "edit", l: "Editar",                                ic: "✎", on: act(() => console.log("→ /purchases/" + p.id + "/edit")) },
-    { id: "del",  l: "Excluir",                               ic: "✕", danger: true, on: act(() => console.log("excluir", p.id)) },
-    { id: "rot",  l: "Rótulos",                               ic: "▤", div: true, on: act(() => console.log("rótulos", p.id)) },
-    { id: "pag",  l: "Ver pagamentos",                        ic: "$", on: act(() => onPagamentos(p.id)) },
-    { id: "ree",  l: "Reembolso de compra",                   ic: "↩", hidden: p.stage === "rascunho", on: act(() => console.log("reembolso", p.id)) },
-    { id: "sts",  l: "Atualizar status",                      ic: "↻", on: act(() => console.log("status", p.id)) },
-    { id: "not",  l: "Elementos pendentes de notificação",    ic: "✉", on: act(() => console.log("notify", p.id)) },
+    { id: "ver",  l: "Ver",                                   ic: "⊙", hidden: !perm.view, on: act(() => onView(p.id)) },
+    { id: "imp",  l: "Impressão",                             ic: "⎙", hidden: !perm.view, on: fora("Impressão abre a nota da compra em nova aba — fora deste protótipo.") },
+    { id: "edit", l: "Editar",                                ic: "✎", hidden: !perm.update, on: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
+    { id: "del",  l: "Excluir",                               ic: "✕", danger: true, hidden: !perm.delete, on: act(() => onExcluir(p)) },
+    { id: "rot",  l: "Rótulos",                               ic: "▤", div: true, on: fora("Rótulos abre a impressão de etiquetas dos itens desta compra em nova aba.") },
+    { id: "docb", l: "Baixar documento",                      ic: "↓", hidden: !p.document, on: fora("Baixa " + p.document + ".") },
+    { id: "docv", l: "Ver documento",                         ic: "▣", hidden: !p.document, on: fora("Abre " + p.document + " numa janela.") },
+    { id: "pag",  l: "Ver pagamentos",                        ic: "$", div: true, hidden: !perm.view, on: act(() => onPagamentos(p.id)) },
+    { id: "ree",  l: "Devolver ao fornecedor",                ic: "↩", hidden: !perm.update || !podeDevolver(p), on: fora("Devolver abre a devolução desta compra — veja Devoluções em Compras.") },
+    { id: "sts",  l: "Atualizar status",                      ic: "↻", hidden: !perm.update, on: fora("Atualizar status abre a troca de estágio desta compra.") },
+    // Um aviso por vez, conforme o estágio — como na tela clássica: pedido → novo pedido,
+    // em trânsito (pendente) → itens pendentes, recebido em diante → itens recebidos.
+    { id: "av1",  l: "Avisar fornecedor: novo pedido",        ic: "✉", hidden: p.stage !== "pedido", on: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
+    { id: "av3",  l: "Avisar fornecedor: itens pendentes",    ic: "✉", hidden: p.stage !== "transito", on: fora("Abre o modelo de aviso de itens pendentes.") },
+    { id: "av2",  l: "Avisar fornecedor: itens recebidos",    ic: "✉", hidden: !["recebido", "conferido", "pago"].includes(p.stage), on: fora("Abre o modelo de aviso de itens recebidos.") },
   ].filter(i => !i.hidden);
   return (
     <div className="cmp-acoes" ref={ref}>
@@ -331,6 +390,36 @@ function CmpSummary({ rows, page, perPage, setPage }) {
   );
 }
 
+// ─── Confirmação de exclusão (Onda 1 da mescla) ───
+// Texto igual ao AlertDialog de Pages/Purchase/Index.tsx. Usa o Modal do DS quando o bundle subiu;
+// senão cai num diálogo do próprio shell (mesmo idioma do Confirm de acessos-ds.jsx).
+function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
+  const { Modal } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  useEffect(() => {
+    const onEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); onCancelar(); } };
+    window.addEventListener("keydown", onEsc, true);
+    return () => window.removeEventListener("keydown", onEsc, true);
+  }, [onCancelar]);
+  const texto = <p style={{ margin: 0 }}>A compra <b>{p.ref && p.ref !== "-" ? p.ref : p.id}</b> será excluída. Esta ação não pode ser desfeita.</p>;
+  const rodape = (
+    <>
+      {/* os-btn é do shell (global): o Modal do DS pode montar fora de .compras-root. */}
+      <button type="button" className="os-btn ghost" onClick={onCancelar} autoFocus>Cancelar</button>
+      <button type="button" className="os-btn danger" onClick={onConfirmar}>Excluir</button>
+    </>
+  );
+  if (Modal) return <Modal open onClose={onCancelar} title="Excluir compra?" footer={rodape}>{texto}</Modal>;
+  return (
+    <div className="os-drawer-back" onClick={onCancelar}>
+      <div className="cmp-confirma" role="alertdialog" aria-modal="true" aria-labelledby="cmp-confirma-t" onClick={(e) => e.stopPropagation()}>
+        <h2 id="cmp-confirma-t">Excluir compra?</h2>
+        {texto}
+        <div className="cmp-confirma-f">{rodape}</div>
+      </div>
+    </div>
+  );
+}
+
 function ComprasPage() {
   const MP = window.ModuloPadrao || {};
   const [sel, setSel] = useState(null);
@@ -342,13 +431,42 @@ function ComprasPage() {
   const irPara = (f) => { setFilter(f || "all"); setAba("pedidos"); };
   const abrirCompra = (id) => { setSel(id); setTab("resumo"); setAba("pedidos"); };
 
+  // Onda 1 da mescla — filtros que a produção já tem (filial, fornecedor, estágio, pagamento,
+  // período) e a busca por compra/ref/fornecedor. Somam com as abas de estágio, não as substituem.
+  const [perfil, setPerfil] = useState("admin");
+  const perm = PERFIS[perfil];
+  const [busca, setBusca] = useState("");
+  const [f, setF] = useState({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" });
+  const setFiltro = (k, v) => setF((o) => ({ ...o, [k]: v }));
+  const nFiltros = Object.values(f).filter(Boolean).length;
+  const [periodoAberto, setPeriodoAberto] = useState(false);
+  const [alvoExclusao, setAlvoExclusao] = useState(null);
+
+  const base = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    return PURCHASES.filter((p) => {
+      if (q) {
+        const s = SUPPLIERS[p.supplier] || {};
+        const alvo = [p.id, p.ref, s.name, s.doc, p.xmlChave].join(" ").toLowerCase();
+        if (!alvo.includes(q)) return false;
+      }
+      if (f.filial && p.locName !== f.filial) return false;
+      if (f.fornecedor && p.supplier !== f.fornecedor) return false;
+      if (f.estagio && p.stage !== f.estagio) return false;
+      if (f.pagamento && situacaoPagamento(p) !== f.pagamento) return false;
+      if (f.de && p.date < f.de) return false;
+      if (f.ate && p.date > f.ate) return false;
+      return true;
+    });
+  }, [busca, f]);
+
   const filtered = useMemo(() => {
-    if (filter === "all") return PURCHASES;
-    if (filter === "abertas") return PURCHASES.filter(p => p.due > 0);
-    if (filter === "rascunhos") return PURCHASES.filter(p => p.stage === "rascunho");
-    if (filter === "transito") return PURCHASES.filter(p => p.stage === "transito");
-    return PURCHASES;
-  }, [filter]);
+    if (filter === "all") return base;
+    if (filter === "abertas") return base.filter(p => p.due > 0);
+    if (filter === "rascunhos") return base.filter(p => p.stage === "rascunho");
+    if (filter === "transito") return base.filter(p => p.stage === "transito");
+    return base;
+  }, [filter, base]);
 
   const selected = PURCHASES.find(p => p.id === sel);
 
@@ -369,7 +487,7 @@ function ComprasPage() {
     catch (e) { return DEFAULT_COLS; }
   });
   useEffect(() => { try { localStorage.setItem("oimpresso.compras.cols", JSON.stringify(cols)); } catch (e) {} }, [cols]);
-  useEffect(() => { setPage(1); }, [filter, sort, perPage]);
+  useEffect(() => { setPage(1); }, [filter, sort, perPage, base]);
 
   const kpi = useMemo(() => ({
     aberto: PURCHASES.filter(p => p.due > 0).reduce((s, p) => s + p.due, 0),
@@ -385,8 +503,10 @@ function ComprasPage() {
     const val = (p) => {
       switch (sort.col) {
         case "fornecedor": return (SUPPLIERS[p.supplier]?.name || "").toLowerCase();
-        case "data": return p.date;
+        case "filial": return p.locName;
+        case "data": return p.date + " " + p.hora;
         case "estagio": return stageIdx(p.stage);
+        case "pagamento": return ["vencido", "aberto", "parcial", "pago"].indexOf(situacaoPagamento(p));
         case "itens": return p.items;
         case "total": return p.total;
         case "apagar": return p.due;
@@ -409,11 +529,13 @@ function ComprasPage() {
           acoes={<>
             <div className="mp-busca">
               <span aria-hidden="true">⌕</span>
-              <input aria-label="Buscar NF-e, fornecedor ou chave de acesso" placeholder="Buscar NF-e, fornecedor, chave..." />
+              <input aria-label="Buscar NF-e, fornecedor ou chave de acesso" placeholder="Buscar NF-e, fornecedor, chave..."
+                value={busca} onChange={(e) => { setBusca(e.target.value); if (e.target.value) setAba("pedidos"); }} />
               <kbd style={{ fontSize: 9, fontFamily: "var(--mono)", color: "var(--text-mute)", background: "var(--sunken)", padding: "1px 5px", borderRadius: 3 }}>/</kbd>
             </div>
             <button className="jc-btn ghost" onClick={() => avisar("Importar XML abre o seletor de arquivo — fora deste protótipo.")}><window.JcIcon name="download" className="ic" /><span>Importar XML</span></button>
-            <button className="jc-btn dark" onClick={() => avisar("Nova compra abre o formulário em modo foco — fora deste protótipo.")}><window.JcIcon name="plus" className="ic" /><span>Nova compra</span></button>
+            {perm.create &&
+              <button className="jc-btn dark" onClick={() => avisar("Nova compra abre o formulário em modo foco — fora deste protótipo.")}><window.JcIcon name="plus" className="ic" /><span>Nova compra</span></button>}
           </>} />}
       {MP.Tabs &&
         <MP.Tabs tab={aba} onTab={setAba} aria="Áreas de Compras"
@@ -435,19 +557,48 @@ function ComprasPage() {
       <div className="cmp-main" style={{ display: aba === "pedidos" ? undefined : "none" }}>
         {/* TABS */}
         <nav className="tbs">
-          <a className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>Todas <span className="ct">{PURCHASES.length}</span></a>
-          <a className={filter === "abertas" ? "active" : ""} onClick={() => setFilter("abertas")}>A pagar <span className="ct">{PURCHASES.filter(p => p.due > 0).length}</span></a>
-          <a className={filter === "rascunhos" ? "active" : ""} onClick={() => setFilter("rascunhos")}>Rascunhos <span className="ct">{PURCHASES.filter(p => p.stage === "rascunho").length}</span></a>
-          <a className={filter === "transito" ? "active" : ""} onClick={() => setFilter("transito")}>Em trânsito <span className="ct">{PURCHASES.filter(p => p.stage === "transito").length}</span></a>
+          <a className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>Todas <span className="ct">{base.length}</span></a>
+          <a className={filter === "abertas" ? "active" : ""} onClick={() => setFilter("abertas")}>A pagar <span className="ct">{base.filter(p => p.due > 0).length}</span></a>
+          <a className={filter === "rascunhos" ? "active" : ""} onClick={() => setFilter("rascunhos")}>Rascunhos <span className="ct">{base.filter(p => p.stage === "rascunho").length}</span></a>
+          <a className={filter === "transito" ? "active" : ""} onClick={() => setFilter("transito")}>Em trânsito <span className="ct">{base.filter(p => p.stage === "transito").length}</span></a>
           <a>Cancelados</a>
           <div className="sp"></div>
-          <div className="filters" title="Filtros avançados (fornecedor · local · período · pagamento) chegam na Wave 7">
+          {/* Onda 1 da mescla: os filtros da produção, no lugar das etiquetas "em breve". */}
+          <div className="filters" role="group" aria-label="Filtros da lista de compras">
             <span style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: ".04em", color: "var(--cmp-ink-3)" }}>filtros</span>
-            <span className="filter-pill soon">Fornecedor</span>
-            <span className="filter-pill soon">Local</span>
-            <span className="filter-pill soon">Período</span>
-            <span className="filter-pill soon">Pagamento</span>
-            <span className="filter-soon-tag">em breve</span>
+            {CMP_FILIAIS.length > 1 &&
+              <select className={"filter-pill" + (f.filial ? " on" : "")} aria-label="Filial" value={f.filial} onChange={(e) => setFiltro("filial", e.target.value)}>
+                <option value="">Todas as filiais</option>
+                {CMP_FILIAIS.map((l) => <option key={l} value={l}>{l}</option>)}
+              </select>}
+            <select className={"filter-pill" + (f.fornecedor ? " on" : "")} aria-label="Fornecedor" value={f.fornecedor} onChange={(e) => setFiltro("fornecedor", e.target.value)}>
+              <option value="">Todos os fornecedores</option>
+              {Object.keys(SUPPLIERS).map((k) => <option key={k} value={k}>{SUPPLIERS[k].name}</option>)}
+            </select>
+            <select className={"filter-pill" + (f.estagio ? " on" : "")} aria-label="Estágio" value={f.estagio} onChange={(e) => setFiltro("estagio", e.target.value)}>
+              <option value="">Todos os estágios</option>
+              {STAGES.map((s) => <option key={s.id} value={s.id}>{s.l}</option>)}
+            </select>
+            <select className={"filter-pill" + (f.pagamento ? " on" : "")} aria-label="Pagamento" value={f.pagamento} onChange={(e) => setFiltro("pagamento", e.target.value)}>
+              <option value="">Pagamento (todos)</option>
+              {Object.keys(PAG).map((k) => <option key={k} value={k}>{PAG[k].l}</option>)}
+            </select>
+            <div className="cmp-periodo">
+              <button type="button" className={"filter-pill" + (f.de || f.ate ? " on" : "")} aria-expanded={periodoAberto}
+                onClick={() => setPeriodoAberto((v) => !v)}>
+                {f.de || f.ate ? (f.de ? fmtDate(f.de + "T12:00") : "…") + " – " + (f.ate ? fmtDate(f.ate + "T12:00") : "…") : "Período"}
+              </button>
+              {periodoAberto &&
+                <div className="cmp-periodo-pop" role="group" aria-label="Período da compra">
+                  <label>De <input type="date" value={f.de} onChange={(e) => setFiltro("de", e.target.value)} /></label>
+                  <label>Até <input type="date" value={f.ate} onChange={(e) => setFiltro("ate", e.target.value)} /></label>
+                  <button type="button" className="btn sm" onClick={() => setPeriodoAberto(false)}>Aplicar</button>
+                </div>}
+            </div>
+            {nFiltros > 0 &&
+              <button type="button" className="cmp-limpar" onClick={() => { setF({ filial: "", fornecedor: "", estagio: "", pagamento: "", de: "", ate: "" }); setPeriodoAberto(false); }}>
+                Limpar ({nFiltros})
+              </button>}
           </div>
         </nav>
 
@@ -482,8 +633,10 @@ function ComprasPage() {
                     {cols.acao && <th scope="col" style={{ width: "84px" }}>Ação</th>}
                     {cols.compra && <SortTh col="id" label="Compra" sort={sort} setSort={setSort} width="100px" />}
                     {cols.fornecedor && <SortTh col="fornecedor" label="Fornecedor" sort={sort} setSort={setSort} />}
+                    {cols.filial && <SortTh col="filial" label="Filial" sort={sort} setSort={setSort} width="100px" />}
                     {cols.data && <SortTh col="data" label="Data" sort={sort} setSort={setSort} width="95px" />}
                     {cols.estagio && <SortTh col="estagio" label="Estágio" sort={sort} setSort={setSort} width="100px" />}
+                    {cols.pagamento && <SortTh col="pagamento" label="Pagamento" sort={sort} setSort={setSort} width="100px" />}
                     {cols.itens && <SortTh col="itens" label="Itens" sort={sort} setSort={setSort} align="right" width="60px" />}
                     {cols.total && <SortTh col="total" label="Total" sort={sort} setSort={setSort} align="right" width="100px" />}
                     {cols.apagar && <SortTh col="apagar" label="A pagar" sort={sort} setSort={setSort} align="right" width="100px" />}
@@ -495,22 +648,34 @@ function ComprasPage() {
                     const s = SUPPLIERS[p.supplier];
                     return (
                       <tr key={p.id} className={sel === p.id ? "sel" : ""}
-                        onClick={(e) => { if (e.target.closest("button")) return; setSel(p.id); setTab("resumo"); }}>
+                        style={perm.view ? undefined : { cursor: "default" }}
+                        onClick={(e) => { if (!perm.view || e.target.closest("button, select")) return; setSel(p.id); setTab("resumo"); }}>
                         {cols.acao &&
                           <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
-                            <AcoesDropdown p={p}
+                            <AcoesDropdown p={p} perm={perm} avisar={avisar}
                               onView={(id) => { setSel(id); setTab("resumo"); }}
-                              onPagamentos={(id) => { setSel(id); setTab("pagamentos"); }} />
+                              onPagamentos={(id) => { setSel(id); setTab("pagamentos"); }}
+                              onExcluir={setAlvoExclusao} />
                           </td>}
-                        {cols.compra && <td className="mono"><b>{p.id}</b><small>{p.ref}</small></td>}
+                        {cols.compra &&
+                          <td className="mono"><b>{p.id}</b>
+                            <small>{p.ref}{p.returnExists && <span className="cmp-devol" title="Parte desta compra já foi devolvida ao fornecedor"> ↶ devolução</span>}</small>
+                          </td>}
                         {cols.fornecedor && <td><b>{s.name}</b><small>{s.city}</small></td>}
-                        {cols.data && <td className="mono">{fmtDate(p.date)}</td>}
+                        {cols.filial && <td>{p.locName}</td>}
+                        {cols.data && <td className="mono">{fmtDate(p.date + "T12:00")}{p.hora && <small>{p.hora}</small>}</td>}
                         {cols.estagio && <td><span className={`pill ${p.stage}`}>{STAGES.find(x => x.id === p.stage).l}</span></td>}
+                        {cols.pagamento &&
+                          <td>{situacaoPagamento(p)
+                            ? <span className={`pill ${PAG[situacaoPagamento(p)].cls}`}>{PAG[situacaoPagamento(p)].l}</span>
+                            : <span style={{ color: "var(--cmp-ink-3)" }}>—</span>}</td>}
                         {cols.itens && <td className="num">{p.items}</td>}
                         {cols.total && <td className="num"><b>{fmt(p.total)}</b></td>}
                         {cols.apagar &&
                           <td className="num" style={{ color: p.due > 0 ? "var(--cmp-warn)" : "var(--cmp-ok)", fontWeight: 600 }}>
                             {p.due > 0 ? fmt(p.due) : "✓"}
+                            {p.returnDue > 0 &&
+                              <small className="cmp-devol-saldo" title="Saldo da devolução a receber do fornecedor">devolução {fmt(p.returnDue)}</small>}
                           </td>}
                         {cols.nfe &&
                           <td className="mono" style={{ color: p.xmlChave ? "var(--cmp-ok)" : "var(--cmp-ink-3)", fontSize: 11 }}>
@@ -520,7 +685,11 @@ function ComprasPage() {
                     );
                   })}
                   {paged.length === 0 &&
-                    <tr><td colSpan={9} style={{ padding: 24, textAlign: "center", color: "var(--cmp-ink-3)" }}>Nenhuma compra encontrada com o filtro atual.</td></tr>}
+                    <tr><td colSpan={Object.values(cols).filter(Boolean).length} style={{ padding: 24, textAlign: "center", color: "var(--cmp-ink-3)" }}>
+                      {PURCHASES.length === 0
+                        ? <>Nenhuma compra lançada ainda.{perm.create && <> <button type="button" className="btn sm primary" style={{ marginLeft: 8 }} onClick={() => avisar("Nova compra abre o formulário em modo foco — fora deste protótipo.")}>Lançar a primeira compra</button></>}</>
+                        : "Nenhuma compra encontrada com o filtro atual."}
+                    </td></tr>}
                 </tbody>
               </table>
             </div>
@@ -533,8 +702,19 @@ function ComprasPage() {
           <b>{filtered.length}</b> compras listadas · total <b>{fmt(filtered.reduce((s, p) => s + p.total, 0))}</b> · a pagar <b style={{ color: "var(--cmp-warn)" }}>{fmt(filtered.reduce((s, p) => s + p.due, 0))}</b>
           <div className="sp"></div>
           <span>Atalhos: <kbd>/</kbd> buscar · <kbd>N</kbd> nova · <kbd>I</kbd> importar XML · <kbd>↑↓</kbd> navegar · <kbd>Esc</kbd> fechar</span>
+          {/* Só do protótipo: simula o que cada perfil de permissão enxerga (a produção esconde por permissão). */}
+          <label className="cmp-perfil">Ver como
+            <select value={perfil} onChange={(e) => { setPerfil(e.target.value); setSel(null); }}>
+              {Object.keys(PERFIS).map((k) => <option key={k} value={k}>{PERFIS[k].l}</option>)}
+            </select>
+          </label>
         </footer>
       </div>
+
+      {/* Onda 1 da mescla: confirmação de exclusão com o impacto escrito, como a produção (AlertDialog). */}
+      {alvoExclusao &&
+        <ConfirmaExclusao p={alvoExclusao} onCancelar={() => setAlvoExclusao(null)}
+          onConfirmar={() => { avisar("Compra " + alvoExclusao.id + " excluída — no protótipo nada sai da lista.", "ok"); setAlvoExclusao(null); }} />}
 
       {/* DRAWER — overlay lateral (padrão venda) */}
       {selected && <DrawerView key={selected.id} p={selected} tab={tab} setTab={setTab} stageIdx={stageIdx} close={() => setSel(null)} />}

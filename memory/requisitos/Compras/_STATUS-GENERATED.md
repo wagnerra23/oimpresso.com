@@ -16,12 +16,12 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 34 |
+| US no SPEC | 35 |
 | CU no SDD | 17 |
 | Telas (.tsx) | 1 |
 | Telas com `casos.md` | 1 |
-| UC declarados | 13 |
-| UC com teste que os cita | 13 |
+| UC declarados | 15 |
+| UC com teste que os cita | 15 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -81,6 +81,7 @@ authority: generated
 | US-COM-023 | `todo` | Teste de 7 dias do cockpit Compras na ROTA LIVRE (biz=4) |
 | US-COM-025 | `desconhecido` | Rastreio do rolo: em que OS cada fração da mídia foi usada (UC-FLX-18) — **P2** |
 | US-COM-033 | `todo` | Avaliação automática do fornecedor por entrega — **P3** |
+| US-COM-035 | `todo` | Marca "a conferir" na compra do Delphi ligada ao produto errado — **P1** |
 
 ## UC por status
 
@@ -99,6 +100,8 @@ authority: generated
 | UC-CMP-11 | Index | 🧪 aguarda veredito da lane |
 | UC-CMP-12 | Index | 🧪 aguarda veredito da lane |
 | UC-CMP-13 | Index | 🧪 aguarda veredito da lane |
+| UC-CMP-14 | Index | 🧪 aguarda veredito da lane |
+| UC-DCREG-09 | Index | 🧪 aguarda veredito da lane |
 
 ---
 
