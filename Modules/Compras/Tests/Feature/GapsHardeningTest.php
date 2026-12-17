@@ -24,7 +24,8 @@ uses(Tests\TestCase::class);
  * blocos Gap #2/#3 (L18-51 e L144-154) são SOURCE-GREP (`file_get_contents` +
  * `str_contains`): provam que o TEXTO existe, não que o comportamento acontece.
  * Nenhum UC do `Compras/Index.casos.md` se ancora exclusivamente num source-grep —
- * o 429 comportamental da US-COM-008 segue SEM prova (SDD §9 D11).
+ * o 429 comportamental da US-COM-008 é provado em ComprasThrottleComportamentoTest
+ * (61 requisições reais; a 61ª recebe 429).
  */
 
 it('Gap #2: ComprasController index usa user->business_id do auth (não session direto)', function () {
