@@ -274,3 +274,40 @@ it('UC-FNFE-66 · a lista deferida filtra por aba, situação e busca, da mais n
     expect($numeros(['search' => 'NCM inexist']))->toBe([9302]);                 // pelo motivo da rejeição
     expect($numeros(['tab' => 'saida_nfce', 'search' => '9304']))->toBe([]);     // número da vizinha não aparece
 });
+
+it('UC-FNFE-89 · "Janela 24h aberta" lista só as autorizadas no prazo de cancelamento, e o contador bate com a lista', function () {
+    fiscalNfeCockpitExigeBanco($this);
+
+    $nota = function (int $biz, int $numero, string $modelo, string $status, int $horasAtras) {
+        NfeEmissao::withoutGlobalScopes()->create([
+            'business_id' => $biz, 'modelo' => $modelo, 'serie' => '1', 'numero' => $numero,
+            'status' => $status, 'cstat' => $status === 'autorizada' ? 100 : 778,
+            'valor_total' => 10.00, 'emitido_em' => now()->subHours($horasAtras),
+            'chave_44' => str_pad($numero . FISCAL_TAG_TEST, 44, '0', STR_PAD_RIGHT),
+        ]);
+    };
+    $nota(FISCAL_BIZ_TENANT, 9311, '65', 'autorizada', 20);    // NFC-e dentro das 24h
+    $nota(FISCAL_BIZ_TENANT, 9312, '65', 'autorizada', 30);    // NFC-e fora das 24h
+    $nota(FISCAL_BIZ_TENANT, 9313, '55', 'autorizada', 100);   // NF-e dentro das 168h
+    $nota(FISCAL_BIZ_TENANT, 9314, '55', 'autorizada', 200);   // NF-e fora das 168h
+    $nota(FISCAL_BIZ_TENANT, 9315, '55', 'rejeitada', 1);      // não autorizada
+    $nota(FISCAL_BIZ_FICTICIO, 9316, '55', 'autorizada', 1);   // da vizinha
+
+    session(['business.id' => FISCAL_BIZ_TENANT, 'user.business_id' => FISCAL_BIZ_TENANT]);
+
+    $controller = new Modules\Fiscal\Http\Controllers\NfeCockpitController();
+    $rows = new ReflectionMethod($controller, 'buildRowsPayload');
+    $rows->setAccessible(true);
+    $counts = new ReflectionMethod($controller, 'computeCounts');
+    $counts->setAccessible(true);
+
+    $payload = $rows->invoke($controller, ['search' => '', 'status' => 'cancelaveis', 'tab' => 'todos', 'focus' => '']);
+    $daSonda = array_values(array_filter($payload['data'], fn ($r) => (int) $r['num'] >= 9311 && (int) $r['num'] <= 9316));
+
+    // Antes, a lista vinha inteira: as 5 notas da empresa apareciam.
+    expect(array_map(fn ($r) => (int) $r['num'], $daSonda))->toBe([9311, 9313]);
+    // A regra por linha (isCancelavel, em PHP) concorda com o filtro em SQL.
+    expect(collect($payload['data'])->every(fn ($r) => $r['cancelavel'] === true))->toBeTrue();
+    // O número do chip é o tamanho da lista.
+    expect($counts->invoke($controller)['cancelaveis'])->toBe($payload['meta']['total']);
+});
