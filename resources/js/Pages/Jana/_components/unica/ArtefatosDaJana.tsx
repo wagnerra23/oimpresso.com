@@ -2,11 +2,12 @@
 // até a pessoa abrir. Nesta etapa é o resultado de cada tarefa longa (a frase e as tabelas do cartão
 // da tarefa); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
 // servidor manda as versões, e só então aparecem Corrigir e Versões: a correção vira versão nova e a
-// anterior continua consultável. Pedir uma mudança entra na próxima parte.
+// anterior continua consultável. Com a chave de Pedir uma mudança (UC-JUNICA-61) e a IA no ar, o
+// servidor marca `pedir_mudanca`: o pedido vira tarefa da Jana e volta como versão nova.
 
 import { router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -24,6 +25,10 @@ export type ArtefatoDaJana = {
   relatorio: RelatorioDoTrabalhoLongo;
   /** Só com Corrigir ligado. A 1 é a da Jana; a última é a atual (a mesma de `relatorio`). */
   versoes?: VersaoDoArtefato[];
+  /** Só com Pedir uma mudança ligado e a IA no ar. */
+  pedir_mudanca?: boolean;
+  /** O pedido que a Jana ainda está fazendo neste arquivo. */
+  mudando?: string | null;
 };
 
 export type VersaoDoArtefato = {
@@ -47,7 +52,8 @@ function dataCurta(iso: string | null): string {
 
 function rotuloDaVersao(v: VersaoDoArtefato): string {
   const em = dataCurta(v.em);
-  return `Versão ${v.numero} · ${v.origem === 'jana' ? 'da Jana' : 'corrigida'}${em ? ` em ${em}` : ''}`;
+  const de = v.origem === 'jana' ? 'da Jana' : v.origem === 'mudanca' ? 'mudada a pedido' : 'corrigida';
+  return `Versão ${v.numero} · ${de}${em ? ` em ${em}` : ''}`;
 }
 
 /** Corrigir ali mesmo: a frase e as células da versão atual; colunas e linhas não mudam. */
@@ -121,6 +127,64 @@ function Corrigir({ a, onFim }: { a: ArtefatoDaJana; onFim: () => void }) {
   );
 }
 
+/** Pedir uma mudança: o pedido vira tarefa da Jana, que salva a versão nova e avisa na conversa. */
+function PedirMudanca({ a }: { a: ArtefatoDaJana }) {
+  const [pedido, setPedido] = useState('');
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  if (a.mudando) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        A Jana está mudando este arquivo: “{a.mudando}”. Ela avisa na conversa quando ficar pronto.
+      </p>
+    );
+  }
+  const pedir = (e: FormEvent) => {
+    e.preventDefault();
+    const texto = pedido.trim();
+    if (!texto) return;
+    setEnviando(true);
+    setErro(null);
+    router.post(
+      `/forja/motor/artefatos/${a.id}/mudanca`,
+      { pedido: texto },
+      {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => {
+          setPedido('');
+          setAviso('Vou mudar o arquivo e aviso quando ficar pronto.');
+        },
+        onError: (er) => setErro(Object.values(er)[0] ?? 'Não deu para pedir.'),
+        onFinish: () => setEnviando(false),
+      },
+    );
+  };
+  return (
+    <Stack gap={1} asChild>
+      <form onSubmit={pedir} data-contract="jana-artefato-mudanca">
+        <Inline gap={2}>
+          <Input aria-label="Pedir uma mudança" placeholder="Peça uma mudança neste arquivo" value={pedido} maxLength={500} onChange={(e) => setPedido(e.target.value)} />
+          <Button type="submit" size="sm" disabled={enviando || !pedido.trim()}>
+            Pedir uma mudança
+          </Button>
+        </Inline>
+        {aviso && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {aviso}
+          </p>
+        )}
+        {erro && (
+          <p role="alert" className="text-sm text-destructive">
+            {erro}
+          </p>
+        )}
+      </form>
+    </Stack>
+  );
+}
+
 function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) {
   const [corrigindo, setCorrigindo] = useState(false);
   const [vendo, setVendo] = useState<number | null>(null);
@@ -166,6 +230,7 @@ function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) 
               </Button>
             )}
           </Inline>
+          {a.pedir_mudanca && !antiga && <PedirMudanca a={a} />}
         </>
       )}
       {versoes.length > 1 && !corrigindo && (

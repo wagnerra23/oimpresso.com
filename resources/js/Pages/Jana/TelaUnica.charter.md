@@ -66,6 +66,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado, atrás da chave `useJanaArtefatos` (UC-JUNICA-54).
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. Atrás da chave `useJanaArtefatosCorrigir` (UC-JUNICA-60).
+- Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. Atrás da chave `useJanaArtefatosMudanca` (UC-JUNICA-61).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).

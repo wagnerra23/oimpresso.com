@@ -155,3 +155,103 @@ it('UC-JUNICA-60 · Corrigir fica atrás da própria chave, que só vale com Art
         ->and(ArtefatosDoDono::corrigirLigada(0))->toBeFalse()
         ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.corrigir')?->uri())->toBe('forja/motor/artefatos/{trabalho}/corrigir');
 });
+
+/** IA simulada para Pedir uma mudança (UC-JUNICA-61): devolve o arquivo que o teste mandar. */
+function artIaMuda(?array $resposta): object
+{
+    $ia = new class($resposta) extends \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\IaDoTrabalhador {
+        /** @var list<array<string, mixed>> */
+        public array $recebeu = [];
+
+        public function __construct(public ?array $resposta) {}
+
+        public function disponivel(): bool
+        {
+            return true;
+        }
+
+        public function mudar(int $businessId, string $pedido, array $arquivo): ?array
+        {
+            $this->recebeu[] = ['business_id' => $businessId, 'pedido' => $pedido, 'arquivo' => $arquivo];
+
+            return $this->resposta === null ? null : [...$this->resposta, 'custo' => 0.01];
+        }
+    };
+    app()->instance(\Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\IaDoTrabalhador::class, $ia);
+
+    return $ia;
+}
+
+it('UC-JUNICA-61 · [T0] a mudança só pode tirar, reordenar, filtrar ou renomear o que está no arquivo', function () {
+    $arquivo = ['frase' => 'São 2 OS atrasadas.', 'tabelas' => [['titulo' => 'OS atrasadas', 'colunas' => ['OS', 'Dias'], 'linhas' => [['OS 10', 3], ['OS 11', 5]]]]];
+    $conferir = fn (string $frase, array $tabelas): ?array => \Modules\Forja\Services\Motor\Gerente\MudancaNoArtefato::conferir($arquivo, $frase, $tabelas);
+
+    expect($conferir('A pior tem 5 dias.', [['titulo' => 'A pior', 'colunas' => ['Dias', 'Ordem'], 'linhas' => [['5', 'OS 11']]]]))
+        ->toBe([['titulo' => 'A pior', 'colunas' => ['Dias', 'Ordem'], 'linhas' => [['5', 'OS 11']]]])
+        // Valor inventado, linha a mais, linha torta e número que não está no arquivo derrubam a mudança.
+        ->and($conferir('São 2.', [['titulo' => 'x', 'colunas' => ['OS'], 'linhas' => [['OS 12']]]]))->toBeNull()
+        ->and($conferir('São 2.', [['titulo' => 'x', 'colunas' => ['OS'], 'linhas' => [['OS 10'], ['OS 11'], ['OS 10']]]]))->toBeNull()
+        ->and($conferir('São 2.', [['titulo' => 'x', 'colunas' => ['OS', 'Dias'], 'linhas' => [['OS 10']]]]))->toBeNull()
+        ->and($conferir('A soma dá 8 dias.', [['titulo' => 'x', 'colunas' => ['OS'], 'linhas' => [['OS 10']]]]))->toBeNull()
+        ->and($conferir('', []))->toBeNull();
+});
+
+it('UC-JUNICA-61 · [T0] o pedido vira tarefa da Jana, volta como versão nova e a anterior fica; de outra empresa não muda', function () {
+    $a = artComTabela(98, 'OS atrasadas');
+    $daOutra = artComTabela(99, 'Da outra empresa');
+    $ia = artIaMuda(['frase' => 'A pior tem 5 dias.', 'tabelas' => [['titulo' => 'A pior', 'colunas' => ['OS', 'Dias'], 'linhas' => [['OS 11', '5']]]]]);
+    $trabalhos = app(\Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente::class);
+
+    $r = $trabalhos->criarMudancaDeArtefato(98, 7, (int) $a->id, 'OS atrasadas', 'só a pior');
+    $t = $r['trabalho']->fresh();
+    $item = app(ArtefatosDoDono::class)->comVersoes(98, app(ArtefatosDoDono::class)->lista(98, artAgora()))[0];
+
+    expect($r['status'])->toBe('criado')
+        ->and($t->estado)->toBe(Trabalho::FEITO)
+        ->and($t->titulo)->toBe('Mudar o arquivo: OS atrasadas')
+        ->and($t->resultado)->toBe('Salvei como versão 2 em Artefatos.')
+        ->and(array_column($item['versoes'], 'origem'))->toBe(['jana', 'mudanca'])
+        ->and($item['relatorio']['frase'])->toBe('A pior tem 5 dias.')
+        ->and($item['versoes'][0]['relatorio']['frase'])->toBe('São 2 OS atrasadas.')
+        ->and($ia->recebeu[0]['arquivo']['frase'])->toBe('São 2 OS atrasadas.')
+        ->and(array_column($ia->recebeu, 'business_id'))->toBe([98]);
+
+    // O id de um artefato de outra empresa, na tarefa da empresa 98, não acha nada e não grava.
+    $invasao = $trabalhos->criarMudancaDeArtefato(98, 7, (int) $daOutra->id, 'x', 'muda tudo')['trabalho']->fresh();
+    expect($invasao->estado)->toBe(Trabalho::PARADO)
+        ->and($invasao->motivo)->toBe('Não achei mais o arquivo.')
+        ->and(array_column(app(ArtefatosDoDono::class)->comVersoes(99, app(ArtefatosDoDono::class)->lista(99, artAgora()))[0]['versoes'], 'numero'))->toBe([1]);
+});
+
+it('UC-JUNICA-61 · mudança que inventa dado para a tarefa com o motivo e não grava versão; pedido repetido não vira duas tarefas', function () {
+    $a = artComTabela(98, 'OS atrasadas');
+    artIaMuda(['frase' => 'São 9 OS.', 'tabelas' => []]);
+    $trabalhos = app(\Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente::class);
+
+    $t = $trabalhos->criarMudancaDeArtefato(98, 7, (int) $a->id, 'OS atrasadas', 'diz que são 9')['trabalho']->fresh();
+    expect($t->estado)->toBe(Trabalho::PARADO)
+        ->and($t->motivo)->toBe('A mudança usaria um dado que não está no arquivo. Ficou como estava.')
+        ->and(array_column(app(ArtefatosDoDono::class)->comVersoes(98, app(ArtefatosDoDono::class)->lista(98, artAgora()))[0]['versoes'], 'numero'))->toBe([1]);
+
+    \Illuminate\Support\Facades\Queue::fake();
+    $primeiro = $trabalhos->criarMudancaDeArtefato(98, 7, (int) $a->id, 'OS atrasadas', 'só a pior');
+    $segundo = $trabalhos->criarMudancaDeArtefato(98, 7, (int) $a->id, 'OS atrasadas', 'só a pior');
+    expect([$primeiro['status'], $segundo['status']])->toBe(['criado', 'ja_existe'])
+        ->and($segundo['trabalho']->id)->toBe($primeiro['trabalho']->id)
+        ->and(app(ArtefatosDoDono::class)->comMudancas(98, app(ArtefatosDoDono::class)->lista(98, artAgora()))[0])
+        ->toMatchArray(['pedir_mudanca' => true, 'mudando' => 'só a pior']);
+    \Illuminate\Support\Facades\Queue::assertPushed(\Modules\Forja\Jobs\Motor\MudarArtefatoJob::class, 1);
+});
+
+it('UC-JUNICA-61 · Pedir uma mudança fica atrás da própria chave, que só vale com Corrigir ligado', function () {
+    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_CORRIGIR]);
+    expect(ArtefatosDoDono::mudancaLigada(98))->toBeFalse();
+
+    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_MUDANCA]);
+    expect(ArtefatosDoDono::mudancaLigada(98))->toBeFalse();
+
+    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_CORRIGIR.','.ArtefatosDoDono::CHAVE_MUDANCA]);
+    expect(ArtefatosDoDono::mudancaLigada(98))->toBeTrue()
+        ->and(ArtefatosDoDono::mudancaLigada(0))->toBeFalse()
+        ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.mudanca')?->uri())->toBe('forja/motor/artefatos/{trabalho}/mudanca');
+});

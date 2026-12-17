@@ -538,6 +538,25 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => $numero === 0 ? 'Nada mudou.' : "Salvei como versão {$numero}. A anterior continua em Versões."]);
     }
 
+    /** Pediu uma mudança num artefato (UC-JUNICA-61): vira tarefa da Jana. Outra empresa, chave desligada ou IA fora = 404. */
+    public function artefatoMudanca(Request $request, int $trabalho, \Modules\Forja\Services\Motor\Gerente\TrabalhosDoGerente $trabalhos): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        abort_unless(\Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::mudancaLigada($businessId) && \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\IaDoTrabalhador::ligada(), 404);
+        $artefato = \Modules\Forja\Entities\Motor\Trabalho::query()->where('business_id', $businessId)->whereKey($trabalho)
+            ->where('tipo', \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita::TIPO)->where('estado', \Modules\Forja\Entities\Motor\Trabalho::FEITO)->first();
+        abort_if($artefato === null, 404);
+        $pedido = trim((string) $request->input('pedido', ''));
+        if (mb_strlen($pedido) < 3 || mb_strlen($pedido) > 500) {
+            return back()->withErrors(['mudanca' => 'Escreva o que mudar, em até 500 letras.']);
+        }
+        $r = $trabalhos->criarMudancaDeArtefato($businessId, (int) $request->user()->id, (int) $artefato->id, (string) $artefato->titulo, $pedido);
+
+        return back()->with('status', ['success' => 1, 'msg' => $r['status'] === 'ja_existe'
+            ? 'Já estou mudando este arquivo. Aviso quando ficar pronto.'
+            : 'Vou mudar o arquivo e aviso quando ficar pronto.']);
+    }
+
     /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
     public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
     {

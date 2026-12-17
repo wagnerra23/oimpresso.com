@@ -9,9 +9,11 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Entities\Motor\Trabalho;
+use Modules\Forja\Jobs\Motor\MudarArtefatoJob;
 use Modules\Forja\Services\Motor\Fontes\EstoqueMinimoFonte;
 use Modules\Forja\Services\Motor\Gerente\Receitas\AvisoReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\CobrarVencidosReceita;
+use Modules\Forja\Services\Motor\Gerente\Receitas\MudarArtefatoReceita;
 use Modules\Forja\Services\Motor\Gerente\Receitas\ReceitaDeTrabalho;
 use Modules\Forja\Services\Motor\Gerente\Receitas\ReporEstoqueReceita;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
@@ -43,9 +45,9 @@ class TrabalhosDoGerente
     /** @var array<string, ReceitaDeTrabalho> */
     private array $receitas = [];
 
-    public function __construct(CobrarVencidosReceita $cobrar, ReporEstoqueReceita $repor, AvisoReceita $aviso, TrabalhoLongoReceita $longo)
+    public function __construct(CobrarVencidosReceita $cobrar, ReporEstoqueReceita $repor, AvisoReceita $aviso, TrabalhoLongoReceita $longo, MudarArtefatoReceita $mudar)
     {
-        foreach ([$cobrar, $repor, $aviso, $longo] as $r) {
+        foreach ([$cobrar, $repor, $aviso, $longo, $mudar] as $r) {
             $this->receitas[$r->tipo()] = $r;
         }
     }
@@ -84,6 +86,43 @@ class TrabalhosDoGerente
         ]);
 
         return ['status' => 'criado', 'trabalho' => $this->avancar($t, $hoje)];
+    }
+
+    /**
+     * "Pedir uma mudança" num artefato (UC-JUNICA-61): vira tarefa da Jana e vai para a fila do motor,
+     * que muda o arquivo e salva a versão nova. Já tem uma mudança aberta neste arquivo → devolve a que
+     * existe. O artefato tem de ser desta empresa (quem chama confere).
+     *
+     * @return array{status: 'criado'|'ja_existe', trabalho: Trabalho}
+     */
+    public function criarMudancaDeArtefato(int $businessId, int $userId, int $artefatoId, string $titulo, string $pedido): array
+    {
+        self::exigirEmpresa($businessId);
+        $aberta = Trabalho::query()->where('business_id', $businessId)->where('tipo', MudarArtefatoReceita::TIPO)
+            ->whereIn('estado', [Trabalho::TRABALHANDO, Trabalho::PRECISA_DE_VOCE])->orderByDesc('id')->get()
+            ->first(static fn (Trabalho $t): bool => (int) (($t->dados ?? [])['artefato_id'] ?? 0) === $artefatoId);
+        if ($aberta !== null) {
+            return ['status' => 'ja_existe', 'trabalho' => $aberta];
+        }
+
+        $t = Trabalho::query()->create([
+            'business_id'  => $businessId,
+            'user_id'      => $userId,
+            'chave'        => 'conversa:'.(string) Str::uuid(),
+            'origem'       => Trabalho::ORIGEM_CONVERSA,
+            'origem_id'    => null,
+            'tipo'         => MudarArtefatoReceita::TIPO,
+            'titulo'       => mb_substr('Mudar o arquivo: '.$titulo, 0, 200),
+            'pedido'       => mb_substr($pedido, 0, 1000),
+            'estado'       => Trabalho::TRABALHANDO,
+            'proxima_acao' => 'O gerente vai entender o pedido.',
+            'passos'       => MudarArtefatoReceita::passosIniciais(),
+            'dados'        => ['artefato_id' => $artefatoId],
+        ]);
+        MudarArtefatoJob::dispatch($businessId, (int) $t->id)
+            ->onQueue((string) config('projectmgmt.motor.trabalho_longo_fila', 'forja-motor'));
+
+        return ['status' => 'criado', 'trabalho' => $t->refresh()];
     }
 
     /**
