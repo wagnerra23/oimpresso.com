@@ -36,7 +36,7 @@ permissão aparecem no superadmin e nos papéis; as 3 rotas de instalação exis
 
 **Implementado em:** `Modules/Restaurante/Routes/web.php` · `Modules/Restaurante/Http/Controllers/KitchenController.php` · `Modules/Restaurante/Http/Controllers/BookingController.php` · `Modules/Restaurante/Http/Controllers/DataController.php` · `Modules/Restaurante/Resources/js/Pages/Restaurante/`
 
-**Testado em:** `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php` · `tests/Feature/Restaurante/`
+**Testado em:** `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php` (os contratos de cada tela seguem em CozinhaContratoTest, PedidosContratoTest, MesasContratoTest, ModificadoresContratoTest e ReservasContratoTest, cobrindo os UC das telas)
 
 **DoD:** cozinha, pedidos, mesas, modificadores e reservas abrem nas URLs de hoje a partir do módulo, atrás
 do pacote; sem o pacote, 403; o PDV continua mostrando mesa e garçom pelas chaves de "Recursos do negócio".
