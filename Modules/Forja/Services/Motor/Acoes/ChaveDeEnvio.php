@@ -136,7 +136,8 @@ final class ChaveDeEnvio
      * a chave ligada na empresa e o sim do dono no cartão ({@see acaoNaListaDaEmpresa()}).
      */
     public const LISTA_POR_EMPRESA = [
-        'avisar_atraso_os' => 'janaSimAvisoAtrasoOs',
+        'avisar_atraso_os'  => 'janaSimAvisoAtrasoOs',
+        'lembrar_orcamento' => 'janaSimLembrarOrcamento',
     ];
 
     /**

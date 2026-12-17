@@ -186,6 +186,11 @@ toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calcula
 reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
 
+**Estado em 2026-12-17, etapa 5.** O lembrete de orçamento parado (`lembrar_orcamento`) passa a sair com o sim
+do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligar na
+empresa é decisão [W]. Já saíam assim o aviso de atraso (`janaSimAvisoAtrasoOs`) e a aprovação de pagamento
+(`janaSimAprovaPagamento`). Faltam a recompra, a nota e o pedido de compra.
+
 ### Módulos ajustados
 
 Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes

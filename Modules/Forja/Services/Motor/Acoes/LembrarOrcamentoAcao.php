@@ -14,6 +14,10 @@ use Modules\Forja\Entities\Motor\Tarefa;
  * O orçamento é relido no módulo dono, na própria empresa: `comvis_orcamentos` (gráfica, ainda
  * `enviado`) ou `transactions` (orçamento da venda, ainda não virou venda). Andou no funil,
  * venceu ou sumiu = nada a mandar. Número, valor e validade saem do banco.
+ *
+ * Etapa 5 da tela única da Jana: sai para o cliente só com a chave da empresa
+ * `janaSimLembrarOrcamento` ligada ({@see ChaveDeEnvio::LISTA_POR_EMPRESA}, desligada por padrão) e o
+ * sim do dono naquele cartão. O "faz e me avisa" nunca manda este lembrete.
  */
 final class LembrarOrcamentoAcao extends AcaoAoCliente
 {
