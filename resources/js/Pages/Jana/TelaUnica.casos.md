@@ -418,7 +418,13 @@ Na conversa, "compra 2 rolos de lona da Lonas do Sul" preenche a compra e a abre
 regra da busca da tela; nome que não acha ou que acha mais de um volta como pergunta, e preço falado não entra
 (`CompraNovaDaJanaTest`).
 
-Falta: outros registros com valor (OS), quando tiverem rascunho.
+Começado na OP da Produção (o material gasto): "usei 3 de lona na OP 12" vira rascunho só para quem tem a
+etapa iniciada na OP, com um dos materiais que o Apontamento oferece para ela, achado pelo nome, e a quantidade; custo
+nenhum (`ProducaoMaterialContratoTest`). A ficha ao lado leva ao Apontamento, que recebe o rascunho da etapa rodando, e
+a baixa de sempre (`POST /producao/apontamento/material`) com o rascunho tira do estoque e o fecha. Antes de baixar, a
+Jana avisa que o material não volta pela tela.
+
+Falta: o formulário de material do Apontamento abrir preenchido com o rascunho.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 

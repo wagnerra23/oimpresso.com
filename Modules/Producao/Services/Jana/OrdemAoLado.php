@@ -6,6 +6,8 @@ namespace Modules\Producao\Services\Jana;
 
 use App\Contracts\Jana\Ficha;
 use App\Contracts\Jana\FichaAoLado;
+use App\Services\Jana\RascunhosAoLado;
+use App\User;
 use App\Utils\ModuleUtil;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Carbon;
@@ -40,6 +42,8 @@ final class OrdemAoLado implements FichaAoLado
         // A mesma "etapa atual" da gaveta da venda: a iniciada ou, sem nenhuma, a próxima pendente.
         $etapas = collect($etapas);
         $atual = $etapas->firstWhere('status', 'iniciada') ?? $etapas->firstWhere('status', 'pendente');
+        // UC-JUNICA-36: com o material que a Jana preencheu para esta pessoa, a baixa é no Apontamento.
+        $material = app(RascunhosAoLado::class)->aberto($businessId, ($usuario instanceof User ? (int) $usuario->id : 0), 'op', $id) !== null;
 
         return new Ficha(
             caminho: 'Produção › Quadro',
@@ -52,8 +56,8 @@ final class OrdemAoLado implements FichaAoLado
                 ['etapa', 'Etapa', (string) ($atual['nome'] ?? '')],
                 ['venda', 'Venda', (string) $os['venda']],
             ]),
-            href: "/producao/ordens/{$id}",
-            rotuloDoLink: 'Abrir na Produção',
+            href: $material ? '/producao/apontamento' : "/producao/ordens/{$id}",
+            rotuloDoLink: $material ? 'Baixar no apontamento' : 'Abrir na Produção',
         );
     }
 }

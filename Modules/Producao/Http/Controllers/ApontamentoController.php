@@ -4,6 +4,7 @@ namespace Modules\Producao\Http\Controllers;
 
 use App\Domain\Fsm\Exceptions\InvalidActionForCurrentStageException;
 use App\Domain\Fsm\Exceptions\UnauthorizedActionException;
+use App\Services\Jana\RascunhosAoLado;
 use App\User;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\JsonResponse;
@@ -59,6 +60,8 @@ class ApontamentoController extends Controller
             'materiais' => Inertia::defer(fn () => $this->materiais($biz, $user)),
             // UC-PCAPA-01: a arte que vale (a última aprovada) de cada OS rodando agora.
             'artes' => Inertia::defer(fn () => $this->artes($biz, $user)),
+            // UC-JUNICA-36: o material que a Jana preencheu na conversa, por etapa rodando agora desta pessoa.
+            'rascunho_jana' => Inertia::defer(fn () => $this->rascunhosDaJana($biz, $user)),
         ]);
     }
 
@@ -114,6 +117,7 @@ class ApontamentoController extends Controller
         $d = $request->validate($this->regras() + [
             'programacao_id' => 'required|integer|min:1', 'variation_id' => 'required|integer|min:1', 'quantidade' => 'required|string|max:24',
             'lote_id' => 'nullable|integer|min:1', // US-COM-025: rolo escolhido; sem ele, o método da empresa.
+            'rascunho' => 'nullable|integer|min:1', // UC-JUNICA-36: o material que a Jana preencheu.
         ]);
 
         try {
@@ -121,6 +125,10 @@ class ApontamentoController extends Controller
                 isset($d['lote_id']) ? (int) $d['lote_id'] : null);
         } catch (ApontamentoRecusado $e) {
             return $this->recusa($e);
+        }
+        // Baixou o material que a Jana preencheu (UC-JUNICA-36): fecha só o rascunho desta pessoa, desta OP.
+        if (isset($d['rascunho'])) {
+            app(RascunhosAoLado::class)->fechar($biz, $user, (int) $d['rascunho'], 'salvo', 'op', (int) $c->ordem_id);
         }
 
         return response()->json(['id' => $c->id, 'programacao_id' => $c->programacao_id, 'variation_id' => $c->variation_id,
@@ -246,6 +254,27 @@ class ApontamentoController extends Controller
         $ids = collect([$r['pessoa'], ...$r['maquinas']->all()])->filter()->pluck('programacao_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
 
         return app(MateriaisDaEtapa::class)->paraEtapas($biz, $ids);
+    }
+
+    /**
+     * UC-JUNICA-36 — o rascunho aberto da Jana desta pessoa para cada etapa de OP rodando agora, por `programacao_id`:
+     * o material (`variation_id`) e a quantidade. A tela preenche o formulário de material; quem baixa é o servidor.
+     *
+     * @return array<int, array{id: int, variation_id: int, quantidade: string, motivo: ?string}>
+     */
+    private function rascunhosDaJana(int $biz, int $user): array
+    {
+        $r = $this->svc->rodandoAgora($biz, $user, Carbon::now());
+        $saida = [];
+        foreach (collect([$r['pessoa'], ...$r['maquinas']->all()])->filter()->where('os_tipo', Ordem::OS_TIPO) as $a) {
+            $rascunho = app(RascunhosAoLado::class)->aberto($biz, $user, 'op', (int) $a->os_id);
+            $campo = collect($rascunho['campos'] ?? [])->firstWhere('campo', 'material');
+            if ($rascunho !== null && is_string($campo['para'] ?? null) && preg_match('/^(\d+):(\d+(?:\.\d+)?)$/', $campo['para'], $m) === 1) {
+                $saida[(int) $a->programacao_id] = ['id' => $rascunho['id'], 'variation_id' => (int) $m[1], 'quantidade' => $m[2], 'motivo' => $rascunho['motivo']];
+            }
+        }
+
+        return $saida;
     }
 
     /**
