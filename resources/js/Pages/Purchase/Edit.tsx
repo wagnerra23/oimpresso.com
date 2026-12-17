@@ -506,17 +506,14 @@ function PurchaseEdit({
             <div className="flex justify-between"><span className="text-stone-500">Subtotal itens</span><span className="tabular-nums">{brl(totais.subtotal)}</span></div>
             <div className="flex justify-between"><span className="text-stone-500">Desconto</span><span className="tabular-nums text-destructive">- {brl(totais.descontoValor)}</span></div>
             <div className="flex justify-between"><span className="text-stone-500">Impostos</span><span className="tabular-nums">+ {brl(totais.totalImpostos)}</span></div>
-            {totais.frete > 0 && (
-              <div className="flex justify-between"><span className="text-stone-500">Frete</span><span className="tabular-nums">+ {brl(totais.frete)}</span></div>
-            )}
-            {despesas.map((d, i) =>
-              Number(d.value) !== 0 ? (
-                <div key={`despesa-${i}`} className="flex justify-between">
-                  <span className="text-stone-500">{d.key?.trim() || 'Despesa adicional'}</span>
-                  <span className="tabular-nums">+ {brl(Number(d.value))}</span>
-                </div>
-              ) : null
-            )}
+            {[
+              ...(totais.frete > 0 ? [{ rotulo: 'Frete', valor: totais.frete }] : []),
+              ...despesas
+                .filter((d) => Number(d.value) !== 0)
+                .map((d) => ({ rotulo: d.key?.trim() || 'Despesa adicional', valor: Number(d.value) })),
+            ].map((acrescimo, i) => (
+              <div key={`acrescimo-${i}`} className="flex justify-between"><span className="text-stone-500">{acrescimo.rotulo}</span><span className="tabular-nums">+ {brl(acrescimo.valor)}</span></div>
+            ))}
             <div className="flex justify-between border-t border-stone-200 pt-2 mt-2">
               <span className="font-semibold">Total final</span>
               <span className="tabular-nums font-semibold text-[15px]">{brl(totais.final)}</span>
