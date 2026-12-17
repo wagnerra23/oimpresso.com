@@ -333,3 +333,12 @@ na produção é o `destructive` sólido do DS.
 O protótipo mantém o primário "Emitir". A produção tira o botão (que estava desabilitado à espera de um
 EmitirSheet): NF-e e NFC-e são emitidas **só pelas vendas** (decisão do dono, a mesma da NFS-e). A linha
 D6 acima ("presente, desabilitado") é fato datado. "Inutilizar faixa" continua no topo: não emite nota.
+
+## Busca por cliente e CNPJ — 2026-12-17 · código × protótipo
+
+O protótipo busca por "nº, cliente, CNPJ, chave" e mostra o cliente em cada linha. A produção lia o
+cliente só de `metadata` da nota, que nenhuma emissão grava: medido em produção, 21 de 21 notas com
+"Cliente / chave" em "—", 9 delas ligadas a uma venda com cliente. **Fechado** (UC-FNFE-92): a lista lê o
+cliente da venda (razão social antes do nome, como o emissor, e o CPF/CNPJ do cadastro) e a busca acha por
+nome, razão social ou dígitos do documento. Nota sem venda segue "—": não há de onde tirar o cliente sem
+ler o XML de cada linha.

@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-17"
 ---
 
+> **Revalidação `last_run` 2026-12-17 — busca por cliente e CNPJ (UC-FNFE-92):** a lista passa a ler o
+> cliente da venda ligada à nota, e a busca acha por ele. O UC-FNFE-66 segue verde: número e motivo
+> continuam achando a nota, e a vizinha continua fora.
+
 > **Revalidação `last_run` 2026-12-17 — gaveta ganha Itens, Eventos SEFAZ e Auditoria (UC-FNFE-88):**
 > as seções entram depois de "Destinatário e operação" e só aparecem com registro. Os UC que leem a
 > gaveta (UC-FNFE-03 selo e motivo, UC-FNFE-51 cancelar) seguem verdes: nenhum cita o fim da gaveta.
@@ -155,6 +159,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-85 | "Rejeitadas" inclui a nota que nem chegou à SEFAZ; "Processando" a que está enviando | `[must]` `[fiscal]` `[T0]` | CU-FISC-02 · onda E | `OndaETelasFiscaisTest` | 🧪 |
 | UC-FNFE-86 | `/fiscal/nfe?nota={id}` abre a gaveta daquela nota, só se for da empresa | `[must]` `[T0]` | onda E (destino do cartão "nota rejeitada") | `OndaETelasFiscaisTest` (2) · `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
+| UC-FNFE-92 | a busca acha a nota pelo cliente (nome, razão social, CPF/CNPJ) e a lista mostra quem é, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfeBuscaClienteTest` (2) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
@@ -979,6 +984,19 @@ registro de alterações; sem usuário aparece "Sistema", e o texto da SEFAZ fic
 não aparece. Nota de outra empresa dá 404, evento gravado com outra empresa não entra, e sem
 `fiscal.nfe.view` a rota dá 403. Se a busca falhar, a gaveta avisa e não mostra seção nenhuma.
 
+## UC-FNFE-92 · A busca acha a nota pelo cliente, e a lista mostra quem é · `must` `[T0]`
+
+Status: 🧪 (`NfeBuscaClienteTest` — `UC-FNFE-92 · …`, 2 casos)
+
+Antes de 2026-12-17 a coluna "Cliente / chave" lia o cliente só de `metadata` da nota, e nenhuma emissão
+grava esse campo: em produção a coluna saía "—" nas 21 notas, e a busca não achava por cliente. **Dado**
+notas da empresa ligadas a vendas com cliente (um com razão social e CNPJ, outro com CPF), uma nota sem
+venda e uma nota da vizinha com o mesmo CNPJ e nome parecido **Quando** o operador busca **Então** a busca
+acha pela razão social, pelo nome, pelo CNPJ formatado ou só por parte dos dígitos, e pelo CPF; o número
+continua achando; a nota da vizinha nunca aparece. E a coluna mostra a razão social (ou o nome), o
+documento e a UF do cadastro do cliente da venda; nota sem venda segue "—". O que a nota trouxer em
+`metadata` vale antes do cadastro.
+
 ## UC-FNFE-22 · Com a chave desligada, ou sem a fatura, nenhuma nota sai · `must`
 
 Status: 🧪 (`EmitirNFeAoReceberPagamentoTest` — `UC-FNFE-22 · …`, 2 casos)
@@ -1098,6 +1116,8 @@ Status: 🧪
 
 ## Trilha do tempo
 
+- 2026-12-17 · [F+C] Busca por cliente: **+1 UC (92)**. A lista mostra e busca o cliente da venda ligada à
+  nota. Os UC anteriores não mudam.
 - 2026-12-17 · [F+C] Gaveta da nota: **+1 UC (88)**. Itens, Eventos SEFAZ e Auditoria, as seções do
   `FxNotaDrawer` do protótipo que faltavam, por `GET /fiscal/nfe/{id}/detalhe`. Os UC anteriores não mudam.
 - 2026-12-14 · [C] Onda E (telas da gráfica no ar): **+4 UC (84..87)**. A carta de correção ganha o número

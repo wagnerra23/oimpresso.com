@@ -217,8 +217,8 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                 <Input
                   type="search"
                   className="cw-input-icon-left"
-                  placeholder="Buscar nº, chave (últimos 6 dígitos), ou motivo SEFAZ…"
-                  aria-label="Buscar notas por número, chave ou motivo SEFAZ"
+                  placeholder="Buscar nº, cliente, CNPJ, chave…"
+                  aria-label="Buscar notas por número, cliente, CPF/CNPJ, chave ou motivo SEFAZ"
                   value={filters.search}
                   onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
                   onKeyDown={(e) => {
