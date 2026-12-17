@@ -19,23 +19,13 @@ import {
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { cn } from '@/Lib/utils';
+import { quandoFoi } from './quandoFoi';
 
 export type AssuntoDaJana = { id: number; nome: string; conversa_id: number; meu: boolean };
 
 /** A última conversa do assunto (UC-JUNICA-63), como o servidor manda. */
 export type UltimaDoAssunto = { mensagem_id: number; conversa_id: number; quando: string; pergunta: string; resposta: string | null };
 
-/** "hoje às 14:05", "ontem", "sexta" (até 6 dias) ou "03/12". */
-export function quandoFoi(iso: string, agora: Date = new Date()): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const dias = Math.round((dia(agora) - dia(d)) / 86_400_000);
-  if (dias <= 0) return `hoje às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-  if (dias === 1) return 'ontem';
-  if (dias < 7) return d.toLocaleDateString('pt-BR', { weekday: 'long' }).split('-')[0] ?? '';
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-}
 
 const MAX_NOME_DO_ASSUNTO = 24;
 

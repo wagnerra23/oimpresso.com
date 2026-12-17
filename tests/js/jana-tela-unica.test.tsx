@@ -64,7 +64,7 @@ import { montarPlanilha } from '@/Pages/Jana/_components/unica/planilha';
 import { abrirAba, chaveDe, esconder, fecharAba, reabrir, SEM_ABAS } from '@/Pages/Jana/_components/unica/abas';
 import { registrosDoFim } from '@/Pages/Jana/_components/registrosDaResposta';
 import { quandoParou } from '@/Pages/Jana/_components/unica/quandoParou';
-import { quandoFoi } from '@/Pages/Jana/_components/unica/AssuntosNaLista';
+import { quandoFoi } from '@/Pages/Jana/_components/unica/quandoFoi';
 
 const base = {
   businessNome: 'Empresa', businesses: [], usuarioNome: 'Teste', usuarioNomeCurto: 'T', usuarioEmail: '',
