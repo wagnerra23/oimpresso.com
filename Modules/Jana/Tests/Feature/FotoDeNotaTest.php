@@ -32,7 +32,19 @@ beforeEach(function () {
         $this->markTestSkipped('Recria jana_rascunhos: só no sqlite em memória.');
     }
     Schema::dropIfExists('jana_rascunhos');
-    (require base_path('database/migrations/2026_12_19_100000_create_jana_rascunhos_table.php'))->up();
+    // As colunas da migration 2026_12_19_100000, sem a FK para business: no sqlite em memória a
+    // tabela business não existe e o insert do rascunho falharia por ela.
+    Schema::create('jana_rascunhos', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('tipo', 40);
+        $t->unsignedBigInteger('registro_id');
+        $t->json('campos');
+        $t->string('motivo', 280)->nullable();
+        $t->string('estado', 12)->default('aberto');
+        $t->timestamps();
+    });
     app()->bind(NotaParaLancar::class, ContaPagarDaNota::class);
     app()->tag([ContaPagarDaNota::class], FichaAoLado::TAG);
 });
