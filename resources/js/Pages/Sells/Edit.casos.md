@@ -263,7 +263,8 @@ last_run: "2026-12-17"
   - a linha do kit manda `product_type = combo` e a lista `combo` (linha, produto, variação, quantidade de cada peça), como `sale_pos/product_row.blade.php`;
   - kit sem mudança de quantidade devolve a quantidade gravada de cada peça; mudou, a peça vai na proporção (peças por kit × kits), com 4 casas;
   - adicional volta como está (`modifier`, `modifier_sell_line_id`, `modifier_quantity`, `modifier_price`, `modifier_set_id`, como `add_selected_modifiers.blade.php`); a quantidade do item com adicional fica travada na tela, com o aviso "Com adicional: a quantidade não muda aqui.";
-  - as quantidades das filhas vão como número: o servidor não passa `num_uf` nelas.
+  - as quantidades das filhas vão como número: o servidor não passa `num_uf` nelas;
+  - o total por diferença (UC-SEDIT-09) soma os adicionais gravados no lado de antes, como já soma os enviados no lado de depois. Sem isso o adicional entrava duas vezes (66,00 virava 72,00) — pego pelo Pest deste caso.
 - **Aceite:** Dado 2 kits a 30,00 (3 peças por kit, 6 gravadas) e um adicional de 2 × 3,00 (total 66,00, estoque da peça 94) · Quando o editor abre · Então a tela tem uma linha só, com o kit e as peças · Quando salva sem mexer · Então peças (6), adicional (2), total (66,00) e estoque (94) ficam iguais · Quando muda para 3 kits · Então as peças vão a 9, o total a 96,00 (= 66 + 30) e o estoque cai 3 (94 → 91) · E sem as filhas no envio (o defeito antigo) as peças somem e o estoque volta a 100.
 - **Teste:** `tests/js/sells-edicao-venda.test.ts` + `tests/js/sells-edit-rascunho-jana.test.tsx` (UC-SEDIT-20) + `tests/Feature/Sells/SellsEditContratoTest.php` (UC-SEDIT-20, lane `PHP / Pest (Sells · MySQL)`).
 - **Status: 🧪** _(nasce sem run.)_
