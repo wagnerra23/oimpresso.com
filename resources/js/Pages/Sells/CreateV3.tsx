@@ -1424,7 +1424,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             type="button"
             onClick={() => setSituacaoAberta(!situacaoAberta)}
             aria-expanded={situacaoAberta}
-            className="flex w-full cursor-pointer items-center gap-2 px-3 py-[9px] text-left"
+            className="inline-flex w-full cursor-pointer items-center gap-2 px-3 py-[9px] text-left"
           >
             {/* Forma da âncora (`SituacaoVenda`, venda-v3.jsx): ponto de tom · rótulo · etapa em
                 negrito · à direita a posição e a seta. Sem selo e sem linha embaixo do cabeçalho. */}
