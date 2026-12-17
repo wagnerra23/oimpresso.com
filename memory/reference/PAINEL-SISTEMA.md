@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-16**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-17**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -29,7 +29,7 @@ lente: [construir]
 | Captacao | [BRIEFING](../requisitos/Captacao/BRIEFING.md) | 2026-12-03 |
 | Clinica | [BRIEFING](../requisitos/Clinica/BRIEFING.md) | 2026-12-03 |
 | Cms | [BRIEFING](../requisitos/Cms/BRIEFING.md) | 2026-12-11 |
-| Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-11-09 |
+| Compras | [BRIEFING](../requisitos/Compras/BRIEFING.md) | 2026-12-17 |
 | ComunicacaoVisual | [BRIEFING](../requisitos/ComunicacaoVisual/BRIEFING.md) | 2026-12-11 |
 | Connector | [BRIEFING](../requisitos/Connector/BRIEFING.md) | 2026-10-27 |
 | ConsultaOs | [BRIEFING](../requisitos/ConsultaOs/BRIEFING.md) | 2026-11-18 |
@@ -43,7 +43,7 @@ lente: [construir]
 | Fisio | [BRIEFING](../requisitos/Fisio/BRIEFING.md) | 2026-12-03 |
 | Forja | [BRIEFING](../requisitos/Forja/BRIEFING.md) | 2026-09-15 |
 | Governance | [BRIEFING](../requisitos/Governance/BRIEFING.md) | 2026-12-03 |
-| Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-10-14 |
+| Jana | [BRIEFING](../requisitos/Jana/BRIEFING.md) | 2026-12-17 |
 | Juridico | [BRIEFING](../requisitos/Juridico/BRIEFING.md) | 2026-12-08 |
 | KB | [BRIEFING](../requisitos/KB/BRIEFING.md) | 2026-07-29 |
 | LinhaCuidado | [BRIEFING](../requisitos/LinhaCuidado/BRIEFING.md) | 2026-12-08 |
@@ -446,7 +446,7 @@ lente: [construir]
 
 ## Rastro
 
-- **642** handoffs · **849** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **644** handoffs · **849** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
   - `2026-12-15-arte-registro-ao-lado-da-conversa`
   - `2026-12-14-agendador-minutos-pulados`
@@ -456,4 +456,4 @@ lente: [construir]
   - `2026-12-11-auditoria-usabilidade-ponto-suporte`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-16 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-17 · deriva das fontes canônicas, não as substitui._
