@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Modules\Forja\Entities\Motor\Trabalho;
+use Modules\Forja\Services\Motor\Gerente\Receitas\MudarArtefatoReceita;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\RelatorioDoTrabalho;
 use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
 
@@ -38,10 +39,18 @@ final class ArtefatosDoDono
     /** Chave da parte Corrigir e versões (UC-JUNICA-60); só vale com Artefatos ligado. */
     public const CHAVE_CORRIGIR = 'useJanaArtefatosCorrigir';
 
+    /** Chave da parte Pedir uma mudança (UC-JUNICA-61); só vale com Corrigir ligado. */
+    public const CHAVE_MUDANCA = 'useJanaArtefatosMudanca';
+
     /** Tamanho máximo de uma célula corrigida. */
     public const MAX_CELULA = 200;
 
     private const VERSOES = 'forja_motor_artefato_versoes';
+
+    /** Origens de uma versão: correção do dono ou mudança pedida à Jana (UC-JUNICA-61). */
+    public const CORRECAO = 'correcao';
+
+    public const MUDANCA = 'mudanca';
 
     private const NAO_BATE = 'A tabela mudou desde que você abriu. Abra o artefato de novo e corrija.';
 
@@ -58,6 +67,12 @@ final class ArtefatosDoDono
     public static function corrigirLigada(int $businessId): bool
     {
         return self::ligada($businessId) && app(FeatureFlagService::class)->isOn(self::CHAVE_CORRIGIR, ['business_id' => $businessId]);
+    }
+
+    /** Pedir uma mudança ligado para a empresa: precisa das três chaves. */
+    public static function mudancaLigada(int $businessId): bool
+    {
+        return self::corrigirLigada($businessId) && app(FeatureFlagService::class)->isOn(self::CHAVE_MUDANCA, ['business_id' => $businessId]);
     }
 
     /**
@@ -126,14 +141,14 @@ final class ArtefatosDoDono
         }
         $salvas = DB::table(self::VERSOES)->where('business_id', $businessId)
             ->whereIn('trabalho_id', array_column($lista, 'id'))->orderBy('numero')
-            ->get(['trabalho_id', 'numero', 'relatorio', 'created_at'])->groupBy('trabalho_id');
+            ->get(['trabalho_id', 'numero', 'origem', 'relatorio', 'created_at'])->groupBy('trabalho_id');
 
         return array_map(static function (array $a) use ($salvas): array {
             $versoes = [['numero' => 1, 'origem' => 'jana', 'em' => $a['terminado_em'], 'relatorio' => $a['relatorio']]];
             foreach ($salvas->get($a['id'], collect()) as $v) {
                 $versoes[] = [
                     'numero'    => (int) $v->numero,
-                    'origem'    => 'correcao',
+                    'origem'    => (string) $v->origem,
                     'em'        => $v->created_at === null ? null : CarbonImmutable::parse((string) $v->created_at)->toIso8601String(),
                     'relatorio' => (array) json_decode((string) $v->relatorio, true),
                 ];
@@ -143,6 +158,25 @@ final class ArtefatosDoDono
 
             return $a;
         }, $lista);
+    }
+
+    /**
+     * Marca em cada artefato que dá para pedir mudança e qual pedido ainda está sendo feito.
+     *
+     * @param  list<array<string, mixed>>  $lista
+     * @return list<array<string, mixed>>
+     */
+    public function comMudancas(int $businessId, array $lista): array
+    {
+        $andando = [];
+        if ($businessId > 0 && $lista !== []) {
+            foreach (Trabalho::query()->where('business_id', $businessId)->where('tipo', MudarArtefatoReceita::TIPO)
+                ->whereIn('estado', [Trabalho::TRABALHANDO, Trabalho::PRECISA_DE_VOCE])->orderBy('id')->get(['pedido', 'dados']) as $m) {
+                $andando[(int) (((array) ($m->dados ?? []))['artefato_id'] ?? 0)] = (string) $m->pedido;
+            }
+        }
+
+        return array_map(static fn (array $a): array => [...$a, 'pedir_mudanca' => true, 'mudando' => $andando[$a['id']] ?? null], $lista);
     }
 
     /**
@@ -156,16 +190,12 @@ final class ArtefatosDoDono
      */
     public function corrigir(int $businessId, int $trabalhoId, int $userId, array $novo, CarbonImmutable $agora): ?int
     {
-        $t = $businessId <= 0 ? null : Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
-        $original = $t === null ? null : (((array) ($t->dados ?? []))['relatorio'] ?? null);
-        if (! is_array($original)) {
+        $atual = $this->versaoAtual($businessId, $trabalhoId);
+        if ($atual === null) {
             return null;
         }
-        $ultima = DB::table(self::VERSOES)->where('business_id', $businessId)->where('trabalho_id', $trabalhoId)
-            ->orderByDesc('numero')->first(['numero', 'relatorio']);
-        $base = $ultima === null ? $original : (array) json_decode((string) $ultima->relatorio, true);
-        $numero = $ultima === null ? 2 : (int) $ultima->numero + 1;
+        $base = $atual['relatorio'];
+        $numero = $atual['numero'] + 1;
 
         $frase = trim((string) (is_scalar($novo['frase'] ?? null) ? $novo['frase'] : ''));
         if ($frase === '') {
@@ -179,22 +209,56 @@ final class ArtefatosDoDono
             return 0;
         }
 
+        // Os números foram mudados à mão: a ligação "de onde veio cada número" deixa de valer.
+        $this->salvarVersao($businessId, $trabalhoId, $numero, self::CORRECAO, $userId, [...$base, 'frase' => $frase, 'tabelas' => $tabelas, 'numeros' => [], 'redigido_por' => 'dono', 'barrado' => false], $agora);
+
+        return $numero;
+    }
+
+    /**
+     * A versão de agora de um artefato desta empresa (a 1 é a da Jana); null quando não é artefato dela.
+     *
+     * @return array{numero: int, relatorio: array<string, mixed>}|null
+     */
+    public function versaoAtual(int $businessId, int $trabalhoId): ?array
+    {
+        $t = $businessId <= 0 ? null : Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
+            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
+        $original = $t === null ? null : (((array) ($t->dados ?? []))['relatorio'] ?? null);
+        if (! is_array($original)) {
+            return null;
+        }
+        $ultima = DB::table(self::VERSOES)->where('business_id', $businessId)->where('trabalho_id', $trabalhoId)
+            ->orderByDesc('numero')->first(['numero', 'relatorio']);
+
+        return $ultima === null
+            ? ['numero' => 1, 'relatorio' => $original]
+            : ['numero' => (int) $ultima->numero, 'relatorio' => (array) json_decode((string) $ultima->relatorio, true)];
+    }
+
+    /**
+     * Grava uma versão nova (só acrescenta). O número é único por artefato: quem chegar depois com o
+     * mesmo número recebe a frase para tentar de novo.
+     *
+     * @param  array<string, mixed>  $relatorio
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function salvarVersao(int $businessId, int $trabalhoId, int $numero, string $origem, ?int $userId, array $relatorio, CarbonImmutable $agora): void
+    {
         try {
             DB::table(self::VERSOES)->insert([
                 'business_id' => $businessId,
                 'trabalho_id' => $trabalhoId,
                 'numero'      => $numero,
-                'origem'      => 'correcao',
-                'user_id'     => $userId > 0 ? $userId : null,
-                // Os números foram mudados à mão: a ligação "de onde veio cada número" deixa de valer.
-                'relatorio'   => json_encode([...$base, 'frase' => $frase, 'tabelas' => $tabelas, 'numeros' => [], 'redigido_por' => 'dono', 'barrado' => false], JSON_UNESCAPED_UNICODE),
+                'origem'      => $origem,
+                'user_id'     => $userId !== null && $userId > 0 ? $userId : null,
+                'relatorio'   => json_encode($relatorio, JSON_UNESCAPED_UNICODE),
                 'created_at'  => $agora->toDateTimeString(),
             ]);
         } catch (QueryException) {
-            throw new \InvalidArgumentException('Outra correção foi salva agora. Abra o artefato de novo e corrija.');
+            throw new \InvalidArgumentException('Outra versão foi salva agora. Abra o artefato de novo e tente outra vez.');
         }
-
-        return $numero;
     }
 
     /**

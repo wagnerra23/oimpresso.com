@@ -496,6 +496,9 @@ Route::group(
         // Corrigir (UC-JUNICA-60): a correção vira uma versão nova; a anterior fica.
         Route::post('/artefatos/{trabalho}/corrigir', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'artefatoCorrigir'])
             ->whereNumber('trabalho')->name('forja.motor.artefato.corrigir');
+        // Pedir uma mudança (UC-JUNICA-61): vira tarefa da Jana, que volta como versão nova.
+        Route::post('/artefatos/{trabalho}/mudanca', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'artefatoMudanca'])
+            ->whereNumber('trabalho')->name('forja.motor.artefato.mudanca');
         // "Você deixou para depois" (tela única da Jana, UC-JUNICA-43): o cartão parqueado volta agora.
         Route::post('/{tarefa}/trazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'trazerDeVolta'])
             ->whereNumber('tarefa')->name('forja.motor.trazer');
