@@ -400,10 +400,12 @@ desde a conversa não troca nada. O desconto da venda inteira vai pelo mesmo cam
 (10% ou um valor em reais), com a permissão do campo na edição; acima de 100% ou maior que os itens, nada é
 proposto. A edição abre com o desconto dela, e o Salvar grava o total que a tela mostrou. O preço do item vai igual:
 a Jana propõe o preço de uma unidade antes do desconto do item, com a permissão do preço na edição; o valor que soma
-no total sai dele com o desconto e o imposto gravados na linha, a mesma conta da tela.
+no total sai dele com o desconto e o imposto gravados na linha, a mesma conta da tela. Item vendido em caixa: a
+Jana fala em caixas, como a tela mostra (quantidade em caixas, preço da caixa), e o total sai na unidade base, como
+o servidor grava (`sells-rascunho-jana-caixa.test.ts`). Kit muda pela linha do kit, e as peças acompanham. Item
+com adicional muda só o preço: a quantidade dele a tela trava, e a Jana responde que não muda.
 
-Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, a quantidade e o preço de
-item com unidade, combo ou adicional (hoje a Jana manda mudar na tela).
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 

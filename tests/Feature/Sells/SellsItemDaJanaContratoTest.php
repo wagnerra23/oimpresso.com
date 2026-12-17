@@ -456,3 +456,106 @@ it('UC-JUNICA-36 [T0] · a edição ao lado recebe o preço da Jana; o preço gr
         ->and($tela['precos'][0])->toMatchArray(['linha' => $v['linha'], 'de' => '50.00', 'para' => '60.00', 'para_rotulo' => 'R$ 60,00'])
         ->and($depois)->toMatchArray(['vencido' => true, 'total' => null]);
 });
+
+// =============================================================================
+// UC-JUNICA-36 + UC-SEDIT-19/20 — item vendido em caixa, kit e adicional. A Jana segue a tela de edição:
+//   em caixa ela fala em caixas (quantidade e preço da caixa) e o total sai na unidade base, como o servidor
+//   grava; o kit muda como qualquer item (o total só usa a linha do kit); o item com adicional tem a
+//   quantidade travada (o preço muda).
+// =============================================================================
+
+/** A venda de 2 × 50 vira 24 unidades a 5,00 com 0,50 fixo/un de desconto (108,00), gravadas em caixas de 12. */
+function sjvEmCaixa(object $test): array
+{
+    $v = sjvVendaComCompra($test);
+    $caixa = (int) DB::table('units')->insertGetId([
+        'business_id' => $test->bizId, 'actual_name' => 'Caixa SJV', 'short_name' => 'cx', 'allow_decimal' => 0,
+        'base_unit_id' => $v['produto']->unitId, 'base_unit_multiplier' => 12, 'created_by' => $test->user->id,
+        'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update([
+        'quantity' => 24, 'unit_price_before_discount' => 5, 'unit_price' => 4.5, 'line_discount_amount' => 0.5,
+        'unit_price_inc_tax' => 4.5, 'sub_unit_id' => $caixa,
+    ]);
+    DB::table('transactions')->where('id', $v['id'])->update(['final_total' => 108, 'total_before_tax' => 108]);
+    DB::table('purchase_lines')->where('product_id', $v['produto']->productId)->update(['quantity' => 100]);
+    EstoqueFixture::setStock($v['produto'], 0, $v['loc'], 76);
+
+    return $v + ['caixa' => $caixa];
+}
+
+/** Uma linha filha (peça do kit ou adicional) pendurada no item 1 da venda. */
+function sjvFilha(object $test, array $v, string $tipo): int
+{
+    $p = EstoqueFixture::singleProduct($test->bizId, false);
+
+    return (int) DB::table('transaction_sell_lines')->insertGetId([
+        'transaction_id' => $v['id'], 'product_id' => $p->productId, 'variation_id' => $p->variations[0]['variation_id'],
+        'quantity' => 2, 'quantity_returned' => 0, 'unit_price_before_discount' => 0, 'unit_price' => 0,
+        'line_discount_type' => 'fixed', 'line_discount_amount' => 0, 'unit_price_inc_tax' => 0, 'item_tax' => 0,
+        'parent_sell_line_id' => $v['linha'], 'children_type' => $tipo, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+it('UC-JUNICA-36 [T0] · item em caixa: a Jana fala em caixas e o total sai na unidade base; nada é gravado', function () {
+    $quem = sjvComPreco($this);
+    $v = sjvEmCaixa($this);
+    $antes = sjvEstado($v);
+
+    $qtd = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_quantidade' => '3']);
+    $preco = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_preco' => '72']);
+    $quebrada = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_quantidade' => '2,5']);
+
+    // 3 caixas a 54 (60 − 6) = 162 = 36 × 4,50. Caixa a 72 com 6 de desconto = 66 × 2 = 132 = 24 × (6 − 0,5).
+    expect($qtd['ok'])->toBeTrue()
+        ->and($qtd['campos'][0])->toMatchArray(['campo' => 'item_1_quantidade', 'de' => '2', 'para' => '3'])
+        ->and($qtd['campos'][0]['rotulo'])->toEndWith('quantidade (Caixa SJV)')
+        ->and($qtd['mudancas'][1])->toBe('Total da venda: R$ 108,00 → R$ 162,00')
+        ->and($preco['campos'][0])->toMatchArray(['campo' => 'item_1_preco', 'de' => '60.00', 'para' => '72.00'])
+        ->and($preco['mudancas'][1])->toBe('Total da venda: R$ 108,00 → R$ 132,00')
+        ->and($quebrada['ok'])->toBeFalse()
+        ->and(sjvEstado($v))->toBe($antes);
+});
+
+it('UC-JUNICA-36 [T0] · salvar as caixas que a Jana preencheu grava 36 unidades e o total mostrado', function () {
+    $quem = $this->usuarioComPermissoes(['direct_sell.view', 'direct_sell.update', 'direct_sell.access', 'sell.update', 'access_all_locations'], $this->biz);
+    $v = sjvEmCaixa($this);
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_quantidade' => '3']);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    sjvSessao($this, $quem);
+    config(['feature-flags.forced_on' => ItemDaVendaAoLado::CHAVE]);
+    $tela = app(ItemDaVendaAoLado::class)->paraTela($quem, $this->bizId, $v['id']);
+
+    // O que a tela manda para a linha em caixas (UC-SEDIT-19): preços da caixa, a unidade e o multiplicador.
+    $payload = sjvSalvar($v, '3', $rascunho, $r['campos'][1]['para'], 'fixed', 0, 60);
+    $payload['products'][0] = array_merge($payload['products'][0], [
+        'unit_price_inc_tax' => '54,0000', 'line_discount_amount' => '6,0000',
+        'sub_unit_id' => $v['caixa'], 'product_unit_id' => $v['produto']->unitId, 'base_unit_multiplier' => 12,
+    ]);
+    $this->put("/pos/{$v['id']}", $payload)->assertSessionHasNoErrors();
+
+    expect($tela['vencido'])->toBeFalse()
+        ->and($tela['itens'][0])->toMatchArray(['de' => '2', 'para' => '3'])
+        ->and((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status'), JSON_UNESCAPED_UNICODE))
+        ->and(sjvEstado($v))->toBe(['final_total' => '162.00', 'quantidade' => '36.0000', 'estoque' => 64.0])
+        ->and(sjvRascunho($rascunho))->toBe('salvo');
+});
+
+it('UC-JUNICA-36 [T0] · kit muda como qualquer item; item com adicional só muda o preço', function () {
+    $quem = sjvComPreco($this);
+    $kit = sjvVenda($this->bizId);
+    sjvFilha($this, $kit, 'combo');
+    $comAdicional = sjvVenda($this->bizId);
+    sjvFilha($this, $comAdicional, 'modifier');
+
+    $qtdKit = sjvPreencher($this->bizId, $quem, $kit['numero'], ['item_1_quantidade' => '3']);
+    $qtdAdicional = sjvPreencher($this->bizId, $quem, $comAdicional['numero'], ['item_1_quantidade' => '3']);
+    $precoAdicional = sjvPreencher($this->bizId, $quem, $comAdicional['numero'], ['item_1_preco' => '60']);
+
+    expect($qtdKit['ok'])->toBeTrue()
+        ->and($qtdKit['mudancas'][1])->toBe('Total da venda: R$ 100,00 → R$ 150,00')
+        ->and($qtdAdicional)->toMatchArray(['ok' => false])
+        ->and($qtdAdicional['erro'])->toEndWith('tem adicional: a quantidade dele não muda aqui nem na tela.')
+        ->and($precoAdicional['ok'])->toBeTrue()
+        ->and($precoAdicional['mudancas'][1])->toBe('Total da venda: R$ 100,00 → R$ 120,00');
+});
