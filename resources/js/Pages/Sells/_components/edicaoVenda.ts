@@ -39,7 +39,27 @@ export type LinhaGravada = {
   unit_id?: number | string | null;
   sub_unit_multiplier?: number | string | null;
   unit_details?: Record<string, { name?: string }> | null;
+  /** 'combo' = kit: as peças são linhas filhas (combo_products), que o edit manda à parte */
+  product_type?: string | null;
+  combo_products?: LinhaFilhaGravada[] | null;
+  /** adicionais (módulo modifiers): linhas filhas com preço próprio */
+  modifiers?: LinhaFilhaGravada[] | null;
 };
+
+/** Linha filha gravada (peça do kit ou adicional), como o SellController@edit anexa à linha. */
+export type LinhaFilhaGravada = {
+  id: number;
+  product_id: number;
+  variation_id: number;
+  quantity: number | string;
+  unit_price_inc_tax?: number | string | null;
+};
+
+/** Peça do kit: a quantidade gravada e a do kit no momento da leitura, para escalar se o kit mudar. */
+export type PecaDoKit = { sell_line_id: number; product_id: number; variation_id: number; quantidade: number; kits: number };
+
+/** Adicional: volta intacto (quantidade e preço gravados); a quantidade do item fica travada na tela. */
+export type AdicionalDaLinha = { sell_line_id: number; product_id: number; variation_id: number; quantidade: number; preco: number };
 
 /** Unidade secundária da linha: o servidor multiplica a quantidade e divide os preços pelo multiplicador. */
 export type UnidadeDaLinha = { sub_unit_id: number; product_unit_id: number; multiplicador: number; nome: string };
@@ -63,6 +83,10 @@ export type LinhaEdicao = {
   gravado: { unit_price: number; discount: number; discount_type: DescontoTipo; unit_price_inc_tax: number; item_tax: number } | null;
   /** unidade secundária (null = unidade do produto) — vai de volta ao salvar, senão a linha vira unidade base */
   unidade?: UnidadeDaLinha | null;
+  /** peças do kit — sem elas o servidor apaga as linhas filhas e devolve as peças ao estoque */
+  pecas?: PecaDoKit[];
+  /** adicionais — sem eles o servidor apaga as linhas dos adicionais */
+  adicionais?: AdicionalDaLinha[];
 };
 
 const num = (v: unknown): number => {
@@ -119,7 +143,23 @@ export function linhaDoBanco(sl: LinhaGravada): LinhaEdicao {
       item_tax: itemTax,
     },
     unidade,
+    pecas: sl.product_type === 'combo'
+      ? (sl.combo_products ?? []).map((c) => ({
+          sell_line_id: num(c.id), product_id: num(c.product_id), variation_id: num(c.variation_id),
+          quantidade: num(c.quantity), kits: num(sl.quantity_ordered),
+        }))
+      : [],
+    adicionais: (sl.modifiers ?? []).map((m) => ({
+      sell_line_id: num(m.id), product_id: num(m.product_id), variation_id: num(m.variation_id),
+      quantidade: num(m.quantity), preco: num(m.unit_price_inc_tax),
+    })),
   };
+}
+
+/** Quantidade da peça para N kits: a gravada se o kit não mudou; senão a proporção, com 4 casas. */
+export function quantidadeDaPeca(p: PecaDoKit, kits: number): number {
+  if (kits === p.kits || p.kits <= 0) return p.quantidade;
+  return Math.round((p.quantidade / p.kits) * kits * 10000) / 10000;
 }
 
 function inalterada(l: LinhaEdicao): boolean {
@@ -159,6 +199,26 @@ export function linhaParaEnvio(l: LinhaEdicao) {
     // O multiplicador vai como número: o servidor divide por ele sem num_uf ("12,0000" quebraria a conta).
     ...(l.unidade
       ? { sub_unit_id: l.unidade.sub_unit_id, product_unit_id: l.unidade.product_unit_id, base_unit_multiplier: l.unidade.multiplicador }
+      : {}),
+    // Peças e adicionais vão como o form Blade os manda (sale_pos/product_row.blade.php e
+    // add_selected_modifiers.blade.php). As quantidades vão como número: o servidor não passa num_uf nelas.
+    ...(l.pecas && l.pecas.length > 0
+      ? {
+          product_type: 'combo',
+          combo: l.pecas.map((p) => ({
+            transaction_sell_lines_id: p.sell_line_id, product_id: p.product_id, variation_id: p.variation_id,
+            quantity: quantidadeDaPeca(p, l.quantity),
+          })),
+        }
+      : {}),
+    ...(l.adicionais && l.adicionais.length > 0
+      ? {
+          modifier: l.adicionais.map((a) => a.variation_id),
+          modifier_sell_line_id: l.adicionais.map((a) => a.sell_line_id),
+          modifier_quantity: l.adicionais.map((a) => a.quantidade),
+          modifier_price: l.adicionais.map((a) => numeroParaEnvio(a.preco)),
+          modifier_set_id: l.adicionais.map((a) => a.product_id),
+        }
       : {}),
   };
 }
