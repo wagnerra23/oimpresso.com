@@ -5,6 +5,7 @@ import type { ArtefatoDaJana } from './ArtefatosDaJana';
 import type { AvisoCelular, Resumo, DadosDasDecisoes, RelatorioMensalDados, ValorParaConfirmar, DegrauDoTipo, Envio, EnvioPessoas, JanelaDeDesfazerDados as JanelaDeDesfazer, RegraCliente, RegraEnvio, ResultadoDaSemanaDados as ResultadoDaSemana, RotinaDoDono } from './motor';
 import type { AvisoDaJana } from './AvisosDaJana';
 import type { SugestaoDaJana } from './SugestoesDaJana';
+import type { ItemDoRegistro } from './RegistroDaJana';
 
 /** Um compromisso de hoje na agenda conectada do dono (UC-JUNICA-22). Sem hora = o dia todo. */
 export type CompromissoDeHoje = { hora: string | null; ate: string | null; titulo: string; choque: boolean };
@@ -28,6 +29,8 @@ export type PartesDoDono = DadosDasDecisoes & {
   /** Desvios de meta acima do corte (UC-JUNICA-45). Chega depois, com o resto do dono. */
   avisos?: AvisoDaJana[];
   sugestoes?: SugestaoDaJana[];
+  /** Ajustes › Registro (UC-JUNICA-58). Só vem com a chave ligada. */
+  registro?: ItemDoRegistro[];
   /** `null` quando o dono não conectou agenda. */
   agenda?: { compromissos: CompromissoDeHoje[] } | null;
 };
@@ -35,6 +38,11 @@ export type PartesDoDono = DadosDasDecisoes & {
 // Vêm juntas numa consulta só: ter os cartões é ter tudo.
 export function chegou(p: Partial<PartesDoDono>): p is PartesDoDono {
   return Array.isArray(p.propostas) && Array.isArray(p.decididas);
+}
+
+/** Num assunto, só as decisões dos tipos dele (UC-JUNICA-59). Assunto sem tipos não tem decisões. */
+export function soDoAssunto(p: PartesDoDono, tipos: readonly string[]): PartesDoDono {
+  return { ...p, propostas: p.propostas.filter((c) => tipos.includes(c.acao)) };
 }
 
 export function totalParaDecidir(p: Partial<PartesDoDono>): number {

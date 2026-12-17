@@ -673,8 +673,8 @@ Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas 
 fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
 empresa da sessão. Fica atrás da chave `useJanaAssuntos`, por empresa: desligada, as conversas não mostram
-Assuntos e criar ou apagar responde 404. Nesta parte as decisões ficam só em Tudo; o selo em Tudo, a memória do assunto e as decisões de
-cada assunto entram nas próximas. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
+Assuntos e criar ou apagar responde 404. As decisões de cada assunto estão no UC-JUNICA-59 e a memória dele no
+UC-JUNICA-56. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
 `sobre()`, `novoas`, `tiraas`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** o assunto de uma pessoa ou empresa aparecer para outra, um assunto de partida ser
@@ -694,6 +694,39 @@ diz num assunto não vira fato da memória geral. Em Tudo, "lembre que…" segue
 
 **Regressão que defende:** algo combinado num assunto mudar as respostas de outro assunto ou de outra pessoa, ou
 o combinado sumir da resposta dali.
+
+## UC-JUNICA-58 — Registro do que foi aprovado, em Ajustes
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-registro.test.tsx`, os `UC-JUNICA-58 …`)
+
+**Aceite:** Em Ajustes, o dono vê **Registro**: as aprovações dos últimos 30 dias (até 50), a mais nova primeiro. Cada
+linha diz o tipo do trabalho, o começo do que foi aprovado, quem aprovou ("Você", o nome de outra pessoa ou "Sua regra
+'faz e me avisa'"), por onde (na tela, pelo celular, pelo WhatsApp ou pelo app) e quando; a que foi desfeita leva
+"Desfeita". Sem aprovações, diz "Nada aprovado nos últimos 30 dias". Só lê o livro de aprovações
+(`jana_acao_aprovacoes`): nada ali se apaga nem muda. Só o dono vê, só da empresa da sessão. Atrás da chave
+`useJanaRegistro`, por empresa: desligada, o servidor nem manda o registro. Fonte: medição de usabilidade rev 20
+("Controle da empresa": falta a trilha de auditoria numa tela para o dono), pedido do [W] em 2026-12-17, e protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ajustes()`, seção `reg`).
+
+**Regressão que defende:** aprovação de outra empresa aparecer, alguém que não é o dono ver o registro, ou uma
+aprovação feita por regra aparecer como se fosse da pessoa.
+
+## UC-JUNICA-59 — Decisões do assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-59 …`)
+
+**Aceite:** Num assunto de partida, o dono vê na conversa só as decisões dos tipos daquele assunto, uma por vez, como
+em Tudo, e o topo diz "N decisões esperam você neste assunto." (ou "Nada esperando você neste assunto."). A
+abertura do dia (saudação, resumo da manhã, metas) fica só em Tudo. Distribuição: Cobrança = cobrar cliente,
+lembrete antes do vencimento, lembrete de título grande; Produção = aviso de atraso de OS, repor estoque; Vendas =
+lembrete de orçamento, cliente parado, orçamento pela conversa, margem do orçamento, preço do produto, vendas do
+mês; Contas e notas = corrigir nota recusada, aprovar pagamento, furo de caixa, renovar certificado. Em Tudo ficam
+todas. Tipo fora da lista (o recado a fornecedor, funcionário ou parceiro, entre outros) fica só em Tudo, e a
+decisão de um assunto que a empresa não tem também. Assunto criado pela pessoa não tem decisões. Quem não é dono
+não vê decisões nem contagem. Atrás da chave `useJanaAssuntos`. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`aqui`, `fila` e `sobre`) e distribuição aprovada pelo [W] em
+2026-12-17.
+
+**Regressão que defende:** um assunto mostrar decisão de outro, uma decisão sumir de Tudo, ou um tipo escrito errado
+esconder a decisão do assunto.
 
 ## UC-JUNICA-57 — Perguntas prontas do assunto
 Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-57 …`)
@@ -723,3 +756,19 @@ ou cancelada não aceitam). Nada é enviado a cliente.
 
 **Regressão que defende:** janela ao vivo inventada (sem leitura de verdade) ou destacando tarefa parada, orientação que some, a Jana seguir mexendo numa tarefa que a pessoa assumiu, ou botão de
 orientar e assumir onde a tarefa não aceita.
+
+## UC-JUNICA-58 — [T0] A Jana responde o caixa na conversa, com os números
+Status: 🧪 (`Modules/Jana/Tests/Feature/CaixaNaConversaTest.php`)
+
+**Aceite:** "Como está o caixa da semana?" (ou do saldo, do que entra e sai) é respondido na conversa, em poucas
+frases, com o saldo nas contas, o que entra e o que sai no prazo e o dia mais apertado, sem abrir a tela sozinha; o
+caixa vira o botão "Abrir ao lado", com o gráfico. Prazo de 7 a 30 dias, 7 quando não se diz. Os números são os da
+ficha do caixa do Financeiro (a mesma conta de `/financeiro/fluxo` e do UC-JUNICA-20), da empresa da conversa e com a
+permissão do fluxo de caixa; sem ela, "Não consigo ver o caixa por aqui", sem número. Sem saldo de banco informado, a
+ficha não inventa saldo nem dia mais apertado. Com as telas ao lado ligadas (`useJanaTelasAoLadoNaConversa`) e
+usuário na conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (pergunta pronta "Como está o
+caixa da semana?", respondida no chat com os números e o gráfico).
+
+**Regressão que defende:** a Jana dizer só "a tela já abriu" sem nenhum número (o que produção fazia em 2026-12-17),
+fazer outra conta de caixa que diria número diferente do Financeiro, ou mostrar o caixa de outra empresa ou a quem não
+tem a permissão.

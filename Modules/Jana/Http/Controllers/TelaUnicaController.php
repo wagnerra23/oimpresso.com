@@ -7,6 +7,7 @@ use App\Contracts\Motor\TelaDoDono;
 use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ use Modules\Jana\Services\Modulos\DesfazerAoLado;
 use Modules\Jana\Services\Modulos\FichasAoLado;
 use Modules\Jana\Services\Modulos\ModulosConectados;
 use Modules\Jana\Services\Modulos\MudouAoLado;
+use Modules\Jana\Services\RegistroDoDono;
 
 /**
  * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
@@ -333,6 +335,11 @@ class TelaUnicaController extends ChatController
         }
         $businessId = (int) $request->session()->get('user.business_id');
         $props['avisos'] = Inertia::defer(fn () => self::avisosDaJana($businessId), 'dono');
+        // Ajustes › Registro (UC-JUNICA-58), atrás da própria chave: o que foi aprovado nos últimos 30 dias.
+        if (RegistroDoDono::ligada($businessId)) {
+            $userId = (int) $request->user()->id;
+            $props['registro'] = Inertia::defer(fn () => app(RegistroDoDono::class)->lista($businessId, $userId, CarbonImmutable::now()), 'dono');
+        }
 
         return $props;
     }

@@ -1220,6 +1220,43 @@ describe('UC-JUNICA-55: Assuntos', () => {
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
     expect(perguntas()).toBe('as de Tudo');
   });
+
+  it('UC-JUNICA-59: no assunto, só as decisões dos tipos dele, com a contagem no topo e sem a abertura do dia', () => {
+    const aprovar = { ...cartao, id: 2, titulo: 'Aprovar pagamento 2', acao: 'aprovar_pagamento', mensagem: { ...cartao.mensagem, hash: 'h2' } };
+    const topo = () => (document.querySelector('[data-contract="jana-topo-do-assunto"]') as HTMLElement).textContent;
+    const cobranca = { id: 1, nome: 'Cobrança', meu: false, combinados: [], decisoes: ['cobrar_cliente', 'lembrar_antes_vencimento'] };
+    montar({ ...dono, envioLigado: true, propostas: [aprovar, cartao], assuntosLigados: true, assuntos, assunto: cobranca });
+    expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
+    expect(screen.queryByText('Aprovar pagamento 2')).toBeNull();
+    expect(topo()).toContain('1 decisão espera você neste assunto.');
+    expect(screen.queryByText('Como estão as metas')).toBeNull();
+    cleanup();
+
+    // Nenhum tipo do assunto na fila: o topo diz que nada espera.
+    montar({ ...dono, envioLigado: true, propostas: [aprovar], assuntosLigados: true, assuntos, assunto: cobranca });
+    expect(screen.queryByText('Aprovar pagamento 2')).toBeNull();
+    expect(topo()).toContain('Nada esperando você neste assunto.');
+    cleanup();
+
+    // Em Tudo, todas, com a abertura.
+    montar({ ...dono, envioLigado: true, propostas: [aprovar, cartao], assuntosLigados: true, assuntos, assunto: null });
+    expect(screen.getByText('Aprovar pagamento 2')).toBeTruthy();
+    expect(screen.getByText('Como estão as metas')).toBeTruthy();
+    cleanup();
+
+    // Quem não decide não vê contagem.
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca });
+    expect(topo()).toContain('Só as mensagens deste assunto ficam aqui.');
+  });
+});
+
+describe('UC-JUNICA-58: Registro em Ajustes', () => {
+  it('UC-JUNICA-58: quem não é dono não vê o Registro, mesmo se ele vier', () => {
+    montar({ ehDono: false, registro: [{ id: 1, quando: '2026-12-16T09:12:00-03:00', tipo: 'Cobrança', oque: '', quem: 'Você', onde: 'na tela', desfeita: false }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    expect(screen.getByRole('complementary', { name: 'Ajustes' })).toBeTruthy();
+    expect(document.querySelector('[data-contract="jana-registro"]')).toBeNull();
+  });
 });
 
 describe('UC-JUNICA-54: Artefatos', () => {

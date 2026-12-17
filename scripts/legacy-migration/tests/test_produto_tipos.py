@@ -58,6 +58,10 @@ class TiposEAvisos(unittest.TestCase):
         self.assertEqual(self.avisos(), set())
 
     def test_um_aviso_para_cada_motivo(self):
+        """Fórmula sem lista de materiais: Produto "a conferir"; com lista, sem aviso.
+
+        @covers-us US-PROD-033
+        """
         self.montar([(1, "SERVIÇO", "PRODUTO"), (2, "Fórmula", "PRODUTO"), (3, "Matéria-prima", "MATERIAPRIMA"),
                      (4, "Outro", "INVENTADO"), (5, "Kit", "COMPOSICAO")],
                     [("A", "Instalação", 1, NCM), ("B", "Tinta mista", 2, NCM), ("C", " ", 3, "0"),

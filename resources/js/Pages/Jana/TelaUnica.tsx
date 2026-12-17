@@ -42,7 +42,7 @@ import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
-import { artefatosNovos, chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -70,7 +70,7 @@ type Props = Partial<PartesDoDono> & {
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
   orcamentoPelaConversa?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
-  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[] } | null;
+  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
   /** Assuntos ligado para a empresa (chave `useJanaAssuntos`, UC-JUNICA-55). */
   assuntosLigados?: boolean;
@@ -107,6 +107,8 @@ export default function TelaUnica(daTela: Props) {
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
   const comArtefatos = ehDono && !!props.artefatosLigados;
+  // As decisões que esta conversa mostra: todas em Tudo, só as do assunto num assunto (UC-JUNICA-59).
+  const donoAqui = ehDono && chegou(props) ? (props.assunto ? soDoAssunto(props, props.assunto.decisoes ?? []) : props) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
   const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
@@ -471,7 +473,7 @@ export default function TelaUnica(daTela: Props) {
               {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
                   cima nos dois tamanhos) e, no estreito, também o painel. */}
               <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
-                {props.assunto && <TopoDoAssunto assunto={props.assunto} />}
+                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={donoAqui ? donoAqui.propostas.length : null} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   semResposta={Boolean(props.iaFora)}
@@ -506,11 +508,11 @@ export default function TelaUnica(daTela: Props) {
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>
-                      {/* Num assunto, as decisões dele entram na próxima parte; por ora só em Tudo. */}
-                      {ehDono && chegou(props) && !props.assunto && (
+                      {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
+                      {donoAqui && (
                         <>
-                          <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} />
-                          <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
+                          <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} />
+                          {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} />}
                         </>
                       )}
                       <DesfazerNaConversa

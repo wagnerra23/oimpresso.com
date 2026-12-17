@@ -337,6 +337,7 @@ export default function DecisaoNaConversa({
   pedidos,
   onVerMetas,
   onAbrirFicha,
+  comAbertura = true,
 }: {
   dono: PartesDoDono;
   /** Mensagens mandadas nesta visita: cada uma recolhe a decisão, para a resposta ficar à vista. */
@@ -345,6 +346,8 @@ export default function DecisaoNaConversa({
   pedidos: CartoesPedidos;
   onVerMetas: () => void;
   onAbrirFicha: (r: RegistroLigado) => void;
+  /** A saudação com o resumo da manhã. Num assunto não entra: o topo dele já diz o que espera. */
+  comAbertura?: boolean;
 }) {
   const hoje = dono.propostas.filter(ehDeHoje);
   const depois = dono.propostas.filter((c) => !ehDeHoje(c));
@@ -363,7 +366,7 @@ export default function DecisaoNaConversa({
 
   return (
     <div data-contract="jana-fala">
-      {enviadas === 0 && (
+      {comAbertura && enviadas === 0 && (
         <Fala>
           <p>{inicio}</p>
           <Inline wrap gap={3} align="start" className="text-xs">

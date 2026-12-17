@@ -58,6 +58,19 @@ class AssuntosDaJana
         'Contas e notas' => ['Como está o caixa da semana?'],
     ];
 
+    /**
+     * Os tipos de decisão do motor que entram em cada assunto de partida (UC-JUNICA-59), pela
+     * distribuição aprovada pelo [W] em 2026-12-17. Tudo continua com todas; tipo fora desta lista
+     * (o recado a uma pessoa, por exemplo) fica só em Tudo, e o mesmo vale quando a empresa não tem o
+     * assunto. Assunto criado pela pessoa não tem decisões.
+     */
+    public const DECISOES = [
+        'Cobrança'       => ['cobrar_cliente', 'lembrar_antes_vencimento', 'lembrar_titulo_grande'],
+        'Produção'       => ['avisar_atraso_os', 'repor_estoque'],
+        'Vendas'         => ['lembrar_orcamento', 'reativar_cliente', 'orcamento_pela_conversa', 'revisar_margem_orcamento', 'revisar_preco_produto', 'revisar_vendas_mes'],
+        'Contas e notas' => ['corrigir_nfe_rejeitada', 'aprovar_pagamento', 'revisar_furo_caixa', 'renovar_certificado'],
+    ];
+
     /** @var Closure(int, string): bool */
     private Closure $temModulo;
 
@@ -106,6 +119,7 @@ class AssuntosDaJana
             'meu'        => $meu,
             'combinados' => $a->combinados ?? [],
             'perguntas'  => $meu ? [] : (self::PERGUNTAS[(string) $a->nome] ?? []),
+            'decisoes'   => $meu ? [] : (self::DECISOES[(string) $a->nome] ?? []),
         ];
     }
 

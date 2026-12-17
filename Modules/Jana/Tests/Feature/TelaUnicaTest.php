@@ -7,6 +7,7 @@ use App\Contracts\Jana\ModuloConectado;
 use App\Contracts\Motor\TelaDoDono;
 use App\Contracts\Motor\TrabalhosLongosDoMes;
 use App\User;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -24,6 +25,7 @@ use Modules\Jana\Services\Ai\LaravelAiSdkDriver;
 use Modules\Jana\Services\AssuntosDaJana;
 use Modules\Jana\Services\CombinadosDoAssunto;
 use Modules\Jana\Services\IaFora\MonitorDaIa;
+use Modules\Jana\Services\RegistroDoDono;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 uses(Tests\TestCase::class);
@@ -361,7 +363,7 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
     expect(AssuntosDaJana::ligada(0))->toBeFalse();
 
     $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
-    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'perguntas' => ['Quem está devendo?']])
+    expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'perguntas' => ['Quem está devendo?'], 'decisoes' => AssuntosDaJana::DECISOES['Cobrança']])
         ->and($props['assuntos'])->toBeInstanceOf(DeferProp::class)
         ->and(array_column(($props['assuntos'])(), 'nome'))->toBe(['Cobrança', 'Vendas', 'Contas e notas']);
 
@@ -414,6 +416,34 @@ it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o cr
         // Toda pergunta de partida tem um assunto de partida, e nenhuma cita cliente de exemplo.
         ->and(array_diff(array_keys(AssuntosDaJana::PERGUNTAS), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([])
         ->and(implode(' ', array_merge(...array_values(AssuntosDaJana::PERGUNTAS))))->not->toContain('Bar do Zé');
+});
+
+it('UC-JUNICA-59 · cada assunto de partida leva os tipos de decisão dele; o criado pela pessoa, nenhum; recado a uma pessoa só em Tudo', function () {
+    $ass = app(AssuntosDaJana::class);
+    $daPessoa = $ass->criar(98, 10, 'Instalações');
+    $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
+
+    expect($ass->daConversa(98, 10, $porNome['Cobrança']['conversa_id'])['decisoes'])->toBe(['cobrar_cliente', 'lembrar_antes_vencimento', 'lembrar_titulo_grande'])
+        ->and($ass->daConversa(98, 10, $porNome['Contas e notas']['conversa_id'])['decisoes'])->toBe(['corrigir_nfe_rejeitada', 'aprovar_pagamento', 'revisar_furo_caixa', 'renovar_certificado'])
+        ->and($ass->daConversa(98, 10, $porNome['Vendas']['conversa_id'])['decisoes'])->toContain('orcamento_pela_conversa')
+        ->and($ass->daConversa(98, 10, $daPessoa)['decisoes'])->toBe([])
+        // A 98 não tem Produção: as decisões de Produção ficam só em Tudo.
+        ->and($porNome->has('Produção'))->toBeFalse();
+
+    $tipos = array_merge(...array_values(AssuntosDaJana::DECISOES));
+    // Cada tipo em um assunto só; o recado a uma pessoa fica fora (só em Tudo).
+    expect(count($tipos))->toBe(count(array_unique($tipos)))
+        ->and($tipos)->not->toContain('mensagem_a_pessoa')
+        ->and(array_diff(array_keys(AssuntosDaJana::DECISOES), array_keys(AssuntosDaJana::DE_PARTIDA)))->toBe([]);
+
+    // Todo tipo existe no motor da Forja (um erro de digitação esconderia a decisão do assunto).
+    $doMotor = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('Modules/Forja/Services/Motor'))) as $arq) {
+        if ($arq->isFile() && $arq->getExtension() === 'php' && preg_match_all("/const ACAO = '([a-z_]+)'/", (string) file_get_contents($arq->getPathname()), $m)) {
+            array_push($doMotor, ...$m[1]);
+        }
+    }
+    expect(array_values(array_diff($tipos, $doMotor)))->toBe([]);
 });
 
 it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem a IA e vai junto para a IA dali', function () {
@@ -569,4 +599,70 @@ it('UC-JUNICA-45 · quem não é dono não recebe avisos, nem a conta roda', fun
     expect($props)->not->toHaveKey('avisos')
         ->and($alertas->pedidas)->toBe([])
         ->and(TelaUnicaController::avisosDaJana(0))->toBe([]);
+});
+
+/** Livro de aprovações sintético (sem as chaves estrangeiras da migration), com 4 linhas de 2 empresas. */
+function tuLivroDeAprovacoes(): void
+{
+    Schema::dropIfExists('jana_acao_aprovacoes');
+    Schema::create('jana_acao_aprovacoes', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('acao_key', 64);
+        $t->string('status', 16)->default('aprovada');
+        $t->text('previa');
+        $t->json('contexto')->nullable();
+        $t->timestamp('aprovada_em')->nullable();
+        $t->timestamps();
+    });
+    if (! Schema::hasTable('users')) {
+        Schema::create('users', function ($t) {
+            $t->increments('id');
+            $t->string('username')->nullable();
+            $t->string('email')->nullable();
+            $t->unsignedInteger('business_id')->nullable();
+            $t->string('first_name')->nullable();
+            $t->string('status')->nullable();
+            $t->boolean('allow_login')->default(true);
+            $t->timestamps();
+        });
+    }
+    DB::table('users')->updateOrInsert(['id' => 11], ['username' => 'maria98', 'email' => 'maria98@exemplo.test', 'business_id' => 98, 'first_name' => 'Maria', 'status' => 'active', 'allow_login' => 1, 'created_at' => now(), 'updated_at' => now()]);
+    $em = fn (string $d) => ['aprovada_em' => $d, 'created_at' => $d, 'updated_at' => $d];
+    DB::table('jana_acao_aprovacoes')->insert([
+        ['business_id' => 98, 'user_id' => 10, 'acao_key' => 'forja_motor.cobrar_cliente', 'status' => 'aprovada', 'previa' => "Oi, tudo bem?\nSegue o boleto.", 'contexto' => json_encode(['aprovador' => 'dono:10', 'origem' => 'celular'])] + $em('2026-12-16 09:12:00'),
+        ['business_id' => 98, 'user_id' => 10, 'acao_key' => 'forja_motor.lembrar_antes_vencimento', 'status' => 'aprovada', 'previa' => 'Lembrar do boleto de amanhã', 'contexto' => json_encode(['aprovador' => 'degrau:3'])] + $em('2026-12-15 18:00:00'),
+        ['business_id' => 98, 'user_id' => 11, 'acao_key' => 'forja_motor.mensagem_a_pessoa', 'status' => 'desfeita', 'previa' => 'Avisar o fornecedor', 'contexto' => json_encode(['aprovador' => 'dono:11', 'origem' => 'whatsapp'])] + $em('2026-12-14 10:40:00'),
+        ['business_id' => 99, 'user_id' => 10, 'acao_key' => 'forja_motor.cobrar_cliente', 'status' => 'aprovada', 'previa' => 'Da outra empresa', 'contexto' => null] + $em('2026-12-16 08:00:00'),
+        ['business_id' => 98, 'user_id' => 10, 'acao_key' => 'regua-whatsapp', 'status' => 'aprovada', 'previa' => 'Velha demais', 'contexto' => null] + $em('2026-10-01 08:00:00'),
+    ]);
+}
+
+it('UC-JUNICA-58 · [T0] o Registro lista só as aprovações da empresa, dos últimos 30 dias, com quem, por onde e se foi desfeita', function () {
+    tuLivroDeAprovacoes();
+    $lista = app(RegistroDoDono::class)->lista(98, 10, CarbonImmutable::parse('2026-12-17 12:00:00'));
+
+    expect(array_column($lista, 'oque'))->toBe(['Oi, tudo bem?', 'Lembrar do boleto de amanhã', 'Avisar o fornecedor'])
+        ->and(array_column($lista, 'tipo'))->toBe(['Cobrança', 'Lembrete antes do vencimento', 'Recado'])
+        ->and(array_column($lista, 'quem'))->toBe(['Você', 'Sua regra "faz e me avisa"', 'Maria'])
+        ->and(array_column($lista, 'onde'))->toBe(['pelo celular', 'na tela', 'pelo WhatsApp'])
+        ->and(array_column($lista, 'desfeita'))->toBe([false, false, true])
+        ->and(app(RegistroDoDono::class)->lista(0, 10, CarbonImmutable::now()))->toBe([]);
+});
+
+it('UC-JUNICA-58 · o Registro vai ao dono só com a chave ligada; quem não é dono não recebe', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-17 12:00:00'));
+    tuLivroDeAprovacoes();
+    tuMotor(true);
+    expect(tuProps(tuReq(tuUsuario(true))))->not->toHaveKey('registro');
+
+    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.RegistroDoDono::CHAVE]);
+    $props = tuProps(tuReq(tuUsuario(true)));
+    expect($props['registro'])->toBeInstanceOf(DeferProp::class)
+        ->and(array_column(($props['registro'])(), 'tipo'))->toContain('Cobrança')
+        ->and(RegistroDoDono::ligada(0))->toBeFalse();
+
+    tuMotor(false);
+    expect(tuProps(tuReq(tuUsuario(false))))->not->toHaveKey('registro');
 });
