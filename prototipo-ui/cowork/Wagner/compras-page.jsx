@@ -747,10 +747,21 @@ function ComprasPage() {
 }
 
 // ─── DRAWER ───
+// Tudo do DS (mesmo modelo do drawer do Patrimônio): Drawer + DrawerSection, abas pelo CliTabs
+// (adaptador do TabBar), StatusBadge, Timeline, Alert, EmptyState, Input e Button.
+const CMP_DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+const CMP_STAGE_TOM = { rascunho: "outline", pedido: "neutral", transito: "warning", recebido: "info", conferido: "info", pago: "success" };
+const CMP_TL_TOM = { ok: "success", now: "accent", un: "default" };
+const cmpVazio = (titulo, descricao, acao) => {
+  const { EmptyState } = CMP_DS();
+  return EmptyState ? <EmptyState title={titulo} description={descricao} action={acao} /> : <p>{titulo}</p>;
+};
+
 // Aba Qualidade (US-COM-034 · lacuna P2 de Compras, 2026-10-27). Inspeção de cada linha da compra
 // recebida: aprovado + reprovado = recebido. O reprovado sai do estoque e entra na devolução desta
 // compra (crédito com o fornecedor). Cada linha é inspecionada uma vez. Desligada por padrão na empresa.
 function QualidadeTab({ p }) {
+  const { DrawerSection, Input, Button, StatusBadge } = CMP_DS();
   const [linhas, setLinhas] = useState(() => (p.products || []).map((it, i) => ({ ...it, ap: it.qty, rep: 0, mot: "" , i })));
   const [feito, setFeito] = useState(false);
   const muda = (i, campo, v) => setLinhas(ls => ls.map(l => {
@@ -759,14 +770,19 @@ function QualidadeTab({ p }) {
     const n = Math.max(0, Math.min(l.qty, Number(String(v).replace(",", ".")) || 0));
     return campo === "ap" ? { ...l, ap: n, rep: l.qty - n } : { ...l, rep: n, ap: l.qty - n };
   }));
-  const res = (l) => l.rep === 0 ? ["Aprovado", "ok"] : l.ap === 0 ? ["Reprovado", "err"] : ["Parcial", "warn"];
+  const res = (l) => l.rep === 0 ? ["Aprovado", "success"] : l.ap === 0 ? ["Reprovado", "danger"] : ["Parcial", "warning"];
   const devolucao = linhas.reduce((s, l) => s + l.rep * l.net, 0);
   const semMotivo = linhas.find(l => l.rep > 0 && !l.mot.trim());
-  if (!p.products) return <div className="card" style={{ textAlign: "center", color: "var(--cmp-ink-3)", fontSize: 11.5, padding: 18 }}>Itens detalhados não disponíveis nesta visualização.</div>;
+  if (!p.products) return cmpVazio("Itens não detalhados", "Importe o XML da NF-e para inspecionar item a item.");
+  // Input do DS não recebe aria-label: o nome vem de um <label> invisível ligado pelo id.
+  const campo = (l, k, rotulo, extra) => {
+    const id = "cmp-q-" + p.id + "-" + l.i + "-" + k;
+    return <><label className="cmp-sr" htmlFor={id}>{rotulo} de {l.name}</label>
+      <Input id={id} disabled={feito} value={l[k]} onChange={e => muda(l.i, k, e.target.value)} {...extra} /></>;
+  };
   return (
-    <div className="sec">
-      <h4>Inspeção de qualidade</h4>
-      <p style={{ fontSize: 11.5, color: "var(--cmp-ink-3)", margin: "0 0 8px" }}>Marque quanto de cada item foi aprovado. O reprovado sai do estoque e entra na devolução desta compra, como crédito com o fornecedor. Cada item é inspecionado uma vez.</p>
+    <DrawerSection title="Inspeção de qualidade">
+      <p className="cmp-drw-ajuda">Marque quanto de cada item foi aprovado. O reprovado sai do estoque e entra na devolução desta compra, como crédito com o fornecedor. Cada item é inspecionado uma vez.</p>
       <table className="items-tbl">
         <thead><tr>
           <th scope="col">Produto</th><th scope="col" className="num">Recebido</th><th scope="col" className="num">Aprovado</th><th scope="col" className="num">Reprovado</th><th scope="col">Motivo</th><th scope="col">Resultado</th>
@@ -776,23 +792,24 @@ function QualidadeTab({ p }) {
             <tr key={l.i}>
               <td><b>{l.name}</b><small>{fmt(l.net)} / {l.unit}</small></td>
               <td className="num">{l.qty}</td>
-              <td className="num"><input aria-label={"Aprovado de " + l.name} inputMode="decimal" disabled={feito} value={l.ap} onChange={e => muda(l.i, "ap", e.target.value)} style={{ width: 64, textAlign: "right" }} /></td>
-              <td className="num"><input aria-label={"Reprovado de " + l.name} inputMode="decimal" disabled={feito} value={l.rep} onChange={e => muda(l.i, "rep", e.target.value)} style={{ width: 64, textAlign: "right" }} /></td>
-              <td><input aria-label={"Motivo de " + l.name} disabled={feito} value={l.mot} placeholder={l.rep > 0 ? "obrigatório" : "—"} onChange={e => muda(l.i, "mot", e.target.value)} /></td>
-              <td><span style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 99, background: "var(--cmp-" + tom + "-soft)", color: "var(--cmp-" + tom + ")" }}>{rl}</span></td>
+              <td className="num cmp-q-num">{campo(l, "ap", "Aprovado")}</td>
+              <td className="num cmp-q-num">{campo(l, "rep", "Reprovado")}</td>
+              <td>{campo(l, "mot", "Motivo", { placeholder: l.rep > 0 ? "obrigatório" : "—" })}</td>
+              <td><StatusBadge tone={tom} label={rl} /></td>
             </tr>); })}
         </tbody>
       </table>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 10, flexWrap: "wrap" }}>
-        <div><small style={{ color: "var(--cmp-ink-3)" }}>Vai para a devolução</small><div style={{ fontFamily: "var(--cmp-mono)", fontWeight: 600 }}>{fmt(devolucao)}</div>
-          {semMotivo && <small role="alert" style={{ color: "var(--cmp-err)" }}>{semMotivo.name}: informe o motivo da reprovação.</small>}</div>
-        <button type="button" className="btn primary" disabled={feito || !!semMotivo} onClick={() => setFeito(true)}>{feito ? "Inspeção registrada" : "Registrar inspeção"}</button>
+      <div className="cmp-q-rodape">
+        <div><small>Vai para a devolução</small><div className="cmp-q-dev">{fmt(devolucao)}</div>
+          {semMotivo && <small role="alert" className="cmp-q-erro">{semMotivo.name}: informe o motivo da reprovação.</small>}</div>
+        <Button variant="primary" disabled={feito || !!semMotivo} onClick={() => setFeito(true)}>{feito ? "Inspeção registrada" : "Registrar inspeção"}</Button>
       </div>
-    </div>
+    </DrawerSection>
   );
 }
 
 function DrawerView({ p, tab, setTab, stageIdx, close }) {
+  const { Drawer, DrawerSection, Button, StatusBadge, FsmStepper, Timeline, Alert, TabBar } = CMP_DS();
   const s = SUPPLIERS[p.supplier];
   const idx = stageIdx(p.stage);
   const subtotal = p.products ? p.products.reduce((s, i) => s + i.total, 0) : p.total;
@@ -800,115 +817,86 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
   const [, bump] = useState(0);
   const R = window.OiFsmRegras;
   const R2 = window.OiEtapaPainel;
-  const itemsTabs = [
-    { id: "resumo",     l: "Resumo",     ct: null },
-    { id: "itens",      l: "Itens",      ct: p.items },
-    { id: "qualidade",  l: "Qualidade",  ct: null },
-    { id: "documentos", l: "Documentos", ct: p.xmlChave ? 1 : 0 },
-    { id: "pagamentos", l: "Pagamentos", ct: null },
-    { id: "historico",  l: "Histórico",  ct: p.timeline ? p.timeline.length : 0 },
+  if (!Drawer) return null;
+  const stage = STAGES.find(x => x.id === p.stage);
+  const abas = [
+    { key: "resumo",     label: "Resumo" },
+    { key: "itens",      label: "Itens",      n: p.items },
+    { key: "qualidade",  label: "Qualidade" },
+    { key: "documentos", label: "Documentos", n: p.xmlChave ? 1 : 0 },
+    { key: "pagamentos", label: "Pagamentos" },
+    { key: "historico",  label: "Histórico",  n: p.timeline ? p.timeline.length : 0 },
   ];
+  const F = ({ l, v, mono, full }) => <div className={"f" + (full ? " full" : "")}><label>{l}</label><span className={mono ? "mono" : ""}>{v}</span></div>;
+  const linhaFin = (rotulo, valor, cls) => <tr className={cls}><td>{rotulo}</td><td className="num">{valor}</td></tr>;
+  // Próximo passo da compra (só quando o painel de etapas compartilhado não está carregado).
+  const PROX = {
+    rascunho: ["Enviar pedido →"], pedido: ["Marcar em trânsito →"],
+    transito: ["Marcar recebida →", () => (R && p.products ? setModo("receber") : null)],
+    recebido: ["Conferir itens →"], conferido: [p.due > 0 ? "Pagar agora →" : "Concluir →"],
+  };
+  const prox = !R2 && PROX[p.stage];
+  const rodape = !modo && <>
+    <Button variant="ghost" onClick={close}>Fechar</Button>
+    <span style={{ flex: 1 }} />
+    {prox && <Button variant="primary" onClick={prox[1]}>{prox[0]}</Button>}
+    {!R2 && p.stage === "pago" && <Button variant="ghost" disabled>Compra concluída ✓</Button>}
+  </>;
 
   return (
-    <div className="os-drawer-back" onClick={close}>
-      <aside className="os-drawer wide cmp-drawer" onClick={(e) => e.stopPropagation()}>
-        <header className="os-drawer-head">
-          <div className="os-drawer-head-l">
-            <span className="os-drawer-id">#{p.id} · {p.ref}</span>
-            <h2>{s.name}</h2>
-            <p>{fmtDate(p.date)} · {p.items} ite{p.items === 1 ? "m" : "ns"} · {p.locName} · {p.payTerm || "—"}</p>
-          </div>
-          <div className="os-drawer-head-r">
-            <span className="cmp-drawer-total">{fmt(p.total)}</span>
-            <span className={`pill ${p.stage}`}>{STAGES.find(x => x.id === p.stage).l}</span>
-            <button className="icon-btn" onClick={close}>✕</button>
-          </div>
-        </header>
+    <Drawer open onClose={close} width={600} title={s.name}
+      subtitle={fmtDate(p.date) + " · " + p.items + " ite" + (p.items === 1 ? "m" : "ns") + " · " + p.locName + " · " + (p.payTerm || "—")}
+      badge={<div className="cmp-drw-badge">
+        <span className="cmp-drw-id">#{p.id} · {p.ref}</span>
+        <StatusBadge tone={CMP_STAGE_TOM[p.stage]} label={stage.l} />
+        <span className="cmp-drawer-total">{fmt(p.total)}</span>
+      </div>}
+      footer={rodape}>
 
       {R2 && !modo ? <div className="cmp-etapa"><R2 proc="compra" docId={p.id} estado={CMP_ESTADO[p.stage]}
         interceptar={{ "Receber": () => (p.products ? setModo("receber") : null) }}
-        bloqueios={!p.products ? { "Receber": "Itens não detalhados — importe o XML da NF-e para conferir" } : {}} /></div> : !modo && <div className="fsm">
-        <div className="fsm-track">
-          {STAGES.map((st, i) => (
-            <div key={st.id} className={`fsm-step ${i < idx ? "done" : i === idx ? "now" : ""}`} title={st.l}>
-              <span className="ic">{st.ic}</span>{st.l}
-            </div>
-          ))}
-        </div>
-      </div>}
+        bloqueios={!p.products ? { "Receber": "Itens não detalhados — importe o XML da NF-e para conferir" } : {}} /></div>
+        : !modo && FsmStepper && <div className="cmp-drw-fsm"><FsmStepper variant="full" hue={295}
+          steps={STAGES.map((st, i) => ({ label: st.l, state: i < idx ? "done" : i === idx ? "current" : "todo" }))} /></div>}
 
-      {R && !modo && !R2 && <div className="fsm-cfg"><button className="btn sm ghost" onClick={() => setModo("regras")}>Regras das etapas</button></div>}
+      {R && !modo && !R2 && <div className="fsm-cfg"><Button size="sm" variant="ghost" onClick={() => setModo("regras")}>Regras das etapas</Button></div>}
 
       {R && modo === "regras" && <R.FsmRegrasPanel dom="compra" stages={STAGES} foco={!R2 && p.stage === "transito" ? "recebido" : p.stage} onClose={() => setModo(null)} />}
       {R && modo === "receber" && <R.CmpRecebimento p={p} stages={STAGES} onCancel={() => setModo(null)} abrirRegras={() => setModo("regras")} onDone={() => { setModo(null); setTab("historico"); bump((n) => n + 1); }} />}
       {!modo && <>
-      <div className="drw-tabs">
-        {itemsTabs.map(t => (
-          <button key={t.id} className={tab === t.id ? "active" : ""} onClick={() => setTab(t.id)}>
-            {t.l}{t.ct != null && <span className="ct">{t.ct}</span>}
-          </button>
-        ))}
-      </div>
+        {window.CliTabs
+          ? <window.CliTabs className="cmp-drw-nav" ariaLabel="Abas da compra" pad={18} size="sm" active={tab} onChange={setTab} tabs={abas} />
+          : TabBar && <TabBar active={tab} onChange={setTab} tabs={abas.map(t => ({ key: t.key, label: t.label, count: t.n }))} />}
 
-      <div className="os-drawer-body drw-body">
-        {tab === "resumo" && (
-          <>
-            <div className="sec">
-              <h4>Fornecedor</h4>
-              <div className="card">
-                <div className="field-grid">
-                  <div className="f"><label>CNPJ</label><span className="mono">{s.doc}</span></div>
-                  <div className="f"><label>Cidade</label><span>{s.city}</span></div>
-                  <div className="f full"><label>Endereço de cobrança</label><span>Rua Industrial, 200 · Centro · CEP 04123-000</span></div>
-                </div>
-              </div>
+        {tab === "resumo" && <>
+          <DrawerSection title="Fornecedor">
+            <div className="field-grid">
+              <F l="CNPJ" v={s.doc} mono /><F l="Cidade" v={s.city} />
+              <F l="Endereço de cobrança" v="Rua Industrial, 200 · Centro · CEP 04123-000" full />
             </div>
-
-            <div className="sec">
-              <h4>Dados da compra</h4>
-              <div className="card">
-                <div className="field-grid">
-                  <div className="f"><label>Ref. interna</label><span className="mono">{p.ref}</span></div>
-                  <div className="f"><label>Data emissão</label><span className="mono">{fmtDate(p.date)}</span></div>
-                  <div className="f"><label>Local</label><span>{p.locName}</span></div>
-                  <div className="f"><label>Cond. pagamento</label><span>{p.payTerm || "—"}</span></div>
-                  <div className="f"><label>Desconto</label><span>{p.desc > 0 ? p.desc + "%" : "—"}</span></div>
-                  <div className="f"><label>Frete</label><span className="mono">{fmt(p.shipping)}</span></div>
-                </div>
-              </div>
+          </DrawerSection>
+          <DrawerSection title="Dados da compra">
+            <div className="field-grid">
+              <F l="Ref. interna" v={p.ref} mono /><F l="Data emissão" v={fmtDate(p.date)} mono />
+              <F l="Local" v={p.locName} /><F l="Cond. pagamento" v={p.payTerm || "—"} />
+              <F l="Desconto" v={p.desc > 0 ? p.desc + "%" : "—"} /><F l="Frete" v={fmt(p.shipping)} mono />
             </div>
-
-            {p.notes && (
-              <div className="sec">
-                <h4>Observações</h4>
-                <div className="card" style={{ fontSize: 12, color: "var(--cmp-ink-2)", lineHeight: 1.5, background: "#fff" }}>{p.notes}</div>
-              </div>
-            )}
-
-            <div className="sec">
-              <h4>Resumo financeiro</h4>
-              <div className="card" style={{ padding: 0 }}>
-                <table style={{ width: "100%", fontSize: 12 }}>
-                  <tbody>
-                    <tr><td style={{ padding: "6px 13px", color: "var(--cmp-ink-3)" }}>Subtotal</td><td style={{ padding: "6px 13px", textAlign: "right", fontFamily: "var(--cmp-mono)" }}>{fmt(subtotal)}</td></tr>
-                    {p.desc > 0 && <tr><td style={{ padding: "6px 13px", color: "var(--cmp-ink-3)" }}>Desconto ({p.desc}%)</td><td style={{ padding: "6px 13px", textAlign: "right", fontFamily: "var(--cmp-mono)", color: "var(--cmp-err)" }}>−{fmt(subtotal * p.desc / 100)}</td></tr>}
-                    {p.shipping > 0 && <tr><td style={{ padding: "6px 13px", color: "var(--cmp-ink-3)" }}>Frete</td><td style={{ padding: "6px 13px", textAlign: "right", fontFamily: "var(--cmp-mono)" }}>+{fmt(p.shipping)}</td></tr>}
-                    <tr style={{ borderTop: "1px solid var(--cmp-line)" }}>
-                      <td style={{ padding: "8px 13px", fontWeight: 700 }}>Total da compra</td>
-                      <td style={{ padding: "8px 13px", textAlign: "right", fontFamily: "var(--cmp-mono)", fontWeight: 700, fontSize: 14 }}>{fmt(p.total)}</td>
-                    </tr>
-                    <tr><td style={{ padding: "6px 13px", color: "var(--cmp-ok)" }}>Pago</td><td style={{ padding: "6px 13px", textAlign: "right", fontFamily: "var(--cmp-mono)", color: "var(--cmp-ok)" }}>{fmt(p.paid)}</td></tr>
-                    <tr><td style={{ padding: "6px 13px", color: "var(--cmp-warn)", fontWeight: 600 }}>A pagar</td><td style={{ padding: "6px 13px", textAlign: "right", fontFamily: "var(--cmp-mono)", fontWeight: 700, color: "var(--cmp-warn)" }}>{fmt(p.due)}</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </>
-        )}
+          </DrawerSection>
+          {p.notes && <DrawerSection title="Observações"><p className="cmp-drw-obs">{p.notes}</p></DrawerSection>}
+          <DrawerSection title="Resumo financeiro">
+            <table className="cmp-fin"><tbody>
+              {linhaFin("Subtotal", fmt(subtotal))}
+              {p.desc > 0 && linhaFin("Desconto (" + p.desc + "%)", "−" + fmt(subtotal * p.desc / 100), "neg")}
+              {p.shipping > 0 && linhaFin("Frete", "+" + fmt(p.shipping))}
+              {linhaFin("Total da compra", fmt(p.total), "total")}
+              {linhaFin("Pago", fmt(p.paid), "pos")}
+              {linhaFin("A pagar", fmt(p.due), "warn")}
+            </tbody></table>
+          </DrawerSection>
+        </>}
 
         {tab === "itens" && (
-          <div className="sec">
-            <h4>Itens recebidos <span className="badge">{p.items}</span></h4>
+          <DrawerSection title={"Itens recebidos · " + p.items}>
             {p.products ? (
               <table className="items-tbl">
                 <thead><tr>
@@ -919,131 +907,73 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
                     <tr key={i}>
                       <td><b>{it.name}</b><small>{it.sku} · lote {it.lot}</small></td>
                       <td className="num">{it.qty}<small style={{ textAlign: "right" }}>{it.unit}</small></td>
-                      <td className="num">{fmt(it.net)}{it.disc > 0 && <small style={{ textAlign: "right", color: "var(--cmp-ok)" }}>−{it.disc}%</small>}</td>
+                      <td className="num">{fmt(it.net)}{it.disc > 0 && <small className="cmp-pos" style={{ textAlign: "right" }}>−{it.disc}%</small>}</td>
                       <td className="num"><b>{fmt(it.total)}</b></td>
                       <td className="num">{fmt(it.sellPrice)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            ) : (
-              <div className="card" style={{ textAlign: "center", color: "var(--cmp-ink-3)", fontSize: 11.5, padding: 18 }}>Itens detalhados não disponíveis nesta visualização.</div>
-            )}
-          </div>
+            ) : cmpVazio("Itens não detalhados", "Importe o XML da NF-e para ver os itens desta compra.")}
+          </DrawerSection>
         )}
 
         {tab === "qualidade" && <QualidadeTab p={p} />}
 
-        {tab === "documentos" && (
-          <>
-            {p.xmlChave ? (
-              <>
-                <div className="sec">
-                  <h4>NF-e de entrada</h4>
-                  <div className="xml-badge">
-                    <span style={{ fontSize: 18 }}>⊞</span>
-                    <div style={{ flex: 1 }}>
-                      <b>NF-e {p.ref}</b> autorizada · status SEFAZ <b>100</b>
-                      <div style={{ fontSize: 10.5, marginTop: 3 }}>chave de acesso</div>
-                      <div className="key">{p.xmlChave}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                    <button className="btn sm">↓ XML</button>
-                    <button className="btn sm">↓ DANFE PDF</button>
-                    <button className="btn sm">Manifestar destinatário</button>
-                  </div>
-                </div>
-                <div className="sec">
-                  <h4>Manifesto destinatário</h4>
-                  <div className="card" style={{ background: "var(--cmp-ok-soft)", borderColor: "#b8d9c0", fontSize: 11.5 }}>
-                    <b style={{ color: "var(--cmp-ok)" }}>✓ Confirmação da operação</b>
-                    <div style={{ color: "var(--cmp-ink-2)", marginTop: 3 }}>Manifestada em 08/05/26 09:18 · protocolo 135260012345</div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="card" style={{ textAlign: "center", padding: 24, color: "var(--cmp-ink-3)" }}>
-                <div style={{ fontSize: 24, marginBottom: 8 }}>⊠</div>
-                <b style={{ color: "var(--cmp-ink-2)", fontSize: 13, display: "block", marginBottom: 3 }}>Nenhuma NF-e vinculada</b>
-                <small style={{ fontSize: 11 }}>Importe o XML ou cole a chave de 44 dígitos</small>
-                <div style={{ marginTop: 10 }}><button className="btn sm">↓ Importar XML</button></div>
-              </div>
-            )}
-          </>
-        )}
+        {tab === "documentos" && (p.xmlChave ? <>
+          <DrawerSection title="NF-e de entrada">
+            <Alert tone="info" title={"NF-e " + p.ref + " autorizada · status SEFAZ 100"}>
+              Chave de acesso <span className="cmp-chave">{p.xmlChave}</span>
+            </Alert>
+            <div className="cmp-drw-botoes">
+              <Button size="sm" variant="ghost">↓ XML</Button>
+              <Button size="sm" variant="ghost">↓ DANFE PDF</Button>
+              <Button size="sm" variant="ghost">Manifestar destinatário</Button>
+            </div>
+          </DrawerSection>
+          <DrawerSection title="Manifesto destinatário">
+            <Alert tone="success" title="Confirmação da operação">Manifestada em 08/05/26 09:18 · protocolo 135260012345</Alert>
+          </DrawerSection>
+        </> : <DrawerSection title="NF-e de entrada">
+          {cmpVazio("Nenhuma NF-e vinculada", "Importe o XML ou cole a chave de 44 dígitos.", <Button size="sm" variant="primary">↓ Importar XML</Button>)}
+        </DrawerSection>)}
 
         {tab === "pagamentos" && (
-          <div className="sec">
-            <h4>Pagamentos</h4>
-            <div className="card">
-              {p.paid > 0 && (
-                <div className="pay-row">
-                  <div className="pay-icon" style={{ background: "var(--cmp-ok-soft)", color: "var(--cmp-ok)" }}>PIX</div>
-                  <div>
-                    <b>Pagamento à vista</b>
-                    <small>05/05/26 14:23 · Banco do Brasil · doc 8842</small>
-                  </div>
-                  <span className="val paid">{fmt(p.paid)}</span>
-                </div>
-              )}
-              {p.due > 0 && (
-                <div className="pay-row">
-                  <div className="pay-icon" style={{ background: "var(--cmp-warn-soft)", color: "var(--cmp-warn)" }}>BL</div>
-                  <div>
-                    <b>Boleto · vence 07/06/26</b>
-                    <small>30 dias · cód. barras gerado · 837900000...</small>
-                  </div>
-                  <span className="val due">{fmt(p.due)}</span>
-                </div>
-              )}
-              {p.paid === 0 && p.due === 0 && (
-                <div style={{ textAlign: "center", color: "var(--cmp-ink-3)", fontSize: 12, padding: 14 }}>Sem pagamentos lançados</div>
-              )}
-            </div>
-            {p.due > 0 && (
-              <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-                <button className="btn sm primary">+ Registrar pagamento</button>
-                <button className="btn sm">Agendar no financeiro</button>
+          <DrawerSection title="Pagamentos">
+            {p.paid > 0 && (
+              <div className="pay-row">
+                <div className="pay-icon" style={{ background: "var(--cmp-ok-soft)", color: "var(--cmp-ok)" }}>PIX</div>
+                <div><b>Pagamento à vista</b><small>05/05/26 14:23 · Banco do Brasil · doc 8842</small></div>
+                <span className="val paid">{fmt(p.paid)}</span>
               </div>
             )}
-          </div>
+            {p.due > 0 && (
+              <div className="pay-row">
+                <div className="pay-icon" style={{ background: "var(--cmp-warn-soft)", color: "var(--cmp-warn)" }}>BL</div>
+                <div><b>Boleto · vence 07/06/26</b><small>30 dias · cód. barras gerado · 837900000...</small></div>
+                <span className="val due">{fmt(p.due)}</span>
+              </div>
+            )}
+            {p.paid === 0 && p.due === 0 && cmpVazio("Sem pagamentos lançados", "Esta compra ainda não tem valor a pagar nem pagamento registrado.")}
+            {p.due > 0 && (
+              <div className="cmp-drw-botoes">
+                <Button size="sm" variant="primary">+ Registrar pagamento</Button>
+                <Button size="sm" variant="ghost">Agendar no financeiro</Button>
+              </div>
+            )}
+          </DrawerSection>
         )}
 
         {tab === "historico" && (
-          <div className="sec">
-            <h4>Linha do tempo</h4>
-            {p.timeline ? (
-              <div className="tl">
-                {p.timeline.map((e, i) => (
-                  <div key={i} className={`tl-item ${e.t}`}>
-                    <b>{e.title}</b>
-                    <div className="when">{e.at} · {e.by}</div>
-                    {e.notes && <p>{e.notes}</p>}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="card" style={{ textAlign: "center", color: "var(--cmp-ink-3)", fontSize: 12, padding: 18 }}>Sem eventos registrados</div>
-            )}
-          </div>
+          <DrawerSection title="Linha do tempo">
+            {Timeline
+              ? <Timeline emptyLabel="Sem eventos registrados"
+                  entries={(p.timeline || []).map((e, i) => ({ id: i, time: e.at, actor: e.by, action: e.title, detail: e.notes, tone: CMP_TL_TOM[e.t] || "default" }))} />
+              : <p>Sem eventos registrados</p>}
+          </DrawerSection>
         )}
-      </div>
-
-      <footer className="os-drawer-actions">
-        <button className="btn ghost" onClick={close}>Fechar</button>
-        <div style={{ flex: 1 }} />
-        {!R2 && p.stage === "rascunho"  && <button className="btn primary">Enviar pedido →</button>}
-        {!R2 && p.stage === "pedido"    && <button className="btn primary">Marcar em trânsito →</button>}
-        {!R2 && p.stage === "transito"  && <button className="btn primary" onClick={() => R && p.products ? setModo("receber") : null}>Marcar recebida →</button>}
-        {!R2 && p.stage === "recebido"  && <button className="btn primary">Conferir itens →</button>}
-        {!R2 && p.stage === "conferido" && p.due > 0  && <button className="btn warn">Pagar agora →</button>}
-        {!R2 && p.stage === "conferido" && p.due <= 0 && <button className="btn primary">Concluir →</button>}
-        {!R2 && p.stage === "pago"      && <button className="btn" disabled>Compra concluída ✓</button>}
-      </footer>
       </>}
-    </aside>
-    </div>
+    </Drawer>
   );
 }
 
