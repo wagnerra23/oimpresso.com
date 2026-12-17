@@ -623,14 +623,14 @@ export default function ItemDetalhe({
             <Sec title="Fluxo de produção deste item">
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-[12.5px]">
-                <thead className="bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+                <thead className="bg-muted text-left text-[10.5px] leading-none tracking-[.05em] text-muted-foreground uppercase">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Etapa</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Etapa</th>
                     {/* responsável é PESSOA, setor é ONDE — separados de propósito */}
-                    <th className="px-3 py-2 font-medium">Responsável</th>
-                    <th className="px-3 py-2 font-medium">Setor</th>
-                    <th className="px-3 py-2 font-medium">Situação</th>
-                    <th className="px-3 py-2 font-medium">Previsão</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Responsável</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Setor</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Situação</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Previsão</th>
                     {/* 6ª coluna da âncora: remover a etapa da linha */}
                     <th className="px-3 py-2 text-center font-medium" />
                   </tr>
@@ -1060,11 +1060,11 @@ export default function ItemDetalhe({
                   Os dois anexos são cena, como as etapas do fluxo. */}
               <div className="mt-3 overflow-x-auto rounded-lg border border-border">
                 <table className="w-full text-[12.5px]">
-                  <thead className="bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+                  <thead className="bg-muted text-left text-[10.5px] leading-none tracking-[.05em] text-muted-foreground uppercase">
                     <tr>
-                      <th className="px-3 py-2 font-medium">Arquivo</th>
-                      <th className="px-3 py-2 font-medium">Tipo</th>
-                      <th className="px-3 py-2 font-medium">Enviado</th>
+                      <th className="border-b border-border px-3 py-2 font-semibold">Arquivo</th>
+                      <th className="border-b border-border px-3 py-2 font-semibold">Tipo</th>
+                      <th className="border-b border-border px-3 py-2 font-semibold">Enviado</th>
                       <th className="px-3 py-2 text-center font-medium" />
                     </tr>
                   </thead>

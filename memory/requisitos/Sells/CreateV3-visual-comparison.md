@@ -316,3 +316,54 @@ Medido também: **Comissionado** só existe na produção (combobox), sem par no
   o que parear.
 - **Lista nativa aberta** do protótipo: desenhada pelo sistema operacional, fora do alcance de CSS.
 - **Outras empresas**: só a empresa 1 (a 4 é proibida em teste). **Ações que gravam**: nenhuma.
+
+## Aplicado em 2026-12-17 — o que não mexe no Design System
+
+Pedido do [L]: igualar na V3 o que se resolve dentro de `CreateV3.tsx` e `_components/v3/`, com os
+componentes e variantes que já existem, e listar o que depende do DS. Conferido num preview local
+(harness fora do git) e por 31 arquivos de teste de JS da V3, todos verdes.
+
+| O que mudou | Antes | Agora (âncora) |
+|---|---|---|
+| Finalizar venda | contorno | principal; com a gravação ligada, "Salvar como orçamento" passa a contorno (um só principal) |
+| Colunas | link sublinhado "Colunas (6)…", depois de Consultar produto | botão pequeno "Colunas (6)", antes de Consultar produto |
+| Contagem de itens | pílula "1 item" à direita | número em mono 600 11,5 px ao lado de "Itens" |
+| Margem da tela | cartões a 16 px, título a 24 px | os dois a 24 px |
+| Situação | cabeçalho 45 px com borda, selo de estado | 32 px sem borda: ponto de tom · rótulo · etapa em negrito · posição · seta; etapas em 12 px |
+| Detalhes do destinatário | seta como caractere "▾" | ícone `ChevronDown` 14 px |
+| × no canto | Lançar, consultas F2/F3 e Comissão tinham | sem × (o rodapé tem Fechar/Cancelar) |
+| Larguras | Comissão 1000 px, Colunas 900 px | 880 px e 860 px |
+| Cabeçalho das tabelas das janelas | 11 px/500, fundo translúcido, sem borda | 10 px (consultas) e 10,5 px (parcelas, detalhe do item), 600, `.05em`, fundo `muted`, borda inferior; linhas das consultas em 12 px |
+
+### Pendente por divergência com o Design System
+
+Cada item exige mudar componente compartilhado ou token, o que o charter proíbe nesta tela
+(o `Create.tsx` da ROTA LIVRE importa os mesmos componentes). Decisão de DS, não da V3.
+
+| # | Onde | Produção (DS atual) | Protótipo |
+|---|---|---|---|
+| D1 | Botão (`Components/ui/button.tsx`) | `sm` 32 px/14 px, `default` 36 px, raio 6, principal peso 500 sem borda, secundário translúcido com sombra | `sm` 26/12, `default` 30/12,5, raio 8, principal 600 com borda 1 px, secundário sólido sem sombra |
+| D2 | Casca de janela e gaveta (`dialog.tsx`, `sheet.tsx`) | `padding 24`, `gap 16`, fundo da página, `shadow-lg` | `padding 20`, sem `gap`, fundo `surface`, sombra `0 24px 60px -12px` |
+| D3 | Título de janela (`DialogTitle`) | 15 a 18 px, sem espaçamento de letra | 17 px, `-0.17px`, margem inferior 6 |
+| D4 | Campo (`Input`) | raio 6; campos compostos (medidas, "Frete por conta") sem borda própria; fundo do campo nas parcelas `L0.19` | raio 8; borda própria, 34 px; fundo `L0.23` |
+| D5 | Tokens de texto e borda | secundário `L0.74 h240`, título `L0.965 h240`; claro `L0.535`, borda `L0.92` | `L0.72 h90`, `L0.94 h90`; claro `L0.50`, borda `L0.90` |
+| D6 | Rótulo do campo do DS ("Código") | 11 px/500, `0.44px`, margem 4 | 10,5 px/600, `0.42px`, sem margem |
+| D7 | Gatilho de lista (combobox do DS) | botão com ícone SVG, raio 6 | `<select>` nativo, raio 8, espaço da seta à direita |
+| D8 | × do canto da gaveta (`Sheet`): Detalhes do item e Parcelas | ícone de 44 px, opacidade 0,7 | "×" de 28 px (em Arial no protótipo, defeito dele) |
+| D9 | Sombra do cartão | `--shadow-soft` só existe no tema claro | o tema escuro também tem |
+| D10 | Shell | 15 px de rolagem lateral em 1366 px | igual (defeito dos dois) |
+
+**A decidir (cor vinda de `color-mix` no protótipo):** "Parcelar…" salmão e "Detalhes do
+destinatário" rosado, em vez de violeta. Parecem efeito colateral da mistura de matiz, não intenção.
+
+### Não é DS, mas não entrou nesta onda
+
+| Item | Por quê |
+|---|---|
+| Colunas: lista com Subir/Descer/Tirar e aplicação imediata | muda o comportamento (hoje há "Aplicar") e o teste UC-V367; o × do canto fica enquanto não houver Fechar no rodapé |
+| Comissão: beneficiário em tabela; botões de tipo com ícone e sem "+" | estrutura da gaveta; os testes UC-V411 usam o nome "+ Funcionário" |
+| Consulta de clientes: linha em 6 células | hoje a linha é um botão, que dá o acesso por teclado; a forma pode igualar mantendo o botão |
+| Consulta de produtos: "Novo cadastro" | funcionalidade nova |
+| Observações: "Prazo de pagamento" como campo | mexe no vencimento das parcelas (valor) |
+| Lançar: Garantia · Parcelas: conta de destino e tipo de pagamento · Detalhes do item (7 abas) · campos de entrega e do cliente | backlog já registrado acima |
+| Células numéricas da tabela | a diferença medida é só na célula; o campo dentro já está à direita, sem efeito visível |

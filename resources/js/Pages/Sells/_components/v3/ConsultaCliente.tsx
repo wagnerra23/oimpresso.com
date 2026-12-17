@@ -259,7 +259,7 @@ export default function ConsultaCliente({
           if (!v) onFechar();
         }}
       >
-        <DialogContent container={cockpit} className="venda-v3 max-h-[80vh] sm:max-w-[880px]">
+        <DialogContent container={cockpit} showCloseButton={false} className="venda-v3 max-h-[80vh] sm:max-w-[880px]">
           <DialogHeader>
             <DialogTitle>Consulta de clientes</DialogTitle>
           </DialogHeader>
@@ -272,15 +272,15 @@ export default function ConsultaCliente({
           />
 
           <div className="min-h-0 flex-1 overflow-auto">
-            <table className="w-full text-[12.5px]">
-              <thead className="sticky top-0 bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+            <table className="w-full text-[12px]">
+              <thead className="sticky top-0 bg-muted text-left text-[10px] leading-none tracking-[.05em] text-muted-foreground uppercase">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Código</th>
-                  <th className="px-3 py-2 font-medium">Nome / razão social</th>
-                  <th className="px-3 py-2 font-medium">CNPJ / CPF</th>
-                  <th className="px-3 py-2 font-medium">ICMS</th>
-                  <th className="px-3 py-2 font-medium">Cidade / UF</th>
-                  <th className="px-3 py-2 font-medium">Grupo</th>
+                  <th className="border-b border-border px-3 py-2 font-semibold">Código</th>
+                  <th className="border-b border-border px-3 py-2 font-semibold">Nome / razão social</th>
+                  <th className="border-b border-border px-3 py-2 font-semibold">CNPJ / CPF</th>
+                  <th className="border-b border-border px-3 py-2 font-semibold">ICMS</th>
+                  <th className="border-b border-border px-3 py-2 font-semibold">Cidade / UF</th>
+                  <th className="border-b border-border px-3 py-2 font-semibold">Grupo</th>
                 </tr>
               </thead>
               <tbody>

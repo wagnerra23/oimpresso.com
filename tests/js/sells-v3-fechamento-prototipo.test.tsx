@@ -113,8 +113,8 @@ describe('UC-V409 · o fechamento fala a língua do operador', () => {
     expect(gaveta).toMatch(/R\$0,30/);
     expect(gaveta).toContain('3,00%davenda');
 
-    // Dois "Fechar" na janela: o × do canto (nome acessível em português desde 2026-11-25, era
-    // "Close") e o botão do rodapé, que é o que este caso clica.
+    // O "Fechar" é o botão do rodapé. A gaveta não tem mais o × do canto (o protótipo não tem,
+    // medido em 2026-12-17); o filtro por texto segue valendo se o canto voltar.
     const fechar = within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' })
       .find((b) => b.textContent?.trim() === 'Fechar');
     fireEvent.click(fechar!);

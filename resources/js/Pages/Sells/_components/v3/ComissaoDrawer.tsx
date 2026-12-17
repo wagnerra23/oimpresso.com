@@ -146,7 +146,7 @@ export default function ComissaoDrawer({
 
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && onFechar()}>
-      <DialogContent container={cockpit} className="venda-v3 max-h-[88vh] sm:max-w-[1000px]">
+      <DialogContent container={cockpit} showCloseButton={false} className="venda-v3 max-h-[88vh] sm:max-w-[880px]">
         <DialogHeader>
           <DialogTitle>Comissão desta venda</DialogTitle>
         </DialogHeader>

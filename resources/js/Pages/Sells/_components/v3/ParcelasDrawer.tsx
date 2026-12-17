@@ -341,18 +341,18 @@ export default function ParcelasDrawer({
           {parcelas.length > 0 && (
             <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-[12.5px]">
-                <thead className="bg-muted/60 text-left text-[11px] tracking-wide text-muted-foreground uppercase">
+                <thead className="bg-muted text-left text-[10.5px] leading-none tracking-[.05em] text-muted-foreground uppercase">
                   <tr>
                     {/* Ordem medida no protótipo: o VALOR vem logo depois do número,
                         porque é o que se confere primeiro; Documento e Situação
                         fecham a linha. A nossa ordem tinha Documento em 2º. */}
-                    <th className="px-3 py-2 font-medium">#</th>
-                    <th className="px-3 py-2 font-medium">Valor</th>
-                    <th className="px-3 py-2 font-medium">Vencimento</th>
-                    <th className="px-3 py-2 font-medium">Tipo</th>
-                    {!gravando && <th className="px-3 py-2 font-medium">Conta</th>}
-                    <th className="px-3 py-2 font-medium">Documento</th>
-                    <th className="px-3 py-2 font-medium">Situação</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">#</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Valor</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Vencimento</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Tipo</th>
+                    {!gravando && <th className="border-b border-border px-3 py-2 font-semibold">Conta</th>}
+                    <th className="border-b border-border px-3 py-2 font-semibold">Documento</th>
+                    <th className="border-b border-border px-3 py-2 font-semibold">Situação</th>
                     <th className="w-10 px-3 py-2" />
                   </tr>
                 </thead>
