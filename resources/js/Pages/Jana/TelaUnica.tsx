@@ -457,7 +457,7 @@ export default function TelaUnica(daTela: Props) {
         )}
 
         <div className="relative min-h-0 flex-1">
-          <div ref={corpoRef} className="flex h-full min-h-0" data-contract="unica-corpo">
+          <Inline ref={corpoRef} gap={0} align="stretch" wrap={false} className="h-full min-h-0" data-contract="unica-corpo">
             <div className="h-full min-w-0 flex-1">
               {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
                   cima nos dois tamanhos) e, no estreito, também o painel. */}
@@ -538,7 +538,7 @@ export default function TelaUnica(daTela: Props) {
                 </div>
               </>
             )}
-          </div>
+          </Inline>
           {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
           {historico && (
             <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">
