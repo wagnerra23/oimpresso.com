@@ -360,10 +360,16 @@ destinatário" rosado, em vez de violeta. Parecem efeito colateral da mistura de
 
 | Item | Por quê |
 |---|---|
-| Colunas: lista com Subir/Descer/Tirar e aplicação imediata | muda o comportamento (hoje há "Aplicar") e o teste UC-V367; o × do canto fica enquanto não houver Fechar no rodapé |
-| Comissão: beneficiário em tabela; botões de tipo com ícone e sem "+" | estrutura da gaveta; os testes UC-V411 usam o nome "+ Funcionário" |
+| Colunas: lista vertical com Subir/Descer/Tirar por coluna e "Fechar" no rodapé | é troca de estrutura da janela (hoje: barra de ordem com ‹ › e lista de caixas). A escolha já vale na hora nos dois lados; o "Aplicar" da produção só fecha a janela. O × do canto fica enquanto não houver Fechar no rodapé |
+| Comissão: botões de tipo com ícone `Plus` (sem o "+" no texto) e "Remover" como botão de texto | o nome acessível muda ("+ Funcionário" → "Funcionário") e os testes UC-V411 procuram o nome antigo. A tabela "Parcela · Vencimento · Valor · Comissão · Situação" do protótipo é a comissão por parcela, fora por ser valor (REGRA MESTRE, #11431) |
 | Consulta de clientes: linha em 6 células | hoje a linha é um botão, que dá o acesso por teclado; a forma pode igualar mantendo o botão |
 | Consulta de produtos: "Novo cadastro" | funcionalidade nova |
 | Observações: "Prazo de pagamento" como campo | mexe no vencimento das parcelas (valor) |
 | Lançar: Garantia · Parcelas: conta de destino e tipo de pagamento · Detalhes do item (7 abas) · campos de entrega e do cliente | backlog já registrado acima |
 | Células numéricas da tabela | a diferença medida é só na célula; o campo dentro já está à direita, sem efeito visível |
+
+> **Errata 2026-12-17.** Na tabela "Por vista" da medição de hoje, a linha da Comissão diz
+> "beneficiário em **cartão** × em **tabela**". Está errado: no protótipo o beneficiário também é um
+> cartão (Quem · Base de cálculo · Regra · Valor). A linha de tabela que a sonda pareou é a da
+> comissão por parcela (Parcela · Vencimento · Valor · Comissão · Situação), que fica fora por ser
+> valor. A linha medida fica como estava; vale esta correção.
