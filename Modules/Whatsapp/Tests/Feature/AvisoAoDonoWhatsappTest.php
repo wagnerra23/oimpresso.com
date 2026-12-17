@@ -321,7 +321,7 @@ it('UC-MOTOR-176 · mensagem do dono vai à Forja pelo contrato, com o texto; a 
         /** @var list<array{int, int, string}> */
         public array $chamadas = [];
 
-        public function mensagemDoDono(int $businessId, int $userId, string $texto = ''): void
+        public function mensagemDoDono(int $businessId, int $userId, string $texto = '', string $mensagemId = ''): void
         {
             $this->chamadas[] = [$businessId, $userId, $texto];
         }

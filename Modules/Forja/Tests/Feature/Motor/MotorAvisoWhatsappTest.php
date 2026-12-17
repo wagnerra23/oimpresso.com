@@ -11,10 +11,12 @@ use Illuminate\Foundation\Auth\User as Autenticavel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
+use Modules\Forja\Jobs\Motor\ResponderDonoComJanaJob;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
 use Modules\Forja\Services\Motor\Celular\CodigoDoCartao;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
@@ -399,7 +401,7 @@ it('UC-MOTOR-174 · o dono responde no WhatsApp sem código e recebe um link nov
     // O Whatsapp chama pelo contrato, agora com o texto (vazio = sem texto: só o link).
     expect(app(RecebeMensagemDoDono::class))->toBeInstanceOf(RespostaDoDonoNoWhatsapp::class);
     $m = new \ReflectionMethod(RecebeMensagemDoDono::class, 'mensagemDoDono');
-    expect(array_map(fn ($p) => $p->getName(), $m->getParameters()))->toBe(['businessId', 'userId', 'texto']);
+    expect(array_map(fn ($p) => $p->getName(), $m->getParameters()))->toBe(['businessId', 'userId', 'texto', 'mensagemId']);
 
     app(RecebeMensagemDoDono::class)->mensagemDoDono(1, 7);
     expect($canal->chamadas)->toHaveCount(1)
@@ -709,5 +711,67 @@ it('UC-MOTOR-474 · a Jana falhar devolve a frase de falha ao dono', function ()
     expect($chat->chamadas)->toHaveCount(1)
         ->and($canal->chamadas)->toHaveCount(2)
         ->and($canal->chamadas[1]['texto'])->toBe($falha);
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-474 · [T0] a pergunta à Jana vai para a fila com a empresa e o dono certos; o webhook não espera, e a mesma mensagem não vai duas vezes', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    waDonoLigar(98);
+    waDonoLigar(99);
+    waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
+    Queue::fake();
+
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?', 'wamid.A1');
+    Queue::assertPushedOn('forja-motor', ResponderDonoComJanaJob::class, fn (ResponderDonoComJanaJob $j) => $j->businessId === 98 && $j->userId === 7 && $j->texto === 'quanto vendi hoje?');
+    // Nada síncrono: a Jana não foi chamada e nada saiu ainda.
+    expect($chat->chamadas)->toBe([])->and($canal->chamadas)->toBe([]);
+
+    // A mesma mensagem entregue de novo não vai à fila outra vez; outra mensagem vai.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?', 'wamid.A1');
+    Queue::assertPushed(ResponderDonoComJanaJob::class, 1);
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?', 'wamid.A2');
+    Queue::assertPushed(ResponderDonoComJanaJob::class, 2);
+
+    // A trava é por empresa e dono: o mesmo id na empresa 99 vai, com o dono de lá.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(99, 8, 'e os boletos?', 'wamid.A1');
+    Queue::assertPushed(ResponderDonoComJanaJob::class, 3);
+    Queue::assertPushed(ResponderDonoComJanaJob::class, fn (ResponderDonoComJanaJob $j) => $j->businessId === 99 && $j->userId === 8);
+
+    // Quem não é o dono não vai à fila.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 8, 'quanto vendi hoje?', 'wamid.B1');
+    Queue::assertPushed(ResponderDonoComJanaJob::class, 3);
+
+    // "resumo" segue síncrono e fora da fila.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'manda o resumo', 'wamid.C1');
+    Queue::assertPushed(ResponderDonoComJanaJob::class, 3);
+    expect($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['user_id'])->toBe(7)
+        ->and($canal->chamadas[0]['texto'])->toStartWith('Resumo do motor de hoje.');
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-474 · [T0] o Job, rodado, pergunta à Jana da empresa e responde só ao dono; quem deixou de ser dono não recebe nada', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    waDonoLigar(98);
+    $aberta = DB::table('jana_conversas')->insertGetId(['business_id' => 98, 'user_id' => 7, 'titulo' => 'Conversa da tela', 'status' => 'ativa', 'iniciada_em' => '2026-12-14 08:00:00']);
+
+    app()->call([new ResponderDonoComJanaJob(98, 7, 'quanto vendi hoje?'), 'handle']);
+    expect($chat->chamadas)->toBe([['user_id' => 7, 'business_id' => 98, 'texto' => 'quanto vendi hoje?', 'conversa_id' => (string) $aberta]])
+        ->and($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['business_id'])->toBe(98)
+        ->and($canal->chamadas[0]['user_id'])->toBe(7)
+        ->and($canal->chamadas[0]['texto'])->toBe('Resposta da Jana');
+
+    // Na fila com quem não é o dono (ou empresa com o aviso desligado): nem pergunta à Jana, nada sai.
+    app()->call([new ResponderDonoComJanaJob(98, 8, 'quanto vendi hoje?'), 'handle']);
+    app()->call([new ResponderDonoComJanaJob(99, 8, 'quanto vendi hoje?'), 'handle']);
+    expect($chat->chamadas)->toHaveCount(1)->and($canal->chamadas)->toHaveCount(1);
+
+    // Uma tentativa só: repetir poderia mandar duas respostas.
+    expect((new ResponderDonoComJanaJob(98, 7, 'x'))->tries)->toBe(1);
     waDonoJanaDerrubar();
 });
