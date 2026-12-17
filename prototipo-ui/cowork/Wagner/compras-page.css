@@ -53,7 +53,7 @@
 .compras-root .tbl{margin:0;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:visible}
 .compras-root table.purchases{width:100%;border-collapse:collapse;font-size:12.5px}
 .compras-root table.purchases th{text-align:left;padding:8px 10px;background:var(--bg-2);border-bottom:1px solid var(--cmp-line);font-weight:600;color:var(--cmp-ink-2);font-size:10px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:1}
-.compras-root table.purchases td{padding:9px 10px;border-bottom:1px solid var(--cmp-line-2);cursor:pointer;vertical-align:middle}
+.compras-root table.purchases td{padding:9px 10px;border-bottom:1px solid var(--border);cursor:pointer;vertical-align:middle}
 .compras-root table.purchases tr:last-child td{border-bottom:none}
 .compras-root table.purchases tr:hover td{background:var(--bg-2)}
 .compras-root table.purchases tr.sel td{background:var(--cmp-accent-soft);border-bottom-color:color-mix(in oklch,var(--accent) 25%,transparent)}
@@ -95,9 +95,10 @@
 .compras-root .field-grid .f.full{grid-column:span 2}
 
 /* ITEMS table */
-.compras-root .items-tbl{width:100%;border-collapse:collapse;font-size:11.5px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:hidden}
+.compras-root .items-tbl{width:100%;border-collapse:collapse;font-size:11.5px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
 .compras-root .items-tbl th{background:var(--bg-2);padding:6px 7px;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--cmp-ink-3);font-weight:700;border-bottom:1px solid var(--cmp-line)}
-.compras-root .items-tbl td{padding:7px 7px;border-bottom:1px solid var(--cmp-line-2);vertical-align:top}
+/* Linhas com --border, como o DataTablePro do DS: --border-2 some no escuro (0.31 sobre 0.30). */
+.compras-root .items-tbl td{padding:7px 7px;border-bottom:1px solid var(--border);vertical-align:top}
 .compras-root .items-tbl tr:last-child td{border-bottom:none}
 .compras-root .items-tbl b{font-size:11.5px;font-weight:600}
 .compras-root .items-tbl small{display:block;font-size:10px;color:var(--cmp-ink-3);font-family:var(--cmp-mono);margin-top:1px}
