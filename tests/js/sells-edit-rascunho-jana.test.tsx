@@ -1,6 +1,6 @@
 /**
  * Cobre UC-JUNICA-36 (resources/js/Pages/Jana/TelaUnica.casos.md).
- * Edição da venda · a quantidade e o desconto que a Jana preencheu na conversa (UC-JUNICA-36).
+ * Edição da venda · a quantidade, o preço e o desconto que a Jana preencheu na conversa (UC-JUNICA-36).
  *
  * A edição abre com a quantidade da Jana já na linha e uma faixa com o antes → depois e o total que o servidor
  * calculou. O Salvar é o de sempre (PUT /pos/{id}) e leva o rascunho e o total mostrado, que o servidor confere.
@@ -42,7 +42,7 @@ const rascunho: RascunhoJanaVenda = {
   erro: null,
 };
 
-function props(r: RascunhoJanaVenda | null): SellsEditPageProps {
+function props(r: RascunhoJanaVenda | null, linha: Record<string, string> = {}): SellsEditPageProps {
   return {
     saleId: 7,
     headline: { id: 7, invoice_no: 'JV0007', type: 'sell', status: 'final', current_stage_key: null },
@@ -59,6 +59,7 @@ function props(r: RascunhoJanaVenda | null): SellsEditPageProps {
       sellDetails: [{
         transaction_sell_lines_id: 501, product_id: 9, variation_id: 19, product_name: 'Banner', quantity_ordered: '2.0000',
         unit_price_before_discount: '50.0000', sell_price_inc_tax: '50.0000', line_discount_amount: '0', line_discount_type: 'fixed', item_tax: '0',
+        ...linha,
       }],
       taxes: {}, commissionAgents: [], customerGroups: {}, posSettings: {}, invoiceSchemes: [], defaultInvoiceScheme: null,
       redeemDetails: [], permissions: { editDiscount: true, editPrice: true }, shippingStatuses: {}, warranties: [],
@@ -179,5 +180,51 @@ describe('desconto preenchido pela Jana', () => {
     expect(texto()).toContain('quantidade de 2 para 3');
     expect(texto()).toContain('desconto da venda de sem desconto para 10%');
     expect(texto()).toContain('a quantidade e o desconto não voltam');
+  });
+});
+
+const comPreco: RascunhoJanaVenda = {
+  id: 48,
+  itens: [],
+  precos: [{ linha: 501, rotulo: 'Item 1 (Banner), preço', de: '50.00', para: '60.00', de_rotulo: 'R$ 50,00', para_rotulo: 'R$ 60,00' }],
+  total: { de: '100.00', para: '120.00' },
+  vencido: false,
+  erro: null,
+};
+const linhaEnviada = () => (enviado().products as Record<string, string>[])[0]!;
+
+describe('preço preenchido pela Jana', () => {
+  it('abre com o preço da Jana e mostra o antes → depois e o total', () => {
+    render(<SellsEdit {...props(comPreco)} />);
+    expect(texto()).toContain('A Jana preencheu: Item 1 (Banner), preço de R$ 50,00 para R$ 60,00');
+    expect(texto()).toContain('O total vai de R$ 100,00 para R$ 120,00.');
+    expect(texto()).toContain('o preço não volta pelo Desfazer');
+  });
+
+  it('o Salvar leva o preço novo, o rascunho e o total mostrado', () => {
+    render(<SellsEdit {...props(comPreco)} />);
+    salvar();
+    expect(enviado()).toMatchObject({ rascunho: 48, total_mostrado: '120.00' });
+    expect(linhaEnviada()).toMatchObject({ unit_price: '60,0000', unit_price_inc_tax: '60,0000', quantity: '2,0000' });
+  });
+
+  it('com desconto e imposto no item, o valor da linha sai do preço novo como na tela', () => {
+    // 50 com 10% de desconto = 45, imposto 4,50 (10%) → 49,50. Preço 60: 54 + 5,40 = 59,40.
+    render(<SellsEdit {...props(comPreco, { line_discount_amount: '10', line_discount_type: 'percentage', item_tax: '4.5000', sell_price_inc_tax: '49.5000' })} />);
+    salvar();
+    expect(linhaEnviada()).toMatchObject({ unit_price: '60,0000', unit_price_inc_tax: '59,4000', item_tax: '5,4000' });
+  });
+
+  it('descartar volta o preço e os valores gravados e o Salvar não leva o rascunho', () => {
+    render(<SellsEdit {...props(comPreco, { line_discount_amount: '10', line_discount_type: 'percentage', item_tax: '4.5000', sell_price_inc_tax: '49.5000' })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar o que a Jana preencheu' }));
+    salvar();
+    expect(enviado()).not.toHaveProperty('rascunho');
+    expect(linhaEnviada()).toMatchObject({ unit_price: '50,0000', unit_price_inc_tax: '49,5000', item_tax: '4,5000' });
+  });
+
+  it('quantidade, preço e desconto juntos: o aviso dos três', () => {
+    render(<SellsEdit {...props({ ...comPreco, itens: rascunho.itens, desconto: comDesconto.desconto })} />);
+    expect(texto()).toContain('a quantidade, o preço e o desconto não voltam');
   });
 });

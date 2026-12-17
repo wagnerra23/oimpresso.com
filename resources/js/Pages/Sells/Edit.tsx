@@ -36,7 +36,7 @@ import {
 } from '@/Pages/Sells/_components/edicaoVenda';
 import ReparoSection, { type RepairPosProps } from '@/Pages/Sells/_components/ReparoSection';
 import {
-  aplicarQuantidades,
+  aplicarItens,
   descontoDoRascunho,
   assinatura,
   camposDoSalvar,
@@ -208,9 +208,9 @@ export default function SellsEdit(props: SellsEditPageProps) {
       // descontado: antes a tela reaplicava o desconto e salvar sem mexer mudava o valor.
       const gravadas: EditProductLine[] =
         (props.form.sellDetails as BackendSellDetail[] | undefined)?.map(linhaDoBanco) ?? [];
-      // UC-JUNICA-36 — com rascunho da Jana em dia, a tela já abre com as quantidades e o desconto dela.
+      // UC-JUNICA-36 — com rascunho da Jana em dia, a tela já abre com as quantidades, os preços e o desconto dela.
       const comJana = jana !== null && !jana.vencido && jana.total !== null;
-      const productsFromBackend = comJana ? aplicarQuantidades(gravadas, jana, 'para') : gravadas;
+      const productsFromBackend = comJana ? aplicarItens(gravadas, jana, 'para') : gravadas;
       const descontoJana = comJana ? descontoDoRascunho(jana, 'para') : null;
       const inicial = {
         transaction_date: tx.transaction_date,
@@ -532,7 +532,7 @@ export default function SellsEdit(props: SellsEditPageProps) {
                   rascunho={jana}
                   mexida={janaAplicada !== null && janaAplicada !== assinatura(data)}
                   onDescartar={() => {
-                    setData({ ...data, products: aplicarQuantidades(data.products, jana, 'de'), ...descontoDoRascunho(jana, 'de') });
+                    setData({ ...data, products: aplicarItens(data.products, jana, 'de'), ...descontoDoRascunho(jana, 'de') });
                     setJanaFora(true);
                   }}
                 />
@@ -1173,10 +1173,12 @@ function EditFormBody({ data, setData, errors, processing, permissions, urls, fo
 
 SellsEdit.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
 
-/** "a quantidade não volta", "o desconto não volta" ou os dois. */
+/** "a quantidade não volta", "o preço e o desconto não voltam"…: o que a Jana mudou. */
 function oQueMudou(r: RascunhoJanaVenda): string {
-  if (!r.desconto) return 'a quantidade não volta';
-  return r.itens.length > 0 ? 'a quantidade e o desconto não voltam' : 'o desconto não volta';
+  const partes = [r.itens.length > 0 && 'a quantidade', (r.precos?.length ?? 0) > 0 && 'o preço', r.desconto && 'o desconto']
+    .filter((p): p is string => Boolean(p));
+  const ultimo = partes.pop() ?? 'a quantidade';
+  return partes.length === 0 ? `${ultimo} não volta` : `${partes.join(', ')} e ${ultimo} não voltam`;
 }
 
 /** UC-JUNICA-36 — a faixa do que a Jana preencheu: antes → depois, o total e o aviso de que não volta. */
@@ -1196,6 +1198,9 @@ function RascunhoDaJana({ rascunho, mexida, onDescartar }: { rascunho: RascunhoJ
       <ul className="list-disc pl-5">
         {rascunho.itens.map((i) => (
           <li key={i.linha}>A Jana preencheu: {i.rotulo} de {qtd(i.de)} para {qtd(i.para)}</li>
+        ))}
+        {rascunho.precos?.map((p) => (
+          <li key={`preco-${p.linha}`}>A Jana preencheu: {p.rotulo} de {p.de_rotulo} para {p.para_rotulo}</li>
         ))}
         {rascunho.desconto && (
           <li>A Jana preencheu: desconto da venda de {rascunho.desconto.de_rotulo} para {rascunho.desconto.para_rotulo}</li>
