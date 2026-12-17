@@ -247,7 +247,7 @@ function SeloDoAssunto() {
   const abrir = useContext(AbrirAssunto);
   if (!assunto) return null;
   return (
-    <Badge asChild variant="secondary" className="mb-1 flex cursor-pointer">
+    <Badge asChild variant="secondary" className="mb-1 block w-fit cursor-pointer">
       <button type="button" aria-label={`Abrir o assunto ${assunto.nome}`} data-contract="unica-selo-assunto" onClick={() => abrir?.(assunto)}>
         {assunto.nome}
       </button>
