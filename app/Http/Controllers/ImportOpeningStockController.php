@@ -34,7 +34,7 @@ class ImportOpeningStockController extends Controller
     /**
      * Display import product screen.
      *
-     * @return \Illuminate\View\View|\Inertia\Response
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function index()
     {
