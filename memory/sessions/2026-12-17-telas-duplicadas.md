@@ -155,6 +155,26 @@ Critério: duplicata que **cliente vivo vê** × **risco** baixo × **esforço**
 
 Fora do top 5, **Restaurante** (cozinha, pedidos, mesas, modificadores e reservas: 5 ações do grupo B, ligadas só na biz=1). O roadmap §4 manda erradicar e não migrar, e mesmo assim as telas React foram feitas. Apagar as duas versões é decisão [W].
 
+## Grupo C: proposta "ligar" ou "apagar" (para o [W] aprovar de uma vez)
+
+O [W] decidiu as duplicatas em 17/12 e pediu a lista do grupo C separada. Regra usada: **o alvo da ADR 0277 é o React**, então liga quando a tela React tem contrato (casos + teste) e a função existe no produto; apaga o React só quando a função não tem uso nenhum e o React é raso. Ligar onde ninguém usa não tem risco de cliente e libera apagar a Blade depois (o caminho do grupo A).
+
+Uso medido em produção, só leitura, 17/12 (contagens por empresa, sem nomes):
+
+| Tela | React (linhas · UCs · testes) | Uso real | Proposta | Motivo |
+|---|---|---|---|---|
+| Esquemas de fatura (`invoice-schemes`) | 290 · 4 · 1 | Toda empresa tem um; **biz=4 alterou um hoje, 17/12** | **Ligar** | Cliente piloto usa; React pronto |
+| Woocommerce: painel, configuração, log (3) | 145+327+154 · 17 · 3 | Integração configurada em biz 1, 41 e 43; a sincronização roda todo dia (última hoje) | **Ligar** | Módulo com uso automático vivo; React pronto |
+| Despesas e categorias de despesa (2) | 285+196 · 15 · 2 | Nenhuma despesa lançada em 365 dias; só biz=1 tem categoria | **Ligar** | Função do núcleo no menu; risco zero sem uso |
+| Tipos de serviço | 277 · 4 · 1 | Cadastrado só em biz 1 e 5 | **Ligar** | Risco zero |
+| Relatórios: tendência, grupos de clientes, vendedor (3) | 391 · 15 · 6 | 0 acessos em 30 dias | **Ligar** | A família Relatórios já é React; hoje o React só abre com `?tela=nova` |
+| Officeimpresso: clientes | 144 · 7 · 2 | Tela interna; os logs do mesmo módulo já são React para todos | **Ligar** | Consistência com o próprio módulo |
+| Superadmin: pagar assinatura | 126 · 5 · 3 | 71 assinaturas em 365 dias, todas `offline` | **Ligar** | É o fluxo de pagamento da assinatura; React pronto e testado |
+| Repair (8): ordem de serviço criar, ver, editar e peças · reparo ver · configurações · modelo de aparelho criar e editar | 3142 · 54 · 15 | **`repair_job_sheets` vazia em produção**; última venda de reparo em 2023 (biz=1) | **Ligar** | Ninguém usa, então ligar não afeta cliente; o React é grande e testado. **Correção da premissa:** a OficinaAuto do Martinho (biz=164) **não usa as telas do Repair**: tem `service_orders` próprio (91 ordens, a última em 13/05/2026). A única ligação é o JSON `business.repair_settings`, que o seeder da OficinaAuto grava; por isso a tela de configurações do Repair pede smoke em biz=1 antes |
+| CRM: portal do contato, perfil e painel (2) | 147+106 · 8 · 2 | **Nenhum contato com login** em nenhuma empresa | **Apagar o React** | Função nunca usada e React raso; a Blade fica até o [W] decidir o destino do portal |
+
+Resumo: **ligar 20, apagar 2.** Ligar = chave GrowthBook para todas as empresas (ou `mwart.<chave>.enabled` sem lista, no Repair), e as 20 passam para o caminho do grupo A.
+
 ## Ranking anterior: migração nova, fica para depois
 
 A primeira versão deste documento ranqueou telas Blade **sem** par React para migrar. Pela ordem do [W], esse
