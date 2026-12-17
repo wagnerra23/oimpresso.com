@@ -45,7 +45,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 25 | Ajustes: pausa, metas, o que faz sozinha, avisos, regras, jeito, memória, conexões (545-565) | `PainelAoLado` | feito pelo motor | 09, 10 |
 | 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): uso do mês sem franquia ("de 1.000", "63 de 100"); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis", "Comprar mais" e "Ver equipe" (não existem no sistema) | 49 |
 | 27 | Abas, até 3 (204-221, 572-577) | `AbasDoLado` | feito | 23 |
-| 28 | Divisa arrastável e guardada (190-195, 719-731) | `TelaUnica.tsx` | feito | — |
+| 28 | Divisa arrastável e guardada (186-195, 732-744) | `DivisaDoLado`, `divisa.ts` | dívida fechada em 2026-12-17 (ver § abaixo); forma em produção ainda por medir depois do deploy | — |
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
 | 30 | Teclado: Esc fecha, foco volta (454, 708) | `TelaUnica.tsx` | feito | 24 |
 | 31 | Voz (581-595) | `BotaoDeVoz` (ditado do navegador, Web Speech API) | feito: fala vai ao campo, a pausa envia, a resposta é lida; sem ditado no navegador, sem microfone. Sem "Ouvir" na abertura (linha 5) | 51 |
@@ -54,6 +54,21 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 ## O que a tela viva tem e o protótipo não mostra
 
 Atalhos Alt+Shift (UC-27), resumo da manhã recolhido, "Voltar à decisão" (UC-12), "Tela" na barra do celular (UC-40), rascunho da Jana e salvar na tela ao lado (UC-28, 32-39), ajustes dos módulos (UC-09, 10). Nenhuma delas contradiz o protótipo; são capacidades que ele não desenhou.
+
+## Divisa: medida em 2026-12-17 e corrigida
+
+Medida com o `getBoundingClientRect` e o `getComputedStyle` nos dois lados, janela de 2560 px, tema escuro, produção biz=1 contra o protótipo servido do git. O lado do protótipo é a Jana dentro do sistema, `oimpresso.com.html` ("Oimpresso ERP — Chat", rota `jana-unica`, que monta o `jana-tela-unica.html` via `jana-unica-page.jsx`), como o [W] pediu em 2026-12-17: nela a área da conversa e do painel tem 2.300 px a partir de x=260, igual à produção. O HTML solto dá a mesma lista (500) e o mesmo registro (820), com 64 px a mais de área por causa do menu dele:
+
+| Medida | Protótipo | Produção antes |
+|---|---|---|
+| Painel de lista (Tarefas) | 500 px (`clamp(300px,32%,500px)`) | 45% por padrão, 1.473 px com a medida guardada (64%) |
+| Painel de registro (e decisão aberta ao lado) | 820 px (`min(50%,820px,100% - 360px)`) | a mesma porcentagem |
+| Tela ligada | tudo menos 360 px de conversa (lido no JS, linha 737; não medido) | a mesma porcentagem |
+| Medida guardada | uma para tela ligada, outra para o resto | uma para tudo |
+| Divisa | faixa de 13 px, pílula 4×36 px em `--text-dim`, 64 px e roxa no hover/foco/arraste, cursor `col-resize` | linha de 4 px na altura toda + caixa 12×24 com ícone, cursor `auto` |
+| Fundo do painel | `--surface` (oklch .30) com borda de 1 px | transparente, sem borda |
+
+Causa: a tela usava o `ResizablePanelGroup` do DS com tamanhos em porcentagem, e esta linha marcava "feito" sem medir. A correção troca pela divisa do protótipo (`DivisaDoLado` + `divisa.ts`, larguras por conteúdo, chaves `oimpresso.jana.divisa` e `oimpresso.jana.divisa.tela`) e põe o painel em `bg-card` com borda. Teste: `tests/js/jana-tela-unica-divisa.test.tsx`, com os números tirados do protótipo.
 
 ## Para fechar este inventário
 
