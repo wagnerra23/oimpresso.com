@@ -489,13 +489,20 @@ function ComprasPage() {
   const DSK = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const kpiIc = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
   const [aba, setAba] = (MP.useAba || (() => useState("painel")))("oimpresso.compras.aba", "painel");
+  useEffect(() => { if (aba === "fornecedores") setAba("pedidos"); }, [aba]);
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
-  const irPara = (f) => { setFilter(f || "all"); setAba("pedidos"); };
+  // Atalhos do Painel: "Rascunhos" vira o filtro Estágio (a linha de sub-abas saiu); os outros
+  // são os mesmos filtros dos cards A pagar e Em trânsito.
+  const irPara = (x) => {
+    if (x === "rascunhos") { setFilter("all"); setFiltro("estagio", "rascunho"); }
+    else setFilter(x || "all");
+    setAba("pedidos");
+  };
   const abrirCompra = (id) => { setSel(id); setTab("resumo"); setAba("pedidos"); };
 
   // Onda 1 da mescla — filtros que a produção já tem (filial, fornecedor, estágio, pagamento,
-  // período) e a busca por compra/ref/fornecedor. Somam com as abas de estágio, não as substituem.
+  // período) e a busca por compra/ref/fornecedor. Somam com os cards A pagar e Em trânsito.
   const [perfil, setPerfil] = useState("admin");
   const perm = PERFIS[perfil];
   const [busca, setBusca] = useState("");
@@ -524,7 +531,6 @@ function ComprasPage() {
   const filtered = useMemo(() => {
     if (filter === "all") return base;
     if (filter === "abertas") return base.filter(p => p.due > 0);
-    if (filter === "rascunhos") return base.filter(p => p.stage === "rascunho");
     if (filter === "transito") return base.filter(p => p.stage === "transito");
     return base;
   }, [filter, base]);
@@ -602,30 +608,12 @@ function ComprasPage() {
         <MP.Tabs tab={aba} onTab={setAba} aria="Áreas de Compras"
           tabs={[
             { key: "painel", label: "Painel", icon: "chart" },
-            { key: "pedidos", label: "Pedidos", icon: "list", n: PURCHASES.length },
-            { key: "fornecedores", label: "Fornecedores", icon: "database", n: Object.keys(SUPPLIERS).length }
+            { key: "pedidos", label: "Pedidos", icon: "list", n: PURCHASES.length }
           ]} />}
 
       {aba === "painel" && <div className="mp-body"><ComprasPainel onFiltro={irPara} onAbrir={abrirCompra} /></div>}
 
-      {aba === "fornecedores" && MP.Estado &&
-        <div className="mp-body">
-          <MP.Estado titulo="A ficha do fornecedor ainda não existe aqui"
-            descricao="Hoje o fornecedor só aparece dentro da compra. A ficha (histórico, prazo médio, ruptura) é tela própria e ainda não foi desenhada — o Painel já mostra a concentração por fornecedor."
-            acao={<button className="jc-btn ghost" onClick={() => setAba("painel")}>Ver a concentração no Painel</button>} />
-        </div>}
-
       <div className="cmp-main" style={{ display: aba === "pedidos" ? undefined : "none" }}>
-        {/* TABS */}
-        <nav className="tbs">
-          <a className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>Todas <span className="ct">{base.length}</span></a>
-          <a className={filter === "abertas" ? "active" : ""} onClick={() => setFilter("abertas")}>A pagar <span className="ct">{base.filter(p => p.due > 0).length}</span></a>
-          <a className={filter === "rascunhos" ? "active" : ""} onClick={() => setFilter("rascunhos")}>Rascunhos <span className="ct">{base.filter(p => p.stage === "rascunho").length}</span></a>
-          <a className={filter === "transito" ? "active" : ""} onClick={() => setFilter("transito")}>Em trânsito <span className="ct">{base.filter(p => p.stage === "transito").length}</span></a>
-          <a>Cancelados</a>
-          <div className="sp"></div>
-        </nav>
-
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
         <main className="list">
             {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Estoque e
@@ -639,8 +627,11 @@ function ComprasPage() {
                 selected={filter === "transito"} onClick={() => setFilter(filter === "transito" ? "all" : "transito")} />
               <DSK.KpiCard variant="filter" label="Volume do mês" value={fmt(kpi.mes)} tone="primary" icon={kpiIc("chart")}
                 sub={"+12,4% vs. abr/26 · meta " + fmt(45000)} onClick={() => setFilter("all")} />
+              {/* Abria a aba Fornecedores, que saiu (decisão [W] 2026-12-17). Agora abre o filtro
+                  Fornecedor, como os outros cards: clicar no card filtra a lista. */}
               <DSK.KpiCard variant="filter" label="Fornecedores ativos" value={kpi.fornec} tone="emerald" icon={kpiIc("users")}
-                sub="3 com compra recorrente · 1 novo" onClick={() => setAba("fornecedores")} />
+                sub="3 com compra recorrente · 1 novo" selected={!!f.fornecedor}
+                onClick={() => { const b = document.querySelector('.compras-root [aria-labelledby^="cmp-sel-fornecedor"]'); if (b) { b.focus(); b.click(); } }} />
             </div> : null}
 
             <CmpFiltros f={f} setFiltro={setFiltro} busca={busca} setBusca={setBusca}
