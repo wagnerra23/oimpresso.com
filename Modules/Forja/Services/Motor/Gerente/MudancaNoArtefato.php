@@ -131,7 +131,7 @@ final class MudancaNoArtefato
     }
 
     /**
-     * @param  list<array<string, mixed>>  $tabelas
+     * @param  array<array-key, mixed>  $tabelas
      * @return list<array{titulo: string, colunas: list<string>, linhas: list<list<string>>}>
      */
     private static function comoTexto(array $tabelas): array
