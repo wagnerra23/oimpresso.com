@@ -1,7 +1,8 @@
 // Artefatos (UC-JUNICA-54, etapa 6): tudo o que a Jana terminou, o mais novo primeiro, com "Novo"
 // até a pessoa abrir. Nesta etapa é o resultado de cada tarefa longa (a frase e as tabelas do cartão
-// da tarefa); abre ao lado, com a planilha para baixar. Corrigir, Pedir uma mudança e as versões
-// entram nas próximas partes: o charter não deixa mostrar botão do que ainda não existe.
+// da tarefa); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
+// servidor manda as versões, e só então aparecem Corrigir e Versões: a correção vira versão nova e a
+// anterior continua consultável. Pedir uma mudança entra na próxima parte.
 
 import { router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
@@ -9,6 +10,8 @@ import { useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Textarea } from '@/Components/ui/textarea';
 import { ResultadoDoTrabalhoLongo, type RelatorioDoTrabalhoLongo } from './motor';
 import { baixarPlanilha } from './planilha';
 
@@ -19,6 +22,15 @@ export type ArtefatoDaJana = {
   terminado_em: string | null;
   novo: boolean;
   relatorio: RelatorioDoTrabalhoLongo;
+  /** Só com Corrigir ligado. A 1 é a da Jana; a última é a atual (a mesma de `relatorio`). */
+  versoes?: VersaoDoArtefato[];
+};
+
+export type VersaoDoArtefato = {
+  numero: number;
+  origem: 'jana' | 'correcao' | string;
+  em: string | null;
+  relatorio: RelatorioDoTrabalhoLongo;
 };
 
 function quando(iso: string | null): string {
@@ -28,7 +40,94 @@ function quando(iso: string | null): string {
   return `Terminado em ${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`;
 }
 
+function dataCurta(iso: string | null): string {
+  const d = iso ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) : '';
+}
+
+function rotuloDaVersao(v: VersaoDoArtefato): string {
+  const em = dataCurta(v.em);
+  return `Versão ${v.numero} · ${v.origem === 'jana' ? 'da Jana' : 'corrigida'}${em ? ` em ${em}` : ''}`;
+}
+
+/** Corrigir ali mesmo: a frase e as células da versão atual; colunas e linhas não mudam. */
+function Corrigir({ a, onFim }: { a: ArtefatoDaJana; onFim: () => void }) {
+  const [frase, setFrase] = useState(a.relatorio.frase);
+  const [tabelas, setTabelas] = useState(a.relatorio.tabelas.map((t) => t.linhas.map((l) => l.map((c) => String(c ?? '')))));
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const mudar = (i: number, y: number, x: number, v: string) =>
+    setTabelas((ts) => ts.map((t, ti) => (ti !== i ? t : t.map((l, yi) => (yi !== y ? l : l.map((c, xi) => (xi === x ? v : c)))))));
+  const salvar = () => {
+    setSalvando(true);
+    setErro(null);
+    router.post(
+      `/forja/motor/artefatos/${a.id}/corrigir`,
+      { frase, tabelas },
+      {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: onFim,
+        onError: (e) => setErro(Object.values(e)[0] ?? 'Não deu para salvar.'),
+        onFinish: () => setSalvando(false),
+      },
+    );
+  };
+  return (
+    <Stack gap={3} data-contract="jana-artefato-corrigir">
+      <Textarea aria-label="Frase" value={frase} maxLength={400} onChange={(e) => setFrase(e.target.value)} />
+      {a.relatorio.tabelas.map((t, i) => (
+        <div key={i} className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="text-left text-xs text-muted-foreground">{t.titulo}</caption>
+            <thead>
+              <tr>
+                {t.colunas.map((c) => (
+                  <th key={c} scope="col" className="px-1 text-left font-medium">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(tabelas[i] ?? []).map((l, y) => (
+                <tr key={y}>
+                  {l.map((v, x) => (
+                    <td key={x} className="p-1">
+                      <Input aria-label={`${t.colunas[x] ?? 'Coluna'}, linha ${y + 1}`} value={v} maxLength={200} onChange={(e) => mudar(i, y, x, e.target.value)} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      {erro && (
+        <p role="alert" className="text-sm text-destructive">
+          {erro}
+        </p>
+      )}
+      <Inline gap={2} wrap>
+        <Button size="sm" onClick={salvar} disabled={salvando}>
+          Salvar
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onFim} disabled={salvando}>
+          Cancelar
+        </Button>
+      </Inline>
+      <p className="text-xs text-muted-foreground">Salvar guarda uma versão nova; a de agora continua em Versões.</p>
+    </Stack>
+  );
+}
+
 function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) {
+  const [corrigindo, setCorrigindo] = useState(false);
+  const [vendo, setVendo] = useState<number | null>(null);
+  const versoes = a.versoes ?? [];
+  const atual = versoes[versoes.length - 1]?.numero ?? 1;
+  const antiga = vendo !== null && vendo !== atual ? versoes.find((v) => v.numero === vendo) ?? null : null;
+  const relatorio = antiga?.relatorio ?? a.relatorio;
   return (
     <Stack gap={3} data-contract="jana-artefato">
       <Inline gap={2} wrap>
@@ -40,13 +139,55 @@ function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) 
         <h3 className="text-base font-semibold">{a.titulo}</h3>
         <span className="text-xs text-muted-foreground">{quando(a.terminado_em)}</span>
       </Stack>
-      <ResultadoDoTrabalhoLongo tarefa={{ id: a.id, trabalho_longo: { relatorio: a.relatorio, cancelado: false, pode_cancelar: false } }} />
-      {a.relatorio.tabelas.length > 0 && (
+      {antiga && (
         <Inline gap={2} wrap>
-          <Button size="sm" variant="outline" onClick={() => baixarPlanilha(a.titulo, a.relatorio.tabelas)}>
-            Baixar planilha
+          <span className="text-sm" role="status">
+            Vendo a versão {antiga.numero}. A atual é a {atual}.
+          </span>
+          <Button size="sm" variant="link" onClick={() => setVendo(null)}>
+            Voltar à atual
           </Button>
         </Inline>
+      )}
+      {corrigindo ? (
+        <Corrigir a={a} onFim={() => setCorrigindo(false)} />
+      ) : (
+        <>
+          <ResultadoDoTrabalhoLongo tarefa={{ id: a.id, trabalho_longo: { relatorio, cancelado: false, pode_cancelar: false } }} />
+          <Inline gap={2} wrap>
+            {a.versoes && !antiga && (
+              <Button size="sm" variant="outline" onClick={() => setCorrigindo(true)}>
+                Corrigir
+              </Button>
+            )}
+            {relatorio.tabelas.length > 0 && (
+              <Button size="sm" variant="outline" onClick={() => baixarPlanilha(a.titulo, relatorio.tabelas)}>
+                Baixar planilha
+              </Button>
+            )}
+          </Inline>
+        </>
+      )}
+      {versoes.length > 1 && !corrigindo && (
+        <Stack gap={1} data-contract="jana-artefato-versoes">
+          <h4 className="text-xs font-semibold uppercase text-muted-foreground">Versões</h4>
+          <ul aria-label="Versões" className="divide-y rounded-md border text-sm">
+            {[...versoes].reverse().map((v) => (
+              <Inline asChild key={v.numero} gap={2} justify="between" className="px-3 py-1.5">
+                <li>
+                  <span>{rotuloDaVersao(v)}</span>
+                  {v.numero === (antiga?.numero ?? atual) ? (
+                    <Badge variant="neutral">{v.numero === atual ? 'Atual' : 'Aberta'}</Badge>
+                  ) : (
+                    <Button size="sm" variant="link" onClick={() => setVendo(v.numero === atual ? null : v.numero)}>
+                      Ver
+                    </Button>
+                  )}
+                </li>
+              </Inline>
+            ))}
+          </ul>
+        </Stack>
       )}
     </Stack>
   );

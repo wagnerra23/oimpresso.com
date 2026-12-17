@@ -14,7 +14,7 @@ module: Forja
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Forja/**` + `resources/js/Pages/Forja/**` + `resources/js/Pages/team-mcp/**` (namespaces Inertia `Forja`, `team-mcp`, declarados em `module-surface.mjs::PAGES_NS` porque diferem do nome do módulo `Forja` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 621 arquivos em 16 papéis.
+**Total mapeado:** 622 arquivos em 16 papéis.
 
 ## Controllers — 28
 
@@ -314,7 +314,7 @@ module: Forja
 
 - [ForjaServiceProvider.php](../../../Modules/Forja/Providers/ForjaServiceProvider.php)
 
-## Migrations (schema) — 85
+## Migrations (schema) — 86
 
 - [2026_04_29_100001_create_mcp_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100001_create_mcp_scopes_table.php)
 - [2026_04_29_100002_create_mcp_user_scopes_table.php](../../../Modules/Forja/Database/Migrations/2026_04_29_100002_create_mcp_user_scopes_table.php)
@@ -401,6 +401,7 @@ module: Forja
 - [2026_12_14_130000_create_forja_motor_email_e_agenda_tables.php](../../../Modules/Forja/Database/Migrations/2026_12_14_130000_create_forja_motor_email_e_agenda_tables.php)
 - [2026_12_14_160200_create_forja_motor_rascunhos_table.php](../../../Modules/Forja/Database/Migrations/2026_12_14_160200_create_forja_motor_rascunhos_table.php)
 - [2026_12_14_200000_create_forja_motor_codigos_cartao_table.php](../../../Modules/Forja/Database/Migrations/2026_12_14_200000_create_forja_motor_codigos_cartao_table.php)
+- [2026_12_17_100000_create_forja_motor_artefato_versoes_table.php](../../../Modules/Forja/Database/Migrations/2026_12_17_100000_create_forja_motor_artefato_versoes_table.php)
 
 ## Seeders — 2
 

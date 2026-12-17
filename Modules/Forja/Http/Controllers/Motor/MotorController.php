@@ -520,6 +520,24 @@ class MotorController extends Controller
         return back();
     }
 
+    /** Corrigiu um artefato na tela única (UC-JUNICA-60): salva como versão nova. Outra empresa ou chave desligada = 404. */
+    public function artefatoCorrigir(Request $request, int $trabalho, \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono $artefatos): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        abort_unless(\Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::corrigirLigada($businessId), 404);
+        try {
+            $numero = $artefatos->corrigir($businessId, $trabalho, (int) $request->user()->id, [
+                'frase'   => $request->input('frase'),
+                'tabelas' => $request->input('tabelas', []),
+            ], \Carbon\CarbonImmutable::now());
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['artefato' => $e->getMessage()]);
+        }
+        abort_if($numero === null, 404);
+
+        return back()->with('status', ['success' => 1, 'msg' => $numero === 0 ? 'Nada mudou.' : "Salvei como versão {$numero}. A anterior continua em Versões."]);
+    }
+
     /** Desfaz a aprovação em lote inteira, enquanto todos os cartões dela estão na janela. */
     public function desfazerLote(Request $request, string $lote, DecisaoDoDono $decisao): RedirectResponse
     {

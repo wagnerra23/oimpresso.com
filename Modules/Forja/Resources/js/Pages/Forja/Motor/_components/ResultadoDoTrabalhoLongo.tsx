@@ -150,7 +150,9 @@ export default function ResultadoDoTrabalhoLongo({ tarefa }: { tarefa: { id: num
                   </Stack>
                 ))}
                 <span className="text-muted-foreground">
-                  {r.redigido_por === 'ia'
+                  {r.redigido_por === 'dono'
+                    ? 'Corrigido por você; os números mudados à mão não foram conferidos de novo com os dados.'
+                    : r.redigido_por === 'ia'
                     ? 'Frase escrita pela IA; cada número foi conferido com os dados lidos.'
                     : r.barrado
                       ? 'A IA citou um número que não veio dos dados: ficou a frase montada pela regra.'

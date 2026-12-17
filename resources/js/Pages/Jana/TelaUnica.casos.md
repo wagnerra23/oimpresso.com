@@ -572,12 +572,30 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tes
 empresa da sessão, o mais novo primeiro, com "Novo" até abrir; só acende como novo o que terminou nos últimos
 14 dias. Abrir mostra a frase e as tabelas, com **Baixar planilha** quando há tabela, e tira o "Novo" no servidor.
 Quem não é dono não vê o botão, nem com a escolha guardada no navegador. Fica atrás da chave
-`useJanaArtefatos`, por empresa: desligada, nem o dono vê o botão e a rota de abrir responde 404. Ainda não há Corrigir, Pedir uma mudança
-nem versões: entram nas próximas partes. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+`useJanaArtefatos`, por empresa: desligada, nem o dono vê o botão e a rota de abrir responde 404. Corrigir e as versões estão no UC-JUNICA-60;
+Pedir uma mudança entra na próxima parte. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
 (`prontos()`, `doc()`, `arq()`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** o resultado de uma tarefa sumir junto com o cartão depois de alguns dias, ou o
 artefato de uma empresa aparecer (ou ser marcado como lido) a partir de outra.
+
+## UC-JUNICA-60 — Artefatos: Corrigir e versões
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica-artefatos.test.tsx`, os `UC-JUNICA-60 …`)
+
+**Aceite:** Com o artefato aberto, **Corrigir** troca a frase e as células da tabela por campos ali mesmo; **Salvar**
+guarda tudo como uma versão nova e **Cancelar** desiste. Colunas e número de linhas não mudam por aqui; frase vazia,
+frase com mais de 400 letras, célula com mais de 200 ou tabela que mudou desde a abertura voltam com o motivo, e
+a edição continua aberta. Salvar sem mudar nada não cria versão. A versão 1 é a que a Jana entregou e nunca muda;
+**Versões** lista todas, a mais nova primeiro ("Versão 2 · corrigida em …", "Versão 1 · da Jana em …"), e **Ver**
+abre uma anterior só para ler, com "Voltar à atual". Na versão corrigida, a origem de cada número some e o
+resultado diz que foi corrigido à mão. Só o dono, só da empresa da sessão: artefato de outra empresa não se
+corrige (404). Fica atrás da chave `useJanaArtefatosCorrigir`, que só vale com `useJanaArtefatos` ligada:
+desligada, o servidor nem manda as versões, a tela não mostra Corrigir nem Versões e a rota responde 404. Nada
+se apaga. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`doc()`, botão Corrigir/Salvar) e
+charter, seção "Etapa 6" (a lista de versões não está no protótipo: segue a regra "a anterior continua consultável").
+
+**Regressão que defende:** a correção do dono apagar o que a Jana entregou, ou o artefato de uma empresa ser
+corrigido a partir de outra.
 
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
