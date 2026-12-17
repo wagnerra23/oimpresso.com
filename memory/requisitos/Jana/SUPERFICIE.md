@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 669 arquivos em 19 papéis.
+**Total mapeado:** 672 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -46,7 +46,7 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 110
+## Services — 111
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
@@ -67,6 +67,7 @@ module: Jana
 - [CharterHealthChecker.php](../../../Modules/Jana/Services/CharterHealthChecker.php)
 - [ChatDoApp.php](../../../Modules/Jana/Services/ChatDoApp.php)
 - [ChatTurnoService.php](../../../Modules/Jana/Services/ChatTurnoService.php)
+- [CombinadosDoAssunto.php](../../../Modules/Jana/Services/CombinadosDoAssunto.php)
 - [ContextSnapshotService.php](../../../Modules/Jana/Services/ContextSnapshotService.php)
 - [CustosService.php](../../../Modules/Jana/Services/CustosService.php)
 - [GovernancaService.php](../../../Modules/Jana/Services/GovernancaService.php)
@@ -281,7 +282,7 @@ module: Jana
 
 - [JanaServiceProvider.php](../../../Modules/Jana/Providers/JanaServiceProvider.php)
 
-## Migrations (schema) — 24
+## Migrations (schema) — 25
 
 - [2026_04_24_000001_create_copiloto_metas_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000001_create_copiloto_metas_table.php)
 - [2026_04_24_000002_create_copiloto_meta_periodos_table.php](../../../Modules/Jana/Database/Migrations/2026_04_24_000002_create_copiloto_meta_periodos_table.php)
@@ -307,6 +308,7 @@ module: Jana
 - [2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php](../../../Modules/Jana/Database/Migrations/2026_12_14_210000_jana_mensagens_recebe_trocas_do_motor.php)
 - [2026_12_16_120000_create_jana_assuntos_table.php](../../../Modules/Jana/Database/Migrations/2026_12_16_120000_create_jana_assuntos_table.php)
 - [2026_12_16_121000_jana_conversas_aceita_status_assunto.php](../../../Modules/Jana/Database/Migrations/2026_12_16_121000_jana_conversas_aceita_status_assunto.php)
+- [2026_12_16_130000_add_combinados_to_jana_assuntos.php](../../../Modules/Jana/Database/Migrations/2026_12_16_130000_add_combinados_to_jana_assuntos.php)
 
 ## Seeders — 4
 
@@ -338,7 +340,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 32
+## Componentes / apoio de tela — 33
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -369,6 +371,7 @@ module: Jana
 - [OrientarEAssumir.tsx](../../../resources/js/Pages/Jana/_components/unica/OrientarEAssumir.tsx)
 - [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
 - [PlanoDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/PlanoDaJana.tsx)
+- [SugestoesDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/SugestoesDaJana.tsx)
 - [TarefaAoVivo.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefaAoVivo.tsx)
 - [TarefasDaJana.tsx](../../../resources/js/Pages/Jana/_components/unica/TarefasDaJana.tsx)
 - [JanaSubNav.tsx](../../../resources/js/Pages/Jana/_shared/JanaSubNav.tsx)

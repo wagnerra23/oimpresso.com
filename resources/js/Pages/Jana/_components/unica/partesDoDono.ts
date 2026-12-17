@@ -4,6 +4,7 @@
 import type { ArtefatoDaJana } from './ArtefatosDaJana';
 import type { AvisoCelular, Resumo, DadosDasDecisoes, RelatorioMensalDados, ValorParaConfirmar, DegrauDoTipo, Envio, EnvioPessoas, JanelaDeDesfazerDados as JanelaDeDesfazer, RegraCliente, RegraEnvio, ResultadoDaSemanaDados as ResultadoDaSemana, RotinaDoDono } from './motor';
 import type { AvisoDaJana } from './AvisosDaJana';
+import type { SugestaoDaJana } from './SugestoesDaJana';
 
 /** Um compromisso de hoje na agenda conectada do dono (UC-JUNICA-22). Sem hora = o dia todo. */
 export type CompromissoDeHoje = { hora: string | null; ate: string | null; titulo: string; choque: boolean };
@@ -26,6 +27,7 @@ export type PartesDoDono = DadosDasDecisoes & {
   artefatos?: ArtefatoDaJana[];
   /** Desvios de meta acima do corte (UC-JUNICA-45). Chega depois, com o resto do dono. */
   avisos?: AvisoDaJana[];
+  sugestoes?: SugestaoDaJana[];
   /** `null` quando o dono não conectou agenda. */
   agenda?: { compromissos: CompromissoDeHoje[] } | null;
 };
