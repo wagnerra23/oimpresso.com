@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 25 |
+| US no SPEC | 24 |
 | CU no SDD | 9 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
@@ -70,7 +70,6 @@ authority: generated
 | US-OI-022 | `desconhecido` | — `POST /api/officeimpresso/audit` (evento opt-in do desktop) |
 | US-OI-023 | `desconhecido` | — Audit do desktop redige a metadata vinda do Delphi (LGPD D7.a) |
 | US-OI-024 | `desconhecido` | — `Wave28FirebirdImporterTest` alinhado ao contrato novo e ao ambiente da CI |
-| US-OI-025 | `desconhecido` | — Itens de venda: medir a carga antes, sem gravar |
 
 ## UC por status
 
