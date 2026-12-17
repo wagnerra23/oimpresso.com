@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-MESA-01, UC-MESA-02, UC-MESA-03, UC-MESA-04 (Restaurante/Mesas/Index.casos.md).
+// Cobre UC-MESA-01, UC-MESA-02, UC-MESA-03, UC-MESA-04, UC-MESA-05, UC-MESA-06, UC-MESA-07 (Restaurante/Mesas/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -141,4 +141,64 @@ test('UC-MESA-04 pedidos de hoje contam só vendas finalizadas com mesa do meu n
     $r->assertOk();
     expect($r->json('component'))->toBe('Restaurante/Mesas/Index');
     expect($r->json('props.pode_gerenciar'))->toBeFalse();
+});
+
+/** Chamada JSON como a gaveta faz (fetch com X-Requested-With): o update e o destroy só respondem a ajax. */
+function mesasContratoAjax($teste, string $metodo, string $url, array $dados = []): \Illuminate\Testing\TestResponse
+{
+    $teste->flushHeaders();
+
+    return $teste->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->json($metodo, $url, $dados);
+}
+
+test('UC-MESA-05 Tier 0 — a gaveta cria a mesa só num local do meu negócio', function () {
+    config(['feature-flags.forced_on' => 'useV2RestauranteMesas']);
+    $outro = $this->seededSupportClientTenant();
+    $localOutro = EstoqueFixture::locationId($outro->id, '-MESA-'.uniqid());
+
+    $r = $this->withHeaders([
+        'X-Inertia' => 'true', 'X-Inertia-Version' => $this->versaoInertia, 'X-Requested-With' => 'XMLHttpRequest',
+    ])->get('/modules/tables');
+    $locais = collect($r->json('props.locais'))->pluck('id');
+    expect($locais)->toContain($this->local)->not->toContain($localOutro);
+
+    $nome = 'Varanda '.uniqid();
+    mesasContratoAjax($this, 'POST', '/modules/tables', ['name' => $nome, 'description' => '4 lugares', 'location_id' => $this->local])
+        ->assertOk()->assertJson(['success' => true]);
+    expect(DB::table('res_tables')->where('name', $nome)->value('business_id'))->toBe($this->business->id);
+
+    mesasContratoAjax($this, 'POST', '/modules/tables', ['name' => 'Intrusa '.uniqid(), 'location_id' => $localOutro])
+        ->assertStatus(422)->assertJsonValidationErrors(['location_id']);
+    mesasContratoAjax($this, 'POST', '/modules/tables', ['name' => '', 'location_id' => $this->local])
+        ->assertStatus(422)->assertJsonValidationErrors(['name']);
+});
+
+test('UC-MESA-06 Tier 0 — editar muda nome e descrição só da mesa do meu negócio', function () {
+    $minha = mesasContratoMesa($this->business->id, $this->local, $this->user->id, 'Antes '.uniqid());
+    $outro = $this->seededSupportClientTenant();
+    $alheia = mesasContratoMesa($outro->id, EstoqueFixture::locationId($outro->id, '-MESA-'.uniqid()), $this->user->id, 'Alheia');
+
+    mesasContratoAjax($this, 'PUT', '/modules/tables/'.$minha, ['name' => 'Depois', 'description' => 'Janela'])
+        ->assertOk()->assertJson(['success' => true]);
+    expect((array) DB::table('res_tables')->where('id', $minha)->first(['name', 'description']))
+        ->toBe(['name' => 'Depois', 'description' => 'Janela']);
+
+    mesasContratoAjax($this, 'PUT', '/modules/tables/'.$alheia, ['name' => 'Tomada', 'description' => null])
+        ->assertOk()->assertJson(['success' => false]);
+    expect(DB::table('res_tables')->where('id', $alheia)->value('name'))->toBe('Alheia');
+
+    mesasContratoAjax($this, 'PUT', '/modules/tables/'.$minha, ['name' => ''])
+        ->assertStatus(422)->assertJsonValidationErrors(['name']);
+});
+
+test('UC-MESA-07 Tier 0 — excluir tira só a mesa do meu negócio', function () {
+    $minha = mesasContratoMesa($this->business->id, $this->local, $this->user->id, 'Sai '.uniqid());
+    $outro = $this->seededSupportClientTenant();
+    $alheia = mesasContratoMesa($outro->id, EstoqueFixture::locationId($outro->id, '-MESA-'.uniqid()), $this->user->id, 'Fica');
+
+    mesasContratoAjax($this, 'DELETE', '/modules/tables/'.$minha)->assertOk()->assertJson(['success' => true]);
+    mesasContratoAjax($this, 'DELETE', '/modules/tables/'.$alheia)->assertOk()->assertJson(['success' => false]);
+
+    expect(DB::table('res_tables')->where('id', $minha)->value('deleted_at'))->not->toBeNull();
+    expect(DB::table('res_tables')->where('id', $alheia)->value('deleted_at'))->toBeNull();
 });

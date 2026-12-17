@@ -14,7 +14,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/integra-extras.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Mesas]
-  divergence_from_blueprint: "situação derivada do pedido aberto (o ERP não tem atendente 'em atendimento'); sem aba Atendentes; cadastro e edição na tela clássica até o drawer"
+  divergence_from_blueprint: "situação derivada do pedido aberto (o ERP não tem atendente 'em atendimento'); sem aba Atendentes; cadastro e edição na gaveta desde 2026-12-17"
 related_runbook: memory/requisitos/Restaurante/RUNBOOK-mesas.md
 ---
 
@@ -35,11 +35,12 @@ Mostrar as mesas do negócio e quais estão com pedido em aberto, no desenho do 
 - Situação pela regra de pedido aberto que a Cozinha e os Pedidos já usam (`RestaurantUtil::getAllOrders`).
 - KPIs: mesas ocupadas, livres e pedidos de hoje.
 - Abas para Reservas, Cozinha e Pedidos derivadas do menu (só as que o usuário pode abrir).
-- Tela clássica (`?classico=1`) alcançável para cadastrar, editar e excluir — só para quem o legado deixa (`Admin#`).
+- Cadastrar mesa na gaveta (PT-02) para quem tem `access_tables`; editar e excluir só para `Admin#`, como o legado.
+  A tela clássica (`?classico=1`) segue alcançável até o PR que a apaga.
 
 ## Non-Goals
 
-- ❌ Cadastrar, editar ou excluir mesa nesta tela antes do drawer.
+- ❌ Trocar o local de uma mesa já criada (a Blade também não deixa).
 - ❌ Guardar "ocupada" na mesa ou inventar estado de atendente: a situação vem do pedido.
 - ❌ Aba Atendentes: o índice do playbook não lhe deu dono.
 
@@ -50,7 +51,8 @@ Mostrar as mesas do negócio e quais estão com pedido em aberto, no desenho do 
 | R1 | Só mesas do negócio da sessão | `TableController::mesasDoNegocio` |
 | R2 | Com a flag desligada, ou com `?classico=1`, a rota devolve a Blade | `TableController::index` (`FLAG_V2`) |
 | R3 | Ocupada = pedido aberto (venda `final` ainda não `served`) nos locais permitidos | `RestaurantUtil::getAllOrders` |
-| R4 | Gerenciar (link para a clássica) só com o papel `Admin#<negócio>`, como a DataTable | `TableController::index` |
+| R4 | Editar e excluir só com o papel `Admin#<negócio>`, como a DataTable | `TableController::index` |
+| R5 | Mesa nova só em local do negócio e permitido ao usuário; nome obrigatório | `TableController::store` |
 
 ## Refs
 
