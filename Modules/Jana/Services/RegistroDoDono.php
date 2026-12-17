@@ -73,6 +73,8 @@ final class RegistroDoDono
         $linhas = DB::table('jana_acao_aprovacoes')
             ->where('business_id', $businessId)
             ->where('created_at', '>=', $agora->subDays(self::DIAS))
+            // A mais nova primeiro pela hora da aprovação; o id só desempata (não supõe ordem de gravação).
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(self::LIMITE)
             ->get(['id', 'user_id', 'acao_key', 'status', 'previa', 'contexto', 'aprovada_em', 'created_at']);
