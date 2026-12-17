@@ -11,7 +11,7 @@ uses(Tests\TestCase::class);
 
 /**
  * US-FISCAL-021 / ADR 0321 (PR-C) — schemaReforma seleciona o schema do Make
- * por business. Garante que `legacy` (default de todos hoje) → null → `new Make(null)`
+ * por business. Desde 2026-12-17 ([W]) o default é `full` (ligado para todas); `legacy` explícito → null → `new Make(null)`
  * ≡ `new Make()` atual (XML byte-idêntico, schema PL_009_V4). Só `full`/`hybrid_2026`
  * (opt-in explícito) → `PL_010_V1` (habilita grupo UB IBS/CBS na PR-D).
  *
@@ -61,8 +61,8 @@ afterEach(function () {
     \Mockery::close();
 });
 
-it('sem config → legacy → schema null (byte-idêntico ao new Make() atual)', function () {
-    expect(schemaReformaDe(REFORMA_BIZ))->toBeNull();
+it('sem config → ligado para todas ([W] 2026-12-17) → PL_010_V1', function () {
+    expect(schemaReformaDe(REFORMA_BIZ))->toBe('PL_010_V1');
 })->group('nfe');
 
 it('modo legacy explícito → schema null', function () {

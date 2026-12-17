@@ -75,7 +75,7 @@ function ConfigDefault({ config }: Props) {
     aliquota_cofins:  Number(td.aliquota_cofins ?? 0),
     aliquota_ipi:     Number(td.aliquota_ipi ?? 0),
     substituto_tributario: Boolean(td.substituto_tributario ?? false),
-    reforma_tributaria_modo: config.reforma_tributaria_modo ?? 'legacy',
+    reforma_tributaria_modo: config.reforma_tributaria_modo ?? 'full',
   });
 
   const submit = (e: FormEvent) => {
@@ -307,7 +307,7 @@ function ConfigDefault({ config }: Props) {
               <p id="reforma-ajuda" className="text-xs text-muted-foreground">
                 {regimeNormal
                   ? 'Lucro Presumido e Lucro Real já saem sempre com o grupo CBS e IBS; esta escolha não muda a nota deles.'
-                  : 'Vale para Simples e MEI. O grupo só sai nos itens cuja regra fiscal tem o CST de IBS e CBS. Ligue depois de emitir uma nota de teste em homologação.'}
+                  : 'Vale para Simples e MEI e vem ligado. O grupo só sai nos itens cuja regra fiscal tem o CST de IBS e CBS. Escolha Desligado só se precisar voltar ao leiaute atual.'}
               </p>
               {form.errors.reforma_tributaria_modo && (
                 <p className="text-xs text-destructive">{form.errors.reforma_tributaria_modo}</p>
