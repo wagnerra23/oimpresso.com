@@ -1489,7 +1489,8 @@ Route::middleware(['auth'])->group(function () {
     )->name('user.preferences.sidebar');
 
     // Documentação do sistema: a capa (/documentacao) migrou pra Inertia e mora no grupo de
-    // stack completo logo abaixo deste. As rotas daqui ainda são Blade (US-DOC-001, em ondas).
+    // stack completo logo abaixo deste. Daqui, só /buscar ainda é Blade (US-DOC-001, em ondas);
+    // as rotas Inertia levam o stack de sessão na própria declaração.
 
     // Busca no acervo — usa o FULLTEXT que JÁ existe em `mcp_memory_documents`
     // (índice `mcp_md_fulltext_idx`), a tabela sincronizada do git por webhook.
@@ -1552,9 +1553,14 @@ Route::middleware(['auth'])->group(function () {
     //
     // A `/` fazer o {slug} casar mais de um segmento é intencional e contido: quem
     // precisa de precedência (/buscar, /programa) está declarado ACIMA e casa antes.
+    //
+    // Inertia desde a US-DOC-001 (onda 3): o stack de sessão vai NA ROTA, mesmo padrão de
+    // /programa — o AppShellV2 lê menu e cockpit da sessão, e a rota fica onde está na ordem.
     Route::get('/documentacao/{slug}',
         [\App\Http\Controllers\DocumentacaoController::class, 'documento']
-    )->where('slug', '[A-Za-z0-9._:/-]+')->name('documentacao.documento');
+    )->where('slug', '[A-Za-z0-9._:/-]+')
+        ->middleware(['setData', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+        ->name('documentacao.documento');
 });
 
 // Documentação do sistema — capa em Inertia (US-DOC-001, onda 2b). Renderiza
