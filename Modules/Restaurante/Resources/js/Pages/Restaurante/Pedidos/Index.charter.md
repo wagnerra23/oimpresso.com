@@ -1,7 +1,7 @@
 ---
 id: resources-js-pages-restaurante-pedidos-index-charter
 page: /modules/orders
-component: resources/js/Pages/Restaurante/Pedidos/Index.tsx
+component: Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/restaurante-operacao.jsx
 owner: wagner
 status: draft

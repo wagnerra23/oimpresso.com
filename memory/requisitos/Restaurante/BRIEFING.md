@@ -2,7 +2,7 @@
 id: requisitos-restaurante-briefing
 module: Restaurante
 status: em-construcao
-status_nota: "vira Modules/Restaurante liberado pelo pacote restaurante_module (ADR 0503); esqueleto pronto, telas mudam em seguida"
+status_nota: "Modules/Restaurante liberado pelo pacote restaurante_module (ADR 0503); telas no módulo, Blades saem em seguida"
 updated_at: "2026-12-17"
 owner: W
 related_adrs:
@@ -26,9 +26,10 @@ As telas de operação de restaurante: mesas, modificadores, reservas, cozinha e
 ## Estado atual
 
 - **Pronto:** esqueleto do módulo (pacote, permissão, instalação, conexão com a Jana) — [US-REST-001](SPEC.md).
-- **Próximo:** as 5 telas React e os controllers mudam de `app/Http/Controllers/Restaurant/` e
-  `resources/js/Pages/Restaurante/` para o módulo, com as URLs de hoje e atrás do pacote (US-REST-002); depois
-  as Blades saem (US-REST-003). Tabelas e dados não mudam.
+- **Pronto:** as 5 telas e os controllers moram no módulo, com as URLs de hoje, atrás do pacote; o menu virou um
+  item "Restaurante" com as telas ligadas em "Recursos do negócio", e as reservas no calendário da home vêm do
+  módulo (US-REST-002). Sem o pacote, as telas respondem 403 e somem do menu.
+- **Próximo:** as Blades saem e a versão React vira a única (US-REST-003). Tabelas e dados não mudam.
 - **Uso medido em 2026-12-17 (90 dias, produção, só contagem):** zero reservas, zero vendas com mesa, garçom
   ou situação de cozinha, zero itens com modificador. Chaves de restaurante ligadas nas empresas 1, 2, 5 e 43;
   a 4 só com a de atendente, que o PDV e o relatório de atendentes usam.
@@ -38,7 +39,7 @@ As telas de operação de restaurante: mesas, modificadores, reservas, cozinha e
 - **Herança geral:** [`../_Geral/BRIEFING.md`](../_Geral/BRIEFING.md)
 - **Módulo:** [`SCOPE.md`](SCOPE.md) · [`SPEC.md`](SPEC.md)
 - **Runbooks por tela:** [`RUNBOOK-mesas.md`](RUNBOOK-mesas.md) · [`RUNBOOK-reservas.md`](RUNBOOK-reservas.md) · [`RUNBOOK-cozinha.md`](RUNBOOK-cozinha.md) · [`RUNBOOK-pedidos.md`](RUNBOOK-pedidos.md)
-- **Telas:** `resources/js/Pages/Restaurante/` + charters/casos ao lado das Pages
+- **Telas:** `Modules/Restaurante/Resources/js/Pages/Restaurante/` + charters/casos ao lado das Pages
 - **Playbook de migração:** `prototipo-ui/cowork/Wagner/cowork-inbox/restaurante/playbook/00-INDICE.md`
 
 ## Decisões e riscos que exigem atenção

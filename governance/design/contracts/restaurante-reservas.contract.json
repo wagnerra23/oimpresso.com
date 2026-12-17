@@ -3,7 +3,7 @@
   "tela": "Restaurante/Reservas/Index",
   "fonte": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
   "alvo": [
-    "resources/js/Pages/Restaurante/Reservas/Index.tsx"
+    "Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx"
   ],
   "secoes": [
     { "id": "cabecalho", "copy": ["Reservas", "Nova reserva"] },

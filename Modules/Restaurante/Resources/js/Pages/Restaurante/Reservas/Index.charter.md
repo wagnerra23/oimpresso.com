@@ -1,7 +1,7 @@
 ---
 id: resources-js-pages-restaurante-reservas-index-charter
 page: /bookings
-component: resources/js/Pages/Restaurante/Reservas/Index.tsx
+component: Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/restaurante-operacao.jsx
 owner: wagner
 status: draft

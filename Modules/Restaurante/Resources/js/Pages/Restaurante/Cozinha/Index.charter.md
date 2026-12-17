@@ -1,7 +1,7 @@
 ---
 id: resources-js-pages-restaurante-cozinha-index-charter
 page: /modules/kitchen
-component: resources/js/Pages/Restaurante/Cozinha/Index.tsx
+component: Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/restaurante-operacao.jsx
 owner: wagner
 status: draft

@@ -1395,11 +1395,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     Route::resource('account-types', AccountTypeController::class);
 
-    //Restaurant module
+    // Restaurante: as telas (cozinha, pedidos, mesas, modificadores e reservas) moram no
+    // Modules/Restaurante atrás do pacote restaurante_module, com as mesmas URLs (ADR 0503).
+    // Ficam aqui só os endpoints que o PDV e o cadastro de produto usam.
     Route::prefix('modules')->group(function () {
-        Route::resource('tables', Restaurant\TableController::class);
-        Route::resource('modifiers', Restaurant\ModifierSetsController::class);
-
         //Map modifier to products
         Route::get('/product-modifiers/{id}/edit', [Restaurant\ProductModifierSetController::class, 'edit']);
         Route::post('/product-modifiers/{id}/update', [Restaurant\ProductModifierSetController::class, 'update']);
@@ -1407,21 +1406,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
         Route::get('/add-selected-modifiers', [Restaurant\ProductModifierSetController::class, 'add_selected_modifiers']);
 
-        Route::get('/kitchen', [Restaurant\KitchenController::class, 'index']);
-        Route::get('/kitchen/mark-as-cooked/{id}', [Restaurant\KitchenController::class, 'markAsCooked']);
-        Route::post('/refresh-orders-list', [Restaurant\KitchenController::class, 'refreshOrdersList']);
-        Route::post('/refresh-line-orders-list', [Restaurant\KitchenController::class, 'refreshLineOrdersList']);
-
-        Route::get('/orders', [Restaurant\OrderController::class, 'index']);
-        Route::get('/orders/mark-as-served/{id}', [Restaurant\OrderController::class, 'markAsServed']);
         Route::get('/data/get-pos-details', [Restaurant\DataController::class, 'getPosDetails']);
         Route::get('/data/check-staff-pin', [Restaurant\DataController::class, 'checkStaffPin']);
-        Route::get('/orders/mark-line-order-as-served/{id}', [Restaurant\OrderController::class, 'markLineOrderAsServed']);
-        Route::get('/print-line-order', [Restaurant\OrderController::class, 'printLineOrder']);
     });
-
-    Route::get('bookings/get-todays-bookings', [Restaurant\BookingController::class, 'getTodaysBookings']);
-    Route::resource('bookings', Restaurant\BookingController::class);
 
     Route::resource('types-of-service', TypesOfServiceController::class);
     Route::get('sells/edit-shipping/{id}', [SellController::class, 'editShipping']);

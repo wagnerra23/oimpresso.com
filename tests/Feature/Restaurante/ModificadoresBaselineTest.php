@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Schema;
 uses(DatabaseTransactions::class);
 
 beforeEach(function () {
+    // As telas moram no Modules/Restaurante, atrás do pacote (ADR 0503).
+    \Tests\Support\RestaurantePacote::ligar();
+
     if (! Schema::hasTable('res_product_modifier_sets') || ! Schema::hasColumn('transactions', 'essentials_duration')) {
         $this->markTestSkipped('Schema UltimatePOS ausente (sqlite memory) — rode com DB_CONNECTION=mysql.');
     }

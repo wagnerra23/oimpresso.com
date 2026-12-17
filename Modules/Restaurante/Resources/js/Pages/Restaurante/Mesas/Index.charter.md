@@ -1,7 +1,7 @@
 ---
 id: resources-js-pages-restaurante-mesas-index-charter
 page: /modules/tables
-component: resources/js/Pages/Restaurante/Mesas/Index.tsx
+component: Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/integra-extras.jsx
 owner: wagner
 status: draft

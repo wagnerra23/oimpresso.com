@@ -1,7 +1,7 @@
 ---
 id: resources-js-pages-restaurante-modificadores-index-charter
 page: /modules/modifiers
-component: resources/js/Pages/Restaurante/Modificadores/Index.tsx
+component: Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx
 owner: wagner
 status: draft
