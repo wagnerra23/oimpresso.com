@@ -527,3 +527,54 @@ it('UC-MOTOR-269 · o dono para, retoma ou cancela um trabalho em andamento; que
         ->and($t->fresh()->estado)->toBe(Trabalho::PARADO);
     Queue::assertPushed(TrabalhoLongoJob::class, 2);
 });
+
+it('UC-JUNICA-52 · [T0] a Jana só sugere o que tem dado, da própria empresa, e cada sugestão é um pedido que a conversa vira tarefa', function () {
+    $sug = app(\Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente::class);
+
+    // Sem cliente parado, sem essa sugestão.
+    expect(array_column($sug->paraODono(1, 7, lonAgora()), 'chave'))->not->toContain('clientes_parados');
+
+    lonClientes();
+    $daUm = collect($sug->paraODono(1, 7, lonAgora()))->keyBy('chave');
+    $doDois = collect($sug->paraODono(2, 8, lonAgora()))->keyBy('chave');
+
+    expect($daUm['clientes_parados']['titulo'])->toBe('Ver os clientes que pararam de comprar')
+        ->and($daUm['clientes_parados']['pedido'])->toBe('Levante os clientes que pararam de comprar há 90 dias')
+        ->and(array_keys($daUm['clientes_parados']))->toBe(['chave', 'titulo', 'porque', 'pedido'])
+        ->and($daUm['clientes_parados']['porque'])->toStartWith('2 clientes sem comprar há mais de 90 dias')
+        ->and($daUm['clientes_parados']['porque'])->toContain('Bruno Lima')->not->toContain('Cliente da Outra')
+        ->and($doDois['clientes_parados']['porque'])->toContain('Cliente da Outra')->not->toContain('Bruno Lima')
+        ->and($sug->paraODono(0, 7, lonAgora()))->toBe([])
+        ->and($sug->paraODono(1, 0, lonAgora()))->toBe([]);
+
+    // Todo pedido do catálogo cai no trabalho longo do mesmo assunto, sem ação nenhuma pedida.
+    foreach (\Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente::CATALOGO as $chave => $s) {
+        $lido = InterpretadorDePedidos::ler($s['pedido'], lonAgora());
+        expect(app(ConversaComDono::class)->intencao($s['pedido']))->toBe('trabalho_longo')
+            ->and($lido['assunto'] ?? null)->toBe($chave)
+            ->and($lido['acoes_pedidas'] ?? null)->toBe([]);
+    }
+});
+
+it('UC-JUNICA-52 · a sugestão some quando a tarefa já está aberta, e "Agora não" tira só para quem disse', function () {
+    Queue::fake();
+    lonClientes();
+    $sug = app(\Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente::class);
+    $chaves = fn (int $biz, int $user): array => array_column($sug->paraODono($biz, $user, lonAgora()), 'chave');
+
+    // "Pode fazer" manda o pedido para a conversa: a tarefa nasce e a sugestão sai, só na empresa 1.
+    lonPedir(1, 7, \Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente::CATALOGO['clientes_parados']['pedido']);
+    expect(lonTrabalho(1)->dados['leitura']['assunto'])->toBe('clientes_parados')
+        ->and($chaves(1, 7))->not->toContain('clientes_parados')
+        ->and($chaves(2, 8))->toContain('clientes_parados');
+
+    // "Agora não" vale para a pessoa, por uma semana.
+    $sug->agoraNao(2, 8, 'clientes_parados');
+    expect($chaves(2, 8))->not->toContain('clientes_parados')
+        ->and($chaves(2, 99))->toContain('clientes_parados');
+    Carbon::setTestNow(lonAgora()->addDays(8));
+    expect($chaves(2, 8))->toContain('clientes_parados');
+
+    expect(fn () => $sug->agoraNao(2, 8, 'inventada'))->toThrow(\InvalidArgumentException::class)
+        ->and(app('router')->getRoutes()->getByName('forja.motor.sugestao.agora-nao')?->uri())->toBe('forja/motor/sugestoes/{chave}/agora-nao');
+});

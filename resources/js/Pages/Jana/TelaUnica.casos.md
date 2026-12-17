@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-16"
+last_run: "2026-12-17"
 ---
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -561,6 +561,21 @@ sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
 
 **Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
 alertas não sustenta.
+
+## UC-JUNICA-52 — Sugestões da Jana em Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica-sugestoes.test.tsx` e `Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php`, os `UC-JUNICA-52 …`)
+
+**Aceite:** Em Tarefas, depois de "Resultados da semana e do mês" e antes de "Você deixou para depois", um recolhido
+**Sugestões da Jana (n)** com levantamentos que os dados da empresa justificam: clientes que pararam de comprar, quem
+está devendo e OS atrasadas. Cada sugestão diz o que fazer e o porquê (o resumo da mesma ferramenta de leitura que a
+tarefa usa); os passos aparecem na tarefa, depois que ela nasce. **Pode fazer** manda para a conversa um pedido que ela já entende como tarefa (o mesmo caminho do
+UC-JUNICA-44), e a tarefa nasce por lá; com a IA fora não há esse botão. **Agora não** tira a sugestão por uma
+semana, só para quem disse. Sem dado, sem sugestão; com a mesma tarefa já aberta, a sugestão some. Só leitura, só o
+dono, só a empresa da sessão; nada é enviado a cliente. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`SUG` e `data-sug`).
+
+**Regressão que defende:** sugestão sem dado que a sustente, sugestão de uma empresa aparecendo na outra, ou um
+"Pode fazer" que cria tarefa por fora da conversa.
 
 ## UC-JUNICA-49 — Ajustes mostra o plano da Jana, o uso do mês e a franquia do Pro
 Status: 🧪 (`tests/js/jana-tela-unica-plano.test.tsx`, `TelaUnicaTest` e `TrabalhosLongosDoMesTest`, os `UC-JUNICA-49 …`)
