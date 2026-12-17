@@ -92,7 +92,14 @@ export default function AssuntosNaLista({
 }
 
 /** O topo da conversa de um assunto: o nome e, no que a pessoa criou, Apagar assunto. */
-export function TopoDoAssunto({ assunto }: { assunto: { id: number; nome: string; meu: boolean; combinados?: string[] } }) {
+export function TopoDoAssunto({
+  assunto,
+  esperam = null,
+}: {
+  assunto: { id: number; nome: string; meu: boolean; combinados?: string[] };
+  /** Quantas decisões deste assunto esperam o dono (UC-JUNICA-59); `null` para quem não decide. */
+  esperam?: number | null;
+}) {
   const [confirmar, setConfirmar] = useState(false);
   const combinados = assunto.combinados ?? [];
   return (
@@ -100,7 +107,13 @@ export function TopoDoAssunto({ assunto }: { assunto: { id: number; nome: string
       <Stack gap={1}>
         <h2 className="text-sm font-semibold">{assunto.nome}</h2>
         <p className="text-xs text-muted-foreground">
-          {assunto.meu && combinados.length === 0 ? 'Assunto novo. O que você disser aqui fica guardado só aqui.' : 'Só as mensagens deste assunto ficam aqui.'}
+          {esperam
+            ? `${esperam === 1 ? '1 decisão espera' : `${esperam} decisões esperam`} você neste assunto.`
+            : assunto.meu && combinados.length === 0
+              ? 'Assunto novo. O que você disser aqui fica guardado só aqui.'
+              : esperam === 0
+                ? 'Nada esperando você neste assunto.'
+                : 'Só as mensagens deste assunto ficam aqui.'}
         </p>
         {combinados.length > 0 && (
           <Stack gap={0}>

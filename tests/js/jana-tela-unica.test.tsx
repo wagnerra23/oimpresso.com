@@ -11,9 +11,10 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas }: {
+    perguntasProntas?: readonly string[];
     pedidoDeFora?: { vez: number; texto: string } | null;
-    mais?: { rotulo: string }[];
+    mais?: { rotulo: string; fazer?: () => void }[];
     voz?: boolean;
     comandos?: (texto: string) => string | null;
     fimDaConversa?: (n: number, p: { vez: number; ids: number[] }) => React.ReactNode;
@@ -40,7 +41,11 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
           Resposta que abre a OS
         </button>
         <p data-testid="mais-do-campo">{(mais ?? []).map((a) => a.rotulo).join(' | ') || 'sem mais'}</p>
+        {(mais ?? []).filter((a) => a.fazer).map((a) => (
+          <button key={a.rotulo} type="button" onClick={a.fazer}>Mais: {a.rotulo}</button>
+        ))}
         {voz && <p>com voz</p>}
+        <p data-testid="perguntas-prontas">{(perguntasProntas ?? []).join(' | ') || 'as de Tudo'}</p>
         {(['pare', 'volte', 'aprova', 'quem está devendo?'] as const).map((t) => (
           <button key={t} type="button" onClick={() => setDoCampo(comandos ? comandos(t) : undefined)}>Escrever {t}</button>
         ))}
@@ -652,11 +657,11 @@ describe('tela única da Jana', () => {
 
     it('UC-JUNICA-51: o "+" tem só o que a Jana atende para esta pessoa, e a voz vai ao campo', () => {
       montar({ ...dono, orcamentoPelaConversa: true });
-      expect(mais()).toBe('Fazer um orçamento | Criar um lembrete');
+      expect(mais()).toBe('Fazer um orçamento | Criar um lembrete | Pedir uma tarefa');
       expect(screen.getByText('com voz')).toBeTruthy();
       cleanup();
       montar(dono);
-      expect(mais()).toBe('Criar um lembrete');
+      expect(mais()).toBe('Criar um lembrete | Pedir uma tarefa');
       cleanup();
       montar({ ehDono: false });
       expect(mais()).toBe('sem mais');
@@ -696,6 +701,38 @@ describe('tela única da Jana', () => {
       escrever('pare');
       expect(resposta()).toBe('sem comandos');
       expect(router.post).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('UC-JUNICA-52: "Pedir uma tarefa" no "+" do campo', () => {
+    const campoDeTarefa = () => screen.getByRole('textbox', { name: 'Pedir uma tarefa' });
+
+    it('UC-JUNICA-52: abre Tarefas com o foco no campo de pedir, também na segunda vez', async () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: 'Mais: Pedir uma tarefa' }));
+      await waitFor(() => expect(document.activeElement).toBe(campoDeTarefa()));
+      (document.activeElement as HTMLElement).blur();
+      fireEvent.click(screen.getByRole('button', { name: 'Mais: Pedir uma tarefa' }));
+      await waitFor(() => expect(document.activeElement).toBe(campoDeTarefa()));
+    });
+
+    it('UC-JUNICA-52: abrir Tarefas pela barra não puxa o foco para o campo de pedir', async () => {
+      montar(dono);
+      fireEvent.click(screen.getByRole('button', { name: 'Mais: Pedir uma tarefa' }));
+      await waitFor(() => expect(document.activeElement).toBe(campoDeTarefa()));
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Tarefas/ }));
+      expect(campoDeTarefa()).toBeTruthy();
+      await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+      expect(document.activeElement).not.toBe(campoDeTarefa());
+    });
+
+    it('UC-JUNICA-52: com a IA fora ou para quem não é dono, o "+" não tem "Pedir uma tarefa"', () => {
+      montar({ ...dono, iaFora: { motivo: 'sem_credito', desde: new Date().toISOString() } });
+      expect(screen.getByTestId('mais-do-campo').textContent).toBe('Criar um lembrete');
+      cleanup();
+      montar({ ehDono: false });
+      expect(screen.queryByRole('button', { name: 'Mais: Pedir uma tarefa' })).toBeNull();
     });
   });
 
@@ -1172,6 +1209,44 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(Array.from(lista.querySelectorAll('li span')).map((s) => s.textContent)).toEqual(['O João só paga no dia 10', 'Boleto só por e-mail']);
     fireEvent.click(screen.getByRole('button', { name: 'Esquecer: Boleto só por e-mail' }));
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
+  });
+
+  it('UC-JUNICA-57: no assunto, o campo recebe as perguntas prontas dele; em Tudo, as de sempre', () => {
+    const perguntas = () => screen.getByTestId('perguntas-prontas').textContent;
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: [], perguntas: ['Quem está devendo?'] } });
+    expect(perguntas()).toBe('Quem está devendo?');
+    cleanup();
+
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: null });
+    expect(perguntas()).toBe('as de Tudo');
+  });
+
+  it('UC-JUNICA-59: no assunto, só as decisões dos tipos dele, com a contagem no topo e sem a abertura do dia', () => {
+    const aprovar = { ...cartao, id: 2, titulo: 'Aprovar pagamento 2', acao: 'aprovar_pagamento', mensagem: { ...cartao.mensagem, hash: 'h2' } };
+    const topo = () => (document.querySelector('[data-contract="jana-topo-do-assunto"]') as HTMLElement).textContent;
+    const cobranca = { id: 1, nome: 'Cobrança', meu: false, combinados: [], decisoes: ['cobrar_cliente', 'lembrar_antes_vencimento'] };
+    montar({ ...dono, envioLigado: true, propostas: [aprovar, cartao], assuntosLigados: true, assuntos, assunto: cobranca });
+    expect(screen.getByText('Cobrar cliente 1')).toBeTruthy();
+    expect(screen.queryByText('Aprovar pagamento 2')).toBeNull();
+    expect(topo()).toContain('1 decisão espera você neste assunto.');
+    expect(screen.queryByText('Como estão as metas')).toBeNull();
+    cleanup();
+
+    // Nenhum tipo do assunto na fila: o topo diz que nada espera.
+    montar({ ...dono, envioLigado: true, propostas: [aprovar], assuntosLigados: true, assuntos, assunto: cobranca });
+    expect(screen.queryByText('Aprovar pagamento 2')).toBeNull();
+    expect(topo()).toContain('Nada esperando você neste assunto.');
+    cleanup();
+
+    // Em Tudo, todas, com a abertura.
+    montar({ ...dono, envioLigado: true, propostas: [aprovar, cartao], assuntosLigados: true, assuntos, assunto: null });
+    expect(screen.getByText('Aprovar pagamento 2')).toBeTruthy();
+    expect(screen.getByText('Como estão as metas')).toBeTruthy();
+    cleanup();
+
+    // Quem não decide não vê contagem.
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca });
+    expect(topo()).toContain('Só as mensagens deste assunto ficam aqui.');
   });
 });
 

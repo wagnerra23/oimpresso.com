@@ -80,7 +80,8 @@ export function BotaoDeVoz({ onLinha, onPelaVoz }: { onLinha: (t: string | null)
   );
 }
 
-export type AcaoDoMais = { rotulo: string; detalhe: string; texto: string; Icone: ComponentType<{ className?: string }> };
+/** `texto` põe o começo do pedido no campo; `fazer` leva a outro lugar da tela (o campo de tarefa, por exemplo). */
+export type AcaoDoMais = { rotulo: string; detalhe: string; Icone: ComponentType<{ className?: string }> } & ({ texto: string; fazer?: never } | { fazer: () => void; texto?: never });
 
 /** O "+" do campo: abre as ações; escolher uma põe o começo do pedido no campo. Esc fecha e devolve o foco. */
 export function MenuDoMais({ acoes }: { acoes: AcaoDoMais[] }) {
@@ -106,8 +107,12 @@ export function MenuDoMais({ acoes }: { acoes: AcaoDoMais[] }) {
   if (acoes.length === 0) return null;
 
   const escolher = (a: AcaoDoMais) => {
-    composer.setText(a.texto);
     setAberto(false);
+    if (a.fazer) {
+      a.fazer();
+      return;
+    }
+    composer.setText(a.texto);
     const campo = botao.current?.closest('form, [data-jana-campo]')?.querySelector('textarea');
     campo?.focus();
     campo?.setSelectionRange(a.texto.length, a.texto.length);

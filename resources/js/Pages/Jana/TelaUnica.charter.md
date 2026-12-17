@@ -7,7 +7,7 @@ status: draft
 last_validated: "2026-12-16"
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
-related_prototype: prototipo-ui/cowork/Wagner/jana-tela-unica.html
+related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 related_adrs: [93, 104, 438, 496, 499]
 related_charters:
   - resources/js/Pages/Jana/Chat.charter.md
@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 16
+charter_version: 17
 permissao: jana.access
 ---
 
@@ -62,6 +62,8 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Nas conversas, o grupo Assuntos com Tudo, os de partida (dos módulos da empresa) e os da pessoa; só o criado por ela se apaga; atrás da chave `useJanaAssuntos` (UC-JUNICA-55).
 - Num assunto, "lembre que…" guarda só ali; o topo mostra "O que combinamos aqui" com Esquecer, e a IA daquele assunto recebe o combinado (UC-JUNICA-56).
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
+- Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
+- Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado, atrás da chave `useJanaArtefatos` (UC-JUNICA-54).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
@@ -109,7 +111,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 ## Non-Goals
 
 - Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
-- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave. No "+" do campo, foto de nota, relatório, regra e pedir tarefa ficam de fora até existirem.
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave. No "+" do campo, foto de nota, relatório e regra ficam de fora até existirem.
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks

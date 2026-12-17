@@ -7,9 +7,8 @@
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, Link, router } from '@inertiajs/react';
-import { AlarmClock, AppWindow, FileText, History, ListChecks, Menu, Settings, SquarePen } from 'lucide-react';
+import { AlarmClock, AppWindow, FileText, History, ListChecks, ListPlus, Menu, Settings, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useDefaultLayout } from 'react-resizable-panels';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { Button } from '@/Components/ui/button';
@@ -19,7 +18,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/Components/ui/dropdown-menu';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/Components/ui/resizable';
 import type { BusinessOpt, ConversaResumo, Rotina } from '@/Components/cockpit/shared';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { cn } from '@/Lib/utils';
@@ -37,12 +35,14 @@ import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
-import { GUARDA, guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
+import DivisaDoLado from './_components/unica/DivisaDoLado';
+import { useDivisa } from './_components/unica/useDivisa';
+import { guardarLado, ladoInicial, LARGURA_LADO_A_LADO, type Lado } from './_components/unica/lado';
 import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
-import { artefatosNovos, chegou, estadoDaJana, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -70,7 +70,7 @@ type Props = Partial<PartesDoDono> & {
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
   orcamentoPelaConversa?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
-  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[] } | null;
+  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
   /** Assuntos ligado para a empresa (chave `useJanaAssuntos`, UC-JUNICA-55). */
   assuntosLigados?: boolean;
@@ -86,8 +86,6 @@ const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'artefatos', rotulo: 'Artefatos', Icone: FileText },
   { lado: 'ajustes', rotulo: 'Ajustes', Icone: Settings },
 ];
-
-const DIVISA = 'oimpresso.jana.divisa';
 
 function useCabeAoLado() {
   const ref = useRef<HTMLDivElement>(null);
@@ -108,12 +106,9 @@ export default function TelaUnica(daTela: Props) {
   const trabalhos = useTrabalhosVivos(daTela.trabalhos);
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
-  // O "+" do campo só com o que a Jana atende aqui (UC-JUNICA-51): orçamento com a ferramenta dele, lembrete pelo motor (só o dono).
-  const mais: AcaoDoMais[] = [
-    ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
-    ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
-  ];
   const comArtefatos = ehDono && !!props.artefatosLigados;
+  // As decisões que esta conversa mostra: todas em Tudo, só as do assunto num assunto (UC-JUNICA-59).
+  const donoAqui = ehDono && chegou(props) ? (props.assunto ? soDoAssunto(props, props.assunto.decisoes ?? []) : props) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
   const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
@@ -128,6 +123,9 @@ export default function TelaUnica(daTela: Props) {
   // "Peça uma tarefa" (UC-JUNICA-44): tarefa nasce pela conversa; o painel só entrega o texto a ela.
   const [pedidoDeFora, setPedidoDeFora] = useState<{ vez: number; texto: string } | null>(null);
   const pedirNaConversa = (texto: string) => setPedidoDeFora((p) => ({ vez: (p?.vez ?? 0) + 1, texto }));
+  // "Pedir uma tarefa" no "+" do campo (UC-JUNICA-52): abre Tarefas com o foco no campo de pedir. Zera em qualquer outra abertura.
+  const [focarPedido, setFocarPedido] = useState(0);
+  const pedidosDoMais = useRef(0);
   const voltaFoco = useRef<HTMLElement | null>(null);
   const [historico, setHistorico] = useState(false);
   // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
@@ -135,12 +133,10 @@ export default function TelaUnica(daTela: Props) {
   const [releitura, setReleitura] = useState(0);
   const desfazerAqui = desfazerPor[conversa.id] ?? null;
   const { ref, cabe } = useCabeAoLado();
-  // Com e sem painel são dois arranjos: cada um guarda a sua medida.
-  const divisa = useDefaultLayout({
-    id: DIVISA,
-    panelIds: cabe && (lado || ficha) ? ['conversa', 'lado'] : ['conversa'],
-    storage: GUARDA,
-  });
+  // A largura do painel sai do que ele mostra (lista, registro ou tela ligada), como no protótipo.
+  const corpoRef = useRef<HTMLDivElement>(null);
+  const ladoRef = useRef<HTMLDivElement>(null);
+  const divisa = useDivisa(corpoRef, ladoRef, ficha ? 'registro' : 'lista', Boolean(cabe && (lado || ficha)));
   const esperando = totalParaDecidir(props);
   const estado = estadoDaJana(props);
 
@@ -153,7 +149,17 @@ export default function TelaUnica(daTela: Props) {
     setLado(novo);
     guardarLado(novo);
     if (novo) setFocoVez((v) => v + 1);
+    setFocarPedido(0);
   };
+  // O "+" do campo só com o que a Jana atende aqui (UC-JUNICA-51): orçamento com a ferramenta dele, lembrete pelo motor (só o dono).
+  const mais: AcaoDoMais[] = [
+    ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
+    ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
+    // Quem vê o campo de pedir em Tarefas: o dono, com a IA respondendo (UC-JUNICA-52).
+    ...(ehDono && !props.iaFora
+      ? [{ rotulo: 'Pedir uma tarefa', detalhe: 'Levantar, comparar, preparar', Icone: ListPlus, fazer: () => { abrir('tarefas'); setFocarPedido(++pedidosDoMais.current); } }]
+      : []),
+  ];
   const setFicha = (r: RegistroAberto) => {
     lembrarDeOnde();
     mudarAbas((e) => abrirAba(e, r));
@@ -274,6 +280,7 @@ export default function TelaUnica(daTela: Props) {
       onAbrirFicha={setFicha}
       onFechar={() => abrir(null)}
       onPedirTarefa={props.iaFora ? undefined : pedirNaConversa}
+      focarPedido={focarPedido}
       focoVez={focoVez}
       porCima={!cabe}
     />
@@ -461,18 +468,19 @@ export default function TelaUnica(daTela: Props) {
         )}
 
         <div className="relative min-h-0 flex-1">
-          <ResizablePanelGroup id={DIVISA} defaultLayout={divisa.defaultLayout} onLayoutChanged={divisa.onLayoutChanged}>
-            <ResizablePanel id="conversa" minSize="35%">
+          <Inline ref={corpoRef} gap={0} align="stretch" wrap={false} className="h-full min-h-0" data-contract="unica-corpo">
+            <div className="h-full min-w-0 flex-1">
               {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
                   cima nos dois tamanhos) e, no estreito, também o painel. */}
               <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
-                {props.assunto && <TopoDoAssunto assunto={props.assunto} />}
+                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={donoAqui ? donoAqui.propostas.length : null} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   semResposta={Boolean(props.iaFora)}
                   pedidoDeFora={pedidoDeFora}
                   mensagensIniciais={mensagens}
                   compacto
+                  perguntasProntas={props.assunto?.perguntas}
                   mais={mais}
                   voz
                   comandos={
@@ -500,11 +508,11 @@ export default function TelaUnica(daTela: Props) {
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>
-                      {/* Num assunto, as decisões dele entram na próxima parte; por ora só em Tudo. */}
-                      {ehDono && chegou(props) && !props.assunto && (
+                      {/* Em Tudo, todas as decisões; num assunto, só as dele (UC-JUNICA-59), sem a abertura do dia. */}
+                      {donoAqui && (
                         <>
-                          <DecisaoNaConversa dono={props} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} />
-                          <AvisoDeTermino trabalhos={props.trabalhos ?? []} />
+                          <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} />
+                          {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} />}
                         </>
                       )}
                       <DesfazerNaConversa
@@ -528,16 +536,21 @@ export default function TelaUnica(daTela: Props) {
                   }
                 />
               </Stack>
-            </ResizablePanel>
+            </div>
             {cabe && painel && (
               <>
-                <ResizableHandle withHandle aria-label="Ajustar a divisa entre a conversa e o painel" />
-                <ResizablePanel id="lado" defaultSize="45%" minSize="28%">
+                <DivisaDoLado separador={divisa} controla="jana-lado" />
+                <div
+                  ref={ladoRef}
+                  style={divisa.largura ? { width: divisa.largura } : undefined}
+                  className={cn('h-full min-w-0 flex-none overflow-hidden border-l border-border bg-card', !divisa.largura && 'w-[clamp(300px,32%,500px)]')}
+                  data-contract="unica-lado-largura"
+                >
                   {painel}
-                </ResizablePanel>
+                </div>
               </>
             )}
-          </ResizablePanelGroup>
+          </Inline>
           {!cabe && painel && <div className="absolute inset-0 z-10">{painel}</div>}
           {historico && (
             <Inline ref={historicoRef} gap={0} align="stretch" data-contract="unica-historico" className="absolute inset-y-0 left-0 z-20 w-[min(300px,86%)] bg-background shadow-lg [&>aside]:w-full">

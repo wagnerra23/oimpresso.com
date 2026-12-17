@@ -46,6 +46,31 @@ class AssuntosDaJana
         'Contas e notas' => ['financeiro_module', 'nfebrasil_module'],
     ];
 
+    /**
+     * As perguntas prontas de cada assunto de partida (UC-JUNICA-57), copiadas do protótipo
+     * (`jana-tela-unica.html`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
+     * mostra as de Tudo. Fica de fora o "O Bar do Zé pagou?" do protótipo: é um cliente de exemplo.
+     */
+    public const PERGUNTAS = [
+        'Cobrança'       => ['Quem está devendo?'],
+        'Produção'       => ['O que pode atrasar?'],
+        'Vendas'         => ['Faça um relatório das vendas do mês'],
+        'Contas e notas' => ['Como está o caixa da semana?'],
+    ];
+
+    /**
+     * Os tipos de decisão do motor que entram em cada assunto de partida (UC-JUNICA-59), pela
+     * distribuição aprovada pelo [W] em 2026-12-17. Tudo continua com todas; tipo fora desta lista
+     * (o recado a uma pessoa, por exemplo) fica só em Tudo, e o mesmo vale quando a empresa não tem o
+     * assunto. Assunto criado pela pessoa não tem decisões.
+     */
+    public const DECISOES = [
+        'Cobrança'       => ['cobrar_cliente', 'lembrar_antes_vencimento', 'lembrar_titulo_grande'],
+        'Produção'       => ['avisar_atraso_os', 'repor_estoque'],
+        'Vendas'         => ['lembrar_orcamento', 'reativar_cliente', 'orcamento_pela_conversa', 'revisar_margem_orcamento', 'revisar_preco_produto', 'revisar_vendas_mes'],
+        'Contas e notas' => ['corrigir_nfe_rejeitada', 'aprovar_pagamento', 'revisar_furo_caixa', 'renovar_certificado'],
+    ];
+
     /** @var Closure(int, string): bool */
     private Closure $temModulo;
 
@@ -83,7 +108,19 @@ class AssuntosDaJana
     {
         $a = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->where('conversa_id', $conversaId)->first();
 
-        return $a === null ? null : ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'meu' => (bool) $a->criado_pela_pessoa, 'combinados' => $a->combinados ?? []];
+        if ($a === null) {
+            return null;
+        }
+        $meu = (bool) $a->criado_pela_pessoa;
+
+        return [
+            'id'         => (int) $a->id,
+            'nome'       => (string) $a->nome,
+            'meu'        => $meu,
+            'combinados' => $a->combinados ?? [],
+            'perguntas'  => $meu ? [] : (self::PERGUNTAS[(string) $a->nome] ?? []),
+            'decisoes'   => $meu ? [] : (self::DECISOES[(string) $a->nome] ?? []),
+        ];
     }
 
     /** Cria um assunto da pessoa e devolve o id da conversa dele. */

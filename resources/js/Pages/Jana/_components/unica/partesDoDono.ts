@@ -40,6 +40,11 @@ export function chegou(p: Partial<PartesDoDono>): p is PartesDoDono {
   return Array.isArray(p.propostas) && Array.isArray(p.decididas);
 }
 
+/** Num assunto, só as decisões dos tipos dele (UC-JUNICA-59). Assunto sem tipos não tem decisões. */
+export function soDoAssunto(p: PartesDoDono, tipos: readonly string[]): PartesDoDono {
+  return { ...p, propostas: p.propostas.filter((c) => tipos.includes(c.acao)) };
+}
+
 export function totalParaDecidir(p: Partial<PartesDoDono>): number {
   return (p.objetivos ?? []).reduce((soma, o) => soma + o.total, 0);
 }

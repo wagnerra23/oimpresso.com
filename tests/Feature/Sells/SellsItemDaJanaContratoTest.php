@@ -20,7 +20,10 @@ use Tests\Support\EstoqueFixture;
  * e o estoque ficam iguais até a pessoa salvar na edição da venda.
  *
  * Conta feita à mão (regra mestre de valor): 1 linha, 2 × 50 = 100. Com 3, 3 × 50 = 150. Com desconto de
- * 10 na venda: 100 → 90 antes e 150 − 10 = 140 depois.
+ * 10 na venda: 100 → 90 antes e 150 − 10 = 140 depois. Desconto da Jana: 10% de 100 = 10 → 90; 15 fixo → 85;
+ * 3 itens com 10% → 150 − 15 = 135; venda com 10 fixo passando a 20% → 90 antes e 100 − 20 = 80 depois.
+ * Preço da Jana: 50 → 60 = 2 × 60 = 120. Item com 10% de desconto e imposto de 10% (2 × 49,50 = 99): preço 60
+ * → 60 × 0,9 = 54, + 5,40 de imposto = 59,40 por unidade → 2 × 59,40 = 118,80.
  *
  * ⛔ Tenant fictício 98 (ADR 0358) contra o 2º business semeado. Nunca biz=4. Nada envia mensagem.
  * ⚠️ SKIP sem o schema UltimatePOS: leia assertions, não "0 failed" (LC-13).
@@ -127,7 +130,8 @@ it('UC-JUNICA-35 [T0] · venda com pagamento, item que não existe, quantidade q
     $inexistente = sjvPreencher($this->bizId, $this->user, $v['numero'], ['item_2_quantidade' => '3']);
     $quebrada = sjvPreencher($this->bizId, $this->user, $v['numero'], ['item_1_quantidade' => '-1']);
     $zero = sjvPreencher($this->bizId, $this->user, $v['numero'], ['item_1_quantidade' => '0']);
-    $semCampo = sjvPreencher($this->bizId, $this->user, $v['numero'], ['desconto' => '10']);
+    $semCampo = sjvPreencher($this->bizId, $this->user, $v['numero'], ['observacao' => 'urgente']);
+    $semDesconto = sjvPreencher($this->bizId, $this->user, $v['numero'], ['desconto' => '10%']);
 
     $soVer = $this->usuarioComPermissoes(['direct_sell.view', 'access_all_locations'], $this->biz);
     $semPermissao = sjvPreencher($this->bizId, $soVer, $v['numero'], ['item_1_quantidade' => '3']);
@@ -147,7 +151,9 @@ it('UC-JUNICA-35 [T0] · venda com pagamento, item que não existe, quantidade q
         ->and($quebrada['ok'])->toBeFalse()
         ->and($zero['ok'])->toBeFalse()
         ->and($semCampo['ok'])->toBeFalse()
-        ->and($semCampo['erro'])->toBe('Nesta venda a Jana preenche a quantidade de um item.')
+        ->and($semCampo['erro'])->toBe('Nesta venda a Jana preenche a quantidade ou o preço de um item, ou o desconto da venda.')
+        ->and($semDesconto['ok'])->toBeFalse()
+        ->and($semDesconto['erro'])->toContain('não pode mudar o desconto')
         ->and($semPermissao['ok'])->toBeFalse()
         ->and($outraEmpresa['ok'])->toBeFalse()
         ->and($paga['ok'])->toBeFalse()
@@ -196,20 +202,20 @@ function sjvVendaComCompra(object $test): array
 }
 
 /** O que a edição React manda: a linha com a quantidade dada, mais o rascunho e o total mostrado. */
-function sjvSalvar(array $v, string $quantidade, int $rascunho, string $totalMostrado): array
+function sjvSalvar(array $v, string $quantidade, int $rascunho, string $totalMostrado, string $descTipo = 'fixed', float $desc = 0, float $preco = 50): array
 {
     $pt = fn ($n) => number_format((float) $n, 4, ',', '');
     $contato = (int) DB::table('transactions')->where('id', $v['id'])->value('contact_id');
 
     return [
         '_method' => 'PUT', 'transaction_date' => (string) DB::table('transactions')->where('id', $v['id'])->value('transaction_date'),
-        'contact_id' => $contato, 'location_id' => $v['loc'], 'status' => 'final', 'discount_type' => 'fixed',
-        'discount_amount' => $pt(0), 'tax_rate_id' => null, 'shipping_charges' => $pt(0), 'calcular_total_no_servidor' => 1,
+        'contact_id' => $contato, 'location_id' => $v['loc'], 'status' => 'final', 'discount_type' => $descTipo,
+        'discount_amount' => $pt($desc), 'tax_rate_id' => null, 'shipping_charges' => $pt(0), 'calcular_total_no_servidor' => 1,
         'rascunho' => $rascunho, 'total_mostrado' => $totalMostrado,
         'products' => [[
             'transaction_sell_lines_id' => $v['linha'], 'product_id' => $v['produto']->productId,
             'variation_id' => $v['produto']->variations[0]['variation_id'], 'quantity' => $pt($quantidade),
-            'unit_price' => $pt(50), 'unit_price_inc_tax' => $pt(50), 'item_tax' => $pt(0), 'tax_id' => null,
+            'unit_price' => $pt($preco), 'unit_price_inc_tax' => $pt($preco), 'item_tax' => $pt(0), 'tax_id' => null,
             'line_discount_amount' => $pt(0), 'line_discount_type' => 'fixed', 'imei_number' => '',
         ]],
     ];
@@ -277,5 +283,176 @@ it('UC-JUNICA-36 [T0] · a edição ao lado recebe o rascunho recalculado; a ven
         ->and($fichaDesligada?->href)->toBe("/sells?open={$v['id']}")
         ->and($telaDesligada)->toBeNull()
         ->and($deOutra)->toBeNull()
+        ->and($depois)->toMatchArray(['vencido' => true, 'total' => null]);
+});
+
+/*
+ * O desconto da venda inteira (UC-JUNICA-36). A Jana propõe só o número; o total é da mesma conta do Salvar.
+ */
+
+function sjvComDesconto(object $test): User
+{
+    return $test->usuarioComPermissoes(['direct_sell.view', 'direct_sell.update', 'direct_sell.access', 'sell.update', 'access_all_locations', 'edit_product_discount_from_sale_screen'], $test->biz);
+}
+
+it('UC-JUNICA-36 [T0] · a Jana preenche o desconto da venda e o total novo vem do núcleo; nada é gravado', function () {
+    $quem = sjvComDesconto($this);
+    $v = $this->venda;
+    $antes = sjvEstado($v);
+
+    $pct = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => '10%']);
+    $fixo = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => 'R$ 15,00']);
+    $junto = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_quantidade' => '3', 'desconto' => '10%']);
+    $gravado = sjvVenda($this->bizId, 10);
+    $troca = sjvPreencher($this->bizId, $quem, $gravado['numero'], ['desconto' => '20%']);
+
+    expect($pct['ok'])->toBeTrue()
+        ->and($pct['mudancas'])->toBe(['Desconto da venda: sem desconto → 10%', 'Total da venda: R$ 100,00 → R$ 90,00'])
+        ->and($pct['campos'][0])->toMatchArray(['campo' => 'desconto', 'de' => '0.00', 'para' => '10.00', 'de_tipo' => 'fixed', 'para_tipo' => 'percentage'])
+        ->and($pct['campos'][0]['sem_volta'])->toContain('o desconto não volta')
+        ->and($fixo['mudancas'][1])->toBe('Total da venda: R$ 100,00 → R$ 85,00')
+        ->and($junto['mudancas'])->toHaveCount(3)
+        ->and($junto['mudancas'][2])->toBe('Total da venda: R$ 100,00 → R$ 135,00')
+        ->and($troca['mudancas'])->toBe(['Desconto da venda: R$ 10,00 → 20%', 'Total da venda: R$ 90,00 → R$ 80,00'])
+        ->and(sjvEstado($v))->toBe($antes);
+    Mail::assertNothingSent();
+});
+
+it('UC-JUNICA-35/36 [T0] · desconto acima de 100%, maior que os itens ou escrito errado: nada é proposto', function () {
+    $quem = sjvComDesconto($this);
+    $v = $this->venda;
+
+    $cento = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => '150%']);
+    $maior = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => '200']);
+    $errado = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => 'dez']);
+    $negativo = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => '-5']);
+
+    expect($cento['ok'])->toBeFalse()
+        ->and($cento['erro'])->toContain('de 0 a 100')
+        ->and($maior['ok'])->toBeFalse()
+        ->and($maior['erro'])->toBe("O desconto de R$ 200,00 passa do valor dos itens da venda {$v['numero']}, que é R$ 100,00.")
+        ->and($errado['ok'])->toBeFalse()
+        ->and($negativo['ok'])->toBeFalse()
+        ->and(sjvEstado($v)['final_total'])->toBe('100.00');
+});
+
+it('UC-JUNICA-36 [T0] · salvar o desconto que a Jana preencheu grava o total mostrado (a outra conta da mesma regra)', function () {
+    $quem = sjvComDesconto($this);
+    $v = sjvVendaComCompra($this);
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => '10%']);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    $antes = sjvEstado($v);
+    sjvSessao($this, $quem);
+
+    // A Jana mostrou 90; o Salvar da edição calcula o dele pelo caminho de sempre e só grava se bater.
+    $this->put("/pos/{$v['id']}", sjvSalvar($v, '2', $rascunho, $r['campos'][1]['para'], 'percentage', 10))->assertSessionHasNoErrors();
+
+    expect($r['campos'][1]['para'])->toBe('90.00')
+        ->and((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status'), JSON_UNESCAPED_UNICODE))
+        ->and(sjvEstado($v))->toBe(['final_total' => '90.00'] + $antes)
+        ->and(DB::table('transactions')->where('id', $v['id'])->first(['discount_type', 'discount_amount']))
+        ->toMatchObject(['discount_type' => 'percentage'])
+        ->and(sjvRascunho($rascunho))->toBe('salvo');
+    Mail::assertNothingSent();
+});
+
+it('UC-JUNICA-36 [T0] · a edição ao lado recebe o desconto da Jana; o desconto gravado mudou depois, vencido', function () {
+    $quem = sjvComDesconto($this);
+    $v = $this->venda;
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], ['desconto' => '10%']);
+    app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    config(['feature-flags.forced_on' => ItemDaVendaAoLado::CHAVE]);
+
+    $tela = app(ItemDaVendaAoLado::class)->paraTela($quem, $this->bizId, $v['id']);
+    DB::table('transactions')->where('id', $v['id'])->update(['discount_amount' => 5, 'final_total' => 95]);
+    $depois = app(ItemDaVendaAoLado::class)->paraTela($quem, $this->bizId, $v['id']);
+
+    expect($tela)->toMatchArray(['vencido' => false, 'itens' => [], 'total' => ['de' => '100.00', 'para' => '90.00']])
+        ->and($tela['desconto'])->toMatchArray(['de' => '0.00', 'para' => '10.00', 'para_tipo' => 'percentage', 'para_rotulo' => '10%'])
+        ->and($depois)->toMatchArray(['vencido' => true, 'total' => null]);
+});
+
+/*
+ * O preço de uma unidade do item (UC-JUNICA-36): o de antes do desconto do item, como a tela edita.
+ */
+
+function sjvComPreco(object $test): User
+{
+    return $test->usuarioComPermissoes(['direct_sell.view', 'direct_sell.update', 'direct_sell.access', 'sell.update', 'access_all_locations', 'edit_product_price_from_sale_screen'], $test->biz);
+}
+
+it('UC-JUNICA-36 [T0] · a Jana preenche o preço do item e o total novo sai da conta da tela; nada é gravado', function () {
+    $quem = sjvComPreco($this);
+    $v = $this->venda;
+    $antes = sjvEstado($v);
+
+    $simples = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_preco' => '60,00']);
+    // Item com 10% de desconto e imposto de 10% sobre o preço com desconto: 50 → 45 + 4,50 = 49,50.
+    $outra = sjvVenda($this->bizId);
+    DB::table('transaction_sell_lines')->where('id', $outra['linha'])->update([
+        'line_discount_type' => 'percentage', 'line_discount_amount' => 10, 'unit_price' => 50, 'item_tax' => 4.5, 'unit_price_inc_tax' => 49.5,
+    ]);
+    DB::table('transactions')->where('id', $outra['id'])->update(['final_total' => 99]);
+    $comImposto = sjvPreencher($this->bizId, $quem, $outra['numero'], ['item_1_preco' => '60']);
+
+    expect($simples['ok'])->toBeTrue()
+        ->and($simples['mudancas'][0])->toEndWith('preço: R$ 50,00 → R$ 60,00')
+        ->and($simples['mudancas'][1])->toBe('Total da venda: R$ 100,00 → R$ 120,00')
+        ->and($simples['campos'][0])->toMatchArray(['campo' => 'item_1_preco', 'linha' => $v['linha'], 'de' => '50.00', 'para' => '60.00'])
+        ->and($simples['campos'][0]['sem_volta'])->toContain('o preço não volta')
+        ->and($comImposto['mudancas'][1])->toBe('Total da venda: R$ 99,00 → R$ 118,80')
+        ->and(sjvEstado($v))->toBe($antes);
+    Mail::assertNothingSent();
+});
+
+it('UC-JUNICA-35/36 [T0] · preço sem permissão, zero, em percentual ou abaixo do desconto do item: nada é proposto', function () {
+    $v = $this->venda;
+    $quem = sjvComPreco($this);
+
+    $semPermissao = sjvPreencher($this->bizId, $this->user, $v['numero'], ['item_1_preco' => '60']);
+    $zero = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_preco' => '0']);
+    $pct = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_preco' => '10%']);
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update(['line_discount_amount' => 45]);
+    $abaixo = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_preco' => '40']);
+
+    expect($semPermissao['ok'])->toBeFalse()
+        ->and($semPermissao['erro'])->toContain('não pode mudar o preço')
+        ->and($zero['ok'])->toBeFalse()
+        ->and($pct['ok'])->toBeFalse()
+        ->and($pct['erro'])->toContain('em reais, maior que zero')
+        ->and($abaixo['ok'])->toBeFalse()
+        ->and($abaixo['erro'])->toContain('abaixo do desconto');
+});
+
+it('UC-JUNICA-36 [T0] · salvar o preço que a Jana preencheu grava o total mostrado (a outra conta da mesma regra)', function () {
+    $quem = sjvComPreco($this);
+    $v = sjvVendaComCompra($this);
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_preco' => '60']);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    $antes = sjvEstado($v);
+    sjvSessao($this, $quem);
+
+    $this->put("/pos/{$v['id']}", sjvSalvar($v, '2', $rascunho, $r['campos'][1]['para'], 'fixed', 0, 60))->assertSessionHasNoErrors();
+
+    expect($r['campos'][1]['para'])->toBe('120.00')
+        ->and((int) data_get(session('status'), 'success', 0))->toBe(1, json_encode(session('status'), JSON_UNESCAPED_UNICODE))
+        ->and(sjvEstado($v))->toBe(['final_total' => '120.00'] + $antes)
+        ->and(sjvRascunho($rascunho))->toBe('salvo');
+    Mail::assertNothingSent();
+});
+
+it('UC-JUNICA-36 [T0] · a edição ao lado recebe o preço da Jana; o preço gravado mudou depois, vencido', function () {
+    $quem = sjvComPreco($this);
+    $v = $this->venda;
+    $r = sjvPreencher($this->bizId, $quem, $v['numero'], ['item_1_preco' => '60']);
+    app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->bizId, $quem->id, ItemDaVendaAoLado::TIPO, $v['id'], $r['campos'], null);
+    config(['feature-flags.forced_on' => ItemDaVendaAoLado::CHAVE]);
+
+    $tela = app(ItemDaVendaAoLado::class)->paraTela($quem, $this->bizId, $v['id']);
+    DB::table('transaction_sell_lines')->where('id', $v['linha'])->update(['unit_price_before_discount' => 55]);
+    $depois = app(ItemDaVendaAoLado::class)->paraTela($quem, $this->bizId, $v['id']);
+
+    expect($tela)->toMatchArray(['vencido' => false, 'itens' => [], 'total' => ['de' => '100.00', 'para' => '120.00']])
+        ->and($tela['precos'][0])->toMatchArray(['linha' => $v['linha'], 'de' => '50.00', 'para' => '60.00', 'para_rotulo' => 'R$ 60,00'])
         ->and($depois)->toMatchArray(['vencido' => true, 'total' => null]);
 });

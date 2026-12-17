@@ -396,10 +396,14 @@ rascunho grava só o total que a tela mostrou: se o servidor calcular outro, nad
 agora; salvo, o rascunho fecha. Ligada na conversa: a ficha da venda com rascunho abre a edição ao lado
 (`/sells/{id}/edit`), que já vem com a quantidade da Jana, mostra o antes → depois e o total recalculado agora
 (`sells-edit-rascunho-jana.test.tsx`); se a pessoa mexe na venda depois, o Salvar é o de sempre, e venda que mudou
-desde a conversa não troca nada.
+desde a conversa não troca nada. O desconto da venda inteira vai pelo mesmo caminho: a Jana propõe só o número
+(10% ou um valor em reais), com a permissão do campo na edição; acima de 100% ou maior que os itens, nada é
+proposto. A edição abre com o desconto dela, e o Salvar grava o total que a tela mostrou. O preço do item vai igual:
+a Jana propõe o preço de uma unidade antes do desconto do item, com a permissão do preço na edição; o valor que soma
+no total sai dele com o desconto e o imposto gravados na linha, a mesma conta da tela.
 
-Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o preço e o desconto, e a
-quantidade de item com unidade, combo ou adicional (hoje a Jana manda mudar na tela).
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, a quantidade e o preço de
+item com unidade, combo ou adicional (hoje a Jana manda mudar na tela).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -549,6 +553,17 @@ começo do pedido no campo, sem enviar, com o foco no campo; Esc fecha e devolve
 **Regressão que defende:** botão de coisa que não existe (o microfone num navegador sem ditado, ou uma ação do "+" que
 a Jana não atende), ou a fala sair enviada sem a pessoa ter falado.
 
+## UC-JUNICA-52 — "Pedir uma tarefa" no "+" do campo
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-voz.test.tsx`, os `UC-JUNICA-52 …`)
+
+**Aceite:** Para o dono, com a IA no ar, o "+" do campo tem "Pedir uma tarefa". Escolher abre Tarefas ao lado com o foco
+no campo "Pedir uma tarefa" do painel, e nada é escrito no campo da conversa; escolher de novo devolve o foco ao campo.
+Abrir Tarefas pela barra não puxa o foco para lá. Com a IA fora, ou para quem não é dono, o item não aparece (o painel
+também não deixa pedir).
+
+**Regressão que defende:** item do "+" que leva a um campo que a pessoa não pode usar, ou o foco roubado ao abrir
+Tarefas por outro caminho.
+
 ## UC-JUNICA-54 — Artefatos: o que a Jana terminou, num lugar só
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-54 …`)
 
@@ -658,8 +673,8 @@ Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas 
 fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
 empresa da sessão. Fica atrás da chave `useJanaAssuntos`, por empresa: desligada, as conversas não mostram
-Assuntos e criar ou apagar responde 404. Nesta parte as decisões ficam só em Tudo; o selo em Tudo, a memória do assunto e as decisões de
-cada assunto entram nas próximas. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
+Assuntos e criar ou apagar responde 404. As decisões de cada assunto estão no UC-JUNICA-59 e a memória dele no
+UC-JUNICA-56. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
 `sobre()`, `novoas`, `tiraas`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** o assunto de uma pessoa ou empresa aparecer para outra, um assunto de partida ser
@@ -694,6 +709,37 @@ linha diz o tipo do trabalho, o começo do que foi aprovado, quem aprovou ("Voc�
 
 **Regressão que defende:** aprovação de outra empresa aparecer, alguém que não é o dono ver o registro, ou uma
 aprovação feita por regra aparecer como se fosse da pessoa.
+
+## UC-JUNICA-59 — Decisões do assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-59 …`)
+
+**Aceite:** Num assunto de partida, o dono vê na conversa só as decisões dos tipos daquele assunto, uma por vez, como
+em Tudo, e o topo diz "N decisões esperam você neste assunto." (ou "Nada esperando você neste assunto."). A
+abertura do dia (saudação, resumo da manhã, metas) fica só em Tudo. Distribuição: Cobrança = cobrar cliente,
+lembrete antes do vencimento, lembrete de título grande; Produção = aviso de atraso de OS, repor estoque; Vendas =
+lembrete de orçamento, cliente parado, orçamento pela conversa, margem do orçamento, preço do produto, vendas do
+mês; Contas e notas = corrigir nota recusada, aprovar pagamento, furo de caixa, renovar certificado. Em Tudo ficam
+todas. Tipo fora da lista (o recado a fornecedor, funcionário ou parceiro, entre outros) fica só em Tudo, e a
+decisão de um assunto que a empresa não tem também. Assunto criado pela pessoa não tem decisões. Quem não é dono
+não vê decisões nem contagem. Atrás da chave `useJanaAssuntos`. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`aqui`, `fila` e `sobre`) e distribuição aprovada pelo [W] em
+2026-12-17.
+
+**Regressão que defende:** um assunto mostrar decisão de outro, uma decisão sumir de Tudo, ou um tipo escrito errado
+esconder a decisão do assunto.
+
+## UC-JUNICA-57 — Perguntas prontas do assunto
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-chips.test.tsx`, os `UC-JUNICA-57 …`)
+
+**Aceite:** Num assunto de partida, os chips acima do campo são as perguntas daquele assunto: Cobrança "Quem está
+devendo?", Produção "O que pode atrasar?", Vendas "Faça um relatório das vendas do mês" e Contas e notas "Como está
+o caixa da semana?". Tocar num chip manda a pergunta, como em Tudo. Num assunto criado pela pessoa e em Tudo, os
+chips são os de sempre (UC-JUNICA-41). Os chips somem depois que a pessoa fala, como em Tudo. Atrás da chave
+`useJanaAssuntos`. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (campo `q` de `ASS` e
+`A.q||…` nos chips) e charter, seção "Etapa 6". A pergunta "O Bar do Zé pagou?" do protótipo fica de fora: é um
+cliente de exemplo.
+
+**Regressão que defende:** um assunto mostrar pergunta de outro, ou um chip citar cliente que não existe.
 
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
