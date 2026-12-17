@@ -139,8 +139,8 @@ it('UC-PATPRC-01 · abre Produto/AtualizarPreco/Index só com os grupos ativos d
             ->where('grupos', fn ($grupos) => collect($grupos)->filter(fn ($g) => str_contains($g['nome'], PATPRC_TAG))
                 ->pluck('id')->values()->all() === [$ativo]));
 
-    patprcLogin($this, $user)->get('/update-product-price?classico=1')->assertOk()
-        ->assertViewIs('selling_price_group.update_product_price');
+    // F5 (2026-12-17): a Blade saiu; o link antigo cai na tela React.
+    patprcLogin($this, $user)->get('/update-product-price?classico=1')->assertRedirect(url('/update-product-price'));
 
     patprcLogin($this, patprcUsuario($this->biz->id))->get('/update-product-price')->assertForbidden();
 });

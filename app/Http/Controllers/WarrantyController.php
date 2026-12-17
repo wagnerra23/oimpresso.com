@@ -13,7 +13,7 @@ class WarrantyController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return mixed Inertia (tela Produto/Cadastros) · JSON do DataTables · view clássica
+     * @return mixed Inertia (tela Produto/Cadastros) · JSON do DataTables · 302 com `?classico=1`
      */
     public function index()
     {
@@ -21,15 +21,15 @@ class WarrantyController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Playbook Produto · thread 03: a visita abre Produto/Cadastros nesta aba. Inertia manda
-        // `X-Requested-With` junto do `X-Inertia` (§5 2026-09-08); `?classico=1` mantém a Blade e os modais.
-        if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
-            return Inertia::render('Produto/Cadastros/Index', app(UnitController::class)->propsCadastros('garantias'));
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if (request()->has('classico')) {
+            return redirect(request()->fullUrlWithoutQuery('classico'));
         }
 
         $business_id = request()->session()->get('user.business_id');
 
-        if (request()->ajax()) {
+        // JSON do DataTables: só para quem pede AJAX sem ser visita Inertia (§5 2026-09-08).
+        if (request()->ajax() && ! request()->header('X-Inertia')) {
             $warranties = Warranty::where('business_id', $business_id)
                          ->select(['id', 'name', 'description', 'duration', 'duration_type']);
 
@@ -46,7 +46,8 @@ class WarrantyController extends Controller
                  ->make(true);
         }
 
-        return view('warranties.index');
+        // Playbook Produto · thread 03: a visita abre Produto/Cadastros nesta aba.
+        return Inertia::render('Produto/Cadastros/Index', app(UnitController::class)->propsCadastros('garantias'));
     }
 
     /**
