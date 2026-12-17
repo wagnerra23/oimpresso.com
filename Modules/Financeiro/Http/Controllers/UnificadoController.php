@@ -22,7 +22,9 @@ use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Models\TituloComment;
 use Modules\Financeiro\Services\AprovacaoDePagamentoDoTitulo;
+use App\Services\Jana\RascunhosAoLado;
 use Modules\Financeiro\Services\BoletoOcrService;
+use Modules\Financeiro\Services\Jana\ContaPagarDaNota;
 use Modules\Financeiro\Services\LembretesCobrancaService;
 use Modules\Financeiro\Services\LinhaDigitavelValidator;
 use Modules\Financeiro\Services\RetencaoNfseTituloService;
@@ -382,6 +384,11 @@ class UnificadoController extends Controller
                 : null),
             'periodLabel' => $periodLabel,
             'businessName' => $businessName,
+            // UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota (`?rascunho={id}`), só o
+            // rascunho aberto desta pessoa nesta empresa e só de quem lança conta a pagar. Nada é gravado até o Salvar.
+            'rascunhoJana' => $request->integer('rascunho') > 0 && in_array('pagar', $tipos, true)
+                ? app(ContaPagarDaNota::class)->paraTela((int) $businessId, (int) auth()->id(), $request->integer('rascunho'))
+                : null,
         ]);
     }
 
@@ -449,6 +456,11 @@ class UnificadoController extends Controller
         // (notify fornecedor, recalcular cache KPIs, sincronizar accounting).
         // Listener canônico inicial: OnTituloCriadoLog (audit log INFO).
         TituloCriado::dispatch($titulo);
+
+        // UC-JUNICA-65: salvou a conta que a Jana preencheu com a foto da nota; fecha só o rascunho aberto desta pessoa.
+        if ($request->integer('rascunho') > 0) {
+            app(RascunhosAoLado::class)->fechar($businessId, (int) $userId, $request->integer('rascunho'), 'salvo', ContaPagarDaNota::TIPO, 0);
+        }
 
         return back()->with('success', "Lançamento {$titulo->numero} ({$label}) criado.");
     }
