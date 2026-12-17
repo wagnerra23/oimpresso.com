@@ -1205,3 +1205,19 @@ Status: 🧪 (`MotorSimAprovaPagamentoTest.php`)
 ## UC-MOTOR-463 · Trazer de volta o cartão deixado para depois
 O dono traz de volta um cartão parqueado (`POST /forja/motor/{id}/trazer`): ele volta a ser proposta, sem data, autor nem motivo da decisão, e a volta fica anotada em `explicacao.trazidas` (quem, quando, quem tinha parqueado). Só vale para cartão parqueado da própria empresa: de outra empresa não acha, e aprovado, recusado ou já trazido é recusado com "Este cartão não está guardado para depois.". Nada é enviado. Usado pela tela única da Jana (UC-JUNICA-43).
 Status: 🧪 (`MotorEnvioTest.php`)
+
+## UC-MOTOR-470 · A orientação do dono entra nos passos da tarefa do gerente
+O dono escreve uma orientação numa tarefa aberta e ela entra nos passos como "Você orientou: …", feita, antes do primeiro passo que falta. O estado da tarefa não muda e a receita segue achando o passo dela. Texto vazio não grava; mais de 300 letras é recusado. Na cobrança, o prazo de acompanhar conta do sim nos cartões, não da orientação. Nada é enviado.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-471 · O dono assume a tarefa e devolve à Jana
+Assumida, os passos que faltam passam a ser do dono, a tarefa fica "precisa de você" e a rodada do gerente não mexe nela; o dono marca cada passo com "Já fiz". Devolvida, cada passo que falta volta a quem fazia antes e o gerente segue.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-472 · Orientar e assumir: só o dono, só na empresa dele, só em tarefa aberta
+Quem não é dono recebe 403; o dono de outra empresa não acha a tarefa. Parada pelo dono, a tarefa aceita orientação mas não é assumida antes de retomar. Feita, cancelada ou trabalho longo (o job regrava os passos) não aceitam nenhum dos dois.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-473 · Ao vivo: a última leitura do trabalho longo na tela
+A tarefa de trabalho longo leva para a tela a última leitura gravada pelo trabalhador: o passo e até 3 linhas (primeira coluna e o resto juntos com " · ", sem célula vazia), com `lendo` só enquanto ela trabalha. Sem leitura, feita ou cancelada: nada. Outro tipo de tarefa não tem. A tarefa de uma empresa não aparece na lista de outra.
+Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)

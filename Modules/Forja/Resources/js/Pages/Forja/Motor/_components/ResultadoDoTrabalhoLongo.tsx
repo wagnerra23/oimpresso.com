@@ -39,6 +39,8 @@ export type TrabalhoLongoNaTela = {
   relatorio: RelatorioDoTrabalhoLongo | null;
   cancelado: boolean;
   pode_cancelar: boolean;
+  // A última leitura, para o "ao vivo" do detalhe na tela única da Jana (null sem leitura ou feita).
+  ao_vivo?: { onde: string; linhas: [string, string][]; lendo: boolean } | null;
 };
 
 const MAX_LINHAS = 20;

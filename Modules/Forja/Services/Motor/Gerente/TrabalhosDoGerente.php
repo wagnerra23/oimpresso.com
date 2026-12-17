@@ -206,7 +206,7 @@ class TrabalhosDoGerente
     /** Toca o passo atual pela receita e grava o estado que sai dos passos. */
     public function avancar(Trabalho $t, CarbonImmutable $hoje): Trabalho
     {
-        if ($t->estado === Trabalho::FEITO || self::paradoPeloDono($t)) {
+        if ($t->estado === Trabalho::FEITO || self::paradoPeloDono($t) || self::assumidoPeloDono($t)) {
             return $t;
         }
         $receita = $this->receitas[(string) $t->tipo] ?? null;
@@ -313,6 +313,85 @@ class TrabalhosDoGerente
     }
 
     /**
+     * O dono orienta a Jana numa tarefa aberta: a orientação entra nos passos, antes do que falta,
+     * como "Você orientou: …" (UC-MOTOR-470). Só registra: não envia nada e não muda o estado.
+     * Trabalho longo não aceita: o job na fila regrava os passos e a orientação se perderia.
+     *
+     * @return array{ok: bool, mensagem: string}
+     */
+    public function orientar(int $businessId, int $trabalhoId, string $texto, CarbonImmutable $agora): array
+    {
+        $t = $this->daEmpresa($businessId, $trabalhoId);
+        $texto = trim((string) preg_replace('/\s+/u', ' ', $texto));
+        if ($t === null || ! self::podeMexer($t)) {
+            return ['ok' => false, 'mensagem' => 'Esta tarefa não aceita orientação agora.'];
+        }
+        if ($texto === '') {
+            return ['ok' => false, 'mensagem' => 'Escreva a orientação.'];
+        }
+        $passos = (array) $t->passos;
+        $i = Passos::atual($passos) ?? count($passos);
+        $n = count(array_filter($passos, static fn (array $p): bool => str_starts_with((string) ($p['chave'] ?? ''), 'orientacao:'))) + 1;
+        $nota = Passos::feito([Passos::novo('orientacao:'.$n, 'Você orientou: '.mb_substr($texto, 0, 300), Passos::DONO)], 0, null, null, $agora)[0];
+        array_splice($passos, $i, 0, [$nota]);
+        $this->salvar($t, $passos, $agora);
+
+        return ['ok' => true, 'mensagem' => 'Anotado.'];
+    }
+
+    /**
+     * O dono assume a tarefa: os passos que faltam passam a ser dele e o gerente não toca mais nela
+     * até ele devolver (UC-MOTOR-471). Quem fazia cada passo fica guardado para a devolução.
+     *
+     * @return array{ok: bool, mensagem: string}
+     */
+    public function assumir(int $businessId, int $trabalhoId, int $userId, CarbonImmutable $agora): array
+    {
+        $t = $this->daEmpresa($businessId, $trabalhoId);
+        if ($t === null || ! self::podeMexer($t) || self::paradoPeloDono($t) || self::assumidoPeloDono($t)) {
+            return ['ok' => false, 'mensagem' => 'Esta tarefa não pode ser assumida agora.'];
+        }
+        $passos = (array) $t->passos;
+        foreach ($passos as $k => $p) {
+            if (($p['estado'] ?? Passos::A_FAZER) !== Passos::FEITO) {
+                $passos[$k]['quem_antes'] = (string) ($p['quem'] ?? Passos::GERENTE);
+                $passos[$k]['quem'] = Passos::DONO;
+            }
+        }
+        $dados = (array) ($t->dados ?? []);
+        $dados['assumido_pelo_dono'] = $userId;
+        $t->dados = $dados;
+        $this->salvar($t, $passos, $agora);
+
+        return ['ok' => true, 'mensagem' => 'Agora a tarefa está com você. A Jana espera.'];
+    }
+
+    /** Devolve à Jana a tarefa assumida: cada passo volta a quem fazia e o gerente segue. @return array{ok: bool, mensagem: string} */
+    public function devolver(int $businessId, int $trabalhoId, CarbonImmutable $agora): array
+    {
+        $t = $this->daEmpresa($businessId, $trabalhoId);
+        if ($t === null || ! self::assumidoPeloDono($t)) {
+            return ['ok' => false, 'mensagem' => 'Esta tarefa não está com você.'];
+        }
+        $passos = (array) $t->passos;
+        foreach ($passos as $k => $p) {
+            if (array_key_exists('quem_antes', $p)) {
+                if (($p['estado'] ?? Passos::A_FAZER) !== Passos::FEITO) {
+                    $passos[$k]['quem'] = (string) $p['quem_antes'];
+                }
+                unset($passos[$k]['quem_antes']);
+            }
+        }
+        $dados = (array) ($t->dados ?? []);
+        unset($dados['assumido_pelo_dono']);
+        $t->dados = $dados;
+        $this->salvar($t, $passos, $agora);
+        $this->avancar($t, $agora);
+
+        return ['ok' => true, 'mensagem' => 'A tarefa voltou para a Jana.'];
+    }
+
+    /**
      * Para a tela: abertas primeiro (precisa de você, trabalhando, parado) e as feitas dos últimos
      * `gerente_feito_dias`.
      *
@@ -385,6 +464,9 @@ class TrabalhosDoGerente
             'pode_marcar_feito' => $doDono && ! $parado && ! (in_array($t->tipo, self::TIPOS_DE_CARTAO, true) && ((array) ($passos[$i]['cartoes'] ?? [])) !== []),
             'pode_parar'        => ! $parado && ! $cancelado && $t->estado !== Trabalho::FEITO,
             'pode_retomar'      => $parado,
+            'pode_orientar'     => self::podeMexer($t),
+            'pode_assumir'      => self::podeMexer($t) && ! $parado && ! self::assumidoPeloDono($t),
+            'pode_devolver'     => self::assumidoPeloDono($t),
             'trabalho_longo'    => TrabalhosLongos::paraTela($t),
             'criado_em'         => $t->created_at?->toIso8601String(),
             'atualizado_em'     => $t->updated_at?->toIso8601String(),
@@ -399,6 +481,17 @@ class TrabalhosDoGerente
     public static function paradoPeloDono(Trabalho $t): bool
     {
         return isset(((array) ($t->dados ?? []))['parado_pelo_dono']);
+    }
+
+    public static function assumidoPeloDono(Trabalho $t): bool
+    {
+        return isset(((array) ($t->dados ?? []))['assumido_pelo_dono']);
+    }
+
+    /** Aberta, não cancelada e fora do trabalho longo (o job regrava os passos). */
+    private static function podeMexer(Trabalho $t): bool
+    {
+        return $t->estado !== Trabalho::FEITO && ! TrabalhosLongos::cancelado($t) && $t->tipo !== TrabalhoLongoReceita::TIPO;
     }
 
     /**

@@ -514,6 +514,12 @@ Route::group(
             ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.parar');
         Route::post('/gerente/trabalhos/{trabalho}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoRetomar'])
             ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.retomar');
+        Route::post('/gerente/trabalhos/{trabalho}/orientar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoOrientar'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.orientar');
+        Route::post('/gerente/trabalhos/{trabalho}/assumir', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoAssumir'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.assumir');
+        Route::post('/gerente/trabalhos/{trabalho}/devolver', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'trabalhoDevolver'])
+            ->whereNumber('trabalho')->name('forja.motor.gerente.trabalho.devolver');
         Route::post('/gerente/rotinas/{rotina}/pausar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaPausar'])
             ->whereNumber('rotina')->name('forja.motor.gerente.rotina.pausar');
         Route::post('/gerente/rotinas/{rotina}/retomar', [\Modules\Forja\Http\Controllers\Motor\GerenteController::class, 'rotinaRetomar'])
