@@ -426,3 +426,5 @@ teto do Banco Sicredi no Banco Central
 'O total vai de R$ 60,00 para R$ 270,00'
 # UC-JUNICA-36 (Salvar da venda com rascunho da Jana): vetor do teste, era 140 e agora 150 na mensagem de recusa.
 'era R$ 140,00 e agora é R$ 150,00'
+# UC-JUNICA-36 (edição da venda com a quantidade da Jana): vetor do teste de tela, venda fictícia 2 × 50 → 3 × 50.
+'O total vai de R$ 100,00 para R$ 150,00.'
