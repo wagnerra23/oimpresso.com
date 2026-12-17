@@ -15,7 +15,7 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 >
 > **O que isto é:** o módulo `Sells` é CLASSE B — o código mora no núcleo UltimatePOS (`app/`), sem diretório modular homônimo. A membership vem de uma **semente curada** de paths do core declarada em `module-surface.mjs::CORE_APP_MODULES` (revisável no diff) + `resources/js/Pages/Sells/**`. **O que NÃO é:** cobertura/nota/status (donos: `screen-coverage-map.mjs` + `casos-gate`) nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve). As **tabelas do domínio** (`transactions`, `transaction_sell_lines`, `transaction_payments`) são metadado-ÂNCORA declarado, **não** o derivador (derivar por tabela over-inclui — medido 2026-07-21).
 
-**Total mapeado:** 263 arquivos em 9 papéis.
+**Total mapeado:** 259 arquivos em 9 papéis.
 
 ## Controllers — 6
 
@@ -79,10 +79,8 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [TransactionPayment.php](../../../app/TransactionPayment.php)
 - [TransactionSellLine.php](../../../app/TransactionSellLine.php)
 
-## Views (Blade) — 70
+## Views (Blade) — 66
 
-- [create.blade.php](../../../resources/views/sale_pos/create.blade.php)
-- [create_old.blade.php](../../../resources/views/sale_pos/create_old.blade.php)
 - [draft.blade.php](../../../resources/views/sale_pos/draft.blade.php)
 - [edit.blade.php](../../../resources/views/sale_pos/edit.blade.php)
 - [edit_old.blade.php](../../../resources/views/sale_pos/edit_old.blade.php)
@@ -103,7 +101,6 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [payment_row_form.blade.php](../../../resources/views/sale_pos/partials/payment_row_form.blade.php)
 - [payment_type_details.blade.php](../../../resources/views/sale_pos/partials/payment_type_details.blade.php)
 - [pos_details.blade.php](../../../resources/views/sale_pos/partials/pos_details.blade.php)
-- [pos_form.blade.php](../../../resources/views/sale_pos/partials/pos_form.blade.php)
 - [pos_form_actions.blade.php](../../../resources/views/sale_pos/partials/pos_form_actions.blade.php)
 - [pos_form_edit.blade.php](../../../resources/views/sale_pos/partials/pos_form_edit.blade.php)
 - [pos_form_totals.blade.php](../../../resources/views/sale_pos/partials/pos_form_totals.blade.php)
@@ -142,7 +139,6 @@ tabelas_dominio: ["transactions", "transaction_sell_lines", "transaction_payment
 - [slim2.blade.php](../../../resources/views/sale_pos/receipts/slim2.blade.php)
 - [show.blade.php](../../../resources/views/sale_pos/show.blade.php)
 - [subscriptions.blade.php](../../../resources/views/sale_pos/subscriptions.blade.php)
-- [create.blade.php](../../../resources/views/sell/create.blade.php)
 - [edit.blade.php](../../../resources/views/sell/edit.blade.php)
 - [index.blade.php](../../../resources/views/sell/index.blade.php)
 - [edit_shipping.blade.php](../../../resources/views/sell/partials/edit_shipping.blade.php)
