@@ -448,6 +448,10 @@
 .fx-kv { display: grid; grid-template-columns: 100px 1fr; gap: 4px 12px; margin: 0; font-size: 12.5px; }
 .fx-kv dt { color: var(--fx-text-mute); }
 .fx-kv dd { margin: 0; color: var(--fx-text); }
+/* = .fx-list / .fx-list-i do protótipo (fiscal-page.css): Itens, Eventos SEFAZ e Auditoria da gaveta (UC-FNFE-88) */
+.fx-list { display: flex; flex-direction: column; border: 1px solid var(--fx-border); border-radius: 8px; overflow: hidden; }
+.fx-list-i { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--fx-border-2, var(--fx-border)); font-size: var(--fs-3); color: var(--fx-text-dim); }
+.fx-list-i:last-child { border-bottom: 0; } .fx-list-i b { color: var(--fx-text); font-weight: 500; } .fx-list-i span.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fx-text); }
 
 .fx-drawer-f {
   display: flex;

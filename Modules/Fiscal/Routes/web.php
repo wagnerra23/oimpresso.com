@@ -46,6 +46,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'timezone', 'Adm
 
         // Cockpit NF-e · NFC-e (sub-página 2 do design — PR #1).
         Route::get('/nfe', [NfeCockpitController::class, 'index'])->name('nfe.index');
+        // Itens, Eventos SEFAZ e Auditoria da gaveta da nota (UC-FNFE-88), pedidos ao abrir.
+        Route::get('/nfe/{nota}/detalhe', [NfeCockpitController::class, 'detalhe'])
+            ->whereNumber('nota')->name('nfe.detalhe');
 
         // Cockpit NFS-e (sub-página 3 do design — PR #2 Wave consolidada).
         Route::get('/nfse', [NfseCockpitController::class, 'index'])->name('nfse.index');
