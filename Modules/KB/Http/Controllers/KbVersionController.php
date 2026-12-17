@@ -37,7 +37,7 @@ class KbVersionController extends Controller
             return response()->json([
                 'ok'    => false,
                 'error' => 'NODE_NOT_EDITABLE',
-                'message' => 'Bridge canon — histórico vive em mcp_memory_documents_history. Use /kb/{slug}/history.',
+                'message' => 'Bridge canon — histórico vive em mcp_memory_documents_history (git do documento).',
             ], 422);
         }
 

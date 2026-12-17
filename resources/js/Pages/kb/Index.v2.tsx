@@ -1,17 +1,16 @@
 // @memcofre
-//   tela: /kb/v2 (port tri-pane do Cowork [CC])
+//   tela: /kb (port tri-pane do Cowork [CC]); /kb/v2 e /sops são 302 para /kb
 //   module: KB
 //   stories: ONDA 2 KB-Unificado (BRIEFING.md, ADR 0149 proposal)
-//   charter: resources/js/Pages/kb/Index.charter.md (v1.0 — 2026-05-15)
+//   charter: resources/js/Pages/kb/Index.v2.charter.md
 //   adrs: 0039 (cockpit), 0093 (multi-tenant Tier 0), 0104 (MWART), 0114 (gate visual)
 //
 // V2 ONDA 2 — port do protótipo Cowork prototipo-ui/cowork/Wagner/kb-page.jsx
 // pra Inertia React 19 + TS estrito + AppShellV2 + tokens canon OKLCH hue 240.
 //
-// NÃO substitui Index.tsx (V3 atual) — roda em paralelo em /kb/v2 pra Wagner
-// aprovar gate visual antes do cutover (ADR 0114).
+// Desde 2026-12-17 ([W]: "Fica a v2") é a única tela do KB: a antiga (kb/Index.tsx) saiu.
 //
-// Backend (ONDA 1 — 2026-07-29): /kb/v2 servido por KbController@indexV2 (dado real) e
+// Backend (ONDA 1 — 2026-07-29): /kb servido por KbController@indexV2 (dado real) e
 // o LEITOR do corpo por GET /kb/nodes/{slug} (KbNodeController@show → JOIN
 // mcp_memory_documents.content_md), consumido pelo NodeReader via `useKbNodeBody`.
 // Ainda em mock: /kb/paths e /kb/decision-trees. Sem props, a página cai em MOCK_NODES.

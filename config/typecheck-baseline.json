@@ -99,7 +99,6 @@
     "resources/js/Pages/kb/_lib/helpers.ts|TS2345": 1,
     "resources/js/Pages/kb/_lib/mockData.ts|TS6196": 1,
     "resources/js/Pages/kb/Graph.tsx|TS6192": 1,
-    "resources/js/Pages/kb/Index.tsx|TS2532": 1,
     "resources/js/Pages/kb/Index.v2.tsx|TS2322": 2,
     "resources/js/Pages/kb/Index.v2.tsx|TS6133": 5,
     "resources/js/Pages/NfeBrasil/Manifestacao/Index.tsx|TS2344": 1,

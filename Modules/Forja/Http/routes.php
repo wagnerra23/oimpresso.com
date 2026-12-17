@@ -425,7 +425,7 @@ Route::group(
             ->name('ads.admin.graph.index');
 
         Route::redirect('/admin/kb', '/kb', 301);
-        Route::redirect('/admin/kb/{slug}', '/kb/{slug}/show', 301)
+        Route::redirect('/admin/kb/{slug}', '/kb', 301)
             ->where('slug', '[A-Za-z0-9\-_\.]+');
     }
 );

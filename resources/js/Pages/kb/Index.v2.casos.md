@@ -1,10 +1,10 @@
 ---
 id: resources-js-pages-kb-index-v2-casos
-casos: KB Unificado V2 (tri-pane) — DADO REAL · /kb/v2 + /sops
+casos: KB Unificado V2 (tri-pane) — DADO REAL · /kb (302 de /kb/v2 e /sops)
 irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3 atual, coexiste)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-status_tela: viva-dado-real (roteada /kb/v2 + /sops via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
+status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
 last_run: "2026-09-11"
 ---
 
@@ -15,7 +15,7 @@ last_run: "2026-09-11"
 > só tem linhas iniciadas por `//`, `*` ou `{/*`). **Nenhum UC desta tela foi reexecutado nem revalidado**; o bump é o que o campo
 > significa na prática (*trio reconciliado com a tela nesta data*), não afirmação de re-run — mesmo tratamento do #6913.
 
-# Casos de uso — /kb/v2 (KB Unificado tri-pane · DADO REAL)
+# Casos de uso — /kb (KB Unificado tri-pane · DADO REAL)
 
 > **Status por UC:** ✅ passa (provado por teste verde) · 🧪 em teste (Pest/Vitest escrito ou a criar, aguarda run verde CT100) · ⬜ não verificado · ❌ quebrou (medido) · ⚠️ contrato pendente de decisão/backend.
 
@@ -36,23 +36,23 @@ last_run: "2026-09-11"
 
 ## UC-KBV2-01 — Rota viva exige autenticação
 Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V1/V1b, GET anônimo redireciona login)
-Um visitante não autenticado que abre `/kb/v2` ou `/sops` é barrado pela stack middleware canônica (`auth`) — nunca vê o conteúdo. Âncora: rotas KB com middleware `['web', 'SetSessionData', 'auth', ...]`; ADR 0093 (nada exposto sem sessão).
-**Pronto quando:** GET anônimo em `/kb/v2` e `/sops` retorna redirect (302) OU 401/403 — nunca 200 nem 500.
+Um visitante não autenticado que abre `/kb` ou `/sops` é barrado pela stack middleware canônica (`auth`) — nunca vê o conteúdo. Âncora: rotas KB com middleware `['web', 'SetSessionData', 'auth', ...]`; ADR 0093 (nada exposto sem sessão).
+**Pronto quando:** GET anônimo em `/kb` e `/sops` retorna redirect (302) OU 401/403 — nunca 200 nem 500.
 
 ## UC-KBV2-02 — Renderiza o componente Inertia kb/Index.v2
-Status: 🧪 (`KbIndexV2ContractTest.php` — V2/V2b/V2c, component + rota nomeada)
-Wagner autenticado (biz=1) abre `/kb/v2` e recebe a página Inertia `kb/Index.v2` (tri-pane). O alias `/sops` renderiza o **mesmo** componente (coexistência /kb V3 · /kb/v2 gate · /sops atalho). Âncora: charter `component: kb/Index.v2.tsx` + rotas `kb.v2` / `sops.index`.
-**Pronto quando:** `/kb/v2` responde 200 com `assertInertia(component == 'kb/Index.v2')`; `Route::has('kb.v2')` e `Route::has('sops.index')` são true; ambas resolvem o mesmo componente.
+Status: 🧪 (`KbIndexV2ContractTest.php` — V2/V2b/V2c, component + rota nomeada + 302)
+Wagner autenticado (biz=1) abre `/kb` e recebe a página Inertia `kb/Index.v2` (tri-pane). Desde 2026-12-17 ([W]: *"Fica a v2"*) `/kb/v2` e o atalho `/sops` são 302 para `/kb` e levam a query junto. Âncora: charter `component: kb/Index.v2.tsx` + rotas `kb.index`, `kb.v2` e `sops.index`.
+**Pronto quando:** `/kb` responde 200 com `assertInertia(component == 'kb/Index.v2')`; `Route::has('kb.v2')` e `Route::has('sops.index')` são true; `/kb/v2` e `/sops` respondem 302 para `/kb`, e `/kb/v2?category=fiscal&q=nfe` vai para `/kb?category=fiscal&q=nfe`.
 
 ## UC-KBV2-03 — GET é read-only (não muta estado)
 Status: 🧪 (`KbIndexV2ContractTest.php` — V3, nenhuma escrita no render)
 Abrir a tela é leitura pura: nada é escrito no banco no render. Âncora: charter §6 Anti-hook "NUNCA escrever no banco ao abrir a tela".
-**Pronto quando:** o count de `kb_nodes` (e de `kb_node_versions`) é idêntico antes e depois do GET `/kb/v2`.
+**Pronto quando:** o count de `kb_nodes` (e de `kb_node_versions`) é idêntico antes e depois do GET `/kb`.
 
 ## UC-KBV2-04 — Abrir a tela não dispara Jobs nem IA
 Status: 🧪 (`KbIndexV2ContractTest.php` — V4, `Queue::fake()` sem push)
-Renderizar `/kb/v2` não enfileira nenhum Job e não chama Brain B/Sonnet — a IA RAG só roda na ação explícita "Perguntar ao KB". Âncora: charter §6 "NUNCA disparar Jobs, e-mail, WhatsApp ou IA ao abrir".
-**Pronto quando:** com `Queue::fake()`, GET `/kb/v2` resulta em `Queue::assertNothingPushed()`.
+Renderizar `/kb` não enfileira nenhum Job e não chama Brain B/Sonnet — a IA RAG só roda na ação explícita "Perguntar ao KB". Âncora: charter §6 "NUNCA disparar Jobs, e-mail, WhatsApp ou IA ao abrir".
+**Pronto quando:** com `Queue::fake()`, GET `/kb` resulta em `Queue::assertNothingPushed()`.
 
 ## UC-KBV2-05 — Tier 0: governança de um business NUNCA vaza pra outro
 Status: 🧪 (prova FORTE — `KbIndexV2ContractTest.php` V5: com o Controller `indexV2`, o payload TEM `nodes.data` e o nó de biz=99 NÃO aparece; global scope isola, não "por construção". + `CrossTenantIsolationTest.php` R5 no modelo. Aguarda run verde CT100)

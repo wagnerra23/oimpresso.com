@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 /**
- * Contrato da tela VIVA `/kb/v2` (+ alias `/sops`) — SOPs / KB Unificado tri-pane.
+ * Contrato da tela VIVA `/kb` — SOPs / KB Unificado tri-pane. Desde 2026-12-17 ([W]: fica a v2)
+ * `/kb` serve esta tela; `/kb/v2` e `/sops` são 302 para `/kb`.
  *
  * `uses(Tests\TestCase::class)` já aplicado globalmente em tests/Pest.php
  * (uses(TestCase::class)->in(Modules/KB/Tests/Feature)). NÃO redeclarar aqui.
@@ -56,8 +57,8 @@ afterEach(function () {
 });
 
 // ── UC-KBV2-01 — rota viva exige autenticação ──────────────────────────────
-it('UC-KBV2-01 · V1: GET /kb/v2 anonimo redireciona login (nunca 200 nem 500)', function () {
-    $response = $this->get('/kb/v2');
+it('UC-KBV2-01 · V1: GET /kb anonimo redireciona login (nunca 200 nem 500)', function () {
+    $response = $this->get('/kb');
 
     expect($response->status())->not->toBe(200);
     expect($response->status())->not->toBe(500);
@@ -84,22 +85,23 @@ it('V2: rotas kb.v2 e sops.index estao registradas nomeadas', function () {
 // testes autenticados concedem a permissão ao user biz=1.
 $permKb = ['jana.mcp.memory.manage'];
 
-it('UC-KBV2-02 · V2b: GET /kb/v2 autenticado renderiza Inertia kb/Index.v2', function () use ($permKb) {
+it('UC-KBV2-02 · V2b: GET /kb autenticado renderiza Inertia kb/Index.v2', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $p) => $p->component('kb/Index.v2'));
 });
 
-it('UC-KBV2-02 · V2c: alias /sops renderiza o MESMO componente kb/Index.v2', function () use ($permKb) {
+// Decisão [W] 2026-12-17: fica a v2, servida em /kb. /kb/v2 e /sops viram 302 para /kb
+// e levam a query junto (filtro e link antigo continuam valendo).
+it('UC-KBV2-02 · V2c: /kb/v2 e /sops redirecionam 302 para /kb preservando a query', function () use ($permKb) {
     kbActAsUser(bizId: 1, permissions: $permKb);
 
-    $response = $this->get('/sops');
-
-    $response->assertOk();
-    $response->assertInertia(fn (AssertableInertia $p) => $p->component('kb/Index.v2'));
+    $this->get('/kb/v2')->assertStatus(302)->assertRedirect('/kb');
+    $this->get('/sops')->assertStatus(302)->assertRedirect('/kb');
+    $this->get('/kb/v2?category=fiscal&q=nfe')->assertStatus(302)->assertRedirect('/kb?category=fiscal&q=nfe');
 });
 
 // ── UC-KBV2-03 — GET é read-only (não muta estado) ─────────────────────────
@@ -109,7 +111,7 @@ it('UC-KBV2-03 · V3: GET /kb/v2 nao escreve em kb_nodes nem kb_node_versions (r
     $nodesAntes    = DB::table('kb_nodes')->count();
     $versionsAntes = DB::table('kb_node_versions')->count();
 
-    $this->get('/kb/v2')->assertOk();
+    $this->get('/kb')->assertOk();
 
     expect(DB::table('kb_nodes')->count())->toBe($nodesAntes);
     expect(DB::table('kb_node_versions')->count())->toBe($versionsAntes);
@@ -120,7 +122,7 @@ it('UC-KBV2-04 · V4: GET /kb/v2 nao enfileira nenhum Job (sem IA/email/whatsapp
     kbActAsUser(bizId: 1, permissions: $permKb);
     Queue::fake();
 
-    $this->get('/kb/v2')->assertOk();
+    $this->get('/kb')->assertOk();
 
     Queue::assertNothingPushed();
 });
@@ -153,7 +155,7 @@ it('UC-KBV2-05 · V5: payload servido a biz=1 nao contem no de biz=99 (ADR 0093)
         'updated_at'  => now(),
     ]);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     // PROVA FORTE (o Controller agora SERVE nodes, então isto morde de verdade):
@@ -181,7 +183,7 @@ it('V6: GET /kb/v2 serve DADO REAL — nodes + categories + business (não mock)
         'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $p) =>
@@ -235,7 +237,7 @@ it('V7: payload de biz=1 carrega code_drift_state e nao vaza drift de biz=99 (UC
         'updated_at'       => now(),
     ]);
 
-    $response = $this->get('/kb/v2');
+    $response = $this->get('/kb');
 
     $response->assertOk();
     $response->assertInertia(fn (AssertableInertia $p) => $p->component('kb/Index.v2')->has('nodes.data'));
