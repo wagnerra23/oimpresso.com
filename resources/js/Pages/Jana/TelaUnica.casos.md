@@ -405,7 +405,13 @@ Jana fala em caixas, como a tela mostra (quantidade em caixas, preço da caixa),
 o servidor grava (`sells-rascunho-jana-caixa.test.ts`). Kit muda pela linha do kit, e as peças acompanham. Item
 com adicional muda só o preço: a quantidade dele a tela trava, e a Jana responde que não muda.
 
-Falta: estoque e outros registros com valor (OS), quando tiverem rascunho.
+Começado no estoque, pela decisão do protótipo "Comprar 2 rolos de lona" (Compras › Pedidos): a Jana guarda uma
+compra nova só com fornecedor, produto e quantidade, sem valor (`CompraNovaDaJanaTest`). A ficha abre ao lado para
+quem cria compra, a tela de compra recebe o rascunho da pessoa (`?rascunho={id}`) e o Salvar de sempre o fecha.
+Produto de outra empresa, inativo ou sem controle de estoque não entra, como na busca da tela.
+
+Falta: a tela de compra aplicar o rascunho (o produto entra pelo caminho do "Comprar" da lista, com o custo dela) e a
+conversa da Jana guardar a compra; outros registros com valor (OS), quando tiverem rascunho.
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
