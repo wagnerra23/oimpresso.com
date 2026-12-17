@@ -55,3 +55,12 @@ Cada merge no main invalida todos os outros. Só serializar 1 por módulo por ro
 
 - #12548 e #12549 (Produto, migração Delphi): conflito real em scripts Python. O autor atualizou minutos antes, então fica com ele.
 - #12550 e #12589: CI pendente.
+
+## Atualização 2026-12-17
+
+- **#12590 mergeado** (Orientar/Assumir). O smoke em produção está pendente porque esta sessão não alcança o oimpresso.com. Falta conferir:
+  - POST sem sessão nas 3 rotas novas → 419/302;
+  - `/ia/unica` com o campo Orientar e o botão Assumir.
+- **#12594 mergeado** (Sugestões). A linha 18 do inventário e o BRIEFING foram acertados dentro do #12590.
+- **#12579 segue preso em "Waiting on code owner review"**: nenhuma revisão foi registrada no PR. Ele toca `.github/workflows/`, que é do [W] no CODEOWNERS.
+- **T6 da catraca de usabilidade** (reimprimir venda em `Sells/Index`, 10 → 9) caiu em PRs que não tocam Vendas. A queda vem do `main`, não de um PR; fica para quem cuida de Vendas.
