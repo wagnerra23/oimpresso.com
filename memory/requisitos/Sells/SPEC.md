@@ -254,33 +254,38 @@ last_updated: "2026-05-31"
 - [x] Tipografia consistente: `text-xs text-destructive mt-1`
 - [ ] Pest test (TODO US-SELL-008 incluirá)
 
-### US-SELL-009 · Cutover ROTA LIVRE + remover Blade após 30d
+### US-SELL-009 · Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição)
 
-**Implementado em:** _pendente_ — cutover ROTA LIVRE + remocao Blade legacy: relogio humano 30d monitor; Blade sale_pos/create ainda presente
+**Implementado em:** _pendente_ — a V3 ainda não tem a paridade com Create/Edit (`CreateV3.casos.md` §"Paridade para substituir Create e Edit"); o cutover depende dela, do aviso à Larissa e de 7 dias de canary
 
-> owner: wagner · priority: p0 · estimate: 4h (0.5h codável + 30d monitor humano) · status: todo · type: story · origin: sessao-2026-05-08-runbook-mwart-sells
+> owner: wagner · priority: p0 · estimate: 4h codável + 7d canary humano · status: todo · type: story · origin: sessao-2026-05-08-runbook-mwart-sells (reescrita 2026-12-17)
 > blocked_by: US-SELL-008
 
-**Contexto.** Habilitar V2 pra Larissa. 30 dias monitorando. Se zero incidente → remover Blade legacy + 60 partials + parte do `pos.js`.
+**O que esta US era e o que já aconteceu.** Escrita em 2026-05-08 para "ligar a V2 para a Larissa". **Isso já aconteceu em 2026-05-27** (#1761): `useV2SellsCreate` passou a ter fallback `true`, e a ROTA LIVRE vende na V2 desde então. Medido em produção em 2026-12-17: `isOn` dá `true` para biz=1, 4 e 99, e houve 259 vendas da biz=4 nos últimos 30 dias, nenhuma pela V3. A remoção da Blade de criação (`sale_pos/create`, `create_old`, `sell/create`) e da ramificação da flag saiu no PR "apaga as Blades de nova venda", por decisão [W] 2026-12-17: *"Apagar agora"*.
 
-**Escopo:**
-- [ ] Aviso prévio pra Larissa (WhatsApp ou ligação): "Tela de venda nova — qualquer estranheza, me avisa imediato"
-- [ ] `php artisan sells:enable-v2 4 --on` (biz=4 ROTA LIVRE)
-- [ ] Monitorar `storage/logs/laravel.log` filtrando por `Sells/Create` 24h primeiro
-- [ ] Daily check 7d: contar vendas criadas vs vendas com erro/exception
-- [ ] Após 30d sem incidente:
-  - [ ] Deletar `resources/views/sale_pos/create.blade.php`
-  - [ ] Deletar `resources/views/sell/create.blade.php` (já é fallback indireto)
-  - [ ] Deletar partials não-referenciados restantes em `resources/views/sale_pos/partials/`
-  - [ ] Audit `public/js/pos.js` — remover funções não usadas pelo edit/POS
-  - [ ] Remover branch `useV2SellsCreate` do `SellPosController@create` (single response)
-  - [ ] Remover comando artisan `sells:enable-v2`
+**Decisão [W] 2026-12-17 — "A V2 vira o PDV".** O destino de cada tela, quando o cutover acontecer:
+
+| Tela | Rota | Papel depois do cutover |
+|---|---|---|
+| `Sells/Create.tsx` (V2) | `/pos/create` | **PDV de balcão** (decisão [W] 2026-10-30 de manter um POS próprio, NG-03 do `CreateV3.casos.md`). Sai de `/sells/create` |
+| `Sells/CreateV3.tsx` (V3) | `/sells/create` (hoje `/sells/create-v3`) | **cadastro de venda**, incluindo rascunho e cotação |
+| `Sells/CreateV3.tsx` (V3) | edição (hoje `/sells/{id}/edit-v3`) | **edição de venda**, substitui `Sells/Edit.tsx` ([W] 2026-10-30, *"Sim, absorve as duas"*) |
+
+Até o cutover, o item "Nova venda (V3)" do menu aparece **só na biz=1**: [W] 2026-12-17, *"Só biz=1"*. Regras `force true` da `useV3SellsGravar` removidas das outras 100 empresas, com 100 linhas em `feature_flag_audits`.
+
+**Escopo do cutover:**
+- [ ] Paridade da V3 fechada: os itens `[BACKLOG]` de "Paridade para substituir Create e Edit" no `CreateV3.casos.md` (valor e estoque com dupla prova `[V0]`, travas da edição, venda de reparo, restaurante)
+- [ ] Validação em biz=1 (a única com a V3 no menu)
+- [ ] **Aviso prévio à Larissa** (WhatsApp ou ligação): "A tela de cadastro de venda vai mudar; o PDV continua o mesmo. Qualquer estranheza, me avisa na hora"
+- [ ] `useV3SellsGravar` ligada para biz=4 (`flag:set useV3SellsGravar --biz=4 --enabled=true`, via `feature_flag_audits`)
+- [ ] `/sells/create` passa a abrir a V3; `/pos/create` continua na V2 (PDV)
+- [ ] **Canary de 7 dias** na biz=4: contagem diária de vendas criadas × vendas com erro/exceção, e nenhum relato novo da Larissa. O PR do cutover define o rollback (a V2 continua no repo até o fim do canary)
+- [ ] Depois do canary: tirar `/sells/create` e `/sells/{id}/edit` da V2 (`Sells/Create` fica só em `/pos/create`), apagar `Sells/Edit.tsx` e a Blade de edição que só ela usava, e retirar o item "Nova venda (V3)" duplicado do menu
 
 **Acceptance criteria:**
-- [ ] 30 dias zero incidente (Wagner valida via planilha)
-- [ ] Larissa não reporta nenhum problema novo
-- [ ] Linhas removidas: ~1.500 LOC Blade + ~500 LOC pos.js
-- [ ] PR de remoção tem audit modo B do `Pages/Sells/Create.tsx` ainda ≥ 80
+- [ ] 7 dias de canary sem incidente na biz=4 ([W] valida)
+- [ ] Larissa não reporta problema novo
+- [ ] Uma tela por papel: PDV = `Sells/Create` em `/pos/create`; cadastro e edição = `Sells/CreateV3`. Nenhum item de menu duplicado
 
 ## 3. Mecanismos de confiança (vão direto pro DoD do epic)
 
@@ -1278,6 +1283,8 @@ Perceived performance no `Sells/Create`: skeleton inicial enquanto carrega + alv
 **Origem:** restrição de negócio declarada por **[L] Luiz** em 2026-08-06, textual: *"Tela do Guilherme e da Larissa não pode ser alterada de forma alguma, se não eles quebram contrato e perdemos dinheiro."*
 
 > **Decisão [W] 2026-10-30 — a V3 vai substituir a Create e a Edit.** Perguntado se a V3 vira a única tela de venda, absorvendo `Sells/Create.tsx` e `Sells/Edit.tsx`, [W] respondeu, textual: *"Sim, absorve as duas"*. A V3 deixa de ser só ensaio. A ordem é: protótipo primeiro (FSM real, cabeçalho, itens, fechamento e edição — PRs #10206 a #10210), depois o código, e só então a troca, que segue o MWART F5 (aviso à ROTA LIVRE e 7 dias de canary). Até a troca, o contrato de não-regressão abaixo continua valendo: nenhum PR desta US toca a tela viva.
+>
+> **Decisão [W] 2026-12-17 — "A V2 vira o PDV".** `Sells/Create.tsx` não some no cutover: fica **só em `/pos/create`, como o PDV de balcão** que a decisão de 2026-10-30 manteve como tela própria. `/sells/create` passa a abrir a V3. Até lá, o menu "Nova venda (V3)" aparece só na biz=1 (*"Só biz=1"*), e a Blade de criação já saiu (*"Apagar agora"*). Plano do cutover: US-SELL-009.
 
 **Problema:** o cadastro de venda precisa de redesenho, mas a tela viva (`Sells/Create.tsx` em `/pos/create`) é operada pela **ROTA LIVRE** (`biz=4` — Larissa dona, Guilherme retaguarda), 99% do volume. E a feature flag **não protege**: `FeatureFlagService::$fallbackDefaults['useV2SellsCreate'] = true` desde 2026-05-27 — a V2 React está ligada por padrão pra todos, então editar `Create.tsx` e deployar atinge o cliente direto. Daí **arquivo novo + rota nova**, não branch de flag.
 

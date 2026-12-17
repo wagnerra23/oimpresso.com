@@ -17,6 +17,12 @@ charter_version: 2
 
 > **Status:** live (US-SELL-001 a US-SELL-008 mergeados). Form pattern canon do **Cockpit Pattern V2** ADR 0110 — sticky header com filter pills + sticky footer com ações.
 
+> **Decisão [W] 2026-12-17 — "A V2 vira o PDV".** Esta tela passa a ser o **PDV de balcão**, servida só
+> em `/pos/create`. No cutover da US-SELL-009, `/sells/create` (cadastro, rascunho, cotação) e a edição
+> passam para `Sells/CreateV3.tsx`; até lá esta tela segue atendendo as duas rotas. A Blade de criação
+> (`sale_pos/create`, `sell/create`) foi apagada no mesmo dia (*"Apagar agora"*): esta tela é a única
+> resposta de nova venda, sem flag `useV2SellsCreate`.
+
 ---
 
 ## Mission
