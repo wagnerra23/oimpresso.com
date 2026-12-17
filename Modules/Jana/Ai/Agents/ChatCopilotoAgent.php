@@ -13,6 +13,7 @@ use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Promptable;
 use Modules\Jana\Ai\Cache\PromptCacheConfig;
 use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
+use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
 use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
@@ -198,6 +199,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $abrir;
         }
 
+        $caixa = $this->toolDoCaixa($businessId);
+        if ($caixa !== null) {
+            $tools[] = $caixa;
+        }
+
         return $tools;
     }
 
@@ -257,6 +263,26 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         }
         try {
             return AbrirAoLadoTool::disponivel($businessId) ? new AbrirAoLadoTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * UC-JUNICA-58 — "como está o caixa?" respondido na conversa, com os números da ficha do caixa do
+     * módulo dono (a conta de `/financeiro/fluxo`). Com as telas ao lado ligadas, usuário na conversa e
+     * um módulo que mostre o caixa; a permissão do fluxo de caixa é conferida pela ficha, para esta pessoa.
+     */
+    protected function toolDoCaixa(int $businessId): ?CaixaNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return CaixaNaConversaTool::disponivel($businessId) ? new CaixaNaConversaTool($businessId, $userId) : null;
         } catch (\Throwable $e) {
             report($e);
 
@@ -333,6 +359,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temOrcamento = false;
         $temRascunho = false;
         $temAbrir = false;
+        $temCaixa = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -342,6 +369,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temRascunho = true;
             } elseif ($tool instanceof AbrirAoLadoTool) {
                 $temAbrir = true;
+            } elseif ($tool instanceof CaixaNaConversaTool) {
+                $temCaixa = true;
             } else {
                 $temConsulta = true;
             }
@@ -401,6 +430,17 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             ferramenta de abrir com as palavras dela. Se vier um só, a tela já abriu ao lado: diga isso em uma
             frase. Se vierem vários, pergunte qual, com a lista; nunca escolha por ela. Se não encontrar,
             diga só que não encontrou, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-JUNICA-58 — só quando a tool do caixa foi de fato declarada (usuário + módulo que mostra o caixa).
+        if ($temCaixa) {
+            $partes[] = <<<PROMPT
+            O CAIXA (responda na conversa):
+            Quando a pessoa perguntar como está o caixa, o saldo ou o que entra e sai (ex.: "como está o caixa da semana?"),
+            use a ferramenta do caixa e responda aqui, com os números que ela devolver: o saldo, o que entra e o que sai no
+            prazo e o dia mais apertado. Não abra a tela do caixa para isso; abra ao lado só se a pessoa pedir para abrir
+            ou mostrar o caixa. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
             PROMPT;
         }
 

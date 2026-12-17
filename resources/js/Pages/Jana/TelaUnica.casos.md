@@ -756,3 +756,19 @@ ou cancelada não aceitam). Nada é enviado a cliente.
 
 **Regressão que defende:** janela ao vivo inventada (sem leitura de verdade) ou destacando tarefa parada, orientação que some, a Jana seguir mexendo numa tarefa que a pessoa assumiu, ou botão de
 orientar e assumir onde a tarefa não aceita.
+
+## UC-JUNICA-58 — [T0] A Jana responde o caixa na conversa, com os números
+Status: 🧪 (`Modules/Jana/Tests/Feature/CaixaNaConversaTest.php`)
+
+**Aceite:** "Como está o caixa da semana?" (ou do saldo, do que entra e sai) é respondido na conversa, em poucas
+frases, com o saldo nas contas, o que entra e o que sai no prazo e o dia mais apertado, sem abrir a tela sozinha; o
+caixa vira o botão "Abrir ao lado", com o gráfico. Prazo de 7 a 30 dias, 7 quando não se diz. Os números são os da
+ficha do caixa do Financeiro (a mesma conta de `/financeiro/fluxo` e do UC-JUNICA-20), da empresa da conversa e com a
+permissão do fluxo de caixa; sem ela, "Não consigo ver o caixa por aqui", sem número. Sem saldo de banco informado, a
+ficha não inventa saldo nem dia mais apertado. Com as telas ao lado ligadas (`useJanaTelasAoLadoNaConversa`) e
+usuário na conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (pergunta pronta "Como está o
+caixa da semana?", respondida no chat com os números e o gráfico).
+
+**Regressão que defende:** a Jana dizer só "a tela já abriu" sem nenhum número (o que produção fazia em 2026-12-17),
+fazer outra conta de caixa que diria número diferente do Financeiro, ou mostrar o caixa de outra empresa ou a quem não
+tem a permissão.
