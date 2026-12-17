@@ -4,7 +4,7 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-16"
+last_run: "2026-12-17"
 ---
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -393,10 +393,13 @@ Começado na venda (`SellsItemDaJanaContratoTest`): a Jana propõe a quantidade 
 edição (quem edita venda, prazo de edição, sem devolução, sem a trava de nota, pagamento ou acerto) e o total novo
 calculado pelo núcleo, com o desconto da venda; nada é gravado. O Salvar da edição (`PUT /pos/{id}`) com o
 rascunho grava só o total que a tela mostrou: se o servidor calcular outro, nada é gravado e a mensagem diz era e
-agora; salvo, o rascunho fecha. Ainda não está ligada na conversa: entra junto com a edição da venda aberta ao lado
-com o rascunho.
+agora; salvo, o rascunho fecha. Ligada na conversa: a ficha da venda com rascunho abre a edição ao lado
+(`/sells/{id}/edit`), que já vem com a quantidade da Jana, mostra o antes → depois e o total recalculado agora
+(`sells-edit-rascunho-jana.test.tsx`); se a pessoa mexe na venda depois, o Salvar é o de sempre, e venda que mudou
+desde a conversa não troca nada.
 
-Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o Salvar e a tela.
+Falta: estoque e outros registros com valor (OS), quando tiverem rascunho; na venda, o preço e o desconto, e a
+quantidade de item com unidade, combo ou adicional (hoje a Jana manda mudar na tela).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -586,6 +589,23 @@ pausa, a linha não aparece. A barra de cima segue dizendo "Em pausa". Fonte: pr
 
 **Regressão que defende:** a pessoa pausa, volta à conversa e não vê que a Jana parou de agir; ou precisa abrir o
 painel para tirar a pausa.
+
+## UC-JUNICA-55 — Assuntos: conversas por assunto, de cada pessoa
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-55 …`)
+
+**Aceite:** Nas conversas, acima das anteriores, o grupo **Assuntos** com **Tudo** primeiro e um **+** para criar
+(nome de 1 a 24 letras, sem repetir). Os de partida vêm dos módulos que a empresa tem: Cobrança (Financeiro),
+Produção (Produção, Reparo ou Fabricação), Vendas (toda empresa) e Contas e notas (Financeiro ou NF-e). Cada assunto
+é uma conversa própria da pessoa: abrir um assunto mostra o nome no topo e só as mensagens dele, e o que se diz ali
+fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa de hoje. Só o assunto que a pessoa
+criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
+empresa da sessão. Fica atrás da chave `useJanaAssuntos`, por empresa: desligada, as conversas não mostram
+Assuntos e criar ou apagar responde 404. Nesta parte as decisões ficam só em Tudo; o selo em Tudo, a memória do assunto e as decisões de
+cada assunto entram nas próximas. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
+`sobre()`, `novoas`, `tiraas`) e charter, seção "Etapa 6".
+
+**Regressão que defende:** o assunto de uma pessoa ou empresa aparecer para outra, um assunto de partida ser
+apagado, ou a conversa de um assunto virar a conversa de hoje.
 
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)

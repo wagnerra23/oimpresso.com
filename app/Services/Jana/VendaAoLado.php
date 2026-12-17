@@ -43,6 +43,7 @@ final class VendaAoLado implements FichaAoLado
         }
 
         $final = $v->status === 'final';
+        $rascunho = app(ItemDaVendaAoLado::class)->rascunhoAberto($businessId, (int) $usuario->id, $id) !== null;
         $numero = trim((string) $v->invoice_no) ?: (string) $id;
 
         return new Ficha(
@@ -57,8 +58,9 @@ final class VendaAoLado implements FichaAoLado
                 // Orçamento ainda não tem o que pagar.
                 ['pagamento', 'Pagamento', $final ? (self::PAGAMENTO[$v->payment_status] ?? '') : ''],
             ]),
-            href: "/sells?open={$id}",
-            rotuloDoLink: 'Abrir em Vendas',
+            // UC-JUNICA-36: com a quantidade preenchida pela Jana, abre a edição, onde a pessoa confere e salva.
+            href: $rascunho ? "/sells/{$id}/edit" : "/sells?open={$id}",
+            rotuloDoLink: $rascunho ? 'Conferir e salvar a venda' : 'Abrir em Vendas',
         );
     }
 
