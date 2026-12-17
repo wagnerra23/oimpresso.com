@@ -230,6 +230,7 @@ import { Deferred } from '@inertiajs/react';
 - [ ] F4: cada item `alta` da paridade com teste de comportamento citando o UC
 - [ ] F4: smoke com screenshot 1280 + 1440
 - [ ] F5: flag ON, monitorar, remover Blade + flag + comando
+  - 2026-12-17: Blade `licenca_log/index` + `timeline` e o ramo da flag no controller removidos (as duas telas são só React; a chave seguia ON nas 102 empresas desde 2026-10-14). Falta: tirar `useV2OfficeimpressoLogs` do `fallbackDefaults`, o comando e a `GET toggle-block` (pegadinha 1).
 
 ## 10. Pegadinhas
 
