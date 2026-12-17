@@ -657,7 +657,8 @@ diz qual arquivo cada tarefa deixou; tarefa sem arquivo, ainda trabalhando ou de
 quem não é dono não recebe a lista (o portão do UC-JUNICA-14). Arquivo que acabou de nascer e ainda não está na lista
 mostra "carregando" até a lista de Artefatos voltar, sem "Não achei". Sem arquivo, ou sem Artefatos para a pessoa, o
 aviso segue com "Ver o resultado" ali mesmo. O aviso só aparece na tela, por decisão [W] em 2026-12-17 ("Só na tela por
-ora"): nada é enviado pelo WhatsApp do dono nem a cliente.
+ora"): nada é enviado pelo WhatsApp do dono nem a cliente. Avisar fora da tela não é sempre para o dono: vai ser
+ligado por módulo, pela pessoa ou pela Jana, quando uma parte da empresa precisar olhar (RUNBOOK-tela-unica §4).
 Fonte: charter, Etapa 6 ("O aviso 'Terminei uma tarefa' na conversa abre o arquivo em Artefatos") e protótipo
 `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`termina()` põe na conversa "Terminei: …" com o arquivo `doc`).
 
