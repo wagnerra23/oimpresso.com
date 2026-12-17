@@ -16,6 +16,7 @@ use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Http\Controllers\Motor\MotorController;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
+use Modules\Forja\Services\Motor\Celular\CodigoDoCartao;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
 use Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp;
 
@@ -77,12 +78,12 @@ function waDonoDonos(): DonoDaEmpresa
     return new class extends DonoDaEmpresa {
         public function confere(int $businessId, int $userId): bool
         {
-            return ([1 => 7, 2 => 8][$businessId] ?? null) === $userId;
+            return ([1 => 7, 2 => 8, 98 => 7, 99 => 8][$businessId] ?? null) === $userId;
         }
 
         public function doNegocio(int $businessId): ?int
         {
-            return [1 => 7, 2 => 8][$businessId] ?? null;
+            return [1 => 7, 2 => 8, 98 => 7, 99 => 8][$businessId] ?? null;
         }
     };
 }
@@ -528,4 +529,190 @@ it('UC-MOTOR-178 · sem celular, a tela traz o número que o sistema conhece e s
     expect($canal->confirmados)->toBe([[1, 7, '5548997775555']])
         ->and(session('status')['msg'] ?? null)->toContain('Celular confirmado')
         ->and($tela->invoke(app(MotorController::class), 1, 7)['celular'])->toBeNull();
+});
+
+/**
+ * UC-MOTOR-474: as tabelas que a Jana usa no WhatsApp do dono (conversa da tela única e pessoas) e um
+ * dublê do contrato do chat, que guarda as chamadas e devolve a resposta pedida (ou falha).
+ */
+function waDonoJana(?string $resposta = 'Resposta da Jana', bool $falha = false): object
+{
+    config(['activitylog.enabled' => false]);
+    foreach (['jana_conversas', 'users'] as $t) {
+        Schema::dropIfExists($t);
+    }
+    Schema::create('jana_conversas', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('titulo')->nullable();
+        $t->string('status')->default('ativa');
+        $t->timestamp('iniciada_em')->nullable();
+        $t->timestamps();
+    });
+    Schema::create('users', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id')->nullable();
+        $t->string('first_name');
+        $t->timestamp('deleted_at')->nullable();
+    });
+    DB::table('users')->insert([['id' => 7, 'business_id' => 98, 'first_name' => 'Dono Um'], ['id' => 8, 'business_id' => 99, 'first_name' => 'Dono Dois']]);
+    // Empresas fictícias de teste (ADR 0358): 98 e 99.
+    DB::table('business')->insertOrIgnore([
+        ['id' => 98, 'name' => 'Empresa Teste 98', 'owner_id' => 7, 'time_zone' => 'America/Sao_Paulo'],
+        ['id' => 99, 'name' => 'Empresa Teste 99', 'owner_id' => 8, 'time_zone' => 'America/Sao_Paulo'],
+    ]);
+
+    $chat = new class($resposta, $falha) implements \App\Contracts\Chat\ChatAssistente {
+        /** @var list<array{user_id: int, business_id: int, texto: string, conversa_id: ?string}> */
+        public array $chamadas = [];
+
+        public function __construct(private ?string $resposta, private bool $falha) {}
+
+        public function enviar(\App\User $user, int $businessId, string $texto, ?string $conversaId): ?array
+        {
+            $this->chamadas[] = ['user_id' => (int) $user->id, 'business_id' => $businessId, 'texto' => $texto, 'conversa_id' => $conversaId];
+            if ($this->falha) {
+                throw new \RuntimeException('Jana fora do ar');
+            }
+
+            return $this->resposta === null ? null : ['conversa_id' => (string) $conversaId, 'texto' => $this->resposta, 'criada_em' => null];
+        }
+
+        public function historico(\App\User $user, int $businessId, string $conversaId): ?array
+        {
+            return [];
+        }
+    };
+    app()->instance(\App\Contracts\Chat\ChatAssistente::class, $chat);
+
+    return $chat;
+}
+
+function waDonoJanaDerrubar(): void
+{
+    foreach (['jana_conversas', 'users', CodigoDoCartao::TABELA] as $t) {
+        Schema::dropIfExists($t);
+    }
+}
+
+it('UC-MOTOR-474 · com a chave da Jana ligada, texto livre do dono vai para a Jana e a resposta volta só para ele, na conversa aberta', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
+    waDonoLigar(98);
+    waDonoLigar(99);
+    $t = waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
+    // A conversa aberta do dono na tela única, e uma de outra empresa, mais nova, que não pode ser usada.
+    $aberta = DB::table('jana_conversas')->insertGetId(['business_id' => 98, 'user_id' => 7, 'titulo' => 'Conversa da tela', 'status' => 'ativa', 'iniciada_em' => '2026-12-14 08:00:00']);
+    DB::table('jana_conversas')->insert(['business_id' => 99, 'user_id' => 8, 'titulo' => 'Da Dois', 'status' => 'ativa', 'iniciada_em' => '2026-12-14 09:00:00']);
+
+    expect(RespostaDoDonoNoWhatsapp::janaLigada(98))->toBeTrue()
+        ->and(RespostaDoDonoNoWhatsapp::janaLigada(0))->toBeFalse();
+
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?');
+    expect($chat->chamadas)->toBe([['user_id' => 7, 'business_id' => 98, 'texto' => 'quanto vendi hoje?', 'conversa_id' => (string) $aberta]])
+        ->and($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['business_id'])->toBe(98)
+        ->and($canal->chamadas[0]['user_id'])->toBe(7)
+        ->and($canal->chamadas[0]['texto'])->toBe('Resposta da Jana');
+
+    // "oi" também vai para a Jana (antes ia o link).
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'oi');
+    expect($chat->chamadas)->toHaveCount(2)->and($canal->chamadas[1]['texto'])->toBe('Resposta da Jana');
+
+    // Sem conversa aberta, abre uma da empresa e do dono, como a tela faz.
+    DB::table('jana_conversas')->where('id', $aberta)->update(['status' => 'arquivada']);
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'e os boletos?');
+    $nova = DB::table('jana_conversas')->where('business_id', 98)->where('user_id', 7)->where('status', 'ativa')->first();
+    expect($nova)->not->toBeNull()
+        ->and($nova->titulo)->toBe('Nova conversa')
+        ->and($chat->chamadas[2]['conversa_id'])->toBe((string) $nova->id);
+
+    // A resposta da Jana não decide nada, e nada sai para outra pessoa.
+    $t->refresh();
+    expect($t->status)->toBe(Tarefa::PROPOSTA)->and($t->decidida_por)->toBeNull()->and($t->aprovacao_id)->toBeNull()
+        ->and(collect($canal->chamadas)->pluck('user_id')->unique()->all())->toBe([7])
+        ->and(DB::table('forja_motor_avisos_dono')->where('business_id', 98)->where('tipo', AvisoAoDonoNoCelular::TIPO_CONVERSA)->count())->toBe(3);
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-474 · com a chave ligada, código de cartão, "resumo" e "link" seguem como antes, e a Jana não é chamada', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    (require base_path('Modules/Forja/Database/Migrations/2026_12_14_200000_create_forja_motor_codigos_cartao_table.php'))->up();
+    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
+    waDonoLigar(98);
+    waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
+
+    // Código de cartão: a regra do código responde (aqui, código que não existe).
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'aprova ABC4');
+    expect($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['texto'])->toStartWith('Não achei o código ABC4.');
+
+    // "resumo": o resumo do dia.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'manda o resumo');
+    expect($canal->chamadas)->toHaveCount(2)
+        ->and($canal->chamadas[1]['texto'])->toStartWith('Resumo do motor de hoje.');
+
+    // "link": o link novo, como sempre.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'Manda o link');
+    expect($canal->chamadas)->toHaveCount(3)
+        ->and($canal->chamadas[2]['texto'])->toStartWith('Aqui está o link novo para os seus cartões')
+        ->and($canal->chamadas[2]['texto'])->toContain('signature=');
+
+    expect($chat->chamadas)->toBe([]);
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-474 · [T0] com a chave desligada nada muda; e quem não é o dono não aciona a Jana', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    config(['feature-flags.forced_on' => '']);
+    waDonoLigar(98);
+    waDonoTarefa(98, 'Cobrar Ana Souza', 3500.0);
+
+    // Desligada (padrão): "oi" devolve o link, como antes, e a Jana não é chamada.
+    expect(RespostaDoDonoNoWhatsapp::janaLigada(98))->toBeFalse();
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'oi');
+    expect($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['texto'])->toStartWith('Aqui está o link novo para os seus cartões');
+
+    // Ligada: quem não é o dono, o dono de outra empresa e a empresa com o aviso desligado não acionam a Jana.
+    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 8, 'quanto vendi hoje?');
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(99, 7, 'quanto vendi hoje?');
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(99, 8, 'quanto vendi hoje?'); // empresa 99 sem o aviso ligado
+
+    expect($chat->chamadas)->toBe([])
+        ->and($canal->chamadas)->toHaveCount(1)
+        ->and(DB::table('jana_conversas')->count())->toBe(0);
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-474 · a Jana falhar devolve a frase de falha ao dono', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    config(['feature-flags.forced_on' => RespostaDoDonoNoWhatsapp::CHAVE_JANA]);
+    waDonoLigar(98);
+    $falha = 'Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco.';
+
+    // Exceção na Jana.
+    $chat = waDonoJana(falha: true);
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?');
+    expect($chat->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['user_id'])->toBe(7)
+        ->and($canal->chamadas[0]['texto'])->toBe($falha);
+
+    // A Jana não devolve nada (conversa não achada).
+    $chat = waDonoJana(resposta: null);
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'e amanhã?');
+    expect($chat->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas)->toHaveCount(2)
+        ->and($canal->chamadas[1]['texto'])->toBe($falha);
+    waDonoJanaDerrubar();
 });

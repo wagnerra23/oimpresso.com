@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Celular;
 
 use App\Contracts\Atendimento\RecebeMensagemDoDono;
+use App\Contracts\Chat\ChatAssistente;
+use App\Services\FeatureFlagService;
 use App\Tenancy\ContextoEmpresa;
+use App\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Forja\Services\Motor\ConversaComDono;
+use Modules\Jana\Entities\Conversa;
 
 /**
  * O dono escreveu do celular dele para o número da empresa (US-FORJA-014). O Whatsapp só chama aqui
@@ -24,11 +28,24 @@ use Modules\Forja\Services\Motor\ConversaComDono;
  *     não cria lembrete, rotina nem tarefa do gerente (é como a leitura do MCP).
  *  4. **O resto** (texto vazio, "oi", "link"): um link novo, como sempre.
  *
+ * Com a chave {@see CHAVE_JANA} ligada na empresa, os passos 3 e 4 mudam: todo texto que não é código
+ * nem "resumo" vai para a Jana, na conversa aberta da tela única do dono ({@see ChatAssistente::enviar}),
+ * e a resposta dela volta só para ele. "link" (ou "manda o link") e o texto vazio seguem devolvendo o
+ * link. A Jana só responde texto: aprovar continua sendo pelo cartão (ADR 0499). Desligada, nada muda.
+ *
  * Toda resposta volta só para o dono, pelo canal dos avisos ao dono. Com "Avisos no meu WhatsApp"
  * desligado na empresa, nada acontece (nem decisão). Roda com a empresa da mensagem no contexto (ADR 0453).
  */
 final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
 {
+    /** Chave por empresa: a Jana responde o texto livre do dono no WhatsApp (desligada = a regra de sempre). */
+    public const CHAVE_JANA = 'useJanaNoWhatsappDoDono';
+
+    /** "link", "manda o link", "me envia o link"... (texto normalizado, sem acento). */
+    private const LINK = '/^(?:(?:me\s+)?(?:manda|mande|envia|envie|passa|passe)\s+)?(?:o\s+)?link(?:\s+(?:por\s+favor|pfv|pf))?$/';
+
+    private const FALHA = 'Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco.';
+
     /** "resumo", "resumo do dia", "manda o resumo"... (texto normalizado, sem acento). */
     private const RESUMO = '/^(?:(?:me\s+)?(?:manda|mande|envia|envie|mostra|mostre)\s+)?(?:o\s+)?resumo(?:\s+(?:do\s+dia|de\s+hoje|da\s+manha|do\s+motor))?(?:\s+(?:por\s+favor|pfv|pf))?$/';
 
@@ -37,6 +54,12 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         private readonly ContextoEmpresa $contexto,
         private readonly DonoDaEmpresa $dono,
     ) {}
+
+    /** A Jana responde no WhatsApp do dono desta empresa. Sem business_id fixo: só pela chave. */
+    public static function janaLigada(int $businessId): bool
+    {
+        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE_JANA, ['business_id' => $businessId]);
+    }
 
     public function mensagemDoDono(int $businessId, int $userId, string $texto = ''): void
     {
@@ -84,6 +107,14 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
             return ['tipo' => 'resumo', 'status' => $this->aviso->responderTextoAoDono($businessId, $userId, $this->aviso->resumoDoDia($businessId))['status']];
         }
 
+        if (self::janaLigada($businessId)) {
+            if ($normal !== '' && preg_match(self::LINK, $normal) !== 1) {
+                return ['tipo' => 'jana', 'status' => $this->aviso->responderTextoAoDono($businessId, $userId, $this->perguntarAJana($businessId, $userId, $texto))['status']];
+            }
+
+            return ['tipo' => 'link', 'status' => $this->aviso->responderAoDono($businessId, $userId)['status']];
+        }
+
         if ($normal !== '') {
             $conversa = app(ConversaComDono::class);
             $pergunta = mb_substr($texto, 0, ConversaComDono::LIMITE_CARACTERES);
@@ -92,7 +123,7 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
                     $resposta = $conversa->responder($businessId, $pergunta, null, $userId)['resposta'];
                 } catch (\Throwable $e) {
                     Log::warning('forja.motor.aviso_celular.conversa_falhou', ['business_id' => $businessId, 'user_id' => $userId, 'erro' => $e->getMessage()]);
-                    $resposta = 'Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco.';
+                    $resposta = self::FALHA;
                 }
 
                 return ['tipo' => 'pergunta', 'status' => $this->aviso->responderTextoAoDono($businessId, $userId, $resposta)['status']];
@@ -100,5 +131,37 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         }
 
         return ['tipo' => 'link', 'status' => $this->aviso->responderAoDono($businessId, $userId)['status']];
+    }
+
+    /**
+     * Um turno da Jana na conversa aberta da tela única do dono (a mesma que a tela abre), para a troca
+     * aparecer lá também. Sem conversa aberta, abre uma, como a tela faz. Só devolve texto: nada aqui
+     * aprova, decide ou manda mensagem a cliente.
+     */
+    private function perguntarAJana(int $businessId, int $userId, string $texto): string
+    {
+        try {
+            $user = User::find($userId);
+            if (! $user instanceof User) {
+                throw new \RuntimeException('dono sem usuário');
+            }
+            $conversa = Conversa::abertaDe($businessId, $userId) ?? Conversa::create([
+                'business_id' => $businessId,
+                'user_id'     => $userId,
+                'titulo'      => 'Nova conversa',
+                'status'      => 'ativa',
+                'iniciada_em' => now(),
+            ]);
+            $r = app(ChatAssistente::class)->enviar($user, $businessId, $texto, (string) $conversa->id);
+            if ($r === null || trim($r['texto']) === '') {
+                throw new \RuntimeException('a Jana não respondeu');
+            }
+
+            return $r['texto'];
+        } catch (\Throwable $e) {
+            Log::warning('forja.motor.aviso_celular.jana_falhou', ['business_id' => $businessId, 'user_id' => $userId, 'erro' => $e->getMessage()]);
+
+            return self::FALHA;
+        }
     }
 }
