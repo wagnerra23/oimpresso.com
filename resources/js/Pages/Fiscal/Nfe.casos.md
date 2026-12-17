@@ -12,6 +12,10 @@ last_run: "2026-12-17"
 > as seções entram depois de "Destinatário e operação" e só aparecem com registro. Os UC que leem a
 > gaveta (UC-FNFE-03 selo e motivo, UC-FNFE-51 cancelar) seguem verdes: nenhum cita o fim da gaveta.
 
+> **Revalidação `last_run` 2026-12-17 — paginação da lista (UC-FNFE-91):** o rodapé "N–M de T · por
+> página · Anterior · página/total · Próxima" do protótipo entra depois da tabela. Os UC da lista seguem
+> verdes: o UC-FNFE-66 confere as 50 linhas do padrão, e o padrão continua 50.
+
 > **Revalidação `last_run` 2026-12-03 — saiu o botão "Emitir" do topo:** NF-e e NFC-e são emitidas só
 > pelas vendas (decisão do dono, a mesma da NFS-e). O botão estava desabilitado e nenhum UC o cita;
 > "Inutilizar faixa" e os demais UC seguem os mesmos.
@@ -156,6 +160,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-86 | `/fiscal/nfe?nota={id}` abre a gaveta daquela nota, só se for da empresa | `[must]` `[T0]` | onda E (destino do cartão "nota rejeitada") | `OndaETelasFiscaisTest` (2) · `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
+| UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
@@ -964,6 +969,19 @@ série 1 **Quando** a pessoa clica "Revisar e inutilizar" **Então** a tela most
 ao 125, da série 1" e não envia nada; o botão "Inutilizar 6 números" só libera depois de marcar "Entendi que não
 tem volta", e aí envia uma vez, com a faixa conferida.
 
+## UC-FNFE-91 · A lista pagina, e nenhuma nota fica escondida · `must` `[T0]`
+
+Status: 🧪 (`NfePaginacaoTest` — `UC-FNFE-91 · …`, 2 casos; `fiscal-nfe-paginacao.test.tsx`, 5 casos)
+
+Antes de 2026-12-17 o servidor mandava as notas de 50 em 50 e a tela não tinha como pedir a página
+seguinte: com mais de 50 notas no filtro, o operador só via as 50 mais novas. **Dado** mais notas da
+empresa do que cabem numa página e uma nota da vizinha que a busca também acharia **Quando** o operador
+pagina **Então** o rodapé mostra "N–M de T" com o total da empresa e "página / total"; Próxima e Anterior
+pedem só a lista, com os mesmos filtros e a página nova (`?page=` na URL, então F5 e link reabrem a mesma
+página); Anterior fica desligado na primeira e Próxima na última; a segunda página traz as notas que
+faltaram, na mesma ordem; a vizinha não entra em nenhuma; e o tamanho da página é 8, 25 ou 50 (qualquer
+outro valor volta a 50, o padrão). Trocar filtro volta para a primeira página.
+
 ## UC-FNFE-88 · A gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota · `must` `[T0]`
 
 Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-88 · …`, 2 casos pela rota HTTP; `fiscal-nfe-drawer-detalhe.test.tsx`, 3 casos)
@@ -1100,6 +1118,8 @@ Status: 🧪
 
 - 2026-12-17 · [F+C] Gaveta da nota: **+1 UC (88)**. Itens, Eventos SEFAZ e Auditoria, as seções do
   `FxNotaDrawer` do protótipo que faltavam, por `GET /fiscal/nfe/{id}/detalhe`. Os UC anteriores não mudam.
+- 2026-12-17 · [F+C] Paginação da lista: **+1 UC (91)**. Rodapé de paginação do protótipo; a lista
+  deixa de esconder o que passa de 50 notas. Os UC anteriores não mudam.
 - 2026-12-14 · [C] Onda E (telas da gráfica no ar): **+4 UC (84..87)**. A carta de correção ganha o número
   do servidor (A1), "Rejeitadas" passa a mostrar a nota com erro de envio, `?nota=` abre a gaveta (destino do
   cartão do gerente) e inutilizar pede conferência (A3). Saiu o botão morto "Importar XML" (B1). Os UC
