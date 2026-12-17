@@ -450,7 +450,7 @@ class ChatController extends Controller
         }
     }
 
-    /** Quem decide no motor é quem tem Artefatos (UC-JUNICA-63). Sem a Forja, ninguém. */
+    /** Quem decide no motor é quem tem Artefatos (UC-JUNICA-64). Sem a Forja, ninguém. */
     protected function donoDoMotor(Request $request): bool
     {
         try {
@@ -503,7 +503,7 @@ class ChatController extends Controller
         $userId = (int) $conversa->user_id;
 
         $usuario = $request->user();
-        // Artefatos são só do dono (UC-JUNICA-63): confere aqui, com a sessão, antes do fluxo.
+        // Artefatos são só do dono (UC-JUNICA-64): confere aqui, com a sessão, antes do fluxo.
         $guardaArtefato = $this->donoDoMotor($request);
 
         $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario, $guardaArtefato) {
@@ -637,7 +637,7 @@ class ChatController extends Controller
                         'tokens_out' => $uso['tokens_out'] ?? null,
                     ]);
 
-                    // O que ela montou a pedido vira artefato (UC-JUNICA-63); decisão em cartão fica na conversa.
+                    // O que ela montou a pedido vira artefato (UC-JUNICA-64); decisão em cartão fica na conversa.
                     $artefato = $guardaArtefato && $result === 'ok' && ! in_array($path, ['clarify', 'dry_run'], true) && ($outcome['cartoes'] ?? []) === []
                         ? $this->guardarArtefato($businessId, $userId, (int) $msgAssistant->id, $userInput, $textoCompleto)
                         : null;

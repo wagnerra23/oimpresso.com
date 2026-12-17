@@ -188,7 +188,7 @@ reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica
 
 Etapa 6, Artefatos: além do resultado da tarefa longa, entra o que a Jana monta a pedido na conversa (relatório,
 lista, documento, texto), guardado como um trabalho já feito de tipo próprio, na mesma tabela das tarefas e com as
-mesmas versões, sem tabela nova (UC-JUNICA-63). Orçamento fica de fora: é rascunho do módulo (decisão [W] 2026-12-17).
+mesmas versões, sem tabela nova (UC-JUNICA-64). Orçamento fica de fora: é rascunho do módulo (decisão [W] 2026-12-17).
 
 ### Módulos ajustados
 

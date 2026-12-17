@@ -68,7 +68,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
 - Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
 - O arquivo aberto em Artefatos vira aba com o nome dele, junto das abas dos registros; "Artefatos" volta à lista e a aba fica (UC-JUNICA-62).
-- O que a Jana monta a pedido na conversa (relatório, lista, documento, texto) entra em Artefatos, e a resposta mostra "Guardei em Artefatos." com o botão de abrir; orçamento fica no módulo (UC-JUNICA-63).
+- O que a Jana monta a pedido na conversa (relatório, lista, documento, texto) entra em Artefatos, e a resposta mostra "Guardei em Artefatos." com o botão de abrir; orçamento fica no módulo (UC-JUNICA-64).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).
@@ -107,7 +107,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
   decisão cai no assunto do módulo dela.
 - Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as
   perguntas prontas do assunto. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
-- Em Tudo, cada mensagem que pertence a um assunto leva um selo com o nome dele, e o selo abre o assunto.
+- Em Tudo entram as mensagens de hoje dos assuntos; a da pessoa que veio de um assunto leva um selo com o nome dele, e o selo abre o assunto (UC-JUNICA-63).
 - Só o assunto que a pessoa criou tem **Apagar assunto**. Apagar devolve as mensagens para Tudo e apaga a memória
   daquele assunto, depois de confirmar.
 - Cada pessoa tem os seus assuntos; a memória do assunto é da empresa e da pessoa, nunca passa para outra empresa.

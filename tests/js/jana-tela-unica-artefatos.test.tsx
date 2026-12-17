@@ -111,7 +111,7 @@ describe('UC-JUNICA-61 · Artefatos › Pedir uma mudança', () => {
   });
 });
 
-describe('UC-JUNICA-63 · Artefatos › o que a Jana monta pela conversa', () => {
+describe('UC-JUNICA-64 · Artefatos › o que a Jana monta pela conversa', () => {
   const daConversa: ArtefatoDaJana = {
     ...comVersoes,
     id: 9,
@@ -121,7 +121,7 @@ describe('UC-JUNICA-63 · Artefatos › o que a Jana monta pela conversa', () =>
     relatorio: { ...rel('Vendas de dezembro até hoje.', '6'), redigido_por: 'conversa' },
   };
 
-  it('UC-JUNICA-63 · abaixo da resposta, "Guardei em Artefatos." abre o arquivo e tira o Novo', () => {
+  it('UC-JUNICA-64 · abaixo da resposta, "Guardei em Artefatos." abre o arquivo e tira o Novo', () => {
     const onAbrir = vi.fn();
     render(<GuardadoNaConversa a={daConversa} onAbrir={onAbrir} />);
     fireEvent.click(screen.getByRole('button', { name: 'Abrir Faça um relatório das vendas do mês' }));
@@ -130,7 +130,7 @@ describe('UC-JUNICA-63 · Artefatos › o que a Jana monta pela conversa', () =>
     expect(router.post).toHaveBeenCalledWith('/forja/motor/artefatos/9/aberto', {}, expect.anything());
   });
 
-  it('UC-JUNICA-63 · o arquivo da conversa diz de onde veio e Corrigir aceita o texto longo', () => {
+  it('UC-JUNICA-64 · o arquivo da conversa diz de onde veio e Corrigir aceita o texto longo', () => {
     render(<ArtefatosDaJana artefatos={[daConversa]} />);
     fireEvent.click(screen.getByRole('button', { name: /Faça um relatório/ }));
     expect(screen.getByText(/Montado pela Jana na conversa/)).toBeTruthy();

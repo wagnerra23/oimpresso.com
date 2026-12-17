@@ -366,7 +366,7 @@ it('abandono fecha exatamente uma raiz como cancelada e preserva o trecho já en
         ->and(Mensagem::where('role', 'assistant')->value('content'))->toBe('primeiro');
 });
 
-/** Dublês do UC-JUNICA-63: quem é dono e o que foi pedido para guardar. */
+/** Dublês do UC-JUNICA-64: quem é dono e o que foi pedido para guardar. */
 function artefatoDaConversaFakes(bool $dono): object
 {
     $guardar = new class implements \App\Contracts\Motor\ArtefatoDaConversa
@@ -398,7 +398,7 @@ function artefatoDaConversaFakes(bool $dono): object
     return $guardar;
 }
 
-it('UC-JUNICA-63 · [T0] a resposta do dono vai a Artefatos com a empresa da conversa, e o fim do fluxo diz qual arquivo', function () {
+it('UC-JUNICA-64 · [T0] a resposta do dono vai a Artefatos com a empresa da conversa, e o fim do fluxo diz qual arquivo', function () {
     $guardar = artefatoDaConversaFakes(true);
     app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['| Semana | Vendas |', "\n|---|---|\n| 1 | 10 |"], streamOutcome()));
     app()->instance(ChatController::class, $controller = app(RecordingChatController::class));
@@ -410,7 +410,7 @@ it('UC-JUNICA-63 · [T0] a resposta do dono vai a Artefatos com a empresa da con
         ->and(collect($controller->eventos)->last())->toMatchArray(['type' => 'end', 'artefato' => 41]);
 });
 
-it('UC-JUNICA-63 · [T0] quem não é dono, cartão montado ou resposta de esclarecimento não guarda nada', function (bool $dono, array $extra) {
+it('UC-JUNICA-64 · [T0] quem não é dono, cartão montado ou resposta de esclarecimento não guarda nada', function (bool $dono, array $extra) {
     $guardar = artefatoDaConversaFakes($dono);
     app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['Pronto.'], $extra + streamOutcome()));
     app()->instance(ChatController::class, $controller = app(RecordingChatController::class));

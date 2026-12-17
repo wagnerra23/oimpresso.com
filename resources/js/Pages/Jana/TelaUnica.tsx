@@ -133,7 +133,7 @@ export default function TelaUnica(daTela: Props) {
   // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
   const [desfazerPor, setDesfazerPor] = useState<Record<number, OfertaDeDesfazer | null>>({});
   const [releitura, setReleitura] = useState(0);
-  // A última resposta que guardou um arquivo em Artefatos (UC-JUNICA-63), só na conversa em que foi feita.
+  // A última resposta que guardou um arquivo em Artefatos (UC-JUNICA-64), só na conversa em que foi feita.
   const [guardado, setGuardado] = useState<{ conversa: number; id: number } | null>(null);
   const guardadoAqui = guardado?.conversa === conversa.id ? (props.artefatos?.find((a) => a.id === guardado.id) ?? null) : null;
   const desfazerAqui = desfazerPor[conversa.id] ?? null;
@@ -527,12 +527,13 @@ export default function TelaUnica(daTela: Props) {
                   }
                   aoTerminarResposta={({ artefato }) => {
                     if (props.assunto) router.reload({ only: ['assunto'] });
-                    // O que ela montou a pedido já está em Artefatos (UC-JUNICA-63): relê a lista e mostra aqui.
+                    // O que ela montou a pedido já está em Artefatos (UC-JUNICA-64): relê a lista e mostra aqui.
                     if (artefato !== null && comArtefatos) {
                       setGuardado({ conversa: conversa.id, id: artefato });
                       router.reload({ only: ['artefatos'] });
                     }
                   }}
+                  aoAbrirAssunto={props.assuntosLigados && !props.assunto ? (a) => escolherConversa(String(a.conversa_id)) : undefined}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>

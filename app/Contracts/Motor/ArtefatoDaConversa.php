@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Motor;
 
 /**
- * O que a Jana monta pela conversa entra em Artefatos (UC-JUNICA-63, etapa 6): a resposta a um
+ * O que a Jana monta pela conversa entra em Artefatos (UC-JUNICA-64, etapa 6): a resposta a um
  * pedido de montar (fazer, montar, preparar ou escrever um relatório, lista, documento ou texto).
  * Orçamento fica no módulo dele (decisão [W] 2026-12-17). Só o dono: quem chama confere antes.
  *

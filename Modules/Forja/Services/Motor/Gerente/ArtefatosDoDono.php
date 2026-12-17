@@ -15,7 +15,7 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
 /**
  * Artefatos da tela única da Jana (UC-JUNICA-54, etapa 6): tudo o que ela terminou, o mais novo
  * primeiro: o resultado de uma tarefa longa feita (a frase e as tabelas do cartão da tarefa) e o que
- * ela montou pela conversa (UC-JUNICA-63, {@see ArtefatoDaConversaDoMotor}), no mesmo formato.
+ * ela montou pela conversa (UC-JUNICA-64, {@see ArtefatoDaConversaDoMotor}), no mesmo formato.
  *
  * "Novo" vale até a pessoa abrir o artefato, e só para o que terminou nos últimos dias
  * ({@see self::DIAS_DE_NOVO}): o que já era velho quando Artefatos chegou não acende como novo.
@@ -33,7 +33,7 @@ final class ArtefatosDoDono
     public const DIAS_DE_NOVO = 14;
 
 
-    /** O artefato montado pela conversa (UC-JUNICA-63): um trabalho já feito, fora de Tarefas. */
+    /** O artefato montado pela conversa (UC-JUNICA-64): um trabalho já feito, fora de Tarefas. */
     public const TIPO_CONVERSA = 'artefato_conversa';
 
     /** O que entra em Artefatos. */
