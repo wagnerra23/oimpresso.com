@@ -1,4 +1,4 @@
-/** Chips e aviso do campo da tela única (UC-JUNICA-41). Contrato em Pages/Jana/TelaUnica.casos.md. */
+/** Chips e aviso do campo da tela única (UC-JUNICA-41) e as perguntas do assunto (UC-JUNICA-57). Contrato em Pages/Jana/TelaUnica.casos.md. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -65,5 +65,20 @@ describe('UC-JUNICA-41: chips e aviso do campo na tela única', () => {
   it('UC-JUNICA-41: com a IA fora não há chips', () => {
     render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto semResposta />);
     expect(chips().some(Boolean)).toBe(false);
+  });
+});
+
+describe('UC-JUNICA-57: perguntas prontas do assunto', () => {
+  it('UC-JUNICA-57: com as perguntas do assunto, os chips são elas e mandam a pergunta; lista vazia volta às de Tudo', async () => {
+    const f = stream();
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto perguntasProntas={['Quem está devendo?']} />);
+    expect(chips().some(Boolean)).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Quem está devendo?' }));
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    expect(String(f.mock.calls[0]![1].body)).toContain('Quem está devendo?');
+    cleanup();
+
+    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto perguntasProntas={[]} />);
+    expect(chips().every(Boolean)).toBe(true);
   });
 });

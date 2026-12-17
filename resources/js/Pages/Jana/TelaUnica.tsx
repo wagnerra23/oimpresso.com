@@ -70,7 +70,7 @@ type Props = Partial<PartesDoDono> & {
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
   orcamentoPelaConversa?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
-  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[] } | null;
+  assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[] } | null;
   assuntos?: AssuntoDaJana[];
   /** Assuntos ligado para a empresa (chave `useJanaAssuntos`, UC-JUNICA-55). */
   assuntosLigados?: boolean;
@@ -482,6 +482,7 @@ export default function TelaUnica(daTela: Props) {
                   pedidoDeFora={pedidoDeFora}
                   mensagensIniciais={mensagens}
                   compacto
+                  perguntasProntas={props.assunto?.perguntas}
                   mais={mais}
                   voz
                   comandos={

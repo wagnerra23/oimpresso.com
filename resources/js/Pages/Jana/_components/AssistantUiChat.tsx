@@ -61,6 +61,8 @@ interface Props {
   mensagensIniciais: MensagemBackend[];
   /** Sugestões de prompt iniciais (quando conversa vazia) */
   sugestoesIniciais?: string[];
+  /** Tela única: as perguntas prontas do assunto aberto (UC-JUNICA-57); vazio = as de Tudo. */
+  perguntasProntas?: readonly string[];
   /** Renderiza extras abaixo do Thread, antes do Composer (ex: cards) */
   /** Depois da última mensagem, dentro da rolagem (a abertura e a decisão, na tela única). Recebe
       quantas mensagens a pessoa mandou nesta visita (quem perguntou quer ler a resposta primeiro) e
@@ -162,11 +164,15 @@ export const SUGESTOES_TELA_UNICA = [
   'O que você fez à noite?',
 ] as const;
 
-/** Chips de uma linha da tela única: cada um manda a pergunta pelo mesmo `autoSend` do runtime. */
-function ChipsDaTelaUnica() {
+/**
+ * Chips de uma linha da tela única: cada um manda a pergunta pelo mesmo `autoSend` do runtime.
+ * Num assunto de partida vêm as perguntas dele (UC-JUNICA-57); fora disso, as de Tudo.
+ */
+function ChipsDaTelaUnica({ perguntas }: { perguntas?: readonly string[] }) {
+  const lista = perguntas && perguntas.length > 0 ? perguntas : SUGESTOES_TELA_UNICA;
   return (
     <Inline gap={1} className="mb-2 gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" data-jana-chips-tela-unica>
-      {SUGESTOES_TELA_UNICA.map((pergunta) => (
+      {lista.map((pergunta) => (
         <ThreadPrimitive.Suggestion
           key={pergunta}
           prompt={pergunta}
@@ -479,6 +485,7 @@ export function JanaAssistantUiChat({
   conversaId,
   mensagensIniciais,
   sugestoesIniciais,
+  perguntasProntas,
   fimDaConversa,
   registrosDaResposta,
   abrirSozinho,
@@ -692,7 +699,7 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
-          {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica />}
+          {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica perguntas={perguntasProntas} />}
           <Composer
             compacto={compacto}
             semResposta={semResposta}
