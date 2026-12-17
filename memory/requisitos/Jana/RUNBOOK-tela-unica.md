@@ -187,8 +187,8 @@ reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
 
 **Estado em 2026-12-17, etapa 5.** O lembrete de orçamento parado (`lembrar_orcamento`) passa a sair com o sim
-do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligar na
-empresa é decisão [W]. Já saíam assim o aviso de atraso (`janaSimAvisoAtrasoOs`) e a aprovação de pagamento
+do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligada
+só na empresa 1 por decisão [W] (2026-12-17), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. Já saíam assim o aviso de atraso (`janaSimAvisoAtrasoOs`) e a aprovação de pagamento
 (`janaSimAprovaPagamento`). Faltam a recompra, a nota e o pedido de compra.
 
 ### Módulos ajustados
