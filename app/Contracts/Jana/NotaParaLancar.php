@@ -19,7 +19,7 @@ use Illuminate\Contracts\Auth\Access\Authorizable;
  *
  * Sem o módulo dono, nada é ligado e a Jana não oferece a foto.
  *
- * @phpstan-type NotaLida array{fornecedor: string, numero: string|null, emissao: string|null, vencimento: string|null, valor_total: float, descricao: string|null}
+ * @phpstan-type NotaLida array{fornecedor: string|null, numero: string|null, emissao: string|null, vencimento: string|null, valor_total: float|null, descricao: string|null}
  */
 interface NotaParaLancar
 {
