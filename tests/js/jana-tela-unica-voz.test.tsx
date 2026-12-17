@@ -147,4 +147,21 @@ describe('UC-JUNICA-51: o "+" do campo', () => {
     expect(screen.queryByRole('group', { name: 'O que você quer fazer?' })).toBeNull();
     expect(document.activeElement).toBe(mais);
   });
+
+  it('UC-JUNICA-52: ação que abre um painel roda e não escreve nada no campo', () => {
+    const fazer = vi.fn();
+    render(
+      <JanaAssistantUiChat
+        conversaId={9}
+        mensagensIniciais={[]}
+        compacto
+        mais={[...acoes, { rotulo: 'Pedir uma tarefa', detalhe: 'Levantar, comparar, preparar', fazer, Icone: FileText }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'O que você quer fazer?' }));
+    fireEvent.click(screen.getByRole('button', { name: /Pedir uma tarefa/ }));
+    expect(fazer).toHaveBeenCalledTimes(1);
+    expect((screen.getByPlaceholderText('Pergunte ou peça algo') as HTMLTextAreaElement).value).toBe('');
+    expect(screen.queryByRole('group', { name: 'O que você quer fazer?' })).toBeNull();
+  });
 });
