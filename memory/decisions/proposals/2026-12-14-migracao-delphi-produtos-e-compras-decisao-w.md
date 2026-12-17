@@ -106,6 +106,8 @@ esses itens como produto simples (`type: single`, sem variações), então **as 
 vêm**. O aviso "a conferir" é o que sinaliza isso: quem conferir sabe que o produto tinha variações
 no Delphi e precisa montá-las no oimpresso.
 
+**Decisão do [W] em 2026-12-17: fica só o aviso.** O importador não traz as variações da Fórmula.
+
 ## O tipo sai do modelo, não do nome
 
 Revisão pedida pelo [W] no [#12400](https://github.com/wagnerra23/oimpresso.com/pull/12400). No Delphi, o
