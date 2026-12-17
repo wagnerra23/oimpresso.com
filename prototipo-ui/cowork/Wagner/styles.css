@@ -5,7 +5,7 @@
   --sb-bg-2:      oklch(0.18 0.025 295);
   --sb-border:    oklch(0.30 0.03 295);
   --sb-text:      oklch(0.80 0.008 295);
-  --sb-text-dim:  oklch(0.55 0 0);
+  --sb-text-dim:  oklch(0.62 0 0); /* era 0.55: 3.67:1 < 4.5:1 (axe) — [W] 2026-12-17 */
   --sb-text-hi:   oklch(0.97 0.004 295);
   --sb-hover:     oklch(0.28 0.035 295);
   --sb-active:    oklch(0.34 0.05 295);
@@ -6580,7 +6580,7 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
 /* Slot da direita do item: contagem de telas em repouso ⇄ atalho no hover (mesma célula) */
 .sb-item-end{ margin-left:auto; display:grid; justify-items:end; align-items:center }
 .sb-item-end > *{ grid-area:1/1 }
-.sb-ghost-count{ margin-left:0; opacity:.36; transition:opacity .12s }
+.sb-ghost-count{ margin-left:0; color:var(--sb-text-dim); opacity:1; transition:opacity .12s } /* era --text-mute a .36: 1.5:1 < 4.5:1 (axe) — [W] 2026-12-17 */
 .sb-item-end.has-kbd:where(.sb-item:hover *, .sb-item:focus-visible *) .sb-ghost-count{ opacity:0 }
 .sb-item:hover .sb-item-end .sb-kbd, .sb-item:focus-visible .sb-item-end .sb-kbd{ opacity:.62 }
 

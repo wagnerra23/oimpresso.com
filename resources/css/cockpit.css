@@ -208,7 +208,7 @@
   --sb-bg-2:        oklch(0.18 0.025 295);
   --sb-border:      oklch(0.30 0.03 295);
   --sb-text:        oklch(0.80 0.008 295);
-  --sb-text-dim:    oklch(0.55 0 0);
+  --sb-text-dim:    oklch(0.62 0 0); /* era 0.55 (3.67:1); 0.62 passa 4.5:1 sobre --sb-bg — axe UC-JUNICA-06, [W] 2026-12-17 */
   --sb-text-hi:     oklch(0.97 0.004 295);
   --sb-hover:       oklch(0.28 0.035 295);
   --sb-active:      oklch(0.34 0.05 295);
@@ -554,7 +554,7 @@
   font-size: 10px;
   letter-spacing: 0;
   color: var(--sb-text-dim);
-  opacity: .36;
+  opacity: 1; /* era .36 (1.52:1); cor cheia para passar 4.5:1 — [W] 2026-12-17 */
   transition: opacity .12s;
 }
 /* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
