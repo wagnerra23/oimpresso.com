@@ -4,6 +4,7 @@
 // servidor manda as versões, e só então aparecem Corrigir e Versões: a correção vira versão nova e a
 // anterior continua consultável. Com a chave de Pedir uma mudança (UC-JUNICA-61) e a IA no ar, o
 // servidor marca `pedir_mudanca`: o pedido vira tarefa da Jana e volta como versão nova.
+// Na tela única o arquivo aberto vira aba, como um registro (UC-JUNICA-62); sem `onAbrir`, abre aqui mesmo.
 
 import { router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
@@ -185,7 +186,7 @@ function PedirMudanca({ a }: { a: ArtefatoDaJana }) {
   );
 }
 
-function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) {
+export function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) {
   const [corrigindo, setCorrigindo] = useState(false);
   const [vendo, setVendo] = useState<number | null>(null);
   const versoes = a.versoes ?? [];
@@ -258,12 +259,13 @@ function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => void }) 
   );
 }
 
-export default function ArtefatosDaJana({ artefatos }: { artefatos: ArtefatoDaJana[] }) {
+export default function ArtefatosDaJana({ artefatos, onAbrir }: { artefatos: ArtefatoDaJana[]; onAbrir?: (a: ArtefatoDaJana) => void }) {
   const [abertoId, setAbertoId] = useState<number | null>(null);
   const aberto = artefatos.find((a) => a.id === abertoId) ?? null;
 
   const abrir = (a: ArtefatoDaJana) => {
-    setAbertoId(a.id);
+    if (onAbrir) onAbrir(a);
+    else setAbertoId(a.id);
     if (a.novo) router.post(`/forja/motor/artefatos/${a.id}/aberto`, {}, { preserveScroll: true, preserveState: true });
   };
 
