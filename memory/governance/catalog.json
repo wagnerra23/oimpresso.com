@@ -5663,7 +5663,7 @@
       "type": "component",
       "module": "Jana",
       "name": "TelaUnicaController",
-      "desc": "tela única (/ia/unica), atrás da chave useV2JanaTelaUnica"
+      "desc": "tela única (/ia/unica), para toda empresa desde 2026-12-17"
     },
     {
       "id": "component:Juridico/Autorização do associado",

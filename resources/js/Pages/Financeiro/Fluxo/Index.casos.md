@@ -80,7 +80,7 @@ Dado uma venda de 1.500,00 agrupada com a devolução de 250,00 (as duas quitada
 
 ## UC-FLX-09 — O caixa aberto ao lado da conversa da Jana `[should]`
 Status: ⬜ — medição na primeira rodada do CI (`tests/Browser/Financeiro/FluxoIndexTest.php`, step "E2E de render · Financeiro/Fluxo" em `visual-regression.yml`)
-Dado a chave `useJanaTelasAoLadoNaConversa` ligada · Quando a Jana (ou a pessoa) abre o link da ficha do caixa, `/financeiro/fluxo`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então o Fluxo de caixa abre sem o menu do sistema, a projeção monta, a página não rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de JavaScript nem violação de acessibilidade.
+Quando a Jana (ou a pessoa) abre o link da ficha do caixa, `/financeiro/fluxo`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então o Fluxo de caixa abre sem o menu do sistema, a projeção monta, a página não rola de lado e nada passa da largura (tabela que rola dentro do próprio contêiner não conta); sem erro de JavaScript nem violação de acessibilidade.
 **Âncora:** `Modules/Financeiro/Services/Jana/CaixaAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
 
 ## Backlog de casos (sem id — entram quando tiverem teste)

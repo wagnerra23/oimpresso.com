@@ -12,11 +12,10 @@ declare(strict_types=1);
  * Mede o layout resolvido (getBoundingClientRect, scrollWidth), não as classes: a classe é
  * a intenção, a medida é o que aparece (§5 2026-07-16).
  *
- * Tenant 98 (VisregEmptyTenantSeeder), chave `useJanaTelasAoLadoNaConversa` ligada por stub;
+ * Tenant 98 (VisregEmptyTenantSeeder), moldura sem chave (toda empresa), outras chaves desligadas por stub;
  * cria e apaga um cliente e uma venda marcados. Roda só no CI (step do visual-regression.yml).
  */
 
-use App\Support\Shell\MolduraAoLado;
 use Illuminate\Support\Facades\DB;
 
 const VAL_BIZ = 98;
@@ -40,7 +39,7 @@ beforeEach(function () {
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 682 arquivos em 19 papéis.
+**Total mapeado:** 683 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -431,7 +431,7 @@ module: Jana
 - 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 123
+## Demais arquivos (manifestos, docs, assets e misc) — 124
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -456,6 +456,7 @@ module: Jana
 - [TicketsTopTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/TicketsTopTool.php)
 - [VendasPeriodoTool.php](../../../Modules/Jana/Ai/Tools/BriefDiario/VendasPeriodoTool.php)
 - [CaixaNaConversaTool.php](../../../Modules/Jana/Ai/Tools/Caixa/CaixaNaConversaTool.php)
+- [CompraPelaConversaTool.php](../../../Modules/Jana/Ai/Tools/Compra/CompraPelaConversaTool.php)
 - [ProdutoFiscalTool.php](../../../Modules/Jana/Ai/Tools/Fiscal/ProdutoFiscalTool.php)
 - [MotorPerguntarChatTool.php](../../../Modules/Jana/Ai/Tools/Motor/MotorPerguntarChatTool.php)
 - [OrcamentoPelaConversaTool.php](../../../Modules/Jana/Ai/Tools/Orcamento/OrcamentoPelaConversaTool.php)

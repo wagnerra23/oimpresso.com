@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Jana\Ai\Agents\ChatCopilotoAgent;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
 use Modules\Jana\Entities\Conversa;
-use Modules\Jana\Http\Controllers\TelaUnicaController;
 use Modules\Jana\Services\Ai\RegistrosCitados;
 use Modules\Jana\Services\Modulos\FichasAoLado;
 
@@ -85,21 +84,6 @@ function cncUsuario(string ...$pode): User
     return $u;
 }
 
-/** Dublê do GrowthBook: tela única e telas ao lado ligadas só nas empresas listadas. */
-function cncTelasAoLado(array $empresas): void
-{
-    app()->instance(FeatureFlagService::class, new class($empresas) extends FeatureFlagService
-    {
-        public function __construct(private array $empresas) {}
-
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            return in_array($flag, [TelaUnicaController::CHAVE, RegistrosCitados::CHAVE], true)
-                && in_array((int) ($attrs['business_id'] ?? 0), $this->empresas, true);
-        }
-    });
-}
-
 it('UC-JUNICA-58 [T0]: a semana vem com os números da ficha do caixa, iguais à conta feita à mão', function () {
     $r = (new CaixaNaConversaTool(98, 10))->ver(cncUsuario('financeiro.dashboard.view'), 7);
     $reais = fn (float $v) => \App\Contracts\Jana\Ficha::reais($v);
@@ -152,20 +136,17 @@ it('UC-JUNICA-58: o caixa citado vira botão "Abrir ao lado", sem abrir sozinho'
     expect(RegistrosCitados::doResultado('CaixaNaConversaTool', $json))->toBe([['tipo' => 'caixa', 'id' => 7]]);
 });
 
-it('UC-JUNICA-58: a tool e o trecho do prompt só existem com as telas ao lado ligadas e usuário na conversa', function () {
+it('UC-JUNICA-58: a tool e o trecho do prompt existem em toda empresa (sem chave desde 2026-12-17), só com usuário na conversa', function () {
     $agente = fn (?int $biz, ?int $user) => new ChatCopilotoAgent(new Conversa(['business_id' => $biz, 'user_id' => $user]));
     $doCaixa = fn (ChatCopilotoAgent $a) => array_values(array_filter(
         iterator_to_array($a->tools(), false),
         static fn ($t): bool => $t instanceof CaixaNaConversaTool,
     ));
 
-    expect($doCaixa($agente(98, 10)))->toBe([]);
-
-    cncTelasAoLado([98]);
     expect($doCaixa($agente(98, 10)))->toHaveCount(1)
+        ->and($doCaixa($agente(99, 10)))->toHaveCount(1)
         ->and($doCaixa($agente(98, null)))->toBe([])
-        ->and($doCaixa($agente(99, 10)))->toBe([])
         ->and($doCaixa($agente(null, 10)))->toBe([])
         ->and((string) $agente(98, 10)->instructions())->toContain('O CAIXA (responda na conversa)')
-        ->and((string) $agente(99, 10)->instructions())->not->toContain('O CAIXA (responda na conversa)');
+        ->and((string) $agente(98, null)->instructions())->not->toContain('O CAIXA (responda na conversa)');
 });

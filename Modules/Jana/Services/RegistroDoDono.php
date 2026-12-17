@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services;
 
-use App\Services\FeatureFlagService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -21,8 +20,6 @@ use Illuminate\Support\Str;
  */
 final class RegistroDoDono
 {
-    /** Chave por empresa no GrowthBook. Desligada, Ajustes não mostra o Registro. */
-    public const CHAVE = 'useJanaRegistro';
 
     /** Quantos dias para trás e quantas linhas no máximo. */
     public const DIAS = 30;
@@ -57,7 +54,8 @@ final class RegistroDoDono
 
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        // Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos").
+        return $businessId > 0;
     }
 
     /**

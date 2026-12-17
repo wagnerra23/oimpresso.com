@@ -46,7 +46,7 @@ function metaPermCria(int $businessId, string $nome): int
 function metaPermIdsNoPainel($test): array
 {
     $ids = [];
-    $test->get(route('jana.index'))
+    $test->get(route('jana.index', ['classico' => 1]))
         ->assertStatus(200)
         ->assertInertia(function ($page) use (&$ids) {
             $ids = array_map(fn ($m) => (int) $m['id'], $page->toArray()['props']['metas'] ?? []);
@@ -129,7 +129,7 @@ it('UC-JPERM-03 · sem jana.metas.manage, meta é leitura: as 4 escritas do UC d
 
     // A leitura segue: o Painel abre COM a meta e diz à tela que ela não gerencia.
     expect(metaPermIdsNoPainel($this))->toContain($this->minha);
-    $this->get(route('jana.index'))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', false));
+    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', false));
 })->group('tier0');
 
 it('UC-JPERM-03 · com jana.metas.manage a trava deixa passar, e a tela recebe a flag', function () {
@@ -141,5 +141,5 @@ it('UC-JPERM-03 · com jana.metas.manage a trava deixa passar, e a tela recebe a
     $this->post(route('jana.metas.store'), [])
         ->assertStatus(302)
         ->assertSessionHasErrors('slug');
-    $this->get(route('jana.index'))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', true));
+    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(fn ($page) => $page->where('podeGerenciarMetas', true));
 })->group('tier0');

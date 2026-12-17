@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Models\NfeEvento;
+use Modules\NfeBrasil\Support\ArquivoFiscal;
+
+uses(Tests\TestCase::class);
+
+/**
+ * UC-FNFE-88 · Itens, Eventos SEFAZ e Auditoria na gaveta da nota (`GET /fiscal/nfe/{id}/detalhe`).
+ *
+ * Tenants fictícios 98 (o da sessão) e 99 (a vizinha), ADR 0358. Nunca biz=4 nem biz=1.
+ * Nada aqui fala com a SEFAZ.
+ */
+const NDG_TAG = 'NDGFISCAL';
+
+function ndgExigeBanco(\Tests\TestCase $t): void
+{
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $t->markTestSkipped('SQLite-incompatível: tabelas do NfeBrasil exigem o schema MySQL (ADR 0101)');
+    }
+    foreach (['nfe_emissoes', 'nfe_eventos', 'activity_log'] as $tabela) {
+        if (! Schema::hasTable($tabela)) {
+            $t->markTestSkipped("{$tabela} ausente — rode as migrations do NfeBrasil");
+        }
+    }
+}
+
+function ndgNota(int $biz, int $numero, array $extra = []): NfeEmissao
+{
+    // SUPERADMIN: plantar o fixture das duas empresas fora do escopo é o setup do teste de isolamento
+    return NfeEmissao::withoutGlobalScopes()->create($extra + [
+        'business_id' => $biz, 'modelo' => '55', 'serie' => '948', 'numero' => $numero,
+        'status' => 'pendente', 'cstat' => null, 'valor_total' => 30.00,
+        'emitido_em' => now()->addYears(5),
+        'chave_44' => str_pad($numero . NDG_TAG, 44, '0', STR_PAD_RIGHT),
+    ]);
+}
+
+function ndgEvento(int $biz, int $emissaoId, string $justificativa): void
+{
+    NfeEvento::withoutGlobalScopes()->create([ // SUPERADMIN: fixture
+        'business_id' => $biz, 'emissao_id' => $emissaoId, 'tipo' => '110110',
+        'justificativa' => $justificativa, 'status' => 'autorizado', 'cstat_evento' => '135',
+        'payload_json' => ['n_seq_evento' => 1],
+    ]);
+}
+
+afterEach(function () {
+    if (! Schema::hasTable('nfe_emissoes')) {
+        return;
+    }
+    $ids = NfeEmissao::withoutGlobalScopes() // SUPERADMIN: limpeza do fixture das duas empresas
+        ->where('chave_44', 'like', '%' . NDG_TAG . '%')->pluck('id');
+    if ($ids->isEmpty()) {
+        return;
+    }
+    if (Schema::hasTable('nfe_eventos')) {
+        NfeEvento::withoutGlobalScopes()->whereIn('emissao_id', $ids)->delete(); // SUPERADMIN: idem
+    }
+    if (Schema::hasTable('activity_log')) {
+        DB::table('activity_log')->where('subject_type', (new NfeEmissao())->getMorphClass())
+            ->whereIn('subject_id', $ids)->delete();
+    }
+    NfeEmissao::withoutGlobalScopes()->whereIn('id', $ids)->forceDelete(); // SUPERADMIN: idem
+});
+
+it('UC-FNFE-88 · a gaveta recebe itens do XML, eventos e a trilha da nota, só da empresa', function () {
+    ndgExigeBanco($this);
+    Storage::fake(ArquivoFiscal::DISCO);
+
+    $tenant = $this->seededTenant();
+    $biz = (int) $tenant->id;
+    $vizinha = (int) $this->seededSupportClientTenant()->id;
+
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant));
+    session(['business.id' => $biz, 'user.business_id' => $biz]);
+
+    $xmlPath = 'nfe-brasil/' . $biz . '/notas/948-9481001.xml';
+    Storage::disk(ArquivoFiscal::DISCO)->put($xmlPath, '<?xml version="1.0" encoding="UTF-8"?>'
+        . '<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe>'
+        . '<det nItem="1"><prod><cProd>CAM-01</cProd><xProd>Camiseta lisa</xProd><uCom>UN</uCom>'
+        . '<qCom>2.0000</qCom><vProd>59.80</vProd></prod></det>'
+        . '<det nItem="2"><prod><cProd>BON-02</cProd><xProd>Bone</xProd><uCom>PC</uCom>'
+        . '<qCom>1.0000</qCom><vProd>25.00</vProd></prod></det>'
+        . '</infNFe></NFe></nfeProc>');
+
+    $minha = ndgNota($biz, 9481001, ['xml_path' => $xmlPath]);
+    $minha->update(['status' => 'autorizada', 'cstat' => 100]);
+    ndgEvento($biz, $minha->id, 'Correcao do endereco de entrega');
+    // evento gravado com a empresa vizinha apontando para a minha nota: não pode aparecer
+    ndgEvento($vizinha, $minha->id, 'Evento de outra empresa ' . NDG_TAG);
+
+    $resposta = $this->getJson('/fiscal/nfe/' . $minha->id . '/detalhe')->assertOk();
+
+    expect($resposta->json('itensOrigem'))->toBe('xml')
+        ->and($resposta->json('itens'))->toHaveCount(2)
+        ->and($resposta->json('itens.0'))->toMatchArray(['nome' => 'Camiseta lisa', 'codigo' => 'CAM-01', 'qtd' => 2, 'unidade' => 'UN', 'valor' => 59.8])
+        ->and($resposta->json('itens.1.valor'))->toEqual(25)
+        ->and($resposta->json('eventos'))->toHaveCount(1)
+        ->and($resposta->json('eventos.0'))->toMatchArray(['tipo' => 'Carta de correção', 'sequencia' => 1, 'cstat' => 135])
+        ->and(collect($resposta->json('auditoria'))->pluck('acao')->all())->toContain('situação pendente → autorizada · cstat 100');
+});
+
+it('UC-FNFE-88 · nota da vizinha dá 404 e, sem fiscal.nfe.view, a rota recusa', function () {
+    ndgExigeBanco($this);
+
+    $tenant = $this->seededTenant();
+    $biz = (int) $tenant->id;
+    $daVizinha = ndgNota((int) $this->seededSupportClientTenant()->id, 9481002);
+    $minha = ndgNota($biz, 9481003);
+
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access', 'fiscal.nfe.view'], $tenant));
+    session(['business.id' => $biz, 'user.business_id' => $biz]);
+
+    $this->getJson('/fiscal/nfe/' . $daVizinha->id . '/detalhe')->assertNotFound();
+    $this->getJson('/fiscal/nfe/' . $minha->id . '/detalhe')->assertOk()
+        ->assertJsonPath('itens', [])->assertJsonPath('itensOrigem', null);
+
+    // controle: sem a permissão da tela, a mesma nota recusa
+    $this->actingAs($this->usuarioComPermissoes(['fiscal.access'], $tenant));
+    $this->getJson('/fiscal/nfe/' . $minha->id . '/detalhe')->assertForbidden();
+});

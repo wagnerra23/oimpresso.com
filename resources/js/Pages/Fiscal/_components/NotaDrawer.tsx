@@ -24,6 +24,7 @@ import {
 
 import DrawerBase from './_shared/DrawerBase';
 import { useAcoesNota } from './AcoesNota';
+import NotaDrawerDetalhe from './NotaDrawerDetalhe';
 
 export interface NotaRow {
   id: number;
@@ -283,6 +284,10 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
             <dt>Valor total</dt><dd className="fx-strong">{brl(nota.value)}</dd>
           </dl>
         </section>
+
+        {/* Itens, Eventos SEFAZ e Auditoria, na ordem do protótipo (UC-FNFE-88). `key` refaz a
+            busca ao trocar de nota com a gaveta aberta. */}
+        <NotaDrawerDetalhe key={nota.id} notaId={nota.id}/>
       </DrawerBase>
 
       {acoes.modais}

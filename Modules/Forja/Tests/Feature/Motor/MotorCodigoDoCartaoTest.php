@@ -471,7 +471,7 @@ it('UC-MOTOR-386 · o código aparece no cartão só com os avisos no WhatsApp l
     expect($t->refresh()->status)->toBe(Tarefa::PROPOSTA)->and($canal->chamadas)->toBe([]);
 });
 
-it('UC-MOTOR-387 · "resumo" devolve o resumo do dia com os códigos, a pergunta vai para a conversa e o resto devolve um link novo', function () {
+it('UC-MOTOR-387 · "resumo" devolve o resumo do dia com os códigos e "link" devolve um link novo', function () {
     $canal = codMotorCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
     $t = codMotorTarefa(98, 'repor_estoque', 'Repor papel kraft', 300.0, ['pontuacao' => 200.0]);
@@ -484,11 +484,8 @@ it('UC-MOTOR-387 · "resumo" devolve o resumo do dia com os códigos, a pergunta
         ->and($canal->ultima())->not->toContain('Cartão só da 99')
         ->and($canal->ultima())->not->toContain('signature=');
 
-    codMotorEscreve(98, 7, 'o que faço hoje?');
-    expect($canal->ultima())->toContain('O que decidir hoje', 'Repor papel kraft')
-        ->and($canal->ultima())->not->toContain('Cartão só da 99');
-
-    codMotorEscreve(98, 7, 'oi');
+    // O texto livre vai para a Jana desde 2026-12-17 (UC-MOTOR-474, sem chave); "link" segue devolvendo o link.
+    codMotorEscreve(98, 7, 'manda o link');
     expect($canal->ultima())->toStartWith('Aqui está o link novo para os seus cartões: 1 esperando por você.')
         ->and($canal->ultima())->toContain('signature=');
 
@@ -545,11 +542,24 @@ it('UC-MOTOR-389 · o pedido aceita formas naturais, sem ligar para maiúscula o
         ->and(CodigoDoCartao::lerPedido('aprova tudo X7K9 e o resto'))->toBeNull()
         ->and(CodigoDoCartao::lerPedido(''))->toBeNull();
 
-    // "tudo" do dono não é tentativa de código: vai para a conversa ou para o link, e não conta erro.
+    // "tudo" do dono não é tentativa de código: vai para a Jana (UC-MOTOR-474), e não conta erro.
     $canal = codMotorCanal();
     app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    // A Jana de mentira: nada sai para a rede no teste.
+    app()->instance(\App\Contracts\Chat\ChatAssistente::class, new class implements \App\Contracts\Chat\ChatAssistente {
+        public function enviar(\App\User $user, int $businessId, string $texto, ?string $conversaId): ?array
+        {
+            return null;
+        }
+
+        public function historico(\App\User $user, int $businessId, string $conversaId): ?array
+        {
+            return null;
+        }
+    });
     expect(app(RecebeMensagemDoDono::class))->toBeInstanceOf(RespostaDoDonoNoWhatsapp::class);
     codMotorEscreve(98, 7, 'tudo');
     expect(RateLimiter::attempts(CodigoDoCartao::chaveDoBloqueio(98, 7)))->toBe(0)
-        ->and($canal->ultima())->toStartWith('Aqui está o link novo.');
+        ->and($canal->chamadas)->toHaveCount(1)
+        ->and($canal->ultima())->not->toStartWith('Não achei o código');
 });

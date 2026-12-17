@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services;
 
-use App\Services\FeatureFlagService;
 use App\Utils\ModuleUtil;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -26,13 +25,10 @@ use Modules\Jana\Entities\Conversa;
  */
 class AssuntosDaJana
 {
-    /** Chave por empresa no GrowthBook (charter, etapa 6: cada parte atrás da própria chave). */
-    public const CHAVE = 'useJanaAssuntos';
-
-    /** Ligada para a empresa. Desligada, a tela única não mostra Assuntos e as rotas respondem 404. */
+    /** Ligada para toda empresa válida. Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"). */
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return $businessId > 0;
     }
 
     /**

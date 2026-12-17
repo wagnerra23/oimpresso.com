@@ -60,7 +60,7 @@ beforeEach(function () {
 
 afterEach(function () {
     cvbLimpar();
-    // A OS ao lado liga a chave da moldura por stub; sem ele, as outras telas seguem a chave real.
+    // A OS ao lado desliga as outras chaves por stub; a moldura vale para toda empresa desde 2026-12-17.
     app()->forgetInstance(\App\Services\FeatureFlagService::class);
 });
 
@@ -197,13 +197,13 @@ function cvbOs(): int
     return (int) DB::table('comvis_os')->where('business_id', CVB_BIZ)->where('orcamento_id', $link['orcamento'])->value('id');
 }
 
-/** Abre a OS no quadro ao lado, com a chave da moldura ligada por stub. */
+/** Abre a OS no quadro ao lado, com as outras chaves desligadas por stub. */
 function cvbOsAoLado(int $id)
 {
     return cvbAoLado("/comunicacao-visual/ordens/{$id}", 'cabecalho');
 }
 
-/** Abre a rota com `lado=1` no quadro de 576px (chave da moldura por stub) e espera a seção. */
+/** Abre a rota com `lado=1` no quadro de 576px (outras chaves desligadas por stub) e espera a seção. */
 function cvbAoLado(string $rota, string $secao)
 {
     app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
@@ -212,7 +212,7 @@ function cvbAoLado(string $rota, string $secao)
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === \App\Support\Shell\MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

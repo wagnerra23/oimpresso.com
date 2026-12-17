@@ -123,3 +123,52 @@ it('UC-JUNICA-36 [T0] · a tela de compra recebe o rascunho da pessoa e o Salvar
         ->and(DB::table('jana_rascunhos')->where('id', $id)->value('estado'))->toBe('salvo')
         ->and(app(RascunhosAoLado::class)->aberto($this->bizId, $this->quem->id, CompraNovaDaJana::TIPO, 0))->toBeNull();
 });
+
+it('UC-JUNICA-36 [T0] · a compra pedida na conversa acha os nomes na empresa e abre ao lado, sem preço', function () {
+    $l440 = EstoqueFixture::singleProduct($this->bizId);
+    $l280 = EstoqueFixture::singleProduct($this->bizId);
+    $outra = $this->seededSupportClientTenant();
+    $alheio = EstoqueFixture::singleProduct((int) $outra->id);
+    DB::table('products')->where('id', $l440->productId)->update(['name' => 'Lona CNJ 440g']);
+    DB::table('products')->where('id', $l280->productId)->update(['name' => 'Lona CNJ 280g']);
+    DB::table('products')->where('id', $alheio->productId)->update(['name' => 'Tinta CNJ alheia']);
+    $fornecedor = cnjFornecedor($this->bizId, 'Lonas CNJ do Sul');
+    cnjFornecedor((int) $outra->id, 'Tintas CNJ alheias');
+    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
+    {
+        public function __construct() {}
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            return (int) ($attrs['business_id'] ?? 0) === 98;
+        }
+    });
+    $tool = new \Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool($this->bizId, $this->quem->id);
+
+    $r = $tool->pedir($this->quem, 'lonas cnj do sul', [['produto' => 'Lona CNJ 440g', 'quantidade' => 2, 'preco' => 1]]);
+    $rascunho = $r['abrir']['id'] ?? 0;
+
+    expect($r)->toMatchArray(['ok' => true, 'fornecedor' => 'Lonas CNJ do Sul', 'itens' => ['2 × Lona CNJ 440g'],
+        'abrir' => ['tipo' => 'compra_nova', 'id' => $rascunho]])
+        ->and(app(\App\Services\Jana\CompraNovaDaJana::class)->paraTela($this->bizId, $this->quem->id, $rascunho))->toMatchArray([
+            'fornecedor' => ['id' => $fornecedor, 'nome' => 'Lonas CNJ do Sul'],
+            'itens' => [['product_id' => $l440->productId, 'label' => 'Lona CNJ 440g', 'quantidade' => 2.0]],
+        ])
+        // O preço que o LLM mandou não entra.
+        ->and((string) DB::table('jana_rascunhos')->where('id', $rascunho)->value('campos'))->not->toContain('preco')
+        // Dois parecidos = pergunta com os nomes; o produto e o fornecedor da empresa 99 não existem aqui.
+        ->and($tool->pedir($this->quem, '', [['produto' => 'Lona CNJ', 'quantidade' => 1]]))
+        ->toBe(['ok' => false, 'pergunta' => 'Achei 2 com "Lona CNJ": Lona CNJ 280g, Lona CNJ 440g. Qual deles?'])
+        ->and($tool->pedir($this->quem, '', [['produto' => 'Tinta CNJ alheia', 'quantidade' => 1]])['pergunta'])->toStartWith('Não achei o produto')
+        ->and($tool->pedir($this->quem, 'Tintas CNJ alheias', [['produto' => 'Lona CNJ 440g', 'quantidade' => 1]])['pergunta'])->toStartWith('Não achei o fornecedor')
+        // Quem não cria compra não preenche; e a ferramenta só existe para quem cria.
+        ->and($tool->pedir($this->usuarioComPermissoes(['access_all_locations'], $this->biz), '', [['produto' => 'Lona CNJ 440g']]))
+        ->toBe(['ok' => false, 'pergunta' => 'Você não tem permissão para criar compra nesta empresa.']);
+
+    $agente = fn (int $user) => array_values(array_filter(
+        iterator_to_array((new \Modules\Jana\Ai\Agents\ChatCopilotoAgent(new \Modules\Jana\Entities\Conversa(['business_id' => $this->bizId, 'user_id' => $user])))->tools(), false),
+        static fn ($t): bool => $t instanceof \Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool,
+    ));
+    expect($agente($this->quem->id))->toHaveCount(1)
+        ->and($agente($this->usuarioComPermissoes(['access_all_locations'], $this->biz)->id))->toBe([]);
+});

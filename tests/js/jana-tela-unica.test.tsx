@@ -990,7 +990,7 @@ describe('tela única da Jana', () => {
       expect(screen.getAllByRole('tab', { name: /OS 4/ })).toHaveLength(1);
     });
 
-    it('UC-JUNICA-31: chave desligada, a tela não abre sozinha', () => {
+    it('UC-JUNICA-31: telas ao lado desligadas no servidor, a tela não abre sozinha', () => {
       const f = responde();
       montar({ ehDono: false });
       tocar('Resposta que abre a OS');
@@ -1156,7 +1156,7 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.get).toHaveBeenCalledWith('/ia/unica', { conversa: '21' }, expect.objectContaining({ only: expect.arrayContaining(['assunto']) }));
   });
 
-  it('UC-JUNICA-55: com a chave desligada, as conversas não mostram Assuntos', () => {
+  it('UC-JUNICA-55: sem Assuntos vindos do servidor, as conversas não mostram Assuntos', () => {
     montar({ ehDono: false, assuntosLigados: false, assuntos, assunto: null });
     fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
     expect(screen.queryByRole('list', { name: 'Assuntos' })).toBeNull();
@@ -1303,7 +1303,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
     expect(router.post).not.toHaveBeenCalled();
   });
 
-  it('UC-JUNICA-54: com a chave desligada, o dono não vê Artefatos, nem guardado da visita anterior', () => {
+  it('UC-JUNICA-54: sem Artefatos ligado no servidor, o dono não vê Artefatos, nem guardado da visita anterior', () => {
     window.localStorage.setItem('oimpresso.jana.lado', 'artefatos');
     montar({ ...dono, artefatosLigados: false, artefatos });
     expect(screen.queryByRole('button', { name: /^Artefatos/ })).toBeNull();

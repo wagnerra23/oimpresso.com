@@ -26,9 +26,6 @@ use Stringable;
  */
 class OrcamentoPelaConversaTool implements Tool, DeclaraPermissao
 {
-    /** A chave por empresa, a mesma do contrato (fonte única). */
-    public const CHAVE = OrcamentoNaConversa::CHAVE;
-
     public function __construct(
         private readonly int $businessId,
         private readonly int $userId,

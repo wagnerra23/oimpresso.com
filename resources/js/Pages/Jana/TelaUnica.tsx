@@ -67,16 +67,16 @@ type Props = Partial<PartesDoDono> & {
   /** A IA não está respondendo (motivo e desde quando); null com ela no ar. */
   iaFora?: IaFora | null;
   ehDono: boolean;
-  /** Botões "abrir ao lado" a partir da resposta da Jana (chave `useJanaTelasAoLadoNaConversa`, UC-JUNICA-29). */
+  /** Botões "abrir ao lado" a partir da resposta da Jana (toda empresa desde 2026-12-17, UC-JUNICA-29). */
   telasAoLadoNaConversa?: boolean;
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
   orcamentoPelaConversa?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
   assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
-  /** Assuntos ligado para a empresa (chave `useJanaAssuntos`, UC-JUNICA-55). */
+  /** Assuntos ligado para a empresa (toda empresa desde 2026-12-17, UC-JUNICA-55). */
   assuntosLigados?: boolean;
-  /** Artefatos ligado para a empresa (chave `useJanaArtefatos`, UC-JUNICA-54); só conta para o dono. */
+  /** Artefatos ligado para a empresa (toda empresa desde 2026-12-17, UC-JUNICA-54); só conta para o dono. */
   artefatosLigados?: boolean;
 };
 

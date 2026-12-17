@@ -6,7 +6,6 @@ namespace App\Services\Jana;
 
 use App\Contracts\Jana\PreencheAoLado;
 use App\Http\Controllers\Api\App\PedidosController;
-use App\Services\FeatureFlagService;
 use App\Services\Sells\TravaDaVenda;
 use App\Transaction;
 use App\User;
@@ -39,8 +38,6 @@ final class ItemDaVendaAoLado implements PreencheAoLado
 {
     public const TIPO = 'venda';
 
-    /** A chave do rascunho da Jana (`PreencherAoLadoTool::CHAVE`): desligada, a venda não procura rascunho. */
-    public const CHAVE = 'useJanaRascunhoAoLado';
 
     private const SO_ISTO = 'Nesta venda a Jana preenche a quantidade ou o preço de um item, ou o desconto da venda.';
 
@@ -310,7 +307,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
     }
 
     /**
-     * O rascunho aberto desta pessoa nesta venda, só com a chave ligada na empresa: desligada, nem consulta.
+     * O rascunho aberto desta pessoa nesta venda, na empresa da sessão.
      *
      * @phpstan-impure
      *
@@ -318,7 +315,7 @@ final class ItemDaVendaAoLado implements PreencheAoLado
      */
     public function rascunhoAberto(int $businessId, int $userId, int $id): ?array
     {
-        if (! app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId])) {
+        if ($businessId <= 0) {
             return null;
         }
 
