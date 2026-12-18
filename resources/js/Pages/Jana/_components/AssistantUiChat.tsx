@@ -472,8 +472,11 @@ type VozDoCampo = { onLinha: (t: string | null) => void; onPelaVoz: () => void }
 function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto: boolean; semResposta?: boolean; mais?: AcaoDoMais[]; voz?: VozDoCampo }) {
   // No celular, focar sozinho abre o teclado por cima da decisão que a pessoa veio ver.
   const focar = !compacto || (typeof window !== 'undefined' && window.innerWidth >= 768);
+  // Foco do campo = só a borda na cor de destaque, como o protótipo (`jana-tela-unica.html`,
+  // `.campo:focus-within{border-color:var(--accent)}`). O anel de 2px com offset ficava
+  // claro demais no tema escuro e gritava ao entrar no campo ([W] 2026-12-18).
   return (
-    <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background">
+    <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary">
       {compacto && !semResposta && <MenuDoMais acoes={mais} />}
       <ComposerPrimitive.Input
         autoFocus={focar && !semResposta}

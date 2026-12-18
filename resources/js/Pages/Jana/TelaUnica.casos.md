@@ -7,6 +7,8 @@ owner: wagner
 last_run: "2026-12-18"
 ---
 
+> ℹ️ **2026-12-18 (UC-JUNICA-61).** A mudança que para ou termina relê Artefatos; caso novo no `jana-tela-unica.test.tsx`, verde, e vermelho sem o conserto.
+
 > ℹ️ **`last_run` 2026-12-17 → 2026-12-18 (G-6).** A tela mudou na main com o [#12664](https://github.com/wagnerra23/oimpresso.com/pull/12664) (o gráfico na resposta, UC-JUNICA-63). Conferido contra a tela de hoje: este PR (UC-JUNICA-64, aprovar o orçamento pelo WhatsApp do dono) não toca na tela; o cartão continua o mesmo da conversa. **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
@@ -642,7 +644,7 @@ charter, seção "Etapa 6" (a lista de versões não está no protótipo: segue 
 corrigido a partir de outra.
 
 ## UC-JUNICA-61 — Artefatos: Pedir uma mudança
-Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php` e `tests/js/jana-tela-unica-artefatos.test.tsx`, os `UC-JUNICA-61 …`)
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php`, `tests/js/jana-tela-unica-artefatos.test.tsx` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-61 …`)
 
 **Aceite:** Com o artefato aberto (na versão atual), um campo "Peça uma mudança neste arquivo" com o botão **Pedir uma
 mudança**, travado sem texto. Pedir vira tarefa da Jana, "Mudar o arquivo: {título}", com os passos Entender o pedido,
@@ -651,7 +653,9 @@ a versão atual e o resultado vira uma versão nova ("Versão N · mudada a pedi
 Ela só pode tirar, reordenar, filtrar ou renomear o que já está no arquivo: célula que não existia, linha a mais ou
 número na frase que não está no arquivo param a tarefa com o motivo, e nada é gravado. Quando termina (ou para), o
 aviso de tarefa terminada aparece na conversa. Enquanto um pedido está em andamento, o campo dá lugar a "A Jana está
-mudando este arquivo: “{pedido}”…", e pedir de novo não cria outra tarefa. Conta no teto de gasto de IA do dia; sem
+mudando este arquivo: “{pedido}”…", e pedir de novo não cria outra tarefa. Quando o pedido sai de "trabalhando"
+(parou ou ficou pronto), a tela relê só a lista de Artefatos na próxima pergunta pelas tarefas: o campo destrava e a
+versão nova aparece, sem esperar outra mensagem ou um clique. Conta no teto de gasto de IA do dia; sem
 teto ou com a IA fora, a tarefa para dizendo isso. Só o dono, só da empresa da sessão: o artefato tem de ser dela
 (404). Vale para toda empresa, sem chave desde 2026-12-17 (decisão [W]); com a IA fora do ar, o servidor não marca o artefato, o campo não aparece e a rota responde 404. Nada
 sai da empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`doc()`, `manda('fd', …)`: vira
@@ -659,7 +663,9 @@ tarefa "Mudar o arquivo" com os três passos) e charter, seção "Etapa 6". O pe
 vira tarefa, como no protótipo, e a conversa recebe o aviso do fim.
 
 **Regressão que defende:** a Jana inventar número ou linha ao mudar um arquivo, a mudança apagar a versão anterior,
-ou um pedido mudar o artefato de outra empresa.
+ou um pedido mudar o artefato de outra empresa. E o painel dizer "A Jana está mudando este arquivo" com o campo
+travado depois que a tarefa já parou (visto em produção em 2026-12-18: a pergunta de tempos em tempos só relia as
+tarefas, nunca Artefatos).
 
 ## UC-JUNICA-62 — Artefatos: o arquivo aberto vira aba
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-62 …`)
@@ -677,6 +683,20 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
 
+## UC-JUNICA-70 — As telas antigas da Jana levam à tela única
+Status: 🧪 (`Modules/Jana/Tests/Feature/Chat/ChatAntiHooksTier0Test.php`, `Modules/Jana/Tests/Feature/MetasControllerBaselineTest.php`
+e `tests/js/jana-tela-unica-lado.test.ts`, os `UC-JUNICA-70 …`)
+
+**Aceite:** Etapa 8 do `RUNBOOK-tela-unica.md` §8, sem os 7 dias na empresa 1 (decisão [W] 2026-12-17). Só leva quem
+tem a parte equivalente na tela única: `/ia/conversa` abre a tela única na conversa aberta; `/ia/conversas/{id}` abre a
+tela única naquela conversa (`?conversa=`); `/ia/metas` e os antigos ver, editar e criar meta abrem as Metas ao lado
+(`?lado=metas`), que valem até em tela estreita. A conversa de outra pessoa ou de outra empresa continua barrada
+antes de levar (403/404). Com `?classico=1` a tela antiga segue abrindo, e trocar de conversa dentro dela continua nela.
+Alertas, Ações, Memória, Jana Pro e Plataforma ficam onde estão: a tela única não tem parte equivalente, só os links
+para elas.
+
+**Regressão que defende:** levar a pessoa para uma tela que não tem o que ela foi buscar, ou a conversa alheia
+abrir pelo caminho novo.
 ## UC-JUNICA-68 — [T0] O aviso "Terminei" abre o arquivo em Artefatos
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/AvisoTerminouArtefatoTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-68 …`)
 
@@ -984,6 +1004,14 @@ leitura: não mexe em valor nem envia mensagem. Fonte: protótipo `prototipo-ui/
 
 **Regressão que defende:** a IA desenhar um gráfico com número que ela mesma escreveu, o gráfico do chat dizer valor
 diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não tem a permissão.
+
+## UC-JUNICA-69 — "Nova conversa" fica dentro do histórico
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** A barra de cima não tem mais o lápis de "Nova conversa". Ela fica no + do cabeçalho do histórico (o
+ícone do relógio) e volta para esta tela. No estreito, o histórico abre pelo menu, em "Conversas".
+
+**Origem:** pedido [W] 2026-12-18 ("dentro do histórico, pelo menos era isso que eu esperaria").
 
 ## UC-JUNICA-71 — O menu leva à tela única
 Status: 🧪 (`Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, os `UC-JUNICA-71 …`)

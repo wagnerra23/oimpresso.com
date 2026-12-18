@@ -839,6 +839,15 @@ describe('tela única da Jana', () => {
     });
   });
 
+  it('UC-JUNICA-69: "Nova conversa" fica dentro do histórico, não na barra', () => {
+    montar();
+    const barra = document.querySelector('[data-contract="unica-topo"]')!;
+    expect(barra.querySelector('[aria-label="Nova conversa"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    const historico = document.querySelector('[data-contract="unica-historico"]')!;
+    expect(historico.querySelector('[aria-label="Nova conversa"]')?.getAttribute('href')).toBe('/ia/conversas/nova?volta=unica');
+  });
+
   describe('UC-JUNICA-21: procurar conversas', () => {
     const conv = (id: string, titulo: string, preview: string | null = null) => ({ id, titulo, unread: 0, origem: 'COPI', status: 'ativa', ativa: false, preview, ultima_em: null });
     const conversas = { fixadas: [], rotinas: [], recentes: [conv('1', 'Conversa de hoje', 'Faltam dois títulos.'), conv('2', 'Cobrança da Escola'), conv('3', 'Pedido de lona')] };
@@ -1446,6 +1455,51 @@ describe('UC-JUNICA-54: Artefatos', () => {
       montar({ ...dono, artefatosLigados: true, artefatos, trabalhos: [terminou(9, 'OS atrasadas e por quê', { artefato_id: null })] });
       expect(within(aviso()).queryByRole('button', { name: /em Artefatos/ })).toBeNull();
       expect(within(aviso()).getByRole('button', { name: 'Ver o resultado' })).toBeTruthy();
+    });
+  });
+
+  describe('UC-JUNICA-61: o pedido de mudança que acaba destrava o arquivo', () => {
+    const mudanca = (estado: string) => ({
+      id: 31, tipo: 'mudar_artefato', origem: 'conversa', titulo: 'Mudar o arquivo: OS atrasadas e por quê', pedido: 'Ponha o total no topo.',
+      estado, motivo: estado === 'parado' ? 'Não consegui fazer essa mudança só com o que está no arquivo. Ficou como estava.' : null,
+      resultado: null, proxima_acao: 'Mudar o arquivo', passos: [], pode_marcar_feito: false, pode_parar: estado !== 'feito', pode_retomar: false,
+      trabalho_longo: null, artefato_id: estado === 'feito' ? 9 : null, criado_em: null, atualizado_em: new Date().toISOString(),
+    });
+    const mudando = artefatos.map((a) => (a.id === 9 ? { ...a, pedir_mudanca: true, mudando: 'Ponha o total no topo.' } : a));
+
+    it.each(['parado', 'feito'])('UC-JUNICA-61: a mudança %s relê só Artefatos, para o painel largar o "está mudando"', async (fim) => {
+      vi.useFakeTimers();
+      try {
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [mudanca(fim)] }) });
+        vi.stubGlobal('fetch', fetch);
+        montar({ ...dono, artefatosLigados: true, artefatos: mudando, trabalhos: [mudanca('trabalhando')] });
+        expect(router.reload).not.toHaveBeenCalled();
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(fetch).toHaveBeenCalledWith('/ia/unica/trabalhos', expect.anything());
+        expect(router.reload).toHaveBeenCalledTimes(1);
+        expect(router.reload).toHaveBeenCalledWith({ only: ['artefatos'] });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('UC-JUNICA-61: enquanto a Jana ainda muda, ou sem Artefatos para a pessoa, não relê nada', async () => {
+      vi.useFakeTimers();
+      try {
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [mudanca('trabalhando')] }) });
+        vi.stubGlobal('fetch', fetch);
+        montar({ ...dono, artefatosLigados: true, artefatos: mudando, trabalhos: [mudanca('trabalhando')] });
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(fetch).toHaveBeenCalled();
+        expect(router.reload).not.toHaveBeenCalled();
+        cleanup();
+        fetch.mockResolvedValue({ ok: true, json: async () => ({ trabalhos: [mudanca('parado')] }) });
+        montar({ ...dono, artefatosLigados: false, artefatos: mudando, trabalhos: [mudanca('trabalhando')] });
+        await act(() => vi.advanceTimersByTimeAsync(30_000));
+        expect(router.reload).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

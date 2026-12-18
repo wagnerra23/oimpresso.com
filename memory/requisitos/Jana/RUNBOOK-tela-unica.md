@@ -194,6 +194,13 @@ Etapa 6, Artefatos: além do resultado da tarefa longa, entra o que a Jana monta
 lista, documento, texto), guardado como um trabalho já feito de tipo próprio, na mesma tabela das tarefas e com as
 mesmas versões, sem tabela nova (UC-JUNICA-66). Orçamento fica de fora: é rascunho do módulo (decisão [W] 2026-12-17).
 
+**Etapa 8, primeira parte (2026-12-17).** Os 7 dias na empresa 1 foram pulados (decisão [W]). Levam à tela única,
+com `?classico=1` de saída (UC-JUNICA-70): `/ia/conversa` e `/ia/conversas/{id}` (a mesma conversa), `/ia/metas` e
+ver/editar/criar meta (Metas ao lado, `?lado=metas`). Ficam, porque a tela única só tem o link para elas: Alertas
+(`/ia/alertas` e a configuração), Ações (`/ia/acoes`, a fila de aprovação), Memória (`/ia/memoria`, o que a Jana
+lembra). Ficam pela tabela acima: Jana Pro e Plataforma (`/ia/superadmin/metas`). Falta: Decisões do dia e Tarefas
+(`/forja/motor`, rotas da Forja) e trazer Alertas, Ações e Memória para dentro da tela única antes de levá-las.
+
 **Estado em 2026-12-17, etapa 5.** O lembrete de orçamento parado (`lembrar_orcamento`) passa a sair com o sim
 do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligada
 só na empresa 1 por decisão [W] (2026-12-17), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. Já saíam assim o aviso de atraso (`janaSimAvisoAtrasoOs`) e a aprovação de pagamento

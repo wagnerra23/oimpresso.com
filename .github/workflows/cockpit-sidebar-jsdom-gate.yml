@@ -116,6 +116,7 @@ jobs:
             tests/js/sidebar-saude-rede.test.tsx \
             tests/js/sidebar-saude-equipe-clinica.test.tsx \
             tests/js/sidebar-jana-decisoes.test.tsx \
+            tests/js/sidebar-anel-uso.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cockpit-sidebar-jsdom-junit.xml

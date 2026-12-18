@@ -330,20 +330,25 @@ class TelaUnicaController extends ChatController
     public static function usoDaIaNoMes(int $businessId): array
     {
         $inicio = now()->startOfMonth();
-        $respostas = Mensagem::query()
-            ->where('role', 'assistant')
-            ->where('created_at', '>=', $inicio)
-            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
-            ->count();
 
         return [
-            'respostas'       => $respostas,
+            'respostas'       => self::respostasNoMes($businessId),
             'trabalhosLongos' => app(TrabalhosLongosDoMes::class)->quantos($businessId, $inicio),
             'franquia'        => [
                 'respostas'       => (int) config('copiloto.pro_franquia.respostas', 1000),
                 'trabalhosLongos' => (int) config('copiloto.pro_franquia.trabalhos_longos', 100),
             ],
         ];
+    }
+
+    /** Respostas da Jana na empresa desde o dia 1º. O anel do rodapé do menu usa só esta conta (UC-SB-24). */
+    public static function respostasNoMes(int $businessId): int
+    {
+        return Mensagem::query()
+            ->where('role', 'assistant')
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->whereIn('conversa_id', Conversa::query()->where('business_id', $businessId)->select('id'))
+            ->count();
     }
 
     public static function ligada(int $businessId): bool

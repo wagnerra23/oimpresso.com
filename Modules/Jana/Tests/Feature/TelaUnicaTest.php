@@ -721,3 +721,27 @@ it('UC-JUNICA-58 · o Registro vai ao dono de toda empresa, sem chave; quem não
     tuMotor(false);
     expect(tuProps(tuReq(tuUsuario(false))))->not->toHaveKey('registro');
 });
+
+it('UC-SB-24 · [T0] o anel do menu conta as respostas do mês por empresa, guardadas 5 min sem misturar empresas', function () {
+    Cache::flush();
+    config(['copiloto.pro_franquia.respostas' => 1000]);
+    $msg = fn (int $conversa, string $role) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => 'x', 'created_at' => now()]);
+    $msg(1, 'assistant');
+    $msg(2, 'assistant');
+    $msg(1, 'user');       // fala da pessoa: não conta
+    $msg(3, 'assistant');  // empresa 99
+
+    tuProps(tuReq(tuUsuario(true)));  // sessão na empresa 98
+    $uso = fn (int $biz) => (new ReflectionMethod(\App\Http\Middleware\HandleInertiaRequests::class, 'janaUsoNoMes'))
+        ->invoke(app(\App\Http\Middleware\HandleInertiaRequests::class), $biz);
+
+    expect($uso(98))->toBe(['respostas' => 2, 'franquia' => 1000])
+        // A 99 não lê o que ficou guardado da 98.
+        ->and($uso(99)['respostas'])->not->toBe(2);
+
+    // Dentro dos 5 min a conta não roda de novo: o menu sai em toda página.
+    $msg(1, 'assistant');
+    expect($uso(98)['respostas'])->toBe(2);
+    Cache::forget('jana:uso:biz:98');
+    expect($uso(98)['respostas'])->toBe(3);
+});
