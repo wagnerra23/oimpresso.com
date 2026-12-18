@@ -101,7 +101,7 @@ Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3).
 | Perguntas prontas no meio da conversa | somem depois que a pessoa fala (`falou`; clique num chip → 0 chips) | somem com mensagem da pessoa (`!hasUserMessage`) | igual; a linha anterior desta tabela estava errada |
 | Resumo da manhã | `summary` com 46 px, borda de 1 px em cima e sem triângulo, herdados da regra genérica `details summary` (dos Ajustes), embora o comentário diga "como na tela viva" | 18,75 px, 12,5 px, roxo, com triângulo | o vazamento foi corrigido no protótipo (`.resumo summary` volta a `list-item`, sem altura mínima nem borda); agora 18,75 px, 12,5 px, triângulo |
 | Fala até o resumo | 4 px (`.resumo{margin-top:4px}`) | 8 px (`gap-2` da `Fala`) | produção com `-mt-1`, 4 px |
-| Os "7 px" da fala | fala 34 px à direita do campo | fala 34 px à direita do campo | sem diferença a 2560; a 1280 não deu para reproduzir (a janela do Chrome não desce de 2560) |
+| Os "7 px" da fala | fala 34 px à direita do campo | fala 34 px à direita do campo | sem diferença a 2560; a 1280 já fechado pelo #12763 (fala em x=424 nos dois, conferido no #12770) |
 
 Sobra pequena, não corrigida: o `summary` mede 104 px no protótipo e 117 px na produção.
 
