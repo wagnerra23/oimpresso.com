@@ -19,7 +19,7 @@ use Spatie\Permission\Models\Permission;
  *
  * Os caminhos que importam:
  *   GET comum            → Page React
- *   ?classico=1          → Blade
+ *   ?classico=1          → 302 para a Page (a Blade saiu no F5, 2026-12-17)
  *   visita Inertia real  → Page (X-Inertia **e** X-Requested-With — §5 2026-09-08)
  *   ?tela=nova           → Page (o opt-in antigo continua valendo)
  *   fetch da Page        → JSON dos totais (X-Requested-With, sem X-Inertia — é assim que a
@@ -96,10 +96,9 @@ it('GET comum (como o menu navega) abre a Page React do Compra × Venda', functi
     $resp->assertInertia(fn (AssertableInertia $p) => $p->component('Relatorios/CompraVenda/Index', false));
 });
 
-it('?classico=1 mantém o Blade do Compra × Venda', function () {
+it('?classico=1 redireciona para a Page do Compra × Venda (a Blade saiu no F5)', function () {
     rsxCompraVenda($this)->get('/reports/purchase-sell?classico=1')
-        ->assertOk()
-        ->assertViewIs('report.purchase_sell');
+        ->assertRedirect(url('/reports/purchase-sell'));
 });
 
 it('a visita Inertia (X-Inertia + X-Requested-With) recebe a Page do Compra × Venda', function () {
