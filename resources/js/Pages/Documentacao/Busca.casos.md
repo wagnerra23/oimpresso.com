@@ -13,28 +13,28 @@ last_run: "2026-12-17"
 > Regra G-2: UC declarado sem teste citando o id = órfão.
 >
 > **Fonte dos casos:** o contrato de paridade `AR-DOC-NNN` — **não** o `.tsx`. **Persona:** o time
-> e quem entra novo. **Prefixo `UC-DOCBUSCA`:** `UC-BUSCA-01..04` já existem em outros `.casos.md`.
+> e quem entra novo. **Prefixo `UC-DOCBUS`:** `UC-BUSCA-01..04` já existem em outros `.casos.md`.
 
 ---
 
-## UC-DOCBUSCA-01 · Sem índice, a busca diz que não sabe
+## UC-DOCBUS-01 · Sem índice, a busca diz que não sabe
 - **Persona:** [M] buscando um runbook num ambiente sem o corpus sincronizado.
 - **Aceite:** Dado o corpus inacessível · Quando busca um termo · Então a tela abre (HTTP 200) dizendo que o índice não está acessível — não "nenhum resultado" e não 503.
-- **Teste:** `tests/Feature/DocumentacaoRouteTest.php` — `UC-DOCBUSCA-01 · …` (lane `ci-sqlite-pest`).
+- **Teste:** `tests/Feature/DocumentacaoRouteTest.php` — `UC-DOCBUS-01 · …` (lane `ci-sqlite-pest`).
 - **Regressão que defende:** colapsar "sem índice" em "nada encontrado" (AR-DOC-021).
 - **Status: ⬜**
 
-## UC-DOCBUSCA-02 · Termo curto demais não consulta o banco
+## UC-DOCBUS-02 · Termo curto demais não consulta o banco
 - **Persona:** quem digita uma letra e aperta Enter.
 - **Aceite:** Dado o corpus disponível · Quando busca um termo de 1 caractere · Então volta sem resultados e **nenhuma** consulta ao acervo é emitida.
-- **Teste:** `tests/Feature/DocumentacaoRouteTest.php` — `UC-DOCBUSCA-02 · …`.
+- **Teste:** `tests/Feature/DocumentacaoRouteTest.php` — `UC-DOCBUS-02 · …`.
 - **Regressão que defende:** varrer o acervo inteiro por uma letra (AR-DOC-022).
 - **Status: ⬜**
 
-## UC-DOCBUSCA-03 · "MCP" e "NFe" acham documento
+## UC-DOCBUS-03 · "MCP" e "NFe" acham documento
 - **Persona:** [F] procurando a documentação do MCP.
 - **Aceite:** Dado um termo abaixo do mínimo do FULLTEXT · Quando busca · Então a consulta usa `MATCH … AGAINST` **ou** `LIKE` no título, ordena por relevância, limita a 25 e aplica o mesmo filtro de acesso do documento.
-- **Teste:** `tests/Feature/DocumentacaoRouteTest.php` — `UC-DOCBUSCA-03 · …` (prova a consulta enviada; o sqlite não executa `MATCH`, então o resultado contra o FULLTEXT real é do smoke pós-deploy).
+- **Teste:** `tests/Feature/DocumentacaoRouteTest.php` — `UC-DOCBUS-03 · …` (prova a consulta enviada; o sqlite não executa `MATCH`, então o resultado contra o FULLTEXT real é do smoke pós-deploy).
 - **Regressão que defende:** tirar o `LIKE` "pra simplificar" e a busca voltar vazia sem erro (AR-DOC-023, AR-DOC-024).
 - **Status: ⬜**
 
