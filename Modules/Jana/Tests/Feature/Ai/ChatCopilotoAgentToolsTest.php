@@ -269,7 +269,8 @@ it('UC-MOTOR-179 — Tier 0: empresa e usuário vêm da conversa; o que o LLM ma
     }
 });
 
-it('UC-MOTOR-179 — pedido que cria regra, muda o degrau ou a memória é recusado, com o link da tela do motor', function () {
+// O degrau deixou de ser recusado pela Jana em 2026-12-18 (UC-JUNICA-78, coberto em MotorEnvioTest).
+it('UC-MOTOR-179 — pedido que cria a regra de não cobrar ou mexe na memória é recusado, com o link da tela do motor', function () {
     app()->instance(DonoDaEmpresa::class, ucMotor179DonoConfere(true));
     $conversa = Mockery::mock(ConversaComDono::class)->makePartial();
     $conversa->shouldNotReceive('responder');
