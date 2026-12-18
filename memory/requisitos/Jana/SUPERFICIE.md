@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 695 arquivos em 19 papéis.
+**Total mapeado:** 696 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -343,7 +343,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 37
+## Componentes / apoio de tela — 38
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -370,6 +370,7 @@ module: Jana
 - [DesfazerNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/DesfazerNaConversa.tsx)
 - [DivisaDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/DivisaDoLado.tsx)
 - [FaixaIaFora.tsx](../../../resources/js/Pages/Jana/_components/unica/FaixaIaFora.tsx)
+- [FazSozinha.tsx](../../../resources/js/Pages/Jana/_components/unica/FazSozinha.tsx)
 - [FichaAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/FichaAoLado.tsx)
 - [GraficoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/GraficoNaConversa.tsx)
 - [MolduraDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx)
