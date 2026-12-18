@@ -7,18 +7,19 @@ module: Jana
 status: draft
 target_page: resources/js/Pages/Jana/TelaUnica.tsx
 target_charter: resources/js/Pages/Jana/TelaUnica.charter.md
-visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
+visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 ---
 
 # Jana numa tela só (`/ia/unica`): protótipo × tela viva
 
-- **Data:** 2026-12-16 · **âncora:** `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (o `related_prototype` do charter, conferido por `node scripts/design/ancora.mjs Jana/TelaUnica`).
+- **Data:** 2026-12-16, revisto em 2026-12-18 · **âncora:** `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, a Jana dentro do sistema (rota `jana-unica` do `oimpresso.com.html`). É o `related_prototype` do charter desde o #12622 (decisão [W] 2026-12-17, reconfirmada em 2026-12-18), conferido por `node scripts/design/ancora.mjs Jana/TelaUnica`.
+- **O conteúdo da tela mora em `jana-tela-unica.html`**, que a âncora busca e monta. Os números de linha da tabela são desse arquivo. Para saber se o protótipo mudou, olhe o histórico do `.html` (`git log -- prototipo-ui/cowork/Wagner/jana-tela-unica.html`): a âncora em si quase não muda, e nem o `ancora.mjs` nem o `anchor-content-check` percebem mudança no `.html`.
 - **Método desta versão: leitura do protótipo e do código, sem medição.** Nenhuma linha abaixo é "igual" medido. A sonda (`design-diff.mjs --probe` nos dois renders) não rodou porque a tela viva precisa do app autenticado, que não sobe neste ambiente. Os vereditos são, portanto, **provisórios**: `feito` = a capacidade existe no código; não afirma forma igual.
 - **Copy adaptada de propósito não é ausência** (§5 2026-07-15): onde o código renomeou, a linha diz.
 
 | # | Vista do protótipo (linha no HTML) | Tela viva | Veredito | UC |
 |---|---|---|---|---|
-| 1 | Barra de cima: conversas, assunto, estado, Tarefas · Prontos · Ajustes, abas (341, 450-452) | `TelaUnica.tsx` | parcial: sem Prontos (charter, etapa 6) | 06, 08, 23 |
+| 1 | Barra de cima: conversas, assunto, estado, Tarefas · Prontos · Ajustes, abas (341, 450-452) | `TelaUnica.tsx` | feito: Artefatos (era Prontos) entre Tarefas e Ajustes, só para o dono (conferido no código em 2026-12-18) | 06, 08, 23, 54 |
 | 2 | Faixa "IA fora", campo travado (342, 352, 500-501) | `FaixaIaFora.tsx`, `AssistantUiChat` `semResposta` | feito | 25 |
 | 3 | Histórico, busca, grupos (456-465) | `ConvSidePanel` | feito | 21, 24 |
 | 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | `AssuntosNaLista`, `TopoDoAssunto`, `AssistantUiChat` `SeloDoAssunto` | feito em 2026-12-17 (selo: `Badge` secondary na bolha da pessoa, no lugar do link `.lk.de`; não medido) | 55, 56, 63 |
@@ -30,20 +31,20 @@ visual_source: prototipo-ui/cowork/Wagner/jana-tela-unica.html
 | 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | diferente de propósito: jeito informado (aprende por empresa e tipo, não por cliente); "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
-| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); foto de nota, relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51, 52 |
+| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem foto de nota (só para quem lança conta a pagar, #12700), orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51, 52, 65 |
 | 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
-| 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta | parcial: gráfico só no painel | 20, 29, 31 |
+| 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta, `GraficoNaConversa` | parcial: o gráfico vem dentro da resposta (#12664), mas só o caixa da semana manda gráfico (`CaixaNaConversaTool`, conferido em 2026-12-18) | 20, 29, 31, 63 |
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado` | parcial: sem linha na conversa | 07, 08 |
 | 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | feito ("Você deixou para depois" no #12580; pedir tarefa no painel no #12581; Avisos da Jana no #12586; Sugestões da Jana no #12594) | 13, 22, 43, 44, 45, 52 |
 | 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana`, `TarefaAoVivo`, `OrientarEAssumir` | feito: ao vivo só no trabalho longo (único que lê dados); Orientar e Assumir fora dele | 48 |
-| 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): franquia do servidor, com uso contra ela ("N de 1.000" respostas, "N de 100" trabalhos longos); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis" ([W] 2026-12-16: não no início), "Comprar mais" e "Ver equipe" | 49 |
+| 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 |
 | 21 | Tela ligada / ficha (538) | `FichaAoLado`, `MolduraDoLado` | feito | 16-20, 30, 32 |
 | 22 | Aprovar várias (540) | `DecisoesDoDia` | feito | 13 |
-| 23 | Prontos e arquivos (541-542, 471) | — | falta (charter, etapa 6) | — |
+| 23 | Prontos e arquivos (541-542, 471) | `ArtefatosDaJana` | feito: lista com "Novo", Corrigir e versões, Pedir uma mudança, arquivo vira aba, o que a Jana monta na conversa entra ali, e o aviso "Terminei" abre o arquivo (#12635, #12639, #12641, #12672, #12663) | 54, 60, 61, 62, 66, 68 |
 | 24 | Metas e caixa (543-544) | `PainelAoLado` | feito | 06, 20 |
 | 25 | Ajustes: pausa, metas, o que faz sozinha, avisos, regras, jeito, memória, conexões (545-565) | `PainelAoLado` | feito pelo motor | 09, 10 |
-| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): uso do mês sem franquia ("de 1.000", "63 de 100"); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis", "Comprar mais" e "Ver equipe" (não existem no sistema) | 49 |
+| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): franquia do servidor (`copiloto.pro_franquia`), com uso contra ela ("N de 1.000" respostas, "N de 100" trabalhos longos); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis" ([W] 2026-12-16: não no início), "Comprar mais" e "Ver equipe" (não existem no sistema) | 49 |
 | 27 | Abas, até 3 (204-221, 572-577) | `AbasDoLado` | feito | 23 |
 | 28 | Divisa arrastável e guardada (186-195, 732-744) | `DivisaDoLado`, `divisa.ts` | dívida fechada em 2026-12-17 (ver § abaixo); forma em produção ainda por medir depois do deploy | — |
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
