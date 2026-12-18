@@ -258,8 +258,8 @@ function MenuGroup({ entry, meta, items, activeRoute, onSelectRoute, showGhosts 
   useEffect(() => {if (hasActive && !open) setOpen(true);}, [hasActive]);
 
   const hue = hueOf(meta);
-  const groupColor = hue == null ? "var(--text-mute)" : `oklch(0.72 0.09 ${hue})`;
-  const groupDot = hue == null ? "var(--text-mute)" : `oklch(0.65 0.14 ${hue})`;
+  const groupColor = hue == null ? SB_NEUTRO : `oklch(0.72 0.09 ${hue})`;
+  const groupDot = hue == null ? SB_NEUTRO : `oklch(0.65 0.14 ${hue})`;
   // Ícone Lucide por grupo (paridade Sidebar.tsx GROUP_ICON_MAP) — substitui o ponto quando existe.
   const GroupIcon = meta.icon ? I[meta.icon] : null;
 
@@ -552,22 +552,26 @@ function AnelDeUso({ respostas, franquia }) {
         style={{ position: "absolute", left: 8, right: 8, bottom: "calc(100% + 6px)", zIndex: 40, background: "var(--sb-bg)",
           border: "1px solid var(--sb-border)", borderRadius: 10, boxShadow: "0 8px 24px rgb(0 0 0 / .35)", color: "var(--sb-text)", fontSize: 12 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 12px" }}>
-          <span style={{ color: "var(--sb-text-dim)" }}>Uso da Jana · Pro</span>
+          <span style={{ color: "var(--sb-text)" }}>Uso da Jana · Pro</span>
           <a href="#" onClick={abreAjustes} style={{ color: "var(--sb-text-hi)", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>Ver tudo →</a>
         </div>
         <div style={{ borderTop: "1px solid var(--sb-border)", padding: "10px 12px 12px" }}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
             <b style={{ color: "var(--sb-text-hi)", fontWeight: 600, whiteSpace: "nowrap" }}>Mensal · respostas da IA</b>
-            <span style={{ color: "var(--sb-text-dim)", whiteSpace: "nowrap" }}>{pct}%</span>
+            <span style={{ color: "var(--sb-text)", whiteSpace: "nowrap" }}>{pct}%</span>
           </div>
           <div style={{ marginTop: 8, height: 4, borderRadius: 2, background: "var(--sb-border)", overflow: "hidden" }}>
             <div style={{ width: `${pct}%`, height: "100%", borderRadius: 2, background: COR_DO_ANEL[nivel] }} />
           </div>
-          <div style={{ marginTop: 6, color: "var(--sb-text-dim)" }}>{fmt(respostas)} de {fmt(franquia)} · reinicia {reinicia}</div>
+          <div style={{ marginTop: 6, color: "var(--sb-text)" }}>{fmt(respostas)} de {fmt(franquia)} · reinicia {reinicia}</div>
         </div>
       </div>}
     </>);
 }
+
+// Grupo sem cor (PLATAFORMA): o menu é escuro nos dois temas, então a cor neutra sai do próprio menu.
+// Vinha de --text-mute, da página, que escurece no tema claro (3,73:1). [W] 2026-12-18, nota 85.
+const SB_NEUTRO = "color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg))";
 
 // ─── Rail (sidebar compacta) ───
 function CompanyPickerRail({ company, onChange }) {
@@ -656,7 +660,7 @@ function SidebarMenuRail({ activeRoute, onSelectRoute, papel, showGhosts }) {
         if (!items.length) return null;
         const meta = (MOCK.GROUP_META || {})[entry.group] || { label: entry.group };
         const hue = hueOf(meta);
-        const groupDot = hue == null ? "var(--text-mute)" : `oklch(0.62 0.13 ${hue})`;
+        const groupDot = hue == null ? SB_NEUTRO : `oklch(0.62 0.13 ${hue})`;
         const hasActive = items.some((i) => i.id === activeRoute || (i.ghosts || []).some((g) => g.id === activeRoute));
         const GroupIcon = meta.icon ? I[meta.icon] : null;
         const sep = sepPosto ? null : (sepPosto = true, <div key="sep" className="sb-rail-sep" aria-hidden="true" />);
@@ -682,8 +686,8 @@ function SidebarMenuRail({ activeRoute, onSelectRoute, papel, showGhosts }) {
         if (!entry) return null;
         const meta = (MOCK.GROUP_META || {})[entry.group] || { label: entry.group };
         const hue = hueOf(meta);
-        const groupColor = hue == null ? "var(--text-mute)" : `oklch(0.72 0.09 ${hue})`;
-        const groupDot = hue == null ? "var(--text-mute)" : `oklch(0.65 0.14 ${hue})`;
+        const groupColor = hue == null ? SB_NEUTRO : `oklch(0.72 0.09 ${hue})`;
+        const groupDot = hue == null ? SB_NEUTRO : `oklch(0.65 0.14 ${hue})`;
         const items = itemsOf(entry);
         return (
           <div className="sb-rail-flyout" ref={flyoutRef}

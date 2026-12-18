@@ -223,6 +223,10 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
    o painel que mostra um registro fica sem linha de título; no celular a linha volta, com o seletor */
 .top .abas{flex:0 1 auto;max-width:46%;margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
 .top .abas[hidden]{display:none}
+/* [W] 2026-12-18 (nota 85): tocar na aba aberta não esconde mais o painel; esconder é este botão, sempre à vista */
+.top .esconde{flex:none;align-self:center;width:36px;height:36px;margin-left:2px;border:0;border-radius:8px;background:none;color:var(--text-dim);display:grid;place-items:center;cursor:pointer}
+.lc:focus{outline:0}
+.top .esconde:hover{background:var(--bg-2);color:var(--text)}.top .esconde svg{width:18px;height:18px}
 .top .aba{flex:1 1 0;max-width:170px;min-width:72px}
 .so-leitor+.lt.reg+.lc{padding-top:12px}.top .aba>button{min-height:44px}.top .aba>button+button{width:28px;min-height:44px}
 .lt.reg{display:none}
@@ -307,6 +311,9 @@ th{color:var(--text-dim);font-weight:500}
 
 /* falta espaço no topo: some o estado, depois o nome dos botões (fica no título e para leitor de tela) */
 @container jana (max-width:859px){.st{display:none}}
+/* [W] 2026-12-18 (nota 85, barra a 1280 px): com abas abertas e pouco espaço, o estado vira só o ponto
+   (o texto fica no título e para leitor de tela) e as abas ganham a largura, para o nome não cortar em 12 letras */
+@container jana (max-width:1100px){.top:has(#abt:not([hidden])) .st{font-size:0;gap:0}.top:has(#abt:not([hidden])) .abas{max-width:58%}}
 /* celular: só a conversa, o campo e um ícone. O resto mora atrás dele */
 @container jana (max-width:679px){.hb,.abre button:not(#ab-menu):not(#ab-tela){display:none!important}.abre #ab-tela{display:flex}.abre #ab-menu{display:flex;position:relative}.abre #ab-menu b{position:absolute;top:1px;right:0}}
 @container jana (max-width:639px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span,.ex span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}}
@@ -472,7 +479,7 @@ const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>c.as
 const diz=t=>{$('#live').textContent=t;};
 const emReg=()=>!!pn&&/^(tela|doc)/.test(sub||'');
 const topo=()=>{const n=abertas().length,an=TAR.filter(x=>!x.off).length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
- $('#st').textContent=pausa?'Em pausa':an?'Trabalhando em '+pl(an,'tarefa','tarefas'):'Sem tarefas agora';$('#st').classList.toggle('off',pausa||!an);
+ $('#st').title=$('#st').textContent=pausa?'Em pausa':an?'Trabalhando em '+pl(an,'tarefa','tarefas'):'Sem tarefas agora';$('#st').classList.toggle('off',pausa||!an);
  $('#abre').innerHTML=LADO.map(([k,l,i])=>\`<button id="ab-\${k}" data-pn="\${k}" aria-expanded="\${pn===k&&!emReg()}" aria-controls="lado" aria-label="\${l}\${conta(k)?', '+conta(k)+(k==='tarefas'?' esperando você':' para ver'):''}" title="\${l}\${AT[k]?' ('+AT[k]+')':''}"\${AT[k]?\` aria-keyshortcuts="\${AT[k]}"\`:''}>\${ic(i)}<span>\${l}</span>\${conta(k)?\`<b aria-hidden="true">\${conta(k)}</b>\`:''}</button>\`).join('')+\`<button id="ab-menu" data-pn="menu" aria-expanded="\${!!pn}" aria-controls="lado" aria-label="Abrir o resto\${n?\`, \${n} esperando você\`:''}" title="Mais">\${ic('M4 7h16M4 12h16M4 17h16')}\${n?\`<b aria-hidden="true">\${n}</b>\`:''}</button>\`+(AB().length&&!pn?\`<button id="ab-tela" data-a="tela" aria-controls="lado" aria-label="Voltar à tela. Abertas: \${AB().length}" title="Tela">\${ic('M4 5h16v14H4zM4 9h16')}<span>Tela</span></button>\`:'');};
 const AT={tarefas:'Alt+Shift+T',ajustes:'Alt+Shift+A'};
 const conta=k=>k==='tarefas'?abertas().length:k==='prontos'?DOCS.filter(d=>d.nv).length:0;
@@ -600,10 +607,10 @@ const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||'')+(/^tela/.t
  const [v,i,j]=sub?sub.split('|'):[pn],[t,c]=P[v](i,j);e.classList.toggle('larga',/^(dec|tela|tarefa|doc)/.test(sub||''));e.setAttribute('aria-label',t.replace(/&#\\d+;/g,''));
  const reg=/^(tela|doc)/.test(sub||''),nome=t.replace(/&#\\d+;/g,'');if(reg){const n=AB().findIndex(x=>x.ch===nome);if(n<0){AB().push({ch:nome,pn,sub,t});if(AB().length>3)AB().shift();}else Object.assign(AB()[n],{pn,sub,t});ON_DE[as]=nome;}
  const ativa=reg?nome:'',abas=reg?\`<select class="cp abas-m" data-abasel aria-label="Abertos ao lado">\${AB().map((x,n)=>\`<option value="\${n}"\${x.ch===ativa?' selected':''}>\${x.t}</option>\`).join('')}</select>\`:'';
- e.innerHTML=\`\${reg?\`<h2 tabindex="-1" id="lh" class="so-leitor">\${t}</h2>\`:''}<div class="lt\${reg?' reg':''}">\${sub?\`<button data-a="sobe" aria-label="Voltar">\${ic('M15 6l-6 6 6 6')}</button>\`:''}\${reg?'':\`<h2 tabindex="-1" id="lh">\${t}</h2>\`}\${abas}\${cobre()?'<button data-a="fecha" class="btn q m1 volta-conv">Voltar à conversa</button>':\`<button data-a="fecha" aria-label="Fechar o painel">\${ic(X)}</button>\`}</div><div class="lc">\${c}</div>\`;
+ e.innerHTML=\`\${reg?\`<h2 tabindex="-1" id="lh" class="so-leitor">\${t}</h2>\`:''}<div class="lt\${reg?' reg':''}">\${sub?\`<button data-a="sobe" aria-label="Voltar">\${ic('M15 6l-6 6 6 6')}</button>\`:''}\${reg?'':\`<h2 tabindex="-1" id="lh">\${t}</h2>\`}\${abas}\${cobre()?'<button data-a="fecha" class="btn q m1 volta-conv">Voltar à conversa</button>':\`<button data-a="fecha" aria-label="Fechar o painel">\${ic(X)}</button>\`}</div><div class="lc" tabindex="-1">\${c}</div>\`;
  abasTopo();const tw=e.querySelector('.tlw');if(tw)roTela.observe(tw);try{aplicaDiv()}catch{}if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)(emReg()&&getComputedStyle($('#abt')).display!=='none'&&$('#abt [aria-current]')||$('#lh')).focus({preventScroll:true});};
 /* as abas ficam na barra de cima; a ativa é o registro que o painel mostra agora */
-const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>\`<div class="aba\${x.ch===on?' on':''}"><button data-aba="\${n}" aria-controls="lado"\${x.ch===on?' aria-current="true"':''} title="\${esc(x.ch)}">\${x.t}</button><button data-abax="\${n}" aria-label="Fechar \${esc(x.ch)}" title="Fechar">\${ic(X)}</button></div>\`).join('');};
+const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>\`<div class="aba\${x.ch===on?' on':''}"><button data-aba="\${n}" aria-controls="lado"\${x.ch===on?' aria-current="true"':''} title="\${esc(x.ch)}">\${x.t}</button><button data-abax="\${n}" aria-label="Fechar \${esc(x.ch)}" title="Fechar">\${ic(X)}</button></div>\`).join('')+(on?\`<button class="esconde" data-a="fecha" aria-label="Esconder o painel" title="Esconder o painel (Esc)">\${ic('M4 5h16v14H4zM15 5v14')}</button>\`:'');};
 const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;verDoc=-1;mEd=memEd=-1;topo();painel(true);};
 const tudo=(f,r)=>{topo();conversa(f,r);painel();};
 /* no celular o painel cobre a conversa: voltar a ela fecha o painel */
@@ -671,7 +678,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(s.vt){vtela=s.vt;if(vtela!=='tela')amplia(false);painel(true);}
  else if(s.amplia!==undefined)amplia(!cheia);
  else if(s.pn){if(s.pn==='ag'){ABER.add('ag');abrir('tarefas');$('[data-aj=ag]').scrollIntoView({block:'start'});}else if(s.pn==='conferir')abrir('tarefas','conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();volteFoco(s.pn);}else abrir(s.pn);}
- else if(s.aba!==undefined){const x=AB()[+s.aba];if(emReg()&&x.ch===ON_DE[as])$('[data-a=fecha]').click();else abrir(x.pn,x.sub);}
+ else if(s.aba!==undefined){const x=AB()[+s.aba];if(emReg()&&x.ch===ON_DE[as])$('#lado .lc')?.focus?.();else abrir(x.pn,x.sub);}
  else if(s.abax!==undefined){const n=+s.abax,era=emReg()&&AB()[n].ch===ON_DE[as];AB().splice(n,1);if(era){const x=AB()[Math.min(n,AB().length-1)];x?abrir(x.pn,x.sub):abrir(pn);}else painel();$('[data-aba]')?.focus();}
  else if(s.sub){if(s.sub.startsWith('tela'))volta=sub;abrir(pn||'tarefas',s.sub);}
  else if(s.doc!==undefined){DOCS[s.doc].nv=0;abrir(pn==='tarefas'?'tarefas':'prontos','doc|'+s.doc);conversa();}
