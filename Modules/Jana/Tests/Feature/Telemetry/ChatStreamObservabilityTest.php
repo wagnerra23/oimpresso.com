@@ -365,3 +365,61 @@ it('abandono fecha exatamente uma raiz como cancelada e preserva o trecho já en
         ->and($attrs['response_partial'])->toBeTrue()
         ->and(Mensagem::where('role', 'assistant')->value('content'))->toBe('primeiro');
 });
+
+/** Dublês do UC-JUNICA-66: quem é dono e o que foi pedido para guardar. */
+function artefatoDaConversaFakes(bool $dono): object
+{
+    $guardar = new class implements \App\Contracts\Motor\ArtefatoDaConversa
+    {
+        /** @var list<array<int, mixed>> */
+        public array $chamadas = [];
+
+        public function guardar(int $businessId, int $userId, int $mensagemId, string $pedido, string $resposta): ?int
+        {
+            $this->chamadas[] = [$businessId, $userId, $mensagemId, $pedido, $resposta];
+
+            return 41;
+        }
+    };
+    app()->instance(\App\Contracts\Motor\ArtefatoDaConversa::class, $guardar);
+    app()->instance(\App\Contracts\Motor\TelaDoDono::class, new class($dono) implements \App\Contracts\Motor\TelaDoDono
+    {
+        public function __construct(private readonly bool $dono) {}
+
+        public function disponivelPara(\Illuminate\Http\Request $request): bool { return $this->dono; }
+
+        public function esperando(\Illuminate\Http\Request $request): int { return 0; }
+
+        public function dados(\Illuminate\Http\Request $request): array { return []; }
+
+        public function trabalhos(\Illuminate\Http\Request $request): array { return []; }
+    });
+
+    return $guardar;
+}
+
+it('UC-JUNICA-66 · [T0] a resposta do dono vai a Artefatos com a empresa da conversa, e o fim do fluxo diz qual arquivo', function () {
+    $guardar = artefatoDaConversaFakes(true);
+    app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['| Semana | Vendas |', "\n|---|---|\n| 1 | 10 |"], streamOutcome()));
+    app()->instance(ChatController::class, $controller = app(RecordingChatController::class));
+    consumeObservedStream($this, $this->user, $this->conversa, 'Faça um relatório das vendas do mês');
+
+    expect($guardar->chamadas)->toHaveCount(1)
+        ->and($guardar->chamadas[0][0])->toBe((int) $this->conversa->business_id)
+        ->and($guardar->chamadas[0][3])->toBe('Faça um relatório das vendas do mês')
+        ->and(collect($controller->eventos)->last())->toMatchArray(['type' => 'end', 'artefato' => 41]);
+});
+
+it('UC-JUNICA-66 · [T0] quem não é dono, cartão montado ou resposta de esclarecimento não guarda nada', function (bool $dono, array $extra) {
+    $guardar = artefatoDaConversaFakes($dono);
+    app()->instance(AiAdapter::class, new ObservableStreamAdapterFake(['Pronto.'], $extra + streamOutcome()));
+    app()->instance(ChatController::class, $controller = app(RecordingChatController::class));
+    consumeObservedStream($this, $this->user, $this->conversa, 'Faça um relatório das vendas do mês');
+
+    expect($guardar->chamadas)->toBe([])
+        ->and(collect($controller->eventos)->last())->toMatchArray(['type' => 'end', 'artefato' => null]);
+})->with([
+    'não é dono' => [false, []],
+    'montou cartão' => [true, ['cartoes' => [7]]],
+    'pediu esclarecimento' => [true, ['path' => 'clarify']],
+]);

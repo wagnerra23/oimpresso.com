@@ -672,6 +672,23 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
 
+## UC-JUNICA-66 — [T0] Artefatos: o que a Jana monta pela conversa
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatoDaConversaTest.php` e `tests/js/jana-tela-unica-artefatos.test.tsx`, os `UC-JUNICA-66 …`)
+
+**Aceite:** Quando o dono pede para fazer, montar, preparar, escrever, gerar ou criar um relatório, lista, documento,
+texto, tabela, planilha, resumo, carta ou comunicado, a resposta inteira da Jana entra em Artefatos como arquivo
+novo, com o pedido como título: cada tabela da resposta vira tabela (com Baixar planilha) e o resto vira o texto.
+Logo abaixo da resposta aparece "Guardei em Artefatos." com o botão que abre o arquivo como aba (UC-JUNICA-62). Abre
+com Corrigir (texto de até 4.000 letras), Versões e Pedir uma mudança, como o da tarefa longa, e "De onde veio" diz que
+foi montado na conversa. Não entra: conversa comum, orçamento (é rascunho do módulo, UC-JUNICA-39; decisão [W]
+2026-12-17), resposta que montou cartão de decisão, que pediu esclarecimento, cancelada ou com erro. A mesma mensagem
+não vira dois arquivos. Não aparece em Tarefas. Só para o dono, na empresa da conversa. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`mandou()`: "faça/monte/prepare … relatório" responde com `doc`, que
+entra em `DOCS` como Novo) e charter, seção "Etapa 6".
+
+**Regressão que defende:** arquivo de outra empresa ou de quem não é dono em Artefatos, conversa comum enchendo
+Artefatos, o orçamento aparecendo duas vezes, ou o arquivo da conversa virando tarefa feita em Tarefas.
+
 ## UC-JUNICA-65 — [T0] Foto de nota vira a conta a pagar ao lado
 Status: 🧪 (`Modules/Jana/Tests/Feature/FotoDeNotaTest.php`, `Modules/Financeiro/Tests/Feature/ContaPagarDaNotaTest.php` e `tests/js/jana-tela-unica-foto-nota.test.ts`, os `UC-JUNICA-65 …`)
 

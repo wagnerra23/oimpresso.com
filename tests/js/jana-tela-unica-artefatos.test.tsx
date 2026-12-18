@@ -1,8 +1,8 @@
-// UC-JUNICA-60 — Artefatos › Corrigir e versões, na tela única da Jana (resources/js/Pages/Jana/TelaUnica.casos.md).
+// UC-JUNICA-60, 61 e 63 — Artefatos (Corrigir e versões, Pedir uma mudança, o que vem da conversa), na tela única da Jana (resources/js/Pages/Jana/TelaUnica.casos.md).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { router } from '@inertiajs/react';
-import ArtefatosDaJana, { type ArtefatoDaJana } from '@/Pages/Jana/_components/unica/ArtefatosDaJana';
+import ArtefatosDaJana, { GuardadoNaConversa, type ArtefatoDaJana } from '@/Pages/Jana/_components/unica/ArtefatosDaJana';
 
 vi.mock('@inertiajs/react', () => ({ router: { post: vi.fn() } }));
 
@@ -108,5 +108,33 @@ describe('UC-JUNICA-61 · Artefatos › Pedir uma mudança', () => {
     expect(screen.queryByRole('textbox', { name: 'Pedir uma mudança' })).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('A Jana está mudando este arquivo: “só a pior”. Ela avisa na conversa quando ficar pronto.');
     expect(within(screen.getByRole('list', { name: 'Versões' })).getAllByRole('listitem')[0]!.textContent).toMatch(/^Versão 3 · mudada a pedido em /);
+  });
+});
+
+describe('UC-JUNICA-66 · Artefatos › o que a Jana monta pela conversa', () => {
+  const daConversa: ArtefatoDaJana = {
+    ...comVersoes,
+    id: 9,
+    titulo: 'Faça um relatório das vendas do mês',
+    novo: true,
+    limite_frase: 4000,
+    relatorio: { ...rel('Vendas de dezembro até hoje.', '6'), redigido_por: 'conversa' },
+  };
+
+  it('UC-JUNICA-66 · abaixo da resposta, "Guardei em Artefatos." abre o arquivo e tira o Novo', () => {
+    const onAbrir = vi.fn();
+    render(<GuardadoNaConversa a={daConversa} onAbrir={onAbrir} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir Faça um relatório das vendas do mês' }));
+    expect(screen.getByText('Guardei em Artefatos.')).toBeTruthy();
+    expect(onAbrir).toHaveBeenCalledWith(daConversa);
+    expect(router.post).toHaveBeenCalledWith('/forja/motor/artefatos/9/aberto', {}, expect.anything());
+  });
+
+  it('UC-JUNICA-66 · o arquivo da conversa diz de onde veio e Corrigir aceita o texto longo', () => {
+    render(<ArtefatosDaJana artefatos={[daConversa]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Faça um relatório/ }));
+    expect(screen.getByText(/Montado pela Jana na conversa/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir' }));
+    expect(screen.getByRole('textbox', { name: 'Frase' }).getAttribute('maxlength')).toBe('4000');
   });
 });

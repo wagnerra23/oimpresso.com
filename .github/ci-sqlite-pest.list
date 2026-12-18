@@ -208,6 +208,8 @@ Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
 # UC-JUNICA-54: Artefatos da tela única da Jana (tabelas do motor montadas pelo gerente-do-motor).
 Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php
+# UC-JUNICA-63: o que a Jana monta a pedido na conversa entra em Artefatos.
+Modules/Forja/Tests/Feature/Motor/ArtefatoDaConversaTest.php
 Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 # US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
