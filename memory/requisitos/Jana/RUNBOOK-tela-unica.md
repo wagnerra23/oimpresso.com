@@ -144,7 +144,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Pronta | A Jana lê a foto e a conta a pagar abre preenchida ao lado; só grava no Salvar do Financeiro (UC-JUNICA-65) |
 | Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-63); outras ferramentas passam a devolver `grafico` |
-| Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
+| Orçamento pela conversa | Pronta | Monta e grava depois do sim (chave na empresa 1); pelo WhatsApp do dono vira o cartão e o código grava em rascunho (UC-JUNICA-64) |
 | Artefatos com versões | Não existe | Tabela, versões e editor |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |

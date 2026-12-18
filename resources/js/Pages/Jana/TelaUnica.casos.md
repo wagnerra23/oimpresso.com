@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-18"
 ---
+
+> ℹ️ **`last_run` 2026-12-17 → 2026-12-18 (G-6).** A tela mudou na main com o [#12664](https://github.com/wagnerra23/oimpresso.com/pull/12664) (o gráfico na resposta, UC-JUNICA-63). Conferido contra a tela de hoje: este PR (UC-JUNICA-64, aprovar o orçamento pelo WhatsApp do dono) não toca na tela; o cartão continua o mesmo da conversa. **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
 
@@ -240,6 +242,22 @@ preenchida (UC-JUNICA-39).
 
 **Regressão que defende:** a IA inventar preço, gravar sem o sim, gravar valor diferente do mostrado, usar cliente,
 material ou preço de outra empresa, ou uma mensagem sair para o cliente.
+
+## UC-JUNICA-64 — [T0] Aprovar o orçamento pelo WhatsApp do dono
+Status: 🧪 (`Modules/Jana/Tests/Feature/OrcamentoPelaConversaTest.php`, os `UC-JUNICA-64 …`)
+
+**Aceite:** O dono pede o orçamento pelo WhatsApp dele ("orçamento pro João Silva: 2 banners de lona 3x1,5m com
+ilhós"). No celular não há tela ao lado: vira o cartão do motor (UC-JUNICA-28), mesmo onde a calculadora ao lado
+existe. A resposta que chega a ele é o texto do cartão, com o valor do cálculo da Comunicação Visual (nunca a frase da
+IA), e o código: "Para gravar em rascunho, responda ABC4 (vale até 14:30).". Responder o código aprova pelo mesmo
+caminho da tela (UC-MOTOR-378), com recibo de origem WhatsApp, e grava na hora o orçamento em rascunho com o mesmo
+valor que ele leu; a resposta diz o número e o valor gravados e que nada foi enviado ao cliente. Preço do cadastro
+mudado depois do código: nada é aprovado nem gravado, e ele confere o texto novo pelo link. O código só vale do celular
+do dono e na empresa dele. Sem código (desligado), a resposta manda aprovar pelo link. Fonte: RUNBOOK-tela-unica §3,
+"Orçamento pela conversa: falta aprovar pelo WhatsApp do dono", e ADR 0499 (aprovar continua só pelo cartão).
+
+**Regressão que defende:** o dono aprovar um valor diferente do que leu, a IA escrever o valor no WhatsApp, o código
+gravar orçamento de outra empresa ou de quem não é o dono, ou algo sair para o cliente.
 
 ## UC-JUNICA-29 — [T0] O registro de que a Jana fala abre ao lado
 Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx` e `tests/js/jana-ficha-tela-ao-lado.test.tsx`)
