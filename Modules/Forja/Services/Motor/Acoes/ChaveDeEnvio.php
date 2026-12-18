@@ -138,6 +138,7 @@ final class ChaveDeEnvio
     public const LISTA_POR_EMPRESA = [
         'avisar_atraso_os'  => 'janaSimAvisoAtrasoOs',
         'lembrar_orcamento' => 'janaSimLembrarOrcamento',
+        'reativar_cliente'  => 'janaSimReativarCliente',
     ];
 
     /**
