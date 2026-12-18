@@ -17,20 +17,24 @@ window.JANA_TELA_UNICA_HTML = `<title>Jana tela única</title>
    PLANO ([W] 2026-12-15, "1 sim / 2 por empresa / 3 ok / 4 ok"): a Jana básica vem em todo pacote; o Jana Pro é por empresa e libera escrever e mandar mensagens, trabalhos longos e a equipe usar; franquia de 100 trabalhos longos e 1.000 respostas por mês, com o uso à vista em Ajustes › Plano; o Pro abre ao lado, como os outros painéis. Preço decidido por [W] em 2026-12-15; o valor fica fora do git (Tier 0).
    Junta Jana (/ia*) e Gerente (/forja/motor*). Dados de exemplo. Fonte = este arquivo (ADR 0438). */
 :root{color-scheme:light dark;
---bg:light-dark(oklch(.985 .003 90),oklch(.23 .006 240));
---bg-2:light-dark(oklch(.955 .004 90),oklch(.275 .006 240));
---surface:light-dark(#fff,oklch(.30 .008 240));
---border:light-dark(oklch(.90 .004 90),oklch(.38 .008 240));
---text:light-dark(oklch(.22 .01 80),oklch(.94 .005 90));
---text-dim:light-dark(oklch(.47 .01 80),oklch(.76 .005 90));
---accent:light-dark(oklch(.55 .15 295),oklch(.70 .15 295));
---accent-hi:light-dark(oklch(.50 .16 295),oklch(.76 .15 295));
---accent-soft:light-dark(oklch(.945 .045 295),oklch(.33 .09 295));
---accent-fg:light-dark(#fff,oklch(.14 .02 295));
---accent-tx:light-dark(oklch(.47 .16 295),oklch(.84 .10 295));
---pos:light-dark(oklch(.45 .13 150),oklch(.78 .17 150));
---neg:light-dark(oklch(.50 .20 25),oklch(.80 .13 25));
---warn:light-dark(oklch(.48 .11 65),oklch(.82 .13 75));
+/* Cores = Design System (colors_and_type.css, --color-*), que o shell carrega e que chegam aqui
+   por herança. Sem cópia de valor: quando o DS muda, esta tela muda junto ([W] 2026-12-18).
+   Os papéis seguem os da tela viva (TelaUnica.tsx): bg-background, bg-card, bg-muted,
+   text-muted-foreground, bg-primary, bg-primary/10 no ativo e bg-primary/90 no hover. */
+--bg:var(--color-background);
+--bg-2:var(--color-muted);
+--surface:var(--color-card);
+--border:var(--color-border);
+--text:var(--color-foreground);
+--text-dim:var(--color-muted-foreground);
+--accent:var(--color-primary);
+--accent-hi:color-mix(in oklab,var(--color-primary) 90%,transparent);
+--accent-soft:color-mix(in oklab,var(--color-primary) 12%,transparent);
+--accent-fg:var(--color-primary-foreground);
+--accent-tx:var(--color-primary);
+--pos:var(--color-success-fg);
+--neg:var(--color-destructive-fg);
+--warn:var(--color-warning-fg);
 --sb-bg:oklch(.21 .025 295);--sb-border:oklch(.30 .03 295);--sb-text:oklch(.80 .008 295);--sb-dim:oklch(.66 .01 295);--sb-hi:oklch(.97 .004 295);--sb-active:oklch(.34 .05 295);
 --ease:cubic-bezier(.22,1,.36,1);
 /* rampa do DS (colors_and_type.css). Papéis: 1 apoio · 2 lista e painel · 3 conversa · 4 título do cartão · 5 abertura */
