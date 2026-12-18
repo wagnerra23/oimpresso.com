@@ -474,7 +474,7 @@
   font-size: 10.5px;
   font-weight: 600;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-fg); /* branco no roxo claro do escuro dava pouco contraste; o protótipo usa a tinta do destaque */
   border-radius: 999px;
   padding: 1px 6px;
   min-width: 18px;
@@ -553,8 +553,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0;
-  color: var(--sb-text-dim);
-  opacity: .36;
+  color: color-mix(in oklch, var(--sb-text) 80%, transparent); /* era --sb-text-dim a 36% (1,51:1, medido 2026-12-18); o texto do menu a 80%, como no protótipo */
   transition: opacity .12s;
 }
 /* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
@@ -666,7 +665,7 @@
 }
 .cockpit .sb-user-btn .who small {
   display: inline;
-  color: var(--sb-text-dim);
+  color: var(--sb-text); /* protótipo: o plano ao lado do nome com contraste de texto */
   font-size: var(--fs-2);
   font-family: var(--font-sans);
 }
@@ -2007,7 +2006,7 @@
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: normal;
-  color: var(--sb-text-dim);
+  color: color-mix(in oklch, var(--sb-text) 80%, transparent); /* protótipo .sb-group-n: legível nos dois temas */
 }
 .cockpit .sb-group-h {
   display: flex;

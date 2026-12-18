@@ -5,7 +5,7 @@
   "generated_from": {
     "catalog": {
       "path": "memory/governance/catalog.json",
-      "stats": 52
+      "stats": 53
     },
     "grades": {
       "path": null,
@@ -19,7 +19,7 @@
     }
   },
   "stats": {
-    "services": 63,
+    "services": 64,
     "with_grade": 0,
     "unmatched_screen_dirs": [],
     "orphan_screen_ns": [
@@ -41,7 +41,6 @@
       "PurchaseReturn",
       "Relatorios",
       "Report",
-      "Restaurante",
       "SalesOrder",
       "SellReturn",
       "Site",
@@ -55,7 +54,7 @@
     ],
     "maturity_levels": {
       "ouro": 5,
-      "prata": 44,
+      "prata": 45,
       "bronze": 14
     }
   },
@@ -783,7 +782,7 @@
           "matched": true,
           "ns": "Captacao",
           "via": "direto",
-          "telas": 6,
+          "telas": 7,
           "com_scorecard": 0,
           "nota_media": null,
           "nota_min": null,
@@ -796,12 +795,12 @@
         "graph": {
           "depends_on": 4,
           "dependents": 0,
-          "provides_api": 6,
-          "owns_tables": 7,
+          "provides_api": 7,
+          "owns_tables": 9,
           "owns_legacy_views": 0,
           "consumes_tables": 2,
           "governed_by_adr": 0,
-          "components": 15,
+          "components": 17,
           "dangling_edges": 0,
           "connected": true
         },
@@ -2235,7 +2234,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-24",
+          "last_commit": "2026-12-18",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -3211,9 +3210,9 @@
           "matched": true,
           "ns": "kb",
           "via": "direto",
-          "telas": 3,
-          "com_scorecard": 3,
-          "nota_media": 76,
+          "telas": 2,
+          "com_scorecard": 2,
+          "nota_media": 74,
           "nota_min": 74,
           "pior_tela": "kb/Graph",
           "charter_pct": 100,
@@ -3235,7 +3234,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-07-29",
+          "last_commit": "2026-12-18",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5163,7 +5162,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-11-24",
+          "last_commit": "2026-12-17",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5326,6 +5325,108 @@
         "passed": 7,
         "applicable": 8,
         "ratio": 0.88,
+        "level": "prata"
+      }
+    },
+    {
+      "id": "Restaurante",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "scope": "memory/requisitos/Restaurante/SCOPE.md",
+      "purpose": "Operação de restaurante: cozinha, pedidos do atendente, mesas, modificadores e reservas, liberada por empresa pelo pacote restaurante_module. Decidido pela ADR 0503 em 2026-12-17 (emenda da ADR 0277 §4, que mandava erradicar).",
+      "signals": {
+        "grade": null,
+        "screens": {
+          "matched": true,
+          "ns": "Restaurante",
+          "via": "direto",
+          "telas": 5,
+          "com_scorecard": 0,
+          "nota_media": null,
+          "nota_min": null,
+          "pior_tela": null,
+          "charter_pct": 100,
+          "casos_pct": 100,
+          "stale": true,
+          "idade_max_dias": null
+        },
+        "graph": {
+          "depends_on": 0,
+          "dependents": 0,
+          "provides_api": 6,
+          "owns_tables": 0,
+          "owns_legacy_views": 0,
+          "consumes_tables": 2,
+          "governed_by_adr": 0,
+          "components": 10,
+          "dangling_edges": 0,
+          "connected": true
+        },
+        "briefing": {
+          "present": true,
+          "last_commit": "2026-12-17",
+          "verdict_owner": "briefing-code-staleness.mjs"
+        },
+        "cost": {
+          "module_attributable": false,
+          "owner": "agent-cost-per-pr.mjs",
+          "note": "custo é por-PR; atribuição por módulo é gap honesto (§5 2026-07-17)"
+        }
+      },
+      "checks": [
+        {
+          "key": "has_scope",
+          "ok": true,
+          "rot": "SCOPE.md presente"
+        },
+        {
+          "key": "has_charter_adr",
+          "ok": false,
+          "rot": "charter/ADR declarado"
+        },
+        {
+          "key": "graded",
+          "ok": false,
+          "rot": "nota module-grade presente (rubrica aposentada — ADR 0399)",
+          "na": true
+        },
+        {
+          "key": "briefing_present",
+          "ok": true,
+          "rot": "BRIEFING.md presente"
+        },
+        {
+          "key": "graph_connected",
+          "ok": true,
+          "rot": "conectado no grafo (≥1 aresta)"
+        },
+        {
+          "key": "no_dangling_edges",
+          "ok": true,
+          "rot": "sem aresta pendurada"
+        },
+        {
+          "key": "screens_matched",
+          "ok": true,
+          "rot": "telas rastreadas em vital-signs"
+        },
+        {
+          "key": "charter_full",
+          "ok": true,
+          "rot": "charter 100% nas telas"
+        },
+        {
+          "key": "no_stale_screens",
+          "ok": false,
+          "rot": "nenhuma tela stale"
+        }
+      ],
+      "maturity": {
+        "passed": 6,
+        "applicable": 8,
+        "ratio": 0.75,
         "level": "prata"
       }
     },

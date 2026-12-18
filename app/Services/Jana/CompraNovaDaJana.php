@@ -34,14 +34,59 @@ final class CompraNovaDaJana
      */
     public function guardar(int $businessId, int $userId, ?int $fornecedorId, array $itens, ?string $motivo): int
     {
+        return app(RascunhosAoLado::class)->guardar($businessId, $userId, self::TIPO, 0, self::campos($fornecedorId, $itens), $motivo);
+    }
+
+    /**
+     * O rascunho de pedido que o motor abre com o sim do dono no cartão de reposição (`repor_estoque`, etapa 5 da tela
+     * única, chave `janaSimPedidoCompra`): um por fornecedor, `registro_id` = a tarefa, sem fechar os outros abertos
+     * (cada fornecedor é um pedido) nem o da conversa (`registro_id` 0). Só ids e quantidades, como {@see guardar()}.
+     *
+     * @param  list<array<string, mixed>>  $itens  produto (`product_id`) e quantidade (`quantidade`)
+     */
+    public function guardarDoMotor(int $businessId, int $userId, int $tarefaId, ?int $fornecedorId, array $itens, string $marca): int
+    {
+        return (int) DB::table('jana_rascunhos')->insertGetId([
+            'business_id' => $businessId, 'user_id' => $userId, 'tipo' => self::TIPO, 'registro_id' => $tarefaId,
+            'campos' => json_encode(self::campos($fornecedorId, $itens), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            'motivo' => mb_substr($marca, 0, 280), 'estado' => 'aberto', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /** @return list<int> os rascunhos que o motor já abriu com esta marca nesta empresa, em qualquer estado */
+    public function doMotor(int $businessId, string $marca): array
+    {
+        return DB::table('jana_rascunhos')->where('business_id', $businessId)->where('tipo', self::TIPO)
+            ->where('motivo', mb_substr($marca, 0, 280))->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** @return list<int> produtos que já estão num rascunho de pedido do motor ainda aberto nesta empresa */
+    public function produtosEmRascunhoDoMotor(int $businessId): array
+    {
+        $ids = [];
+        foreach (DB::table('jana_rascunhos')->where('business_id', $businessId)->where('tipo', self::TIPO)
+            ->where('registro_id', '>', 0)->where('estado', 'aberto')->pluck('campos') as $campos) {
+            $compra = collect((array) json_decode((string) $campos, true))->firstWhere('campo', 'compra') ?? [];
+            foreach ((array) ($compra['itens'] ?? []) as $i) {
+                $ids[] = (int) ($i['product_id'] ?? 0);
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $itens
+     * @return list<array<string, mixed>>
+     */
+    private static function campos(?int $fornecedorId, array $itens): array
+    {
         $soIds = array_values(array_map(fn (array $i): array => [
             'product_id' => (int) ($i['product_id'] ?? 0),
             'quantidade' => round(max(0.0, (float) ($i['quantidade'] ?? 0)), 4),
         ], array_filter($itens, 'is_array')));
 
-        return app(RascunhosAoLado::class)->guardar($businessId, $userId, self::TIPO, 0, [
-            ['campo' => 'compra', 'fornecedor_id' => (int) ($fornecedorId ?? 0), 'itens' => $soIds],
-        ], $motivo);
+        return [['campo' => 'compra', 'fornecedor_id' => (int) ($fornecedorId ?? 0), 'itens' => $soIds]];
     }
 
     /**
@@ -57,8 +102,12 @@ final class CompraNovaDaJana
         if ($businessId <= 0 || $userId <= 0 || $rascunhoId <= 0) {
             return null;
         }
-        $r = app(RascunhosAoLado::class)->aberto($businessId, $userId, self::TIPO, 0);
-        if ($r === null || $r['id'] !== $rascunhoId) {
+        // O da conversa (`registro_id` 0, um aberto por pessoa) ou um do motor (`registro_id` = a tarefa): pelo id,
+        // sempre desta pessoa, desta empresa e ainda aberto.
+        $registro = DB::table('jana_rascunhos')->where('id', $rascunhoId)->where('business_id', $businessId)
+            ->where('user_id', $userId)->where('tipo', self::TIPO)->where('estado', 'aberto')->value('registro_id');
+        $r = $registro === null ? null : app(RascunhosAoLado::class)->abertoPorId($businessId, $userId, $rascunhoId, self::TIPO, (int) $registro);
+        if ($r === null) {
             return null;
         }
         $compra = collect($r['campos'])->firstWhere('campo', 'compra') ?? [];

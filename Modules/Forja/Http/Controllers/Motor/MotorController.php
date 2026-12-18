@@ -29,6 +29,7 @@ use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
+use Modules\Forja\Services\Motor\Acoes\RetransmitirNfeAcao;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
@@ -707,6 +708,24 @@ class MotorController extends Controller
     }
 
     /**
+     * O recado aprovado não saiu: "Usar outro contato" no registro da conversa devolve à fila um cartão
+     * novo para outra pessoa das opções (UC-JUNICA-79). Nada é aprovado nem enviado aqui.
+     */
+    public function outroContato(Request $request, int $tarefa, RecadoPedidoPeloDono $recados): RedirectResponse
+    {
+        $businessId = $this->empresaDoDono($request);
+        try {
+            $t = $recados->outroContato($businessId, $tarefa, \Carbon\CarbonImmutable::now());
+        } catch (\InvalidArgumentException|\DomainException $e) {
+            return back()->withErrors(['decisao' => $e->getMessage(), 'tarefa' => (string) $tarefa]);
+        }
+        Log::info('forja.motor.recado.outro_contato', ['business_id' => $businessId, 'user_id' => (int) $request->user()->id, 'tarefa_id' => $tarefa, 'nova_id' => (int) $t->id]);
+        $nome = (string) (((array) $t->explicacao)['destinatario']['nome'] ?? '');
+
+        return back()->with('status', ['success' => 1, 'msg' => 'Voltou para a sua fila: a mensagem vai para '.$nome.'. Confira o texto e aprove.']);
+    }
+
+    /**
      * "Avisos no meu WhatsApp" (US-FORJA-014): liga ou desliga, na política da empresa
      * (`resumo_whatsapp`, false por padrão), e guarda a hora do resumo da manhã (`hora_resumo`).
      * Ligar já separa o celular do dono dos números de cliente (fora da caixa e do robô) e diz na
@@ -957,6 +976,10 @@ class MotorController extends Controller
             'conta'       => $e['conta'] ?? null,
             'mensagem'    => $mensagem,
             'estado'      => $estado,
+            // Envio aprovado que não saiu, para a conversa da Jana (UC-JUNICA-79). Null quando saiu ou não foi.
+            'falha_envio' => app(\Modules\Forja\Services\Motor\FalhaDoEnvio::class)->para((int) $t->business_id, $t),
+            // Recado que voltou à fila com outro contato: o id da tarefa que não saiu.
+            'reabre'      => isset($e['reabre_tarefa']) ? (int) $e['reabre_tarefa'] : null,
             // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (null = sem tela).
             'tela'        => \Modules\Forja\Services\Motor\TelaDoCartao::para((string) $t->acao_tipo, $e),
             'ligadas'     => \Modules\Forja\Services\Motor\TelaDoCartao::ligadas($e),
@@ -1073,7 +1096,8 @@ class MotorController extends Controller
         $papel = (string) ($p['destinatario']['papel'] ?? '');
         // Recado que já teve mais de uma pessoa possível: as opções seguem no cartão, para o dono trocar
         // o contato antes de aprovar (UC-MOTOR-464). Só as que continuam no cadastro desta empresa.
-        $candidatos = app(DestinatariosDaEmpresa::class)->confirmar($businessId, (array) (((array) $t->explicacao)['candidatos'] ?? []));
+        $exp = (array) $t->explicacao;
+        $candidatos = app(DestinatariosDaEmpresa::class)->confirmar($businessId, (array) ($exp['candidatos'] ?? []));
 
         return [
             'status'       => 'pronto',
@@ -1093,6 +1117,8 @@ class MotorController extends Controller
             'redigido_por' => (string) ($p['campos']['redigido_por'] ?? 'regra'),
             'jeito'        => (array) ($p['jeito'] ?? []),
             'candidatos'   => count($candidatos) > 1 ? $candidatos : [],
+            // Quem está no cartão agora, para a escolha "Quem recebe" marcar a pessoa certa (UC-JUNICA-46).
+            'escolhido'    => isset($exp['destinatario']['tipo'], $exp['destinatario']['id']) ? $exp['destinatario']['tipo'].':'.(int) $exp['destinatario']['id'] : null,
         ];
     }
 
@@ -1202,7 +1228,11 @@ class MotorController extends Controller
             if ($tipo === '' && ! $acao instanceof MensagemAPessoaAcao) {
                 // Recado da onda D ainda não preparado: o destinatário sai do preparar de agora.
                 try {
-                    $tipo = (string) ($acao->preparar($businessId, $t)['destinatario']['tipo'] ?? '');
+                    $prep = $acao->preparar($businessId, $t);
+                    if (($prep['canal'] ?? null) === RetransmitirNfeAcao::CANAL) {
+                        return 'Aprovada. '.RetransmitirNfeAcao::NO_SIM; // etapa 5: o sim retransmite a nota
+                    }
+                    $tipo = (string) ($prep['destinatario']['tipo'] ?? '');
                 } catch (\Throwable) {
                     $tipo = '';
                 }

@@ -2,7 +2,7 @@
   "ledger": [
     {
       "screen": "Captacao",
-      "note": "10 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -24,7 +24,7 @@
     },
     {
       "screen": "Jana",
-      "note": "64 arquivo(s)",
+      "note": "67 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -211,7 +211,7 @@
     },
     {
       "screen": "Documentacao",
-      "note": "9 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -266,7 +266,7 @@
     },
     {
       "screen": "Fiscal",
-      "note": "39 arquivo(s)",
+      "note": "40 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -464,7 +464,7 @@
     },
     {
       "screen": "Producao",
-      "note": "30 arquivo(s)",
+      "note": "31 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -563,7 +563,7 @@
     },
     {
       "screen": "Restaurante",
-      "note": "5 arquivo(s)",
+      "note": "11 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -596,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "110 arquivo(s)",
+      "note": "111 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -728,7 +728,7 @@
     },
     {
       "screen": "kb",
-      "note": "27 arquivo(s)",
+      "note": "26 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "no",
@@ -884,8 +884,8 @@
   "progressPct": 74,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "b76500e503",
-  "generatedAt": "2026-12-18T13:12:16.840Z",
+  "measuredAgainstSha": "a606b4fdcc",
+  "generatedAt": "2026-12-18T15:55:40.158Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

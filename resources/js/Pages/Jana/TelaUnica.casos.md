@@ -98,11 +98,13 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
 
 ## UC-JUNICA-13 — Tarefas em duas listas
-Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-pedir-tarefa.test.tsx`)
 
 **Aceite:** "Com você" traz decisões, valores para confirmar e o que só a pessoa pode fazer, com o que é de hoje
 primeiro. "Com a Jana" traz o que ela está fazendo, com as etapas. Terminadas, decididas, lembretes e resultados
-ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa.
+ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa. Cada
+linha tem o título numa linha só, cortado com "…" e inteiro ao passar o mouse, com o valor à direita e embaixo
+o "Para hoje" em âmbar ou o andamento (protótipo `jana-unica-page.jsx`, Tarefas).
 
 ## UC-JUNICA-14 — [T0] A Jana avisa na conversa quando termina
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `TelaUnicaTest`)
@@ -188,8 +190,9 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 **Aceite:** Cada registro aberto ao lado da conversa (título, cliente, venda, OS, produto, caixa) vira uma aba. No
 computador as abas ficam no fim da barra de cima, já com uma só, e o painel do registro não tem linha de título: o
 conteúdo começa logo abaixo da barra (venda, produção e compra precisam de cada milímetro). Com abas abertas, Tarefas
-e Ajustes ficam só com o ícone; sem abas, mostram o nome. Tocar na aba à vista esconde o painel e volta ao de
-antes. No celular as abas viram um seletor na linha do título. No máximo três: a quarta
+e Ajustes ficam só com o ícone; sem abas, mostram o nome. Tocar na aba à vista leva ao painel, sem
+escondê-lo; esconder é o botão "Esconder o painel", à vista ao lado das abas enquanto um registro está aberto ([W]
+2026-12-18). Até 1.100 px de tela, com abas, o estado da Jana fica só na bolinha e as abas ganham mais espaço. No celular as abas viram um seletor na linha do título. No máximo três: a quarta
 tira a mais antiga. Abrir de novo um registro que já tem aba leva a ela, sem abrir outra. Fechar a aba à vista mostra
 a vizinha. Cada conversa guarda as suas abas: trocar de conversa mostra as dela e voltar traz de volta as da primeira.
 Pelo teclado, só a aba à vista entra no Tab, as setas trocam de aba e Delete fecha. No celular, as abas viram um menu
@@ -586,6 +589,28 @@ seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana 
 **Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
 campo engolir um pedido de verdade que começa com "manda".
 
+## UC-JUNICA-78 — [T0] "Pode cobrar até N sem me perguntar" na conversa
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, os `UC-JUNICA-78 …`)
+
+**Aceite:** O dono escreve na conversa da tela única "pode cobrar até N sem me perguntar" (ou "sozinha", com "R$",
+milhar com ponto, centavos com vírgula, "2 mil"). A Jana repassa a frase ao motor, que muda o degrau das cobranças para
+"Faz e me avisa" com o limite por título N, pela mesma regra de "Quanto o motor faz sozinho" e de "Mandar sem me
+perguntar" (`DegrausDeConfianca`, ADR 0498): a linha gravada é a mesma que a tela grava com o número digitado. Os
+títulos pagos exigidos do cliente são os que o dono disser ("com 5 títulos pagos"), senão os já guardados, senão o
+mínimo do sistema. A resposta diz o que passou a valer (o valor, os títulos pagos, que acima disso o cartão espera o
+dono e que só sai com o envio ao cliente ligado) e como desfazer: escrever "quero aprovar cada cobrança", que volta a
+"Eu aprovo cada um", ou usar a tela. Frase de novo com outro valor ajusta o limite. Valor por extenso ou ilegível, ou
+tipo que não manda mensagem ao cliente, não muda nada e a resposta diz por quê. Só o dono da empresa muda (quem não é
+dono e conversa sem usuário recebem a recusa, sem gravar nada); a mudança vale só na empresa da conversa e fica
+registrada como mudança pela conversa. "Pode cobrar o João" e "até N" sem "sozinha"/"sem me perguntar" não mudam
+degrau. O MCP de leitura continua recusando.
+
+**Fora daqui:** o item "Criar uma regra" do "+" do campo segue fora até [W] liberar no charter; a frase escrita já
+funciona.
+
+**Regressão que defende:** a Jana agir sozinha acima do valor que o dono disse, ler "1.500" como 1,5 ou 15, um
+funcionário ou outra empresa abrir a autonomia, ou a conversa prometer uma regra que o motor não gravou.
+
 ## UC-JUNICA-51 — Voz e o "+" do campo
 Status: 🧪 (`tests/js/jana-tela-unica-voz.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-51 …`)
 
@@ -783,11 +808,12 @@ alertas não sustenta.
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-46 …`; o motor em `MotorEnvioTest.php`, UC-MOTOR-464)
 
 **Aceite:** No recado a fornecedor, funcionário ou parceiro que teve mais de uma pessoa possível, a linha de quem recebe
-mostra **Usar outro contato**. Tocar abre as opções (as que seguem no cadastro da empresa) e "Mandar para esta pessoa"
-pede ao motor a troca (`POST /forja/motor/{id}/destinatario`); o cartão volta com o texto e o hash da pessoa nova.
-Enquanto escolhe, o Sim fica parado; **Manter <nome>** fecha a escolha. Trocar não aprova nem envia nada. Com uma pessoa
-só, e na cobrança do cliente (um contato no cadastro), o botão não aparece. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, "Quem recebe" (linha 482) e "Usar outro contato" (linha 494).
+é **WhatsApp para [Quem recebe ⌄]**, como no protótipo: a escolha lista as pessoas (as que seguem no cadastro da
+empresa), com a atual marcada. Escolher outra pede ao motor a troca (`POST /forja/motor/{id}/destinatario`); o cartão
+volta com o texto e o hash da pessoa nova. Enquanto o motor remonta, o Sim fica parado; escolher a mesma pessoa não pede
+nada. Trocar não aprova nem envia nada. Com uma pessoa só, e na cobrança do cliente (um contato no cadastro), a escolha
+não aparece. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, `quem` no cartão (`<select data-dest
+aria-label="Quem recebe">`).
 
 **Regressão que defende:** mandar o recado para a pessoa errada sem caminho de troca, ou trocar o contato e aprovar o
 texto montado para a pessoa de antes.
@@ -1027,3 +1053,21 @@ o superadmin. Decisão [W] 2026-12-17 sobre a tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
 "Painel" do modo antigo jogar a pessoa para fora dele, ou um rename de `key` apagar o destaque da aba em silêncio.
+
+## UC-JUNICA-79 — [T0] O envio que não saiu volta à conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-79 …`; o motor em `MotorEnvioTest.php`, `UC-JUNICA-79`)
+
+**Aceite:** Mensagem aprovada que o WhatsApp recusou (sem celular, pediu para não receber, sem canal, erro) aparece na
+conversa por 24 horas depois do sim: um alerta com **"<título>: não saiu, <motivo>."** e o que fazer. No recado que teve
+mais de uma pessoa possível, o registro mostra **Usar outro contato**: o motor (`POST /forja/motor/{id}/outro-contato`)
+cria um cartão novo para outra pessoa das opções, que abre na conversa com o texto dela, e a pessoa aprova de novo. A
+tarefa que falhou fica como está, nada é enviado nesse toque, e cada tarefa volta à fila uma vez só ("Voltou para a sua
+fila com outro contato."). Sem outra pessoa, o registro diz "Faça o contato como sempre.". Outra empresa não reabre a
+tarefa desta. Fonte: protótipo `jana-unica-page.jsx`, `registro()` com o alerta e `data-outro`, e `enviar()` ("Não
+consegui enviar. Escolha outro contato.").
+
+**Fora, por ora:** a mensagem que a fila do WhatsApp aceitou e não chegou ao aparelho (no protótipo, "este número não
+tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato só (UC-JUNICA-46).
+
+**Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
+saber que falhou.

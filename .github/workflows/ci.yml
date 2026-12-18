@@ -219,6 +219,9 @@ jobs:
       - name: Comportamento React — Catálogo QR, anúncio e nomes
         run: npx vitest run tests/js/catalogue-qr-anuncio.test.tsx
 
+      - name: Comportamento React — Vendas, gaveta da venda no desenho do protótipo e checklist da nota na aba Fiscal
+        run: npx vitest run tests/js/sells-sale-sheet-abas.test.tsx
+
       - name: Comportamento React — Oficina, aviso da aprovação pública
         run: npx vitest run tests/js/oficina-aprovacao-publica-aviso.test.tsx
 

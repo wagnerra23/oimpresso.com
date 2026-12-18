@@ -1,13 +1,13 @@
 // /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-unica-page.jsx).
 //
-// A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas e
-// Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
+// A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas,
+// Artefatos e Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
 // própria tela: estreito, o painel cobre a conversa, que continua viva por baixo.
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, router } from '@inertiajs/react';
-import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, Settings } from 'lucide-react';
+import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, PanelRightClose, Settings } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -95,19 +95,28 @@ const BOTOES: { lado: Lado; rotulo: string; Icone: typeof Settings }[] = [
   { lado: 'ajustes', rotulo: 'Ajustes', Icone: Settings },
 ];
 
+const LARGURA_BARRA_APERTADA = 1100;
+
 function useCabeAoLado() {
   const ref = useRef<HTMLDivElement>(null);
   const [cabe, setCabe] = useState(true);
+  // Até 1.100 px (protótipo `@container jana (max-width:1100px)`), com abas na barra, o estado vira só
+  // a bolinha e as abas ganham espaço: a 1.280 com o menu aberto a barra não cabia ([W] 2026-12-18).
+  const [aperta, setAperta] = useState(false);
   // Mede antes da primeira pintura: no celular a barra não pode nascer larga e depois encolher.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    setCabe(el.clientWidth >= LARGURA_LADO_A_LADO);
-    const ro = new ResizeObserver(([e]) => e && setCabe(e.contentRect.width >= LARGURA_LADO_A_LADO));
+    const medir = (w: number) => {
+      setCabe(w >= LARGURA_LADO_A_LADO);
+      setAperta(w <= LARGURA_BARRA_APERTADA);
+    };
+    medir(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => e && medir(e.contentRect.width));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  return { ref, cabe };
+  return { ref, cabe, aperta };
 }
 
 export default function TelaUnica(daTela: Props) {
@@ -159,7 +168,7 @@ export default function TelaUnica(daTela: Props) {
   const [guardado, setGuardado] = useState<{ conversa: number; id: number } | null>(null);
   const guardadoAqui = guardado?.conversa === conversa.id ? (props.artefatos?.find((a) => a.id === guardado.id) ?? null) : null;
   const desfazerAqui = desfazerPor[conversa.id] ?? null;
-  const { ref, cabe } = useCabeAoLado();
+  const { ref, cabe, aperta } = useCabeAoLado();
   // A largura do painel sai do que ele mostra (lista, registro ou tela ligada), como no protótipo.
   const corpoRef = useRef<HTMLDivElement>(null);
   const ladoRef = useRef<HTMLDivElement>(null);
@@ -377,7 +386,7 @@ export default function TelaUnica(daTela: Props) {
       <Head title="Jana" />
       <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
         {/* Medidas do protótipo (barra de 46 px, ícones de 18 px, nome da conversa na própria barra). */}
-        <Inline asChild gap={2} className={cn('shrink-0 border-b border-border', cabe ? 'min-h-11.5 gap-2.5 py-1 pl-4 pr-2.5' : 'min-h-14 py-0.5 pl-3 pr-1.5')}>
+        <Inline asChild gap={2} className={cn('shrink-0 [&_svg]:stroke-[1.8]', cabe ? 'min-h-11.5 gap-2.5 pl-4 pr-2.5' : 'min-h-14 border-b border-border py-0.5 pl-3 pr-1.5')}>
           <header data-contract="unica-topo">
             {cabe && (
               // "Nova conversa" mora dentro do histórico, no + do cabeçalho dele (UC-JUNICA-69).
@@ -409,9 +418,9 @@ export default function TelaUnica(daTela: Props) {
             {/* Estreito, só a pausa: a frase inteira empurrava Ajustes para fora da tela. */}
             {estado && (cabe || !estado.ligado) && (
               <Inline asChild gap={0} data-contract="unica-estado" className="shrink-0 gap-1.75 whitespace-nowrap text-[length:var(--fs-3)] text-muted-foreground">
-                <span>
+                <span title={estado.texto}>
                   <span aria-hidden className={cn('size-1.75 rounded-full', estado.ligado ? 'bg-success' : 'bg-muted-foreground')} />
-                  {estado.texto}
+                  <span className={cn(aperta && minhas.abas.length > 0 && 'sr-only')}>{estado.texto}</span>
                 </span>
               </Inline>
             )}
@@ -427,8 +436,8 @@ export default function TelaUnica(daTela: Props) {
                       variant="ghost"
                       size={soIcone ? 'icon' : 'sm'}
                       className={cn(
-                        'relative rounded-lg font-medium text-muted-foreground',
-                        !soIcone && 'h-9 gap-1.75 px-3',
+                        'relative rounded-[8px] font-medium text-muted-foreground',
+                        !soIcone && 'h-9 gap-1.75 px-2.75 text-[length:var(--fs-4)]',
                         ativo && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
                       )}
                       aria-expanded={ativo}
@@ -503,10 +512,12 @@ export default function TelaUnica(daTela: Props) {
                 abas={minhas.abas}
                 ativa={minhas.ativa}
                 estreito={false}
+                apertada={aperta}
                 onEsc={() => abrir(null)}
                 onEscolher={(k) => {
-                  if (k === minhas.ativa) {
-                    mudarAbas(esconder);
+                  // [W] 2026-12-18 (nota 85): tocar na aba à vista não esconde o painel, leva a ele.
+                  if (k === minhas.ativa && ficha) {
+                    document.getElementById('jana-lado-conteudo')?.focus();
                     return;
                   }
                   lembrarDeOnde();
@@ -518,6 +529,20 @@ export default function TelaUnica(daTela: Props) {
                   setFocoVez((v) => v + 1);
                 }}
               />
+            )}
+            {/* Esconder é este botão, sempre à vista com um registro aberto (protótipo `.top .esconde`). */}
+            {cabe && ficha && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="ml-0.5 shrink-0 rounded-[8px] text-muted-foreground"
+                aria-label="Esconder o painel"
+                title="Esconder o painel (Esc)"
+                data-contract="unica-esconder"
+                onClick={() => mudarAbas(esconder)}
+              >
+                <PanelRightClose className="size-4.5" aria-hidden />
+              </Button>
             )}
           </header>
         </Inline>

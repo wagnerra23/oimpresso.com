@@ -970,6 +970,8 @@ Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
 Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
 # Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.
 Modules/Forja/Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php
+# Etapa 5 da tela única: o sim do dono vira rascunho de pedido por fornecedor, sem valor nem estoque (chave por empresa), empresas 98/99.
+Modules/Forja/Tests/Feature/Motor/MotorSimPedidoCompraTest.php
 # Agendador: worker em segundo plano solta a trava do cron do hPanel (incidente 2026-12-14). Sem banco.
 tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php
 # Agendador: rotina diária que perdeu o minuto roda depois, uma vez só, e o vigia acusa a que não começou.

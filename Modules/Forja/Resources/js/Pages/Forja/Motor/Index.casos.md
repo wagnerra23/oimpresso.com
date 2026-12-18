@@ -567,8 +567,8 @@ Status: 🧪 (`MotorEnvioTest.php`)
 No degrau mais alto o motor aprova sozinho o que cabe nas travas (recibo `degrau:<id>` em nome do dono que pôs o degrau), sem janela de desfazer. Rascunho de compra é interno e roda mesmo com o envio desligado; mensagem ao cliente continua presa ao interruptor da empresa (ADR 0497) e aos limites (ADR 0498). O grupo de controle e a outra empresa ficam de fora. O cartão diz "Feita pelo motor" e o resumo da manhã seguinte conta quantos cartões o motor fez sozinho.
 Status: 🧪 (`MotorEnvioTest.php`)
 
-## UC-MOTOR-188 · O dono muda o degrau pela conversa; a Jana não
-Em "Pergunte ao motor", "aprovo as cobranças em lote", "faz os rascunhos de compra e me avisa" ou "quero aprovar cada orçamento" mudam o degrau daquele tipo (fica registrado como mudança pela conversa). "Cobra a Ana" continua sendo pedido de cobrança. Falta de limite ou de quem pede: a resposta explica e nada muda. A Jana e o MCP recusam esse pedido (`INTENCOES_QUE_CRIAM`).
+## UC-MOTOR-188 · O dono muda o degrau pela conversa
+Em "Pergunte ao motor", "aprovo as cobranças em lote", "faz os rascunhos de compra e me avisa" ou "quero aprovar cada orçamento" mudam o degrau daquele tipo (fica registrado como mudança pela conversa). "Cobra a Ana" continua sendo pedido de cobrança. Falta de limite ou de quem pede: a resposta explica e nada muda. O MCP recusa esse pedido (`INTENCOES_QUE_CRIAM`). A Jana recusava até 2026-12-18; desde então repassa ao motor (`INTENCOES_DE_AUTONOMIA`), que muda o degrau pela mesma regra, e "pode cobrar até N sem me perguntar" grava também o limite por título (UC-JUNICA-78, na tela única da Jana).
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-189 · O resultado da semana em uma linha
@@ -1215,6 +1215,42 @@ Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 ## UC-MOTOR-489 · O "faz e me avisa" nunca manda a recompra
 Mesmo com a chave ligada, um recibo gravado por degrau não faz a recompra sair: só o sim do dono naquele cartão.
 Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-490 · Sem a chave da empresa, a nota rejeitada segue no recado ao contador
+Etapa 5 da tela única da Jana. Com a chave `janaSimCorrigirNfe` desligada na empresa (o padrão), o cartão de `corrigir_nfe_rejeitada` é o recado ao contador de sempre, mesmo com o cadastro já corrigido, e o sim do dono não retransmite nada: a nota fica como estava.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-491 · Com a chave ligada e o cadastro corrigido, o sim retransmite a nota uma vez só
+Com a chave ligada e o cadastro ligado ao código da SEFAZ mudado depois da rejeição (ex.: produto da venda no 778), o cartão diz "Retransmitir a NF-e nº …" sem destinatário. O sim do dono naquele cartão (hash do que ele viu) põe a retransmissão na fila; o NfeBrasil emite de novo com número novo e a nota antiga fica inutilizada. Rodar de novo ou repetir o job não retransmite outra vez.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-492 · Sem mudança no cadastro, ou com duplicidade, segue o recado; erro no envio retransmite
+Com a chave ligada: rejeição sem mudança no cadastro depois dela, ou duplicidade (204/539) e uso denegado (301/302), seguem no recado ao contador, com o porquê guardado. Nota que não chegou à SEFAZ (`erro_envio`) vira "Enviar de novo" sem precisar de mudança no cadastro.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-493 · A chave da nota de uma empresa não vale para outra, e o "faz e me avisa" nunca retransmite
+A chave ligada na empresa 98 não faz a nota da 99 ser retransmitida, a 98 não lê a nota da 99, e o tipo `corrigir_nfe_rejeitada` não entra em "faz e me avisa".
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-494 · Nota autorizada entre o sim e a rodada não é retransmitida nem apagada
+A nota é relida na hora de rodar. Se a venda já tem nota autorizada (alguém retransmitiu pelo Fiscal), a tarefa fecha "dispensada", nada vai ao NfeBrasil e a emissão antiga continua no banco.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-495 · Sem a chave da empresa, o sim no repor estoque segue gravando a requisição
+Etapa 5 da tela única da Jana (o pedido de compra). Com `janaSimPedidoCompra` desligada (o padrão), o sim do dono no cartão `repor_estoque` grava a requisição de compra sem fornecedor como antes (UC-MOTOR-58), e nenhum rascunho de pedido nasce.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimPedidoCompraTest.php`)
+
+## UC-MOTOR-496 · Com a chave ligada, o sim vira um rascunho de pedido por fornecedor, sem valor nem estoque
+Na empresa com a chave ligada, o sim do dono abre um rascunho de compra nova por fornecedor (o da última compra do item; item nunca comprado fica num rascunho sem fornecedor, para escolher na tela), da pessoa que disse sim, só com produto e quantidade. O saldo é relido no envio: item que voltou ao mínimo sai. A Jana não grava preço, total, linha de compra, requisição nem estoque: o custo e o total são os da tela de Compras, e o pedido só existe no Salvar. Rodar de novo não abre outro (marca da tarefa).
+Status: 🧪 (`MotorSimPedidoCompraTest.php`)
+
+## UC-MOTOR-497 · A chave e os rascunhos de pedido de uma empresa não valem para outra
+A chave ligada só na 98 não muda a 99, que segue na requisição dela. O rascunho da 98 não abre na 99 nem para outra pessoa da 98.
+Status: 🧪 (`MotorSimPedidoCompraTest.php`)
+
+## UC-MOTOR-498 · O "faz e me avisa" não abre pedido de compra
+Mesmo com a chave ligada, um recibo gravado por degrau segue gravando a requisição: o rascunho de pedido só nasce com o sim do dono naquele cartão.
+Status: 🧪 (`MotorSimPedidoCompraTest.php`)
 
 ## UC-MOTOR-440 · Título a pagar esperando aprovação vira cartão
 Etapa 5 da tela única da Jana. Dado na empresa 98 um título a pagar aberto com aprovação pendente no Financeiro, o motor propõe o cartão "Aprovar pagamento" (`aprovar_pagamento`) com o fornecedor, o valor aberto (o valor em jogo) e o vencimento. Título já aprovado, sem fluxo de aprovação, a receber, quitado ou de outra empresa não vira cartão. A Forja lê só pelo contrato `AprovacaoDePagamento` do Financeiro, nunca `fin_titulos`.

@@ -258,9 +258,47 @@ class SellsV3Controller extends Controller
                     'notaVenda' => (string) ($venda->additional_notes ?? ''),
                     'notaInterna' => (string) ($venda->staff_note ?? ''),
                     'comissionadoId' => $venda->commission_agent ? (int) $venda->commission_agent : null,
+                    // O transporte gravado volta para a gaveta (UC-V429). Sem isto ela abria no
+                    // padrão, e salvar o orçamento trocava o que estava gravado pelo padrão.
+                    'transporte' => self::transporteGravado($venda->getAttributes()),
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Transporte da venda como a gaveta de entrega o usa (UC-V429). Pesos em número, a NF-e grava 3
+     * casas. Venda que nunca teve transporte (colunas no default) volta "sem ocorrência" (9).
+     *
+     * @param  array<string, mixed>  $v  atributos crus de `transactions`
+     * @return array<string, mixed>
+     */
+    public static function transporteGravado(array $v): array
+    {
+        $texto = fn (string $k): string => trim((string) ($v[$k] ?? ''));
+        $mod = isset($v['mod_frete']) && $v['mod_frete'] !== '' ? (int) $v['mod_frete'] : 9;
+
+        return [
+            'modFrete' => in_array($mod, [0, 1, 2, 3, 4, 9], true) ? $mod : 9,
+            'transportadoraId' => ! empty($v['transportadora_id']) ? (int) $v['transportadora_id'] : null,
+            'placa' => $texto('placa'),
+            'uf' => $texto('uf'),
+            'qtdVolumes' => (int) ($v['qtd_volumes'] ?? 0),
+            'numeracao' => $texto('numeracao_volumes'),
+            'especie' => $texto('especie'),
+            'pesoBruto' => round((float) ($v['peso_bruto'] ?? 0), 3),
+            'pesoLiquido' => round((float) ($v['peso_liquido'] ?? 0), 3),
+            'statusRemessa' => $texto('shipping_status'),
+            'rastreio' => $texto('shipping_details'),
+            'enderecoEntrega' => $texto('shipping_address'),
+            'recebedor' => $texto('delivered_to'),
+            // Complementar (UC-V430): não é da NF-e. A data volta como a tela mostra, dd/mm/aaaa.
+            'renavam' => $texto('renavam'),
+            'modalidade' => $texto('modalidade_transporte'),
+            'ufDestino' => $texto('uf_destino_transporte'),
+            'codigoColeta' => $texto('codigo_coleta'),
+            'dataColeta' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('data_coleta'), $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '',
+        ];
     }
 
     /**

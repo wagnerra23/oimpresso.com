@@ -471,6 +471,9 @@ Route::group(
         // Recado com mais de uma pessoa possível: o dono escolhe no cartão para quem vai, antes de aprovar.
         Route::post('/{tarefa}/destinatario', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'escolherDestinatario'])
             ->whereNumber('tarefa')->name('forja.motor.destinatario');
+        // Recado aprovado que não saiu: volta à fila para outra pessoa das opções (UC-JUNICA-79).
+        Route::post('/{tarefa}/outro-contato', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'outroContato'])
+            ->whereNumber('tarefa')->name('forja.motor.outro-contato');
         // Liga/desliga o aviso diário ao dono no celular, com o link da tela do celular (fase 4).
         Route::post('/aviso-celular', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'avisoCelular'])
             ->name('forja.motor.aviso-celular');

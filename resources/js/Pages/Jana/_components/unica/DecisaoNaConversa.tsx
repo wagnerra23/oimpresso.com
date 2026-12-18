@@ -7,14 +7,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
+import { AlertTriangle } from 'lucide-react';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { EscolhaDaPessoa, CodigoNoWhatsapp, DesfazerNoCartao, JeitoNoCartao, MotivoDoNao, falta, useAgora, brl, pct, useDecisao } from './motor';
-import type { Cartao, DegrauDoTipo, MotivoRecusa, RegistroLigado, SugestaoDeDegrau } from './motor';
+import type { Candidato, Cartao, DegrauDoTipo, MotivoRecusa, RegistroLigado, SugestaoDeDegrau } from './motor';
 import type { CartoesPedidos } from '../AssistantUiChat';
 import { TelasLigadas } from './FichaAoLado';
+import { tituloSemValor } from './tituloDoCartao';
 import type { PartesDoDono } from './partesDoDono';
 
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
-const TOQUE = 'min-h-11 md:min-h-9';
+// Neste tema `rounded-lg` mede 12 px e `rounded-md` 6 px; o raio 8 vai literal. No computador, os 38 px, o raio 8 e os 13,5 px do botão do protótipo (`.btn` de `jana-unica-page.jsx`).
+const TOQUE = 'min-h-11 md:min-h-[38px] rounded-[8px] text-[length:var(--fs-4)]';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 
@@ -32,11 +37,13 @@ function abertura(hoje: number, depois: number): string {
 
 export function Fala({ children }: { children: ReactNode }) {
   return (
-    <Inline gap={3} align="start" className="px-4 py-2">
-      <Inline justify="center" gap={0} aria-hidden className="h-8 w-8 shrink-0 rounded-full bg-primary/10 text-xs font-semibold text-primary">
+    // Protótipo `.m{gap:10px}` · `.m>.av{24px; raio 6; fundo de destaque}` · fala em 15 px (`--t3`),
+    // ocupando a coluna (`.m>div{flex:1}`). Medido em 2026-12-18: era avatar 32 redondo e texto 14 px.
+    <Inline gap={3} align="start" className="gap-2.5 px-4 py-2">
+      <Inline justify="center" gap={0} aria-hidden className="h-6 w-6 shrink-0 rounded-md bg-primary text-[length:var(--fs-3)] font-semibold text-primary-foreground">
         J
       </Inline>
-      <Stack gap={2} className="min-w-0 max-w-2xl flex-1 pt-1.5 text-sm">
+      <Stack gap={2} className="min-w-0 flex-1 text-[length:var(--fs-5)] leading-normal">
         {children}
       </Stack>
     </Inline>
@@ -53,17 +60,117 @@ function Desfazer({ janelas }: { janelas: PartesDoDono['desfazer'] }) {
       {sozinhas
         .filter((j) => falta(j.ate, agora) > 0)
         .map((j) => (
-          <Inline key={j.tarefas[0]!.id} wrap gap={2} className="py-1 pl-15 pr-4 text-xs text-muted-foreground">
+          <Inline key={j.tarefas[0]!.id} wrap gap={2} className="py-1 pl-[50px] pr-4 text-xs text-muted-foreground">
             <span>{j.tarefas[0]!.titulo}</span>
             <DesfazerNoCartao tarefa={j.tarefas[0]!.id} ate={j.ate} />
           </Inline>
         ))}
       {erro && (
-        <p role="alert" className="pl-15 pr-4 text-xs text-destructive">
+        <p role="alert" className="pl-[50px] pr-4 text-xs text-destructive">
           {erro}
         </p>
       )}
     </>
+  );
+}
+
+/** Quanto tempo a falha de envio fica na conversa depois do sim. Depois disso, está em Tarefas. */
+const JANELA_DA_FALHA_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * O envio aprovado que não saiu volta à conversa (UC-JUNICA-79; protótipo `jana-unica-page.jsx`,
+ * `registro()` com o alerta e "Usar outro contato"): o que aconteceu e o que fazer. No recado com mais de
+ * uma pessoa, "Usar outro contato" devolve a decisão à fila com outra pessoa; nada é aprovado nem enviado.
+ */
+function FalhasDeEnvio({ decididas, onReaberta }: { decididas: Cartao[]; onReaberta: (id: number) => void }) {
+  const [agora] = useState(() => Date.now());
+  const [enviando, setEnviando] = useState<number | null>(null);
+  const erros = (usePage().props as { errors?: Record<string, string> }).errors;
+  const falhas = decididas.filter(
+    (c) => c.falha_envio && c.decidida_em && agora - Date.parse(c.decidida_em) < JANELA_DA_FALHA_MS,
+  );
+  if (falhas.length === 0) return null;
+  const outro = (id: number) => {
+    setEnviando(id);
+    router.post(`/forja/motor/${id}/outro-contato`, {}, { preserveScroll: true, onSuccess: () => onReaberta(id), onFinish: () => setEnviando(null) });
+  };
+  return (
+    <>
+      {falhas.map((c) => {
+        const f = c.falha_envio!;
+        return (
+          <Stack key={c.id} gap={1} data-contract="falha-de-envio" className="py-1 pl-[50px] pr-4 text-xs">
+            <Inline wrap gap={2} role="alert">
+              <AlertTriangle aria-hidden className="h-3.5 w-3.5 shrink-0 text-destructive" />
+              <span>
+                {c.titulo}: não saiu, {f.motivo}.
+              </span>
+              {f.outro_contato ? (
+                <button type="button" disabled={enviando === c.id} onClick={() => outro(c.id)} className="min-h-11 text-primary hover:underline disabled:opacity-60 md:min-h-0">
+                  Usar outro contato
+                </button>
+              ) : (
+                <span className="text-muted-foreground">{f.fazer}</span>
+              )}
+            </Inline>
+            {erros?.tarefa === String(c.id) && erros.decisao && <p className="text-destructive">{erros.decisao}</p>}
+          </Stack>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * "WhatsApp para [Quem recebe ⌄]" (UC-JUNICA-46; protótipo `jana-unica-page.jsx`, `quem` no cartão): no
+ * recado com mais de uma pessoa possível, a pessoa troca o contato ali mesmo. Trocar pede ao motor, que
+ * remonta o texto e o hash para a pessoa nova; não aprova nem envia nada.
+ */
+function QuemRecebe({
+  tarefa,
+  escolhido,
+  atual,
+  candidatos,
+  onTrocando,
+}: {
+  tarefa: number;
+  escolhido: string | null | undefined;
+  atual: string | undefined;
+  candidatos: Candidato[];
+  onTrocando: (sim: boolean) => void;
+}) {
+  const [salvando, setSalvando] = useState(false);
+  const valor = escolhido ?? candidatos.map((p) => `${p.tipo}:${p.id}`).find((_, i) => candidatos[i]!.nome === atual) ?? '';
+  const trocar = (v: string) => {
+    const [tipo, id] = v.split(':');
+    if (!tipo || !id || v === valor) return;
+    setSalvando(true);
+    onTrocando(true);
+    router.post(`/forja/motor/${tarefa}/destinatario`, { tipo, pessoa_id: Number(id) }, {
+      preserveScroll: true,
+      onFinish: () => {
+        setSalvando(false);
+        onTrocando(false);
+      },
+    });
+  };
+  return (
+    <Select value={valor} disabled={salvando} onValueChange={trocar}>
+      <SelectTrigger
+        aria-label="Quem recebe"
+        data-contract="quem-recebe"
+        className="inline-flex h-auto min-h-11 w-auto gap-1 px-1.5 font-medium md:min-h-0"
+      >
+        <SelectValue placeholder={atual ?? 'Escolha'} />
+      </SelectTrigger>
+      <SelectContent>
+        {candidatos.map((p) => (
+          <SafeSelectItem key={`${p.tipo}:${p.id}`} value={`${p.tipo}:${p.id}`}>
+            {p.nome}, {p.rotulo.toLowerCase()}
+          </SafeSelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -133,7 +240,8 @@ function Decisao({
   const { m } = d;
   const [modo, setModo] = useState<'ver' | 'editar' | 'depois' | 'nao'>('ver');
   // Recado com mais de uma pessoa possível: o dono troca o contato antes do sim (UC-JUNICA-46). Trocar só
-  // muda o cartão (o motor remonta o texto e o hash); o envio segue atrás das chaves de sempre.
+  // muda o cartão (o motor remonta o texto e o hash); o envio segue atrás das chaves de sempre. Enquanto
+  // o motor remonta, o sim espera: a mensagem não sai para quem ainda está no cartão.
   const outros = d.pronta && (m?.candidatos?.length ?? 0) > 1;
   const [trocando, setTrocando] = useState(false);
   const podeAprovar = d.podeAprovar && !trocando;
@@ -171,7 +279,7 @@ function Decisao({
   return (
     <Stack gap={2} asChild>
       <section data-contract="decisao-na-conversa" data-testid={`jana-decisao-${c.id}`} aria-label={`Decidir: ${c.titulo}`}>
-        <h2 className="text-base font-semibold">{c.titulo}</h2>
+        <h2 className="text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{tituloSemValor(c.titulo)}</h2>
         {!d.recado && (
           <p className="text-muted-foreground">
             {brl(c.rs_em_jogo)} em jogo
@@ -189,29 +297,16 @@ function Decisao({
                     <>{m.canal ?? 'Rascunho interno'}. Nada sai da empresa.</>
                   ) : (
                     <>
-                      {m.canal} para <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
-                      {m.destinatario?.celular && `, ${m.destinatario.celular}`}
-                      {outros && !trocando && (
-                        <>
-                          {' · '}
-                          <button type="button" className="text-primary hover:underline" onClick={() => setTrocando(true)}>
-                            Usar outro contato
-                          </button>
-                        </>
+                      {m.canal} para{' '}
+                      {outros ? (
+                        <QuemRecebe tarefa={c.id} escolhido={m.escolhido} atual={m.destinatario?.nome} candidatos={m.candidatos ?? []} onTrocando={setTrocando} />
+                      ) : (
+                        <span className="font-medium text-foreground">{m.destinatario?.nome}</span>
                       )}
+                      {m.destinatario?.celular && `, ${m.destinatario.celular}`}
                     </>
                   )}
                 </p>
-                {trocando && (
-                  <Stack gap={2}>
-                    <EscolhaDaPessoa tarefa={c.id} motivo="Para quem vai a mensagem?" candidatos={m.candidatos ?? []} />
-                    <Inline>
-                      <Button size="sm" variant="ghost" onClick={() => setTrocando(false)}>
-                        Manter {m.destinatario?.nome}
-                      </Button>
-                    </Inline>
-                  </Stack>
-                )}
                 {modo === 'editar' ? (
                   <>
                     <Textarea
@@ -270,7 +365,7 @@ function Decisao({
           </Inline>
         ) : (
           <Inline wrap gap={2}>
-            <Button className={TOQUE} disabled={!podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
+            <Button className={`${TOQUE} font-semibold`} disabled={!podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
               {sim}
             </Button>
             {d.pronta && (
@@ -322,7 +417,7 @@ function PausaNaConversa() {
     router.post('/forja/motor/pausa', { pausado: false }, { preserveScroll: true, onFinish: () => setSalvando(false) });
   };
   return (
-    <Inline wrap gap={2} role="status" data-contract="jana-pausa-na-conversa" className="py-2 pl-15 pr-4 text-sm">
+    <Inline wrap gap={2} role="status" data-contract="jana-pausa-na-conversa" className="py-2 pl-[50px] pr-4 text-sm">
       <span className="text-muted-foreground">Estou em pausa: respondo, mas não faço nada sozinha.</span>
       <button type="button" disabled={salvando} onClick={voltar} className="min-h-11 text-primary hover:underline disabled:opacity-60">
         {salvando ? 'Voltando…' : 'Voltar a trabalhar'}
@@ -357,10 +452,12 @@ export default function DecisaoNaConversa({
   const [abertaEm, setAbertaEm] = useState(0);
   // O último sim desta visita: a conversa diz o que a Jana aprendeu até a próxima mensagem.
   const [aprovou, setAprovou] = useState<{ acao: string; editada: boolean; vez: number; n: number } | null>(null);
+  // O recado que voltou à fila por "Usar outro contato" abre na hora, como no protótipo (UC-JUNICA-79).
+  const [reaberta, setReaberta] = useState<number | null>(null);
 
-  const pedida = dono.propostas.find((c) => pedidos.ids.includes(c.id));
+  const pedida = dono.propostas.find((c) => pedidos.ids.includes(c.id)) ?? (reaberta !== null ? dono.propostas.find((c) => c.reabre === reaberta) : undefined);
   const atual = pedida ?? hoje[0] ?? (verDepois ? depois[0] : undefined);
-  const aberta = enviadas === abertaEm || (!!pedida && pedidos.vez === enviadas);
+  const aberta = enviadas === abertaEm || (!!pedida && (pedidos.vez === enviadas || (reaberta !== null && pedida.reabre === reaberta)));
   const faltam = hoje.length - 1;
   const resta = !hoje[0] || pedida ? null : faltam > 0 ? `Depois desta, ${faltam === 1 ? 'falta 1' : `faltam ${faltam}`} para hoje.` : 'É a última de hoje.';
 
@@ -369,7 +466,8 @@ export default function DecisaoNaConversa({
       {comAbertura && enviadas === 0 && (
         <Fala>
           <p>{inicio}</p>
-          <Inline wrap gap={3} align="start" className="text-xs">
+          {/* -mt-1: 4px da fala até o resumo, como `.resumo{margin-top:4px}` do protótipo (a `Fala` separa por 8px). */}
+          <Inline wrap gap={3} align="start" className="-mt-1 text-[length:var(--fs-3)]">
             {dono.resumo && (
               <details>
                 <summary className="cursor-pointer text-primary">Resumo da manhã</summary>
@@ -384,6 +482,7 @@ export default function DecisaoNaConversa({
       )}
       {dono.emPausa && <PausaNaConversa />}
       <Desfazer janelas={dono.desfazer ?? []} />
+      <FalhasDeEnvio decididas={dono.decididas ?? []} onReaberta={setReaberta} />
       {aprovou && aprovou.vez === enviadas && (
         <DepoisDoSim
           key={aprovou.n}
@@ -392,7 +491,7 @@ export default function DecisaoNaConversa({
         />
       )}
       {atual && !aberta ? (
-        <Inline wrap gap={2} className="py-2 pl-15 pr-4 text-sm">
+        <Inline wrap gap={2} className="py-2 pl-[50px] pr-4 text-sm">
           <span className="text-muted-foreground">Espera você: {atual.titulo}</span>
           <Button size="sm" variant="outline" onClick={() => setAbertaEm(enviadas)}>
             Voltar à decisão
