@@ -227,7 +227,7 @@ it('UC-V430 · Renavam, modalidade, UF de destino e coleta gravam ao criar, ao e
         $this->markTestSkipped('Migration do transporte complementar não rodou nesta base.');
     }
     [$id, $produto, $linha] = v3trpOrcamento($this, [
-        'renavam' => '123.456.789-01', 'modalidade_transporte' => 'Motoboy', 'uf_destino_transporte' => 'rs',
+        'renavam' => '1234-5678-901', 'modalidade_transporte' => 'Motoboy', 'uf_destino_transporte' => 'rs',
         'codigo_coleta' => 'COL-77', 'data_coleta' => '2026-12-20',
     ]);
     $criada = DB::table('transactions')->where('id', $id)->first();
