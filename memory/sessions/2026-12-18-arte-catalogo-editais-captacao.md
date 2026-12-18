@@ -3,7 +3,7 @@ date: "2026-12-18"
 topic: "Estado da arte: trazer editais de fora para o Captação"
 tipo: estado-da-arte
 modulo: Captacao
-related_adrs: [452, 457]
+related_adrs: ["0452-captacao-projetos-de-captacao-de-recursos", "0457-plataforma-dor-cronica-associacao-associado-integracoes"]
 ---
 
 # Estado da arte — trazer editais de fora para o Captação
