@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a mesa de outro negócio na tela é incidente Tier 0; uma mesa dada como livre com pedido em aberto engana o salão.
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-17"
 ---
+
+> ℹ️ **`last_run` 2026-11-03 → 2026-12-17 (G-6).** Neste PR a `Index.tsx` ganhou a gaveta de cadastro e edição (UC desta tela marcados abaixo) e, por último, só trocou o import de `chamarMesa`, que foi para `_components/chamarMesa.ts` (ESLint `react-refresh/only-export-components`). O bump diz *trio reconciliado com a tela nesta data*; não afirma que todo UC foi reexecutado.
 
 # Casos de Uso & Aceite — Mesas
 
