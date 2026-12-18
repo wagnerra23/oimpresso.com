@@ -10,6 +10,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Financeiro\Models\ContaBancaria;
+use Modules\RecurringBilling\Services\RetencaoDaFatura;
 
 class ProcessAsaasWebhookJob implements ShouldQueue
 {
@@ -90,7 +91,7 @@ class ProcessAsaasWebhookJob implements ShouldQueue
             if (! in_array($fatura->status, ['open', 'overdue'], true)) {
                 return ['status_nao_cobravel', $fatura->id];
             }
-            if ($pagoCentavos < self::centavos($fatura->valor)) {
+            if ($pagoCentavos < RetencaoDaFatura::aCobrarCentavos((string) $fatura->valor, $fatura->metadata ?? null)) {
                 return ['valor_insuficiente', $fatura->id];
             }
 

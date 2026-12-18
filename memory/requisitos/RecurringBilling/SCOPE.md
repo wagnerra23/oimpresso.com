@@ -19,6 +19,7 @@ not_contains:
   - "Tasks Jira-style → Modules/Forja"
   - "MCP server admin → Modules/Forja"
   - "Emissão da cobrança, driver do banco (BcbPixDriver, Pix Automático) e credenciais do gateway → Modules/PaymentGateway"
+  - "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade → Modules/NfeBrasil"
 trust_required: L3
 owner: wagner
 permission_prefix: recurringbilling.*

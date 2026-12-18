@@ -108,6 +108,8 @@ final class BaixarTituloDaFaturaRecorrente
                 return 'titulo_fechado';
             }
             $abertoCentavos = (int) round(((float) $t->valor_aberto) * 100);
+            // Cliente que retém pagou o líquido: a retenção entra antes, como baixa sem caixa.
+            $abertoCentavos -= $this->baixarRetencao($t, $biz, (int) $faturaId, $contaId, $pagaEm, $autor, $abertoCentavos);
             $principal = min($abertoCentavos, $pagoCentavos);
             $juros = $pagoCentavos - $principal;
 
@@ -140,6 +142,42 @@ final class BaixarTituloDaFaturaRecorrente
         });
     }
 
+    /**
+     * Decisão [W] 2026-12-18: a fatura de cliente que retém IR/PIS/COFINS/CSLL é cobrada pelo líquido,
+     * e o título nasce no bruto com `retencao_nfse` pendente (RecurringBilling `TituloDaFatura`). Na
+     * fatura paga, o retido vira baixa `meio_pagamento=retencao` (sem movimento de caixa, como na
+     * US-FIN-072) e o registro passa a `lancado`. Nunca baixa além do aberto: o resto fica pendente.
+     * Roda dentro da transação do pagamento, com o título travado; idempotente pela chave própria.
+     *
+     * @return int centavos baixados como retenção (0 quando o título não tem retenção pendente)
+     */
+    private function baixarRetencao(Titulo $t, int $biz, int $faturaId, int $contaId, string $pagaEm, int $autor, int $abertoCentavos): int
+    {
+        $reg = ($t->metadata ?? [])['retencao_nfse'] ?? null;
+        if (! is_array($reg) || ($reg['origem'] ?? null) !== 'fatura_recorrente' || ($reg['estado'] ?? null) !== 'pendente') {
+            return 0;
+        }
+        $retido = (int) ($reg['retido_centavos'] ?? 0);
+        $baixa = max(0, min($retido, $abertoCentavos));
+        $chave = self::chave($faturaId, 'retencao');
+        // SUPERADMIN: escopo pelo business_id explícito do evento.
+        if ($baixa > 0 && ! TituloBaixa::withoutGlobalScopes()->where('business_id', $biz)->where('idempotency_key', $chave)->exists()) {
+            TituloBaixa::create([
+                'business_id' => $biz, 'titulo_id' => $t->id, 'conta_bancaria_id' => $contaId,
+                'valor_baixa' => $baixa / 100, 'juros' => 0, 'multa' => 0, 'desconto' => 0,
+                'data_baixa' => $pagaEm, 'meio_pagamento' => 'retencao', 'idempotency_key' => $chave,
+                'observacoes' => 'Retenção (IR/PIS/COFINS/CSLL) da fatura recorrente #'.$faturaId,
+                'created_by' => $autor,
+            ]);
+        }
+        $t->metadata = array_merge($t->metadata ?? [], ['retencao_nfse' => array_merge($reg, [
+            'estado' => 'lancado', 'baixado' => $baixa / 100, 'pendente' => ($retido - $baixa) / 100,
+            'lancado_em' => now()->toDateTimeString(),
+        ])]);
+
+        return $baixa;
+    }
+
     /** Conta da fatura (se for da empresa); senão, a conta onde a cobrança paga caiu. */
     private function conta(int $biz, int $faturaId, ?Cobranca $cobranca): ?int
     {
@@ -154,9 +192,9 @@ final class BaixarTituloDaFaturaRecorrente
     }
 
     /** UUID determinístico (36 chars) da fatura — uk_baixa_idempotency impede a 2ª baixa. */
-    public static function chave(int $faturaId): string
+    public static function chave(int $faturaId, string $tipo = 'paga'): string
     {
-        $h = md5('rb.fatura-paga-'.$faturaId);
+        $h = md5($tipo === 'paga' ? 'rb.fatura-paga-'.$faturaId : 'rb.fatura-'.$tipo.'-'.$faturaId);
 
         return sprintf('%s-%s-%s-%s-%s', substr($h, 0, 8), substr($h, 8, 4), substr($h, 12, 4), substr($h, 16, 4), substr($h, 20, 12));
     }
