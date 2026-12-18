@@ -44,10 +44,9 @@ class CatalogoDeEditaisController extends Controller
     /** Edital digitado pela equipe: entra publicado, porque quem digita já conferiu. */
     public function store(Request $request): RedirectResponse
     {
-        // Sem business_id de propósito: tabela global da plataforma (ADR 0504 · contrato da ADR 0093), rota só superadmin.
         $dados = $request->validate($this->regrasDoEdital(), $this->mensagens());
 
-        EditalDoCatalogo::query()->create($this->camposDoEdital($dados) + [
+        $this->novoEdital($this->camposDoEdital($dados) + [
             'origem' => EditalDoCatalogo::MANUAL,
             'origem_id' => hash('sha256', 'manual|'.($dados['link'] ?? '').'|'.mb_strtolower($dados['titulo']).'|'.microtime(true)),
             'situacao' => EditalDoCatalogo::PUBLICADO,
@@ -61,9 +60,7 @@ class CatalogoDeEditaisController extends Controller
     /** Conferir: corrige o que a Jana leu e decide a situação (publicar, recusar ou voltar à fila). */
     public function update(Request $request, int $id): RedirectResponse
     {
-        // Sem business_id de propósito: tabela global da plataforma (ADR 0504 · contrato da ADR 0093), rota só superadmin.
-        /** @var EditalDoCatalogo $edital */
-        $edital = EditalDoCatalogo::query()->findOrFail($id);
+        $edital = $this->edital($id);
         $dados = $request->validate($this->regrasDoEdital() + [
             'situacao' => ['required', Rule::in(self::SITUACOES)],
         ], $this->mensagens());
@@ -104,9 +101,7 @@ class CatalogoDeEditaisController extends Controller
 
     public function paginaUpdate(Request $request, int $id): RedirectResponse
     {
-        // Sem business_id de propósito: tabela global da plataforma (ADR 0504 · contrato da ADR 0093), rota só superadmin.
-        /** @var PaginaDeEditais $pagina */
-        $pagina = PaginaDeEditais::query()->findOrFail($id);
+        $pagina = $this->pagina($id);
         $dados = $request->validate([
             'nome' => ['sometimes', 'required', 'string', 'max:191'],
             'ativa' => ['sometimes', 'boolean'],
@@ -114,6 +109,34 @@ class CatalogoDeEditaisController extends Controller
         $pagina->fill($dados)->save();
 
         return back()->with('success', $pagina->ativa ? 'Página atualizada.' : 'Página pausada: o robô deixa de ler.');
+    }
+
+    /*
+     * Acesso às duas tabelas GLOBAIS do catálogo, sem filtro de empresa por construção: não têm
+     * business_id (exceção da ADR 0093 registrada em governance/multi-tenant-global-model-contract.json,
+     * decisão ADR 0504) e a rota inteira é `can:superadmin`. Ficam em helpers para a leitura não
+     * parecer um esquecimento de tenant numa action pública.
+     */
+    private function edital(int $id): EditalDoCatalogo
+    {
+        /** @var EditalDoCatalogo $e */
+        $e = EditalDoCatalogo::query()->findOrFail($id);
+
+        return $e;
+    }
+
+    private function pagina(int $id): PaginaDeEditais
+    {
+        /** @var PaginaDeEditais $p */
+        $p = PaginaDeEditais::query()->findOrFail($id);
+
+        return $p;
+    }
+
+    /** @param array<string, mixed> $campos */
+    private function novoEdital(array $campos): void
+    {
+        EditalDoCatalogo::query()->create($campos);
     }
 
     /** @return array<string, int> */
