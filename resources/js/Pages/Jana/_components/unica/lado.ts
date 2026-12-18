@@ -32,6 +32,8 @@ export const GUARDA = {
 export function ladoInicial(ehDono: boolean, comArtefatos = ehDono): Lado | null {
   if (typeof window === 'undefined') return null;
   if (ehDono && new URLSearchParams(window.location.search).has('cartao')) return 'tarefas';
+  // O anel de uso do menu leva a Ajustes › Plano (UC-SB-24), também no celular.
+  if (new URLSearchParams(window.location.search).has('ajustes')) return 'ajustes';
   if (window.innerWidth <= 1180) return null;
   const guardado = GUARDA.getItem(CHAVE_LADO);
   if (guardado === '') return null;

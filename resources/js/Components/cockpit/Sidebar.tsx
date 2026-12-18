@@ -1553,6 +1553,45 @@ function usePresencaGuardada(): string | undefined {
   }
 }
 
+type UsoDoPlano = { pro: boolean; uso?: { respostas: number; franquia: number } | null };
+
+/** `jana.pro`/`jana.uso` do servidor. Fora do Inertia (specs do rodapé) volta vazio, como a presença. */
+function usePlanoDaJana(): UsoDoPlano | null {
+  try {
+    const jana = (usePage().props as { jana?: { pro?: boolean; uso?: UsoDoPlano['uso'] } }).jana;
+    return jana ? { pro: !!jana.pro, uso: jana.uso } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Anel de uso da Jana Pro no rodapé (UC-SB-24): enche com as respostas da IA do mês contra a
+ * franquia. Laranja a partir de 90%, vermelho cheio quando a franquia acaba. Leva ao Plano.
+ */
+export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia: number }) {
+  const parte = franquia > 0 ? Math.min(respostas / franquia, 1) : 0;
+  const nivel = parte >= 1 ? 'esgotado' : parte >= 0.9 ? 'alto' : 'ok';
+  const volta = 2 * Math.PI * 14;
+  const fmt = (n: number) => n.toLocaleString('pt-BR');
+  const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
+  return (
+    <a className="sb-anel" data-nivel={nivel} href="/ia/unica?ajustes" title={texto} aria-label={texto}>
+      <svg viewBox="0 0 36 36" width="18" height="18" aria-hidden="true">
+        <circle cx="18" cy="18" r="14" className="sb-anel-trilho" />
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          className="sb-anel-uso"
+          strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`}
+          transform="rotate(-90 18 18)"
+        />
+      </svg>
+    </a>
+  );
+}
+
 function SidebarUserMenu({
   open,
   onClose,
@@ -2061,6 +2100,8 @@ export function SidebarFooter({
   onVibe?: (v: Vibe) => void;
 }) {
   const [openUser, setOpenUser] = useState(false);
+  // Plano no lugar do cargo (o cargo segue no menu da conta) e o anel de uso (UC-SB-24).
+  const plano = usePlanoDaJana();
 
   // Sprint 0 (2026-04-27): items superadmin migraram pro user dropdown
   // (logo abaixo de "Meu perfil") — antes ficavam separados num accordion
@@ -2096,15 +2137,16 @@ export function SidebarFooter({
           <span className="avatar" aria-hidden="true">
             {iniciais}
           </span>
-          <div className="who">
+          <div className={plano ? 'who com-plano' : 'who'}>
             {/* nome por extenso — o protótipo mostra "Wagner Rocha" (2026-09-11).
                 `nomeCurto` existia pro rodapé de 26px, que empilhava nome e cargo
                 na mesma linha; com o `.who` em coluna o nome inteiro cabe. */}
             <b>{nome}</b>
-            <small>{cargo}</small>
+            <small>{plano ? (plano.pro ? 'Jana Pro' : 'Jana') : cargo}</small>
           </div>
           <ChevronUp size={12} />
         </button>
+        {plano?.pro && plano.uso && <AnelDeUso respostas={plano.uso.respostas} franquia={plano.uso.franquia} />}
       </div>
     </div>
   );

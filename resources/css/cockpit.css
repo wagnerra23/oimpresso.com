@@ -671,6 +671,30 @@
   font-family: var(--font-sans);
 }
 .cockpit .sb-user-btn .who small::before { content: "· "; }
+/* Plano da Jana no lugar do cargo, na linha de baixo, e o anel de uso antes da seta (UC-SB-24). */
+.cockpit .sb-user-btn .who.com-plano b,
+.cockpit .sb-user-btn .who.com-plano small { display: block; }
+.cockpit .sb-user-btn .who.com-plano small { margin-top: 3px; }
+.cockpit .sb-user-btn .who.com-plano small::before { content: none; }
+.cockpit .sb-user:has(.sb-anel) .sb-user-btn { padding-right: 36px; }
+.cockpit .sb-anel {
+  position: absolute;
+  right: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+}
+.cockpit .sb-anel:hover { background: var(--sb-hover); }
+.cockpit .sb-anel:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cockpit .sb-anel circle { fill: none; stroke-width: 5; }
+.cockpit .sb-anel .sb-anel-trilho { stroke: var(--sb-border); }
+.cockpit .sb-anel .sb-anel-uso { stroke: var(--accent); stroke-linecap: round; }
+.cockpit .sb-anel[data-nivel="alto"] .sb-anel-uso { stroke: var(--color-warning); }
+.cockpit .sb-anel[data-nivel="esgotado"] .sb-anel-uso { stroke: var(--color-destructive); }
+.cockpit .sb--rail .sb-anel { display: none; }
 .cockpit .sb-user-btn .chev { width: 12px; height: 12px; opacity: 0.5; flex: 0 0 auto; }.cockpit .user-menu {
   position: absolute;
   bottom: calc(100% + 6px);
