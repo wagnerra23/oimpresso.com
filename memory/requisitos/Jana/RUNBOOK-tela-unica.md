@@ -30,7 +30,7 @@ steps:
 
 ## 1. O protótipo
 
-- Tela: `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (fonte única).
+- Tela: `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (fonte única).
 - No menu: `jana-unica-page.jsx` monta essa tela no protótipo agrupado. O menu é o do sistema, o contador
   do item "Jana" é o número de decisões esperando, e a conversa continua ao sair e voltar.
 - As telas ligadas a uma decisão têm "Abrir em …", que leva à tela do sistema.
@@ -205,6 +205,11 @@ lembra). Ficam pela tabela acima: Jana Pro e Plataforma (`/ia/superadmin/metas`)
 do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligada
 só na empresa 1 por decisão [W] (2026-12-17), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. Já saíam assim o aviso de atraso (`janaSimAvisoAtrasoOs`) e a aprovação de pagamento
 (`janaSimAprovaPagamento`). Faltam a recompra, a nota e o pedido de compra.
+
+**Estado em 2026-12-18, etapa 5.** A recompra (contato com o cliente que parou de comprar, `reativar_cliente`)
+passa a sair com o sim do dono no cartão, atrás da chave por empresa `janaSimReativarCliente`, desligada
+(UC-MOTOR-485 a 489). Ligada só na empresa 1 por decisão [W] (2026-12-18), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. O texto continua sem oferta, preço ou desconto: cita só a data da última compra. Faltam a nota
+e o pedido de compra.
 
 ### Módulos ajustados
 

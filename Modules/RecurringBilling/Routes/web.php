@@ -135,6 +135,9 @@ Route::middleware(['web', 'auth', 'SetSessionData', RecurringBillingLiberado::cl
     ->group(function () {
         Route::post('rb-invoices/{invoice}/cancelar', [InvoiceController::class, 'cancel'])
             ->name('rb-invoices.cancel');
+        // US-RECURRINGBILLING-003 — gera (ou devolve) o boleto da fatura pelo PaymentGateway
+        Route::post('rb-invoices/{invoice}/boleto', [InvoiceController::class, 'boleto'])
+            ->name('rb-invoices.boleto');
     });
 
 // US-RB-047 — webhook PIX Inter (público, validação shared secret no header).

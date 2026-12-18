@@ -1,0 +1,171 @@
+<?php
+// @covers-us US-RECURRINGBILLING-003
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\PaymentGateway\Contracts\PaymentGatewayContract;
+use Modules\PaymentGateway\Dto\CobrancaEmitidaResult;
+use Modules\RecurringBilling\Http\Controllers\InvoiceController;
+use Modules\RecurringBilling\Services\BoletoDaFatura;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+/**
+ * US-RECURRINGBILLING-003 · a fatura recorrente gera boleto pelo PaymentGateway.
+ * UC-RBFAT-14..17 (resources/js/Pages/RecurringBilling/Faturas/Index.casos.md).
+ *
+ * O gateway é um dublê de `PaymentGatewayContract`: mede-se o que o RecurringBilling MANDA ao
+ * banco (valor, vencimento, origem, chave) e o que ele grava na fatura, não o banco.
+ * Tenant 98 × 99 (ADR 0358). NUNCA biz=4. ⚠️ SKIP em SQLite: leia assertions (LC-13).
+ *
+ * VALOR (regra mestre) — números à mão, conferidos por dois caminhos (o input capturado no dublê
+ * e a conta feita aqui com inteiros):
+ *   fatura 149,90   → 149 × 100 + 90 = 14.990 centavos
+ *   fatura 1.234,56 → 1234 × 100 + 56 = 123.456 centavos
+ *   fatura 0,99     → 99 centavos, abaixo de 1,00 → recusa, banco não é chamado
+ */
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('SQLite-incompatível: schema MySQL do PaymentGateway/Financeiro/RecurringBilling.');
+    }
+    $this->b98 = (int) $this->seededTenant()->id;
+    $this->b99 = (int) $this->seededSupportClientTenant()->id;
+    config(['recurringbilling.boleto_da_fatura' => true]);
+
+    $this->contato = fn (int $biz) => DB::table('contacts')->insertGetId(['business_id' => $biz, 'type' => 'customer',
+        'name' => 'Cliente RB-003 '.uniqid(), 'mobile' => '', 'contact_id' => 'RB03-'.uniqid(),
+        'created_by' => (int) DB::table('business')->where('id', $biz)->value('owner_id'), 'created_at' => now(), 'updated_at' => now()]);
+    $this->fatura = fn (int $biz, string $valor = '149.90', string $status = 'open', string $venc = '2031-03-20') => DB::table('rb_invoices')->insertGetId([
+        'business_id' => $biz, 'contact_id' => ($this->contato)($biz), 'numero_documento' => 'RB03-'.uniqid(),
+        'valor' => $valor, 'status' => $status, 'vencimento' => $venc, 'created_at' => now(), 'updated_at' => now()]);
+
+    // Só a conta deste teste fica ativa para boleto no 98 (o seed não concorre). Rollback no fim.
+    $account = (int) DB::table('accounts')->insertGetId(['business_id' => $this->b98, 'name' => 'RB03 conta '.uniqid(),
+        'account_number' => '077', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('fin_contas_bancarias')->where('business_id', $this->b98)->update(['ativo_para_boleto' => false]);
+    DB::table('fin_contas_bancarias')->insert(['business_id' => $this->b98, 'account_id' => $account, 'banco_codigo' => '077',
+        'agencia' => '0001', 'carteira' => '112', 'beneficiario_documento' => '00.000.000/0000-00', // pii-allowlist — fixture
+        'beneficiario_razao_social' => 'Teste', 'ativo_para_boleto' => true, 'created_at' => now(), 'updated_at' => now()]);
+
+    $this->cobranca = fn (int $biz, int $faturaId, string $status = 'emitida') => DB::table('cobrancas')->insertGetId([
+        'business_id' => $biz, 'tipo' => 'boleto', 'status' => $status, 'valor_centavos' => 14990,
+        'vencimento' => '2031-03-20', 'descricao' => 'Teste RB-003', 'idempotency_key' => uniqid('rb03', true),
+        'origem_type' => 'invoice', 'origem_id' => $faturaId, 'linha_digitavel' => '07790001161234567890',
+        'boleto_pdf_url' => 'https://banco.test/boleto/'.$faturaId.'.pdf', 'created_at' => now(), 'updated_at' => now()]);
+
+    // Dublê do gateway: captura o input; `chamadas` conta as emissões.
+    $this->capturado = new ArrayObject();
+    $capturado = $this->capturado;
+    $this->mock(PaymentGatewayContract::class, function ($m) use ($capturado) {
+        $m->shouldReceive('for')->andReturnSelf();
+        $m->shouldReceive('emitirBoleto')->andReturnUsing(function ($input) use ($capturado) {
+            $capturado->append($input);
+
+            return new CobrancaEmitidaResult(cobrancaId: 0, gatewayExternalId: 'ext-'.$input->origemId, tipo: 'boleto',
+                emitidaEm: new DateTimeImmutable(), linhaDigitavel: '0779-linha', boletoPdfUrl: 'https://banco.test/novo.pdf');
+        });
+    });
+    $this->fat = fn (int $id) => DB::table('rb_invoices')->where('id', $id)->first();
+});
+
+it('UC-RBFAT-14 [V0] gera o boleto com o valor da fatura em centavos exatos, origem invoice, e a fatura passa a apontar para ele', function () {
+    Carbon::setTestNow('2031-03-01 09:00:00');
+    $f = ($this->fatura)($this->b98, '149.90');
+    $g = ($this->fatura)($this->b98, '1234.56');
+
+    $r = app(BoletoDaFatura::class)->emitir($this->b98, $f);
+    $r2 = app(BoletoDaFatura::class)->emitir($this->b98, $g);
+
+    expect($r['ok'])->toBeTrue()->and($r['emitido'])->toBeTrue()->and($r['http_status'])->toBe(201)
+        ->and($r['boleto_pdf_url'])->toBe('https://banco.test/novo.pdf')
+        ->and($r['linha_digitavel'])->toBe('0779-linha')
+        ->and($r2['ok'])->toBeTrue();
+    expect(count($this->capturado))->toBe(2);
+    [$in, $in2] = [$this->capturado[0], $this->capturado[1]];
+    expect($in->valorCentavos)->toBe(149 * 100 + 90)
+        ->and($in2->valorCentavos)->toBe(1234 * 100 + 56)
+        ->and($in->businessId)->toBe($this->b98)
+        ->and($in->origemType)->toBe('invoice')
+        ->and($in->origemId)->toBe($f)
+        ->and($in->idempotencyKey)->toBe("rbinvoice-{$f}-e1")
+        ->and($in->vencimento->format('Y-m-d'))->toBe('2031-03-20');
+    expect(($this->fat)($f)->gateway_ref)->toBe("ext-{$f}");
+    Carbon::setTestNow();
+});
+
+it('UC-RBFAT-15 [V0] fatura que já tem boleto pagável devolve o existente e não fala com o banco; vencida sai com vencimento de hoje', function () {
+    Carbon::setTestNow('2031-04-10 09:00:00');
+    $f = ($this->fatura)($this->b98);
+    ($this->cobranca)($this->b98, $f);
+
+    $r = app(BoletoDaFatura::class)->emitir($this->b98, $f);
+
+    expect($r['ok'])->toBeTrue()->and($r['emitido'])->toBeFalse()
+        ->and($r['boleto_pdf_url'])->toBe("https://banco.test/boleto/{$f}.pdf")
+        ->and(count($this->capturado))->toBe(0);
+
+    // Boleto antigo cancelado não conta como pagável: a fatura atrasada emite outro, com vencimento hoje e chave -e2.
+    $g = ($this->fatura)($this->b98, '149.90', 'overdue', '2031-03-20');
+    ($this->cobranca)($this->b98, $g, 'cancelada');
+    $r2 = app(BoletoDaFatura::class)->emitir($this->b98, $g);
+
+    expect($r2['emitido'])->toBeTrue()
+        ->and($this->capturado[0]->vencimento->format('Y-m-d'))->toBe('2031-04-10')
+        ->and($this->capturado[0]->idempotencyKey)->toBe("rbinvoice-{$g}-e2");
+    Carbon::setTestNow();
+});
+
+it('UC-RBFAT-16 [V0] paga, cancelada, abaixo de 1,00 ou com a chave desligada não emite', function () {
+    $paga = ($this->fatura)($this->b98, '149.90', 'paid');
+    $cancelada = ($this->fatura)($this->b98, '149.90', 'canceled');
+    $baixa = ($this->fatura)($this->b98, '0.99');
+    $svc = app(BoletoDaFatura::class);
+
+    expect($svc->emitir($this->b98, $paga)['http_status'])->toBe(422)
+        ->and($svc->emitir($this->b98, $cancelada)['http_status'])->toBe(422)
+        ->and($svc->emitir($this->b98, $baixa)['http_status'])->toBe(422);
+
+    config(['recurringbilling.boleto_da_fatura' => false]);
+    $aberta = ($this->fatura)($this->b98);
+    expect($svc->emitir($this->b98, $aberta)['http_status'])->toBe(403)
+        ->and($svc->habilitado())->toBeFalse();
+
+    expect(count($this->capturado))->toBe(0)
+        ->and(($this->fat)($aberta)->gateway_ref)->toBeNull();
+});
+
+it('UC-RBFAT-17 [T0] fatura de outra empresa é 404 e o boleto de uma empresa não aparece na outra; sem permissão é 403', function () {
+    $alheia = ($this->fatura)($this->b99);
+    ($this->cobranca)($this->b99, $alheia);
+    $minha = ($this->fatura)($this->b98);
+    // Mesmo origem_id em outra empresa (ids colidem entre tabelas e empresas): não pode contar.
+    DB::table('cobrancas')->where('origem_id', $alheia)->where('business_id', $this->b99)->update(['origem_id' => $minha]);
+
+    $svc = app(BoletoDaFatura::class);
+    expect($svc->emitir($this->b98, $alheia)['http_status'])->toBe(404)
+        ->and($svc->pagaveis($this->b98, [$minha])->has($minha))->toBeFalse()
+        ->and($svc->pagaveis($this->b99, [$minha])->has($minha))->toBeTrue();
+
+    // O "já tem boleto" do 99 não serve ao 98: a minha emite de verdade.
+    expect($svc->emitir($this->b98, $minha)['emitido'])->toBeTrue()
+        ->and(count($this->capturado))->toBe(1)
+        ->and($this->capturado[0]->businessId)->toBe($this->b98);
+
+    // Permissão: sem `invoices.charge` o endpoint recusa antes de tocar o serviço.
+    $request = Request::create("/financeiro/rb-invoices/{$minha}/boleto", 'POST');
+    $request->setLaravelSession(app('session.store'));
+    $request->session()->put('business.id', $this->b98);
+    $this->app['auth']->guard()->setUser(new class extends App\User {
+        public function can($abilities, $arguments = []): bool
+        {
+            return false;
+        }
+    });
+    $resp = app(InvoiceController::class)->boleto($request, $minha);
+    expect($resp->getStatusCode())->toBe(403)
+        ->and(count($this->capturado))->toBe(1);
+});

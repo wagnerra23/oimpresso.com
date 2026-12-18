@@ -19,6 +19,13 @@ protótipo não tem bloco entre a produção e as abas. O a receber com o "Receb
 seguinte levá-lo à aba Pagamento. Endpoint, dados e regras não mudam; UC-SH-10 ganha a prova do lugar no Vitest
 `sells-sale-sheet-abas`, que passa a rodar no CI. -->
 
+<!-- REVALIDAÇÃO 2026-12-18 (G-6): `Index.tsx` e `SellsTabelaUnificada.tsx` mudaram só na forma, no PR #12726.
+O filtro de data em uso virou um chip ao lado de "Filtros avançados", e a faixa larga ficou só para o filtro antigo
+que esconde vendas novas (bug de 2026-05-18; `SellsFilterHintStaleTest`). A pílula fiscal e a "Faturada" usam
+os tokens do DS. A coluna Pagamento diz "Sem pagamento" e mostra o prazo por extenso só quando há vencimento
+(Vitest `sells-index-prazo-pagamento`). Nenhum UC desta lista muda de comportamento: pílulas de status,
+filtros, totais, gaveta e permissões seguem como estavam. -->
+
 <!-- REVALIDAÇÃO 2026-12-15 (G-6), 2ª: `SaleSheet.tsx` reescrita na forma do protótipo (cabeçalho, painel Etapa,
 abas Itens/Fiscal/Pagamento/Timeline/✦ IA, itens em cartões com lápis para o Editar) e `SaleTimeline.tsx` ganhou a
 variante "linha". Dados, ações e valores não mudam: o total continua o `final_total` do backend e as ações de etapa

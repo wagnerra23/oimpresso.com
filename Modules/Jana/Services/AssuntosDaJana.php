@@ -45,7 +45,7 @@ class AssuntosDaJana
 
     /**
      * As perguntas prontas de cada assunto de partida (UC-JUNICA-57), copiadas do protótipo
-     * (`jana-tela-unica.html`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
+     * (`jana-unica-page.jsx`, campo `q` de `ASS`). Assunto criado pela pessoa não tem: a tela
      * mostra as de Tudo. Fica de fora o "O Bar do Zé pagou?" do protótipo: é um cliente de exemplo.
      */
     public const PERGUNTAS = [

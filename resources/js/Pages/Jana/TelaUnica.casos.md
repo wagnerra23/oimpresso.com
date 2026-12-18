@@ -15,7 +15,7 @@ last_run: "2026-12-18"
 
 > **Status:** ✅ passa (provado por teste) · 🧪 em teste · ⬜ não verificado · ❌ quebrou.
 
-> Derivados do `RUNBOOK-tela-unica.md` (§2, §4 etapa 2, §5) e do protótipo `jana-tela-unica.html`.
+> Derivados do `RUNBOOK-tela-unica.md` (§2, §4 etapa 2, §5) e do protótipo `jana-unica-page.jsx`.
 
 ## UC-JUNICA-01 — A chave da empresa decide por onde a Jana abre
 Status: 🧪 (`TelaUnicaTest`)
@@ -553,7 +553,7 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-43 …`; o motor
 próprio, **Você deixou para depois (n)**, e saem de "Você já decidiu". Cada linha mostra a tarefa, o valor e "toque para
 trazer agora"; o toque pede ao motor (`POST /forja/motor/{id}/trazer`) e a decisão volta para "Com você" como proposta,
 para decidir de novo do jeito de sempre. Nada é aprovado nem enviado ao trazer. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas.
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, vista Tarefas.
 
 **Regressão que defende:** a decisão adiada ficar perdida no meio das já decididas, sem caminho de volta.
 
@@ -564,7 +564,7 @@ Status: 🧪 (`tests/js/jana-tela-unica-pedir-tarefa.test.tsx` e `tests/js/jana-
 (travado sem texto). Pedir entrega o texto à conversa como mensagem da pessoa, que é por onde tarefa nasce no motor;
 o campo esvazia e avisa "Pedi na conversa. A tarefa aparece aqui quando a Jana começar." O painel fica aberto. Com a
 IA fora do ar o campo não aparece, e um pedido que chegue assim não é mandado. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`manda('ft', …)`).
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, vista Tarefas (`manda('ft', …)`).
 
 **Regressão que defende:** ter de sair de Tarefas e ir à conversa para pedir uma tarefa, ou um pedido nascer por fora
 da conversa sem passar pelo que a Jana confere.
@@ -577,7 +577,9 @@ atende pela conversa. "Pare" (ou "pausa", "pausar", com "tudo") põe a Jana em p
 Ajustes e responde "Parei. Respondo, mas não faço nada sozinha até você mandar voltar."; já em pausa, só avisa. "Volte"
 (ou "pode voltar a trabalhar") tira da pausa e responde "Voltei a trabalhar."; fora da pausa, só avisa. "Aprova",
 "manda", "pode mandar", "confirmo" sozinhos não aprovam nada e respondem "Para aprovar, toque em Sim na mensagem. Assim
-nada sai por engano." A resposta aparece logo abaixo do campo, no lugar do aviso de que a IA pode errar. Pedido com
+nada sai por engano." O comando e a resposta aparecem na conversa, como no protótipo: a mensagem de quem digitou e a da
+Jana logo abaixo, no ponto da conversa em que foram ditos. Não são guardados no servidor: continuam ali quando a página
+recarrega (a pausa recarrega) e somem ao trocar de conversa ou abrir a tela de novo. Pedido com
 mais palavras ("manda a segunda via pro João", "pare de cobrar o Bar do Zé") e "lembre que…", lembrete, rotina e tarefa
 seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana (`/ia/conversa`) não têm estes comandos.
 
@@ -620,7 +622,7 @@ empresa da sessão, o mais novo primeiro, com "Novo" até abrir; só acende como
 14 dias. Abrir mostra a frase e as tabelas, com **Baixar planilha** quando há tabela, e tira o "Novo" no servidor.
 Quem não é dono não vê o botão, nem com a escolha guardada no navegador. Vale para
 toda empresa, sem chave desde 2026-12-17 (decisão [W]). Corrigir e as versões estão no UC-JUNICA-60;
-Pedir uma mudança, no UC-JUNICA-61. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+Pedir uma mudança, no UC-JUNICA-61. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`
 (`prontos()`, `doc()`, `arq()`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** o resultado de uma tarefa sumir junto com o cartão depois de alguns dias, ou o
@@ -637,7 +639,7 @@ a edição continua aberta. Salvar sem mudar nada não cria versão. A versão 1
 abre uma anterior só para ler, com "Voltar à atual". Na versão corrigida, a origem de cada número some e o
 resultado diz que foi corrigido à mão. Só o dono, só da empresa da sessão: artefato de outra empresa não se
 corrige (404). Vale para toda empresa, sem chave desde 2026-12-17 (decisão [W]). Nada
-se apaga. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`doc()`, botão Corrigir/Salvar) e
+se apaga. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`doc()`, botão Corrigir/Salvar) e
 charter, seção "Etapa 6" (a lista de versões não está no protótipo: segue a regra "a anterior continua consultável").
 
 **Regressão que defende:** a correção do dono apagar o que a Jana entregou, ou o artefato de uma empresa ser
@@ -658,7 +660,7 @@ mudando este arquivo: “{pedido}”…", e pedir de novo não cria outra tarefa
 versão nova aparece, sem esperar outra mensagem ou um clique. Conta no teto de gasto de IA do dia; sem
 teto ou com a IA fora, a tarefa para dizendo isso. Só o dono, só da empresa da sessão: o artefato tem de ser dela
 (404). Vale para toda empresa, sem chave desde 2026-12-17 (decisão [W]); com a IA fora do ar, o servidor não marca o artefato, o campo não aparece e a rota responde 404. Nada
-sai da empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`doc()`, `manda('fd', …)`: vira
+sai da empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`doc()`, `manda('fd', …)`: vira
 tarefa "Mudar o arquivo" com os três passos) e charter, seção "Etapa 6". O pedido não aparece escrito na conversa: ele
 vira tarefa, como no protótipo, e a conversa recebe o aviso do fim.
 
@@ -677,7 +679,7 @@ quando as chaves deles estão ligadas. **Artefatos** volta à lista e a aba fica
 fecha. O arquivo não é registro de módulo: não busca ficha nem entra na conferência de rascunho ao sair da conversa.
 Se o arquivo sumir da lista, a aba diz "Não achei mais este arquivo.". Vale onde Artefatos vale: toda empresa,
 sem chave desde 2026-12-17 (decisão [W]). Fonte:
-protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`painel()`: `reg=/^(tela|doc)/` põe na aba tanto a tela
+protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`painel()`: `reg=/^(tela|doc)/` põe na aba tanto a tela
 ligada quanto o arquivo `doc`) e charter, regra das abas.
 
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
@@ -710,7 +712,7 @@ aviso segue com "Ver o resultado" ali mesmo. O aviso só aparece na tela, por de
 ora"): nada é enviado pelo WhatsApp do dono nem a cliente. Avisar fora da tela não é sempre para o dono: vai ser
 ligado por módulo, pela pessoa ou pela Jana, quando uma parte da empresa precisar olhar (RUNBOOK-tela-unica §4).
 Fonte: charter, Etapa 6 ("O aviso 'Terminei uma tarefa' na conversa abre o arquivo em Artefatos") e protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`termina()` põe na conversa "Terminei: …" com o arquivo `doc`).
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`termina()` põe na conversa "Terminei: …" com o arquivo `doc`).
 
 **Regressão que defende:** o aviso levar a um arquivo de outra empresa, ou dizer "Não achei" sobre o arquivo que
 acabou de ficar pronto.
@@ -726,7 +728,7 @@ com Corrigir (texto de até 4.000 letras), Versões e Pedir uma mudança, como o
 foi montado na conversa. Não entra: conversa comum, orçamento (é rascunho do módulo, UC-JUNICA-39; decisão [W]
 2026-12-17), resposta que montou cartão de decisão, que pediu esclarecimento, cancelada ou com erro. A mesma mensagem
 não vira dois arquivos. Não aparece em Tarefas. Só para o dono, na empresa da conversa. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`mandou()`: "faça/monte/prepare … relatório" responde com `doc`, que
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`mandou()`: "faça/monte/prepare … relatório" responde com `doc`, que
 entra em `DOCS` como Novo) e charter, seção "Etapa 6".
 
 **Regressão que defende:** arquivo de outra empresa ou de quem não é dono em Artefatos, conversa comum enchendo
@@ -743,7 +745,7 @@ que foi lido (fornecedor, valor e vencimento). A conta só existe no **Salvar** 
 de sempre, que valida tudo de novo e fecha só o rascunho dela. Sem fornecedor ou valor total legível, ou valor fora
 do que a tela aceita, não guarda nada e pede outra foto; com a IA fora, diz que não leu. Só imagem até 5 MB, e a
 foto não é guardada. Só para quem lança conta a pagar; a ficha e o rascunho são só da pessoa e da empresa da
-sessão. Nada é enviado a ninguém. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`FAZ`,
+sessão. Nada é enviado a ninguém. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`FAZ`,
 "Mandar foto de nota") e a decisão [W] de 2026-12-17: lê e monta o rascunho, só grava no Salvar.
 
 **Regressão que defende:** a conta ser gravada sem a pessoa ver, um valor diferente do escrito na nota chegar ao
@@ -772,7 +774,7 @@ passaram do corte, o maior primeiro. A conta é a de `/ia/alertas` e do sino (`A
 leva a frase do aviso para a conversa (o mesmo caminho do UC-JUNICA-44); com a IA fora não há botão. Sem desvio
 acima do corte, o grupo não aparece. Só o dono recebe os avisos, depois da primeira pintura, e só da empresa da
 sessão (mais as metas da plataforma, como em `/ia/alertas`). Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`mais('avi', …)`).
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, vista Tarefas (`mais('avi', …)`).
 
 **Regressão que defende:** um desvio de meta que só aparece em outra aba, ou um aviso inventado que a conta de
 alertas não sustenta.
@@ -785,7 +787,7 @@ mostra **Usar outro contato**. Tocar abre as opções (as que seguem no cadastro
 pede ao motor a troca (`POST /forja/motor/{id}/destinatario`); o cartão volta com o texto e o hash da pessoa nova.
 Enquanto escolhe, o Sim fica parado; **Manter <nome>** fecha a escolha. Trocar não aprova nem envia nada. Com uma pessoa
 só, e na cobrança do cliente (um contato no cadastro), o botão não aparece. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, "Quem recebe" (linha 482) e "Usar outro contato" (linha 494).
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, "Quem recebe" (linha 482) e "Usar outro contato" (linha 494).
 
 **Regressão que defende:** mandar o recado para a pessoa errada sem caminho de troca, ou trocar o contato e aprovar o
 texto montado para a pessoa de antes.
@@ -814,7 +816,7 @@ tarefa usa); os passos aparecem na tarefa, depois que ela nasce. **Pode fazer** 
 UC-JUNICA-44), e a tarefa nasce por lá; com a IA fora não há esse botão. **Agora não** tira a sugestão por uma
 semana, só para quem disse. Sem dado, sem sugestão; com a mesma tarefa já aberta, a sugestão some. Só leitura, só o
 dono, só a empresa da sessão; nada é enviado a cliente. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, vista Tarefas (`SUG` e `data-sug`).
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, vista Tarefas (`SUG` e `data-sug`).
 
 **Regressão que defende:** sugestão sem dado que a sustente, sugestão de uma empresa aparecendo na outra, ou um
 "Pode fazer" que cria tarefa por fora da conversa.
@@ -842,7 +844,7 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, o `UC-JUNICA-53 …`)
 **Aceite:** Com o motor em pausa, a conversa mostra, logo depois da abertura, a linha "Estou em pausa: respondo, mas
 não faço nada sozinha." com **Voltar a trabalhar**, que tira a pausa (a mesma do painel e de `/forja/motor`). Fora da
 pausa, a linha não aparece. A barra de cima segue dizendo "Em pausa". Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, a linha da pausa na thread (`data-a="acordar"`).
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, a linha da pausa na thread (`data-a="acordar"`).
 
 **Regressão que defende:** a pessoa pausa, volta à conversa e não vê que a Jana parou de agir; ou precisa abrir o
 painel para tirar a pausa.
@@ -858,7 +860,7 @@ fica ali. A conversa do assunto não aparece nas anteriores nem vira a conversa 
 criou tem **Apagar assunto**, com confirmação; apagar devolve as mensagens para Tudo. Cada pessoa tem os seus, na
 empresa da sessão. Vale para toda empresa, sem chave desde 2026-12-17
 (decisão [W]). As decisões de cada assunto estão no UC-JUNICA-59 e a memória dele no
-UC-JUNICA-56. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ASS`,
+UC-JUNICA-56. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`ASS`,
 `sobre()`, `novoas`, `tiraas`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** o assunto de uma pessoa ou empresa aparecer para outra, um assunto de partida ser
@@ -873,7 +875,7 @@ combinamos aqui**, com **Esquecer** em cada frase, e lembra que para guardar alg
 assunto criado pela pessoa e ainda sem nada combinado, diz "Assunto novo. O que você disser aqui fica guardado só
 aqui." Cada resposta naquele assunto leva o combinado para a IA; outro assunto, Tudo e outra pessoa não. O que se
 diz num assunto não vira fato da memória geral. Em Tudo, "lembre que…" segue o caminho de sempre. Vale para
-toda empresa (sem chave desde 2026-12-17), por pessoa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+toda empresa (sem chave desde 2026-12-17), por pessoa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`
 (`sobre()`, "O que combinamos aqui", `lembre|guarde|anote … que`) e charter, seção "Etapa 6".
 
 **Regressão que defende:** algo combinado num assunto mudar as respostas de outro assunto ou de outra pessoa, ou
@@ -889,7 +891,7 @@ linha diz o tipo do trabalho, o começo do que foi aprovado, quem aprovou ("Voc�
 (`jana_acao_aprovacoes`): nada ali se apaga nem muda. Só o dono vê, só da empresa da sessão. Vale para
 toda empresa, sem chave desde 2026-12-17 (decisão [W]). Fonte: medição de usabilidade rev 20
 ("Controle da empresa": falta a trilha de auditoria numa tela para o dono), pedido do [W] em 2026-12-17, e protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`ajustes()`, seção `reg`).
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`ajustes()`, seção `reg`).
 
 **Regressão que defende:** aprovação de outra empresa aparecer, alguém que não é o dono ver o registro, ou uma
 aprovação feita por regra aparecer como se fosse da pessoa.
@@ -906,7 +908,7 @@ mês; Contas e notas = corrigir nota recusada, aprovar pagamento, furo de caixa,
 todas. Tipo fora da lista (o recado a fornecedor, funcionário ou parceiro, entre outros) fica só em Tudo, e a
 decisão de um assunto que a empresa não tem também. Assunto criado pela pessoa não tem decisões. Quem não é dono
 não vê decisões nem contagem. Vale para toda empresa. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`aqui`, `fila` e `sobre`) e distribuição aprovada pelo [W] em
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`aqui`, `fila` e `sobre`) e distribuição aprovada pelo [W] em
 2026-12-17.
 
 **Regressão que defende:** um assunto mostrar decisão de outro, uma decisão sumir de Tudo, ou um tipo escrito errado
@@ -919,7 +921,7 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php`, `tests/js/jana-tel
 devendo?", Produção "O que pode atrasar?", Vendas "Faça um relatório das vendas do mês" e Contas e notas "Como está
 o caixa da semana?". Tocar num chip manda a pergunta, como em Tudo. Num assunto criado pela pessoa e em Tudo, os
 chips são os de sempre (UC-JUNICA-41). Os chips somem depois que a pessoa fala, como em Tudo. Vale para
-toda empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (campo `q` de `ASS` e
+toda empresa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (campo `q` de `ASS` e
 `A.q||…` nos chips) e charter, seção "Etapa 6". A pergunta "O Bar do Zé pagou?" do protótipo fica de fora: é um
 cliente de exemplo.
 
@@ -932,7 +934,7 @@ Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-te
 que a conversa de hoje começou, na ordem em que foram ditas. A mensagem da pessoa que veio de um assunto leva, acima
 do texto, um selo com o nome do assunto; tocar no selo abre a conversa daquele assunto. Mensagem dita em Tudo não
 leva selo. Dentro de um assunto e numa conversa anterior, só as mensagens dela, sem selo. Só os assuntos da própria
-pessoa, na empresa da sessão. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`bolha`, o
+pessoa, na empresa da sessão. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`bolha`, o
 `.lk.de` com `data-as`, e `conversa()`, que em Tudo mostra as mensagens de todos os assuntos) e charter, seção
 "Assuntos".
 
@@ -949,7 +951,7 @@ o dia da semana até seis dias atrás, e "em dd/mm" depois disso. Pergunta até 
 com "…"; sem resposta, só a pergunta. Sem conversa de um dia anterior, a linha não aparece. Só a conversa de um
 assunto da pessoa da sessão, na empresa da sessão: de outra pessoa, de outra empresa ou fora de um assunto, nada. A
 linha vem depois da primeira pintura (`Inertia::defer`) e troca junto com o assunto. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`sobre()`: "Última conversa, ontem: …") e charter, seção
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`sobre()`: "Última conversa, ontem: …") e charter, seção
 "Etapa 6".
 
 **Regressão que defende:** o topo mostrar conversa de outra pessoa ou de outra empresa, ou repetir a última
@@ -980,7 +982,7 @@ caixa vira o botão "Abrir ao lado", com o gráfico. Prazo de 7 a 30 dias, 7 qua
 ficha do caixa do Financeiro (a mesma conta de `/financeiro/fluxo` e do UC-JUNICA-20), da empresa da conversa e com a
 permissão do fluxo de caixa; sem ela, "Não consigo ver o caixa por aqui", sem número. Sem saldo de banco informado, a
 ficha não inventa saldo nem dia mais apertado. Em toda empresa (sem chave desde 2026-12-17), com
-usuário na conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (pergunta pronta "Como está o
+usuário na conversa. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (pergunta pronta "Como está o
 caixa da semana?", respondida no chat com os números e o gráfico).
 
 **Regressão que defende:** a Jana dizer só "a tela já abriu" sem nenhum número (o que produção fazia em 2026-12-17),
@@ -999,8 +1001,29 @@ antes do fim; nunca do texto da IA. No máximo dois gráficos por resposta e 31 
 dois pontos não vira gráfico. Sem a permissão do fluxo de caixa, nem número nem gráfico, e a empresa é a da conversa.
 O leitor de tela ouve o título, o primeiro e o último dia e o dia mais baixo. A próxima pergunta apaga o gráfico da
 resposta anterior; ao recarregar a conversa ele não volta (fica o texto e o botão do caixa no histórico do turno). Só
-leitura: não mexe em valor nem envia mensagem. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+leitura: não mexe em valor nem envia mensagem. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`
 (resposta do caixa termina em `grafico()`) e RUNBOOK-tela-unica §3, "Gráfico na resposta: evento próprio no streaming".
 
 **Regressão que defende:** a IA desenhar um gráfico com número que ela mesma escreveu, o gráfico do chat dizer valor
 diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não tem a permissão.
+
+## UC-JUNICA-69 — "Nova conversa" fica dentro do histórico
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** A barra de cima não tem mais o lápis de "Nova conversa". Ela fica no + do cabeçalho do histórico (o
+ícone do relógio) e volta para esta tela. No estreito, o histórico abre pelo menu, em "Conversas".
+
+**Origem:** pedido [W] 2026-12-18 ("dentro do histórico, pelo menos era isso que eu esperaria").
+
+## UC-JUNICA-71 — O menu leva à tela única
+Status: 🧪 (`Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, os `UC-JUNICA-71 …`)
+
+**Aceite:** No menu lateral, o botão "Conversar com Jana" e o item "Jana" do dropdown levam a `/ia/unica`, para o dono,
+o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown não tem mais "Conversar"
+(`/ia/conversa`) nem "Painel" (`/ia`): a versão em abas fica fora do menu, como no protótipo
+(`prototipo-ui/cowork/Wagner/data.jsx`, item "Jana" e `FORA_DA_NAV`). Nas abas das telas antigas, "Painel" abre
+`/ia?classico=1` e "Conversa" segue em `/ia/conversa`; as `key` das abas não mudam e "Decisões" segue só para o dono e
+o superadmin. Decisão [W] 2026-12-17 sobre a tabela item → destino.
+
+**Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
+"Painel" do modo antigo jogar a pessoa para fora dele, ou um rename de `key` apagar o destaque da aba em silêncio.

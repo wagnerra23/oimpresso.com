@@ -210,6 +210,9 @@ jobs:
       - name: Comportamento React — Venda, Adiantamento já vem com o crédito do cliente
         run: npx vitest run tests/js/sells-adiantamento-sugerido.test.ts
 
+      - name: Comportamento React — Vendas, prazo de recebimento por extenso na lista
+        run: npx vitest run tests/js/sells-index-prazo-pagamento.test.ts
+
       - name: Comportamento React — Catálogo QR, copiar link
         run: npx vitest run tests/js/catalogue-qr-copiar.test.tsx
 

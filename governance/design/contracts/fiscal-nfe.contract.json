@@ -10,17 +10,30 @@
     {
       "id": "fiscal-nfe-filters",
       "copy": [
-        "Todas",
+        "Todos status",
         "Autorizadas",
         "Rejeitadas",
         "Processando"
       ]
+    },
+    {
+      "id": "visoes-salvas",
+      "copy": [
+        "Todas",
+        "Pra resolver hoje",
+        "Janela 24h aberta",
+        "Aguardando SEFAZ",
+        "Só balcão (NFC-e)",
+        "Filtro manual"
+      ]
     }
   ],
   "ordem": [
-    "fiscal-nfe-filters"
+    "fiscal-nfe-filters",
+    "visoes-salvas"
   ],
-  "_pendente_w": [
-    "Select \"Filtrar por tipo\" + radiogroup de densidade existem no protótipo e não na tela. Decisão [W] #1 (PR-C1): construir ou rejeitar por escrito (vira Non-Goal)."
+  "_nota_visoes": "2026-12-17 (UC-FNFE-90): a seção visoes-salvas tem a copy do PROTÓTIPO (fiscal-data.jsx FX_SAVED_VIEWS, sem 'Só serviço (NFS-e)'), não da tela viva. A fiscal-nfe-filters passou a ser a barra de busca + caixas de tipo e de situação; 'Autorizadas' mora na caixa de situação, como no protótipo.",
+  "_resolvido": [
+    "Select 'Filtrar por tipo' (2026-12-01) e radiogroup de densidade existem na tela; a pendência [W] #1 (PR-C1) fechou construindo os dois."
   ]
 }

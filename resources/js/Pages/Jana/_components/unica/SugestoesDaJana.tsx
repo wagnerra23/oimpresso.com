@@ -1,4 +1,4 @@
-// "Sugestões da Jana" em Tarefas (UC-JUNICA-52; protótipo jana-tela-unica.html, `SUG` e `data-sug`). A Jana só
+// "Sugestões da Jana" em Tarefas (UC-JUNICA-52; protótipo jana-unica-page.jsx, `SUG` e `data-sug`). A Jana só
 // sugere o que os dados da empresa mostram. "Pode fazer" manda o pedido para a conversa, que é por onde
 // tarefa nasce; "Agora não" tira a sugestão por uma semana.
 

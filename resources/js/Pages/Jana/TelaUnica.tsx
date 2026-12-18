@@ -1,4 +1,4 @@
-// /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
+// /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-unica-page.jsx).
 //
 // A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas e
 // Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
@@ -6,8 +6,8 @@
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
-import { Head, Link, router } from '@inertiajs/react';
-import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, Settings, SquarePen } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, Settings } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -380,6 +380,7 @@ export default function TelaUnica(daTela: Props) {
         <Inline asChild gap={2} className={cn('shrink-0 border-b border-border', cabe ? 'min-h-11.5 gap-2.5 py-1 pl-4 pr-2.5' : 'min-h-14 py-0.5 pl-3 pr-1.5')}>
           <header data-contract="unica-topo">
             {cabe && (
+              // "Nova conversa" mora dentro do histórico, no + do cabeçalho dele (UC-JUNICA-69).
               <Inline gap={0} className="-ml-2 gap-0.5">
                 <Button
                   variant="ghost"
@@ -392,11 +393,6 @@ export default function TelaUnica(daTela: Props) {
                   onClick={() => abrirHistorico(!historico)}
                 >
                   <History className="size-4.5" aria-hidden />
-                </Button>
-                <Button variant="ghost" size="icon" className="text-muted-foreground" asChild>
-                  <Link href="/ia/conversas/nova?volta=unica" aria-label="Nova conversa" title="Nova conversa">
-                    <SquarePen className="size-4.5" aria-hidden />
-                  </Link>
                 </Button>
               </Inline>
             )}

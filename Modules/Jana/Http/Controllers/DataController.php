@@ -238,30 +238,24 @@ class DataController extends Controller
                 $menu->dropdown(
                     __('copiloto::copiloto.module_label'),
                     function ($sub) {
-                        // Conversar — entry-point do módulo (chat IA)
-                        if (auth()->user()->can('superadmin') || auth()->user()->can('jana.chat')) {
-                            $sub->url(
-                                route('jana.chat.index'),
-                                __('copiloto::copiloto.menu.conversar'),
-                                [
-                                    'icon'   => 'fa fas fa-comments',
-                                    // Onda 3: a Conversa saiu da raiz pra /ia/conversa.
-                                    // O segment(1) era 'jana' (prefixo morto desde a
-                                    // ADR 0180) E sem segment(2) — ou seja, nunca casava.
-                                    'active' => request()->segment(2) === 'conversa',
-                                ]
-                            );
-                        }
-
-                        // Painel (onda 3: era Dashboard em /ia/dashboard; virou a
-                        // raiz /ia, e `jana.dashboard.index` deixou de existir).
+                        // Jana — a tela única (2026-12-17, decisão [W] sobre a tabela do menu).
+                        // Desde o #12645 `/ia` abre a tela única em toda empresa; o menu ainda
+                        // levava à conversa antiga (`/ia/conversa`) e chamava `/ia` de "Painel".
+                        // Protótipo `prototipo-ui/cowork/Wagner/data.jsx` l.18-19: o item "Jana"
+                        // abre a tela única, e a versão em abas fica FORA do menu (`FORA_DA_NAV`,
+                        // l.386) — por isso "Conversar" e "Painel" saíram daqui. Elas seguem pelas
+                        // abas das próprias telas antigas (ghosts abaixo) e por `/ia?classico=1`.
+                        // Sem gate de `jana.chat`: a tela única pede `jana.access` (charter), que
+                        // o grupo `/ia` já exige — é o mesmo alcance do "Painel" que ela substitui.
                         $sub->url(
-                            route('jana.index'),
-                            __('copiloto::copiloto.menu.dashboard'),
+                            route('jana.unica'),
+                            // Nome do produto, literal como o "Conversar com Jana" do `primary`:
+                            // o lang do módulo só existe em `pt`, e fora dele `__()` devolveria a chave.
+                            'Jana',
                             [
-                                'icon'   => 'fa fas fa-tachometer-alt',
+                                'icon'   => 'fa fas fa-robot',
                                 'active' => request()->segment(1) === 'ia'
-                                            && ! request()->segment(2),
+                                            && request()->segment(2) === 'unica',
                             ]
                         );
 
@@ -331,9 +325,9 @@ class DataController extends Controller
                         'shortcut' => 'G I',
                         'primary'  => [
                             'label'    => 'Conversar com Jana',
-                            // Onda 3: a Conversa saiu da raiz. Sem isto o botao
-                            // "Conversar" cairia no Painel — loop silencioso.
-                            'href'     => '/ia/conversa',
+                            // Tela única (2026-12-17, [W]): era `/ia/conversa`, a conversa
+                            // antiga. A conversa agora mora no centro da tela única.
+                            'href'     => '/ia/unica',
                             'shortcut' => 'N',
                             'acao'     => 'navegar', // só leva à tela: sem o "+" de criação ([W] 2026-09-29)
                         ],
@@ -364,7 +358,10 @@ class DataController extends Controller
                             // renomeá-las quebraria o match em silêncio (a aba simplesmente
                             // deixaria de acender) sem nenhum ganho visível. As `key` viram
                             // `painel`/`conversa` na onda 3, junto com o rename do arquivo.
-                            ['key' => 'dashboard', 'label' => 'Painel',   'href' => '/ia'],
+                            // 2026-12-17: `/ia` abre a tela única (#12645), então a aba "Painel" das
+                            // telas antigas levava para fora do modo antigo. `?classico=1` é a porta
+                            // do Painel (IndexController). A `key` fica — é o match do destaque.
+                            ['key' => 'dashboard', 'label' => 'Painel',   'href' => '/ia?classico=1'],
                             // Decisões do dia (ADR 0496/0499): a tela vive na Forja, a porta é a
                             // Jana. Só o dono da empresa; o spread vazio some para os demais.
                             ...(self::podeVerDecisoes()

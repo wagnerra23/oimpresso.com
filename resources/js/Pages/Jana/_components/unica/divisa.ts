@@ -1,4 +1,4 @@
-// A divisa entre a conversa e o painel ao lado (protótipo jana-tela-unica.html, linhas 186-195 e 732-744).
+// A divisa entre a conversa e o painel ao lado (protótipo jana-unica-page.jsx, linhas 186-195 e 746-758).
 //
 // A largura do painel sai do que ele mostra, não de uma porcentagem fixa: uma lista fica estreita, um
 // registro aberto fica mais largo e uma tela ligada toma o espaço todo, deixando 360 px de conversa.

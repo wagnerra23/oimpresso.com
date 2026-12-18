@@ -1,4 +1,4 @@
-// "Mandar foto de nota" no "+" do campo (UC-JUNICA-65; âncora `jana-tela-unica.html`, FAZ 'foto'): a Jana lê a foto e
+// "Mandar foto de nota" no "+" do campo (UC-JUNICA-65; âncora `jana-unica-page.jsx`, FAZ 'foto'): a Jana lê a foto e
 // a conta a pagar abre preenchida ao lado. Nada é gravado até o Salvar da tela do Financeiro.
 
 import type { RegistroAberto } from './abas';
