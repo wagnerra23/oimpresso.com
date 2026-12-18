@@ -1,4 +1,4 @@
-// Voz e menu "+" do campo da tela única (UC-JUNICA-51; âncora `jana-tela-unica.html`, `FAZ` e `ouvir`).
+// Voz e menu "+" do campo da tela única (UC-JUNICA-51; âncora `jana-unica-page.jsx`, `FAZ` e `ouvir`).
 // Voz: o ditado do navegador (Web Speech API, sem dependência). A pessoa fala, a pausa envia, e a Jana lê a
 // resposta em voz alta; o texto fica sempre na tela. Sem ditado no navegador, o microfone não aparece.
 // "+": só as ações que a Jana atende de verdade; cada uma põe o começo do pedido no campo.

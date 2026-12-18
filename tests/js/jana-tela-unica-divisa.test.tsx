@@ -1,4 +1,4 @@
-// A divisa da tela única com as larguras do protótipo jana-tela-unica.html (linhas 186-195 e 732-744).
+// A divisa da tela única com as larguras do protótipo jana-unica-page.jsx (linhas 186-195 e 746-758).
 // Os números esperados saem do CSS e do JS do protótipo, não do código daqui.
 
 import { useRef } from 'react';
