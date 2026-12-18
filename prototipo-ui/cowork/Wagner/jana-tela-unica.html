@@ -87,7 +87,7 @@ h1{font-size:var(--t3);font-weight:600}
 .top:has(.abas:not([hidden])) .abre button b{position:absolute;top:0;right:-3px;min-width:16px;line-height:16px;padding:0 4px}
 .abre svg{width:17px;height:17px}
 .abre b{background:var(--accent);color:var(--accent-fg);border-radius:99px;min-width:19px;text-align:center;padding:0 5px;font-size:var(--t1);font-weight:600;line-height:19px}
-.abre #ab-menu{display:none}
+.abre #ab-menu,.abre #ab-tela{display:none}
 .corpo{flex:1;display:flex;overflow:hidden;position:relative}
 
 .chat{flex:1;display:flex;flex-direction:column;overflow:hidden;container:chat/inline-size}
@@ -299,7 +299,7 @@ th{color:var(--text-dim);font-weight:500}
 /* falta espaço no topo: some o estado, depois o nome dos botões (fica no título e para leitor de tela) */
 @container jana (max-width:859px){.st{display:none}}
 /* celular: só a conversa, o campo e um ícone. O resto mora atrás dele */
-@container jana (max-width:679px){.hb,.abre button:not(#ab-menu){display:none!important}.abre #ab-menu{display:flex;position:relative}.abre #ab-menu b{position:absolute;top:1px;right:0}}
+@container jana (max-width:679px){.hb,.abre button:not(#ab-menu):not(#ab-tela){display:none!important}.abre #ab-tela{display:flex}.abre #ab-menu{display:flex;position:relative}.abre #ab-menu b{position:absolute;top:1px;right:0}}
 @container jana (max-width:639px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span,.ex span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}}
 .telas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:4px}
 .ficha{border:1px solid var(--border);border-radius:8px;overflow:hidden}
@@ -331,6 +331,8 @@ th{color:var(--text-dim);font-weight:500}
 /* tela baixa (celular deitado): a altura vai para a conversa */
 @media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.comp .chips,.pe:not(.voz){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* resumo da manhã recolhido, como na tela viva */
+.resumo{margin-top:4px;font-size:var(--fs-3)}.resumo summary{cursor:pointer;color:var(--accent-tx);width:max-content}.resumo p{margin-top:4px;white-space:pre-line}
 </style>
 
 <div class="app">
@@ -343,7 +345,7 @@ th{color:var(--text-dim);font-weight:500}
   <div class="g">Cadastro <span>›</span></div><div class="g">Comercial <span>›</span></div><div class="g">Finanças <span>›</span></div><div class="g">Fiscal <span>›</span></div><div class="g">Produção <span>›</span></div><div class="g">Estoque <span>›</span></div><div class="g">RH <span>›</span></div><div class="g">Sistema <span>›</span></div>
 </nav>
 <div class="main">
-  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas"></button><button data-a="novac" aria-label="Nova conversa" title="Nova conversa"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
+  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas (Alt+Shift+C)" aria-keyshortcuts="Alt+Shift+C"></button><button data-a="novac" aria-label="Nova conversa" title="Nova conversa"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
   <div class="fora" id="fora" role="alert" hidden><strong>A Jana não consegue responder agora</strong><span>A IA que ela usa parou de responder hoje às 14:05, por falta de crédito na conta da IA. Quando ela voltar, a Jana responde de novo.</span></div>
   <div class="corpo"><nav class="hs" id="hs" aria-label="Conversas" hidden></nav><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><div class="divisa" id="divisa" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="lado" aria-label="Largura do painel" title="Arraste para dividir. Dois cliques voltam ao padrão."></div><aside class="lado" id="lado" hidden></aside></div>
 </div>
@@ -381,7 +383,7 @@ const DEC=[
 const LIG=[
  [['Li os títulos vencidos da semana','Vi que ela paga depois de lembrada','Escrevi a mensagem'],['Mandar pelo WhatsApp','Esperar a resposta por 2 dias','Dar baixa quando o Pix cair'],[['Finanças › Contas a receber','Título 2231',[['Cliente','Padaria Central'],['Pedido','nº 1164, banner da fachada'],['Valor','R$ 1.840'],['Venceu em','2 de dezembro'],['Situação','Vencido']],3],['Cadastro › Clientes','Padaria Central',[['Contato','Marta, financeiro'],['Cliente desde','2022'],['Cuidado','Só depois das 10h']],2]]],
  [['Vi a impressora parada ontem','Refiz a previsão do adesivo','Escrevi o aviso'],['Mandar pelo WhatsApp','Marcar a instalação'],[['Produção › Ordens de serviço','Ordem 1182',[['Cliente','Clínica Sorriso'],['Item','Adesivo das portas'],['Prazo','Hoje'],['Previsão','Amanhã às 10h'],['Etapa','Impressão']],3]]],
- [['Medi o consumo de lona da semana','Conferi o preço da última compra'],['Mandar o pedido','Conferir a entrega','Dar entrada no estoque'],[['Estoque › Produtos','Lona 440 g fosca 1,60 m',[['Em estoque','6 metros'],['Mínimo','15 metros'],['Reservado','6 metros em 3 pedidos']],0],['Compras › Pedidos','Última compra',[['Fornecedor','Lonas do Sul'],['Quantidade','2 rolos'],['Valor','R$ 980'],['Data','3 de novembro']],2]]],
+ [['Medi o consumo de lona da semana','Conferi o preço da última compra'],['Mandar o pedido','Conferir a entrega','Dar entrada no estoque'],[['Estoque › Produtos','Lona 440 g fosca 1,60 m',[['Em estoque','6 metros'],['Mínimo','15 metros'],['Reservado','6 metros em 3 pedidos']],0],['Compras › Pedidos','Última compra',[['Fornecedor','Lonas do Sul'],['Quantidade','2 rolos'],['Valor','R$ 980'],['Data','3 de novembro']],2],['Compras › Pedidos','Pedido novo',[['Situação','Rascunho da Jana, não salvo']],0,[['Fornecedor','vazio','Lonas do Sul'],['Produto','vazio','Lona 440 g fosca 1,60 m'],['Quantidade','vazio','2 rolos']]]]],
  [['Comparei com os últimos 6 meses','Conferi o saldo do banco'],['Pagar','Guardar o comprovante'],[['Finanças › Contas a pagar','Conta de energia',[['Valor','R$ 1.260'],['Vencimento','Hoje'],['Forma','Boleto'],['Situação','Aberta']],1]]],
  [['Vi que o orçamento foi aberto de novo','Conferi a agenda de instalação','Escrevi a mensagem'],['Mandar pelo WhatsApp','Esperar a resposta por 2 dias'],[['Comercial › Orçamentos','Orçamento 508',[['Cliente','Mercado Bom Dia'],['Item','Fachada em ACM'],['Valor','R$ 3.450'],['Aberto pelo cliente','2 vezes, a última ontem'],['Situação','Sem resposta']],3]]],
  [['Li o motivo da recusa','Achei a inscrição estadual na Receita'],['Corrigir o cadastro','Emitir a nota de novo','Mandar ao cliente'],[['Fiscal › Notas','Nota 3041',[['Cliente','Auto Peças Lima'],['Valor','R$ 720'],['Situação','Recusada'],['Motivo','Falta a inscrição estadual']],3],['Cadastro › Clientes','Auto Peças Lima',[['Inscrição estadual','Em branco'],['Cidade','Conferida na Receita']],0]]],
@@ -434,7 +436,8 @@ const MEM=['Não cobrar às segundas-feiras antes das 10h','Entrega no centro s�
 const AV=[['Resumo da manhã no WhatsApp, às 6h',true],['Quando surgir algo urgente',true],['Quando uma tarefa terminar',true]];
 
 /* pn = painel aberto · sub = detalhe dentro dele · segue = a pessoa quis ver o que não é para hoje */
-let ABAS_DE={},ON_DE={},pn='',sub=null,volta=null,atual=0,modo='',segue=false,aviso=false,rasc='',visto=-1,pausa=false,seq=0,mEd=-1,memEd=-1,docEd=false,menu=false;
+let ABAS_DE={},ON_DE={},pn='',sub=null,volta=null,atual=0,modo='',segue=false,aviso=false,rasc='',visto=-1,pausa=false,seq=0,mEd=-1,memEd=-1,docEd=false,menu=false,recolhe=false,MCONF=-1;
+const MODS=[{m:'Vendas',r:'Mostrar o desconto no pedido impresso',v:1},{m:'Produção',r:'Baixar o estoque quando a OS termina',v:0,risco:'Mexe no estoque de todos os pedidos daqui para frente.'}];
 /* conversas por assunto: cada uma guarda as suas mensagens, as suas decisões e o que foi combinado só nela */
 /* Ajustes › Registro (UC-JUNICA-58): o que foi aprovado, só leitura. [tipo, o quê, quem, por onde, quando, desfeita] */
 const REG=[['Cobrança','Cobrar a Padaria Central','Você','pelo celular','17/12 às 09:12',0],['Lembrete antes do vencimento','Lembrar a Gráfica Norte do boleto de amanhã','Sua regra "faz e me avisa"','na tela','16/12 às 18:00',0],['Recado','Avisar o fornecedor da lona','Você','pelo WhatsApp','16/12 às 10:40',1]];
@@ -451,7 +454,7 @@ const REV='M4 5v5h5M4.6 10a8 8 0 1 1-.4 4M12 8v4l3 2',LAP='M4 20h4L19 9l-4-4L4 1
 const AB=()=>ABAS_DE[as]||(ABAS_DE[as]=[]);
 let as='tudo',novoAs=false,hAb=false,bus='';
 const assunto=k=>ASS.find(a=>a.k===k),dono=i=>ASS.find(a=>a.d?.includes(+i))?.k,aqui=i=>as==='tudo'||dono(i)===as;
-const CHAT=HIST.flatMap((h,i)=>[{eu:h[1],as:'h'+i},{j:h[2],as:'h'+i}]),CHEGOU=[],ABER=new Set(['faz','pla']);let PLANO='basica';
+const CHAT=HIST.flatMap((h,i)=>[{eu:h[1],as:'h'+i},{j:h[2],as:'h'+i}]),CHEGOU=[],ABER=new Set(['faz','pla']);let PLANO='basica',PROCMP=0;
 const LADO=[['tarefas','Tarefas','M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M12 6h8M12 13h8M4 19h16'],['prontos','Artefatos','M7 3h8l4 4v14H7zM11 12h5M11 16h5'],['ajustes','Ajustes','M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0']],IM='M4 4v16h16M8 15l4-5 3 3 5-7';
 const abertas=()=>DEC.filter(d=>d.s==='aberta').sort((a,b)=>b.h-a.h||a.id-b.id);
 const fila=()=>abertas().filter(d=>aqui(d.id));
@@ -461,7 +464,8 @@ const diz=t=>{$('#live').textContent=t;};
 const emReg=()=>!!pn&&/^(tela|doc)/.test(sub||'');
 const topo=()=>{const n=abertas().length,an=TAR.filter(x=>!x.off).length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
  $('#st').textContent=pausa?'Em pausa':an?'Trabalhando em '+pl(an,'tarefa','tarefas'):'Sem tarefas agora';$('#st').classList.toggle('off',pausa||!an);
- $('#abre').innerHTML=LADO.map(([k,l,i])=>`<button id="ab-${k}" data-pn="${k}" aria-expanded="${pn===k&&!emReg()}" aria-controls="lado" aria-label="${l}${conta(k)?', '+conta(k)+(k==='tarefas'?' esperando você':' para ver'):''}" title="${l}">${ic(i)}<span>${l}</span>${conta(k)?`<b aria-hidden="true">${conta(k)}</b>`:''}</button>`).join('')+`<button id="ab-menu" data-pn="menu" aria-expanded="${!!pn}" aria-controls="lado" aria-label="Abrir o resto${n?`, ${n} esperando você`:''}" title="Mais">${ic('M4 7h16M4 12h16M4 17h16')}${n?`<b aria-hidden="true">${n}</b>`:''}</button>`;};
+ $('#abre').innerHTML=LADO.map(([k,l,i])=>`<button id="ab-${k}" data-pn="${k}" aria-expanded="${pn===k&&!emReg()}" aria-controls="lado" aria-label="${l}${conta(k)?', '+conta(k)+(k==='tarefas'?' esperando você':' para ver'):''}" title="${l}${AT[k]?' ('+AT[k]+')':''}"${AT[k]?` aria-keyshortcuts="${AT[k]}"`:''}>${ic(i)}<span>${l}</span>${conta(k)?`<b aria-hidden="true">${conta(k)}</b>`:''}</button>`).join('')+`<button id="ab-menu" data-pn="menu" aria-expanded="${!!pn}" aria-controls="lado" aria-label="Abrir o resto${n?`, ${n} esperando você`:''}" title="Mais">${ic('M4 7h16M4 12h16M4 17h16')}${n?`<b aria-hidden="true">${n}</b>`:''}</button>`+(AB().length&&!pn?`<button id="ab-tela" data-a="tela" aria-controls="lado" aria-label="Voltar à tela. Abertas: ${AB().length}" title="Tela">${ic('M4 5h16v14H4zM4 9h16')}<span>Tela</span></button>`:'');};
+const AT={tarefas:'Alt+Shift+T',ajustes:'Alt+Shift+A'};
 const conta=k=>k==='tarefas'?abertas().length:k==='prontos'?DOCS.filter(d=>d.nv).length:0;
 const volteFoco=k=>[$('#ab-'+k),$('#ab-menu'),$('#q')].find(x=>x?.offsetParent)?.focus({preventScroll:true});
 
@@ -483,18 +487,20 @@ const miniTela=`<svg viewBox="0 0 96 54" aria-hidden="true"><rect width="96" hei
 const arq=(i,c='')=>`<button class="arq ${c}" data-doc="${i}"${c?` aria-label="Abrir ${esc(DOCS[i].t)}"`:''}>${mini(DOCS[i])}<span><strong>${esc(DOCS[i].t)}</strong><small>${DOCS[i].nv?'<b class="a">Novo</b> · ':''}${DOCS[i].q}</small></span></button>`;
 /* a abertura é uma mensagem já mandada: não muda depois que as decisões andam */
 const num=n=>['Nada','Uma','Duas','Três','Quatro','Cinco','Seis'][n]||n,H0=abertas().filter(d=>d.h).length;
-const manha=()=>{const h=new Date().getHours();return `<p class="hora">Hoje às 6h</p><div class="m"><span class="av" aria-hidden="true">J</span><div><p>${h<12?'Bom dia!':h<18?'Boa tarde!':'Boa noite!'} ${H0>1?`${num(H0)} coisas precisam de você hoje. Trago uma de cada vez.`:H0?'Uma coisa precisa de você hoje.':'Nada precisa de você hoje.'}</p>${TTS?`<button class="lk" data-a="ler">${falando?'Parar':'Ouvir'}</button>`:''}</div></div>`;};
+const manha=()=>{const h=new Date().getHours();return `<p class="hora">Hoje às 6h</p><div class="m"><span class="av" aria-hidden="true">J</span><div><p>${h<12?'Bom dia!':h<18?'Boa tarde!':'Boa noite!'} ${H0>1?`${num(H0)} coisas precisam de você hoje. Trago uma de cada vez.`:H0?'Uma coisa precisa de você hoje.':'Nada precisa de você hoje.'}</p><details class="resumo"><summary>Resumo da manhã</summary><p>Ontem: 3 orçamentos aprovados e 2 cobranças pagas. Hoje: o adesivo da Clínica Sorriso atrasa para amanhã, e a instalação na Prefeitura e a entrega no Studio Fit usam o mesmo carro às 14h.</p></details>${TTS?`<button class="lk" data-a="ler">${falando?'Parar':'Ouvir'}</button>`:''}</div></div>`;};
 const diz1=(t,b='',c='')=>`<div class="m ${c}"><span class="av" aria-hidden="true">J</span><div><p>${t}</p>${b?`<div class="bt">${b}</div>`:''}</div></div>`;
 const cartao=()=>{const l=fila(),hj=l.filter(d=>d.h).length;if(!l.length)return `<div class="feito">${CHECK}<span>${as==='tudo'?'Tudo decidido. Aviso quando surgir algo.':'Nada esperando você neste assunto.'}</span></div>`;
  if(as==='tudo'&&!hj&&!segue){const ch=AG.findIndex(a=>a[3]);return ch>=0?diz1('Só falta o carro das 14h: a instalação na Prefeitura e a entrega no Studio Fit usam o mesmo.',`<button class="btn p" data-ag="${ch}">Passar a entrega para 16h</button>`):diz1(`O que era para hoje está resolvido. ${l.length>1?`Tenho mais ${l.length} decisões desta semana`:'Tenho mais uma decisão desta semana'}, sem pressa.`,'<button class="btn" data-a="segue">Ver agora</button>');}
  if(!l.includes(DEC[atual])){atual=l[0].id;modo='';}
- const d=DEC[atual],novo=visto!==atual,falta=(hj||l.length)-1;visto=atual;
+ const d=DEC[atual],novo=visto!==atual,falta=(hj||l.length)-1;
+ if(recolhe)return `<div class="feito"><span>Espera você: ${d.t}</span><button class="btn m1" data-a="voltadec">Voltar à decisão</button></div>`;
+ visto=atual;
  const quem=d.dest?`${d.pre} <select data-dest aria-label="Quem recebe">${d.dest.map((x,i)=>`<option value="${i}"${i===d.dx?' selected':''}>${x}</option>`).join('')}</select>`:d.para;
  const esc1=(p,b)=>`<p class="dim">${p}</p><div class="bt">${b}<button class="btn q" data-a="voltar">Voltar</button></div>`,op=(k,x)=>`<button class="btn" data-${k}="${x}">${x}</button>`;
  return `<div class="m"><span class="av" aria-hidden="true">J</span><article class="card${novo?' novo':''}" aria-labelledby="ct">
  <div class="tit"><h2 id="ct" tabindex="-1">${d.t}</h2>${d.v?`<b>${d.v}</b>`:''}</div><p><span class="${d.h?'hj':''}">${d.q}.</span> ${d.w} <button class="lk" data-det="${d.id}" aria-expanded="${pn==='tarefas'&&sub==='dec|'+d.id}" aria-controls="lado">Ver detalhes</button></p>
  ${d.m?`<div class="msg"><div class="quem">${quem}</div>${modo==='editar'?`<textarea id="txt" rows="3" aria-label="Texto que vai ser usado">${esc(d.m)}</textarea>`:`<p>${esc(d.m)}</p>`}</div>`:''}
- ${modo==='nao'?esc1('Por que não? Assim eu aprendo.',['Já resolvi','Não é a hora','Não faça mais isso'].map(x=>op('nao',x)).join('')):modo==='depois'?esc1('Quando trago de volta?',['Hoje à tarde','Amanhã cedo','Segunda-feira'].map(x=>op('dp',x)).join('')+'<button class="btn q" data-a="nao">Não fazer</button>')
+ ${modo==='nao'?esc1('Por que não? Assim eu aprendo.',['Já resolvi','Não é a hora','Não faça mais isso'].map(x=>op('nao',x)).join('')):modo==='depois'?esc1('Quando trago de volta?',op('dp','Daqui a uma semana')+'<button class="btn q" data-a="nao">Não fazer</button>')
  :`<div class="bt"><button class="btn p" data-a="sim" aria-keyshortcuts="Control+Enter">Sim, ${min(d.a)}</button>${d.m?`<button class="btn" data-a="editar">${modo==='editar'?'Salvar texto':'Editar'}</button>`:''}<button class="btn" data-a="depois">Depois</button></div>`}
  ${falta>0&&!modo?`<p class="dim"><small>Depois desta, ${falta>1?'faltam':'falta'} ${falta}${hj?' para hoje':''}.</small></p>`:''}</article></div>`;};
 const registro=c=>{const t=c.ids.length>1?c.ids.length+' mensagens':DEC[c.ids[0]].t,k=DEC[c.ids[0]].k;
@@ -521,12 +527,12 @@ const pct=x=>Math.max(8,Math.round(x.d.filter(p=>p[0]===1).length/x.d.length*100
 const passos=d=>`<ul class="passos">${d.map(([s,t])=>`<li class="${s===1?'':s===2?'agora':'dim'}"><span>${s===1?'✓':s===2?'→':'·'}</span>${esc(t)}</li>`).join('')}</ul>`;
 const manda=(id,ph,rot,i=SOBE)=>`<form id="${id}" class="campo"><input type="text" id="${id}-t" autocomplete="off" aria-label="${rot}" placeholder="${ph}"><button aria-label="${rot}">${ic(i)}</button></form>`;
 const dec=d=>`<button class="t" data-ir="${d.id}" aria-current="${d.id===atual}">${anel('w',d.h?75:40)}<strong>${d.t}</strong><span>${d.v}</span><small><b class="w">${d.h?'Para hoje':'Esta semana'}</b> · ${d.q}</small></button>`;
-const P={
- pro(){const L=[['Conversa com os dados do seu negócio',1,1],['Resumo da manhã e decisões do dia',1,1],['Metas e caixa da semana',1,1],['Escreve e manda cobrança, lembrete e recado',0,1],['Trabalhos longos (100 por mês)',0,1],['Equipe usando, cada um com sua permissão',0,1]],m=v=>v?'<strong style="color:var(--accent-tx)">Sim</strong>':'<span class="dim">Não</span>';
-  return ['Jana Pro',`<p>No seu plano a Jana conversa, resume o dia e traz as decisões. No Pro ela também faz o trabalho por você.</p><div class="rola"><table><thead><tr><th scope="col"></th><th scope="col">No seu plano</th><th scope="col">Jana Pro</th></tr></thead><tbody>${L.map(l=>`<tr><td>${l[0]}</td><td>${m(l[1])}</td><td>${m(l[2])}</td></tr>`).join('')}</tbody></table></div>
+const cmp=()=>{const L=[['Conversa com os dados do seu negócio',1],['Resumo da manhã e decisões do dia',1],['Metas e caixa da semana',1],['Escreve e manda cobrança, lembrete e recado',0],['Trabalhos longos (100 por mês)',0],['Equipe usando, cada um com sua permissão',0]],m=v=>v?'<strong style="color:var(--accent-tx)">Sim</strong>':'<span class="dim">Não</span>';
+  return `<p>No seu plano a Jana conversa, resume o dia e traz as decisões. No Pro ela também faz o trabalho por você.</p><div class="rola"><table><thead><tr><th scope="col"><span class="so-leitor">O que ela faz</span></th><th scope="col">No seu plano</th><th scope="col">Jana Pro</th></tr></thead><tbody>${L.map(l=>`<tr><td>${l[0]}</td><td>${m(l[1])}</td><td>${m(1)}</td></tr>`).join('')}</tbody></table></div>
   <div class="num3"><span><small>Por mês</small><b>Do seu pacote</b></span><span><small>Para</small><b>a empresa toda</b></span><span><small>Respostas da IA</small><b>1.000</b></span></div>
-  <p class="dim">Seus dados ficam só na sua empresa. Ela nunca manda nada sem o seu sim. Pode cancelar quando quiser.</p>
-  <div class="bt"><button class="btn p" data-plano="pro">Testar 14 dias grátis</button><button class="btn q" data-a="sobe">Agora não</button></div>`];},
+  <p class="dim">Seus dados ficam só na sua empresa. Ela nunca manda nada sem o seu sim.</p>
+  <div class="bt"><button class="btn q m1" data-a="procmp">Agora não</button></div>`;};
+const P={
  /* celular: tudo o que no computador fica na barra */
  menu(){const n=abertas().length,nv=conta('prontos'),it=(p,t,q,a)=>`<button class="t" ${a}>${ic(p,'an a')}<strong>${t}</strong><span></span><small>${q}</small></button>`;return ['Jana',`<p class="dim">${$('#st').textContent}</p><div>${LADO.map(([k,t,i])=>it(i,t,k==='tarefas'?(n?pl(n,'decisão espera','decisões esperam')+' você':'Nada esperando você'):k==='prontos'?(nv?pl(nv,'arquivo novo','arquivos novos'):pl(DOCS.length,'arquivo','arquivos')):'O que ela pode fazer sozinha',`data-pn="${k}"`)).join('')}${it(IM,'Metas','Vendas, recebimento e entregas','data-pn="metas"')}${it(REV,'Conversas','Anteriores e por assunto','data-a="hist"')}</div>`];},
  tarefas(){const l=abertas(),hj=l.filter(d=>d.h),se=l.filter(d=>!d.h),cf=CONF.filter(c=>!c.r),dp=DEC.filter(d=>d.s==='depois'),ch=AG.findIndex(a=>a[3]);
@@ -547,7 +553,7 @@ const P={
   <div><p class="gp">Telas ligadas</p><div class="telas">${tl.map((x,j)=>`<button class="arq" data-sub="tela|${i}|${j}">${miniTela}<span><strong>${x[1]}</strong><small>${x[0]}</small></span></button>`).join('')}</div></div>
   <div><p class="gp">Etapas</p>${passos([...f.map(t=>[1,t]),...d.n.map(t=>[1,'Você disse: '+t]),[d.s==='aberta'?2:d.s==='sim'?1:0,'Você decidir'],...g.map(t=>[0,t])])}</div>
   <div class="pq"><dl class="fatos">${d.f.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${d.s==='aberta'?`<p><b>Se você esperar:</b> ${d.e}</p>`:''}<p class="dim">Vi em ${d.src}.${d.s0?' '+d.s0:d.r?' Se quiser, posso fazer sozinha: '+min(d.r)+'.':''}</p></div>${manda('fr','Responder à tarefa','Responder à tarefa')}`];},
- tela(i,j){const [c,t,l,h]=LIG[i][2][j],r=window.__go&&ROTA[c];const vt=r?`<div class="seg-vt" role="group" aria-label="Como mostrar">${['resumo','tela'].map(v=>`<button data-vt="${v}" aria-pressed="${vtela===v}">${v==='resumo'?'Resumo':'Tela'}</button>`).join('')}</div>`:'';if(r&&vtela==='tela')return [t,`<div class="vt-barra">${vt}<button class="btn amplia" data-amplia aria-pressed="${cheia}">${cheia?'Voltar para o lado':'Ampliar'}</button></div><div class="tlw"><iframe class="tl" data-r="${r}" src="${ladoUrl(r)}" title="${c}"></iframe></div>`];return [t,`${vt}<p class="dim">${c}</p><dl class="ficha">${l.map(([a,b],k)=>`<div class="${k===h?'vivo':''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="dim">O destaque é o dado que a Jana usou nesta decisão.</p>${window.__go&&ROTA[c]?`<button class="btn" data-rota="${ROTA[c]}">Abrir em ${c.split(' › ')[1]}</button>`:''}`];},
+ tela(i,j){const [c,t,l,h,rz]=LIG[i][2][j],r=window.__go&&ROTA[c];const vt=r?`<div class="seg-vt" role="group" aria-label="Como mostrar">${['resumo','tela'].map(v=>`<button data-vt="${v}" aria-pressed="${vtela===v}">${v==='resumo'?'Resumo':'Tela'}</button>`).join('')}</div>`:'';if(r&&vtela==='tela')return [t,`<div class="vt-barra">${vt}<button class="btn amplia" data-amplia aria-pressed="${cheia}">${cheia?'Voltar para o lado':'Ampliar'}</button></div><div class="tlw"><iframe class="tl" data-r="${r}" src="${ladoUrl(r)}" title="${c}"></iframe></div>`];return [t,`${vt}<p class="dim">${c}</p><dl class="ficha">${l.map(([a,b],k)=>`<div class="${k===h?'vivo':''}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${rz?'':'<p class="dim">O destaque é o dado que a Jana usou nesta decisão.</p>'}${rz?`<div><p class="gp">Rascunho da Jana</p><dl class="ficha">${rz.map(([a,b,d])=>`<div class="vivo"><dt>${a}</dt><dd><span class="dim">${b}</span> → ${d}</dd></div>`).join('')}</dl><p class="dim">Nada foi gravado. O valor quem calcula é a tela de Compras; confira e toque em Salvar.</p>${r?'<button class="btn p" data-vt="tela">Abrir a tela para salvar</button>':''}</div>`:''}${window.__go&&ROTA[c]?`<button class="btn" data-rota="${ROTA[c]}">Abrir em ${c.split(' › ')[1]}</button>`:''}`];},
  conferir(){return ['Conferir cobranças',`<p class="dim">${CONF.some(c=>!c.r)?'Não cobro estes clientes até você conferir.':'Todas conferidas. Já posso seguir.'}</p><div>${CONF.map((c,i)=>`<div class="row cl"><span><strong>${c.n} · ${c.v}</strong><small>${c.r||c.m}</small></span><span class="bt">${c.r?`<button class="lk" data-cf="${i}|">Desfazer</button>`:`<button class="btn m1" data-cf="${i}|Pode cobrar">Pode cobrar</button><button class="btn m1" data-cf="${i}|Já foi paga">Já foi paga</button><button class="btn q m1" data-cf="${i}|Não cobrar este cliente">Não cobrar</button>`}</span></div>`).join('')}</div>`];},
  lote(){const l=abertas().filter(d=>d.k==='msg'),o=abertas().length-l.length;return ['Aprovar várias',`<div>${l.map(d=>`<label class="row"><span><strong>${d.t}</strong><small>${esc(d.m)}</small></span><input class="ck" type="checkbox" data-lt="${d.id}" checked></label>`).join('')}</div>${o?`<p class="dim">${pl(o,'decisão fica de fora: envolve','decisões ficam de fora: envolvem')} dinheiro, nota ou preço.</p>`:''}<button class="btn p" data-a="lotesim">Aprovar ${pl(l.length,'mensagem','mensagens')}</button>`];},
  prontos(){return ['Artefatos',`<p class="dim">Tudo que a Jana terminou. Abra, corrija ou peça uma mudança.</p><div class="arqs">${[...DOCS.keys()].sort((a,b)=>(b>2?b:-b)-(a>2?a:-a)).map(i=>arq(i)).join('')}</div><div class="bt"><button class="btn m1" data-faz="q:Faça um orçamento de banner 3 x 1 m">Fazer orçamento</button><button class="btn m1" data-faz="q:Faça um relatório das vendas do mês">Fazer relatório</button></div>`];},
@@ -557,17 +563,16 @@ const P={
  ajustes(){const n=PV.filter(Boolean).length,s=(k,t,r,c)=>`<details data-aj="${k}"${ABER.has(k)?' open':''}><summary><span><strong>${t}</strong><small>${r}</small></span>${SETA}</summary><div class="dentro">${c}</div></details>`;
   return ['Ajustes',`<label class="row" style="border:0"><span><strong>Jana ${pausa?'em pausa':'trabalhando'}</strong><small>${pausa?'Ela responde, mas não faz nada sozinha.':'Desligue para ela parar de agir na hora.'}</small></span><input class="sw" type="checkbox" data-pausa${pausa?'':' checked'} aria-label="Jana trabalhando"></label><p class="dim">Você também pode mudar tudo isto falando com ela.</p><div><button class="t" data-sub="metas">${ic(IM,'an a')}<strong>Metas</strong><span></span><small>${pl(M.length,'meta','metas')} de dezembro</small></button>
   ${s('pla','Plano',PLANO==='pro'?'Jana Pro · 63 de 100 trabalhos usados':'Jana no seu plano',PLANO==='pro'
-   ?`<div class="row cl"><span><strong>Jana Pro</strong><small>Por mês, para a empresa toda. Renova em 1º de janeiro.</small></span></div>
-     <div class="row cl"><span><strong>Respostas da IA</strong><small>Conversa e mensagens escritas por ela</small></span><div class="bar"><i style="width:41%"></i></div><span class="gp">412 de 1.000</span></div>
+   ?`<div class="row cl"><span><strong>Jana Pro</strong><small>Por mês, para a empresa toda.</small></span></div>
+     <div class="row cl"><span><strong>Respostas da IA</strong><small>Na conversa com a Jana</small></span><div class="bar"><i style="width:41%"></i></div><span class="gp">412 de 1.000</span></div>
      <div class="row cl"><span><strong>Trabalhos longos</strong><small>Levantamentos, relatórios e listas</small></span><div class="bar"><i style="width:63%"></i></div><span class="gp">63 de 100</span></div>
-     <div class="row"><span>Quem usa<small>Você e mais 3 pessoas, cada uma com o que pode ver</small></span><button class="lk">Ver equipe</button></div>
-     <p class="dim">Se acabar antes do fim do mês, ela avisa na conversa e continua conversando. Só os trabalhos longos esperam o mês virar.</p>
-     <div class="bt"><button class="btn m1">Comprar mais 100 trabalhos</button><button class="lk" data-plano="basica">Ver como fica sem o Pro</button></div>`
-   :`<div class="row"><span>Conversa, resumo da manhã, decisões e metas<small>Incluídos no seu plano do oimpresso, sem limite para você</small></span><span class="dim">Incluído</span></div>
+     <div class="bt"><button class="lk" data-plano="basica">Ver como fica sem o Pro</button></div>`
+   :PROCMP?cmp():`<div class="row"><span>Respostas da IA neste mês<small>Na conversa com a Jana, para a empresa toda</small></span><span class="gp">412</span></div>
+     <div class="row"><span>Conversa, resumo da manhã, decisões e metas<small>Incluídos no seu plano do oimpresso</small></span><span class="dim">Incluído</span></div>
      <div class="row"><span>Escrever e mandar as mensagens por você<small>Cobrança, lembrete e recado, depois do seu sim</small></span><span class="dim">Jana Pro</span></div>
      <div class="row"><span>Trabalhos longos<small>Levantamentos, relatórios e listas prontas</small></span><span class="dim">Jana Pro</span></div>
      <div class="row"><span>A equipe usar a Jana<small>Cada pessoa vê só o que pode</small></span><span class="dim">Jana Pro</span></div>
-     <div class="bt"><button class="btn p m1" data-sub="pro">Conhecer o Jana Pro</button><button class="lk" data-plano="pro">Ver como fica no Pro</button></div>`)}
+     <div class="bt"><button class="btn p m1" data-a="procmp">Conhecer o Jana Pro</button><button class="lk" data-plano="pro">Ver como fica no Pro</button></div>`)}
   ${s('reg','Registro',pl(REG.length,'aprovação nos últimos 30 dias','aprovações nos últimos 30 dias'),'<p class="dim">Cada sim fica guardado aqui, com quem deu e por onde. Nada se apaga.</p>'+REG.map(r=>`<div class="row cl"><span><strong>${r[0]}</strong><small>${esc(r[1])}</small><small>${r[2]} aprovou ${r[3]} · ${r[4]}${r[5]?' · Desfeita':''}</small></span></div>`).join(''))}
   ${s('faz','O que ela faz sozinha',n?`${pl(n,'tipo de trabalho','tipos de trabalho')} sem perguntar`:'Hoje ela sempre pergunta antes',PODE.map((p,i)=>`<div class="row"><span>${p[0]}</span><select aria-label="${p[0]}" data-pode="${i}">${p[1].map((o,j)=>`<option value="${j}"${PV[i]===j?' selected':''}>${o}</option>`).join('')}</select></div>`).join('')+'<div class="row"><span>Pagamentos, preços e notas</span><span class="dim">Sempre pergunta</span></div>')}
   ${s('avi','Avisos',pl(AV.filter(a=>a[1]).length,'aviso ligado','avisos ligados'),AV.map((a,i)=>`<label class="row"><span>${a[0]}</span><input class="sw" type="checkbox" data-av="${i}"${a[1]?' checked':''}></label>`).join(''))}
@@ -575,6 +580,7 @@ const P={
   ${s('jei','Jeito de escrever',JEITO.length?'Aprendido com as suas correções':'Começando do zero',`<div class="tags">${JEITO.map((j,i)=>`<button data-jei="${i}" aria-label="Esquecer: ${esc(j)}">${esc(j)}${ic(X)}</button>`).join('')||'<span class="dim">Vou aprender conforme você editar as mensagens.</span>'}</div>${JEITO.length?'<button class="lk" data-a="zerar">Recomeçar do zero</button>':''}`)}
   ${s('mem','O que ela sabe do negócio',pl(MEM.length,'anotação','anotações'),MEM.map((m,i)=>memEd===i?`<form class="row" data-fmem="${i}"><input class="cp" name="m" required aria-label="Anotação" value="${esc(m)}"><button class="btn p m1">Salvar</button></form>`:`<div class="row"><span>${esc(m)}</span><button class="lk" data-memed="${i}" aria-label="Corrigir: ${esc(m)}">Corrigir</button><button class="lk" data-mem="${i}" aria-label="Esquecer: ${esc(m)}">Esquecer</button></div>`).join('')||'<p class="dim">Conte algo na conversa e ela lembra.</p>')}
   ${s('con','Conexões','WhatsApp conectado','<div class="row"><span>WhatsApp da empresa<small>Conectado</small></span></div><div class="row"><span>E-mail e agenda<small>Ela só lê. Nunca envia nem marca nada.</small></span><button class="btn m1">Conectar</button></div>')}
+  ${s('mods','Módulos','Só o que você pode configurar nesta empresa',MODS.map((x,k)=>`<div class="row cl"><span><strong>${x.m}</strong><small>${x.r}</small></span><span class="bt"><button class="btn m1" data-mod="${k}" aria-pressed="${!!x.v}">${x.v?'Ligado':'Desligado'}</button><button class="lk">Abrir a tela completa</button></span>${MCONF===k?`<div class="bt" role="group" aria-label="Confirmar ${x.r}"><span class="dim">${x.risco} Confirma a mudança?</span><button class="btn p m1" data-modsim="${k}">Sim, mudar</button><button class="btn q m1" data-modnao="${k}">Cancelar</button></div>`:''}</div>`).join(''))}
   </div>`];}};
 const val=(v,u)=>u==='R$'?'R$ '+v.toLocaleString('pt-BR'):v+'%';
 const obs=m=>m.at>=m.al?'Meta batida':m.u==='R$'?`Faltam ${val(m.al-m.at,'R$')}. Dá ${val(Math.ceil((m.al-m.at)/17/10)*10,'R$')} por dia até o dia 31`:m.o||'Começo a medir hoje';
@@ -585,7 +591,7 @@ const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||'')+(/^tela/.t
  const [v,i,j]=sub?sub.split('|'):[pn],[t,c]=P[v](i,j);e.classList.toggle('larga',/^(dec|tela|tarefa|doc)/.test(sub||''));e.setAttribute('aria-label',t.replace(/&#\d+;/g,''));
  const reg=/^(tela|doc)/.test(sub||''),nome=t.replace(/&#\d+;/g,'');if(reg){const n=AB().findIndex(x=>x.ch===nome);if(n<0){AB().push({ch:nome,pn,sub,t});if(AB().length>3)AB().shift();}else Object.assign(AB()[n],{pn,sub,t});ON_DE[as]=nome;}
  const ativa=reg?nome:'',abas=reg?`<select class="cp abas-m" data-abasel aria-label="Abertos ao lado">${AB().map((x,n)=>`<option value="${n}"${x.ch===ativa?' selected':''}>${x.t}</option>`).join('')}</select>`:'';
- e.innerHTML=`${reg?`<h2 tabindex="-1" id="lh" class="so-leitor">${t}</h2>`:''}<div class="lt${reg?' reg':''}">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}${reg?'':`<h2 tabindex="-1" id="lh">${t}</h2>`}${abas}<button data-a="fecha" aria-label="Fechar o painel">${ic(X)}</button></div><div class="lc">${c}</div>`;
+ e.innerHTML=`${reg?`<h2 tabindex="-1" id="lh" class="so-leitor">${t}</h2>`:''}<div class="lt${reg?' reg':''}">${sub?`<button data-a="sobe" aria-label="Voltar">${ic('M15 6l-6 6 6 6')}</button>`:''}${reg?'':`<h2 tabindex="-1" id="lh">${t}</h2>`}${abas}${cobre()?'<button data-a="fecha" class="btn q m1 volta-conv">Voltar à conversa</button>':`<button data-a="fecha" aria-label="Fechar o painel">${ic(X)}</button>`}</div><div class="lc">${c}</div>`;
  abasTopo();const tw=e.querySelector('.tlw');if(tw)roTela.observe(tw);try{aplicaDiv()}catch{}if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)(emReg()&&getComputedStyle($('#abt')).display!=='none'&&$('#abt [aria-current]')||$('#lh')).focus({preventScroll:true});};
 /* as abas ficam na barra de cima; a ativa é o registro que o painel mostra agora */
 const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>`<div class="aba${x.ch===on?' on':''}"><button data-aba="${n}" aria-controls="lado"${x.ch===on?' aria-current="true"':''} title="${esc(x.ch)}">${x.t}</button><button data-abax="${n}" aria-label="Fechar ${esc(x.ch)}" title="Fechar">${ic(X)}</button></div>`).join('');};
@@ -615,7 +621,7 @@ const enviar=c=>{c.s='indo';c.tm=setTimeout(()=>{c.h=agora();c.s=c.ids.length===
 const decidida=msg=>{modo='';praConversa();const l=fila();if(l.length)atual=l[0].id;if(/^(dec|tela)/.test(sub||''))sub=pn&&l.length?'dec|'+atual:null;tudo(true);diz(msg+(!l.length?' Tudo decidido.':$('#ct')?' Próxima: '+DEC[atual].t:''));};
 const guarda=d=>{const t=$('#txt').value.trim();if(t&&t!==d.m){d.m=t;d.ed=1;}};
 const aprovar=()=>{const d=DEC[atual];if(d.s!=='aberta')return;if(modo==='editar')guarda(d);const k=REGRA[d.id];d.s='sim';const c={ids:[d.id],n:++seq};fala(c);enviar(c);
- if(d.ed&&d.k==='msg')fala({j:'Você mudou o texto. Posso escrever sempre assim para este cliente?',ap:d.id,op:[['Pode','ap1|'+d.id],['Só desta vez','ap0|'+d.id]]});
+ if(d.ed&&d.k==='msg')fala({j:'Você mudou o texto. Vou aprender com isso: quando as suas correções se repetirem, passo a escrever do seu jeito.',ap:d.id});
  else if(k&&!PV[k[0]]&&!perg.has(k[0])){perg.add(k[0]);fala({j:`${d.r}: posso fazer sozinha das próximas vezes?`,ap:d.id,op:[['Pode','rg1|'+d.id],['Continue perguntando','rg0|'+d.id]]});}
  decidida('Aprovado.');};
 const responde=o=>{const [k,i]=o.split('|'),c=CHAT.find(x=>x.op?.some(y=>y[1]===o));delete c.op;delete c.ap;
@@ -636,7 +642,7 @@ const mandou=q=>{if(/^(pode (mandar|enviar|aprovar|pagar)|manda|mande|aprov[aeo]
  const nv=/(fa[çz]|mont|prepar)\S* .*orçamento/i.test(q)?'orc':/(fa[çz]|mont|prepar)\S* .*relat/i.test(q)?'rel':'';
  if(nv){let i=DOCS.indexOf(NOVO[nv]);if(i<0)i=DOCS.push(NOVO[nv])-1;return {j:nv==='orc'?'Pronto, com os preços da sua tabela. Não mandei para ninguém.':'Pronto. A segunda semana vendeu menos que a primeira.',doc:i};}
  if(/^(me )?lembr|tod[oa]s? (as |os )?(dia|semana|mês|segunda|terça|quarta|quinta|sexta)/i.test(q)){ROT.unshift({t:esc(q[0].toUpperCase()+q.slice(1)),p:'Pedido por você agora'});return {j:'Anotado. Está em Tarefas, na agenda e rotinas.',ir:'ag',il:'Ver rotinas'};}};
-const perguntar=(q,voz)=>{rasc='';menu=false;praConversa();const r=RESP.find(x=>x[0].test(q)),m=mandou(q),para=as==='tudo'&&!m&&r?.[4]||as;fala({eu:q,as:para});fala(m||(r?{j:r[1].call?r[1]():r[1],ir:r[2],il:r[3]}:{j:'Neste protótipo eu respondo sobre caixa, quem está devendo e atrasos, faço orçamento e relatório de exemplo e aceito regras e lembretes. Na tela de verdade, uso os dados da empresa.'}));CHAT[CHAT.length-1].as=para;tudo(true,true);if(voz)ler(CHAT[CHAT.length-1].j);};
+const perguntar=(q,voz)=>{rasc='';menu=false;recolhe=fila().length>0;praConversa();const r=RESP.find(x=>x[0].test(q)),m=mandou(q),para=as==='tudo'&&!m&&r?.[4]||as;fala({eu:q,as:para});fala(m||(r?{j:r[1].call?r[1]():r[1],ir:r[2],il:r[3]}:{j:'Neste protótipo eu respondo sobre caixa, quem está devendo e atrasos, faço orçamento e relatório de exemplo e aceito regras e lembretes. Na tela de verdade, uso os dados da empresa.'}));CHAT[CHAT.length-1].as=para;tudo(true,true);if(voz)ler(CHAT[CHAT.length-1].j);};
 const fazer=k=>{menu=false;praConversa();if(k==='foto'){fala({eu:'Nota da Lonas do Sul',foto:1},{j:'Li a nota: 2 rolos de lona, R$ 980, vence dia 28. Lanço em contas a pagar?',op:[['Lançar','nf1|0'],['Não lançar','nf0|0']]});tudo(true,true);}
  else if(k==='tarefa'){conversa();abrir('tarefas');$('#ft-t').focus();}
  else if(k[0]==='q')perguntar(k.slice(2));else{rasc=k.slice(2);tudo();const q=$('#q');q.focus();q.setSelectionRange(rasc.length,rasc.length);}};
@@ -661,6 +667,12 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(s.sub){if(s.sub.startsWith('tela'))volta=sub;abrir(pn||'tarefas',s.sub);}
  else if(s.doc!==undefined){DOCS[s.doc].nv=0;abrir(pn==='tarefas'?'tarefas':'prontos','doc|'+s.doc);conversa();}
  else if(a==='fecha'){amplia(false);const k=pn;pn='';sub=null;ON_DE[as]=null;topo();painel();volteFoco(k);}
+ else if(s.mod!==undefined){const k=+s.mod;if(MODS[k].risco){MCONF=k;painel();}else{MODS[k].v=!MODS[k].v;painel();diz('Salvo.');}}
+ else if(s.modsim!==undefined){const k=+s.modsim;MODS[k].v=!MODS[k].v;MCONF=-1;painel();diz('Salvo.');}
+ else if(s.modnao!==undefined){MCONF=-1;painel();}
+ else if(a==='tela'){const x=AB().find(y=>y.ch===ON_DE[as])||AB()[AB().length-1];if(x)abrir(x.pn,x.sub);}
+ else if(a==='voltadec'){recolhe=false;conversa(true);}
+ else if(a==='procmp'){PROCMP=!PROCMP;painel();}
  else if(a==='sobe'){abrir(pn,sub?.startsWith('tela')?volta:null);conversa();}
  else if(s.ir!==undefined){atual=+s.ir;segue=true;if(!aqui(atual))as='tudo';modo='';if(cobre())praConversa();else if(pn){pn='tarefas';sub='dec|'+atual;}tudo(true);}
  else if(s.det!==undefined){const k='dec|'+s.det;if(pn==='tarefas'&&sub===k){sub=null;painel();}else abrir('tarefas',k);conversa();}
@@ -722,6 +734,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,g=n=>
  else if(f.dataset.fm){const al=parseInt(g('al').replace(/\D/g,''),10);if(!al)return f.elements.al.focus();const m=M[f.dataset.fm];if(m)Object.assign(m,{n:g('n'),u:g('u'),al});else M.push({n:g('n'),u:g('u'),al,at:0});mEd=-1;painel(true);}});
 document.addEventListener('keydown',e=>{const x=e.target;
  if(e.key==='Escape'){if(novoAs){novoAs=false;lista();$('[data-a=novoas]').focus();}else if(hAb&&(sobrepoe()||x.closest?.('#hs')))abreHist(false);else if(menu){menu=false;conversa();$('[data-a=mais]').focus();}else if(sub)$('[data-a=sobe]').click();else if(pn)$('[data-a=fecha]').click();return;}
+ /* atalhos: só com Alt+Shift, para não roubar a digitação; Tarefas só para o dono */
+ if(e.altKey&&e.shiftKey){const k={KeyT:'tarefas',KeyA:'ajustes',KeyC:'conv'}[e.code];if(k){e.preventDefault();if(k==='conv')abreHist(!hAb);else if(pn===k&&!sub)$('[data-a=fecha]').click();else abrir(k);return;}}
  if(x.closest?.('#lado,#hs'))return;
  if(e.ctrlKey&&e.key==='Enter'&&x.id!=='q'&&$('[data-a=sim]')){e.preventDefault();aprovar();}});
 const rota=()=>{const k=location.hash.slice(1);pn=k==='metas'||LADO.some(l=>l[0]===k)?k:'';sub=null;tudo();};
@@ -748,7 +762,7 @@ dv.addEventListener('keydown',e=>{const p={ArrowLeft:.02,ArrowRight:-.02}[e.key]
 aplicaDiv();
 $('#abh').innerHTML=ic(REV);$('.hb [data-a=novac]').innerHTML=ic(LAP);try{hAb=!sobrepoe()&&!!localStorage.getItem('jana.conversas')}catch{}
 /* Plano: nesta prévia o clique só troca o estado mostrado (sem Pro / com Pro) */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-plano]');if(!b)return;e.stopPropagation();PLANO=b.dataset.plano;pn='ajustes';sub=null;topo();painel();},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-plano]');if(!b)return;e.stopPropagation();PLANO=b.dataset.plano;PROCMP=0;pn='ajustes';sub=null;topo();painel();},true);
 document.documentElement.lang='pt-BR';
 rota();
 termina(TAR[1],25000);
