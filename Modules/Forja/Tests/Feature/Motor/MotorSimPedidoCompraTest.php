@@ -260,7 +260,8 @@ it('UC-MOTOR-496 [T0] · chave ligada: o sim vira um rascunho de pedido por forn
         ->and($r['pedidos'])->toBe($rascunhos->pluck('id')->map(fn ($id) => (int) $id)->all())
         ->and($segunda['status'])->toBe('ja_executada')
         // Um por fornecedor: a cola nunca comprada fica sem fornecedor (a pessoa escolhe na tela); a lona, com o da última compra.
-        ->and($campos)->toBe([
+        // toEqual: a quantidade volta do JSON do rascunho como 4 (int), não 4.0 — o valor é o mesmo.
+        ->and($campos)->toEqual([
             ['campo' => 'compra', 'fornecedor_id' => 0, 'itens' => [['product_id' => 9813, 'quantidade' => 4.0]]],
             ['campo' => 'compra', 'fornecedor_id' => 9801, 'itens' => [['product_id' => 9811, 'quantidade' => 8.0]]],
         ])
