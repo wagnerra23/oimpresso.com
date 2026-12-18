@@ -448,13 +448,18 @@ com o aviso de que não volta; o operador confere ou corrige e baixa (UC-PCAPA-0
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
 ## UC-JUNICA-37 — [T0] Outro mudou o registro enquanto o rascunho esperava
-Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`)
+Status: 🧪 parcial: a etapa da OS da gráfica (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`) e o prazo, o desconto e as peças do orçamento da gráfica (`OrcamentoPrazoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: o servidor
 compara a etapa de onde a Jana partiu com a da OS agora, dentro da mesma trava do salvar, e responde 409 com o que
 mudou ("estava em Produção e agora está em Acabamento"). Nada é gravado e o rascunho fica aberto; a ficha recarrega,
 mostra a OS de agora e o rascunho vencido, só com Descartar, e pede para refazer o pedido na conversa. O Salvar também
 recusa rascunho que não é aberto da própria pessoa, ou etapa diferente da que a Jana preencheu.
+
+Feito também no orçamento gravado da gráfica: o Salvar com o rascunho da Jana compara, dentro da trava, o prazo, o
+desconto e cada peça (quantidade, largura, altura) de onde a Jana partiu com o gravado agora. Se um colega mudou algum,
+responde 409 com cada campo ("Prazo de entrega era … e agora é …"), nada é gravado e o rascunho fica aberto; a
+calculadora reabre o orçamento gravado, com o rascunho vencido. Rascunho que não está mais aberto também dá 409.
 
 Falta: os outros registros e campos, quando tiverem rascunho.
 
@@ -672,6 +677,20 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
 
+## UC-JUNICA-70 — As telas antigas da Jana levam à tela única
+Status: 🧪 (`Modules/Jana/Tests/Feature/Chat/ChatAntiHooksTier0Test.php`, `Modules/Jana/Tests/Feature/MetasControllerBaselineTest.php`
+e `tests/js/jana-tela-unica-lado.test.ts`, os `UC-JUNICA-70 …`)
+
+**Aceite:** Etapa 8 do `RUNBOOK-tela-unica.md` §8, sem os 7 dias na empresa 1 (decisão [W] 2026-12-17). Só leva quem
+tem a parte equivalente na tela única: `/ia/conversa` abre a tela única na conversa aberta; `/ia/conversas/{id}` abre a
+tela única naquela conversa (`?conversa=`); `/ia/metas` e os antigos ver, editar e criar meta abrem as Metas ao lado
+(`?lado=metas`), que valem até em tela estreita. A conversa de outra pessoa ou de outra empresa continua barrada
+antes de levar (403/404). Com `?classico=1` a tela antiga segue abrindo, e trocar de conversa dentro dela continua nela.
+Alertas, Ações, Memória, Jana Pro e Plataforma ficam onde estão: a tela única não tem parte equivalente, só os links
+para elas.
+
+**Regressão que defende:** levar a pessoa para uma tela que não tem o que ela foi buscar, ou a conversa alheia
+abrir pelo caminho novo.
 ## UC-JUNICA-68 — [T0] O aviso "Terminei" abre o arquivo em Artefatos
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/AvisoTerminouArtefatoTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-68 …`)
 
@@ -723,6 +742,20 @@ sessão. Nada é enviado a ninguém. Fonte: protótipo `prototipo-ui/cowork/Wagn
 
 **Regressão que defende:** a conta ser gravada sem a pessoa ver, um valor diferente do escrito na nota chegar ao
 título, ou o rascunho de uma pessoa abrir para outra ou outra empresa.
+
+## UC-JUNICA-67 — As abas de cada conversa voltam depois de uma visita inteira
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-67 …`)
+
+**Aceite:** As abas do UC-JUNICA-23 e do UC-JUNICA-62 ficam guardadas por conversa também quando a página é montada
+de novo: Nova conversa, recarregar, chegar de outra tela. Voltar à conversa traz as abas dela escondidas, na ordem em
+que estavam; tocar numa aba abre a ficha ou a tela de novo, pela mesma porta (permissão e empresa conferidas outra
+vez). No celular, "Tela" volta à que estava à vista. Ficam na aba do navegador: fechar a aba do navegador apaga, e
+nada vai ao servidor. Guarda só tipo, id e nome de cada aba (nunca valor) das últimas vinte conversas com aba;
+guardado estragado é ignorado. Fonte: charter, regra das abas ("cada conversa guarda as suas, como cada sessão no
+Claude Code") e UC-JUNICA-23 ("as abas ficam só na tela: nada vai ao servidor").
+
+**Regressão que defende:** as abas sumirem quando a página desmonta (o estado só na memória da tela), ou o nome do
+cliente ficar guardado no computador depois de fechar a aba do navegador.
 
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)

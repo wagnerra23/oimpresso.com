@@ -1581,7 +1581,7 @@ export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia
     <a
       className="sb-anel absolute right-7.5 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
       data-nivel={nivel}
-      href="/ia/unica?ajustes"
+      href="/ia/unica?lado=ajustes"
       title={texto}
       aria-label={texto}
     >

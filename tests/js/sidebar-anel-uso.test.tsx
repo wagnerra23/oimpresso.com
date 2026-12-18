@@ -49,7 +49,7 @@ describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
     expect(anel()?.dataset.nivel).toBe('ok');
     expect(cheio()).toBeCloseTo(0.007, 2);
     // O anel leva ao Plano, e o Plano abre mesmo no celular.
-    expect(anel()?.getAttribute('href')).toBe('/ia/unica?ajustes');
+    expect(anel()?.getAttribute('href')).toBe('/ia/unica?lado=ajustes');
   });
 
   it('UC-SB-24: laranja a partir de 90%, vermelho cheio quando a franquia acaba', () => {
@@ -80,7 +80,7 @@ describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
   });
 
   it('UC-SB-24: o link do anel abre Ajustes da Jana, também numa tela estreita', () => {
-    window.history.replaceState(null, '', '/ia/unica?ajustes');
+    window.history.replaceState(null, '', '/ia/unica?lado=ajustes');
     const largura = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
     expect(ladoInicial(false)).toBe('ajustes');

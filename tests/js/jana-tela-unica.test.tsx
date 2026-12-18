@@ -84,6 +84,7 @@ beforeEach(() => {
   largura = 1200;
   vi.clearAllMocks();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.innerWidth = 1440;
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => largura);
@@ -444,6 +445,66 @@ describe('tela única da Jana', () => {
         expect(abas()).toEqual(['Título 3', 'Título 4*']);
         rerender(tela(1));
         expect(abas()).toEqual(['Título 1', 'Título 2*']);
+      });
+
+      describe('UC-JUNICA-67: as abas de cada conversa voltam depois que a página é montada de novo', () => {
+        // Visita inteira (Nova conversa, recarregar, chegar de outra tela): a página desmonta de verdade.
+        const remontar = (atual: { unmount: () => void }, conversa: number) => {
+          atual.unmount();
+          return render(tela(conversa));
+        };
+
+        it('UC-JUNICA-67: trocar de conversa por visita inteira e voltar traz as abas dela, escondidas, e a aba abre a ficha', async () => {
+          fichas();
+          let pagina = render(tela(1));
+          tocar(1);
+          tocar(2);
+          pagina = remontar(pagina, 2);
+          expect(abas()).toEqual([]);
+          tocar(3);
+          pagina = remontar(pagina, 1);
+          expect(abas()).toEqual(['Título 1', 'Título 2']);
+          expect(screen.queryByRole('complementary')).toBeNull();
+          fireEvent.click(screen.getByRole('tab', { name: /Título 2/ }));
+          expect(abas()).toEqual(['Título 1', 'Título 2*']);
+          expect(await screen.findByRole('complementary', { name: 'Ficha 2' })).toBeTruthy();
+          remontar(pagina, 2);
+          expect(abas()).toEqual(['Título 3']);
+        });
+
+        it('UC-JUNICA-67: no celular, depois de montar de novo, "Tela" volta à última vista', async () => {
+          fichas();
+          const pagina = render(tela(1));
+          tocar(1);
+          tocar(2);
+          tocar(1);
+          pagina.unmount();
+          largura = 375;
+          window.innerWidth = 375;
+          render(tela(1));
+          expect(screen.queryByRole('complementary')).toBeNull();
+          fireEvent.click(screen.getByRole('button', { name: 'Voltar à tela. Abertas: 2' }));
+          expect(await screen.findByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+        });
+
+        it('UC-JUNICA-67: guarda só o que a aba mostra, na aba do navegador; guardado estragado é ignorado', () => {
+          fichas();
+          render(tela(1));
+          tocar(1);
+          const guardado = window.sessionStorage.getItem('oimpresso.jana.abas') ?? '';
+          expect(JSON.parse(guardado)).toEqual({ 1: { abas: [{ tipo: 'titulo', id: 1, rotulo: 'Título 1' }], ultima: 'titulo-1' } });
+          expect(window.localStorage.getItem('oimpresso.jana.abas')).toBeNull();
+          fireEvent.click(document.querySelector('[data-fechar-aba="titulo-1"]')!);
+          expect(window.sessionStorage.getItem('oimpresso.jana.abas')).toBeNull();
+          cleanup();
+          window.sessionStorage.setItem('oimpresso.jana.abas', '{"1":{"abas":[{"tipo":"titulo","id":"x"}]}');
+          render(tela(1));
+          expect(abas()).toEqual([]);
+          cleanup();
+          window.sessionStorage.setItem('oimpresso.jana.abas', 'não é json');
+          render(tela(1));
+          expect(abas()).toEqual([]);
+        });
       });
     });
 
