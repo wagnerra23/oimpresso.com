@@ -121,6 +121,26 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.rodar("--so-chave")
         self.assertEqual(self.titulos(), {"1-10-1-5": 100, "1-11-1-6": 60, "7": 70})
 
+    def test_separar_colisao_so_simula_e_deixa_a_receber_em_aberto_de_fora(self):
+        self.delphi_com(linha(7, "0", 30), linha(7, "20-1", 70, pago="2026-11-30"),
+                        linha(7, "22-1", 40, pago="2026-11-30", tipo="A PAGAR"))
+        self.carga_antiga("7", 70, com_baixa=True)
+        # Outra empresa com a mesma chave antiga: não pode entrar no plano desta.
+        self.oi.con.execute(
+            "INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total, valor_aberto,"
+            " emissao, vencimento, competencia_mes, origem, legacy_id, created_by, created_at, updated_at)"
+            " VALUES (99, 'LEG-7', 'receber', 'aberto', 'x', 70, 70, '2026-11-02', '2026-11-30', '2026-11',"
+            " 'manual', '7', 1, '2026-11-02', '2026-11-02')")
+        antes = (self.titulos(), self.baixas())
+        saida = self.rodar("--separar-colisao")
+        self.assertIn("título fica com 1-20-1-7 · baixas manter 1 mover 0 remover 0 · "
+                      "inserir 1 títulos e 1 baixas · fora (decisão) 1", saida)
+        self.assertEqual((self.titulos(), self.baixas()), antes)
+        codigo, _ = rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business",
+                          str(BIZ), "--target", "local", "--confirm", "--separar-colisao",
+                          "--output-dir", self.dir.name)
+        self.assertEqual(codigo, 2)
+
     def test_baixa_de_outra_empresa_com_a_mesma_chave_nao_bloqueia(self):
         self.delphi_com(linha(9, "21-1", 15, pago="2026-11-30"))
         self.oi.con.execute(

@@ -293,6 +293,104 @@ def trocar_chaves(cur, business_id: int, pendentes: list[tuple[int, str, str]]) 
                 f"WHERE business_id = %s AND titulo_id IN ({marcas})", (*params_b, business_id, *ids))
 
 
+def fica_para_decisao(linha: dict) -> bool:
+    """Linha do grupo que o --separar-colisao NÃO grava ainda: a receber em aberto. No Martinho são
+    os 954 títulos de 2011 a 2015 que o [W] decidiu baixar por perda (2026-12-18); a forma de
+    representar a perda no Financeiro ainda está em decisão."""
+    return linha["tipo"] == "receber" and linha["status"] == "aberto"
+
+
+def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> dict:
+    """Separa um título antigo (legacy_id = CODIGO) que juntou várias linhas do Delphi.
+
+    linhas: {pk, tipo, status, valor, vencimento, datapagto} de cada linha do grupo que entra.
+    titulo: {tipo, valor_total, vencimento} do título gravado; baixas: {id, valor_baixa, data_baixa}.
+    Devolve dono (a linha cujo dado o título carrega), o destino de cada baixa (manter no dono,
+    mover para o título de outra linha, remover se a linha dela é cancelada), as linhas a inserir,
+    as que ficam fora (fica_para_decisao) e as que ganham baixa nova. Se o dono ou uma baixa não
+    casa com exatamente uma linha, o grupo inteiro fica 'indeterminado' e nada é gravado.
+    """
+    def mesmo_valor(a, b):
+        return abs(float(a) - float(b)) < 0.005
+
+    donos = [l for l in linhas if l["tipo"] == titulo["tipo"] and mesmo_valor(l["valor"], titulo["valor_total"])
+             and l["vencimento"] == titulo["vencimento"]]
+    if len(donos) != 1:
+        return {"indeterminado": f"{len(donos)} linhas casam com o título"}
+    dono = donos[0]["pk"]
+    por_pk = {l["pk"]: l for l in linhas}
+    tomadas: set[str] = set()
+    destino_baixas = []
+    for b in sorted(baixas, key=lambda x: x["id"]):
+        cands = sorted((l for l in linhas if l["datapagto"] == b["data_baixa"] and mesmo_valor(l["valor"], b["valor_baixa"])
+                        and l["pk"] not in tomadas), key=lambda l: (l["pk"] != dono, l["pk"]))
+        if not cands:
+            return {"indeterminado": f"baixa {b['id']} não casa com nenhuma linha paga"}
+        alvo = cands[0]
+        tomadas.add(alvo["pk"])
+        if not grava_baixa(alvo["status"]):
+            destino_baixas.append((b["id"], "remover", alvo["pk"]))
+        else:
+            destino_baixas.append((b["id"], "manter" if alvo["pk"] == dono else "mover", alvo["pk"]))
+    fora = [l["pk"] for l in linhas if l["pk"] != dono and fica_para_decisao(l)]
+    inserir = [l["pk"] for l in linhas if l["pk"] != dono and l["pk"] not in fora]
+    baixas_novas = [pk for pk in [dono, *inserir] if por_pk[pk]["datapagto"] is not None
+                    and grava_baixa(por_pk[pk]["status"]) and pk not in tomadas]
+    return {"dono": dono, "baixas": destino_baixas, "inserir": inserir, "fora": fora, "baixas_novas": baixas_novas}
+
+
+def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]]) -> dict:
+    """Lê (só SELECT) o título antigo e as baixas de cada CODIGO repetido e imprime o plano."""
+    def dia(v):
+        return v if isinstance(v, date) and not isinstance(v, datetime) else (
+            v.date() if isinstance(v, datetime) else date.fromisoformat(str(v)[:10]))
+
+    tot = {"grupos": 0, "indeterminados": 0, "titulos_separados": 0, "baixas_mantidas": 0,
+           "baixas_movidas": 0, "baixas_removidas": 0, "titulos_novos": 0, "baixas_novas": 0,
+           "fora": 0, "v_novos": 0.0, "v_baixas_novas": 0.0, "v_fora": 0.0, "v_movidas": 0.0}
+    with con.cursor() as c:
+        for codigo in sorted(grupos, key=lambda x: int(x) if x.isdigit() else 0):
+            linhas = grupos[codigo]
+            c.execute("SELECT id, tipo, valor_total, vencimento FROM fin_titulos "
+                      "WHERE business_id=%s AND legacy_id=%s", (business_id, codigo))
+            titulos = c.fetchall()
+            if len(titulos) != 1:
+                print(f"  CODIGO {codigo:>6s}: {len(titulos)} título(s) com a chave antiga — fica fora")
+                tot["indeterminados"] += 1
+                continue
+            t = titulos[0]
+            c.execute("SELECT id, valor_baixa, data_baixa FROM fin_titulo_baixas "
+                      "WHERE business_id=%s AND titulo_id=%s AND estorno_de_id IS NULL", (business_id, t["id"]))
+            baixas = [{"id": b["id"], "valor_baixa": float(b["valor_baixa"]), "data_baixa": dia(b["data_baixa"])}
+                      for b in c.fetchall()]
+            plano = plano_da_colisao(linhas, {"tipo": t["tipo"], "valor_total": float(t["valor_total"]),
+                                              "vencimento": dia(t["vencimento"])}, baixas)
+            if "indeterminado" in plano:
+                print(f"  CODIGO {codigo:>6s}: indeterminado ({plano['indeterminado']}) — fica fora")
+                tot["indeterminados"] += 1
+                continue
+            por_pk = {l["pk"]: l for l in linhas}
+            valor_baixa = {b["id"]: b["valor_baixa"] for b in baixas}
+            n = {k: sum(1 for d in plano["baixas"] if d[1] == k) for k in ("manter", "mover", "remover")}
+            tot["grupos"] += 1
+            tot["titulos_separados"] += 1
+            tot["baixas_mantidas"] += n["manter"]
+            tot["baixas_movidas"] += n["mover"]
+            tot["baixas_removidas"] += n["remover"]
+            tot["v_movidas"] += sum(valor_baixa[i] for i, acao, _ in plano["baixas"] if acao == "mover")
+            tot["titulos_novos"] += len(plano["inserir"])
+            tot["v_novos"] += sum(por_pk[pk]["valor"] for pk in plano["inserir"])
+            tot["baixas_novas"] += len(plano["baixas_novas"])
+            tot["v_baixas_novas"] += sum(por_pk[pk]["valor"] for pk in plano["baixas_novas"])
+            tot["fora"] += len(plano["fora"])
+            tot["v_fora"] += sum(por_pk[pk]["valor"] for pk in plano["fora"])
+            print(f"  CODIGO {codigo:>6s}: título fica com {plano['dono']} · baixas manter {n['manter']} "
+                  f"mover {n['mover']} remover {n['remover']} · inserir {len(plano['inserir'])} títulos "
+                  f"e {len(plano['baixas_novas'])} baixas · fora (decisão) {len(plano['fora'])}")
+    print(f"  [separar] {tot}")
+    return tot
+
+
 def acao_da_chave(existe_pk: bool, existe_codigo: bool, codigo_repetido_na_origem: bool) -> str:
     """O que o re-run faz com a linha, olhando o que já está gravado.
 
@@ -421,6 +519,29 @@ def _selftest() -> int:
         {"CODIGO": 8, "VALOR": 40, "STATUS": "ATIVO", "CODPEDIDO": 6},
     ]
     conferir("repetido só conta linha que entra", codigos_repetidos_na_carga(linhas_origem), {"1": 2})
+    d1, d2 = date(2013, 3, 10), date(2013, 4, 10)
+    grupo = [
+        {"pk": "1-A-1", "tipo": "receber", "status": "quitado", "valor": 100.0, "vencimento": d1, "datapagto": d1},
+        {"pk": "1-B-1", "tipo": "receber", "status": "quitado", "valor": 80.0, "vencimento": d2, "datapagto": d2},
+        {"pk": "1-C-1", "tipo": "receber", "status": "aberto", "valor": 50.0, "vencimento": d2, "datapagto": None},
+        {"pk": "1-D-1", "tipo": "receber", "status": "cancelado", "valor": 70.0, "vencimento": d2, "datapagto": d1},
+        {"pk": "1-E-1", "tipo": "pagar", "status": "aberto", "valor": 30.0, "vencimento": d2, "datapagto": None},
+    ]
+    plano = plano_da_colisao(grupo, {"tipo": "receber", "valor_total": 100.0, "vencimento": d1},
+                             [{"id": 2, "valor_baixa": 80.0, "data_baixa": d2},
+                              {"id": 3, "valor_baixa": 70.0, "data_baixa": d1}])
+    conferir("colisão: título fica com a linha que ele carrega", plano["dono"], "1-A-1")
+    conferir("colisão: baixa de outra linha muda de título; a de cancelada sai",
+             plano["baixas"], [(2, "mover", "1-B-1"), (3, "remover", "1-D-1")])
+    conferir("colisão: a receber em aberto fica fora; a pagar em aberto entra",
+             (plano["inserir"], plano["fora"]), (["1-B-1", "1-D-1", "1-E-1"], ["1-C-1"]))
+    conferir("colisão: dono pago sem baixa ganha a dele; a já movida não duplica", plano["baixas_novas"], ["1-A-1"])
+    conferir("colisão: dois donos possíveis não grava",
+             "indeterminado" in plano_da_colisao(grupo + [dict(grupo[0], pk="1-F-1")],
+                                                  {"tipo": "receber", "valor_total": 100.0, "vencimento": d1}, []), True)
+    conferir("colisão: baixa sem linha paga não grava",
+             "indeterminado" in plano_da_colisao(grupo, {"tipo": "receber", "valor_total": 100.0, "vencimento": d1},
+                                                  [{"id": 9, "valor_baixa": 999.0, "data_baixa": d1}]), True)
     conferir("pedido nulo não quebra", chave_pk_financeiro({"CODEMPRESA": 4, "CODPEDIDO": None, "CODIGO": 9}), "4--9")
     conferir("fim do mês", fim_do_mes(date(2026, 12, 18)), date(2026, 12, 31))
     conferir("fim de fevereiro", fim_do_mes(date(2028, 2, 3)), date(2028, 2, 29))
@@ -870,6 +991,11 @@ def main() -> int:
                              "business alvo (um por linha, de um SELECT só de leitura). Mostra o que o "
                              "re-run faria com cada chave: atualizar, migrar CODIGO->PK, inserir ou parar "
                              "na colisão. Não conecta no MySQL e não grava nada")
+    parser.add_argument("--separar-colisao", action="store_true",
+                        help="Simula a separação dos títulos antigos que juntaram linhas do mesmo CODIGO: "
+                             "o título fica com a linha cujo dado ele carrega, cada baixa vai para a linha "
+                             "que ela paga, as outras linhas entram como títulos novos e a receber em aberto "
+                             "fica de fora (decisão do [W] pendente). Só lê o MySQL; não grava")
     args = parser.parse_args()
 
     corte = None
@@ -886,7 +1012,13 @@ def main() -> int:
         print("[ERRO] --so-chave não combina com --so-cliente nem --so-mensalidade", file=sys.stderr)
         return 2
 
-    if args.target == "prod" and not args.confirm:
+    if args.separar_colisao and (args.confirm or args.target == "dry-run" or args.so_chave
+                                 or args.so_cliente or args.so_mensalidade):
+        print("[ERRO] --separar-colisao só simula: use --target prod|local, sem --confirm e sem outro "
+              "modo (a gravação entra depois do sim do [W])", file=sys.stderr)
+        return 2
+
+    if args.target == "prod" and not args.confirm and not args.separar_colisao:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr)
         return 2
 
@@ -1093,6 +1225,7 @@ def main() -> int:
                 database=args.mysql_database, charset="utf8mb4",
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
+        grupos: dict[str, list[dict]] = {}
         gravados: dict[str, int] = {}
         pendentes: list[tuple[int, str, str]] = []
         if con is not None and args.so_chave:
@@ -1189,6 +1322,14 @@ def main() -> int:
 
                 codigo = str(fin["CODIGO"]).strip()
                 repetido = codigo in codigos_repetidos
+                if args.separar_colisao:
+                    if repetido:
+                        grupos.setdefault(codigo, []).append({
+                            "pk": data["legacy_id"], "tipo": data["tipo"], "status": data["status"],
+                            "valor": float(data["valor_total"]), "vencimento": data["vencimento"],
+                            "datapagto": _como_data(fin.get("DATAPAGTO")),
+                        })
+                    continue
                 if args.target == "dry-run":
                     stats["inserts_titulos"] += 1
                     if ja_gravados is not None:
@@ -1307,6 +1448,9 @@ def main() -> int:
                 if stats["lidos"] % 5000 == 0:
                     print(f"  ... lidos {stats['lidos']}")
 
+            if args.separar_colisao:
+                assert con is not None
+                imprimir_separacao(con, args.target_business, grupos)
             if con and pendentes:
                 with con.cursor() as wcur:
                     trocar_chaves(wcur, args.target_business, pendentes)
