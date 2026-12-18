@@ -26,7 +26,8 @@ def colunas_mysql(tabela: str) -> list[str]:
             cols.append(f"{nome} INTEGER PRIMARY KEY")
             continue
         padrao = re.search(r"DEFAULT ('[^']*'|[\d.]+)", resto)
-        cols.append(nome + (" NOT NULL" if "NOT NULL" in resto else "") + (f" DEFAULT {padrao.group(1)}" if padrao else ""))
+        padrao = padrao.group(1) if padrao else ("CURRENT_TIMESTAMP" if "DEFAULT current_timestamp()" in resto else None)
+        cols.append(nome + (" NOT NULL" if "NOT NULL" in resto else "") + (f" DEFAULT {padrao}" if padrao else ""))
     return cols
 
 

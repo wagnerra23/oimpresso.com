@@ -1,0 +1,122 @@
+"""import-financeiro.py: a chave do título é a PK do FINANCEIRO (empresa-pedido-codigo), com dados fictícios.
+
+CODIGO sozinho se repete no Delphi (medido no Martinho, 2026-12-18: 17 CODIGOs, 4.481 linhas que entram).
+A carga antiga gravou legacy_id = CODIGO. O re-run tem que migrar essa chave sem duplicar título nem
+baixa, e não pode mexer no título antigo que juntou linhas diferentes.
+"""
+import sqlite3
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from falsos import Banco, colunas_mysql, rodar  # noqa: E402
+
+BIZ = 98
+# Datas como DATE: o Firebird devolve date/datetime, e o importador conta com isso.
+COLS = ["CODIGO", "CODPEDIDO", "CODEMPRESA", "TIPO", "STATUS", "ATIVO", "VALOR", "EMISSAO DATE", "VENCTO DATE",
+        "DATAPAGTO DATE", "PESSOA_RESPONSAVEL_CODIGO"]
+
+
+def linha(codigo, pedido, valor, pago=None, empresa=1, tipo="A RECEBER", status="ATIVO", ativo="S"):
+    return (codigo, pedido, empresa, tipo, status, ativo, valor, "2026-11-02", "2026-11-30", pago, None)
+
+
+class ChaveDoFinanceiro(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.delphi = Banco(mysql=False)
+        self.delphi.con = sqlite3.connect(":memory:", detect_types=sqlite3.PARSE_DECLTYPES)
+        self.delphi.tabela("PESSOAS", ["CODIGO", "CNPJCPF"])
+        self.delphi.tabela("RDB$RELATIONS", ["RDB$RELATION_NAME"])
+        self.oi = Banco(mysql=True)
+        self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"])
+        self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "legacy_id"])
+        self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
+        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id"], [(3, BIZ)])
+        self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
+        self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def delphi_com(self, *linhas):
+        self.delphi.tabela("FINANCEIRO", COLS, linhas)
+
+    def carga_antiga(self, legacy_id, valor, com_baixa):
+        """Título como a carga de antes gravou: legacy_id = CODIGO e baixa leg-<biz>-<CODIGO>."""
+        cur = self.oi.con.execute(
+            "INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total, valor_aberto,"
+            " emissao, vencimento, competencia_mes, origem, legacy_id, created_by, created_at, updated_at)"
+            " VALUES (?, ?, 'receber', 'quitado', 'x', ?, 0, '2026-11-02', '2026-11-30', '2026-11', 'manual', ?, 1,"
+            " '2026-11-02', '2026-11-02')", (BIZ, f"LEG-{legacy_id}", valor, legacy_id))
+        if com_baixa:
+            self.oi.con.execute(
+                "INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, data_baixa,"
+                " meio_pagamento, idempotency_key, created_by) VALUES (?, ?, 3, ?, '2026-11-30', 'outro', ?, 1)",
+                (BIZ, cur.lastrowid, valor, f"leg-{BIZ}-{legacy_id}"))
+
+    def rodar(self, *extra):
+        codigo, saida = rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business",
+                              str(BIZ), "--target", "local", "--output-dir", self.dir.name, *extra)
+        self.assertEqual(codigo, 0, saida)
+        return saida
+
+    def titulos(self):
+        return dict(self.oi.ver(f"SELECT legacy_id, valor_total FROM fin_titulos WHERE business_id={BIZ}"))
+
+    def baixas(self):
+        return sorted(self.oi.ver(f"SELECT idempotency_key, valor_baixa FROM fin_titulo_baixas WHERE business_id={BIZ}"))
+
+    def test_empresa_nova_grava_cada_linha_do_codigo_repetido_como_um_titulo(self):
+        self.delphi_com(linha(7, "0", 30), linha(7, "20-1", 70, pago="2026-11-30"))
+        self.rodar()
+        self.assertEqual(self.titulos(), {"1-0-7": 30, "1-20-1-7": 70})
+        self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-20-1-7", 70)])
+
+    def test_rerun_migra_a_chave_antiga_sem_duplicar_titulo_nem_baixa(self):
+        self.delphi_com(linha(5, "10-1", 100, pago="2026-11-30"))
+        self.carga_antiga("5", 100, com_baixa=True)
+        saida = self.rodar()
+        self.assertIn("migrar CODIGO->PK 1", saida)
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100})
+        self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-10-1-5", 100)])
+        self.rodar()
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100})
+        self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-10-1-5", 100)])
+
+    def test_titulo_antigo_que_juntou_linhas_fica_intocado_e_sem_irmao(self):
+        self.delphi_com(linha(7, "0", 30), linha(7, "20-1", 70, pago="2026-11-30"), linha(9, "21-1", 15))
+        self.carga_antiga("7", 70, com_baixa=True)
+        saida = self.rodar()
+        self.assertIn("colisão (não gravou) 2", saida)
+        self.assertIn("CODIGO        7 : 2 linha(s) presas", saida)
+        self.assertEqual(self.titulos(), {"7": 70, "1-21-1-9": 15})
+        self.assertEqual(self.baixas(), [(f"leg-{BIZ}-7", 70)])
+
+    def test_codigo_repetido_so_em_linha_descartada_ainda_migra(self):
+        self.delphi_com(linha(8, "0", 40), linha(8, "5", 40, status="INATIVO AGRUPADO"))
+        self.carga_antiga("8", 40, com_baixa=False)
+        self.rodar()
+        self.assertEqual(self.titulos(), {"1-0-8": 40})
+
+    def test_so_chave_troca_a_chave_e_nao_toca_valor_nem_insere(self):
+        self.delphi_com(linha(5, "10-1", 999, pago="2026-11-30"), linha(9, "21-1", 15))
+        self.carga_antiga("5", 100, com_baixa=True)
+        self.rodar("--so-chave")
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100})
+        self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-10-1-5", 100)])
+
+    def test_baixa_de_outra_empresa_com_a_mesma_chave_nao_bloqueia(self):
+        self.delphi_com(linha(9, "21-1", 15, pago="2026-11-30"))
+        self.oi.con.execute(
+            "INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, data_baixa,"
+            " meio_pagamento, idempotency_key, created_by) VALUES (99, 1, 3, 5, '2026-11-30', 'outro', ?, 1)",
+            (f"leg-{BIZ}-1-21-1-9",))
+        self.rodar()
+        self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-21-1-9", 15)])
+
+
+if __name__ == "__main__":
+    unittest.main()
