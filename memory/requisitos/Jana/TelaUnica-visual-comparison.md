@@ -35,7 +35,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta, `GraficoNaConversa` | parcial: o gráfico vem dentro da resposta (#12664), mas só o caixa da semana manda gráfico (`CaixaNaConversaTool`, conferido em 2026-12-18) | 20, 29, 31, 63 |
-| 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado` | parcial: sem linha na conversa | 07, 08 |
+| 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado`, `PausaNaConversa` | feito: a pausa aparece na conversa com "Voltar a trabalhar" (#12595, UC-JUNICA-53; conferido no código em 2026-12-18) | 07, 08 |
 | 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | feito ("Você deixou para depois" no #12580; pedir tarefa no painel no #12581; Avisos da Jana no #12586; Sugestões da Jana no #12594) | 13, 22, 43, 44, 45, 52 |
 | 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana`, `TarefaAoVivo`, `OrientarEAssumir` | feito: ao vivo só no trabalho longo (único que lê dados); Orientar e Assumir fora dele | 48 |
 | 20 | Detalhe da decisão ao lado (533-537) | `<details>` na conversa, `TelasLigadas` | diferente de propósito (charter proíbe a decisão como aba) | 26 |
