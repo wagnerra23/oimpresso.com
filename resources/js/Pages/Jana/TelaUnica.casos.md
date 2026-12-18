@@ -677,6 +677,20 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
 
+## UC-JUNICA-70 — As telas antigas da Jana levam à tela única
+Status: 🧪 (`Modules/Jana/Tests/Feature/Chat/ChatAntiHooksTier0Test.php`, `Modules/Jana/Tests/Feature/MetasControllerBaselineTest.php`
+e `tests/js/jana-tela-unica-lado.test.ts`, os `UC-JUNICA-70 …`)
+
+**Aceite:** Etapa 8 do `RUNBOOK-tela-unica.md` §8, sem os 7 dias na empresa 1 (decisão [W] 2026-12-17). Só leva quem
+tem a parte equivalente na tela única: `/ia/conversa` abre a tela única na conversa aberta; `/ia/conversas/{id}` abre a
+tela única naquela conversa (`?conversa=`); `/ia/metas` e os antigos ver, editar e criar meta abrem as Metas ao lado
+(`?lado=metas`), que valem até em tela estreita. A conversa de outra pessoa ou de outra empresa continua barrada
+antes de levar (403/404). Com `?classico=1` a tela antiga segue abrindo, e trocar de conversa dentro dela continua nela.
+Alertas, Ações, Memória, Jana Pro e Plataforma ficam onde estão: a tela única não tem parte equivalente, só os links
+para elas.
+
+**Regressão que defende:** levar a pessoa para uma tela que não tem o que ela foi buscar, ou a conversa alheia
+abrir pelo caminho novo.
 ## UC-JUNICA-68 — [T0] O aviso "Terminei" abre o arquivo em Artefatos
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/AvisoTerminouArtefatoTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-68 …`)
 

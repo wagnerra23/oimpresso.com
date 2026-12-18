@@ -260,6 +260,7 @@ authority: generated
 | UC-JUNICA-66 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-67 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-68 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-70 | Chat | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-02 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-03 | Memoria | 🧪 aguarda veredito da lane |
