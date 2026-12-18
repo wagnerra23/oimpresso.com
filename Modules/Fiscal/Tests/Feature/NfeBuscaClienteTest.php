@@ -54,27 +54,29 @@ beforeEach(function () {
         ]);
     };
 
-    $this->nota = function (int $biz, int $numero, ?int $venda): void {
+    $this->nota = function (int $biz, int $numero, ?int $venda, ?array $metadata = null): void {
         // SUPERADMIN: plantar o fixture das duas empresas fora do escopo é o setup do teste de isolamento
         NfeEmissao::withoutGlobalScopes()->create([
             'business_id' => $biz, 'transaction_id' => $venda, 'modelo' => '55', 'serie' => '946',
             'numero' => $numero, 'status' => 'autorizada', 'cstat' => 100, 'valor_total' => 10.00,
             'emitido_em' => now(), 'chave_44' => str_pad($numero . 'NBCFISCAL', 44, '0', STR_PAD_RIGHT),
+            'metadata' => $metadata,
         ]);
     };
 
     $this->actingAs(\App\User::findOrFail($this->user->id));
     session(['business.id' => $this->biz, 'user.business_id' => $this->biz]);
 
-    $this->lista = function (string $busca): array {
+    $this->lista = function (string $busca, string $cliente = ''): array {
         $controller = new NfeCockpitController();
         $metodo = new ReflectionMethod($controller, 'buildRowsPayload');
         $metodo->setAccessible(true);
-        $payload = $metodo->invoke($controller, ['search' => $busca, 'status' => 'todas', 'tab' => 'todos', 'focus' => '']);
+        $payload = $metodo->invoke($controller, ['search' => $busca, 'cliente' => $cliente, 'status' => 'todas', 'tab' => 'todos', 'focus' => '']);
 
         return collect($payload['data'])
             ->filter(fn ($r) => (int) $r['num'] >= 6620001 && (int) $r['num'] <= 6620009)
             ->keyBy('num')
+            ->sortKeys() // notas do teste nascem no mesmo segundo: a ordem da lista entre elas não é garantida
             ->all();
     };
 });
@@ -117,4 +119,24 @@ it('UC-FNFE-92 · a coluna mostra o cliente da venda: razão social, documento e
     expect($linhas[6620001])->toMatchArray(['dest' => 'Gráfica Exemplo Ltda', 'cnpj' => '11222333000181', 'cpf' => null, 'uf' => 'SC']);
     expect($linhas[6620002])->toMatchArray(['dest' => 'Maria Exemplo', 'cnpj' => null, 'cpf' => '12345678909', 'uf' => null]);
     expect($linhas[6620003])->toMatchArray(['dest' => '—', 'cnpj' => null, 'cpf' => null]);
+});
+
+it('UC-FNFE-93 · clicar no cliente filtra pelo nome que a coluna mostra, exato, só da empresa', function () {
+    $razao = ($this->venda)($this->biz, $this->local, ['name' => 'Contato Gráfica', 'supplier_business_name' => 'Gráfica Exemplo Ltda']);
+    $parecido = ($this->venda)($this->biz, $this->local, ['name' => 'Gráfica Exemplo Ltda ME']);
+    $vizinha = ($this->venda)($this->vizinha, $this->localVizinha, ['name' => 'Gráfica Exemplo Ltda']);
+    ($this->nota)($this->biz, 6620001, $razao);
+    ($this->nota)($this->biz, 6620002, $parecido);
+    ($this->nota)($this->biz, 6620003, null, ['dest_name' => 'Gráfica Exemplo Ltda']); // sem venda, nome no metadata
+    ($this->nota)($this->biz, 6620005, null);
+    ($this->nota)($this->vizinha, 6620004, $vizinha);
+
+    // A coluna mostra a razão social: é ela que o clique manda, e só ela casa.
+    expect(($this->lista)('')[6620001]['dest'])->toBe('Gráfica Exemplo Ltda');
+    expect(array_keys(($this->lista)('', 'Gráfica Exemplo Ltda')))->toBe([6620001, 6620003]);
+    // O nome do contato não é o que a coluna mostra quando há razão social.
+    expect(($this->lista)('', 'Contato Gráfica'))->toBe([]);
+    expect(array_keys(($this->lista)('', 'Gráfica Exemplo Ltda ME')))->toBe([6620002]);
+    // Sem cliente, a lista é a de sempre.
+    expect(array_keys(($this->lista)('')))->toBe([6620001, 6620002, 6620003, 6620005]);
 });

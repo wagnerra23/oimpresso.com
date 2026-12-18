@@ -342,3 +342,11 @@ cliente só de `metadata` da nota, que nenhuma emissão grava: medido em produç
 cliente da venda (razão social antes do nome, como o emissor, e o CPF/CNPJ do cadastro) e a busca acha por
 nome, razão social ou dígitos do documento. Nota sem venda segue "—": não há de onde tirar o cliente sem
 ler o XML de cada linha.
+
+## Filtro pelo cliente da linha — 2026-12-18 · código × protótipo
+
+No protótipo o nome do cliente é um botão: clicar filtra a lista por ele e mostra "Filtrando por cliente:
+<nome> ×". O Cockpit já fazia isso no navegador; a lista de NF-e não fazia. **Fechado** (UC-FNFE-93), com o
+filtro no servidor (`?cliente=`), porque a lista é paginada lá. Diferença declarada: no protótipo trocar a
+situação ou a visão também limpa o cliente; aqui o filtro de cliente só sai pelo ×, para não mexer nos
+filtros do topo, que o #12680 está reescrevendo.

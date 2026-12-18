@@ -45,6 +45,7 @@ class NfeCockpitController extends Controller
 
         $filters = [
             'search' => (string) $request->input('search', ''),
+            'cliente' => mb_substr(trim((string) $request->input('cliente', '')), 0, 191),
             'status' => (string) $request->input('status', 'todas'),
             'tab'    => (string) $request->input('tab', 'todos'), // 'todos' = sem filtro de modelo (protótipo: "Todos os tipos")
             'focus'  => (string) $request->input('focus', ''),
@@ -182,6 +183,17 @@ class NfeCockpitController extends Controller
         if ($filters['status'] === 'processando')  $query->whereIn('status', self::STATUS_PROCESSANDO);
         if ($filters['status'] === 'canceladas')   $query->where('status', 'cancelada');
 
+        // Cliente clicado na linha (UC-FNFE-93): só as notas cujo cliente, como a coluna mostra,
+        // é exatamente este. Da venda ligada à nota (razão social, senão nome) ou do metadata.
+        if (($filters['cliente'] ?? '') !== '') {
+            $cliente = $filters['cliente'];
+            $businessId = (int) session('user.business_id');
+            $query->where(function ($q) use ($cliente, $businessId) {
+                $q->whereIn('transaction_id', $this->vendasDoClienteExato($businessId, $cliente))
+                  ->orWhere('metadata->dest_name', $cliente);
+            });
+        }
+
         // Busca: número, chave (44 dígitos ou parte), motivo da SEFAZ e, desde 2026-12-17
         // (UC-FNFE-92), o cliente — nome ou CPF/CNPJ do cadastro da venda ligada à nota, ou o que a
         // nota tiver em metadata. Como no protótipo: "Buscar nº, cliente, CNPJ, chave…".
@@ -239,6 +251,21 @@ class NfeCockpitController extends Controller
                     );
                 }
             })
+            ->select('t.id');
+    }
+
+    /**
+     * Vendas da empresa cujo cliente se chama exatamente assim, com o nome que a coluna mostra:
+     * razão social quando houver, senão o nome. Empresa explícita nas duas tabelas (ADR 0093).
+     */
+    protected function vendasDoClienteExato(int $businessId, string $cliente)
+    {
+        return DB::table('transactions as t')
+            ->join('contacts as c', function ($j) use ($businessId) {
+                $j->on('c.id', '=', 't.contact_id')->where('c.business_id', '=', $businessId);
+            })
+            ->where('t.business_id', $businessId)
+            ->whereRaw("COALESCE(NULLIF(TRIM(c.supplier_business_name), ''), TRIM(c.name)) = ?", [$cliente])
             ->select('t.id');
     }
 
