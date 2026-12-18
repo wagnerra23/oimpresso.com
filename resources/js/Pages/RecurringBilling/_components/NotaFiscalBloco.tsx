@@ -5,6 +5,7 @@
 // Grava em rb_subscriptions.metadata.nota (contrato em Modules/RecurringBilling/Services/NotaDaAssinatura.php).
 // UC-RBSUB-13 (Index.casos.md).
 
+import { Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Textarea } from '@/Components/ui/textarea';
 import { Label } from '@/Components/ui/label';
@@ -40,7 +41,7 @@ export default function NotaFiscalBloco({
   return (
     <section className="rounded-[9px] border border-border px-3.5 py-3" data-contract="rb-nota-fiscal">
       <div className="cw-label mb-2">Nota fiscal</div>
-      <div className="grid grid-cols-1 gap-4">
+      <Stack gap={4}>
         <div>
           <Label htmlFor={`${idPrefix}-nota-tipo`} className="cw-label">
             Tipo
@@ -103,7 +104,7 @@ export default function NotaFiscalBloco({
             <FieldError>{errors['nota.descricao']}</FieldError>
           </div>
         )}
-      </div>
+      </Stack>
     </section>
   );
 }
