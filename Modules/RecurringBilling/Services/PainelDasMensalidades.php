@@ -17,13 +17,18 @@ use Illuminate\Support\Facades\Schema;
  * "Sem NFS-e" = fatura paga sem a marca `nfse_despachada_em` no metadata (a marca que o despacho da
  * nota grava, ver EmitirNfseDaMensalidadeVivaFibro). Nota despachada que voltou com erro NÃO entra
  * aqui: ela já aparece pela NfeRejeitadaFonte do motor, que lê `nfse_emissoes`.
- * "Nota configurada" = a assinatura tem a chave `nota` no metadata (`{tipo, servico, descricao}`).
+ * Nota que vale para a assinatura = a mesma regra do NotaDaAssinatura (#12785): a chave `nota` do
+ * metadata (`{tipo: nfse|nfe|none, servico, descricao}`) e, sem ela, o `fiscal_type` do plano.
+ * "Sem nota configurada" = nem a assinatura nem o plano dizem nada. `none` escolhido na assinatura
+ * é decisão de não emitir: não conta como sem nota e não vira cartão.
  *
  * Tier 0 (ADR 0093): `business_id` explícito em toda consulta; roda no CLI, sem sessão.
  * Tabela ausente = retrato vazio, nunca exceção.
  */
 class PainelDasMensalidades
 {
+    private const TIPOS_DE_NOTA = ['nfse', 'nfe', 'none'];
+
     private const ATIVAS = ['active', 'trialing', 'past_due'];
 
     /**
@@ -49,9 +54,10 @@ class PainelDasMensalidades
 
         $assinaturas = DB::table('rb_subscriptions')->where('business_id', $businessId)
             ->whereIn('status', self::ATIVAS)->whereNull('deleted_at')
-            ->orderBy('id')->get(['id', 'contact_id', 'metadata']);
+            ->orderBy('id')->get(['id', 'contact_id', 'plan_id', 'metadata']);
         $retrato['assinaturas_ativas'] = $assinaturas->count();
-        $semNota = $assinaturas->filter(fn ($s) => ! array_key_exists('nota', self::meta($s->metadata)));
+        $planos = $this->tiposDosPlanos($businessId, $assinaturas->pluck('plan_id')->all());
+        $semNota = $assinaturas->filter(fn ($s) => $this->tipoDaNota($s, $planos) === null);
 
         $faturas = DB::table('rb_invoices')->where('business_id', $businessId)->whereNull('deleted_at')
             ->whereBetween('vencimento', [$mes->startOfMonth()->toDateString(), $mes->endOfMonth()->toDateString()])
@@ -113,17 +119,42 @@ class PainelDasMensalidades
         return $saida;
     }
 
-    /** Ids das assinaturas da empresa com nota configurada (chave `nota` no metadata). @return list<int> */
-    public function assinaturasComNota(int $businessId): array
+    /** Ids das assinaturas da empresa cuja nota que vale é NFS-e (da assinatura ou do plano). @return list<int> */
+    public function assinaturasComNfse(int $businessId): array
     {
         if ($businessId <= 0 || ! Schema::hasTable('rb_subscriptions')) {
             return [];
         }
+        $assinaturas = DB::table('rb_subscriptions')->where('business_id', $businessId)->whereNull('deleted_at')
+            ->orderBy('id')->get(['id', 'plan_id', 'metadata']);
+        $planos = $this->tiposDosPlanos($businessId, $assinaturas->pluck('plan_id')->all());
 
-        return DB::table('rb_subscriptions')->where('business_id', $businessId)->whereNull('deleted_at')
-            ->orderBy('id')->get(['id', 'metadata'])
-            ->filter(fn ($s) => array_key_exists('nota', self::meta($s->metadata)))
+        return $assinaturas->filter(fn ($s) => $this->tipoDaNota($s, $planos) === 'nfse')
             ->map(fn ($s) => (int) $s->id)->values()->all();
+    }
+
+    /** Tipo da nota que vale: o da assinatura, senão o do plano; null = nenhum dos dois diz. */
+    private function tipoDaNota(object $assinatura, array $planos): ?string
+    {
+        $propria = self::meta($assinatura->metadata)['nota'] ?? null;
+        if (is_array($propria) && in_array($propria['tipo'] ?? null, self::TIPOS_DE_NOTA, true)) {
+            return (string) $propria['tipo'];
+        }
+        $doPlano = $planos[(int) ($assinatura->plan_id ?? 0)] ?? null;
+
+        return in_array($doPlano, ['nfse', 'nfe'], true) ? $doPlano : null;
+    }
+
+    /** @param  list<mixed>  $ids  @return array<int, string> */
+    private function tiposDosPlanos(int $businessId, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if ($ids === [] || ! Schema::hasTable('rb_plans') || ! Schema::hasColumn('rb_plans', 'fiscal_type')) {
+            return [];
+        }
+
+        return DB::table('rb_plans')->where('business_id', $businessId)->whereIn('id', $ids)
+            ->pluck('fiscal_type', 'id')->map(fn ($t) => (string) $t)->all();
     }
 
     /**

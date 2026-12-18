@@ -31,7 +31,7 @@ final class MensalidadePagaSemNotaSinal implements SinaisDoModulo
     public function fatos(int $businessId, CarbonImmutable $hoje, array $parametros = []): array
     {
         $horas = max(1, (int) ($parametros['horas'] ?? 24));
-        $comNota = array_flip($this->painel->assinaturasComNota($businessId));
+        $comNota = array_flip($this->painel->assinaturasComNfse($businessId));
         if ($comNota === []) {
             return [];
         }

@@ -30,7 +30,8 @@ uses(Tests\TestCase::class);
  */
 const MNC_TABELAS = [
     'contacts' => ['business_id', 'name', 'supplier_business_name', 'type'],
-    'rb_subscriptions' => ['business_id', 'contact_id', 'status', 'metadata', 'deleted_at'],
+    'rb_plans' => ['business_id', 'fiscal_type'],
+    'rb_subscriptions' => ['business_id', 'contact_id', 'plan_id', 'status', 'metadata', 'deleted_at'],
     'rb_invoices' => ['business_id', 'subscription_id', 'contact_id', 'numero_documento', 'valor', 'status', 'vencimento', 'pago_em', 'metadata', 'deleted_at'],
 ];
 
@@ -134,6 +135,30 @@ it('UC-JUNICA-81 [T0]: dezembro vem com os números da conta feita à mão', fun
     // Caminho 2: a ficha que a tela ao lado mostra dá os mesmos valores.
     $ficha = app(FichasAoLado::class)->abrir(mncUsuario('recurringbilling.access'), 98, 'mensalidades', 202612);
     expect(array_values($r['numeros']))->toBe(array_column($ficha->campos, 'valor'));
+});
+
+it('UC-JUNICA-81 [T0]: "sem nota configurada" segue a nota que vale: a da assinatura, senão a do plano da empresa', function () {
+    DB::table('rb_plans')->insert([
+        ['id' => 1, 'business_id' => 98, 'fiscal_type' => 'nfse'],
+        ['id' => 2, 'business_id' => 99, 'fiscal_type' => 'nfse'],
+    ]);
+    DB::table('contacts')->insert([
+        ['id' => 4, 'business_id' => 98, 'name' => 'Cliente Delta', 'type' => 'customer'],
+        ['id' => 5, 'business_id' => 98, 'name' => 'Cliente Épsilon', 'type' => 'customer'],
+    ]);
+    DB::table('rb_subscriptions')->where('id', 2)->update(['plan_id' => 2]);
+    DB::table('rb_subscriptions')->insert([
+        ['id' => 5, 'business_id' => 98, 'contact_id' => 4, 'plan_id' => 1, 'status' => 'active', 'metadata' => null],
+        ['id' => 6, 'business_id' => 98, 'contact_id' => 5, 'plan_id' => null, 'status' => 'active',
+            'metadata' => json_encode(['nota' => ['tipo' => 'none', 'servico' => null, 'descricao' => null]])],
+    ]);
+
+    $n = (new MensalidadesNaConversaTool(98, 10))->ver(mncUsuario('recurringbilling.access'), '2026-12')['numeros'];
+
+    // Delta herda a NFS-e do plano 1. Épsilon escolheu "sem nota" e isso é decisão, não falta.
+    // Beta aponta para o plano 2, que é da 99, e segue sem nota.
+    expect($n['Assinaturas ativas'])->toBe('4')
+        ->and($n['Assinaturas sem nota configurada'])->toBe('1: Cliente Beta');
 });
 
 it('UC-JUNICA-81: sem mês dito é o mês atual; em novembro só a RB-7, paga', function () {

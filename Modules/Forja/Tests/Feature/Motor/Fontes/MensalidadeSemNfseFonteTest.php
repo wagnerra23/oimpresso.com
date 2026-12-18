@@ -28,7 +28,8 @@ uses(Tests\TestCase::class);
  */
 const MSN_TABELAS = [
     'contacts' => ['business_id', 'name', 'type'],
-    'rb_subscriptions' => ['business_id', 'contact_id', 'status', 'metadata', 'deleted_at'],
+    'rb_plans' => ['business_id', 'fiscal_type'],
+    'rb_subscriptions' => ['business_id', 'contact_id', 'plan_id', 'status', 'metadata', 'deleted_at'],
     'rb_invoices' => ['business_id', 'subscription_id', 'contact_id', 'numero_documento', 'valor', 'status', 'vencimento', 'pago_em', 'metadata', 'deleted_at'],
 ];
 
@@ -111,6 +112,29 @@ it('UC-MOTOR-499 [T0]: a 99 só vê a RB-6 dela, e a 98 nunca vê a RB-6', funct
 
     expect(array_map(fn (Candidata $c) => $c->chave, $da99))->toBe(['fatura:6'])
         ->and(array_map(fn (Candidata $c) => $c->chave, $da98))->not->toContain('fatura:6');
+});
+
+it('UC-MOTOR-499 [T0]: a nota que vale é a da assinatura, senão a do plano da própria empresa', function () {
+    DB::table('rb_plans')->insert([
+        ['id' => 1, 'business_id' => 98, 'fiscal_type' => 'nfse'],
+        ['id' => 2, 'business_id' => 99, 'fiscal_type' => 'nfse'],
+    ]);
+    $semNota = json_encode(['nota' => ['tipo' => 'none', 'servico' => null, 'descricao' => null]]);
+    DB::table('rb_subscriptions')->where('id', 2)->update(['plan_id' => 2]);
+    DB::table('rb_subscriptions')->insert([
+        ['id' => 4, 'business_id' => 98, 'contact_id' => 1, 'plan_id' => 1, 'status' => 'active', 'metadata' => null],
+        ['id' => 5, 'business_id' => 98, 'contact_id' => 2, 'plan_id' => 1, 'status' => 'active', 'metadata' => $semNota],
+    ]);
+    foreach ([[8, 4, 1, 'RB-8'], [9, 5, 2, 'RB-9']] as [$id, $sub, $cid, $num]) {
+        DB::table('rb_invoices')->insert(['id' => $id, 'business_id' => 98, 'subscription_id' => $sub, 'contact_id' => $cid,
+            'numero_documento' => $num, 'valor' => 60, 'status' => 'paid', 'vencimento' => '2026-12-10', 'pago_em' => '2026-12-12 08:00:00']);
+    }
+
+    $chaves = array_map(fn (Candidata $c) => $c->chave, app(MensalidadeSemNfseFonte::class)->candidatas(msnCtx(98)));
+
+    // RB-8 herda a NFS-e do plano 1. RB-9 escolheu "sem nota" na assinatura. RB-4 aponta para o
+    // plano 2, que é da 99, e por isso não herda nada.
+    expect($chaves)->toBe(['fatura:1', 'fatura:8']);
 });
 
 it('UC-MOTOR-499: rende quando a fatura ganha a marca de nota despachada; fatura de outra empresa não mede', function () {
