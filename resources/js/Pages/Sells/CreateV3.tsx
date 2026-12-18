@@ -142,6 +142,8 @@ type Item = {
   /* Medidas em número e funcionário (id), para gravar e reabrir (UC-V417/V419). */
   dimensoes?: Dimensoes | null;
   executanteId?: string | null;
+  /* Observação do item que sai no documento do cliente (UC-V433): grava em `sell_line_note`. */
+  nota?: string;
   /* Linha já gravada, no orçamento reaberto (UC-V419): o update altera a mesma linha. */
   sellLineId?: number;
 };
@@ -288,6 +290,7 @@ function paraGravar(l: Item) {
     precoVenda: l.ids?.precoVenda ?? null,
     estoque: l.estoque,
     producao: producaoDaTela(l),
+    nota: l.nota ?? '',
     sellLineId: l.sellLineId ?? null,
   };
 }
@@ -1127,7 +1130,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                         </button>
                         <button
                           type="button"
-                          title="Detalhes do item — produção, tributação, anexos, observação"
+                          title={gravacao ? 'Detalhes do item — medidas, produção, observação' : 'Detalhes do item — produção, tributação, anexos, observação'}
                           onClick={() => abrirItem(l, abaDaAcao('detalhe'))}
                           className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-primary hover:bg-accent"
                         >
@@ -1797,6 +1800,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         }
         abaInicial={abaDoItem}
         gravando={!!gravacao}
+        onAlterar={(alteracao) =>
+          setItens((s) => s.map((l, i) => (i === itemAberto ? { ...l, ...alteracao } : l)))
+        }
       />
 
       <ParcelasDrawer

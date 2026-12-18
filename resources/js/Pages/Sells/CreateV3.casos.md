@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-17"
+last_run: "2026-12-18"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -375,8 +375,10 @@ Até 2026-11-23, gravando, só o nome do cliente vinha do cadastro: o endereço 
 
 - **Dado** a gravação ligada e um item na venda,
 - **Quando** o operador abre **Impostos** ou o detalhe do item,
-- **Então** o painel diz que o detalhe ainda não está disponível na nova venda: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e produção, fluxo, anexos e observações do item ainda não são gravados. NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
+- **Então** o painel diz que, na nova venda, o detalhe mostra só o que é gravado: a tributação vem do cadastro do produto e não se troca na venda (decisão [W] de 2026-11-19, #11191), e fluxo, preço e anexos do item ainda não são gravados. Não há aba Tributação; NCM `39199090`, CFOP `5102`, CST e alíquota 18 não aparecem, nem o botão "Confirmar item".
 - Sem a gravação, o detalhe segue com as 7 abas da cena.
+
+_Desde 2026-12-18 (UC-V433) o detalhe gravando tem as abas Geral, Produção e Observação; até então era só o aviso._
 
 Até 2026-11-23 o detalhe abria, para qualquer produto, com NCM, CFOP, CST e alíquota fixos da demonstração, e o fluxo e os anexos traziam pessoas e arquivos de demonstração.
 
@@ -1671,3 +1673,22 @@ Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pe
 - **E** sem gravar, nada é buscado.
 
 Valor: nenhum. Só leitura do cadastro.
+
+## UC-V433 · Gravando, o detalhe do item tem as abas cujo dado a venda grava
+
+**Status:** 🧪 — `tests/js/sells-v3-item-gravando.test.tsx` (tela, 6 testes, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "segue com as abas do Detalhes do item", sobre a recomendação de liberar as abas cujo dado grava e esconder as outras. Abas do drawer `sells-item-detail.jsx` em `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e um item na venda,
+- **Quando** o operador abre o detalhe do item (pela lupa ou por "Impostos"),
+- **Então** as abas são **Geral**, **Produção** e **Observação**, com o aviso do UC-V407; "Impostos" abre em Geral.
+- **E** Geral mostra código, descrição, unidade, as medidas do lançamento (peças, altura, largura, área) e os valores da linha, só para leitura. Espessura, tipo de preço e a comissão por item não aparecem: não têm onde gravar.
+- **E** em Produção o operador escolhe o tipo de impressão e o local de aplicação ("Não informado" limpa), e a escolha vai para a linha e daí para `producao_linhas` (UC-V417). O funcionário vinculado aparece só para leitura: ele vem do lançamento. Os demais campos de produção não aparecem, e a aba diz que ainda não são gravados.
+- **E** em Observação, a observação do item (a que sai no documento do cliente) vai em `products[].sell_line_note`, sem espaços nas pontas; vazia, a chave não vai. A observação interna não aparece.
+- **E** reaberto o orçamento (UC-V419), a observação volta na linha (`nota`); salvo sem ela, o `sell_line_note` fica vazio.
+- **E** sem a gravação, o detalhe segue com as 7 abas da cena.
+
+Valor: nenhum. Medidas, quantidade e preço ficam só para leitura no detalhe, e o teste confere que quantidade e preço enviados não mudam; o total do orçamento reaberto segue 130,00 no Pest.
+
+Gravando, o lançamento não oferece local nem impressão (UC-V408), então o detalhe do item é onde o operador os informa.
