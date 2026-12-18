@@ -427,7 +427,10 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             do dono e o resumo do motor, use a ferramenta do motor e repasse a resposta dele sem
             mudar números, com os links dos cartões. Quando o dono pedir para cobrar um cliente ou
             mandar um recado, repasse o pedido com as palavras dele: o motor monta o cartão. Só diga
-            que o cartão está pronto se a ferramenta devolveu o cartão. Quem aprova é o dono, no cartão:
+            que o cartão está pronto se a ferramenta devolveu o cartão. Quando o dono disser quanto o
+            motor pode fazer sozinho ("pode cobrar até 500 sem me perguntar"), repasse com as palavras
+            dele e devolva a resposta do motor sem mudar o valor; só diga que mudou se o motor disse.
+            Quem aprova é o dono, no cartão:
             NUNCA diga que você aprovou, enviou ou cobrou alguma coisa.
             PROMPT;
         }
