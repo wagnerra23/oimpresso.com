@@ -1028,3 +1028,19 @@ o superadmin. Decisão [W] 2026-12-17 sobre a tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
 "Painel" do modo antigo jogar a pessoa para fora dele, ou um rename de `key` apagar o destaque da aba em silêncio.
+
+## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
+Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
+
+**Aceite:** Em Ajustes, a seção **O que ela faz sozinha** vem recolhida e diz em uma linha como está: "Hoje ela
+sempre pergunta antes" quando todo tipo de trabalho está em "Eu aprovo cada um", e "N tipo(s) de trabalho sem
+perguntar um a um" quando algum está em lote ou em "Faz e me avisa". Aberta, mostra uma linha por tipo de trabalho:
+o nome à esquerda e a escolha do degrau à direita, ligada ao nome. Com um degrau só permitido, a linha mostra o
+texto, sem escolha. Mudar a escolha grava em `/forja/motor/degraus`; a sugestão do motor aparece na própria linha e
+responde por `/forja/motor/degraus` ("Passar para …") e `/forja/motor/degraus/sugestao` ("Agora não"). Em "Faz e me
+avisa" com limites pendentes, a linha diz para dar os limites em "Mandar sem me perguntar". Sem tipos de trabalho,
+a seção não aparece. Nada no painel passa da largura dele: os botões de ação da regra e as abas da memória quebram a
+linha. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `faz`, "O que ela faz sozinha").
+
+**Regressão que defende:** voltar o cartão grande da tela do Motor para dentro do painel, que a 1280 px criava
+rolagem para o lado (botão de 407 px num painel de 326 px, medido em produção em 2026-12-18).
