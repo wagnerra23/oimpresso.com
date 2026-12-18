@@ -900,6 +900,22 @@ pessoa, na empresa da sessão. Fonte: protótipo `prototipo-ui/cowork/Wagner/jan
 **Regressão que defende:** mensagem de assunto de outra pessoa ou empresa aparecer em Tudo, o selo sumir, ou
 aparecer selo em mensagem que não é de assunto.
 
+## UC-JUNICA-68 — [T0] A última conversa do assunto, no topo
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-68 …`)
+
+**Aceite:** Ao abrir um assunto, o topo mostra "Última conversa, {quando}: “{pergunta}” {começo da resposta}" e o
+link **Abrir conversa**, que rola a conversa até essa pergunta. É a pergunta mais recente que a pessoa fez naquele
+assunto num dia anterior a hoje; a de hoje já está na conversa logo abaixo e não se repete no topo. Quando: "ontem",
+o dia da semana até seis dias atrás, e "em dd/mm" depois disso. Pergunta até 120 letras e resposta até 160, cortadas
+com "…"; sem resposta, só a pergunta. Sem conversa de um dia anterior, a linha não aparece. Só a conversa de um
+assunto da pessoa da sessão, na empresa da sessão: de outra pessoa, de outra empresa ou fora de um assunto, nada. A
+linha vem depois da primeira pintura (`Inertia::defer`) e troca junto com o assunto. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`sobre()`: "Última conversa, ontem: …") e charter, seção
+"Etapa 6".
+
+**Regressão que defende:** o topo mostrar conversa de outra pessoa ou de outra empresa, ou repetir a última
+mensagem de hoje que já está logo abaixo.
+
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
 

@@ -64,6 +64,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
 - Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
+- Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-68).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado (UC-JUNICA-54).
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
 - Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
