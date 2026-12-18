@@ -112,7 +112,8 @@ h1{font-size:var(--t3);font-weight:600}
 .hs .hi b{font-size:var(--t1);font-weight:500;color:var(--warn)}
 .hs .hi svg{width:17px;height:17px;flex:none}
 .hl .gh button,.ht button{border:0;background:none;border-radius:6px;width:28px;height:28px;display:grid;place-items:center;color:var(--text-dim);margin:-4px -4px -4px 0}.hl .gh svg,.ht svg{width:15px;height:15px}
-.ht{padding:2px 4px 0 8px;font-size:var(--t3);font-weight:600;color:var(--text)}
+.ht{padding:2px 4px 0 8px;font-size:var(--t1);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+.hs .ht button{width:24px;height:24px;margin:0;background:var(--accent);color:var(--accent-fg)}.hs .ht button:hover{background:var(--accent-hi);color:var(--accent-fg)}.hs .ht svg{width:14px;height:14px}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
 .lk.de{display:block;font-size:var(--t1)}
 .pe.voz{display:block!important;color:var(--accent-tx)}
@@ -256,6 +257,7 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .row.cl>span:first-child{flex:none}
 .row select,.cp{background:var(--surface);border:1px solid var(--border);border-radius:8px;min-height:34px;padding:4px 9px;max-width:176px}
 .cp{width:100%;max-width:none}
+.cp:focus{outline:0;border-color:var(--accent)}
 .gx{display:flex;gap:8px}.gx .btn{flex:none}
 .gx .c2{width:96px;flex:none}
 .sw{appearance:none;width:36px;height:21px;border-radius:99px;background:var(--border);position:relative;flex:none;margin:0;cursor:pointer;transition:background .18s}
