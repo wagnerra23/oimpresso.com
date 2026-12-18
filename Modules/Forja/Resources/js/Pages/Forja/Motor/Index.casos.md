@@ -1315,3 +1315,7 @@ Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
 ## UC-MOTOR-473 · Ao vivo: a última leitura do trabalho longo na tela
 A tarefa de trabalho longo leva para a tela a última leitura gravada pelo trabalhador: o passo e até 3 linhas (primeira coluna e o resto juntos com " · ", sem célula vazia), com `lendo` só enquanto ela trabalha. Sem leitura, feita ou cancelada: nada. Outro tipo de tarefa não tem. A tarefa de uma empresa não aparece na lista de outra.
 Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-499 · Mensalidade paga sem NFS-e vira cartão de revisão
+Fatura recorrente paga há mais de 24 horas (`mensalidade_sem_nfse_horas`), de assinatura com nota configurada (chave `nota` no metadata), sem a marca `nfse_despachada_em`, vira o cartão fiscal "Emitir a NFS-e da mensalidade de <cliente>", com o valor da fatura em jogo. Paga há mais de 30 dias, assinatura sem nota configurada ou fatura de outra empresa não entram. Nota despachada que voltou com erro não entra aqui: é o cartão da NfeRejeitadaFonte (UC sem duplicar). O fato vem do RecurringBilling pelo sinal `mensalidade_paga_sem_nota`; a Forja não lê `rb_invoices`. Aprovar só revisa, não emite. Rendeu quando a fatura ganha a marca de nota despachada.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/MensalidadeSemNfseFonteTest.php`)
