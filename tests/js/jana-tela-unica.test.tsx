@@ -327,8 +327,8 @@ describe('tela única da Jana', () => {
         expect(document.querySelector('[data-destaque="true"]')?.textContent).toContain('02/12/2026');
         expect(screen.getByRole('link', { name: 'Abrir em Contas a receber' }).getAttribute('href')).toBe(ficha.href);
         expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
-        // as abas estão na barra de cima: tocar na aba à vista volta ao painel de antes
-        fireEvent.click(screen.getByRole('tab', { selected: true }));
+        // as abas estão na barra de cima: "Esconder o painel" volta ao painel de antes ([W] 2026-12-18)
+        fireEvent.click(screen.getByRole('button', { name: 'Esconder o painel' }));
         expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
       });
 
@@ -385,7 +385,7 @@ describe('tela única da Jana', () => {
         expect(await screen.findByRole('complementary', { name: 'Ficha 3' })).toBeTruthy();
       });
 
-      it('fechar a aba à vista mostra a vizinha; tocar na aba à vista esconde o painel', async () => {
+      it('fechar a aba à vista mostra a vizinha; tocar nela leva ao painel e "Esconder o painel" esconde', async () => {
         fichas();
         render(tela(1));
         tocar(1);
@@ -393,9 +393,14 @@ describe('tela única da Jana', () => {
         fireEvent.click(document.querySelector('[data-fechar-aba="titulo-2"]')!);
         expect(abas()).toEqual(['Título 1*']);
         expect(await screen.findByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+        // [W] 2026-12-18: a aba à vista não esconde mais; o foco vai ao conteúdo do painel.
         fireEvent.click(screen.getByRole('tab', { name: /Título 1/ }));
+        expect(screen.getByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
+        expect(document.activeElement?.id).toBe('jana-lado-conteudo');
+        fireEvent.click(screen.getByRole('button', { name: 'Esconder o painel' }));
         expect(screen.queryByRole('complementary')).toBeNull();
         expect(abas()).toEqual(['Título 1']);
+        expect(screen.queryByRole('button', { name: 'Esconder o painel' })).toBeNull();
       });
 
       it('largo, abrir leva o foco à aba à vista (o título é só do leitor de tela) e Esc nela fecha o painel', async () => {
