@@ -14,7 +14,7 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 213 arquivos em 20 papéis.
+**Total mapeado:** 216 arquivos em 20 papéis.
 
 ## Controllers — 12
 
@@ -45,7 +45,7 @@ module: RecurringBilling
 
 - [RecurringBillingLiberado.php](../../../Modules/RecurringBilling/Http/Middleware/RecurringBillingLiberado.php)
 
-## Services — 20
+## Services — 21
 
 - [AssinaturaCobrancaService.php](../../../Modules/RecurringBilling/Services/AssinaturaCobrancaService.php)
 - [AssinaturaService.php](../../../Modules/RecurringBilling/Services/AssinaturaService.php)
@@ -65,6 +65,7 @@ module: RecurringBilling
 - [GatewayBackfillService.php](../../../Modules/RecurringBilling/Services/GatewayBackfillService.php)
 - [InvoiceGeneratorService.php](../../../Modules/RecurringBilling/Services/InvoiceGeneratorService.php)
 - [MandatoPixAutomatico.php](../../../Modules/RecurringBilling/Services/MandatoPixAutomatico.php)
+- [NotaDaAssinatura.php](../../../Modules/RecurringBilling/Services/NotaDaAssinatura.php)
 - [RegistrosDaCobrancaRecorrente.php](../../../Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php)
 - [TituloDaFatura.php](../../../Modules/RecurringBilling/Services/TituloDaFatura.php)
 
@@ -157,13 +158,14 @@ module: RecurringBilling
 - [Edit.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Edit.tsx)
 - [Index.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Index.tsx)
 
-## Componentes / apoio de tela — 12
+## Componentes / apoio de tela — 13
 
 - [CartaoRecorrenteBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/CartaoRecorrenteBloco.tsx)
 - [CheatSheet.tsx](../../../resources/js/Pages/RecurringBilling/_components/CheatSheet.tsx)
 - [CmdPalette.tsx](../../../resources/js/Pages/RecurringBilling/_components/CmdPalette.tsx)
 - [FiltroChip.tsx](../../../resources/js/Pages/RecurringBilling/_components/FiltroChip.tsx)
 - [JanaPanel.tsx](../../../resources/js/Pages/RecurringBilling/_components/JanaPanel.tsx)
+- [NotaFiscalBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/NotaFiscalBloco.tsx)
 - [PixAutomaticoBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/PixAutomaticoBloco.tsx)
 - [PlanoFormDrawer.tsx](../../../resources/js/Pages/RecurringBilling/_components/PlanoFormDrawer.tsx)
 - [PresentationMode.tsx](../../../resources/js/Pages/RecurringBilling/_components/PresentationMode.tsx)
@@ -190,9 +192,9 @@ module: RecurringBilling
 - [Edit.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Edit.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.casos.md)
 
-## Testes (Pest) — 60
+## Testes (Pest) — 61
 
-- 60 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 61 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 33
