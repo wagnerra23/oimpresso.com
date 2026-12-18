@@ -86,7 +86,7 @@ const FATURAR = {
       ],
     },
     recebivel: {
-      situacao: 'a_receber', texto: 'Em aberto.', valor_total: 1520, valor_recebido: 0, valor_aberto: 1520,
+      situacao: 'a_receber', texto: 'A receber.', valor_total: 1520, valor_recebido: 0, valor_aberto: 1520,
       vencimento: '2026-12-30', recebido_em: null, titulo_id: 9, conta_bancaria: true,
     },
     pode: { receber: false },
@@ -180,19 +180,54 @@ describe('UC-SH-10 · O checklist da nota fica na aba Fiscal, não entre a etapa
   });
 });
 
-describe('UC-SH-15 · O a receber e o "Receber" ficam na aba Pagamento', () => {
-  it('UC-SH-15 o "Recebimento" só aparece ao abrir a aba Pagamento, junto do resumo', async () => {
+describe('UC-SH-15 · O a receber e o "Receber" ficam na aba Pagamento, no cartão do resumo', () => {
+  it('UC-SH-15 o título do Financeiro aparece só na aba Pagamento, dentro do cartão do resumo, sem repetir os valores', async () => {
     montar();
     const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
-    expect(screen.queryByText('Recebimento')).toBeNull();
+    expect(document.querySelector('[data-contract="sale-receber"]')).toBeNull();
 
     fireEvent.click(within(abas).getByRole('tab', { name: /Pagamento/ }));
     const painel = screen.getByRole('tabpanel');
-    expect(await within(painel).findByText('Recebimento')).toBeTruthy();
-    expect(within(painel).getByText('Em aberto')).toBeTruthy();
-    expect(within(painel).getByText('Saldo')).toBeTruthy();
+    expect(await within(painel).findByText('Vencimento')).toBeTruthy();
+    const receber = painel.querySelector('[data-contract="sale-receber"]') as HTMLElement;
+    // Um cartão só: o título do Financeiro continua o resumo Total/Pago/Saldo, logo abaixo dele, na mesma borda.
+    const resumo = receber.previousElementSibling as HTMLElement;
+    expect(resumo.tagName).toBe('DL');
+    expect(within(resumo).getByText('Total')).toBeTruthy();
+    expect(within(resumo).getByText('Saldo')).toBeTruthy();
+    expect((receber.parentElement as HTMLElement).className).toMatch(/\bborder\b/);
+    expect(within(receber).getByText('A receber')).toBeTruthy();
+    // Com o Financeiro de acordo com a venda, não repete o que o resumo já mostra.
+    expect(within(painel).queryByText('Em aberto')).toBeNull();
+    expect(within(painel).queryByText(/No Financeiro o título está com/)).toBeNull();
+    expect(within(painel).queryByText('Recebimento')).toBeNull();
     // O checklist da nota não vem junto para a aba Pagamento.
     expect(within(painel).queryByText('Pronto para faturar')).toBeNull();
+  });
+
+  it('UC-SH-15 quando o Financeiro discorda da venda, o cartão avisa o recebido e o em aberto de lá', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = FATURAR.data.recebivel;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.includes('/sheet-data')) return resposta(VENDA);
+        if (u.includes('fsm-actions')) return resposta(FSM);
+        if (u.includes('timeline-unified')) return resposta(LINHA);
+        if (u.includes('/faturar-receber')) {
+          return resposta({ data: { ...FATURAR.data, recebivel: { ...r, texto: 'A receber (recebido em parte).', valor_recebido: 500, valor_aberto: 1020 } } });
+        }
+        return resposta({});
+      }),
+    );
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} />);
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    fireEvent.click(within(abas).getByRole('tab', { name: /Pagamento/ }));
+    const painel = screen.getByRole('tabpanel');
+    const aviso = await within(painel).findByText(/No Financeiro o título está com/);
+    expect(aviso.textContent).toMatch(/500,00 recebido e .*1\.020,00 em aberto/);
+    expect(within(painel).getByText('A receber (recebido em parte).')).toBeTruthy();
   });
 
   it('UC-SH-15 recebeu pelo "Receber": a gaveta relê a venda para o resumo mostrar o pago', async () => {

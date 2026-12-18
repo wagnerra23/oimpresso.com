@@ -6,8 +6,11 @@
 // `parte` escolhe o que mostrar, para a gaveta pôr cada metade na aba dela (2026-12-18, [L]): o checklist da
 // nota vai na aba Fiscal (`faturar`) e o a receber, com o "Receber", na aba Pagamento (`receber`).
 // `onRecebido` avisa a gaveta quando a baixa entrou, para o resumo do pagamento ao lado se atualizar.
+// O `receber` vive DENTRO do cartão "Pagamento" da gaveta, embaixo do resumo Total/Pago/Saldo (2026-12-18,
+// [L]): não repete os valores do resumo; mostra o que é do título (vencimento, situação), o "Receber" e,
+// só quando o Financeiro discorda da venda (`venda`), o recebido e o em aberto de lá.
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Info, Receipt, Wallet, XCircle } from 'lucide-react';
+import { CheckCircle2, Info, Receipt, XCircle } from 'lucide-react';
 
 import { Grid, Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -82,10 +85,13 @@ export function FaturarReceber({
   transactionId,
   parte,
   onRecebido,
+  venda,
 }: {
   transactionId: number;
   parte: ParteFaturarReceber;
   onRecebido?: () => void;
+  /** Pago e saldo que o resumo da gaveta mostra, para só repetir os do Financeiro quando discordam. */
+  venda?: { pago: number; saldo: number };
 }) {
   const [dados, setDados] = useState<Dados | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -157,16 +163,119 @@ export function FaturarReceber({
     }
   }
 
+  // A metade "receber", em linhas que continuam o resumo da gaveta (mesma grade de 2 colunas).
+  function recebimentoNoCartao() {
+    if (!dados) {
+      if (carregando) return null;
+      return (
+        <div data-contract={contrato} className="border-t border-border px-4 py-3">
+          <p role="status" className="text-xs text-destructive">
+            {msg?.texto ?? 'Não foi possível carregar o título do Financeiro.'}
+          </p>
+        </div>
+      );
+    }
+    const { recebivel, pode } = dados;
+    if (!recebivel) return null;
+    const situacao = SITUACAO[recebivel.situacao];
+    const recebe = recebivel.titulo_id !== null && (recebivel.situacao === 'a_receber' || recebivel.situacao === 'vencido');
+    const recebido = recebivel.situacao === 'recebido';
+    // O texto do Financeiro só aparece quando diz mais que o selo ("A receber (recebido em parte).").
+    const textoExtra = recebivel.texto.replace(/\.$/, '') !== situacao.rotulo ? recebivel.texto : null;
+    // Comparação em centavos, só para decidir se mostra os números do título; nada é calculado ou gravado.
+    const centavos = (n: number) => Math.round(n * 100);
+    const diverge =
+      venda !== undefined &&
+      recebivel.situacao !== 'sem_titulo' &&
+      (centavos(recebivel.valor_recebido) !== centavos(venda.pago) || centavos(recebivel.valor_aberto) !== centavos(venda.saldo));
+
+    return (
+      <div data-contract={contrato} className="space-y-3 border-t border-border px-4 py-3">
+        <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2">
+          <dt className="text-muted-foreground">{recebido ? 'Recebido em' : 'Vencimento'}</dt>
+          <dd>
+            <Inline className="gap-2">
+              <span className="font-mono tabular-nums text-foreground">
+                {dataBr(recebido ? recebivel.recebido_em : recebivel.vencimento)}
+              </span>
+              <Badge variant={situacao.variant}>{situacao.rotulo}</Badge>
+            </Inline>
+          </dd>
+        </dl>
+        {textoExtra && <p className="text-xs text-muted-foreground">{textoExtra}</p>}
+        {diverge && (
+          <p className="text-xs text-warning-fg">
+            No Financeiro o título está com {BRL.format(recebivel.valor_recebido)} recebido e{' '}
+            {BRL.format(recebivel.valor_aberto)} em aberto.
+          </p>
+        )}
+        {recebe && !pode.receber && <p className="text-xs text-muted-foreground">Quem tem acesso ao Financeiro registra o recebimento.</p>}
+        {recebe && pode.receber && !recebivel.conta_bancaria && (
+          <p className="text-xs text-muted-foreground">
+            Para receber, cadastre uma conta bancária no Financeiro.{' '}
+            <a href="/financeiro/contas-bancarias" className="text-primary underline-offset-4 hover:underline">
+              Abrir
+            </a>
+          </p>
+        )}
+        {recebe && pode.receber && recebivel.conta_bancaria && recebivel.titulo_id !== null && (
+          <Grid cols={2} gap={2} className="items-end">
+            <div className="space-y-1">
+              <Label htmlFor={`venda-${transactionId}-valor-receber`} className="text-xs">
+                Valor
+              </Label>
+              <NumericInputPtBR id={`venda-${transactionId}-valor-receber`} value={valor} onChange={setValor} precision={2} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`venda-${transactionId}-forma-receber`} className="text-xs">
+                Forma
+              </Label>
+              <Select value={meio} onValueChange={setMeio}>
+                <SelectTrigger id={`venda-${transactionId}-forma-receber`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MEIOS.map((m) => (
+                    <SelectItem key={m.valor} value={m.valor}>
+                      {m.rotulo}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              className="col-span-2"
+              onClick={() => receber(recebivel.titulo_id as number)}
+              disabled={ocupado || valor <= 0}
+            >
+              {ocupado ? 'Registrando…' : 'Receber'}
+            </Button>
+          </Grid>
+        )}
+        {msg && (
+          <p role="status" className={msg.tipo === 'erro' ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+            {msg.texto}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   // Sem a flag da venda V3 a gaveta fica como sempre foi.
   if (dados && !dados.ligado) return null;
 
   const faturar = parte === 'faturar';
   const contrato = faturar ? 'sale-faturar' : 'sale-receber';
+
+  if (!faturar) return recebimentoNoCartao();
+
   const titulo = (
     <Inline asChild className="mb-2 gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
       <h3>
-        {faturar ? <Receipt size={11} aria-hidden="true" /> : <Wallet size={11} aria-hidden="true" />}
-        {faturar ? 'Pronto para faturar' : 'Recebimento'}
+        <Receipt size={11} aria-hidden="true" />
+        Pronto para faturar
       </h3>
     </Inline>
   );
@@ -186,18 +295,16 @@ export function FaturarReceber({
     );
   }
 
-  const { prontidao, recebivel, pode } = dados;
-  const situacao = recebivel ? SITUACAO[recebivel.situacao] : null;
-  const recebe = recebivel !== null && recebivel.titulo_id !== null && (recebivel.situacao === 'a_receber' || recebivel.situacao === 'vencido');
+  const { prontidao } = dados;
 
-  // Nada a mostrar nesta metade: a seção some (a outra metade pode ter conteúdo na outra aba).
-  if (faturar ? !prontidao : !(recebivel && situacao)) return null;
+  // Sem checklist, a seção some.
+  if (!prontidao) return null;
 
   return (
     <section data-contract={contrato} className="space-y-3">
       {titulo}
 
-      {faturar && prontidao && (
+      {prontidao && (
         <div className="space-y-2">
           <p className="text-xs font-medium">
             {prontidao.pronto
@@ -237,81 +344,6 @@ export function FaturarReceber({
               </Inline>
             ))}
           </ul>
-        </div>
-      )}
-
-      {/* A receber, lido do Financeiro */}
-      {!faturar && recebivel && situacao && (
-        <div className="space-y-2 rounded-md border border-border p-3" data-contract="sale-faturar-recebivel">
-          <Inline>
-            <Badge variant={situacao.variant}>{situacao.rotulo}</Badge>
-            <span className="text-xs text-muted-foreground">{recebivel.texto}</span>
-          </Inline>
-          <Grid asChild cols={2} gap={1} className="gap-x-4 text-xs">
-            <dl>
-              <div>
-                <dt className="text-muted-foreground">Total</dt>
-                <dd className="tabular-nums">{BRL.format(recebivel.valor_total)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Em aberto</dt>
-                <dd className="tabular-nums">{BRL.format(recebivel.valor_aberto)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Recebido</dt>
-                <dd className="tabular-nums">{BRL.format(recebivel.valor_recebido)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{recebivel.situacao === 'recebido' ? 'Recebido em' : 'Vencimento'}</dt>
-                <dd className="tabular-nums">{dataBr(recebivel.situacao === 'recebido' ? recebivel.recebido_em : recebivel.vencimento)}</dd>
-              </div>
-            </dl>
-          </Grid>
-          {recebe && !pode.receber && <p className="text-xs text-muted-foreground">Quem tem acesso ao Financeiro registra o recebimento.</p>}
-          {recebe && pode.receber && !recebivel.conta_bancaria && (
-            <p className="text-xs text-muted-foreground">
-              Para receber, cadastre uma conta bancária no Financeiro.{' '}
-              <a href="/financeiro/contas-bancarias" className="text-primary underline-offset-4 hover:underline">
-                Abrir
-              </a>
-            </p>
-          )}
-          {recebe && pode.receber && recebivel.conta_bancaria && recebivel.titulo_id !== null && (
-            <Grid cols={2} gap={2} className="items-end">
-              <div className="space-y-1">
-                <Label htmlFor={`venda-${transactionId}-valor-receber`} className="text-xs">
-                  Valor
-                </Label>
-                <NumericInputPtBR id={`venda-${transactionId}-valor-receber`} value={valor} onChange={setValor} precision={2} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor={`venda-${transactionId}-forma-receber`} className="text-xs">
-                  Forma
-                </Label>
-                <Select value={meio} onValueChange={setMeio}>
-                  <SelectTrigger id={`venda-${transactionId}-forma-receber`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {MEIOS.map((m) => (
-                      <SelectItem key={m.valor} value={m.valor}>
-                        {m.rotulo}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                className="col-span-2"
-                onClick={() => receber(recebivel.titulo_id as number)}
-                disabled={ocupado || valor <= 0}
-              >
-                {ocupado ? 'Registrando…' : 'Receber'}
-              </Button>
-            </Grid>
-          )}
         </div>
       )}
 
