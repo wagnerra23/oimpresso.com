@@ -63,6 +63,7 @@ on:
       - 'tests/js/fiscal-nfe-sefaz-pilula.test.tsx'
       - 'tests/js/fiscal-nfe-cancelar-escopo.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
+      - 'tests/js/fiscal-nfe-cliente.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-detalhe.test.tsx'
       - 'tests/js/fiscal-nfe-visoes.test.tsx'
@@ -93,6 +94,7 @@ on:
       - 'tests/js/fiscal-nfe-sefaz-pilula.test.tsx'
       - 'tests/js/fiscal-nfe-cancelar-escopo.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
+      - 'tests/js/fiscal-nfe-cliente.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-detalhe.test.tsx'
       - 'tests/js/fiscal-nfe-visoes.test.tsx'
@@ -136,6 +138,7 @@ jobs:
             tests/js/fiscal-nfe-sefaz-pilula.test.tsx \
             tests/js/fiscal-nfe-cancelar-escopo.test.tsx \
             tests/js/fiscal-nfe-drawer-status.test.tsx \
+            tests/js/fiscal-nfe-cliente.test.tsx \
             tests/js/fiscal-nfe-paginacao.test.tsx \
             tests/js/fiscal-nfe-drawer-detalhe.test.tsx \
             tests/js/fiscal-nfe-visoes.test.tsx \
