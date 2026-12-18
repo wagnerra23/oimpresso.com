@@ -965,3 +965,11 @@ leitura: não mexe em valor nem envia mensagem. Fonte: protótipo `prototipo-ui/
 
 **Regressão que defende:** a IA desenhar um gráfico com número que ela mesma escreveu, o gráfico do chat dizer valor
 diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não tem a permissão.
+
+## UC-JUNICA-69 — "Nova conversa" fica dentro do histórico
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+
+**Aceite:** A barra de cima não tem mais o lápis de "Nova conversa". Ela fica no + do cabeçalho do histórico (o
+ícone do relógio) e volta para esta tela. No estreito, o histórico abre pelo menu, em "Conversas".
+
+**Origem:** pedido [W] 2026-12-18 ("dentro do histórico, pelo menos era isso que eu esperaria").

@@ -778,6 +778,15 @@ describe('tela única da Jana', () => {
     });
   });
 
+  it('UC-JUNICA-69: "Nova conversa" fica dentro do histórico, não na barra', () => {
+    montar();
+    const barra = document.querySelector('[data-contract="unica-topo"]')!;
+    expect(barra.querySelector('[aria-label="Nova conversa"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Conversas' }));
+    const historico = document.querySelector('[data-contract="unica-historico"]')!;
+    expect(historico.querySelector('[aria-label="Nova conversa"]')?.getAttribute('href')).toBe('/ia/conversas/nova?volta=unica');
+  });
+
   describe('UC-JUNICA-21: procurar conversas', () => {
     const conv = (id: string, titulo: string, preview: string | null = null) => ({ id, titulo, unread: 0, origem: 'COPI', status: 'ativa', ativa: false, preview, ultima_em: null });
     const conversas = { fixadas: [], rotinas: [], recentes: [conv('1', 'Conversa de hoje', 'Faltam dois títulos.'), conv('2', 'Cobrança da Escola'), conv('3', 'Pedido de lona')] };
