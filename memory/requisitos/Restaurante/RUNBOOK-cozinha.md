@@ -21,9 +21,9 @@ related_adrs:
 
 ## Estado final esperado
 
-`GET /modules/kitchen` (`KitchenController::index`) responde Inertia `Restaurante/Cozinha/Index` **quando a flag
-`useV2RestauranteCozinha` está ligada** para o negócio. Desligada (default), ou com `?classico=1`, segue a Blade
-`restaurant.kitchen.index`. "Marcar como preparado" continua chamando o mesmo endpoint
+`GET /modules/kitchen` (`KitchenController::index`) responde Inertia `Restaurante/Cozinha/Index`. Desde 2026-12-17
+(ADR 0503) é a única tela: a Blade `restaurant.kitchen.index`, os `refresh*List` e a flag `useV2RestauranteCozinha`
+saíram, e a rota fica atrás do pacote `restaurante_module`. "Marcar como preparado" continua chamando o mesmo endpoint
 (`GET /modules/kitchen/mark-as-cooked/{id}`), sem mudar o que ele grava.
 
 ## 1. Objetivo
@@ -54,7 +54,7 @@ pelo endpoint que já existe.
 2. F3 — `KitchenController::index` ganha o ramo Inertia atrás da flag; a fila sai de uma prop deferida.
 3. F3 — `Restaurante/Cozinha/Index.tsx` + charter + casos + `CozinhaContratoTest`.
 4. F4 — smoke em biz=1 com a flag ligada (`flag:set useV2RestauranteCozinha --biz=1`).
-5. F5 — cutover (flag default ligada) é decisão [W].
+5. F5 — cutover feito em 2026-12-17 (ADR 0503): Blade, `refresh*List` e flag apagados.
 
 ## 5–8. Tokens · estados · responsividade · atalhos
 

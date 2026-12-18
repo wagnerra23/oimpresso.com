@@ -8,6 +8,8 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
+use Modules\Jana\Services\TaskRegistry\CycleRefResolver;
+use Modules\Jana\Entities\Mcp\McpTask;
 use Modules\Jana\Mcp\Tools\Concerns\AuthorizesMcpMutation;
 use Modules\Jana\Services\TaskRegistry\TaskCrudService;
 
@@ -21,6 +23,10 @@ use Modules\Jana\Services\TaskRegistry\TaskCrudService;
  * de sync do SPEC.md NÃO sobrescreve mais status/owner/sprint/priority
  * em tasks já existentes — DB virou canon de estado vivo, SPEC virou
  * template descritivo. Não precisa mais editar o SPEC pra fixar o status.
+ *
+ * ADR 0502 (2026-12-17): `cycle` vincula a task a um cycle (key, id ou
+ * `current`; "—" desvincula). `cycle_id` virou estado vivo — o sync do
+ * SPEC não o apaga mais. Antes disto nenhuma tool gravava o vínculo.
  */
 class TasksUpdateTool extends Tool
 {
@@ -28,9 +34,9 @@ class TasksUpdateTool extends Tool
 
     protected string $name = 'tasks-update';
 
-    protected string $title = 'Atualizar task (status/owner/sprint/priority)';
+    protected string $title = 'Atualizar task (status/owner/sprint/priority/cycle)';
 
-    protected string $description = 'Atualiza campos de uma US-* no DB. Mudança é DURÁVEL — o webhook de sync do SPEC.md não sobrescreve status/owner/sprint/priority em tasks existentes (ADR 0144). Use pra mudar status, reatribuir owner, mover de sprint, mudar priority. O SPEC.md continua sendo fonte da descrição/título/labels e do estado inicial de USs novas.';
+    protected string $description = 'Atualiza campos de uma US-* no DB. Mudança é DURÁVEL — o webhook de sync do SPEC.md não sobrescreve status/owner/sprint/priority/cycle em tasks existentes (ADR 0144 + 0502). Use pra mudar status, reatribuir owner, mudar priority ou vincular a um cycle (`cycle`). O SPEC.md continua sendo fonte da descrição/título/labels e do estado inicial de USs novas.';
 
     public function schema(JsonSchema $schema): array
     {
@@ -46,6 +52,8 @@ class TasksUpdateTool extends Tool
                 ->description('Novo sprint (ex: B, 2026-W20). Use "—" pra remover.'),
             'priority' => $schema->string()
                 ->description('Nova prioridade: p0|p1|p2|p3'),
+            'cycle' => $schema->string()
+                ->description('Vincular a um cycle: key (ex: CYCLE-2026-W52), id numérico ou "current" (o ativo). Use "—" pra desvincular. É o vínculo que o cycles-active lê; sprint é outro campo.'),
             'module' => $schema->string()
                 ->description('Mover task pra outro módulo (ex: COPI→JANA pós-rename ADR 0088). Use uppercase.'),
             'acceptance_ref' => $schema->string()
@@ -84,8 +92,29 @@ class TasksUpdateTool extends Tool
             }
         }
 
+        // ADR 0502 — vínculo task→cycle. Resolve a referência e recusa cycle de
+        // outro projeto (task sem projeto, que é a maioria das US de SPEC, aceita).
+        $cycleRef = $request->get('cycle');
+        if ($cycleRef !== null) {
+            $ref = trim((string) $cycleRef);
+            if ($ref === '' || $ref === '—' || $ref === '-') {
+                $campos['cycle_id'] = null;
+            } else {
+                try {
+                    $cycle = CycleRefResolver::resolver($ref);
+                } catch (\RuntimeException $e) {
+                    return Response::text('❌ ' . $e->getMessage());
+                }
+                $taskProject = McpTask::where('task_id', $taskId)->value('project_id');
+                if ($taskProject !== null && (int) $taskProject !== (int) $cycle->project_id) {
+                    return Response::text("❌ {$taskId} é de outro projeto que o cycle {$cycle->key}. Vínculo entre projetos é recusado.");
+                }
+                $campos['cycle_id'] = (int) $cycle->id;
+            }
+        }
+
         if (empty($campos)) {
-            return Response::text('❌ Nenhum campo para atualizar. Informe ao menos um: status, owner, sprint, priority, module.');
+            return Response::text('❌ Nenhum campo para atualizar. Informe ao menos um: status, owner, sprint, priority, cycle, module.');
         }
 
         // Valida status se fornecido

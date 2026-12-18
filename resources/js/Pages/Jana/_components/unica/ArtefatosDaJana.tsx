@@ -1,6 +1,6 @@
 // Artefatos (UC-JUNICA-54, etapa 6): tudo o que a Jana terminou, o mais novo primeiro, com "Novo"
-// até a pessoa abrir. Nesta etapa é o resultado de cada tarefa longa (a frase e as tabelas do cartão
-// da tarefa); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
+// até a pessoa abrir: o resultado de cada tarefa longa (a frase e as tabelas do cartão da tarefa) e o
+// que ela montou pela conversa (UC-JUNICA-66); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
 // servidor manda as versões, e só então aparecem Corrigir e Versões: a correção vira versão nova e a
 // anterior continua consultável. Com a chave de Pedir uma mudança (UC-JUNICA-61) e a IA no ar, o
 // servidor marca `pedir_mudanca`: o pedido vira tarefa da Jana e volta como versão nova.
@@ -30,6 +30,8 @@ export type ArtefatoDaJana = {
   pedir_mudanca?: boolean;
   /** O pedido que a Jana ainda está fazendo neste arquivo. */
   mudando?: string | null;
+  /** Até quantas letras a frase vai em Corrigir: o texto montado pela conversa é maior (UC-JUNICA-66). */
+  limite_frase?: number;
 };
 
 export type VersaoDoArtefato = {
@@ -82,7 +84,7 @@ function Corrigir({ a, onFim }: { a: ArtefatoDaJana; onFim: () => void }) {
   };
   return (
     <Stack gap={3} data-contract="jana-artefato-corrigir">
-      <Textarea aria-label="Frase" value={frase} maxLength={400} onChange={(e) => setFrase(e.target.value)} />
+      <Textarea aria-label="Frase" value={frase} maxLength={a.limite_frase ?? 400} onChange={(e) => setFrase(e.target.value)} />
       {a.relatorio.tabelas.map((t, i) => (
         <div key={i} className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -259,6 +261,22 @@ export function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => v
   );
 }
 
+/** Logo abaixo da resposta que montou um arquivo (UC-JUNICA-66): ele já está em Artefatos e abre daqui. */
+export function GuardadoNaConversa({ a, onAbrir }: { a: ArtefatoDaJana; onAbrir: (a: ArtefatoDaJana) => void }) {
+  const abrir = () => {
+    onAbrir(a);
+    if (a.novo) router.post(`/forja/motor/artefatos/${a.id}/aberto`, {}, { preserveScroll: true, preserveState: true });
+  };
+  return (
+    <Inline gap={2} wrap className="px-4 pb-3 text-sm" data-contract="jana-artefato-da-conversa">
+      <span className="text-muted-foreground">Guardei em Artefatos.</span>
+      <Button size="sm" variant="outline" onClick={abrir}>
+        Abrir {a.titulo}
+      </Button>
+    </Inline>
+  );
+}
+
 export default function ArtefatosDaJana({ artefatos, onAbrir }: { artefatos: ArtefatoDaJana[]; onAbrir?: (a: ArtefatoDaJana) => void }) {
   const [abertoId, setAbertoId] = useState<number | null>(null);
   const aberto = artefatos.find((a) => a.id === abertoId) ?? null;
@@ -275,7 +293,7 @@ export default function ArtefatosDaJana({ artefatos, onAbrir }: { artefatos: Art
     <Stack gap={3} data-contract="jana-artefatos">
       <p className="text-sm text-muted-foreground">Tudo que a Jana terminou. Abra para ver o resultado.</p>
       {artefatos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Ainda não tem nada pronto. Quando ela terminar uma tarefa, o resultado aparece aqui.</p>
+        <p className="text-sm text-muted-foreground">Ainda não tem nada pronto. Quando ela terminar uma tarefa ou montar algo na conversa, aparece aqui.</p>
       ) : (
         <ul aria-label="Artefatos" className="divide-y rounded-md border">
           {artefatos.map((a) => (

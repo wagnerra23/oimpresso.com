@@ -21,7 +21,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/Components/ui/skeleton';
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import { agoraIso, enviar, esvaziar, novaChave, pendentes } from './_lib/fila';
-import { quantidadeBr as br, quantidadeParaEnvio } from './_lib/quantidade';
+import { quantidadeBr as br } from './_lib/quantidade';
+import FormMaterial, { type Material, type RascunhoDaJana } from './_components/FormMaterial';
 import { avisoDaCamera } from './_lib/camera';
 import { useUmPorVez } from './_lib/umPorVez';
 import ErroAoCarregar from '../_components/ErroAoCarregar';
@@ -30,15 +31,13 @@ import { useFalhaDoDeferido } from '../_lib/falhaDoDeferido';
 interface Etapa { id: number; os_tipo: string; os_id: number; numero: string; cliente: string | null; posto: string | null; tipo_custo: string | null; inicio_previsto: string; status: string }
 interface Aberto { id: number; posto_id: number; programacao_id: number | null; os_tipo: string | null; os_id: number | null; numero: string; cliente: string | null; posto: string | null; tipo_custo: string; desde: string }
 interface Rodando { pessoa: Aberto | null; maquinas: Aberto[]; ponto: { entrada: string | null; saida: string | null } | null }
-interface Lote { id: number; lote: string | null; saldo: string; recebido_em: string }
-interface Material { variation_id: number; nome: string; unidade: string | null; previsto: string | null; apontado: string; lotes: Lote[] }
 interface Motivo { id: number; posto_id: number; nome: string }
 // UC-PCAPA-01: a arte que vale da OS (a última aprovada pelo cliente); `aguardando` = pediu e nenhuma foi aprovada ainda.
 interface Arte { estado: 'aprovada' | 'aguardando'; arquivo: string | null; versao: number | null; aprovada_em: string | null }
-interface Props { operador: { id: number; nome: string }; etapas?: Etapa[]; rodando?: Rodando; motivos?: Motivo[]; motivos_refugo?: Motivo[]; materiais?: Record<number, Material[]>; artes?: Record<number, Arte> }
+interface Props { operador: { id: number; nome: string }; etapas?: Etapa[]; rodando?: Rodando; motivos?: Motivo[]; motivos_refugo?: Motivo[]; materiais?: Record<number, Material[]>; artes?: Record<number, Arte>; rascunho_jana?: Record<number, RascunhoDaJana> }
 type Apontar = (url: string, corpo?: Record<string, unknown>) => Promise<boolean>;
 
-const DEFERIDAS = ['etapas', 'rodando', 'motivos', 'motivos_refugo', 'materiais', 'artes'];
+const DEFERIDAS = ['etapas', 'rodando', 'motivos', 'motivos_refugo', 'materiais', 'artes', 'rascunho_jana'];
 
 const hms = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
@@ -53,7 +52,7 @@ function Cronometro({ desde }: { desde: string }) {
   return <div role="timer" aria-live="off" aria-label={`Tempo apontado ${hms(seg)}`} className="pcv-crono is-on">{hms(seg)}</div>;
 }
 
-export default function ApontamentoIndex({ operador, etapas, motivos = [], motivos_refugo: motivosRefugo = [], materiais = {}, artes = {} }: Props) {
+export default function ApontamentoIndex({ operador, etapas, motivos = [], motivos_refugo: motivosRefugo = [], materiais = {}, artes = {}, rascunho_jana: rascunhos = {} }: Props) {
   // `motivos` e `motivos_refugo` são deferidos junto com `rodando`; antes de chegar, pausa e refugo ficam desabilitados.
   const [codigo, setCodigo] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
@@ -62,7 +61,7 @@ export default function ApontamentoIndex({ operador, etapas, motivos = [], motiv
   // geraria outra chave e o servidor recusaria a segunda conclusão com erro na cara do operador).
   const { ocupado, umPorVez } = useUmPorVez();
   const { falhou, tentarDeNovo } = useFalhaDoDeferido(DEFERIDAS, etapas === undefined);
-  const recarregar = useCallback(() => router.reload({ only: ['etapas', 'rodando', 'materiais', 'artes'] }), []);
+  const recarregar = useCallback(() => router.reload({ only: ['etapas', 'rodando', 'materiais', 'artes', 'rascunho_jana'] }), []);
 
   const sincronizar = useCallback(async () => {
     const n = await esvaziar(operador.id, (j) => toast.error(String(j.mensagem ?? 'Um apontamento guardado foi recusado.')));
@@ -145,6 +144,7 @@ export default function ApontamentoIndex({ operador, etapas, motivos = [], motiv
             <div><span className="pcv-eyebrow">{operador.nome}</span><b className="pcv-ap-t">Rodando agora</b></div>
             <Deferred data="rodando" fallback={falhou ? erro : <Skeleton className="h-24 w-full" />}>
               <RodandoAgora renderLinha={(a) => <Linha key={a.id} a={a} motivos={motivos} motivosRefugo={motivosRefugo} materiais={a.programacao_id ? materiais[a.programacao_id] ?? [] : []}
+                rascunho={a.programacao_id ? rascunhos[a.programacao_id] : undefined}
                 arte={a.os_tipo === 'pcp_ordem' && a.os_id ? artes[a.os_id] : undefined} apontar={apontar} ocupado={ocupado} />} />
             </Deferred>
           </section>
@@ -178,10 +178,13 @@ const nomeArquivo = (url: string) => {
   try { return decodeURIComponent(nome); } catch { return nome; } // %-sequência inválida: mostra cru
 };
 
-function Linha({ a, motivos: todos, motivosRefugo, materiais, arte, apontar, ocupado }: { a: Aberto; motivos: Motivo[]; materiais: Material[]; motivosRefugo: Motivo[]; arte?: Arte; apontar: Apontar; ocupado: boolean }) {
+function Linha({ a, motivos: todos, motivosRefugo, materiais, rascunho, arte, apontar, ocupado }: { a: Aberto; motivos: Motivo[]; materiais: Material[]; rascunho?: RascunhoDaJana; motivosRefugo: Motivo[]; arte?: Arte; apontar: Apontar; ocupado: boolean }) {
   const [motivo, setMotivo] = useState('');
   const [refugando, setRefugando] = useState(false);
-  const [abrirMaterial, setAbrirMaterial] = useState(false);
+  // UC-PCAPA-08: rascunho da Jana para esta OP abre o formulário de material já preenchido.
+  const [abrirMaterial, setAbrirMaterial] = useState(Boolean(rascunho));
+  const rascunhoId = rascunho?.id;
+  useEffect(() => { if (rascunhoId) setAbrirMaterial(true); }, [rascunhoId]);
   const [m2, setM2] = useState('');
   const [tinta, setTinta] = useState<Record<string, string>>({});
   const motivos = todos.filter((m) => m.posto_id === a.posto_id); // E04 A4: só os do posto
@@ -253,49 +256,13 @@ function Linha({ a, motivos: todos, motivosRefugo, materiais, arte, apontar, ocu
         {a.programacao_id !== null && <Button className="min-h-11" variant="outline" aria-expanded={abrirMaterial} onClick={() => setAbrirMaterial((v) => !v)}>Material</Button>}
       </div>
       {abrirMaterial && a.programacao_id !== null && (
-        <FormMaterial materiais={materiais} onEnviar={async (corpo) => { if (await apontar('/producao/apontamento/material', { programacao_id: a.programacao_id, ...corpo })) setAbrirMaterial(false); }} />
+        <FormMaterial key={rascunho?.id ?? 0} materiais={materiais} rascunho={rascunho} onEnviar={async (corpo) => { if (await apontar('/producao/apontamento/material', { programacao_id: a.programacao_id, ...corpo })) setAbrirMaterial(false); }} />
       )}
       {refugando && a.programacao_id !== null && (
         <FormRefugo programacaoId={a.programacao_id} motivos={motivosRefugo.filter((m) => m.posto_id === a.posto_id)}
           apontar={apontar} fechar={() => setRefugando(false)} />
       )}
     </div>
-  );
-}
-
-// US-PCP-021 · UC-FLX-18: material consumido na etapa, com o rolo (lote) de onde saiu. Sem rolo, a baixa
-// segue o método da empresa. Quem confere material, rolo e saldo é o servidor; a tela só oferece o que ele aceitaria.
-function FormMaterial({ materiais, onEnviar }: { materiais: Material[]; onEnviar: (corpo: Record<string, unknown>) => void }) {
-  const [vid, setVid] = useState('');
-  const [qtd, setQtd] = useState('');
-  const [lote, setLote] = useState('auto');
-  const material = materiais.find((m) => String(m.variation_id) === vid);
-  const quantidade = quantidadeParaEnvio(qtd);
-  if (!materiais.length) return <p className="pcv-help">Nenhum material previsto para esta OS.</p>;
-  return (
-    <form className="pcv-bar" aria-label="Apontar material"
-      onSubmit={(e) => { e.preventDefault(); if (!material || !quantidade) return; onEnviar({ variation_id: material.variation_id, quantidade, ...(lote !== 'auto' ? { lote_id: Number(lote) } : {}) }); }}>
-      <Select value={vid || undefined} onValueChange={(v) => { setVid(v); setLote('auto'); }}>
-        <SelectTrigger aria-label="Material" className="min-h-11 min-w-48"><SelectValue placeholder="Material" /></SelectTrigger>
-        <SelectContent>
-          {materiais.filter((m) => m.variation_id).map((m) => (
-            <SelectItem key={m.variation_id} value={String(m.variation_id)}>{m.nome}{m.previsto ? ` · previsto ${br(m.previsto)}` : ''}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Input aria-label="Quantidade" inputMode="decimal" placeholder={`Quantidade${material?.unidade ? ` (${material.unidade})` : ''}`} value={qtd}
-        onChange={(e) => setQtd(e.target.value)} className="min-h-11 w-32" />
-      <Select value={lote} onValueChange={setLote} disabled={!material}>
-        <SelectTrigger aria-label="Rolo" className="min-h-11 min-w-48"><SelectValue placeholder="Rolo" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value="auto">Rolo mais antigo (automático)</SelectItem>
-          {(material?.lotes ?? []).filter((l) => l.id).map((l) => (
-            <SelectItem key={l.id} value={String(l.id)}>{l.lote ?? `Rolo ${l.id}`} · saldo {br(l.saldo)} · {l.recebido_em.split('-').reverse().join('/')}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button type="submit" className="min-h-11" disabled={!material || !quantidade}>{quantidade && material ? `Baixar ${br(quantidade)}${material.unidade ? ` ${material.unidade}` : ''}` : 'Baixar'}</Button>
-    </form>
   );
 }
 

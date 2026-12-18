@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 684 arquivos em 19 papéis.
+**Total mapeado:** 694 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -46,11 +46,12 @@ module: Jana
 
 - [McpAuthMiddleware.php](../../../Modules/Jana/Http/Middleware/McpAuthMiddleware.php)
 
-## Services — 112
+## Services — 114
 
 - [AcaoHitlService.php](../../../Modules/Jana/Services/AcaoHitlService.php)
 - [ProximaPerguntaService.php](../../../Modules/Jana/Services/Advisor/ProximaPerguntaService.php)
 - [ClarifyCascadeService.php](../../../Modules/Jana/Services/Ai/Clarify/ClarifyCascadeService.php)
+- [GraficosDaResposta.php](../../../Modules/Jana/Services/Ai/GraficosDaResposta.php)
 - [LaravelAiSdkDriver.php](../../../Modules/Jana/Services/Ai/LaravelAiSdkDriver.php)
 - [OpenAiDirectDriver.php](../../../Modules/Jana/Services/Ai/OpenAiDirectDriver.php)
 - [RegistrosCitados.php](../../../Modules/Jana/Services/Ai/RegistrosCitados.php)
@@ -151,6 +152,7 @@ module: Jana
 - [AutoSummarizerHelper.php](../../../Modules/Jana/Services/Summarizer/AutoSummarizerHelper.php)
 - [AutoSummarizerService.php](../../../Modules/Jana/Services/Summarizer/AutoSummarizerService.php)
 - [SummaryResult.php](../../../Modules/Jana/Services/Summarizer/SummaryResult.php)
+- [CycleRefResolver.php](../../../Modules/Jana/Services/TaskRegistry/CycleRefResolver.php)
 - [GitTaskLinkerService.php](../../../Modules/Jana/Services/TaskRegistry/GitTaskLinkerService.php)
 - [HitlEscalationService.php](../../../Modules/Jana/Services/TaskRegistry/HitlEscalationService.php)
 - [SpecAnchorClassifier.php](../../../Modules/Jana/Services/TaskRegistry/SpecAnchorClassifier.php)
@@ -341,7 +343,7 @@ module: Jana
 - [Pro.tsx](../../../resources/js/Pages/Jana/Pro.tsx)
 - [TelaUnica.tsx](../../../resources/js/Pages/Jana/TelaUnica.tsx)
 
-## Componentes / apoio de tela — 36
+## Componentes / apoio de tela — 37
 
 - [AssistantUiChat.tsx](../../../resources/js/Pages/Jana/_components/AssistantUiChat.tsx)
 - [FabJana.tsx](../../../resources/js/Pages/Jana/_components/FabJana.tsx)
@@ -369,6 +371,7 @@ module: Jana
 - [DivisaDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/DivisaDoLado.tsx)
 - [FaixaIaFora.tsx](../../../resources/js/Pages/Jana/_components/unica/FaixaIaFora.tsx)
 - [FichaAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/FichaAoLado.tsx)
+- [GraficoNaConversa.tsx](../../../resources/js/Pages/Jana/_components/unica/GraficoNaConversa.tsx)
 - [MolduraDoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/MolduraDoLado.tsx)
 - [OrientarEAssumir.tsx](../../../resources/js/Pages/Jana/_components/unica/OrientarEAssumir.tsx)
 - [PainelAoLado.tsx](../../../resources/js/Pages/Jana/_components/unica/PainelAoLado.tsx)
@@ -402,20 +405,20 @@ module: Jana
 - [Pro.casos.md](../../../resources/js/Pages/Jana/Pro.casos.md)
 - [TelaUnica.casos.md](../../../resources/js/Pages/Jana/TelaUnica.casos.md)
 
-## Testes (Pest) — 225
+## Testes (Pest) — 229
 
-- 63 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
+- 64 em [Modules/Jana/Tests/Feature/](../../../Modules/Jana/Tests/Feature)
 - 13 em [Modules/Jana/Tests/Feature/Ai/](../../../Modules/Jana/Tests/Feature/Ai)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Advisor/](../../../Modules/Jana/Tests/Feature/Ai/Advisor)
 - 2 em [Modules/Jana/Tests/Feature/Ai/Clarify/](../../../Modules/Jana/Tests/Feature/Ai/Clarify)
 - 2 em [Modules/Jana/Tests/Feature/Backlinks/](../../../Modules/Jana/Tests/Feature/Backlinks)
-- 6 em [Modules/Jana/Tests/Feature/Chat/](../../../Modules/Jana/Tests/Feature/Chat)
+- 7 em [Modules/Jana/Tests/Feature/Chat/](../../../Modules/Jana/Tests/Feature/Chat)
 - 8 em [Modules/Jana/Tests/Feature/Console/](../../../Modules/Jana/Tests/Feature/Console)
 - 2 em [Modules/Jana/Tests/Feature/Governance/](../../../Modules/Jana/Tests/Feature/Governance)
 - 5 em [Modules/Jana/Tests/Feature/Http/](../../../Modules/Jana/Tests/Feature/Http)
 - 1 em [Modules/Jana/Tests/Feature/IaFora/](../../../Modules/Jana/Tests/Feature/IaFora)
 - 2 em [Modules/Jana/Tests/Feature/Kb/](../../../Modules/Jana/Tests/Feature/Kb)
-- 42 em [Modules/Jana/Tests/Feature/Mcp/](../../../Modules/Jana/Tests/Feature/Mcp)
+- 43 em [Modules/Jana/Tests/Feature/Mcp/](../../../Modules/Jana/Tests/Feature/Mcp)
 - 14 em [Modules/Jana/Tests/Feature/Memoria/](../../../Modules/Jana/Tests/Feature/Memoria)
 - 1 em [Modules/Jana/Tests/Feature/Memoria/Freshness/](../../../Modules/Jana/Tests/Feature/Memoria/Freshness)
 - 1 em [Modules/Jana/Tests/Feature/Memoria/Telemetry/](../../../Modules/Jana/Tests/Feature/Memoria/Telemetry)
@@ -428,10 +431,10 @@ module: Jana
 - 1 em [Modules/Jana/Tests/Feature/Summarizer/](../../../Modules/Jana/Tests/Feature/Summarizer)
 - 18 em [Modules/Jana/Tests/Feature/TaskRegistry/](../../../Modules/Jana/Tests/Feature/TaskRegistry)
 - 5 em [Modules/Jana/Tests/Feature/Telemetry/](../../../Modules/Jana/Tests/Feature/Telemetry)
-- 15 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
+- 16 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 124
+## Demais arquivos (manifestos, docs, assets e misc) — 127
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -441,6 +444,7 @@ module: Jana
 - [ExtrairFatosAgent.php](../../../Modules/Jana/Ai/Agents/ExtrairFatosAgent.php)
 - [HealthNarratorAgent.php](../../../Modules/Jana/Ai/Agents/HealthNarratorAgent.php)
 - [KbAnswerAgent.php](../../../Modules/Jana/Ai/Agents/KbAnswerAgent.php)
+- [LeitorDeNotaAgent.php](../../../Modules/Jana/Ai/Agents/LeitorDeNotaAgent.php)
 - [PrUiJudgeAgent.php](../../../Modules/Jana/Ai/Agents/PrUiJudgeAgent.php)
 - [ProximaPerguntaAgent.php](../../../Modules/Jana/Ai/Agents/ProximaPerguntaAgent.php)
 - [SaleInsightAgent.php](../../../Modules/Jana/Ai/Agents/SaleInsightAgent.php)
@@ -537,11 +541,13 @@ module: Jana
 - [module.json](../../../Modules/Jana/module.json)
 - [start.php](../../../Modules/Jana/start.php)
 - [SCOPE.md](../../../memory/requisitos/Jana/SCOPE.md)
+- [graficosDaResposta.ts](../../../resources/js/Pages/Jana/_components/graficosDaResposta.ts)
 - [metaFormat.ts](../../../resources/js/Pages/Jana/_components/metaFormat.ts)
 - [registrosDaResposta.ts](../../../resources/js/Pages/Jana/_components/registrosDaResposta.ts)
 - [abas.ts](../../../resources/js/Pages/Jana/_components/unica/abas.ts)
 - [comandosDoCampo.ts](../../../resources/js/Pages/Jana/_components/unica/comandosDoCampo.ts)
 - [divisa.ts](../../../resources/js/Pages/Jana/_components/unica/divisa.ts)
+- [fotoDeNota.ts](../../../resources/js/Pages/Jana/_components/unica/fotoDeNota.ts)
 - [lado.ts](../../../resources/js/Pages/Jana/_components/unica/lado.ts)
 - [motor.ts](../../../resources/js/Pages/Jana/_components/unica/motor.ts)
 - [partesDoDono.ts](../../../resources/js/Pages/Jana/_components/unica/partesDoDono.ts)

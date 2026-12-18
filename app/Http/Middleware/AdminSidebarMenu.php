@@ -881,28 +881,8 @@ class AdminSidebarMenu
             </svg>', 'active' => request()->segment(1) == 'modulos'])->order(3); // junto com Officeimpresso (order=2), perto do Superadmin
             }
 
-            //Booking menu
-            if (in_array('booking', $enabled_modules) && (auth()->user()->can('crud_all_bookings') || auth()->user()->can('crud_own_bookings'))) {
-                $menu->url(action([\App\Http\Controllers\Restaurant\BookingController::class, 'index']), __('restaurant.bookings'), ['icon' => '<svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-calendar-check"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M15 19l2 2l4 -4" /></svg>', 'active' => request()->segment(1) == 'bookings'])->order(65);
-            }
-
-            //Kitchen menu
-            // Predicado espelha o gate de KitchenController::index() (US-GOV-059, 2026-08-07).
-            // Antes o link aparecia só com o módulo habilitado, sem permissão nenhuma —
-            // e o endpoint também não gateava. Ao fechar o endpoint, o menu tem de carregar
-            // o MESMO predicado, senão o link fica visível pra quem toma 403 (classe A).
-            // Mesma forma de Mesas (access_tables) e Reservas (crud_*_bookings).
-            if (in_array('kitchen', $enabled_modules) && auth()->user()->can('sell.view')) {
-                $menu->url(action([\App\Http\Controllers\Restaurant\KitchenController::class, 'index']), __('restaurant.kitchen'), ['icon' => '<svg  xmlns="http://www.w3.org/2000/svg"  width="24"  height="24"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-flame"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z" /></svg>', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'kitchen'])->order(70);
-            }
-
-            //Service Staff menu (Pedidos · restaurant module)
-            // Visibilidade per-business via $enabled_modules (package subscription).
-            // Pra esconder, desmarcar 'service_staff' no pacote da business.
-            if (in_array('service_staff', $enabled_modules)) {
-                $menu->url(action([\App\Http\Controllers\Restaurant\OrderController::class, 'index']), __('restaurant.orders'), ['icon' => 'fa fas fa-list-alt', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'orders'])->order(75);
-            }
-
+            // Reservas, Cozinha e Pedidos moram no Modules/Restaurante (ADR 0503): o menu vem do
+            // DataController do módulo, atrás do pacote restaurante_module.
 
             //Settings Dropdown
             if (auth()->user()->can('business_settings.access') ||
@@ -978,21 +958,7 @@ class AdminSidebarMenu
                             );
                         }
 
-                        if (in_array('tables', $enabled_modules) && auth()->user()->can('access_tables')) {
-                            $sub->url(
-                                action([\App\Http\Controllers\Restaurant\TableController::class, 'index']),
-                                __('restaurant.tables'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'tables']
-                            );
-                        }
-
-                        if (in_array('modifiers', $enabled_modules) && (auth()->user()->can('product.view') || auth()->user()->can('product.create'))) {
-                            $sub->url(
-                                action([\App\Http\Controllers\Restaurant\ModifierSetsController::class, 'index']),
-                                __('restaurant.modifiers'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'modules' && request()->segment(2) == 'modifiers']
-                            );
-                        }
+                        // Mesas e Modificadores: menu do Modules/Restaurante (ADR 0503).
 
                         if (in_array('types_of_service', $enabled_modules) && auth()->user()->can('access_types_of_service')) {
                             $sub->url(
