@@ -180,7 +180,7 @@
     "screen": "Jana/Chat",
     "source": "Jana/Chat",
     "component": "Jana/Chat",
-    "route": "/ia/conversa",
+    "route": "/ia/conversa?classico=1",
     "anchor": "Arquivadas",
     "baseline": "it_Jana_Chat_bate_com_a_baseline_de_pixel__núcleo_6_.snap"
   },

@@ -51,6 +51,7 @@ interface Filters {
   focus?: string;
   /** Cliente clicado na linha (UC-FNFE-93): só as notas desse cliente, pelo nome que a coluna mostra. */
   cliente?: string;
+  por_pagina?: string;
 }
 
 interface Counts {
@@ -122,6 +123,18 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
       only: ['rows', 'counts', 'filters'],
       preserveState: true,
       preserveScroll: true,
+    });
+  };
+
+  // Troca de página: só a lista volta do servidor, com os mesmos filtros. A página vai na URL
+  // (?page=), então um F5 ou um link reabre a mesma página. Trocar filtro (applyFilters) não
+  // manda `page`, e por isso volta para a primeira.
+  const irParaPagina = (page: number) => {
+    setCursor(0);
+    router.visit('/fiscal/nfe', {
+      data: { ...filters, page } as unknown as Record<string, string>,
+      only: ['rows'],
+      preserveState: true,
     });
   };
 
@@ -440,6 +453,42 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                     </tbody>
                   </table>
                 </div>
+
+                {/* Rodapé de paginação na ordem e na copy do protótipo (fiscal-page.jsx §FxNotasPage,
+                    o mesmo do Cockpit): "N–M de T" → por página → Anterior → página/total → Próxima.
+                    A página vem do servidor (?page=), por isso o total é o da empresa, não o carregado.
+                    O hint de teclado do protótipo fica de fora: o rodapé de atalhos da tela já mostra. */}
+                {rows && (
+                  <div className="fx-pager mt-3" data-contract="paginacao-notas">
+                    <span>
+                      {(rows.meta.current_page - 1) * rows.meta.per_page + 1}–{Math.min(rows.meta.current_page * rows.meta.per_page, rows.meta.total)}
+                      {' de '}{rows.meta.total}
+                    </span>
+                    <Select value={String(rows.meta.per_page)} onValueChange={(v) => applyFilters({ por_pagina: v })}>
+                      <SelectTrigger size="sm" className="fx-select w-auto" aria-label="Notas por página">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="8">8 por página</SelectItem>
+                        <SelectItem value="25">25 por página</SelectItem>
+                        <SelectItem value="50">50 por página</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      type="button"
+                      variant="cowork-ghost"
+                      disabled={rows.meta.current_page <= 1}
+                      onClick={() => irParaPagina(rows.meta.current_page - 1)}
+                    >Anterior</Button>
+                    <span className="fx-pager-n">{rows.meta.current_page} / {rows.meta.last_page}</span>
+                    <Button
+                      type="button"
+                      variant="cowork-ghost"
+                      disabled={rows.meta.current_page >= rows.meta.last_page}
+                      onClick={() => irParaPagina(rows.meta.current_page + 1)}
+                    >Próxima</Button>
+                  </div>
+                )}
                 </div>
               )}
             </Deferred>
