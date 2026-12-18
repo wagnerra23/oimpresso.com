@@ -91,6 +91,17 @@ class RecurringBillingServiceProvider extends ServiceProvider
         $this->registerInterPixServices();
         $this->registerRepositories();
         $this->registerPolicies();
+        $this->registerContratosDoNucleo();
+    }
+
+    /**
+     * As mensalidades para a Jana (ficha `mensalidades`) e para o motor da Forja (sinal
+     * `mensalidade_paga_sem_nota`), pelos contratos do núcleo: nenhum dos dois lê `rb_*`.
+     */
+    protected function registerContratosDoNucleo(): void
+    {
+        $this->app->tag([\Modules\RecurringBilling\Services\Jana\MensalidadesAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        $this->app->tag([\Modules\RecurringBilling\Services\Motor\MensalidadePagaSemNotaSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**
