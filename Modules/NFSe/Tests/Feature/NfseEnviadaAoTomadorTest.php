@@ -126,6 +126,22 @@ it('UC-FNFSE-20 · nota da fatura recorrente (achada por metadata.nfse_idempoten
         && $m->boletos === []);
 });
 
+it('UC-FNFSE-20 · sem e-mail de NF-e vai ao e-mail geral do contato; sem nenhum dos dois não vai e fica registrado', function () {
+    $extraVazio = Schema::hasColumn('contacts', 'email_nfe') ? ['email_nfe' => null] : [];
+    $venda = ($this->venda)(($this->contato)($this->biz, 'geral@example.test', $extraVazio));
+    ($this->enviar)(($this->nota)($this->biz, ['transaction_id' => $venda]));
+    Mail::assertSent(NfseAutorizadaMail::class, fn (NfseAutorizadaMail $m) => $m->hasTo('geral@example.test'));
+
+    // Sem e-mail de NF-e e sem e-mail geral: nada vai, nem para o tomador_email digitado, e o motivo fica no histórico.
+    $semEmail = ($this->venda)(($this->contato)($this->biz, '', $extraVazio));
+    $nota = ($this->nota)($this->biz, ['transaction_id' => $semEmail, 'tomador_email' => 'digitado@example.test']);
+    ($this->enviar)($nota);
+
+    Mail::assertSent(NfseAutorizadaMail::class, 1);
+    expect(DB::table('activity_log')->where('log_name', 'nfse.envio')->where('subject_id', $nota->id)
+        ->where('event', 'nao_enviada')->where('properties', 'like', '%tomador sem e-mail%')->exists())->toBeTrue();
+});
+
 it('UC-FNFSE-20 · o e-mail da nota vai mesmo para quem recusou avisos (D5)', function () {
     if (! Schema::hasColumn('contacts', 'email_consent')) {
         $this->markTestSkipped('contacts.email_consent ausente.');
