@@ -516,22 +516,57 @@ function SidebarUser() {
 // Dados de exemplo; a conta real é TelaUnicaController::respostasNoMes().
 const JANA_USO_DEMO = { respostas: 412, franquia: 1000 };
 const COR_DO_ANEL = { ok: "var(--accent)", alto: "var(--color-warning)", esgotado: "var(--color-destructive)" };
+// [W] 2026-12-18 ("pode copiar", print do rodapé do Claude): passar o mouse ou focar o anel abre um
+// cartão acima do rodapé, como o "Limites de uso do plano" do Claude: título com o plano e "Ver tudo",
+// a franquia do mês com o dia em que reinicia, a porcentagem e a barra na cor do anel.
 function AnelDeUso({ respostas, franquia }) {
+  const [aberto, setAberto] = useState(false);
+  const fecha = useRef(null);
   const parte = franquia > 0 ? Math.min(respostas / franquia, 1) : 0;
   const nivel = parte >= 1 ? "esgotado" : parte >= 0.9 ? "alto" : "ok";
   const volta = 2 * Math.PI * 14;
   const fmt = (n) => n.toLocaleString("pt-BR");
+  const pct = Math.round(parte * 100);
   const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
+  // A franquia é do mês: reinicia no dia 1 do mês seguinte.
+  const hoje = new Date();
+  const reinicia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1)
+    .toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(" de ", " ").replace(".", "");
+  const mostra = () => { clearTimeout(fecha.current); setAberto(true); };
+  const esconde = () => { fecha.current = setTimeout(() => setAberto(false), 120); };
+  const abreAjustes = (e) => { e.preventDefault(); setAberto(false); window.__selectRoute?.("jana-unica"); };
   return (
-    <a className="sb-anel" data-nivel={nivel} href="#" title={texto} aria-label={texto}
-      onClick={(e) => { e.preventDefault(); window.__selectRoute?.("jana-unica"); }}
-      style={{ position: "absolute", right: 38, top: "50%", transform: "translateY(-50%)", display: "block", width: 22, height: 22, padding: 2, borderRadius: "50%" }}>
-      <svg viewBox="0 0 36 36" width="18" height="18" style={{ display: "block" }} fill="none" strokeWidth="5" aria-hidden="true">
-        <circle cx="18" cy="18" r="14" style={{ stroke: "var(--sb-border)" }} />
-        <circle cx="18" cy="18" r="14" style={{ stroke: COR_DO_ANEL[nivel] }} strokeLinecap="round"
-          strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`} transform="rotate(-90 18 18)" />
-      </svg>
-    </a>);
+    <>
+      <a className="sb-anel" data-nivel={nivel} href="#" aria-label={texto} aria-describedby={aberto ? "sb-uso" : undefined}
+        onClick={abreAjustes} onMouseEnter={mostra} onMouseLeave={esconde} onFocus={mostra} onBlur={esconde}
+        onKeyDown={(e) => { if (e.key === "Escape") setAberto(false); }}
+        style={{ position: "absolute", right: 38, top: "50%", transform: "translateY(-50%)", display: "block", width: 22, height: 22, padding: 2, borderRadius: "50%" }}>
+        <svg viewBox="0 0 36 36" width="18" height="18" style={{ display: "block" }} fill="none" strokeWidth="5" aria-hidden="true">
+          <circle cx="18" cy="18" r="14" style={{ stroke: "var(--sb-border)" }} />
+          <circle cx="18" cy="18" r="14" style={{ stroke: COR_DO_ANEL[nivel] }} strokeLinecap="round"
+            strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`} transform="rotate(-90 18 18)" />
+        </svg>
+      </a>
+      {aberto &&
+      <div id="sb-uso" role="tooltip" onMouseEnter={mostra} onMouseLeave={esconde}
+        style={{ position: "absolute", left: 8, right: 8, bottom: "calc(100% + 6px)", zIndex: 40, background: "var(--sb-bg)",
+          border: "1px solid var(--sb-border)", borderRadius: 10, boxShadow: "0 8px 24px rgb(0 0 0 / .35)", color: "var(--sb-text)", fontSize: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 12px" }}>
+          <span style={{ color: "var(--sb-text-dim)" }}>Uso da Jana · Pro</span>
+          <a href="#" onClick={abreAjustes} style={{ color: "var(--sb-text-hi)", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>Ver tudo →</a>
+        </div>
+        <div style={{ borderTop: "1px solid var(--sb-border)", padding: "10px 12px 12px" }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+            <b style={{ color: "var(--sb-text-hi)", fontWeight: 600, whiteSpace: "nowrap" }}>Mensal · respostas da IA</b>
+            <span style={{ color: "var(--sb-text-dim)", whiteSpace: "nowrap" }}>{pct}%</span>
+          </div>
+          <div style={{ marginTop: 8, height: 4, borderRadius: 2, background: "var(--sb-border)", overflow: "hidden" }}>
+            <div style={{ width: `${pct}%`, height: "100%", borderRadius: 2, background: COR_DO_ANEL[nivel] }} />
+          </div>
+          <div style={{ marginTop: 6, color: "var(--sb-text-dim)" }}>{fmt(respostas)} de {fmt(franquia)} · reinicia {reinicia}</div>
+        </div>
+      </div>}
+    </>);
 }
 
 // ─── Rail (sidebar compacta) ───
