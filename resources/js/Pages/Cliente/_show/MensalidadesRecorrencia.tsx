@@ -147,7 +147,13 @@ export default function MensalidadesRecorrencia({ resp }: { resp: MensalidadesRe
               Nenhuma fatura gerada ainda.
             </div>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full table-fixed text-sm">
+              <colgroup>
+                <col className="w-[24%]" />
+                <col className="w-[20%]" />
+                <col className="w-[24%]" />
+                <col />
+              </colgroup>
               <thead className="bg-muted/50">
                 <tr className="border-b border-border">
                   <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Vencimento</th>
