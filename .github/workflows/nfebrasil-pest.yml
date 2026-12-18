@@ -343,6 +343,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/HabilitarBusinessCommandTest.php \
             Modules/Fiscal/Tests/Feature/HabilitarBusinessDryRunTest.php \
             Modules/Fiscal/Tests/Feature/MenuPermissaoTest.php \
+            Modules/Fiscal/Tests/Feature/NfeBuscaClienteTest.php \
             Modules/Fiscal/Tests/Feature/NfeCockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/NfePaginacaoTest.php \
             Modules/Fiscal/Tests/Feature/NfseCockpitControllerTest.php \

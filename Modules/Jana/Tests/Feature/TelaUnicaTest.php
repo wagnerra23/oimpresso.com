@@ -242,7 +242,7 @@ it('UC-JUNICA-14 · [T0] perguntar pelas tarefas responde só ao dono e não rem
 it('UC-JUNICA-03 · toda parte do contrato existe na montagem de /forja/motor', function () {
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function dadosDaTela\(.*?\n    \}/s', $src, $m))->toBe(1);
-    // As sugestões (UC-JUNICA-52) e os artefatos (UC-JUNICA-54) só a tela única monta, em TelaDoDonoDoMotor::dados:
+    // As sugestões (UC-JUNICA-72) e os artefatos (UC-JUNICA-54) só a tela única monta, em TelaDoDonoDoMotor::dados:
     // /forja/motor não paga as leituras.
     $daTela = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/TelaDoDonoDoMotor.php'));
     expect(preg_match('/public function dados\(.*?\n    \}/s', $daTela, $t))->toBe(1);
@@ -494,7 +494,7 @@ it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem 
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
 });
 
-it('UC-JUNICA-68 · [T0] o topo do assunto traz a última conversa de um dia anterior, só da pessoa e da empresa dela', function () {
+it('UC-JUNICA-75 · [T0] o topo do assunto traz a última conversa de um dia anterior, só da pessoa e da empresa dela', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-17 10:00:00'));
     $ass = app(AssuntosDaJana::class);
     [$cobranca, $vendas, $contas] = $ass->daPessoa(98, 10);

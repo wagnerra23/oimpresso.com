@@ -14,7 +14,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 
 - **Data:** 2026-12-16, revisto em 2026-12-18 · **âncora:** `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, a Jana dentro do sistema (rota `jana-unica` do `oimpresso.com.html`). É o `related_prototype` do charter desde o #12622 (decisão [W] 2026-12-17, reconfirmada em 2026-12-18), conferido por `node scripts/design/ancora.mjs Jana/TelaUnica`.
 - **A tela mora dentro da âncora desde 2026-12-18**: o `jana-tela-unica.html` foi apagado por decisão [W] e o conteúdo dele virou a string `window.JANA_TELA_UNICA_HTML`, escrita a partir da linha 1 do `jana-unica-page.jsx`, então "linha N" do protótipo é a linha N da âncora. **Os números entre parênteses da tabela são do HTML de 2026-12-16.** Até a linha 327 eles continuam valendo; depois dela, as edições de 2026-12-17 e as melhorias de 2026-12-18 deslocaram o conteúdo. Ao medir uma linha, procure o trecho pelo texto, não pelo número. Exceção: a divisa (linha 28), já conferida no arquivo novo.
-- **Método desta versão: leitura do protótipo e do código, sem medição.** Nenhuma linha abaixo é "igual" medido. A sonda (`design-diff.mjs --probe` nos dois renders) não rodou porque a tela viva precisa do app autenticado, que não sobe neste ambiente. Os vereditos são, portanto, **provisórios**: `feito` = a capacidade existe no código; não afirma forma igual.
+- **Método da primeira versão: leitura do protótipo e do código, sem medição.** As conferências medidas de 2026-12-18 estão no fim do documento; a tabela de vistas abaixo segue sendo leitura. A sonda (`design-diff.mjs --probe` nos dois renders) não rodou porque a tela viva precisa do app autenticado, que não sobe neste ambiente. Os vereditos são, portanto, **provisórios**: `feito` = a capacidade existe no código; não afirma forma igual.
 - **Copy adaptada de propósito não é ausência** (§5 2026-07-15): onde o código renomeou, a linha diz.
 
 | # | Vista do protótipo (linha no HTML) | Tela viva | Veredito | UC |
@@ -31,10 +31,10 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | feito: o protótipo passou a informar o que aprende, como a tela viva (por empresa e tipo, não por cliente), em 2026-12-18; "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
-| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem foto de nota (só para quem lança conta a pagar, #12700), orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51, 52, 65 |
+| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem foto de nota (só para quem lança conta a pagar, #12700), orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo. Desenho do menu igual ao `.faz` (2026-12-18, [W] "igualar ao protótipo"): da largura do campo, 2 colunas, ícone de 20px na cor de destaque em coluna de 34px, raio 12px e a sombra do protótipo, abrindo 4px acima dos chips. Medido no protótipo a 1280 (760px, colunas de 371px, item de 53px); na tela, a conferir no smoke | 51, 52, 65 |
 | 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
-| 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta, `GraficoNaConversa` | parcial: o gráfico vem dentro da resposta (#12664), mas só o caixa da semana manda gráfico (`CaixaNaConversaTool`, conferido em 2026-12-18) | 20, 29, 31, 63 |
+| 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta, `GraficoNaConversa` | feito: o gráfico vem dentro da resposta (#12664) pelo `CaixaNaConversaTool`. Lido em 2026-12-18 na âncora e no HTML de 2026-12-16, o protótipo só desenha gráfico na conversa nesta resposta (`RESP` `/caixa\|semana/` → `grafico()`); metas, agenda, cobrança e atrasos respondem com texto ou lista, e "Vendas de dezembro" (`NOVO.rel`) é tabela em Artefatos. Nenhuma outra resposta ganha gráfico, porque o protótipo não mostra outra. O outro `grafico()` é o do painel Metas (linha 24), onde a tela viva abre o caixa por um atalho | 20, 29, 31, 63, 74 |
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado`, `PausaNaConversa` | feito: a pausa aparece na conversa com "Voltar a trabalhar" (#12595, UC-JUNICA-53; conferido no código em 2026-12-18) | 07, 08 |
 | 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | feito ("Você deixou para depois" no #12580; pedir tarefa no painel no #12581; Avisos da Jana no #12586; Sugestões da Jana no #12594) | 13, 22, 43, 44, 45, 52 |
 | 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana`, `TarefaAoVivo`, `OrientarEAssumir` | feito: ao vivo só no trabalho longo (único que lê dados); Orientar e Assumir fora dele | 48 |
@@ -70,6 +70,31 @@ Medida com o `getBoundingClientRect` e o `getComputedStyle` nos dois lados, jane
 | Fundo do painel | `--surface` (oklch .30) com borda de 1 px | transparente, sem borda |
 
 Causa: a tela usava o `ResizablePanelGroup` do DS com tamanhos em porcentagem, e esta linha marcava "feito" sem medir. A correção troca pela divisa do protótipo (`DivisaDoLado` + `divisa.ts`, larguras por conteúdo, chaves `oimpresso.jana.divisa` e `oimpresso.jana.divisa.tela`) e põe o painel em `bg-card` com borda. Teste: `tests/js/jana-tela-unica-divisa.test.tsx`, com os números tirados do protótipo.
+
+## Conversa e barra: design-diff em 2026-12-18
+
+Sonda canônica do `scripts/design/design-diff.mjs` (a mesma nos dois lados), janela de 1280 × 800, tema escuro, produção biz=1 contra o protótipo servido do git (`oimpresso.com.html`, rota `jana-unica`, histórico fechado). O protótipo fica num shadow root: a sonda rodou com o `document` trocado por um que procura primeiro dentro dele. Papéis marcados com `data-dd` pelo texto de cada elemento. Veredito da máquina: 1 `DIVERGE (bug)` (título) e o resto `a classificar`; a classificação abaixo é a forma, e o protótipo manda nela (UI-0029).
+
+| Elemento | Protótipo | Produção antes | Onda |
+|---|---|---|---|
+| Coluna da conversa | 760 px no centro (`.in{max-width:760px;margin:0 auto}`) | alinhada à esquerda, mensagens até 672 px | 1 |
+| Campo | 760 × 46, padding 4, raio 12, sem sombra, texto 15 px | 988 × 58, padding 8, com sombra, texto 14 px | 1 |
+| Fala da Jana | 15 px / 22,5 | 14 px / 20 | 1 |
+| Avatar J | 24 px, raio 6, fundo de destaque cheio | 32 px redondo, destaque a 10% | 1 |
+| Título da decisão | 18 px, 600, −0,01em | 16 px, 600 | 1 |
+| Botões da decisão | 38 px, raio 8, 13,5 px; o primário em 600 | 36 px, raio 6, 14 px, 500 | 1 |
+| Botões Tarefas, Artefatos, Ajustes | raio 8, 13,5 px | raio 12, 14 px | 2 |
+| Ícones da barra e do campo | traço 1,8 | traço 2 | 2 |
+| Item atual do menu (Jana) | fundo de destaque, texto claro, 500 | sem marca nenhuma | 3 |
+| Cabeçalho de grupo do menu | 26 px, ícone com traço 1,6 | 27,75 px, traço 2 | 3 |
+
+**Conferido em produção em 2026-12-18**, depois do deploy de #12754, #12755, #12757 e #12758 (mesma sonda, 1280 × 800, tema escuro): campo 760 × 46 em x=390 como no protótipo, raio 12, padding 4, sem sombra, texto 15 px · fala 15 px / 22,5 · avatar 24 px raio 6 em roxo cheio · título 18 px, −0,18 px · "Sim, mandar" 38 px, raio 8, 13,5 px, 600 · Tarefas raio 8, 13,5 px · barra sem borda · atalho Jana com `aria-current` e um só item marcado · contador do menu sem opacidade · anel sem `title` e com o cartão de uso ao passar o mouse. Com um título aberto: a aba fica na barra, as abas vão a 58%, o estado vira só a bolinha, tocar na aba leva o foco a `#jana-lado-conteudo` e "Esconder o painel" esconde, deixando a aba para reabrir. Resta 7 px: a fala começa em x=417 na produção e 424 no protótipo (a barra de rolagem da conversa desloca o centro); não corrigido.
+
+**Conferido de novo em 2026-12-18**, depois do deploy de #12763 e #12764 (mesma sonda, 1280 × 800, escuro): a fala começa em x=424, como no protótipo (a calha da rolagem ficou estável nos dois lados); ícones da barra e do campo com traço 1,8; o plano no rodapé do menu passou a `--sb-text` (o E2E de 1440 px passou 5/5 no axe, run 50351414818). As perguntas prontas não aparecem depois que a pessoa fala, como no protótipo.
+
+Fora desta tela, só registrado: o texto principal sai de famílias de token diferentes (protótipo `--color-foreground` 0.965 · 240, produção o `--text` do cockpit 0.94 · 90), e o mesmo vale para a tinta do botão primário. É decisão do Design System, não da Jana.
+
+Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3), as perguntas prontas no meio de uma conversa (o protótipo mostra, a produção só na conversa vazia) e o resumo da manhã (linha de 46 px com borda no protótipo, link de 16 px na produção).
 
 ## Para fechar este inventário
 

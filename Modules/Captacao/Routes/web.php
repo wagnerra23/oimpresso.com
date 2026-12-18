@@ -94,3 +94,20 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::post('projetos/{id}/rubrica-tecnologia', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'incluir'])->whereNumber('id')->name('projetos.rubrica.incluir');
         Route::get('projetos/{id}/proposta-tecnologia.pdf', [\Modules\Captacao\Http\Controllers\RubricaTecnologiaController::class, 'proposta'])->whereNumber('id')->name('projetos.rubrica.proposta');
     });
+
+/*
+ * ── Catálogo comum de editais · tela da PLATAFORMA (ADR 0504 onda 3) ──
+ * Só superadmin: páginas oficiais que o robô lê e a fila de editais para publicar ou recusar.
+ * Fica fora do CaptacaoLiberado porque não é dado de uma empresa (tabelas globais, contrato da
+ * ADR 0093). `can:superadmin` não passa pelo bypass do Admin#{biz}: o dono do negócio toma 403.
+ */
+Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin', 'can:superadmin'])
+    ->prefix('captacao')
+    ->name('captacao.')
+    ->group(function () {
+        Route::get('editais', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'index'])->name('editais');
+        Route::post('editais', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'store'])->name('editais.store');
+        Route::put('editais/{id}', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'update'])->whereNumber('id')->name('editais.update');
+        Route::post('editais/paginas', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'paginaStore'])->name('editais.paginas.store');
+        Route::put('editais/paginas/{id}', [\Modules\Captacao\Http\Controllers\CatalogoDeEditaisController::class, 'paginaUpdate'])->whereNumber('id')->name('editais.paginas.update');
+    });

@@ -6,7 +6,7 @@
  * Contrato: `Components/cockpit/Sidebar.casos.md`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 
 const pagina = vi.hoisted(() => ({ props: {} as Record<string, unknown>, fora: false }));
 vi.mock('@inertiajs/react', () => ({
@@ -45,7 +45,18 @@ describe('UC-SB-24 · plano e anel de uso no rodapé', () => {
     montar({ pro: true, uso: { respostas: 7, franquia: 1000 } });
     expect(linha()).toBe('Jana Pro');
     expect(anel()?.getAttribute('aria-label')).toBe('Respostas da IA: 7 de 1.000 neste mês');
-    expect(anel()?.getAttribute('title')).toBe('Respostas da IA: 7 de 1.000 neste mês');
+    // O title saiu: passar o mouse abre o cartão de uso, como no protótipo ([W] 2026-12-18).
+    expect(anel()?.getAttribute('title')).toBeNull();
+    expect(document.getElementById('sb-uso')).toBeNull();
+    fireEvent.mouseEnter(anel()!);
+    const cartao = document.getElementById('sb-uso')!;
+    expect(cartao.getAttribute('role')).toBe('tooltip');
+    expect(anel()?.getAttribute('aria-describedby')).toBe('sb-uso');
+    expect(cartao.textContent).toContain('Uso da Jana · Pro');
+    expect(cartao.textContent).toContain('1%');
+    expect(cartao.textContent).toContain('7 de 1.000');
+    fireEvent.keyDown(anel()!, { key: 'Escape' });
+    expect(document.getElementById('sb-uso')).toBeNull();
     expect(anel()?.dataset.nivel).toBe('ok');
     expect(cheio()).toBeCloseTo(0.007, 2);
     // O anel leva ao Plano, e o Plano abre mesmo no celular.

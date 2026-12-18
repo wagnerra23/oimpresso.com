@@ -209,7 +209,7 @@ Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
 # UC-JUNICA-54: Artefatos da tela única da Jana (tabelas do motor montadas pelo gerente-do-motor).
 Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php
 Modules/Forja/Tests/Feature/Motor/AvisoTerminouArtefatoTest.php
-# UC-JUNICA-63: o que a Jana monta a pedido na conversa entra em Artefatos.
+# UC-JUNICA-66: o que a Jana monta a pedido na conversa entra em Artefatos.
 Modules/Forja/Tests/Feature/Motor/ArtefatoDaConversaTest.php
 Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 # US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
@@ -970,6 +970,8 @@ Modules/Jana/Tests/Feature/Mcp/NegocioToolsMcpTest.php
 Modules/Forja/Tests/Feature/Motor/MotorAcoesDasRevisoesTest.php
 # Etapa 5 da tela única: o sim do dono aprova o título a pagar no Financeiro (chave por empresa, nunca paga), empresas 98/99.
 Modules/Forja/Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php
+# Etapa 5 da tela única: o sim do dono vira rascunho de pedido por fornecedor, sem valor nem estoque (chave por empresa), empresas 98/99.
+Modules/Forja/Tests/Feature/Motor/MotorSimPedidoCompraTest.php
 # Agendador: worker em segundo plano solta a trava do cron do hPanel (incidente 2026-12-14). Sem banco.
 tests/Feature/Console/AgendadorSoltaTravaDoCronTest.php
 # Agendador: rotina diária que perdeu o minuto roda depois, uma vez só, e o vigia acusa a que não começou.

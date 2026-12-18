@@ -402,7 +402,8 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
   font-size: 10.5px;
   font-weight: 600;
   background: var(--accent);
-  color: #fff;
+  /* [W] 2026-12-18 (nota 85, axe): branco no roxo claro do tema escuro dava 2,81:1; --accent-fg é escuro no escuro e branco no claro */
+  color: var(--accent-fg);
   border-radius: 999px;
   padding: 1px 6px;
   min-width: 18px;
@@ -462,7 +463,8 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
 }
 .sb-user-btn .who small{
   display: block;
-  color: var(--sb-text-dim);
+  /* [W] 2026-12-18 (nota 85, axe): --sb-text-dim no menu escuro dá 3,65:1; --sb-text passa */
+  color: var(--sb-text);
   font-size: 11px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -5098,7 +5100,8 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
 .sb-group-n{
   font-size: 9.5px;
   font-family: var(--mono, ui-monospace, SFMono-Regular, monospace);
-  color: var(--text-mute);
+  /* [W] 2026-12-18 (nota 85, axe): --text-mute é da página e escurece no claro, com o menu escuro (3,73:1) */
+  color: color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg));
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -6528,7 +6531,9 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
 }
 
 /* ── Sidebar: frescor do destino (link válido, tela não desenhada) ── */
-.sb-ghost-count{ margin-left:auto; font-size:10px; font-family:var(--font-mono, ui-monospace, monospace); color:var(--text-mute); opacity:.55; letter-spacing:0 }
+/* [W] 2026-12-18 (nota 85, axe): a cor vinha do texto apagado da PÁGINA com opacidade (.55/.36), e o menu é escuro
+   nos dois temas: dava ~1,5:1 (o mesmo do .sb-ghost-count da produção). Cor derivada do menu, sem opacidade. */
+.sb-ghost-count{ margin-left:auto; font-size:10px; font-family:var(--font-mono, ui-monospace, monospace); color:color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg)); letter-spacing:0 }
 .sb-wip{ flex:0 0 auto; width:5px; height:5px; border-radius:50%; margin-left:2px }
 .sb-wip--mock{ border:1px solid var(--warn); background:color-mix(in oklch, var(--warn) 25%, transparent) }
 .sb-wip--stub{ border:1px solid var(--text-mute); background:transparent }
@@ -6580,7 +6585,7 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
 /* Slot da direita do item: contagem de telas em repouso ⇄ atalho no hover (mesma célula) */
 .sb-item-end{ margin-left:auto; display:grid; justify-items:end; align-items:center }
 .sb-item-end > *{ grid-area:1/1 }
-.sb-ghost-count{ margin-left:0; opacity:.36; transition:opacity .12s }
+.sb-ghost-count{ margin-left:0; transition:opacity .12s }
 .sb-item-end.has-kbd:where(.sb-item:hover *, .sb-item:focus-visible *) .sb-ghost-count{ opacity:0 }
 .sb-item:hover .sb-item-end .sb-kbd, .sb-item:focus-visible .sb-item-end .sb-kbd{ opacity:.62 }
 

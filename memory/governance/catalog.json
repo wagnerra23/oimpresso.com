@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1438,
-    "edges": 1937,
+    "nodes": 1443,
+    "edges": 1942,
     "by_node_type": {
       "module": 64,
-      "table": 181,
+      "table": 183,
       "adr": 184,
-      "component": 877,
-      "api": 132
+      "component": 879,
+      "api": 133
     },
     "by_edge_type": {
-      "ownsTable": 152,
+      "ownsTable": 154,
       "ownsLegacyView": 13,
       "consumesTable": 30,
-      "providesApi": 136,
+      "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 886,
+      "hasComponent": 888,
       "dependsOn": 240,
       "delegatesTo": 192,
       "migratesTo": 1,
@@ -1633,6 +1633,14 @@
       ]
     },
     {
+      "id": "api:/captacao/editais",
+      "type": "api",
+      "prefix": "/captacao/editais",
+      "providers": [
+        "Captacao"
+      ]
+    },
+    {
       "id": "api:/captacao/emendas",
       "type": "api",
       "prefix": "/captacao/emendas",
@@ -3005,6 +3013,13 @@
       "desc": "regra única de acesso: pacote captacao_module e permissão captacao.access — ADR 0452 D1"
     },
     {
+      "id": "component:Captacao/CatalogoDeEditaisController",
+      "type": "component",
+      "module": "Captacao",
+      "name": "CatalogoDeEditaisController",
+      "desc": "tela da plataforma, só superadmin: fila para conferir, publicar ou recusar, edital digitado e páginas do robô — ADR 0504, US-CAPT-013"
+    },
+    {
       "id": "component:Captacao/DataController",
       "type": "component",
       "module": "Captacao",
@@ -3052,6 +3067,13 @@
       "module": "Captacao",
       "name": "InstallController",
       "desc": ""
+    },
+    {
+      "id": "component:Captacao/LeitorDeEditais + ExtrairEditaisAgent + LerEditaisCommand",
+      "type": "component",
+      "module": "Captacao",
+      "name": "LeitorDeEditais + ExtrairEditaisAgent + LerEditaisCommand",
+      "desc": "robô diário (captacao:editais-ler) que lê páginas oficiais e põe os editais que a Jana extraiu como pendentes no catálogo comum, sem business_id (captacao_editais_paginas, captacao_editais_catalogo) — ADR 0504, US-CAPT-012"
     },
     {
       "id": "component:Captacao/Ligações entre as telas",
@@ -9440,6 +9462,28 @@
       "ownership_mode": "single"
     },
     {
+      "id": "table:captacao_editais_catalogo",
+      "type": "table",
+      "name": "captacao_editais_catalogo",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
+      "id": "table:captacao_editais_paginas",
+      "type": "table",
+      "name": "captacao_editais_paginas",
+      "owners": [
+        "Captacao"
+      ],
+      "consumers": [],
+      "legacy_views": [],
+      "ownership_mode": "single"
+    },
+    {
       "id": "table:captacao_emenda_pendencias",
       "type": "table",
       "name": "captacao_emenda_pendencias",
@@ -13428,6 +13472,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/CatalogoDeEditaisController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -13470,6 +13520,12 @@
     },
     {
       "from": "module:Captacao",
+      "to": "component:Captacao/LeitorDeEditais + ExtrairEditaisAgent + LerEditaisCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Captacao",
       "to": "component:Captacao/Ligações entre as telas",
       "type": "hasComponent",
       "source": "contains"
@@ -13506,6 +13562,18 @@
     },
     {
       "from": "module:Captacao",
+      "to": "table:captacao_editais_catalogo",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "table:captacao_editais_paginas",
+      "type": "ownsTable",
+      "source": "db_tables_owned"
+    },
+    {
+      "from": "module:Captacao",
       "to": "table:captacao_emenda_pendencias",
       "type": "ownsTable",
       "source": "db_tables_owned"
@@ -13537,6 +13605,12 @@
     {
       "from": "module:Captacao",
       "to": "api:/captacao/aportes",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Captacao",
+      "to": "api:/captacao/editais",
       "type": "providesApi",
       "source": "url_prefixes"
     },
