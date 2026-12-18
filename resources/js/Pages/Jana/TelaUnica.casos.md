@@ -1072,6 +1072,21 @@ tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato s
 **Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
 saber que falhou.
 
+## UC-JUNICA-81 — [T0] A Jana responde as mensalidades na conversa, só lendo
+Status: 🧪 (`Modules/Jana/Tests/Feature/MensalidadesNaConversaTest.php`)
+
+**Aceite:** "Como estão as mensalidades?" (ou das assinaturas, das faturas recorrentes, das notas delas) é
+respondido na conversa com os números do mês: assinaturas ativas; faturas pagas, em aberto e vencidas, com
+quantidade e valor; as faturas pagas sem NFS-e (número e cliente) e as assinaturas sem nota configurada. Mês
+pedido como AAAA-MM, o atual quando não se diz. Os números são os da ficha `mensalidades` do RecurringBilling, que
+vira o botão "Abrir ao lado"; a Jana não lê as tabelas da Cobrança Recorrente. Só da empresa da conversa, com o
+pacote da Cobrança Recorrente e a permissão `recurringbilling.access`; sem eles, "Não consigo ver as mensalidades
+por aqui", sem número. A consulta não emite nota, não cobra e não muda nada. Fonte: pedido [W] de 2026-12-18
+(programa da cobrança de mensalidades com NFS-e pela Recorrência; a tela central da cobrança é a Jana).
+
+**Regressão que defende:** mostrar mensalidade de outra empresa, ou a quem não tem o pacote ou a permissão; a Jana
+dizer que emitiu ou cobrou numa consulta; ou contar a fatura vencida como em aberto.
+
 ## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
 Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
 

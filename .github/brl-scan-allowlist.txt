@@ -462,3 +462,6 @@ Cobrar Loja Beta: R$ 1.200,00 em 1 título vencido
 Revisar caixa: furo de R$ 1.000,00 previsto a partir de 20/12
 Retomar orçamento 12 de Beta: R$ 500,00 parado há 9 dias
 Cobrar <cliente>: R$ 9.300,60 em 6 títulos vencidos
+# UC-MOTOR-499 (2026-12-18): título esperado do cartão "mensalidade paga sem NFS-e" no teste da fonte; fatura e
+# valor fictícios do tenant 98, não valor de cliente (ADR 0407).
+fatura RB-1, R$ 100,00, paga há 40 horas
