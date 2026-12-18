@@ -614,11 +614,18 @@ export function AcoesDaVenda({
             Adicionar pagamento
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild>
-          <a href={`/sells/${row.id}/print`} target="_blank" rel="noopener noreferrer">
-            <Printer size={14} className="mr-2" />
-            Imprimir nota
-          </a>
+        {/* /sells/{id}/print só responde a AJAX: o link com target="_blank" abria aba em branco
+            (queixa ROTA LIVRE 2026-12-18). Mesmo caminho do ícone da linha (BotaoImprimirRecibo). */}
+        <DropdownMenuItem
+          onClick={() => {
+            printSaleReceipt({ printUrl: `/sells/${row.id}/print`, invoiceNo: row.invoice_no }).catch((err) => {
+              console.error('Falha ao imprimir venda', err);
+              window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+            });
+          }}
+        >
+          <Printer size={14} className="mr-2" />
+          Imprimir nota
         </DropdownMenuItem>
         {/* P-031/P-035 — copia para um rascunho que guarda a origem (SellController::duplicateSell). */}
         <DropdownMenuItem asChild>
