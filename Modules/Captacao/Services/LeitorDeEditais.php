@@ -132,7 +132,7 @@ class LeitorDeEditais
     public static function textoDaPagina(string $html, string $base): string
     {
         $html = (string) preg_replace('#<(script|style|noscript|svg)\b[^>]*>.*?</\1>#is', ' ', $html);
-        $html = (string) preg_replace_callback('#<a\s[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>#is', function (array $m) use ($base) {
+        $html = (string) preg_replace_callback('~<a\s[^>]*href=["\']([^"\'#]+)["\'][^>]*>(.*?)</a>~is', function (array $m) use ($base) {
             return ' '.strip_tags($m[2]).' ('.self::absoluto(html_entity_decode($m[1]), $base).') ';
         }, $html);
         $html = (string) preg_replace('#<(br|/p|/div|/li|/tr|/h[1-6])\b[^>]*>#i', "\n", $html);
