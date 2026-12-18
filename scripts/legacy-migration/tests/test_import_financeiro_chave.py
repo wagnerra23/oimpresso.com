@@ -108,6 +108,19 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.assertEqual(self.titulos(), {"1-10-1-5": 100})
         self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-10-1-5", 100)])
 
+    def test_so_chave_em_lotes_troca_todas_e_deixa_a_colisao(self):
+        self.delphi_com(linha(5, "10-1", 100, pago="2026-11-30"), linha(6, "11-1", 60),
+                        linha(7, "0", 30), linha(7, "20-1", 70))
+        self.carga_antiga("5", 100, com_baixa=True)
+        self.carga_antiga("6", 60, com_baixa=False)
+        self.carga_antiga("7", 70, com_baixa=True)
+        saida = self.rodar("--so-chave", "--batch-size", "1")
+        self.assertIn("migrar CODIGO->PK 2", saida)
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100, "1-11-1-6": 60, "7": 70})
+        self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-10-1-5", 100), (f"leg-{BIZ}-7", 70)])
+        self.rodar("--so-chave")
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100, "1-11-1-6": 60, "7": 70})
+
     def test_baixa_de_outra_empresa_com_a_mesma_chave_nao_bloqueia(self):
         self.delphi_com(linha(9, "21-1", 15, pago="2026-11-30"))
         self.oi.con.execute(

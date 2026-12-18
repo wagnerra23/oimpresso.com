@@ -272,6 +272,27 @@ def codigos_repetidos_na_carga(linhas) -> dict[str, int]:
     return {c: n for c, n in contagem.items() if n > 1}
 
 
+def trocar_chaves(cur, business_id: int, pendentes: list[tuple[int, str, str]]) -> None:
+    """--so-chave em lote: (titulo_id, CODIGO antigo, PK nova) -> troca legacy_id e a chave da baixa.
+
+    Dois UPDATE por lote em vez de dois por linha (pelo túnel, linha a linha levava ~1,2 s). Cada
+    troca só acontece se o valor gravado ainda for o antigo; outra coluna não muda.
+    """
+    if not pendentes:
+        return
+    ids = [p[0] for p in pendentes]
+    marcas = ", ".join(["%s"] * len(ids))
+    caso_t = " ".join(["WHEN %s THEN (CASE WHEN legacy_id = %s THEN %s ELSE legacy_id END)"] * len(pendentes))
+    params_t = [v for i, velho, novo in pendentes for v in (i, velho, novo)]
+    cur.execute(f"UPDATE fin_titulos SET legacy_id = CASE id {caso_t} ELSE legacy_id END "
+                f"WHERE business_id = %s AND id IN ({marcas})", (*params_t, business_id, *ids))
+    caso_b = " ".join(["WHEN %s THEN (CASE WHEN idempotency_key = %s THEN %s ELSE idempotency_key END)"] * len(pendentes))
+    params_b = [v for i, velho, novo in pendentes
+                for v in (i, chave_baixa(business_id, velho), chave_baixa(business_id, novo))]
+    cur.execute(f"UPDATE fin_titulo_baixas SET idempotency_key = CASE titulo_id {caso_b} ELSE idempotency_key END "
+                f"WHERE business_id = %s AND titulo_id IN ({marcas})", (*params_b, business_id, *ids))
+
+
 def acao_da_chave(existe_pk: bool, existe_codigo: bool, codigo_repetido_na_origem: bool) -> str:
     """O que o re-run faz com a linha, olhando o que já está gravado.
 
@@ -1072,6 +1093,14 @@ def main() -> int:
                 database=args.mysql_database, charset="utf8mb4",
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
+        gravados: dict[str, int] = {}
+        pendentes: list[tuple[int, str, str]] = []
+        if con is not None and args.so_chave:
+            with con.cursor() as gcur:
+                gcur.execute("SELECT id, legacy_id FROM fin_titulos WHERE business_id=%s AND legacy_id IS NOT NULL",
+                             (args.target_business,))
+                gravados = {str(r["legacy_id"]): int(r["id"]) for r in gcur.fetchall()}
+            print(f"[--so-chave] {len(gravados)} legacy_id já gravados")
 
         try:
             batch_count = 0
@@ -1167,6 +1196,20 @@ def main() -> int:
                         stats[f"chave_{acao}"] += 1
                         if acao == "colisao":
                             colisoes[codigo] = colisoes.get(codigo, 0) + 1
+                elif args.so_chave:
+                    assert con is not None
+                    acao = acao_da_chave(data["legacy_id"] in gravados, codigo in gravados, repetido)
+                    stats[f"chave_{acao}"] += 1
+                    if acao == "colisao":
+                        colisoes[codigo] = colisoes.get(codigo, 0) + 1
+                    elif acao == "migrar":
+                        pendentes.append((gravados[codigo], codigo, data["legacy_id"]))
+                    if len(pendentes) >= args.batch_size:
+                        with con.cursor() as wcur:
+                            trocar_chaves(wcur, args.target_business, pendentes)
+                        con.commit()
+                        print(f"  [--so-chave] {stats['chave_migrar']} chaves trocadas")
+                        pendentes = []
                 else:
                     assert con is not None
                     with con.cursor() as wcur:
@@ -1194,13 +1237,6 @@ def main() -> int:
                                 (chave_baixa(args.target_business, data["legacy_id"]), args.target_business,
                                  int(antigo["id"]), chave_baixa(args.target_business, codigo)),
                             )
-                        if args.so_chave:
-                            # Só a troca de chave acima; nada de valor, status ou baixa nova.
-                            batch_count += 1
-                            if batch_count >= args.batch_size:
-                                con.commit()
-                                batch_count = 0
-                            continue
                         if acao == "migrar":
                             existing = antigo
                         if args.so_cliente:
@@ -1271,6 +1307,11 @@ def main() -> int:
                 if stats["lidos"] % 5000 == 0:
                     print(f"  ... lidos {stats['lidos']}")
 
+            if con and pendentes:
+                with con.cursor() as wcur:
+                    trocar_chaves(wcur, args.target_business, pendentes)
+                con.commit()
+                print(f"  [--so-chave] {stats['chave_migrar']} chaves trocadas (final)")
             if con and batch_count > 0:
                 con.commit()
                 print(f"  [batch final] commited {batch_count}")
