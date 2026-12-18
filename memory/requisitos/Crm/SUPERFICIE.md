@@ -14,7 +14,7 @@ module: Crm
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Crm/**` + `resources/js/Pages/Crm/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 346 arquivos em 18 papéis.
+**Total mapeado:** 342 arquivos em 18 papéis.
 
 ## Controllers — 29
 
@@ -168,7 +168,7 @@ module: Crm
 - [config.php](../../../Modules/Crm/Config/config.php)
 - [retention.php](../../../Modules/Crm/Config/retention.php)
 
-## Views (Blade) — 68
+## Views (Blade) — 64
 
 - [create.blade.php](../../../Modules/Crm/Resources/views/booking/create.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/booking/index.blade.php)
@@ -200,8 +200,6 @@ module: Crm
 - [lead_schedule.blade.php](../../../Modules/Crm/Resources/views/lead/partial/lead_schedule.blade.php)
 - [show.blade.php](../../../Modules/Crm/Resources/views/lead/show.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/ledger/index.blade.php)
-- [index.blade.php](../../../Modules/Crm/Resources/views/marketplace/index.blade.php)
-- [all_list.blade.php](../../../Modules/Crm/Resources/views/order_request/all_list.blade.php)
 - [create.blade.php](../../../Modules/Crm/Resources/views/order_request/create.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/order_request/index.blade.php)
 - [product_row.blade.php](../../../Modules/Crm/Resources/views/order_request/product_row.blade.php)
@@ -210,7 +208,6 @@ module: Crm
 - [show.blade.php](../../../Modules/Crm/Resources/views/proposal/show.blade.php)
 - [create.blade.php](../../../Modules/Crm/Resources/views/proposal_template/create.blade.php)
 - [edit.blade.php](../../../Modules/Crm/Resources/views/proposal_template/edit.blade.php)
-- [index.blade.php](../../../Modules/Crm/Resources/views/proposal_template/index.blade.php)
 - [attachment.blade.php](../../../Modules/Crm/Resources/views/proposal_template/partials/attachment.blade.php)
 - [template_form.blade.php](../../../Modules/Crm/Resources/views/proposal_template/partials/template_form.blade.php)
 - [send.blade.php](../../../Modules/Crm/Resources/views/proposal_template/send.blade.php)
@@ -237,7 +234,6 @@ module: Crm
 - [log.blade.php](../../../Modules/Crm/Resources/views/schedule_log/partial/log.blade.php)
 - [show.blade.php](../../../Modules/Crm/Resources/views/schedule_log/show.blade.php)
 - [index.blade.php](../../../Modules/Crm/Resources/views/sell/index.blade.php)
-- [index.blade.php](../../../Modules/Crm/Resources/views/settings/index.blade.php)
 
 ## Telas (Inertia/React) — 15
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Jana;
 
 use App\Product;
+use App\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -83,6 +84,99 @@ final class CompraNovaDaJana
             'fornecedor' => $this->fornecedor($businessId, (int) ($compra['fornecedor_id'] ?? 0)),
             'itens' => $itens,
         ];
+    }
+
+    /**
+     * O pedido de compra que a pessoa fez na conversa ("compra 2 rolos de lona da Lonas do Sul"): acha o fornecedor e
+     * os produtos pelo nome, na empresa e com a regra da tela, e guarda o rascunho. Nome que não acha ou que acha
+     * mais de um volta como pergunta, sem rascunho. O fornecedor é opcional: sem ele, a pessoa escolhe na tela.
+     * Nenhum preço entra: a IA só passa nomes e quantidades.
+     *
+     * @param  list<array<string, mixed>>  $itens  `produto` (nome falado) e `quantidade`
+     * @return array{ok: false, pergunta: string}|array{ok: true, id: int, fornecedor: string|null, itens: list<string>}
+     */
+    public function pelaConversa(User $usuario, int $businessId, string $fornecedor, array $itens, ?string $motivo): array
+    {
+        if ($businessId <= 0 || (int) $usuario->business_id !== $businessId || ! $usuario->can('purchase.create')) {
+            return ['ok' => false, 'pergunta' => 'Você não tem permissão para criar compra nesta empresa.'];
+        }
+        $fornecedorId = null;
+        $nomeFornecedor = null;
+        if (trim($fornecedor) !== '') {
+            $achados = $this->exato($this->fornecedoresComONome($businessId, $fornecedor), $fornecedor);
+            if (count($achados) !== 1) {
+                return ['ok' => false, 'pergunta' => $this->pergunta('fornecedor', $fornecedor, $achados)];
+            }
+            $fornecedorId = (int) array_key_first($achados);
+            $nomeFornecedor = (string) reset($achados);
+        }
+        $guardados = [];
+        $resumo = [];
+        foreach (array_slice(array_values(array_filter($itens, 'is_array')), 0, 20) as $i) {
+            $nome = trim((string) ($i['produto'] ?? ''));
+            $quantidade = round((float) ($i['quantidade'] ?? 1), 4);
+            if ($nome === '' || $quantidade <= 0) {
+                return ['ok' => false, 'pergunta' => 'Qual produto e quantas unidades?'];
+            }
+            $achados = $this->exato($this->produtosComONome($businessId, $nome), $nome);
+            if (count($achados) !== 1) {
+                return ['ok' => false, 'pergunta' => $this->pergunta('produto', $nome, $achados)];
+            }
+            $guardados[] = ['product_id' => (int) array_key_first($achados), 'quantidade' => $quantidade];
+            $resumo[] = str_replace('.', ',', (string) $quantidade).' × '.(string) reset($achados);
+        }
+        if ($guardados === []) {
+            return ['ok' => false, 'pergunta' => 'O que é para comprar? Diga o produto e a quantidade.'];
+        }
+
+        return [
+            'ok' => true,
+            'id' => $this->guardar($businessId, (int) $usuario->id, $fornecedorId, $guardados, $motivo),
+            'fornecedor' => $nomeFornecedor,
+            'itens' => $resumo,
+        ];
+    }
+
+    /** @return array<int, string> produto ativo e com controle de estoque, como a busca da tela */
+    private function produtosComONome(int $businessId, string $nome): array
+    {
+        return Product::where('business_id', $businessId)->active()->where('enable_stock', 1)
+            ->where('name', 'like', '%'.addcslashes($nome, '%_\\').'%')
+            ->orderBy('name')->limit(7)->pluck('name', 'id')->all();
+    }
+
+    /** @return array<int, string> */
+    private function fornecedoresComONome(int $businessId, string $nome): array
+    {
+        $like = '%'.addcslashes($nome, '%_\\').'%';
+
+        return DB::table('contacts')->where('business_id', $businessId)->whereIn('type', ['supplier', 'both'])
+            ->whereNull('deleted_at')
+            ->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('supplier_business_name', 'like', $like))
+            ->orderBy('id')->limit(7)->get(['id', 'name', 'supplier_business_name'])
+            ->mapWithKeys(fn ($c) => [(int) $c->id => trim((string) ($c->supplier_business_name ?: $c->name))])
+            ->all();
+    }
+
+    /**
+     * Entre vários parecidos, o de nome igual ao falado (sem caixa nem espaços nas pontas) decide sozinho.
+     *
+     * @param  array<int, string>  $achados
+     * @return array<int, string>
+     */
+    private function exato(array $achados, string $falado): array
+    {
+        $iguais = array_filter($achados, fn (string $n) => mb_strtolower(trim($n)) === mb_strtolower(trim($falado)));
+
+        return count($iguais) === 1 ? $iguais : $achados;
+    }
+
+    /** @param  array<int, string>  $achados */
+    private function pergunta(string $o, string $falado, array $achados): string
+    {
+        return $achados === []
+            ? "Não achei o {$o} \"{$falado}\" no cadastro. Escreva o nome como está cadastrado."
+            : 'Achei '.count($achados)." com \"{$falado}\": ".implode(', ', array_slice($achados, 0, 6)).'. Qual deles?';
     }
 
     /** @return array{id: int, nome: string}|null */

@@ -129,7 +129,7 @@ function painelAlvoTexto(): string
 it('UC-JPAIN-01: GET /ia retorna 200 com Inertia component Jana/Index', function () {
     painelBootstrap();
 
-    $this->get('/ia')
+    $this->get('/ia?classico=1')
         ->assertStatus(200)
         ->assertInertia(fn ($page) => $page->component('Jana/Index'));
 });
@@ -143,7 +143,7 @@ it('UC-JPAIN-01: GET /ia retorna 200 com Inertia component Jana/Index', function
 it('UC-JPAIN-02: as 4 props eager chegam e coworkAggregates NÃO vem no first render', function () {
     painelBootstrap();
 
-    $this->get('/ia')->assertInertia(fn ($page) => $page
+    $this->get('/ia?classico=1')->assertInertia(fn ($page) => $page
         ->component('Jana/Index')
         ->has('metas')
         ->has('sellKpis')
@@ -157,7 +157,7 @@ it('UC-JPAIN-02: as 4 props eager chegam e coworkAggregates NÃO vem no first re
 it('UC-JPAIN-03: janaContext.businessId vem da sessão e ignora ?business_id (Tier 0)', function () {
     $user = painelBootstrap();
 
-    $this->get('/ia?business_id=999')->assertInertia(fn ($page) => $page
+    $this->get('/ia?classico=1&business_id=999')->assertInertia(fn ($page) => $page
         ->where('janaContext.businessId', $user->business_id)
     );
 });
@@ -170,7 +170,7 @@ it('UC-JPAIN-03: janaContext.businessId vem da sessão e ignora ?business_id (Ti
 it('UC-JPAIN-04: cada meta traz farol do servidor e o Index.tsx não recalcula', function () {
     painelBootstrap();
 
-    $this->get('/ia')->assertInertia(function ($page) {
+    $this->get('/ia?classico=1')->assertInertia(function ($page) {
         $metas = $page->toArray()['props']['metas'] ?? [];
 
         foreach ($metas as $meta) {
@@ -1141,7 +1141,7 @@ it('UC-JPAIN-22: o payload traz origem, escopo e fonte da meta', function () {
     ]);
 
     try {
-        $this->get('/ia')->assertInertia(function ($page) use ($daCasa) {
+        $this->get('/ia?classico=1')->assertInertia(function ($page) use ($daCasa) {
             $metas = collect($page->toArray()['props']['metas'] ?? []);
 
             $casa = $metas->firstWhere('id', $daCasa->id);

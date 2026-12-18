@@ -57,7 +57,7 @@ it('UC-JUNICA-54 · [T0] Artefatos traz só as tarefas longas feitas com resulta
     $lista = app(ArtefatosDoDono::class)->lista(1, artAgora());
 
     expect(array_column($lista, 'titulo'))->toBe(['OS atrasadas', 'Clientes parados'])
-        ->and(array_keys($lista[0]))->toBe(['id', 'titulo', 'terminado_em', 'novo', 'relatorio'])
+        ->and(array_keys($lista[0]))->toBe(['id', 'titulo', 'terminado_em', 'novo', 'relatorio', 'limite_frase'])
         ->and($lista[0]['relatorio']['frase'])->toBe('Resultado de OS atrasadas.')
         ->and(array_column(app(ArtefatosDoDono::class)->lista(2, artAgora()), 'titulo'))->toBe(['Da outra empresa'])
         ->and(app(ArtefatosDoDono::class)->lista(0, artAgora()))->toBe([]);
@@ -81,12 +81,10 @@ it('UC-JUNICA-54 · [T0] "Novo" até abrir, só para o que terminou nos últimos
         ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.aberto')?->uri())->toBe('forja/motor/artefatos/{trabalho}/aberto');
 });
 
-it('UC-JUNICA-54 · Artefatos fica atrás da própria chave, por empresa', function () {
+it('UC-JUNICA-54 · Artefatos vale para toda empresa, sem chave (decisão [W] 2026-12-17)', function () {
     config(['feature-flags.forced_on' => '']);
-    expect(ArtefatosDoDono::ligada(1))->toBeFalse();
-
-    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE]);
-    expect(ArtefatosDoDono::ligada(1))->toBeTrue()
+    expect(ArtefatosDoDono::ligada(98))->toBeTrue()
+        ->and(ArtefatosDoDono::ligada(99))->toBeTrue()
         ->and(ArtefatosDoDono::ligada(0))->toBeFalse();
 });
 
@@ -143,14 +141,8 @@ it('UC-JUNICA-60 · Corrigir não muda colunas nem linhas, não aceita frase vaz
     expect(array_column($art->comVersoes(98, $art->lista(98, artAgora()))[0]['versoes'], 'numero'))->toBe([1]);
 });
 
-it('UC-JUNICA-60 · Corrigir fica atrás da própria chave, que só vale com Artefatos ligado', function () {
-    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE]);
-    expect(ArtefatosDoDono::corrigirLigada(98))->toBeFalse();
-
-    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE_CORRIGIR]);
-    expect(ArtefatosDoDono::corrigirLigada(98))->toBeFalse();
-
-    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_CORRIGIR]);
+it('UC-JUNICA-60 · Corrigir vale onde Artefatos vale, sem chave própria (decisão [W] 2026-12-17)', function () {
+    config(['feature-flags.forced_on' => '']);
     expect(ArtefatosDoDono::corrigirLigada(98))->toBeTrue()
         ->and(ArtefatosDoDono::corrigirLigada(0))->toBeFalse()
         ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.corrigir')?->uri())->toBe('forja/motor/artefatos/{trabalho}/corrigir');
@@ -243,14 +235,8 @@ it('UC-JUNICA-61 · mudança que inventa dado para a tarefa com o motivo e não 
     \Illuminate\Support\Facades\Queue::assertPushed(\Modules\Forja\Jobs\Motor\MudarArtefatoJob::class, 1);
 });
 
-it('UC-JUNICA-61 · Pedir uma mudança fica atrás da própria chave, que só vale com Corrigir ligado', function () {
-    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_CORRIGIR]);
-    expect(ArtefatosDoDono::mudancaLigada(98))->toBeFalse();
-
-    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_MUDANCA]);
-    expect(ArtefatosDoDono::mudancaLigada(98))->toBeFalse();
-
-    config(['feature-flags.forced_on' => ArtefatosDoDono::CHAVE.','.ArtefatosDoDono::CHAVE_CORRIGIR.','.ArtefatosDoDono::CHAVE_MUDANCA]);
+it('UC-JUNICA-61 · Pedir uma mudança vale onde Artefatos vale, sem chave própria (decisão [W] 2026-12-17)', function () {
+    config(['feature-flags.forced_on' => '']);
     expect(ArtefatosDoDono::mudancaLigada(98))->toBeTrue()
         ->and(ArtefatosDoDono::mudancaLigada(0))->toBeFalse()
         ->and(app('router')->getRoutes()->getByName('forja.motor.artefato.mudanca')?->uri())->toBe('forja/motor/artefatos/{trabalho}/mudanca');

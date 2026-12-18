@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 21 |
 | Telas (.tsx) | 11 |
 | Telas com `casos.md` | 15 |
-| UC declarados | 260 |
-| UC com teste que os cita | 244 |
+| UC declarados | 264 |
+| UC com teste que os cita | 248 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -30,6 +30,7 @@ authority: generated
 | `CU-PROD-09` sem UC | caso de uso que o exercite — Código de barras + etiqueta |
 | `CU-PROD-12` sem UC | caso de uso que o exercite — Correção de valor / agregação de inventário |
 | `US-PROD-024` **entregue sem contrato** (`status: doing`) | UC que prove o que foi entregue — [G-03] ⚠️Tier0 · Custo médio + valor/custo em estoque — SPIK |
+| `US-PROD-033` **entregue sem contrato** (`status: done`) | UC que prove o que foi entregue — Decisão [W]: Fórmula do Delphi sem lista de materiais entra  |
 
 ### Backlog — NÃO é lacuna
 
@@ -50,7 +51,6 @@ authority: generated
 | US-PROD-029 | `todo` | Cadastro de produto em ROTA PARALELA (o `ProductController` da Larissa não é toc |
 | US-PROD-031 | `todo` | Importar produtos exportados do Bling, Tiny ou Omie sem montar planilha |
 | US-PROD-032 | `todo` | ⚠️Tier0 · Formação de preço: imposto do Simples, comissão e lucro tirados do pre |
-| US-PROD-033 | `todo` | Decisão [W]: Fórmula do Delphi sem lista de materiais entra como Produto "a conf |
 
 ## UC por status
 
@@ -300,15 +300,19 @@ authority: generated
 | UC-PSHOW-06 | Show | 🧪 aguarda veredito da lane |
 | UC-PSHOW-07 | Show | 🧪 stub (não executa) |
 | UC-PSHOW-08 | Show | 🧪 aguarda veredito da lane |
+| UC-PSHOW-09 | Show | 🧪 aguarda veredito da lane |
 | UC-PSTK-01 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-02 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-03 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PSTK-04 | StockHistory | 🧪 aguarda veredito da lane |
+| UC-PSTK-05 | StockHistory | 🧪 aguarda veredito da lane |
 | UC-PTAB-01 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-02 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-03 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-04 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PTAB-05 | SellingPrices | 🧪 aguarda veredito da lane |
+| UC-PTAB-06 | SellingPrices | 🧪 aguarda veredito da lane |
+| UC-PTAB-07 | SellingPrices | 🧪 aguarda veredito da lane |
 | UC-PURCRE-09 | Index | 🧪 aguarda veredito da lane |
 | UC-RLT-06 | Index | 🧪 aguarda veredito da lane |
 | UC-RLT-07 | Index | 🧪 aguarda veredito da lane |

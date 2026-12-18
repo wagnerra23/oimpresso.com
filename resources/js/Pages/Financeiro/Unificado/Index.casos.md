@@ -5,10 +5,14 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-17"
 last_run_ci: "0 UC executado — UC-FUNI-01..04 nascem neste PR; veredito pendente da lane PHP / Pest (Financeiro · MySQL)"
 sdd: memory/requisitos/Financeiro/SDD-tela-financeiro-v1.0.md
 ---
+
+> ℹ️ **`last_run` 2026-12-14 → 2026-12-17 (G-6) — rascunho da Jana na "Nova conta a pagar".**
+> O [#12700](https://github.com/wagnerra23/oimpresso.com/pull/12700) faz a tela aceitar `?rascunho={id}`: a "Nova conta a pagar" abre preenchida com o que a Jana leu da foto da nota (fornecedor, valor, vencimento, observação), e o Salvar de sempre grava e fecha o rascunho da própria pessoa. Sem `?rascunho` a tela é a mesma de antes. O comportamento é coberto pelo UC-JUNICA-65 (`Modules/Financeiro/Tests/Feature/ContaPagarDaNotaTest.php`), no casos da Tela única da Jana.
+> **Nenhum UC desta tela foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **`last_run` 2026-09-25 → 2026-10-14 (G-6) — tema escuro, thread 03 do playbook `cowork-inbox/tema-escuro`: só COR.**
 > O [#9319](https://github.com/wagnerra23/oimpresso.com/pull/9319) passou as cores da pílula de direção (Receber/Pagar) de `style` inline para classes com par `dark:`, e a borda e a sombra para `currentColor`. No modo claro as cores são as mesmas oklch de antes. Zero handler, prop, rota, cálculo ou copy alterado.
@@ -1123,7 +1127,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php`, UC-MOT
 ---
 
 ## UC-FUNI-18 · Título a receber aberto ao lado da conversa `[should]`
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um título a receber da empresa
+**Dado** um título a receber da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=receber&busca={número}`,
 com `lado=1`, no quadro de cerca de 576px ao lado da conversa
 **Então** a lista abre sem o menu do sistema, na lente A receber, com o título encontrado pela busca; a página não
@@ -1135,7 +1139,7 @@ JavaScript nem violação de acessibilidade.
 - **Status: ⬜** — medição na primeira rodada do CI.
 
 ## UC-FUNI-19 · Título a pagar aberto ao lado da conversa `[should]`
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um título a pagar da empresa
+**Dado** um título a pagar da empresa
 **Quando** a Jana (ou a pessoa) abre o link da ficha do título, `/financeiro/unificado?lente=pagar&busca={número}`,
 com `lado=1`, no quadro de cerca de 576px ao lado da conversa
 **Então** a lista abre sem o menu do sistema, na lente A pagar, com o título encontrado pela busca; a página não

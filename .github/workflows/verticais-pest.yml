@@ -214,6 +214,8 @@ on:
       - 'app/Support/Plataforma/**'
       # US-CAPT-001 — fundo do Captacao (FK e escopo 98×99 exigem MySQL).
       - 'Modules/Captacao/**'
+      # US-REST-001 — pacote do Restaurante (escopo 98×99 exige MySQL; ver o SPEC do Restaurante).
+      - 'Modules/Restaurante/**'
       # US-LC-001/002/004 — LinhaCuidado (FK, escopo 98×99 e trigger só-inclusão do log exigem MySQL).
       - 'Modules/LinhaCuidado/**'
       - 'resources/js/Pages/LinhaCuidado/**'
@@ -468,6 +470,8 @@ jobs:
               - 'app/Support/Plataforma/**'
               # US-CAPT-001 — fundo do Captacao.
               - 'Modules/Captacao/**'
+              # US-REST-001 — pacote do Restaurante.
+              - 'Modules/Restaurante/**'
               # US-LC-001/002/004 — LinhaCuidado.
               - 'Modules/LinhaCuidado/**'
               - 'resources/js/Pages/LinhaCuidado/**'
@@ -1530,6 +1534,7 @@ jobs:
             Modules/Psicologia/Tests/Feature/PsicologiaEscalasContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaProntuarioContratoTest.php \
             Modules/Psicologia/Tests/Feature/PsicologiaSigiloContratoTest.php \
+            Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php \
             Modules/Repair/Tests/Feature/ClienteAcompanhaStatusContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsContratoTest.php \
             Modules/Repair/Tests/Feature/DeviceModelsInertiaSmokeTest.php \

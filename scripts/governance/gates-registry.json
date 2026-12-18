@@ -972,12 +972,6 @@
       "terminal": "automacao",
       "anchor": "#12399 trocou o modelo padrão da Jana para gpt-6-luna; o modelo que responde em produção e as variáveis que o fixam só existem no servidor, inalcançável pela sessão"
     },
-    "jana-tela-unica-liga-biz1.yml": {
-      "nome": "Jana — liga useV2JanaTelaUnica só na empresa 1 via php artisan flag:set (rule biz-1, auditoria em feature_flag_audits) quando o arquivo chega ao main; confere só lendo que a flag avalia true na 1 e false em 4, 98 e 99, e reprova se não",
-      "classe": "automacao",
-      "terminal": "automacao",
-      "anchor": "decisão [W] 2026-12-14: tela única da Jana na empresa 1 por uns dias (RUNBOOK-tela-unica etapa 2); a sessão não tem SSH nem acesso ao GrowthBook do CT 100"
-    },
     "jana-aviso-dono-liga-biz1.yml": {
       "nome": "Jana — liga os avisos no WhatsApp do dono só na empresa 1 pelo mesmo caminho do botão (resumo_whatsapp + reserva do celular do cadastro) quando o arquivo chega ao main; não grava se o celular não está cadastrado; confere só lendo 1, 4, 98 e 99",
       "classe": "automacao",
@@ -985,16 +979,10 @@
       "anchor": "decisão [W] 2026-12-14: avisos da Jana no WhatsApp do dono na empresa 1 (RUNBOOK-tela-unica §3); a sessão não tem SSH"
     },
     "jana-sim-chaves-liga-biz1.yml": {
-      "nome": "Jana — liga janaSimAvisoAtrasoOs e janaSimAprovaPagamento só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as duas avaliam true na 1 e false em 4, 98 e 99",
+      "nome": "Jana — liga janaSimAvisoAtrasoOs, janaSimAprovaPagamento e janaSimLembrarOrcamento só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as três avaliam true na 1 e false em 4, 98 e 99",
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-14 ('Ligue e ative tudo', só na empresa 1): chaves da etapa 5 ligadas depois do merge de #12436 e #12438; a sessão não tem SSH nem acesso ao GrowthBook"
-    },
-    "jana-orcamento-ao-lado-liga-biz1.yml": {
-      "nome": "Jana — liga useJanaOrcamentoPelaConversa e useJanaTelasAoLadoNaConversa só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as duas avaliam true na 1 e false em 4, 98 e 99",
-      "classe": "automacao",
-      "terminal": "automacao",
-      "anchor": "decisão [W] 2026-12-15 ('Ligar só na empresa 1, atrás de chave'): orçamento pela conversa e telas ao lado do PR #12480; a sessão não tem SSH nem acesso ao GrowthBook"
     },
     "jana-envio-cliente-liga-biz1.yml": {
       "nome": "Jana — liga o envio ao cliente (forja_motor_politicas.envio_cliente) só na empresa 1 pelo mesmo caminho do botão da tela Decisões do dia quando o arquivo chega ao main; conta só lendo os cartões de cobrança, lembrete e atraso que o motor proporia; confere 1, 4, 98 e 99",

@@ -231,7 +231,7 @@ it('a11y — zero violação axe CRITICAL nas duas abas', function (string $quer
 /**
  * UC-FLX-09 · o caixa aberto ao lado da conversa da Jana. A ficha (`CaixaAoLado`) leva para
  * `/financeiro/fluxo`; a aba "Tela" do painel abre esse endereço com `lado=1`, num quadro de
- * cerca de 576px. Liga só a chave da moldura por stub, espera a projeção montar e mede: sem
+ * cerca de 576px. Desliga as outras chaves por stub (a moldura vale para toda empresa), espera a projeção montar e mede: sem
  * menu, sem rolagem lateral e nada passando da largura (tabela que rola dentro de um contêiner
  * que cabe no quadro não conta). Não semeia nada e não confere valor.
  */
@@ -243,7 +243,7 @@ function fluxoAoLado()
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === \App\Support\Shell\MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
     $page = fluxoAbrirTela('?lado=1', 576, 900);

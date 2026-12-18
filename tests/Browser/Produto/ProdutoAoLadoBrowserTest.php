@@ -12,13 +12,12 @@ declare(strict_types=1);
  * lateral na página e nada passando da largura. Só tabela larga, dentro de um contêiner que rola e
  * cabe no quadro, não conta como vazamento; o que vazar sai listado pelo nome.
  *
- * Usuário e empresa do tenant do gate (VisregTenantSeeder), como o `TelasFabricacaoTest`. Chave da
- * moldura ligada por stub. Cria e apaga um produto marcado (sem estoque, sem preço).
+ * Usuário e empresa do tenant do gate (VisregTenantSeeder), como o `TelasFabricacaoTest`. A
+ * moldura vale para toda empresa; outras chaves desligadas por stub. Cria e apaga um produto marcado (sem estoque, sem preço).
  * Roda só no CI (step do visual-regression.yml).
  */
 
 use App\Business;
-use App\Support\Shell\MolduraAoLado;
 use App\User;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +37,7 @@ beforeEach(function () {
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

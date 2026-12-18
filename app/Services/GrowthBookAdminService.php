@@ -308,6 +308,51 @@ class GrowthBookAdminService
     }
 
     /**
+     * Muda o PADRÃO (`defaultValue`) de uma feature booleana: o valor que vale para quem NÃO
+     * tem regra por empresa — inclusive empresa criada depois. As regras `biz-{N}` e o
+     * environment não mudam. Auditado (`default_value_change`). No-op se o padrão já é esse.
+     *
+     * @return array  Feature atualizada (ou a atual, no no-op)
+     */
+    public function setDefaultValue(string $key, bool $value): array
+    {
+        $this->assertConfigured();
+        $this->assertKeyValid($key);
+
+        $feature = $this->getFeature($key);
+        if ($feature === null) {
+            throw new RuntimeException("Feature '{$key}' não existe.");
+        }
+
+        $antes = (string) ($feature['defaultValue'] ?? '');
+        $depois = $this->boolStr($value);
+        if (strtolower(trim($antes, " \"'")) === $depois) {
+            return $feature;
+        }
+
+        $response = $this->http()->post($this->apiHost . '/features/' . rawurlencode($key), [
+            'defaultValue' => $depois,
+        ]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException(
+                "GrowthBook POST /features/{$key} (defaultValue) falhou: HTTP {$response->status()} — {$response->body()}"
+            );
+        }
+
+        $this->audit(
+            action: 'default_value_change',
+            flagKey: $key,
+            environment: null,
+            payloadBefore: ['defaultValue' => $antes],
+            payloadAfter: ['defaultValue' => $depois],
+            summary: "Padrão de {$key}: {$antes} → {$depois}"
+        );
+
+        return (array) $response->json('feature');
+    }
+
+    /**
      * Limpa cache local do FeatureFlagService (Laravel) — força re-fetch imediato
      * em vez de esperar TTL 60s. Útil pós-mudança via UI/API pra invalidar mais rápido.
      */

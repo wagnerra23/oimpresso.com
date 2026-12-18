@@ -63,11 +63,12 @@ Status: 🧪
 
 ---
 
-## UC-CRMCFG-05 · Flag desligada ou `?classico=1` seguem na Blade · `must`
+## UC-CRMCFG-05 · F5: sem Blade, `?classico=1` redireciona para a tela React · `must`
 
-**Dado** a flag desligada (default) — ou ligada com `?classico=1`
+**Dado** a flag desligada — ou a URL com `?classico=1`
 **Quando** o `Admin#` abre `/crm/settings`
-**Então** recebe a view `crm::settings.index`.
+**Então** recebe Inertia `Crm/Configuracoes/Index`; com `?classico=1`, um 302 para `/crm/settings`.
+**Por quê:** F5 de 2026-12-17 ([W]: *"não deixe telas duplicadas no sistema"): a Blade foi apagada. A view `crm::settings.index` não existe mais.
 
 Status: 🧪
 

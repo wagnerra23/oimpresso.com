@@ -1502,7 +1502,7 @@ Status: 🧪
 
 ## UC-CVSAL-08 · O orçamento reaberto ao lado da conversa · `should`
 
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e um orçamento salvo da empresa **Quando** a Jana (ou a
+**Dado** um orçamento salvo da empresa **Quando** a Jana (ou a
 pessoa) abre o link da ficha do orçamento, `/comunicacao-visual?orcamento={id}`, com `lado=1`, no quadro de cerca
 de 576px ao lado da conversa **Então** a calculadora reabre o orçamento com o item dele, sem o menu do sistema; a
 página não rola de lado e nada passa da largura (contêiner que rola por dentro não conta); sem erro de JavaScript

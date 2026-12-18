@@ -3,7 +3,7 @@
   "tela": "Restaurante/Cozinha/Index",
   "fonte": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
   "alvo": [
-    "resources/js/Pages/Restaurante/Cozinha/Index.tsx"
+    "Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx"
   ],
   "secoes": [
     { "id": "cabecalho", "copy": ["Cozinha", "Atualizar"] },

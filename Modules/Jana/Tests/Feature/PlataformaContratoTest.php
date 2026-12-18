@@ -114,7 +114,7 @@ it('UC-PLAT-00: sem jana.superadmin REAL a rota dá 403 e a aba não existe; com
 
     // MORDE: sem a permissão atribuída, 403 — mesmo que `can()` dissesse true (Gate::before).
     $this->get('/ia/superadmin/metas')->assertStatus(403);
-    $ghostsSem = plataformaGhosts($this->get('/ia')->inertiaPage()['props']);
+    $ghostsSem = plataformaGhosts($this->get('/ia?classico=1')->inertiaPage()['props']);
     expect($ghostsSem)->not->toContain('plataforma');
 
     // PASSA: permissão real no Spatie.

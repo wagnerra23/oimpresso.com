@@ -475,7 +475,7 @@ last_run: "2026-12-16"
 ## UC-CIDX-48 · Ficha do cliente aberta ao lado da conversa `[should]`
 - **Persona:** quem conversa com a Jana e pede para ver o cliente sem sair do chat.
 - **Como usa:** a Jana (ou a pessoa) abre `/cliente/{id}?lado=1` no quadro ao lado da conversa, com a moldura sem menu.
-- **Aceite:** Dado a chave `useJanaTelasAoLadoNaConversa` ligada · Quando abro `/cliente/{id}?lado=1` a 576 px · Então a tela abre sem o menu lateral, sem rolagem horizontal e sem elemento vazando da largura · E com a listagem nova ligada o redirecionamento para `/cliente?contact_id=…` mantém `lado=1` e a gaveta abre dentro da largura · E com a listagem nova desligada a tela antiga também abre sem menu · E a página não tem erro de JavaScript nem violação de acessibilidade.
+- **Aceite:** Quando abro `/cliente/{id}?lado=1` a 576 px · Então a tela abre sem o menu lateral, sem rolagem horizontal e sem elemento vazando da largura · E com a listagem nova ligada o redirecionamento para `/cliente?contact_id=…` mantém `lado=1` e a gaveta abre dentro da largura · E com a listagem nova desligada a tela antiga também abre sem menu · E a página não tem erro de JavaScript nem violação de acessibilidade.
 - **Âncora de contrato:** `app/Support/Shell/MolduraAoLado.php` (`seguirNoQuadro`) · `routes/web.php` (`/cliente/{id}`) · RUNBOOK-tela-unica §8.
 - **Teste:** `tests/Browser/Cliente/ClienteAoLadoBrowserTest.php` (step advisory "E2E de render · cliente ao lado" em `visual-regression.yml`) — `UC-CIDX-48 …`.
 - **Status: ⬜** — medição na primeira rodada do CI.

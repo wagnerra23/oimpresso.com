@@ -14,11 +14,10 @@ declare(strict_types=1);
  * Mede o layout resolvido: sem o menu do sistema e nada passando da largura do quadro. Na falha,
  * o teste lista pelo nome o que vazou.
  *
- * Tenant 98 (VisregEmptyTenantSeeder), chave da moldura ligada por stub; cria e apaga um cliente
+ * Tenant 98 (VisregEmptyTenantSeeder), moldura sem chave (toda empresa), outras chaves desligadas por stub; cria e apaga um cliente
  * marcado. Roda só no CI (step do visual-regression.yml).
  */
 
-use App\Support\Shell\MolduraAoLado;
 use Illuminate\Support\Facades\DB;
 
 const CAL_BIZ = 98;
@@ -42,7 +41,7 @@ beforeEach(function () {
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

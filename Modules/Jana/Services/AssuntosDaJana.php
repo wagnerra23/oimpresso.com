@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Jana\Services;
 
-use App\Services\FeatureFlagService;
 use App\Utils\ModuleUtil;
 use Closure;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Jana\Entities\Assunto;
@@ -26,13 +26,10 @@ use Modules\Jana\Entities\Conversa;
  */
 class AssuntosDaJana
 {
-    /** Chave por empresa no GrowthBook (charter, etapa 6: cada parte atrás da própria chave). */
-    public const CHAVE = 'useJanaAssuntos';
-
-    /** Ligada para a empresa. Desligada, a tela única não mostra Assuntos e as rotas respondem 404. */
+    /** Ligada para toda empresa válida. Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"). */
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return $businessId > 0;
     }
 
     /**
@@ -121,6 +118,103 @@ class AssuntosDaJana
             'perguntas'  => $meu ? [] : (self::PERGUNTAS[(string) $a->nome] ?? []),
             'decisoes'   => $meu ? [] : (self::DECISOES[(string) $a->nome] ?? []),
         ];
+    }
+
+    /**
+     * As mensagens dos assuntos da pessoa que entram em Tudo (UC-JUNICA-63): as ditas desde que a conversa
+     * de hoje começou, cada uma com o assunto a que pertence, para a tela mostrar o selo. Conversa que não
+     * é a de hoje (anterior ou de assunto) não recebe nada.
+     *
+     * @return list<array{id: int, role: string, content: string, created_at: string, assunto: array{id: int, nome: string, conversa_id: int}}>
+     */
+    public function mensagensEmTudo(Conversa $tudo): array
+    {
+        $businessId = (int) $tudo->business_id;
+        $userId = (int) $tudo->user_id;
+        if ($businessId <= 0 || $userId <= 0 || $tudo->status !== 'ativa' || ! self::ligada($businessId)
+            || (int) (Conversa::abertaDe($businessId, $userId)?->id ?? 0) !== (int) $tudo->id) {
+            return [];
+        }
+        $porConversa = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->get(['id', 'nome', 'conversa_id'])
+            ->keyBy('conversa_id');
+        if ($porConversa->isEmpty()) {
+            return [];
+        }
+        // As conversas são da mesma empresa e pessoa (conferido acima); o join repete a conferência na consulta.
+        $linhas = DB::table('jana_mensagens as m')
+            ->join('jana_conversas as c', 'c.id', '=', 'm.conversa_id')
+            ->where('c.business_id', $businessId)->where('c.user_id', $userId)
+            ->whereIn('m.conversa_id', $porConversa->keys()->all())
+            ->when($tudo->iniciada_em, fn ($q, $desde) => $q->where('m.created_at', '>=', $desde))
+            ->orderBy('m.created_at')->orderBy('m.id')->limit(200)
+            ->get(['m.id', 'm.conversa_id', 'm.role', 'm.content', 'm.created_at']);
+
+        return $linhas->map(static function (object $m) use ($porConversa): array {
+            $a = $porConversa[$m->conversa_id];
+
+            return [
+                'id'         => (int) $m->id,
+                'role'       => (string) $m->role,
+                'content'    => (string) $m->content,
+                'created_at' => Carbon::parse($m->created_at)->toIso8601String(),
+                'assunto'    => ['id' => (int) $a->id, 'nome' => (string) $a->nome, 'conversa_id' => (int) $a->conversa_id],
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * A última conversa do assunto (UC-JUNICA-68): a pergunta mais recente que a pessoa fez ali num dia
+     * anterior a hoje, com o começo da resposta da Jana. A de hoje já está na conversa logo abaixo.
+     * Só da conversa de um assunto desta pessoa nesta empresa; fora disso, `null`.
+     *
+     * @return array{mensagem_id: int, quando: string, pergunta: string, resposta: ?string}|null
+     */
+    public function ultimaConversa(int $businessId, int $userId, int $conversaId): ?array
+    {
+        if ($businessId <= 0 || $userId <= 0 || $conversaId <= 0) {
+            return null;
+        }
+        $doAssunto = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->where('conversa_id', $conversaId)->exists()
+            && Conversa::query()->where('business_id', $businessId)->where('user_id', $userId)->whereKey($conversaId)->exists();
+        if (! $doAssunto) {
+            return null;
+        }
+        // A conversa já foi conferida (empresa e pessoa) acima.
+        $pergunta = DB::table('jana_mensagens')->where('conversa_id', $conversaId)->where('role', 'user')
+            ->where('created_at', '<', now()->startOfDay())->orderByDesc('created_at')->orderByDesc('id')->first(['id', 'content', 'created_at']);
+        if ($pergunta === null) {
+            return null;
+        }
+        $resposta = DB::table('jana_mensagens')->where('conversa_id', $conversaId)->where('role', 'assistant')
+            ->where('id', '>', $pergunta->id)->orderBy('id')->value('content');
+
+        return [
+            'mensagem_id' => (int) $pergunta->id,
+            'quando'      => self::quando(Carbon::parse($pergunta->created_at)),
+            'pergunta'    => self::trecho((string) $pergunta->content, 120),
+            'resposta'    => $resposta === null ? null : self::trecho((string) $resposta, 160),
+        ];
+    }
+
+    /** "ontem", o dia da semana até 6 dias atrás, e "em dd/mm" depois disso (protótipo: "Última conversa, ontem"). */
+    private static function quando(Carbon $em): string
+    {
+        $dias = (int) $em->copy()->startOfDay()->diffInDays(now()->startOfDay());
+        if ($dias <= 1) {
+            return 'ontem';
+        }
+        if ($dias <= 6) {
+            return ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][$em->dayOfWeek];
+        }
+
+        return 'em '.$em->format('d/m');
+    }
+
+    private static function trecho(string $texto, int $max): string
+    {
+        $t = trim((string) preg_replace('/\s+/u', ' ', strip_tags($texto)));
+
+        return mb_strlen($t) > $max ? rtrim(mb_substr($t, 0, $max - 1)).'…' : $t;
     }
 
     /** Cria um assunto da pessoa e devolve o id da conversa dele. */

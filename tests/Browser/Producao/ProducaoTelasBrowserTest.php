@@ -70,7 +70,7 @@ beforeEach(function () {
 
 afterEach(function () {
     pcbLimpar();
-    // A OP ao lado liga a chave da moldura por stub; sem ele, as outras telas seguem a chave real.
+    // A OP ao lado desliga as outras chaves por stub; a moldura vale para toda empresa desde 2026-12-17.
     app()->forgetInstance(\App\Services\FeatureFlagService::class);
 });
 
@@ -172,7 +172,7 @@ it('UC-PCV-10 · UC-PCOSF-10 · o endereço antigo da Ficha abre o Quadro com o 
 // quadro de 576px (`lado=1`), o redirecionamento tem de manter o quadro e a Ficha tem de caber;
 // o que vazar sai pelo nome. Só tabela larga, em contêiner que rola e cabe, não conta.
 
-/** Abre a OP com `lado=1` a 576px (chave da moldura por stub) e espera a Ficha com a OP. */
+/** Abre a OP com `lado=1` a 576px (outras chaves desligadas por stub) e espera a Ficha com a OP. */
 function pcbOpAoLado(int $id)
 {
     app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
@@ -181,7 +181,7 @@ function pcbOpAoLado(int $id)
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === \App\Support\Shell\MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

@@ -504,9 +504,16 @@ Status: 🧪 (`MotorAvisoWhatsappTest.php`)
 ## UC-MOTOR-474 · [T0] A Jana responde no WhatsApp do dono
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php`, os `UC-MOTOR-474 …`)
 
-**Aceite:** Com a chave `useJanaNoWhatsappDoDono` ligada na empresa, todo texto que o dono escreve do celular dele para o número da empresa e que não é código de cartão nem "resumo" vai para a Jana, na conversa que ele tem aberta na tela única (sem conversa aberta, abre uma), e a resposta dela volta só para ele, pelo canal dos avisos ao dono, com o mesmo limite do dia. Código de cartão e "resumo" vêm antes e seguem iguais; "link" (ou "manda o link") e mensagem vazia seguem devolvendo o link. Se a Jana falhar ou não responder, o dono recebe "Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco." Com a chave desligada (o padrão), tudo como no UC-MOTOR-174. Fonte: ADR 0499 e o pedido do [W] em 2026-12-17 (medição de usabilidade rev 20).
+**Aceite:** Em toda empresa (sem chave desde 2026-12-17, decisão [W]), todo texto que o dono escreve do celular dele para o número da empresa e que não é código de cartão nem "resumo" vai para a Jana, na conversa que ele tem aberta na tela única (sem conversa aberta, abre uma), e a resposta dela volta só para ele, pelo canal dos avisos ao dono, com o mesmo limite do dia. Com o limite do dia já usado, a Jana não é chamada (nenhuma chamada à IA gasta à toa) e o dono não recebe nada, como em qualquer resposta acima do limite; abaixo do limite, segue chamando. Código de cartão e "resumo" vêm antes e seguem iguais; "link" (ou "manda o link") e mensagem vazia seguem devolvendo o link. Se a Jana falhar ou não responder, o dono recebe "Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco." Com a chave desligada (o padrão), tudo como no UC-MOTOR-174. Fonte: ADR 0499 e o pedido do [W] em 2026-12-17 (medição de usabilidade rev 20).
 
-**Regressão que defende:** a resposta da Jana aprovar ou decidir algum cartão (aprovar continua só pelo cartão, ADR 0499); a resposta sair para outra pessoa que não o dono, ou para cliente; quem não é o dono, ou o dono de outra empresa, acionar a Jana; usar a conversa de outra empresa ou de outra pessoa; a chave desligada mudar o que o dono recebe.
+**Regressão que defende:** a resposta da Jana aprovar ou decidir algum cartão (aprovar continua só pelo cartão, ADR 0499); a resposta sair para outra pessoa que não o dono, ou para cliente; quem não é o dono, ou o dono de outra empresa, acionar a Jana; chamar a Jana com o limite de respostas do dia já usado (custo de IA sem resposta); usar a conversa de outra empresa ou de outra pessoa; a chave desligada mudar o que o dono recebe.
+
+## UC-MOTOR-475 · [T0] A pergunta à Jana vai para a fila, uma vez por mensagem
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorAvisoWhatsappTest.php`, os `UC-MOTOR-475 …`)
+
+**Aceite:** A mensagem do dono que vai para a Jana (UC-MOTOR-474) não espera a IA: entra num job na fila `forja-motor` com a empresa e o dono da mensagem, e o job pergunta à Jana na conversa aberta da tela única e responde só ao dono, pelo canal dos avisos ao dono. Código de cartão, "resumo" e "link" seguem respondendo na hora. A mesma mensagem entregue duas vezes (mesmo id do provedor) vai à fila uma vez só; sem id, o mesmo texto no mesmo minuto conta como a mesma mensagem. O job roda uma vez só (repetir mandaria duas respostas); se a Jana falhar, o dono recebe a frase de falha do UC-MOTOR-474. Com o limite de respostas do dia já usado, a pergunta nem entra na fila, e o job confere o limite de novo antes de chamar a Jana (ele pode ter acabado enquanto a pergunta esperava). Fonte: pedido do [W] em 2026-12-17 (o webhook não pode esperar a IA).
+
+**Regressão que defende:** o webhook voltar a esperar a resposta da Jana; o job rodar sem a empresa ou sem o dono no construtor (fila não tem sessão, ADR 0093); a mesma mensagem gerar duas respostas; a resposta do job sair para quem não é o dono da empresa, ou para cliente; quem não é o dono pôr pergunta na fila.
 
 ## UC-MOTOR-175 · Avisos de uma empresa nunca vão ao dono de outra
 Cartões, resumo, check-in e resposta são sempre da empresa do dono; ligar na empresa 2 não liga na 1, e o dono de uma empresa não recebe nada da outra.
@@ -1167,6 +1174,26 @@ Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 
 ## UC-MOTOR-434 · O "faz e me avisa" nunca manda o aviso de atraso
 Mesmo com a chave ligada, o aviso de atraso não pode ir para "faz e me avisa", e um recibo gravado por degrau não faz o aviso sair: só o sim do dono naquele cartão.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-480 · Sem a chave da empresa, o lembrete de orçamento aprovado não sai
+Etapa 5 da tela única da Jana. O lembrete de orçamento parado (`lembrar_orcamento`) fica fora da lista fixa de envio. Com a chave `janaSimLembrarOrcamento` desligada na empresa (o padrão), o cartão aprovado fecha "preparada sem envio", com o motivo "Esta ação ainda não manda mensagem ao cliente", e nada vai para o cliente. O cartão cita o número, o valor e a validade do orçamento como estão no banco.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-481 · Com a chave ligada, o sim do dono manda o lembrete exatamente como ele viu
+Com a chave ligada na empresa e o envio ao cliente ligado, o sim do dono no cartão (com o hash do texto mostrado) manda ao cliente da própria empresa exatamente a mensagem do cartão, uma vez só, em horário comercial.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-482 · A chave do lembrete de uma empresa não vale para outra
+A chave ligada na empresa 98 não faz o lembrete da empresa 99 sair.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-483 · Orçamento respondido depois do sim não recebe lembrete
+O orçamento é relido na hora de mandar. Se ele saiu de "enviado" entre o sim do dono e o envio, a tarefa fecha "dispensada" e nada vai para o cliente.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-484 · O "faz e me avisa" nunca manda o lembrete de orçamento
+Mesmo com a chave ligada, o lembrete não pode ir para "faz e me avisa", e um recibo gravado por degrau não o faz sair: só o sim do dono naquele cartão.
 Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 
 ## UC-MOTOR-440 · Título a pagar esperando aprovação vira cartão
