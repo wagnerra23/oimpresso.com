@@ -178,7 +178,7 @@ class ConversaComDono
             'nao_cobrar'       => $this->regras->naoCobrarPeloNome($businessId, (string) self::alvoDaNegacao($texto), $userId, $this->cobranca),
             'maiores_vencidos' => $this->maioresVencidos($businessId, $texto, $hoje),
             'cobrar'           => $this->cobranca->pedir($businessId, (string) self::alvoDaCobranca($texto), $hoje),
-            'degrau'           => app(DegrausDeConfianca::class)->pelaConversa($businessId, $texto, $userId),
+            'degrau'           => app(DegrausDeConfianca::class)->pelaConversa($businessId, $texto, $userId, $pergunta),
             'recado'           => app(RecadoPedidoPeloDono::class)->pedir($businessId, $pergunta, $hoje),
             'ajuste'           => $this->ajuste($businessId, $texto),
             'recusadas'        => $this->recusadas($businessId, $hoje),
@@ -892,8 +892,9 @@ class ConversaComDono
     /** @return array{0: string, 1: string} texto e quem redigiu */
     private function talvezReescrever(int $businessId, string $intencao, string $textoRegra): array
     {
-        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || in_array($intencao, PedidoAoGerente::INTENCOES, true) || in_array($intencao, MemoriaPelaConversa::INTENCOES, true)) {
+        if (! (bool) config('projectmgmt.motor.conversa_ia', false) || $intencao === 'degrau' || in_array($intencao, PedidoAoGerente::INTENCOES, true) || in_array($intencao, MemoriaPelaConversa::INTENCOES, true)) {
             // Pedido ao gerente: a confirmação ("sexta às 9h eu te lembro...") vai do jeito da regra.
+            // Degrau também: o que passou a valer (e o limite de valor) vai com as palavras da regra (UC-JUNICA-78).
             return [$textoRegra, self::REGRA];
         }
 

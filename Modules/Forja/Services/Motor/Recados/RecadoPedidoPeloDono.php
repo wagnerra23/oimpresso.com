@@ -9,6 +9,7 @@ use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\ChaveDeEnvio;
 use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\ConversaComDono;
+use Modules\Forja\Services\Motor\FalhaDoEnvio;
 
 /**
  * "Pede pro fornecedor da lona mandar a cotação" e "avisa o João da produção que a OS 123 atrasou"
@@ -267,6 +268,50 @@ class RecadoPedidoPeloDono
         ]);
 
         return $tarefa->refresh();
+    }
+
+    /**
+     * O recado aprovado não saiu e tinha mais de uma pessoa possível: volta para a fila como cartão novo,
+     * para outra pessoa, e o dono confere o texto e aprova de novo (UC-JUNICA-79). Não aprova nem envia
+     * nada; a tarefa que falhou fica como está (é o registro do que aconteceu). Uma vez por tarefa.
+     */
+    public function outroContato(int $businessId, int $tarefaId, CarbonImmutable $hoje): Tarefa
+    {
+        /** @var Tarefa $falhou */
+        $falhou = Tarefa::query()
+            ->where('business_id', $businessId)
+            ->where('acao_tipo', MensagemAPessoaAcao::ACAO)
+            ->whereKey($tarefaId)
+            ->firstOrFail();
+        $falha = app(FalhaDoEnvio::class);
+        $info = $falha->para($businessId, $falhou);
+        if ($info === null) {
+            throw new \DomainException('Esta mensagem não falhou no envio.');
+        }
+        if ($info['reaberta']) {
+            throw new \DomainException('Esta mensagem já voltou para a sua fila com outro contato.');
+        }
+        $outros = $falha->outros($businessId, $falhou);
+        if ($outros === []) {
+            throw new \DomainException('Não há outro contato para esta mensagem. Faça o contato como sempre.');
+        }
+
+        $exp = (array) $falhou->explicacao;
+        unset($exp['conta']);
+        $proximo = $outros[0];
+        $exp['destinatario'] = ['tipo' => $proximo['tipo'], 'id' => $proximo['id'], 'nome' => $proximo['nome']];
+        $corpos = (array) ($exp['corpos'] ?? []);
+        $corpos[$proximo['tipo']] ??= MensagemAPessoaAcao::corpoDaTarefa($exp, $proximo['tipo']);
+        $exp['corpos'] = $corpos;
+        $exp['reabre_tarefa'] = (int) $falhou->id;
+
+        return $this->cartao->criar(
+            $businessId,
+            $hoje,
+            FalhaDoEnvio::PREFIXO_CHAVE.$falhou->id,
+            CartaoDoRecado::titulo([$proximo], (string) ($exp['conteudo'] ?? '')),
+            $exp,
+        )['tarefa'];
     }
 
     public static function comoPedir(): string

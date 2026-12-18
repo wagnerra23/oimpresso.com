@@ -23,6 +23,14 @@ const UI = () => window.PBUI || {};
 const MP = () => window.ModuloPadrao || {};
 const CU = () => window.CatchupUI || {};
 const Ic = ({ name, size = 14 }) => { const F = (window.I || {})[name]; return F ? <F size={size} /> : null; };
+// Botão do DS (variant primary/ghost/danger, size sm). O `os-btn` só sobra como reserva se o DS
+// não carregou — a auditoria de 2026-12-18 achou as três telas com o botão antigo.
+const Btn = ({ v = "ghost", sm, onClick, children }) => {
+  const { Button } = DS();
+  return Button
+    ? <Button variant={v} size={sm ? "sm" : undefined} onClick={onClick}>{children}</Button>
+    : <button type="button" className={"os-btn" + (sm ? " sm" : "") + (v === "ghost" ? "" : " " + v)} onClick={onClick}>{children}</button>;
+};
 const brl = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const un = (n) => Number(n || 0).toLocaleString("pt-BR") + " un";
 
@@ -160,7 +168,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
         ]} />
         <Widget flush titulo={<><Ic name="orders" size={13} /> Todos os pedidos de compra</>} nota={rows.length + " de " + pedidos.length}>
           <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar pedido, fornecedor ou quem adicionou…" densa={densa} setDensa={setDensa}>
-            <button className="os-btn sm primary" onClick={() => avisar("Novo pedido de compra — fornecedor, local e data são obrigatórios.", "ok")}><Ic name="plus" size={12} /> Adicionar</button>
+            <Btn v="primary" sm onClick={() => avisar("Novo pedido de compra — fornecedor, local e data são obrigatórios.", "ok")}><Ic name="plus" size={12} /> Adicionar</Btn>
           </Toolbar>
           <Grade columns={cols} rows={linhas} densa={densa} onRowClick={(r) => setSel({ k: "po", d: (r.cells || r)._p })} />
           <div className="pb-pag"><span className="pb-help">O pedido não movimenta estoque: quem movimenta é a compra criada a partir dele. Status do pedido e status do envio são eixos separados.</span></div>
@@ -205,7 +213,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
         <Widget flush titulo={<><Ic name="doc" size={13} /> Requisições de compra</>} nota={rows.length + " de " + reqs.length}>
           <p className="cu-nota" style={{ padding: "0 12px 8px" }}>A requisição é o pedido interno de reposição: o vivo sugere os itens cujo estoque caiu ao nível de alerta no local escolhido.</p>
           <Toolbar busca={busca} setBusca={setBusca} buscaRef={buscaRef} ph="Buscar requisição ou quem adicionou…" densa={densa} setDensa={setDensa}>
-            <button className="os-btn sm primary" onClick={() => avisar("Nova requisição — escolha o local e a data em que o material é necessário.", "ok")}><Ic name="plus" size={12} /> Adicionar</button>
+            <Btn v="primary" sm onClick={() => avisar("Nova requisição — escolha o local e a data em que o material é necessário.", "ok")}><Ic name="plus" size={12} /> Adicionar</Btn>
           </Toolbar>
           <Grade columns={cols} rows={linhas} densa={densa} altura={280} onRowClick={(r) => setSel({ k: "req", d: (r.cells || r)._r })} />
           <div className="pb-pag"><span className="pb-help">Quem escolhe fornecedor é o comprador: a requisição vira pedido pelo lado do pedido, e o status dela é reapurado a partir das linhas atendidas.</span></div>
@@ -271,13 +279,13 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
           { t: "Pedido", c: <Def pares={[["Data", p.data], ["Local", p.loc], ["Fornecedor", fornecedorDe(p.forn)], ["Adicionado por", p.quem], ["Status do envio", ENVIO[p.envio]], ["Origem", org ? "Requisição " + org.ref + " (" + org.quem + ")" : "Criado direto em Compras"]]} /> },
           { t: "Itens (" + p.itens + ")", c: <Itens linhas={itensDe(p.ref, p.itens, p.total)} total={p.total} /> },
           { t: "Quantidade", c: <p className="cu-nota">{"Pedido " + un(p.qtd) + " · comprado " + un(p.recebida) + " · restante " + un(restante(p)) + ". A quantidade restante é o que a lista mostra; o valor do pedido (" + brl(p.total) + ") só aparece aqui, como no vivo."}</p> },
-          aberto ? { t: "Alterar status", c: <div className="cu-dr-acoes">{Object.keys(ST).filter((k) => k !== p.status).map((k) => <button key={k} className="os-btn sm" onClick={() => mudarStatus(p, k)}>{ST[k]}</button>)}<span className="cu-nota">Só administrador muda status, e nunca a partir de Concluído.</span></div> } : null,
+          aberto ? { t: "Alterar status", c: <div className="cu-dr-acoes">{Object.keys(ST).filter((k) => k !== p.status).map((k) => <Btn key={k} sm onClick={() => mudarStatus(p, k)}>{ST[k]}</Btn>)}<span className="cu-nota">Só administrador muda status, e nunca a partir de Concluído.</span></div> } : null,
         ]}
         acoes={<div className="cu-dr-acoes">
-          {aberto && <button className="os-btn primary" onClick={() => criarCompra(p)}><Ic name="archive" size={13} /> Criar compra deste pedido</button>}
-          <button className="os-btn" onClick={() => avisar("PDF de " + p.ref + " gerado.", "ok")}>Baixar PDF</button>
+          {aberto && <Btn v="primary" onClick={() => criarCompra(p)}><Ic name="archive" size={13} /> Criar compra deste pedido</Btn>}
+          <Btn onClick={() => avisar("PDF de " + p.ref + " gerado.", "ok")}>Baixar PDF</Btn>
           <div className="sp" />
-          <button className="os-btn danger" onClick={() => excluirPO(p)}>Excluir</button>
+          <Btn v="danger" onClick={() => excluirPO(p)}>Excluir</Btn>
         </div>} />;
     }
     if (sel.k === "req") {
@@ -290,10 +298,10 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
           { t: "Como vira compra", c: <p className="cu-nota">A requisição não escolhe fornecedor. Ela entra em um pedido de compra do mesmo local; o status dela é reapurado a partir das linhas já pedidas — Ordenado, Parcial, Concluído.</p> },
         ]}
         acoes={<div className="cu-dr-acoes">
-          {r.status !== "concluido" && <button className="os-btn primary" onClick={() => gerarPO(r)}><Ic name="orders" size={13} /> Criar pedido com estas linhas</button>}
-          {r.po && <button className="os-btn" onClick={() => { fechar(); ir("cmp-pedidos"); }}>Abrir {r.po}</button>}
+          {r.status !== "concluido" && <Btn v="primary" onClick={() => gerarPO(r)}><Ic name="orders" size={13} /> Criar pedido com estas linhas</Btn>}
+          {r.po && <Btn onClick={() => { fechar(); ir("cmp-pedidos"); }}>Abrir {r.po}</Btn>}
           <div className="sp" />
-          <button className="os-btn danger" onClick={() => excluirReq(r)}>Excluir</button>
+          <Btn v="danger" onClick={() => excluirReq(r)}>Excluir</Btn>
         </div>} />;
     }
     const d = sel.d, c = compraDe(d.pai), cr = creditoDe(d);
@@ -305,10 +313,10 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
         { t: "Crédito com o fornecedor", c: <p className="cu-nota">{c ? (cr.devido ? "A compra " + d.pai + " ainda tem " + brl(c.due) + " em aberto, então o crédito de " + brl(d.total) + " abate o que se deve — não volta em dinheiro." : "Compra quitada: o fornecedor devolveu " + brl(d.total) + ".") : "Compra de origem não encontrada no módulo Compras."}</p> },
       ]}
       acoes={<div className="cu-dr-acoes">
-        <button className="os-btn" onClick={() => avisar(d.ref + " na impressora.", "ok")}>Impressão</button>
-        <button className="os-btn" onClick={() => { fechar(); ir("compras"); }}>Ver {d.pai}</button>
+        <Btn onClick={() => avisar(d.ref + " na impressora.", "ok")}>Impressão</Btn>
+        <Btn onClick={() => { fechar(); ir("compras"); }}>Ver {d.pai}</Btn>
         <div className="sp" />
-        <button className="os-btn danger" onClick={() => excluirDev(d)}>Excluir</button>
+        <Btn v="danger" onClick={() => excluirDev(d)}>Excluir</Btn>
       </div>} />;
   };
 
@@ -320,7 +328,7 @@ function ComprasExtrasPage({ view = "cmp-pedidos" }) {
           contexto={["OFFICEIMPRESSO", "matriz", pedidos.filter((p) => p.status !== "concluido").length + " pedidos em aberto · " + reqs.filter((r) => r.status === "ordenado").length + " requisições sem pedido"]}
           atualizadoAs={new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
           glyph={<Ic name="archive" />}
-          acoes={<button className="os-btn" onClick={() => ir("compras")}>Compras recebidas</button>} />}
+          acoes={<Btn onClick={() => ir("compras")}>Compras recebidas</Btn>} />}
       <div className="pb-body">
         {window.CliTabs && <window.CliTabs ariaLabel="Telas de Compras" className="vb-nav" tabs={Object.keys(TITULOS).map((k) => ({ key: k, label: TITULOS[k] }))} active={view} onChange={ir} />}
         {!Grade ? <p className="pb-help">A base do catch-up (catchup-shared.jsx) não carregou.</p> :

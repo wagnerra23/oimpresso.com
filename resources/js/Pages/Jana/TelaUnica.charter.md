@@ -5,7 +5,7 @@ component: resources/js/Pages/Jana/TelaUnica.tsx
 owner: wagner
 status: live
 last_validated: "2026-12-18"
-smoke: "2026-12-18 — render prod OK em /ia/unica (navegador do app, sessão WR2 Sistemas, 1280 x 800, tema escuro), depois do deploy de #12754, #12755, #12757 e #12758: conversa centrada em 760 px, campo 760 x 46, fala 15 px, título da decisão 18 px, botões 38 px; com um título aberto, a aba fica na barra, tocar nela leva o foco a #jana-lado-conteudo e Esconder o painel esconde; atalho Jana com aria-current único; cartão de uso abre no anel. Medido com a sonda do design-diff (TelaUnica-visual-comparison.md)."
+smoke: "2026-12-18 — render prod OK em /ia/unica (navegador do app, sessão WR2 Sistemas, 1280 x 800, tema escuro), depois do deploy de #12754, #12755, #12757 e #12758: conversa centrada em 760 px, campo 760 x 46, fala 15 px, título da decisão 18 px, botões 38 px; com um título aberto, a aba fica na barra, tocar nela leva o foco a #jana-lado-conteudo e Esconder o painel esconde; atalho Jana com aria-current único; cartão de uso abre no anel. Medido com a sonda do design-diff (TelaUnica-visual-comparison.md). Conferido de novo depois do deploy de #12763 e #12764: fala em x=424 como no protótipo, ícones da barra e do campo com traço 1,8, plano do menu com contraste novo (E2E TelaUnicaBrowserTest 5/5 com axe a 1280, 1440 e 375 px, runs 50351414818 e 50361351889)."
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
@@ -24,7 +24,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 19
+charter_version: 20
 permissao: jana.access
 ---
 
@@ -73,7 +73,8 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O arquivo aberto em Artefatos vira aba com o nome dele, junto das abas dos registros; "Artefatos" volta à lista e a aba fica (UC-JUNICA-62).
 - O que a Jana monta a pedido na conversa (relatório, lista, documento, texto) entra em Artefatos, e a resposta mostra "Guardei em Artefatos." com o botão de abrir; orçamento fica no módulo (UC-JUNICA-66).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
-- No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
+- No recado com mais de uma pessoa possível, "Quem recebe" troca a pessoa antes do sim; trocar não envia nada (UC-JUNICA-46).
+- A mensagem aprovada que não saiu volta à conversa com o motivo e o que fazer; no recado com outra pessoa possível, "Usar outro contato" devolve à fila um cartão novo para ela, sem enviar nada (UC-JUNICA-79).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).
 - "Sugestões da Jana" traz levantamentos que os dados justificam; "Pode fazer" pede na conversa e "Agora não" tira por uma semana (UC-JUNICA-72).
 - Em pausa, a conversa diz que a Jana só responde e oferece "Voltar a trabalhar" ali mesmo (UC-JUNICA-53).
@@ -87,7 +88,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Enquanto a IA não responde, uma faixa logo abaixo da barra diz que a Jana não consegue responder e desde quando.
 - O resto usa as peças e as rotas que já existiam em `/forja/motor`, `/ia` e `/ia/conversa`.
 
-## Etapa 6 — Artefatos e Assuntos (proposta, decide [W])
+## Etapa 6 — Artefatos e Assuntos (no ar; trocar um nome segue sendo decisão [W])
 
 Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`prontos()`, `doc()`, `ASS`, `sobre()`) e
 RUNBOOK-tela-unica §2 e §4, etapa 6. Os nomes seguem o protótipo; trocar um nome é decisão [W] e muda o protótipo

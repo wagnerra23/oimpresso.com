@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1444,
-    "edges": 1943,
+    "nodes": 1445,
+    "edges": 1948,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 880,
+      "component": 881,
       "api": 133
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 889,
-      "dependsOn": 240,
-      "delegatesTo": 192,
+      "hasComponent": 890,
+      "dependsOn": 242,
+      "delegatesTo": 194,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -6581,6 +6581,13 @@
       "module": "NFSe",
       "name": "NfseController",
       "desc": "telas Index/Emitir/Show, cancelar, pdf e POST /nfse/transactions/{tx}/emitir (emissão a partir da venda)"
+    },
+    {
+      "id": "component:NFSe/NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob",
+      "type": "component",
+      "module": "NFSe",
+      "name": "NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob",
+      "desc": "NFS-e autorizada vai ao tomador por e-mail com PDF, XML e boletos anexados (US-FIN-091 CU-BJ-04, chave nfse.email_ao_tomador)"
     },
     {
       "id": "component:NFSe/NfseEmissaoService",
@@ -20102,6 +20109,20 @@
     },
     {
       "from": "module:NFSe",
+      "to": "module:PaymentGateway",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Boletos em aberto da venda ou da fatura, lidos para anexar ao e-mail da NFS-e (BoletosDaVendaParaAnexo, só leitura)"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "module:RecurringBilling",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Fatura da Recorrência e sua marca metadata.nfse_idempotency, lidas pelo Invoice para achar o tomador da NFS-e (só leitura)"
+    },
+    {
+      "from": "module:NFSe",
       "to": "module:Financeiro",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -20134,6 +20155,20 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Serialização e assinatura da DPS, leitura do certificado A1 e lista de serviços nacional"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "module:PaymentGateway",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Boletos em aberto da venda ou da fatura, lidos para anexar ao e-mail da NFS-e (BoletosDaVendaParaAnexo, só leitura)"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "module:RecurringBilling",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Fatura da Recorrência e sua marca metadata.nfse_idempotency, lidas pelo Invoice para achar o tomador da NFS-e (só leitura)"
     },
     {
       "from": "module:NFSe",
@@ -20180,6 +20215,12 @@
     {
       "from": "module:NFSe",
       "to": "component:NFSe/NfseController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "component:NFSe/NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob",
       "type": "hasComponent",
       "source": "contains"
     },
