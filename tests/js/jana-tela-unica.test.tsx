@@ -1324,6 +1324,49 @@ describe('UC-JUNICA-54: Artefatos', () => {
     expect(screen.queryByRole('button', { name: 'Baixar planilha' })).toBeNull();
   });
 
+  describe('UC-JUNICA-68: o aviso "Terminei" abre o arquivo em Artefatos', () => {
+    const terminou = (id: number, titulo: string, p: object = {}) => ({
+      id, tipo: 'trabalho_longo', origem: 'conversa', titulo, pedido: null, estado: 'feito', motivo: null, resultado: null,
+      proxima_acao: '', passos: [], pode_marcar_feito: false, pode_parar: false, pode_retomar: false,
+      trabalho_longo: { relatorio: relatorio('4 OS atrasadas.'), cancelado: false, pode_cancelar: false },
+      artefato_id: id, criado_em: null, atualizado_em: new Date().toISOString(), ...p,
+    });
+    const aviso = () => screen.getByRole('status', { name: 'O que a Jana terminou' });
+
+    it('UC-JUNICA-68: "Abrir o arquivo" marca aberto no servidor e põe o arquivo numa aba, como na lista', () => {
+      montar({ ...dono, artefatosLigados: true, artefatos, trabalhos: [terminou(9, 'OS atrasadas e por quê')] });
+      expect(aviso().textContent).toContain('Terminei: OS atrasadas e por quê');
+      // O resultado mora no arquivo: o aviso não repete "Ver o resultado".
+      expect(within(aviso()).queryByRole('button', { name: 'Ver o resultado' })).toBeNull();
+      fireEvent.click(within(aviso()).getByRole('button', { name: 'Abrir OS atrasadas e por quê em Artefatos' }));
+      expect(router.post).toHaveBeenCalledWith('/forja/motor/artefatos/9/aberto', {}, expect.objectContaining({ preserveScroll: true }));
+      expect(screen.getByRole('tab').textContent).toBe('OS atrasadas e por quê');
+      expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
+    });
+
+    it('UC-JUNICA-68: arquivo que acabou de nascer espera a lista voltar, sem dizer "não achei"', () => {
+      montar({ ...dono, artefatosLigados: true, artefatos, trabalhos: [terminou(12, 'Vendas por vendedor')] });
+      fireEvent.click(within(aviso()).getByRole('button', { name: 'Abrir Vendas por vendedor em Artefatos' }));
+      expect(screen.getByRole('status', { name: 'Carregando' })).toBeTruthy();
+      expect(screen.queryByText('Não achei mais este arquivo.')).toBeNull();
+      // Depois de marcar aberto, busca só a lista de Artefatos.
+      const opcoes = vi.mocked(router.post).mock.calls.at(-1)![2] as { onFinish: () => void };
+      act(() => opcoes.onFinish());
+      expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['artefatos'] }));
+    });
+
+    it('UC-JUNICA-68: sem arquivo, ou sem Artefatos para a pessoa, o aviso segue com o resultado ali mesmo', () => {
+      montar({ ...dono, artefatosLigados: false, artefatos, trabalhos: [terminou(9, 'OS atrasadas e por quê')] });
+      expect(within(aviso()).queryByRole('button', { name: /em Artefatos/ })).toBeNull();
+      expect(within(aviso()).getByRole('button', { name: 'Ver o resultado' })).toBeTruthy();
+      cleanup();
+      window.localStorage.clear();
+      montar({ ...dono, artefatosLigados: true, artefatos, trabalhos: [terminou(9, 'OS atrasadas e por quê', { artefato_id: null })] });
+      expect(within(aviso()).queryByRole('button', { name: /em Artefatos/ })).toBeNull();
+      expect(within(aviso()).getByRole('button', { name: 'Ver o resultado' })).toBeTruthy();
+    });
+  });
+
   describe('UC-JUNICA-62: o arquivo aberto vira aba, como no protótipo', () => {
     const abas = () => screen.queryAllByRole('tab').map((t) => t.textContent + (t.getAttribute('aria-selected') === 'true' ? '*' : ''));
 

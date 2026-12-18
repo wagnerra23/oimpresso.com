@@ -185,6 +185,16 @@ export default function TelaUnica(daTela: Props) {
     mudarAbas((e) => abrirAba(e, r));
     setFocoVez((v) => v + 1);
   };
+  // O aviso "Terminei" abre o arquivo em Artefatos (UC-JUNICA-68). O arquivo acabou de nascer e a lista
+  // pode ser de antes: até a lista voltar, a aba mostra "carregando", não "não achei".
+  const [buscandoArquivo, setBuscandoArquivo] = useState<number | null>(null);
+  const abrirArtefato = (id: number, titulo: string) => {
+    setFicha({ tipo: TIPO_ARTEFATO, id, rotulo: titulo, valor: null, destaque: null });
+    setBuscandoArquivo(id);
+    const recarregar = () => router.reload({ only: ['artefatos'], onFinish: () => setBuscandoArquivo(null) });
+    // A mesma marca de aberto da lista; o servidor confere a empresa (404 fora dela).
+    router.post(`/forja/motor/artefatos/${id}/aberto`, {}, { preserveScroll: true, preserveState: true, onFinish: recarregar });
+  };
   const aberto = Boolean(lado || ficha);
   const estavaAberto = useRef(aberto);
   useEffect(() => {
@@ -280,7 +290,7 @@ export default function TelaUnica(daTela: Props) {
     <MolduraDoLado titulo={ficha.rotulo} onFechar={() => abrir(null)} abas={abasEstreitas} semCabecalho={cabe} porCima={!cabe} focoVez={focoVez}>
       {arquivo ? (
         <Artefato key={arquivo.id} a={arquivo} onVoltar={() => abrir('artefatos')} />
-      ) : props.artefatos ? (
+      ) : props.artefatos && buscandoArquivo !== ficha.id ? (
         <p role="status" className="text-sm">
           Não achei mais este arquivo.
         </p>
@@ -571,7 +581,7 @@ export default function TelaUnica(daTela: Props) {
                       {donoAqui && (
                         <>
                           <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} />
-                          {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} />}
+                          {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                         </>
                       )}
                       {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
