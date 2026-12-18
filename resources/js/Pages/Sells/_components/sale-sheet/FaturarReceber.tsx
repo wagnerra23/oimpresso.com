@@ -191,17 +191,19 @@ export function FaturarReceber({
 
     return (
       <div data-contract={contrato} className="space-y-3 border-t border-border px-4 py-3">
-        <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2">
-          <dt className="text-muted-foreground">{recebido ? 'Recebido em' : 'Vencimento'}</dt>
-          <dd>
-            <Inline className="gap-2">
-              <span className="font-mono tabular-nums text-foreground">
-                {dataBr(recebido ? recebivel.recebido_em : recebivel.vencimento)}
-              </span>
-              <Badge variant={situacao.variant}>{situacao.rotulo}</Badge>
-            </Inline>
-          </dd>
-        </dl>
+        <Grid asChild gap={2} className="grid-cols-[110px_minmax(0,1fr)] gap-x-4">
+          <dl>
+            <dt className="text-muted-foreground">{recebido ? 'Recebido em' : 'Vencimento'}</dt>
+            <dd>
+              <Inline className="gap-2">
+                <span className="font-mono tabular-nums text-foreground">
+                  {dataBr(recebido ? recebivel.recebido_em : recebivel.vencimento)}
+                </span>
+                <Badge variant={situacao.variant}>{situacao.rotulo}</Badge>
+              </Inline>
+            </dd>
+          </dl>
+        </Grid>
         {textoExtra && <p className="text-xs text-muted-foreground">{textoExtra}</p>}
         {diverge && (
           <p className="text-xs text-warning-fg">
