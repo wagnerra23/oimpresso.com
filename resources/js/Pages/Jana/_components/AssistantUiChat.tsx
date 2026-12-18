@@ -207,7 +207,7 @@ function ChipsDaTelaUnica({ perguntas }: { perguntas?: readonly string[] }) {
           prompt={pergunta}
           method="replace"
           autoSend
-          className="min-h-[30px] flex-none whitespace-nowrap rounded-full border border-border px-3 py-0.5 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="min-h-[30px] flex-none whitespace-nowrap rounded-full border border-border px-3 py-[3px] text-[length:var(--fs-4)] text-muted-foreground transition hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         >
           {pergunta}
         </ThreadPrimitive.Suggestion>
@@ -504,7 +504,7 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
     <ComposerPrimitive.Root
       className={
         compacto
-          ? 'relative flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary'
+          ? 'relative flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary [&_svg]:stroke-[1.8]'
           : 'relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary'
       }
     >
@@ -783,7 +783,11 @@ export function JanaAssistantUiChat({
           mas SEM altura explícita; sem isso, nosso viewport infla pra altura do
           conteúdo (todas as mensagens) e empurra o composer pra fora da tela. */}
       <ThreadPrimitive.Root className="relative flex flex-1 flex-col bg-background min-h-0 overflow-hidden">
-        <ThreadPrimitive.Viewport className="flex-1 min-h-0 overflow-y-auto">
+        {/* Tela única: a barra de rolagem não desloca a coluna (sem a reserva dos dois lados, a fala
+            ficava 7 px à esquerda do campo, medido em 2026-12-18). Ícones com o traço do protótipo, 1,8. */}
+        <ThreadPrimitive.Viewport
+          className={compacto ? 'flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin]' : 'flex-1 min-h-0 overflow-y-auto'}
+        >
           {/* Na tela única, 760 px de conteúdo no centro: 792 = 760 + o px-4 de cada mensagem. */}
           <div className={compacto ? 'mx-auto w-full max-w-[792px]' : undefined}>
             <ThreadPrimitive.Messages
