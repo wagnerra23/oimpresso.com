@@ -1,4 +1,4 @@
-// O gráfico dentro da resposta da Jana, como no protótipo jana-tela-unica.html ("Como está o caixa da
+// O gráfico dentro da resposta da Jana, como no protótipo jana-unica-page.jsx ("Como está o caixa da
 // semana?" responde com os números e o gráfico) — UC-JUNICA-63. Mesmo desenho do caixa ao lado (FichaAoLado).
 import { Stack } from '@/Components/layout';
 import Chart from '@/Components/shared/Chart';

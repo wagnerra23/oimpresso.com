@@ -176,7 +176,7 @@ export const SUGESTOES_RAPIDAS = [
   { Icone: Target,  label: 'Quais ações hoje?'    },
 ] as const;
 
-// Os chips da tela única (âncora `jana-tela-unica.html`, `.chips`): texto puro, acima do campo, e somem
+// Os chips da tela única (âncora `jana-unica-page.jsx`, `.chips`): texto puro, acima do campo, e somem
 // depois que a pessoa fala (UC-JUNICA-41).
 export const SUGESTOES_TELA_UNICA = [
   'Como está o caixa da semana?',

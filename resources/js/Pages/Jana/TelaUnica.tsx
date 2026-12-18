@@ -1,4 +1,4 @@
-// /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
+// /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-unica-page.jsx).
 //
 // A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas e
 // Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da

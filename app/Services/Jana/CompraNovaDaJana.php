@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * A compra nova que a Jana preencheu pela conversa, aberta na tela de compra (`/purchases/create`) para a pessoa
  * conferir e salvar (UC-JUNICA-36: estoque). É a decisão "Comprar 2 rolos de lona" do protótipo
- * (`prototipo-ui/cowork/Wagner/jana-tela-unica.html`, Compras › Pedidos). A mudança é o formulário: a tela é a de
+ * (`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, Compras › Pedidos). A mudança é o formulário: a tela é a de
  * sempre e o Salvar é o mesmo `POST /purchases`.
  *
  * O rascunho fica em `jana_rascunhos` (tipo {@see self::TIPO}, `registro_id` 0: a compra ainda não existe), com UM
