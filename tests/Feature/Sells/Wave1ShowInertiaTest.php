@@ -87,6 +87,12 @@ it('Controller show() tem branch X-Inertia (Wave 1 dual response)', function () 
     expect(readShowMethod())->toContain("request()->header('X-Inertia')");
 });
 
+// Grupo D das telas duplicadas ([W] 2026-12-17): link direto e F5 abrem a Page React; só o modal
+// (AJAX sem X-Inertia) e o `?classico=1` recebem o Blade `sale_pos.show`.
+it('Controller show() abre o React por padrão: só AJAX sem X-Inertia ou ?classico caem no Blade', function () {
+    expect(readShowMethod())->toContain("! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))");
+});
+
 it('Controller show() usa Inertia::render(Sells/Show, ...) no branch', function () {
     expect(readShowMethod())->toContain("Inertia::render('Sells/Show'");
 });

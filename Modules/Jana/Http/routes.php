@@ -95,6 +95,9 @@ Route::group(
         Route::get('/unica/ficha/{tipo}/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'ficha'])
             ->where(['tipo' => '[a-z_]+', 'id' => '[0-9]{1,18}'])
             ->name('jana.unica.ficha');
+        // Foto de nota (UC-JUNICA-65): a Jana lê e a conta a pagar abre preenchida ao lado. Nada é gravado aqui.
+        Route::post('/unica/nota', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'lerNota'])
+            ->middleware('throttle:10,1')->name('jana.unica.nota');
         // Descartar o rascunho que a Jana preencheu numa tela ao lado (UC-JUNICA-34). Só o da própria
         // pessoa, na própria empresa; não muda o registro.
         Route::post('/unica/rascunhos/{id}/descartar', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'descartarRascunho'])

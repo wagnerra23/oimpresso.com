@@ -535,36 +535,31 @@ class DocumentacaoController extends Controller
         }, $m);
     }
 
-    /** Busca full-text no corpus sincronizado do git. */
-    public function buscar(Request $request): View
+    /**
+     * Busca full-text no corpus sincronizado do git.
+     *
+     * Inertia desde a US-DOC-001 (onda 4). `resultados` fica EAGER, contra o default de
+     * `Inertia::defer`: a migração é regida por contrato de paridade, e deferir muda o momento em
+     * que o resultado chega — logo o que os casos observam (RUNBOOK-busca §Estados).
+     */
+    public function buscar(Request $request): InertiaResponse
     {
         $termo = trim((string) $request->query('q', ''));
+        $indisponivel = ! $this->corpusDisponivel();
+        $resultados = [];
 
-        if (! $this->corpusDisponivel()) {
-            // Não finge resultado vazio: diz que o índice não está acessível.
-            return view('documentacao.busca', [
-                'termo' => $termo,
-                'resultados' => collect(),
-                'indisponivel' => true,
-                'nav' => $this->navegacao($this->lenteAtiva($request)),
-                'atual' => null,
-            ]);
-        }
-
-        $resultados = collect();
-
-        if (Str::length($termo) >= 2) {
+        // Sem corpus a tela diz `indisponivel` com HTTP 200 — não finge resultado vazio e não dá
+        // 503 (AR-DOC-021). Termo curto não consulta o banco (AR-DOC-022).
+        if (! $indisponivel && Str::length($termo) >= 2) {
             $resultados = $this->consultaBase()
-                ->when(true, function ($q) use ($termo) {
+                ->where(function ($sub) use ($termo) {
                     // FULLTEXT ignora palavra < 4 chars (ft_min_word_len) e stopwords —
                     // por isso o LIKE no título entra como rede de segurança, não como
                     // substituto: sem ele, buscar "NFe" ou "MCP" devolveria vazio.
-                    $q->where(function ($sub) use ($termo) {
-                        $sub->whereRaw(
-                            'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE)',
-                            [$termo]
-                        )->orWhere('title', 'like', '%' . $termo . '%');
-                    });
+                    $sub->whereRaw(
+                        'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE)',
+                        [$termo]
+                    )->orWhere('title', 'like', '%' . $termo . '%');
                 })
                 ->orderByRaw(
                     'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE) DESC',
@@ -579,20 +574,28 @@ class DocumentacaoController extends Controller
                     'title' => $d->title,
                     'git_path' => $d->git_path,
                     'trecho' => $this->trecho($d->content_md, $termo),
-                ]);
+                ])
+                ->all();
         }
 
-        return view('documentacao.busca', [
+        return Inertia::render('Documentacao/Busca', [
             'termo' => $termo,
             'resultados' => $resultados,
-            'indisponivel' => false,
+            'indisponivel' => $indisponivel,
             'nav' => $this->navegacao($this->lenteAtiva($request)),
             'atual' => null,
+            'escopo' => ['tipos' => self::TIPOS_DOC, 'prosa' => self::escopoEmProsa()],
         ]);
     }
 
-    /** Abre um documento do corpus com o mesmo visual da leitura guiada. */
-    public function documento(Request $request, string $slug): View
+    /**
+     * Abre um documento do corpus com o mesmo visual da leitura guiada.
+     *
+     * Inertia desde a US-DOC-001 (onda 3). `doc` é MOLDADO, não o model: em Blade o model ficava
+     * no servidor; em Inertia ele viraria JSON no cliente, levando `content_md`, `metadata`,
+     * `scope_required` e `admin_only` junto (RUNBOOK-doc §Props · AR-DOC-051).
+     */
+    public function documento(Request $request, string $slug): InertiaResponse
     {
         if (! $this->corpusDisponivel()) {
             abort(503, 'Índice de documentação indisponível no momento.');
@@ -606,14 +609,31 @@ class DocumentacaoController extends Controller
             abort(404, 'Documento não encontrado na documentação.');
         }
 
-        return view('documentacao.doc', [
-            'doc' => $doc,
+        // A base dos links é a PASTA DO PRÓPRIO documento, não `memory/`: este acervo
+        // tem doc em subpasta (`memory/reference/…`, `memory/requisitos/<Mod>/…`), e o
+        // link relativo dele foi escrito a partir de onde ele mora.
+        [$html, $sumario] = $this->comSumario(
+            $this->paraHtml((string) $doc->content_md, $this->pastaDe($doc->git_path))
+        );
+
+        return Inertia::render('Documentacao/Doc', [
+            'doc' => [
+                'slug' => $doc->slug,
+                'title' => $doc->title,
+                'type' => $doc->type,
+                'module' => $doc->module,
+                'git_path' => $doc->git_path,
+                'git_sha' => $doc->git_sha ? substr((string) $doc->git_sha, 0, 8) : null,
+                // cast 'datetime' no model: sem format() sairia o timestamp inteiro
+                'indexed_at' => $doc->indexed_at?->format('Y-m-d'),
+                'pii_redactions_count' => (int) $doc->pii_redactions_count,
+            ],
+            'html' => $html,
+            'sumario' => $sumario,
+            'blob' => self::BLOB . $doc->git_path,
             'nav' => $this->navegacao($this->lenteAtiva($request)),
             'atual' => $slug,
-            // A base dos links é a PASTA DO PRÓPRIO documento, não `memory/`: este acervo
-            // tem doc em subpasta (`memory/reference/…`, `memory/requisitos/<Mod>/…`), e o
-            // link relativo dele foi escrito a partir de onde ele mora.
-            'html' => $this->paraHtml($doc->content_md, $this->pastaDe($doc->git_path)),
+            'escopo' => ['tipos' => self::TIPOS_DOC, 'prosa' => self::escopoEmProsa()],
         ]);
     }
 

@@ -2,6 +2,8 @@
 
 namespace Modules\Jana\Http\Controllers;
 
+use App\Contracts\Jana\Ficha;
+use App\Contracts\Jana\NotaParaLancar;
 use App\Contracts\Motor\OrcamentoNaConversa;
 use App\Contracts\Motor\TelaDoDono;
 use App\Contracts\Motor\TrabalhosLongosDoMes;
@@ -11,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Laravel\Ai\Files\Image;
+use Modules\Jana\Ai\Agents\LeitorDeNotaAgent;
 use Modules\Jana\Entities\Conversa;
 use Modules\Jana\Entities\Mensagem;
 use Modules\Jana\Services\AlertaService;
@@ -60,6 +64,8 @@ class TelaUnicaController extends ChatController
                 'telasAoLadoNaConversa' => RegistrosCitados::ligada($businessId),
                 // "Fazer um orçamento" no menu "+" do campo só para quem a Jana monta orçamento (UC-JUNICA-51).
                 'orcamentoPelaConversa' => $this->orcamentoPelaConversa($businessId, (int) $userId),
+                // "Mandar foto de nota" no "+" só para quem lança conta a pagar, com a IA respondendo (UC-JUNICA-65).
+                'fotoDeNota'         => self::fotoDeNota($request, $businessId),
                 // Artefatos (UC-JUNICA-54); os dados vêm na parte do dono.
                 'artefatosLigados'   => \Modules\Forja\Services\Motor\Gerente\ArtefatosDoDono::ligada($businessId),
                 'metas'              => Inertia::defer(fn () => app(IndexController::class)->buildMetasPayload($businessId, app(ApuracaoService::class)), 'metas'),
@@ -85,6 +91,57 @@ class TelaUnicaController extends ChatController
 
             return false;
         }
+    }
+
+    /** A foto de nota vale aqui: o Financeiro presente e a pessoa lança conta a pagar (UC-JUNICA-65). */
+    private static function fotoDeNota(Request $request, int $businessId): bool
+    {
+        return app()->bound(NotaParaLancar::class) && $request->user() !== null
+            && app(NotaParaLancar::class)->disponivelPara($request->user(), $businessId);
+    }
+
+    /**
+     * "Mandar foto de nota" (UC-JUNICA-65): a Jana lê a foto e o Financeiro guarda o rascunho da conta a pagar, que
+     * abre preenchida ao lado. A conta só é gravada no Salvar da tela. A foto não é guardada: só o que foi lido.
+     */
+    public function lerNota(Request $request, FichasAoLado $fichas): JsonResponse
+    {
+        $businessId = (int) $request->session()->get('user.business_id');
+        abort_unless(self::ligada($businessId) && self::fotoDeNota($request, $businessId), 404);
+        $foto = $request->validate(['foto' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120']])['foto'];
+
+        try {
+            $agente = new LeitorDeNotaAgent;
+            $lido = $agente->prompt('Leia a nota da foto anexa.', [Image::fromBase64(base64_encode((string) $foto->get()), (string) $foto->getMimeType())]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['erro' => 'Não consegui ler a foto agora. Tente de novo daqui a pouco.'], 503);
+        }
+        $texto = fn (string $c): ?string => is_string($lido[$c] ?? null) && trim($lido[$c]) !== '' ? trim($lido[$c]) : null;
+        $nota = [
+            'fornecedor' => (string) $texto('fornecedor'),
+            'numero' => $texto('numero'),
+            'emissao' => $texto('emissao'),
+            'vencimento' => $texto('vencimento'),
+            'valor_total' => is_numeric($lido['valor_total'] ?? null) ? (float) $lido['valor_total'] : 0.0,
+            'descricao' => $texto('descricao'),
+        ];
+
+        $g = app(NotaParaLancar::class)->guardar($request->user(), $businessId, $nota);
+        $ficha = $g['ok'] ? $fichas->abrir($request->user(), $businessId, $g['tipo'], $g['id']) : null;
+        if ($ficha === null) {
+            return response()->json(['erro' => ($g['erro'] ?? 'Não consegui preparar a conta.').' Tire outra foto, de frente e com luz.'], 422);
+        }
+        $vence = collect($ficha->campos)->firstWhere('chave', 'vencimento')['valor'] ?? 'Não lido';
+
+        return response()->json([
+            'resposta' => sprintf(
+                'Li a nota de %s: %s, %s. Preenchi a conta a pagar ao lado; nada foi gravado. Confira e toque em Salvar.',
+                $nota['fornecedor'], Ficha::reais($nota['valor_total']), $vence === 'Não lido' ? 'sem vencimento escrito' : "vence em {$vence}",
+            ),
+            'abrir' => ['tipo' => $g['tipo'], 'id' => $g['id'], 'rotulo' => $ficha->titulo, 'valor' => null, 'destaque' => null],
+        ], 201);
     }
 
     /** As tarefas da Jana agora, para a conversa avisar quando uma termina. Só o dono. */
@@ -294,6 +351,26 @@ class TelaUnicaController extends ChatController
     }
 
     /** `?conversa=ID` abre aquela (só a da própria pessoa, na própria empresa); sem ele, a aberta. */
+    /**
+     * Em Tudo, as mensagens de hoje dos assuntos da pessoa entram junto, cada uma com o assunto dela para o
+     * selo (UC-JUNICA-63). Nas outras conversas, só as dela, como no Chat.
+     *
+     * @return \Illuminate\Support\Collection<int, mixed>
+     */
+    protected function buildMensagensPayload(Conversa $conversa)
+    {
+        $daqui = parent::buildMensagensPayload($conversa);
+        $dosAssuntos = app(AssuntosDaJana::class)->mensagensEmTudo($conversa);
+        if ($dosAssuntos === []) {
+            return $daqui;
+        }
+
+        return collect($daqui->map(fn ($m) => $m->toArray())->all())->concat($dosAssuntos)
+            ->sort(fn (array $a, array $b): int => [CarbonImmutable::parse($a['created_at'])->getTimestamp(), (int) $a['id']]
+                <=> [CarbonImmutable::parse($b['created_at'])->getTimestamp(), (int) $b['id']])
+            ->values();
+    }
+
     private function conversaPedida(Request $request, int $businessId, $userId): Conversa
     {
         $id = $request->integer('conversa');
