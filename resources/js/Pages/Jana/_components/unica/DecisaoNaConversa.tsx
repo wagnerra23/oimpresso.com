@@ -11,6 +11,7 @@ import { EscolhaDaPessoa, CodigoNoWhatsapp, DesfazerNoCartao, JeitoNoCartao, Mot
 import type { Cartao, DegrauDoTipo, MotivoRecusa, RegistroLigado, SugestaoDeDegrau } from './motor';
 import type { CartoesPedidos } from '../AssistantUiChat';
 import { TelasLigadas } from './FichaAoLado';
+import { tituloSemValor } from './tituloDoCartao';
 import type { PartesDoDono } from './partesDoDono';
 
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
@@ -174,7 +175,7 @@ function Decisao({
   return (
     <Stack gap={2} asChild>
       <section data-contract="decisao-na-conversa" data-testid={`jana-decisao-${c.id}`} aria-label={`Decidir: ${c.titulo}`}>
-        <h2 className="text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{c.titulo}</h2>
+        <h2 className="text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{tituloSemValor(c.titulo)}</h2>
         {!d.recado && (
           <p className="text-muted-foreground">
             {brl(c.rs_em_jogo)} em jogo
