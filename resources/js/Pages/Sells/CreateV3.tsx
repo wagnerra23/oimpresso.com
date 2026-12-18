@@ -213,6 +213,8 @@ type Props = {
       notaVenda: string;
       notaInterna: string;
       comissionadoId: number | null;
+      /* O transporte gravado (UC-V429). Opcional: servidor antigo não manda e a gaveta abre no padrão. */
+      transporte?: TransporteDaVenda;
     };
   };
   cena: {
@@ -1199,6 +1201,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
           transportadoras={cena.transportadoras ?? []}
           gravando={!!gravacao}
           onTransporteChange={setTransporte}
+          inicial={edicao?.inicio.transporte}
         />
       </Sec>
 

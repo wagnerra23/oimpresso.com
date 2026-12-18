@@ -76,13 +76,13 @@ final class CobrancaVencidosFonte implements FonteDeTarefas
                 continue; // conflito: não cobrar quem espera entrega atrasada
             }
             $faixa = Regras::faixaAtraso($g['maior_atraso_dias']);
-            $plural = $g['quantidade'] === 1 ? 'título vencido' : 'títulos vencidos';
             $c = new Candidata(
                 objetivo: 'caixa',
                 acaoTipo: self::ACAO,
                 acaoChave: self::ACAO.':'.$faixa,
                 chave: $g['chave'],
-                titulo: sprintf('Cobrar %s: R$ %s em %d %s', $g['cliente'], number_format($g['total'], 2, ',', '.'), $g['quantidade'], $plural),
+                // O valor vai à parte (rs_em_jogo) e a tela o mostra ao lado: no título ele aparecia duas vezes ([W] 2026-12-18).
+                titulo: sprintf('Cobrar %s', $g['cliente']),
                 rsEmJogo: $g['total'],
                 urgencia: Regras::urgenciaPorAtraso($g['maior_atraso_dias']),
                 minutosDono: (int) $ctx->cfg('minutos_cobranca', 3),

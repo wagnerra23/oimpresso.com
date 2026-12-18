@@ -456,3 +456,9 @@ O "R$ 3,90" do dataset precosDigitados
 pode cobrar sozinha até R$ 1.500,00
 pode cobrar até R$ 1.500,00 sem me perguntar
 "Faz e me avisa" até R$ 1.500,00 por título
+# Jana · título do cartão sem o valor (PR #12775): vetores fictícios do teste do formato antigo.
+Cobrar Gráfica Alfa: R$ 9.300,60 em 6 títulos vencidos
+Cobrar Loja Beta: R$ 1.200,00 em 1 título vencido
+Revisar caixa: furo de R$ 1.000,00 previsto a partir de 20/12
+Retomar orçamento 12 de Beta: R$ 500,00 parado há 9 dias
+Cobrar <cliente>: R$ 9.300,60 em 6 títulos vencidos

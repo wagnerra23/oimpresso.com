@@ -14,7 +14,7 @@ module: Jana
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Jana/**` + `resources/js/Pages/Jana/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 694 arquivos em 19 papéis.
+**Total mapeado:** 695 arquivos em 19 papéis.
 
 ## Controllers — 13
 
@@ -434,7 +434,7 @@ module: Jana
 - 16 em [Modules/Jana/Tests/Unit/](../../../Modules/Jana/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 127
+## Demais arquivos (manifestos, docs, assets e misc) — 128
 
 - [BriefDiarioAgent.php](../../../Modules/Jana/Ai/Agents/BriefDiarioAgent.php)
 - [BriefingAgent.php](../../../Modules/Jana/Ai/Agents/BriefingAgent.php)
@@ -557,6 +557,7 @@ module: Jana
 - [rascunhoAoSair.ts](../../../resources/js/Pages/Jana/_components/unica/rascunhoAoSair.ts)
 - [telaDoLado.ts](../../../resources/js/Pages/Jana/_components/unica/telaDoLado.ts)
 - [terminadas.ts](../../../resources/js/Pages/Jana/_components/unica/terminadas.ts)
+- [tituloDoCartao.ts](../../../resources/js/Pages/Jana/_components/unica/tituloDoCartao.ts)
 - [useBuscaNasConversas.ts](../../../resources/js/Pages/Jana/_components/unica/useBuscaNasConversas.ts)
 - [useDivisa.ts](../../../resources/js/Pages/Jana/_components/unica/useDivisa.ts)
 - [useTrabalhosVivos.ts](../../../resources/js/Pages/Jana/_components/unica/useTrabalhosVivos.ts)

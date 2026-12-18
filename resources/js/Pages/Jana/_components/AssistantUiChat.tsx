@@ -504,7 +504,7 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
     <ComposerPrimitive.Root
       className={
         compacto
-          ? 'relative flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary [&_svg]:stroke-[1.8]'
+          ? 'flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary [&_svg]:stroke-[1.8]'
           : 'relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary'
       }
     >
@@ -816,7 +816,8 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
-          <div className={compacto ? 'mx-auto w-full max-w-[760px]' : undefined}>
+          {/* `relative`: o menu do "+" abre acima de tudo isto (chips incluídos), como o `.faz` sobre o `.comp` do protótipo. */}
+          <div className={compacto ? 'relative mx-auto w-full max-w-[760px]' : undefined}>
           {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica perguntas={perguntasProntas} />}
           <Composer
             compacto={compacto}
