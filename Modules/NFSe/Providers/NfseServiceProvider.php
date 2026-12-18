@@ -39,6 +39,8 @@ class NfseServiceProvider extends ServiceProvider
     {
         $this->app->register(RouteServiceProvider::class);
         Transaction::observe(TransactionNfseObserver::class);
+        // US-FIN-091 CU-BJ-04 — NFS-e autorizada vai ao tomador (atrás de `nfse.email_ao_tomador`).
+        \Modules\NFSe\Models\NfseEmissao::observe(\Modules\NFSe\Observers\NfseEmissaoEnvioObserver::class);
 
         $this->app->bind(NfseProviderInterface::class, function () {
             return new SnNfseAdapter(config('nfse.ambiente', 'homologacao'));

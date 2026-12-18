@@ -14,7 +14,7 @@ module: NFSe
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NFSe/**` + `resources/js/Pages/Nfse/**` (namespace Inertia `Nfse`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `NFSe` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 76 arquivos em 18 papéis.
+**Total mapeado:** 80 arquivos em 18 papéis.
 
 ## Controllers — 4
 
@@ -42,13 +42,15 @@ module: NFSe
 - [NfseEmissao.php](../../../Modules/NFSe/Models/NfseEmissao.php)
 - [NfseProviderConfig.php](../../../Modules/NFSe/Models/NfseProviderConfig.php)
 
-## Observers — 1
+## Observers — 2
 
+- [NfseEmissaoEnvioObserver.php](../../../Modules/NFSe/Observers/NfseEmissaoEnvioObserver.php)
 - [TransactionNfseObserver.php](../../../Modules/NFSe/Observers/TransactionNfseObserver.php)
 
-## Jobs — 1
+## Jobs — 2
 
 - [EmitirNfseJob.php](../../../Modules/NFSe/Jobs/EmitirNfseJob.php)
+- [EnviarNfseAoTomadorJob.php](../../../Modules/NFSe/Jobs/EnviarNfseAoTomadorJob.php)
 
 ## Events / Listeners — 1
 
@@ -106,12 +108,12 @@ module: NFSe
 - [Index.casos.md](../../../resources/js/Pages/Nfse/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Nfse/Show.casos.md)
 
-## Testes (Pest) — 15
+## Testes (Pest) — 16
 
-- 15 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
+- 16 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 19
+## Demais arquivos (manifestos, docs, assets e misc) — 20
 
 - [SnNfseAdapter.php](../../../Modules/NFSe/Adapters/SnNfseAdapter.php)
 - [NfseCancelaComCertificado.php](../../../Modules/NFSe/Contracts/NfseCancelaComCertificado.php)
@@ -127,6 +129,7 @@ module: NFSe
 - [ProviderTimeoutException.php](../../../Modules/NFSe/Exceptions/ProviderTimeoutException.php)
 - [RpsDuplicadoException.php](../../../Modules/NFSe/Exceptions/RpsDuplicadoException.php)
 - [TomadorInvalidoException.php](../../../Modules/NFSe/Exceptions/TomadorInvalidoException.php)
+- [NfseAutorizadaMail.php](../../../Modules/NFSe/Mail/NfseAutorizadaMail.php)
 - [topnav.php](../../../Modules/NFSe/Resources/menus/topnav.php)
 - [permissions.php](../../../Modules/NFSe/Resources/permissions.php)
 - [composer.json](../../../Modules/NFSe/composer.json)
