@@ -71,6 +71,10 @@ class FinanceiroServiceProvider extends ServiceProvider
         if (class_exists(\Modules\RecurringBilling\Events\InvoicePaid::class)) {
             $events->listen(\Modules\RecurringBilling\Events\InvoicePaid::class, [\Modules\Financeiro\Listeners\BaixarTituloDaFaturaRecorrente::class, 'handle']);
         }
+        // US-RB-058: fatura recorrente cancelada → cancela o título dela (se não houver baixa ativa).
+        if (class_exists(\Modules\RecurringBilling\Events\FaturaCancelada::class)) {
+            $events->listen(\Modules\RecurringBilling\Events\FaturaCancelada::class, [\Modules\Financeiro\Listeners\CancelarTituloDaFaturaRecorrente::class, 'handle']);
+        }
 
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
