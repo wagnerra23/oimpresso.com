@@ -661,44 +661,46 @@ export default function SaleSheet({
 
                 {aba === 'pagamento' && (
                   <>
-                    {/* Resumo do pagamento — protótipo .vd-pay-meta (dl de 2 colunas). */}
+                    {/* Resumo do pagamento — protótipo .vd-pay-meta (dl de 2 colunas). No mesmo cartão, embaixo,
+                        o título do Financeiro com o "Receber" (US-SELL-084, UC-SH-15): um bloco só, sem repetir
+                        Total e Saldo. Recebeu, a gaveta relê a venda e o Pago do resumo se atualiza. */}
                     <Section title="Pagamento">
-                      <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 text-[12.5px]">
-                        <dt className="text-muted-foreground">Total</dt>
-                        <dd className="font-mono tabular-nums text-foreground">{formatBRL(data.final_total)}</dd>
-                        <dt className="text-muted-foreground">Pago</dt>
-                        <dd className={'font-mono tabular-nums ' + (data.payment_status === 'paid' ? 'text-success-fg' : 'text-foreground')}>
-                          {formatBRL(data.total_paid)}
-                        </dd>
-                        <dt className="text-muted-foreground">Saldo</dt>
-                        <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
-                          {formatBRL(saldoDevedor)}
-                        </dd>
-                        <dt className="text-muted-foreground">Forma</dt>
-                        <dd className="text-foreground">
-                          {data.payments[0] ? PAYMENT_METHOD_LABEL[data.payments[0].method] ?? data.payments[0].method : '—'}
-                        </dd>
-                        <dt className="text-muted-foreground">Status</dt>
-                        <dd>
-                          {data.status === 'draft' ? (
-                            <span className="text-muted-foreground">Rascunho</span>
-                          ) : (
-                            <PaymentBadge status={data.payment_status} />
-                          )}
-                        </dd>
-                      </dl>
+                      <div className="rounded-lg border border-border bg-card text-[12.5px]">
+                        <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 px-4 py-3">
+                          <dt className="text-muted-foreground">Total</dt>
+                          <dd className="font-mono tabular-nums text-foreground">{formatBRL(data.final_total)}</dd>
+                          <dt className="text-muted-foreground">Pago</dt>
+                          <dd className={'font-mono tabular-nums ' + (data.payment_status === 'paid' ? 'text-success-fg' : 'text-foreground')}>
+                            {formatBRL(data.total_paid)}
+                          </dd>
+                          <dt className="text-muted-foreground">Saldo</dt>
+                          <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
+                            {formatBRL(saldoDevedor)}
+                          </dd>
+                          <dt className="text-muted-foreground">Forma</dt>
+                          <dd className="text-foreground">
+                            {data.payments[0] ? PAYMENT_METHOD_LABEL[data.payments[0].method] ?? data.payments[0].method : '—'}
+                          </dd>
+                          <dt className="text-muted-foreground">Status</dt>
+                          <dd>
+                            {data.status === 'draft' ? (
+                              <span className="text-muted-foreground">Rascunho</span>
+                            ) : (
+                              <PaymentBadge status={data.payment_status} />
+                            )}
+                          </dd>
+                        </dl>
+                        <FaturarReceber
+                          transactionId={data.id}
+                          parte="receber"
+                          venda={{ pago: data.total_paid, saldo: saldoDevedor }}
+                          onRecebido={() => {
+                            void fetchData();
+                            onSaleChanged?.();
+                          }}
+                        />
+                      </div>
                     </Section>
-
-                    {/* A receber do Financeiro + "Receber" (US-SELL-084, UC-SH-15): a baixa do título.
-                        Recebeu, a gaveta relê a venda para o resumo acima mostrar o pago (UC-SH-19). */}
-                    <FaturarReceber
-                      transactionId={data.id}
-                      parte="receber"
-                      onRecebido={() => {
-                        void fetchData();
-                        onSaleChanged?.();
-                      }}
-                    />
 
                     {/* Histórico de pagamentos + ação rápida */}
                     <section>
