@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: conjunto ou produto de outro negócio na tela é incidente Tier 0; esconder a lista de quem cadastra é a classe A (#5432).
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-17"
 ---
+
+> ℹ️ **`last_run` 2026-11-03 → 2026-12-17 (G-6).** Neste PR a `Index.tsx` ganhou a gaveta de cadastro e edição e as ações por linha (UC-MODIF-05..07) e, por último, só trocou o import de `chamarConjunto`, que foi para `_components/chamarConjunto.ts` (ESLint `react-refresh/only-export-components`). O bump diz *trio reconciliado com a tela nesta data*; não afirma que todo UC foi reexecutado.
 
 # Casos de Uso & Aceite — Modificadores
 
