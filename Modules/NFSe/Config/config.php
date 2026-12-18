@@ -49,4 +49,11 @@ return [
      * (base, 2×base, 4×base segundos). Os testes usam 0.
      */
     'backoff_base_segundos' => 1,
+
+    /**
+     * US-FIN-091 CU-BJ-04 — manda ao tomador, por e-mail, o PDF da NFS-e autorizada, o XML e os
+     * boletos em aberto anexados (job `EnviarNfseAoTomadorJob`). Nasce DESLIGADO: ligar em
+     * produção é decisão [W]. Ligado, vai sempre, mesmo para quem recusou avisos (D5).
+     */
+    'email_ao_tomador' => (bool) env('NFSE_EMAIL_AO_TOMADOR', false),
 ];

@@ -15,6 +15,10 @@ CT 100: **3 passed, 17 assertions**, com os três arquivos de serviço iguais ao
 Nenhum valor gravado mudou. Os números abaixo são um exemplo didático (mensalidade de 1.000,00), não
 valor de cliente.
 
+## TL;DR
+
+A retenção da NFS-e é decidida por nota e pelo regime da empresa; a fatura recorrente não chegava ao título. [W] aprovou cobrar o líquido e mostrar bruto/retido/líquido no título; implementado no PR #12804.
+
 ## Veredito
 
 **As retenções não alcançam a mensalidade hoje, e não existe regra por cliente.** A peça que lança a
