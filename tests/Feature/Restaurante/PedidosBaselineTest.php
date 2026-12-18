@@ -8,9 +8,8 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Thread restaurante/playbook/05, F2 — o que a Blade de Pedidos (/modules/orders) mostra e grava HOJE, antes da tela
- * React. Trava OrderController::index (atendente vê só os dele; outro usuário escolhe o atendente) e markAsServed
- * (só o negócio da sessão). Tenant 98 × 99 (ADR 0358).
+ * Thread restaurante/playbook/05, F2 — o que Pedidos (/modules/orders) grava. Trava markAsServed (só o negócio da
+ * sessão). A leitura da tela está em PedidosContratoTest desde que a Blade saiu (2026-12-17, ADR 0503). Tenant 98 × 99 (ADR 0358).
  *
  * markLineOrderAsServed NÃO é travado aqui de propósito: ele não filtra negócio (RUNBOOK-pedidos §10, Tier 0 aberto) e
  * baseline não congela furo de isolamento — o conserto vem em PR próprio, com teste que reprove hoje.
@@ -72,35 +71,8 @@ function pedidosBaselinePedido(int $businessId, int $local, int $atendente, arra
     return [$id, $linhas];
 }
 
-test('o atendente vê só os pedidos e itens dele, do negócio da sessão', function () {
-    $eu = pedidosBaselineAtendente($this);
-    $colega = pedidosBaselineAtendente($this);
-    [$meu, $minhasLinhas] = pedidosBaselinePedido($this->business->id, $this->local, $eu->id, [null, 'cooked']);
-    [$doColega] = pedidosBaselinePedido($this->business->id, $this->local, $colega->id, [null]);
-    $outro = $this->seededSupportClientTenant();
-    [$alheio] = pedidosBaselinePedido($outro->id, EstoqueFixture::locationId($outro->id, '-PED-'.uniqid()), $eu->id, [null]);
-
-    pedidosBaselineEntrar($this, $eu);
-    $r = $this->get('/modules/orders')->assertOk()->assertViewIs('restaurant.orders.index');
-
-    expect($r->viewData('is_service_staff'))->toBeTrue();
-    expect(collect($r->viewData('orders'))->pluck('id')->all())->toContain($meu)->not->toContain($doColega)->not->toContain($alheio);
-    expect(collect($r->viewData('line_orders'))->pluck('id')->sort()->values()->all())->toBe(collect($minhasLinhas)->sort()->values()->all());
-});
-
-test('quem não é atendente escolhe o atendente; sem escolha, não vê pedido nenhum', function () {
-    $atendente = pedidosBaselineAtendente($this);
-    [$pedido] = pedidosBaselinePedido($this->business->id, $this->local, $atendente->id, [null]);
-    pedidosBaselineEntrar($this, $this->usuarioComPermissoes(['access_all_locations'], $this->business));
-
-    $sem = $this->get('/modules/orders')->assertOk();
-    expect($sem->viewData('is_service_staff'))->toBeFalse();
-    expect($sem->viewData('orders'))->toBeEmpty();
-    expect(collect($sem->viewData('service_staff'))->keys()->all())->toContain($atendente->id);
-
-    $com = $this->get('/modules/orders?service_staff='.$atendente->id)->assertOk();
-    expect(collect($com->viewData('orders'))->pluck('id')->all())->toContain($pedido);
-});
+// "O atendente vê só os dele" e "quem não é atendente escolhe" travavam a Blade. Ela saiu em 2026-12-17 (ADR 0503) e os
+// mesmos casos estão em PedidosContratoTest (UC-PEDR-03 e UC-PEDR-04), lidos da tela React.
 
 test('marcar o pedido como servido não toca pedido de outro negócio', function () {
     $eu = pedidosBaselineAtendente($this);

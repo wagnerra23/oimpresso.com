@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Thread restaurante/playbook/04, F2 — o que a Blade da Cozinha (/modules/kitchen) mostra e grava HOJE, antes da tela
- * React. Trava KitchenController::index (fila = RestaurantUtil::getAllOrders com item por preparar e is_kitchen_order)
+ * Thread restaurante/playbook/04, F2 — o que a Cozinha (/modules/kitchen) mostra e grava. Nasceu travando a Blade; desde
+ * 2026-12-17 (ADR 0503) a Blade saiu e a fila é lida da tela React. Trava KitchenController::index (fila = RestaurantUtil::getAllOrders com item por preparar e is_kitchen_order)
  * e markAsCooked (só itens do negócio da sessão, received → cooked). Tenant 98 × 99 (ADR 0358).
  *
  * @see memory/requisitos/Restaurante/RUNBOOK-cozinha.md
@@ -59,7 +59,7 @@ function cozinhaBaselinePedido(int $businessId, int $local, int $criador, array 
     return $id;
 }
 
-test('a fila da Blade traz só pedidos de cozinha do negócio com item por preparar', function () {
+test('a fila traz só pedidos de cozinha do negócio com item por preparar', function () {
     $user = $this->usuarioComPermissoes(['sell.view', 'access_all_locations'], $this->business);
     cozinhaBaselineEntrar($this, $user);
     $outro = $this->seededSupportClientTenant();
@@ -69,8 +69,13 @@ test('a fila da Blade traz só pedidos de cozinha do negócio com item por prepa
     $foraDaCozinha = cozinhaBaselinePedido($this->business->id, $this->local, $user->id, [null], 0);
     $alheio = cozinhaBaselinePedido($outro->id, EstoqueFixture::locationId($outro->id, '-COZ-'.uniqid()), $user->id, [null]);
 
-    $r = $this->get('/modules/kitchen')->assertOk()->assertViewIs('restaurant.kitchen.index');
-    $ids = collect($r->viewData('orders'))->pluck('id');
+    // A Blade saiu em 2026-12-17 (ADR 0503): a fila agora sai da prop deferida `pedidos` da tela React.
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $r = $this->withHeaders([
+        'X-Inertia' => 'true', 'X-Inertia-Version' => $versao, 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Partial-Component' => 'Restaurante/Cozinha/Index', 'X-Inertia-Partial-Data' => 'pedidos',
+    ])->get('/modules/kitchen')->assertOk();
+    $ids = collect($r->json('props.pedidos'))->pluck('id');
 
     expect($ids)->toContain($naFila);
     expect($ids)->not->toContain($pronto);
