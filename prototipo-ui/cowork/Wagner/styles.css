@@ -5101,7 +5101,8 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
   font-size: 9.5px;
   font-family: var(--mono, ui-monospace, SFMono-Regular, monospace);
   /* [W] 2026-12-18 (nota 85, axe): --text-mute é da página e escurece no claro, com o menu escuro (3,73:1) */
-  color: color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg));
+  /* [W] 2026-12-18: 80% pesava ("perdeu o modo premium"); 65% = 4,71:1, o mais discreto que passa no AA */
+  color: color-mix(in oklch, var(--sb-text) 65%, var(--sb-bg));
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -6533,7 +6534,7 @@ button:where(.sb-item, .um-item, .sb-dd-i, .sb-dd-foot){ font-size: inherit; }
 /* ── Sidebar: frescor do destino (link válido, tela não desenhada) ── */
 /* [W] 2026-12-18 (nota 85, axe): a cor vinha do texto apagado da PÁGINA com opacidade (.55/.36), e o menu é escuro
    nos dois temas: dava ~1,5:1 (o mesmo do .sb-ghost-count da produção). Cor derivada do menu, sem opacidade. */
-.sb-ghost-count{ margin-left:auto; font-size:10px; font-family:var(--font-mono, ui-monospace, monospace); color:color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg)); letter-spacing:0 }
+.sb-ghost-count{ margin-left:auto; font-size:10px; font-family:var(--font-mono, ui-monospace, monospace); color:color-mix(in oklch, var(--sb-text) 65%, var(--sb-bg)); letter-spacing:0 }
 .sb-wip{ flex:0 0 auto; width:5px; height:5px; border-radius:50%; margin-left:2px }
 .sb-wip--mock{ border:1px solid var(--warn); background:color-mix(in oklch, var(--warn) 25%, transparent) }
 .sb-wip--stub{ border:1px solid var(--text-mute); background:transparent }
