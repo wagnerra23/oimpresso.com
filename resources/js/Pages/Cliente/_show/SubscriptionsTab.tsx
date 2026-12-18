@@ -1,9 +1,13 @@
 // Onda Final.D — Tab Assinaturas (transactions is_recurring=1).
 // Paridade com Blade sale_pos/partials/subscriptions_table.
+// UC-CLI-SUB-01 (2026-12-18) — acima da recorrência antiga, as mensalidades da Cobrança
+// Recorrente (rb_subscriptions) com faturas e NFS-e (MensalidadesRecorrencia). A tabela antiga
+// segue igual, agora rotulada "Vendas recorrentes (modelo antigo)".
 
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Recycle, ExternalLink } from 'lucide-react';
+import MensalidadesRecorrencia, { useMensalidades } from './MensalidadesRecorrencia';
 
 export interface SubscriptionItem {
   id: number;
@@ -20,7 +24,10 @@ export interface SubscriptionItem {
 export interface SubscriptionsTabProps {
   /** Modo Inertia (Show.tsx full-page): lista vinda via Inertia::defer. */
   subscriptions?: SubscriptionItem[];
-  /** Modo self-fetch (drawer Cliente/Index → OssTab): busca via /cliente/{id}/subscriptions-json. */
+  /**
+   * Modo self-fetch (drawer Cliente/Index → OssTab): busca via /cliente/{id}/subscriptions-json.
+   * Nos dois modos, com o id, busca também as mensalidades em /cliente/{id}/mensalidades-json.
+   */
   contactId?: number;
 }
 
@@ -48,6 +55,7 @@ const formatInterval = (n: number, type: string) => {
 };
 
 export default function SubscriptionsTab({ subscriptions: subsProp, contactId }: SubscriptionsTabProps) {
+  const mensalidades = useMensalidades(contactId);
   const [data, setData] = useState<SubscriptionItem[] | null>(subsProp ?? null);
   const [loading, setLoading] = useState(subsProp === undefined);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +95,7 @@ export default function SubscriptionsTab({ subscriptions: subsProp, contactId }:
     };
   }, [contactId, subsProp]);
 
-  if (loading) {
+  if (loading || mensalidades.carregando) {
     return (
       <div className="p-8 text-center text-xs text-muted-foreground" data-testid="subscriptions-tab-skeleton">
         Carregando assinaturas…
@@ -112,7 +120,9 @@ export default function SubscriptionsTab({ subscriptions: subsProp, contactId }:
     );
   }
 
-  if (subscriptions.length === 0) {
+  const temMensalidades = !!mensalidades.resp?.disponivel && mensalidades.resp.assinaturas.length > 0;
+
+  if (subscriptions.length === 0 && !temMensalidades && !mensalidades.falhou) {
     return (
       <div className="p-8 text-center text-xs text-muted-foreground flex flex-col items-center gap-2" data-testid="subscriptions-tab-empty">
         <Recycle size={24} className="text-muted-foreground/50" />
@@ -123,6 +133,23 @@ export default function SubscriptionsTab({ subscriptions: subsProp, contactId }:
 
   return (
     <div className="overflow-hidden" data-testid="subscriptions-tab-root">
+      {mensalidades.resp && <MensalidadesRecorrencia resp={mensalidades.resp} />}
+      {mensalidades.falhou && (
+        <div className="px-4 pt-4 text-xs text-muted-foreground" data-testid="mensalidades-erro">
+          Não foi possível carregar as mensalidades da Cobrança Recorrente.
+        </div>
+      )}
+      <h3
+        className="px-4 pt-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+        data-testid="subscriptions-legado-titulo"
+      >
+        Vendas recorrentes (modelo antigo)
+      </h3>
+      {subscriptions.length === 0 ? (
+        <div className="px-4 pb-4 text-xs text-muted-foreground" data-testid="subscriptions-legado-vazio">
+          Nenhuma venda recorrente.
+        </div>
+      ) : (
       <table className="w-full text-sm">
         <thead className="bg-muted/50">
           <tr className="border-b border-border">
@@ -178,6 +205,7 @@ export default function SubscriptionsTab({ subscriptions: subsProp, contactId }:
           })}
         </tbody>
       </table>
+      )}
     </div>
   );
 }

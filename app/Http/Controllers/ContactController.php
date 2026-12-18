@@ -367,6 +367,42 @@ class ContactController extends Controller
     }
 
     /**
+     * As mensalidades da Cobrança Recorrente do cliente (rb_subscriptions + últimas faturas +
+     * NFS-e de cada uma), para a aba Assinaturas do drawer. Ao lado da recorrência antiga
+     * (`subscriptionsJson`), que segue igual.
+     *
+     * Sem o pacote `recurringbilling_module` ou sem `recurringbilling.access`, responde
+     * `{disponivel: false}` e a aba não mostra o bloco (UC-CLI-SUB-01).
+     * Tier 0: contato DENTRO do business + `business_id` explícito em toda consulta.
+     *
+     * GET /cliente/{id}/mensalidades-json
+     */
+    public function mensalidadesJson($id)
+    {
+        if (! auth()->user()->can('customer.view') && ! auth()->user()->can('customer.view_own')
+            && ! auth()->user()->can('supplier.view') && ! auth()->user()->can('supplier.view_own')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = (int) request()->session()->get('user.business_id');
+        $contato = \App\Contact::where('business_id', $business_id)->findOrFail($id);
+        $this->exigirAcessoAoContato($contato);
+
+        if (! class_exists(\Modules\RecurringBilling\Services\AssinaturasDoContato::class)
+            || ! \Modules\RecurringBilling\Services\AssinaturasDoContato::podeVer($business_id)) {
+            return response()->json(['disponivel' => false, 'assinaturas' => []]);
+        }
+
+        return response()->json([
+            'disponivel' => true,
+            'assinaturas' => \Modules\RecurringBilling\Services\AssinaturasDoContato::listar($business_id, (int) $contato->id),
+            // Filtro da lista da Recorrência pelo nome do cliente: a primeira assinatura abre no
+            // drawer. Nome, não CPF/CNPJ: documento não vai em URL.
+            'busca' => (string) $contato->name,
+        ]);
+    }
+
+    /**
      * Pessoas de contato do cliente (usuários CRM com `crm_contact_id`), para a sub-aba
      * Operações › Pessoas da gaveta. Espelha o defer `contact_persons` do show(). Antes a gaveta
      * passava `undefined` e a aba ficava em "Carregando pessoas de contato…" para sempre, sem
