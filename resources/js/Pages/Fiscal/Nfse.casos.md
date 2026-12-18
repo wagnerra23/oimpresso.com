@@ -55,7 +55,7 @@ related_us: [US-FISCAL-005, US-NFE-069]
 | UC-FNFSE-07 | desconto e acréscimos rateados pelo bruto; frete na NF-e | `[must]` | **—** (US-NFE-069) | `SeparacaoNotasDaVendaContratoTest` | 🧪 |
 | UC-FNFSE-08 | venda e natureza de outra empresa não entram | `[must]` `[T0]` | **—** (US-NFE-069) | `SeparacaoNotasDaVendaContratoTest` | 🧪 |
 | UC-FNFSE-09 | natureza pendente não decide imposto | `[should]` | **—** (US-NFE-069) | `SeparacaoNotasDaVendaContratoTest` | 🧪 |
-| UC-FNFSE-20 | NFS-e autorizada vai ao tomador com PDF, XML e os boletos em aberto anexados | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-04 · decisões [W] 2026-12-11 | `NfseEnviadaAoTomadorTest` (6) | 🧪 |
+| UC-FNFSE-20 | NFS-e autorizada vai ao tomador com PDF, XML e os boletos em aberto anexados | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-04 · decisões [W] 2026-12-11 | `NfseEnviadaAoTomadorTest` (7) | 🧪 |
 
 ---
 
@@ -307,14 +307,14 @@ da nota vai sempre (D5).
 recebe **um** e-mail com o PDF da nota (`pdf_url` do provedor; indisponível ⇒ vai o XML e o aviso no corpo), o XML
 autorizado e o PDF de cada boleto **em aberto** (pago/cancelado não vão; sem PDF ⇒ linha digitável no corpo).
 Destino: contato da venda (`transaction_id`) ou da fatura cuja `metadata.nfse_idempotency` é a
-`idempotency_key` da nota; e-mail de NF-e do cadastro (`contacts.email_nfe`), senão `contacts.email`; emissão
-manual usa o `tomador_email` digitado. Vai a quem recusou avisos. Falha de envio não muda a nota e fica no
+`idempotency_key` da nota; e-mail de NF-e do cadastro (`contacts.email_nfe`), senão `contacts.email`; sem nenhum dos dois
+não vai e fica registrado (`nao_enviada`). Emissão manual (sem venda nem fatura) usa o `tomador_email` digitado. Vai a quem recusou avisos. Falha de envio não muda a nota e fica no
 `activity_log` (`log_name = nfse.envio`). Dispara uma vez, na transição para `emitida`.
 **[T0]** boleto e contato da empresa 99 não entram no e-mail da 98; job da 98 não lê nota da 99.
 
-- **Teste:** `Modules/NFSe/Tests/Feature/NfseEnviadaAoTomadorTest.php` — `UC-FNFSE-20 · …` (6 casos). Mordida:
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseEnviadaAoTomadorTest.php` — `UC-FNFSE-20 · …` (7 casos). Mordida:
   sem o filtro de empresa na leitura do contato, o caso `[T0]` reprova (medido no CT 100 em 2026-12-18).
-- **Status:** 🧪 6 passed (15 assertions) no CT 100 em 2026-12-18; a chave nasce desligada (ligar é decisão [W]).
+- **Status:** 🧪 7 passed (18 assertions) no CT 100 em 2026-12-18; a chave nasce desligada (ligar é decisão [W]).
 
 ---
 
