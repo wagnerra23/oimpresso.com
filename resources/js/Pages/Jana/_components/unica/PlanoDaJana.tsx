@@ -1,4 +1,4 @@
-// Ajustes › Plano (UC-JUNICA-49; protótipo jana-tela-unica.html, `ajustes()` bloco `pla` e painel `pro()`).
+// Ajustes › Plano (UC-JUNICA-49; protótipo jana-unica-page.jsx, `ajustes()` bloco `pla` e painel `pro()`).
 // O plano vem do pacote da empresa (`jana_pro_module`, marcado no Superadmin), lido por `useJanaPro`;
 // o uso do mês, das respostas da Jana gravadas nas conversas da empresa e dos trabalhos longos pedidos
 // ao gerente (Forja, pelo contrato `TrabalhosLongosDoMes`); a franquia do Pro, da config

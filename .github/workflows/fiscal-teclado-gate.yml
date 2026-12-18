@@ -65,6 +65,7 @@ on:
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-detalhe.test.tsx'
+      - 'tests/js/fiscal-nfe-visoes.test.tsx'
       - 'tests/js/fiscal-cockpit-teclado.test.tsx'
       - 'tests/js/setup.ts'
       - '.github/workflows/fiscal-teclado-gate.yml'
@@ -94,6 +95,7 @@ on:
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-detalhe.test.tsx'
+      - 'tests/js/fiscal-nfe-visoes.test.tsx'
       - 'tests/js/fiscal-cockpit-teclado.test.tsx'
       - 'tests/js/setup.ts'
       # o workflow entra no gatilho de push porque é o run de `main` que o publisher
@@ -136,6 +138,7 @@ jobs:
             tests/js/fiscal-nfe-drawer-status.test.tsx \
             tests/js/fiscal-nfe-paginacao.test.tsx \
             tests/js/fiscal-nfe-drawer-detalhe.test.tsx \
+            tests/js/fiscal-nfe-visoes.test.tsx \
             tests/js/fiscal-cockpit-teclado.test.tsx \
             --reporter=default \
             --reporter=junit \

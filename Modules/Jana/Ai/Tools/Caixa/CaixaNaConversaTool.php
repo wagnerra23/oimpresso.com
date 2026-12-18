@@ -17,7 +17,7 @@ use Stringable;
 
 /**
  * Tool do chat da Jana: "como está o caixa da semana?" é respondido na conversa, com os números
- * (UC-JUNICA-58, como no protótipo jana-tela-unica.html: saldo, o que entra e sai, o dia mais apertado).
+ * (UC-JUNICA-58, como no protótipo jana-unica-page.jsx: saldo, o que entra e sai, o dia mais apertado).
  *
  * Os números são os da ficha do caixa do módulo dono ({@see FichasAoLado}, tipo `caixa`), a mesma conta
  * de `/financeiro/fluxo` e da tela ao lado (UC-JUNICA-20): a Jana não faz outra conta de caixa. A ficha

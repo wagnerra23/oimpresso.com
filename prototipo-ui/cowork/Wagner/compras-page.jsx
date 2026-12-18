@@ -9,7 +9,7 @@ const fmtDate = (d) => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit",
 
 // ─── FSM compras ───
 const STAGES = [
-  { id: "rascunho", l: "Rascunho",   ic: "○" },
+  { id: "rascunho", l: "Requisição", ic: "○" },
   { id: "pedido",   l: "Pedido",     ic: "✎" },
   { id: "transito", l: "Em trânsito",ic: "⇨" },
   { id: "recebido", l: "Recebido",   ic: "⊞" },
@@ -118,7 +118,7 @@ const CMP_COLUMNS = [
   { id: "fornecedor", l: "Fornecedor" },
   { id: "filial",     l: "Filial" },
   { id: "data",       l: "Data" },
-  { id: "estagio",    l: "Estágio" },
+  { id: "estagio",    l: "Etapa" },
   { id: "pagamento",  l: "Pagamento" },
   { id: "itens",      l: "Itens" },
   { id: "total",      l: "Total" },
@@ -179,7 +179,7 @@ function comprasPainelData() {
         pill: { tone: "warn", label: pct(porFornec[0].v, total) + "% num só" },
         bars: porFornec.map(f => ({ label: f.label, bar: pct(f.v, total), pct: pct(f.v, total) + "%" })),
         footer: "Dependência alta de " + porFornec[0].label + " — vale segunda cotação antes do próximo pedido.",
-        origem: ["Soma de " + fmt(total) + " em 7 notas do mês, agrupada por fornecedor.", "Rascunho não entra no volume (total R$ 0)."] },
+        origem: ["Soma de " + fmt(total) + " em 7 notas do mês, agrupada por fornecedor.", "Requisição não entra no volume (total R$ 0)."] },
       { id: "estagios", kind: "buckets", icon: "list", title: "Onde as compras estão paradas",
         sub: "pipeline de " + PURCHASES.length + " compras",
         buckets: STAGES.map(s => {
@@ -189,7 +189,7 @@ function comprasPainelData() {
           return { label: s.l, bar: pct(nas.length, PURCHASES.length), val: nas.length + (v ? " · " + (v / 1000).toFixed(1).replace(".", ",") + "k" : ""), color: cor };
         }),
         footer: "Antes de pagar: " + fmt(PURCHASES.filter(p => p.stage === "transito" || p.stage === "recebido").reduce((s, p) => s + p.total, 0)) + " ainda esperam entrega ou conferência.",
-        origem: ["Contagem e valor por estágio da FSM de compras (rascunho → pago)."] },
+        origem: ["Contagem e valor por etapa da compra (requisição → pago)."] },
       { id: "vencimentos", kind: "list", icon: "clock", title: "Próximos vencimentos",
         sub: "o que sai do caixa primeiro",
         list: vencimentos.map(v => ({
@@ -204,9 +204,9 @@ function comprasPainelData() {
       { id: "conferir", tone: "peach", icon: "receipt", title: "Conferir a NF-e 4521 recebida ontem",
         sub: "COMP-2847 · 5 itens · " + fmt(8420) + " — sem conferência o estoque fica errado.",
         cta: { label: "Abrir compra", tone: "" }, ir: "COMP-2847" },
-      { id: "rascunho", tone: "grey", icon: "list", title: rascunhos.length === 1 ? "Um rascunho parado desde 04/05" : rascunhos.length + " rascunhos parados desde 04/05",
-        sub: "Fechar ou descartar — rascunho não reserva estoque nem preço.",
-        cta: { label: "Ver rascunhos", tone: "ghost" }, filtro: "rascunhos" },
+      { id: "rascunho", tone: "grey", icon: "list", title: rascunhos.length === 1 ? "Uma requisição parada desde 04/05" : rascunhos.length + " requisições paradas desde 04/05",
+        sub: "Aprovar ou descartar — requisição não reserva estoque nem preço.",
+        cta: { label: "Ver requisições", tone: "ghost" }, filtro: "rascunhos" },
       { id: "grade", tone: "violet", icon: "target", title: "Compra de vestuário ainda sem grade tam×cor",
         sub: "Hoje a matriz é digitada item a item — a grade entra pelo Purchase/Create (gap conhecido).",
         cta: { label: "Ver pedidos", tone: "ghost" }, filtro: "all" }
@@ -233,7 +233,7 @@ function ComprasPainel({ onFiltro, onAbrir }) {
           { label: "Conferir NF-e 4521", icon: "receipt", tone: "warn", ir: "COMP-2847" },
           { label: "A pagar", icon: "coins", filtro: "abertas" },
           { label: "Em trânsito", icon: "truck", filtro: "transito" },
-          { label: "Rascunhos", icon: "list", filtro: "rascunhos" }
+          { label: "Requisições", icon: "list", filtro: "rascunhos" }
         ]}
         onChip={(c) => c.ir ? onAbrir(c.ir) : onFiltro(c.filtro)} />
 
@@ -271,7 +271,7 @@ function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
     { id: "pag",  label: "Ver pagamentos",                     icon: "cash",    hidden: !perm.view, onSelect: () => onPagamentos(p.id) },
     { sep: true },
     { id: "ree",  label: "Devolver ao fornecedor",             icon: "truck",   hidden: !perm.update || !podeDevolver(p), onSelect: fora("Devolver abre a devolução desta compra — veja Devoluções em Compras.") },
-    { id: "sts",  label: "Atualizar status",                   icon: "refresh", hidden: !perm.update, onSelect: fora("Atualizar status abre a troca de estágio desta compra.") },
+    { id: "sts",  label: "Atualizar status",                   icon: "refresh", hidden: !perm.update, onSelect: fora("Atualizar status abre a troca de etapa desta compra.") },
     // Um aviso por vez, conforme o estágio — como na tela clássica: pedido → novo pedido,
     // em trânsito (pendente) → itens pendentes, recebido em diante → itens recebidos.
     { id: "av1",  label: "Avisar fornecedor: novo pedido",     icon: "send",    hidden: p.stage !== "pedido", onSelect: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
@@ -366,7 +366,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
     busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
     f.filial && { id: "filial", label: "Filial", value: f.filial, limpar: () => setFiltro("filial", "") },
     f.fornecedor && { id: "fornecedor", label: "Fornecedor", value: (SUPPLIERS[f.fornecedor] || {}).name, limpar: () => setFiltro("fornecedor", "") },
-    f.estagio && { id: "estagio", label: "Estágio", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
+    f.estagio && { id: "estagio", label: "Etapa", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
     f.pagamento && { id: "pagamento", label: "Pagamento", value: (PAG[f.pagamento] || {}).l, limpar: () => setFiltro("pagamento", "") },
     f.de && { id: "de", label: "De", value: fmtDate(f.de + "T12:00"), limpar: () => setFiltro("de", "") },
     f.ate && { id: "ate", label: "Até", value: fmtDate(f.ate + "T12:00"), limpar: () => setFiltro("ate", "") },
@@ -376,7 +376,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
       <div className="cmp-filtros" role="group" aria-label="Filtros da lista de compras">
         {CMP_FILIAIS.length > 1 && campo("filial", "Filial", "Todas", CMP_FILIAIS.map((l) => ({ value: l, label: l })))}
         {campo("fornecedor", "Fornecedor", "Todos", Object.keys(SUPPLIERS).map((k) => ({ value: k, label: SUPPLIERS[k].name })))}
-        {campo("estagio", "Estágio", "Todos", STAGES.map((s) => ({ value: s.id, label: s.l })))}
+        {campo("estagio", "Etapa", "Todas", STAGES.map((s) => ({ value: s.id, label: s.l })))}
         {campo("pagamento", "Pagamento", "Todos", Object.keys(PAG).map((k) => ({ value: k, label: PAG[k].l })))}
         {data("de", "De")}
         {data("ate", "Até")}
@@ -489,13 +489,20 @@ function ComprasPage() {
   const DSK = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const kpiIc = (n) => window.I && window.I[n] ? React.createElement(window.I[n], { size: 18 }) : undefined;
   const [aba, setAba] = (MP.useAba || (() => useState("painel")))("oimpresso.compras.aba", "painel");
+  useEffect(() => { if (aba === "fornecedores") setAba("pedidos"); }, [aba]);
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
-  const irPara = (f) => { setFilter(f || "all"); setAba("pedidos"); };
+  // Atalhos do Painel: "Requisições" vira o filtro Etapa (a linha de sub-abas saiu); os outros
+  // são os mesmos filtros dos cards A pagar e Em trânsito.
+  const irPara = (x) => {
+    if (x === "rascunhos") { setFilter("all"); setFiltro("estagio", "rascunho"); }
+    else setFilter(x || "all");
+    setAba("pedidos");
+  };
   const abrirCompra = (id) => { setSel(id); setTab("resumo"); setAba("pedidos"); };
 
   // Onda 1 da mescla — filtros que a produção já tem (filial, fornecedor, estágio, pagamento,
-  // período) e a busca por compra/ref/fornecedor. Somam com as abas de estágio, não as substituem.
+  // período) e a busca por compra/ref/fornecedor. Somam com os cards A pagar e Em trânsito.
   const [perfil, setPerfil] = useState("admin");
   const perm = PERFIS[perfil];
   const [busca, setBusca] = useState("");
@@ -524,7 +531,6 @@ function ComprasPage() {
   const filtered = useMemo(() => {
     if (filter === "all") return base;
     if (filter === "abertas") return base.filter(p => p.due > 0);
-    if (filter === "rascunhos") return base.filter(p => p.stage === "rascunho");
     if (filter === "transito") return base.filter(p => p.stage === "transito");
     return base;
   }, [filter, base]);
@@ -602,30 +608,12 @@ function ComprasPage() {
         <MP.Tabs tab={aba} onTab={setAba} aria="Áreas de Compras"
           tabs={[
             { key: "painel", label: "Painel", icon: "chart" },
-            { key: "pedidos", label: "Pedidos", icon: "list", n: PURCHASES.length },
-            { key: "fornecedores", label: "Fornecedores", icon: "database", n: Object.keys(SUPPLIERS).length }
+            { key: "pedidos", label: "Pedidos", icon: "list", n: PURCHASES.length }
           ]} />}
 
       {aba === "painel" && <div className="mp-body"><ComprasPainel onFiltro={irPara} onAbrir={abrirCompra} /></div>}
 
-      {aba === "fornecedores" && MP.Estado &&
-        <div className="mp-body">
-          <MP.Estado titulo="A ficha do fornecedor ainda não existe aqui"
-            descricao="Hoje o fornecedor só aparece dentro da compra. A ficha (histórico, prazo médio, ruptura) é tela própria e ainda não foi desenhada — o Painel já mostra a concentração por fornecedor."
-            acao={<button className="jc-btn ghost" onClick={() => setAba("painel")}>Ver a concentração no Painel</button>} />
-        </div>}
-
       <div className="cmp-main" style={{ display: aba === "pedidos" ? undefined : "none" }}>
-        {/* TABS */}
-        <nav className="tbs">
-          <a className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>Todas <span className="ct">{base.length}</span></a>
-          <a className={filter === "abertas" ? "active" : ""} onClick={() => setFilter("abertas")}>A pagar <span className="ct">{base.filter(p => p.due > 0).length}</span></a>
-          <a className={filter === "rascunhos" ? "active" : ""} onClick={() => setFilter("rascunhos")}>Rascunhos <span className="ct">{base.filter(p => p.stage === "rascunho").length}</span></a>
-          <a className={filter === "transito" ? "active" : ""} onClick={() => setFilter("transito")}>Em trânsito <span className="ct">{base.filter(p => p.stage === "transito").length}</span></a>
-          <a>Cancelados</a>
-          <div className="sp"></div>
-        </nav>
-
         {/* BODY — lista (drawer agora é overlay lateral, fora do fluxo) */}
         <main className="list">
             {/* KpiCard variant="filter" do DS (KpiFilterCard é alias @deprecated), como Estoque e
@@ -639,8 +627,11 @@ function ComprasPage() {
                 selected={filter === "transito"} onClick={() => setFilter(filter === "transito" ? "all" : "transito")} />
               <DSK.KpiCard variant="filter" label="Volume do mês" value={fmt(kpi.mes)} tone="primary" icon={kpiIc("chart")}
                 sub={"+12,4% vs. abr/26 · meta " + fmt(45000)} onClick={() => setFilter("all")} />
+              {/* Abria a aba Fornecedores, que saiu (decisão [W] 2026-12-17). Agora abre o filtro
+                  Fornecedor, como os outros cards: clicar no card filtra a lista. */}
               <DSK.KpiCard variant="filter" label="Fornecedores ativos" value={kpi.fornec} tone="emerald" icon={kpiIc("users")}
-                sub="3 com compra recorrente · 1 novo" onClick={() => setAba("fornecedores")} />
+                sub="3 com compra recorrente · 1 novo" selected={!!f.fornecedor}
+                onClick={() => { const b = document.querySelector('.compras-root [aria-labelledby^="cmp-sel-fornecedor"]'); if (b) { b.focus(); b.click(); } }} />
             </div> : null}
 
             <CmpFiltros f={f} setFiltro={setFiltro} busca={busca} setBusca={setBusca}
@@ -658,7 +649,7 @@ function ComprasPage() {
                     {cols.fornecedor && <SortTh col="fornecedor" label="Fornecedor" sort={sort} setSort={setSort} />}
                     {cols.filial && <SortTh col="filial" label="Filial" sort={sort} setSort={setSort} width="100px" />}
                     {cols.data && <SortTh col="data" label="Data" sort={sort} setSort={setSort} width="95px" />}
-                    {cols.estagio && <SortTh col="estagio" label="Estágio" sort={sort} setSort={setSort} width="100px" />}
+                    {cols.estagio && <SortTh col="estagio" label="Etapa" sort={sort} setSort={setSort} width="100px" />}
                     {cols.pagamento && <SortTh col="pagamento" label="Pagamento" sort={sort} setSort={setSort} width="100px" />}
                     {cols.itens && <SortTh col="itens" label="Itens" sort={sort} setSort={setSort} align="right" width="60px" />}
                     {cols.total && <SortTh col="total" label="Total" sort={sort} setSort={setSort} align="right" width="100px" />}
@@ -722,7 +713,7 @@ function ComprasPage() {
 
         {/* FOOTER */}
         <footer className="ft">
-          <b>{filtered.length}</b> compras listadas · total <b>{fmt(filtered.reduce((s, p) => s + p.total, 0))}</b> · a pagar <b style={{ color: "var(--cmp-warn)" }}>{fmt(filtered.reduce((s, p) => s + p.due, 0))}</b>
+          {/* Contagem e totais saíram: o resumo logo abaixo da tabela já mostra os dois. */}
           <div className="sp"></div>
           <span>Atalhos: <kbd>/</kbd> buscar · <kbd>N</kbd> nova · <kbd>I</kbd> importar XML · <kbd>↑↓</kbd> navegar · <kbd>Esc</kbd> fechar</span>
           {/* Só do protótipo: simula o que cada perfil de permissão enxerga (a produção esconde por permissão). */}
@@ -782,19 +773,19 @@ function QualidadeTab({ p }) {
   };
   return (
     <DrawerSection title="Inspeção de qualidade">
-      <p className="cmp-drw-ajuda">Marque quanto de cada item foi aprovado. O reprovado sai do estoque e entra na devolução desta compra, como crédito com o fornecedor. Cada item é inspecionado uma vez.</p>
+      <p className="cmp-drw-ajuda">Informe só o que foi reprovado; o resto conta como aprovado. O reprovado sai do estoque e entra na devolução desta compra, como crédito com o fornecedor. Cada item é inspecionado uma vez.</p>
       <table className="items-tbl">
         <thead><tr>
-          <th scope="col">Produto</th><th scope="col" className="num">Recebido</th><th scope="col" className="num">Aprovado</th><th scope="col" className="num">Reprovado</th><th scope="col">Motivo</th><th scope="col">Resultado</th>
+          <th scope="col">Produto</th><th scope="col" className="num">Recebido</th><th scope="col" className="num">Reprovado</th><th scope="col" className="num">Aprovado</th><th scope="col">Motivo da reprovação</th><th scope="col">Resultado</th>
         </tr></thead>
         <tbody>
           {linhas.map(l => { const [rl, tom] = res(l); return (
             <tr key={l.i}>
               <td><b>{l.name}</b><small>{fmt(l.net)} / {l.unit}</small></td>
               <td className="num">{l.qty}</td>
-              <td className="num cmp-q-num">{campo(l, "ap", "Aprovado")}</td>
               <td className="num cmp-q-num">{campo(l, "rep", "Reprovado")}</td>
-              <td>{campo(l, "mot", "Motivo", { placeholder: l.rep > 0 ? "obrigatório" : "—" })}</td>
+              <td className="num">{l.ap}</td>
+              <td>{l.rep > 0 ? campo(l, "mot", "Motivo da reprovação", { placeholder: "obrigatório" }) : <span className="cmp-q-sem">—</span>}</td>
               <td><StatusBadge tone={tom} label={rl} /></td>
             </tr>); })}
         </tbody>
