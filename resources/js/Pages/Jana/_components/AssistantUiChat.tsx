@@ -96,6 +96,8 @@ interface Props {
   mais?: AcaoDoMais[];
   /** Tela única: microfone, quando o navegador tem ditado; a resposta ao que foi falado é lida em voz alta. */
   voz?: boolean;
+  /** Linha abaixo do campo vinda de fora da conversa (a foto de nota, UC-JUNICA-65). A da voz tem a vez. */
+  linhaDoCampo?: string | null;
   /** Tela única: o que o campo resolve sem a IA ("pare", "volte", "aprova"). Devolve a resposta, que
       aparece logo abaixo do campo, ou `null` para a mensagem seguir à Jana (UC-JUNICA-50). */
   comandos?: (texto: string) => string | null;
@@ -528,6 +530,7 @@ export function JanaAssistantUiChat({
   semResposta = false,
   mais,
   voz = false,
+  linhaDoCampo = null,
   comandos,
   pedidoDeFora,
   aoTerminarResposta,
@@ -752,17 +755,17 @@ export function JanaAssistantUiChat({
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
               aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
           {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
-          {compacto && linhaDaVoz !== null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-linha-voz>
-              {linhaDaVoz}
+              {linhaDaVoz ?? linhaDoCampo}
             </p>
           )}
-          {compacto && linhaDaVoz === null && respostaDoCampo !== null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
               {respostaDoCampo}
             </p>
           )}
-          {compacto && linhaDaVoz === null && respostaDoCampo === null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo === null && (
             <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>

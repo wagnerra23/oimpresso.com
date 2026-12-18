@@ -154,6 +154,10 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->tag([\Modules\Financeiro\Services\Jana\TituloEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
         // UC-JUNICA-31: o caixa previsto pedido na conversa da Jana abre ao lado ("o caixa da semana").
         $this->app->tag([\Modules\Financeiro\Services\Jana\CaixaEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-65: a foto de nota vira o rascunho da conta a pagar, que abre ao lado da conversa da Jana.
+        $this->app->singleton(\Modules\Financeiro\Services\Jana\ContaPagarDaNota::class);
+        $this->app->bind(\App\Contracts\Jana\NotaParaLancar::class, \Modules\Financeiro\Services\Jana\ContaPagarDaNota::class);
+        $this->app->tag([\Modules\Financeiro\Services\Jana\ContaPagarDaNota::class], \App\Contracts\Jana\FichaAoLado::TAG);
     }
 
     /**

@@ -142,7 +142,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
 | Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
-| Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
+| Foto de nota | Pronta | A Jana lê a foto e a conta a pagar abre preenchida ao lado; só grava no Salvar do Financeiro (UC-JUNICA-65) |
 | Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-63); outras ferramentas passam a devolver `grafico` |
 | Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
 | Artefatos com versões | Não existe | Tabela, versões e editor |
