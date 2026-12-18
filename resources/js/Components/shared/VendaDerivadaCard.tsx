@@ -37,6 +37,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 
 export interface VendaItem {
   type: 'product' | 'service';
@@ -85,8 +86,12 @@ export default function VendaDerivadaCard({ venda }: { venda: VendaDerivada }) {
     );
   };
 
+  // /sells/{id}/print só responde a AJAX: window.open abria uma aba em branco.
   const handleImprimirRecibo = () => {
-    window.open(`/sells/${venda.id}/print`, '_blank', 'noopener,noreferrer');
+    printSaleReceipt({ printUrl: `/sells/${venda.id}/print`, invoiceNo: venda.invoice_no }).catch((err) => {
+      console.error('Falha ao imprimir venda', err);
+      toast.error(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+    });
   };
 
   // Decisão Wagner Onda 5 follow-up: Web Share API nativa (mobile/PWA share-sheet)
