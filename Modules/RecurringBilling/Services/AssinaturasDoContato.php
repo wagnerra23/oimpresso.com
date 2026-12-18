@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\RecurringBilling\Http\Middleware\RecurringBillingLiberado;
 use Modules\RecurringBilling\Models\Invoice;
+use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
 
 /**
@@ -101,53 +102,72 @@ class AssinaturasDoContato
         $notas = self::notasPorFatura($businessId, $idsFaturas);
         $hoje = Carbon::today();
 
-        return $assinaturas->map(function (Subscription $sub) use ($faturasPorAssinatura, $notas, $hoje) {
+        $linhas = [];
+        foreach ($assinaturas as $sub) {
+            /** @var Subscription $sub */
+            /** @var Plan|null $plan */
+            $plan = $sub->plan;
             $meta = (array) ($sub->metadata ?? []);
             $valorNegociado = is_numeric($meta['valor'] ?? null) && (float) $meta['valor'] > 0
                 ? round((float) $meta['valor'], 2)
                 : null;
             $tipoNota = self::tipoNotaEfetivo($sub);
 
-            return [
+            $linhas[] = [
                 'id'             => (int) $sub->id,
-                'plano'          => $sub->plan?->name,
-                'valor'          => $valorNegociado ?? ($sub->plan ? round((float) $sub->plan->valor, 2) : null),
-                'valor_origem'   => $valorNegociado !== null ? 'negociado' : ($sub->plan ? 'plano' : null),
-                'ciclo'          => self::CICLO[(string) ($meta['ciclo'] ?? $sub->plan?->ciclo ?? '')] ?? null,
+                'plano'          => $plan?->getAttribute('name'),
+                'valor'          => $valorNegociado ?? ($plan ? round((float) $plan->getAttribute('valor'), 2) : null),
+                'valor_origem'   => $valorNegociado !== null ? 'negociado' : ($plan ? 'plano' : null),
+                'ciclo'          => self::CICLO[(string) ($meta['ciclo'] ?? $plan?->getAttribute('ciclo') ?? '')] ?? null,
                 'proxima_cobranca' => optional($sub->next_due_date)->toDateString(),
                 'status'         => (string) $sub->status,
-                'situacao'       => self::SITUACAO_ASSINATURA[(string) $sub->status] ?? (string) $sub->status,
+                'situacao'       => self::situacaoDaAssinatura((string) $sub->status),
                 'tipo_nota'      => $tipoNota,
                 'faturas'        => collect($faturasPorAssinatura[$sub->id] ?? [])
                     ->map(fn (Invoice $f) => self::fatura($f, $notas[$f->id] ?? null, $tipoNota, $hoje))
                     ->values()
                     ->all(),
             ];
-        })->values()->all();
+        }
+
+        return $linhas;
+    }
+
+    private static function venceuAntesDe(mixed $vencimento, Carbon $hoje): bool
+    {
+        return $vencimento instanceof \Carbon\CarbonInterface && $vencimento->lt($hoje);
+    }
+
+    private static function situacaoDaAssinatura(string $status): string
+    {
+        return self::SITUACAO_ASSINATURA[$status] ?? $status;
+    }
+
+    private static function situacaoDaNfse(string $status): string
+    {
+        return match ($status) {
+            'emitida', 'erro', 'cancelada' => $status,
+            'rascunho', 'processando'      => 'pendente',
+            default                        => $status,
+        };
     }
 
     /**
-     * A nota que vale para a assinatura: a da própria assinatura (`metadata.nota.tipo`, contrato
-     * do lote, PR #12785) e, sem ela, a do plano (`rb_plans.fiscal_type`). Sem plano e sem
-     * nota na assinatura, `none`.
+     * A nota que vale para a assinatura: a da própria assinatura (`metadata.nota.tipo`, o mesmo
+     * contrato que o drawer da assinatura grava no PR #12785) e, sem ela, a do plano
+     * (`rb_plans.fiscal_type`). Sem plano e sem nota na assinatura, `none`.
      */
     public static function tipoNotaEfetivo(Subscription $sub): string
     {
-        if (class_exists(NotaDaAssinatura::class) && method_exists(NotaDaAssinatura::class, 'efetiva')) {
-            $efetiva = NotaDaAssinatura::efetiva($sub);
-            $tipo = is_array($efetiva) ? ($efetiva['type'] ?? null) : null;
-            if (is_string($tipo) && $tipo !== '') {
-                return $tipo;
-            }
-        }
-
         $meta = (array) ($sub->metadata ?? []);
         $tipo = $meta['nota']['tipo'] ?? null;
         if (in_array($tipo, ['nfse', 'nfe', 'none'], true)) {
             return $tipo;
         }
 
-        $doPlano = $sub->plan?->fiscal_type;
+        /** @var Plan|null $plan */
+        $plan = $sub->plan;
+        $doPlano = $plan?->getAttribute('fiscal_type');
 
         return in_array($doPlano, ['nfse', 'nfe', 'none'], true) ? $doPlano : 'none';
     }
@@ -160,7 +180,7 @@ class AssinaturasDoContato
     {
         $status = (string) $f->status;
         $vencida = $status === 'overdue'
-            || ($status === 'open' && $f->vencimento !== null && $f->vencimento->lt($hoje));
+            || ($status === 'open' && self::venceuAntesDe($f->getAttribute('vencimento'), $hoje));
 
         $situacao = match (true) {
             $status === 'paid'     => 'paga',
@@ -208,13 +228,7 @@ class AssinaturasDoContato
             ->mapWithKeys(fn (NfseEmissao $n) => [
                 (int) $n->recurring_invoice_id => [
                     'id'       => (int) $n->id,
-                    'situacao' => match ((string) $n->status) {
-                        'emitida'                  => 'emitida',
-                        'erro'                     => 'erro',
-                        'cancelada'                => 'cancelada',
-                        'rascunho', 'processando'  => 'pendente',
-                        default                    => (string) $n->status,
-                    },
+                    'situacao' => self::situacaoDaNfse((string) $n->status),
                     'numero'   => $n->numero,
                     'url'      => $temRotaShow ? route('nfse.show', $n->id, false) : null,
                 ],
