@@ -32,7 +32,8 @@ import DataTable from '@/Components/shared/DataTable';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Inline, Stack } from '@/Components/layout';
 import ConfiguracoesSubNav from '@/Pages/Configuracoes/_shared/ConfiguracoesSubNav';
-import EditorConjunto, { chamarConjunto } from './_components/EditorConjunto';
+import EditorConjunto from './_components/EditorConjunto';
+import { chamarConjunto } from './_components/chamarConjunto';
 
 export interface Conjunto {
   id: number;

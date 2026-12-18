@@ -15,25 +15,13 @@ import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
+import { cabecalhos, chamarConjunto, type Erros } from './chamarConjunto';
 import { precoParaTela } from './precoModificador';
 
 interface Linha { chave: string; id: number | null; nome: string; preco: string }
-type Erros = Record<string, string>;
-
-const csrf = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
-const cabecalhos = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' });
 
 let seq = 0;
 const novaLinha = (): Linha => ({ chave: `n${++seq}`, id: null, nome: '', preco: '' });
-
-/** Chama um endpoint JSON da Blade e devolve os erros por campo (vazio = gravou). */
-export async function chamarConjunto(url: string, method: 'POST' | 'PUT' | 'DELETE', corpo?: object): Promise<Erros> {
-  const r = await fetch(url, { method, credentials: 'same-origin', headers: cabecalhos(), body: corpo ? JSON.stringify(corpo) : undefined }).catch(() => null);
-  const json = (await r?.json().catch(() => null)) as { success?: number | boolean; msg?: string; errors?: Record<string, string[]> } | null;
-  if (r?.status === 422 && json?.errors) return Object.fromEntries(Object.entries(json.errors).map(([k, v]) => [k, v[0]]));
-  if (!r?.ok || !json?.success) return { geral: json?.msg ?? 'Não foi possível salvar o conjunto.' };
-  return {};
-}
 
 export default function EditorConjunto({ conjuntoId, onClose }: { conjuntoId: number | null; onClose: () => void }) {
   const [nome, setNome] = useState('');
