@@ -19,7 +19,7 @@ import type { PartesDoDono } from './partesDoDono';
 
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
 // Neste tema `rounded-lg` mede 12 px e `rounded-md` 6 px; o raio 8 vai literal. No computador, os 38 px, o raio 8 e os 13,5 px do botão do protótipo (`.btn` de `jana-unica-page.jsx`).
-const TOQUE = 'min-h-11 md:min-h-[38px] rounded-[8px] text-[13.5px]';
+const TOQUE = 'min-h-11 md:min-h-[38px] rounded-[8px] text-[length:var(--fs-4)]';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 
@@ -40,10 +40,10 @@ export function Fala({ children }: { children: ReactNode }) {
     // Protótipo `.m{gap:10px}` · `.m>.av{24px; raio 6; fundo de destaque}` · fala em 15 px (`--t3`),
     // ocupando a coluna (`.m>div{flex:1}`). Medido em 2026-12-18: era avatar 32 redondo e texto 14 px.
     <Inline gap={3} align="start" className="gap-2.5 px-4 py-2">
-      <Inline justify="center" gap={0} aria-hidden className="h-6 w-6 shrink-0 rounded-md bg-primary text-[12.5px] font-semibold text-primary-foreground">
+      <Inline justify="center" gap={0} aria-hidden className="h-6 w-6 shrink-0 rounded-md bg-primary text-[length:var(--fs-3)] font-semibold text-primary-foreground">
         J
       </Inline>
-      <Stack gap={2} className="min-w-0 flex-1 text-[15px] leading-normal">
+      <Stack gap={2} className="min-w-0 flex-1 text-[length:var(--fs-5)] leading-normal">
         {children}
       </Stack>
     </Inline>

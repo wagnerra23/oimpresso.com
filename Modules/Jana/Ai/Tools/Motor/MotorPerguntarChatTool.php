@@ -56,7 +56,9 @@ class MotorPerguntarChatTool implements Tool, DeclaraPermissao
             .'Repasse ainda, com as palavras do dono e só quando ele pedir, a cobrança de um cliente '
             .'("cobra o João Silva") e o recado a fornecedor, funcionário ou parceiro ("avisa o João da produção '
             .'que a OS 123 atrasou"): o motor monta o cartão e o dono decide. '
-            .'Não aprova, não envia e não cria regra. Repasse a resposta sem mudar números.';
+            .'Repasse também, com as palavras do dono, quando ele mudar o quanto o motor faz sozinho: '
+            .'"pode cobrar até 500 sem me perguntar", "aprovo as cobranças em lote", "quero aprovar cada cobrança". '
+            .'Não aprova, não envia e não cria regra de não cobrar. Repasse a resposta sem mudar números.';
     }
 
     public function handle(Request $request): Stringable|string
