@@ -131,6 +131,11 @@ class FinanceiroServiceProvider extends ServiceProvider
             \Modules\Financeiro\Contracts\CriaTituloAReceber::class,
             \Modules\Financeiro\Services\LancamentoDeTitulo::class
         );
+        // Os meses que o cliente já tem cobrados no Delphi: a Jana não propõe cobrar o mesmo mês de novo (UC-JUNICA-83).
+        $this->app->bind(
+            \Modules\Financeiro\Contracts\MesesCobradosNoLegado::class,
+            \Modules\Financeiro\Services\Legado\MesesDoLegadoDoCliente::class
+        );
         // Wave 18 RETRY D4 saturação granular — BaixaRepository agrupa baixas (read-side).
         $this->app->singleton(\Modules\Financeiro\Repositories\BaixaRepository::class);
 
