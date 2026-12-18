@@ -11,7 +11,8 @@ use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-uses(Tests\TestCase::class, DatabaseTransactions::class);
+// O TestCase já vem do tests/Pest.php (->in('Feature')); repetir aqui aborta a lane.
+uses(DatabaseTransactions::class);
 
 /**
  * Todo link que o menu entrega leva a uma rota que existe.
