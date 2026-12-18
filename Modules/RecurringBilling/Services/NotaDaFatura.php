@@ -20,11 +20,14 @@ use Illuminate\Support\Facades\DB;
  *   - sem plano e sem `metadata.nota` → `none` (SEM nota). Fatura de valor negociado sem nota
  *     marcada não emite nada — antes saía NF-e 55 de produto como se fosse avulsa.
  *
+ * Gravar e mostrar a chave pela tela é do `NotaDaAssinatura` (chip 3, PR #12785); esta classe só
+ * RESOLVE na hora de emitir. Nomes separados de propósito: os dois PRs nasceram em paralelo.
+ *
  * Nunca inventa código de serviço: `servico` null significa "use o padrão da configuração de
  * NFS-e da empresa, e se não houver, não emita". Tier 0 (ADR 0093): toda leitura recebe o
  * business_id explícito — roda em listener de fila, sem sessão.
  */
-class NotaDaAssinatura
+class NotaDaFatura
 {
     public const TIPOS = ['nfse', 'nfe', 'none'];
 

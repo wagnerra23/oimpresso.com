@@ -12,7 +12,7 @@ use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Models\Invoice;
-use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\NotaDaFatura;
 use Throwable;
 
 /**
@@ -90,7 +90,7 @@ class EmitirNFeAoReceberPagamento implements ShouldQueue
         //   - fatura de assinatura SEM plano e sem nota marcada não emite: antes saía NF-e 55 como avulsa,
         //     e para honorário negociado por cliente isso era nota errada.
         // Fatura avulsa de verdade (sem assinatura) segue emitindo como antes.
-        $nota = app(NotaDaAssinatura::class)->daFatura($event->businessId, $event->invoiceRef);
+        $nota = app(NotaDaFatura::class)->daFatura($event->businessId, $event->invoiceRef);
         if ($nota !== null && $nota['tipo'] !== 'nfe') {
             Log::info('NFe auto-emission: assinatura sem NF-e de produto (tipo=' . $nota['tipo'] . ', origem=' . $nota['origem'] . ') — no-op', [
                 'business_id' => $event->businessId,

@@ -11,7 +11,7 @@ use Modules\NFSe\Models\NfseEmissao;
 use Modules\NFSe\Models\NfseProviderConfig;
 use Modules\NFSe\Services\NfseEmissaoService;
 use Modules\RecurringBilling\Events\InvoicePaid;
-use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\NotaDaFatura;
 use Modules\RecurringBilling\Services\RegistrosDaCobrancaRecorrente;
 use Throwable;
 
@@ -19,7 +19,7 @@ use Throwable;
  * Fatura recorrente paga → NFS-e (US-RECURRINGBILLING-004), para qualquer empresa.
  *
  * Generaliza o desenho de `Modules/Associacoes/Listeners/EmitirNfseDaMensalidadeVivaFibro`:
- *   - qual nota sai é decidido por {@see NotaDaAssinatura} (a assinatura sobrepõe o plano; sem os
+ *   - qual nota sai é decidido por {@see NotaDaFatura} (a assinatura sobrepõe o plano; sem os
  *     dois, nada) — o MESMO resolvedor que a NF-e ao receber usa;
  *   - uma nota por fatura: sob `lockForUpdate` da fatura, a marca `nfse_despachada_em` +
  *     `nfse_idempotency` só é gravada DEPOIS de despachar; webhook repetido não emite a segunda;
@@ -42,7 +42,7 @@ class EmitirNfseDaFaturaRecorrente
     public function __construct(
         private readonly NfseEmissaoService $nfse,
         private readonly RegistrosDaCobrancaRecorrente $rb,
-        private readonly NotaDaAssinatura $nota,
+        private readonly NotaDaFatura $nota,
     ) {}
 
     public static function ligadaPara(int $businessId): bool

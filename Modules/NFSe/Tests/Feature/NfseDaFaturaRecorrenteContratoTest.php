@@ -16,7 +16,7 @@ use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Plan;
 use Modules\RecurringBilling\Models\Subscription;
-use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\NotaDaFatura;
 
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -24,7 +24,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  * US-RECURRINGBILLING-004 — fatura recorrente paga emite a nota que a assinatura (ou o plano) manda.
  *
  * Contrato: `rb_subscriptions.metadata.nota` sobrepõe o plano; sem plano e sem nota = nada.
- * O resolvedor único (NotaDaAssinatura) serve a NFS-e (este listener) e a NF-e ao receber.
+ * O resolvedor único (NotaDaFatura) serve a NFS-e (este listener) e a NF-e ao receber.
  * NFS-e só DESPACHADA (Bus::fake): nunca chega à prefeitura. Tenant 98 (ADR 0358), adversário 99,
  * tudo em transação revertida.
  */
@@ -118,7 +118,7 @@ it('UC-RB-NFSE-01 · plano nfse: a fatura paga despacha UMA NFS-e com o serviço
 it('UC-RB-NFSE-02 · a nota da assinatura sobrepõe o plano (plano nfe → assinatura nfse 17.14) e a NF-e 55 não sai', function () {
     [$numero] = nfrFatura($this->biz, 'nfe', ['nota' => ['tipo' => 'nfse', 'servico' => '17.14', 'descricao' => 'Honorários {mes}/{ano} — {cliente}']]);
 
-    $r = app(NotaDaAssinatura::class)->daFatura($this->biz, $numero);
+    $r = app(NotaDaFatura::class)->daFatura($this->biz, $numero);
     expect($r['tipo'])->toBe('nfse')->and($r['origem'])->toBe('assinatura')->and($r['servico'])->toBe('17.14');
 
     nfrPagar($this->biz, $numero);
@@ -145,7 +145,7 @@ it('UC-RB-NFSE-02b · assinatura marcada "none" sobre plano nfse não emite nada
 
 it('UC-RB-NFSE-03 · sem plano e sem nota: nem NFS-e nem NF-e 55 (antes saía NF-e como avulsa)', function () {
     [$numero, $id] = nfrFatura($this->biz, null);
-    expect(app(NotaDaAssinatura::class)->daFatura($this->biz, $numero)['tipo'])->toBe('none');
+    expect(app(NotaDaFatura::class)->daFatura($this->biz, $numero)['tipo'])->toBe('none');
 
     nfrPagar($this->biz, $numero);
     Bus::assertNotDispatched(EmitirNfseJob::class);
@@ -206,7 +206,7 @@ it('UC-RB-NFSE-07 · [T0] isolamento 98×99: fatura da 99 não é achada pelo ev
 
     nfrPagar($this->biz, $numero99);          // evento da 98 com documento da 99
     app(EmitirNfseDaFaturaRecorrente::class)->handle(new InvoicePaid(99, $numero99, 300.00, '2026-12-12')); // 99 fora da flag
-    expect(app(NotaDaAssinatura::class)->daFatura($this->biz, $numero99))->toBeNull();
+    expect(app(NotaDaFatura::class)->daFatura($this->biz, $numero99))->toBeNull();
 
     Bus::assertNotDispatched(EmitirNfseJob::class);
     expect(nfrMeta($id99))->toBe([]);
