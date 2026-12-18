@@ -81,7 +81,7 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
-  /** Logo abaixo da última resposta: o gráfico que a ferramenta devolveu (evento `grafico`, UC-JUNICA-63).
+  /** Logo abaixo da última resposta: o gráfico que a ferramenta devolveu (evento `grafico`, UC-JUNICA-74).
       Sem esta prop, o evento é ignorado. */
   graficosDaResposta?: (graficos: GraficoDaResposta[]) => ReactNode;
   /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
@@ -263,7 +263,7 @@ function SeloDoAssunto() {
 }
 
 function UserMessage() {
-  // A âncora que "Abrir conversa" do topo do assunto procura (UC-JUNICA-68).
+  // A âncora que "Abrir conversa" do topo do assunto procura (UC-JUNICA-75).
   const id = useMessage((s) => s.id);
   return (
     <MessagePrimitive.Root className="flex justify-end px-4 py-2" data-mensagem-id={id}>

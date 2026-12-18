@@ -991,6 +991,11 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // da sessão. A busca segue no /products/list de sempre, que a tela viva também usa.
     Route::get('/sells/create-v3/categorias-de-produtos', [\App\Http\Controllers\SellsV3Controller::class, 'categoriasDosProdutos'])
         ->name('sells.create-v3.categorias');
+    // Detalhe do destinatário da V3 (UC-V428): só lê os dados fiscais de um cliente do business
+    // da sessão. A busca de clientes segue no /contacts/customers de sempre.
+    Route::get('/sells/create-v3/clientes/{id}/dados', [\App\Http\Controllers\SellsV3Controller::class, 'dadosDoCliente'])
+        ->whereNumber('id')
+        ->name('sells.create-v3.cliente-dados');
     // Núcleo da gráfica V3: F1 — orçamento com medidas reaberto na V3 (US-SELL-081, UC-V419/V420).
     // Só GET: a tela grava pelo PUT /pos/{id} de sempre (SellPosController@update, origem_tela).
     // Sem flag: ligado para todas as empresas ([W] 2026-12-13).

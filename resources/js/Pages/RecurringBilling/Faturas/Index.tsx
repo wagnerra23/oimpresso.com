@@ -5,6 +5,7 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import {
   AlertCircle,
@@ -12,7 +13,10 @@ import {
   Banknote,
   CheckCircle2,
   Clock,
+  Copy,
   CreditCard,
+  FileText,
+  Printer,
   Search,
   TrendingUp,
   Wallet,
@@ -71,6 +75,9 @@ interface InvoiceRow {
   gateway: Gateway | null;
   gateway_ref: string | null;
   is_cancelavel: boolean;
+  // US-RECURRINGBILLING-003 — boleto pagável da fatura (null = ainda não tem)
+  boleto: { pdf_url: string | null; linha_digitavel: string | null } | null;
+  pode_gerar_boleto: boolean;
 }
 
 interface InvoicesPaginated {
@@ -432,6 +439,42 @@ export default function FaturasIndex(props: PageProps) {
     );
   }
 
+  // US-RECURRINGBILLING-003 — gera o boleto (ou recebe o que a fatura já tem) e recarrega a lista.
+  const [boletoBusy, setBoletoBusy] = useState<number | null>(null);
+  async function gerarBoleto(inv: InvoiceRow) {
+    setBoletoBusy(inv.id);
+    try {
+      const r = await fetch(route('rb-invoices.boleto', inv.id), {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) {
+        toast.error(j?.mensagem ?? `Não foi possível gerar o boleto (erro ${r.status}).`);
+      } else {
+        toast.success(j.mensagem ?? 'Boleto gerado.');
+        router.reload({ only: ['invoices'] });
+      }
+    } catch {
+      toast.error('Sem conexão. Tente de novo.');
+    } finally {
+      setBoletoBusy(null);
+    }
+  }
+
+  async function copiarLinha(linha: string) {
+    try {
+      await navigator.clipboard.writeText(linha);
+      toast.success('Linha digitável copiada.');
+    } catch {
+      toast.error('Não foi possível copiar. Selecione e copie à mão: ' + linha);
+    }
+  }
+
   const rows = invoices?.data || [];
 
   return (
@@ -669,6 +712,42 @@ export default function FaturasIndex(props: PageProps) {
                           <GatewayBadge gateway={inv.gateway} />
                         </td>
                         <td className="px-4 py-3 text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          {inv.boleto?.pdf_url && (
+                            <a
+                              href={inv.boleto.pdf_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                              title="Abrir o PDF do boleto"
+                            >
+                              <Printer size={12} />
+                              Imprimir boleto
+                            </a>
+                          )}
+                          {inv.boleto?.linha_digitavel && (
+                            <button
+                              type="button"
+                              onClick={() => copiarLinha(inv.boleto!.linha_digitavel!)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                              title={inv.boleto.linha_digitavel}
+                            >
+                              <Copy size={12} />
+                              Copiar linha
+                            </button>
+                          )}
+                          {inv.pode_gerar_boleto && (
+                            <button
+                              type="button"
+                              onClick={() => gerarBoleto(inv)}
+                              disabled={boletoBusy === inv.id}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-60"
+                              title="Gerar o boleto desta fatura no banco"
+                            >
+                              <FileText size={12} />
+                              {boletoBusy === inv.id ? 'Gerando…' : 'Gerar boleto'}
+                            </button>
+                          )}
                           {inv.is_cancelavel && (
                             <button
                               type="button"
@@ -680,9 +759,10 @@ export default function FaturasIndex(props: PageProps) {
                               Cancelar
                             </button>
                           )}
-                          {!inv.is_cancelavel && (
+                          {!inv.is_cancelavel && !inv.boleto && (
                             <span className="text-[11px] italic text-muted-foreground">—</span>
                           )}
+                          </div>
                         </td>
                       </tr>
                     ))}

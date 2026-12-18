@@ -497,7 +497,7 @@ class MotorController extends Controller
         return back()->with('status', ['success' => 1, 'msg' => 'Trouxe de volta. O cartão está esperando você decidir.']);
     }
 
-    /** "Agora não" numa sugestão da Jana (UC-JUNICA-52): some para esta pessoa por uma semana. */
+    /** "Agora não" numa sugestão da Jana (UC-JUNICA-72): some para esta pessoa por uma semana. */
     public function agoraNaoSugestao(Request $request, string $chave, \Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente $sugestoes): RedirectResponse
     {
         $businessId = $this->empresaDoDono($request);

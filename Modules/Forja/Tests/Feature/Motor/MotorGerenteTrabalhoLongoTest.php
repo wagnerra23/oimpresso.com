@@ -528,7 +528,7 @@ it('UC-MOTOR-269 · o dono para, retoma ou cancela um trabalho em andamento; que
     Queue::assertPushed(TrabalhoLongoJob::class, 2);
 });
 
-it('UC-JUNICA-52 · [T0] a Jana só sugere o que tem dado, da própria empresa, e cada sugestão é um pedido que a conversa vira tarefa', function () {
+it('UC-JUNICA-72 · [T0] a Jana só sugere o que tem dado, da própria empresa, e cada sugestão é um pedido que a conversa vira tarefa', function () {
     $sug = app(\Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente::class);
 
     // Sem cliente parado, sem essa sugestão.
@@ -556,7 +556,7 @@ it('UC-JUNICA-52 · [T0] a Jana só sugere o que tem dado, da própria empresa, 
     }
 });
 
-it('UC-JUNICA-52 · a sugestão some quando a tarefa já está aberta, e "Agora não" tira só para quem disse', function () {
+it('UC-JUNICA-72 · a sugestão some quando a tarefa já está aberta, e "Agora não" tira só para quem disse', function () {
     Queue::fake();
     lonClientes();
     $sug = app(\Modules\Forja\Services\Motor\Gerente\SugestoesDoGerente::class);

@@ -140,7 +140,8 @@ describe('UC-V412 · consultar produto em tabela', () => {
 
     fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
     const linha = (await within(consulta()).findByText('Banner lona')).closest('tr') as HTMLElement;
-    expect(String(fetchFalso.mock.calls[0][0])).toContain('/products/list?');
+    // A primeira chamada pode ser a dos dados do cliente (UC-V428); a busca é a do /products/list.
+    expect(fetchFalso.mock.calls.map((c) => String(c[0])).some((u) => u.includes('/products/list?'))).toBe(true);
     // SKU · nome · EAN · fábrica · categoria — as três do meio sem dado do servidor.
     const celulas = within(linha).getAllByRole('cell').map((c) => c.textContent);
     expect(celulas.slice(2, 5)).toEqual(['—', '—', '—']);

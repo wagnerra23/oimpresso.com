@@ -4,7 +4,7 @@ page: /ia/unica
 component: resources/js/Pages/Jana/TelaUnica.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-16"
+last_validated: "2026-12-17"
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 17
+charter_version: 18
 permissao: jana.access
 ---
 
@@ -41,6 +41,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
 - O histórico abre por um ícone na barra. "Nova conversa" fica dentro dele (o + do cabeçalho) e volta para esta tela (UC-JUNICA-69).
+- No menu lateral, "Conversar com Jana" e o item "Jana" abrem esta tela; a versão em abas fica fora do menu e o "Painel" das abas antigas abre `/ia?classico=1` (UC-JUNICA-71).
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
 - Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome.
@@ -64,7 +65,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
 - Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
-- Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-68).
+- Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-75).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado (UC-JUNICA-54).
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
 - Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
@@ -73,7 +74,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).
-- "Sugestões da Jana" traz levantamentos que os dados justificam; "Pode fazer" pede na conversa e "Agora não" tira por uma semana (UC-JUNICA-52).
+- "Sugestões da Jana" traz levantamentos que os dados justificam; "Pode fazer" pede na conversa e "Agora não" tira por uma semana (UC-JUNICA-72).
 - Em pausa, a conversa diz que a Jana só responde e oferece "Voltar a trabalhar" ali mesmo (UC-JUNICA-53).
 - No detalhe da tarefa, a janela Ao vivo mostra o que a Jana está lendo (só com leitura de verdade), a pessoa orienta a Jana (o texto entra nos passos) e assume a tarefa ou a devolve; só onde a tarefa aceita (UC-JUNICA-48).
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.

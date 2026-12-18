@@ -502,7 +502,7 @@ Route::group(
         // "Você deixou para depois" (tela única da Jana, UC-JUNICA-43): o cartão parqueado volta agora.
         Route::post('/{tarefa}/trazer', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'trazerDeVolta'])
             ->whereNumber('tarefa')->name('forja.motor.trazer');
-        // "Agora não" numa sugestão da Jana (tela única, UC-JUNICA-52): some por uma semana.
+        // "Agora não" numa sugestão da Jana (tela única, UC-JUNICA-72): some por uma semana.
         Route::post('/sugestoes/{chave}/agora-nao', [\Modules\Forja\Http\Controllers\Motor\MotorController::class, 'agoraNaoSugestao'])
             ->where('chave', '[a-z_]{1,40}')->name('forja.motor.sugestao.agora-nao');
         // Onda B: degrau de confiança por tipo de tarefa. Só o dono muda; o motor só sugere.

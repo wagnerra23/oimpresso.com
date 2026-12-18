@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Modules\Jana\Services\Ai;
 
 /**
- * O gráfico que vai dentro da resposta da Jana (RUNBOOK-tela-unica, etapa 7 · UC-JUNICA-63).
+ * O gráfico que vai dentro da resposta da Jana (RUNBOOK-tela-unica, etapa 7 · UC-JUNICA-74).
  *
  * De onde vem: SÓ do RESULTADO de uma ferramenta do turno, na chave `grafico`, nunca do texto da IA.
  * O texto é livre (o modelo pode errar um número); a série é a consulta da própria empresa, feita pela

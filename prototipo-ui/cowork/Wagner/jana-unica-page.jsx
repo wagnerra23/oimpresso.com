@@ -17,20 +17,24 @@ window.JANA_TELA_UNICA_HTML = `<title>Jana tela única</title>
    PLANO ([W] 2026-12-15, "1 sim / 2 por empresa / 3 ok / 4 ok"): a Jana básica vem em todo pacote; o Jana Pro é por empresa e libera escrever e mandar mensagens, trabalhos longos e a equipe usar; franquia de 100 trabalhos longos e 1.000 respostas por mês, com o uso à vista em Ajustes › Plano; o Pro abre ao lado, como os outros painéis. Preço decidido por [W] em 2026-12-15; o valor fica fora do git (Tier 0).
    Junta Jana (/ia*) e Gerente (/forja/motor*). Dados de exemplo. Fonte = este arquivo (ADR 0438). */
 :root{color-scheme:light dark;
---bg:light-dark(oklch(.985 .003 90),oklch(.23 .006 240));
---bg-2:light-dark(oklch(.955 .004 90),oklch(.275 .006 240));
---surface:light-dark(#fff,oklch(.30 .008 240));
---border:light-dark(oklch(.90 .004 90),oklch(.38 .008 240));
---text:light-dark(oklch(.22 .01 80),oklch(.94 .005 90));
---text-dim:light-dark(oklch(.47 .01 80),oklch(.76 .005 90));
---accent:light-dark(oklch(.55 .15 295),oklch(.70 .15 295));
---accent-hi:light-dark(oklch(.50 .16 295),oklch(.76 .15 295));
---accent-soft:light-dark(oklch(.945 .045 295),oklch(.33 .09 295));
---accent-fg:light-dark(#fff,oklch(.14 .02 295));
---accent-tx:light-dark(oklch(.47 .16 295),oklch(.84 .10 295));
---pos:light-dark(oklch(.45 .13 150),oklch(.78 .17 150));
---neg:light-dark(oklch(.50 .20 25),oklch(.80 .13 25));
---warn:light-dark(oklch(.48 .11 65),oklch(.82 .13 75));
+/* Cores = Design System (colors_and_type.css, --color-*), que o shell carrega e que chegam aqui
+   por herança. Sem cópia de valor: quando o DS muda, esta tela muda junto ([W] 2026-12-18).
+   Os papéis seguem os da tela viva (TelaUnica.tsx): bg-background, bg-card, bg-muted,
+   text-muted-foreground, bg-primary, bg-primary/10 no ativo e bg-primary/90 no hover. */
+--bg:var(--color-background);
+--bg-2:var(--color-muted);
+--surface:var(--color-card);
+--border:var(--color-border);
+--text:var(--color-foreground);
+--text-dim:var(--color-muted-foreground);
+--accent:var(--color-primary);
+--accent-hi:color-mix(in oklab,var(--color-primary) 90%,transparent);
+--accent-soft:color-mix(in oklab,var(--color-primary) 12%,transparent);
+--accent-fg:var(--color-primary-foreground);
+--accent-tx:var(--color-primary);
+--pos:var(--color-success-fg);
+--neg:var(--color-destructive-fg);
+--warn:var(--color-warning-fg);
 --sb-bg:oklch(.21 .025 295);--sb-border:oklch(.30 .03 295);--sb-text:oklch(.80 .008 295);--sb-dim:oklch(.66 .01 295);--sb-hi:oklch(.97 .004 295);--sb-active:oklch(.34 .05 295);
 --ease:cubic-bezier(.22,1,.36,1);
 /* rampa do DS (colors_and_type.css). Papéis: 1 apoio · 2 lista e painel · 3 conversa · 4 título do cartão · 5 abertura */
@@ -104,14 +108,16 @@ h1{font-size:var(--t3);font-weight:600}
 .hs{flex:none;width:248px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:8px;padding:8px;overflow:hidden}
 .hs .cp{min-height:34px}
 .hl{flex:1;overflow-y:auto;scrollbar-width:thin;display:grid;align-content:start;gap:1px}
-.hl .gh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:var(--t1);font-weight:500;color:var(--text-dim)}
+.hl .gh,.ht{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:var(--t1);font-weight:500;color:var(--text-dim)}
 .hs .hi{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:left}
 .hs .hi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs .hi:hover{background:var(--bg-2)}
 .hs .hi[aria-current]{background:var(--accent-soft);color:var(--accent-tx);font-weight:500}
 .hs .hi b{font-size:var(--t1);font-weight:500;color:var(--warn)}
 .hs .hi svg{width:17px;height:17px;flex:none}
-.hl .gh button{border:0;background:none;border-radius:6px;width:28px;height:28px;display:grid;place-items:center;color:var(--text-dim);margin:-4px -4px -4px 0}.hl .gh svg{width:15px;height:15px}
+.hl .gh button,.ht button{border:0;background:none;border-radius:6px;width:28px;height:28px;display:grid;place-items:center;color:var(--text-dim);margin:-4px -4px -4px 0}.hl .gh svg,.ht svg{width:15px;height:15px}
+.ht{padding:2px 4px 0 8px;font-size:var(--t1);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+.hs .ht button{width:24px;height:24px;margin:0;background:var(--accent);color:var(--accent-fg)}.hs .ht button:hover{background:var(--accent-hi);color:var(--accent-fg)}.hs .ht svg{width:14px;height:14px}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
 .lk.de{display:block;font-size:var(--t1)}
 .pe.voz{display:block!important;color:var(--accent-tx)}
@@ -217,6 +223,10 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
    o painel que mostra um registro fica sem linha de título; no celular a linha volta, com o seletor */
 .top .abas{flex:0 1 auto;max-width:46%;margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
 .top .abas[hidden]{display:none}
+/* [W] 2026-12-18 (nota 85): tocar na aba aberta não esconde mais o painel; esconder é este botão, sempre à vista */
+.top .esconde{flex:none;align-self:center;width:36px;height:36px;margin-left:2px;border:0;border-radius:8px;background:none;color:var(--text-dim);display:grid;place-items:center;cursor:pointer}
+.lc:focus{outline:0}
+.top .esconde:hover{background:var(--bg-2);color:var(--text)}.top .esconde svg{width:18px;height:18px}
 .top .aba{flex:1 1 0;max-width:170px;min-width:72px}
 .so-leitor+.lt.reg+.lc{padding-top:12px}.top .aba>button{min-height:44px}.top .aba>button+button{width:28px;min-height:44px}
 .lt.reg{display:none}
@@ -255,6 +265,7 @@ textarea{display:block;width:100%;margin-top:4px;background:var(--surface);borde
 .row.cl>span:first-child{flex:none}
 .row select,.cp{background:var(--surface);border:1px solid var(--border);border-radius:8px;min-height:34px;padding:4px 9px;max-width:176px}
 .cp{width:100%;max-width:none}
+.cp:focus{outline:0;border-color:var(--accent)}
 .gx{display:flex;gap:8px}.gx .btn{flex:none}
 .gx .c2{width:96px;flex:none}
 .sw{appearance:none;width:36px;height:21px;border-radius:99px;background:var(--border);position:relative;flex:none;margin:0;cursor:pointer;transition:background .18s}
@@ -286,6 +297,8 @@ details[open]>summary .seta{transform:rotate(90deg)}
 .vivo{background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent)}
 .vivo small{color:var(--text)}
 .rola{overflow-x:auto}
+.vers{margin-top:12px}.vers summary{cursor:pointer;font-weight:600;min-height:30px;display:flex;align-items:center}
+.aviso-v{background:var(--bg-2);border-radius:8px;padding:6px 10px}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--border);vertical-align:top}
 th{color:var(--text-dim);font-weight:500}
@@ -298,6 +311,9 @@ th{color:var(--text-dim);font-weight:500}
 
 /* falta espaço no topo: some o estado, depois o nome dos botões (fica no título e para leitor de tela) */
 @container jana (max-width:859px){.st{display:none}}
+/* [W] 2026-12-18 (nota 85, barra a 1280 px): com abas abertas e pouco espaço, o estado vira só o ponto
+   (o texto fica no título e para leitor de tela) e as abas ganham a largura, para o nome não cortar em 12 letras */
+@container jana (max-width:1100px){.top:has(#abt:not([hidden])) .st{font-size:0;gap:0}.top:has(#abt:not([hidden])) .abas{max-width:58%}}
 /* celular: só a conversa, o campo e um ícone. O resto mora atrás dele */
 @container jana (max-width:679px){.hb,.abre button:not(#ab-menu):not(#ab-tela){display:none!important}.abre #ab-tela{display:flex}.abre #ab-menu{display:flex;position:relative}.abre #ab-menu b{position:absolute;top:1px;right:0}}
 @container jana (max-width:639px){.abre button{width:44px;min-height:44px;padding:0;justify-content:center}.abre button span,.ex span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abre svg{width:20px;height:20px}}
@@ -327,7 +343,7 @@ th{color:var(--text-dim);font-weight:500}
 .card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}
 .lc{padding-inline:12px}.lt{padding-left:12px}.campo input,.lado .campo input,.cp,.row select{font-size:16px}}
 /* toque: alvo de dedo em qualquer largura; com mouse fica compacto */
-@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn{min-height:40px}.hl .gh button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
+@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn{min-height:40px}.hl .gh button,.ht button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
 /* tela baixa (celular deitado): a altura vai para a conversa */
 @media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.comp .chips,.pe:not(.voz){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -345,7 +361,7 @@ th{color:var(--text-dim);font-weight:500}
   <div class="g">Cadastro <span>›</span></div><div class="g">Comercial <span>›</span></div><div class="g">Finanças <span>›</span></div><div class="g">Fiscal <span>›</span></div><div class="g">Produção <span>›</span></div><div class="g">Estoque <span>›</span></div><div class="g">RH <span>›</span></div><div class="g">Sistema <span>›</span></div>
 </nav>
 <div class="main">
-  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas (Alt+Shift+C)" aria-keyshortcuts="Alt+Shift+C"></button><button data-a="novac" aria-label="Nova conversa" title="Nova conversa"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
+  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas (Alt+Shift+C)" aria-keyshortcuts="Alt+Shift+C"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
   <div class="fora" id="fora" role="alert" hidden><strong>A Jana não consegue responder agora</strong><span>A IA que ela usa parou de responder hoje às 14:05, por falta de crédito na conta da IA. Quando ela voltar, a Jana responde de novo.</span></div>
   <div class="corpo"><nav class="hs" id="hs" aria-label="Conversas" hidden></nav><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><div class="divisa" id="divisa" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="lado" aria-label="Largura do painel" title="Arraste para dividir. Dois cliques voltam ao padrão."></div><aside class="lado" id="lado" hidden></aside></div>
 </div>
@@ -436,7 +452,7 @@ const MEM=['Não cobrar às segundas-feiras antes das 10h','Entrega no centro s�
 const AV=[['Resumo da manhã no WhatsApp, às 6h',true],['Quando surgir algo urgente',true],['Quando uma tarefa terminar',true]];
 
 /* pn = painel aberto · sub = detalhe dentro dele · segue = a pessoa quis ver o que não é para hoje */
-let ABAS_DE={},ON_DE={},pn='',sub=null,volta=null,atual=0,modo='',segue=false,aviso=false,rasc='',visto=-1,pausa=false,seq=0,mEd=-1,memEd=-1,docEd=false,menu=false,recolhe=false,MCONF=-1;
+let ABAS_DE={},ON_DE={},pn='',sub=null,volta=null,atual=0,modo='',segue=false,aviso=false,rasc='',visto=-1,pausa=false,seq=0,mEd=-1,memEd=-1,docEd=false,verDoc=-1,menu=false,recolhe=false,MCONF=-1;
 const MODS=[{m:'Vendas',r:'Mostrar o desconto no pedido impresso',v:1},{m:'Produção',r:'Baixar o estoque quando a OS termina',v:0,risco:'Mexe no estoque de todos os pedidos daqui para frente.'}];
 /* conversas por assunto: cada uma guarda as suas mensagens, as suas decisões e o que foi combinado só nela */
 /* Ajustes › Registro (UC-JUNICA-58): o que foi aprovado, só leitura. [tipo, o quê, quem, por onde, quando, desfeita] */
@@ -463,7 +479,7 @@ const fala=(...m)=>{CHAT.push(...CHEGOU.splice(0));aviso=false;m.forEach(c=>c.as
 const diz=t=>{$('#live').textContent=t;};
 const emReg=()=>!!pn&&/^(tela|doc)/.test(sub||'');
 const topo=()=>{const n=abertas().length,an=TAR.filter(x=>!x.off).length;$('#nsb').textContent=n;$('#nsb').hidden=!n;$('#cam').textContent=as==='tudo'?'':assunto(as).n;lista();
- $('#st').textContent=pausa?'Em pausa':an?'Trabalhando em '+pl(an,'tarefa','tarefas'):'Sem tarefas agora';$('#st').classList.toggle('off',pausa||!an);
+ $('#st').title=$('#st').textContent=pausa?'Em pausa':an?'Trabalhando em '+pl(an,'tarefa','tarefas'):'Sem tarefas agora';$('#st').classList.toggle('off',pausa||!an);
  $('#abre').innerHTML=LADO.map(([k,l,i])=>\`<button id="ab-\${k}" data-pn="\${k}" aria-expanded="\${pn===k&&!emReg()}" aria-controls="lado" aria-label="\${l}\${conta(k)?', '+conta(k)+(k==='tarefas'?' esperando você':' para ver'):''}" title="\${l}\${AT[k]?' ('+AT[k]+')':''}"\${AT[k]?\` aria-keyshortcuts="\${AT[k]}"\`:''}>\${ic(i)}<span>\${l}</span>\${conta(k)?\`<b aria-hidden="true">\${conta(k)}</b>\`:''}</button>\`).join('')+\`<button id="ab-menu" data-pn="menu" aria-expanded="\${!!pn}" aria-controls="lado" aria-label="Abrir o resto\${n?\`, \${n} esperando você\`:''}" title="Mais">\${ic('M4 7h16M4 12h16M4 17h16')}\${n?\`<b aria-hidden="true">\${n}</b>\`:''}</button>\`+(AB().length&&!pn?\`<button id="ab-tela" data-a="tela" aria-controls="lado" aria-label="Voltar à tela. Abertas: \${AB().length}" title="Tela">\${ic('M4 5h16v14H4zM4 9h16')}<span>Tela</span></button>\`:'');};
 const AT={tarefas:'Alt+Shift+T',ajustes:'Alt+Shift+A'};
 const conta=k=>k==='tarefas'?abertas().length:k==='prontos'?DOCS.filter(d=>d.nv).length:0;
@@ -472,7 +488,7 @@ const volteFoco=k=>[$('#ab-'+k),$('#ab-menu'),$('#q')].find(x=>x?.offsetParent)?
 /* ---- conversas: nova, busca, assuntos e anteriores ---- */
 const sobrepoe=()=>larg()<1000;
 const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-expanded',hAb);$('.corpo').style.setProperty('--hs',hAb&&!sobrepoe()?'248px':'0px');if(!hAb)return;
- if(!$('#hl'))e.innerHTML=\`<button class="hi" data-a="novac">\${ic(LAP)}<span>Nova conversa</span></button><input type="search" class="cp" id="bh" placeholder="Procurar conversas" aria-label="Procurar conversas"><div class="hl" id="hl"></div>\`;
+ if(!$('#hl'))e.innerHTML=\`<p class="ht">Conversas<button data-a="novac" aria-label="Nova conversa" title="Nova conversa">\${ic(MAIS)}</button></p><input type="search" class="cp" id="bh" placeholder="Procurar conversas" aria-label="Procurar conversas"><div class="hl" id="hl"></div>\`;
  const q=bus.trim().toLowerCase(),tem=a=>!q||(a.n+' '+CHAT.filter(c=>c.as===a.k).map(c=>(c.eu||'')+' '+(c.j||'')).join(' ')).toLowerCase().includes(q);
  const it=a=>{const n=a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span>\${esc(a.k==='tudo'?'Conversa de hoje':a.n)}</span>\${n?\`<b aria-label="\${pl(n,'decisão espera','decisões esperam')} você">\${n}</b>\`:''}</button>\`;};
  const l=ASS.filter(a=>!a.nova&&tem(a)),g={Hoje:l.filter(a=>a.k==='tudo'||a.dia==='Hoje')};l.filter(a=>a.h&&a.dia!=='Hoje').forEach(a=>(g[a.dia]??=[]).push(a));
@@ -506,11 +522,11 @@ const cartao=()=>{const l=fila(),hj=l.filter(d=>d.h).length;if(!l.length)return 
 const registro=c=>{const t=c.ids.length>1?c.ids.length+' mensagens':DEC[c.ids[0]].t,k=DEC[c.ids[0]].k;
  const [i,x,b]=c.x?[NADA,'Não vou fazer: '+t,1]:c.dp?[RELOGIO,\`\${t}: volta \${c.dp[0].toLowerCase()+c.dp.slice(1)}\`,1]:c.s==='indo'?[RELOGIO,\`\${t}: sai em alguns segundos\`,1]:c.s==='erro'?[ALERTA,\`\${t}: este número não tem WhatsApp\`,2]:[CHECK,c.ids.length>1?\`\${t} enviadas às \${c.h}\`:\`\${t}: \${FEITO[k]} às \${c.h}\`,k==='preco'?1:0];
  return \`<div class="feito" data-log="\${c.n}">\${i}<span>\${x}</span>\${b===2?\`<button class="lk" data-outro="\${c.n}">Usar outro contato</button>\`:b?\`<button class="lk" data-desfaz="\${c.n}">Desfazer</button>\`:'<span></span>'}</div>\`;};
-const bolha=c=>c.ids?registro(c):c.eu?\`<div class="m eu"><div>\${as==='tudo'&&c.as!=='tudo'?\`<button class="lk de" data-as="\${c.as}">\${esc(assunto(c.as)?.n||'')}</button>\`:''}\${c.foto?NOTA:''}\${esc(c.eu)}</div></div>\`:\`<div class="m"><span class="av" aria-hidden="true">J</span><div><div class="fl">\${c.j}</div>\${c.op?\`<div class="bt">\${c.op.map(([l,k],i)=>\`<button class="btn\${i?' q':''} m1" data-op="\${k}">\${l}</button>\`).join('')}</div>\`:''}\${c.doc!==undefined?arq(c.doc):''}\${c.ir?\`<button class="lk" data-pn="\${c.ir}" data-fica="1">\${c.il}</button>\`:''}</div></div>\`;
+const bolha=c=>c.ids?registro(c):c.eu?\`<div class="m eu"><div>\${as==='tudo'&&c.as!=='tudo'?\`<button class="lk de" data-as="\${c.as}">\${esc(assunto(c.as)?.n||'')}</button>\`:''}\${c.foto?NOTA:''}\${esc(c.eu)}</div></div>\`:\`<div class="m"><span class="av" aria-hidden="true">J</span><div><div class="fl">\${c.j}</div>\${c.op?\`<div class="bt">\${c.op.map(([l,k],i)=>\`<button class="btn\${i?' q':''} m1" data-op="\${k}">\${l}</button>\`).join('')}</div>\`:''}\${/* aviso Terminei: Abrir o arquivo leva a Artefatos numa aba (UC-JUNICA-68, produção #12663) */c.doc!==undefined?(c.fim?\`<div class="bt"><button class="btn m1" data-doc="\${c.doc}" aria-label="Abrir \${esc(DOCS[c.doc].t)} em Artefatos">Abrir o arquivo</button></div>\`:arq(c.doc)):''}\${c.ir?\`<button class="lk" data-pn="\${c.ir}" data-fica="1">\${c.il}</button>\`:''}</div></div>\`;
 const sobre=A=>{if(A.h)return A.nova?'<div class="manha"><h2>O que vamos resolver?</h2><p class="dim">Esta conversa começa do zero. O que você já combinou comigo continua valendo.</p></div>':\`<p class="hora">\${A.dia}</p>\`;const n=fila().length,u=HIST[A.u];return \`<div class="manha"><div class="mt"><h2>\${esc(A.n)}</h2>\${A.meu?\`<button class="lk" data-a="tiraas">Apagar assunto</button>\`:''}</div>
  <p>\${n?\`\${pl(n,'decisão espera','decisões esperam')} você neste assunto.\`:A.meu&&!A.mem.length?'Assunto novo. O que você disser aqui fica guardado só aqui.':'Nada esperando você neste assunto.'}</p>
  \${A.mem.length?\`<div><p class="gp">O que combinamos aqui</p>\${A.mem.map((m,i)=>\`<div class="row"><span>\${esc(m)}</span><button class="lk" data-asm="\${i}" aria-label="Esquecer: \${esc(m)}">Esquecer</button></div>\`).join('')}</div>\`:''}
- \${u?\`<p class="dim">Última conversa, \${u[0].toLowerCase()}: “\${u[1]}” \${u[2]}</p>\`:''}<p class="dim">Para guardar algo neste assunto, diga "lembre que…".</p></div>\`;};
+ \${u?\`<p class="dim">Última conversa, \${u[0].toLowerCase()}: “\${u[1]}” \${u[2]} <button class="lk" data-as="h\${A.u}">Abrir conversa</button></p>\`:''}<p class="dim">Para guardar algo neste assunto, diga "lembre que…".</p></div>\`;};
 const trocar=k=>{as=assunto(k)?k:'tudo';novoAs=false;modo='';{const x=AB().find(y=>y.ch===ON_DE[as]);if(x){pn=x.pn;sub=x.sub;}else if(/^(dec|tela|doc)/.test(sub||''))sub=null;}if(sobrepoe())hAb=false;praConversa();tudo();const b=$('#hs [aria-current]');(hAb&&b?b:$('#q')).focus({preventScroll:true});b?.scrollIntoView({block:'nearest'});const t=$('#th');t.scrollTop=0;};
 const FAZ=[['Mandar foto de nota','Ela lê e prepara o lançamento','M4 7h4l2-3h4l2 3h4v12H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7','foto'],['Fazer um orçamento','Banner, adesivo, cartão','M6 3h9l4 4v14H6zM9 12h7M9 16h7','q:Faça um orçamento de banner 3 x 1 m'],['Fazer um relatório','Vendas, caixa, atrasos','M4 4v16h16M9 16v-4M13 16V9M17 16V6','q:Faça um relatório das vendas do mês'],['Criar um lembrete','Uma vez ou todo mês',REL,'t:Me lembre de '],['Criar uma regra','O que ela faz sem perguntar','M5 12l5 5 9-10','t:Pode cobrar até 500 sem me perguntar'],['Pedir uma tarefa','Levantar, comparar, preparar','M4 6h16M4 12h16M4 18h10','tarefa']];
 const conversa=(foco,resp)=>{const n=fila().length,y=$('#th')?.scrollTop||0,ms=CHAT.filter(c=>as==='tudo'?!assunto(c.as)?.h:c.as===as),falou=ms.some(c=>c.eu),A=assunto(as);
@@ -557,7 +573,7 @@ const P={
  conferir(){return ['Conferir cobranças',\`<p class="dim">\${CONF.some(c=>!c.r)?'Não cobro estes clientes até você conferir.':'Todas conferidas. Já posso seguir.'}</p><div>\${CONF.map((c,i)=>\`<div class="row cl"><span><strong>\${c.n} · \${c.v}</strong><small>\${c.r||c.m}</small></span><span class="bt">\${c.r?\`<button class="lk" data-cf="\${i}|">Desfazer</button>\`:\`<button class="btn m1" data-cf="\${i}|Pode cobrar">Pode cobrar</button><button class="btn m1" data-cf="\${i}|Já foi paga">Já foi paga</button><button class="btn q m1" data-cf="\${i}|Não cobrar este cliente">Não cobrar</button>\`}</span></div>\`).join('')}</div>\`];},
  lote(){const l=abertas().filter(d=>d.k==='msg'),o=abertas().length-l.length;return ['Aprovar várias',\`<div>\${l.map(d=>\`<label class="row"><span><strong>\${d.t}</strong><small>\${esc(d.m)}</small></span><input class="ck" type="checkbox" data-lt="\${d.id}" checked></label>\`).join('')}</div>\${o?\`<p class="dim">\${pl(o,'decisão fica de fora: envolve','decisões ficam de fora: envolvem')} dinheiro, nota ou preço.</p>\`:''}<button class="btn p" data-a="lotesim">Aprovar \${pl(l.length,'mensagem','mensagens')}</button>\`];},
  prontos(){return ['Artefatos',\`<p class="dim">Tudo que a Jana terminou. Abra, corrija ou peça uma mudança.</p><div class="arqs">\${[...DOCS.keys()].sort((a,b)=>(b>2?b:-b)-(a>2?a:-a)).map(i=>arq(i)).join('')}</div><div class="bt"><button class="btn m1" data-faz="q:Faça um orçamento de banner 3 x 1 m">Fazer orçamento</button><button class="btn m1" data-faz="q:Faça um relatório das vendas do mês">Fazer relatório</button></div>\`];},
- doc(i){const d=DOCS[i],e=n=>docEd?\` contenteditable="true" role="textbox" aria-label="\${esc(n)}"\`:'';return [esc(d.t),\`<p class="dim">\${d.q}</p>\${d.l?\`<div class="rola"><table><thead><tr>\${d.l[0].map(c=>\`<th scope="col">\${esc(c)}</th>\`).join('')}</tr></thead><tbody>\${d.l.slice(1).map((l,y)=>\`<tr>\${l.map((v,x)=>\`<td><div data-c="\${y+1}|\${x}"\${e(d.l[0][x]+' '+(y+1))}>\${esc(v)}</div></td>\`).join('')}</tr>\`).join('')}</tbody></table></div>\`:d.p.map((t,j)=>\`<p data-c="\${j}"\${e('Parágrafo '+(j+1))}>\${esc(t)}</p>\`).join('')}<div class="bt"><button class="btn m1" data-a="doced">\${docEd?'Salvar':'Corrigir'}</button></div>\${manda('fd','Peça uma mudança neste arquivo','Pedir uma mudança')}\`];},
+ doc(i){/* Versões (UC-JUNICA-60, produção #12635): a 1 é a que a Jana entregou e nunca muda; cada Salvar do Corrigir guarda uma nova; Ver abre uma antiga só para leitura */const D=DOCS[i],vel=verDoc>=0&&D.vs?D.vs[verDoc]:null,d=vel?{...D,l:vel.l,p:vel.p,q:vel.q}:D,vs=D.vs||[],nv=vs.length,lv=nv>1?\`<details class="vers"><summary>Versões (\${nv})</summary>\${vs.map((v,k)=>[v,k]).reverse().map(([v,k])=>\`<div class="row"><span>Versão \${k+1} · \${esc(v.q)}</span>\${k===nv-1?'<span class="dim">Atual</span>':\`<button class="lk" data-a="verv" data-v="\${k}">Ver</button>\`}</div>\`).join('')}</details>\`:'',e=n=>docEd&&!vel?\` contenteditable="true" role="textbox" aria-label="\${esc(n)}"\`:'';return [esc(d.t),\`\${vel?\`<p class="aviso-v"><b>Versão \${verDoc+1}</b>, só para leitura. <button class="lk" data-a="veratual">Voltar à atual</button></p>\`:''}<p class="dim">\${d.q}</p>\${d.l?\`<div class="rola"><table><thead><tr>\${d.l[0].map(c=>\`<th scope="col">\${esc(c)}</th>\`).join('')}</tr></thead><tbody>\${d.l.slice(1).map((l,y)=>\`<tr>\${l.map((v,x)=>\`<td><div data-c="\${y+1}|\${x}"\${e(d.l[0][x]+' '+(y+1))}>\${esc(v)}</div></td>\`).join('')}</tr>\`).join('')}</tbody></table></div>\`:d.p.map((t,j)=>\`<p data-c="\${j}"\${e('Parágrafo '+(j+1))}>\${esc(t)}</p>\`).join('')}\${vel?'':\`<div class="bt"><button class="btn m1" data-a="doced">\${docEd?'Salvar':'Corrigir'}</button></div>\`}\${lv}\${vel?'':manda('fd','Peça uma mudança neste arquivo','Pedir uma mudança')}\`];},
  metas(){const form=(m,i)=>\`<form class="row cl fm" data-fm="\${i}"><input class="cp" name="n" required aria-label="Nome da meta" placeholder="Ex.: Pedidos novos" value="\${m?esc(m.n):''}"><span class="gx"><select name="u" aria-label="Medida">\${['R$','%'].map(u=>\`<option\${m?.u===u?' selected':''}>\${u}</option>\`).join('')}</select><input class="cp c2" name="al" required inputmode="numeric" aria-label="Valor da meta" placeholder="Meta" value="\${m?m.al.toLocaleString('pt-BR'):''}"></span><span class="bt"><button class="btn p m1">Salvar</button>\${m?\`<button type="button" class="btn q m1" data-mdel="\${i}">Apagar</button>\`:''}<button type="button" class="btn q m1" data-med="-1">Cancelar</button></span></form>\`;
   return ['Metas',\`<div class="num3"><span><small>No caixa hoje</small><b>R$ 18.420</b></span><span><small>Entra até domingo</small><b>R$ 31.250</b></span><span><small>Sai até domingo</small><b>R$ 24.900</b></span></div>\${grafico()}<p>Quinta é o dia mais apertado, mas o caixa não fica negativo.</p><div><p class="gp">Metas de dezembro<button class="lk" data-med="99">Nova meta</button></p>\${M.map((m,i)=>mEd===i?form(m,i):\`<div class="row cl"><span><strong>\${esc(m.n)}</strong><small>\${obs(m)}</small></span><div class="bar"><i style="width:\${Math.min(100,m.at/m.al*100)}%"></i></div><span class="gp"><span>\${val(m.at,m.u)} de \${val(m.al,m.u)}</span><button class="lk" data-med="\${i}" aria-label="Editar \${esc(m.n)}">Editar</button></span></div>\`).join('')}\${mEd===99?form(null,99):''}</div>\`];},
  ajustes(){const n=PV.filter(Boolean).length,s=(k,t,r,c)=>\`<details data-aj="\${k}"\${ABER.has(k)?' open':''}><summary><span><strong>\${t}</strong><small>\${r}</small></span>\${SETA}</summary><div class="dentro">\${c}</div></details>\`;
@@ -591,11 +607,11 @@ const painel=foco=>{const e=$('#lado'),era=e.dataset.k,k=pn+(sub||'')+(/^tela/.t
  const [v,i,j]=sub?sub.split('|'):[pn],[t,c]=P[v](i,j);e.classList.toggle('larga',/^(dec|tela|tarefa|doc)/.test(sub||''));e.setAttribute('aria-label',t.replace(/&#\\d+;/g,''));
  const reg=/^(tela|doc)/.test(sub||''),nome=t.replace(/&#\\d+;/g,'');if(reg){const n=AB().findIndex(x=>x.ch===nome);if(n<0){AB().push({ch:nome,pn,sub,t});if(AB().length>3)AB().shift();}else Object.assign(AB()[n],{pn,sub,t});ON_DE[as]=nome;}
  const ativa=reg?nome:'',abas=reg?\`<select class="cp abas-m" data-abasel aria-label="Abertos ao lado">\${AB().map((x,n)=>\`<option value="\${n}"\${x.ch===ativa?' selected':''}>\${x.t}</option>\`).join('')}</select>\`:'';
- e.innerHTML=\`\${reg?\`<h2 tabindex="-1" id="lh" class="so-leitor">\${t}</h2>\`:''}<div class="lt\${reg?' reg':''}">\${sub?\`<button data-a="sobe" aria-label="Voltar">\${ic('M15 6l-6 6 6 6')}</button>\`:''}\${reg?'':\`<h2 tabindex="-1" id="lh">\${t}</h2>\`}\${abas}\${cobre()?'<button data-a="fecha" class="btn q m1 volta-conv">Voltar à conversa</button>':\`<button data-a="fecha" aria-label="Fechar o painel">\${ic(X)}</button>\`}</div><div class="lc">\${c}</div>\`;
+ e.innerHTML=\`\${reg?\`<h2 tabindex="-1" id="lh" class="so-leitor">\${t}</h2>\`:''}<div class="lt\${reg?' reg':''}">\${sub?\`<button data-a="sobe" aria-label="Voltar">\${ic('M15 6l-6 6 6 6')}</button>\`:''}\${reg?'':\`<h2 tabindex="-1" id="lh">\${t}</h2>\`}\${abas}\${cobre()?'<button data-a="fecha" class="btn q m1 volta-conv">Voltar à conversa</button>':\`<button data-a="fecha" aria-label="Fechar o painel">\${ic(X)}</button>\`}</div><div class="lc" tabindex="-1">\${c}</div>\`;
  abasTopo();const tw=e.querySelector('.tlw');if(tw)roTela.observe(tw);try{aplicaDiv()}catch{}if(era===k)e.querySelector('.lc').scrollTop=y;if(foco)(emReg()&&getComputedStyle($('#abt')).display!=='none'&&$('#abt [aria-current]')||$('#lh')).focus({preventScroll:true});};
 /* as abas ficam na barra de cima; a ativa é o registro que o painel mostra agora */
-const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>\`<div class="aba\${x.ch===on?' on':''}"><button data-aba="\${n}" aria-controls="lado"\${x.ch===on?' aria-current="true"':''} title="\${esc(x.ch)}">\${x.t}</button><button data-abax="\${n}" aria-label="Fechar \${esc(x.ch)}" title="Fechar">\${ic(X)}</button></div>\`).join('');};
-const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;mEd=memEd=-1;topo();painel(true);};
+const abasTopo=()=>{const e=$('#abt'),on=emReg()?ON_DE[as]:null;e.hidden=!AB().length;e.innerHTML=AB().map((x,n)=>\`<div class="aba\${x.ch===on?' on':''}"><button data-aba="\${n}" aria-controls="lado"\${x.ch===on?' aria-current="true"':''} title="\${esc(x.ch)}">\${x.t}</button><button data-abax="\${n}" aria-label="Fechar \${esc(x.ch)}" title="Fechar">\${ic(X)}</button></div>\`).join('')+(on?\`<button class="esconde" data-a="fecha" aria-label="Esconder o painel" title="Esconder o painel (Esc)">\${ic('M4 5h16v14H4zM15 5v14')}</button>\`:'');};
+const abrir=(k,s=null)=>{pn=k;sub=s;docEd=false;verDoc=-1;mEd=memEd=-1;topo();painel(true);};
 const tudo=(f,r)=>{topo();conversa(f,r);painel();};
 /* no celular o painel cobre a conversa: voltar a ela fecha o painel */
 /* ---- voz: a pessoa fala, a pausa envia, a Jana responde falando. O texto fica sempre na tela.
@@ -651,7 +667,7 @@ const nova=(t,p,d)=>{const x={t:esc(t),p,d:d.map((x,i)=>[i?0:2,x]),fim:[\`Termin
    debaixo do dedo, e o que a pessoa está escrevendo não se perde. Parada, assumida ou em pausa: espera. */
 const termina=(x,ms)=>setTimeout(()=>{const i=TAR.indexOf(x);if(i<0)return;if(pausa||x.off||x.meu)return termina(x,5000);
  TAR.splice(i,1);const n=DOCS.push({...x.fim[1],q:'Agora',nv:1})-1;if(/^tarefa/.test(sub||'')){const j=+sub.split('|')[1];sub=j===i?null:j>i?'tarefa|'+(j-1):sub;}
- if(AV[2][1])CHEGOU.push({j:x.fim[0],doc:n,as:'tudo'});
+ if(AV[2][1])CHEGOU.push({j:x.fim[0],doc:n,fim:1,as:'tudo'});
  const a=document.activeElement,id=a?.id,p=a?.selectionStart,t=$('#txt')?.value;topo();conversa();{const th=$('#th'),u=th.querySelector('.in').lastElementChild;if(CHEGOU.length&&(as!=='tudo'||u.offsetTop+u.offsetHeight>th.scrollTop+th.clientHeight)){aviso=true;conversa();}}if(t!==undefined)$('#txt').value=t;if(pn&&!$$('#lado input:not([type=checkbox])').some(e=>e.value)&&!docEd)painel();
  if(id&&!a.isConnected){const e=$('#'+id);e?.focus({preventScroll:true});if(p!=null)e?.setSelectionRange?.(p,p);}diz(x.fim[0]);},ms);
 
@@ -662,7 +678,7 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(s.vt){vtela=s.vt;if(vtela!=='tela')amplia(false);painel(true);}
  else if(s.amplia!==undefined)amplia(!cheia);
  else if(s.pn){if(s.pn==='ag'){ABER.add('ag');abrir('tarefas');$('[data-aj=ag]').scrollIntoView({block:'start'});}else if(s.pn==='conferir')abrir('tarefas','conferir');else if(pn===s.pn&&!sub&&!s.fica&&b.closest('#abre')){pn='';topo();painel();volteFoco(s.pn);}else abrir(s.pn);}
- else if(s.aba!==undefined){const x=AB()[+s.aba];if(emReg()&&x.ch===ON_DE[as])$('[data-a=fecha]').click();else abrir(x.pn,x.sub);}
+ else if(s.aba!==undefined){const x=AB()[+s.aba];if(emReg()&&x.ch===ON_DE[as])$('#lado .lc')?.focus?.();else abrir(x.pn,x.sub);}
  else if(s.abax!==undefined){const n=+s.abax,era=emReg()&&AB()[n].ch===ON_DE[as];AB().splice(n,1);if(era){const x=AB()[Math.min(n,AB().length-1)];x?abrir(x.pn,x.sub):abrir(pn);}else painel();$('[data-aba]')?.focus();}
  else if(s.sub){if(s.sub.startsWith('tela'))volta=sub;abrir(pn||'tarefas',s.sub);}
  else if(s.doc!==undefined){DOCS[s.doc].nv=0;abrir(pn==='tarefas'?'tarefas':'prontos','doc|'+s.doc);conversa();}
@@ -695,7 +711,9 @@ document.addEventListener('click',e=>{const dt=e.target.closest('summary')?.pare
  else if(s.memed){memEd=+s.memed;painel();$('[data-fmem] .cp').focus();}
  else if(s.mem){MEM.splice(+s.mem,1);painel(true);}
  else if(a==='zerar'){JEITO.length=0;painel(true);}
- else if(a==='doced'){const D=DOCS[sub.split('|')[1]];if(docEd){$$('[data-c]').forEach(c=>{const [y,x]=c.dataset.c.split('|'),v=c.innerText.trim();if(D.l)D.l[y][x]=v;else D.p[y]=v;});D.q='Corrigido por você agora';}docEd=!docEd;painel();$(docEd?'[data-c]':'[data-a=doced]').focus();}
+ else if(a==='verv'){verDoc=+s.v;docEd=false;painel();$('[data-a=veratual]')?.focus();}
+ else if(a==='veratual'){verDoc=-1;painel();$('[data-a=doced]')?.focus();}
+ else if(a==='doced'){const D=DOCS[sub.split('|')[1]],cp=x=>x&&JSON.parse(JSON.stringify(x));if(docEd&&!D.vs)D.vs=[{q:'Feita pela Jana',l:cp(D.l),p:cp(D.p)}];if(docEd){$$('[data-c]').forEach(c=>{const [y,x]=c.dataset.c.split('|'),v=c.innerText.trim();if(D.l)D.l[y][x]=v;else D.p[y]=v;});D.q='Corrigido por você agora';D.vs.push({q:'Corrigida por você agora',l:cp(D.l),p:cp(D.p)});}docEd=!docEd;painel();$(docEd?'[data-c]':'[data-a=doced]').focus();}
  else if(a==='lotesim'){const ids=$$('[data-lt]:checked').map(x=>+x.dataset.lt);if(!ids.length)return;ids.forEach(i=>DEC[i].s='sim');const c={ids,n:++seq};fala(c);enviar(c);sub=null;decidida('Aprovadas.');}
  else if(a==='mais'){menu=!menu;conversa();(menu?$('#faz button'):$('[data-a=mais]')).focus();}
  else if(a==='chegou'){aviso=false;if(as!=='tudo')trocar('tudo');else conversa();const th=$('#th');th.scrollTop=th.scrollHeight;th.querySelector('.in').lastElementChild.querySelector('button')?.focus({preventScroll:true});}
@@ -760,7 +778,7 @@ dv.addEventListener('lostpointercapture',()=>{corpo.classList.remove('puxa');if(
 dv.addEventListener('dblclick',()=>divide(0,1));
 dv.addEventListener('keydown',e=>{const p={ArrowLeft:.02,ArrowRight:-.02}[e.key];if(p){e.preventDefault();e.stopPropagation();corpo.classList.add('puxa');divide(parte()+p,1);parte();corpo.classList.remove('puxa');}else if(e.key==='Home'){e.preventDefault();divide(0,1);}});
 aplicaDiv();
-$('#abh').innerHTML=ic(REV);$('.hb [data-a=novac]').innerHTML=ic(LAP);try{hAb=!sobrepoe()&&!!localStorage.getItem('jana.conversas')}catch{}
+$('#abh').innerHTML=ic(REV);try{hAb=!sobrepoe()&&!!localStorage.getItem('jana.conversas')}catch{}
 /* Plano: nesta prévia o clique só troca o estado mostrado (sem Pro / com Pro) */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plano]');if(!b)return;e.stopPropagation();PLANO=b.dataset.plano;PROCMP=0;pn='ajustes';sub=null;topo();painel();},true);
 document.documentElement.lang='pt-BR';

@@ -14,6 +14,7 @@ use Inertia\Response as InertiaResponse;
 use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Repositories\InvoiceRepository;
 use Modules\RecurringBilling\Services\AssinaturaCobrancaService;
+use Modules\RecurringBilling\Services\BoletoDaFatura;
 use Spatie\Activitylog\Facades\Activity;
 
 /**
@@ -32,6 +33,7 @@ class InvoiceController extends Controller
     public function __construct(
         private readonly AssinaturaCobrancaService $cobrancas,
         private readonly InvoiceRepository $invoices,
+        private readonly BoletoDaFatura $boletos,
     ) {}
 
     /**
@@ -68,9 +70,14 @@ class InvoiceController extends Controller
             'invoices' => Inertia::defer(function () use ($businessId, $filters) {
                 $paginator = $this->invoices->paginatedForIndex($businessId, $filters, 50);
                 $hoje = Carbon::now()->startOfDay();
+                // US-RECURRINGBILLING-003: boleto pagável de cada fatura da página, numa consulta só.
+                $boletoLigado = $this->boletos->habilitado();
+                $boletos = $boletoLigado
+                    ? $this->boletos->pagaveis($businessId, collect($paginator->items())->map(fn (Invoice $i) => (int) $i->id)->all())
+                    : collect();
 
                 return [
-                    'data' => collect($paginator->items())->map(function (Invoice $inv) use ($hoje) {
+                    'data' => collect($paginator->items())->map(function (Invoice $inv) use ($hoje, $boletos, $boletoLigado) {
                         $venc = $inv->vencimento ? Carbon::parse($inv->vencimento)->startOfDay() : null;
                         $diasDeltaVenc = $venc ? $hoje->diffInDays($venc, false) : null;
                         $isOverdue = $inv->status === 'overdue'
@@ -95,6 +102,12 @@ class InvoiceController extends Controller
                             'gateway_ref'        => $inv->gateway_ref,
                             'is_cancelavel'      => in_array($inv->status, ['open', 'overdue'], true)
                                 || ($inv->status === 'open' && $isOverdue),
+                            'boleto'             => ($b = $boletos->get((int) $inv->id)) !== null
+                                ? ['pdf_url' => $b->boleto_pdf_url, 'linha_digitavel' => $b->linha_digitavel]
+                                : null,
+                            'pode_gerar_boleto'  => $boletoLigado
+                                && in_array($inv->status, ['open', 'overdue'], true)
+                                && ! $boletos->has((int) $inv->id),
                         ];
                     })->values()->toArray(),
                     'meta' => [
@@ -106,6 +119,30 @@ class InvoiceController extends Controller
                 ];
             }),
         ]);
+    }
+
+    /**
+     * POST /financeiro/rb-invoices/{invoice}/boleto — US-RECURRINGBILLING-003.
+     *
+     * Gera o boleto da fatura pelo PaymentGateway, ou devolve o que ela já tem (o banco cobra
+     * tarifa por emissão: clicar duas vezes não emite duas). Permissão `invoices.charge`, a mesma
+     * de cobrar a fatura. A regra e o valor ficam no `BoletoDaFatura`; aqui só HTTP.
+     */
+    public function boleto(Request $request, int $invoiceId): JsonResponse
+    {
+        if (! auth()->user()?->can('recurringbilling.invoices.charge')) {
+            return response()->json(['ok' => false, 'mensagem' => 'Sem permissão recurringbilling.invoices.charge'], 403);
+        }
+
+        $businessId = (int) $request->session()->get('business.id');
+        $r = $this->boletos->emitir($businessId, $invoiceId);
+
+        return response()->json([
+            'ok' => $r['ok'],
+            'mensagem' => $r['mensagem'],
+            'emitido' => $r['emitido'],
+            'boleto' => $r['ok'] ? ['pdf_url' => $r['boleto_pdf_url'], 'linha_digitavel' => $r['linha_digitavel']] : null,
+        ], $r['http_status']);
     }
 
     /**

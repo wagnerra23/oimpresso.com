@@ -8,15 +8,15 @@ import { test, expect } from '@playwright/test';
 // implementa a travessia por Tab do browser". Nada aqui reimplementa asserção de domínio: o
 // E2E prova CAMINHO DE TELA, e o oráculo de regra segue nos `casos.md` + Pest.
 //
-// CONTRATO (lido inteiro): `governance/design/contracts/fiscal-nfe.contract.json` — seção
-// `fiscal-nfe-filters` com 4 rótulos (`Todas`, `Autorizadas`, `Rejeitadas`, `Processando`),
-// âncora viva em `Nfe.tsx:212`. Ele declara que a copy saiu da TELA VIVA, logo não prova
-// FORMA (ADR UI-0029 — ali o protótipo é soberano): serve de âncora de caminho.
+// CONTRATO (lido inteiro): `governance/design/contracts/fiscal-nfe.contract.json`. Desde 2026-12-17
+// (UC-FNFE-90) os chips são as visões salvas do PROTÓTIPO (`fiscal-data.jsx` FX_SAVED_VIEWS) na seção
+// `visoes-salvas`; a seção `fiscal-nfe-filters` ficou com a busca e as caixas de tipo e de situação.
+// "Autorizadas" mora na caixa de situação, como no protótipo.
 //
 // Locators RESILIENTES (L-24), zero `waitForTimeout`, testes NÃO rodam local (ADR 0062 — a
 // lane é `e2e-gate.yml`), casing legal preservado (`NF-e`/`NFC-e`, nunca "NFe").
 
-test('a lista de NF-e abre com os filtros do contrato, e o chip leva o filtro para a querystring', async ({ page }) => {
+test('a lista de NF-e abre com as visões salvas do protótipo, e a visão leva o filtro para a querystring', async ({ page }) => {
   await page.goto('/fiscal/nfe');
   await page.waitForLoadState('networkidle');
 
@@ -24,25 +24,30 @@ test('a lista de NF-e abre com os filtros do contrato, e o chip leva o filtro pa
 
   const filtros = page.locator('[data-contract="fiscal-nfe-filters"]');
   await expect(filtros).toBeVisible();
+  await expect(filtros.getByRole('combobox', { name: 'Filtrar por situação' })).toBeVisible();
 
-  // Os 4 chips de status do contrato. O nome acessível de cada um traz o contador colado
+  const visoes = page.getByRole('group', { name: 'Visões salvas' });
+  await expect(visoes).toBeVisible();
+
+  // As 5 visões do protótipo. O nome acessível de cada uma traz o contador colado
   // (`Todas 0`), então a âncora é o começo do rótulo — casar o texto inteiro acoplaria o
   // caso à contagem do tenant, que é dado, não contrato.
-  for (const rotulo of ['Todas', 'Autorizadas', 'Rejeitadas', 'Processando']) {
+  for (const rotulo of ['Todas', 'Pra resolver hoje', 'Janela 24h aberta', 'Aguardando SEFAZ', 'Só balcão \\(NFC-e\\)']) {
     await expect(
-      filtros.getByRole('button', { name: new RegExp(`^${rotulo}`) }),
-      `o chip "${rotulo}" do contrato não está na barra de filtros`,
+      visoes.getByRole('button', { name: new RegExp(`^${rotulo}`) }),
+      `a visão "${rotulo}" do protótipo não está na linha de visões`,
     ).toBeVisible();
   }
 
-  // O eixo que o jsdom não tem: `applyFilters` faz `router.visit('/fiscal/nfe', { data })`
-  // (`Nfe.tsx:87`), então o filtro precisa VIAJAR na querystring — é o que torna a visão
-  // compartilhável por link e sobrevivente a um F5. Trocado por estado local, a tela continua
-  // "funcionando" e este caso cai.
-  await filtros.getByRole('button', { name: /^Rejeitadas/ }).click();
+  // O eixo que o jsdom não tem: `applyFilters` faz `router.visit('/fiscal/nfe', { data })`,
+  // então o filtro precisa VIAJAR na querystring — é o que torna a visão compartilhável por
+  // link e sobrevivente a um F5. Trocado por estado local, a tela continua "funcionando" e
+  // este caso cai.
+  await visoes.getByRole('button', { name: /^Pra resolver hoje/ }).click();
   await expect(page).toHaveURL(/[?&]status=rejeitadas\b/);
-  await expect(filtros.getByRole('button', { name: /^Rejeitadas/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(filtros.getByRole('button', { name: /^Todas/ })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).toHaveURL(/[?&]tab=todos\b/);
+  await expect(visoes.getByRole('button', { name: /^Pra resolver hoje/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(visoes.getByRole('button', { name: /^Todas/ })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('UC-FNFE-12: o rodapé de atalhos não anuncia tecla que a tela ignora', async ({ page }) => {

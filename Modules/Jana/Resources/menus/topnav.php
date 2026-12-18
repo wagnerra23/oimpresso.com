@@ -18,8 +18,11 @@ return [
     'label' => 'copiloto::copiloto.module_label',
     'icon'  => 'Compass',
     'items' => [
+        // 2026-12-17 [W]: a tela única é a porta da Jana (`/ia` abre ela desde o #12645).
+        // O Painel antigo só abre com `?classico=1` — sem isso o item "Dashboard" caía na tela única.
+        ['label' => 'Jana',                              'href' => '/ia/unica',            'icon' => 'Bot',             'can' => 'jana.access'],
         ['label' => 'copiloto::copiloto.menu.conversar',  'href' => '/ia/conversa',         'icon' => 'MessageSquare',   'can' => 'jana.chat'],
-        ['label' => 'copiloto::copiloto.menu.dashboard',  'href' => '/ia',                  'icon' => 'LayoutDashboard', 'can' => 'jana.access'],
+        ['label' => 'copiloto::copiloto.menu.dashboard',  'href' => '/ia?classico=1',       'icon' => 'LayoutDashboard', 'can' => 'jana.access'],
         ['label' => 'copiloto::copiloto.menu.metas',      'href' => '/ia/metas',            'icon' => 'Target',          'can' => 'jana.metas.manage'],
         // /ia/alertas voltou em 2026-09-02: a tela deixou de ser stub (Inertia
         // `Jana/Alertas`). Tinha saído em 2026-05-25 ("spec-ready ver US-COPI-060").

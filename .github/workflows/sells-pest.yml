@@ -700,6 +700,7 @@ jobs:
             tests/Feature/Sells/SellsCreateV3ContratoTest.php \
             tests/Feature/Sells/SellsCreateV3GravarContratoTest.php \
             tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php \
+            tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php \
             tests/Feature/Sells/SellsProdutoRepetidoTravaTest.php \
             tests/Feature/Sells/SellsShowItensTextoContratoTest.php \
             tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
