@@ -39,12 +39,22 @@ interface Categoria {
   nome: string;
 }
 
+/** UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota. A pessoa confere e salva. */
+export interface RascunhoDaJana {
+  id: number;
+  fornecedor: string;
+  valor_total: number;
+  vencimento: string | null;
+  observacoes: string;
+}
+
 interface TituloCreateSheetProps {
   open: boolean;
   onClose: () => void;
   tipo: 'receber' | 'pagar';
   categorias: Categoria[];
   planos: PlanoConta[];
+  rascunho?: RascunhoDaJana | null;
 }
 
 const hojeIso = () => new Date().toISOString().slice(0, 10);
@@ -59,7 +69,7 @@ const CAMPOS_CRIAR: Array<[string, string]> = [
   ['observacoes', 'cr-obs'],
 ];
 
-export function TituloCreateSheet({ open, onClose, tipo, categorias, planos }: TituloCreateSheetProps) {
+export function TituloCreateSheet({ open, onClose, tipo, categorias, planos, rascunho = null }: TituloCreateSheetProps) {
   const kind = tipo === 'receber' ? 'receivable' : 'payable';
 
   const [sugestao, setSugestao] = useState<ValorSugerido | null>(null);
@@ -75,20 +85,20 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos }: T
     forma_pagamento: '' as string,
   });
 
-  // Reset quando trocar tipo (usuário fechou drawer e abriu outro).
+  // Reset quando trocar tipo (usuário fechou drawer e abriu outro). Com o rascunho da Jana, começa preenchido.
   useEffect(() => {
     form.setData({
       tipo,
-      cliente_descricao: '',
-      observacoes: '',
+      cliente_descricao: rascunho?.fornecedor ?? '',
+      observacoes: rascunho?.observacoes ?? '',
       categoria_id: '' as number | '',
       plano_conta_id: null as number | null,
-      vencimento: hojeIso(),
-      valor_total: 0,
+      vencimento: rascunho?.vencimento ?? hojeIso(),
+      valor_total: rascunho?.valor_total ?? 0,
       forma_pagamento: '' as string,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipo, open]);
+  }, [tipo, open, rascunho]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,6 +111,7 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos }: T
       vencimento: form.data.vencimento,
       valor_total: form.data.valor_total,
       forma_pagamento: form.data.forma_pagamento || null,
+      ...(rascunho ? { rascunho: rascunho.id } : {}),
     };
     form.post('/financeiro/unificado', {
       ...({ data } as any),
@@ -126,7 +137,9 @@ export function TituloCreateSheet({ open, onClose, tipo, categorias, planos }: T
             {titulo}
           </SheetTitle>
           <SheetDescription className="text-[12px]">
-            Preencha valor e vencimento; o resto pode ficar para depois. O número do título é gerado ao salvar.
+            {rascunho
+              ? 'A Jana preencheu com a foto da nota. Confira fornecedor, valor e vencimento: nada foi gravado até você salvar.'
+              : 'Preencha valor e vencimento; o resto pode ficar para depois. O número do título é gerado ao salvar.'}
           </SheetDescription>
         </SheetHeader>
 

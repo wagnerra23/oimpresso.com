@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1237 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1238 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -80,6 +80,7 @@
 | [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
+| [`Restaurante`](#restaurante) | 1 | 1 | 0 | 0 | 0 |
 
 
 ## Jana
@@ -288,7 +289,7 @@
 - **US-SELL-006** — Pagamento + frete + descontos colapsáveis
 - **US-SELL-007** — Atalhos + auto-save draft + estados visuais
 - **US-SELL-008** — QA: audit + smoke biz=1 + canary Wagner 7d + rollback plan
-- **US-SELL-009** — Cutover ROTA LIVRE + remover Blade após 30d
+- **US-SELL-009** — Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição)
 - **US-SELL-010** — Investigar State Machines existentes (Repair, Project, mcp_tasks) + propor ADR padrão FSM canônico
 - **US-SELL-011** — Modelar 4 tabelas FSM canônicas (processes + stages + actions + RBAC)
 - **US-SELL-012** — Gate de emissão NFe por venda (aplicar FSM canônica em Sale)
@@ -1834,3 +1835,10 @@
 ### todo
 
 - **US-PCAT-004** — Instalar, atualizar e desinstalar o módulo (padrão ADR 0011) _(@W)_
+
+## Restaurante
+
+
+### doing
+
+- **US-REST-003** — Sem Blade nas telas do restaurante — **P2** _(`p2` · @claude)_

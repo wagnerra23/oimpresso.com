@@ -288,89 +288,6 @@ it('o sumario da pagina e derivado dos titulos, com ancora estavel nos codigos d
     }
 });
 
-it('a paleta da documentacao nao drifa dos tokens do DS', function () {
-    // A página é editorial e standalone: não carrega o CSS do app, então os tokens do DS
-    // estão ESPELHADOS no :root do layout (o arquivo do DS escopa tudo em `.cockpit` e
-    // traz ~80 tokens de tela de ERP que uma página de leitura não usa). Espelho sem
-    // trava vira cópia que apodrece — este caso é a trava: mexeu no token do DS e não
-    // no layout (ou o contrário), cai aqui.
-    //
-    // Roda sempre: só lê arquivo do repo, sem banco e sem sessão.
-    $bloco = function (string $arquivo, string $seletor): array {
-        $css = file_get_contents(base_path($arquivo));
-        // preg_quote no seletor porque ele tem [ ] " . — e o corpo vai até a primeira `}`.
-        expect(preg_match('/' . preg_quote($seletor, '/') . '\s*\{([^}]*)\}/', $css, $m))
-            ->toBe(1, "bloco '{$seletor}' não encontrado em {$arquivo}");
-
-        // `;` opcional: o último par antes da chave pode não tê-lo, e o caso não pode
-        // depender do estilo de escrita de quem editar o CSS.
-        preg_match_all('/--([a-z0-9-]+)\s*:\s*([^;]+);?/i', $m[1], $vars, PREG_SET_ORDER);
-
-        return collect($vars)->mapWithKeys(
-            fn ($v) => ['--' . $v[1] => trim(preg_replace('/\s+/', ' ', $v[2]))]
-        )->all();
-    };
-
-    $ds = 'resources/css/tokens/_generated-cockpit-light.css';
-    $dsDark = 'resources/css/tokens/_generated-cockpit-dark.css';
-    $layout = 'resources/views/documentacao/layout.blade.php';
-
-    // Mapa dos nomes locais → token do DS. Os nomes diferem de propósito: o DS chama
-    // `--surface` o branco puro, e aqui `--surface` é o cinza de fundo de código.
-    $mapa = [
-        '--paper' => '--bg',
-        '--surface' => '--bg-2',
-        '--ink' => '--text',
-        '--ink-soft' => '--text-dim',
-        '--ink-mute' => '--text-mute',
-        '--rule' => '--border',
-        '--rule-soft' => '--border-2',
-        '--accent' => '--accent',
-        '--accent-bg' => '--accent-soft',
-    ];
-
-    $dsLight = $bloco($ds, '.cockpit');
-    $localLight = $bloco($layout, ':root');
-
-    foreach ($mapa as $local => $token) {
-        expect($localLight)->toHaveKey($local);
-        expect($dsLight)->toHaveKey($token);
-        expect($localLight[$local])->toBe(
-            $dsLight[$token],
-            "{$local} do layout divergiu de {$token} do DS — rode `npm run tokens:build` e reconcilie"
-        );
-    }
-
-    // Tipografia: a stack tem que ser a MESMA do DS (IBM Plex à frente), senão a página
-    // desenha noutra fonte que o resto do produto.
-    expect($localLight['--sans'])->toBe($dsLight['--font-sans']);
-    expect($localLight['--mono'])->toBe($dsLight['--font-mono']);
-
-    // 2026-09-02 (ADR UI-0031): o lembrete que o comentário anterior deixou marcado
-    // DISPAROU — o DS passou a declarar `--accent` no escuro. A divergência local (0.74)
-    // existia porque o dark HERDAVA oklch(0.55 …), que sobre este papel dá contraste 3.02
-    // e reprova o AA de texto. O par escuro novo do DS é oklch(0.70 0.15 295) = 5.55,
-    // acima de 4.5 — a causa da exceção sumiu, então a exceção sumiu junto e o `--accent`
-    // do layout voltou a ser paridade pura com o DS, como no claro.
-    $dsEscuro = $bloco($dsDark, '.cockpit[data-theme="dark"]');
-    $localEscuro = $bloco($layout, ':root[data-theme="dark"]');
-
-    foreach (['--paper' => '--bg', '--surface' => '--bg-2', '--ink' => '--text',
-        '--ink-soft' => '--text-dim', '--ink-mute' => '--text-mute',
-        '--rule' => '--border', '--rule-soft' => '--border-2',
-        '--accent' => '--accent', '--accent-bg' => '--accent-soft'] as $local => $token) {
-        // `toHaveKey($k, $v)` compara o VALOR no 2º argumento — não é mensagem. Pra dar
-        // mensagem própria, o assert é sobre o booleano. (Custou um CI vermelho em 2026-09-02.)
-        expect(array_key_exists($token, $dsEscuro))->toBeTrue(
-            "o DS parou de declarar {$token} no dark — se foi de propósito, reconcilie o layout junto"
-        );
-        expect($localEscuro[$local])->toBe(
-            $dsEscuro[$token],
-            "{$local} (dark) divergiu de {$token} do DS"
-        );
-    }
-});
-
 it('resolve link de documento em subpasta contra a pasta dele, nao contra memory/', function () {
     // /documentacao/{slug} serve o acervo INTEIRO, e boa parte dele mora em subpasta
     // (memory/reference/…, memory/requisitos/<Mod>/…). Com a base fixa em `memory/`,
@@ -607,13 +524,13 @@ it('o escopo que a pagina MOSTRA e derivado de TIPOS_DOC — nenhum tipo some ca
     ));
     expect($foraDaProsa)->toBe([]);
 
-    // 3. O construtor PUBLICA os dois pra toda view da rota — incluindo o layout, que
-    //    carrega o aria-label da busca e não recebe payload de método nenhum. Sem esta
-    //    perna, a derivação existiria e não chegaria na tela.
-    new App\Http\Controllers\DocumentacaoController;
+    // 3. A derivação CHEGA na tela: desde o cutover da US-DOC-001 não há layout Blade lendo
+    //    `View::share` — cada Page recebe `escopo` como prop, e é dela que o rail tira o
+    //    aria-label da busca. Sem esta perna, a derivação existiria e não chegaria na tela.
+    ['props' => $p] = docInertiaProps((new App\Http\Controllers\DocumentacaoController)
+        ->index(Illuminate\Http\Request::create('/documentacao')));
 
-    expect(Illuminate\Support\Facades\View::shared('escopoTipos'))->toBe($tipos);
-    expect(Illuminate\Support\Facades\View::shared('escopoProsa'))->toBe($prosa);
+    expect($p['escopo'])->toBe(['tipos' => $tipos, 'prosa' => $prosa]);
 });
 
 /**
@@ -854,4 +771,197 @@ it('/documentacao/casos-de-uso resolve pra casos, nao pra documento de slug "cas
 
     expect($rota->getName())->toBe('documentacao.casos');
     expect($rota->getActionMethod())->toBe('casos');
+});
+
+// ─── Documentacao/Doc (US-DOC-001 onda 3) ────────────────────────────────────────────────
+//
+// O corpus é uma tabela MySQL sincronizada por webhook. Na lane sqlite (:memory:, sem migrate)
+// ela não existe, então os casos que precisam de documento CRIAM a tabela com as colunas que a
+// rota lê e a derrubam no fim. Em MySQL real a tabela já existe e tem dado vivo: aí o caso pula,
+// declarado — escrever no corpus de verdade não é teste, é mutação.
+
+/** Cria o corpus mínimo no sqlite, roda $caso e derruba a tabela. */
+function comCorpusSqlite(array $docs, Closure $caso): void
+{
+    $schema = Illuminate\Support\Facades\Schema::getFacadeRoot();
+    if (Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
+        test()->markTestSkipped('Corpus fixture só em sqlite — em MySQL a tabela tem dado vivo.');
+    }
+
+    $schema->create('mcp_memory_documents', function (Illuminate\Database\Schema\Blueprint $t) {
+        $t->id();
+        $t->string('slug');
+        $t->string('type');
+        $t->string('module')->nullable();
+        $t->string('title');
+        $t->string('git_path')->nullable();
+        $t->string('git_sha')->nullable();
+        $t->longText('content_md')->nullable();
+        $t->text('metadata')->nullable();
+        $t->string('scope_required')->nullable();
+        $t->boolean('admin_only')->default(false);
+        $t->integer('pii_redactions_count')->default(0);
+        $t->timestamp('indexed_at')->nullable();
+        $t->timestamp('deleted_at')->nullable();
+    });
+
+    try {
+        // DB::table, não o model: o model é Searchable e sincronizaria com o Meilisearch.
+        Illuminate\Support\Facades\DB::table('mcp_memory_documents')->insert($docs);
+        $caso();
+    } finally {
+        $schema->dropIfExists('mcp_memory_documents');
+    }
+}
+
+function docFixture(array $sobre = []): array
+{
+    return array_merge([
+        'slug' => 'runbook:Exemplo/tela',
+        'type' => 'runbook',
+        'module' => 'Exemplo',
+        'title' => 'Runbook de exemplo',
+        'git_path' => 'memory/requisitos/Exemplo/RUNBOOK-tela.md',
+        'git_sha' => 'abcdef0123456789',
+        'content_md' => "---\nid: x\n---\n\n## Primeira parte\n\nVer [o irmão](RUNBOOK-irmao.md).\n\n## Segunda parte\n\ntexto",
+        'metadata' => '{"segredo":"nao-sai"}',
+        'scope_required' => null,
+        'admin_only' => false,
+        'pii_redactions_count' => 2,
+        'indexed_at' => '2026-12-01 10:00:00',
+        'deleted_at' => null,
+    ], $sobre);
+}
+
+function abrirDoc(string $slug): array
+{
+    return docInertiaProps((new App\Http\Controllers\DocumentacaoController)
+        ->documento(Illuminate\Http\Request::create('/documentacao/' . $slug), $slug));
+}
+
+it('UC-DOCLER-01 · o documento chega convertido NO SERVIDOR, com sumario, item ativo e link do git', function () {
+    comCorpusSqlite([docFixture()], function () {
+        ['component' => $componente, 'props' => $p] = abrirDoc('runbook:Exemplo/tela');
+
+        expect($componente)->toBe('Documentacao/Doc');
+        expect($p['html'])->toContain('<h2');
+        expect($p['html'])->not->toContain('id: x');   // frontmatter fora
+        expect(array_column($p['sumario'], 'rotulo'))->toBe(['Primeira parte', 'Segunda parte']);
+        expect($p['atual'])->toBe('runbook:Exemplo/tela');   // AR-DOC-034
+        expect($p['blob'])->toBe('https://github.com/wagnerra23/oimpresso.com/blob/main/memory/requisitos/Exemplo/RUNBOOK-tela.md');
+        expect($p['nav']['grupos'])->not->toBeEmpty();
+        expect($p['doc']['git_sha'])->toBe('abcdef01');
+        expect($p['doc']['indexed_at'])->toBe('2026-12-01');
+    });
+});
+
+it('UC-DOCLER-02 · o payload leva o documento MOLDADO, nunca o model cru', function () {
+    comCorpusSqlite([docFixture()], function () {
+        ['props' => $p] = abrirDoc('runbook:Exemplo/tela');
+
+        expect(array_keys($p['doc']))->toBe([
+            'slug', 'title', 'type', 'module', 'git_path', 'git_sha', 'indexed_at', 'pii_redactions_count',
+        ]);
+        // Bite: o conteúdo do metadata não aparece em lugar nenhum do payload.
+        expect(json_encode($p))->not->toContain('nao-sai');
+    });
+});
+
+it('UC-DOCLER-03 · sem corpus 503; documento fora do acervo 404 — tres estados, nunca um so', function () {
+    // Sem a tabela: 503 (AR-DOC-031).
+    expect(fn () => abrirDoc('qualquer'))->toThrow(
+        Symfony\Component\HttpKernel\Exception\HttpException::class,
+        'Índice de documentação indisponível no momento.',
+    );
+
+    // Com a tabela: cada motivo de exclusão dá 404, e o controle positivo abre (AR-DOC-032).
+    comCorpusSqlite([
+        docFixture(['slug' => 'ok']),
+        docFixture(['slug' => 'sessao', 'type' => 'session']),
+        docFixture(['slug' => 'admin', 'admin_only' => true]),
+        docFixture(['slug' => 'escopo', 'scope_required' => 'financeiro.access']),
+        docFixture(['slug' => 'apagado', 'deleted_at' => '2026-12-02 00:00:00']),
+    ], function () {
+        expect(abrirDoc('ok')['component'])->toBe('Documentacao/Doc');
+
+        foreach (['sessao', 'admin', 'escopo', 'apagado', 'nao-existe'] as $slug) {
+            try {
+                abrirDoc($slug);
+                $status = 200;
+            } catch (Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $status = $e->getStatusCode();
+            }
+            expect($status)->toBe(404, "slug {$slug} deveria dar 404");
+        }
+    });
+});
+
+it('UC-DOCLER-04 · link relativo resolve pela pasta do documento, nao por memory/', function () {
+    comCorpusSqlite([docFixture()], function () {
+        ['props' => $p] = abrirDoc('runbook:Exemplo/tela');
+
+        expect($p['html'])->toContain('blob/main/memory/requisitos/Exemplo/RUNBOOK-irmao.md');
+        expect($p['html'])->not->toContain('blob/main/memory/RUNBOOK-irmao.md');
+    });
+});
+
+// ─── Documentacao/Busca (US-DOC-001 onda 4) ──────────────────────────────────────────────
+
+function buscarNoAcervo(string $q): array
+{
+    return docInertiaProps((new App\Http\Controllers\DocumentacaoController)
+        ->buscar(Illuminate\Http\Request::create('/documentacao/buscar', 'GET', ['q' => $q])));
+}
+
+it('UC-DOCBUS-01 · sem corpus a busca diz indisponivel, com 200 — nao finge vazio nem da 503', function () {
+    // Sem a tabela (lane sqlite sem migrate). Não lança: a tela é servida (AR-DOC-021).
+    if (Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('Em MySQL o corpus existe; o caso de corpus ausente é da lane sqlite.');
+    }
+    ['component' => $componente, 'props' => $p] = buscarNoAcervo('financeiro');
+
+    expect($componente)->toBe('Documentacao/Busca');
+    expect($p['indisponivel'])->toBeTrue();
+    expect($p['resultados'])->toBe([]);
+    expect($p['termo'])->toBe('financeiro');
+    expect($p['atual'])->toBeNull();
+});
+
+it('UC-DOCBUS-02 · termo com menos de 2 caracteres nao consulta o acervo', function () {
+    comCorpusSqlite([docFixture()], function () {
+        Illuminate\Support\Facades\DB::enableQueryLog();
+        ['props' => $p] = buscarNoAcervo('a');
+        $noAcervo = array_filter(
+            Illuminate\Support\Facades\DB::getQueryLog(),
+            fn ($q) => str_contains($q['query'], 'from "mcp_memory_documents"'),
+        );
+
+        expect($p['indisponivel'])->toBeFalse();
+        expect($p['resultados'])->toBe([]);
+        expect($noAcervo)->toBe([]);   // AR-DOC-022
+    });
+});
+
+it('UC-DOCBUS-03 · a consulta e MATCH OU LIKE no titulo, por relevancia, com teto', function () {
+    // O sqlite não executa `MATCH … AGAINST` (é sintaxe MySQL): o caso prova a CONSULTA que a
+    // rota envia, lida da exceção. Executar contra o FULLTEXT real é o smoke pós-deploy.
+    comCorpusSqlite([docFixture()], function () {
+        try {
+            buscarNoAcervo('MCP');
+            $sql = null;
+        } catch (Illuminate\Database\QueryException $e) {
+            $sql = strtolower($e->getSql());
+            $bindings = $e->getBindings();
+        }
+
+        expect($sql)->not->toBeNull();
+        expect($sql)->toContain('match(title, content_md) against (? in natural language mode)');
+        expect($sql)->toContain('or "title" like ?');                 // AR-DOC-023 — termo curto
+        expect($sql)->toMatch('/order by match\(title, content_md\) against .* desc/');   // AR-DOC-024
+        expect($sql)->toContain('limit 25');
+        expect($bindings)->toContain('%MCP%');
+        // Mesmo filtro de acesso do documento: tipos da documentação, sem admin e sem escopo.
+        expect($sql)->toContain('"admin_only" = ?');
+        expect($sql)->toContain('"scope_required" is null');
+    });
 });

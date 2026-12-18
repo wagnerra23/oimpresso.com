@@ -513,7 +513,7 @@
     },
     {
       "tela": "Restaurante/Cozinha/Index",
-      "arquivo": "resources/js/Pages/Restaurante/Cozinha/Index.tsx",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
@@ -523,7 +523,7 @@
     },
     {
       "tela": "Restaurante/Mesas/Index",
-      "arquivo": "resources/js/Pages/Restaurante/Mesas/Index.tsx",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/integra-extras.jsx",
@@ -533,7 +533,7 @@
     },
     {
       "tela": "Restaurante/Modificadores/Index",
-      "arquivo": "resources/js/Pages/Restaurante/Modificadores/Index.tsx",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx",
@@ -543,7 +543,7 @@
     },
     {
       "tela": "Restaurante/Pedidos/Index",
-      "arquivo": "resources/js/Pages/Restaurante/Pedidos/Index.tsx",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
@@ -553,7 +553,7 @@
     },
     {
       "tela": "Restaurante/Reservas/Index",
-      "arquivo": "resources/js/Pages/Restaurante/Reservas/Index.tsx",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx",
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",

@@ -165,6 +165,22 @@ class KbNode extends Model
     // Scopes
     // ------------------------------------------------------------------
 
+    /**
+     * UC-KB-02 [T0]: nó-ponte cujo documento canônico é `admin_only`, ou pede `scope_required` que o
+     * usuário não tem, não aparece nem entrega o corpo. A regra é a do próprio documento
+     * ({@see McpMemoryDocument::scopeAcessiveisPara}); artigo sem documento de origem passa.
+     */
+    public function scopeAcessivelPara(Builder $q, ?\App\User $user): Builder
+    {
+        return $q->where(function (Builder $w) use ($user) {
+            $w->whereNull('source_doc_id')
+                ->orWhereHas('sourceDoc', function (Builder $d) use ($user): void {
+                    /** @var Builder<McpMemoryDocument> $d */
+                    $d->acessiveisPara($user);
+                });
+        });
+    }
+
     public function scopeOfType(Builder $q, string $type): Builder
     {
         return $q->where("{$this->getTable()}.type", $type);

@@ -91,7 +91,7 @@ import {
   totalParaGravar,
   type Dimensoes,
 } from './_components/v3/gravacao-dominio';
-import { descontoInicial, linhaParaSomar, temSelectDeComissionado, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
+import { descontoInicial, linhaParaSomar, temSelectDeComissionado, textoDoPrazo, type ConfigVenda, type PrazoDoCliente } from './_components/v3/config-business-dominio';
 import { type ClienteDaGravacao } from './_components/v3/cliente-gravacao-dominio';
 import {
   aplicarPrecos,
@@ -346,6 +346,14 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
     })();
     return () => ctrl.abort();
   }, [contatoDaVenda]);
+  /* Prazo desta venda (UC-V427). Começa no do cliente (ou no da venda reaberta) e o vendedor pode
+     trocar só para esta venda, como na tela de venda atual (`Create.tsx`, pay_term_number/type).
+     null = segue o do cliente; trocar de cliente volta a seguir o do cliente novo. */
+  const [prazoVenda, setPrazoVenda] = useState<PrazoDoCliente | null>(null);
+  useEffect(() => {
+    setPrazoVenda(null);
+  }, [cliGravacao?.id]);
+  const prazoEfetivo: PrazoDoCliente = prazoVenda ?? cliGravacao?.prazo ?? gravacao?.prazo ?? { numero: null, tipo: null };
   const [comissionadoId, setComissionadoId] = useState<number | null>(edicao?.inicio.comissionadoId ?? null);
   const semPagamento = !!gravacao && !gravacao.permissoes.registrarPagamento;
   /* Tabela de preço da venda gravando (UC-V397): começa na do local, como o Create. */
@@ -677,7 +685,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       // Sem sell.payments o Blade não mostra a seção de pagamento: a venda vai a prazo (UC-V396).
       pagamentos: semPagamento ? [] : pags.map((p) => ({ m: p.m, v: p.v })),
       descontoMaximo: gravacao.permissoes.descontoMaximo,
-      prazo: cliGravacao?.prazo ?? gravacao.prazo,
+      prazo: prazoEfetivo,
       config: gravacao.config,
       comissionadoId,
       sinal: cliGravacao?.sinal ?? '',
@@ -1234,7 +1242,42 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         </Grid>
         <div className="mt-3">
           <Lbl>Prazo de pagamento</Lbl>
-          <span className="block text-[12.5px] leading-[1.4]">{cli.prazo}</span>
+          {gravacao ? (
+            /* UC-V427: número + dias/meses, como a tela de venda atual. Vazio = à vista. Vale só
+               para esta venda; o cadastro do cliente não muda. */
+            <Inline gap={2} align="center">
+              <Input
+                aria-label="Prazo de pagamento"
+                inputMode="numeric"
+                className="h-9 w-[90px] font-mono text-[13px]"
+                value={prazoEfetivo.numero === null ? '' : String(prazoEfetivo.numero)}
+                disabled={travada || cancelada}
+                onChange={(ev) => {
+                  const digitos = ev.target.value.replace(/\D/g, '').slice(0, 3);
+                  setPrazoVenda({ numero: digitos === '' ? null : Number(digitos), tipo: prazoEfetivo.tipo ?? 'days' });
+                }}
+                placeholder="à vista"
+              />
+              <Select
+                value={prazoEfetivo.tipo === 'months' ? 'months' : 'days'}
+                onValueChange={(tipo) => setPrazoVenda({ numero: prazoEfetivo.numero, tipo })}
+                disabled={travada || cancelada}
+              >
+                <SelectTrigger aria-label="Prazo em dias ou meses" className="h-9 w-[110px] text-[13px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="days">dias</SelectItem>
+                  <SelectItem value="months">meses</SelectItem>
+                </SelectContent>
+              </Select>
+              <span className="text-[11.5px] leading-[1.35] text-muted-foreground">
+                vencimento do que ficar a receber · do cadastro: {cliGravacao?.prazo ? textoDoPrazo(cliGravacao.prazo) : cli.prazo}
+              </span>
+            </Inline>
+          ) : (
+            <span className="block text-[12.5px] leading-[1.4]">{cli.prazo}</span>
+          )}
         </div>
       </Sec>
     </Stack>

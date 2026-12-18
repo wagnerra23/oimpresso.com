@@ -19014,127 +19014,127 @@ parameters:
 			message: '#^Access to an undefined property App\\Restaurant\\Booking\:\:\$customer\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^Fallback silencioso detectado\: `if \(empty/isset\)` com atribuição sem `Log\:\:warning` no mesmo bloco\. Adicione `\\Log\:\:warning\(''\<contexto\>'', \[\.\.\.\]\);` ANTES do assignment pra rastreabilidade\. Ver ADR 0212 Camada 2 \(pattern canon\) \+ AP\-18 no LICOES_F3\.$#'
 			identifier: oimpresso.silentFallback
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:create\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:create\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:destroy\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:destroy\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:getTodaysBookings\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:getTodaysBookings\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:getTodaysBookings\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:getTodaysBookings\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:show\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:show\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 2
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\BookingController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^PHPDoc tag @param for parameter \$booking with type App\\Booking is not subtype of native type App\\Restaurant\\Booking\.$#'
 			identifier: parameter.phpDocType
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$booking$#'
 			identifier: parameter.notFound
 			count: 3
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Parameter \$booking of method App\\Http\\Controllers\\Restaurant\\BookingController\:\:edit\(\) has invalid type App\\Booking\.$#'
+			message: '#^Parameter \$booking of method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:edit\(\) has invalid type App\\Booking\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
-			message: '#^Parameter \$id of method App\\Http\\Controllers\\Restaurant\\BookingController\:\:show\(\) has invalid type int\.$#'
+			message: '#^Parameter \$id of method Modules\\Restaurante\\Http\\Controllers\\BookingController\:\:show\(\) has invalid type int\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^Relation ''correspondent'' is not found in App\\Restaurant\\Booking model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^Relation ''customer'' is not found in App\\Restaurant\\Booking model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^Relation ''location'' is not found in App\\Restaurant\\Booking model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^Relation ''table'' is not found in App\\Restaurant\\Booking model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^Relation ''waiter'' is not found in App\\Restaurant\\Booking model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Restaurant/BookingController.php
+			path: Modules/Restaurante/Http/Controllers/BookingController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Restaurant\\DataController\:\:getPosDetails\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
@@ -19155,160 +19155,160 @@ parameters:
 			path: app/Http/Controllers/Restaurant/DataController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\KitchenController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\KitchenController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/KitchenController.php
+			path: Modules/Restaurante/Http/Controllers/KitchenController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\KitchenController\:\:markAsCooked\(\) has invalid return type App\\Http\\Controllers\\Restaurant\\json\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\KitchenController\:\:markAsCooked\(\) has invalid return type Modules\\Restaurante\\Http\\Controllers\\json\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/KitchenController.php
+			path: Modules/Restaurante/Http/Controllers/KitchenController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\KitchenController\:\:markAsCooked\(\) should return App\\Http\\Controllers\\Restaurant\\json but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\KitchenController\:\:markAsCooked\(\) should return Modules\\Restaurante\\Http\\Controllers\\json but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/KitchenController.php
+			path: Modules/Restaurante/Http/Controllers/KitchenController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\KitchenController\:\:refreshLineOrdersList\(\) has invalid return type App\\Http\\Controllers\\Restaurant\\Json\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\KitchenController\:\:refreshLineOrdersList\(\) has invalid return type Modules\\Restaurante\\Http\\Controllers\\Json\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/KitchenController.php
+			path: Modules/Restaurante/Http/Controllers/KitchenController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\KitchenController\:\:refreshLineOrdersList\(\) should return App\\Http\\Controllers\\Restaurant\\Json but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\KitchenController\:\:refreshLineOrdersList\(\) should return Modules\\Restaurante\\Http\\Controllers\\Json but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/KitchenController.php
+			path: Modules/Restaurante/Http/Controllers/KitchenController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\KitchenController\:\:refreshOrdersList\(\) has invalid return type App\\Http\\Controllers\\Restaurant\\Json\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\KitchenController\:\:refreshOrdersList\(\) has invalid return type Modules\\Restaurante\\Http\\Controllers\\Json\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/KitchenController.php
+			path: Modules/Restaurante/Http/Controllers/KitchenController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\KitchenController\:\:refreshOrdersList\(\) should return App\\Http\\Controllers\\Restaurant\\Json but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\KitchenController\:\:refreshOrdersList\(\) should return Modules\\Restaurante\\Http\\Controllers\\Json but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/KitchenController.php
+			path: Modules/Restaurante/Http/Controllers/KitchenController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:destroy\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:destroy\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\ModifierSetsController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\ModifierSetsController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
 			message: '#^PHPDoc tag @param references unknown parameter\: \$product$#'
 			identifier: parameter.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
 			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
 			message: '#^Relation ''modifier_products'' is not found in App\\Product model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
 			message: '#^Relation ''variations'' is not found in App\\Product model\.$#'
 			identifier: larastan.relationExistence
 			count: 2
-			path: app/Http/Controllers/Restaurant/ModifierSetsController.php
+			path: Modules/Restaurante/Http/Controllers/ModifierSetsController.php
 
 		-
-			message: '#^Caught class App\\Http\\Controllers\\Restaurant\\Exception not found\.$#'
+			message: '#^Caught class Modules\\Restaurante\\Http\\Controllers\\Exception not found\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/OrderController.php
+			path: Modules/Restaurante/Http/Controllers/OrderController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\OrderController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\OrderController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/OrderController.php
+			path: Modules/Restaurante/Http/Controllers/OrderController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\OrderController\:\:markAsServed\(\) has invalid return type App\\Http\\Controllers\\Restaurant\\json\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\OrderController\:\:markAsServed\(\) has invalid return type Modules\\Restaurante\\Http\\Controllers\\json\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/OrderController.php
+			path: Modules/Restaurante/Http/Controllers/OrderController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\OrderController\:\:markAsServed\(\) should return App\\Http\\Controllers\\Restaurant\\json but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\OrderController\:\:markAsServed\(\) should return Modules\\Restaurante\\Http\\Controllers\\json but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/OrderController.php
+			path: Modules/Restaurante/Http/Controllers/OrderController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\OrderController\:\:markLineOrderAsServed\(\) has invalid return type App\\Http\\Controllers\\Restaurant\\json\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\OrderController\:\:markLineOrderAsServed\(\) has invalid return type Modules\\Restaurante\\Http\\Controllers\\json\.$#'
 			identifier: class.notFound
 			count: 1
-			path: app/Http/Controllers/Restaurant/OrderController.php
+			path: Modules/Restaurante/Http/Controllers/OrderController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\OrderController\:\:markLineOrderAsServed\(\) should return App\\Http\\Controllers\\Restaurant\\json but returns array\<string, array\|int\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\OrderController\:\:markLineOrderAsServed\(\) should return Modules\\Restaurante\\Http\\Controllers\\json but returns array\<string, array\|int\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/OrderController.php
+			path: Modules/Restaurante/Http/Controllers/OrderController.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\Restaurant\\ProductModifierSetController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
@@ -19395,76 +19395,76 @@ parameters:
 			path: app/Http/Controllers/Restaurant/RestaurantController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:create\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:destroy\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:destroy\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:destroy\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:destroy\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:edit\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:edit\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:index\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:show\(\) should return Illuminate\\Http\\Response but returns Illuminate\\View\\View\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, App\\Restaurant\\ResTable\|array\|bool\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:store\(\) should return Illuminate\\Http\\Response but returns array\<string, App\\Restaurant\\ResTable\|array\|bool\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:update\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:update\(\) should return Illuminate\\Http\\Response but return statement is missing\.$#'
 			identifier: return.missing
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\Restaurant\\TableController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
+			message: '#^Method Modules\\Restaurante\\Http\\Controllers\\TableController\:\:update\(\) should return Illuminate\\Http\\Response but returns array\<string, array\|bool\|string\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
 			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Http/Controllers/Restaurant/TableController.php
+			path: Modules/Restaurante/Http/Controllers/TableController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'

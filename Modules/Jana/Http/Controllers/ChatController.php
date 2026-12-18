@@ -46,6 +46,11 @@ class ChatController extends Controller
         $businessId = $request->session()->get('user.business_id');
         $userId     = auth()->id();
 
+        // RUNBOOK-tela-unica §8 etapa 8: a conversa mora na tela única; `?classico=1` abre esta tela.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica');
+        }
+
         return $this->renderChat($this->conversaAtiva($businessId, $userId), $businessId, $userId);
     }
 
@@ -81,12 +86,17 @@ class ChatController extends Controller
         return $conversa;
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $conversa = Conversa::findOrFail($id);
         abort_unless($conversa->user_id === auth()->id(), 403);
 
         $businessId = session('user.business_id');
+
+        // Etapa 8: a mesma conversa abre na tela única. A guarda acima vem antes: a alheia segue 403/404.
+        if (! $request->boolean('classico') && TelaUnicaController::ligada((int) $businessId)) {
+            return redirect()->route('jana.unica', ['conversa' => $conversa->id]);
+        }
 
         return $this->renderChat($conversa, $businessId, auth()->id());
     }
@@ -450,6 +460,30 @@ class ChatController extends Controller
         }
     }
 
+    /** Quem decide no motor é quem tem Artefatos (UC-JUNICA-66). Sem a Forja, ninguém. */
+    protected function donoDoMotor(Request $request): bool
+    {
+        try {
+            return app(\App\Contracts\Motor\TelaDoDono::class)->disponivelPara($request);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
+    }
+
+    /** Guardar em Artefatos é extra: falhar aqui não derruba a resposta já mostrada. */
+    private function guardarArtefato(int $businessId, int $userId, int $mensagemId, string $pedido, string $resposta): ?int
+    {
+        try {
+            return app(\App\Contracts\Motor\ArtefatoDaConversa::class)->guardar($businessId, $userId, $mensagemId, $pedido, $resposta);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     /**
      * Variante streaming SSE do `send()`. UX token-por-token (sem freeze).
      *
@@ -458,6 +492,7 @@ class ChatController extends Controller
      *   data: {"type":"chunk","content":"Olá"}\n\n
      *   data: {"type":"chunk","content":", como"}\n\n
      *   ...
+     *   data: {"type":"grafico","graficos":[{"titulo":"…","serie":[…]}]}\n\n  (só se a ferramenta devolveu, UC-JUNICA-63)
      *   data: {"type":"end","assistant_message_id":43,"chars":120}\n\n
      *
      * Em erro:
@@ -479,8 +514,10 @@ class ChatController extends Controller
         $userId = (int) $conversa->user_id;
 
         $usuario = $request->user();
+        // Artefatos são só do dono (UC-JUNICA-66): confere aqui, com a sessão, antes do fluxo.
+        $guardaArtefato = $this->donoDoMotor($request);
 
-        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario) {
+        $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario, $guardaArtefato) {
             $startedAt = microtime(true);
             $traceId = $this->langfuse->startTrace([
                 'name' => 'jana-chat-stream',
@@ -513,6 +550,8 @@ class ChatController extends Controller
                     $conversa,
                     $userInput,
                     $businessId,
+                    $userId,
+                    $guardaArtefato,
                     $usuario,
                     &$result,
                     &$path,
@@ -609,10 +648,20 @@ class ChatController extends Controller
                         'tokens_out' => $uso['tokens_out'] ?? null,
                     ]);
 
+                    // O que ela montou a pedido vira artefato (UC-JUNICA-66); decisão em cartão fica na conversa.
+                    $artefato = $guardaArtefato && $result === 'ok' && ! in_array($path, ['clarify', 'dry_run'], true) && ($outcome['cartoes'] ?? []) === []
+                        ? $this->guardarArtefato($businessId, $userId, (int) $msgAssistant->id, $userInput, $textoCompleto)
+                        : null;
+
                     if (! $cancelled) {
+                        // O gráfico que a ferramenta devolveu, num evento próprio antes do fim (UC-JUNICA-63).
+                        if (($outcome['graficos'] ?? []) !== []) {
+                            $write(['type' => 'grafico', 'graficos' => $outcome['graficos']]);
+                        }
                         $write([
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,
+                            'artefato' => $artefato,
                             'chars' => mb_strlen($textoCompleto),
                             // Cartões que o motor montou por este pedido: a tela única os mostra na conversa.
                             'cartoes' => $outcome['cartoes'] ?? [],
