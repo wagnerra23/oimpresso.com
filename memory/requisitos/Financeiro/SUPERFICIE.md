@@ -14,7 +14,7 @@ module: Financeiro
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Financeiro/**` + `resources/js/Pages/Financeiro/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 533 arquivos em 21 papéis.
+**Total mapeado:** 535 arquivos em 21 papéis.
 
 ## Controllers — 26
 
@@ -62,7 +62,7 @@ module: Financeiro
 
 - [AdvisorViewScope.php](../../../Modules/Financeiro/Http/Middleware/AdvisorViewScope.php)
 
-## Services — 51
+## Services — 52
 
 - [AgrupamentoDeTitulos.php](../../../Modules/Financeiro/Services/AgrupamentoDeTitulos.php)
 - [AprovacaoDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/AprovacaoDePagamentoDoTitulo.php)
@@ -93,6 +93,7 @@ module: Financeiro
 - [TituloAoLado.php](../../../Modules/Financeiro/Services/Jana/TituloAoLado.php)
 - [TituloEncontradoAoLado.php](../../../Modules/Financeiro/Services/Jana/TituloEncontradoAoLado.php)
 - [LancamentoDeTitulo.php](../../../Modules/Financeiro/Services/LancamentoDeTitulo.php)
+- [MesesDoLegadoDoCliente.php](../../../Modules/Financeiro/Services/Legado/MesesDoLegadoDoCliente.php)
 - [LembretesCobrancaService.php](../../../Modules/Financeiro/Services/LembretesCobrancaService.php)
 - [LinhaDigitavelValidator.php](../../../Modules/Financeiro/Services/LinhaDigitavelValidator.php)
 - [LinkDePagamentoDoTitulo.php](../../../Modules/Financeiro/Services/LinkDePagamentoDoTitulo.php)
@@ -406,12 +407,13 @@ module: Financeiro
 - 5 em [Modules/Financeiro/Tests/Unit/](../../../Modules/Financeiro/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 60
+## Demais arquivos (manifestos, docs, assets e misc) — 61
 
 - [.gitkeep](../../../Modules/Financeiro/Config/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Console/.gitkeep)
 - [CriaTituloAReceber.php](../../../Modules/Financeiro/Contracts/CriaTituloAReceber.php)
 - [FonteDda.php](../../../Modules/Financeiro/Contracts/FonteDda.php)
+- [MesesCobradosNoLegado.php](../../../Modules/Financeiro/Contracts/MesesCobradosNoLegado.php)
 - [PagadorBanco.php](../../../Modules/Financeiro/Contracts/PagadorBanco.php)
 - [.gitkeep](../../../Modules/Financeiro/Database/Migrations/.gitkeep)
 - [.gitkeep](../../../Modules/Financeiro/Database/Seeders/.gitkeep)
