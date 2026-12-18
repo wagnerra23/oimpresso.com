@@ -247,23 +247,25 @@ function ComprasPainel({ onFiltro, onAbrir }) {
   );
 }
 
-// ─── Dropdown "Ações" por linha (paridade Blade /purchases · 9 opções) ───
-// Onda 1 da mescla: cada item obedece ao perfil (como a produção), "Devolver ao fornecedor" segue
-// a regra `pode_devolver`, entram documento anexado e os 3 avisos separados da tela clássica.
-function AcoesDropdown({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
-  // DropdownMenu do DS: gatilho "Ações" dele (com aria-haspopup/aria-expanded), teclado
-  // ↑/↓/↵/esc, clique-fora, ícone por item, tom danger e separadores. Nada de menu à mão.
-  const { DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+// ─── Ações da linha (paridade com a produção · Purchase/Index.tsx) ───
+// Como na produção, o que mais se usa fica à vista em botões de ícone (Button do DS): Ver,
+// Imprimir e Imprimir etiquetas — esta última é incondicional e é regressão protegida na
+// produção (UC-PURIDX-04). O resto vai no Kebab "⋮" do DS (gatilho do DropdownMenu): teclado,
+// clique-fora, tom danger e separadores vêm do DS. Cada item obedece ao perfil e ao estágio.
+function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
+  const { Button, Kebab, Tooltip } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const I = window.I || {};
   const ic = (n) => I[n] ? React.createElement(I[n], { size: 14 }) : null;
   const fora = (txt) => () => avisar && avisar(txt);
+  const botao = (id, rotulo, icone, onClick) => {
+    if (!Button) return null;
+    const b = <Button size="sm" variant="ghost" icon onClick={onClick}>{ic(icone)}<span className="cmp-sr">{rotulo} — compra {p.id}</span></Button>;
+    return Tooltip ? <Tooltip key={id} content={rotulo}>{b}</Tooltip> : <React.Fragment key={id}>{b}</React.Fragment>;
+  };
   const lista = [
-    { id: "ver",  label: "Ver",                                icon: "info",    hidden: !perm.view, onSelect: () => onView(p.id) },
-    { id: "imp",  label: "Impressão",                          icon: "printer", hidden: !perm.view, onSelect: fora("Impressão abre a nota da compra em nova aba — fora deste protótipo.") },
     { id: "edit", label: "Editar",                             icon: "pencil",  hidden: !perm.update, onSelect: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
     { id: "del",  label: "Excluir",                            icon: "x",       tone: "danger", hidden: !perm.delete, onSelect: () => onExcluir(p) },
     { sep: true },
-    { id: "rot",  label: "Rótulos",                            icon: "tag",     onSelect: fora("Rótulos abre a impressão de etiquetas dos itens desta compra em nova aba.") },
     { id: "docb", label: "Baixar documento",                   icon: "paperclip", hidden: !p.document, onSelect: fora("Baixa " + p.document + ".") },
     { id: "docv", label: "Ver documento",                      icon: "doc",     hidden: !p.document, onSelect: fora("Abre " + p.document + " numa janela.") },
     { id: "pag",  label: "Ver pagamentos",                     icon: "cash",    hidden: !perm.view, onSelect: () => onPagamentos(p.id) },
@@ -282,8 +284,14 @@ function AcoesDropdown({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
     if (i.sep) { if (items.length && k < lista.length - 1 && !lista[k + 1].sep) items.push({ id: "sep" + k, separator: true }); return; }
     items.push({ ...i, icon: ic(i.icon) });
   });
-  if (!DropdownMenu || !items.length) return null;
-  return <DropdownMenu align="start" width={240} trigger="Ações" items={items} />;
+  return (
+    <div className="cmp-acoes-linha">
+      {perm.view && botao("ver", "Ver", "search", () => onView(p.id))}
+      {perm.view && botao("imp", "Imprimir", "printer", fora("Imprimir abre a nota da compra em nova aba (/purchases/print/" + p.id + ") — fora deste protótipo."))}
+      {botao("etq", "Imprimir etiquetas", "tag", fora("Imprimir etiquetas abre /labels/show?purchase_id=" + p.id + " em nova aba — fora deste protótipo."))}
+      {Kebab && items.length > 0 && <Kebab size="sm" align="start" width={270} label={"Mais ações — compra " + p.id} items={items} />}
+    </div>
+  );
 }
 
 // ─── Th ordenável (espelha SortHeader do git) · acessível: button + aria-sort ───
@@ -306,14 +314,42 @@ function SortTh({ col, label, sort, setSort, align, width }) {
 // ─── Filtros (onda 1 da mescla) — Select e DatePicker do DS na faixa da lista, alinhados aos
 // cards e à grade; cada filtro ativo vira FilterChip removível (padrão PT-01, igual Patrimônio).
 const isoLocal = (d) => d ? d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") : "";
+// Select de filtro: o Select do DS é um <select> nativo e a lista de opções sai do sistema
+// operacional, fora do DS. Aqui a lista é o DropdownMenu do DS (superfície, borda, sombra,
+// teclado ↑/↓/↵/esc e destaque em accent); o campo copia a caixa e o rótulo do Select do DS.
+function CmpSelect({ id, label, value, onChange, options }) {
+  const { DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const I = window.I || {};
+  const ref = React.useRef(null);
+  const [w, setW] = useState(200);
+  React.useLayoutEffect(() => { if (ref.current) setW(Math.max(200, ref.current.offsetWidth)); }, []);
+  const atual = options.find((o) => o.value === value) || options[0];
+  const rotId = "cmp-sel-" + id;
+  const marca = (on) => on && I.check ? React.createElement(I.check, { size: 14 }) : <span aria-hidden="true" />;
+  return (
+    <div className="cmp-sel" ref={ref}>
+      <span className="cmp-sel-rot" id={rotId}>{label}</span>
+      {DropdownMenu &&
+        <DropdownMenu align="start" width={w}
+          trigger={({ open, onClick }) =>
+            <button type="button" className={"cmp-sel-btn" + (value ? " on" : "")} onClick={onClick}
+              aria-haspopup="menu" aria-expanded={open} aria-labelledby={rotId + " " + rotId + "-v"}>
+              <span id={rotId + "-v"}>{atual.label}</span>
+              {I.chevDown && React.createElement(I.chevDown, { size: 12 })}
+            </button>}
+          items={options.map((o) => ({ id: o.value || "todos", label: o.label, icon: marca(o.value === value), onSelect: () => onChange(o.value) }))} />}
+    </div>
+  );
+}
+
 function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
-  const { Select, DatePicker, FilterChip } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const { DatePicker, FilterChip } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const campo = (k, label, todos, opcoes) => {
     const options = [{ value: "", label: todos }].concat(opcoes);
     return (
       <div className="cmp-filtro" key={k}>
-        {Select
-          ? <Select label={label} value={f[k]} onChange={(e) => setFiltro(k, e.target.value)} options={options} />
+        {window.OfficeImpressoPontoWR2DesignSystem_019dd0
+          ? <CmpSelect id={k} label={label} value={f[k]} onChange={(v) => setFiltro(k, v)} options={options} />
           : <label>{label} <select value={f[k]} onChange={(e) => setFiltro(k, e.target.value)}>
               {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
       </div>
@@ -416,7 +452,7 @@ function CmpSummary({ rows, page, perPage, setPage, setPerPage }) {
 // Texto igual ao AlertDialog de Pages/Purchase/Index.tsx. Usa o Modal do DS quando o bundle subiu;
 // senão cai num diálogo do próprio shell (mesmo idioma do Confirm de acessos-ds.jsx).
 function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
-  const { Modal } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const { Modal, Button } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   useEffect(() => {
     const onEsc = (e) => { if (e.key === "Escape") { e.stopPropagation(); onCancelar(); } };
     window.addEventListener("keydown", onEsc, true);
@@ -425,9 +461,12 @@ function ConfirmaExclusao({ p, onCancelar, onConfirmar }) {
   const texto = <p style={{ margin: 0 }}>A compra <b>{p.ref && p.ref !== "-" ? p.ref : p.id}</b> será excluída. Esta ação não pode ser desfeita.</p>;
   const rodape = (
     <>
-      {/* os-btn é do shell (global): o Modal do DS pode montar fora de .compras-root. */}
-      <button type="button" className="os-btn ghost" onClick={onCancelar} autoFocus>Cancelar</button>
-      <button type="button" className="os-btn danger" onClick={onConfirmar}>Excluir</button>
+      {/* Button do DS (estilo inline: vale mesmo se o Modal montar fora de .compras-root). O Modal
+          do DS foca o primeiro botão ao abrir — Cancelar, o caminho seguro. */}
+      {Button
+        ? <><Button variant="ghost" onClick={onCancelar}>Cancelar</Button><Button variant="danger" onClick={onConfirmar}>Excluir</Button></>
+        : <><button type="button" className="os-btn ghost" onClick={onCancelar} autoFocus>Cancelar</button>
+            <button type="button" className="os-btn danger" onClick={onConfirmar}>Excluir</button></>}
     </>
   );
   if (Modal) return <Modal open onClose={onCancelar} title="Excluir compra?" footer={rodape}>{texto}</Modal>;
@@ -614,7 +653,7 @@ function ComprasPage() {
               <table className="purchases">
                 <thead>
                   <tr>
-                    {cols.acao && <th scope="col" style={{ width: "84px" }}>Ação</th>}
+                    {cols.acao && <th scope="col" style={{ width: "118px" }}>Ação</th>}
                     {cols.compra && <SortTh col="id" label="Compra" sort={sort} setSort={setSort} width="100px" />}
                     {cols.fornecedor && <SortTh col="fornecedor" label="Fornecedor" sort={sort} setSort={setSort} />}
                     {cols.filial && <SortTh col="filial" label="Filial" sort={sort} setSort={setSort} width="100px" />}
@@ -636,7 +675,7 @@ function ComprasPage() {
                         onClick={(e) => { if (!perm.view || e.target.closest("button, select")) return; setSel(p.id); setTab("resumo"); }}>
                         {cols.acao &&
                           <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
-                            <AcoesDropdown p={p} perm={perm} avisar={avisar}
+                            <AcoesLinha p={p} perm={perm} avisar={avisar}
                               onView={(id) => { setSel(id); setTab("resumo"); }}
                               onPagamentos={(id) => { setSel(id); setTab("pagamentos"); }}
                               onExcluir={setAlvoExclusao} />
