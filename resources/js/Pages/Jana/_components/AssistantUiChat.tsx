@@ -39,6 +39,7 @@ import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react
 import { Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
+import { graficosDoEvento, type GraficoDaResposta } from './graficosDaResposta';
 import { BotaoDeVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
 import { lerEmVoz } from './unica/voz';
 
@@ -80,6 +81,9 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
+  /** Logo abaixo da última resposta: o gráfico que a ferramenta devolveu (evento `grafico`, UC-JUNICA-63).
+      Sem esta prop, o evento é ignorado. */
+  graficosDaResposta?: (graficos: GraficoDaResposta[]) => ReactNode;
   /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
   abrirSozinho?: (registro: RegistroCitado) => void;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
@@ -92,14 +96,17 @@ interface Props {
   mais?: AcaoDoMais[];
   /** Tela única: microfone, quando o navegador tem ditado; a resposta ao que foi falado é lida em voz alta. */
   voz?: boolean;
+  /** Linha abaixo do campo vinda de fora da conversa (a foto de nota, UC-JUNICA-65). A da voz tem a vez. */
+  linhaDoCampo?: string | null;
   /** Tela única: o que o campo resolve sem a IA ("pare", "volte", "aprova"). Devolve a resposta, que
       aparece logo abaixo do campo, ou `null` para a mensagem seguir à Jana (UC-JUNICA-50). */
   comandos?: (texto: string) => string | null;
   /** Um pedido feito fora do campo (o "Peça uma tarefa" de Tarefas, UC-JUNICA-44): cada `vez` nova vira
       uma mensagem da pessoa na conversa, como se ela tivesse escrito aqui. */
   pedidoDeFora?: { vez: number; texto: string } | null;
-  /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado. */
-  aoTerminarResposta?: () => void;
+  /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado.
+      `artefato` é o arquivo que a resposta guardou em Artefatos (UC-JUNICA-66), ou null. */
+  aoTerminarResposta?: (fim: { artefato: number | null }) => void;
   /** Tela única, em Tudo: tocar no selo do assunto de uma mensagem abre o assunto (UC-JUNICA-63). */
   aoAbrirAssunto?: (assunto: AssuntoDaMensagem) => void;
 }
@@ -256,7 +263,7 @@ function SeloDoAssunto() {
 }
 
 function UserMessage() {
-  // A âncora que "Abrir conversa" do topo do assunto procura (UC-JUNICA-64).
+  // A âncora que "Abrir conversa" do topo do assunto procura (UC-JUNICA-68).
   const id = useMessage((s) => s.id);
   return (
     <MessagePrimitive.Root className="flex justify-end px-4 py-2" data-mensagem-id={id}>
@@ -519,12 +526,14 @@ export function JanaAssistantUiChat({
   perguntasProntas,
   fimDaConversa,
   registrosDaResposta,
+  graficosDaResposta,
   abrirSozinho,
   compacto = false,
   belowThread,
   semResposta = false,
   mais,
   voz = false,
+  linhaDoCampo = null,
   comandos,
   pedidoDeFora,
   aoTerminarResposta,
@@ -537,6 +546,7 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const [graficos, setGraficos] = useState<GraficoDaResposta[]>([]);
   const [linhaDaVoz, setLinhaDaVoz] = useState<string | null>(null);
   const pelaVoz = useRef(false);
   const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
@@ -556,7 +566,10 @@ export function JanaAssistantUiChat({
   }, [mensagensIniciais]);
 
   // Outra conversa: os registros eram da resposta de lá.
-  useEffect(() => setCitados([]), [conversaId]);
+  useEffect(() => {
+    setCitados([]);
+    setGraficos([]);
+  }, [conversaId]);
 
   // Cleanup: aborta stream em andamento se user sair da página
   useEffect(
@@ -597,6 +610,7 @@ export function JanaAssistantUiChat({
       let montouCartao = false;
       setEnviadas(vez);
       setCitados([]);
+      setGraficos([]);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -635,7 +649,8 @@ export function JanaAssistantUiChat({
             const json = raw.replace(/^data:\s*/, '');
             try {
               const ev = JSON.parse(json);
-              if (ev.type === 'end') terminou.current?.();
+              if (ev.type === 'end') terminou.current?.({ artefato: typeof ev.artefato === 'number' ? ev.artefato : null });
+              if (ev.type === 'grafico' && graficosDaResposta) setGraficos(graficosDoEvento(ev.graficos));
               if (ev.type === 'end' && registrosDaResposta) {
                 const ligadas = registrosDoFim(ev.ligadas);
                 setCitados(ligadas);
@@ -677,7 +692,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa, semResposta, registrosDaResposta, compacto, comandos],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, graficosDaResposta, compacto, comandos],
   );
 
   const onCancel = useCallback(async () => {
@@ -714,6 +729,7 @@ export function JanaAssistantUiChat({
               AssistantMessage,
             }}
           />
+          {graficos.length > 0 && graficosDaResposta?.(graficos)}
           {citados.length > 0 && registrosDaResposta?.(citados)}
           {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
@@ -742,17 +758,17 @@ export function JanaAssistantUiChat({
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
               aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
           {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
-          {compacto && linhaDaVoz !== null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-linha-voz>
-              {linhaDaVoz}
+              {linhaDaVoz ?? linhaDoCampo}
             </p>
           )}
-          {compacto && linhaDaVoz === null && respostaDoCampo !== null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
               {respostaDoCampo}
             </p>
           )}
-          {compacto && linhaDaVoz === null && respostaDoCampo === null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo === null && (
             <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>

@@ -8,23 +8,24 @@
     "consumidores": [
       "Modules/Governance/Console/Commands/BladeMigrationSentinelCommand.php (escala pro brief via HitlEscalationService)",
       "scripts/governance/blade-migration-census.mjs --report"
-    ]
+    ],
+    "ultima_regravacao": "2026-12-17 · ADR 0503: Cozinha e Pedidos ficam só em React (Blades e refresh*List apagados). Restaurante desce 10 -> 8 blade, 5 -> 3 híbridos."
   },
   "_frescor": {
     "modelo": "por-evento",
     "oraculo": "node scripts/governance/blade-migration-census.mjs --ratchet (governance-gate, a cada PR) — reprova escopo cujo total de endpoints em Blade subiu",
     "razao": "Catraca só-desce: muda quando alguém regrava o censo num PR, sem escritor automático. 'gerado_em' é a data da última regravação, e o sentinela semanal a usa para cobrar estagnação, então ela não mede frescor do arquivo. Em 2026-11-09 estava 62d 'parado' com a catraca verde e 151 endpoints abaixo do baseline."
   },
-  "gerado_em": "2026-11-09T16:47:46.776Z",
-  "total_blade": 303,
+  "gerado_em": "2026-12-17T20:15:01.270Z",
+  "total_blade": 289,
   "por_escopo": {
     "Cms": {
       "blade": 10,
       "hibrido": 1
     },
     "Crm": {
-      "blade": 40,
-      "hibrido": 5
+      "blade": 38,
+      "hibrido": 7
     },
     "Essentials": {
       "blade": 20,
@@ -54,12 +55,16 @@
       "blade": 15,
       "hibrido": 11
     },
+    "Restaurante": {
+      "blade": 8,
+      "hibrido": 3
+    },
     "Spreadsheet": {
       "blade": 1,
       "hibrido": 3
     },
     "Superadmin": {
-      "blade": 5,
+      "blade": 3,
       "hibrido": 2
     },
     "Woocommerce": {
@@ -67,8 +72,8 @@
       "hibrido": 3
     },
     "core": {
-      "blade": 192,
-      "hibrido": 49
+      "blade": 174,
+      "hibrido": 45
     }
   }
 }

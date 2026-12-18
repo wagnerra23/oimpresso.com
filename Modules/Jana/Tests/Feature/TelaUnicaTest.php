@@ -494,7 +494,7 @@ it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem 
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
 });
 
-it('UC-JUNICA-64 · [T0] o topo do assunto traz a última conversa de um dia anterior, só da pessoa e da empresa dela', function () {
+it('UC-JUNICA-68 · [T0] o topo do assunto traz a última conversa de um dia anterior, só da pessoa e da empresa dela', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-17 10:00:00'));
     $ass = app(AssuntosDaJana::class);
     [$cobranca, $vendas, $contas] = $ass->daPessoa(98, 10);

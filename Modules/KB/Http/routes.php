@@ -33,13 +33,10 @@ Route::group(
         // senão Laravel matcha /kb/v2 vs /kb/{slug} e devolve MethodNotAllowed
         // por causa do DELETE softDelete.
 
-        Route::get('/',                  'KbController@index')->name('kb.index');
-
-        // ---- Index V2 tri-pane — DADO REAL (charter §8-bis passo 2, [W] 2026-07-17) ----
-        // Antes: closure `Inertia::render('kb/Index.v2')` sem props → tela em MOCK.
-        // Agora: KbController@indexV2 serve kb_nodes reais (categorias/subcategorias/
-        // business), a tela sai do mock. Tier 0 scopado pelo global scope (web request).
-        Route::get('/v2', [\Modules\KB\Http\Controllers\KbController::class, 'indexV2'])->name('kb.v2');
+        // Decisão [W] 2026-12-17: fica a v2 (tri-pane sobre kb_nodes). /kb serve a v2 e a tela
+        // antiga (kb/Index) saiu. /kb/v2 vira 302 para /kb, preservando a query.
+        Route::get('/', [\Modules\KB\Http\Controllers\KbController::class, 'indexV2'])->name('kb.index');
+        Route::get('/v2', [\Modules\KB\Http\Controllers\KbController::class, 'redirecionarParaKb'])->name('kb.v2');
 
         // ---- Grafo (ONDA 5, Agent E) — vis-grafo Reactflow ----
         // Page Inertia com mock 50 nodes / 64 edges quando /kb/graph/data não
@@ -57,19 +54,8 @@ Route::group(
             return response()->json(['nodes' => [], 'edges' => [], 'kpis' => null]);
         })->name('kb.graph.data');
 
-        // ---- LEGACY (V0) — KB browser dos docs MCP. Continua respondendo /kb/{slug}/show etc.
-        Route::get('/{slug}/show',       'KbController@show')
-            ->where('slug', '[A-Za-z0-9\-_]+')
-            ->name('kb.show');
-        Route::get('/{slug}/history',    'KbController@history')
-            ->where('slug', '[A-Za-z0-9\-_]+')
-            ->name('kb.history');
-        Route::delete('/{slug}',         'KbController@softDelete')
-            ->where('slug', '[A-Za-z0-9\-_]+')
-            ->name('kb.softdelete');
-        Route::post('/{slug}/restore',   'KbController@restore')
-            ->where('slug', '[A-Za-z0-9\-_]+')
-            ->name('kb.restore');
+        // LEGACY (V0) /kb/{slug}/show|history|restore e DELETE /kb/{slug} saíram com a tela antiga
+        // (decisão [W] 2026-12-17: fica a v2). URLs antigas que apontavam para lá redirecionam para /kb.
 
         // ---- ONDA 1 (2026-05-15) — KB unificado como grafo (ADR 0149) ----
         // SCHEMA-DB-V1.md §11
@@ -152,24 +138,15 @@ Route::group(
 );
 
 // ===========================================================================
-// 3) Alias /sops — atalho semântico pra KB v2 (Standard Operating Procedures)
+// 3) /sops — atalho antigo da v2. Desde 2026-12-17 ([W]: fica a v2 em /kb) é 302 para /kb.
 // ===========================================================================
-// Wagner pediu rota memorável pra acessar V2 sem digitar /kb/v2 (2026-05-17).
-// Mesma stack middleware /kb canônica. Index.v2.tsx renderizado igual /kb/v2 —
-// SEM rename de arquivos, SEM cutover de /kb (V3 continua browser dos 352 docs
-// canônicos). Wagner decide depois se promove V2 oficialmente.
-//
-// Coexistência: /kb (V3 docs canon) · /kb/v2 (gate visual) · /sops (alias).
-// Reversível: deletar este bloco remove a rota sem afetar V2 nem V3.
 Route::group(
     [
         'middleware' => ['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'],
         'prefix'     => 'sops',
     ],
     function () {
-        // DADO REAL (charter §8-bis, [W] 2026-07-17): mesmo Controller que /kb/v2 — o alias
-        // /sops serve o tri-pane com kb_nodes reais, não mais o mock.
-        Route::get('/', [\Modules\KB\Http\Controllers\KbController::class, 'indexV2'])->name('sops.index');
+        Route::get('/', [\Modules\KB\Http\Controllers\KbController::class, 'redirecionarParaKb'])->name('sops.index');
     }
 );
 

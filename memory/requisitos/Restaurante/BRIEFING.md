@@ -2,12 +2,13 @@
 id: requisitos-restaurante-briefing
 module: Restaurante
 status: em-construcao
-status_nota: "telas Blade do restaurante migrando para React atrás de flags OFF (playbook restaurante, threads 01-05)"
-updated_at: "2026-10-13"
+status_nota: "Modules/Restaurante liberado pelo pacote restaurante_module (ADR 0503); telas no módulo, Blades saem em seguida"
+updated_at: "2026-12-17"
 owner: W
 related_adrs:
   - '0104-processo-mwart-canonico-unico-caminho'
   - '0093-multi-tenant-isolation-tier-0'
+  - '0503-restaurante-vira-modulo-emenda-0277'
 ---
 
 # BRIEFING — `Restaurante`
@@ -17,21 +18,28 @@ related_adrs:
 
 ## O que é
 
-As telas de operação de restaurante do núcleo (UltimatePOS): mesas, modificadores, reservas, cozinha e pedidos do
-atendente. Não é módulo `Modules/<X>`: os controllers vivem em `app/Http/Controllers/Restaurant/` e a regra de pedido
-aberto em `app/Utils/RestaurantUtil.php`.
+As telas de operação de restaurante: mesas, modificadores, reservas, cozinha e pedidos do atendente. Desde
+2026-12-17 é o `Modules/Restaurante`, liberado por empresa pelo pacote `restaurante_module` e pela permissão
+`restaurante.access` ([ADR 0503](../../decisions/0503-restaurante-vira-modulo-emenda-0277.md), decisão [W]
+*"restaurante eu gostaria de deixar como um modulo"*, que substitui o "erradicar" da ADR 0277 §4).
 
 ## Estado atual
 
-Cada tela tem a Blade como padrão e uma versão React atrás de uma flag `useV2Restaurante<Tela>` desligada; `?classico=1`
-mantém a Blade alcançável com a flag ligada. Ligar a flag por negócio (F4) e o cutover (F5) são decisão [W]. O estado de
-cada tela — qual PR, qual teste, o que diverge do protótipo — mora no RUNBOOK dela.
+- **Pronto:** esqueleto do módulo (pacote, permissão, instalação, conexão com a Jana) — [US-REST-001](SPEC.md).
+- **Pronto:** as 5 telas e os controllers moram no módulo, com as URLs de hoje, atrás do pacote; o menu virou um
+  item "Restaurante" com as telas ligadas em "Recursos do negócio", e as reservas no calendário da home vêm do
+  módulo (US-REST-002). Sem o pacote, as telas respondem 403 e somem do menu.
+- **Próximo:** as Blades saem e a versão React vira a única (US-REST-003). Tabelas e dados não mudam.
+- **Uso medido em 2026-12-17 (90 dias, produção, só contagem):** zero reservas, zero vendas com mesa, garçom
+  ou situação de cozinha, zero itens com modificador. Chaves de restaurante ligadas nas empresas 1, 2, 5 e 43;
+  a 4 só com a de atendente, que o PDV e o relatório de atendentes usam.
 
 ## Portas canônicas
 
 - **Herança geral:** [`../_Geral/BRIEFING.md`](../_Geral/BRIEFING.md)
+- **Módulo:** [`SCOPE.md`](SCOPE.md) · [`SPEC.md`](SPEC.md)
 - **Runbooks por tela:** [`RUNBOOK-mesas.md`](RUNBOOK-mesas.md) · [`RUNBOOK-reservas.md`](RUNBOOK-reservas.md) · [`RUNBOOK-cozinha.md`](RUNBOOK-cozinha.md) · [`RUNBOOK-pedidos.md`](RUNBOOK-pedidos.md)
-- **Telas:** `resources/js/Pages/Restaurante/` + charters/casos ao lado das Pages
+- **Telas:** `Modules/Restaurante/Resources/js/Pages/Restaurante/` + charters/casos ao lado das Pages
 - **Playbook de migração:** `prototipo-ui/cowork/Wagner/cowork-inbox/restaurante/playbook/00-INDICE.md`
 
 ## Decisões e riscos que exigem atenção

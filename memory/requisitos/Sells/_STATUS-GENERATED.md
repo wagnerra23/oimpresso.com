@@ -71,7 +71,7 @@ authority: generated
 | US-SELL-001 | `desconhecido` | Epic — Migrar /sells/create pra MWART |
 | US-SELL-008 | `desconhecido` | QA: audit + smoke biz=1 + canary Wagner 7d + rollback plan |
 | US-SELL-040 | `todo` | Pest integration HTTP full do `SellPosController@store` (caminho B) |
-| US-SELL-009 | `todo` | Cutover ROTA LIVRE + remover Blade após 30d |
+| US-SELL-009 | `todo` | Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição) |
 | US-SELL-015 | `todo` | Modo "Grade Avançada" — toggle + layout densa base · **P0** |
 | US-SELL-016 | `desconhecido` | Multiseleção + ações em lote (imprimir/exportar/agrupar) · **P0** |
 | US-SELL-019 | `todo` | Agrupamento drag-to-group por campo do grid · **P1 confirmado** |
