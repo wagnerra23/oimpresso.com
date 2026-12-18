@@ -149,3 +149,20 @@ it('UC-PSTK-03 · movements é deferido — ausente no render Inertia inicial', 
     expect($page['props'])->toHaveKey('filters');
     expect($page['props']['filters'])->toHaveKey('variationId');
 });
+
+// =============================================================================
+// UC-PSTK-05 — React padrão (2026-12-17): o link aberto numa aba nova (GET de página inteira, sem
+//   X-Inertia) abre o React. A Blade só com `?classico=1`, que é o link "relatório completo".
+// =============================================================================
+
+it('UC-PSTK-05 · GET de página inteira abre o React; a Blade só com ?classico=1', function () {
+    $produto = EstoqueFixture::singleProduct((int) $this->business->id);
+
+    $this->get("/products/stock-history/{$produto->productId}")
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Produto/StockHistory', false));
+
+    $this->get("/products/stock-history/{$produto->productId}?classico=1")
+        ->assertOk()
+        ->assertViewIs('product.stock_history');
+});

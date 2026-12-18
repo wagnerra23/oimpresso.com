@@ -255,3 +255,22 @@ it('UC-PSHOW-06 · abrir a ficha não escreve no produto (GET é leitura pura)',
 
     expect($depois)->toBe($antes);
 });
+
+// =============================================================================
+// UC-PSHOW-09 — React padrão (2026-12-17): `/products/{id}` aberto numa aba nova (GET de página
+//   inteira) abre a ficha React. Antes devolvia o fragmento `product.show`, sem layout. O fragmento
+//   segue só para o XHR da lista Blade (`public/js/product.js`, linha de detalhe).
+// =============================================================================
+
+it('UC-PSHOW-09 · GET de página inteira abre a ficha React; o XHR legado segue com o fragmento', function () {
+    $produto = EstoqueFixture::singleProduct((int) $this->business->id);
+
+    $this->get("/products/{$produto->productId}")
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Produto/Show', false));
+
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        ->get("/products/{$produto->productId}")
+        ->assertOk()
+        ->assertViewIs('product.show');
+});

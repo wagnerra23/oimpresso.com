@@ -551,6 +551,7 @@ export default function TelaUnica(daTela: Props) {
                       : undefined
                   }
                   aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}
+                  aoAbrirAssunto={props.assuntosLigados && !props.assunto ? (a) => escolherConversa(String(a.conversa_id)) : undefined}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>
