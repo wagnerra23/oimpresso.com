@@ -181,3 +181,39 @@ it('UC-JUNICA-83 [T0]: salvar a assinatura fecha o rascunho desta pessoa; o de o
         ->and((float) json_decode((string) $nova->metadata, true)['valor'])->toBe(150.0)
         ->and($nova->next_due_date)->toStartWith('2031-07-10');
 });
+
+/** Conta a receber como o importador do Delphi grava (`metadata.legacy_source`), ou de outra origem. */
+function anjTitulo(int $biz, int $cliente, string $vencimento, string $status = 'aberto', ?string $origem = 'wr-comercial-delphi'): void
+{
+    $owner = (int) DB::table('business')->where('id', $biz)->value('owner_id');
+    DB::table('fin_titulos')->insert(['business_id' => $biz, 'numero' => 'ANJ-'.substr(uniqid(), -8), 'tipo' => 'receber',
+        'status' => $status, 'cliente_id' => $cliente, 'valor_total' => 150, 'valor_aberto' => 150, 'emissao' => '2031-06-01',
+        'vencimento' => $vencimento, 'competencia_mes' => substr($vencimento, 0, 7), 'origem' => 'manual',
+        'metadata' => json_encode($origem === null ? [] : ['legacy_source' => $origem, 'legacy_id' => 'ANJ']),
+        'created_by' => $owner, 'created_at' => now(), 'updated_at' => now()]);
+}
+
+it('UC-JUNICA-83 [T0]: mês que já tem conta do Delphi para o cliente é pulado, com aviso; nunca cobra o mesmo mês duas vezes', function () {
+    if (! Schema::hasTable('fin_titulos')) {
+        $this->markTestSkipped('fin_titulos ausente.');
+    }
+    // Delphi já lançou julho e agosto/2031 para o cliente. Setembro tem um cancelado (não conta) e um título que não
+    // veio do Delphi (não conta). E a 99 tem setembro com o MESMO id de cliente (não conta: outra empresa).
+    anjTitulo($this->biz, $this->cliente, '2031-07-10');
+    anjTitulo($this->biz, $this->cliente, '2031-08-05');
+    anjTitulo($this->biz, $this->cliente, '2031-09-10', 'cancelado');
+    anjTitulo($this->biz, $this->cliente, '2031-09-12', 'aberto', null);
+    anjTitulo($this->vizinho, $this->cliente, '2031-09-15');
+
+    $r = app(MensalidadeParaCriar::class)->guardar($this->u98, $this->biz, anjPedido($this->nome));
+
+    expect($r['ok'])->toBeTrue()
+        ->and($r['aviso'])->toBe('O cliente já tem cobrança do sistema antigo em 07/2031, 08/2031. Para não cobrar duas vezes o mesmo mês, a primeira cobrança ficou em 10/09/2031.')
+        ->and($r['resumo'])->toContain('Próxima cobrança: 10/09/2031')
+        ->and(app(AssinaturaNovaDaJana::class)->paraTela($this->biz, (int) $this->u98->id, $r['id'])['data_proxima_cobranca'])->toBe('2031-09-10');
+
+    // Sem conta do Delphi no mês, não há aviso: a data é a da conta à mão.
+    $livre = app(MensalidadeParaCriar::class)->guardar($this->u98, $this->biz, anjPedido($this->nome, ['dia' => 20]));
+    expect($livre)->not->toHaveKey('aviso')
+        ->and(app(AssinaturaNovaDaJana::class)->paraTela($this->biz, (int) $this->u98->id, $livre['id'])['data_proxima_cobranca'])->toBe('2031-06-20');
+});
