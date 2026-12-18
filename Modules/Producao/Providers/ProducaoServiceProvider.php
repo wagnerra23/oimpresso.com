@@ -109,6 +109,8 @@ class ProducaoServiceProvider extends ServiceProvider
         $this->app->tag([\Modules\Producao\Services\Jana\OrdemAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
         // UC-JUNICA-31: a OS por item pedida na conversa da Jana abre ao lado (pelo número, pela venda ou pelo cliente).
         $this->app->tag([\Modules\Producao\Services\Jana\OrdemEncontradaAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-36: a Jana preenche o material gasto na OP, e quem faz a etapa baixa no Apontamento.
+        $this->app->tag([\Modules\Producao\Services\Jana\MaterialDaOpAoLado::class], \App\Contracts\Jana\PreencheAoLado::TAG);
         $this->app->tag([
             \Modules\Producao\Services\Motor\ArteEsperandoClienteSinal::class,
             \Modules\Producao\Services\Motor\RefugoAcimaDoNormalSinal::class,
