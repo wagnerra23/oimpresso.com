@@ -4,9 +4,10 @@ page: /shipments
 component: resources/js/Pages/Sells/Shipments/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/venda-blade.jsx — função TelaRemessas, rota venda-remessas (alvo medido em governance/design/targets/vendas--remessas--index.*)
 related_runbook: memory/requisitos/Sells/RUNBOOK-shipments.md
+related_us: [US-SELL-085]
 owner: wagner
 status: draft
-last_validated: "2026-10-01"
+last_validated: "2026-12-18"
 parent_module: Sells
 related_adrs: [93, 104]
 tier: B
@@ -28,6 +29,7 @@ Fila de entrega: quem leva, em que status e com qual documento. É a tela do ent
 
 - R1 Status de envio e entregador pertencem à **transação** — editar aqui atualiza a venda, não cria documento novo. A escrita segue em `PUT /sells/update-shipping/{id}`; nenhuma rota nova.
 - R2 Filtros do blade: local, cliente, período, usuário, status de pagamento, status de envio e entregador.
+- R5 O filtro Cliente **busca no servidor** conforme a pessoa digita (`GET /shipments/clientes?q=`, mesma permissão da tela, só id e nome, até 20) — a tela nunca recebe a lista inteira de clientes. Com a lista inteira no Select, o navegador ficava travado (2026-12-18, produção: 12.880 clientes, 19,7 s de thread presa).
 - R3 Romaneio imprime sem preço (`packing_slip`); nota de entrega imprime com assinatura (`delivery_note`).
 - R4 Campos personalizados de remessa (`custom_labels.shipping.custom_field_1..5`) aparecem só quando o negócio os nomeia.
 
