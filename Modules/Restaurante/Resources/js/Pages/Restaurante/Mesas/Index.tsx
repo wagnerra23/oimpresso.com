@@ -5,7 +5,9 @@
 //   permissao: access_tables
 //
 // Mesas do negócio. Atrás da flag `useV2RestauranteMesas` (TableController::FLAG_V2); desligada, a rota segue na
-// Blade `restaurant.table.index`. `?classico=1` abre a Blade com a flag ligada — é lá que se cadastra, edita e exclui.
+// Blade `restaurant.table.index`. Cadastrar, editar e excluir acontecem aqui, na gaveta `_components/EditorMesa`, pelos
+// mesmos endpoints da Blade (UC-MESA-05..07). Como na Blade, criar é de quem tem `access_tables`; editar e excluir,
+// do Admin (`pode_gerenciar`).
 // Charter: ./Index.charter.md · Casos: ./Index.casos.md · RUNBOOK: memory/requisitos/Restaurante/RUNBOOK-mesas.md
 // Âncora de design: governance/design/targets/restaurante--mesas--index.alvo.json (A1) ← integra-extras.jsx
 //   RestauranteExtrasPage view="cfg-mesas".
@@ -14,13 +16,17 @@
 // a mesma regra da Cozinha e dos Pedidos. A tela só mostra o que vem pronto.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, usePage } from '@inertiajs/react';
+import { Deferred, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ExternalLink, Info, Search } from 'lucide-react';
+import { Info, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
 import { Badge } from '@/Components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/Components/ui/alert';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
 import { PageHeader } from '@/Components/PageHeader';
 import PageHeaderTabs, { type PageHeaderGhost } from '@/Components/shared/PageHeaderTabs';
 import EmptyState from '@/Components/shared/EmptyState';
@@ -28,6 +34,8 @@ import DataTable from '@/Components/shared/DataTable';
 import KpiCard from '@/Components/shared/KpiCard';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import EditorMesa from './_components/EditorMesa';
+import { chamarMesa, type Local } from './_components/chamarMesa';
 
 export interface Mesa {
   id: number;
@@ -42,6 +50,7 @@ interface Props {
   mesas?: Mesa[];
   pedidos_hoje?: number;
   pode_gerenciar: boolean;
+  locais: Local[];
 }
 interface ItemDeMenu { label: string; href?: string; children?: ItemDeMenu[] }
 
@@ -66,9 +75,21 @@ function RestauranteAbas() {
   );
 }
 
-function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar }: Props) {
+function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar, locais }: Props) {
   const todas = useMemo(() => mesas ?? [], [mesas]);
   const [q, setQ] = useState('');
+  // undefined = gaveta fechada · null = mesa nova · Mesa = edição.
+  const [editando, setEditando] = useState<Mesa | null | undefined>(undefined);
+  const [excluir, setExcluir] = useState<Mesa | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function confirmarExclusao(m: Mesa) {
+    setExcluir(null);
+    setErro(null);
+    const r = await chamarMesa(`/modules/tables/${m.id}`, 'DELETE');
+    if (r.geral) setErro(r.geral);
+    router.reload({ only: ['mesas'] });
+  }
   const busca = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -95,6 +116,15 @@ function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar }: Props) {
         : <Badge variant="outline">Livre</Badge>,
     },
     { id: 'atendente', header: 'Atendente', cell: ({ row: { original: m } }) => m.atendente ?? '—' },
+    ...(pode_gerenciar ? [{
+      id: 'acoes', header: () => <span className="sr-only">Ações</span>,
+      cell: ({ row: { original: m } }: { row: { original: Mesa } }) => (
+        <Inline gap={1} className="justify-end">
+          <Button size="sm" variant="ghost" aria-label={`Editar ${m.nome}`} onClick={() => setEditando(m)}><Pencil className="size-4" /> Editar</Button>
+          <Button size="sm" variant="ghost" aria-label={`Excluir ${m.nome}`} onClick={() => setExcluir(m)}><Trash2 className="size-4" /> Excluir</Button>
+        </Inline>
+      ),
+    } as ColumnDef<Mesa, unknown>] : []),
   ];
 
   return (
@@ -103,11 +133,7 @@ function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar }: Props) {
         <PageHeader title="Mesas"
           subtitle={mesas ? <><strong>{ocupadas}</strong> de {todas.length} {todas.length === 1 ? 'mesa ocupada' : 'mesas ocupadas'}</> : 'mesas do restaurante'}
           subnav={<RestauranteAbas />}
-          actions={pode_gerenciar ? (
-            <Button asChild variant="outline">
-              <a href="/modules/tables?classico=1"><ExternalLink className="size-4" /> Cadastrar e editar na tela clássica</a>
-            </Button>
-          ) : undefined} />
+          actions={<Button onClick={() => setEditando(null)}><Plus className="size-4" /> Nova mesa</Button>} />
       </div>
 
       <Stack gap={4} className="px-6 pt-4">
@@ -119,6 +145,8 @@ function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar }: Props) {
             (<span className="font-mono">access_tables</span>) e vale para a tela inteira.
           </AlertDescription>
         </Alert>
+
+        {erro && <Alert variant="destructive" role="alert"><AlertDescription>{erro}</AlertDescription></Alert>}
 
         <Deferred data={['mesas', 'pedidos_hoje']} fallback={<p className="py-6 text-sm text-muted-foreground">Carregando mesas…</p>}>
           <Grid data-contract="kpis" min="sm" gap={4}>
@@ -142,11 +170,28 @@ function RestauranteMesasIndex({ mesas, pedidos_hoje, pode_gerenciar }: Props) {
           ) : (
             <div data-contract="vazio">
               <EmptyState title="Nenhuma mesa cadastrada" description="Cadastre as mesas de cada local para o PDV e a cozinha."
-                action={pode_gerenciar ? <Button asChild><a href="/modules/tables?classico=1">Cadastrar na tela clássica</a></Button> : undefined} />
+                action={<Button onClick={() => setEditando(null)}><Plus className="size-4" /> Nova mesa</Button>} />
             </div>
           )}
         </Deferred>
       </Stack>
+
+      {editando !== undefined && <EditorMesa mesa={editando} locais={locais} onClose={() => setEditando(undefined)} />}
+
+      <AlertDialog open={excluir !== null} onOpenChange={(o) => { if (!o) setExcluir(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir {excluir?.nome}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A mesa sai da lista e do PDV. As vendas que já usaram esta mesa continuam como estão.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => excluir && confirmarExclusao(excluir)}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
