@@ -1,7 +1,7 @@
 // /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-unica-page.jsx).
 //
-// A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas e
-// Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
+// A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas,
+// Artefatos e Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
 // própria tela: estreito, o painel cobre a conversa, que continua viva por baixo.
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
@@ -386,7 +386,7 @@ export default function TelaUnica(daTela: Props) {
       <Head title="Jana" />
       <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
         {/* Medidas do protótipo (barra de 46 px, ícones de 18 px, nome da conversa na própria barra). */}
-        <Inline asChild gap={2} className={cn('shrink-0', cabe ? 'min-h-11.5 gap-2.5 pl-4 pr-2.5' : 'min-h-14 border-b border-border py-0.5 pl-3 pr-1.5')}>
+        <Inline asChild gap={2} className={cn('shrink-0 [&_svg]:stroke-[1.8]', cabe ? 'min-h-11.5 gap-2.5 pl-4 pr-2.5' : 'min-h-14 border-b border-border py-0.5 pl-3 pr-1.5')}>
           <header data-contract="unica-topo">
             {cabe && (
               // "Nova conversa" mora dentro do histórico, no + do cabeçalho dele (UC-JUNICA-69).

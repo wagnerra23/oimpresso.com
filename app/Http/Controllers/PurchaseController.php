@@ -736,10 +736,11 @@ class PurchaseController extends Controller
 
             DB::commit();
 
-            // UC-JUNICA-36 (estoque): salvou a compra que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
+            // UC-JUNICA-36 (estoque): salvou a compra que a Jana preencheu; fecha só o rascunho aberto desta pessoa
+            // (o da conversa ou um do motor, que guarda a tarefa no registro: por isso o registro fica livre).
             if ($request->integer('rascunho') > 0) {
                 app(\App\Services\Jana\RascunhosAoLado::class)->fechar(
-                    (int) $business_id, (int) auth()->id(), $request->integer('rascunho'), 'salvo', \App\Services\Jana\CompraNovaDaJana::TIPO, 0,
+                    (int) $business_id, (int) auth()->id(), $request->integer('rascunho'), 'salvo', \App\Services\Jana\CompraNovaDaJana::TIPO, null,
                 );
             }
 

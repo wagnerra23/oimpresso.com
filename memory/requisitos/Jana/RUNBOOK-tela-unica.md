@@ -134,7 +134,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Abrir telas ao lado | Parcial | Gavetas reaproveitáveis de título, cliente, OS, venda e produto |
 | Dividir conversa e painel (barra ajustável) | Só no protótipo | Guardar a medida por usuário; o protótipo guarda no navegador |
 | Caixa da semana | Parcial | Entregar 7 dias do `FluxoCaixaService` |
-| Compra | Parcial | Hoje cria requisição; falta fornecedor e pedido |
+| Compra | Parcial | Com a chave `janaSimPedidoCompra` ligada, o sim abre um rascunho de pedido por fornecedor (sem preço) na tela de Compras; desligada, cria requisição |
 | Pagamento | Parcial | Hoje só revisa; ligar à aprovação do título no Financeiro. Não paga no banco |
 | Nota recusada | Parcial | O sim retransmite pelo NfeBrasil atrás de `janaSimCorrigirNfe` (desligada) quando a causa já pode estar resolvida; o motor não corrige cadastro, e sem mudança segue o recado ao contador |
 | Preço | Parcial | Hoje grava proposta e não toca o cadastro, por regra escrita no código |
@@ -217,7 +217,14 @@ corrige cadastro: o cartão vira "retransmitir" só com erro no envio ou com o c
 produtos da venda ou empresa) mudado depois da rejeição; duplicidade e uso denegado nunca. Fora disso segue o
 recado ao contador. A retransmissão é a do botão do Fiscal (`NfeService::retransmitir`, a nota antiga fica
 inutilizada, nunca apagada), por contrato do núcleo e num job da fila depois do sim. Ligar na empresa 1 é decisão
-[W]. Falta o pedido de compra.
+[W].
+
+**Estado em 2026-12-18, etapa 5 (pedido de compra).** O sim do dono no cartão de reposição (`repor_estoque`),
+atrás da chave por empresa `janaSimPedidoCompra`, desligada, abre um rascunho de compra nova por fornecedor (o da
+última compra do item) na tela de Compras, para a pessoa que disse sim conferir e salvar (UC-MOTOR-495 a 498). Só
+produto e quantidade: a Jana não grava preço, total, linha de compra nem estoque; o custo e o total são os da tela,
+e o pedido só existe no Salvar de sempre. A cotação ao fornecedor segue pelo cartão de mensagem. Chave desligada e
+"faz e me avisa" seguem na requisição. Ligar em alguma empresa é decisão [W].
 
 ### Módulos ajustados
 

@@ -3,8 +3,9 @@ id: resources-js-pages-jana-telaunica-charter
 page: /ia/unica
 component: resources/js/Pages/Jana/TelaUnica.tsx
 owner: wagner
-status: draft
-last_validated: "2026-12-17"
+status: live
+last_validated: "2026-12-18"
+smoke: "2026-12-18 — render prod OK em /ia/unica (navegador do app, sessão WR2 Sistemas, 1280 x 800, tema escuro), depois do deploy de #12754, #12755, #12757 e #12758: conversa centrada em 760 px, campo 760 x 46, fala 15 px, título da decisão 18 px, botões 38 px; com um título aberto, a aba fica na barra, tocar nela leva o foco a #jana-lado-conteudo e Esconder o painel esconde; atalho Jana com aria-current único; cartão de uso abre no anel. Medido com a sonda do design-diff (TelaUnica-visual-comparison.md)."
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
@@ -23,7 +24,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 18
+charter_version: 19
 permissao: jana.access
 ---
 
@@ -44,7 +45,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No menu lateral, "Conversar com Jana" e o item "Jana" abrem esta tela; a versão em abas fica fora do menu e o "Painel" das abas antigas abre `/ia?classico=1` (UC-JUNICA-71).
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
-- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome.
+- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome. Tocar na aba à vista leva ao painel; esconder é o botão "Esconder o painel", ao lado das abas enquanto um registro está aberto. Até 1.100 px, com abas, o estado da Jana fica só na bolinha (UC-JUNICA-23).
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
@@ -53,7 +54,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No campo, um microfone quando o navegador tem ditado: a pausa na fala envia e a resposta é lida em voz alta. O "+" mostra só o que a Jana atende para a pessoa: orçamento (com a ferramenta dele) e lembrete (dono) (UC-JUNICA-51).
 - Acima do campo, quatro perguntas prontas até a pessoa falar; abaixo, o aviso de que a IA pode errar (UC-JUNICA-41).
 - A abertura é uma frase; o resumo da manhã aparece se o dono pedir. A barra diz quantas decisões esperam.
-- No celular, a barra tem um ícone só, que abre Tarefas, Ajustes e Conversas.
+- No celular, a barra tem um ícone só, que abre Tarefas, Artefatos (quando há), Ajustes e Conversas.
 - No celular, o que abre ao lado cobre a conversa; o fechar é "Voltar à conversa" (o texto digitado fica) e "Tela" na barra volta à última tela vista (UC-JUNICA-40).
 - Em Ajustes, cada pessoa muda as configurações dos módulos conectados que ela já podia mudar na tela deles.
 - Em Ajustes, a seção Plano diz o plano da Jana pelo pacote da empresa e o uso do mês; no Pro, contra a franquia que vem do servidor. Sem o Pro, abre ali o comparativo. Sem teste grátis por enquanto (UC-JUNICA-49).

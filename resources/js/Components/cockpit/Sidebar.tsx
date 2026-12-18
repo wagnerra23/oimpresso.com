@@ -2227,10 +2227,11 @@ export function SidebarFooter({
                 `nomeCurto` existia pro rodapé de 26px, que empilhava nome e cargo
                 na mesma linha; com o `.who` em coluna o nome inteiro cabe. */}
             {/* Com a Jana, o plano vai na linha de baixo no lugar do cargo (UC-SB-24). Estilo inline:
-                as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. */}
+                as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. Cor --sb-text,
+                como no protótipo: o --sb-text-dim dava 3,64:1 e o axe do E2E da tela única reprovava a 1440 px. */}
             <b style={plano ? { display: 'block' } : undefined}>{nome}</b>
             {plano ? (
-              <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text-dim)', fontSize: 'var(--fs-2)' }}>
+              <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text)', fontSize: 'var(--fs-2)' }}>
                 {plano.pro ? 'Jana Pro' : 'Jana'}
               </span>
             ) : (

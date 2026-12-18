@@ -258,6 +258,10 @@ final class ExecutorDeAcoes
                 }
             }
 
+            if ($acao instanceof RascunhoDeCompraAcao) {
+                // Etapa 5: o rascunho de pedido por fornecedor só com o sim do dono NAQUELE cartão; o "faz e me avisa" segue na requisição.
+                $preparado['sim_do_dono'] = $degrau === null;
+            }
             if ($acao instanceof RascunhoDoGerente || $acao instanceof OrcamentoPelaConversaAcao) {
                 // O rascunho que o cartão mostrou na aprovação: se os números mudaram, guarda o de hoje e diz.
                 // Orçamento pela conversa: com o hash diferente, a ação NÃO grava (só o valor que o dono viu).
@@ -421,6 +425,7 @@ final class ExecutorDeAcoes
             'motivo'      => isset($resultado['motivo']) ? mb_substr((string) $resultado['motivo'], 0, 300) : null,
             'canal'       => $resultado['canal'] ?? ($preparado['canal'] ?? null),
             'requisicoes' => $resultado['requisicoes'] ?? null,
+            'pedidos'     => $resultado['pedidos'] ?? null,
             'recados'     => $resultado['recados'] ?? null,
             'rascunho_id' => $resultado['rascunho_id'] ?? null,
             'por'         => $userId,
