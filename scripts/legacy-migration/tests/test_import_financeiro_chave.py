@@ -4,6 +4,7 @@ CODIGO sozinho se repete no Delphi (medido no Martinho, 2026-12-18: 17 CODIGOs, 
 A carga antiga gravou legacy_id = CODIGO. O re-run tem que migrar essa chave sem duplicar título nem
 baixa, e não pode mexer no título antigo que juntou linhas diferentes.
 """
+import json
 import sqlite3
 import sys
 import tempfile
@@ -44,13 +45,14 @@ class ChaveDoFinanceiro(unittest.TestCase):
     def delphi_com(self, *linhas):
         self.delphi.tabela("FINANCEIRO", COLS, linhas)
 
-    def carga_antiga(self, legacy_id, valor, com_baixa):
+    def carga_antiga(self, legacy_id, valor, com_baixa, pedido=None):
         """Título como a carga de antes gravou: legacy_id = CODIGO e baixa leg-<biz>-<CODIGO>."""
         cur = self.oi.con.execute(
             "INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total, valor_aberto,"
-            " emissao, vencimento, competencia_mes, origem, legacy_id, created_by, created_at, updated_at)"
-            " VALUES (?, ?, 'receber', 'quitado', 'x', ?, 0, '2026-11-02', '2026-11-30', '2026-11', 'manual', ?, 1,"
-            " '2026-11-02', '2026-11-02')", (BIZ, f"LEG-{legacy_id}", valor, legacy_id))
+            " emissao, vencimento, competencia_mes, origem, legacy_id, metadata, created_by, created_at, updated_at)"
+            " VALUES (?, ?, 'receber', 'quitado', 'x', ?, 0, '2026-11-02', '2026-11-30', '2026-11', 'manual', ?, ?, 1,"
+            " '2026-11-02', '2026-11-02')",
+            (BIZ, f"LEG-{legacy_id}", valor, legacy_id, json.dumps({"delphi_codpedido": pedido})))
         if com_baixa:
             self.oi.con.execute(
                 "INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, data_baixa,"
@@ -124,7 +126,9 @@ class ChaveDoFinanceiro(unittest.TestCase):
     def test_separar_colisao_so_simula_e_deixa_a_receber_em_aberto_de_fora(self):
         self.delphi_com(linha(7, "0", 30), linha(7, "20-1", 70, pago="2026-11-30"),
                         linha(7, "22-1", 40, pago="2026-11-30", tipo="A PAGAR"))
-        self.carga_antiga("7", 70, com_baixa=True)
+        # A carga antiga gravou o valor da linha 22-1 sobre o pedido 20-1: o dono é achado pelo pedido.
+        self.carga_antiga("7", 40, com_baixa=True, pedido="20-1")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET valor_baixa = 70 WHERE business_id = {BIZ}")
         # Outra empresa com a mesma chave antiga: não pode entrar no plano desta.
         self.oi.con.execute(
             "INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total, valor_aberto,"
@@ -133,7 +137,7 @@ class ChaveDoFinanceiro(unittest.TestCase):
             " 'manual', '7', 1, '2026-11-02', '2026-11-02')")
         antes = (self.titulos(), self.baixas())
         saida = self.rodar("--separar-colisao")
-        self.assertIn("título fica com 1-20-1-7 · baixas manter 1 mover 0 remover 0 · "
+        self.assertIn("título fica com 1-20-1-7 (muda: valor) · baixas manter 1 mover 0 remover 0 · "
                       "inserir 1 títulos e 1 baixas · fora (decisão) 1", saida)
         self.assertEqual((self.titulos(), self.baixas()), antes)
         codigo, _ = rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business",

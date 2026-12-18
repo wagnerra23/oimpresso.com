@@ -303,9 +303,10 @@ def fica_para_decisao(linha: dict) -> bool:
 def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> dict:
     """Separa um título antigo (legacy_id = CODIGO) que juntou várias linhas do Delphi.
 
-    linhas: {pk, tipo, status, valor, vencimento, datapagto} de cada linha do grupo que entra.
-    titulo: {tipo, valor_total, vencimento} do título gravado; baixas: {id, valor_baixa, data_baixa}.
-    Devolve dono (a linha cujo dado o título carrega), o destino de cada baixa (manter no dono,
+    linhas: {pk, pedido, tipo, status, valor, vencimento, datapagto} de cada linha do grupo que entra.
+    titulo: {pedido} do título gravado (metadata.delphi_codpedido, que a carga antiga gravou junto
+    com o resto da última linha); baixas: {id, valor_baixa, data_baixa}.
+    Devolve dono (a linha do pedido que o título carrega), o destino de cada baixa (manter no dono,
     mover para o título de outra linha, remover se a linha dela é cancelada), as linhas a inserir,
     as que ficam fora (fica_para_decisao) e as que ganham baixa nova. Se o dono ou uma baixa não
     casa com exatamente uma linha, o grupo inteiro fica 'indeterminado' e nada é gravado.
@@ -313,8 +314,7 @@ def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> di
     def mesmo_valor(a, b):
         return abs(float(a) - float(b)) < 0.005
 
-    donos = [l for l in linhas if l["tipo"] == titulo["tipo"] and mesmo_valor(l["valor"], titulo["valor_total"])
-             and l["vencimento"] == titulo["vencimento"]]
+    donos = [l for l in linhas if titulo.get("pedido") is not None and str(l["pedido"]) == str(titulo["pedido"])]
     if len(donos) != 1:
         return {"indeterminado": f"{len(donos)} linhas casam com o título"}
     dono = donos[0]["pk"]
@@ -347,11 +347,11 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]]) -> 
 
     tot = {"grupos": 0, "indeterminados": 0, "titulos_separados": 0, "baixas_mantidas": 0,
            "baixas_movidas": 0, "baixas_removidas": 0, "titulos_novos": 0, "baixas_novas": 0,
-           "fora": 0, "v_novos": 0.0, "v_baixas_novas": 0.0, "v_fora": 0.0, "v_movidas": 0.0}
+           "fora": 0, "v_titulos_antes": 0.0, "v_titulos_depois": 0.0, "v_novos": 0.0, "v_baixas_novas": 0.0, "v_fora": 0.0, "v_movidas": 0.0}
     with con.cursor() as c:
         for codigo in sorted(grupos, key=lambda x: int(x) if x.isdigit() else 0):
             linhas = grupos[codigo]
-            c.execute("SELECT id, tipo, valor_total, vencimento FROM fin_titulos "
+            c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata FROM fin_titulos "
                       "WHERE business_id=%s AND legacy_id=%s", (business_id, codigo))
             titulos = c.fetchall()
             if len(titulos) != 1:
@@ -363,13 +363,25 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]]) -> 
                       "WHERE business_id=%s AND titulo_id=%s AND estorno_de_id IS NULL", (business_id, t["id"]))
             baixas = [{"id": b["id"], "valor_baixa": float(b["valor_baixa"]), "data_baixa": dia(b["data_baixa"])}
                       for b in c.fetchall()]
-            plano = plano_da_colisao(linhas, {"tipo": t["tipo"], "valor_total": float(t["valor_total"]),
-                                              "vencimento": dia(t["vencimento"])}, baixas)
+            try:
+                pedido = json.loads(t["metadata"] or "{}").get("delphi_codpedido")
+            except (TypeError, ValueError):
+                pedido = None
+            plano = plano_da_colisao(linhas, {"pedido": pedido}, baixas)
             if "indeterminado" in plano:
                 print(f"  CODIGO {codigo:>6s}: indeterminado ({plano['indeterminado']}) — fica fora")
                 tot["indeterminados"] += 1
                 continue
             por_pk = {l["pk"]: l for l in linhas}
+            dono = por_pk[plano["dono"]]
+            muda = [campo for campo, antes, depois in (
+                ("valor", round(float(t["valor_total"]), 2), round(dono["valor"], 2)),
+                ("vencimento", dia(t["vencimento"]), dono["vencimento"]),
+                ("status", t["status"], dono["status"]), ("tipo", t["tipo"], dono["tipo"])) if antes != depois]
+            for campo in muda:
+                tot[f"dono_muda_{campo}"] = tot.get(f"dono_muda_{campo}", 0) + 1
+            tot["v_titulos_antes"] += float(t["valor_total"])
+            tot["v_titulos_depois"] += dono["valor"]
             valor_baixa = {b["id"]: b["valor_baixa"] for b in baixas}
             n = {k: sum(1 for d in plano["baixas"] if d[1] == k) for k in ("manter", "mover", "remover")}
             tot["grupos"] += 1
@@ -384,7 +396,7 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]]) -> 
             tot["v_baixas_novas"] += sum(por_pk[pk]["valor"] for pk in plano["baixas_novas"])
             tot["fora"] += len(plano["fora"])
             tot["v_fora"] += sum(por_pk[pk]["valor"] for pk in plano["fora"])
-            print(f"  CODIGO {codigo:>6s}: título fica com {plano['dono']} · baixas manter {n['manter']} "
+            print(f"  CODIGO {codigo:>6s}: título fica com {plano['dono']} (muda: {', '.join(muda) or 'nada'}) · baixas manter {n['manter']} "
                   f"mover {n['mover']} remover {n['remover']} · inserir {len(plano['inserir'])} títulos "
                   f"e {len(plano['baixas_novas'])} baixas · fora (decisão) {len(plano['fora'])}")
     print(f"  [separar] {tot}")
@@ -527,7 +539,9 @@ def _selftest() -> int:
         {"pk": "1-D-1", "tipo": "receber", "status": "cancelado", "valor": 70.0, "vencimento": d2, "datapagto": d1},
         {"pk": "1-E-1", "tipo": "pagar", "status": "aberto", "valor": 30.0, "vencimento": d2, "datapagto": None},
     ]
-    plano = plano_da_colisao(grupo, {"tipo": "receber", "valor_total": 100.0, "vencimento": d1},
+    for l, ped in zip(grupo, "ABCDE"):
+        l["pedido"] = ped
+    plano = plano_da_colisao(grupo, {"pedido": "A"},
                              [{"id": 2, "valor_baixa": 80.0, "data_baixa": d2},
                               {"id": 3, "valor_baixa": 70.0, "data_baixa": d1}])
     conferir("colisão: título fica com a linha que ele carrega", plano["dono"], "1-A-1")
@@ -537,10 +551,11 @@ def _selftest() -> int:
              (plano["inserir"], plano["fora"]), (["1-B-1", "1-D-1", "1-E-1"], ["1-C-1"]))
     conferir("colisão: dono pago sem baixa ganha a dele; a já movida não duplica", plano["baixas_novas"], ["1-A-1"])
     conferir("colisão: dois donos possíveis não grava",
-             "indeterminado" in plano_da_colisao(grupo + [dict(grupo[0], pk="1-F-1")],
-                                                  {"tipo": "receber", "valor_total": 100.0, "vencimento": d1}, []), True)
+             "indeterminado" in plano_da_colisao(grupo + [dict(grupo[0], pk="2-A-1")], {"pedido": "A"}, []), True)
+    conferir("colisão: título sem pedido no metadata não grava",
+             "indeterminado" in plano_da_colisao(grupo, {"pedido": None}, []), True)
     conferir("colisão: baixa sem linha paga não grava",
-             "indeterminado" in plano_da_colisao(grupo, {"tipo": "receber", "valor_total": 100.0, "vencimento": d1},
+             "indeterminado" in plano_da_colisao(grupo, {"pedido": "A"},
                                                   [{"id": 9, "valor_baixa": 999.0, "data_baixa": d1}]), True)
     conferir("pedido nulo não quebra", chave_pk_financeiro({"CODEMPRESA": 4, "CODPEDIDO": None, "CODIGO": 9}), "4--9")
     conferir("fim do mês", fim_do_mes(date(2026, 12, 18)), date(2026, 12, 31))
@@ -1325,8 +1340,9 @@ def main() -> int:
                 if args.separar_colisao:
                     if repetido:
                         grupos.setdefault(codigo, []).append({
-                            "pk": data["legacy_id"], "tipo": data["tipo"], "status": data["status"],
-                            "valor": float(data["valor_total"]), "vencimento": data["vencimento"],
+                            "pk": data["legacy_id"], "pedido": str(fin.get("CODPEDIDO") or "").strip(),
+                            "tipo": data["tipo"], "status": data["status"],
+                            "valor": float(data["valor_total"]), "vencimento": _como_data(data["vencimento"]),
                             "datapagto": _como_data(fin.get("DATAPAGTO")),
                         })
                     continue
