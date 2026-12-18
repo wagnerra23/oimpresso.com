@@ -233,6 +233,7 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Persona:** balcão (Larissa, ROTA LIVRE) — cliente volta pedindo a segunda via do recibo.
 - **Como usa:** acha a venda na lista e clica no ícone de impressora da linha ("Imprimir recibo (R)").
 - **Aceite:** Dado uma venda na lista · Quando a pessoa clica no ícone de imprimir da linha · Então o recibo da venda é pedido a `/sells/{id}/print` e impresso, sem abrir a venda · E quando o servidor não devolve o recibo a tela mostra a mensagem dele.
+- **Também pelo menu:** "Imprimir nota" do menu "Ações" da linha faz a mesma impressão. Até 2026-12-18 era um link com `target="_blank"` para `/sells/{id}/print`, que só responde a AJAX, e abria uma aba em branco (queixa da ROTA LIVRE, reproduzida em produção na empresa 1: a URL aberta como página devolve corpo vazio, e a mesma URL por AJAX devolve o recibo).
 - **Âncora de contrato:** teste de usabilidade por tarefa T6 (`memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md`, conserto 2: o botão não tinha ação) · mesma ação do Imprimir do detalhe da venda (`Show.tsx::handlePrint` → `printSaleReceipt`, `SellPosController::printInvoice`).
 - **Teste:** `tests/js/sells-index-imprimir-recibo-linha.test.tsx` — `UC-SIDX-09 …` (lane Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane Vitest (local, 2026-12-06: 2/2 verdes com o conserto e 2/2 vermelhos com o `SellsTabelaUnificada.tsx` de `origin/main`).

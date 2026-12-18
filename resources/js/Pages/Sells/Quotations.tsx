@@ -14,6 +14,7 @@ import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { FileText, Plus, Printer, RefreshCw, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { PageHeader } from '@/Components/PageHeader';
 import AbasVendas from './_components/AbasVendas';
 import { Inline } from '@/Components/layout';
@@ -374,18 +375,21 @@ export default function SellsQuotations(props: SellsQuotationsPageProps) {
                             Editar
                           </Link>
                         </Button>
-                        <Button variant="default" size="sm" asChild>
-                          {/* Abre o PDF da cotação (print blade) numa aba nova — o botão dizia
-                              "Enviar", mas não envia nada: imprime/gera o PDF que o vendedor manda. */}
-                          <a
-                            href={`/sells/${r.id}/print?quotation=1`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Imprimir ou gerar PDF da cotação ${r.invoice_no} (abre em nova aba)`}
-                          >
-                            <Printer className="h-3 w-3 mr-1" />
-                            Imprimir / PDF
-                          </a>
+                        {/* Imprime a cotação (o diálogo de impressão também gera o PDF que o vendedor
+                            manda). /sells/{id}/print só responde a AJAX: o link em aba nova abria em branco. */}
+                        <Button
+                          variant="default"
+                          size="sm"
+                          aria-label={`Imprimir ou gerar PDF da cotação ${r.invoice_no}`}
+                          onClick={() => {
+                            printSaleReceipt({ printUrl: `/sells/${r.id}/print?quotation=1`, invoiceNo: r.invoice_no }).catch((err) => {
+                              console.error('Falha ao imprimir cotação', err);
+                              toast.error(err instanceof Error ? err.message : 'Erro ao gerar a cotação.');
+                            });
+                          }}
+                        >
+                          <Printer className="h-3 w-3 mr-1" />
+                          Imprimir / PDF
                         </Button>
                         {permissions.convert && (
                           <Button variant="outline" size="sm" onClick={() => setConverter(r)}>
