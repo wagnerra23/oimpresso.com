@@ -58,4 +58,4 @@ Mostrar as reservas do negócio, da mais próxima para a mais distante, no desen
 
 ## Refs
 
-RUNBOOK: [`RUNBOOK-reservas.md`](../../../../../memory/requisitos/Restaurante/RUNBOOK-reservas.md) · ADR 0093 · ADR 0104 · ADR 0358.
+RUNBOOK: [`RUNBOOK-reservas.md`](../../../../../../../memory/requisitos/Restaurante/RUNBOOK-reservas.md) · ADR 0093 · ADR 0104 · ADR 0358.

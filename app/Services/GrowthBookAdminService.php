@@ -310,7 +310,7 @@ class GrowthBookAdminService
     /**
      * Muda o PADRÃO (`defaultValue`) de uma feature booleana: o valor que vale para quem NÃO
      * tem regra por empresa — inclusive empresa criada depois. As regras `biz-{N}` e o
-     * environment não mudam. Auditado (`default_set`). No-op se o padrão já é esse.
+     * environment não mudam. Auditado (`default_value_change`). No-op se o padrão já é esse.
      *
      * @return array  Feature atualizada (ou a atual, no no-op)
      */
@@ -341,7 +341,7 @@ class GrowthBookAdminService
         }
 
         $this->audit(
-            action: 'default_set',
+            action: 'default_value_change',
             flagKey: $key,
             environment: null,
             payloadBefore: ['defaultValue' => $antes],

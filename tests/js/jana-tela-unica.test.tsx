@@ -1274,6 +1274,27 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
   });
 
+  it('UC-JUNICA-68: o topo do assunto mostra a última conversa, com quando, o trecho e o link que rola até ela', () => {
+    const cobranca = { id: 1, nome: 'Cobrança', meu: false, combinados: [] };
+    const ultima = { mensagem_id: 41, quando: 'ontem', pergunta: 'O cliente 7 pagou?', resposta: 'Ainda não.' };
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca, ultimaDoAssunto: ultima });
+    const linha = document.querySelector('[data-contract="jana-ultima-do-assunto"]') as HTMLElement;
+    expect(linha.textContent).toContain('Última conversa, ontem: “O cliente 7 pagou?” Ainda não.');
+    // "Abrir conversa" rola até a pergunta, que está na própria conversa do assunto.
+    const alvo = document.createElement('div');
+    alvo.setAttribute('data-mensagem-id', '41');
+    alvo.scrollIntoView = vi.fn();
+    document.body.appendChild(alvo);
+    fireEvent.click(within(linha).getByRole('button', { name: 'Abrir conversa' }));
+    expect(alvo.scrollIntoView).toHaveBeenCalled();
+    alvo.remove();
+    cleanup();
+
+    // Sem conversa de um dia anterior (ou antes de a parte chegar), a linha não aparece.
+    montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca, ultimaDoAssunto: null });
+    expect(document.querySelector('[data-contract="jana-ultima-do-assunto"]')).toBeNull();
+  });
+
   it('UC-JUNICA-57: no assunto, o campo recebe as perguntas prontas dele; em Tudo, as de sempre', () => {
     const perguntas = () => screen.getByTestId('perguntas-prontas').textContent;
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: { id: 1, nome: 'Cobrança', meu: false, combinados: [], perguntas: ['Quem está devendo?'] } });

@@ -56,4 +56,4 @@ Mostrar as mesas do negócio e quais estão com pedido em aberto, no desenho do 
 
 ## Refs
 
-RUNBOOK: [`RUNBOOK-mesas.md`](../../../../../memory/requisitos/Restaurante/RUNBOOK-mesas.md) · ADR 0093 · ADR 0104 · ADR 0358.
+RUNBOOK: [`RUNBOOK-mesas.md`](../../../../../../../memory/requisitos/Restaurante/RUNBOOK-mesas.md) · ADR 0093 · ADR 0104 · ADR 0358.

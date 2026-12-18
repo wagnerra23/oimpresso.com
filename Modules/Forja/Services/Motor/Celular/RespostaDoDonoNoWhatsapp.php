@@ -25,7 +25,8 @@ use Modules\Forja\Services\Motor\ConversaComDono;
  *     mensagem recebida não espera a IA. A resposta dela volta só para ele. A mesma mensagem recebida
  *     duas vezes vai uma vez só ({@see JANA_REPETIDA_SEG}). A Jana só responde texto: aprovar continua
  *     sendo pelo cartão (ADR 0499). Orçamento pedido por aqui vira o cartão, e a resposta é o texto dele
- *     com o código (UC-JUNICA-64, no job).
+ *     com o código (UC-JUNICA-64, no job). Com o limite de respostas do dia já usado, nem vai à fila nem
+ *     chama a Jana ({@see AvisoAoDonoNoCelular::conversaNoLimiteDoDia}); o job confere de novo antes de chamar.
  *  4. **"link"** (ou "manda o link") e o texto vazio: um link novo, como sempre.
  *
  * Toda resposta volta só para o dono, pelo canal dos avisos ao dono. Com "Avisos no meu WhatsApp"
@@ -107,6 +108,12 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         }
 
         if (self::janaLigada($businessId) && $normal !== '' && preg_match(self::LINK, $normal) !== 1) {
+            // Limite do dia já usado: a resposta não sairia, então nada vai à fila nem à Jana (mesma conta e
+            // mesmo status de responderTextoAoDono).
+            if ($this->aviso->conversaNoLimiteDoDia($businessId, $userId)) {
+                return ['tipo' => 'jana', 'status' => 'limite_do_dia'];
+            }
+
             return ['tipo' => 'jana', 'status' => $this->despacharJana($businessId, $userId, $texto, $mensagemId)];
         }
 
