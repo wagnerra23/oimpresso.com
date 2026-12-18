@@ -291,7 +291,6 @@ class CobrancaPedidaPeloDono
 
         $controlePeloSorteio = Regras::grupo($businessId, $g['chave'], (int) ($cfg['controle_percent'] ?? 10)) === Tarefa::GRUPO_CONTROLE;
         $osAtrasada = isset($this->bloqueio->clientesBloqueados($businessId, $hoje)[OsAtrasadaBloqueio::normalizar($g['cliente'])]);
-        $plural = $g['quantidade'] === 1 ? 'título vencido' : 'títulos vencidos';
 
         $explicacao = [
             'cliente'             => $g['cliente'],
@@ -309,7 +308,7 @@ class CobrancaPedidaPeloDono
             'os_atrasada'         => $osAtrasada,
         ] + $extra;
 
-        return DB::transaction(function () use ($businessId, $hoje, $g, $acaoChave, $explicacao, $chance, $urgencia, $minutos, $risco, $pontuacao, $plural, $controleVivo): Tarefa {
+        return DB::transaction(function () use ($businessId, $hoje, $g, $acaoChave, $explicacao, $chance, $urgencia, $minutos, $risco, $pontuacao, $controleVivo): Tarefa {
             if ($controleVivo !== null) {
                 // O dono agiu sobre um caso do controle: ele deixa de valer como "sem ação do motor".
                 Tarefa::query()->where('business_id', $businessId)->whereKey($controleVivo->id)->where('status', Tarefa::CONTROLE)->update([
@@ -326,7 +325,7 @@ class CobrancaPedidaPeloDono
                 'acao_tipo'    => self::ACAO,
                 'acao_chave'   => $acaoChave,
                 'chave'        => $g['chave'],
-                'titulo'       => sprintf('Cobrar %s: R$ %s em %d %s', $g['cliente'], number_format($g['total'], 2, ',', '.'), $g['quantidade'], $plural),
+                'titulo'       => sprintf('Cobrar %s', $g['cliente']), // valor e quantidade vão à parte (rs_em_jogo, explicacao)
                 'explicacao'   => $explicacao,
                 'rs_em_jogo'   => $g['total'],
                 'chance'       => $chance,
