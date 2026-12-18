@@ -33,7 +33,7 @@ const montar = (jana?: object) => {
   pagina.props = jana ? { jana } : {};
   render(<SidebarFooter nome="Wagner Rocha" email="w@x" cargo="Admin" iniciais="WR" superadminItems={[]} />);
 };
-const linha = () => document.querySelector('.sb-user-btn .who small')?.textContent;
+const linha = () => document.querySelector('.sb-user-btn .who :is(small, .sb-plano)')?.textContent;
 const anel = () => document.querySelector<HTMLAnchorElement>('.sb-anel');
 const cheio = () => {
   const uso = anel()!.querySelector('.sb-anel-uso')!.getAttribute('stroke-dasharray')!.split(' ').map(Number);

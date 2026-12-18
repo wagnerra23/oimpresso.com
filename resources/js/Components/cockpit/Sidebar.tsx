@@ -1569,6 +1569,8 @@ function usePlanoDaJana(): UsoDoPlano | null {
  * Anel de uso da Jana Pro no rodapé (UC-SB-24): enche com as respostas da IA do mês contra a
  * franquia. Laranja a partir de 90%, vermelho cheio quando a franquia acaba. Leva ao Plano.
  */
+const COR_DO_ANEL = { ok: 'var(--accent)', alto: 'var(--color-warning)', esgotado: 'var(--color-destructive)' } as const;
+
 export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia: number }) {
   const parte = franquia > 0 ? Math.min(respostas / franquia, 1) : 0;
   const nivel = parte >= 1 ? 'esgotado' : parte >= 0.9 ? 'alto' : 'ok';
@@ -1576,14 +1578,22 @@ export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia
   const fmt = (n: number) => n.toLocaleString('pt-BR');
   const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
   return (
-    <a className="sb-anel" data-nivel={nivel} href="/ia/unica?ajustes" title={texto} aria-label={texto}>
-      <svg viewBox="0 0 36 36" width="18" height="18" aria-hidden="true">
-        <circle cx="18" cy="18" r="14" className="sb-anel-trilho" />
+    <a
+      className="sb-anel absolute right-7.5 top-1/2 grid size-5.5 -translate-y-1/2 place-items-center rounded-full hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
+      data-nivel={nivel}
+      href="/ia/unica?ajustes"
+      title={texto}
+      aria-label={texto}
+    >
+      <svg viewBox="0 0 36 36" width="18" height="18" fill="none" strokeWidth="5" aria-hidden="true">
+        <circle cx="18" cy="18" r="14" className="sb-anel-trilho" style={{ stroke: 'var(--sb-border)' }} />
         <circle
           cx="18"
           cy="18"
           r="14"
           className="sb-anel-uso"
+          style={{ stroke: COR_DO_ANEL[nivel] }}
+          strokeLinecap="round"
           strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`}
           transform="rotate(-90 18 18)"
         />
@@ -2126,6 +2136,9 @@ export function SidebarFooter({
         <button
           className="sb-user-btn"
           type="button"
+          // Espaço para o anel, que fica fora do botão (link dentro de botão não vale). Inline porque
+          // o `.sb-user-btn` do cockpit.css está fora de @layer e venceria uma classe utilitária.
+          style={plano?.pro && plano.uso ? { paddingRight: 36 } : undefined}
           onClick={() => setOpenUser((v) => !v)}
           // Nome acessível explícito: sem ele o botão só tem nome quando `nome`/`cargo` vêm
           // preenchidos — com usuário sem nome (o tenant de teste, 2026-09-23) o axe acusa
@@ -2137,12 +2150,20 @@ export function SidebarFooter({
           <span className="avatar" aria-hidden="true">
             {iniciais}
           </span>
-          <div className={plano ? 'who com-plano' : 'who'}>
+          <div className="who">
             {/* nome por extenso — o protótipo mostra "Wagner Rocha" (2026-09-11).
                 `nomeCurto` existia pro rodapé de 26px, que empilhava nome e cargo
                 na mesma linha; com o `.who` em coluna o nome inteiro cabe. */}
-            <b>{nome}</b>
-            <small>{plano ? (plano.pro ? 'Jana Pro' : 'Jana') : cargo}</small>
+            {/* Com a Jana, o plano vai na linha de baixo no lugar do cargo (UC-SB-24). Estilo inline:
+                as regras do `.who` no cockpit.css estão fora de @layer e venceriam uma utilitária. */}
+            <b style={plano ? { display: 'block' } : undefined}>{nome}</b>
+            {plano ? (
+              <span className="sb-plano" style={{ display: 'block', marginTop: 3, color: 'var(--sb-text-dim)', fontSize: 'var(--fs-2)' }}>
+                {plano.pro ? 'Jana Pro' : 'Jana'}
+              </span>
+            ) : (
+              <small>{cargo}</small>
+            )}
           </div>
           <ChevronUp size={12} />
         </button>
