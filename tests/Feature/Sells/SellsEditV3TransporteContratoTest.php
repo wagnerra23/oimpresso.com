@@ -3,7 +3,7 @@
 // @covers-us US-SELL-081
 
 declare(strict_types=1);
-// Cobre UC-V429 (resources/js/Pages/Sells/CreateV3.casos.md).
+// Cobre UC-V429 e UC-V430 (resources/js/Pages/Sells/CreateV3.casos.md).
 
 use App\Http\Controllers\SellsV3Controller;
 use App\Services\Sells\BaseEdicaoVendaV3;
@@ -105,11 +105,11 @@ function v3trpLinha(object $produto, string $qtd, string $preco): array
 }
 
 /** Orçamento da V3 pelo store, com o transporte de `v3trpTransporte`. Devolve [id, produto, linha]. */
-function v3trpOrcamento(object $test): array
+function v3trpOrcamento(object $test, array $extra = []): array
 {
     $produto = EstoqueFixture::singleProduct($test->bizId);
     EstoqueFixture::setStock($produto, 0, $test->locationId, 30);
-    $payload = v3trpTransporte() + [
+    $payload = $extra + v3trpTransporte() + [
         'location_id' => $test->locationId, 'contact_id' => $test->contactId,
         'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'quotation', 'invoice_no' => '',
         'pay_term_number' => '', 'pay_term_type' => 'days', 'sinal_minimo_pct' => null,
@@ -220,4 +220,47 @@ it('UC-V429 · venda sem transporte (colunas no default) reabre como "sem ocorr�
     ]);
     expect(SellsV3Controller::transporteGravado(['mod_frete' => 7])['modFrete'])->toBe(9);
     expect(SellsV3Controller::transporteGravado(['peso_bruto' => '12.5000'])['pesoBruto'])->toBe(12.5);
+});
+
+it('UC-V430 · Renavam, modalidade, UF de destino e coleta gravam ao criar, ao editar e voltam ao reabrir', function () {
+    if (! Schema::hasColumn('transactions', 'data_coleta')) {
+        $this->markTestSkipped('Migration do transporte complementar não rodou nesta base.');
+    }
+    [$id, $produto, $linha] = v3trpOrcamento($this, [
+        'renavam' => '123.456.789-01', 'modalidade_transporte' => 'Motoboy', 'uf_destino_transporte' => 'rs',
+        'codigo_coleta' => 'COL-77', 'data_coleta' => '2026-12-20',
+    ]);
+    $criada = DB::table('transactions')->where('id', $id)->first();
+    expect($criada->renavam)->toBe('12345678901')
+        ->and($criada->modalidade_transporte)->toBe('Motoboy')
+        ->and($criada->uf_destino_transporte)->toBe('RS')
+        ->and($criada->codigo_coleta)->toBe('COL-77')
+        ->and((string) $criada->data_coleta)->toStartWith('2026-12-20');
+
+    $this->get("/sells/{$id}/edit-v3")->assertOk()->assertInertia(fn ($page) => $page
+        ->where('edicao.inicio.transporte.renavam', '12345678901')
+        ->where('edicao.inicio.transporte.modalidade', 'Motoboy')
+        ->where('edicao.inicio.transporte.ufDestino', 'RS')
+        ->where('edicao.inicio.transporte.codigoColeta', 'COL-77')
+        ->where('edicao.inicio.transporte.dataColeta', '20/12/2026')
+        ->etc());
+
+    $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte([
+        'renavam' => '', 'modalidade_transporte' => 'Frota própria', 'uf_destino_transporte' => 'SC',
+        'codigo_coleta' => 'COL-88', 'data_coleta' => '31/02/2026',
+    ])));
+    $editada = DB::table('transactions')->where('id', $id)->first();
+    expect($editada->renavam)->toBeNull()
+        ->and($editada->modalidade_transporte)->toBe('Frota própria')
+        ->and($editada->uf_destino_transporte)->toBe('SC')
+        ->and($editada->codigo_coleta)->toBe('COL-88')
+        ->and($editada->data_coleta)->toBeNull(); // 31/02 não existe: não grava data inventada
+});
+
+it('UC-V430 · a data da coleta só aceita data que existe', function () {
+    expect(\App\Utils\TransactionUtil::dataDaColeta('20/12/2026'))->toBe('2026-12-20')
+        ->and(\App\Utils\TransactionUtil::dataDaColeta('2026-12-20'))->toBe('2026-12-20')
+        ->and(\App\Utils\TransactionUtil::dataDaColeta('31/02/2026'))->toBeNull()
+        ->and(\App\Utils\TransactionUtil::dataDaColeta('amanhã'))->toBeNull()
+        ->and(\App\Utils\TransactionUtil::dataDaColeta(''))->toBeNull();
 });

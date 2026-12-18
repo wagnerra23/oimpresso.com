@@ -197,6 +197,12 @@ class SellsV3Controller extends Controller
             'rastreio' => $texto('shipping_details'),
             'enderecoEntrega' => $texto('shipping_address'),
             'recebedor' => $texto('delivered_to'),
+            // Complementar (UC-V430): não é da NF-e. A data volta como a tela mostra, dd/mm/aaaa.
+            'renavam' => $texto('renavam'),
+            'modalidade' => $texto('modalidade_transporte'),
+            'ufDestino' => $texto('uf_destino_transporte'),
+            'codigoColeta' => $texto('codigo_coleta'),
+            'dataColeta' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('data_coleta'), $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '',
         ];
     }
 
