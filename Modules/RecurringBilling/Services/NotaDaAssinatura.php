@@ -28,7 +28,7 @@ final class NotaDaAssinatura
         return [
             'nota'           => ['sometimes', 'nullable', 'array'],
             'nota.tipo'      => ['nullable', 'string', Rule::in(self::TIPOS)],
-            'nota.servico'   => ['nullable', 'required_if:nota.tipo,nfse', 'string', 'max:16', 'regex:/^\d{1,2}\.\d{2}(\.\d{1,4})?$/'],
+            'nota.servico'   => ['nullable', 'required_if:nota.tipo,nfse', 'string', 'max:16', 'regex:/^\s*\d{1,2}\.\d{2}(\.\d{1,4})?\s*$/'],
             'nota.descricao' => ['nullable', 'string', 'max:500'],
         ];
     }
