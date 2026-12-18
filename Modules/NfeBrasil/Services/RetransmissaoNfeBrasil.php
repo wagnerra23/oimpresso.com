@@ -45,7 +45,7 @@ final class RetransmissaoNfeBrasil implements RetransmissaoDeNota
         return [
             'retransmitida' => true,
             'status'        => (string) $nova->status,
-            'numero'        => $nova->numero !== null ? (string) $nova->numero : null,
+            'numero'        => (string) $nova->numero,
             'cstat'         => $nova->cstat !== null ? (string) $nova->cstat : null,
             'motivo'        => $nova->motivo !== null ? mb_substr((string) $nova->motivo, 0, 200) : null,
         ];
