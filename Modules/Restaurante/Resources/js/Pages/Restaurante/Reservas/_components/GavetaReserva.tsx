@@ -23,7 +23,7 @@ type Erros = Record<string, string>;
 type Lista = Record<string, string>;
 interface Opcoes { clientes: Lista; correspondentes: Lista; por_local: Record<string, { mesas: Lista | []; garcons: Lista | [] }> }
 
-export const SITUACOES: { k: string; rotulo: string; tom: 'info' | 'warning' | 'success' | 'outline' }[] = [
+const SITUACOES: { k: string; rotulo: string; tom: 'info' | 'warning' | 'success' | 'outline' }[] = [
   { k: 'waiting', rotulo: 'Aguardando', tom: 'warning' },
   { k: 'booked', rotulo: 'Reservado', tom: 'info' },
   { k: 'completed', rotulo: 'Concluída', tom: 'success' },
@@ -36,7 +36,7 @@ const csrf = () => (document.querySelector('meta[name="csrf-token"]') as HTMLMet
 const cabecalhos = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' });
 
 /** Chama um endpoint JSON de /bookings e devolve os erros por campo (vazio = gravou). */
-export async function chamarReserva(url: string, method: 'POST' | 'PUT' | 'DELETE', corpo?: object): Promise<Erros> {
+async function chamarReserva(url: string, method: 'POST' | 'PUT' | 'DELETE', corpo?: object): Promise<Erros> {
   const r = await fetch(url, { method, credentials: 'same-origin', headers: cabecalhos(), body: corpo ? JSON.stringify(corpo) : undefined }).catch(() => null);
   const json = (await r?.json().catch(() => null)) as { success?: number | boolean; msg?: string; errors?: Record<string, string[]> } | null;
   if (r?.status === 422 && json?.errors) return Object.fromEntries(Object.entries(json.errors).map(([k, v]) => [k, v[0]]));
