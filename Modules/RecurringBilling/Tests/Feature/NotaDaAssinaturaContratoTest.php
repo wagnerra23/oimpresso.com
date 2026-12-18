@@ -69,6 +69,7 @@ function ndaStoreRequest(array $dados): StoreAssinaturaRequest
 {
     $r = StoreAssinaturaRequest::create('/recurring-billing', 'POST', $dados);
     $r->setUserResolver(fn () => auth()->user());
+    $r->setRedirector(app('redirect'));
     $r->setContainer(app())->validateResolved();
 
     return $r;
@@ -78,6 +79,7 @@ function ndaUpdate(int $id, array $dados)
 {
     $r = UpdateAssinaturaRequest::create("/recurring-billing/{$id}", 'PUT', $dados, [], [], ['HTTP_ACCEPT' => 'application/json']);
     $r->setUserResolver(fn () => auth()->user());
+    $r->setRedirector(app('redirect'));
     $r->setContainer(app())->validateResolved();
 
     return (new RecurringBillingController(new SubscriptionRepository()))
