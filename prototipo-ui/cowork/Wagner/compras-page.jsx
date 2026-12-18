@@ -9,7 +9,7 @@ const fmtDate = (d) => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit",
 
 // ─── FSM compras ───
 const STAGES = [
-  { id: "rascunho", l: "Rascunho",   ic: "○" },
+  { id: "rascunho", l: "Requisição", ic: "○" },
   { id: "pedido",   l: "Pedido",     ic: "✎" },
   { id: "transito", l: "Em trânsito",ic: "⇨" },
   { id: "recebido", l: "Recebido",   ic: "⊞" },
@@ -118,7 +118,7 @@ const CMP_COLUMNS = [
   { id: "fornecedor", l: "Fornecedor" },
   { id: "filial",     l: "Filial" },
   { id: "data",       l: "Data" },
-  { id: "estagio",    l: "Estágio" },
+  { id: "estagio",    l: "Etapa" },
   { id: "pagamento",  l: "Pagamento" },
   { id: "itens",      l: "Itens" },
   { id: "total",      l: "Total" },
@@ -179,7 +179,7 @@ function comprasPainelData() {
         pill: { tone: "warn", label: pct(porFornec[0].v, total) + "% num só" },
         bars: porFornec.map(f => ({ label: f.label, bar: pct(f.v, total), pct: pct(f.v, total) + "%" })),
         footer: "Dependência alta de " + porFornec[0].label + " — vale segunda cotação antes do próximo pedido.",
-        origem: ["Soma de " + fmt(total) + " em 7 notas do mês, agrupada por fornecedor.", "Rascunho não entra no volume (total R$ 0)."] },
+        origem: ["Soma de " + fmt(total) + " em 7 notas do mês, agrupada por fornecedor.", "Requisição não entra no volume (total R$ 0)."] },
       { id: "estagios", kind: "buckets", icon: "list", title: "Onde as compras estão paradas",
         sub: "pipeline de " + PURCHASES.length + " compras",
         buckets: STAGES.map(s => {
@@ -189,7 +189,7 @@ function comprasPainelData() {
           return { label: s.l, bar: pct(nas.length, PURCHASES.length), val: nas.length + (v ? " · " + (v / 1000).toFixed(1).replace(".", ",") + "k" : ""), color: cor };
         }),
         footer: "Antes de pagar: " + fmt(PURCHASES.filter(p => p.stage === "transito" || p.stage === "recebido").reduce((s, p) => s + p.total, 0)) + " ainda esperam entrega ou conferência.",
-        origem: ["Contagem e valor por estágio da FSM de compras (rascunho → pago)."] },
+        origem: ["Contagem e valor por etapa da compra (requisição → pago)."] },
       { id: "vencimentos", kind: "list", icon: "clock", title: "Próximos vencimentos",
         sub: "o que sai do caixa primeiro",
         list: vencimentos.map(v => ({
@@ -204,9 +204,9 @@ function comprasPainelData() {
       { id: "conferir", tone: "peach", icon: "receipt", title: "Conferir a NF-e 4521 recebida ontem",
         sub: "COMP-2847 · 5 itens · " + fmt(8420) + " — sem conferência o estoque fica errado.",
         cta: { label: "Abrir compra", tone: "" }, ir: "COMP-2847" },
-      { id: "rascunho", tone: "grey", icon: "list", title: rascunhos.length === 1 ? "Um rascunho parado desde 04/05" : rascunhos.length + " rascunhos parados desde 04/05",
-        sub: "Fechar ou descartar — rascunho não reserva estoque nem preço.",
-        cta: { label: "Ver rascunhos", tone: "ghost" }, filtro: "rascunhos" },
+      { id: "rascunho", tone: "grey", icon: "list", title: rascunhos.length === 1 ? "Uma requisição parada desde 04/05" : rascunhos.length + " requisições paradas desde 04/05",
+        sub: "Aprovar ou descartar — requisição não reserva estoque nem preço.",
+        cta: { label: "Ver requisições", tone: "ghost" }, filtro: "rascunhos" },
       { id: "grade", tone: "violet", icon: "target", title: "Compra de vestuário ainda sem grade tam×cor",
         sub: "Hoje a matriz é digitada item a item — a grade entra pelo Purchase/Create (gap conhecido).",
         cta: { label: "Ver pedidos", tone: "ghost" }, filtro: "all" }
@@ -233,7 +233,7 @@ function ComprasPainel({ onFiltro, onAbrir }) {
           { label: "Conferir NF-e 4521", icon: "receipt", tone: "warn", ir: "COMP-2847" },
           { label: "A pagar", icon: "coins", filtro: "abertas" },
           { label: "Em trânsito", icon: "truck", filtro: "transito" },
-          { label: "Rascunhos", icon: "list", filtro: "rascunhos" }
+          { label: "Requisições", icon: "list", filtro: "rascunhos" }
         ]}
         onChip={(c) => c.ir ? onAbrir(c.ir) : onFiltro(c.filtro)} />
 
@@ -252,16 +252,19 @@ function ComprasPainel({ onFiltro, onAbrir }) {
 // Imprimir e Imprimir etiquetas — esta última é incondicional e é regressão protegida na
 // produção (UC-PURIDX-04). O resto vai no Kebab "⋮" do DS (gatilho do DropdownMenu): teclado,
 // clique-fora, tom danger e separadores vêm do DS. Cada item obedece ao perfil e ao estágio.
-function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
-  const { Button, Kebab, Tooltip } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+function AcoesLinha({ p, perm, onPagamentos, onExcluir, avisar }) {
+  const { Kebab, DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const I = window.I || {};
   const ic = (n) => I[n] ? React.createElement(I[n], { size: 14 }) : null;
   const fora = (txt) => () => avisar && avisar(txt);
-  const botao = (id, rotulo, icone, onClick) => {
-    if (!Button) return null;
-    const b = <Button size="sm" variant="ghost" icon onClick={onClick}>{ic(icone)}<span className="cmp-sr">{rotulo} — compra {p.id}</span></Button>;
-    return Tooltip ? <Tooltip key={id} content={rotulo}>{b}</Tooltip> : <React.Fragment key={id}>{b}</React.Fragment>;
-  };
+  // As duas impressões num botão com texto, "Imprimir ▾": a lupa do antigo "Ver" parecia busca e
+  // impressora e etiqueta lado a lado se confundiam. Dois botões com texto não cabem a 1280px
+  // (medido: a coluna ia a 193px e o Fornecedor quebrava em duas linhas). O "Ver" virou o número
+  // da compra, que abre o detalhe.
+  const impressoes = [
+    perm.view && { id: "nota", label: "Nota da compra", icon: ic("printer"), onSelect: fora("Imprimir abre a nota da compra em nova aba (/purchases/print/" + p.id + ") — fora deste protótipo.") },
+    { id: "etq", label: "Etiquetas dos produtos", icon: ic("tag"), onSelect: fora("Imprimir etiquetas abre /labels/show?purchase_id=" + p.id + " em nova aba — fora deste protótipo.") },
+  ].filter(Boolean);
   const lista = [
     { id: "edit", label: "Editar",                             icon: "pencil",  hidden: !perm.update, onSelect: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
     { id: "del",  label: "Excluir",                            icon: "x",       tone: "danger", hidden: !perm.delete, onSelect: () => onExcluir(p) },
@@ -271,7 +274,7 @@ function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
     { id: "pag",  label: "Ver pagamentos",                     icon: "cash",    hidden: !perm.view, onSelect: () => onPagamentos(p.id) },
     { sep: true },
     { id: "ree",  label: "Devolver ao fornecedor",             icon: "truck",   hidden: !perm.update || !podeDevolver(p), onSelect: fora("Devolver abre a devolução desta compra — veja Devoluções em Compras.") },
-    { id: "sts",  label: "Atualizar status",                   icon: "refresh", hidden: !perm.update, onSelect: fora("Atualizar status abre a troca de estágio desta compra.") },
+    { id: "sts",  label: "Atualizar status",                   icon: "refresh", hidden: !perm.update, onSelect: fora("Atualizar status abre a troca de etapa desta compra.") },
     // Um aviso por vez, conforme o estágio — como na tela clássica: pedido → novo pedido,
     // em trânsito (pendente) → itens pendentes, recebido em diante → itens recebidos.
     { id: "av1",  label: "Avisar fornecedor: novo pedido",     icon: "send",    hidden: p.stage !== "pedido", onSelect: fora("Abre o modelo de aviso de novo pedido para o fornecedor.") },
@@ -286,9 +289,12 @@ function AcoesLinha({ p, perm, onView, onPagamentos, onExcluir, avisar }) {
   });
   return (
     <div className="cmp-acoes-linha">
-      {perm.view && botao("ver", "Ver", "search", () => onView(p.id))}
-      {perm.view && botao("imp", "Imprimir", "printer", fora("Imprimir abre a nota da compra em nova aba (/purchases/print/" + p.id + ") — fora deste protótipo."))}
-      {botao("etq", "Imprimir etiquetas", "tag", fora("Imprimir etiquetas abre /labels/show?purchase_id=" + p.id + " em nova aba — fora deste protótipo."))}
+      {DropdownMenu &&
+        <DropdownMenu align="start" width={210} items={impressoes}
+          trigger={({ open, onClick }) =>
+            <button type="button" className="cmp-imp-btn" onClick={onClick} aria-haspopup="menu" aria-expanded={open}>
+              Imprimir<span className="cmp-sr"> — compra {p.id}</span>{I.chevDown && <I.chevDown size={12} />}
+            </button>} />}
       {Kebab && items.length > 0 && <Kebab size="sm" align="start" width={270} label={"Mais ações — compra " + p.id} items={items} />}
     </div>
   );
@@ -366,7 +372,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
     busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
     f.filial && { id: "filial", label: "Filial", value: f.filial, limpar: () => setFiltro("filial", "") },
     f.fornecedor && { id: "fornecedor", label: "Fornecedor", value: (SUPPLIERS[f.fornecedor] || {}).name, limpar: () => setFiltro("fornecedor", "") },
-    f.estagio && { id: "estagio", label: "Estágio", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
+    f.estagio && { id: "estagio", label: "Etapa", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
     f.pagamento && { id: "pagamento", label: "Pagamento", value: (PAG[f.pagamento] || {}).l, limpar: () => setFiltro("pagamento", "") },
     f.de && { id: "de", label: "De", value: fmtDate(f.de + "T12:00"), limpar: () => setFiltro("de", "") },
     f.ate && { id: "ate", label: "Até", value: fmtDate(f.ate + "T12:00"), limpar: () => setFiltro("ate", "") },
@@ -376,7 +382,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
       <div className="cmp-filtros" role="group" aria-label="Filtros da lista de compras">
         {CMP_FILIAIS.length > 1 && campo("filial", "Filial", "Todas", CMP_FILIAIS.map((l) => ({ value: l, label: l })))}
         {campo("fornecedor", "Fornecedor", "Todos", Object.keys(SUPPLIERS).map((k) => ({ value: k, label: SUPPLIERS[k].name })))}
-        {campo("estagio", "Estágio", "Todos", STAGES.map((s) => ({ value: s.id, label: s.l })))}
+        {campo("estagio", "Etapa", "Todas", STAGES.map((s) => ({ value: s.id, label: s.l })))}
         {campo("pagamento", "Pagamento", "Todos", Object.keys(PAG).map((k) => ({ value: k, label: PAG[k].l })))}
         {data("de", "De")}
         {data("ate", "Até")}
@@ -492,7 +498,7 @@ function ComprasPage() {
   useEffect(() => { if (aba === "fornecedores") setAba("pedidos"); }, [aba]);
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
-  // Atalhos do Painel: "Rascunhos" vira o filtro Estágio (a linha de sub-abas saiu); os outros
+  // Atalhos do Painel: "Requisições" vira o filtro Etapa (a linha de sub-abas saiu); os outros
   // são os mesmos filtros dos cards A pagar e Em trânsito.
   const irPara = (x) => {
     if (x === "rascunhos") { setFilter("all"); setFiltro("estagio", "rascunho"); }
@@ -649,7 +655,7 @@ function ComprasPage() {
                     {cols.fornecedor && <SortTh col="fornecedor" label="Fornecedor" sort={sort} setSort={setSort} />}
                     {cols.filial && <SortTh col="filial" label="Filial" sort={sort} setSort={setSort} width="100px" />}
                     {cols.data && <SortTh col="data" label="Data" sort={sort} setSort={setSort} width="95px" />}
-                    {cols.estagio && <SortTh col="estagio" label="Estágio" sort={sort} setSort={setSort} width="100px" />}
+                    {cols.estagio && <SortTh col="estagio" label="Etapa" sort={sort} setSort={setSort} width="100px" />}
                     {cols.pagamento && <SortTh col="pagamento" label="Pagamento" sort={sort} setSort={setSort} width="100px" />}
                     {cols.itens && <SortTh col="itens" label="Itens" sort={sort} setSort={setSort} align="right" width="60px" />}
                     {cols.total && <SortTh col="total" label="Total" sort={sort} setSort={setSort} align="right" width="100px" />}
@@ -667,12 +673,14 @@ function ComprasPage() {
                         {cols.acao &&
                           <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
                             <AcoesLinha p={p} perm={perm} avisar={avisar}
-                              onView={(id) => { setSel(id); setTab("resumo"); }}
                               onPagamentos={(id) => { setSel(id); setTab("pagamentos"); }}
                               onExcluir={setAlvoExclusao} />
                           </td>}
                         {cols.compra &&
-                          <td className="mono"><b>{p.id}</b>
+                          <td className="mono">{perm.view
+                            // O número abre o detalhe: é o "Ver" que saiu dos botões, e alcança pelo teclado.
+                            ? <button type="button" className="cmp-id-btn" onClick={() => { setSel(p.id); setTab("resumo"); }}>{p.id}</button>
+                            : <b>{p.id}</b>}
                             <small>{p.ref}{p.returnExists && <span className="cmp-devol" title="Parte desta compra já foi devolvida ao fornecedor"> ↶ devolução</span>}</small>
                           </td>}
                         {cols.fornecedor && <td><b>{s.name}</b><small>{s.city}</small></td>}
@@ -713,7 +721,7 @@ function ComprasPage() {
 
         {/* FOOTER */}
         <footer className="ft">
-          <b>{filtered.length}</b> compras listadas · total <b>{fmt(filtered.reduce((s, p) => s + p.total, 0))}</b> · a pagar <b style={{ color: "var(--cmp-warn)" }}>{fmt(filtered.reduce((s, p) => s + p.due, 0))}</b>
+          {/* Contagem e totais saíram: o resumo logo abaixo da tabela já mostra os dois. */}
           <div className="sp"></div>
           <span>Atalhos: <kbd>/</kbd> buscar · <kbd>N</kbd> nova · <kbd>I</kbd> importar XML · <kbd>↑↓</kbd> navegar · <kbd>Esc</kbd> fechar</span>
           {/* Só do protótipo: simula o que cada perfil de permissão enxerga (a produção esconde por permissão). */}
@@ -773,19 +781,19 @@ function QualidadeTab({ p }) {
   };
   return (
     <DrawerSection title="Inspeção de qualidade">
-      <p className="cmp-drw-ajuda">Marque quanto de cada item foi aprovado. O reprovado sai do estoque e entra na devolução desta compra, como crédito com o fornecedor. Cada item é inspecionado uma vez.</p>
+      <p className="cmp-drw-ajuda">Informe só o que foi reprovado; o resto conta como aprovado. O reprovado sai do estoque e entra na devolução desta compra, como crédito com o fornecedor. Cada item é inspecionado uma vez.</p>
       <table className="items-tbl">
         <thead><tr>
-          <th scope="col">Produto</th><th scope="col" className="num">Recebido</th><th scope="col" className="num">Aprovado</th><th scope="col" className="num">Reprovado</th><th scope="col">Motivo</th><th scope="col">Resultado</th>
+          <th scope="col">Produto</th><th scope="col" className="num">Recebido</th><th scope="col" className="num">Reprovado</th><th scope="col" className="num">Aprovado</th><th scope="col">Motivo da reprovação</th><th scope="col">Resultado</th>
         </tr></thead>
         <tbody>
           {linhas.map(l => { const [rl, tom] = res(l); return (
             <tr key={l.i}>
               <td><b>{l.name}</b><small>{fmt(l.net)} / {l.unit}</small></td>
               <td className="num">{l.qty}</td>
-              <td className="num cmp-q-num">{campo(l, "ap", "Aprovado")}</td>
               <td className="num cmp-q-num">{campo(l, "rep", "Reprovado")}</td>
-              <td>{campo(l, "mot", "Motivo", { placeholder: l.rep > 0 ? "obrigatório" : "—" })}</td>
+              <td className="num">{l.ap}</td>
+              <td>{l.rep > 0 ? campo(l, "mot", "Motivo da reprovação", { placeholder: "obrigatório" }) : <span className="cmp-q-sem">—</span>}</td>
               <td><StatusBadge tone={tom} label={rl} /></td>
             </tr>); })}
         </tbody>
