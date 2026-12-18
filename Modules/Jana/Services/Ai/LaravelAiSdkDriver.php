@@ -265,7 +265,7 @@ class LaravelAiSdkDriver implements AiAdapter
                         ...($this->ultimoResultadoStream['citados'] ?? []),
                         ...RegistrosCitados::doResultado($event->toolResult->name, $event->toolResult->result),
                     ];
-                    // Gráfico que a ferramenta devolveu (nunca o texto da IA): vai num evento próprio (UC-JUNICA-63).
+                    // Gráfico que a ferramenta devolveu (nunca o texto da IA): vai num evento próprio (UC-JUNICA-74).
                     $this->ultimoResultadoStream['graficos'] = GraficosDaResposta::juntar(
                         $this->ultimoResultadoStream['graficos'] ?? [],
                         GraficosDaResposta::doResultado($event->toolResult->result),

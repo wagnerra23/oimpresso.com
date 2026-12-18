@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// @covers-uc UC-JUNICA-58 — "como está o caixa da semana?" é respondido na conversa, com os números da
+// @covers-uc UC-JUNICA-73 — "como está o caixa da semana?" é respondido na conversa, com os números da
 // ficha do caixa (a conta de /financeiro/fluxo), e o caixa vira botão "Abrir ao lado", sem abrir sozinho.
 
 use App\Services\FeatureFlagService;
@@ -84,7 +84,7 @@ function caixaConversaUsuario(string ...$pode): User
     return $u;
 }
 
-it('UC-JUNICA-58 [T0]: a semana vem com os números da ficha do caixa, iguais à conta feita à mão', function () {
+it('UC-JUNICA-73 [T0]: a semana vem com os números da ficha do caixa, iguais à conta feita à mão', function () {
     $r = (new CaixaNaConversaTool(98, 10))->ver(caixaConversaUsuario('financeiro.dashboard.view'), 7);
     $reais = fn (float $v) => \App\Contracts\Jana\Ficha::reais($v);
 
@@ -106,7 +106,7 @@ it('UC-JUNICA-58 [T0]: a semana vem com os números da ficha do caixa, iguais à
     expect(array_values($r['numeros']))->toBe(array_column($ficha->campos, 'valor'));
 });
 
-it('UC-JUNICA-58: o prazo fica entre 7 e 30 dias', function () {
+it('UC-JUNICA-73: o prazo fica entre 7 e 30 dias', function () {
     $tool = new CaixaNaConversaTool(98, 10);
     $u = caixaConversaUsuario('financeiro.dashboard.view');
 
@@ -116,13 +116,13 @@ it('UC-JUNICA-58: o prazo fica entre 7 e 30 dias', function () {
         ->and($tool->ver($u, 15)['registros'])->toBe([['tipo' => 'caixa', 'id' => 15]]);
 });
 
-it('UC-JUNICA-58 [T0]: sem a permissão do fluxo de caixa, nenhum número', function () {
+it('UC-JUNICA-73 [T0]: sem a permissão do fluxo de caixa, nenhum número', function () {
     $r = (new CaixaNaConversaTool(98, 10))->ver(caixaConversaUsuario('financeiro.contas_receber.view'), 7);
 
     expect($r)->toBe(['ok' => false, 'erro' => 'Não consigo ver o caixa por aqui.']);
 });
 
-it('UC-JUNICA-58 [T0]: a empresa é a da conversa; a 99 não vê o saldo nem os títulos da 98', function () {
+it('UC-JUNICA-73 [T0]: a empresa é a da conversa; a 99 não vê o saldo nem os títulos da 98', function () {
     $r = (new CaixaNaConversaTool(99, 10))->ver(caixaConversaUsuario('financeiro.dashboard.view'), 7);
     $reais = fn (float $v) => \App\Contracts\Jana\Ficha::reais($v);
 
@@ -130,13 +130,13 @@ it('UC-JUNICA-58 [T0]: a empresa é a da conversa; a 99 não vê o saldo nem os 
         ->and($r['numeros']['Sai até 21/12'] ?? null)->toBe($reais(9999));
 });
 
-it('UC-JUNICA-58: o caixa citado vira botão "Abrir ao lado", sem abrir sozinho', function () {
+it('UC-JUNICA-73: o caixa citado vira botão "Abrir ao lado", sem abrir sozinho', function () {
     $json = json_encode((new CaixaNaConversaTool(98, 10))->ver(caixaConversaUsuario('financeiro.dashboard.view'), 7), JSON_THROW_ON_ERROR);
 
     expect(RegistrosCitados::doResultado('CaixaNaConversaTool', $json))->toBe([['tipo' => 'caixa', 'id' => 7]]);
 });
 
-it('UC-JUNICA-58: a tool e o trecho do prompt existem em toda empresa (sem chave desde 2026-12-17), só com usuário na conversa', function () {
+it('UC-JUNICA-73: a tool e o trecho do prompt existem em toda empresa (sem chave desde 2026-12-17), só com usuário na conversa', function () {
     $agente = fn (?int $biz, ?int $user) => new ChatCopilotoAgent(new Conversa(['business_id' => $biz, 'user_id' => $user]));
     $doCaixa = fn (ChatCopilotoAgent $a) => array_values(array_filter(
         iterator_to_array($a->tools(), false),
@@ -151,8 +151,8 @@ it('UC-JUNICA-58: a tool e o trecho do prompt existem em toda empresa (sem chave
         ->and((string) $agente(98, null)->instructions())->not->toContain('O CAIXA (responda na conversa)');
 });
 
-// @covers-uc UC-JUNICA-63 — o gráfico do caixa vem dentro da resposta, com a série da ficha, nunca do texto da IA.
-it('UC-JUNICA-63 [T0]: o caixa devolve o gráfico dia a dia, igual à conta feita à mão e à ficha ao lado', function () {
+// @covers-uc UC-JUNICA-74 — o gráfico do caixa vem dentro da resposta, com a série da ficha, nunca do texto da IA.
+it('UC-JUNICA-74 [T0]: o caixa devolve o gráfico dia a dia, igual à conta feita à mão e à ficha ao lado', function () {
     $r = (new CaixaNaConversaTool(98, 10))->ver(caixaConversaUsuario('financeiro.dashboard.view'), 7);
     $serie = array_column($r['grafico']['serie'], 'valor', 'rotulo');
 
@@ -175,7 +175,7 @@ it('UC-JUNICA-63 [T0]: o caixa devolve o gráfico dia a dia, igual à conta feit
         ->and(array_column($graficos[0]['serie'], 'valor', 'rotulo')['17/12'])->toBe(10.0);
 });
 
-it('UC-JUNICA-63 [T0]: sem a permissão do caixa, nem gráfico; a empresa 99 não desenha a série da 98', function () {
+it('UC-JUNICA-74 [T0]: sem a permissão do caixa, nem gráfico; a empresa 99 não desenha a série da 98', function () {
     $sem = (new CaixaNaConversaTool(98, 10))->ver(caixaConversaUsuario('financeiro.contas_receber.view'), 7);
     $outra = (new CaixaNaConversaTool(99, 10))->ver(caixaConversaUsuario('financeiro.dashboard.view'), 7);
 
