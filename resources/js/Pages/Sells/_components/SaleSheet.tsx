@@ -485,9 +485,10 @@ export default function SaleSheet({
               {/* Núcleo da gráfica V3 (US-SELL-083): o que o gerente propõe sobre a venda e as OS dela
                   (só o dono vê, e decide ali mesmo: onda D, UC-MOTOR-300..310), e o painel das OS do
                   PCP — etapa, prova da arte, material e "Entregue" travado. Somem quando não há nada a
-                  mostrar. No protótipo a produção da venda fica logo abaixo da etapa. O checklist da nota
-                  ("Pronto para faturar") mora na aba Fiscal desde 2026-12-18: aqui ele empurrava as abas
-                  para baixo da dobra, e o protótipo não tem bloco entre a produção e as abas. */}
+                  mostrar. No protótipo a produção da venda fica logo abaixo da etapa. Faturar e receber
+                  saíram daqui em 2026-12-18 ([L]): empurravam as abas para baixo da dobra, e o protótipo
+                  não tem bloco entre a produção e as abas. O checklist da nota mora na aba Fiscal e o
+                  a receber, com o "Receber", na aba Pagamento. */}
               <div className="px-5 pt-3 space-y-3 empty:hidden">
                 <CartaoDoGerente transactionId={data.id} enabled={open} />
                 <ProducaoDaVenda
@@ -497,7 +498,6 @@ export default function SaleSheet({
                   nomeCliente={data.customer?.name ?? null}
                   celularCliente={data.customer?.mobile ?? null}
                 />
-                <FaturarReceber transactionId={data.id} parte="receber" />
               </div>
 
               <AbasDaVenda
@@ -688,6 +688,17 @@ export default function SaleSheet({
                         </dd>
                       </dl>
                     </Section>
+
+                    {/* A receber do Financeiro + "Receber" (US-SELL-084, UC-SH-15): a baixa do título.
+                        Recebeu, a gaveta relê a venda para o resumo acima mostrar o pago (UC-SH-19). */}
+                    <FaturarReceber
+                      transactionId={data.id}
+                      parte="receber"
+                      onRecebido={() => {
+                        void fetchData();
+                        onSaleChanged?.();
+                      }}
+                    />
 
                     {/* Histórico de pagamentos + ação rápida */}
                     <section>

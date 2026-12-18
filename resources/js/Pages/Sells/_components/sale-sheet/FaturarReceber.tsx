@@ -4,7 +4,8 @@
 // Financeiro (POST /financeiro/unificado/{id}/baixar), com a permissão de lá; nada de baixa aqui.
 // A nota continua manual: nenhum botão deste bloco emite nota. Sem a flag da venda V3 (`ligado`), não aparece.
 // `parte` escolhe o que mostrar, para a gaveta pôr cada metade na aba dela (2026-12-18, [L]): o checklist da
-// nota vai na aba Fiscal (`faturar`) e o a receber, com o "Receber", fica com o pagamento (`receber`).
+// nota vai na aba Fiscal (`faturar`) e o a receber, com o "Receber", na aba Pagamento (`receber`).
+// `onRecebido` avisa a gaveta quando a baixa entrou, para o resumo do pagamento ao lado se atualizar.
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Info, Receipt, Wallet, XCircle } from 'lucide-react';
 
@@ -77,7 +78,15 @@ function csrf(): string {
 
 export type ParteFaturarReceber = 'faturar' | 'receber';
 
-export function FaturarReceber({ transactionId, parte }: { transactionId: number; parte: ParteFaturarReceber }) {
+export function FaturarReceber({
+  transactionId,
+  parte,
+  onRecebido,
+}: {
+  transactionId: number;
+  parte: ParteFaturarReceber;
+  onRecebido?: () => void;
+}) {
   const [dados, setDados] = useState<Dados | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [ocupado, setOcupado] = useState(false);
@@ -133,6 +142,7 @@ export function FaturarReceber({ transactionId, parte }: { transactionId: number
       }
       const depois = await carregar();
       if (depois?.recebivel && depois.recebivel.valor_recebido > antes) {
+        onRecebido?.();
         setMsg({
           tipo: 'ok',
           texto: depois.recebivel.situacao === 'recebido' ? 'Recebimento registrado. A venda está recebida.' : 'Recebimento registrado. Ainda há valor em aberto.',

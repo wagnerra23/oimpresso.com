@@ -8,6 +8,11 @@ owner: wagner
 last_run: "2026-12-18"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-18 (G-6), 2ª: o a receber com o "Receber" saiu de cima das abas e foi para a aba
+Pagamento, logo abaixo do resumo Total/Pago/Saldo. Recebeu pelo "Receber", a gaveta relê a venda e o resumo mostra
+o pago (antes o resumo ficava com o saldo velho até reabrir a gaveta). Endpoint e baixa do Financeiro não mudam;
+UC-SH-15 ganha a prova do lugar e da releitura no Vitest `sells-sale-sheet-abas`. -->
+
 <!-- REVALIDAÇÃO 2026-12-18 (G-6): na gaveta, o checklist "Pronto para faturar" saiu de cima das abas e foi
 para a aba Fiscal, antes das emissões ([L] 2026-12-18): ali ele empurrava as abas para baixo da dobra, e o
 protótipo não tem bloco entre a produção e as abas. O a receber com o "Receber" segue acima das abas até o PR
@@ -812,7 +817,7 @@ cruzar com os casos de outras frentes da gaveta. Faixa UC-SH-10..17 (começa 10 
 
 ## Núcleo da gráfica V3 · faturar e receber na gaveta (US-SELL-084)
 
-Bloco "Pronto para faturar" da gaveta da venda, na aba Fiscal (`Sells/_components/sale-sheet/FaturarReceber.tsx`), lido de
+Faturar e receber na gaveta da venda (`Sells/_components/sale-sheet/FaturarReceber.tsx`): o checklist "Pronto para faturar" na aba Fiscal e o a receber na aba Pagamento, lidos de
 `GET /sells/{id}/faturar-receber`. Aparece só com a flag da venda V3 (`useV3SellsGravar`). Teste de todos:
 `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`).
 
@@ -851,10 +856,10 @@ Bloco "Pronto para faturar" da gaveta da venda, na aba Fiscal (`Sells/_component
 
 ## UC-SH-15 · A receber, vencido, recebido em parte e recebido saem do Financeiro, e "Receber" é a baixa de lá `[V0]` `[must]`
 - **Persona:** quem cobra o cliente na retirada do banner.
-- **Como usa:** acima das abas da gaveta vê a situação do título; com acesso ao Financeiro, informa valor e forma e clica em "Receber".
+- **Como usa:** na aba Pagamento da gaveta, abaixo do resumo, vê a situação do título; com acesso ao Financeiro, informa valor e forma e clica em "Receber".
 - **Aceite:** Dado a venda de 60,00 com título aberto vencendo em 10 dias · Então "A receber", 60,00 em aberto · Com o vencimento ontem · Então "Vencido" · Quando o Financeiro baixa 25,00 · Então "A receber (recebido em parte)", 35,00 em aberto e 25,00 recebidos, conferido também pela soma das baixas gravadas · Quitado · Então "Recebido" com a data da baixa · Dado a venda paga no caixa, sem título vivo · Então "Recebido no caixa.".
 - **Âncora de contrato:** baixa do Financeiro (`UnificadoController::baixar`, baixa parcial vira título filho quitado) · porte do `RecebimentoDaOs` (US-COMVIS-027).
-- **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa).
+- **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa) · `tests/js/sells-sale-sheet-abas.test.tsx` — os dois `UC-SH-15 …` (o lugar na aba Pagamento e a gaveta relida depois do "Receber").
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-16 · Venda e título de outra empresa não aparecem `[T0]` `[must]`

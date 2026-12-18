@@ -1,6 +1,7 @@
 // Consulta de vendas — a gaveta da venda segue o protótipo: cabeçalho, painel Etapa e abas.
 //
-// Cobre UC-SIDX-17 e o lugar do checklist da nota, UC-SH-10 (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
+// Cobre UC-SIDX-17 e o lugar de faturar e receber na gaveta, UC-SH-10 e UC-SH-15
+// (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
 // prototipo-ui/cowork/Wagner/vendas-page.jsx + `OiEtapaPainel` em fsm-etapa.jsx.
 //
 // Lane: Vitest do `Frontend / Vite build` (.github/workflows/ci.yml).
@@ -176,5 +177,62 @@ describe('UC-SH-10 · O checklist da nota fica na aba Fiscal, não entre a etapa
     expect(within(painel).getByText('Sem certificado A1.')).toBeTruthy();
     // O a receber não vem junto para a aba Fiscal.
     expect(within(painel).queryByText('Recebimento')).toBeNull();
+  });
+});
+
+describe('UC-SH-15 · O a receber e o "Receber" ficam na aba Pagamento', () => {
+  it('UC-SH-15 o "Recebimento" só aparece ao abrir a aba Pagamento, junto do resumo', async () => {
+    montar();
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    expect(screen.queryByText('Recebimento')).toBeNull();
+
+    fireEvent.click(within(abas).getByRole('tab', { name: /Pagamento/ }));
+    const painel = screen.getByRole('tabpanel');
+    expect(await within(painel).findByText('Recebimento')).toBeTruthy();
+    expect(within(painel).getByText('Em aberto')).toBeTruthy();
+    expect(within(painel).getByText('Saldo')).toBeTruthy();
+    // O checklist da nota não vem junto para a aba Pagamento.
+    expect(within(painel).queryByText('Pronto para faturar')).toBeNull();
+  });
+
+  it('UC-SH-15 recebeu pelo "Receber": a gaveta relê a venda para o resumo mostrar o pago', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    document.head.insertAdjacentHTML('beforeend', '<meta name="csrf-token" content="t">');
+    let recebido = false;
+    const pedidos: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        pedidos.push(`${init?.method ?? 'GET'} ${u}`);
+        if (u.includes('/sheet-data')) return resposta(VENDA);
+        if (u.includes('fsm-actions')) return resposta(FSM);
+        if (u.includes('timeline-unified')) return resposta(LINHA);
+        if (u.includes('/baixar')) {
+          recebido = true;
+          return { ok: false, status: 0, json: async () => ({}) };
+        }
+        if (u.includes('/faturar-receber')) {
+          const r = FATURAR.data.recebivel;
+          return resposta({
+            data: {
+              ...FATURAR.data,
+              pode: { receber: true },
+              recebivel: recebido ? { ...r, situacao: 'recebido', valor_recebido: 1520, valor_aberto: 0, recebido_em: '2026-12-18' } : r,
+            },
+          });
+        }
+        return resposta({});
+      }),
+    );
+    render(<SaleSheet saleId={42} open onOpenChange={() => {}} />);
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    fireEvent.click(within(abas).getByRole('tab', { name: /Pagamento/ }));
+    const botao = await within(screen.getByRole('tabpanel')).findByRole('button', { name: 'Receber' });
+    const leiturasAntes = pedidos.filter((p) => p.includes('/sheet-data')).length;
+
+    fireEvent.click(botao);
+    expect(await screen.findByText('Recebimento registrado. A venda está recebida.')).toBeTruthy();
+    expect(pedidos.filter((p) => p.includes('/sheet-data')).length).toBe(leiturasAntes + 1);
   });
 });
