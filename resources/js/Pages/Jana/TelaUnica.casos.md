@@ -577,7 +577,9 @@ atende pela conversa. "Pare" (ou "pausa", "pausar", com "tudo") põe a Jana em p
 Ajustes e responde "Parei. Respondo, mas não faço nada sozinha até você mandar voltar."; já em pausa, só avisa. "Volte"
 (ou "pode voltar a trabalhar") tira da pausa e responde "Voltei a trabalhar."; fora da pausa, só avisa. "Aprova",
 "manda", "pode mandar", "confirmo" sozinhos não aprovam nada e respondem "Para aprovar, toque em Sim na mensagem. Assim
-nada sai por engano." A resposta aparece logo abaixo do campo, no lugar do aviso de que a IA pode errar. Pedido com
+nada sai por engano." O comando e a resposta aparecem na conversa, como no protótipo: a mensagem de quem digitou e a da
+Jana logo abaixo, no ponto da conversa em que foram ditos. Não são guardados no servidor: continuam ali quando a página
+recarrega (a pausa recarrega) e somem ao trocar de conversa ou abrir a tela de novo. Pedido com
 mais palavras ("manda a segunda via pro João", "pare de cobrar o Bar do Zé") e "lembre que…", lembrete, rotina e tarefa
 seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana (`/ia/conversa`) não têm estes comandos.
 
