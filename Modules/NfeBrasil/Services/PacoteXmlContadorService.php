@@ -98,16 +98,18 @@ class PacoteXmlContadorService
             ->whereBetween('emitido_em', [$de, $ate])
             ->selectRaw('modelo, status, COUNT(*) as qtd')
             ->groupBy('modelo', 'status')
+            ->toBase() // linhas simples: `qtd` é coluna calculada, não atributo do model
             ->get();
 
         $r = ['nfe' => 0, 'nfce' => 0, 'canceladas' => 0, 'fora' => 0];
         foreach ($linhas as $l) {
             $qtd = (int) $l->qtd;
-            if ($l->status === 'autorizada') {
+            $status = (string) $l->status;
+            if ($status === 'autorizada') {
                 $r[(int) $l->modelo === 65 ? 'nfce' : 'nfe'] += $qtd;
-            } elseif ($l->status === 'cancelada') {
+            } elseif ($status === 'cancelada') {
                 $r['canceladas'] += $qtd;
-            } elseif (in_array($l->status, ['rejeitada', 'denegada', 'erro_envio'], true)) {
+            } elseif (in_array($status, ['rejeitada', 'denegada', 'erro_envio'], true)) {
                 $r['fora'] += $qtd;
             }
         }

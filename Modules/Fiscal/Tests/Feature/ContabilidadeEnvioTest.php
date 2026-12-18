@@ -5,6 +5,7 @@ declare(strict_types=1);
 // @covers-us US-NFE-073 — pacote mensal de XML ao contador, agora pela tela.
 // Contrato da tela: resources/js/Pages/Fiscal/Nfe.casos.md — UC-FNFE-94
 
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -179,6 +180,9 @@ it('UC-FNFE-94 · o e-mail vai ao contador da empresa, registra, e reenviar exig
     ctb94Contador($this->b, 'contadora-b@contador.test');
     ctb94Como($this->usuarioComPermissoes(['fiscal.nfe.view', 'fiscal.nfe.acoes']), $this->a);
     $corpo = ['competencia' => $this->comp];
+    // Este caso faz quatro envios seguidos de propósito; a rota limita a três por minuto, e o limite
+    // não é o que se mede aqui.
+    $this->withoutMiddleware(ThrottleRequests::class);
 
     // Sem contador DESTA empresa (o da vizinha não serve): recusa, nada sai.
     $this->postJson('/fiscal/contabilidade/enviar', $corpo)->assertStatus(422)->assertJsonPath('status', 'sem_contador');
@@ -221,7 +225,7 @@ it('UC-FNFE-94 · o botão Eventos conta os eventos e faixas dos últimos 30 dia
     $notaB = ctb94Nota($this->b, 9_742_141, 'autorizada', now()->toDateTimeString());
     $evento = fn (int $biz, int $nota, $quando) => DB::table('nfe_eventos')->insert([
         'business_id' => $biz, 'emissao_id' => $nota, 'tipo' => '110111', 'justificativa' => 'CTB94 evento',
-        'status' => 'autorizado', 'created_at' => $quando, 'updated_at' => $quando,
+        'status' => 'autorizado', 'created_at' => $quando, // só-inserção: a tabela não tem updated_at
     ]);
     $evento($this->a, $notaA, now());
     $evento($this->a, $notaA, now()->subDays(45)); // fora da janela de 30 dias
