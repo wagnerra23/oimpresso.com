@@ -150,7 +150,7 @@ class BookingController extends Controller
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\JsonResponse
      */
     public function create()
     {
@@ -164,7 +164,7 @@ class BookingController extends Controller
         $garconsLigados = $this->commonUtil->isModuleEnabled('service_staff');
 
         $porLocal = [];
-        foreach (array_keys(BusinessLocation::forDropdown($business_id)->toArray()) as $local) {
+        foreach (collect(BusinessLocation::forDropdown($business_id))->keys()->all() as $local) {
             $porLocal[$local] = [
                 'mesas' => $mesasLigadas ? ResTable::where('business_id', $business_id)->where('location_id', $local)->pluck('name', 'id') : [],
                 'garcons' => $garconsLigados ? $this->commonUtil->getServiceStaff($business_id, $local, true) : [],
@@ -204,7 +204,7 @@ class BookingController extends Controller
         // legado gravava qualquer id que chegasse.
         $business_id = (int) $request->session()->get('user.business_id');
         $request->validate([
-            'location_id' => ['required', Rule::in(array_keys(BusinessLocation::forDropdown($business_id)->toArray()))],
+            'location_id' => ['required', Rule::in(collect(BusinessLocation::forDropdown($business_id))->keys()->all())],
             'contact_id' => ['required', Rule::exists('contacts', 'id')->where('business_id', $business_id)->whereIn('type', ['customer', 'both'])->whereNull('deleted_at')],
             'res_table_id' => ['nullable', Rule::exists('res_tables', 'id')->where('business_id', $business_id)->where('location_id', $request->input('location_id'))->whereNull('deleted_at')],
             'res_waiter_id' => ['nullable', Rule::exists('users', 'id')->where('business_id', $business_id)],
@@ -333,7 +333,7 @@ class BookingController extends Controller
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  \App\Booking  $booking
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>
      */
     public function update(Request $request, $id)
     {
@@ -366,7 +366,7 @@ class BookingController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  \App\Booking  $booking
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>
      */
     public function destroy($id)
     {
