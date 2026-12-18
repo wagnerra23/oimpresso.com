@@ -5,8 +5,13 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-18"
 ---
+
+> **Revalidação `last_run` 2026-12-18 — "Jana sugere" pela tabela oficial da SEFAZ (UC-FNFE-95):** o
+> quadro da gaveta perdeu o mapa escrito à mão (220, 691 e 778 contradiziam o selo logo acima) e os botões
+> desligados. O UC-FNFE-88 segue verde: as seções de detalhe são as mesmas, agora com uma busca só,
+> repartida com o quadro. O UC-FNFE-03 (selo e motivo) segue verde: o quadro vem depois do motivo.
 
 > **Revalidação `last_run` 2026-12-17 — busca por cliente e CNPJ (UC-FNFE-92):** a lista passa a ler o
 > cliente da venda ligada à nota, e a busca acha por ele. O UC-FNFE-66 segue verde: número e motivo
@@ -175,6 +180,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-93 | clicar no nome do cliente filtra a lista por ele, exato, só da empresa; o × limpa | `[must]` `[T0]` | protótipo `FxNotasTable` (`onCliente`) · comparação 2026-12-17 | `NfeBuscaClienteTest` (1) · `fiscal-nfe-cliente.test.tsx` (4) | 🧪 |
 | UC-FNFE-89 | "Janela 24h aberta" lista só as autorizadas no prazo de cancelamento, e o contador bate | `[must]` `[reg]` `[T0]` | CU-FISC-03 · comparação 2026-12-17 | `NfeCockpitMultiTenantTest` | 🧪 |
 | UC-FNFE-90 | os filtros da lista são as visões salvas do protótipo, com "Filtro manual" | `[must]` | protótipo `FX_SAVED_VIEWS` · comparação 2026-11-30 D7 | `fiscal-nfe-visoes.test.tsx` (5) | 🧪 |
+| UC-FNFE-95 | nota recusada: "Jana sugere" segue a tabela oficial da SEFAZ, só com botões que fazem algo; denegada pelo cliente traz o aviso pronto | `[must]` `[fiscal]` `[T0]` | protótipo `SefazActionCard` · tabela de códigos SEFAZ · pedido 2026-12-18 | `NotaDetalheGavetaTest` (1) · `fiscal-nfe-jana-sugere.test.tsx` (10) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -1036,6 +1042,23 @@ clica no nome do cliente numa linha **Então** a lista mostra só as notas cujo 
 (razão social, senão o nome), é exatamente aquele, sem abrir a gaveta; o nome parecido e a vizinha ficam
 fora; aparece "Filtrando por cliente: <nome>" com o × que volta à lista inteira; e nota sem cliente ("—")
 não tem o que clicar. O filtro vai na URL (`?cliente=`), então F5 e link mantêm.
+## UC-FNFE-95 · "Jana sugere" diz o que fazer com a nota recusada, pela tabela oficial · `must` `[T0]`
+
+Status: 🧪 (`NotaDetalheGavetaTest` — `UC-FNFE-95 · …`, 1 caso; `fiscal-nfe-jana-sugere.test.tsx`, 10 casos)
+
+Até 2026-12-18 o quadro tinha um mapa escrito à mão que contradizia o selo da nota em 3 de 5 códigos
+(o 220, "prazo de cancelamento", mandava inutilizar e retransmitir; o 691, chave divergente do EPEC, falava
+em NCM; o 778, NCM inexistente, falava em CST/CFOP), e todos os botões ficavam desligados. **Dado** uma nota
+que a SEFAZ não aceitou (rejeitada, denegada ou erro de envio) **Quando** o operador abre a gaveta **Então**
+o quadro explica o código pela tabela oficial da SEFAZ e só mostra botão que faz alguma coisa: 778 abre o
+produto do item apontado (`[nItem:N]`) e retransmite; 539 retransmite; 691 manda falar com o suporte. Na
+denegada, diz de quem é a pendência: 301 é da empresa (fale com o contador, sem botão); 302 e 303 são do
+cliente, com "Avisar por WhatsApp" e "Avisar por e-mail" abrindo a mensagem pronta para o operador conferir
+e enviar, e "Abrir cadastro do cliente"; e sempre lembra que o número fica usado e que é preciso emitir nota
+nova. O 220 não tem sugestão: é recusa de cancelamento e fica no evento, não na nota. O servidor só manda o
+cliente da venda em nota recusada, da mesma empresa, e sem o celular ou o e-mail cujo canal o cliente
+recusou (LGPD); sem canal, a gaveta diz por quê. Nada é enviado pelo sistema.
+
 ## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
 
 Status: 🧪 (`NfeCockpitMultiTenantTest` — `UC-FNFE-89 · …`)
@@ -1120,7 +1143,7 @@ Status: 🧪
 - **[~~BACKLOG~~ · 🧪 tem teste, NÃO executa · Tier 0] Gate de permissão `fiscal.nfe.view` bloqueia a leitura da lista** — Dado usuário sem `fiscal.nfe.view` nem `superadmin` · Quando faz `GET /fiscal/nfe` · Então 403. **Corrigido em 2026-09-01:** a redação anterior dizia *"nenhum teste o exercita"* e isso era **falso** — o caso existe em [`GatesPermissaoFiscalTest.php:72`](../../../../Modules/Fiscal/Tests/Feature/GatesPermissaoFiscalTest.php), **com controle negativo** em `:79` (superadmin não recebe 403), e ancora `UC-FNFE-08`. O que é verdade é outra coisa, e a distinção importa: o arquivo inteiro **pula** (`:49-55`) em SQLite e sem `nfe_emissoes`, então o caso **não executa** em nenhuma lane de hoje. *Teste ausente* e *teste que não roda* pedem trabalhos diferentes — o primeiro é escrever, o segundo é dar lane ao módulo (o item de maior alavancagem do plano: 15 de 21 arquivos de teste do Fiscal chamam `markTestSkipped`).
 - [~~BACKLOG~~ · feito em 2026-11-23 → UC-FNFE-66] ~~Lista deferida filtra por tab/status/busca com paginação 50~~ — `rows` é `Inertia::defer`; sem teste do payload filtrado (`buildRowsPayload`, ordem `emitido_em DESC`).
 - [~~BACKLOG~~ · feito em 2026-11-23 → UC-FNFE-65; a lane NfeBrasil roda em MySQL com as migrations] ~~Retransmitir só aceita nota `rejeitada`/`denegada`/`erro_envio`~~ — Dado nota em outro status · Quando pede retransmissão · Então volta com erro sem chamar o Service. **Não é testável sem banco**: no `AcoesController::retransmitir` a whitelist é checada **depois** do `firstOrFail()`, logo exige `nfe_emissoes` — indisponível nas duas lanes de hoje (ver §recibo). O caso que existia aqui assertava um array literal escrito no próprio teste e foi removido em 2026-07-28 (não defendia nada). _Parcialmente coberto desde 2026-09-01 pelo `UC-FNFE-09`, que prova **estaticamente** que a whitelist do Service é exatamente essa e que ela rejeita — o que falta aqui é o caminho de **runtime**, e ele segue esperando lane com as migrations do NfeBrasil._
-- **[BACKLOG · 🟡 parcialmente coberto] Drawer: mapa "Jana sugere" por cstat rejeitado, pílula temporal na linha** — comportamento de UI, sem cobertura Feature nem E2E (a tela não aparece em `tests/Browser`). **Reduzido em 2026-09-03:** a metade "atalhos J/K + Enter" saiu deste item e virou `UC-FNFE-10`, com teste de render que morde (4 mutações provadas). O que fica aqui é o que segue descoberto: o mapa guiado por `cstat` e a pílula temporal.
+- **[BACKLOG · 🟡 parcialmente coberto] Drawer: mapa "Jana sugere" por cstat rejeitado, pílula temporal na linha** — comportamento de UI, sem cobertura Feature nem E2E (a tela não aparece em `tests/Browser`). **Reduzido em 2026-12-18:** o mapa "Jana sugere" saiu daqui e virou `UC-FNFE-95`; fica só a pílula temporal. **Reduzido em 2026-09-03:** a metade "atalhos J/K + Enter" saiu deste item e virou `UC-FNFE-10`, com teste de render que morde (4 mutações provadas). O que fica aqui é o que segue descoberto: o mapa guiado por `cstat` e a pílula temporal.
 - [~~BACKLOG~~ · feito no backend → `UC-FNFE-40`, `UC-FNFE-41` e `NfeDevolucaoTest` (R-NFE-026/027: `refNFe` = chave da origem, parcial proporcional com saldo, nota alheia recusada)] ~~NF-e de devolução total ou parcial~~ (pedido de 2026-10-23) `[V0]` — Dado
   uma venda com NF-e autorizada e 2 de 3 itens devolvidos, Quando emito a devolução, Então a NF-e de
   devolução referencia a chave da original e leva só os 2 itens; com tudo devolvido, leva a nota
