@@ -45,6 +45,10 @@ on:
       - 'Modules/PaymentGateway/**'
       - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
       - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
+      # UC-JUNICA-82: a fatura vencida entra na cobrança do motor (FaturaVencidaEntraNaCobrancaDaJanaTest).
+      - 'Modules/Forja/Services/Motor/Fontes/CobrancaVencidosFonte.php'
+      - 'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php'
+      - 'Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php'
       - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
       - 'tests/Feature/Modules/RecurringBilling/**'
       - 'tests/Support/WithSeededTenant.php'
@@ -88,6 +92,9 @@ jobs:
               - 'Modules/PaymentGateway/**'
               - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
               - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
+              - 'Modules/Forja/Services/Motor/Fontes/CobrancaVencidosFonte.php'
+              - 'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php'
+              - 'Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php'
               - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
               - 'tests/Feature/Modules/RecurringBilling/**'
               - 'tests/Support/WithSeededTenant.php'
@@ -141,6 +148,7 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaPorCobrancaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
