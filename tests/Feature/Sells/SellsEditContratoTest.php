@@ -387,23 +387,29 @@ it('UC-SEDIT-07 · o pré-fill traz os valores do banco, sem fallback', function
 });
 
 // =============================================================================
-// UC-SEDIT-08 — o paliativo de 2026-10-01 (navegação React → 409 → Blade) foi removido por [W]
-//   em 2026-10-02, depois do conserto do UC-SEDIT-09. A navegação React volta a abrir a tela
-//   React; a visita de página inteira segue no Blade, que salva pelo SellPosController@update.
+// UC-SEDIT-08 — a tela React é o padrão. O paliativo de 2026-10-01 (navegação React → 409 → Blade)
+//   saiu em 2026-10-02; em 2026-12-17 ([W], grupo D das telas duplicadas) o link direto e o F5
+//   deixaram de cair no Blade. `?classico=1` ainda abre o Blade, que salva pelo mesmo
+//   SellPosController@update.
 // =============================================================================
 
-it('UC-SEDIT-08 · sem o paliativo: a navegação React abre a tela React; a página inteira segue no Blade', function () {
+it('UC-SEDIT-08 · a navegação React, o link direto e o F5 abrem a tela React; ?classico abre o Blade', function () {
     $venda = sellsEditVenda($this->bizId);
     $id = $venda['transaction_id'];
 
-    // Navegação React (X-Inertia): a tela Sells/Edit, que salva desde o UC-SEDIT-09 — não mais 409.
+    // Navegação React (X-Inertia): a tela Sells/Edit, que salva desde o UC-SEDIT-09.
     $react = sellsEditGet($this, $id);
     $react->assertOk();
     expect($react->json('component'))->toBe('Sells/Edit');
     expect($react->headers->get('X-Inertia-Location'))->toBeNull();
 
-    // Visita de página inteira (link aberto direto) continua no formulário Blade.
-    $blade = $this->flushHeaders()->get("/sells/{$id}/edit");
+    // Visita de página inteira (link aberto direto, F5): a mesma tela React, não mais o Blade.
+    $inteira = $this->flushHeaders()->get("/sells/{$id}/edit");
+    $inteira->assertOk();
+    $inteira->assertInertia(fn ($page) => $page->component('Sells/Edit', false));
+
+    // Saída temporária: ?classico=1 segue no formulário Blade, que grava no mesmo update.
+    $blade = $this->flushHeaders()->get("/sells/{$id}/edit?classico=1");
     $blade->assertOk();
     $blade->assertViewIs('sell.edit');
     expect($blade->getContent())->toContain(action([\App\Http\Controllers\SellPosController::class, 'update'], ['po' => $id]));

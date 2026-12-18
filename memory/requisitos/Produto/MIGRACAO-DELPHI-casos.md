@@ -32,6 +32,7 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 | UC-MIG-10 | Estoque inicial | ❓ |
 | UC-MIG-11 | Tipo do item na linha da compra | ❓ |
 | UC-MIG-12 | Composição, Personalizado e Fórmula | 🟡 aviso fica; falta levar até a Fabricação |
+| UC-MIG-14 | IPI, ST e outras despesas da compra | ✅ |
 
 ## UC-MIG-01 · Tipo do item pelo modelo
 - **Aceite:** o tipo do item sai de `PRODUTO_TIPO.CLASSIFICACAO` (tabela na decisão).
@@ -118,7 +119,20 @@ o cliente A é o mesmo da decisão de 2026-12-14. Os nomes ficam fora porque est
 - **Em aberto:** levar o responsável do aviso até a Fabricação (ex.: botão "Criar receita" no aviso,
   abrindo a Nova receita com o produto já escolhido).
 
+## UC-MIG-14 · IPI, ST e outras despesas da compra
+- **Decidido** ([decisão de 2026-12-16](../../decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md),
+  aceita em 2026-12-17): o importador grava o IPI e a ST da nota no imposto da compra (`tax_amount`) e as
+  outras despesas na despesa adicional 1 ("Outras despesas"). No item, imposto zero (`item_tax`) e o preço
+  sem desconto preenchido (`pp_without_discount` = `VALOR_COMPRA`).
+- **Colunas do Delphi**, medidas em 2 cópias (versões 1439 e 1468): `NF_ENTRADA.NF_IPI_VIPI`,
+  `NF_VICMSST` e `VOUTRO`. Elas explicam a diferença entre o total da nota e itens − desconto + frete sem
+  mudar nenhuma nota que já batia. `NF_VALOR_ICMS_ST`, `OUTROS` e `SEGURO` estão vazias nas duas.
+- **Teste:** `scripts/legacy-migration/tests/test_import_compras.py`, os 4 testes depois do comentário
+  "Decisão 2026-12-16". Eles refazem a conta da tela de editar com o que foi gravado.
+- **Fica de fora:** o seguro (`NF_VSEG`), preenchido em 2 notas de uma das cópias; a decisão não o cobre.
+
 ## Trilha do tempo
+- 2026-12-17 · [M+C] UC-MIG-14: IPI, ST e outras despesas da compra entram no importador, com teste e dry-run em 2 cópias.
 - 2026-12-17 · [M+C] UC-MIG-11: a parte do item sem produto fica resolvida (os itens são acertados no Delphi antes da migração; #12548 fechado). Segue em aberto o tipo do item com produto.
 - 2026-12-15 · [M+C] UC-MIG-01: guardar a origem volta a ficar em aberto e sai para um PR próprio; o importador continua gravando, como no main.
 - 2026-12-15 · [M+C] segunda revisão da Maiara: UC-MIG-02 e 03 decididos e com teste; 04 vira o 02;
