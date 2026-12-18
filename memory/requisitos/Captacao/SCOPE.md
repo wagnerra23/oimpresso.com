@@ -18,6 +18,8 @@ contains:
   - "AporteLancado + AporteViraTitulo — aporte em dinheiro vira título a receber no Financeiro pela porta CriaTituloAReceber, atrás de flag (onda 5) — US-CAPT-005"
   - "GestaoDoProjetoController + GestaoDoProjeto + Etapa/Exigencia — gestão do projeto: página /captacao/projetos/{id}, cronograma (captacao_projeto_etapas), checklist das exigências do edital com documento no Arquivos (captacao_projeto_exigencias), progresso e próximo prazo; chamamento público MROSC com instrumento e número do termo — ADR 0470, US-CAPT-009"
   - "DeclaracaoArt39 — modelo da declaração do art. 39 da Lei 13.019 em PDF (DomPDF) que atende a exigência do edital — ADR 0470, US-CAPT-009"
+  - "LeitorDeEditais + ExtrairEditaisAgent + LerEditaisCommand — robô diário (captacao:editais-ler) que lê páginas oficiais e põe os editais que a Jana extraiu como pendentes no catálogo comum, sem business_id (captacao_editais_paginas, captacao_editais_catalogo) — ADR 0504, US-CAPT-012"
+  - "CatalogoDeEditaisController — tela da plataforma, só superadmin: fila para conferir, publicar ou recusar, edital digitado e páginas do robô — ADR 0504, US-CAPT-013"
 not_contains:
   - "Título a receber e despesa no caixa → Modules/Financeiro: o Captação só PEDE o título do aporte pela porta pública CriaTituloAReceber (US-CAPT-005); despesa a pagar fica fora até o Financeiro ter porta para isso"
   - "Presença ligada à meta e painel do gabinete → Modules/Associacoes (US-ASSOC-011); a prestação de contas do recurso é daqui"
@@ -37,6 +39,9 @@ db_tables_owned:
   - captacao_emendas
   - captacao_emenda_pendencias
   - captacao_plano_itens
+  # Globais, sem business_id (exceção da ADR 0093 no contrato global; ADR 0504).
+  - captacao_editais_paginas
+  - captacao_editais_catalogo
 db_tables_consumed:
   # Líder do projeto e doador do aporte (D3/D8): leitura pelo Model do dono, `App\Contact` (núcleo),
   # sempre filtrada pela empresa da sessão; a validação `exists` confere o business_id.
@@ -55,6 +60,7 @@ url_prefixes:
   - /captacao/aportes (aportes e total captado contra o aprovado — onda 3, US-CAPT-003)
   - /captacao/emendas (emendas parlamentares até o pagamento, com pendências no SIGEF — US-CAPT-006)
   - /captacao/prestacao (prestação de contas: plano de trabalho, despesas, prazo e relatórios em PDF — onda 4, US-CAPT-004)
+  - /captacao/editais (catálogo comum de editais, só superadmin — ADR 0504, US-CAPT-013)
 ---
 
 # Modules/Captacao
