@@ -208,7 +208,7 @@ só na empresa 1 por decisão [W] (2026-12-17), pelo `jana-sim-chaves-liga-biz1.
 
 **Estado em 2026-12-18, etapa 5.** A recompra (contato com o cliente que parou de comprar, `reativar_cliente`)
 passa a sair com o sim do dono no cartão, atrás da chave por empresa `janaSimReativarCliente`, desligada
-(UC-MOTOR-485 a 489). O texto continua sem oferta, preço ou desconto: cita só a data da última compra. Faltam a nota
+(UC-MOTOR-485 a 489). Ligada só na empresa 1 por decisão [W] (2026-12-18), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. O texto continua sem oferta, preço ou desconto: cita só a data da última compra. Faltam a nota
 e o pedido de compra.
 
 ### Módulos ajustados
