@@ -16,7 +16,7 @@ use Modules\PaymentGateway\Services\BoletosDaVendaParaAnexo;
 use Tests\Support\WithSeededTenant;
 
 /**
- * UC-NFSE-ENV-01..06 · US-FIN-091 CU-BJ-04 — NFS-e autorizada vai ao tomador com PDF + XML e,
+ * UC-FNFSE-20 · US-FIN-091 CU-BJ-04 — NFS-e autorizada vai ao tomador com PDF + XML e,
  * quando há boleto em aberto, o PDF do boleto, tudo anexado (decisões [W] 2026-12-11 D1/D2/D3/D5).
  *
  * Tenant 98 (ADR 0358); adversário 99. Nunca biz=4, nunca biz=1.
@@ -84,7 +84,7 @@ beforeEach(function () {
     $this->nomes = fn (NfseAutorizadaMail $m): array => array_map(fn ($a) => $a->as, $m->attachments());
 });
 
-it('UC-NFSE-ENV-01 · nota da venda no boleto vai ao e-mail de NF-e com PDF, XML e o boleto em aberto anexados', function () {
+it('UC-FNFSE-20 · nota da venda no boleto vai ao e-mail de NF-e com PDF, XML e o boleto em aberto anexados', function () {
     if (! Schema::hasColumn('contacts', 'email_nfe')) {
         $this->markTestSkipped('contacts.email_nfe ausente.');
     }
@@ -104,7 +104,7 @@ it('UC-NFSE-ENV-01 · nota da venda no boleto vai ao e-mail de NF-e com PDF, XML
         ->where('event', 'enviada')->exists())->toBeTrue();
 });
 
-it('UC-NFSE-ENV-02 · nota da fatura recorrente (achada por metadata.nfse_idempotency) vai só com PDF e XML', function () {
+it('UC-FNFSE-20 · nota da fatura recorrente (achada por metadata.nfse_idempotency) vai só com PDF e XML', function () {
     if (! Schema::hasTable('rb_invoices') || ! Schema::hasColumn('rb_invoices', 'metadata')) {
         $this->markTestSkipped('rb_invoices.metadata ausente.');
     }
@@ -126,7 +126,7 @@ it('UC-NFSE-ENV-02 · nota da fatura recorrente (achada por metadata.nfse_idempo
         && $m->boletos === []);
 });
 
-it('UC-NFSE-ENV-03 · o e-mail da nota vai mesmo para quem recusou avisos (D5)', function () {
+it('UC-FNFSE-20 · o e-mail da nota vai mesmo para quem recusou avisos (D5)', function () {
     if (! Schema::hasColumn('contacts', 'email_consent')) {
         $this->markTestSkipped('contacts.email_consent ausente.');
     }
@@ -136,7 +136,7 @@ it('UC-NFSE-ENV-03 · o e-mail da nota vai mesmo para quem recusou avisos (D5)',
     Mail::assertSent(NfseAutorizadaMail::class, fn (NfseAutorizadaMail $m) => $m->hasTo('recusou@example.test'));
 });
 
-it('UC-NFSE-ENV-04 · [T0] boleto, contato e nota de outra empresa nunca entram no e-mail (98 × 99)', function () {
+it('UC-FNFSE-20 · [T0] boleto, contato e nota de outra empresa nunca entram no e-mail (98 × 99)', function () {
     $venda = ($this->venda)(($this->contato)($this->biz, 'tier0@example.test'));
     // Cobrança da empresa 99 apontando para o mesmo id de venda: não pode ir anexada.
     ($this->cobranca)($this->outra, 'sale', $venda, ['nosso_numero' => '990', 'boleto_pdf_url' => 'https://banco.exemplo/990.pdf']);
@@ -156,7 +156,7 @@ it('UC-NFSE-ENV-04 · [T0] boleto, contato e nota de outra empresa nunca entram 
     Mail::assertNotSent(NfseAutorizadaMail::class, fn (NfseAutorizadaMail $m) => $m->hasTo('contato99@example.test'));
 });
 
-it('UC-NFSE-ENV-05 · falha no e-mail não desfaz a nota e fica registrada', function () {
+it('UC-FNFSE-20 · falha no e-mail não desfaz a nota e fica registrada', function () {
     $venda = ($this->venda)(($this->contato)($this->biz, 'falha@example.test'));
     $nota = ($this->nota)($this->biz, ['transaction_id' => $venda]);
     Mail::shouldReceive('to')->andThrow(new \RuntimeException('smtp fora do ar'));
@@ -168,7 +168,7 @@ it('UC-NFSE-ENV-05 · falha no e-mail não desfaz a nota e fica registrada', fun
         ->where('event', 'falhou')->exists())->toBeTrue();
 });
 
-it('UC-NFSE-ENV-06 · o envio dispara uma vez, na transição para emitida, e só com a chave ligada', function () {
+it('UC-FNFSE-20 · o envio dispara uma vez, na transição para emitida, e só com a chave ligada', function () {
     Bus::fake([EnviarNfseAoTomadorJob::class]);
     $nota = ($this->nota)($this->biz, ['status' => 'processando']);
 
