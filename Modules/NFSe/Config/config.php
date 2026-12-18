@@ -49,4 +49,13 @@ return [
      * (base, 2×base, 4×base segundos). Os testes usam 0.
      */
     'backoff_base_segundos' => 1,
+
+    /**
+     * US-RECURRINGBILLING-004: empresas (business_id) em que a fatura recorrente paga emite NFS-e
+     * conforme a nota da assinatura/plano (NotaDaAssinatura). Padrão VAZIO = desligado em todas.
+     * Ligar é decisão [W]: emite nota fiscal de verdade no ambiente da config da empresa.
+     */
+    'fatura_recorrente_empresas' => array_values(array_filter(
+        array_map('intval', explode(',', (string) env('NFSE_FATURA_RECORRENTE_EMPRESAS', '')))
+    )),
 ];
