@@ -360,10 +360,33 @@ destinatário" rosado, em vez de violeta. Parecem efeito colateral da mistura de
 
 | Item | Por quê |
 |---|---|
-| Colunas: lista com Subir/Descer/Tirar e aplicação imediata | muda o comportamento (hoje há "Aplicar") e o teste UC-V367; o × do canto fica enquanto não houver Fechar no rodapé |
-| Comissão: beneficiário em tabela; botões de tipo com ícone e sem "+" | estrutura da gaveta; os testes UC-V411 usam o nome "+ Funcionário" |
+| Colunas: lista vertical com Subir/Descer/Tirar por coluna e "Fechar" no rodapé | é troca de estrutura da janela (hoje: barra de ordem com ‹ › e lista de caixas). A escolha já vale na hora nos dois lados; o "Aplicar" da produção só fecha a janela. O × do canto fica enquanto não houver Fechar no rodapé |
+| Comissão: botões de tipo com ícone `Plus` (sem o "+" no texto) e "Remover" como botão de texto | o nome acessível muda ("+ Funcionário" → "Funcionário") e os testes UC-V411 procuram o nome antigo. A tabela "Parcela · Vencimento · Valor · Comissão · Situação" do protótipo é a comissão por parcela, fora por ser valor (REGRA MESTRE, #11431) |
 | Consulta de clientes: linha em 6 células | hoje a linha é um botão, que dá o acesso por teclado; a forma pode igualar mantendo o botão |
 | Consulta de produtos: "Novo cadastro" | funcionalidade nova |
 | Observações: "Prazo de pagamento" como campo | mexe no vencimento das parcelas (valor) |
 | Lançar: Garantia · Parcelas: conta de destino e tipo de pagamento · Detalhes do item (7 abas) · campos de entrega e do cliente | backlog já registrado acima |
 | Células numéricas da tabela | a diferença medida é só na célula; o campo dentro já está à direita, sem efeito visível |
+
+> **Errata 2026-12-17.** Na tabela "Por vista" da medição de hoje, a linha da Comissão diz
+> "beneficiário em **cartão** × em **tabela**". Está errado: no protótipo o beneficiário também é um
+> cartão (Quem · Base de cálculo · Regra · Valor). A linha de tabela que a sonda pareou é a da
+> comissão por parcela (Parcela · Vencimento · Valor · Comissão · Situação), que fica fora por ser
+> valor. A linha medida fica como estava; vale esta correção.
+
+### Aplicado — segunda leva (2026-12-17, decisão [L])
+
+| O que | Antes | Agora (âncora) |
+|---|---|---|
+| Janela Colunas | barra de ordem com ‹ › e lista de caixas; rodapé "Restaurar padrão · Aplicar"; × no canto | "Colunas do grid de itens": à esquerda as colunas no grid, na ordem, com Subir · Descer · Tirar; à direita as disponíveis por grupo, com "usar"; rodapé com a contagem, "Restaurar padrão" e "Fechar"; nota de ações e impostos; sem × |
+| Consulta de clientes | uma célula por linha, com um botão em grade de larguras fixas (não alinhava com o cabeçalho) | 6 células alinhadas ao cabeçalho, densidade do DataGrid do DS (`9px 10px`, nome 600/12,5 px, subtítulo 11 px); o código é um botão esticado sobre a linha, então clique e Tab + Enter seguem funcionando |
+| Comissão · botões de tipo | "+ Funcionário" com o "+" escrito; remover era um "×" | ícone `Plus` + nome ("Funcionário"); "Remover" como botão de texto |
+
+Prova: `tests/js/sells-v3-colunas-modal-forma.test.tsx` (novo, UC-V367) e os UC-V411 com os nomes
+novos; 32 arquivos de teste de JS da V3 verdes; conferido no preview local (a linha inteira da
+consulta cai no botão; a janela Colunas tem 860 px e nenhum × no canto).
+
+A tabela "Liberação por parcela recebida" (Parcela · Vencimento · Valor · Comissão · Situação)
+segue fora: no protótipo ela aparece na gaveta de Comissão quando o gatilho é "A cada parcela
+recebida" e a venda tem parcelas (`venda-v3.jsx`, `ComissaoGaveta`, linha ~956), e rateia a
+comissão por parcela — cálculo de valor (REGRA MESTRE).
