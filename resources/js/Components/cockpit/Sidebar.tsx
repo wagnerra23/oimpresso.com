@@ -1579,13 +1579,13 @@ export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia
   const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
   return (
     <a
-      className="sb-anel absolute right-7.5 top-1/2 grid size-5.5 -translate-y-1/2 place-items-center rounded-full hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
+      className="sb-anel absolute right-7.5 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
       data-nivel={nivel}
       href="/ia/unica?ajustes"
       title={texto}
       aria-label={texto}
     >
-      <svg viewBox="0 0 36 36" width="18" height="18" fill="none" strokeWidth="5" aria-hidden="true">
+      <svg viewBox="0 0 36 36" width="18" height="18" className="block" fill="none" strokeWidth="5" aria-hidden="true">
         <circle cx="18" cy="18" r="14" className="sb-anel-trilho" style={{ stroke: 'var(--sb-border)' }} />
         <circle
           cx="18"
