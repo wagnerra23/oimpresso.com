@@ -784,7 +784,9 @@ Então NÃO cria revenue_event (sem take rate)
 > owner: wagner · priority: p0 · estimate: 8h · type: story
 > blocked_by: —
 
-**Implementado em:** _parcial_ · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · `Modules/RecurringBilling/Services/CobrancaNoGateway.php` · `Modules/RecurringBilling/Tests/Feature/CancelarCobrancaAsaasJobTest.php` · verificado@8e16a88 (2026-11-24) — falta: `SendBoletoEmailJob` (inexistente) + fluxo `ChargeRequested` (inexistente) + botão "Imprimir boleto" em Faturas/Index.tsx (inexistente); entregue só o driver-side (AsaasDriver gera boleto e retorna `pdfUrl`/bankSlipUrl); duplicata do range US-RB-ESC2 Em 2026-11-24 a pilha de boleto do RB (o BoletoService e os drivers Asaas, C6 e Inter da pasta Boleto, com seus testes) foi removida por não ter chamador de produção; os paths acima passaram a ser os do PaymentGateway, dono dos drivers (ADR 0456, decisão b1).
+**Implementado em:** `Modules/RecurringBilling/Services/BoletoDaFatura.php` · `Modules/RecurringBilling/Http/Controllers/InvoiceController.php` (`boleto()`, rota `POST /financeiro/rb-invoices/{invoice}/boleto`) · `resources/js/Pages/RecurringBilling/Faturas/Index.tsx` ("Gerar boleto", "Imprimir boleto", "Copiar linha") · `Modules/PaymentGateway/Services/Drivers/AsaasDriver.php` · 2026-12-18. A fatura emite pelo `PaymentGatewayContract::emitirBoleto` (qualquer banco da conta de boleto, não só Asaas), e o PDF e a linha ficam em `cobrancas` (`origem_type = invoice`), não em `pg_charge_attempts`. O e-mail ao gerar não é um `SendBoletoEmailJob`: é o `EnviarCobrancaEmitidaAoCliente` da US-RB-060, que escuta toda emissão (opção por empresa). Chave `recurringbilling.boleto_da_fatura`, desligada por padrão: ligar é decisão [W]. O `ChargeRequested` automático (gerar sem clique) é da US-RECURRINGBILLING-002.
+
+**Testado em:** `Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php` (UC-RBFAT-14..17)
 
 - No `ChargeRequested` com forma=boleto: Asaas adapter gera boleto + retorna `boleto_pdf_url` + `boleto_barcode`
 - Persiste em `pg_charge_attempts.boleto_pdf_url`
