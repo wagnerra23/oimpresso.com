@@ -74,7 +74,7 @@ class RecurringBillingController extends Controller
             // UC-JUNICA-83: a mensalidade que a Jana preencheu (`?rascunho={id}`), nos nomes do store, para o drawer
             // "Nova assinatura" abrir preenchido. Só o rascunho aberto desta pessoa nesta empresa; senão null.
             'rascunhoAssinatura' => $request->integer('rascunho') > 0
-                ? app(AssinaturaNovaDaJana::class)->paraTela($businessId, (int) $request->user()?->id, $request->integer('rascunho'))
+                ? app(AssinaturaNovaDaJana::class)->paraTela($businessId, (int) $request->user()?->getAuthIdentifier(), $request->integer('rascunho'))
                 : null,
 
             'kpis' => Inertia::defer(function () use ($businessId) {
@@ -166,7 +166,7 @@ class RecurringBillingController extends Controller
         // UC-JUNICA-83: salvou a mensalidade que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
         if ((int) ($data['rascunho_id'] ?? 0) > 0) {
             app(RascunhosAoLado::class)->fechar(
-                $businessId, (int) $request->user()->id, (int) $data['rascunho_id'], 'salvo', AssinaturaNovaDaJana::TIPO, 0,
+                $businessId, (int) $request->user()?->getAuthIdentifier(), (int) $data['rascunho_id'], 'salvo', AssinaturaNovaDaJana::TIPO, 0,
             );
         }
 

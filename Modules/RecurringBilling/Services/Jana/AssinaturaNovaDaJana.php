@@ -10,6 +10,7 @@ use App\Contracts\Jana\MensalidadeParaCriar;
 use App\Services\Jana\RascunhosAoLado;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Access\Authorizable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Modules\Financeiro\Contracts\MesesCobradosNoLegado;
@@ -49,6 +50,12 @@ final class AssinaturaNovaDaJana implements FichaAoLado, MensalidadeParaCriar
         return self::TIPO;
     }
 
+    /** O id de quem pede; o contrato recebe Authorizable, que não traz o identificador. */
+    private static function idDe(Authorizable $usuario): int
+    {
+        return $usuario instanceof Authenticatable ? (int) $usuario->getAuthIdentifier() : 0;
+    }
+
     public function disponivelPara(Authorizable $usuario, int $businessId): bool
     {
         return $businessId > 0
@@ -62,7 +69,7 @@ final class AssinaturaNovaDaJana implements FichaAoLado, MensalidadeParaCriar
         if (! $this->disponivelPara($usuario, $businessId)) {
             return ['ok' => false, 'pergunta' => 'Você não tem permissão para criar mensalidade nesta empresa.'];
         }
-        $nome = trim((string) ($pedido['cliente'] ?? ''));
+        $nome = trim((string) $pedido['cliente']);
         if ($nome === '') {
             return ['ok' => false, 'pergunta' => 'De qual cliente é a mensalidade?'];
         }
@@ -95,7 +102,7 @@ final class AssinaturaNovaDaJana implements FichaAoLado, MensalidadeParaCriar
         $contactId = (int) array_key_first($achados);
         [$data, $pulados] = $this->semMesJaCobrado($businessId, $contactId, $dia, self::proximoDia($dia, CarbonImmutable::today()));
 
-        $id = app(RascunhosAoLado::class)->guardar($businessId, (int) $usuario->id, self::TIPO, 0, [[
+        $id = app(RascunhosAoLado::class)->guardar($businessId, self::idDe($usuario), self::TIPO, 0, [[
             'campo' => 'assinatura',
             'contact_id' => $contactId,
             'plan_id' => null,
@@ -160,7 +167,7 @@ final class AssinaturaNovaDaJana implements FichaAoLado, MensalidadeParaCriar
         if (! $this->disponivelPara($usuario, $businessId)) {
             return null;
         }
-        $r = $this->paraTela($businessId, (int) $usuario->id, $id);
+        $r = $this->paraTela($businessId, self::idDe($usuario), $id);
         if ($r === null) {
             return null;
         }
