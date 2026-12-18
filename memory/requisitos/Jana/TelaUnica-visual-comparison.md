@@ -88,6 +88,8 @@ Sonda canônica do `scripts/design/design-diff.mjs` (a mesma nos dois lados), ja
 | Item atual do menu (Jana) | fundo de destaque, texto claro, 500 | sem marca nenhuma | 3 |
 | Cabeçalho de grupo do menu | 26 px, ícone com traço 1,6 | 27,75 px, traço 2 | 3 |
 
+**Conferido em produção em 2026-12-18**, depois do deploy de #12754, #12755, #12757 e #12758 (mesma sonda, 1280 × 800, tema escuro): campo 760 × 46 em x=390 como no protótipo, raio 12, padding 4, sem sombra, texto 15 px · fala 15 px / 22,5 · avatar 24 px raio 6 em roxo cheio · título 18 px, −0,18 px · "Sim, mandar" 38 px, raio 8, 13,5 px, 600 · Tarefas raio 8, 13,5 px · barra sem borda · atalho Jana com `aria-current` e um só item marcado · contador do menu sem opacidade · anel sem `title` e com o cartão de uso ao passar o mouse. Com um título aberto: a aba fica na barra, as abas vão a 58%, o estado vira só a bolinha, tocar na aba leva o foco a `#jana-lado-conteudo` e "Esconder o painel" esconde, deixando a aba para reabrir. Resta 7 px: a fala começa em x=417 na produção e 424 no protótipo (a barra de rolagem da conversa desloca o centro); não corrigido.
+
 Fora desta tela, só registrado: o texto principal sai de famílias de token diferentes (protótipo `--color-foreground` 0.965 · 240, produção o `--text` do cockpit 0.94 · 90), e o mesmo vale para a tinta do botão primário. É decisão do Design System, não da Jana.
 
 Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3), as perguntas prontas no meio de uma conversa (o protótipo mostra, a produção só na conversa vazia) e o resumo da manhã (linha de 46 px com borda no protótipo, link de 16 px na produção).
