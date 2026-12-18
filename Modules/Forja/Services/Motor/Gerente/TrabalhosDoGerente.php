@@ -458,6 +458,8 @@ class TrabalhosDoGerente
         $ordem = array_flip(Trabalho::ESTADOS);
 
         return Trabalho::query()->where('business_id', $businessId)
+            // O artefato montado pela conversa (UC-JUNICA-66) nasce feito: é de Artefatos, não de Tarefas.
+            ->where('tipo', '!=', ArtefatosDoDono::TIPO_CONVERSA)
             ->where(static function ($q) use ($hoje, $diasFeito): void {
                 $q->whereIn('estado', Trabalho::ABERTOS)
                     ->orWhere(static fn ($q) => $q->where('estado', Trabalho::FEITO)->where('concluido_em', '>=', $hoje->subDays($diasFeito)->startOfDay()));
@@ -515,7 +517,7 @@ class TrabalhosDoGerente
 
     /**
      * O arquivo de Artefatos que esta tarefa deixou, para o aviso "Terminei" abrir (charter da tela
-     * única, Etapa 6; UC-JUNICA-63): o próprio trabalho longo feito com resultado, ou o arquivo que o
+     * única, Etapa 6; UC-JUNICA-68): o próprio trabalho longo feito com resultado, ou o arquivo que o
      * pedido de mudança mudou. `null` enquanto não terminou ou quando não deixou arquivo. O trabalho já
      * é da empresa da sessão; quem abre confere de novo (`artefatoAberto`, 404 fora dela).
      */

@@ -17,11 +17,12 @@ last_run_ci: "_pendente_ — o trio nasce na Onda 1 do RUNBOOK-modelo-proposta. 
 
 ---
 
-## UC-CRMMOD-01 · Com a flag ligada, a tela responde em Inertia · `must`
+## UC-CRMMOD-01 · A tela responde em Inertia; `?classico=1` redireciona para ela · `must`
 
-**Dado** a flag `useV2CrmModeloProposta` ligada para o meu negócio
+**Dado** o meu negócio com o módulo CRM
 **Quando** abro `/crm/proposal-template`
-**Então** recebo Inertia `Crm/ModeloProposta/Index`; com `?classico=1`, recebo a view `crm::proposal_template.index`.
+**Então** recebo Inertia `Crm/ModeloProposta/Index`; com `?classico=1`, um 302 para `/crm/proposal-template`.
+**Por quê:** F5 de 2026-12-17 ([W]: *"não deixe telas duplicadas no sistema"): a Blade foi apagada. A view `crm::proposal_template.index` não existe mais.
 
 Status: 🧪
 

@@ -209,6 +209,8 @@ Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
 # UC-JUNICA-54: Artefatos da tela única da Jana (tabelas do motor montadas pelo gerente-do-motor).
 Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php
 Modules/Forja/Tests/Feature/Motor/AvisoTerminouArtefatoTest.php
+# UC-JUNICA-63: o que a Jana monta a pedido na conversa entra em Artefatos.
+Modules/Forja/Tests/Feature/Motor/ArtefatoDaConversaTest.php
 Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php
 # US-FORJA-018 onda C: o gerente lê o e-mail e a agenda do dono (OAuth só leitura, provedores falsos).
 Modules/Forja/Tests/Feature/Motor/MotorEmailEAgendaTest.php
@@ -225,6 +227,7 @@ Modules/Jana/Tests/Feature/Mcp/McpAuthUserResolverTest.php
 Modules/Forja/Tests/Feature/LeaseBriefSectionServiceTest.php
 # Linha de saúde dos planos no brief (ADR 0294 Onda 1) — Process::fake, sem DB.
 Modules/Governance/Tests/Feature/PlanHealthBriefLineServiceTest.php
+Modules/Governance/Tests/Feature/RodaSondaNodeBinarioTest.php
 # Linha de revisão de ADR no brief (ADR 0317 Onda 3 · M3) — Process::fake, sem DB.
 Modules/Governance/Tests/Feature/AdrReviewBriefLineServiceTest.php
 # FLAG de ADR pendente no brief (US-GOV-052 · adr-proposto-parado) — Process::fake, sem DB.
@@ -1007,3 +1010,10 @@ Modules/Jana/Tests/Feature/BuscaNasConversasTest.php
 Modules/Forja/Tests/Feature/Motor/AgendaNaTelaUnicaTest.php
 # Orçamento pela conversa (UC-JUNICA-28, etapa 7): [T0] o valor é do cálculo da CV, só grava no sim do dono e nada sai ao cliente, empresas 98/99.
 Modules/Jana/Tests/Feature/OrcamentoPelaConversaTest.php
+tests/Feature/Services/GrowthBookAdminDefaultValueTest.php
+# Foto de nota (UC-JUNICA-65, etapa 7): [T0] a Jana lê a foto e só guarda o rascunho da conta a pagar desta pessoa e empresa; a conta só no Salvar.
+Modules/Jana/Tests/Feature/FotoDeNotaTest.php
+# Caixa da semana e gráfico na resposta (UC-JUNICA-20 e 63): a série do gráfico é a da ficha do caixa, [T0] empresa e permissão; o evento grafico do stream.
+Modules/Jana/Tests/Feature/CaixaNaConversaTest.php
+Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php
+Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php

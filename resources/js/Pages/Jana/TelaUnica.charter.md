@@ -68,6 +68,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
 - Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
 - O arquivo aberto em Artefatos vira aba com o nome dele, junto das abas dos registros; "Artefatos" volta à lista e a aba fica (UC-JUNICA-62).
+- O que a Jana monta a pedido na conversa (relatório, lista, documento, texto) entra em Artefatos, e a resposta mostra "Guardei em Artefatos." com o botão de abrir; orçamento fica no módulo (UC-JUNICA-66).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).
@@ -96,7 +97,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 - O arquivo abre ao lado: texto ou tabela, com **Corrigir** (a pessoa edita ali mesmo e salva) e **Pedir uma
   mudança** (o pedido vai para a conversa e volta como versão nova).
 - Cada correção ou mudança guarda uma versão; a anterior continua consultável. Nada se apaga sozinho.
-- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos (UC-JUNICA-63).
+- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos (UC-JUNICA-68).
 - Só o dono vê Artefatos nesta etapa, e só os da empresa da sessão (Tier 0).
 
 **Assuntos** ("conversas por assunto")
@@ -106,7 +107,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
   decisão cai no assunto do módulo dela.
 - Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as
   perguntas prontas do assunto. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
-- Em Tudo, cada mensagem que pertence a um assunto leva um selo com o nome dele, e o selo abre o assunto.
+- Em Tudo entram as mensagens de hoje dos assuntos; a da pessoa que veio de um assunto leva um selo com o nome dele, e o selo abre o assunto (UC-JUNICA-63).
 - Só o assunto que a pessoa criou tem **Apagar assunto**. Apagar devolve as mensagens para Tudo e apaga a memória
   daquele assunto, depois de confirmar.
 - Cada pessoa tem os seus assuntos; a memória do assunto é da empresa e da pessoa, nunca passa para outra empresa.
@@ -114,7 +115,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 ## Non-Goals
 
 - Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave.
-- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo. No "+" do campo, foto de nota, relatório e regra ficam de fora até existirem.
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo. No "+" do campo, relatório e regra ficam de fora até existirem. A foto de nota só prepara a conta a pagar ao lado; quem grava é o Salvar do Financeiro (UC-JUNICA-65).
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks

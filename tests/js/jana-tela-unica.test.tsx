@@ -11,7 +11,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas, aoTerminarResposta }: {
+    aoTerminarResposta?: (fim: { artefato: number | null }) => void;
     perguntasProntas?: readonly string[];
     pedidoDeFora?: { vez: number; texto: string } | null;
     mais?: { rotulo: string; fazer?: () => void }[];
@@ -37,6 +38,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         <button type="button" onClick={() => responder([['orcamento_grafica', 12, 'Orçamento 12'], ['os_grafica', 4, 'OS 4'], ['cliente', 5, 'Fictício'], ['titulo', 7, 'Título 7']])}>
           Resposta com registros
         </button>
+        <button type="button" onClick={() => aoTerminarResposta?.({ artefato: 9 })}>Resposta que montou o arquivo</button>
         <button type="button" onClick={() => abrirSozinho?.({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true })}>
           Resposta que abre a OS
         </button>
@@ -1322,7 +1324,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
     expect(screen.queryByRole('button', { name: 'Baixar planilha' })).toBeNull();
   });
 
-  describe('UC-JUNICA-63: o aviso "Terminei" abre o arquivo em Artefatos', () => {
+  describe('UC-JUNICA-68: o aviso "Terminei" abre o arquivo em Artefatos', () => {
     const terminou = (id: number, titulo: string, p: object = {}) => ({
       id, tipo: 'trabalho_longo', origem: 'conversa', titulo, pedido: null, estado: 'feito', motivo: null, resultado: null,
       proxima_acao: '', passos: [], pode_marcar_feito: false, pode_parar: false, pode_retomar: false,
@@ -1331,7 +1333,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
     });
     const aviso = () => screen.getByRole('status', { name: 'O que a Jana terminou' });
 
-    it('UC-JUNICA-63: "Abrir o arquivo" marca aberto no servidor e põe o arquivo numa aba, como na lista', () => {
+    it('UC-JUNICA-68: "Abrir o arquivo" marca aberto no servidor e põe o arquivo numa aba, como na lista', () => {
       montar({ ...dono, artefatosLigados: true, artefatos, trabalhos: [terminou(9, 'OS atrasadas e por quê')] });
       expect(aviso().textContent).toContain('Terminei: OS atrasadas e por quê');
       // O resultado mora no arquivo: o aviso não repete "Ver o resultado".
@@ -1342,7 +1344,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
       expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
     });
 
-    it('UC-JUNICA-63: arquivo que acabou de nascer espera a lista voltar, sem dizer "não achei"', () => {
+    it('UC-JUNICA-68: arquivo que acabou de nascer espera a lista voltar, sem dizer "não achei"', () => {
       montar({ ...dono, artefatosLigados: true, artefatos, trabalhos: [terminou(12, 'Vendas por vendedor')] });
       fireEvent.click(within(aviso()).getByRole('button', { name: 'Abrir Vendas por vendedor em Artefatos' }));
       expect(screen.getByRole('status', { name: 'Carregando' })).toBeTruthy();
@@ -1353,7 +1355,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
       expect(router.reload).toHaveBeenCalledWith(expect.objectContaining({ only: ['artefatos'] }));
     });
 
-    it('UC-JUNICA-63: sem arquivo, ou sem Artefatos para a pessoa, o aviso segue com o resultado ali mesmo', () => {
+    it('UC-JUNICA-68: sem arquivo, ou sem Artefatos para a pessoa, o aviso segue com o resultado ali mesmo', () => {
       montar({ ...dono, artefatosLigados: false, artefatos, trabalhos: [terminou(9, 'OS atrasadas e por quê')] });
       expect(within(aviso()).queryByRole('button', { name: /em Artefatos/ })).toBeNull();
       expect(within(aviso()).getByRole('button', { name: 'Ver o resultado' })).toBeTruthy();
@@ -1385,6 +1387,23 @@ describe('UC-JUNICA-54: Artefatos', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
       expect(screen.getByRole('list', { name: 'Artefatos' })).toBeTruthy();
       expect(abas()).toEqual(['OS atrasadas e por quê']);
+    });
+
+    it('UC-JUNICA-66: a resposta que montou um arquivo relê Artefatos, diz "Guardei em Artefatos." e abre a aba dele', () => {
+      montar({ ...dono, artefatosLigados: true, artefatos });
+      expect(screen.queryByText('Guardei em Artefatos.')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Resposta que montou o arquivo' }));
+      expect(router.reload).toHaveBeenCalledWith({ only: ['artefatos'] });
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir OS atrasadas e por quê' }));
+      expect(abas()).toEqual(['OS atrasadas e por quê*']);
+      expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
+    });
+
+    it('UC-JUNICA-66: quem não é dono não vê o aviso do arquivo', () => {
+      montar({ ...dono, ehDono: false, artefatosLigados: true, artefatos });
+      fireEvent.click(screen.getByRole('button', { name: 'Resposta que montou o arquivo' }));
+      expect(screen.queryByText('Guardei em Artefatos.')).toBeNull();
+      expect(router.reload).not.toHaveBeenCalledWith({ only: ['artefatos'] });
     });
 
     it('UC-JUNICA-62: dois arquivos, duas abas; a aba troca o arquivo à vista e o X fecha', () => {

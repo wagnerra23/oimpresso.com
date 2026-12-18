@@ -680,11 +680,8 @@ class HomeController extends Controller
                 'events' => request()->events ?? [],
                 'color' => '#007FFF',
             ];
+            // Reservas entram pelo calendarEvents do Modules/Restaurante (ADR 0503).
             $events = [];
-
-            if (in_array('bookings', $data['events'])) {
-                $events = $this->restUtil->getBookingsForCalendar($data);
-            }
 
             $module_events = $this->moduleUtil->getModuleData('calendarEvents', $data);
 
@@ -701,12 +698,8 @@ class HomeController extends Controller
             $users = User::forDropdown($business_id, false);
         }
 
-        $event_types = [
-            'bookings' => [
-                'label' => __('restaurant.bookings'),
-                'color' => '#007FFF',
-            ],
-        ];
+        // Reservas: eventTypes do Modules/Restaurante (ADR 0503).
+        $event_types = [];
         $module_event_types = $this->moduleUtil->getModuleData('eventTypes');
         foreach ($module_event_types as $module_event_type) {
             $event_types = array_merge($event_types, $module_event_type);

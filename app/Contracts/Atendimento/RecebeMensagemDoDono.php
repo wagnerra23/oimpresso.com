@@ -15,9 +15,12 @@ namespace App\Contracts\Atendimento;
  * para a conversa com o motor e o resto devolve um link novo. A resposta volta só para o dono.
  * Sem implementação registrada, o Whatsapp não faz nada.
  *
+ * `$mensagemId` é o id da mensagem no provedor, quando há: a mesma mensagem entregue duas vezes não
+ * gera duas respostas.
+ *
  * Multi-tenant Tier 0 (ADR 0093): `business_id` e o dono vêm do número reservado na empresa.
  */
 interface RecebeMensagemDoDono
 {
-    public function mensagemDoDono(int $businessId, int $userId, string $texto = ''): void;
+    public function mensagemDoDono(int $businessId, int $userId, string $texto = '', ?string $mensagemId = null): void;
 }

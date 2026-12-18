@@ -43,6 +43,8 @@ on:
     paths:
       - 'Modules/RecurringBilling/**'
       - 'Modules/PaymentGateway/**'
+      - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
+      - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
       - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
       - 'tests/Feature/Modules/RecurringBilling/**'
       - 'tests/Support/WithSeededTenant.php'
@@ -84,6 +86,8 @@ jobs:
             recurringbilling:
               - 'Modules/RecurringBilling/**'
               - 'Modules/PaymentGateway/**'
+              - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
+              - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
               - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
               - 'tests/Feature/Modules/RecurringBilling/**'
               - 'tests/Support/WithSeededTenant.php'
@@ -133,7 +137,10 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/CartaoRecorrenteDrawerContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CobrarPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/ContatoNaoApagaFaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaPorCobrancaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php \

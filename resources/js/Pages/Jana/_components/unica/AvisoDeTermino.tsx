@@ -22,7 +22,7 @@ type AbrirArtefato = (id: number, titulo: string) => void;
 
 function Aviso({ t, onVista, onAbrirArtefato }: { t: TrabalhoDoGerente; onVista: () => void; onAbrirArtefato?: AbrirArtefato }) {
   const [aberto, setAberto] = useState(false);
-  // O arquivo que a tarefa deixou abre em Artefatos (charter, Etapa 6; UC-JUNICA-63). Sem ele, o resultado abre aqui.
+  // O arquivo que a tarefa deixou abre em Artefatos (charter, Etapa 6; UC-JUNICA-68). Sem ele, o resultado abre aqui.
   const arquivo = onAbrirArtefato && t.artefato_id ? t.artefato_id : null;
   const r = arquivo ? null : (t.trabalho_longo?.relatorio ?? null);
   const cartoes = r?.propostas?.cartoes.length ?? 0;

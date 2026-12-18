@@ -17,12 +17,13 @@ last_run_ci: "_pendente_ — o trio nasce na thread Crm/17. O veredito por UC en
 
 ---
 
-## UC-CRMPED-01 · Com a flag, a lista responde em Inertia; sem ela, a Blade · `must`
+## UC-CRMPED-01 · A lista responde sempre em Inertia (F5) · `must`
 
 **Dado** que tenho `so.view_all`
-**Quando** abro `/crm/order-request` com a flag `useV2CrmPedidos` ligada
-**Então** recebo Inertia `Crm/Pedidos/Index` — e com a flag desligada, ou com `?classico=1`,
-recebo a view `crm::order_request.all_list`.
+**Quando** abro `/crm/order-request`, com a flag `useV2CrmPedidos` ligada ou desligada
+**Então** recebo Inertia `Crm/Pedidos/Index` **E** com `?classico=1` recebo um 302 para a mesma URL sem
+o parâmetro (os filtros ficam).
+**Por quê:** F5 de 2026-12-17 ([W]: *"não deixe telas duplicadas no sistema"): a Blade foi apagada. A view `crm::order_request.all_list` não existe mais.
 
 Status: 🧪
 

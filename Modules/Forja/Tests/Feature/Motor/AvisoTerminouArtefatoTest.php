@@ -12,7 +12,7 @@ uses(Tests\TestCase::class);
 require_once __DIR__.'/../../Support/gerente-do-motor.php';
 
 /**
- * UC-JUNICA-63 — o aviso "Terminei" da tela única abre o arquivo em Artefatos. O servidor diz, em
+ * UC-JUNICA-68 — o aviso "Terminei" da tela única abre o arquivo em Artefatos. O servidor diz, em
  * cada tarefa, qual arquivo ela deixou (`artefato_id`): o próprio trabalho longo feito com resultado,
  * ou o arquivo que o pedido de mudança mudou. Empresas fictícias 98 e 99 (nunca a 4); só no sqlite
  * :memory: (tabelas do motor montadas pelo gerente-do-motor). Quem recebe a lista é só o dono:
@@ -48,7 +48,7 @@ beforeEach(function () {
     gerenteMontar();
 });
 
-it('UC-JUNICA-63 · [T0] a tarefa feita diz qual arquivo deixou; sem arquivo ou sem terminar, nenhum; outra empresa não aparece', function () {
+it('UC-JUNICA-68 · [T0] a tarefa feita diz qual arquivo deixou; sem arquivo ou sem terminar, nenhum; outra empresa não aparece', function () {
     $longa = avtTrabalho(98, 'OS atrasadas');
     $mudanca = avtTrabalho(98, 'Mudar OS atrasadas', 'mudar_artefato', dados: ['artefato_id' => (int) $longa->id]);
     $trabalhando = avtTrabalho(98, 'Ainda lendo', estado: Trabalho::TRABALHANDO);
@@ -69,7 +69,7 @@ it('UC-JUNICA-63 · [T0] a tarefa feita diz qual arquivo deixou; sem arquivo ou 
         ->and($ids(99))->toBe([(int) $daOutra->id => (int) $daOutra->id]);
 });
 
-it('UC-JUNICA-63 · pedido de mudança sem arquivo guardado não aponta arquivo nenhum', function () {
+it('UC-JUNICA-68 · pedido de mudança sem arquivo guardado não aponta arquivo nenhum', function () {
     $semAlvo = avtTrabalho(98, 'Mudança perdida', 'mudar_artefato', dados: []);
 
     expect(TrabalhosDoGerente::artefatoDe($semAlvo))->toBeNull();
