@@ -98,11 +98,13 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
 
 ## UC-JUNICA-13 — Tarefas em duas listas
-Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-pedir-tarefa.test.tsx`)
 
 **Aceite:** "Com você" traz decisões, valores para confirmar e o que só a pessoa pode fazer, com o que é de hoje
 primeiro. "Com a Jana" traz o que ela está fazendo, com as etapas. Terminadas, decididas, lembretes e resultados
-ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa.
+ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa. Cada
+linha tem o título numa linha só, cortado com "…" e inteiro ao passar o mouse, com o valor à direita e embaixo
+o "Para hoje" em âmbar ou o andamento (protótipo `jana-unica-page.jsx`, Tarefas).
 
 ## UC-JUNICA-14 — [T0] A Jana avisa na conversa quando termina
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `TelaUnicaTest`)
@@ -587,6 +589,28 @@ seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana 
 **Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
 campo engolir um pedido de verdade que começa com "manda".
 
+## UC-JUNICA-78 — [T0] "Pode cobrar até N sem me perguntar" na conversa
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, os `UC-JUNICA-78 …`)
+
+**Aceite:** O dono escreve na conversa da tela única "pode cobrar até N sem me perguntar" (ou "sozinha", com "R$",
+milhar com ponto, centavos com vírgula, "2 mil"). A Jana repassa a frase ao motor, que muda o degrau das cobranças para
+"Faz e me avisa" com o limite por título N, pela mesma regra de "Quanto o motor faz sozinho" e de "Mandar sem me
+perguntar" (`DegrausDeConfianca`, ADR 0498): a linha gravada é a mesma que a tela grava com o número digitado. Os
+títulos pagos exigidos do cliente são os que o dono disser ("com 5 títulos pagos"), senão os já guardados, senão o
+mínimo do sistema. A resposta diz o que passou a valer (o valor, os títulos pagos, que acima disso o cartão espera o
+dono e que só sai com o envio ao cliente ligado) e como desfazer: escrever "quero aprovar cada cobrança", que volta a
+"Eu aprovo cada um", ou usar a tela. Frase de novo com outro valor ajusta o limite. Valor por extenso ou ilegível, ou
+tipo que não manda mensagem ao cliente, não muda nada e a resposta diz por quê. Só o dono da empresa muda (quem não é
+dono e conversa sem usuário recebem a recusa, sem gravar nada); a mudança vale só na empresa da conversa e fica
+registrada como mudança pela conversa. "Pode cobrar o João" e "até N" sem "sozinha"/"sem me perguntar" não mudam
+degrau. O MCP de leitura continua recusando.
+
+**Fora daqui:** o item "Criar uma regra" do "+" do campo segue fora até [W] liberar no charter; a frase escrita já
+funciona.
+
+**Regressão que defende:** a Jana agir sozinha acima do valor que o dono disse, ler "1.500" como 1,5 ou 15, um
+funcionário ou outra empresa abrir a autonomia, ou a conversa prometer uma regra que o motor não gravou.
+
 ## UC-JUNICA-51 — Voz e o "+" do campo
 Status: 🧪 (`tests/js/jana-tela-unica-voz.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-51 …`)
 
@@ -1047,6 +1071,20 @@ tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato s
 
 **Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
 saber que falhou.
+
+## UC-JUNICA-82 — [T0] A mensalidade vencida entra na cobrança da Jana pelo caminho dos títulos
+Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php`)
+
+**Aceite:** Com `recurringbilling.titulo_no_financeiro` ligado, a fatura recorrente vira título a receber
+`recurring:{fatura}` (US-RB-058) e, vencida, entra no assunto "Cobrança" pelo cartão `cobrar_cliente` do motor, o
+mesmo dos títulos: "Cobrar <cliente>" com o valor da fatura em jogo e o título dentro. Não há código novo na Jana
+nem no motor para isso. Mensagem e 2ª via seguem no cartão de decisão, com o sim da pessoa. Mensalista sem celular
+fica na conferência das cobranças, como qualquer título. Só a empresa da fatura: a 99 não vê a mensalidade da 98.
+Com a flag desligada (o padrão de produção até decisão [W]) a fatura não vira título e não entra na cobrança.
+Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
+
+**Regressão que defende:** a mensalidade vencida ficar fora da cobrança com a flag ligada, ser cobrada em outra
+empresa, ou a Jana cobrar sem o sim da pessoa no cartão.
 
 ## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
 Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
