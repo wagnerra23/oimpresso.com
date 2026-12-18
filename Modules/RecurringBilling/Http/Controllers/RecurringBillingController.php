@@ -466,7 +466,7 @@ class RecurringBillingController extends Controller
         );
     }
 
-    // ─── Helpers
+    // ─── Helpers ───────────────────────────────────────────────────────
 
     /**
      * Grava metadata.nota (ou tira a chave, quando volta a herdar do plano).
@@ -476,7 +476,7 @@ class RecurringBillingController extends Controller
     private function gravarNota(Subscription $sub, ?array $nota): void
     {
         $sub->update(['metadata' => NotaDaAssinatura::aplicar($sub->metadata ?? [], $nota)]);
-    } ───────────────────────────────────────────────────────
+    }
 
     /**
      * Carrega Subscription scopada por business_id + 404 se não pertence.
