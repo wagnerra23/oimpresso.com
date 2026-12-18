@@ -42,6 +42,10 @@ Uso:
     python import-contacts-from-pessoas.py --target-business 199 \\
         --firebird-path "servidor-crm:D:\\DadosClientes\\Sabor Brasil\\Dados\\BANCO.FDB"
 
+    # Só quem paga mensalidade (papel Mensalista do Delphi, PESSOAS.IS_MEN='S')
+    python import-contacts-from-pessoas.py --target-business <N> --so-mensalistas \\
+        --firebird-path "servidor-crm:banco"
+
     # Produção (exige --confirm e aprovação [W] do dry-run)
     python import-contacts-from-pessoas.py --alias Camargo --target-business 199 \\
         --target prod --confirm
@@ -87,14 +91,15 @@ LEGACY_PREFIX_SEM_DOC = "PES:"
 CAMPOS_PII = {
     "name", "supplier_business_name", "cpf_cnpj", "tax_number", "ie_rg",
     "address_line_1", "rua", "numero", "address_line_2", "bairro", "zip_code",
-    "email", "mobile", "landline",
+    "email", "email_nfe", "inscricao_municipal", "mobile", "landline",
 }
 
 # Colunas lidas de PESSOAS. As ausentes nesta versão do banco viram NULL (adapter).
 COLS_PESSOAS = [
-    "CODIGO", "TIPO", "RAZAOSOCIAL", "FANTASIA", "CNPJCPF", "INSCIDENT",
+    "CODIGO", "TIPO", "RAZAOSOCIAL", "FANTASIA", "CNPJCPF", "INSCIDENT", "INSC_MUNICIPAL",
     "ENDERECO", "NUMERO", "COMPLEMENTO", "BAIRRO", "CEP", "CODCIDADE", "UF",
-    "EMAIL", "FONE1", "FONE2", "ATIVO", "IS_CLI", "IS_FOR", "IS_REP", "IS_FUN",
+    "EMAIL", "EMAIL_NFE", "FONE1", "FONE2", "ATIVO", "IS_CLI", "IS_FOR", "IS_REP", "IS_FUN",
+    "IS_MEN",
 ]
 
 
@@ -122,8 +127,16 @@ def sim(v) -> bool:
     return str(v or "").strip().upper() == "S"
 
 
-def papel(row: dict) -> str:
-    """Papel da pessoa → 'customer' | 'supplier' | 'both' | motivo de pular."""
+def papel(row: dict, so_mensalistas: bool = False) -> str:
+    """Papel da pessoa → 'customer' | 'supplier' | 'both' | motivo de pular.
+
+    so_mensalistas: só entra quem tem o papel Mensalista do Delphi (IS_MEN='S'), e ele
+    conta como cliente mesmo sem IS_CLI (quem paga mensalidade é cliente).
+    """
+    if so_mensalistas:
+        if not sim(row.get("IS_MEN")):
+            return "skip:nao_mensalista"
+        return "both" if sim(row.get("IS_FOR")) else "customer"
     cli, forn = sim(row.get("IS_CLI")), sim(row.get("IS_FOR"))
     if cli and forn:
         return "both"
@@ -167,7 +180,7 @@ def tipo_combinado(atual: str | None, novo: str) -> str:
     return atual
 
 
-def mapear(row: dict, business_id: int, cidade_nome: str | None) -> dict:
+def mapear(row: dict, business_id: int, cidade_nome: str | None, so_mensalistas: bool = False) -> dict:
     legacy_id, doc = chave_legada(row)
     razao = norm(row.get("RAZAOSOCIAL"), 191)
     fantasia = norm(row.get("FANTASIA"), 191)
@@ -175,13 +188,14 @@ def mapear(row: dict, business_id: int, cidade_nome: str | None) -> dict:
     endereco = norm(row.get("ENDERECO"), 191)
     return {
         "business_id": business_id,
-        "type": papel(row),
+        "type": papel(row, so_mensalistas),
         "contact_type": tipo_tela(doc, row.get("TIPO")),
         "name": nome[:191],
         "supplier_business_name": fantasia or razao,
         "cpf_cnpj": doc,
         "tax_number": doc,
         "ie_rg": norm(row.get("INSCIDENT"), 18),
+        "inscricao_municipal": norm(row.get("INSC_MUNICIPAL"), 30),
         "address_line_1": endereco,
         "rua": norm(row.get("ENDERECO"), 80),
         "numero": norm(row.get("NUMERO"), 10),
@@ -193,6 +207,7 @@ def mapear(row: dict, business_id: int, cidade_nome: str | None) -> dict:
         "state": norm(row.get("UF"), 191),
         "country": "BRASIL",
         "email": norm(row.get("EMAIL"), 191),
+        "email_nfe": norm(row.get("EMAIL_NFE"), 320),
         "mobile": norm(row.get("FONE1"), 191) or "",  # NOT NULL no schema
         "landline": norm(row.get("FONE2"), 191),
         "contact_status": "inactive" if str(row.get("ATIVO") or "").strip().upper() == "N" else "active",
@@ -251,13 +266,23 @@ def selftest() -> int:
     ok(m["name"] == "MERCADO X", "nome pela razão social")
     ok(mapear({"CODIGO": "9", "IS_CLI": "S"}, 199, None)["name"] == "Cadastro Delphi 9", "nome nunca vazio")
 
+    # --so-mensalistas: o papel Mensalista do Delphi (IS_MEN) decide, e quem paga é cliente
+    ok(papel({**base, "IS_CLI": "S"}, True) == "skip:nao_mensalista", "cliente sem IS_MEN fica fora")
+    ok(papel({**base, "IS_MEN": "S"}, True) == "customer", "mensalista sem IS_CLI entra como cliente")
+    ok(papel({**base, "IS_MEN": "S", "IS_FOR": "S"}, True) == "both", "mensalista fornecedor vira both")
+    ok(papel({**base, "IS_MEN": "S"}) == "skip:sem_papel", "sem a opção, IS_MEN sozinho não entra")
+    mm = mapear({**base, "IS_MEN": "S", "EMAIL_NFE": " nf@x.test ", "INSC_MUNICIPAL": "123"}, 7, None, True)
+    ok(mm["type"] == "customer" and mm["email_nfe"] == "nf@x.test", "e-mail de NF-e mapeado")
+    ok(mm["inscricao_municipal"] == "123", "inscrição municipal mapeada")
+    ok("email_nfe" in CAMPOS_PII and "inscricao_municipal" in CAMPOS_PII, "campos novos mascarados no preview")
+
     ok(redigir_chave("12345678000190") == "[DOC14-1234...]", "documento redigido no audit")
     ok(redigir_chave("PES:12-1") == "PES:12-1", "código do Delphi não é PII")
 
     if falhas:
         print("SELFTEST FALHOU:", *falhas, sep="\n  - ")
         return 1
-    print("SELFTEST OK (26 verificações)")
+    print("SELFTEST OK (33 verificações)")
     return 0
 
 
@@ -277,6 +302,8 @@ def main() -> int:
     p.add_argument("--alias", help="alias do Delphi no registry (HKCU)")
     p.add_argument("--firebird-path", help="caminho do banco, quando a máquina não tem o alias")
     p.add_argument("--target-business", type=int)
+    p.add_argument("--so-mensalistas", action="store_true",
+                   help="só quem tem o papel Mensalista no Delphi (PESSOAS.IS_MEN='S')")
     p.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     p.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
     p.add_argument("--mysql-port", type=int, default=int(os.environ.get("MYSQL_PORT", "3306")))
@@ -347,12 +374,12 @@ def main() -> int:
     vistos = set()
     for row in linhas:
         stats["pessoas_lidas"] += 1
-        tp = papel(row)
+        tp = papel(row, args.so_mensalistas)
         if tp.startswith("skip:"):
             stats[tp] += 1
             continue
         try:
-            data = mapear(row, args.target_business, row.get("CIDADE_NOME"))
+            data = mapear(row, args.target_business, row.get("CIDADE_NOME"), args.so_mensalistas)
         except ValueError:
             stats["skip:sem_codigo"] += 1
             continue
