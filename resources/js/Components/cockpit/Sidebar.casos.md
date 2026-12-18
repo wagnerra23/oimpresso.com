@@ -237,7 +237,10 @@ last_run: "2026-12-14"
 - **Aceite:** Dado a empresa com a Jana Pro · Então o rodapé mostra "Jana Pro" embaixo do nome, no lugar
   do cargo (o cargo segue no menu da conta), e um anel antes da seta que enche com as respostas da IA do
   mês contra a franquia. Abaixo de 90% o anel tem a cor da Jana, a partir de 90% fica laranja, e com a
-  franquia acabada fica vermelho e cheio. Ao passar o mouse: "Respostas da IA: 7 de 1.000 neste mês".
+  franquia acabada fica vermelho e cheio. Ao passar o mouse ou focar o anel abre um cartão acima do rodapé, como o de limites de uso do
+  Claude: "Uso da Jana · Pro" com "Ver tudo →", "Mensal · respostas da IA" com a porcentagem, a barra na
+  cor do anel e "7 de 1.000 · reinicia 1 jan"; Esc fecha. O nome do anel para o leitor de tela segue
+  "Respostas da IA: 7 de 1.000 neste mês" ([W] 2026-12-18, "pode copiar").
   Tocar no anel abre Ajustes da Jana, onde está o Plano, também no celular. Sem o Pro, só "Jana", sem
   anel. Sem a Jana, o cargo de antes. No menu recolhido o anel some. A conta vem do servidor, guardada
   5 minutos por empresa: uma empresa nunca lê a conta de outra. O 144 continua no atalho da Jana.
