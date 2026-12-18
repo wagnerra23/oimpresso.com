@@ -68,6 +68,30 @@ IMPORTER_VERSION = "0.1.0"
 LEGACY_SOURCE = "wr-comercial-delphi"
 
 
+def _modulo_contatos():
+    import importlib.util
+    caminho = Path(__file__).parent / "import-contacts-from-pessoas.py"
+    spec = importlib.util.spec_from_file_location("import_contacts_from_pessoas", caminho)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)  # type: ignore[union-attr]
+    return mod
+
+
+def pessoas_da_carga(pessoas: list[dict], marcas: dict, origem_mensalista) -> set[str]:
+    """CODIGOs do Delphi que a carga de mensalistas leva (critério do import-contacts-from-pessoas).
+
+    Decisão [W] 2026-12-18: o histórico de mensalidade entra SÓ para os clientes da carga final.
+    Não há lista à mão: é a mesma origem_mensalista() do importador de contatos, sobre as mesmas
+    marcas de título (_marcas_titulo_mensalidade). Título de quem não está na carga não entra.
+    """
+    saida = set()
+    for row in pessoas:
+        cod = str(row.get("CODIGO") or "").strip()
+        if cod and origem_mensalista({**row, **marcas.get(cod, {})}) is not None:
+            saida.add(cod)
+    return saida
+
+
 def _carregar_chave_legada():
     """A regra que gravou contacts.legacy_id: a MESMA função do importador de contatos.
 
@@ -189,6 +213,26 @@ def base_da_assinatura(titulos: list[dict]) -> dict[str, dict]:
             for p, t in ultimo.items()}
 
 
+def chave_pk_financeiro(fin: dict) -> str:
+    """A chave primária REAL do FINANCEIRO no Delphi: (CODEMPRESA, CODPEDIDO, CODIGO).
+
+    CODIGO sozinho NÃO é único (medido 2026-12-18 em servidor-crm:banco: 59.246 linhas, 30.835
+    CODIGOs distintos; PK_FINANCEIRO = CODPEDIDO+CODIGO+CODEMPRESA). Com legacy_id=CODIGO, o UPSERT
+    juntaria títulos diferentes num só, e a baixa de um iria parar no outro.
+    """
+    partes = [str(fin.get(k) if fin.get(k) is not None else "").strip() for k in ("CODEMPRESA", "CODPEDIDO", "CODIGO")]
+    return "-".join(partes)
+
+
+def legacy_id_financeiro(fin: dict) -> str:
+    """legacy_id do título: a PK completa quando o main marcou `_LEGACY_PK` (modo --so-mensalidade,
+    empresa nova sem carga anterior); senão o CODIGO, como sempre foi — trocar o formato nas cargas
+    que já existem quebraria a idempotência delas (o re-run duplicaria tudo)."""
+    if fin.get("_LEGACY_PK"):
+        return chave_pk_financeiro(fin)
+    return str(fin["CODIGO"]).strip()
+
+
 def _mes(vencto) -> str:
     d = _como_data(vencto)
     return d.strftime("%Y-%m") if d else "sem-data"
@@ -269,6 +313,18 @@ def _selftest() -> int:
     linhas, ok = conferencia_por_mes({"2026-11": (2, 30.0)}, {"2026-11": (2, 30.01), "2026-12": (1, 5.0)})
     conferir("conferência acusa diferença de centavo e mês a mais", (ok, [l[5] for l in linhas]), (False, [False, False]))
 
+    def origem_fake(row):
+        return "x" if row.get("IS_MEN") == "S" and row.get("_TEM_TITULO_6M") else None
+    carga = pessoas_da_carga(
+        [{"CODIGO": 50, "IS_MEN": "S"}, {"CODIGO": 51, "IS_MEN": "S"}, {"CODIGO": 52}, {"CODIGO": None, "IS_MEN": "S"}],
+        {"50": {"_TEM_TITULO_6M": True}, "52": {"_TEM_TITULO_6M": True}}, origem_fake)
+    conferir("carga usa a regra dos contatos com as marcas", carga, {"50"})
+    a = {"CODEMPRESA": 1, "CODPEDIDO": 10, "CODIGO": 3, "_LEGACY_PK": True}
+    b = {"CODEMPRESA": 1, "CODPEDIDO": 11, "CODIGO": 3, "_LEGACY_PK": True}
+    conferir("PK completa separa CODIGO repetido", legacy_id_financeiro(a) != legacy_id_financeiro(b), True)
+    conferir("PK completa no formato empresa-pedido-codigo", legacy_id_financeiro(a), "1-10-3")
+    conferir("sem a marca, legacy_id segue o CODIGO", legacy_id_financeiro({**a, "_LEGACY_PK": False}), "3")
+    conferir("pedido nulo não quebra", chave_pk_financeiro({"CODEMPRESA": 4, "CODPEDIDO": None, "CODIGO": 9}), "4--9")
     conferir("fim do mês", fim_do_mes(date(2026, 12, 18)), date(2026, 12, 31))
     conferir("fim de fevereiro", fim_do_mes(date(2028, 2, 3)), date(2028, 2, 29))
     base = base_da_assinatura([
@@ -452,7 +508,7 @@ def map_financeiro_to_titulo(
     boleto_banco: dict[str, str] | None = None,
 ) -> tuple[dict, dict]:
     """FINANCEIRO Delphi → fin_titulos row."""
-    legacy_id = str(fin["CODIGO"]).strip()
+    legacy_id = legacy_id_financeiro(fin)
     valor = normalize_decimal(fin.get("VALOR"))
     datapagto = fin.get("DATAPAGTO")
 
@@ -561,7 +617,7 @@ def map_financeiro_to_titulo(
             # Referência do boleto para a baixa automática (paymentgateway:inter-importar-recebimentos
             # casa o recebimento do banco com o título migrado). Banco = BOLETOS.CODBANCO (077 Inter, 001 BB).
             "boleto_nosso_numero": normalize_str(fin.get("BOLETO_NOSSO_NR"), 30),
-            "boleto_banco": (boleto_banco or {}).get(legacy_id),
+            "boleto_banco": (boleto_banco or {}).get(str(fin["CODIGO"]).strip()),
             "delphi_documento_redacted": redact_pii(fin.get("DOCUMENTO")),
             "delphi_juros": normalize_decimal(fin.get("JUROS")),
             "delphi_desconto": normalize_decimal(fin.get("DESCONTO")),
@@ -612,7 +668,7 @@ def map_baixa(
     desconto = normalize_decimal(fin.get("DESCONTO"))
     if valor == 0:
         return None
-    legacy_id = str(fin["CODIGO"]).strip()
+    legacy_id = legacy_id_financeiro(fin)
     conta_id = conta_default  # sempre fallback safe (fin_contas_bancarias.id válido)
 
     return {
@@ -714,9 +770,11 @@ def main() -> int:
     if args.vencimento_ate:
         corte = datetime.strptime(args.vencimento_ate, "%Y-%m-%d").date()
     elif args.so_mensalidade:
-        # Decisão [W] 2026-12-18: entra o vencido até o mês atual; do mês seguinte em diante a
-        # Recorrência gera a cobrança. Título futuro como "a receber" = cliente cobrado duas vezes.
-        corte = fim_do_mes(date.today())
+        # Decisão [W] 2026-12-18: --vencimento-ate 2026-12-31; a Recorrência cobra a partir de jan/2027.
+        # O corte é EXPLÍCITO de propósito: um padrão "fim do mês atual" mudaria sozinho se a carga
+        # rodasse em janeiro, e a mensalidade de janeiro entraria duas vezes.
+        print("[ERRO] --so-mensalidade exige --vencimento-ate (decisão [W]: 2026-12-31)", file=sys.stderr)
+        return 2
 
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr)
@@ -746,6 +804,9 @@ def main() -> int:
     gravado_por_mes: dict[str, tuple[int, float]] = {}
     futuros_fora: dict[str, int] = {}
     titulos_assinatura: list[dict] = []
+    ids_vistos: dict[str, int] = {}
+    numeros_vistos: dict[str, int] = {}
+    codigos_vistos: dict[str, int] = {}
 
     audit_records = []
     sample_titulos = []
@@ -880,6 +941,16 @@ def main() -> int:
                     chaves_mens.add(chave)
             mcur.close()
             print(f"[MENSALIDADE_FINANCEIRO] {len(chaves_mens)} pares (documento, pessoa)")
+            contatos = _modulo_contatos()
+            pcur = fb_con.cursor()
+            pcur.execute("SELECT CODIGO, IS_MEN FROM PESSOAS")
+            pessoas_carga = pessoas_da_carga(
+                [{"CODIGO": c, "IS_MEN": m} for c, m in pcur.fetchall()],
+                contatos._marcas_titulo_mensalidade(fb_con, date.today()), contatos.origem_mensalista)
+            pcur.close()
+            print(f"[Carga de mensalistas] {len(pessoas_carga)} pessoas (critério do import-contacts-from-pessoas)")
+            # Ex-cliente e não-mensalidade saem no filtro do laço, por estas chaves.
+            chaves_mens = {c for c in chaves_mens if c[1] in pessoas_carga}
             agregado_fb = _agregado_mensalidade_firebird(
                 fb_con, cols_existentes, chaves_mens, corte, args.start_date, args.end_date)
 
@@ -936,6 +1007,8 @@ def main() -> int:
                     stats["skip_by_status"][status_kind] = stats["skip_by_status"].get(status_kind, 0) + 1
                     continue
 
+                if args.so_mensalidade:
+                    fin["_LEGACY_PK"] = True
                 data, audit = map_financeiro_to_titulo(
                     fin, args.target_business, transaction_lookup, contact_lookup, args.created_by,
                     boleto_banco,
@@ -953,6 +1026,9 @@ def main() -> int:
                 faixa = faixa_vencimento(fin.get("VENCTO"), date.today())
                 faixas[f"{faixa}:{data['status']}"] = faixas.get(f"{faixa}:{data['status']}", 0) + 1
                 if args.so_mensalidade:
+                    ids_vistos[data["legacy_id"]] = ids_vistos.get(data["legacy_id"], 0) + 1
+                    numeros_vistos[data["numero"]] = numeros_vistos.get(data["numero"], 0) + 1
+                    codigos_vistos[str(fin.get("CODIGO")).strip()] = codigos_vistos.get(str(fin.get("CODIGO")).strip(), 0) + 1
                     titulos_assinatura.append({
                         "pessoa": str(fin.get("PESSOA_RESPONSAVEL_CODIGO") or "").strip(),
                         "status": data["status"], "vencimento": _como_data(fin.get("VENCTO")),
@@ -1123,6 +1199,11 @@ def main() -> int:
         for k in sorted(faixas):
             print(f"    {k:30s} : {faixas[k]}")
     if args.so_mensalidade:
+        rep_id = sum(1 for n in ids_vistos.values() if n > 1)
+        rep_num = sum(1 for n in numeros_vistos.values() if n > 1)
+        rep_cod = sum(n - 1 for n in codigos_vistos.values() if n > 1)
+        print(f"  Chave do título: {len(ids_vistos)} legacy_id distintos (repetidos: {rep_id}) · "
+              f"numero repetido: {rep_num} · linhas que só CODIGO juntaria: {rep_cod}")
         base = base_da_assinatura(titulos_assinatura)
         dias: dict[int, int] = {}
         for b in base.values():
@@ -1131,6 +1212,8 @@ def main() -> int:
         print(f"  Base da assinatura (último título não cancelado): {len(base)} pessoas "
               f"({recentes} com vencimento nos últimos 6 meses)")
         print("    dia de vencimento -> pessoas: " + ", ".join(f"{d}:{n}" for d, n in sorted(dias.items())))
+        primeira = fim_do_mes(corte) + timedelta(days=1)
+        print(f"    1ª cobrança da assinatura: {primeira:%Y-%m} (mês seguinte ao corte; nunca o mês do corte)")
         # Valores só no terminal: NUNCA copiar para arquivo versionado, PR ou commit (regra BRL Tier 0).
         linhas, tudo_confere = conferencia_por_mes(agregado_fb, gravado_por_mes)
         print("  Conferência por mês de vencimento (não cancelado) — Firebird SUM x linhas montadas:")
