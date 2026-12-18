@@ -71,6 +71,7 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 | UC-RBSUB-09 | Criar assinatura recusa contato de outra empresa ou excluído | must `[T0]` | `CU-RB-02` 1/2 | `Wave21NewSubscriptionTest` | 🧪 |
 | UC-RBSUB-10 | Filtro em linha: situação multi-select, Retentando × Falharam pela regra do rótulo | must | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
 | UC-RBSUB-11 | Filtro por plano não enxerga plano de outra empresa | must `[T0]` | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
+| UC-RBSUB-13 | Nota fiscal na própria assinatura (herdar / NFS-e / NF-e / sem nota) grava `metadata.nota` | must `[T0]` | `CU-RB-02` · `CU-RB-04` | `NotaDaAssinaturaContratoTest` · `nota-fiscal-bloco.test.tsx` | 🧪 |
 
 > ℹ️ **`last_run` 2026-07-28 → 2026-08-25 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` foi **comentário de ponteiro de design**: a linha citava um
@@ -279,6 +280,28 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 - **Status: 🧪**
 
 ---
+
+## UC-RBSUB-13 · A assinatura escolhe a própria nota fiscal · `must` `[T0]`
+- **Persona:** Eliana [E] cobra a mensalidade de cada cliente pela Recorrência com NFS-e, assinatura
+  por assinatura, como no Asaas. A assinatura sem plano (valor negociado, UC-RBSUB-05) não tinha
+  onde dizer que nota sai. Pedido [E] 2026-12-18.
+- **Aceite:** Dado o drawer Nova assinatura ou Editar cobrança · Quando escolho NFS-e, informo o
+  código do serviço (LC 116, ex.: 17.14) e a descrição com `{mes}` `{ano}` `{cliente}` · Então
+  `rb_subscriptions.metadata.nota` grava `{tipo, servico, descricao}` sem mexer em `metadata.valor`
+  · E a prévia mostra a descrição com os marcadores trocados · E NFS-e sem código é recusada (422) ·
+  E "Herdar do plano" remove a chave (o tipo volta a ser o do plano; sem plano, sem nota) · E NF-e
+  e "sem nota" não gravam código do serviço · E o drawer mostra o tipo efetivo e de onde veio
+  (assinatura ou plano) · E a empresa 99 recebe 404 e a nota da 98 não muda.
+- **Teste:** [`NotaDaAssinaturaContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php)
+  (servidor) · [`nota-fiscal-bloco.test.tsx`](../../../../tests/nota-fiscal-bloco.test.tsx) (tela) —
+  `UC-RBSUB-13`.
+- **Contrato:** `CU-RB-02` · `CU-RB-04` + contrato `metadata.nota` do lote NFS-e por assinatura
+  ([`NotaDaAssinatura`](../../../../Modules/RecurringBilling/Services/NotaDaAssinatura.php)) +
+  [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md). Este UC só grava e
+  mostra; quem emite a nota lê a chave em outro lugar.
+- **Regressão que defende:** nota configurável só no plano; a assinatura negociada sairia sem nota
+  ou com a do plano errado.
+- **Status: 🧪**
 
 ## Cobrança automática pelo Pix Automático do BCB (US-RB-021 · decisão [W] 2026-10-26)
 
