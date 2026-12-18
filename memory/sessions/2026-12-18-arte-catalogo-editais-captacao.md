@@ -12,6 +12,14 @@ Pedido do [W] (2026-12-18): saber se dá para colocar no sistema as páginas de 
 OSCs, como as do Alt Editais (`alteditais.com.br/segmentos/ongs-e-oscs`). Pesquisa web e sondas em
 APIs públicas. Nenhum código foi alterado.
 
+## TL;DR
+
+- Copiar o Alt Editais não dá: é pago, sem API, e os termos protegem a curadoria.
+- As APIs oficiais testadas (Mapa da Cultura, PNCP, Transferegov) devolvem quase só teste, chamada
+  pessoal ou compra pública; os fundos de SC só publicam PDF.
+- Decisão do [W]: **robô com a Jana** lendo uma lista de páginas oficiais todo dia, com aprovação
+  humana antes de publicar no catálogo comum ([ADR 0504](../decisions/0504-captacao-catalogo-comum-de-editais.md)).
+
 ## 1. O que o Captação tem hoje
 
 - A tela `/captacao/fontes` ([ADR 0452](../decisions/0452-captacao-projetos-de-captacao-de-recursos.md))
