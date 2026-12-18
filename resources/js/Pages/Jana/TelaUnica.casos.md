@@ -1072,20 +1072,6 @@ tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato s
 **Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
 saber que falhou.
 
-## UC-JUNICA-82 — [T0] A mensalidade vencida entra na cobrança da Jana pelo caminho dos títulos
-Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php`)
-
-**Aceite:** Com `recurringbilling.titulo_no_financeiro` ligado, a fatura recorrente vira título a receber
-`recurring:{fatura}` (US-RB-058) e, vencida, entra no assunto "Cobrança" pelo cartão `cobrar_cliente` do motor, o
-mesmo dos títulos: "Cobrar <cliente>" com o valor da fatura em jogo e o título dentro. Não há código novo na Jana
-nem no motor para isso. Mensagem e 2ª via seguem no cartão de decisão, com o sim da pessoa. Mensalista sem celular
-fica na conferência das cobranças, como qualquer título. Só a empresa da fatura: a 99 não vê a mensalidade da 98.
-Com a flag desligada (o padrão de produção até decisão [W]) a fatura não vira título e não entra na cobrança.
-Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
-
-**Regressão que defende:** a mensalidade vencida ficar fora da cobrança com a flag ligada, ser cobrada em outra
-empresa, ou a Jana cobrar sem o sim da pessoa no cartão.
-
 ## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
 Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
 
@@ -1101,3 +1087,17 @@ linha. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seç�
 
 **Regressão que defende:** voltar o cartão grande da tela do Motor para dentro do painel, que a 1280 px criava
 rolagem para o lado (botão de 407 px num painel de 326 px, medido em produção em 2026-12-18).
+
+## UC-JUNICA-82 — [T0] A mensalidade vencida entra na cobrança da Jana pelo caminho dos títulos
+Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php`)
+
+**Aceite:** Com `recurringbilling.titulo_no_financeiro` ligado, a fatura recorrente vira título a receber
+`recurring:{fatura}` (US-RB-058) e, vencida, entra no assunto "Cobrança" pelo cartão `cobrar_cliente` do motor, o
+mesmo dos títulos: "Cobrar <cliente>" com o valor da fatura em jogo e o título dentro. Não há código novo na Jana
+nem no motor para isso. Mensagem e 2ª via seguem no cartão de decisão, com o sim da pessoa. Mensalista sem celular
+fica na conferência das cobranças, como qualquer título. Só a empresa da fatura: a 99 não vê a mensalidade da 98.
+Com a flag desligada (o padrão de produção até decisão [W]) a fatura não vira título e não entra na cobrança.
+Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
+
+**Regressão que defende:** a mensalidade vencida ficar fora da cobrança com a flag ligada, ser cobrada em outra
+empresa, ou a Jana cobrar sem o sim da pessoa no cartão.
