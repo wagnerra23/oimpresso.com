@@ -244,3 +244,11 @@ last_run: "2026-12-14"
 - **Origem:** pedido [W] 2026-12-17 (opção A da prévia "Menu: plano e anel de uso da Jana").
 - **Teste:** `tests/js/sidebar-anel-uso.test.tsx` (lane `cockpit-sidebar-jsdom-gate`) e
   `Modules/Jana/Tests/Feature/TelaUnicaTest.php` (UC-SB-24, empresas 98 e 99).
+
+### UC-SB-25 · Na tela única da Jana, o atalho Jana é o item atual 🧪
+- **Aceite:** Dado `/ia/unica` · Então o atalho Jana do topo fica com a marca de item atual
+  (`aria-current="page"`, fundo de ativo) e é o único item marcado no menu. Nas outras telas `/ia/...`
+  quem marca é o item do grupo da Jana, como antes.
+- **Origem:** design-diff protótipo × produção, 2026-12-18 (pedido [W] "Sim e pode fazer"): o protótipo
+  `sidebar.jsx` marca o chat; a produção não marcava nada em `/ia/unica`.
+- **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` (lane `cockpit-sidebar-jsdom-gate`).

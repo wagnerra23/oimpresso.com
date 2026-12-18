@@ -990,6 +990,9 @@ function SidebarShortcuts({
   // mesmo menu, que a Constituição UI v2 (ADR UI-0013) proíbe.
   const showIa = shortcuts?.ia ?? true;
   const showAtendimento = shortcuts?.atendimento ?? true;
+  // Só a tela única (/ia/unica, a conversa da Jana): as outras telas /ia/... já marcam o próprio
+  // item no grupo da Jana, e a página tem um aria-current só.
+  const janaAtiva = rotaAtiva('/ia/unica') && !landing.some((l) => l.active);
 
   return (
     <div className="sb-shortcuts">
@@ -997,7 +1000,13 @@ function SidebarShortcuts({
         // Wagner 2026-05-25: sidebar IA aponta /ia/dashboard (Dashboard =
         // primeira aba canon da Jana + destino pós-login). Chat acessível
         // via aba "Copiloto" do PageHeader + FAB.
-        <a href="/ia/dashboard" className="sb-shortcut">
+        // Na tela única da Jana o atalho é o item atual, como no protótipo (`sidebar.jsx`
+        // marca o chat com aria-current). Medido em 2026-12-18: /ia/unica não marcava nada.
+        <a
+          href="/ia/dashboard"
+          className={`sb-shortcut${janaAtiva ? ' active' : ''}`}
+          aria-current={janaAtiva ? 'page' : undefined}
+        >
           <Bot size={16} strokeWidth={1.6} />
           <span className="label">Jana</span>
           {!!janaCount && (
