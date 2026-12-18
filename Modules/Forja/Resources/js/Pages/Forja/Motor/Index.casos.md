@@ -1216,6 +1216,22 @@ Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 Mesmo com a chave ligada, um recibo gravado por degrau não faz a recompra sair: só o sim do dono naquele cartão.
 Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 
+## UC-MOTOR-495 · Sem a chave da empresa, o sim no repor estoque segue gravando a requisição
+Etapa 5 da tela única da Jana (o pedido de compra). Com `janaSimPedidoCompra` desligada (o padrão), o sim do dono no cartão `repor_estoque` grava a requisição de compra sem fornecedor como antes (UC-MOTOR-58), e nenhum rascunho de pedido nasce.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimPedidoCompraTest.php`)
+
+## UC-MOTOR-496 · Com a chave ligada, o sim vira um rascunho de pedido por fornecedor, sem valor nem estoque
+Na empresa com a chave ligada, o sim do dono abre um rascunho de compra nova por fornecedor (o da última compra do item; item nunca comprado fica num rascunho sem fornecedor, para escolher na tela), da pessoa que disse sim, só com produto e quantidade. O saldo é relido no envio: item que voltou ao mínimo sai. A Jana não grava preço, total, linha de compra, requisição nem estoque: o custo e o total são os da tela de Compras, e o pedido só existe no Salvar. Rodar de novo não abre outro (marca da tarefa).
+Status: 🧪 (`MotorSimPedidoCompraTest.php`)
+
+## UC-MOTOR-497 · A chave e os rascunhos de pedido de uma empresa não valem para outra
+A chave ligada só na 98 não muda a 99, que segue na requisição dela. O rascunho da 98 não abre na 99 nem para outra pessoa da 98.
+Status: 🧪 (`MotorSimPedidoCompraTest.php`)
+
+## UC-MOTOR-498 · O "faz e me avisa" não abre pedido de compra
+Mesmo com a chave ligada, um recibo gravado por degrau segue gravando a requisição: o rascunho de pedido só nasce com o sim do dono naquele cartão.
+Status: 🧪 (`MotorSimPedidoCompraTest.php`)
+
 ## UC-MOTOR-440 · Título a pagar esperando aprovação vira cartão
 Etapa 5 da tela única da Jana. Dado na empresa 98 um título a pagar aberto com aprovação pendente no Financeiro, o motor propõe o cartão "Aprovar pagamento" (`aprovar_pagamento`) com o fornecedor, o valor aberto (o valor em jogo) e o vencimento. Título já aprovado, sem fluxo de aprovação, a receber, quitado ou de outra empresa não vira cartão. A Forja lê só pelo contrato `AprovacaoDePagamento` do Financeiro, nunca `fin_titulos`.
 Status: 🧪 (`Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php`)
