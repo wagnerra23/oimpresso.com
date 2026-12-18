@@ -1674,6 +1674,50 @@ Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pe
 
 Valor: nenhum. Só leitura do cadastro.
 
+## UC-V429 · Salvar o orçamento reaberto mantém o transporte
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "segue com o conserto do transporte na edição". O defeito: a V3 gravava frete por conta, placa, UF, volumes, espécie e pesos ao criar a venda, mas ao salvar o orçamento reaberto o `PUT /pos/{id}` não gravava essas colunas, e a gaveta reabria no padrão.
+
+- **Dado** um orçamento da V3 gravado com transporte (frete por conta, transportadora, placa, UF, volumes, espécie, numeração, pesos, status da remessa, rastreio, endereço e recebedor),
+- **Quando** ele é reaberto em `/sells/{id}/edit-v3`,
+- **Então** a gaveta "Entrega e frete" abre com o que foi gravado, não com o padrão.
+- **E** salvar o orçamento grava o transporte que mudou na tela.
+- **E** quem salva sem mandar o transporte (a tela atual, a API, o WooCommerce) não apaga o que estava gravado.
+- **E** venda sem transporte reabre como "sem ocorrência de transporte".
+
+Valor: nenhum. O frete (dinheiro) segue em `shipping_charges`, pela cadeia de sempre.
+
+## UC-V430 · Renavam, modalidade, UF de destino e coleta são gravados na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "mantém as colunas Renavam, modalidade, UF de destino, código e data da coleta. Não é padrão da NF-e, mas algumas empresas podem precisar dessas informações." Campos da gaveta "Entrega e frete" da âncora `sells-entrega.jsx`, que com a gravação ligada ficavam escondidos por não terem onde gravar.
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador preenche Renavam, modalidade, UF de destino, código e data da coleta,
+- **Então** os cinco campos são gravados na venda (colunas próprias em `transactions`, criadas pela migration `2026_12_18_000001`) ao criar e ao salvar o orçamento reaberto, e voltam à gaveta ao reabrir.
+- **E** o Renavam guarda só os dígitos (até 11); a UF de destino é opcional ("Não informada").
+- **E** data da coleta que não existe (ex.: 31/02) não é gravada, e a gaveta avisa "Data da coleta inválida".
+- **E** com "sem ocorrência de transporte" os cinco campos vão vazios.
+
+Valor: nenhum. Não são campos da NF-e e não entram em total nem em estoque.
+
+## UC-V431 · A gaveta de entrega oferece as 27 UFs
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (verde local em 2026-12-18). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "completa a lista de UF com os 27 estados". A lista vinha da âncora com 9 UFs (SC, PR, RS, SP, RJ, MG, BA, GO, DF), e uma venda para outro estado não tinha como escolher a UF.
+
+- **Dado** a gaveta "Entrega e frete",
+- **Quando** o operador abre a UF do veículo, a UF de destino do transporte ou a UF do endereço de entrega,
+- **Então** as três listas trazem as 27 UFs, em ordem alfabética.
+- **E** venda nova continua sugerindo SC no veículo e no endereço, como antes.
+- **E** orçamento gravado com UF fora das 9 antigas (ex.: AM, TO) reabre com ela.
+
+Valor: nenhum.
+
 ## UC-V433 · Gravando, o detalhe do item tem as abas cujo dado a venda grava
 
 **Status:** 🧪 — `tests/js/sells-v3-item-gravando.test.tsx` (tela, 6 testes, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.

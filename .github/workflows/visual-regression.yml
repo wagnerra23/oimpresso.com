@@ -563,12 +563,20 @@ jobs:
       # teste abria /ia/unica num navegador. Prova 1280/1440/375 px sem erro de JS, sem rolagem
       # lateral e axe CRITICAL+SERIOUS, e o teclado do painel (foco e Esc, UC-JUNICA-24). Tenant
       # 98, chave ligada por stub; cria e apaga uma conversa marcada. ADVISORY no nascimento:
-      # Pest Browser é CI-only e não rodou antes do PR. Promoção = remover o `continue-on-error`
-      # depois de 2 verdes que EXECUTARAM, lidos no log; é flip [W].
-      - name: E2E de render · Jana/TelaUnica (ADVISORY)
+      # Pest Browser é CI-only e não rodou antes do PR.
+      #
+      # PROMOVIDO A ENFORCING em 2026-12-18 — flip [W] ("Pode fazer todos", na lista que tinha
+      # "promover o E2E da tela única"), ADR 0336. Os verdes que EXECUTARAM, lidos NO LOG do job
+      # (não no `conclusion`, que `continue-on-error` falsifica), contador
+      # `TelaUnicaBrowserTest · 5 passed (23 assertions)`:
+      #   1. run 50351414818 — 2026-12-18, `claude/menu-plano-contraste` (#12764, o conserto do
+      #      contraste do `.sb-plano` que reprovava o axe a 1440 px)
+      #   2. o run deste PR, `claude/jana-e2e-required-step` — conferido no log antes do merge
+      # Antes do #12764 o step falhava 1 de 5 em todo PR (UC-JUNICA-06 a 1440 px, axe: contraste
+      # 3,64:1 do plano no menu) e ninguém via, porque o step era advisory.
+      - name: E2E de render · Jana/TelaUnica
         if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
         id: e2e-jana-tela-unica
-        continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Jana/TelaUnicaBrowserTest.php
 
       # ── E2E — produto ao lado da conversa (NASCE ADVISORY) ──────────────────────────

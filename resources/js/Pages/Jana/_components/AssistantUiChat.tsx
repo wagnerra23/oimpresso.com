@@ -66,7 +66,7 @@ const AbrirAssunto = createContext<((a: AssuntoDaMensagem) => void) | null>(null
 // Medido com o design-diff em 2026-12-18: produção alinhada à esquerda e campo com 988 px.
 const NaTelaUnica = createContext(false);
 /** Avatar da Jana nas mensagens da tela única, igual ao `Fala` de `unica/DecisaoNaConversa`. */
-const AVATAR_UNICA = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary text-[12.5px] font-semibold text-primary-foreground';
+const AVATAR_UNICA = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary text-[length:var(--fs-3)] font-semibold text-primary-foreground';
 
 /** Cartões que o motor montou para a mensagem de número `vez` desta visita. */
 export type CartoesPedidos = { vez: number; ids: number[] };
@@ -279,7 +279,7 @@ function UserMessage() {
       <div
         className={
           unica
-            ? 'max-w-[80%] rounded-lg bg-primary/15 px-3.5 py-2 text-[15px] text-foreground whitespace-pre-wrap break-words'
+            ? 'max-w-[80%] rounded-lg bg-primary/15 px-3.5 py-2 text-[length:var(--fs-5)] text-foreground whitespace-pre-wrap break-words'
             : 'max-w-[80%] rounded-lg rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap break-words'
         }
       >
@@ -398,7 +398,7 @@ function AssistantMessage() {
     return (
       <MessagePrimitive.Root className="flex gap-2.5 px-4 py-2">
         <div aria-hidden className={AVATAR_UNICA}>J</div>
-        <div className="min-w-0 flex-1 text-[15px]">
+        <div className="min-w-0 flex-1 text-[length:var(--fs-5)]">
           <AssistantMessageContent />
         </div>
       </MessagePrimitive.Root>
@@ -504,7 +504,7 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
     <ComposerPrimitive.Root
       className={
         compacto
-          ? 'relative flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary [&_svg]:stroke-[1.8]'
+          ? 'flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary [&_svg]:stroke-[1.8]'
           : 'relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary'
       }
     >
@@ -516,7 +516,7 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
         placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
         className={
           compacto
-            ? 'min-h-9 max-h-[40vh] flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] leading-normal outline-none placeholder:text-muted-foreground'
+            ? 'min-h-9 max-h-[40vh] flex-1 resize-none bg-transparent px-2 py-1.5 text-[length:var(--fs-5)] leading-normal outline-none placeholder:text-muted-foreground'
             : 'min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground'
         }
       />
@@ -816,7 +816,8 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
-          <div className={compacto ? 'mx-auto w-full max-w-[760px]' : undefined}>
+          {/* `relative`: o menu do "+" abre acima de tudo isto (chips incluídos), como o `.faz` sobre o `.comp` do protótipo. */}
+          <div className={compacto ? 'relative mx-auto w-full max-w-[760px]' : undefined}>
           {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica perguntas={perguntasProntas} />}
           <Composer
             compacto={compacto}

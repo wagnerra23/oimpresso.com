@@ -14,7 +14,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 
 - **Data:** 2026-12-16, revisto em 2026-12-18 · **âncora:** `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, a Jana dentro do sistema (rota `jana-unica` do `oimpresso.com.html`). É o `related_prototype` do charter desde o #12622 (decisão [W] 2026-12-17, reconfirmada em 2026-12-18), conferido por `node scripts/design/ancora.mjs Jana/TelaUnica`.
 - **A tela mora dentro da âncora desde 2026-12-18**: o `jana-tela-unica.html` foi apagado por decisão [W] e o conteúdo dele virou a string `window.JANA_TELA_UNICA_HTML`, escrita a partir da linha 1 do `jana-unica-page.jsx`, então "linha N" do protótipo é a linha N da âncora. **Os números entre parênteses da tabela são do HTML de 2026-12-16.** Até a linha 327 eles continuam valendo; depois dela, as edições de 2026-12-17 e as melhorias de 2026-12-18 deslocaram o conteúdo. Ao medir uma linha, procure o trecho pelo texto, não pelo número. Exceção: a divisa (linha 28), já conferida no arquivo novo.
-- **Método desta versão: leitura do protótipo e do código, sem medição.** Nenhuma linha abaixo é "igual" medido. A sonda (`design-diff.mjs --probe` nos dois renders) não rodou porque a tela viva precisa do app autenticado, que não sobe neste ambiente. Os vereditos são, portanto, **provisórios**: `feito` = a capacidade existe no código; não afirma forma igual.
+- **Método da primeira versão: leitura do protótipo e do código, sem medição.** As conferências medidas de 2026-12-18 estão no fim do documento; a tabela de vistas abaixo segue sendo leitura. A sonda (`design-diff.mjs --probe` nos dois renders) não rodou porque a tela viva precisa do app autenticado, que não sobe neste ambiente. Os vereditos são, portanto, **provisórios**: `feito` = a capacidade existe no código; não afirma forma igual.
 - **Copy adaptada de propósito não é ausência** (§5 2026-07-15): onde o código renomeou, a linha diz.
 
 | # | Vista do protótipo (linha no HTML) | Tela viva | Veredito | UC |
@@ -24,17 +24,17 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 3 | Histórico, busca, grupos (456-465) | `ConvSidePanel` | feito | 21, 24 |
 | 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | `AssuntosNaLista`, `TopoDoAssunto`, `AssistantUiChat` `SeloDoAssunto` | feito em 2026-12-17 (selo: `Badge` secondary na bolha da pessoa, no lugar do link `.lk.de`; não medido) | 55, 56, 63 |
 | 5 | Abertura curta (474) | `DecisaoNaConversa` | feito, sem "Ouvir" (voz, etapa 7) | 11 |
-| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: troca de contato no recado com mais de uma pessoa (cobrança tem um contato só) | 11, 15, 46 |
+| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa`, `QuemRecebe` | parcial: no recado com mais de uma pessoa, "WhatsApp para [Quem recebe ⌄]" como no protótipo (2026-12-18, era link + lista). A cobrança segue com um contato só: o envio ao cliente vai pelo `mobile` do cadastro (contrato `AvisaClienteCobrancaWhatsapp`), e as pessoas de contato do cliente (aba Pessoas, usuários com `crm_contact_id`) ainda não entram no motor | 11, 15, 46 |
 | 7 | Ctrl+Enter no Sim (486, 710) | `DecisaoNaConversa` | feito no #12577 | 42 |
 | 8 | Depois / Não com motivo (485) | `DecisaoNaConversa`, `MotivoDoNao` | feito: o protótipo passou a ter o prazo da tela viva, "Daqui a uma semana" (2026-12-18) | 11 |
-| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: "Usar outro contato" vem antes do sim, no cartão; falha de envio não volta à conversa | 46 |
+| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer`, `FalhasDeEnvio` | feito em 2026-12-18: a mensagem aprovada que não saiu volta à conversa com o motivo e o que fazer, e no recado com outra pessoa "Usar outro contato" fica no registro e devolve a decisão à fila. Fora: a falha que a fila do WhatsApp aceitou e não entregou ("este número não tem WhatsApp" do protótipo) não volta ao motor | 46, 79 |
 | 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | feito: o protótipo passou a informar o que aprende, como a tela viva (por empresa e tipo, não por cliente), em 2026-12-18; "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
-| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem foto de nota (só para quem lança conta a pagar, #12700), orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51, 52, 65 |
+| 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem foto de nota (só para quem lança conta a pagar, #12700), orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo. Desenho do menu igual ao `.faz` (2026-12-18, [W] "igualar ao protótipo"): da largura do campo, 2 colunas, ícone de 20px na cor de destaque em coluna de 34px, raio 12px e a sombra do protótipo, abrindo 4px acima dos chips. Medido no protótipo a 1280 (760px, colunas de 371px, item de 53px); na tela, a conferir no smoke | 51, 52, 65 |
 | 14 | Perguntas prontas até a pessoa falar (500) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
 | 15 | "A Jana é uma IA e pode errar" (501, 179) | `AssistantUiChat` (compacto) | feito no #12577 | 41 |
-| 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta, `GraficoNaConversa` | parcial: o gráfico vem dentro da resposta (#12664), mas só o caixa da semana manda gráfico (`CaixaNaConversaTool`, conferido em 2026-12-18) | 20, 29, 31, 63 |
+| 16 | Resposta com atalho ao painel, gráfico na mensagem (410-416, 491) | registros da resposta, `GraficoNaConversa` | feito: o gráfico vem dentro da resposta (#12664) pelo `CaixaNaConversaTool`. Lido em 2026-12-18 na âncora e no HTML de 2026-12-16, o protótipo só desenha gráfico na conversa nesta resposta (`RESP` `/caixa\|semana/` → `grafico()`); metas, agenda, cobrança e atrasos respondem com texto ou lista, e "Vendas de dezembro" (`NOVO.rel`) é tabela em Artefatos. Nenhuma outra resposta ganha gráfico, porque o protótipo não mostra outra. O outro `grafico()` é o do painel Metas (linha 24), onde a tela viva abre o caixa por um atalho | 20, 29, 31, 63, 74 |
 | 17 | Pausa: faixa e "pare" na conversa (499, 546, 620) | `PainelAoLado`, `PausaNaConversa` | feito: a pausa aparece na conversa com "Voltar a trabalhar" (#12595, UC-JUNICA-53; conferido no código em 2026-12-18) | 07, 08 |
 | 18 | Tarefas: Com você, Com a Jana, agenda, rotinas (520-531) | `TarefasDaJana` | feito ("Você deixou para depois" no #12580; pedir tarefa no painel no #12581; Avisos da Jana no #12586; Sugestões da Jana no #12594) | 13, 22, 43, 44, 45, 52 |
 | 19 | Detalhe da tarefa: ao vivo, Orientar, Assumir (532) | `TarefasDaJana`, `TarefaAoVivo`, `OrientarEAssumir` | feito: ao vivo só no trabalho longo (único que lê dados); Orientar e Assumir fora dele | 48 |
@@ -50,7 +50,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
 | 30 | Teclado: Esc fecha, foco volta (454, 708) | `TelaUnica.tsx` | feito | 24 |
 | 31 | Voz (581-595) | `BotaoDeVoz` (ditado do navegador, Web Speech API) | feito: fala vai ao campo, a pausa envia, a resposta é lida; sem ditado no navegador, sem microfone. Sem "Ouvir" na abertura (linha 5) | 51 |
-| 32 | Comandos no chat: "lembre que…", limite sozinha, pare/volte (612-624) | `comandosDoCampo.ts` (pare, volte, aprovar escrito); "lembre que…", lembrete e tarefa pela Jana → motor | parcial: comando e resposta viram mensagens na conversa (2026-12-18), sem guardar no servidor; sem "pode cobrar até N sozinha" (o motor não cria regra pela conversa) | 50 |
+| 32 | Comandos no chat: "lembre que…", limite sozinha, pare/volte (612-624) | `comandosDoCampo.ts` (pare, volte, aprovar escrito); "lembre que…", lembrete, tarefa e o limite sozinha pela Jana → motor (`DegrausDeConfianca`) | parcial: comando e resposta viram mensagens na conversa (2026-12-18), sem guardar no servidor. "Pode cobrar até N sem me perguntar" pronto no servidor em 2026-12-18: o motor grava o degrau "Faz e me avisa" com o limite por título, responde o que passou a valer e como desfazer, só para o dono e só na empresa dele. O item "Criar uma regra" do "+" segue fora até [W] liberar no charter | 50, 78 |
 
 ## O que a tela viva tinha e o protótipo não mostrava
 
@@ -90,9 +90,22 @@ Sonda canônica do `scripts/design/design-diff.mjs` (a mesma nos dois lados), ja
 
 **Conferido em produção em 2026-12-18**, depois do deploy de #12754, #12755, #12757 e #12758 (mesma sonda, 1280 × 800, tema escuro): campo 760 × 46 em x=390 como no protótipo, raio 12, padding 4, sem sombra, texto 15 px · fala 15 px / 22,5 · avatar 24 px raio 6 em roxo cheio · título 18 px, −0,18 px · "Sim, mandar" 38 px, raio 8, 13,5 px, 600 · Tarefas raio 8, 13,5 px · barra sem borda · atalho Jana com `aria-current` e um só item marcado · contador do menu sem opacidade · anel sem `title` e com o cartão de uso ao passar o mouse. Com um título aberto: a aba fica na barra, as abas vão a 58%, o estado vira só a bolinha, tocar na aba leva o foco a `#jana-lado-conteudo` e "Esconder o painel" esconde, deixando a aba para reabrir. Resta 7 px: a fala começa em x=417 na produção e 424 no protótipo (a barra de rolagem da conversa desloca o centro); não corrigido.
 
+**Conferido de novo em 2026-12-18**, depois do deploy de #12763 e #12764 (mesma sonda, 1280 × 800, escuro): a fala começa em x=424, como no protótipo (a calha da rolagem ficou estável nos dois lados); ícones da barra e do campo com traço 1,8; o plano no rodapé do menu passou a `--sb-text` (o E2E de 1440 px passou 5/5 no axe, run 50351414818). As perguntas prontas não aparecem depois que a pessoa fala, como no protótipo.
+
 Fora desta tela, só registrado: o texto principal sai de famílias de token diferentes (protótipo `--color-foreground` 0.965 · 240, produção o `--text` do cockpit 0.94 · 90), e o mesmo vale para a tinta do botão primário. É decisão do Design System, não da Jana.
 
-Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3), as perguntas prontas no meio de uma conversa (o protótipo mostra, a produção só na conversa vazia) e o resumo da manhã (linha de 46 px com borda no protótipo, link de 16 px na produção).
+Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3).
+
+**Onda 4, medida em 2026-12-18** (janela de 2560 nos dois lados, tema escuro; produção biz=1 pelo Chrome, protótipo servido de `prototipo-ui/` com o CSS do DS carregado):
+
+| Item | Protótipo | Produção | Resultado |
+|---|---|---|---|
+| Perguntas prontas no meio da conversa | somem depois que a pessoa fala (`falou`; clique num chip → 0 chips) | somem com mensagem da pessoa (`!hasUserMessage`) | igual; a linha anterior desta tabela estava errada |
+| Resumo da manhã | `summary` com 46 px, borda de 1 px em cima e sem triângulo, herdados da regra genérica `details summary` (dos Ajustes), embora o comentário diga "como na tela viva" | 18,75 px, 12,5 px, roxo, com triângulo | o vazamento foi corrigido no protótipo (`.resumo summary` volta a `list-item`, sem altura mínima nem borda); agora 18,75 px, 12,5 px, triângulo |
+| Fala até o resumo | 4 px (`.resumo{margin-top:4px}`) | 8 px (`gap-2` da `Fala`) | produção com `-mt-1`, 4 px |
+| Os "7 px" da fala | fala 34 px à direita do campo | fala 34 px à direita do campo | sem diferença a 2560; a 1280 já fechado pelo #12763 (fala em x=424 nos dois, conferido no #12770) |
+
+Sobra pequena, não corrigida: o `summary` mede 104 px no protótipo e 117 px na produção.
 
 ## Para fechar este inventário
 

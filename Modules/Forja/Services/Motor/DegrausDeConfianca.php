@@ -10,6 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Modules\Forja\Entities\Motor\Degrau;
 use Modules\Forja\Entities\Motor\DegrauMudanca;
 use Modules\Forja\Entities\Motor\Tarefa;
@@ -46,7 +47,8 @@ class DegrausDeConfianca
         'lembrar_antes_vencimento' => '/\b(lembretes?|lembrar)\s+(?:de\s+|antes\s+do\s+)?vencimento|\bantes\s+do\s+vencimento\b|\ba\s+vencer\b/',
         'lembrar_titulo_grande'    => '/\btitulos?\s+grandes?\b/',
         // Só no plural (ou "cada cobrança"): "faz a cobrança do João" é pedido de cobrança, não de degrau.
-        'cobrar_cliente'           => '/\bcobrancas\b|\bcada\s+cobranca\b|\bcobrar\s+(?:os\s+)?clientes\b/',
+        // "pode cobrar até 500 sem me perguntar" (UC-JUNICA-78) também: só vira degrau com valor e "sozinha".
+        'cobrar_cliente'           => '/\bcobrancas\b|\bcada\s+cobranca\b|\bcobrar\s+(?:os\s+)?clientes\b|\bpode\s+cobrar\b/',
         'lembrar_orcamento'        => '/\borcamentos?\b/',
         'avisar_atraso_os'         => '/\b(os|ordens?\s+de\s+servico)\s+atrasad[ao]s?\b|\batraso\s+de\s+os\b|\b(?:da|das|de)\s+os\b/',
         'repor_estoque'            => '/\b(rascunhos?\s+de\s+compras?|compras?|repor\s+estoque|reposicao|estoque)\b/',
@@ -191,7 +193,7 @@ class DegrausDeConfianca
             if ($de !== $degrau) {
                 DegrauMudanca::query()->create(['business_id' => $businessId, 'acao' => $acao, 'de' => $de, 'para' => $degrau, 'origem' => $origem, 'user_id' => $userId]);
             }
-            Log::info('forja.motor.degrau.mudou', ['business_id' => $businessId, 'acao' => $acao, 'de' => $de, 'para' => $degrau, 'origem' => $origem, 'user_id' => $userId]);
+            Log::info('forja.motor.degrau.mudou', ['business_id' => $businessId, 'acao' => $acao, 'de' => $de, 'para' => $degrau, 'origem' => $origem, 'user_id' => $userId, 'limite_mudou' => (float) ($atual?->limite_valor ?? 0) !== (float) ($limite ?? 0)]);
 
             return $linha;
         });
@@ -378,6 +380,9 @@ class DegrausDeConfianca
         if (preg_match('/\bpor\s*que\b|\bporque\b/', $textoNormalizado) === 1) {
             return null;
         }
+        if (self::pedeLimite($textoNormalizado)) {
+            return Degrau::AVISA;
+        }
         if (preg_match('/\b(?:faz|faca|fazer|pode\s+fazer|pode\s+mandar|manda)\b.*\b(?:e|depois)\s+me\s+(?:avisa|avise|avisar|conta|conte)\b/', $textoNormalizado) === 1) {
             return Degrau::AVISA;
         }
@@ -389,6 +394,62 @@ class DegrausDeConfianca
         }
 
         return null;
+    }
+
+    /**
+     * "Pode cobrar até 500 sem me perguntar" (UC-JUNICA-78): "pode" + o verbo, "até" + um valor e
+     * "sozinha"/"sem me perguntar". Os três juntos, de propósito: "pode cobrar o João" é pedido de
+     * cobrança, e "até 500" sem "sozinha" não diz que o dono abriu mão de aprovar. O valor escrito por
+     * extenso ("até quinhentos") também entra aqui, para o motor pedir o número em vez de seguir adiante.
+     */
+    public static function pedeLimite(string $textoNormalizado): bool
+    {
+        return preg_match('/\bpode\s+(?:cobrar|mandar|enviar|fazer)\b/', $textoNormalizado) === 1
+            && preg_match('/\bate\s+\S/', $textoNormalizado) === 1
+            && preg_match('/\bsozinh[ao]s?\b|\bsem\s+(?:me\s+|te\s+)?(?:perguntar|pedir|consultar)\b/', $textoNormalizado) === 1;
+    }
+
+    /**
+     * O valor máximo por título dito na frase ("até 500", "até R$ 1.500,00", "até 2 mil"), lido do
+     * texto ORIGINAL: o normalizado troca ponto e vírgula por espaço. Separador de milhar é sempre
+     * ponto seguido de 3 dígitos; vírgula (ou ponto com 1-2 dígitos) é a casa decimal. Qualquer outra
+     * forma devolve null, e o motor pede o valor em vez de adivinhar (regra mestre de valor).
+     */
+    public static function valorDoLimite(string $textoOriginal): ?float
+    {
+        $t = Str::lower(Str::ascii($textoOriginal));
+        if (preg_match('/\bate\s+(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d.,]*\d)(\s*mil\b)?/', $t, $m) !== 1) {
+            return null;
+        }
+        $numero = preg_match('/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/', $m[1]) === 1
+            ? str_replace(['.', ','], ['', '.'], $m[1])
+            : str_replace(',', '.', $m[1]);
+        $valor = (float) $numero * (($m[2] ?? '') !== '' ? 1000 : 1);
+
+        return $valor > 0 ? round($valor, 2) : null;
+    }
+
+    /** "com 5 títulos pagos" na frase, ou null quando o dono não disse. */
+    public static function titulosPagosDaFrase(string $textoNormalizado): ?int
+    {
+        return preg_match('/\b(\d{1,3})\s+titulos?\s+pag[oa]s?\b/', $textoNormalizado, $m) === 1 ? (int) $m[1] : null;
+    }
+
+    /** Frase que volta o tipo para "eu aprovo cada um" (o desfazer dito na conversa). */
+    private const FRASE_DE_DESFAZER = [
+        'cobrar_cliente'           => 'quero aprovar cada cobrança',
+        'lembrar_antes_vencimento' => 'quero aprovar cada lembrete de vencimento',
+        'lembrar_orcamento'        => 'quero aprovar cada orçamento',
+        'repor_estoque'            => 'quero aprovar cada compra',
+    ];
+
+    private static function comoDesfazer(string $acao): string
+    {
+        $frase = self::FRASE_DE_DESFAZER[$acao] ?? null;
+
+        return $frase === null
+            ? 'Para desfazer, use "Quanto o motor faz sozinho" na tela Decisões do dia.'
+            : 'Para desfazer, escreva "'.$frase.'" ou use "Quanto o motor faz sozinho" na tela Decisões do dia.';
     }
 
     /** O tipo de tarefa citado na frase, ou null quando não dá para saber qual. */
@@ -415,28 +476,61 @@ class DegrausDeConfianca
      *
      * @return array{0: string, 1: list<array{tipo: string, id: int|string}>}
      */
-    public function pelaConversa(int $businessId, string $textoNormalizado, ?int $userId): array
+    public function pelaConversa(int $businessId, string $textoNormalizado, ?int $userId, ?string $textoOriginal = null): array
     {
         $degrau = self::pedidoDeDegrau($textoNormalizado);
         $acao = self::tipoDaFrase($textoNormalizado);
         if ($degrau === null || $acao === null || ! in_array($acao, $this->tipos(), true)) {
-            return ['Diga o tipo e o degrau, por exemplo: "aprovo as cobranças em lote", "faz os rascunhos de compra e me avisa" ou "quero aprovar cada orçamento".', []];
+            return ['Diga o tipo e o degrau, por exemplo: "aprovo as cobranças em lote", "faz os rascunhos de compra e me avisa", "pode cobrar até 500 sem me perguntar" ou "quero aprovar cada orçamento".', []];
         }
         if ($userId === null || $userId <= 0) {
             return ['Só o dono muda o degrau, na tela do motor. Nada foi mudado.', []];
         }
+
+        // "Pode cobrar até N sem me perguntar" (UC-JUNICA-78): o valor vira o limite por título de
+        // "Mandar sem me perguntar" (ADR 0498), o mesmo que a tela grava. Só vale para o que manda
+        // mensagem ao cliente: é só ali que o motor confere o valor antes de aprovar sozinho.
+        $limite = null;
+        $minimo = null;
+        if (self::pedeLimite($textoNormalizado)) {
+            if (! $this->precisaDeLimites($acao)) {
+                return [sprintf('O limite de valor só vale para mensagem ao cliente, e "%s" não manda mensagem. Para o motor fazer sozinho, diga "faz e me avisa". Nada foi mudado.', self::rotulo($acao)), []];
+            }
+            $limite = self::valorDoLimite($textoOriginal ?? $textoNormalizado);
+            if ($limite === null) {
+                return ['Diga o valor máximo por título com números, por exemplo: "pode cobrar até 500 sem me perguntar". Nada foi mudado.', []];
+            }
+            $minimo = self::titulosPagosDaFrase($textoNormalizado)
+                ?? $this->linha($businessId, $acao)?->min_titulos_pagos
+                ?? RegraDeEnvioDoDono::minimoTitulosPagos();
+        }
+
         try {
-            $linha = $this->mudar($businessId, $acao, $degrau, $userId, DegrauMudanca::CONVERSA);
+            $linha = $this->mudar($businessId, $acao, $degrau, $userId, DegrauMudanca::CONVERSA, $limite, $minimo);
         } catch (\InvalidArgumentException|\DomainException $e) {
             return [$e->getMessage().' Nada foi mudado.', []];
+        }
+        if ($limite !== null) {
+            $texto = sprintf(
+                'Pronto: "%s" agora é "Faz e me avisa" até R$ %s por título, para cliente com pelo menos %d títulos pagos. '
+                .'Com o envio ao cliente ligado, o motor manda sozinho o que couber nisso e conta para você na tela e no resumo da manhã. Acima desse valor, o cartão continua esperando você.',
+                self::rotulo($acao),
+                number_format((float) $linha->limite_valor, 2, ',', '.'),
+                (int) $linha->min_titulos_pagos,
+            );
+
+            return [$texto."\n".self::comoDesfazer($acao), [['tipo' => 'degrau', 'id' => (int) $linha->id]]];
         }
         $texto = match ($degrau) {
             Degrau::AVISA => 'Pronto: "%s" agora é "Faz e me avisa". O motor aprova sozinho o que couber nas travas e conta para você na tela e no resumo da manhã.',
             Degrau::LOTE  => 'Pronto: "%s" agora é "Aprovo em lote". Os cartões desse tipo aparecem juntos na tela, com um botão só.',
             default       => 'Pronto: "%s" agora é "Eu aprovo cada um". Nada desse tipo sai sem você aprovar o cartão.',
         };
+        $depois = $degrau === Degrau::CADA_UM
+            ? 'Para mudar de novo, use "Quanto o motor faz sozinho" na tela Decisões do dia.'
+            : self::comoDesfazer($acao);
 
-        return [sprintf($texto, self::rotulo($acao))."\nPara mudar de novo, use \"Quanto o motor faz sozinho\" na tela Decisões do dia.", [['tipo' => 'degrau', 'id' => (int) $linha->id]]];
+        return [sprintf($texto, self::rotulo($acao))."\n".$depois, [['tipo' => 'degrau', 'id' => (int) $linha->id]]];
     }
 
     /** O degrau seguinte que o tipo aceita, ou null no topo. */

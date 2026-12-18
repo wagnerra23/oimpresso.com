@@ -225,25 +225,78 @@ describe('tela única da Jana', () => {
         mensagem: { status: 'pronto', texto: 'Oi, João', hash: 'h1', canal: 'WhatsApp', destinatario: { nome: 'João Souza', celular: null }, na_lista: true, envio_ligado: true, para: 'parceiro', candidatos, ...p },
       });
 
-      it('troca a pessoa pela rota da escolha, sem aprovar nem mandar nada', () => {
-        com([recado()]);
-        clicar('Usar outro contato');
-        // Escolhendo, o sim espera: a mensagem não sai para quem ainda está no cartão.
-        expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(true);
-        fireEvent.click(screen.getByRole('radio', { name: /João Lima/ }));
-        clicar('Mandar para esta pessoa');
+      it('troca em "Quem recebe", como no protótipo, pela rota da escolha, sem aprovar nem mandar nada', () => {
+        com([recado({ escolhido: 'parceiro:32' })]);
+        const quem = screen.getByRole('combobox', { name: 'Quem recebe' });
+        expect(quem.textContent).toContain('João Souza, parceiro');
+        fireEvent.keyDown(quem, { key: 'ArrowDown' });
+        fireEvent.click(screen.getByRole('option', { name: 'João Lima, funcionário' }));
         expect(router.post).toHaveBeenCalledTimes(1);
         expect(router.post).toHaveBeenCalledWith('/forja/motor/1/destinatario', { tipo: 'funcionario', pessoa_id: 50 }, expect.anything());
-        clicar('Manter João Souza');
+        // Enquanto o motor remonta o texto, o sim espera: a mensagem não sai para quem ainda está no cartão.
+        expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(true);
+        act(() => { vi.mocked(router.post).mock.calls[0]![2]!.onFinish!({} as never); });
         expect((screen.getByRole('button', { name: 'Sim, mandar' }) as HTMLButtonElement).disabled).toBe(false);
+      });
+
+      it('escolher a mesma pessoa não pede nada ao motor', () => {
+        com([recado({ escolhido: 'parceiro:32' })]);
+        fireEvent.keyDown(screen.getByRole('combobox', { name: 'Quem recebe' }), { key: 'ArrowDown' });
+        fireEvent.click(screen.getByRole('option', { name: 'João Souza, parceiro' }));
+        expect(router.post).not.toHaveBeenCalled();
       });
 
       it('com uma pessoa só, ou na cobrança do cliente, não oferece troca', () => {
         com([recado({ candidatos: [candidatos[0]] })]);
-        expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+        expect(screen.queryByRole('combobox', { name: 'Quem recebe' })).toBeNull();
         cleanup();
         com([cartao(1)]);
+        expect(screen.queryByRole('combobox', { name: 'Quem recebe' })).toBeNull();
+      });
+    });
+
+    describe('UC-JUNICA-79: o envio que não saiu volta à conversa', () => {
+      const agora = new Date().toISOString();
+      const decidida = (p: object = {}) => cartao(7, {
+        titulo: 'Mensagem ao parceiro João Souza', acao: 'mensagem_a_pessoa', status: 'aprovada', decidida_em: agora,
+        falha_envio: { motivo: 'a pessoa não tem celular no cadastro', fazer: 'Escolha outro contato.', outro_contato: true, reaberta: false },
+        ...p,
+      });
+
+      it('diz o que aconteceu e "Usar outro contato" devolve à fila pela rota do motor, sem mandar nada', () => {
+        com([], { decididas: [decidida()] });
+        const alerta = screen.getByRole('alert');
+        expect(alerta.textContent).toContain('Mensagem ao parceiro João Souza: não saiu, a pessoa não tem celular no cadastro.');
+        clicar('Usar outro contato');
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(router.post).toHaveBeenCalledWith('/forja/motor/7/outro-contato', {}, expect.anything());
+      });
+
+      it('o recado que voltou à fila abre na hora, com a pessoa nova', () => {
+        const { rerender } = com([], { decididas: [decidida()] });
+        clicar('Usar outro contato');
+        act(() => { vi.mocked(router.post).mock.calls[0]![2]!.onSuccess!({} as never); });
+        const nova = cartao(8, {
+          titulo: 'Mensagem ao funcionário João Lima', acao: 'mensagem_a_pessoa', aviso: 'lista', reabre: 7,
+          mensagem: { status: 'pronto', texto: 'Oi, João', hash: 'h2', canal: 'WhatsApp', destinatario: { nome: 'João Lima', celular: null }, na_lista: true, envio_ligado: true, para: 'funcionario' },
+        });
+        rerender(<TelaUnica {...(base as never)} {...({ ...dono, envioLigado: true, propostas: [nova], decididas: [decidida({ falha_envio: { motivo: 'a pessoa não tem celular no cadastro', fazer: 'Voltou para a sua fila com outro contato.', outro_contato: false, reaberta: true } })] } as never)} />);
+        expect(screen.getByTestId('jana-decisao-8')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+        expect(screen.getByText('Voltou para a sua fila com outro contato.')).toBeTruthy();
+      });
+
+      it('sem outro contato, diz o que fazer; falha de ontem e envio que saiu não aparecem', () => {
+        const ontem = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+        com([], { decididas: [
+          decidida({ falha_envio: { motivo: 'a empresa não tem número de WhatsApp de saída ligado', fazer: 'Faça o contato como sempre.', outro_contato: false, reaberta: false } }),
+          decidida({ id: 9, titulo: 'Cobrar de ontem', decidida_em: ontem }),
+          decidida({ id: 10, titulo: 'Saiu', falha_envio: null }),
+        ] });
+        expect(screen.getByText('Faça o contato como sempre.')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Usar outro contato' })).toBeNull();
+        expect(screen.queryByText(/Cobrar de ontem/)).toBeNull();
+        expect(screen.queryByText(/^Saiu/)).toBeNull();
       });
     });
 

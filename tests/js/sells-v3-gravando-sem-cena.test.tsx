@@ -121,10 +121,13 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     expect(screen.getByText('Rastreio / conhecimento')).toBeTruthy();
     expect(screen.getByText('Endereço de entrega')).toBeTruthy();
     expect(screen.queryByText('A venda grava só o valor do frete')).toBeNull();
+    // UC-V430 ([L] 18/12/2026): Renavam, modalidade, UF de destino e coleta passaram a ser gravados.
+    expect(screen.getByText('Renavam')).toBeTruthy();
+    expect(screen.getByText('Data da coleta')).toBeTruthy();
     // O que a venda ainda não grava não aparece, e a tela diz qual é.
-    expect(screen.queryByText('Renavam')).toBeNull();
-    expect(screen.queryByText('Data da coleta')).toBeNull();
-    expect(screen.getByText(/Renavam, ANTT, modalidade, UF de destino, marca, coleta e previsão/)).toBeTruthy();
+    expect(screen.queryByText('Marca')).toBeNull();
+    expect(screen.queryByText('Previsão de entrega')).toBeNull();
+    expect(screen.getByText(/ANTT, marca e previsão de entrega ainda não são gravados/)).toBeTruthy();
   });
 
   it('UC-V405 · controle: sem a gravação, o preview segue com transportadora, veículo e endereço', () => {
