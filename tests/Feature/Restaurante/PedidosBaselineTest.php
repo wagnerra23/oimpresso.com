@@ -21,6 +21,9 @@ use Tests\Support\EstoqueFixture;
 uses(DatabaseTransactions::class);
 
 beforeEach(function () {
+    // As telas moram no Modules/Restaurante, atrás do pacote (ADR 0503).
+    \Tests\Support\RestaurantePacote::ligar();
+
     if (! Schema::hasTable('res_tables') || ! Schema::hasColumn('transactions', 'essentials_duration')) {
         $this->markTestSkipped('Schema UltimatePOS ausente (sqlite memory) — rode com DB_CONNECTION=mysql.');
     }

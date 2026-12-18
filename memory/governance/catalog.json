@@ -26,23 +26,23 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1427,
-    "edges": 1926,
+    "nodes": 1438,
+    "edges": 1937,
     "by_node_type": {
       "module": 64,
       "table": 181,
       "adr": 184,
-      "component": 871,
-      "api": 127
+      "component": 877,
+      "api": 132
     },
     "by_edge_type": {
       "ownsTable": 152,
       "ownsLegacyView": 13,
       "consumesTable": 30,
-      "providesApi": 131,
+      "providesApi": 136,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 880,
+      "hasComponent": 886,
       "dependsOn": 240,
       "delegatesTo": 192,
       "migratesTo": 1,
@@ -1593,6 +1593,14 @@
       ]
     },
     {
+      "id": "api:/bookings",
+      "type": "api",
+      "prefix": "/bookings",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
       "id": "api:/c/*",
       "type": "api",
       "prefix": "/c/*",
@@ -1982,6 +1990,38 @@
       "prefix": "/marketplaces/pedidos",
       "providers": [
         "Marketplaces"
+      ]
+    },
+    {
+      "id": "api:/modules/kitchen",
+      "type": "api",
+      "prefix": "/modules/kitchen",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
+      "id": "api:/modules/modifiers",
+      "type": "api",
+      "prefix": "/modules/modifiers",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
+      "id": "api:/modules/orders",
+      "type": "api",
+      "prefix": "/modules/orders",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
+      "id": "api:/modules/tables",
+      "type": "api",
+      "prefix": "/modules/tables",
+      "providers": [
+        "Restaurante"
       ]
     },
     {
@@ -7837,6 +7877,13 @@
       "desc": ""
     },
     {
+      "id": "component:Restaurante/BookingController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "BookingController",
+      "desc": "reservas (/bookings) e reservas no calendário da home pelo DataController — US-REST-002"
+    },
+    {
       "id": "component:Restaurante/DataController",
       "type": "component",
       "module": "Restaurante",
@@ -7851,6 +7898,34 @@
       "desc": ""
     },
     {
+      "id": "component:Restaurante/KitchenController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "KitchenController",
+      "desc": "cozinha (/modules/kitchen) — US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/Menu Restaurante",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "Menu Restaurante",
+      "desc": "US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/ModifierSetsController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "ModifierSetsController",
+      "desc": "conjuntos de modificadores (/modules/modifiers) — US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/OrderController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "OrderController",
+      "desc": "pedidos do atendente (/modules/orders) — US-REST-002"
+    },
+    {
       "id": "component:Restaurante/RestauranteAcesso + RestauranteLiberado",
       "type": "component",
       "module": "Restaurante",
@@ -7863,6 +7938,13 @@
       "module": "Restaurante",
       "name": "RestauranteNaJana",
       "desc": "conexão com a Jana sem ajustes próprios (ADR 0501)"
+    },
+    {
+      "id": "component:Restaurante/TableController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "TableController",
+      "desc": "mesas (/modules/tables) — US-REST-002"
     },
     {
       "id": "component:ServicoSocial/CasoController",
@@ -22028,6 +22110,12 @@
     },
     {
       "from": "module:Restaurante",
+      "to": "component:Restaurante/BookingController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
       "to": "component:Restaurante/DataController",
       "type": "hasComponent",
       "source": "contains"
@@ -22035,6 +22123,30 @@
     {
       "from": "module:Restaurante",
       "to": "component:Restaurante/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/KitchenController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/Menu Restaurante",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/ModifierSetsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/OrderController",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -22049,6 +22161,42 @@
       "to": "component:Restaurante/RestauranteNaJana",
       "type": "hasComponent",
       "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/TableController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/bookings",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/kitchen",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/modifiers",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/orders",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/tables",
+      "type": "providesApi",
+      "source": "url_prefixes"
     },
     {
       "from": "module:Restaurante",

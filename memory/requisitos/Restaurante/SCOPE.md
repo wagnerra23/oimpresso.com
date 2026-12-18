@@ -1,12 +1,18 @@
 ---
 module: Restaurante
 purpose: "Operação de restaurante: cozinha, pedidos do atendente, mesas, modificadores e reservas, liberada por empresa pelo pacote restaurante_module. Decidido pela ADR 0503 em 2026-12-17 (emenda da ADR 0277 §4, que mandava erradicar)."
-migracao_ui: "telas React do núcleo (resources/js/Pages/Restaurante) mudam para o módulo; as Blades saem depois"
+migracao_ui: "telas React no módulo (Modules/Restaurante/Resources/js/Pages/Restaurante); as Blades ainda respondem com a flag desligada e saem no PR seguinte (US-REST-003)"
 contains:
   - "DataController"
   - "InstallController"
   - "RestauranteAcesso + RestauranteLiberado — regra única de acesso: pacote restaurante_module e permissão restaurante.access — ADR 0503"
   - "RestauranteNaJana — conexão com a Jana sem ajustes próprios (ADR 0501)"
+  - "KitchenController — cozinha (/modules/kitchen) — US-REST-002"
+  - "OrderController — pedidos do atendente (/modules/orders) — US-REST-002"
+  - "TableController — mesas (/modules/tables) — US-REST-002"
+  - "ModifierSetsController — conjuntos de modificadores (/modules/modifiers) — US-REST-002"
+  - "BookingController — reservas (/bookings) e reservas no calendário da home pelo DataController — US-REST-002"
+  - "Menu Restaurante (href + ghosts) com as telas ligadas em Recursos do negócio — US-REST-002"
 not_contains:
   - "Endpoints que o PDV usa (mesas e garçons no PDV, PIN do atendente, modificadores do produto) → núcleo (app/Http/Controllers/Restaurant/DataController e ProductModifierSetController)"
   - "Chaves de Recursos do negócio (kitchen, tables, modifiers, booking, service_staff) → núcleo (business.enabled_modules)"
@@ -14,13 +20,18 @@ not_contains:
 depends_on: []
 db_tables_owned: []
 db_tables_consumed:
-  # O módulo não tem tabela própria. As telas (PR seguinte) leem pelos Models do núcleo, filtrados pela empresa da sessão.
+  # O módulo não tem tabela própria. As telas leem pelos Models do núcleo (ResTable, Booking, Transaction), filtrados pela empresa da sessão.
   - res_tables
   - bookings
 owner: wagner
 status: em construção
 url_prefixes:
   - /restaurante/install (instalação 1-clique)
+  - /modules/kitchen e /modules/refresh-*-list (cozinha) — US-REST-002
+  - /modules/orders e /modules/print-line-order (pedidos do atendente) — US-REST-002
+  - /modules/tables (mesas) — US-REST-002
+  - /modules/modifiers (modificadores) — US-REST-002
+  - /bookings (reservas) — US-REST-002
 ---
 
 # Modules/Restaurante

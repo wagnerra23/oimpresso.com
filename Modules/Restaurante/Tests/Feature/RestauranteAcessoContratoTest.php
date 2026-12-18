@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 // @covers-us US-REST-001
+// @covers-us US-REST-002
 
 use App\Contracts\Jana\ModuloConectado;
 use App\Utils\ModuleUtil;
@@ -16,7 +17,7 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
 /**
  * Contrato do esqueleto do Modules/Restaurante (US-REST-001 · ADR 0503): liberação por empresa pelo
  * pacote `restaurante_module` + permissão `restaurante.access`, entre os tenants 98 e 99 (ADR 0358),
- * as 3 rotas de instalação e a conexão com a Jana. Sem tela ainda.
+ * as 3 rotas de instalação, a conexão com a Jana, as telas atrás do pacote e o menu (US-REST-002).
  *
  * ⚠️ SKIP em SQLite: schema UltimatePOS (LC-13). A lane é verticais-pest (MySQL).
  */
@@ -60,4 +61,29 @@ it('US-REST-001 · as 3 rotas de instalação existem e o módulo está conectad
 
     $conectados = collect(app()->tagged(ModuloConectado::TAG))->map->modulo()->all();
     expect($conectados)->toContain('Restaurante');
+});
+
+it('US-REST-002 · as telas estão atrás do pacote: sem ele, 403 mesmo com a permissão da tela', function () {
+    // Pacote ligado só para a 98; o usuário é da 99.
+    $fake = Mockery::mock(ModuleUtil::class)->makePartial();
+    $fake->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($biz, $perm) => $perm !== RestauranteAcesso::PACOTE || (int) $biz === $this->b98);
+    app()->instance(ModuleUtil::class, $fake);
+
+    $u99 = $this->usuarioComPermissoes([RestauranteAcesso::PERMISSAO, 'access_tables', 'access_all_locations'], $this->seededSupportClientTenant());
+    $this->actingAs($u99);
+    session(['user.business_id' => $this->b99, 'user.id' => $u99->id, 'business.id' => $this->b99]);
+
+    $this->get('/modules/tables')->assertForbidden();
+    $this->get('/bookings')->assertForbidden();
+});
+
+it('US-REST-002 · o menu mostra só as telas ligadas em Recursos do negócio que o usuário pode abrir', function () {
+    $user = $this->usuarioComPermissoes(['sell.view'], $this->seededTenant());
+    $this->actingAs($user);
+
+    $telas = (new DataController)->telasVisiveis(['kitchen', 'booking', 'service_staff']);
+
+    // Reservas exige crud_*_bookings; Mesas e Modificadores não estão ligadas.
+    expect(array_column($telas, 'href'))->toBe(['/modules/kitchen', '/modules/orders']);
 });
