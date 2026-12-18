@@ -50,8 +50,10 @@ import {
   MODALIDADES,
   STATUS_REMESSA,
   STATUS_REMESSA_GRAVADO,
+  UF_PADRAO,
   UFS,
   codigoModFrete,
+  dataParaEnvio,
   filtrarTransportadoras,
   pesoBrutoDosItens,
   pesoLiquidoEstimado,
@@ -158,6 +160,62 @@ function Interruptor({
   );
 }
 
+/* ─── estado inicial ─────────────────────────────────────────────────────── */
+
+/** Primeira opção da UF de destino: o campo é opcional e o Select não aceita valor vazio. */
+const UF_NAO_INFORMADA = 'Não informada';
+
+/**
+ * Estado da gaveta ao montar. Sem `inicial`, o padrão de sempre. Com `inicial` (orçamento reaberto,
+ * UC-V429), o que a venda gravou: o peso entra como digitado só quando difere da soma dos itens; o
+ * endereço gravado é um texto só (`shipping_address`), então volta inteiro no logradouro e regrava
+ * igual (`textoDoEnderecoEntrega` só junta as partes preenchidas).
+ */
+function estadoInicial(
+  inicial: TransporteDaVenda | undefined,
+  transportadoras: Transportadora[],
+  itens: ItemPesavel[],
+  gravando: boolean,
+) {
+  const statusPadrao = gravando ? (STATUS_REMESSA_GRAVADO[0]?.[0] ?? 'Pedido') : (STATUS_REMESSA[0] ?? 'Pendente');
+  if (!inicial) {
+    return {
+      porConta: FRETE_CIF, transp: null as Transportadora | null, uf: UF_PADRAO, pesoManual: false,
+      pesoBruto: '0,000', pesoLiquido: '0,000', outroEndereco: false, placa: '', qtdVolumes: '1',
+      especie: ESPECIES[0] ?? 'Caixa', numeracao: '1', statusRemessa: statusPadrao, rastreio: '',
+      endereco: { ...ENDERECO_VAZIO, uf: UF_PADRAO } as EnderecoEntrega,
+      renavam: '', modalidade: 'Rodoviário', ufDestino: '', codigoColeta: '', dataColeta: '',
+    };
+  }
+  const somado = pesoBrutoDosItens(gravando ? itens.map((l) => ({ ...l, peso: l.peso ?? '0' })) : itens);
+  const difere = (a: number, b: number) => Math.abs(a - b) > 0.0005;
+  const pesoManual = difere(inicial.pesoBruto, somado) || difere(inicial.pesoLiquido, pesoLiquidoEstimado(somado));
+  const comEndereco = inicial.enderecoEntrega !== '' || inicial.recebedor !== '';
+  return {
+    porConta: FRETE_POR_CONTA.find((o) => codigoModFrete(o) === inicial.modFrete) ?? FRETE_CIF,
+    transp: transportadoras.find((t) => inicial.transportadoraId !== null && t.cod === String(inicial.transportadoraId)) ?? null,
+    uf: inicial.uf || UF_PADRAO,
+    pesoManual,
+    pesoBruto: num(inicial.pesoBruto, 3),
+    pesoLiquido: num(inicial.pesoLiquido, 3),
+    outroEndereco: comEndereco,
+    placa: inicial.placa,
+    qtdVolumes: String(inicial.qtdVolumes),
+    especie: inicial.especie || (ESPECIES[0] ?? 'Caixa'),
+    numeracao: inicial.numeracao,
+    statusRemessa: STATUS_REMESSA_GRAVADO.find(([, k]) => k === inicial.statusRemessa)?.[0] ?? statusPadrao,
+    rastreio: inicial.rastreio,
+    endereco: comEndereco
+      ? { ...ENDERECO_VAZIO, logradouro: inicial.enderecoEntrega, recebedor: inicial.recebedor }
+      : ({ ...ENDERECO_VAZIO, uf: UF_PADRAO } as EnderecoEntrega),
+    renavam: inicial.renavam ?? '',
+    modalidade: inicial.modalidade || 'Rodoviário',
+    ufDestino: inicial.ufDestino ?? '',
+    codigoColeta: inicial.codigoColeta ?? '',
+    dataColeta: inicial.dataColeta ?? '',
+  };
+}
+
 /* ─── componente ─────────────────────────────────────────────────────────── */
 
 export default function EntregaFrete({
@@ -169,6 +227,7 @@ export default function EntregaFrete({
   transportadoras,
   gravando = false,
   onTransporteChange,
+  inicial,
 }: {
   itens: ItemPesavel[];
   clienteNome: string;
@@ -180,27 +239,34 @@ export default function EntregaFrete({
   gravando?: boolean;
   /** Gravando, recebe o transporte a cada mudança, para ir no payload do `/pos` (UC-V409). */
   onTransporteChange?: (t: TransporteDaVenda) => void;
+  /** Orçamento reaberto: o transporte que ele gravou (UC-V429). Sem isto a gaveta abria no padrão
+   *  e salvar trocava o gravado pelo padrão. Lido só ao montar. */
+  inicial?: TransporteDaVenda;
 }) {
   const cockpit = useCockpit();
-  const [porConta, setPorConta] = useState(FRETE_CIF);
-  const [transp, setTransp] = useState<Transportadora | null>(null);
+  const ini = useMemo(() => estadoInicial(inicial, transportadoras, itens, gravando), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [porConta, setPorConta] = useState(ini.porConta);
+  const [transp, setTransp] = useState<Transportadora | null>(ini.transp);
   const [consultaAberta, setConsultaAberta] = useState(false);
   const [busca, setBusca] = useState('');
-  const [ufVeiculo, setUfVeiculo] = useState('SC');
-  const [modalidade, setModalidade] = useState('Rodoviário');
-  const [pesoManual, setPesoManual] = useState(false);
-  const [pesoBrutoDigitado, setPesoBrutoDigitado] = useState('0,000');
-  const [pesoLiqDigitado, setPesoLiqDigitado] = useState('0,000');
-  const [outroEndereco, setOutroEndereco] = useState(false);
-  const [placa, setPlaca] = useState('');
-  const [qtdVolumes, setQtdVolumes] = useState('1');
-  const [especie, setEspecie] = useState(ESPECIES[0] ?? 'Caixa');
-  const [numeracao, setNumeracao] = useState('1');
-  const [statusRemessa, setStatusRemessa] = useState(
-    gravando ? (STATUS_REMESSA_GRAVADO[0]?.[0] ?? 'Pedido') : (STATUS_REMESSA[0] ?? 'Pendente'),
-  );
-  const [rastreio, setRastreio] = useState('');
-  const [endereco, setEndereco] = useState<EnderecoEntrega>({ ...ENDERECO_VAZIO, uf: UFS[0] ?? 'SC' });
+  const [ufVeiculo, setUfVeiculo] = useState(ini.uf);
+  const [modalidade, setModalidade] = useState(ini.modalidade);
+  /* Complementar (UC-V430): não é da NF-e; gravando, vai na venda. */
+  const [renavam, setRenavam] = useState(ini.renavam);
+  const [ufDestino, setUfDestino] = useState(ini.ufDestino);
+  const [codigoColeta, setCodigoColeta] = useState(ini.codigoColeta);
+  const [dataColeta, setDataColeta] = useState(ini.dataColeta);
+  const [pesoManual, setPesoManual] = useState(ini.pesoManual);
+  const [pesoBrutoDigitado, setPesoBrutoDigitado] = useState(ini.pesoBruto);
+  const [pesoLiqDigitado, setPesoLiqDigitado] = useState(ini.pesoLiquido);
+  const [outroEndereco, setOutroEndereco] = useState(ini.outroEndereco);
+  const [placa, setPlaca] = useState(ini.placa);
+  const [qtdVolumes, setQtdVolumes] = useState(ini.qtdVolumes);
+  const [especie, setEspecie] = useState(ini.especie);
+  const [numeracao, setNumeracao] = useState(ini.numeracao);
+  const [statusRemessa, setStatusRemessa] = useState(ini.statusRemessa);
+  const [rastreio, setRastreio] = useState(ini.rastreio);
+  const [endereco, setEndereco] = useState<EnderecoEntrega>(ini.endereco);
   const campoEndereco = (k: keyof EnderecoEntrega) => (v: string) => setEndereco((e) => ({ ...e, [k]: v }));
 
   const semTransporte = semOcorrenciaDeTransporte(porConta);
@@ -234,9 +300,15 @@ export default function EntregaFrete({
       rastreio: rastreio.trim(),
       enderecoEntrega: outroEndereco ? textoDoEnderecoEntrega(endereco) : '',
       recebedor: outroEndereco ? endereco.recebedor.trim() : '',
+      renavam,
+      modalidade,
+      ufDestino,
+      codigoColeta,
+      dataColeta,
     });
   }, [gravando, onTransporteChange, porConta, transp, placa, ufVeiculo, qtdVolumes, numeracao, especie,
-    pesoBruto, pesoLiquido, statusRemessa, rastreio, outroEndereco, endereco]);
+    pesoBruto, pesoLiquido, statusRemessa, rastreio, outroEndereco, endereco,
+    renavam, modalidade, ufDestino, codigoColeta, dataColeta]);
 
   const trazer = (t: Transportadora | null) => {
     setTransp(t);
@@ -320,14 +392,17 @@ export default function EntregaFrete({
             <Grid gap={3} className="sm:grid-cols-3 lg:grid-cols-4">
               <Texto label="Placa do veículo" value={placa} onChange={setPlaca} placeholder="ABC1D23" />
               <Escolha label="UF do veículo" value={ufVeiculo} onChange={setUfVeiculo} options={UFS} />
+              <Texto label="Renavam" value={renavam} onChange={setRenavam} placeholder="00000000000" />
               {!gravando && (
-                <>
-                  <Texto label="Renavam" placeholder="00000000000" />
-                  <Texto label="ANTT / RNTRC" value={transp?.antt ?? ''} placeholder="sem registro" readOnly />
-                  <Escolha label="Modalidade" value={modalidade} onChange={setModalidade} options={MODALIDADES} />
-                  <Escolha label="UF de destino do transporte" options={UFS} />
-                </>
+                <Texto label="ANTT / RNTRC" value={transp?.antt ?? ''} placeholder="sem registro" readOnly />
               )}
+              <Escolha label="Modalidade" value={modalidade} onChange={setModalidade} options={MODALIDADES} />
+              <Escolha
+                label="UF de destino do transporte"
+                value={ufDestino || UF_NAO_INFORMADA}
+                onChange={(v) => setUfDestino(v === UF_NAO_INFORMADA ? '' : v)}
+                options={[UF_NAO_INFORMADA, ...UFS]}
+              />
             </Grid>
 
             {/* volumes */}
@@ -361,18 +436,19 @@ export default function EntregaFrete({
                   onChange={pesoManual ? setPesoLiqDigitado : undefined}
                   readOnly={!pesoManual}
                 />
-                {!gravando && (
-                  <>
-                    <Texto label="Código de coleta" placeholder="—" />
-                    <Texto label="Data da coleta" placeholder="dd/mm/aaaa" />
-                  </>
-                )}
+                <Texto label="Código de coleta" value={codigoColeta} onChange={setCodigoColeta} placeholder="—" />
+                <Texto label="Data da coleta" value={dataColeta} onChange={setDataColeta} placeholder="dd/mm/aaaa" />
               </Grid>
               <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
                 {pesoManual
                   ? 'Digitado — ignora o peso cadastrado dos itens.'
                   : 'Calculado pelo peso cadastrado de cada item; item sem peso entra como zero.'}
               </p>
+              {dataColeta.trim() !== '' && dataParaEnvio(dataColeta) === '' && (
+                <p role="alert" className="mt-1 text-[11px] leading-snug text-destructive">
+                  Data da coleta inválida: use dd/mm/aaaa. Assim ela não é gravada.
+                </p>
+              )}
             </div>
 
             {/* remessa */}
@@ -395,8 +471,7 @@ export default function EntregaFrete({
             {/* Gravando, só fica o que a venda grava; o resto da cena ainda não tem onde morar. */}
             {gravando && (
               <p className="text-[11px] leading-snug text-muted-foreground">
-                Renavam, ANTT, modalidade, UF de destino, marca, coleta e previsão de entrega ainda não são
-                gravados pela nova venda.
+                ANTT, marca e previsão de entrega ainda não são gravados pela nova venda.
               </p>
             )}
           </Stack>
