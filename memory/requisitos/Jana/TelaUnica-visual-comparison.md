@@ -24,10 +24,10 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 3 | Histórico, busca, grupos (456-465) | `ConvSidePanel` | feito | 21, 24 |
 | 4 | Assuntos: novo, memória, apagar, selo na bolha (429-436, 491-495) | `AssuntosNaLista`, `TopoDoAssunto`, `AssistantUiChat` `SeloDoAssunto` | feito em 2026-12-17 (selo: `Badge` secondary na bolha da pessoa, no lugar do link `.lk.de`; não medido) | 55, 56, 63 |
 | 5 | Abertura curta (474) | `DecisaoNaConversa` | feito, sem "Ouvir" (voz, etapa 7) | 11 |
-| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: troca de contato no recado com mais de uma pessoa (cobrança tem um contato só) | 11, 15, 46 |
+| 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa`, `QuemRecebe` | parcial: no recado com mais de uma pessoa, "WhatsApp para [Quem recebe ⌄]" como no protótipo (2026-12-18, era link + lista). A cobrança segue com um contato só: o envio ao cliente vai pelo `mobile` do cadastro (contrato `AvisaClienteCobrancaWhatsapp`), e as pessoas de contato do cliente (aba Pessoas, usuários com `crm_contact_id`) ainda não entram no motor | 11, 15, 46 |
 | 7 | Ctrl+Enter no Sim (486, 710) | `DecisaoNaConversa` | feito no #12577 | 42 |
 | 8 | Depois / Não com motivo (485) | `DecisaoNaConversa`, `MotivoDoNao` | feito: o protótipo passou a ter o prazo da tela viva, "Daqui a uma semana" (2026-12-18) | 11 |
-| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: "Usar outro contato" vem antes do sim, no cartão; falha de envio não volta à conversa | 46 |
+| 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer`, `FalhasDeEnvio` | feito em 2026-12-18: a mensagem aprovada que não saiu volta à conversa com o motivo e o que fazer, e no recado com outra pessoa "Usar outro contato" fica no registro e devolve a decisão à fila. Fora: a falha que a fila do WhatsApp aceitou e não entregou ("este número não tem WhatsApp" do protótipo) não volta ao motor | 46, 79 |
 | 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | feito: o protótipo passou a informar o que aprende, como a tela viva (por empresa e tipo, não por cliente), em 2026-12-18; "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |

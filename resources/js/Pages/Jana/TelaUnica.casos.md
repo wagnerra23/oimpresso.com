@@ -784,11 +784,12 @@ alertas não sustenta.
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-46 …`; o motor em `MotorEnvioTest.php`, UC-MOTOR-464)
 
 **Aceite:** No recado a fornecedor, funcionário ou parceiro que teve mais de uma pessoa possível, a linha de quem recebe
-mostra **Usar outro contato**. Tocar abre as opções (as que seguem no cadastro da empresa) e "Mandar para esta pessoa"
-pede ao motor a troca (`POST /forja/motor/{id}/destinatario`); o cartão volta com o texto e o hash da pessoa nova.
-Enquanto escolhe, o Sim fica parado; **Manter <nome>** fecha a escolha. Trocar não aprova nem envia nada. Com uma pessoa
-só, e na cobrança do cliente (um contato no cadastro), o botão não aparece. Fonte: protótipo
-`prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, "Quem recebe" (linha 482) e "Usar outro contato" (linha 494).
+é **WhatsApp para [Quem recebe ⌄]**, como no protótipo: a escolha lista as pessoas (as que seguem no cadastro da
+empresa), com a atual marcada. Escolher outra pede ao motor a troca (`POST /forja/motor/{id}/destinatario`); o cartão
+volta com o texto e o hash da pessoa nova. Enquanto o motor remonta, o Sim fica parado; escolher a mesma pessoa não pede
+nada. Trocar não aprova nem envia nada. Com uma pessoa só, e na cobrança do cliente (um contato no cadastro), a escolha
+não aparece. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, `quem` no cartão (`<select data-dest
+aria-label="Quem recebe">`).
 
 **Regressão que defende:** mandar o recado para a pessoa errada sem caminho de troca, ou trocar o contato e aprovar o
 texto montado para a pessoa de antes.
@@ -1028,6 +1029,24 @@ o superadmin. Decisão [W] 2026-12-17 sobre a tabela item → destino.
 
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
 "Painel" do modo antigo jogar a pessoa para fora dele, ou um rename de `key` apagar o destaque da aba em silêncio.
+
+## UC-JUNICA-79 — [T0] O envio que não saiu volta à conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-79 …`; o motor em `MotorEnvioTest.php`, `UC-JUNICA-79`)
+
+**Aceite:** Mensagem aprovada que o WhatsApp recusou (sem celular, pediu para não receber, sem canal, erro) aparece na
+conversa por 24 horas depois do sim: um alerta com **"<título>: não saiu, <motivo>."** e o que fazer. No recado que teve
+mais de uma pessoa possível, o registro mostra **Usar outro contato**: o motor (`POST /forja/motor/{id}/outro-contato`)
+cria um cartão novo para outra pessoa das opções, que abre na conversa com o texto dela, e a pessoa aprova de novo. A
+tarefa que falhou fica como está, nada é enviado nesse toque, e cada tarefa volta à fila uma vez só ("Voltou para a sua
+fila com outro contato."). Sem outra pessoa, o registro diz "Faça o contato como sempre.". Outra empresa não reabre a
+tarefa desta. Fonte: protótipo `jana-unica-page.jsx`, `registro()` com o alerta e `data-outro`, e `enviar()` ("Não
+consegui enviar. Escolha outro contato.").
+
+**Fora, por ora:** a mensagem que a fila do WhatsApp aceitou e não chegou ao aparelho (no protótipo, "este número não
+tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato só (UC-JUNICA-46).
+
+**Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
+saber que falhou.
 
 ## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
 Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
