@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1443,
-    "edges": 1942,
+    "nodes": 1444,
+    "edges": 1943,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 879,
+      "component": 880,
       "api": 133
     },
     "by_edge_type": {
@@ -42,7 +42,7 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 888,
+      "hasComponent": 889,
       "dependsOn": 240,
       "delegatesTo": 192,
       "migratesTo": 1,
@@ -4635,6 +4635,13 @@
       "module": "Fiscal",
       "name": "Console/Commands/HabilitarBusinessCommand",
       "desc": "fiscal:habilitar-business {biz}"
+    },
+    {
+      "id": "component:Fiscal/ContabilidadeController",
+      "type": "component",
+      "module": "Fiscal",
+      "name": "ContabilidadeController",
+      "desc": "pacote mensal de XML ao contador (UC-FNFE-94): resumo da gaveta, ZIP e envio por e-mail sobre o PacoteXmlContadorService do NfeBrasil (US-NFE-073)"
     },
     {
       "id": "component:Fiscal/DasController",
@@ -15925,6 +15932,12 @@
     {
       "from": "module:Fiscal",
       "to": "component:Fiscal/Console/Commands/HabilitarBusinessCommand",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Fiscal",
+      "to": "component:Fiscal/ContabilidadeController",
       "type": "hasComponent",
       "source": "contains"
     },
