@@ -42,7 +42,8 @@ Uso:
     python import-contacts-from-pessoas.py --target-business 199 \\
         --firebird-path "servidor-crm:D:\\DadosClientes\\Sabor Brasil\\Dados\\BANCO.FDB"
 
-    # Só quem paga mensalidade (papel Mensalista do Delphi, PESSOAS.IS_MEN='S')
+    # Só quem paga mensalidade: papel Mensalista (IS_MEN='S') OU título em
+    # MENSALIDADE_FINANCEIRO vencendo entre 30 dias atrás e 45 à frente
     python import-contacts-from-pessoas.py --target-business <N> --so-mensalistas \\
         --firebird-path "servidor-crm:banco"
 
@@ -127,14 +128,31 @@ def sim(v) -> bool:
     return str(v or "").strip().upper() == "S"
 
 
+JANELA_TITULO_DIAS_ANTES = 30
+JANELA_TITULO_DIAS_DEPOIS = 45
+
+
+def origem_mensalista(row: dict) -> str | None:
+    """Por que a pessoa entra em --so-mensalistas: 'papel' | 'titulo' | 'os_dois' | None.
+
+    Decisão [W] 2026-12-18 ("135 + os 7"): é a UNIÃO de quem tem o papel Mensalista no
+    Delphi (IS_MEN='S') com quem tem título em MENSALIDADE_FINANCEIRO vencendo entre
+    30 dias atrás e 45 dias à frente (marcado em `_TEM_TITULO` pelo main).
+    """
+    p, t = sim(row.get("IS_MEN")), bool(row.get("_TEM_TITULO"))
+    if p and t:
+        return "os_dois"
+    return "papel" if p else "titulo" if t else None
+
+
 def papel(row: dict, so_mensalistas: bool = False) -> str:
     """Papel da pessoa → 'customer' | 'supplier' | 'both' | motivo de pular.
 
-    so_mensalistas: só entra quem tem o papel Mensalista do Delphi (IS_MEN='S'), e ele
-    conta como cliente mesmo sem IS_CLI (quem paga mensalidade é cliente).
+    so_mensalistas: só entra quem paga mensalidade ({@see origem_mensalista}), e conta
+    como cliente mesmo sem IS_CLI (quem paga mensalidade é cliente).
     """
     if so_mensalistas:
-        if not sim(row.get("IS_MEN")):
+        if origem_mensalista(row) is None:
             return "skip:nao_mensalista"
         return "both" if sim(row.get("IS_FOR")) else "customer"
     cli, forn = sim(row.get("IS_CLI")), sim(row.get("IS_FOR"))
@@ -275,6 +293,16 @@ def selftest() -> int:
     ok(mm["type"] == "customer" and mm["email_nfe"] == "nf@x.test", "e-mail de NF-e mapeado")
     ok(mm["inscricao_municipal"] == "123", "inscrição municipal mapeada")
     ok("email_nfe" in CAMPOS_PII and "inscricao_municipal" in CAMPOS_PII, "campos novos mascarados no preview")
+    # união papel + título na janela (decisão [W] "135 + os 7")
+    ok(origem_mensalista({**base, "IS_MEN": "S"}) == "papel", "só papel")
+    ok(origem_mensalista({**base, "_TEM_TITULO": True}) == "titulo", "só título")
+    ok(origem_mensalista({**base, "IS_MEN": "S", "_TEM_TITULO": True}) == "os_dois", "papel e título")
+    ok(origem_mensalista(base) is None, "nem papel nem título")
+    ok(papel({**base, "_TEM_TITULO": True}, True) == "customer", "título sem papel entra como cliente")
+    # dedupe por legacy_id: mesma pessoa pelos dois critérios conta uma vez (o main usa `vistos`)
+    dois = [{**base, "CNPJCPF": "11.222.333/0001-44", "IS_MEN": "S", "_TEM_TITULO": True},  # pii-allowlist (fictício)
+            {**base, "CODIGO": "99", "CNPJCPF": "11222333000144", "_TEM_TITULO": True}]  # pii-allowlist (fictício)
+    ok(len({mapear(r, 7, None, True)["legacy_id"] for r in dois}) == 1, "mesmo documento vira um contato só")
 
     ok(redigir_chave("12345678000190") == "[DOC14-1234...]", "documento redigido no audit")
     ok(redigir_chave("PES:12-1") == "PES:12-1", "código do Delphi não é PII")
@@ -282,7 +310,7 @@ def selftest() -> int:
     if falhas:
         print("SELFTEST FALHOU:", *falhas, sep="\n  - ")
         return 1
-    print("SELFTEST OK (33 verificações)")
+    print("SELFTEST OK (39 verificações)")
     return 0
 
 
@@ -303,7 +331,10 @@ def main() -> int:
     p.add_argument("--firebird-path", help="caminho do banco, quando a máquina não tem o alias")
     p.add_argument("--target-business", type=int)
     p.add_argument("--so-mensalistas", action="store_true",
-                   help="só quem tem o papel Mensalista no Delphi (PESSOAS.IS_MEN='S')")
+                   help="só quem paga mensalidade: UNIÃO de quem tem o papel Mensalista no Delphi "
+                        "(PESSOAS.IS_MEN='S') com quem tem título em MENSALIDADE_FINANCEIRO vencendo "
+                        f"entre {JANELA_TITULO_DIAS_ANTES} dias atrás e {JANELA_TITULO_DIAS_DEPOIS} dias "
+                        "à frente (decisão [W] 2026-12-18). O relatório separa papel / título / os dois.")
     p.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     p.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
     p.add_argument("--mysql-port", type=int, default=int(os.environ.get("MYSQL_PORT", "3306")))
@@ -363,6 +394,18 @@ def main() -> int:
             linhas.append(dict(zip(nomes, t)))
         cur.close()
 
+        if args.so_mensalistas:
+            cur = fb.cursor()
+            cur.execute(
+                "SELECT DISTINCT PESSOA_RESPONSAVEL_CODIGO FROM MENSALIDADE_FINANCEIRO WHERE DT_VENCTO BETWEEN "
+                f"DATEADD(-{JANELA_TITULO_DIAS_ANTES} DAY TO CURRENT_DATE) "
+                f"AND DATEADD({JANELA_TITULO_DIAS_DEPOIS} DAY TO CURRENT_DATE)"
+            )
+            com_titulo = {str(r[0]).strip() for r in cur.fetchall() if r[0] is not None}
+            cur.close()
+            for row in linhas:
+                row["_TEM_TITULO"] = str(row.get("CODIGO") or "").strip() in com_titulo
+
     stats = Counter()
     registros, preview = [], [
         f"-- import-contacts-from-pessoas v{IMPORTER_VERSION} · {datetime.now(timezone.utc).isoformat()}",
@@ -387,6 +430,8 @@ def main() -> int:
             stats["skip:documento_repetido_no_delphi"] += 1
             continue
         vistos.add(data["legacy_id"])
+        if args.so_mensalistas:
+            stats[f"mensalista:{origem_mensalista(row)}"] += 1
         stats[f"tipo:{data['type']}"] += 1
         stats["sem_documento" if data["tax_number"] is None else "com_documento"] += 1
         stats[f"status:{data['contact_status']}"] += 1
