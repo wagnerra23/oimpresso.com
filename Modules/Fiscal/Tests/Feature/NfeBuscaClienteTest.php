@@ -82,9 +82,9 @@ beforeEach(function () {
 it('UC-FNFE-92 · a busca acha a nota pelo nome, pela razão social e pelo CNPJ/CPF do cliente da venda, só da empresa', function () {
     $empresa = ($this->venda)($this->biz, $this->local, [
         'name' => 'Contato Gráfica', 'supplier_business_name' => 'Gráfica Exemplo Ltda',
-        'tax_number' => '11.222.333/0001-81', 'state' => 'sc',
+        'tax_number' => '11.222.333/0001-81', 'state' => 'sc', // pii-allowlist: documento sintético de teste
     ]);
-    $pessoa = ($this->venda)($this->biz, $this->local, ['name' => 'Maria Exemplo', 'cpf_cnpj' => '123.456.789-09']);
+    $pessoa = ($this->venda)($this->biz, $this->local, ['name' => 'Maria Exemplo', 'cpf_cnpj' => '123.456.789-09']); // pii-allowlist: documento sintético de teste
     $vizinha = ($this->venda)($this->vizinha, $this->localVizinha, [
         'name' => 'Gráfica Exemplo Vizinha', 'tax_number' => '11222333000181',
     ]);
@@ -95,7 +95,7 @@ it('UC-FNFE-92 · a busca acha a nota pelo nome, pela razão social e pelo CNPJ/
 
     expect(array_keys(($this->lista)('Gráfica Exemplo')))->toBe([6620001]);        // razão social
     expect(array_keys(($this->lista)('Contato Grá')))->toBe([6620001]);            // nome
-    expect(array_keys(($this->lista)('11.222.333/0001-81')))->toBe([6620001]);     // CNPJ formatado
+    expect(array_keys(($this->lista)('11.222.333/0001-81')))->toBe([6620001]);     // CNPJ formatado · pii-allowlist: documento sintético de teste
     expect(array_keys(($this->lista)('333000181')))->toBe([6620001]);              // parte do CNPJ
     expect(array_keys(($this->lista)('Maria')))->toBe([6620002]);
     expect(array_keys(($this->lista)('45678909')))->toBe([6620002]);               // CPF guardado em cpf_cnpj
@@ -105,9 +105,9 @@ it('UC-FNFE-92 · a busca acha a nota pelo nome, pela razão social e pelo CNPJ/
 it('UC-FNFE-92 · a coluna mostra o cliente da venda: razão social, documento e UF; sem venda segue "—"', function () {
     $empresa = ($this->venda)($this->biz, $this->local, [
         'name' => 'Contato Gráfica', 'supplier_business_name' => 'Gráfica Exemplo Ltda',
-        'tax_number' => '11.222.333/0001-81', 'state' => 'sc',
+        'tax_number' => '11.222.333/0001-81', 'state' => 'sc', // pii-allowlist: documento sintético de teste
     ]);
-    $pessoa = ($this->venda)($this->biz, $this->local, ['name' => 'Maria Exemplo', 'cpf_cnpj' => '123.456.789-09']);
+    $pessoa = ($this->venda)($this->biz, $this->local, ['name' => 'Maria Exemplo', 'cpf_cnpj' => '123.456.789-09']); // pii-allowlist: documento sintético de teste
     ($this->nota)($this->biz, 6620001, $empresa);
     ($this->nota)($this->biz, 6620002, $pessoa);
     ($this->nota)($this->biz, 6620003, null);
