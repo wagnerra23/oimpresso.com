@@ -44,6 +44,7 @@ class CatalogoDeEditaisController extends Controller
     /** Edital digitado pela equipe: entra publicado, porque quem digita já conferiu. */
     public function store(Request $request): RedirectResponse
     {
+        // Sem business_id de propósito: tabela global da plataforma (ADR 0504 · contrato da ADR 0093), rota só superadmin.
         $dados = $request->validate($this->regrasDoEdital(), $this->mensagens());
 
         EditalDoCatalogo::query()->create($this->camposDoEdital($dados) + [
@@ -60,6 +61,7 @@ class CatalogoDeEditaisController extends Controller
     /** Conferir: corrige o que a Jana leu e decide a situação (publicar, recusar ou voltar à fila). */
     public function update(Request $request, int $id): RedirectResponse
     {
+        // Sem business_id de propósito: tabela global da plataforma (ADR 0504 · contrato da ADR 0093), rota só superadmin.
         /** @var EditalDoCatalogo $edital */
         $edital = EditalDoCatalogo::query()->findOrFail($id);
         $dados = $request->validate($this->regrasDoEdital() + [
@@ -102,6 +104,7 @@ class CatalogoDeEditaisController extends Controller
 
     public function paginaUpdate(Request $request, int $id): RedirectResponse
     {
+        // Sem business_id de propósito: tabela global da plataforma (ADR 0504 · contrato da ADR 0093), rota só superadmin.
         /** @var PaginaDeEditais $pagina */
         $pagina = PaginaDeEditais::query()->findOrFail($id);
         $dados = $request->validate([
@@ -132,7 +135,17 @@ class CatalogoDeEditaisController extends Controller
         // Pendente: o prazo mais perto primeiro (o que vence antes pede conferência antes).
         $query->orderByRaw('inscricao_ate is null')->orderBy('inscricao_ate')->orderByDesc('id');
 
-        return $query->limit(500)->get()->map(fn (EditalDoCatalogo $e) => [
+        return $query->limit(500)->get()->map(fn (EditalDoCatalogo $e): array => $this->linha($e))->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function linha(EditalDoCatalogo $e): array
+    {
+        /** @var PaginaDeEditais|null $pagina */
+        $pagina = $e->pagina;
+        $revisado = $e->getAttribute('revisado_em');
+
+        return [
             'id' => (int) $e->id,
             'origem' => $e->origem,
             'situacao' => $e->situacao,
@@ -146,9 +159,9 @@ class CatalogoDeEditaisController extends Controller
             'abrangencia' => $e->abrangencia,
             'valor_maximo' => $e->valor_maximo !== null ? (float) $e->valor_maximo : null,
             'resumo' => $e->resumo,
-            'pagina' => $e->pagina ? ['nome' => $e->pagina->nome, 'url' => $e->pagina->url] : null,
-            'revisado_em' => $e->revisado_em?->toIso8601String(),
-        ])->values()->all();
+            'pagina' => $pagina ? ['nome' => (string) $pagina->getAttribute('nome'), 'url' => (string) $pagina->getAttribute('url')] : null,
+            'revisado_em' => $revisado instanceof \DateTimeInterface ? $revisado->format(DATE_ATOM) : null,
+        ];
     }
 
     /** @return list<array<string, mixed>> */
