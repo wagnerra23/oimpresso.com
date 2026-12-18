@@ -183,7 +183,8 @@ function Linha({ a, motivos: todos, motivosRefugo, materiais, rascunho, arte, ap
   const [refugando, setRefugando] = useState(false);
   // UC-PCAPA-08: rascunho da Jana para esta OP abre o formulário de material já preenchido.
   const [abrirMaterial, setAbrirMaterial] = useState(Boolean(rascunho));
-  useEffect(() => { if (rascunho) setAbrirMaterial(true); }, [rascunho?.id]);
+  const rascunhoId = rascunho?.id;
+  useEffect(() => { if (rascunhoId) setAbrirMaterial(true); }, [rascunhoId]);
   const [m2, setM2] = useState('');
   const [tinta, setTinta] = useState<Record<string, string>>({});
   const motivos = todos.filter((m) => m.posto_id === a.posto_id); // E04 A4: só os do posto
