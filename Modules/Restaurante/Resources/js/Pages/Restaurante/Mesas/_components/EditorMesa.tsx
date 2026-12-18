@@ -26,7 +26,7 @@ function Campo({ id, rotulo, obrigatorio, erro, children }: { id: string; rotulo
 export default function EditorMesa({ mesa, locais, onClose }: { mesa: Mesa | null; locais: Local[]; onClose: () => void }) {
   const [nome, setNome] = useState(mesa?.nome ?? '');
   const [descricao, setDescricao] = useState(mesa?.descricao ?? '');
-  const [local, setLocal] = useState(locais.length === 1 ? String(locais[0].id) : '');
+  const [local, setLocal] = useState(locais.length === 1 && locais[0] ? String(locais[0].id) : '');
   const [erros, setErros] = useState<Erros>({});
   const [salvando, setSalvando] = useState(false);
   const invalido = (c: keyof Erros) => (erros[c] ? { 'aria-invalid': true, 'aria-describedby': `mesa-${c}-erro` } : {});

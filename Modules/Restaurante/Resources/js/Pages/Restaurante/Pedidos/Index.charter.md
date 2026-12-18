@@ -54,4 +54,4 @@ Mostrar ao atendente o que ele ainda tem a servir — item a item e pedido a ped
 
 ## Refs
 
-RUNBOOK: [`RUNBOOK-pedidos.md`](../../../../../memory/requisitos/Restaurante/RUNBOOK-pedidos.md) · ADR 0093 · ADR 0104 · ADR 0358.
+RUNBOOK: [`RUNBOOK-pedidos.md`](../../../../../../../memory/requisitos/Restaurante/RUNBOOK-pedidos.md) · ADR 0093 · ADR 0104 · ADR 0358.

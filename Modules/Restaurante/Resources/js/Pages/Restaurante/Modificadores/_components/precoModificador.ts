@@ -7,7 +7,7 @@
 
 /** "2.5000" do banco → "2,5". Só troca o ponto decimal e tira zeros à direita: nenhum arredondamento. */
 export function precoParaTela(banco: string): string {
-  const [inteiro, decimal = ''] = banco.trim().split('.');
+  const [inteiro = '', decimal = ''] = banco.trim().split('.');
   const casas = decimal.replace(/0+$/, '');
   return casas ? `${inteiro},${casas}` : inteiro;
 }
