@@ -786,7 +786,7 @@ export function JanaAssistantUiChat({
         {/* Tela única: a barra de rolagem não desloca a coluna (sem a reserva dos dois lados, a fala
             ficava 7 px à esquerda do campo, medido em 2026-12-18). Ícones com o traço do protótipo, 1,8. */}
         <ThreadPrimitive.Viewport
-          className={compacto ? 'flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin]' : 'flex-1 min-h-0 overflow-y-auto'}
+          className={compacto ? 'flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin] [scrollbar-color:var(--color-border)_transparent]' : 'flex-1 min-h-0 overflow-y-auto'}
         >
           {/* Na tela única, 760 px de conteúdo no centro: 792 = 760 + o px-4 de cada mensagem. */}
           <div className={compacto ? 'mx-auto w-full max-w-[792px]' : undefined}>
