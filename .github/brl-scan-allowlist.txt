@@ -450,3 +450,9 @@ expect(linhas('Itens')).toEqual(['Camiseta lisaCAM-01 · 2×R$ 59,80', 'BonéBON
 `R$ 3,90` → 3,90 · E sem nome, sem
 'símbolo de moeda'         => ['R$ 3,90', 3.90],
 O "R$ 3,90" do dataset precosDigitados
+# UC-JUNICA-78 (2026-12-18): vetores do parser de "pode cobrar até N sem me perguntar" e o comentário
+# que descreve as formas aceitas. Números de exemplo escolhidos à mão, não valor de cliente (ADR 0407).
+("até 500", "até R$ 1.500,00", "até 2 mil")
+pode cobrar sozinha até R$ 1.500,00
+pode cobrar até R$ 1.500,00 sem me perguntar
+"Faz e me avisa" até R$ 1.500,00 por título
