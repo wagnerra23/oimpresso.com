@@ -14,8 +14,8 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
 
 /**
  * Artefatos da tela única da Jana (UC-JUNICA-54, etapa 6): tudo o que ela terminou, o mais novo
- * primeiro. Nesta etapa um artefato é o resultado de uma tarefa longa feita (a frase e as tabelas
- * que hoje ficam no cartão da tarefa); o que ela monta pela conversa entra quando for guardado.
+ * primeiro: o resultado de uma tarefa longa feita (a frase e as tabelas do cartão da tarefa) e o que
+ * ela montou pela conversa (UC-JUNICA-66, {@see ArtefatoDaConversaDoMotor}), no mesmo formato.
  *
  * "Novo" vale até a pessoa abrir o artefato, e só para o que terminou nos últimos dias
  * ({@see self::DIAS_DE_NOVO}): o que já era velho quando Artefatos chegou não acende como novo.
@@ -32,6 +32,15 @@ final class ArtefatosDoDono
     /** Por quantos dias um artefato não aberto ainda conta como novo. */
     public const DIAS_DE_NOVO = 14;
 
+
+    /** O artefato montado pela conversa (UC-JUNICA-66): um trabalho já feito, fora de Tarefas. */
+    public const TIPO_CONVERSA = 'artefato_conversa';
+
+    /** O que entra em Artefatos. */
+    public const TIPOS = [TrabalhoLongoReceita::TIPO, self::TIPO_CONVERSA];
+
+    /** Tamanho máximo do texto de um artefato da conversa (o da tarefa longa é a frase, {@see RelatorioDoTrabalho::MAX_FRASE}). */
+    public const MAX_TEXTO = 4000;
 
     /** Tamanho máximo de uma célula corrigida. */
     public const MAX_CELULA = 200;
@@ -80,7 +89,7 @@ final class ArtefatosDoDono
         $corte = $hoje->subDays(self::DIAS_DE_NOVO)->startOfDay();
 
         return Trabalho::query()->where('business_id', $businessId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)
+            ->whereIn('tipo', self::TIPOS)
             ->where('estado', Trabalho::FEITO)
             ->orderByDesc('concluido_em')->orderByDesc('id')
             ->limit(self::LIMITE * 2)->get()
@@ -95,6 +104,7 @@ final class ArtefatosDoDono
                     'terminado_em' => $t->concluido_em?->toIso8601String(),
                     'novo'         => ! isset($dados['artefato_aberto_em']) && $t->concluido_em !== null && $t->concluido_em->greaterThanOrEqualTo($corte),
                     'relatorio'    => (array) $dados['relatorio'],
+                    'limite_frase' => self::limiteDaFrase((string) $t->tipo),
                 ];
             })
             ->values()->all();
@@ -107,7 +117,7 @@ final class ArtefatosDoDono
             return false;
         }
         $t = Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
+            ->whereIn('tipo', self::TIPOS)->where('estado', Trabalho::FEITO)->first();
         if ($t === null) {
             return false;
         }
@@ -195,8 +205,8 @@ final class ArtefatosDoDono
         if ($frase === '') {
             throw new \InvalidArgumentException('A frase não pode ficar vazia.');
         }
-        if (mb_strlen($frase) > RelatorioDoTrabalho::MAX_FRASE) {
-            throw new \InvalidArgumentException('A frase passou de '.RelatorioDoTrabalho::MAX_FRASE.' letras.');
+        if (mb_strlen($frase) > $atual['limite']) {
+            throw new \InvalidArgumentException('A frase passou de '.$atual['limite'].' letras.');
         }
         [$tabelas, $mudou] = self::celulasCorrigidas((array) ($base['tabelas'] ?? []), $novo['tabelas'] ?? []);
         if (! $mudou && $frase === trim((string) ($base['frase'] ?? ''))) {
@@ -212,22 +222,29 @@ final class ArtefatosDoDono
     /**
      * A versão de agora de um artefato desta empresa (a 1 é a da Jana); null quando não é artefato dela.
      *
-     * @return array{numero: int, relatorio: array<string, mixed>}|null
+     * @return array{numero: int, relatorio: array<string, mixed>, limite: int}|null
      */
     public function versaoAtual(int $businessId, int $trabalhoId): ?array
     {
         $t = $businessId <= 0 ? null : Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
+            ->whereIn('tipo', self::TIPOS)->where('estado', Trabalho::FEITO)->first();
         $original = $t === null ? null : (((array) ($t->dados ?? []))['relatorio'] ?? null);
         if (! is_array($original)) {
             return null;
         }
         $ultima = DB::table(self::VERSOES)->where('business_id', $businessId)->where('trabalho_id', $trabalhoId)
             ->orderByDesc('numero')->first(['numero', 'relatorio']);
+        $limite = self::limiteDaFrase((string) $t->tipo);
 
         return $ultima === null
-            ? ['numero' => 1, 'relatorio' => $original]
-            : ['numero' => (int) $ultima->numero, 'relatorio' => (array) json_decode((string) $ultima->relatorio, true)];
+            ? ['numero' => 1, 'relatorio' => $original, 'limite' => $limite]
+            : ['numero' => (int) $ultima->numero, 'relatorio' => (array) json_decode((string) $ultima->relatorio, true), 'limite' => $limite];
+    }
+
+    /** Até quantas letras a frase do artefato vai: o texto da conversa é maior que a frase da tarefa. */
+    public static function limiteDaFrase(string $tipo): int
+    {
+        return $tipo === self::TIPO_CONVERSA ? self::MAX_TEXTO : RelatorioDoTrabalho::MAX_FRASE;
     }
 
     /**

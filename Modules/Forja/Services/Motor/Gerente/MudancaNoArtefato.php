@@ -58,7 +58,7 @@ final class MudancaNoArtefato
         }
         $this->gasto->registrar($businessId, $agora, (float) $r['custo']);
 
-        $tabelas = self::conferir($arquivo, $r['frase'], $r['tabelas']);
+        $tabelas = self::conferir($arquivo, $r['frase'], $r['tabelas'], $atual['limite']);
         if ($tabelas === null) {
             return ['ok' => false, 'mensagem' => 'A mudança usaria um dado que não está no arquivo. Ficou como estava.'];
         }
@@ -80,9 +80,9 @@ final class MudancaNoArtefato
      * @param  array{frase: string, tabelas: list<array<string, mixed>>}  $arquivo
      * @return list<array{titulo: string, colunas: list<string>, linhas: list<list<string>>}>|null
      */
-    public static function conferir(array $arquivo, string $frase, mixed $tabelas): ?array
+    public static function conferir(array $arquivo, string $frase, mixed $tabelas, int $limite = RelatorioDoTrabalho::MAX_FRASE): ?array
     {
-        if ($frase === '' || mb_strlen($frase) > RelatorioDoTrabalho::MAX_FRASE || ! is_array($tabelas) || count($tabelas) > self::MAX_TABELAS) {
+        if ($frase === '' || mb_strlen($frase) > $limite || ! is_array($tabelas) || count($tabelas) > self::MAX_TABELAS) {
             return null;
         }
         $celulas = [];

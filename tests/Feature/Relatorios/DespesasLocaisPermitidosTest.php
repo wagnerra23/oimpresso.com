@@ -40,7 +40,7 @@ beforeEach(function () {
     }
 });
 
-/** Entra como um usuário com as permissões dadas e devolve [total da categoria na Blade, total do relatório de comissão]. */
+/** Entra como um usuário com as permissões dadas e devolve [total da categoria na tela, total do relatório de comissão]. */
 function rdeLocVisto($teste, array $permissoes, array $locais = []): array
 {
     $u = $teste->usuarioComPermissoes(array_merge(['expense_report.view', 'sales_representative.view'], $permissoes), $teste->business);
@@ -52,9 +52,10 @@ function rdeLocVisto($teste, array $permissoes, array $locais = []): array
     $teste->actingAs($u);
     session(['user.business_id' => $teste->business->id, 'user.id' => $u->id, 'business.id' => $teste->business->id]);
 
-    $blade = $teste->get('/reports/expense-report?classico=1');
-    $blade->assertOk();
-    $naBlade = (float) (collect($blade->viewData('expenses'))->firstWhere('category', $teste->categoria)->total_expense ?? 0);
+    // A Blade saiu no F5 (2026-12-17): o total vem da prop `linhas` da tela React.
+    $tela = $teste->get('/reports/expense-report');
+    $tela->assertOk();
+    $naBlade = (float) (collect($tela->viewData('page')['props']['linhas'] ?? [])->firstWhere('categoria', $teste->categoria)['total'] ?? 0);
 
     $comissao = $teste->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
         ->get('/reports/sales-representative-total-expense?'.http_build_query([

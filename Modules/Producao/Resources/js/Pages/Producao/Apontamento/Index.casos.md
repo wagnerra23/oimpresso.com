@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o apontamento vira custo real e fecha etapa da OS. Errar a etapa aponta tempo no lugar errado; errar a empresa expõe produção alheia; duplicar o envio offline dobra o custo.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-18"
 last_run_ci: "2026-11-15 — Status por UC lido do manifesto scripts/casos-test-results.json (#10900, JUnit das lanes). UC sem entrada lá segue 🧪."
 ---
 
@@ -1087,6 +1087,23 @@ Status: 🧪 — teste escrito na onda E (`tests/js/producao-telas-onda-e.test.t
 permissão, nada da Produção aparece. Teste: `Modules/Producao/Tests/Feature/ProducaoMenuDoOperadorTest.php` (lane sqlite).
 
 Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane sqlite (ci.yml) rodar.
+
+## UC-PCAPA-08 · Material pedido à Jana abre preenchido no Apontamento · `must` estoque
+
+**Dado** o operador pediu na conversa "usei 2,5 de vinil na OP 12" e a Jana guardou o rascunho (UC-JUNICA-36 da Tela
+Única) **Quando** abre o Apontamento com a etapa da OP rodando **Então** o formulário "Material" da etapa abre sozinho,
+com o vinil escolhido e "2,5" na quantidade, e o aviso de que a Jana preencheu e que o material sai do estoque e não
+volta pela tela · o operador pode corrigir a quantidade · "Baixar" manda a baixa de sempre com o `rascunho`, que o
+servidor fecha · sem rascunho o formulário nasce vazio e não manda `rascunho` · rascunho de material que não está mais
+na etapa não preenche nada. Teste: `tests/js/producao-apontamento-rascunho-jana.test.tsx` (vitest); o servidor em
+`ProducaoMaterialContratoTest` (UC-JUNICA-36).
+
+Status: 🧪 — teste escrito em 2026-12-17; o veredito entra quando a lane JS rodar.
+
+> ℹ️ 2026-12-17 · `Index.tsx` mudou: o `FormMaterial` saiu para `_components/FormMaterial.tsx` e a prop deferida
+> `rascunho_jana` entrou na lista da carga (UC-PCAPA-06 inclui ela no "Tentar de novo").
+> ℹ️ 2026-12-18 · `Index.tsx`: o efeito que abre o material pelo rascunho passou a depender do id do rascunho
+> (regra exhaustive-deps do ESLint); o comportamento do UC-PCAPA-08 não mudou.
 
 ## Terceiro que executa o serviço da OS (pedido de 2026-10-23)
 

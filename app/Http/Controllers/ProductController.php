@@ -3010,8 +3010,11 @@ class ProductController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104)
-        if (request()->header('X-Inertia')) {
+        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104).
+        // React padrão (2026-12-17): o GET de página inteira (link aberto numa aba nova) também abre a
+        // ficha React. Antes ele recebia o fragmento `view-modal`, sem layout. O fragmento continua só
+        // para o XHR legado (`public/js/product.js` → linha de detalhe da lista Blade).
+        if (request()->header('X-Inertia') || ! request()->ajax()) {
             $product = Product::where('business_id', $business_id)
                 ->with(['variations', 'variations.product_variation', 'category', 'sub_category', 'brand', 'unit'])
                 ->findOrFail($id);
@@ -4506,8 +4509,11 @@ class ProductController extends Controller
             }
         }
 
-        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104)
-        if (request()->header('X-Inertia')) {
+        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104).
+        // React padrão (2026-12-17): o GET de página inteira também abre o React; a Blade fica só com
+        // `?classico=1`. A gravação é a mesma (`saveSellingPrices`): o React manda o número como
+        // número JSON (o `num_uf` devolve como veio) ou a string do banco com 4 casas (decimal).
+        if (request()->header('X-Inertia') || ! request()->has('classico')) {
             return Inertia::render('Produto/SellingPrices', [
                 'product' => [
                     'id' => (int) $product->id,
@@ -5316,8 +5322,10 @@ class ProductController extends Controller
         //Get all business locations
         $business_locations = BusinessLocation::forDropdown($business_id);
 
-        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104)
-        if (request()->header('X-Inertia')) {
+        // Wave 2 B4 Produto (Agent W2-C 2026-05-15) — branch dual Inertia MWART (ADR 0104).
+        // React padrão (2026-12-17): o GET de página inteira também abre o React. A Blade fica só com
+        // `?classico=1`, enquanto o React não cobre o saldo corrente (link "relatório completo").
+        if (request()->header('X-Inertia') || ! request()->has('classico')) {
             // CU-PROD-11.1 — resolve variação/local selecionados. O front usa a 1ª variação e o 1º
             // local quando nada vem na query; o controller espelha esse default pra o defer bater.
             // Mapeia as variações UMA vez e reusa (payload + default) — evita 2º acesso a ->variations.

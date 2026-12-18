@@ -20,6 +20,7 @@
  */
 
 import { useMemo, type ReactNode } from 'react';
+import { Plus } from 'lucide-react';
 
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
@@ -179,8 +180,10 @@ export default function ComissaoDrawer({
             <Lbl className="mb-0">Beneficiários</Lbl>
             <Inline gap={1} wrap aria-label="Adicionar beneficiário" className="ml-auto">
               {TIPOS_BENEFICIARIO.map((t) => (
-                <Button key={t.k} type="button" variant="outline" size="sm" className="h-[26px] rounded-full px-[9px] text-[12px]" onClick={() => adicionar(t.k)}>
-                  + {t.l.split(' (')[0]}
+                <Button key={t.k} type="button" variant="outline" size="sm" className="h-[26px] gap-[5px] rounded-full px-[9px] text-[12px]" onClick={() => adicionar(t.k)}>
+                  {/* Ícone "+" da âncora no lugar do "+" escrito: o nome acessível fica só o tipo. */}
+                  <Plus aria-hidden size={12} />
+                  {t.l.split(' (')[0]}
                 </Button>
               ))}
             </Inline>
@@ -205,8 +208,8 @@ export default function ComissaoDrawer({
                         paga via {tipo.pgto} · {tipo.doc}
                       </span>
                       <b className="ml-auto text-[14px] tabular-nums">{brl(valor)}</b>
-                      <Button type="button" variant="outline" size="icon" className="size-6" onClick={() => remover(b.k)} title="Remover beneficiário">
-                        ×
+                      <Button type="button" variant="outline" size="sm" onClick={() => remover(b.k)}>
+                        Remover
                       </Button>
                     </Inline>
 

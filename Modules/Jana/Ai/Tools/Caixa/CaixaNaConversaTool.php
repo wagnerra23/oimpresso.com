@@ -23,7 +23,8 @@ use Stringable;
  * de `/financeiro/fluxo` e da tela ao lado (UC-JUNICA-20): a Jana não faz outra conta de caixa. A ficha
  * confere a permissão do fluxo de caixa; sem ela, a resposta é a mesma de quem não tem acesso.
  *
- * Devolve o caixa em `registros`, e a conversa oferece "Abrir ao lado" com o gráfico; não abre sozinha.
+ * Devolve o caixa em `registros`, e a conversa oferece "Abrir ao lado"; não abre sozinha. A série dia a
+ * dia da mesma ficha vai em `grafico`, e a conversa a desenha dentro da resposta (UC-JUNICA-63).
  *
  * Tier 0 ([ADR 0141]): `businessId` e `userId` vêm da conversa (constructor), nunca do pedido.
  */
@@ -85,8 +86,8 @@ class CaixaNaConversaTool implements Tool, DeclaraPermissao
             'registros' => [['tipo' => 'caixa', 'id' => $dias]],
             'lembrete' => 'Responda aqui na conversa, em até três frases, com estes números exatamente como vieram: '
                 .'o saldo, o que entra e o que sai, e o dia mais apertado. Não invente número que não veio. '
-                .'Não diga que abriu tela: o botão para ver o gráfico ao lado já aparece na conversa.',
-        ];
+                .'Não diga que abriu tela nem descreva o gráfico: ele já aparece embaixo da resposta.',
+        ] + (count($ficha->serie) > 1 ? ['grafico' => ['titulo' => 'Saldo previsto, dia a dia', 'serie' => $ficha->serie]] : []);
     }
 
     /** @return array<string, mixed> */

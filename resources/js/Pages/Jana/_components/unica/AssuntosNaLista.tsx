@@ -91,14 +91,25 @@ export default function AssuntosNaLista({
   );
 }
 
+/** A última conversa do assunto, de um dia anterior a hoje (UC-JUNICA-68). */
+export type UltimaDoAssunto = { mensagem_id: number; quando: string; pergunta: string; resposta: string | null };
+
+/** Rola a conversa até a mensagem; ela está na mesma conversa do assunto, mais acima. */
+function abrirNaConversa(mensagemId: number) {
+  document.querySelector(`[data-mensagem-id="${mensagemId}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
 /** O topo da conversa de um assunto: o nome e, no que a pessoa criou, Apagar assunto. */
 export function TopoDoAssunto({
   assunto,
   esperam = null,
+  ultima = null,
 }: {
   assunto: { id: number; nome: string; meu: boolean; combinados?: string[] };
   /** Quantas decisões deste assunto esperam o dono (UC-JUNICA-59); `null` para quem não decide. */
   esperam?: number | null;
+  /** A última conversa do assunto (UC-JUNICA-68); `null` quando ainda não chegou ou não há. */
+  ultima?: UltimaDoAssunto | null;
 }) {
   const [confirmar, setConfirmar] = useState(false);
   const combinados = assunto.combinados ?? [];
@@ -137,6 +148,14 @@ export function TopoDoAssunto({
               ))}
             </ul>
           </Stack>
+        )}
+        {ultima && (
+          <p className="text-xs text-muted-foreground" data-contract="jana-ultima-do-assunto">
+            Última conversa, {ultima.quando}: “{ultima.pergunta}”{ultima.resposta ? ` ${ultima.resposta}` : ''}{' '}
+            <Button variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => abrirNaConversa(ultima.mensagem_id)}>
+              Abrir conversa
+            </Button>
+          </p>
         )}
         <p className="text-xs text-muted-foreground">Para guardar algo neste assunto, diga “lembre que…”.</p>
       </Stack>
