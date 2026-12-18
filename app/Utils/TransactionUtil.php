@@ -289,6 +289,10 @@ class TransactionUtil extends Util
             // ADR 0251 — veículo na venda direta de oficina (nullable; só vem quando
             // OficinaAuto habilitado + vendedor selecionou/cadastrou veículo).
             'vehicle_id' => ! empty($input['vehicle_id']) ? $input['vehicle_id'] : null,
+            // Transporte da NF-e na edição (UC-V429): as mesmas chaves da criação, só as que vierem.
+            // A Nova venda V3 manda ao salvar o orçamento reaberto; o Blade, o Sells/Edit, a API e o
+            // WooCommerce não mandam, e a venda deles fica com o transporte que já tinha.
+            ...$this->transporteDaVenda((int) $business_id, $input),
             'packing_charge' => ! empty($input['packing_charge']) ? $input['packing_charge'] : 0,
             'packing_charge_type' => ! empty($input['packing_charge_type']) ? $input['packing_charge_type'] : null,
             'service_custom_field_1' => ! empty($input['service_custom_field_1']) ? $input['service_custom_field_1'] : null,

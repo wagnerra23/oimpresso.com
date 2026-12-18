@@ -1656,3 +1656,18 @@ Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a s
 - **E** sem gravar, o prazo segue só como texto do cadastro.
 
 Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pelo mesmo campo da tela de venda atual.
+
+## UC-V429 · Salvar o orçamento reaberto mantém o transporte
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "segue com o conserto do transporte na edição". O defeito: a V3 gravava frete por conta, placa, UF, volumes, espécie e pesos ao criar a venda, mas ao salvar o orçamento reaberto o `PUT /pos/{id}` não gravava essas colunas, e a gaveta reabria no padrão.
+
+- **Dado** um orçamento da V3 gravado com transporte (frete por conta, transportadora, placa, UF, volumes, espécie, numeração, pesos, status da remessa, rastreio, endereço e recebedor),
+- **Quando** ele é reaberto em `/sells/{id}/edit-v3`,
+- **Então** a gaveta "Entrega e frete" abre com o que foi gravado, não com o padrão.
+- **E** salvar o orçamento grava o transporte que mudou na tela.
+- **E** quem salva sem mandar o transporte (a tela atual, a API, o WooCommerce) não apaga o que estava gravado.
+- **E** venda sem transporte reabre como "sem ocorrência de transporte".
+
+Valor: nenhum. O frete (dinheiro) segue em `shipping_charges`, pela cadeia de sempre.

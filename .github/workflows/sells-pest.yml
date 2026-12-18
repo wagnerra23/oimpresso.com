@@ -702,6 +702,7 @@ jobs:
             tests/Feature/Sells/SellsProdutoRepetidoTravaTest.php \
             tests/Feature/Sells/SellsShowItensTextoContratoTest.php \
             tests/Feature/Sells/SellsEditV3MedidasContratoTest.php \
+            tests/Feature/Sells/SellsEditV3TransporteContratoTest.php \
             tests/Feature/Sells/SellsEditV3ConverterAprovaContratoTest.php \
             tests/Feature/Sells/SellsKitEstoqueContratoTest.php \
             tests/Feature/Sells/SellsCreateV3PipelineContratoTest.php \

@@ -158,6 +158,53 @@ function Interruptor({
   );
 }
 
+/* ─── estado inicial ─────────────────────────────────────────────────────── */
+
+/**
+ * Estado da gaveta ao montar. Sem `inicial`, o padrão de sempre. Com `inicial` (orçamento reaberto,
+ * UC-V429), o que a venda gravou: o peso entra como digitado só quando difere da soma dos itens; o
+ * endereço gravado é um texto só (`shipping_address`), então volta inteiro no logradouro e regrava
+ * igual (`textoDoEnderecoEntrega` só junta as partes preenchidas).
+ */
+function estadoInicial(
+  inicial: TransporteDaVenda | undefined,
+  transportadoras: Transportadora[],
+  itens: ItemPesavel[],
+  gravando: boolean,
+) {
+  const statusPadrao = gravando ? (STATUS_REMESSA_GRAVADO[0]?.[0] ?? 'Pedido') : (STATUS_REMESSA[0] ?? 'Pendente');
+  if (!inicial) {
+    return {
+      porConta: FRETE_CIF, transp: null as Transportadora | null, uf: 'SC', pesoManual: false,
+      pesoBruto: '0,000', pesoLiquido: '0,000', outroEndereco: false, placa: '', qtdVolumes: '1',
+      especie: ESPECIES[0] ?? 'Caixa', numeracao: '1', statusRemessa: statusPadrao, rastreio: '',
+      endereco: { ...ENDERECO_VAZIO, uf: UFS[0] ?? 'SC' } as EnderecoEntrega,
+    };
+  }
+  const somado = pesoBrutoDosItens(gravando ? itens.map((l) => ({ ...l, peso: l.peso ?? '0' })) : itens);
+  const difere = (a: number, b: number) => Math.abs(a - b) > 0.0005;
+  const pesoManual = difere(inicial.pesoBruto, somado) || difere(inicial.pesoLiquido, pesoLiquidoEstimado(somado));
+  const comEndereco = inicial.enderecoEntrega !== '' || inicial.recebedor !== '';
+  return {
+    porConta: FRETE_POR_CONTA.find((o) => codigoModFrete(o) === inicial.modFrete) ?? FRETE_CIF,
+    transp: transportadoras.find((t) => inicial.transportadoraId !== null && t.cod === String(inicial.transportadoraId)) ?? null,
+    uf: inicial.uf || 'SC',
+    pesoManual,
+    pesoBruto: num(inicial.pesoBruto, 3),
+    pesoLiquido: num(inicial.pesoLiquido, 3),
+    outroEndereco: comEndereco,
+    placa: inicial.placa,
+    qtdVolumes: String(inicial.qtdVolumes),
+    especie: inicial.especie || (ESPECIES[0] ?? 'Caixa'),
+    numeracao: inicial.numeracao,
+    statusRemessa: STATUS_REMESSA_GRAVADO.find(([, k]) => k === inicial.statusRemessa)?.[0] ?? statusPadrao,
+    rastreio: inicial.rastreio,
+    endereco: comEndereco
+      ? { ...ENDERECO_VAZIO, logradouro: inicial.enderecoEntrega, recebedor: inicial.recebedor }
+      : ({ ...ENDERECO_VAZIO, uf: UFS[0] ?? 'SC' } as EnderecoEntrega),
+  };
+}
+
 /* ─── componente ─────────────────────────────────────────────────────────── */
 
 export default function EntregaFrete({
@@ -169,6 +216,7 @@ export default function EntregaFrete({
   transportadoras,
   gravando = false,
   onTransporteChange,
+  inicial,
 }: {
   itens: ItemPesavel[];
   clienteNome: string;
@@ -180,27 +228,29 @@ export default function EntregaFrete({
   gravando?: boolean;
   /** Gravando, recebe o transporte a cada mudança, para ir no payload do `/pos` (UC-V409). */
   onTransporteChange?: (t: TransporteDaVenda) => void;
+  /** Orçamento reaberto: o transporte que ele gravou (UC-V429). Sem isto a gaveta abria no padrão
+   *  e salvar trocava o gravado pelo padrão. Lido só ao montar. */
+  inicial?: TransporteDaVenda;
 }) {
   const cockpit = useCockpit();
-  const [porConta, setPorConta] = useState(FRETE_CIF);
-  const [transp, setTransp] = useState<Transportadora | null>(null);
+  const ini = useMemo(() => estadoInicial(inicial, transportadoras, itens, gravando), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [porConta, setPorConta] = useState(ini.porConta);
+  const [transp, setTransp] = useState<Transportadora | null>(ini.transp);
   const [consultaAberta, setConsultaAberta] = useState(false);
   const [busca, setBusca] = useState('');
-  const [ufVeiculo, setUfVeiculo] = useState('SC');
+  const [ufVeiculo, setUfVeiculo] = useState(ini.uf);
   const [modalidade, setModalidade] = useState('Rodoviário');
-  const [pesoManual, setPesoManual] = useState(false);
-  const [pesoBrutoDigitado, setPesoBrutoDigitado] = useState('0,000');
-  const [pesoLiqDigitado, setPesoLiqDigitado] = useState('0,000');
-  const [outroEndereco, setOutroEndereco] = useState(false);
-  const [placa, setPlaca] = useState('');
-  const [qtdVolumes, setQtdVolumes] = useState('1');
-  const [especie, setEspecie] = useState(ESPECIES[0] ?? 'Caixa');
-  const [numeracao, setNumeracao] = useState('1');
-  const [statusRemessa, setStatusRemessa] = useState(
-    gravando ? (STATUS_REMESSA_GRAVADO[0]?.[0] ?? 'Pedido') : (STATUS_REMESSA[0] ?? 'Pendente'),
-  );
-  const [rastreio, setRastreio] = useState('');
-  const [endereco, setEndereco] = useState<EnderecoEntrega>({ ...ENDERECO_VAZIO, uf: UFS[0] ?? 'SC' });
+  const [pesoManual, setPesoManual] = useState(ini.pesoManual);
+  const [pesoBrutoDigitado, setPesoBrutoDigitado] = useState(ini.pesoBruto);
+  const [pesoLiqDigitado, setPesoLiqDigitado] = useState(ini.pesoLiquido);
+  const [outroEndereco, setOutroEndereco] = useState(ini.outroEndereco);
+  const [placa, setPlaca] = useState(ini.placa);
+  const [qtdVolumes, setQtdVolumes] = useState(ini.qtdVolumes);
+  const [especie, setEspecie] = useState(ini.especie);
+  const [numeracao, setNumeracao] = useState(ini.numeracao);
+  const [statusRemessa, setStatusRemessa] = useState(ini.statusRemessa);
+  const [rastreio, setRastreio] = useState(ini.rastreio);
+  const [endereco, setEndereco] = useState<EnderecoEntrega>(ini.endereco);
   const campoEndereco = (k: keyof EnderecoEntrega) => (v: string) => setEndereco((e) => ({ ...e, [k]: v }));
 
   const semTransporte = semOcorrenciaDeTransporte(porConta);
