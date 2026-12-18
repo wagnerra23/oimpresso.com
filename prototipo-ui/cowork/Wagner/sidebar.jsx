@@ -493,18 +493,45 @@ function SidebarUser() {
   }, [open]);
 
   return (
-    <div className="sb-user" ref={ref}>
+    <div className="sb-user" ref={ref} style={{ position: "relative" }}>
       {open && <UserMenu onClose={() => setOpen(false)} />}
-      <button type="button" className="sb-user-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
+      <button type="button" className="sb-user-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
+        aria-label="Wagner Rocha — menu da conta">
         <span className="avatar" aria-hidden="true">WR</span>
-        <div className="who">
+        <div className="who" style={{ paddingRight: 30 }}>
           <b>Wagner Rocha</b>
-          <small>Administrador</small>
+          {/* Com a Jana, o plano no lugar do cargo; o cargo segue no menu da conta (UC-SB-24, #12724). */}
+          <small>Jana Pro</small>
         </div>
         <I.chevUd className="ic chev" />
       </button>
+      <AnelDeUso respostas={JANA_USO_DEMO.respostas} franquia={JANA_USO_DEMO.franquia} />
     </div>);
 
+}
+
+// Anel de uso da Jana no rodapé do menu (UC-SB-24, produção: AnelDeUso em Sidebar.tsx, #12724).
+// Enche com as respostas da IA do mês contra a franquia do Pro: roxo abaixo de 90%, laranja a
+// partir de 90%, vermelho e cheio quando acaba. Tocar abre Ajustes da Jana, onde está o Plano.
+// Dados de exemplo; a conta real é TelaUnicaController::respostasNoMes().
+const JANA_USO_DEMO = { respostas: 412, franquia: 1000 };
+const COR_DO_ANEL = { ok: "var(--accent)", alto: "var(--color-warning)", esgotado: "var(--color-destructive)" };
+function AnelDeUso({ respostas, franquia }) {
+  const parte = franquia > 0 ? Math.min(respostas / franquia, 1) : 0;
+  const nivel = parte >= 1 ? "esgotado" : parte >= 0.9 ? "alto" : "ok";
+  const volta = 2 * Math.PI * 14;
+  const fmt = (n) => n.toLocaleString("pt-BR");
+  const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
+  return (
+    <a className="sb-anel" data-nivel={nivel} href="#" title={texto} aria-label={texto}
+      onClick={(e) => { e.preventDefault(); window.__selectRoute?.("jana-unica"); }}
+      style={{ position: "absolute", right: 38, top: "50%", transform: "translateY(-50%)", display: "block", width: 22, height: 22, padding: 2, borderRadius: "50%" }}>
+      <svg viewBox="0 0 36 36" width="18" height="18" style={{ display: "block" }} fill="none" strokeWidth="5" aria-hidden="true">
+        <circle cx="18" cy="18" r="14" style={{ stroke: "var(--sb-border)" }} />
+        <circle cx="18" cy="18" r="14" style={{ stroke: COR_DO_ANEL[nivel] }} strokeLinecap="round"
+          strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`} transform="rotate(-90 18 18)" />
+      </svg>
+    </a>);
 }
 
 // ─── Rail (sidebar compacta) ───
