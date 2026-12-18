@@ -49,6 +49,8 @@ interface Filters {
   status: 'todas' | 'autorizadas' | 'rejeitadas' | 'processando' | 'canceladas' | 'cancelaveis';
   tab: 'todos' | 'saida_nfe' | 'saida_nfce';
   focus?: string;
+  /** Cliente clicado na linha (UC-FNFE-93): só as notas desse cliente, pelo nome que a coluna mostra. */
+  cliente?: string;
   por_pagina?: string;
 }
 
@@ -295,6 +297,13 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                 <small>Buscando emissões no banco · multi-tenant scope ativo</small>
               </div>
             }>
+              {filters.cliente && (
+                <div className="fx-active-filter" data-contract="filtro-cliente">
+                  <span>Filtrando por cliente:</span>
+                  <b>{filters.cliente}</b>
+                  <button type="button" onClick={() => applyFilters({ cliente: '' })} title="Limpar filtro" aria-label="Limpar filtro">×</button>
+                </div>
+              )}
               {dataRows.length === 0 ? (
                 <div className="fx-empty">
                   <b>Nenhuma nota encontrada</b>
@@ -377,7 +386,22 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                               <small>série {n.serie}</small>
                             </td>
                             <td className="cli">
-                              <b>{n.dest || '—'}</b>
+                              {n.dest && n.dest !== '—' ? (
+                                <button
+                                  type="button"
+                                  className="fx-link"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    applyFilters({ cliente: n.dest });
+                                  }}
+                                  onKeyDown={(e) => e.stopPropagation()}
+                                  aria-label={`Filtrar por ${n.dest}`}
+                                >
+                                  <b>{n.dest}</b>
+                                </button>
+                              ) : (
+                                <b>—</b>
+                              )}
                               <div>{juntarInfo(formatDoc(n.cnpj, n.cpf), n.uf ?? null)}</div>
                               <code className="fx-key" title={n.key ?? ''}>{truncKey(n.key)}</code>
                             </td>

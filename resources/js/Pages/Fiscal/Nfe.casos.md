@@ -12,6 +12,10 @@ last_run: "2026-12-17"
 > cliente da venda ligada à nota, e a busca acha por ele. O UC-FNFE-66 segue verde: número e motivo
 > continuam achando a nota, e a vizinha continua fora.
 
+> **Revalidação `last_run` 2026-12-18 — clicar no cliente filtra (UC-FNFE-93):** o nome do cliente na linha
+> virou o botão "Filtrar por <nome>" do protótipo. O UC-FNFE-12 segue verde: o nome continua na célula,
+> agora dentro do botão (o seletor do teste passou de `td.cli > b` para `td.cli b`).
+
 > **Revalidação `last_run` 2026-12-17 — gaveta ganha Itens, Eventos SEFAZ e Auditoria (UC-FNFE-88):**
 > as seções entram depois de "Destinatário e operação" e só aparecem com registro. Os UC que leem a
 > gaveta (UC-FNFE-03 selo e motivo, UC-FNFE-51 cancelar) seguem verdes: nenhum cita o fim da gaveta.
@@ -164,6 +168,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-86 | `/fiscal/nfe?nota={id}` abre a gaveta daquela nota, só se for da empresa | `[must]` `[T0]` | onda E (destino do cartão "nota rejeitada") | `OndaETelasFiscaisTest` (2) · `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-92 | a busca acha a nota pelo cliente (nome, razão social, CPF/CNPJ) e a lista mostra quem é, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfeBuscaClienteTest` (2) | 🧪 |
+| UC-FNFE-93 | clicar no nome do cliente filtra a lista por ele, exato, só da empresa; o × limpa | `[must]` `[T0]` | protótipo `FxNotasTable` (`onCliente`) · comparação 2026-12-17 | `NfeBuscaClienteTest` (1) · `fiscal-nfe-cliente.test.tsx` (4) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -1015,6 +1020,17 @@ continua achando; a nota da vizinha nunca aparece. E a coluna mostra a razão so
 documento e a UF do cadastro do cliente da venda; nota sem venda segue "—". O que a nota trouxer em
 `metadata` vale antes do cadastro.
 
+## UC-FNFE-93 · Clicar no nome do cliente filtra a lista por ele · `must` `[T0]`
+
+Status: 🧪 (`NfeBuscaClienteTest` — `UC-FNFE-93 · …`, 1 caso; `fiscal-nfe-cliente.test.tsx`, 4 casos)
+
+**Dado** notas da empresa de um cliente com razão social, de outro cujo nome começa igual, uma nota sem
+venda com o mesmo nome no `metadata` e uma nota da vizinha com cliente de mesmo nome **Quando** o operador
+clica no nome do cliente numa linha **Então** a lista mostra só as notas cujo cliente, como a coluna mostra
+(razão social, senão o nome), é exatamente aquele, sem abrir a gaveta; o nome parecido e a vizinha ficam
+fora; aparece "Filtrando por cliente: <nome>" com o × que volta à lista inteira; e nota sem cliente ("—")
+não tem o que clicar. O filtro vai na URL (`?cliente=`), então F5 e link mantêm.
+
 ## UC-FNFE-22 · Com a chave desligada, ou sem a fatura, nenhuma nota sai · `must`
 
 Status: 🧪 (`EmitirNFeAoReceberPagamentoTest` — `UC-FNFE-22 · …`, 2 casos)
@@ -1134,6 +1150,8 @@ Status: 🧪
 
 ## Trilha do tempo
 
+- 2026-12-18 · [F+C] Filtro pelo cliente da linha: **+1 UC (93)**. O nome do cliente vira botão que filtra
+  a lista, como no protótipo. O UC-FNFE-12 teve só o seletor ajustado.
 - 2026-12-17 · [F+C] Busca por cliente: **+1 UC (92)**. A lista mostra e busca o cliente da venda ligada à
   nota. Os UC anteriores não mudam.
 - 2026-12-17 · [F+C] Gaveta da nota: **+1 UC (88)**. Itens, Eventos SEFAZ e Auditoria, as seções do
