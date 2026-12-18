@@ -35,6 +35,7 @@ import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
+import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import DivisaDoLado from './_components/unica/DivisaDoLado';
@@ -522,6 +523,7 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
+                  graficosDaResposta={(graficos) => <GraficoNaConversa graficos={graficos} />}
                   aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}
                   aoAbrirAssunto={props.assuntosLigados && !props.assunto ? (a) => escolherConversa(String(a.conversa_id)) : undefined}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}

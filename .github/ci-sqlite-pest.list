@@ -1007,3 +1007,7 @@ Modules/Jana/Tests/Feature/BuscaNasConversasTest.php
 Modules/Forja/Tests/Feature/Motor/AgendaNaTelaUnicaTest.php
 # Orçamento pela conversa (UC-JUNICA-28, etapa 7): [T0] o valor é do cálculo da CV, só grava no sim do dono e nada sai ao cliente, empresas 98/99.
 Modules/Jana/Tests/Feature/OrcamentoPelaConversaTest.php
+# Caixa da semana e gráfico na resposta (UC-JUNICA-20 e 63): a série do gráfico é a da ficha do caixa, [T0] empresa e permissão; o evento grafico do stream.
+Modules/Jana/Tests/Feature/CaixaNaConversaTest.php
+Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php
+Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php
