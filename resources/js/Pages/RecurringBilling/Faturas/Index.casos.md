@@ -70,6 +70,10 @@ last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por 
 | UC-RBFAT-11 | O job de um business não toca o outro | must `[T0]` | `CU-RB-03` 5 | `InvoiceGeneratorServiceTest` | 🧪 |
 | UC-RBFAT-12 | **Sem a flag, o estorno não sai** | must `[V0]` | `CU-RB-08` 1 | `RefundCobrancaAsaasJobTest` | 🧪 |
 | UC-RBFAT-13 | Estorno é idempotente e recusa documento alheio | must `[V0]` `[T0]` | `CU-RB-08` 2/3/4 | `RefundCobrancaAsaasJobTest` | 🧪 |
+| UC-RBFAT-14 | Gerar boleto manda o valor da fatura em centavos exatos e liga a fatura à cobrança | must `[V0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
+| UC-RBFAT-15 | Fatura com boleto pagável não emite outro; atrasada sai com vencimento de hoje | must `[V0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
+| UC-RBFAT-16 | Paga, cancelada, abaixo de 1,00 ou com a chave desligada não emite | must `[V0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
+| UC-RBFAT-17 | Boleto de outra empresa não aparece nem é emitido; sem permissão é 403 | must `[T0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
 
 ---
 
@@ -244,6 +248,51 @@ last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por 
 - **Contrato:** `CU-RB-08` itens 2, 3 e 4.
 - **Regressão que defende:** estorno duplo (devolve 2× o mesmo dinheiro) e estorno cross-tenant
   (devolve dinheiro de outra empresa) — os dois piores desfechos possíveis deste fluxo.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-14 · Gerar boleto manda o valor da fatura em centavos exatos · `must` `[V0]`
+- **Aceite:** Dado a fatura em aberto de 149,90 · Quando o operador clica "Gerar boleto" · Então o
+  banco recebe **14.990 centavos** (e 1.234,56 → 123.456), `origem_type = invoice`, `origem_id` = a
+  fatura, vencimento da fatura e chave `rbinvoice-{id}-e1`; e a fatura passa a ter `gateway_ref` da
+  cobrança (o cancelamento dela cancela no banco).
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-14`.
+- **Contrato:** US-RECURRINGBILLING-003 (boleto impresso; o envio ao cliente é o da US-RB-060).
+- **Regressão que defende:** boleto com valor diferente da fatura (float no caminho) ou cobrança
+  solta, que o pagamento não fecha e o cancelamento não alcança.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-15 · Fatura com boleto pagável não emite outro · `must` `[V0]`
+- **Aceite:** Dado a fatura com cobrança de boleto `emitida` ou `vencida` · Quando pede o boleto ·
+  Então recebe o PDF e a linha do existente e o banco **não** é chamado. Dado só um boleto
+  `cancelado` e a fatura atrasada · Então emite outro, com vencimento **hoje** e chave `-e2`.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-15`.
+- **Contrato:** US-RECURRINGBILLING-003.
+- **Regressão que defende:** dois boletos vivos para a mesma fatura (o cliente paga duas vezes; o
+  banco cobra duas tarifas).
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-16 · Paga, cancelada, abaixo de 1,00 ou chave desligada não emite · `must` `[V0]`
+- **Aceite:** Fatura `paid` ou `canceled` → **422**; valor 0,99 → **422**; com
+  `recurringbilling.boleto_da_fatura` desligada → **403**. Em nenhum caso o banco é chamado nem a
+  fatura muda.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-16`.
+- **Contrato:** US-RECURRINGBILLING-003; chave desligada por padrão (ligar é decisão [W]).
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-17 · Boleto de outra empresa não aparece nem é emitido · `must` `[T0]`
+- **Aceite:** Fatura do 99 pedida pelo 98 → **404**. Cobrança do 99 com o mesmo `origem_id` de uma
+  fatura do 98 **não** conta como "já tem boleto" no 98. Sem `recurringbilling.invoices.charge` →
+  **403**, antes de tocar o serviço.
+- **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-17`.
+- **Contrato:** US-RECURRINGBILLING-003 + ADR 0093.
 - **Status: 🧪**
 
 ---

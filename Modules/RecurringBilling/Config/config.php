@@ -16,4 +16,7 @@ return [
     // US-RB-058: a fatura gerada vira título a receber no Financeiro (porta CriaTituloAReceber).
     // Default OFF: ligar é decisão [W]. Na empresa dona do SaaS nunca lança (lá a cobrança paga já vira PG-).
     'titulo_no_financeiro' => env('RB_TITULO_NO_FINANCEIRO', false),
+    // US-RECURRINGBILLING-003: a fatura gera boleto pelo PaymentGateway (botão "Gerar boleto" na tela
+    // Faturas). Default OFF: ligar é decisão [W] — mexe em valor (o banco registra a cobrança e cobra tarifa).
+    'boleto_da_fatura' => env('RB_BOLETO_DA_FATURA', false),
 ];

@@ -1656,3 +1656,18 @@ Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a s
 - **E** sem gravar, o prazo segue só como texto do cadastro.
 
 Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pelo mesmo campo da tela de venda atual.
+
+## UC-V428 · O detalhe do destinatário mostra os dados fiscais do cadastro
+
+**Status:** 🧪 — `tests/js/sells-v3-cliente-dados.test.tsx` (tela, verde local em 2026-12-17) e `tests/Feature/Sells/SellsCreateV3ClienteDadosContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (17/12/2026) — "dados de leitura do cliente: pode seguir". Grade de "Detalhes do destinatário" da `VendaV3Create` de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (inscrição municipal, marcadores fiscais, "Abrir cadastro completo").
+
+- **Dado** a venda gravando, com o cliente padrão ou um cliente escolhido na consulta,
+- **Quando** o cliente da venda é definido,
+- **Então** a tela lê `GET /sells/create-v3/clientes/{id}/dados` (só leitura, só do business da sessão) e "Detalhes do destinatário" mostra CNPJ/CPF, inscrição estadual, inscrição municipal, situação de ICMS, e-mail, e-mail da NF-e e o marcador do ISS ("ISS retido" / "ISS não retido").
+- **E** "Abrir cadastro completo" abre o cadastro do cliente numa aba nova.
+- **E** campo vazio no cadastro, ou leitura que falha, fica com travessão; cliente de outra empresa, ou contato que é só fornecedor, é 404 (Tier 0).
+- **E** sem gravar, nada é buscado.
+
+Valor: nenhum. Só leitura do cadastro.
