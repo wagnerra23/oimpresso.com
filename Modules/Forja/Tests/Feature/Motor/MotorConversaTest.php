@@ -603,7 +603,7 @@ it('UC-MOTOR-92 · "cobra o João" vira proposta tratada com a explicação da f
         ->and($tarefa->acao_tipo)->toBe('cobrar_cliente')
         ->and($tarefa->acao_chave)->toBe('cobrar_cliente:31-60')
         ->and($tarefa->chave)->toBe('cliente:'.$joao)
-        ->and($tarefa->titulo)->toBe('Cobrar João Silva: R$ 1.200,00 em 2 títulos vencidos')
+        ->and($tarefa->titulo)->toBe('Cobrar João Silva') // valor e quantidade vão à parte: na tela o valor aparecia duas vezes
         ->and((float) $tarefa->rs_em_jogo)->toBe(1200.0)
         ->and($tarefa->decidida_em)->toBeNull()
         ->and($tarefa->aprovacao_id)->toBeNull();
@@ -616,7 +616,7 @@ it('UC-MOTOR-92 · "cobra o João" vira proposta tratada com a explicação da f
         ->and($tarefa->explicacao['origem'])->toBe('conversa')
         ->and($tarefa->explicacao['pedido_do_dono'])->toBeTrue()
         ->and($tarefa->explicacao['controle_pela_regra'])->toBeBool();
-    expect($r['resposta'])->toContain('Criei a proposta "Cobrar João Silva: R$ 1.200,00 em 2 títulos vencidos" (tarefa #'.$tarefa->id.')')
+    expect($r['resposta'])->toContain('Criei a proposta "Cobrar João Silva" (tarefa #'.$tarefa->id.')')
         ->and($r['resposta'])->toContain('esperando a sua aprovação')
         ->and($r['resposta'])->toContain('não envio nada')
         ->and($r['fontes'])->toBe([['tipo' => 'tarefa', 'id' => $tarefa->id]]);
