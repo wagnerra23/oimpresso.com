@@ -16,7 +16,7 @@ use Throwable;
  * (mata-switch do environment). As regras por empresa continuam valendo por cima do
  * padrão: uma regra `biz-4 = false` segue desligando a empresa 4.
  *
- * Auditado em `feature_flag_audits` (action `default_set`).
+ * Auditado em `feature_flag_audits` (action `default_value_change`).
  */
 class FlagDefaultCommand extends Command
 {

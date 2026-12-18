@@ -785,3 +785,71 @@ it('UC-MOTOR-475 · [T0] o job, rodado, pergunta à Jana na conversa do dono e r
         ->and((new RespostaDaJanaAoDonoJob(98, 7, 'x'))->tries)->toBe(1);
     waDonoJanaDerrubar();
 });
+
+/** Preenche as respostas de conversa do dia do dono (no fuso da empresa), até `$quantas`. */
+function waDonoConversasDoDia(int $biz, int $dono, int $quantas): void
+{
+    $data = CarbonImmutable::now()->setTimezone(AvisoAoDonoNoCelular::fusoDaEmpresa($biz))->toDateString();
+    $linhas = [];
+    for ($i = 0; $i < $quantas; $i++) {
+        $linhas[] = ['business_id' => $biz, 'user_id' => $dono, 'data' => $data, 'tipo' => AvisoAoDonoNoCelular::TIPO_CONVERSA,
+            'janela' => sprintf('T%04d', $i), 'quantidade' => 0, 'total' => 0, 'resultado' => 'enviado', 'created_at' => now(), 'updated_at' => now()];
+    }
+    DB::table(AvisoAoDonoNoCelular::TABELA)->insert($linhas);
+}
+
+it('UC-MOTOR-474 · com o limite de respostas do dia já usado, a Jana não é chamada e nada sai', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    waDonoLigar(98);
+    waDonoConversasDoDia(98, 7, AvisoAoDonoNoCelular::CONVERSAS_POR_DIA);
+
+    expect(app(AvisoAoDonoNoCelular::class)->conversaNoLimiteDoDia(98, 7))->toBeTrue();
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?');
+
+    // Zero chamadas à Jana, nenhuma conversa aberta e nenhuma mensagem: o mesmo `limite_do_dia` do aviso.
+    expect($chat->chamadas)->toBe([])
+        ->and($canal->chamadas)->toBe([])
+        ->and(DB::table('jana_conversas')->count())->toBe(0)
+        ->and(DB::table(AvisoAoDonoNoCelular::TABELA)->where('business_id', 98)->where('tipo', AvisoAoDonoNoCelular::TIPO_CONVERSA)->count())
+        ->toBe(AvisoAoDonoNoCelular::CONVERSAS_POR_DIA)
+        ->and(app(AvisoAoDonoNoCelular::class)->responderTextoAoDono(98, 7, 'x')['status'])->toBe('limite_do_dia');
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-474 · abaixo do limite do dia a Jana segue sendo chamada, e o limite de um dono não trava o de outra empresa', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    waDonoLigar(98);
+    waDonoLigar(99);
+    waDonoConversasDoDia(98, 7, AvisoAoDonoNoCelular::CONVERSAS_POR_DIA - 1);
+    waDonoConversasDoDia(99, 8, AvisoAoDonoNoCelular::CONVERSAS_POR_DIA);
+
+    expect(app(AvisoAoDonoNoCelular::class)->conversaNoLimiteDoDia(98, 7))->toBeFalse();
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'quanto vendi hoje?');
+    expect($chat->chamadas)->toHaveCount(1)
+        ->and($chat->chamadas[0]['business_id'])->toBe(98)
+        ->and($canal->chamadas)->toHaveCount(1)
+        ->and($canal->chamadas[0]['texto'])->toBe('Resposta da Jana');
+
+    // A última do dia foi usada: a próxima não chama mais a Jana.
+    app(RecebeMensagemDoDono::class)->mensagemDoDono(98, 7, 'e amanhã?');
+    expect($chat->chamadas)->toHaveCount(1)->and($canal->chamadas)->toHaveCount(1);
+    waDonoJanaDerrubar();
+});
+
+it('UC-MOTOR-474 · o job na fila também confere o limite: esgotado enquanto esperava, não chama a Jana', function () {
+    $canal = waDonoCanal();
+    app()->instance(AvisaUsuarioWhatsapp::class, $canal);
+    $chat = waDonoJana();
+    waDonoLigar(98);
+    waDonoConversasDoDia(98, 7, AvisoAoDonoNoCelular::CONVERSAS_POR_DIA);
+
+    app()->call([new RespostaDaJanaAoDonoJob(98, 7, 'quanto vendi hoje?'), 'handle']);
+    expect($chat->chamadas)->toBe([])
+        ->and($canal->chamadas)->toBe([])
+        ->and(DB::table('jana_conversas')->count())->toBe(0);
+    waDonoJanaDerrubar();
+});
