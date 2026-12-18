@@ -856,9 +856,13 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
       {R && modo === "receber" && <R.CmpRecebimento p={p} stages={STAGES} onCancel={() => setModo(null)} abrirRegras={() => setModo("regras")} onDone={() => { setModo(null); setTab("historico"); bump((n) => n + 1); }} />}
       {!modo && <>
         {window.CliTabs
-          ? <window.CliTabs className="cmp-drw-nav" ariaLabel="Abas da compra" pad={18} size="sm" active={tab} onChange={setTab} tabs={abas} />
+          ? <window.CliTabs className="cmp-drw-nav" ariaLabel="Abas da compra" painelId="cmp-drw-painel" pad={18} size="sm" active={tab} onChange={setTab} tabs={abas} />
           : TabBar && <TabBar active={tab} onChange={setTab} tabs={abas.map(t => ({ key: t.key, label: t.label, count: t.n }))} />}
 
+        {/* O conteúdo da aba ativa é o tabpanel das abas acima: sem ele o leitor de tela anuncia
+            "aba, selecionada" e não diz onde está o que ela mostra (auditoria 2026-12-18). */}
+        <div role="tabpanel" id="cmp-drw-painel" aria-labelledby={window.CliTabs ? "cmp-drw-painel-tab-" + tab : undefined}
+          aria-label={window.CliTabs ? undefined : (abas.find((a) => a.key === tab) || {}).label} tabIndex={0}>
         {tab === "resumo" && <>
           <DrawerSection title="Fornecedor">
             <div className="field-grid">
@@ -963,6 +967,7 @@ function DrawerView({ p, tab, setTab, stageIdx, close }) {
               : <p>Sem eventos registrados</p>}
           </DrawerSection>
         )}
+        </div>
       </>}
     </Drawer>
   );
