@@ -8,6 +8,8 @@ import { Inline, Stack } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { AlertTriangle } from 'lucide-react';
+import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { EscolhaDaPessoa, CodigoNoWhatsapp, DesfazerNoCartao, JeitoNoCartao, MotivoDoNao, falta, useAgora, brl, pct, useDecisao } from './motor';
 import type { Candidato, Cartao, DegrauDoTipo, MotivoRecusa, RegistroLigado, SugestaoDeDegrau } from './motor';
 import type { CartoesPedidos } from '../AssistantUiChat';
@@ -152,21 +154,22 @@ function QuemRecebe({
     });
   };
   return (
-    <select
-      aria-label="Quem recebe"
-      data-contract="quem-recebe"
-      value={valor}
-      disabled={salvando}
-      onChange={(e) => trocar(e.target.value)}
-      className="min-h-11 rounded-md border border-input bg-background px-1.5 font-medium text-foreground md:min-h-0"
-    >
-      {valor === '' && <option value="">{atual ?? 'Escolha'}</option>}
-      {candidatos.map((p) => (
-        <option key={`${p.tipo}:${p.id}`} value={`${p.tipo}:${p.id}`}>
-          {p.nome}, {p.rotulo.toLowerCase()}
-        </option>
-      ))}
-    </select>
+    <Select value={valor} disabled={salvando} onValueChange={trocar}>
+      <SelectTrigger
+        aria-label="Quem recebe"
+        data-contract="quem-recebe"
+        className="inline-flex h-auto min-h-11 w-auto gap-1 px-1.5 font-medium md:min-h-0"
+      >
+        <SelectValue placeholder={atual ?? 'Escolha'} />
+      </SelectTrigger>
+      <SelectContent>
+        {candidatos.map((p) => (
+          <SafeSelectItem key={`${p.tipo}:${p.id}`} value={`${p.tipo}:${p.id}`}>
+            {p.nome}, {p.rotulo.toLowerCase()}
+          </SafeSelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

@@ -227,10 +227,10 @@ describe('tela única da Jana', () => {
 
       it('troca em "Quem recebe", como no protótipo, pela rota da escolha, sem aprovar nem mandar nada', () => {
         com([recado({ escolhido: 'parceiro:32' })]);
-        const quem = screen.getByRole('combobox', { name: 'Quem recebe' }) as HTMLSelectElement;
-        expect(quem.value).toBe('parceiro:32');
-        expect(within(quem).getByRole('option', { name: 'João Lima, funcionário' })).toBeTruthy();
-        fireEvent.change(quem, { target: { value: 'funcionario:50' } });
+        const quem = screen.getByRole('combobox', { name: 'Quem recebe' });
+        expect(quem.textContent).toContain('João Souza, parceiro');
+        fireEvent.keyDown(quem, { key: 'ArrowDown' });
+        fireEvent.click(screen.getByRole('option', { name: 'João Lima, funcionário' }));
         expect(router.post).toHaveBeenCalledTimes(1);
         expect(router.post).toHaveBeenCalledWith('/forja/motor/1/destinatario', { tipo: 'funcionario', pessoa_id: 50 }, expect.anything());
         // Enquanto o motor remonta o texto, o sim espera: a mensagem não sai para quem ainda está no cartão.
@@ -241,7 +241,8 @@ describe('tela única da Jana', () => {
 
       it('escolher a mesma pessoa não pede nada ao motor', () => {
         com([recado({ escolhido: 'parceiro:32' })]);
-        fireEvent.change(screen.getByRole('combobox', { name: 'Quem recebe' }), { target: { value: 'parceiro:32' } });
+        fireEvent.keyDown(screen.getByRole('combobox', { name: 'Quem recebe' }), { key: 'ArrowDown' });
+        fireEvent.click(screen.getByRole('option', { name: 'João Souza, parceiro' }));
         expect(router.post).not.toHaveBeenCalled();
       });
 
