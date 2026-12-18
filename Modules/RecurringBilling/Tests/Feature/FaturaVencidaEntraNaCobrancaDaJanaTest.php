@@ -20,8 +20,8 @@ uses(Tests\TestCase::class);
  * título `recurring:{fatura}` (US-RB-058) e a fonte `cobrar_cliente` do motor, que lê títulos a receber
  * vencidos, já a cobra. Mensagem e 2ª via seguem no cartão de decisão, com o sim da pessoa.
  *
- * Conta à mão: assinatura de R$ 312,45 vencendo em 10/06/2031; no ciclo de 20/06/2031 o título está 10 dias
- * vencido → cartão "Cobrar <cliente>" com R$ 312,45 em jogo e o título dentro. Tenant 98, vizinho 99
+ * Conta à mão: assinatura de 312,45 vencendo em 10/06/2031; no ciclo de 20/06/2031 o título está 10 dias
+ * vencido → cartão "Cobrar <cliente>" com 312,45 em jogo e o título dentro. Tenant 98, vizinho 99
  * (ADR 0358). Transação desfeita no fim.
  */
 beforeEach(function () {
@@ -44,7 +44,7 @@ afterEach(function () {
     }
 });
 
-/** Assinatura mensal de R$ 312,45 vencendo em 2031-06-10, fatura gerada, cliente com celular fictício. Devolve [contato, fatura]. */
+/** Assinatura mensal de 312,45 vencendo em 2031-06-10, fatura gerada, cliente com celular fictício. Devolve [contato, fatura]. */
 function fvcFaturaGerada(int $biz, string $celular = '11987654321'): array
 {
     $autor = (int) DB::table('users')->where('business_id', $biz)->orderBy('id')->value('id');
