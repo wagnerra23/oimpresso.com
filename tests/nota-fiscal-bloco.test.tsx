@@ -8,14 +8,15 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { useState } from 'react';
 
-import NotaFiscalBloco, {
+import NotaFiscalBloco from '@/Pages/RecurringBilling/_components/NotaFiscalBloco';
+import {
   NOTA_VAZIA,
   notaDeGravada,
   notaParaPayload,
   notaValida,
   renderDescricao,
   type NotaForm,
-} from '@/Pages/RecurringBilling/_components/NotaFiscalBloco';
+} from '@/Pages/RecurringBilling/_components/notaFiscal';
 
 afterEach(() => cleanup());
 
