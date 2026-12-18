@@ -41,7 +41,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, date, timezone
+from datetime import datetime, date, timedelta, timezone
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -165,6 +165,30 @@ def grava_baixa(status: str) -> bool:
     return status != "cancelado"
 
 
+def fim_do_mes(hoje: date) -> date:
+    """Último dia do mês de `hoje`: o corte padrão do --so-mensalidade."""
+    m = hoje.year * 12 + hoje.month  # mês seguinte, base 0
+    return date(m // 12, m % 12 + 1, 1) - timedelta(days=1)
+
+
+def base_da_assinatura(titulos: list[dict]) -> dict[str, dict]:
+    """Pessoa -> {valor, dia} do ÚLTIMO título não cancelado (maior vencimento; empate, maior CODIGO).
+
+    Decisão [W] 2026-12-18: a assinatura da Recorrência de cada cliente nasce do valor e do dia de
+    vencimento do último título de mensalidade que não foi cancelado.
+    """
+    ultimo: dict[str, dict] = {}
+    for t in titulos:
+        if t["status"] == "cancelado" or t.get("vencimento") is None or not t.get("pessoa"):
+            continue
+        atual = ultimo.get(t["pessoa"])
+        chave = (t["vencimento"], t["ordem"])
+        if atual is None or chave > (atual["vencimento"], atual["ordem"]):
+            ultimo[t["pessoa"]] = t
+    return {p: {"valor": t["valor"], "dia": t["vencimento"].day, "vencimento": t["vencimento"]}
+            for p, t in ultimo.items()}
+
+
 def _mes(vencto) -> str:
     d = _como_data(vencto)
     return d.strftime("%Y-%m") if d else "sem-data"
@@ -244,6 +268,20 @@ def _selftest() -> int:
     conferir("conferência igual confere", (ok, linhas[0][5]), (True, True))
     linhas, ok = conferencia_por_mes({"2026-11": (2, 30.0)}, {"2026-11": (2, 30.01), "2026-12": (1, 5.0)})
     conferir("conferência acusa diferença de centavo e mês a mais", (ok, [l[5] for l in linhas]), (False, [False, False]))
+
+    conferir("fim do mês", fim_do_mes(date(2026, 12, 18)), date(2026, 12, 31))
+    conferir("fim de fevereiro", fim_do_mes(date(2028, 2, 3)), date(2028, 2, 29))
+    base = base_da_assinatura([
+        {"pessoa": "50", "status": "quitado", "vencimento": date(2026, 11, 10), "ordem": 1, "valor": 90.0},
+        {"pessoa": "50", "status": "cancelado", "vencimento": date(2026, 12, 10), "ordem": 2, "valor": 99.0},
+        {"pessoa": "50", "status": "aberto", "vencimento": date(2026, 12, 15), "ordem": 3, "valor": 95.0},
+        {"pessoa": "51", "status": "cancelado", "vencimento": date(2026, 12, 5), "ordem": 4, "valor": 10.0},
+        {"pessoa": "52", "status": "quitado", "vencimento": date(2026, 10, 20), "ordem": 5, "valor": 40.0},
+        {"pessoa": "52", "status": "quitado", "vencimento": date(2026, 10, 20), "ordem": 6, "valor": 45.0},
+    ])
+    conferir("assinatura: último não cancelado", (base["50"]["valor"], base["50"]["dia"]), (95.0, 15))
+    conferir("assinatura: só cancelado não gera", "51" in base, False)
+    conferir("assinatura: empate pega o maior CODIGO", base["52"]["valor"], 45.0)
 
     if falhas:
         for f in falhas:
@@ -666,14 +704,19 @@ def main() -> int:
                              "MENSALIDADE_FINANCEIRO. Mostra faixas de vencimento e a conferência mês a "
                              "mês (soma no Firebird x soma do que seria gravado)")
     parser.add_argument("--vencimento-ate",
-                        help="YYYY-MM-DD: título com vencimento depois desta data NÃO entra (corte "
-                             "decidido pelo [W] para não cobrar em dobro com a Recorrência)")
+                        help="YYYY-MM-DD: título com vencimento depois desta data NÃO entra. Com "
+                             "--so-mensalidade o padrão é o último dia do mês atual (decisão [W] "
+                             "2026-12-18: daí em diante a Recorrência cobra)")
     parser.add_argument("--path-override", help="Caminho Firebird host:alias (ex.: servidor-crm:banco)")
     args = parser.parse_args()
 
     corte = None
     if args.vencimento_ate:
         corte = datetime.strptime(args.vencimento_ate, "%Y-%m-%d").date()
+    elif args.so_mensalidade:
+        # Decisão [W] 2026-12-18: entra o vencido até o mês atual; do mês seguinte em diante a
+        # Recorrência gera a cobrança. Título futuro como "a receber" = cliente cobrado duas vezes.
+        corte = fim_do_mes(date.today())
 
     if args.target == "prod" and not args.confirm:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr)
@@ -701,6 +744,8 @@ def main() -> int:
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
     faixas: dict[str, int] = {}
     gravado_por_mes: dict[str, tuple[int, float]] = {}
+    futuros_fora: dict[str, int] = {}
+    titulos_assinatura: list[dict] = []
 
     audit_records = []
     sample_titulos = []
@@ -865,6 +910,9 @@ def main() -> int:
                 if alem_do_corte(fin.get("VENCTO"), corte):
                     stats["skipped"] += 1
                     stats["skip_alem_do_corte"] += 1
+                    _, kind_fut = classify_status(fin.get("STATUS"))
+                    st_fut = map_status(fin.get("STATUS"), fin.get("DATAPAGTO"), kind_fut)
+                    futuros_fora[st_fut] = futuros_fora.get(st_fut, 0) + 1
                     continue
 
                 # Filter inactive (ATIVO col é vestigial em Martinho v1404)
@@ -904,6 +952,12 @@ def main() -> int:
                         stats["baixas_negadas_cancelado"] += 1
                 faixa = faixa_vencimento(fin.get("VENCTO"), date.today())
                 faixas[f"{faixa}:{data['status']}"] = faixas.get(f"{faixa}:{data['status']}", 0) + 1
+                if args.so_mensalidade:
+                    titulos_assinatura.append({
+                        "pessoa": str(fin.get("PESSOA_RESPONSAVEL_CODIGO") or "").strip(),
+                        "status": data["status"], "vencimento": _como_data(fin.get("VENCTO")),
+                        "ordem": fin.get("CODIGO") or 0, "valor": float(data["valor_total"]),
+                    })
                 if data["status"] != "cancelado":
                     mes = _mes(fin.get("VENCTO"))
                     n, soma = gravado_por_mes.get(mes, (0, 0.0))
@@ -1060,13 +1114,23 @@ def main() -> int:
         print(f"  Sem alvo (--so-cliente): {stats['so_cliente_sem_alvo']}")
     if args.so_mensalidade or corte:
         print(f"  Fora: não mensalidade : {stats['skip_nao_mensalidade']}")
-        print(f"  Fora: depois do corte : {stats['skip_alem_do_corte']}")
+        print(f"  Fora: depois do corte ({corte}) : {stats['skip_alem_do_corte']} linhas")
+        for k in sorted(futuros_fora):
+            print(f"    futuro fora, status {k:12s} : {futuros_fora[k]}")
         print(f"  Baixas previstas (pago não cancelado): {stats['baixas_previstas']}")
         print(f"  Baixa negada (cancelado com DATAPAGTO): {stats['baixas_negadas_cancelado']}")
         print("  Faixa de vencimento x status (contagem):")
         for k in sorted(faixas):
             print(f"    {k:30s} : {faixas[k]}")
     if args.so_mensalidade:
+        base = base_da_assinatura(titulos_assinatura)
+        dias: dict[int, int] = {}
+        for b in base.values():
+            dias[b["dia"]] = dias.get(b["dia"], 0) + 1
+        recentes = sum(1 for b in base.values() if b["vencimento"] >= date.today() - timedelta(days=183))
+        print(f"  Base da assinatura (último título não cancelado): {len(base)} pessoas "
+              f"({recentes} com vencimento nos últimos 6 meses)")
+        print("    dia de vencimento -> pessoas: " + ", ".join(f"{d}:{n}" for d, n in sorted(dias.items())))
         # Valores só no terminal: NUNCA copiar para arquivo versionado, PR ou commit (regra BRL Tier 0).
         linhas, tudo_confere = conferencia_por_mes(agregado_fb, gravado_por_mes)
         print("  Conferência por mês de vencimento (não cancelado) — Firebird SUM x linhas montadas:")
