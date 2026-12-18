@@ -48,6 +48,8 @@ class StoreAssinaturaRequest extends FormRequest
             'gateway' => ['required', 'string', Rule::in(['asaas', 'inter'])],
             'forma_pagamento' => ['required', 'string', Rule::in(['boleto', 'pix', 'cartao'])],
             'ativa' => ['nullable', 'boolean'],
+            // UC-JUNICA-83: a mensalidade veio preenchida pela Jana; o store só fecha o rascunho desta pessoa.
+            'rascunho_id' => ['nullable', 'integer', 'min:1'],
         ] + NotaDaAssinatura::regras();
     }
 
