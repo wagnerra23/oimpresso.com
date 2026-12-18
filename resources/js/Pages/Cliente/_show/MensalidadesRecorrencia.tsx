@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
+import { Inline, Stack } from '@/Components/layout';
 
 export interface NfseDaFatura {
   id: number | null;
@@ -112,12 +113,14 @@ export default function MensalidadesRecorrencia({ resp }: { resp: MensalidadesRe
   const abrir = `/recurring-billing?q=${encodeURIComponent(resp.busca ?? '')}`;
 
   return (
-    <section className="flex flex-col gap-4 p-4" data-testid="mensalidades-root">
+    <Stack asChild gap={4} className="p-4">
+    <section data-testid="mensalidades-root">
       <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Cobrança Recorrente</h3>
       {resp.assinaturas.map((a) => (
-        <article key={a.id} className="flex flex-col gap-2" data-testid="mensalidade-card">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <div className="flex min-w-0 flex-1 flex-col">
+        <Stack asChild gap={2} key={a.id}>
+        <article data-testid="mensalidade-card">
+          <Inline wrap gap={3} className="text-xs">
+            <Stack gap={0} className="min-w-0 flex-1">
               <span className="text-sm font-medium text-foreground">
                 {a.plano ?? (a.valor_origem === 'negociado' ? 'Valor negociado' : 'Assinatura')}
               </span>
@@ -127,7 +130,7 @@ export default function MensalidadesRecorrencia({ resp }: { resp: MensalidadesRe
                 {a.ciclo ? ` · ${a.ciclo}` : ''}
                 {a.proxima_cobranca && a.status !== 'canceled' ? ` · próxima cobrança ${dataBR(a.proxima_cobranca)}` : ''}
               </span>
-            </div>
+            </Stack>
             <Pill tom={tomDaAssinatura(a.status)} testId="mensalidade-situacao">{a.situacao}</Pill>
             <span className="text-muted-foreground" data-testid="mensalidade-nota">
               Nota: {NOTA_LABEL[a.tipo_nota] ?? a.tipo_nota}
@@ -140,7 +143,7 @@ export default function MensalidadesRecorrencia({ resp }: { resp: MensalidadesRe
               abrir
               <ExternalLink size={11} aria-hidden />
             </a>
-          </div>
+          </Inline>
 
           {a.faturas.length === 0 ? (
             <div className="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
@@ -189,7 +192,9 @@ export default function MensalidadesRecorrencia({ resp }: { resp: MensalidadesRe
             </table>
           )}
         </article>
+        </Stack>
       ))}
     </section>
+    </Stack>
   );
 }
