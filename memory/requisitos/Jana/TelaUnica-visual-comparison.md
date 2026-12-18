@@ -94,7 +94,18 @@ Sonda canônica do `scripts/design/design-diff.mjs` (a mesma nos dois lados), ja
 
 Fora desta tela, só registrado: o texto principal sai de famílias de token diferentes (protótipo `--color-foreground` 0.965 · 240, produção o `--text` do cockpit 0.94 · 90), e o mesmo vale para a tinta do botão primário. É decisão do Design System, não da Jana.
 
-Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3), as perguntas prontas no meio de uma conversa (o protótipo mostra, a produção só na conversa vazia) e o resumo da manhã (linha de 46 px com borda no protótipo, link de 16 px na produção).
+Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3).
+
+**Onda 4, medida em 2026-12-18** (janela de 2560 nos dois lados, tema escuro; produção biz=1 pelo Chrome, protótipo servido de `prototipo-ui/` com o CSS do DS carregado):
+
+| Item | Protótipo | Produção | Resultado |
+|---|---|---|---|
+| Perguntas prontas no meio da conversa | somem depois que a pessoa fala (`falou`; clique num chip → 0 chips) | somem com mensagem da pessoa (`!hasUserMessage`) | igual; a linha anterior desta tabela estava errada |
+| Resumo da manhã | `summary` com 46 px, borda de 1 px em cima e sem triângulo, herdados da regra genérica `details summary` (dos Ajustes), embora o comentário diga "como na tela viva" | 18,75 px, 12,5 px, roxo, com triângulo | o vazamento foi corrigido no protótipo (`.resumo summary` volta a `list-item`, sem altura mínima nem borda); agora 18,75 px, 12,5 px, triângulo |
+| Fala até o resumo | 4 px (`.resumo{margin-top:4px}`) | 8 px (`gap-2` da `Fala`) | produção com `-mt-1`, 4 px |
+| Os "7 px" da fala | fala 34 px à direita do campo | fala 34 px à direita do campo | sem diferença a 2560; a 1280 já fechado pelo #12763 (fala em x=424 nos dois, conferido no #12770) |
+
+Sobra pequena, não corrigida: o `summary` mede 104 px no protótipo e 117 px na produção.
 
 ## Para fechar este inventário
 

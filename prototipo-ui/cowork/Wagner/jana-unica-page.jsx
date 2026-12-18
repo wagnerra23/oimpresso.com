@@ -348,7 +348,7 @@ th{color:var(--text-dim);font-weight:500}
 @media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.comp .chips,.pe:not(.voz){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* resumo da manhã recolhido, como na tela viva */
-.resumo{margin-top:4px;font-size:var(--fs-3)}.resumo summary{cursor:pointer;color:var(--accent-tx);width:max-content}.resumo p{margin-top:4px;white-space:pre-line}
+.resumo{margin-top:4px;font-size:var(--fs-3)}.resumo summary{cursor:pointer;color:var(--accent-tx);width:max-content;display:list-item;list-style:disclosure-closed;min-height:0;border-top:0}.resumo[open] summary{list-style:disclosure-open}.resumo p{margin-top:4px;white-space:pre-line}
 </style>
 
 <div class="app">

@@ -372,7 +372,8 @@ export default function DecisaoNaConversa({
       {comAbertura && enviadas === 0 && (
         <Fala>
           <p>{inicio}</p>
-          <Inline wrap gap={3} align="start" className="text-[length:var(--fs-3)]">
+          {/* -mt-1: 4px da fala até o resumo, como `.resumo{margin-top:4px}` do protótipo (a `Fala` separa por 8px). */}
+          <Inline wrap gap={3} align="start" className="-mt-1 text-[length:var(--fs-3)]">
             {dono.resumo && (
               <details>
                 <summary className="cursor-pointer text-primary">Resumo da manhã</summary>
