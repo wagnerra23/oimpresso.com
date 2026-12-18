@@ -66,15 +66,26 @@ catálogo.
 **D3. Campos do catálogo:** título, órgão ou financiador, tipo (os mesmos de `Fonte::TIPOS`), número
 do edital, início e fim das inscrições, link oficial, áreas temáticas, abrangência (nacional, UF ou
 município), valor máximo quando publicado, resumo, origem (`manual`, `mapa_cultura`, `pncp`, …) e id
-na origem, com chave única em origem + id para não duplicar. `captacao_fontes` ganha link oficial e
+na origem, situação (`pendente`, `publicado`, `recusado`) e a página monitorada de onde veio, com
+chave única em origem + id para não duplicar. `captacao_fontes` ganha link oficial e
 id do catálogo (nulo para a fonte cadastrada à mão).
 
-**D4. Entrada, nesta ordem:**
-1. **Cadastro pela equipe da plataforma**, com a Jana lendo o PDF do edital e propondo os campos;
-   uma pessoa confere antes de publicar.
-2. **Importação automática do Mapa da Cultura** (federal e mapas estaduais que usam o mesmo software),
-   só com oportunidades oficiais.
-3. **PNCP com filtro por palavra-chave**, só se o uso de 1 e 2 justificar.
+**D4. Entrada pelo robô com a Jana** (escolha do [W] em 2026-12-18, textual: *"Robô com a Jana"*):
+1. A plataforma mantém uma **lista de páginas oficiais monitoradas** (órgãos federais, governo de
+   SC, fundos e conselhos que as entidades usam), em `captacao_editais_paginas`.
+2. Todo dia um comando agendado baixa cada página ativa. Se o texto não mudou desde a última leitura,
+   nada é enviado à IA.
+3. Se mudou, a **Jana lê o texto e extrai os editais** que a página anuncia (título, órgão, número,
+   prazo, valor, área, abrangência, link). Ela só copia o que está escrito; o que não está fica vazio.
+4. Cada edital extraído entra no catálogo como **pendente**. Só uma pessoa da plataforma **publica**
+   ou **recusa**; a empresa só vê o que foi publicado.
+5. Também é possível cadastrar à mão, já publicado.
+
+**Fontes medidas e descartadas para importação direta** (2026-12-18): a API do Mapa da Cultura tinha
+79 oportunidades abertas, só 19 do tipo edital ou concurso e a maioria teste ou chamada pessoal; a
+API do PNCP tinha 11.594 contratações abertas, quase todas credenciamento de compra, e na amostra de
+260 nenhuma era edital de fomento para OSC. Uma página do Mapa da Cultura pode entrar na lista do
+item 1 como qualquer outra.
 
 **D5. Nunca copiar conteúdo de agregador privado** (Alt Editais, Prosas e semelhantes) sem contrato
 por escrito. Link de indicação ou parceria formal são permitidos.
@@ -99,10 +110,11 @@ read-only de país, estado e cidade (allowlist da [ADR 0218](0218-multi-tenant-s
 ## Consequências
 
 - Um edital achado uma vez serve a todas as entidades do módulo.
-- O custo passa a ser **curadoria**: alguém da plataforma precisa manter o catálogo vivo. Sem isso,
-  o catálogo envelhece e confunde.
-- Cultura ganha cobertura automática; assistência social, saúde e fundos de SC seguem dependendo do
-  cadastro pela equipe.
+- O custo passa a ser **manter a lista de páginas** e **aprovar a fila de pendentes**. Sem isso, o
+  catálogo envelhece e confunde.
+- Há custo de IA por página que mudou no dia; página que não mudou não gasta nada.
+- Página oficial muda de endereço com frequência (três endereços de ministério davam 404 na medição):
+  a leitura registra o erro de cada página para a equipe corrigir a lista.
 
 ## Fora desta decisão
 
@@ -114,11 +126,12 @@ read-only de país, estado e cidade (allowlist da [ADR 0218](0218-multi-tenant-s
 ## Ondas
 
 1. Esta ADR.
-2. Tabela do catálogo, campos novos em `captacao_fontes`, allowlist, teste 98 × 99 e cadastro pela
-   equipe (superadmin) com a Jana lendo o PDF.
-3. Aba **Catálogo** na tela Fontes com busca, filtros por área, região e prazo, e o botão
-   "Trazer para minhas fontes".
-4. Importação do Mapa da Cultura, com agendamento e registro de cada execução.
+2. O robô: tabelas do catálogo e das páginas monitoradas, contrato da exceção global, leitura diária
+   agendada, extração pela Jana e testes (incluindo 98 × 99).
+3. Tela da plataforma (superadmin): lista de páginas monitoradas e fila de pendentes para publicar
+   ou recusar.
+4. Aba **Catálogo** na tela Fontes com busca, filtros por área, região e prazo, e o botão
+   "Trazer para minhas fontes" (campos novos em `captacao_fontes`).
 5. Alerta de edital novo por área e região.
 
 ## Alternativas consideradas
@@ -127,7 +140,9 @@ read-only de país, estado e cidade (allowlist da [ADR 0218](0218-multi-tenant-s
   Recusado (D5).
 - **Catálogo por empresa (com `business_id`).** Mantém a regra sem exceção, mas cada entidade refaz o
   mesmo trabalho e o edital achado por uma não ajuda as outras: é o que a tela Fontes já faz hoje.
-- **Só integração automática, sem cadastro pela equipe.** As fontes com API cobrem só cultura e
-  compras públicas; os fundos que a Uniafibro mais usa ficariam de fora.
+- **Importar direto das APIs do Mapa da Cultura e do PNCP.** Medido em 2026-12-18: quase tudo que
+  elas devolvem é teste, chamada pessoal ou compra pública (ver D4).
+- **Parceria com Prosas ou Alt Editais.** Qualidade pronta, mas depende de negociação e talvez de
+  pagamento. Apresentada ao [W], que escolheu o robô.
 - **Indicar o agregador e não construir nada.** Possível e barato, mas o edital não entra no ciclo do
   projeto (fonte → projeto → aporte → prestação de contas) que o Captação já tem.

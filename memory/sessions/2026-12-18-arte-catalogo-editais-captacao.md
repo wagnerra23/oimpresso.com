@@ -60,6 +60,11 @@ dele é a **curadoria**, não o acesso exclusivo.
 ## 5. Proposta (para decisão do [W])
 
 > Formalizada na [ADR 0504](../decisions/0504-captacao-catalogo-comum-de-editais.md) (proposta).
+>
+> **Atualização no mesmo dia:** medido a fundo, o Mapa da Cultura (79 abertas, 19 edital/concurso,
+> a maioria teste) e o PNCP (11.594 abertas, quase tudo credenciamento de compra) não servem para
+> importação direta. O [W] escolheu o **robô com a Jana**: lista de páginas oficiais lidas todo dia,
+> Jana extraindo os editais e uma pessoa aprovando antes de publicar (ADR 0504 D4).
 
 - **Catálogo comum de editais**, mantido pela plataforma e visível a todas as empresas com o módulo.
   É dado público de referência, sem `business_id`, como catálogo de NCM. Isso exige ADR, porque foge
