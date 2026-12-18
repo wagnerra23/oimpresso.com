@@ -41,6 +41,7 @@ final class RelatorioMensal
         'revisar_preco_produto'    => 'Revisar preço do produto',
         'renovar_certificado'      => 'Renovar certificado digital',
         'corrigir_nfe_rejeitada'   => 'Corrigir NF-e rejeitada',
+        'emitir_nfse_mensalidade'  => 'Emitir NFS-e de mensalidade paga',
         'responder_email'          => 'Responder e-mail de cliente ou fornecedor', // onda C
         'pagar_conta_vencendo'     => 'Conta a pagar sem saldo previsto', // onda D
         'conciliar_extrato'        => 'Conciliar o extrato bancário', // onda D
