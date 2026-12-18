@@ -88,7 +88,7 @@ class SubscriptionIndexPresenter
             'origem'   => $efetiva['origem'],
             'servico'  => $efetiva['servico'],
             'nota'     => is_array($propria) ? $propria : null,
-            'plano_type' => $sub->plan?->fiscal_type,
+            'plano_type' => $sub->plan?->getAttribute('fiscal_type'),
             'channels' => [],
             'last_nf'  => null,
         ];

@@ -103,12 +103,14 @@ final class NotaDaAssinatura
             ];
         }
 
-        $doPlano = $sub->plan?->fiscal_type;
+        // getAttribute: a relação é tipada como Model genérico (PHPStan não vê as colunas do plano).
+        $plano   = $sub->plan;
+        $doPlano = $plano?->getAttribute('fiscal_type');
         if (is_string($doPlano) && in_array($doPlano, self::TIPOS, true)) {
             return [
                 'type'      => $doPlano,
                 'origem'    => 'plano',
-                'servico'   => $doPlano === 'nfse' ? ($sub->plan?->fiscal_servico ?: null) : null,
+                'servico'   => $doPlano === 'nfse' ? ($plano?->getAttribute('fiscal_servico') ?: null) : null,
                 'descricao' => null,
             ];
         }
