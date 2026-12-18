@@ -16,6 +16,7 @@ import CmdPalette from './_components/CmdPalette';
 import JanaPanel from './_components/JanaPanel';
 import PixAutomaticoBloco, { type PixAutoStatus } from './_components/PixAutomaticoBloco';
 import CartaoRecorrenteBloco, { type CartaoRecorrente } from './_components/CartaoRecorrenteBloco';
+import NotaFiscalBloco, { NOTA_VAZIA, notaDeGravada, notaParaPayload, notaValida, type NotaGravada } from './_components/NotaFiscalBloco';
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
 import { Segmented } from '@/Components/ui/segmented';
@@ -115,7 +116,16 @@ interface SubRow {
   ltv: number;
   contact: { name: string; phone: string; email: string | null };
   note: { body: string; by: string; at: string | null } | null;
-  fiscal: { type: FiscalType; channels: string[]; last_nf: string | null };
+  // type = efetivo (o da assinatura ou o herdado do plano); origem diz de onde veio; nota = o que a assinatura gravou.
+  fiscal: {
+    type: FiscalType;
+    origem?: 'assinatura' | 'plano' | 'nenhum';
+    servico?: string | null;
+    nota?: NotaGravada | null;
+    plano_type?: FiscalType | null;
+    channels: string[];
+    last_nf: string | null;
+  };
   // US-RB-020 — null = recurso desligado; status null = sem mandato ainda.
   pix_automatico?: { status: PixAutoStatus | null; pix_copia_cola: string | null } | null;
   // US-RB-011 — null = recurso desligado; ultimos_4 null = nenhum cartão salvo. Nunca o token.
@@ -1001,7 +1011,12 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
             }`}>
               {fiscal.label}
             </span>
-            <div className="mt-1 text-[10px] text-muted-foreground">{fiscal.long}</div>
+            <div className="mt-1 text-[10px] text-muted-foreground">
+              {fiscal.long}
+              {sub.fiscal?.origem === 'plano' && ' · herdada do plano'}
+              {sub.fiscal?.origem === 'assinatura' && ' · definida na assinatura'}
+              {sub.fiscal?.type === 'nfse' && sub.fiscal?.servico ? ` · serviço ${sub.fiscal.servico}` : ''}
+            </div>
           </div>
           {sub.fiscal?.last_nf && (
             <button
@@ -1436,6 +1451,7 @@ function NewSubscriptionDrawer({
   const [gateway, setGateway] = useState('inter');
   const [forma, setForma] = useState('boleto');
   const [descricao, setDescricao] = useState('');
+  const [nota, setNota] = useState(NOTA_VAZIA);
 
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -1508,6 +1524,7 @@ function NewSubscriptionDrawer({
       gateway,
       forma_pagamento: forma,
       descricao: descricao || null,
+      nota: notaParaPayload(nota),
     };
     router.post(
       '/recurring-billing',
@@ -1527,7 +1544,8 @@ function NewSubscriptionDrawer({
     );
   }
 
-  const canSubmit = contactId !== null && valor !== '' && Number(valor) > 0 && !!dataProxima;
+  const canSubmit = contactId !== null && valor !== '' && Number(valor) > 0 && !!dataProxima && notaValida(nota);
+  const planoFiscal = plans.find((pl) => String(pl.id) === planId)?.fiscal_type ?? null;
 
   return (
     <Sheet
@@ -1720,6 +1738,17 @@ function NewSubscriptionDrawer({
               />
               <FieldError>{errors.descricao}</FieldError>
             </div>
+
+            {/* Nota fiscal da assinatura (metadata.nota) — UC-RBSUB-13 */}
+            <NotaFiscalBloco
+              value={nota}
+              onChange={setNota}
+              planoFiscal={planoFiscal}
+              dataReferencia={dataProxima}
+              cliente={contactId ? contactLabel : null}
+              errors={errors}
+              idPrefix="rb"
+            />
           </div>
         </div>
 
@@ -1760,6 +1789,9 @@ function EditSubscriptionDrawer({
   const [valor, setValor] = useState(sub.next_value != null ? String(sub.next_value) : '');
   const [ciclo, setCiclo] = useState(cicloInicial);
   const [forma, setForma] = useState(sub.method === 'card' ? 'cartao' : (sub.method ?? 'boleto'));
+  const [nota, setNota] = useState(() => notaDeGravada(sub.fiscal?.nota));
+  // Tipo do plano para o rótulo "Herdar": quando a assinatura herda, o efetivo é o do plano.
+  const planoFiscal = sub.fiscal?.plano_type ?? null;
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -1771,6 +1803,7 @@ function EditSubscriptionDrawer({
       valor: valor === '' ? null : Number(valor),
       ciclo,
       forma_pagamento: forma,
+      nota: notaParaPayload(nota),
     };
     router.put(
       `/recurring-billing/${sub.id}`,
@@ -1790,7 +1823,7 @@ function EditSubscriptionDrawer({
     );
   }
 
-  const canSubmit = valor !== '' && Number(valor) > 0;
+  const canSubmit = valor !== '' && Number(valor) > 0 && notaValida(nota);
 
   return (
     <Sheet
@@ -1802,7 +1835,7 @@ function EditSubscriptionDrawer({
       <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[560px]">
         <SheetHeader className="border-b px-6 py-4">
           <SheetTitle>Editar cobrança</SheetTitle>
-          <SheetDescription>{sub.client} · atualizar valor, ciclo ou forma de pagamento</SheetDescription>
+          <SheetDescription>{sub.client} · atualizar valor, ciclo, forma de pagamento ou nota fiscal</SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
@@ -1858,6 +1891,17 @@ function EditSubscriptionDrawer({
               </Select>
               <FieldError>{errors.forma_pagamento}</FieldError>
             </div>
+
+            {/* Nota fiscal da assinatura (metadata.nota) — UC-RBSUB-13 */}
+            <NotaFiscalBloco
+              value={nota}
+              onChange={setNota}
+              planoFiscal={planoFiscal}
+              dataReferencia={sub.next_at ?? null}
+              cliente={sub.client}
+              errors={errors}
+              idPrefix="ed"
+            />
         </div>
 
         <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">

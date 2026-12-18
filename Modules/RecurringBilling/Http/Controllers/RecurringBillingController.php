@@ -23,6 +23,7 @@ use Modules\RecurringBilling\Models\Subscription;
 use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
 use Modules\RecurringBilling\Services\MandatoPixAutomatico;
+use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
 /**
  * Controller principal — Page Cobrança Recorrente (Inertia React).
@@ -145,13 +146,14 @@ class RecurringBillingController extends Controller
             'next_due_date'       => $data['data_proxima_cobranca'],
             'billing_anchor_date' => $data['data_proxima_cobranca'],
             'payment_method'      => $this->mapFormaPagamento($data['forma_pagamento'] ?? 'boleto'),
-            'metadata'            => [
+            // metadata.nota: só entra quando a assinatura escolhe a própria nota; sem ela, herda do plano.
+            'metadata'            => NotaDaAssinatura::aplicar([
                 'valor'       => $data['valor'],
                 'ciclo'       => $data['ciclo'],
                 'gateway'     => $data['gateway'] ?? 'inter',
                 'descricao'   => $data['descricao'] ?? null,
                 'created_via' => 'recurring-billing.store',
-            ],
+            ], $data['nota'] ?? null),
         ]);
 
         return redirect()
@@ -419,10 +421,29 @@ class RecurringBillingController extends Controller
         $sub = $this->loadOwnedOrFail($id);
         Gate::authorize('update', $sub);
 
+        $dados = $request->validated();
+        $mexeNaNota = $request->exists('nota');
+        unset($dados['nota']);
+
+        // Só a nota mudou: não passa pelo serviço de cobrança (ele exige valor, ciclo ou forma
+        // e reflete no gateway). A nota não mexe em valor.
+        if ($mexeNaNota && $dados === []) {
+            if (! in_array($sub->status, ['active', 'trialing', 'past_due', 'paused'], true)) {
+                return $this->respondError($request, 'Assinatura cancelada nao pode ser atualizada. Crie uma nova.', 422);
+            }
+            $this->gravarNota($sub, $request->input('nota'));
+
+            return $this->respondOk(
+                $request,
+                sprintf('Assinatura #%d atualizada.', $sub->id),
+                ['subscription' => $sub->fresh()],
+            );
+        }
+
         $result = $service->atualizarCobrancaAssinatura(
             (int) session('user.business_id'),
             $sub->id,
-            $request->validated(),
+            $dados,
         );
 
         if (! ($result['ok'] ?? false)) {
@@ -433,6 +454,11 @@ class RecurringBillingController extends Controller
             );
         }
 
+        if ($mexeNaNota) {
+            // Depois do serviço, que regrava o metadata: lê o atual para não desfazer o que ele gravou.
+            $this->gravarNota($sub->fresh(), $request->input('nota'));
+        }
+
         return $this->respondOk(
             $request,
             sprintf('Assinatura #%d atualizada.', $sub->id),
@@ -440,7 +466,17 @@ class RecurringBillingController extends Controller
         );
     }
 
-    // ─── Helpers ───────────────────────────────────────────────────────
+    // ─── Helpers
+
+    /**
+     * Grava metadata.nota (ou tira a chave, quando volta a herdar do plano).
+     *
+     * @param  array<string, mixed>|null  $nota
+     */
+    private function gravarNota(Subscription $sub, ?array $nota): void
+    {
+        $sub->update(['metadata' => NotaDaAssinatura::aplicar($sub->metadata ?? [], $nota)]);
+    } ───────────────────────────────────────────────────────
 
     /**
      * Carrega Subscription scopada por business_id + 404 se não pertence.

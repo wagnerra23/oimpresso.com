@@ -6,6 +6,7 @@ namespace Modules\RecurringBilling\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
 /**
  * FIN-004 — Update parcial de cobranca recorrente (valor / ciclo / forma_pagamento).
@@ -32,7 +33,7 @@ class UpdateAssinaturaRequest extends FormRequest
             'valor' => ['sometimes', 'numeric', 'min:0.01'],
             'ciclo' => ['sometimes', 'string', Rule::in(['mensal', 'trimestral', 'semestral', 'anual'])],
             'forma_pagamento' => ['sometimes', 'string', Rule::in(['boleto', 'pix', 'cartao'])],
-        ];
+        ] + NotaDaAssinatura::regras();
     }
 
     public function messages(): array
@@ -41,6 +42,6 @@ class UpdateAssinaturaRequest extends FormRequest
             'ciclo.in' => 'Ciclo deve ser mensal, trimestral, semestral ou anual.',
             'forma_pagamento.in' => 'Forma de pagamento suportada: boleto, pix ou cartao.',
             'valor.min' => 'Valor deve ser maior que zero.',
-        ];
+        ] + NotaDaAssinatura::mensagens();
     }
 }
