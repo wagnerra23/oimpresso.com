@@ -5,8 +5,8 @@ irmaos: Nfse.charter.md (lei) · memory/requisitos/Fiscal/SDD-cockpit-fiscal-v1.
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-14"
-last_run_ci: "revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
+last_run: "2026-12-18"
+last_run_ci: "revalidado em 2026-12-18: a única mudança da tela depois de 2026-12-14 é o #12418 (gaveta da NFS-e), o mesmo PR que revalidou o UC-FNFSE-19; o squash pôs o .tsx em 2026-12-15. UC-FNFSE-20 (envio ao tomador) é backend e não toca a tela. Anterior: revalidado em 2026-12-11: a linha abre a gaveta da NFS-e (UC-FNFSE-19, teste vitest próprio, 4 casos verdes local; sem a gaveta os 4 falham). UC-FNFSE-16 segue: XML e PDF continuam na linha, e clicar neles não abre a gaveta. UC-FNFSE-01..15 e 17 não citam a linha clicável. Anterior: revalidado em 2026-12-02: saiu o botão Emitir do topo (emissão só pelas vendas), a busca usa a lupa e a linha ganhou XML e PDF (UC-FNFSE-16/17, testes novos). UC-FNFSE-01..15 não citam o botão nem as ações da linha. Anterior: revalidado em 2026-11-24 ao levar a tela à forma do protótipo: primário 'Emitir' no topo (leva a /nfse/emitir) e a busca numa linha própria, com os chips numa linha só. Nenhum UC cita o arranjo nem o botão; os filtros e a busca seguem os mesmos (UC-FNFSE-13..15). Anterior: 0 UC executado nesta corrida — os 4 UC herdam testes que JÁ existem; veredito pendente das lanes PHP / Pest (NfeBrasil · MySQL) e Pest Fiscal"
 related_us: [US-FISCAL-005, US-NFE-069]
 ---
 
@@ -55,6 +55,7 @@ related_us: [US-FISCAL-005, US-NFE-069]
 | UC-FNFSE-07 | desconto e acréscimos rateados pelo bruto; frete na NF-e | `[must]` | **—** (US-NFE-069) | `SeparacaoNotasDaVendaContratoTest` | 🧪 |
 | UC-FNFSE-08 | venda e natureza de outra empresa não entram | `[must]` `[T0]` | **—** (US-NFE-069) | `SeparacaoNotasDaVendaContratoTest` | 🧪 |
 | UC-FNFSE-09 | natureza pendente não decide imposto | `[should]` | **—** (US-NFE-069) | `SeparacaoNotasDaVendaContratoTest` | 🧪 |
+| UC-FNFSE-20 | NFS-e autorizada vai ao tomador com PDF, XML e os boletos em aberto anexados | `[must]` `[fiscal]` `[T0]` | US-FIN-091 CU-BJ-04 · decisões [W] 2026-12-11 | `NfseEnviadaAoTomadorTest` (7) | 🧪 |
 
 ---
 
@@ -297,6 +298,26 @@ processando, e "canceladas" a cancelada; sem chip vêm as cinco, da mais nova pa
 
 ---
 
+## UC-FNFSE-20 — NFS-e autorizada vai ao tomador com PDF, XML e boletos anexados `[must]` `[T0]`
+
+[W] 2026-12-11 (US-FIN-091): *"sempre que envia a nota e for boleto vai junto"* · anexo · nada que expire · o e-mail
+da nota vai sempre (D5).
+**Dado** uma NFS-e que passa a `emitida` (venda, fatura da Recorrência ou emissão manual), com a chave
+`nfse.email_ao_tomador` ligada **Quando** o envio roda (`EnviarNfseAoTomadorJob`, fila `nfse`) **Então** o tomador
+recebe **um** e-mail com o PDF da nota (`pdf_url` do provedor; indisponível ⇒ vai o XML e o aviso no corpo), o XML
+autorizado e o PDF de cada boleto **em aberto** (pago/cancelado não vão; sem PDF ⇒ linha digitável no corpo).
+Destino: contato da venda (`transaction_id`) ou da fatura cuja `metadata.nfse_idempotency` é a
+`idempotency_key` da nota; e-mail de NF-e do cadastro (`contacts.email_nfe`), senão `contacts.email`; sem nenhum dos dois
+não vai e fica registrado (`nao_enviada`). Emissão manual (sem venda nem fatura) usa o `tomador_email` digitado. Vai a quem recusou avisos. Falha de envio não muda a nota e fica no
+`activity_log` (`log_name = nfse.envio`). Dispara uma vez, na transição para `emitida`.
+**[T0]** boleto e contato da empresa 99 não entram no e-mail da 98; job da 98 não lê nota da 99.
+
+- **Teste:** `Modules/NFSe/Tests/Feature/NfseEnviadaAoTomadorTest.php` — `UC-FNFSE-20 · …` (7 casos). Mordida:
+  sem o filtro de empresa na leitura do contato, o caso `[T0]` reprova (medido no CT 100 em 2026-12-18).
+- **Status:** 🧪 7 passed (18 assertions) no CT 100 em 2026-12-18; a chave nasce desligada (ligar é decisão [W]).
+
+---
+
 ## Backlog de casos (sem id — viram UC quando ganharem contrato + teste)
 
 - [~~BACKLOG~~ · feito em 2026-11-23 → UC-FNFSE-13] ~~Os chips filtram por estado da nota de serviço~~ — autorizadas, rejeitadas, em processamento (rascunho + processando), canceladas. _Existe no Controller; sem teste do resultado filtrado._
@@ -347,6 +368,7 @@ Perguntas do documento "Casos de uso por tela" que só o [W] responde. Cada uma 
 3. ⛔ **Nunca local** ([ADR 0062](../../../../memory/decisions/0062-separacao-runtime-hostinger-ct100.md)).
 
 ## Trilha do tempo
+- 2026-12-18 · [W+C] `UC-FNFSE-20` — a NFS-e autorizada vai ao tomador por e-mail com PDF, XML e boletos anexados (US-FIN-091 CU-BJ-04). Os UC-FNFSE-01..19 não mudam.
 - 2026-12-14 · [F+C] `UC-FNFSE-19` — a linha abre a gaveta da NFS-e, na forma do protótipo. Nasceu como 18 no branch e foi renumerado: o 18 foi usado no mesmo dia pela entrada de menu.
 - 2026-12-14 · [C] Onda E: `UC-FNFSE-18` — entrada "Notas de serviço" no menu Fiscal. Os UC-FNFSE-01..17 não mudam.
 - 2026-10-30 · [W+C] Decisão pendente D-21 do documento "Casos de uso por tela", para casos marcados como decisão do [W] que não tinham pergunta.

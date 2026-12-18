@@ -9,7 +9,10 @@ Pattern descoberto Martinho v1404:
 - VENCTO = vencimento, EMISSAO = emissao
 - CODPEDIDO → lookup transactions.ref_no=CODPEDIDO → origem_id
 
-UPSERT idempotente via (business_id, legacy_id=FINANCEIRO.CODIGO).
+UPSERT idempotente via (business_id, legacy_id = empresa-pedido-codigo), a PK real do FINANCEIRO.
+Carga antiga gravou legacy_id = CODIGO; o re-run migra essa chave sozinho quando o CODIGO é único
+na origem e PARA (não grava) quando o CODIGO se repete — aí o título antigo juntou linhas e só o
+backfill aprovado pelo [W] separa. Ver `acao_da_chave`.
 
 Write-off detection (cleanup heuristic Wagner):
 - TIPO='A RECEBER' AND VENCTO < (NOW - 365d) AND DATAPAGTO IS NULL
@@ -28,6 +31,10 @@ Uso:
     # Só a mensalidade (carga de mensalistas), com corte de vencimento decidido pelo [W]:
     python import-financeiro.py --alias X --path-override servidor-crm:banco --target-business N \
         --so-mensalidade --vencimento-ate 2026-11-30
+    # Plano da troca de chave, sem MySQL (o arquivo vem de SELECT legacy_id FROM fin_titulos WHERE business_id=N):
+    python import-financeiro.py --alias MartinhoServidor --target-business 164 --plano-chaves legacy-164.txt
+    # Só a troca de chave da carga antiga (não toca valor, status nem baixa nova):
+    python import-financeiro.py --alias MartinhoServidor --target-business 164 --target prod --confirm --so-chave
     python import-financeiro.py --selftest
 
 Refs: memory/reference/migracao-officeimpresso-pattern.md §Fase 5
@@ -37,6 +44,7 @@ Refs: memory/reference/migracao-officeimpresso-pattern.md §Fase 5
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -56,7 +64,7 @@ try:
 except ImportError:
     pass
 
-from lib.firebird_reader import firebird_connect, query  # noqa: E402
+from lib.firebird_reader import firebird_connect  # noqa: E402
 
 try:
     import pymysql
@@ -225,12 +233,191 @@ def chave_pk_financeiro(fin: dict) -> str:
 
 
 def legacy_id_financeiro(fin: dict) -> str:
-    """legacy_id do título: a PK completa quando o main marcou `_LEGACY_PK` (modo --so-mensalidade,
-    empresa nova sem carga anterior); senão o CODIGO, como sempre foi — trocar o formato nas cargas
-    que já existem quebraria a idempotência delas (o re-run duplicaria tudo)."""
-    if fin.get("_LEGACY_PK"):
-        return chave_pk_financeiro(fin)
-    return str(fin["CODIGO"]).strip()
+    """legacy_id do título, em todos os modos: a PK completa (empresa-pedido-codigo).
+
+    Medido 2026-12-18 no Delphi do Martinho (biz 164): 17 CODIGOs se repetem entre as linhas que
+    entram, e 4.464 linhas viraram 17 títulos (o UPDATE da linha seguinte sobrescreveu a anterior;
+    a baixa ficou só a da primeira linha paga). A carga antiga é reconhecida por `acao_da_chave`."""
+    return chave_pk_financeiro(fin)
+
+
+def chave_baixa(business_id: int, legacy_id: str) -> str:
+    """idempotency_key da baixa (coluna de 36). A forma curta é a de sempre; se a PK não couber,
+    um hash estável dela — cortar o texto juntaria duas chaves diferentes de novo."""
+    chave = f"leg-{business_id}-{legacy_id}"
+    if len(chave) <= 36:
+        return chave
+    prefixo = f"leg-{business_id}-h"
+    return prefixo + hashlib.sha1(legacy_id.encode()).hexdigest()[: 36 - len(prefixo)]
+
+
+def entra_na_carga(fin: dict) -> bool:
+    """As mesmas regras de descarte do laço principal (ATIVO='N', VALOR zero, status descartado)."""
+    if (fin.get("ATIVO") or "S").upper() == "N":
+        return False
+    if normalize_decimal(fin.get("VALOR")) == 0:
+        return False
+    return classify_status(fin.get("STATUS"))[0] != "skip"
+
+
+def codigos_repetidos_na_carga(linhas) -> dict[str, int]:
+    """CODIGO que aparece em mais de uma linha QUE ENTRA, olhando a tabela inteira (sem o filtro de
+    data desta carga). Linha descartada nunca gravou título, então não disputa a chave antiga:
+    medido no Martinho, os CODIGOs 7 a 10 se repetem na origem com uma linha só que entra."""
+    contagem: dict[str, int] = {}
+    for fin in linhas:
+        if entra_na_carga(fin):
+            c = str(fin.get("CODIGO")).strip()
+            contagem[c] = contagem.get(c, 0) + 1
+    return {c: n for c, n in contagem.items() if n > 1}
+
+
+def trocar_chaves(cur, business_id: int, pendentes: list[tuple[int, str, str]]) -> None:
+    """--so-chave em lote: (titulo_id, CODIGO antigo, PK nova) -> troca legacy_id e a chave da baixa.
+
+    Dois UPDATE por lote em vez de dois por linha (pelo túnel, linha a linha levava ~1,2 s). Cada
+    troca só acontece se o valor gravado ainda for o antigo; outra coluna não muda.
+    """
+    if not pendentes:
+        return
+    ids = [p[0] for p in pendentes]
+    marcas = ", ".join(["%s"] * len(ids))
+    caso_t = " ".join(["WHEN %s THEN (CASE WHEN legacy_id = %s THEN %s ELSE legacy_id END)"] * len(pendentes))
+    params_t = [v for i, velho, novo in pendentes for v in (i, velho, novo)]
+    cur.execute(f"UPDATE fin_titulos SET legacy_id = CASE id {caso_t} ELSE legacy_id END "
+                f"WHERE business_id = %s AND id IN ({marcas})", (*params_t, business_id, *ids))
+    caso_b = " ".join(["WHEN %s THEN (CASE WHEN idempotency_key = %s THEN %s ELSE idempotency_key END)"] * len(pendentes))
+    params_b = [v for i, velho, novo in pendentes
+                for v in (i, chave_baixa(business_id, velho), chave_baixa(business_id, novo))]
+    cur.execute(f"UPDATE fin_titulo_baixas SET idempotency_key = CASE titulo_id {caso_b} ELSE idempotency_key END "
+                f"WHERE business_id = %s AND titulo_id IN ({marcas})", (*params_b, business_id, *ids))
+
+
+def fica_para_decisao(linha: dict) -> bool:
+    """Linha do grupo que o --separar-colisao NÃO grava ainda: a receber em aberto. No Martinho são
+    os 954 títulos de 2011 a 2015 que o [W] decidiu baixar por perda (2026-12-18); a forma de
+    representar a perda no Financeiro ainda está em decisão."""
+    return linha["tipo"] == "receber" and linha["status"] == "aberto"
+
+
+def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> dict:
+    """Separa um título antigo (legacy_id = CODIGO) que juntou várias linhas do Delphi.
+
+    linhas: {pk, pedido, tipo, status, valor, vencimento, datapagto} de cada linha do grupo que entra.
+    titulo: {pedido} do título gravado (metadata.delphi_codpedido, que a carga antiga gravou junto
+    com o resto da última linha); baixas: {id, valor_baixa, data_baixa}.
+    Devolve dono (a linha do pedido que o título carrega), o destino de cada baixa (manter no dono,
+    mover para o título de outra linha, remover se a linha dela é cancelada), as linhas a inserir,
+    as que ficam fora (fica_para_decisao) e as que ganham baixa nova. Se o dono ou uma baixa não
+    casa com exatamente uma linha, o grupo inteiro fica 'indeterminado' e nada é gravado.
+    """
+    def mesmo_valor(a, b):
+        return abs(float(a) - float(b)) < 0.005
+
+    donos = [l for l in linhas if titulo.get("pedido") is not None and str(l["pedido"]) == str(titulo["pedido"])]
+    if len(donos) != 1:
+        return {"indeterminado": f"{len(donos)} linhas casam com o título"}
+    dono = donos[0]["pk"]
+    por_pk = {l["pk"]: l for l in linhas}
+    tomadas: set[str] = set()
+    destino_baixas = []
+    for b in sorted(baixas, key=lambda x: x["id"]):
+        cands = sorted((l for l in linhas if l["datapagto"] == b["data_baixa"] and mesmo_valor(l["valor"], b["valor_baixa"])
+                        and l["pk"] not in tomadas), key=lambda l: (l["pk"] != dono, l["pk"]))
+        if not cands:
+            return {"indeterminado": f"baixa {b['id']} não casa com nenhuma linha paga"}
+        alvo = cands[0]
+        tomadas.add(alvo["pk"])
+        if not grava_baixa(alvo["status"]):
+            destino_baixas.append((b["id"], "remover", alvo["pk"]))
+        else:
+            destino_baixas.append((b["id"], "manter" if alvo["pk"] == dono else "mover", alvo["pk"]))
+    fora = [l["pk"] for l in linhas if l["pk"] != dono and fica_para_decisao(l)]
+    inserir = [l["pk"] for l in linhas if l["pk"] != dono and l["pk"] not in fora]
+    baixas_novas = [pk for pk in [dono, *inserir] if por_pk[pk]["datapagto"] is not None
+                    and grava_baixa(por_pk[pk]["status"]) and pk not in tomadas]
+    return {"dono": dono, "baixas": destino_baixas, "inserir": inserir, "fora": fora, "baixas_novas": baixas_novas}
+
+
+def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]]) -> dict:
+    """Lê (só SELECT) o título antigo e as baixas de cada CODIGO repetido e imprime o plano."""
+    def dia(v):
+        return v if isinstance(v, date) and not isinstance(v, datetime) else (
+            v.date() if isinstance(v, datetime) else date.fromisoformat(str(v)[:10]))
+
+    tot = {"grupos": 0, "indeterminados": 0, "titulos_separados": 0, "baixas_mantidas": 0,
+           "baixas_movidas": 0, "baixas_removidas": 0, "titulos_novos": 0, "baixas_novas": 0,
+           "fora": 0, "v_titulos_antes": 0.0, "v_titulos_depois": 0.0, "v_novos": 0.0, "v_baixas_novas": 0.0, "v_fora": 0.0, "v_movidas": 0.0}
+    with con.cursor() as c:
+        for codigo in sorted(grupos, key=lambda x: int(x) if x.isdigit() else 0):
+            linhas = grupos[codigo]
+            c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata FROM fin_titulos "
+                      "WHERE business_id=%s AND legacy_id=%s", (business_id, codigo))
+            titulos = c.fetchall()
+            if len(titulos) != 1:
+                print(f"  CODIGO {codigo:>6s}: {len(titulos)} título(s) com a chave antiga — fica fora")
+                tot["indeterminados"] += 1
+                continue
+            t = titulos[0]
+            c.execute("SELECT id, valor_baixa, data_baixa FROM fin_titulo_baixas "
+                      "WHERE business_id=%s AND titulo_id=%s AND estorno_de_id IS NULL", (business_id, t["id"]))
+            baixas = [{"id": b["id"], "valor_baixa": float(b["valor_baixa"]), "data_baixa": dia(b["data_baixa"])}
+                      for b in c.fetchall()]
+            try:
+                pedido = json.loads(t["metadata"] or "{}").get("delphi_codpedido")
+            except (TypeError, ValueError):
+                pedido = None
+            plano = plano_da_colisao(linhas, {"pedido": pedido}, baixas)
+            if "indeterminado" in plano:
+                print(f"  CODIGO {codigo:>6s}: indeterminado ({plano['indeterminado']}) — fica fora")
+                tot["indeterminados"] += 1
+                continue
+            por_pk = {l["pk"]: l for l in linhas}
+            dono = por_pk[plano["dono"]]
+            muda = [campo for campo, antes, depois in (
+                ("valor", round(float(t["valor_total"]), 2), round(dono["valor"], 2)),
+                ("vencimento", dia(t["vencimento"]), dono["vencimento"]),
+                ("status", t["status"], dono["status"]), ("tipo", t["tipo"], dono["tipo"])) if antes != depois]
+            for campo in muda:
+                tot[f"dono_muda_{campo}"] = tot.get(f"dono_muda_{campo}", 0) + 1
+            tot["v_titulos_antes"] += float(t["valor_total"])
+            tot["v_titulos_depois"] += dono["valor"]
+            valor_baixa = {b["id"]: b["valor_baixa"] for b in baixas}
+            n = {k: sum(1 for d in plano["baixas"] if d[1] == k) for k in ("manter", "mover", "remover")}
+            tot["grupos"] += 1
+            tot["titulos_separados"] += 1
+            tot["baixas_mantidas"] += n["manter"]
+            tot["baixas_movidas"] += n["mover"]
+            tot["baixas_removidas"] += n["remover"]
+            tot["v_movidas"] += sum(valor_baixa[i] for i, acao, _ in plano["baixas"] if acao == "mover")
+            tot["titulos_novos"] += len(plano["inserir"])
+            tot["v_novos"] += sum(por_pk[pk]["valor"] for pk in plano["inserir"])
+            tot["baixas_novas"] += len(plano["baixas_novas"])
+            tot["v_baixas_novas"] += sum(por_pk[pk]["valor"] for pk in plano["baixas_novas"])
+            tot["fora"] += len(plano["fora"])
+            tot["v_fora"] += sum(por_pk[pk]["valor"] for pk in plano["fora"])
+            print(f"  CODIGO {codigo:>6s}: título fica com {plano['dono']} (muda: {', '.join(muda) or 'nada'}) · baixas manter {n['manter']} "
+                  f"mover {n['mover']} remover {n['remover']} · inserir {len(plano['inserir'])} títulos "
+                  f"e {len(plano['baixas_novas'])} baixas · fora (decisão) {len(plano['fora'])}")
+    print(f"  [separar] {tot}")
+    return tot
+
+
+def acao_da_chave(existe_pk: bool, existe_codigo: bool, codigo_repetido_na_origem: bool) -> str:
+    """O que o re-run faz com a linha, olhando o que já está gravado.
+
+    - atualizar: já existe título com a PK completa.
+    - migrar:    só existe o título antigo (legacy_id = CODIGO) e o CODIGO é único na origem — o
+                 título é desta linha; troca a chave dele (e a da baixa) e segue como UPDATE.
+    - colisao:   existe o título antigo, mas o CODIGO se repete na origem — ele juntou linhas
+                 diferentes. Não grava nada: separar é o backfill (valor + baixa), com o sim do [W].
+    - inserir:   nada gravado para esta linha.
+    """
+    if existe_pk:
+        return "atualizar"
+    if existe_codigo:
+        return "colisao" if codigo_repetido_na_origem else "migrar"
+    return "inserir"
 
 
 def _mes(vencto) -> str:
@@ -319,11 +506,57 @@ def _selftest() -> int:
         [{"CODIGO": 50, "IS_MEN": "S"}, {"CODIGO": 51, "IS_MEN": "S"}, {"CODIGO": 52}, {"CODIGO": None, "IS_MEN": "S"}],
         {"50": {"_TEM_TITULO_6M": True}, "52": {"_TEM_TITULO_6M": True}}, origem_fake)
     conferir("carga usa a regra dos contatos com as marcas", carga, {"50"})
-    a = {"CODEMPRESA": 1, "CODPEDIDO": 10, "CODIGO": 3, "_LEGACY_PK": True}
-    b = {"CODEMPRESA": 1, "CODPEDIDO": 11, "CODIGO": 3, "_LEGACY_PK": True}
+    a = {"CODEMPRESA": 1, "CODPEDIDO": 10, "CODIGO": 3}
+    b = {"CODEMPRESA": 1, "CODPEDIDO": 11, "CODIGO": 3}
     conferir("PK completa separa CODIGO repetido", legacy_id_financeiro(a) != legacy_id_financeiro(b), True)
     conferir("PK completa no formato empresa-pedido-codigo", legacy_id_financeiro(a), "1-10-3")
-    conferir("sem a marca, legacy_id segue o CODIGO", legacy_id_financeiro({**a, "_LEGACY_PK": False}), "3")
+    # Fora do --so-mensalidade também: a carga do Martinho juntou 4.464 linhas em 17 títulos.
+    conferir("todo modo usa a PK (não só a mensalidade)", legacy_id_financeiro({"CODEMPRESA": 1, "CODPEDIDO": "46466-1", "CODIGO": 96147}), "1-46466-1-96147")
+    conferir("baixa de linhas irmãs tem chaves diferentes", chave_baixa(164, legacy_id_financeiro(a)) != chave_baixa(164, legacy_id_financeiro(b)), True)
+    conferir("chave da baixa curta segue legível", chave_baixa(164, "1-10-3"), "leg-164-1-10-3")
+    longa1, longa2 = "1-" + "9" * 30 + "-1", "1-" + "9" * 30 + "-2"
+    conferir("chave da baixa longa cabe em 36", len(chave_baixa(164, longa1)) <= 36, True)
+    conferir("chave da baixa longa não junta duas PKs", chave_baixa(164, longa1) != chave_baixa(164, longa2), True)
+    conferir("re-run: PK já gravada atualiza", acao_da_chave(True, True, True), "atualizar")
+    conferir("re-run: CODIGO único da carga antiga migra", acao_da_chave(False, True, False), "migrar")
+    conferir("re-run: CODIGO repetido da carga antiga para", acao_da_chave(False, True, True), "colisao")
+    conferir("re-run: sem nada gravado insere", acao_da_chave(False, False, True), "inserir")
+    linhas_origem = [
+        {"CODIGO": 1, "VALOR": 10, "STATUS": "ATIVO", "CODPEDIDO": 100},
+        {"CODIGO": 1, "VALOR": 20, "STATUS": "ATIVO", "CODPEDIDO": 101},
+        {"CODIGO": 7, "VALOR": 30, "STATUS": "ATIVO", "CODPEDIDO": 0},
+        {"CODIGO": 7, "VALOR": 30, "STATUS": "INATIVO AGRUPADO", "CODPEDIDO": 5},
+        {"CODIGO": 8, "VALOR": 0, "STATUS": "ATIVO", "CODPEDIDO": 0},
+        {"CODIGO": 8, "VALOR": 40, "STATUS": "ATIVO", "CODPEDIDO": 9, "ATIVO": "N"},
+        {"CODIGO": 8, "VALOR": 40, "STATUS": "ATIVO", "CODPEDIDO": 6},
+    ]
+    conferir("repetido só conta linha que entra", codigos_repetidos_na_carga(linhas_origem), {"1": 2})
+    d1, d2 = date(2013, 3, 10), date(2013, 4, 10)
+    grupo = [
+        {"pk": "1-A-1", "tipo": "receber", "status": "quitado", "valor": 100.0, "vencimento": d1, "datapagto": d1},
+        {"pk": "1-B-1", "tipo": "receber", "status": "quitado", "valor": 80.0, "vencimento": d2, "datapagto": d2},
+        {"pk": "1-C-1", "tipo": "receber", "status": "aberto", "valor": 50.0, "vencimento": d2, "datapagto": None},
+        {"pk": "1-D-1", "tipo": "receber", "status": "cancelado", "valor": 70.0, "vencimento": d2, "datapagto": d1},
+        {"pk": "1-E-1", "tipo": "pagar", "status": "aberto", "valor": 30.0, "vencimento": d2, "datapagto": None},
+    ]
+    for l, ped in zip(grupo, "ABCDE"):
+        l["pedido"] = ped
+    plano = plano_da_colisao(grupo, {"pedido": "A"},
+                             [{"id": 2, "valor_baixa": 80.0, "data_baixa": d2},
+                              {"id": 3, "valor_baixa": 70.0, "data_baixa": d1}])
+    conferir("colisão: título fica com a linha que ele carrega", plano["dono"], "1-A-1")
+    conferir("colisão: baixa de outra linha muda de título; a de cancelada sai",
+             plano["baixas"], [(2, "mover", "1-B-1"), (3, "remover", "1-D-1")])
+    conferir("colisão: a receber em aberto fica fora; a pagar em aberto entra",
+             (plano["inserir"], plano["fora"]), (["1-B-1", "1-D-1", "1-E-1"], ["1-C-1"]))
+    conferir("colisão: dono pago sem baixa ganha a dele; a já movida não duplica", plano["baixas_novas"], ["1-A-1"])
+    conferir("colisão: dois donos possíveis não grava",
+             "indeterminado" in plano_da_colisao(grupo + [dict(grupo[0], pk="2-A-1")], {"pedido": "A"}, []), True)
+    conferir("colisão: título sem pedido no metadata não grava",
+             "indeterminado" in plano_da_colisao(grupo, {"pedido": None}, []), True)
+    conferir("colisão: baixa sem linha paga não grava",
+             "indeterminado" in plano_da_colisao(grupo, {"pedido": "A"},
+                                                  [{"id": 9, "valor_baixa": 999.0, "data_baixa": d1}]), True)
     conferir("pedido nulo não quebra", chave_pk_financeiro({"CODEMPRESA": 4, "CODPEDIDO": None, "CODIGO": 9}), "4--9")
     conferir("fim do mês", fim_do_mes(date(2026, 12, 18)), date(2026, 12, 31))
     conferir("fim de fevereiro", fim_do_mes(date(2028, 2, 3)), date(2028, 2, 29))
@@ -681,8 +914,8 @@ def map_baixa(
         "desconto": desconto,
         "data_baixa": datapagto if isinstance(datapagto, date) else datapagto.date(),
         "meio_pagamento": "outro",  # Delphi não distingue
-        "idempotency_key": f"leg-{business_id}-{legacy_id}"[:36],
-        "observacoes": f"Importado de FINANCEIRO Delphi CODIGO={legacy_id}",
+        "idempotency_key": chave_baixa(business_id, legacy_id),
+        "observacoes": f"Importado de FINANCEIRO Delphi PK={legacy_id}",
         "created_by": created_by,
     }
 
@@ -764,6 +997,20 @@ def main() -> int:
                              "--so-mensalidade o padrão é o último dia do mês atual (decisão [W] "
                              "2026-12-18: daí em diante a Recorrência cobra)")
     parser.add_argument("--path-override", help="Caminho Firebird host:alias (ex.: servidor-crm:banco)")
+    parser.add_argument("--so-chave", action="store_true",
+                        help="Só migra a chave da carga antiga (legacy_id CODIGO -> PK e a idempotency_key "
+                             "da baixa) quando o CODIGO é único. Não insere, não atualiza valor, status "
+                             "nem baixa; a colisão fica intocada")
+    parser.add_argument("--plano-chaves", metavar="ARQUIVO",
+                        help="Só com --target dry-run: arquivo com os fin_titulos.legacy_id já gravados no "
+                             "business alvo (um por linha, de um SELECT só de leitura). Mostra o que o "
+                             "re-run faria com cada chave: atualizar, migrar CODIGO->PK, inserir ou parar "
+                             "na colisão. Não conecta no MySQL e não grava nada")
+    parser.add_argument("--separar-colisao", action="store_true",
+                        help="Simula a separação dos títulos antigos que juntaram linhas do mesmo CODIGO: "
+                             "o título fica com a linha cujo dado ele carrega, cada baixa vai para a linha "
+                             "que ela paga, as outras linhas entram como títulos novos e a receber em aberto "
+                             "fica de fora (decisão do [W] pendente). Só lê o MySQL; não grava")
     args = parser.parse_args()
 
     corte = None
@@ -776,7 +1023,17 @@ def main() -> int:
         print("[ERRO] --so-mensalidade exige --vencimento-ate (decisão [W]: 2026-12-31)", file=sys.stderr)
         return 2
 
-    if args.target == "prod" and not args.confirm:
+    if args.so_chave and (args.so_cliente or args.so_mensalidade):
+        print("[ERRO] --so-chave não combina com --so-cliente nem --so-mensalidade", file=sys.stderr)
+        return 2
+
+    if args.separar_colisao and (args.confirm or args.target == "dry-run" or args.so_chave
+                                 or args.so_cliente or args.so_mensalidade):
+        print("[ERRO] --separar-colisao só simula: use --target prod|local, sem --confirm e sem outro "
+              "modo (a gravação entra depois do sim do [W])", file=sys.stderr)
+        return 2
+
+    if args.target == "prod" and not args.confirm and not args.separar_colisao:
         print("[ERRO] --target prod requer --confirm", file=sys.stderr)
         return 2
 
@@ -798,6 +1055,7 @@ def main() -> int:
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
         "baixas_previstas": 0,
+        "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
     faixas: dict[str, int] = {}
@@ -954,6 +1212,21 @@ def main() -> int:
             agregado_fb = _agregado_mensalidade_firebird(
                 fb_con, cols_existentes, chaves_mens, corte, args.start_date, args.end_date)
 
+        # CODIGO repetido entre as linhas que entram, na tabela INTEIRA (sem o filtro de data desta
+        # carga): o título antigo com legacy_id = CODIGO pode ter vindo de qualquer uma delas.
+        rcols = [c for c in ("CODIGO", "ATIVO", "VALOR", "STATUS") if c in cols_existentes]
+        rcur = fb_con.cursor()
+        rcur.execute(f"SELECT {', '.join(rcols)} FROM FINANCEIRO")
+        codigos_repetidos = codigos_repetidos_na_carga(dict(zip(rcols, r)) for r in rcur.fetchall())
+        rcur.close()
+        print(f"[Chave] {len(codigos_repetidos)} CODIGO repetidos entre as linhas que entram "
+              f"({sum(codigos_repetidos.values())} linhas)")
+        colisoes: dict[str, int] = {}
+        ja_gravados: set[str] | None = None
+        if args.plano_chaves:
+            ja_gravados = {l.strip() for l in Path(args.plano_chaves).read_text(encoding="utf-8").splitlines() if l.strip()}
+            print(f"[Plano de chaves] {len(ja_gravados)} legacy_id já gravados (arquivo)")
+
         cur = fb_con.cursor()
         cur.execute(sql, tuple(params))
         col_names = [d[0] for d in cur.description]
@@ -967,6 +1240,15 @@ def main() -> int:
                 database=args.mysql_database, charset="utf8mb4",
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
+        grupos: dict[str, list[dict]] = {}
+        gravados: dict[str, int] = {}
+        pendentes: list[tuple[int, str, str]] = []
+        if con is not None and args.so_chave:
+            with con.cursor() as gcur:
+                gcur.execute("SELECT id, legacy_id FROM fin_titulos WHERE business_id=%s AND legacy_id IS NOT NULL",
+                             (args.target_business,))
+                gravados = {str(r["legacy_id"]): int(r["id"]) for r in gcur.fetchall()}
+            print(f"[--so-chave] {len(gravados)} legacy_id já gravados")
 
         try:
             batch_count = 0
@@ -1007,8 +1289,6 @@ def main() -> int:
                     stats["skip_by_status"][status_kind] = stats["skip_by_status"].get(status_kind, 0) + 1
                     continue
 
-                if args.so_mensalidade:
-                    fin["_LEGACY_PK"] = True
                 data, audit = map_financeiro_to_titulo(
                     fin, args.target_business, transaction_lookup, contact_lookup, args.created_by,
                     boleto_banco,
@@ -1055,16 +1335,67 @@ def main() -> int:
                 if len(sample_titulos) < 5 and args.target == "dry-run":
                     sample_titulos.append({k: str(v)[:80] for k, v in data.items() if k != "metadata"})
 
+                codigo = str(fin["CODIGO"]).strip()
+                repetido = codigo in codigos_repetidos
+                if args.separar_colisao:
+                    if repetido:
+                        grupos.setdefault(codigo, []).append({
+                            "pk": data["legacy_id"], "pedido": str(fin.get("CODPEDIDO") or "").strip(),
+                            "tipo": data["tipo"], "status": data["status"],
+                            "valor": float(data["valor_total"]), "vencimento": _como_data(data["vencimento"]),
+                            "datapagto": _como_data(fin.get("DATAPAGTO")),
+                        })
+                    continue
                 if args.target == "dry-run":
                     stats["inserts_titulos"] += 1
+                    if ja_gravados is not None:
+                        acao = acao_da_chave(data["legacy_id"] in ja_gravados, codigo in ja_gravados, repetido)
+                        stats[f"chave_{acao}"] += 1
+                        if acao == "colisao":
+                            colisoes[codigo] = colisoes.get(codigo, 0) + 1
+                elif args.so_chave:
+                    assert con is not None
+                    acao = acao_da_chave(data["legacy_id"] in gravados, codigo in gravados, repetido)
+                    stats[f"chave_{acao}"] += 1
+                    if acao == "colisao":
+                        colisoes[codigo] = colisoes.get(codigo, 0) + 1
+                    elif acao == "migrar":
+                        pendentes.append((gravados[codigo], codigo, data["legacy_id"]))
+                    if len(pendentes) >= args.batch_size:
+                        with con.cursor() as wcur:
+                            trocar_chaves(wcur, args.target_business, pendentes)
+                        con.commit()
+                        print(f"  [--so-chave] {stats['chave_migrar']} chaves trocadas")
+                        pendentes = []
                 else:
                     assert con is not None
                     with con.cursor() as wcur:
-                        wcur.execute(
-                            "SELECT id FROM fin_titulos WHERE business_id=%s AND legacy_id=%s LIMIT 1",
-                            (args.target_business, data["legacy_id"]),
-                        )
+                        sel_titulo = "SELECT id FROM fin_titulos WHERE business_id=%s AND legacy_id=%s LIMIT 1"
+                        wcur.execute(sel_titulo, (args.target_business, data["legacy_id"]))
                         existing = wcur.fetchone()
+                        antigo = None
+                        if not existing:
+                            wcur.execute(sel_titulo, (args.target_business, codigo))
+                            antigo = wcur.fetchone()
+                        acao = acao_da_chave(bool(existing), bool(antigo), repetido)
+                        stats[f"chave_{acao}"] += 1
+                        if acao == "colisao":
+                            # O título antigo juntou linhas diferentes: não toca nele nem cria irmão.
+                            colisoes[codigo] = colisoes.get(codigo, 0) + 1
+                            continue
+                        if acao == "migrar" and not args.so_cliente:
+                            wcur.execute(
+                                "UPDATE fin_titulos SET legacy_id=%s WHERE id=%s AND business_id=%s AND legacy_id=%s",
+                                (data["legacy_id"], int(antigo["id"]), args.target_business, codigo),
+                            )
+                            wcur.execute(
+                                "UPDATE fin_titulo_baixas SET idempotency_key=%s "
+                                "WHERE business_id=%s AND titulo_id=%s AND idempotency_key=%s",
+                                (chave_baixa(args.target_business, data["legacy_id"]), args.target_business,
+                                 int(antigo["id"]), chave_baixa(args.target_business, codigo)),
+                            )
+                        if acao == "migrar":
+                            existing = antigo
                         if args.so_cliente:
                             if existing and data.get("cliente_id"):
                                 wcur.execute(
@@ -1109,8 +1440,8 @@ def main() -> int:
                             if baixa:
                                 # Idempotência via idempotency_key
                                 wcur.execute(
-                                    "SELECT id FROM fin_titulo_baixas WHERE idempotency_key=%s LIMIT 1",
-                                    (baixa["idempotency_key"],),
+                                    "SELECT id FROM fin_titulo_baixas WHERE business_id=%s AND idempotency_key=%s LIMIT 1",
+                                    (args.target_business, baixa["idempotency_key"]),
                                 )
                                 if not wcur.fetchone():
                                     cols_b = list(baixa.keys())
@@ -1133,6 +1464,14 @@ def main() -> int:
                 if stats["lidos"] % 5000 == 0:
                     print(f"  ... lidos {stats['lidos']}")
 
+            if args.separar_colisao:
+                assert con is not None
+                imprimir_separacao(con, args.target_business, grupos)
+            if con and pendentes:
+                with con.cursor() as wcur:
+                    trocar_chaves(wcur, args.target_business, pendentes)
+                con.commit()
+                print(f"  [--so-chave] {stats['chave_migrar']} chaves trocadas (final)")
             if con and batch_count > 0:
                 con.commit()
                 print(f"  [batch final] commited {batch_count}")
@@ -1185,6 +1524,11 @@ def main() -> int:
     print(f"  Status aberto      : {stats['abertos']}")
     print(f"  Status cancelado   : {stats['cancelados']}")
     print(f"  Write-off candidatos: {stats['write_off_candidates']}")
+    if args.plano_chaves or args.target != "dry-run":
+        print(f"  Chave: atualizar {stats['chave_atualizar']} · migrar CODIGO->PK {stats['chave_migrar']} · "
+              f"inserir {stats['chave_inserir']} · colisão (não gravou) {stats['chave_colisao']}")
+        for cod in sorted(colisoes, key=lambda c: -colisoes[c]):
+            print(f"    CODIGO {cod:>8s} : {colisoes[cod]} linha(s) presas — backfill com o sim do [W]")
     if args.so_cliente:
         print(f"  Clientes ligados   : {stats['clientes_ligados']}")
         print(f"  Sem alvo (--so-cliente): {stats['so_cliente_sem_alvo']}")
