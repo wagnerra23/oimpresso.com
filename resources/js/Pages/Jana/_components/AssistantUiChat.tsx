@@ -39,6 +39,7 @@ import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react
 import { Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
 import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
+import { graficosDoEvento, type GraficoDaResposta } from './graficosDaResposta';
 import { BotaoDeVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
 import { lerEmVoz } from './unica/voz';
 
@@ -80,6 +81,9 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
+  /** Logo abaixo da última resposta: o gráfico que a ferramenta devolveu (evento `grafico`, UC-JUNICA-63).
+      Sem esta prop, o evento é ignorado. */
+  graficosDaResposta?: (graficos: GraficoDaResposta[]) => ReactNode;
   /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
   abrirSozinho?: (registro: RegistroCitado) => void;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
@@ -519,6 +523,7 @@ export function JanaAssistantUiChat({
   perguntasProntas,
   fimDaConversa,
   registrosDaResposta,
+  graficosDaResposta,
   abrirSozinho,
   compacto = false,
   belowThread,
@@ -538,6 +543,7 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const [graficos, setGraficos] = useState<GraficoDaResposta[]>([]);
   const [linhaDaVoz, setLinhaDaVoz] = useState<string | null>(null);
   const pelaVoz = useRef(false);
   const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
@@ -557,7 +563,10 @@ export function JanaAssistantUiChat({
   }, [mensagensIniciais]);
 
   // Outra conversa: os registros eram da resposta de lá.
-  useEffect(() => setCitados([]), [conversaId]);
+  useEffect(() => {
+    setCitados([]);
+    setGraficos([]);
+  }, [conversaId]);
 
   // Cleanup: aborta stream em andamento se user sair da página
   useEffect(
@@ -598,6 +607,7 @@ export function JanaAssistantUiChat({
       let montouCartao = false;
       setEnviadas(vez);
       setCitados([]);
+      setGraficos([]);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -637,6 +647,7 @@ export function JanaAssistantUiChat({
             try {
               const ev = JSON.parse(json);
               if (ev.type === 'end') terminou.current?.();
+              if (ev.type === 'grafico' && graficosDaResposta) setGraficos(graficosDoEvento(ev.graficos));
               if (ev.type === 'end' && registrosDaResposta) {
                 const ligadas = registrosDoFim(ev.ligadas);
                 setCitados(ligadas);
@@ -678,7 +689,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa, semResposta, registrosDaResposta, compacto, comandos],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, graficosDaResposta, compacto, comandos],
   );
 
   const onCancel = useCallback(async () => {
@@ -715,6 +726,7 @@ export function JanaAssistantUiChat({
               AssistantMessage,
             }}
           />
+          {graficos.length > 0 && graficosDaResposta?.(graficos)}
           {citados.length > 0 && registrosDaResposta?.(citados)}
           {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
