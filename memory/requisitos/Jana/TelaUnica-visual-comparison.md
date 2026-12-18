@@ -13,7 +13,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 # Jana numa tela só (`/ia/unica`): protótipo × tela viva
 
 - **Data:** 2026-12-16, revisto em 2026-12-18 · **âncora:** `prototipo-ui/cowork/Wagner/jana-unica-page.jsx`, a Jana dentro do sistema (rota `jana-unica` do `oimpresso.com.html`). É o `related_prototype` do charter desde o #12622 (decisão [W] 2026-12-17, reconfirmada em 2026-12-18), conferido por `node scripts/design/ancora.mjs Jana/TelaUnica`.
-- **O conteúdo da tela mora em `jana-tela-unica.html`**, que a âncora busca e monta. Os números de linha da tabela são desse arquivo. Para saber se o protótipo mudou, olhe o histórico do `.html` (`git log -- prototipo-ui/cowork/Wagner/jana-tela-unica.html`): a âncora em si quase não muda, e nem o `ancora.mjs` nem o `anchor-content-check` percebem mudança no `.html`.
+- **A tela mora dentro da âncora desde 2026-12-18**: o `jana-tela-unica.html` foi apagado por decisão [W] e o conteúdo dele virou a string `window.JANA_TELA_UNICA_HTML`, escrita a partir da linha 1 do `jana-unica-page.jsx`, então "linha N" do protótipo é a linha N da âncora. **Os números entre parênteses da tabela são do HTML de 2026-12-16.** Até a linha 327 eles continuam valendo; depois dela, as edições de 2026-12-17 e as melhorias de 2026-12-18 deslocaram o conteúdo. Ao medir uma linha, procure o trecho pelo texto, não pelo número. Exceção: a divisa (linha 28), já conferida no arquivo novo.
 - **Método desta versão: leitura do protótipo e do código, sem medição.** Nenhuma linha abaixo é "igual" medido. A sonda (`design-diff.mjs --probe` nos dois renders) não rodou porque a tela viva precisa do app autenticado, que não sobe neste ambiente. Os vereditos são, portanto, **provisórios**: `feito` = a capacidade existe no código; não afirma forma igual.
 - **Copy adaptada de propósito não é ausência** (§5 2026-07-15): onde o código renomeou, a linha diz.
 
@@ -26,9 +26,9 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 5 | Abertura curta (474) | `DecisaoNaConversa` | feito, sem "Ouvir" (voz, etapa 7) | 11 |
 | 6 | Decisão como mensagem, Sim/Editar/Depois, "faltam N" (476-487) | `DecisaoNaConversa` | parcial: troca de contato no recado com mais de uma pessoa (cobrança tem um contato só) | 11, 15, 46 |
 | 7 | Ctrl+Enter no Sim (486, 710) | `DecisaoNaConversa` | feito no #12577 | 42 |
-| 8 | Depois / Não com motivo (485) | `DecisaoNaConversa`, `MotivoDoNao` | diferente de propósito (prazos do Depois) | 11 |
+| 8 | Depois / Não com motivo (485) | `DecisaoNaConversa`, `MotivoDoNao` | feito: o protótipo passou a ter o prazo da tela viva, "Daqui a uma semana" (2026-12-18) | 11 |
 | 9 | Registro ✓ com Desfazer e "Usar outro contato" (488-490) | `Desfazer` | parcial: "Usar outro contato" vem antes do sim, no cartão; falha de envio não volta à conversa | 46 |
-| 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | diferente de propósito: jeito informado (aprende por empresa e tipo, não por cliente); "fazer sozinha" = sugestão de degrau | 47 |
+| 10 | Aprender depois do sim: "escrever sempre assim", "fazer sozinha" (604-611) | `DecisaoNaConversa` (`DepoisDoSim`) | feito: o protótipo passou a informar o que aprende, como a tela viva (por empresa e tipo, não por cliente), em 2026-12-18; "fazer sozinha" = sugestão de degrau | 47 |
 | 11 | Fila calma (477) | `DecisaoNaConversa` | feito | 12 |
 | 12 | "Terminei uma tarefa. Ver" (500, 630-636) | `AvisoDeTermino` | feito | 14 |
 | 13 | Campo: menu "+" com 6 ações, microfone (497, 500-501) | `VozEMaisDoCampo` | parcial: o "+" tem foto de nota (só para quem lança conta a pagar, #12700), orçamento, lembrete e pedir tarefa (abre Tarefas no campo de pedir); relatório e regra não existem ainda (charter). Orçamento põe "Faça um orçamento de " no campo em vez de mandar o banner 3 x 1 m de exemplo | 51, 52, 65 |
@@ -44,17 +44,17 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 23 | Prontos e arquivos (541-542, 471) | `ArtefatosDaJana` | feito: lista com "Novo", Corrigir e versões, Pedir uma mudança, arquivo vira aba, o que a Jana monta na conversa entra ali, e o aviso "Terminei" abre o arquivo (#12635, #12639, #12641, #12672, #12663) | 54, 60, 61, 62, 66, 68 |
 | 24 | Metas e caixa (543-544) | `PainelAoLado` | feito | 06, 20 |
 | 25 | Ajustes: pausa, metas, o que faz sozinha, avisos, regras, jeito, memória, conexões (545-565) | `PainelAoLado` | feito pelo motor | 09, 10 |
-| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | parcial (aceito pelo [W] em 2026-12-16): franquia do servidor (`copiloto.pro_franquia`), com uso contra ela ("N de 1.000" respostas, "N de 100" trabalhos longos); comparativo abre dentro de Ajustes, não como painel próprio (diferente de propósito, [W] 2026-12-16); sem "Testar 14 dias grátis" ([W] 2026-12-16: não no início), "Comprar mais" e "Ver equipe" (não existem no sistema) | 49 |
+| 26 | Ajustes › Plano / Jana Pro: uso do mês, "Conhecer o Jana Pro" (547-558) e o painel `pro()` (517-521) | `PlanoDaJana` | feito: o protótipo passou a ter o Plano da tela viva em 2026-12-18: franquia do servidor (`copiloto.pro_franquia`) com uso contra ela, comparativo dentro de Ajustes (o painel `pro()` saiu), sem "Testar 14 dias grátis", "Comprar mais" e "Ver equipe" | 49 |
 | 27 | Abas, até 3 (204-221, 572-577) | `AbasDoLado` | feito | 23 |
-| 28 | Divisa arrastável e guardada (186-195, 732-744) | `DivisaDoLado`, `divisa.ts` | dívida fechada em 2026-12-17 (ver § abaixo); forma em produção ainda por medir depois do deploy | — |
+| 28 | Divisa arrastável e guardada (186-195, 746-758) | `DivisaDoLado`, `divisa.ts` | dívida fechada em 2026-12-17 (ver § abaixo); forma em produção ainda por medir depois do deploy | — |
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
 | 30 | Teclado: Esc fecha, foco volta (454, 708) | `TelaUnica.tsx` | feito | 24 |
 | 31 | Voz (581-595) | `BotaoDeVoz` (ditado do navegador, Web Speech API) | feito: fala vai ao campo, a pausa envia, a resposta é lida; sem ditado no navegador, sem microfone. Sem "Ouvir" na abertura (linha 5) | 51 |
 | 32 | Comandos no chat: "lembre que…", limite sozinha, pare/volte (612-624) | `comandosDoCampo.ts` (pare, volte, aprovar escrito); "lembre que…", lembrete e tarefa pela Jana → motor | parcial: resposta abaixo do campo, não como bolha (a conversa é guardada no servidor); sem "pode cobrar até N sozinha" (o motor não cria regra pela conversa) | 50 |
 
-## O que a tela viva tem e o protótipo não mostra
+## O que a tela viva tinha e o protótipo não mostrava
 
-Atalhos Alt+Shift (UC-27), resumo da manhã recolhido, "Voltar à decisão" (UC-12), "Tela" na barra do celular (UC-40), rascunho da Jana e salvar na tela ao lado (UC-28, 32-39), ajustes dos módulos (UC-09, 10). Nenhuma delas contradiz o protótipo; são capacidades que ele não desenhou.
+Atalhos Alt+Shift (UC-27), resumo da manhã recolhido, "Voltar à decisão" (UC-12), "Tela" e "Voltar à conversa" no celular (UC-40), rascunho da Jana com o Salvar na tela ao lado (UC-28, 32-39), ajustes dos módulos (UC-09, 10). Desde 2026-12-18 o protótipo desenha todas elas (decisão [W]: "primeiro corrija o protótipo com as melhorias"). O rascunho aparece no pedido novo de lona (Compras › Pedidos), e os módulos são dois de exemplo: Vendas, simples, e Produção, que mexe em estoque e pede "Sim, mudar".
 
 ## Divisa: medida em 2026-12-17 e corrigida
 
@@ -64,7 +64,7 @@ Medida com o `getBoundingClientRect` e o `getComputedStyle` nos dois lados, jane
 |---|---|---|
 | Painel de lista (Tarefas) | 500 px (`clamp(300px,32%,500px)`) | 45% por padrão, 1.473 px com a medida guardada (64%) |
 | Painel de registro (e decisão aberta ao lado) | 820 px (`min(50%,820px,100% - 360px)`) | a mesma porcentagem |
-| Tela ligada | tudo menos 360 px de conversa (lido no JS, linha 737; não medido) | a mesma porcentagem |
+| Tela ligada | tudo menos 360 px de conversa (lido no JS, linha 751 da âncora; não medido) | a mesma porcentagem |
 | Medida guardada | uma para tela ligada, outra para o resto | uma para tudo |
 | Divisa | faixa de 13 px, pílula 4×36 px em `--text-dim`, 64 px e roxa no hover/foco/arraste, cursor `col-resize` | linha de 4 px na altura toda + caixa 12×24 com ícone, cursor `auto` |
 | Fundo do painel | `--surface` (oklch .30) com borda de 1 px | transparente, sem borda |
