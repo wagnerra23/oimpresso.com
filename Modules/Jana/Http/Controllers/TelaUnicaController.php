@@ -294,6 +294,26 @@ class TelaUnicaController extends ChatController
     }
 
     /** `?conversa=ID` abre aquela (só a da própria pessoa, na própria empresa); sem ele, a aberta. */
+    /**
+     * Em Tudo, as mensagens de hoje dos assuntos da pessoa entram junto, cada uma com o assunto dela para o
+     * selo (UC-JUNICA-63). Nas outras conversas, só as dela, como no Chat.
+     *
+     * @return \Illuminate\Support\Collection<int, mixed>
+     */
+    protected function buildMensagensPayload(Conversa $conversa)
+    {
+        $daqui = parent::buildMensagensPayload($conversa);
+        $dosAssuntos = app(AssuntosDaJana::class)->mensagensEmTudo($conversa);
+        if ($dosAssuntos === []) {
+            return $daqui;
+        }
+
+        return collect($daqui->map(fn ($m) => $m->toArray())->all())->concat($dosAssuntos)
+            ->sort(fn (array $a, array $b): int => [CarbonImmutable::parse($a['created_at'])->getTimestamp(), (int) $a['id']]
+                <=> [CarbonImmutable::parse($b['created_at'])->getTimestamp(), (int) $b['id']])
+            ->values();
+    }
+
     private function conversaPedida(Request $request, int $businessId, $userId): Conversa
     {
         $id = $request->integer('conversa');

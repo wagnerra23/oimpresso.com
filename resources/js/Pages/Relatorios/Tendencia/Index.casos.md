@@ -37,6 +37,13 @@ last_run: "2026-12-14"
 - **Teste:** [`tests/js/relatorios-usabilidade-onda-f.test.tsx`](../../../../../tests/js/relatorios-usabilidade-onda-f.test.tsx) — `UC-RTE-03`.
 - **Status: 🧪**
 
+## UC-RTE-04 · O menu abre a tela nova; a Blade só com `?classico=1` · `must`
+- **Aceite:** Dado `/reports/trending-products` · Quando abro como o menu navega (sem `X-Inertia`) · Então recebo a Page ·
+  E com `?classico=1` recebo a Blade, cujo formulário de filtro leva `classico=1` para não cair na Page.
+- **Origem:** [W] 2026-12-17, *"pode ligar as telas do React"* (grupo C das telas duplicadas; 0 acessos em 90 dias).
+- **Teste:** `tests/Feature/Relatorios/TendenciaReportPageTest.php` — `UC-RTE-04 cutover — o GET comum abre a Page; a Blade só com ?classico=1, que o filtro leva adiante`.
+- **Status: ⬜** — vira 🧪 com o run da lane.
+
 ## Backlog
 - [BACKLOG] Filtro de subcategoria (na Blade carrega por AJAX a partir da categoria).
 - [BACKLOG] Gráfico de colunas, como a Blade e o protótipo.

@@ -318,3 +318,48 @@ it('UC-PCMAT-10 · o rolo que a tela lista é o que a baixa usa: escolher B tira
         ->where('c.business_id', $this->b98)->where('c.ordem_id', $this->ordem->id)->pluck('m.quantity', 'm.purchase_line_id');
     expect(array_keys($vinculo->all()))->toBe([$this->loteB])->and((string) $vinculo[$this->loteB])->toBe('3.0000');
 });
+
+it('UC-JUNICA-36 [T0] · a Jana preenche o material da OP e só quem faz a etapa o baixa, no Apontamento', function () {
+    if (! Schema::hasTable('jana_rascunhos')) {
+        $this->markTestSkipped('jana_rascunhos ausente.');
+    }
+    $this->partialMock(ModuleUtil::class, fn ($m) => $m->shouldReceive('hasThePermissionInSubscription')
+        ->andReturnUsing(fn ($b, $perm) => $perm === 'producao_module'));
+    receitaFingida($this->vid, $this->vid99);
+    DB::table('pcp_ordens')->where('id', $this->ordem->id)->update(['variation_id' => $this->vid, 'quantidade' => '4.0000']);
+    $jana = app(\Modules\Producao\Services\Jana\MaterialDaOpAoLado::class);
+    $op = $this->ordem->id;
+    $nome = (string) DB::table('products')->where('id', $this->pid)->value('name');
+
+    // Etapa não iniciada, ou de outro operador: nada é proposto.
+    expect($jana->propor($this->op1, $this->b98, $op, ['material' => 'lona', 'quantidade' => '3'])['ok'])->toBeFalse();
+    ($this->iniciar)();
+    expect($jana->propor($this->op2, $this->b98, $op, ['material' => 'lona', 'quantidade' => '3'])['erro'])->toStartWith('Você não tem etapa iniciada')
+        ->and($jana->achar($this->b98, "OP {$op}"))->toBe($op)
+        ->and($jana->achar((int) DB::table('business')->where('id', '!=', $this->b98)->value('id'), "OP {$op}"))->toBeNull();
+
+    // A "Lona alheia" da receita é da empresa 99 e não entra: "lona" acha um material só. Custo nenhum.
+    expect($jana->propor($this->op1, $this->b98, $op, ['material' => 'lona', 'quantidade' => '2,5'])['campos'][0]['para'])->toBe("{$this->vid}:2.5")
+        ->and($jana->propor($this->op1, $this->b98, $op, ['material' => 'tinta', 'quantidade' => '1'])['erro'])->toBe("A OP {$op} não tem material com \"tinta\". Os da OP: {$nome}.")
+        ->and($jana->propor($this->op1, $this->b98, $op, ['material' => 'lona', 'quantidade' => '0'])['ok'])->toBeFalse();
+    $proposta = $jana->propor($this->op1, $this->b98, $op, ['material' => 'lona', 'quantidade' => '3']);
+    $rascunho = app(\App\Services\Jana\RascunhosAoLado::class)->guardar($this->b98, $this->op1->id, 'op', $op, $proposta['campos'], 'Pedido na conversa');
+
+    // A ficha ao lado leva ao Apontamento só para quem tem o rascunho.
+    $fichas = app(\Modules\Jana\Services\Modulos\FichasAoLado::class);
+    expect($fichas->abrir($this->op1, $this->b98, 'op', $op)?->href)->toBe('/producao/apontamento')
+        ->and($fichas->abrir($this->op2, $this->b98, 'op', $op)?->href)->toBe("/producao/ordens/{$op}");
+
+    $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+    $props = fn ($u) => $this->actingAs($u)->get('/producao/apontamento', ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
+        'X-Inertia-Version' => (string) $versao, 'X-Inertia-Partial-Data' => 'rascunho_jana', 'X-Inertia-Partial-Component' => 'Producao/Apontamento/Index'])
+        ->assertOk()->json('props.rascunho_jana');
+    expect($props($this->op1))->toBe([(string) $this->etapa->id => ['id' => $rascunho, 'variation_id' => $this->vid, 'quantidade' => '3', 'motivo' => 'Pedido na conversa']])
+        ->and($props($this->op2))->toBe([]);
+
+    // A baixa de sempre, com o rascunho: sai do estoque (10 − 3) e o rascunho fecha.
+    $this->actingAs($this->op1)->postJson('/producao/apontamento/material', ['programacao_id' => $this->etapa->id, 'variation_id' => $this->vid,
+        'quantidade' => '3', 'rascunho' => $rascunho, 'chave' => 'jana-'.uniqid(), 'momento' => now()->toIso8601String()])->assertCreated();
+    expect(($this->saldo)($this->localL))->toBe('7.0000')
+        ->and(DB::table('jana_rascunhos')->where('id', $rascunho)->value('estado'))->toBe('salvo');
+});
