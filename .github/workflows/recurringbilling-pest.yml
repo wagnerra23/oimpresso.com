@@ -45,6 +45,8 @@ on:
       - 'Modules/PaymentGateway/**'
       - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
       - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
+      - 'app/Contracts/Jana/MensalidadeParaCriar.php'
+      - 'app/Services/Jana/RascunhosAoLado.php'
       - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
       - 'tests/Feature/Modules/RecurringBilling/**'
       - 'tests/Support/WithSeededTenant.php'
@@ -88,6 +90,8 @@ jobs:
               - 'Modules/PaymentGateway/**'
               - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
               - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
+              - 'app/Contracts/Jana/MensalidadeParaCriar.php'
+              - 'app/Services/Jana/RascunhosAoLado.php'
               - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
               - 'tests/Feature/Modules/RecurringBilling/**'
               - 'tests/Support/WithSeededTenant.php'
@@ -145,6 +149,7 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php \
             Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php \
             Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/WebhookPixAutomaticoContratoTest.php \

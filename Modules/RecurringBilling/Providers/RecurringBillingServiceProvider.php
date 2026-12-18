@@ -16,6 +16,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->registerMensalidadePelaJana();
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
@@ -41,6 +42,16 @@ class RecurringBillingServiceProvider extends ServiceProvider
             \Modules\PaymentGateway\Events\RecorrenciaPixAtualizada::class,
             [\Modules\RecurringBilling\Listeners\AtualizarMandatoDaAssinatura::class, 'handle'],
         );
+    }
+
+    /**
+     * UC-JUNICA-83: a mensalidade pedida na conversa da Jana vira rascunho de assinatura, que abre no drawer
+     * "Nova assinatura" ao lado. A Jana chega aqui pelo contrato do núcleo, nunca por `rb_*`.
+     */
+    protected function registerMensalidadePelaJana(): void
+    {
+        $this->app->bind(\App\Contracts\Jana\MensalidadeParaCriar::class, \Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana::class);
+        $this->app->tag([\Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana::class], \App\Contracts\Jana\FichaAoLado::TAG);
     }
 
     /**

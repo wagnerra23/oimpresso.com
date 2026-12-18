@@ -1047,3 +1047,20 @@ tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato s
 
 **Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
 saber que falhou.
+
+## UC-JUNICA-83 — [T0] Mensalidade pedida na conversa abre preenchida no drawer "Nova assinatura"
+Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php`)
+
+**Aceite:** "Cria a mensalidade do cliente X de 150 todo dia 10 com nota de serviço 17.14" vira um RASCUNHO de assinatura
+(`jana_rascunhos`, tipo `assinatura_nova`) pelo contrato `MensalidadeParaCriar` do núcleo. A Jana não grava a assinatura.
+A ficha ao lado abre `/recurring-billing?rascunho={id}`, e a tela recebe a prop `rascunhoAssinatura` com os nomes que o
+store recebe (`contact_id`, `contact_name`, `plan_id`, `valor`, `ciclo`, `data_proxima_cobranca`, `gateway`,
+`forma_pagamento`, `descricao`, `nota{tipo,servico,descricao}`). "Todo dia 10" vira a próxima data dia 10, e um mês
+sem o dia usa o último dia. Valor com separador de milhar ("1.500,00") volta como pergunta. NFS-e sem código de
+serviço também volta como pergunta. A pessoa confere e salva. O store fecha só o rascunho dela. O cliente é achado
+só na empresa. A 99 não acha o cliente da 98 nem abre o rascunho dela. Sem a permissão de criar assinatura ou sem o
+pacote, nada é guardado. O drawer preenchido pela prop é do Chip 3 (PR seguinte ao #12785).
+Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
+
+**Regressão que defende:** a Jana gravar a assinatura sozinha, abrir rascunho ou cliente de outra empresa, ou mandar
+ao drawer um valor ou uma data que a tela recusaria.

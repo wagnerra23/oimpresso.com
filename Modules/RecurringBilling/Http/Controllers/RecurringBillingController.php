@@ -24,6 +24,8 @@ use Modules\RecurringBilling\Models\SubscriptionEvent;
 use Modules\RecurringBilling\Repositories\SubscriptionRepository;
 use Modules\RecurringBilling\Services\MandatoPixAutomatico;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
+use Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana;
+use App\Services\Jana\RascunhosAoLado;
 
 /**
  * Controller principal — Page Cobrança Recorrente (Inertia React).
@@ -69,6 +71,11 @@ class RecurringBillingController extends Controller
             // Onda 21 v9,75 — abre drawer "Nova assinatura" via ?new=1 (atalho N
             // ou primary do sidebar /recurring-billing/create → redirect).
             'openCreate' => $request->boolean('new'),
+            // UC-JUNICA-83: a mensalidade que a Jana preencheu (`?rascunho={id}`), nos nomes do store, para o drawer
+            // "Nova assinatura" abrir preenchido. Só o rascunho aberto desta pessoa nesta empresa; senão null.
+            'rascunhoAssinatura' => $request->integer('rascunho') > 0
+                ? app(AssinaturaNovaDaJana::class)->paraTela($businessId, (int) $request->user()?->id, $request->integer('rascunho'))
+                : null,
 
             'kpis' => Inertia::defer(function () use ($businessId) {
                 return SubscriptionIndexPresenter::computeKpis(
@@ -155,6 +162,13 @@ class RecurringBillingController extends Controller
                 'created_via' => 'recurring-billing.store',
             ], $data['nota'] ?? null),
         ]);
+
+        // UC-JUNICA-83: salvou a mensalidade que a Jana preencheu; fecha só o rascunho aberto desta pessoa.
+        if ((int) ($data['rascunho_id'] ?? 0) > 0) {
+            app(RascunhosAoLado::class)->fechar(
+                $businessId, (int) $request->user()->id, (int) $data['rascunho_id'], 'salvo', AssinaturaNovaDaJana::TIPO, 0,
+            );
+        }
 
         return redirect()
             ->route('recurring-billing.index')
