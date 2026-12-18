@@ -587,6 +587,28 @@ seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana 
 **Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
 campo engolir um pedido de verdade que começa com "manda".
 
+## UC-JUNICA-78 — [T0] "Pode cobrar até N sem me perguntar" na conversa
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, os `UC-JUNICA-78 …`)
+
+**Aceite:** O dono escreve na conversa da tela única "pode cobrar até N sem me perguntar" (ou "sozinha", com "R$",
+milhar com ponto, centavos com vírgula, "2 mil"). A Jana repassa a frase ao motor, que muda o degrau das cobranças para
+"Faz e me avisa" com o limite por título N, pela mesma regra de "Quanto o motor faz sozinho" e de "Mandar sem me
+perguntar" (`DegrausDeConfianca`, ADR 0498): a linha gravada é a mesma que a tela grava com o número digitado. Os
+títulos pagos exigidos do cliente são os que o dono disser ("com 5 títulos pagos"), senão os já guardados, senão o
+mínimo do sistema. A resposta diz o que passou a valer (o valor, os títulos pagos, que acima disso o cartão espera o
+dono e que só sai com o envio ao cliente ligado) e como desfazer: escrever "quero aprovar cada cobrança", que volta a
+"Eu aprovo cada um", ou usar a tela. Frase de novo com outro valor ajusta o limite. Valor por extenso ou ilegível, ou
+tipo que não manda mensagem ao cliente, não muda nada e a resposta diz por quê. Só o dono da empresa muda (quem não é
+dono e conversa sem usuário recebem a recusa, sem gravar nada); a mudança vale só na empresa da conversa e fica
+registrada como mudança pela conversa. "Pode cobrar o João" e "até N" sem "sozinha"/"sem me perguntar" não mudam
+degrau. O MCP de leitura continua recusando.
+
+**Fora daqui:** o item "Criar uma regra" do "+" do campo segue fora até [W] liberar no charter; a frase escrita já
+funciona.
+
+**Regressão que defende:** a Jana agir sozinha acima do valor que o dono disse, ler "1.500" como 1,5 ou 15, um
+funcionário ou outra empresa abrir a autonomia, ou a conversa prometer uma regra que o motor não gravou.
+
 ## UC-JUNICA-51 — Voz e o "+" do campo
 Status: 🧪 (`tests/js/jana-tela-unica-voz.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-51 …`)
 
