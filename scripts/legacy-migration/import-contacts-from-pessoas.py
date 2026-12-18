@@ -198,6 +198,23 @@ def tipo_combinado(atual: str | None, novo: str) -> str:
     return atual
 
 
+def email_nfe(row: dict, so_mensalistas: bool = False) -> tuple[str | None, str]:
+    """(e-mail de NF-e, origem) com origem 'email_nfe' | 'email_geral' | 'nenhum'.
+
+    EMAIL_NFE do Delphi vale quando preenchido. Na carga dos mensalistas, se ele estiver
+    vazio, vai o e-mail geral (decisão [W] 2026-12-18: "Usar o e-mail geral"). Fora dessa
+    carga o comportamento antigo segue: sem EMAIL_NFE, fica vazio.
+    """
+    proprio = norm(row.get("EMAIL_NFE"), 320)
+    if proprio:
+        return proprio, "email_nfe"
+    if so_mensalistas:
+        geral = norm(row.get("EMAIL"), 320)
+        if geral:
+            return geral, "email_geral"
+    return None, "nenhum"
+
+
 def mapear(row: dict, business_id: int, cidade_nome: str | None, so_mensalistas: bool = False) -> dict:
     legacy_id, doc = chave_legada(row)
     razao = norm(row.get("RAZAOSOCIAL"), 191)
@@ -225,7 +242,7 @@ def mapear(row: dict, business_id: int, cidade_nome: str | None, so_mensalistas:
         "state": norm(row.get("UF"), 191),
         "country": "BRASIL",
         "email": norm(row.get("EMAIL"), 191),
-        "email_nfe": norm(row.get("EMAIL_NFE"), 320),
+        "email_nfe": email_nfe(row, so_mensalistas)[0],
         "mobile": norm(row.get("FONE1"), 191) or "",  # NOT NULL no schema
         "landline": norm(row.get("FONE2"), 191),
         "contact_status": "inactive" if str(row.get("ATIVO") or "").strip().upper() == "N" else "active",
@@ -303,6 +320,13 @@ def selftest() -> int:
     dois = [{**base, "CNPJCPF": "11.222.333/0001-44", "IS_MEN": "S", "_TEM_TITULO": True},  # pii-allowlist (fictício)
             {**base, "CODIGO": "99", "CNPJCPF": "11222333000144", "_TEM_TITULO": True}]  # pii-allowlist (fictício)
     ok(len({mapear(r, 7, None, True)["legacy_id"] for r in dois}) == 1, "mesmo documento vira um contato só")
+    # e-mail de NF-e: EMAIL_NFE vale; vazio → e-mail geral só na carga de mensalistas
+    men = {**base, "IS_MEN": "S", "EMAIL": "geral@x.test"}
+    ok(email_nfe({**men, "EMAIL_NFE": "nf@x.test"}, True) == ("nf@x.test", "email_nfe"), "EMAIL_NFE preenchido vale")
+    ok(email_nfe(men, True) == ("geral@x.test", "email_geral"), "EMAIL_NFE vazio usa o e-mail geral")
+    ok(email_nfe({**men, "EMAIL": "  "}, True) == (None, "nenhum"), "sem nenhum e-mail fica vazio")
+    ok(mapear(men, 7, None, True)["email_nfe"] == "geral@x.test", "mapear grava o e-mail geral no email_nfe")
+    ok(mapear({**men, "IS_CLI": "S"}, 7, None)["email_nfe"] is None, "fora da carga de mensalistas não preenche")
 
     ok(redigir_chave("12345678000190") == "[DOC14-1234...]", "documento redigido no audit")
     ok(redigir_chave("PES:12-1") == "PES:12-1", "código do Delphi não é PII")
@@ -310,7 +334,7 @@ def selftest() -> int:
     if falhas:
         print("SELFTEST FALHOU:", *falhas, sep="\n  - ")
         return 1
-    print("SELFTEST OK (39 verificações)")
+    print("SELFTEST OK (44 verificações)")
     return 0
 
 
@@ -432,6 +456,7 @@ def main() -> int:
         vistos.add(data["legacy_id"])
         if args.so_mensalistas:
             stats[f"mensalista:{origem_mensalista(row)}"] += 1
+            stats[f"email_nfe_de:{email_nfe(row, True)[1]}"] += 1
         stats[f"tipo:{data['type']}"] += 1
         stats["sem_documento" if data["tax_number"] is None else "com_documento"] += 1
         stats[f"status:{data['contact_status']}"] += 1
