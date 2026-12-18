@@ -3,6 +3,7 @@
  *
  * @covers-us UC-V429
  * @covers-us UC-V430
+ * @covers-us UC-V431
  *
  * Antes, a gaveta abria no padrão (CIF, SC, 1 volume) e salvar o orçamento trocava o gravado pelo
  * padrão. Agora o `inicial` (o que `SellsV3Controller::transporteGravado` devolve) vira o estado da
@@ -12,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
 import EntregaFrete from '@/Pages/Sells/_components/v3/EntregaFrete';
-import { camposDoTransporte, type TransporteDaVenda } from '@/Pages/Sells/_components/v3/entrega-dominio';
+import { UFS, camposDoTransporte, type TransporteDaVenda } from '@/Pages/Sells/_components/v3/entrega-dominio';
 
 const gravado: TransporteDaVenda = {
   modFrete: 1,
@@ -97,6 +98,22 @@ describe('UC-V429 · gaveta de entrega do orçamento reaberto', () => {
     expect(screen.getByRole('alert').textContent).toContain('Data da coleta inválida');
     await waitFor(() => expect(subir).toHaveBeenCalled());
     expect(camposDoTransporte(subir.mock.calls.at(-1)?.[0] as TransporteDaVenda).data_coleta).toBe('');
+  });
+
+  it('UC-V431 · a lista de UF tem os 27 estados, sem repetir', () => {
+    expect(UFS).toHaveLength(27);
+    expect(new Set(UFS).size).toBe(27);
+    expect(UFS).toEqual(expect.arrayContaining(['AC', 'AM', 'CE', 'MT', 'PA', 'PE', 'RN', 'TO']));
+  });
+
+  it('UC-V431 · orçamento gravado com UF fora das 9 antigas reabre com ela (AM, CE, TO)', async () => {
+    const subir = montar({ ...gravado, uf: 'AM', ufDestino: 'TO' });
+    await waitFor(() => expect(subir).toHaveBeenCalled());
+    expect(camposDoTransporte(subir.mock.calls.at(-1)?.[0] as TransporteDaVenda)).toMatchObject({
+      uf: 'AM', uf_destino_transporte: 'TO',
+    });
+    expect(screen.getAllByText('AM').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('TO').length).toBeGreaterThan(0);
   });
 
   it('venda nova (sem inicial) segue abrindo no padrão (controle)', async () => {

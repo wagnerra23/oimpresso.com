@@ -29,7 +29,13 @@ export const FRETE_POR_CONTA = [
 ];
 
 export const ESPECIES = ['Caixa', 'Palete', 'Pacote', 'Rolo', 'Fardo', 'Tubo', 'Bobina', 'Volume'];
-export const UFS = ['SC', 'PR', 'RS', 'SP', 'RJ', 'MG', 'BA', 'GO', 'DF'];
+/** As 27 UFs, em ordem alfabética (a âncora tinha 9, e venda para outro estado não tinha UF). */
+export const UFS = [
+  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
+  'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+];
+/** UF que a gaveta sugere em venda nova (veículo e endereço) — a de antes, quando a lista começava nela. */
+export const UF_PADRAO = 'SC';
 export const MODALIDADES = ['Rodoviário', 'Retirada no balcão', 'Frota própria', 'Motoboy', 'Correios / Sedex'];
 export const STATUS_REMESSA = ['Pendente', 'Em separação', 'Despachado', 'Entregue', 'Devolvido'];
 
