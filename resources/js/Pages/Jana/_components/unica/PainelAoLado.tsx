@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Stack, Inline, Grid } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { Skeleton } from '@/Components/ui/skeleton';
-import { AvisoNoCelular, DegrausDeConfianca, EmailEAgenda, EnvioAoCliente, EnvioAPessoas, JeitoDeEscrever, MemoriaDoDono, AvisoDePausa, BotaoPausar, RegrasDoDono } from './motor';
+import { AvisoNoCelular, EmailEAgenda, EnvioAoCliente, EnvioAPessoas, JeitoDeEscrever, MemoriaDoDono, AvisoDePausa, BotaoPausar, RegrasDoDono } from './motor';
 import type { RegistroLigado } from './motor';
 import { MetaCard } from '../MetaCard';
 import JanaMetaDrawer from '../JanaMetaDrawer';
@@ -16,6 +16,7 @@ import type { Meta } from '../metaFormat';
 import ArtefatosDaJana from './ArtefatosDaJana';
 import { comoAba } from './abas';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
+import FazSozinha from './FazSozinha';
 import type { Lado } from './lado';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
 import PlanoDaJana, { type UsoDaIa } from './PlanoDaJana';
@@ -82,7 +83,7 @@ function AjustesDaJana({ ehDono, dono }: { ehDono: boolean; dono: Partial<Partes
         {memoria}
       </Inline>
       {dono.emPausa && <AvisoDePausa />}
-      <DegrausDeConfianca degraus={dono.degraus ?? []} propostas={dono.propostas} />
+      <FazSozinha degraus={dono.degraus ?? []} propostas={dono.propostas} />
       <RegrasDoDono regras={dono.regrasCliente ?? []} />
       <MemoriaDoDono />
       <JeitoDeEscrever />

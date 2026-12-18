@@ -1087,6 +1087,22 @@ por aqui", sem número. A consulta não emite nota, não cobra e não muda nada.
 **Regressão que defende:** mostrar mensalidade de outra empresa, ou a quem não tem o pacote ou a permissão; a Jana
 dizer que emitiu ou cobrou numa consulta; ou contar a fatura vencida como em aberto.
 
+## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
+Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
+
+**Aceite:** Em Ajustes, a seção **O que ela faz sozinha** vem recolhida e diz em uma linha como está: "Hoje ela
+sempre pergunta antes" quando todo tipo de trabalho está em "Eu aprovo cada um", e "N tipo(s) de trabalho sem
+perguntar um a um" quando algum está em lote ou em "Faz e me avisa". Aberta, mostra uma linha por tipo de trabalho:
+o nome à esquerda e a escolha do degrau à direita, ligada ao nome. Com um degrau só permitido, a linha mostra o
+texto, sem escolha. Mudar a escolha grava em `/forja/motor/degraus`; a sugestão do motor aparece na própria linha e
+responde por `/forja/motor/degraus` ("Passar para …") e `/forja/motor/degraus/sugestao` ("Agora não"). Em "Faz e me
+avisa" com limites pendentes, a linha diz para dar os limites em "Mandar sem me perguntar". Sem tipos de trabalho,
+a seção não aparece. Nada no painel passa da largura dele: os botões de ação da regra e as abas da memória quebram a
+linha. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `faz`, "O que ela faz sozinha").
+
+**Regressão que defende:** voltar o cartão grande da tela do Motor para dentro do painel, que a 1280 px criava
+rolagem para o lado (botão de 407 px num painel de 326 px, medido em produção em 2026-12-18).
+
 ## UC-JUNICA-82 — [T0] A mensalidade vencida entra na cobrança da Jana pelo caminho dos títulos
 Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php`)
 
