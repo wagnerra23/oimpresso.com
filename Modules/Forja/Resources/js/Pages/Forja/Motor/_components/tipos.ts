@@ -85,7 +85,7 @@ export type Cartao = {
   conta: string | null;
   mensagem: Mensagem | null;
   estado: EstadoDoCartao | null;
-  // Envio aprovado que não saiu (UC-JUNICA-78): o motivo, o que fazer e se dá para usar outro contato.
+  // Envio aprovado que não saiu (UC-JUNICA-79): o motivo, o que fazer e se dá para usar outro contato.
   falha_envio?: FalhaDoEnvio | null;
   // Recado que voltou à fila com outro contato: o id da tarefa que não saiu.
   reabre?: number | null;

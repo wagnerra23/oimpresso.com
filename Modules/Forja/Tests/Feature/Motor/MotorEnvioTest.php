@@ -1355,7 +1355,7 @@ it('UC-MOTOR-464 · depois de escolher, o cartão pronto segue com as opções e
         ->and($tela->mensagem(1, $um)['candidatos'])->toBe([]);
 });
 
-it('UC-JUNICA-78 · o recado que não saiu diz o motivo, e "Usar outro contato" volta à fila com outra pessoa sem enviar nada', function () {
+it('UC-JUNICA-79 · o recado que não saiu diz o motivo, e "Usar outro contato" volta à fila com outra pessoa sem enviar nada', function () {
     recadoMontar();
     recadoLigar(1, 'parceiro');
     // O canal recusa: a pessoa não tem celular válido para o WhatsApp.

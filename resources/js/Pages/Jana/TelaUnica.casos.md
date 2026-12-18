@@ -1030,8 +1030,8 @@ o superadmin. Decisão [W] 2026-12-17 sobre a tabela item → destino.
 **Regressão que defende:** o menu levar à conversa antiga ou chamar de "Painel" um link que abre a tela única, a aba
 "Painel" do modo antigo jogar a pessoa para fora dele, ou um rename de `key` apagar o destaque da aba em silêncio.
 
-## UC-JUNICA-78 — [T0] O envio que não saiu volta à conversa
-Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-78 …`; o motor em `MotorEnvioTest.php`, `UC-JUNICA-78`)
+## UC-JUNICA-79 — [T0] O envio que não saiu volta à conversa
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-79 …`; o motor em `MotorEnvioTest.php`, `UC-JUNICA-79`)
 
 **Aceite:** Mensagem aprovada que o WhatsApp recusou (sem celular, pediu para não receber, sem canal, erro) aparece na
 conversa por 24 horas depois do sim: um alerta com **"<título>: não saiu, <motivo>."** e o que fazer. No recado que teve

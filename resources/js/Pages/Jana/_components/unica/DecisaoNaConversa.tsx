@@ -75,7 +75,7 @@ function Desfazer({ janelas }: { janelas: PartesDoDono['desfazer'] }) {
 const JANELA_DA_FALHA_MS = 24 * 60 * 60 * 1000;
 
 /**
- * O envio aprovado que não saiu volta à conversa (UC-JUNICA-78; protótipo `jana-unica-page.jsx`,
+ * O envio aprovado que não saiu volta à conversa (UC-JUNICA-79; protótipo `jana-unica-page.jsx`,
  * `registro()` com o alerta e "Usar outro contato"): o que aconteceu e o que fazer. No recado com mais de
  * uma pessoa, "Usar outro contato" devolve a decisão à fila com outra pessoa; nada é aprovado nem enviado.
  */
@@ -448,7 +448,7 @@ export default function DecisaoNaConversa({
   const [abertaEm, setAbertaEm] = useState(0);
   // O último sim desta visita: a conversa diz o que a Jana aprendeu até a próxima mensagem.
   const [aprovou, setAprovou] = useState<{ acao: string; editada: boolean; vez: number; n: number } | null>(null);
-  // O recado que voltou à fila por "Usar outro contato" abre na hora, como no protótipo (UC-JUNICA-78).
+  // O recado que voltou à fila por "Usar outro contato" abre na hora, como no protótipo (UC-JUNICA-79).
   const [reaberta, setReaberta] = useState<number | null>(null);
 
   const pedida = dono.propostas.find((c) => pedidos.ids.includes(c.id)) ?? (reaberta !== null ? dono.propostas.find((c) => c.reabre === reaberta) : undefined);

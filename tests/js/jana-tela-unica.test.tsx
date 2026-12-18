@@ -254,7 +254,7 @@ describe('tela única da Jana', () => {
       });
     });
 
-    describe('UC-JUNICA-78: o envio que não saiu volta à conversa', () => {
+    describe('UC-JUNICA-79: o envio que não saiu volta à conversa', () => {
       const agora = new Date().toISOString();
       const decidida = (p: object = {}) => cartao(7, {
         titulo: 'Mensagem ao parceiro João Souza', acao: 'mensagem_a_pessoa', status: 'aprovada', decidida_em: agora,

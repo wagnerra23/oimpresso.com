@@ -10,7 +10,7 @@ use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Recados\DestinatariosDaEmpresa;
 
 /**
- * O envio aprovado que não saiu, em palavras para a conversa da Jana (UC-JUNICA-78, linha 9 do
+ * O envio aprovado que não saiu, em palavras para a conversa da Jana (UC-JUNICA-79, linha 9 do
  * inventário da tela única): o que aconteceu, o que fazer e se dá para usar outro contato.
  *
  * Só lê a tarefa: quem decide se saiu é a execução ({@see ExecutorDeAcoes}), gravada em `execucao`.

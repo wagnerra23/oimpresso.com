@@ -709,7 +709,7 @@ class MotorController extends Controller
 
     /**
      * O recado aprovado não saiu: "Usar outro contato" no registro da conversa devolve à fila um cartão
-     * novo para outra pessoa das opções (UC-JUNICA-78). Nada é aprovado nem enviado aqui.
+     * novo para outra pessoa das opções (UC-JUNICA-79). Nada é aprovado nem enviado aqui.
      */
     public function outroContato(Request $request, int $tarefa, RecadoPedidoPeloDono $recados): RedirectResponse
     {
@@ -976,7 +976,7 @@ class MotorController extends Controller
             'conta'       => $e['conta'] ?? null,
             'mensagem'    => $mensagem,
             'estado'      => $estado,
-            // Envio aprovado que não saiu, para a conversa da Jana (UC-JUNICA-78). Null quando saiu ou não foi.
+            // Envio aprovado que não saiu, para a conversa da Jana (UC-JUNICA-79). Null quando saiu ou não foi.
             'falha_envio' => app(\Modules\Forja\Services\Motor\FalhaDoEnvio::class)->para((int) $t->business_id, $t),
             // Recado que voltou à fila com outro contato: o id da tarefa que não saiu.
             'reabre'      => isset($e['reabre_tarefa']) ? (int) $e['reabre_tarefa'] : null,

@@ -272,7 +272,7 @@ class RecadoPedidoPeloDono
 
     /**
      * O recado aprovado não saiu e tinha mais de uma pessoa possível: volta para a fila como cartão novo,
-     * para outra pessoa, e o dono confere o texto e aprova de novo (UC-JUNICA-78). Não aprova nem envia
+     * para outra pessoa, e o dono confere o texto e aprova de novo (UC-JUNICA-79). Não aprova nem envia
      * nada; a tarefa que falhou fica como está (é o registro do que aconteceu). Uma vez por tarefa.
      */
     public function outroContato(int $businessId, int $tarefaId, CarbonImmutable $hoje): Tarefa
