@@ -39,7 +39,7 @@ const cabecalhos = () => ({ 'Content-Type': 'application/json', Accept: 'applica
 async function chamarReserva(url: string, method: 'POST' | 'PUT' | 'DELETE', corpo?: object): Promise<Erros> {
   const r = await fetch(url, { method, credentials: 'same-origin', headers: cabecalhos(), body: corpo ? JSON.stringify(corpo) : undefined }).catch(() => null);
   const json = (await r?.json().catch(() => null)) as { success?: number | boolean; msg?: string; errors?: Record<string, string[]> } | null;
-  if (r?.status === 422 && json?.errors) return Object.fromEntries(Object.entries(json.errors).map(([k, v]) => [k, v[0]]));
+  if (r?.status === 422 && json?.errors) return Object.fromEntries(Object.entries(json.errors).map(([k, v]) => [k, v[0] ?? '']));
   if (!r?.ok || !json?.success) return { geral: json?.msg ?? 'Não foi possível salvar a reserva.' };
   return {};
 }
@@ -73,7 +73,7 @@ export function NovaReserva({ aberta, locais, onClose }: { aberta: boolean; loca
 
   useEffect(() => {
     if (!aberta) return;
-    setF((x) => ({ ...x, location_id: x.location_id || (opcoesLocal.length === 1 ? opcoesLocal[0][0] : '') }));
+    setF((x) => ({ ...x, location_id: x.location_id || (opcoesLocal.length === 1 ? (opcoesLocal[0]?.[0] ?? '') : '') }));
     if (op) return;
     fetch('/bookings/create', { credentials: 'same-origin', headers: cabecalhos() })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -182,7 +182,7 @@ export function DetalheReserva({ reserva, onClose }: { reserva: Reserva | null; 
     setOcupado(true);
     const e = await chamarReserva(`/bookings/${reserva.id}`, method, corpo);
     setOcupado(false);
-    if (Object.keys(e).length) { setErro(Object.values(e)[0]); return; }
+    if (Object.keys(e).length) { setErro(Object.values(e)[0] ?? ''); return; }
     if (method === 'DELETE') onClose();
     router.reload({ only: ['reservas'] });
   };

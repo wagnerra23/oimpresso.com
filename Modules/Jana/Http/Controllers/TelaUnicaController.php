@@ -74,6 +74,8 @@ class TelaUnicaController extends ChatController
                 // Assuntos (UC-JUNICA-55): a lista vem depois; o da conversa aberta vai junto.
                 'assuntosLigados'    => $comAssuntos = AssuntosDaJana::ligada($businessId),
                 'assunto'            => $comAssuntos ? app(AssuntosDaJana::class)->daConversa($businessId, (int) $userId, (int) $conversa->id) : null,
+                // A última conversa do assunto aberto (UC-JUNICA-68): consulta às mensagens, vem depois.
+                'ultimaDoAssunto'    => Inertia::defer(fn () => $comAssuntos ? app(AssuntosDaJana::class)->ultimaConversa($businessId, (int) $userId, (int) $conversa->id) : null, 'assunto'),
                 'usoDaIa'            => Inertia::defer(fn () => self::usoDaIaNoMes($businessId), 'plano'),
             ],
             $comAssuntos ? ['assuntos' => Inertia::defer(fn () => app(AssuntosDaJana::class)->daPessoa($businessId, (int) $userId), 'assuntos')] : [],

@@ -208,6 +208,7 @@ Modules/Forja/Tests/Feature/Motor/MotorJeitoDeEscreverTest.php
 Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php
 # UC-JUNICA-54: Artefatos da tela única da Jana (tabelas do motor montadas pelo gerente-do-motor).
 Modules/Forja/Tests/Feature/Motor/ArtefatosDaJanaTest.php
+Modules/Forja/Tests/Feature/Motor/AvisoTerminouArtefatoTest.php
 # UC-JUNICA-63: o que a Jana monta a pedido na conversa entra em Artefatos.
 Modules/Forja/Tests/Feature/Motor/ArtefatoDaConversaTest.php
 Modules/Forja/Tests/Feature/Motor/ModeloDaIaDoMotorTest.php

@@ -175,6 +175,15 @@ a primeira linha da lista era autorizada, e o botão só aparece em nota rejeita
 
 Produção mostra a mais os prazos "cancelar em" e "CC-e em" ao lado do selo; o protótipo não mostra.
 
+### Paginação da lista — 2026-12-17 · código × protótipo
+
+O `FxNotasPage` do protótipo termina a lista com "N–M de T · N por página · Anterior · página / total ·
+Próxima". A produção não tinha rodapé: o servidor paginava de 50 em 50 e a tela não pedia a página
+seguinte. **Fechado** (UC-FNFE-91) com o mesmo rodapé do Cockpit, pedindo a página ao servidor. O padrão
+segue 50 por página, e não os 8 do protótipo, para não mudar o que o operador vê ao abrir a tela; 8 e 25
+ficam na caixa. O hint "J/K navega · ↵ abre · N emite" do rodapé do protótipo fica de fora: a tela já tem o
+rodapé de atalhos, e "N emite" não existe (emissão só pela venda).
+
 ## Histórico
 
 - **2026-05-20** — Wagner aprovou escopo PR #1 = NF-e sub-página 2. Implementação fiel ao prototype Cowork (port direto). Screenshot baseline visual será criada em PR #2 quando Cockpit (sub-página 1) tiver dados reais agregados. Override `/mwart-override` registrado pra visual-regression CI.

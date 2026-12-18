@@ -59,14 +59,18 @@ class ModifierSetsController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        // `?classico=1` mantém a Blade alcançável com a flag ligada: cadastrar, editar, ligar produtos e excluir seguem
-        // nos modais dela.
+        // `?classico=1` mantém a Blade alcançável com a flag ligada. Cadastrar, editar e excluir também existem na tela
+        // React (gaveta, UC-MODIF-05..07), pelos mesmos store/update/destroy; ligar produtos segue nos modais da Blade.
         if (! request()->boolean('classico') && (! request()->ajax() || request()->inertia())
             && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
             return Inertia::render('Restaurante/Modificadores/Index', [
                 'conjuntos' => Inertia::defer(fn () => $this->conjuntosDoNegocio((int) $business_id)),
                 'pode_gerenciar' => auth()->user()->can('product.update') || auth()->user()->can('product.delete')
                     || auth()->user()->can('product.create'),
+                // As mesmas permissões dos botões da DataTable: cada ação tem a sua.
+                'pode_criar' => auth()->user()->can('product.create'),
+                'pode_editar' => auth()->user()->can('product.update'),
+                'pode_excluir' => auth()->user()->can('product.delete'),
             ]);
         }
 
@@ -182,10 +186,20 @@ class ModifierSetsController extends Controller
      */
     public function store(Request $request)
     {
+        if (! auth()->user()->can('product.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        // O preço segue como TEXTO até o ProductUtil, que o lê com Util::num_uf — o mesmo caminho da Blade.
+        $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'modifier_name' => ['required', 'array', 'min:1'],
+            'modifier_name.*' => ['required', 'string', 'max:191'],
+            'modifier_price' => ['required', 'array', 'size:'.count((array) $request->input('modifier_name', []))],
+            'modifier_price.*' => ['required', 'regex:/\d/'],
+        ], $this->mensagens());
+
         try {
-            if (! auth()->user()->can('product.create')) {
-                abort(403, 'Unauthorized action.');
-            }
 
             $input = $request->all();
             $business_id = $request->session()->get('user.business_id');
@@ -253,12 +267,35 @@ class ModifierSetsController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @return Response
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Contracts\View\View|null
      */
     public function edit($id, Request $request)
     {
         if (! auth()->user()->can('product.update')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // A gaveta React pede o conjunto em JSON (com o preço de cada modificador, como o modal da Blade mostra).
+        if ($request->wantsJson() && ! $request->inertia()) {
+            $conjunto = Product::where('business_id', $request->session()->get('user.business_id'))
+                ->where('type', 'modifier')
+                ->findOrFail($id);
+
+            // Consulta direta no lugar do eager-load de `variations` (o Larastan não resolve essa relação do Product).
+            $modificadores = DB::table('variations')
+                ->where('product_id', $conjunto->id)
+                ->whereNull('deleted_at')
+                ->orderBy('id')
+                ->get(['id', 'name', 'sell_price_inc_tax']);
+
+            return response()->json([
+                'id' => $conjunto->id,
+                'nome' => $conjunto->name,
+                // Texto do banco (ex.: "2.5000"): a gaveta mostra em pt-BR sem arredondar, e reenvia como texto.
+                'modificadores' => $modificadores->map(fn ($v) => [
+                    'id' => (int) $v->id, 'nome' => $v->name, 'preco' => (string) $v->sell_price_inc_tax,
+                ])->values()->all(),
+            ]);
         }
 
         try {
@@ -276,6 +313,8 @@ class ModifierSetsController extends Controller
 
             $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
         }
+
+        return null;
     }
 
     /**
@@ -290,6 +329,16 @@ class ModifierSetsController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'modifier_name_edit' => ['nullable', 'array'],
+            'modifier_name_edit.*' => ['required', 'string', 'max:191'],
+            'modifier_price_edit.*' => ['required', 'regex:/\d/'],
+            'modifier_name' => ['nullable', 'array'],
+            'modifier_name.*' => ['required', 'string', 'max:191'],
+            'modifier_price.*' => ['required', 'regex:/\d/'],
+        ], $this->mensagens());
+
         try {
             DB::beginTransaction();
 
@@ -297,10 +346,11 @@ class ModifierSetsController extends Controller
             $business_id = $request->session()->get('user.business_id');
             $user_id = $request->session()->get('user.id');
 
+            // firstOrFail: conjunto de outro negócio volta `success: 0` (a exceção cai no catch), não 500.
             $modifer_set = Product::where('business_id', $business_id)
                     ->where('id', $id)
                     ->where('type', 'modifier')
-                    ->first();
+                    ->firstOrFail();
             $modifer_set->update(['name' => $input['name']]);
 
             //Get the dummy product variation
@@ -344,7 +394,9 @@ class ModifierSetsController extends Controller
             //Update variations
             $modifiers_data[$product_variation->id]['variations_edit'] = $variations_edit;
             $modifiers_data[$product_variation->id]['variations'] = $variations;
-            $this->productUtil->updateVariableProductVariations($modifer_set->id, $modifiers_data);
+            // O 3º argumento ($sku_type) é obrigatório no ProductUtil; sem ele o update estourava ArgumentCountError (um
+            // Error, que o catch abaixo não pega) e a edição de modificador respondia 500. Mesmo valor do store().
+            $this->productUtil->updateVariableProductVariations($modifer_set->id, $modifiers_data, 'with_out_variation');
 
             DB::commit();
 
@@ -390,5 +442,22 @@ class ModifierSetsController extends Controller
         }
 
         return $output;
+    }
+
+    /** Mensagens de validação em português, iguais para a Blade e para a gaveta React. */
+    private function mensagens(): array
+    {
+        return [
+            'name.required' => 'Informe o nome do conjunto.',
+            'modifier_name.required' => 'Inclua ao menos um modificador.',
+            'modifier_name.min' => 'Inclua ao menos um modificador.',
+            'modifier_name.*.required' => 'Informe o nome do modificador.',
+            'modifier_name_edit.*.required' => 'Informe o nome do modificador.',
+            'modifier_price.size' => 'Cada modificador precisa de um preço.',
+            'modifier_price.*.required' => 'Informe o preço.',
+            'modifier_price.*.regex' => 'Informe o preço em número, ex.: 2,50.',
+            'modifier_price_edit.*.required' => 'Informe o preço.',
+            'modifier_price_edit.*.regex' => 'Informe o preço em número, ex.: 2,50.',
+        ];
     }
 }

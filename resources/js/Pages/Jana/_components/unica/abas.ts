@@ -55,3 +55,67 @@ export const comoAba = (a: ArtefatoDaJana): RegistroLigado => ({ tipo: TIPO_ARTE
 
 /** Os registros de módulo entre as abas: o que pode ter ficha ou rascunho no servidor. */
 export const soRegistros = (abas: RegistroAberto[]) => abas.filter((a) => a.tipo !== TIPO_ARTEFATO);
+
+// Abas guardadas no navegador, por conversa (UC-JUNICA-67): trocar de conversa por uma visita inteira
+// (Nova conversa, recarregar, chegar de outra tela) desmonta a página, e o estado da tela some com ela.
+// Fica na aba do navegador (sessionStorage): some ao fechá-la, e o rótulo (nome do cliente) não fica no
+// computador. Guarda só o que a aba mostra; a ficha e a tela se buscam de novo, pela mesma porta.
+const CHAVE_ABAS = 'oimpresso.jana.abas';
+const MAX_CONVERSAS = 20;
+
+type Guardada = { abas: { tipo: string; id: number; rotulo: string; naTela?: true }[]; ultima: string | null };
+
+function guarda(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+const ehAba = (a: unknown): a is Guardada['abas'][number] => {
+  const r = a as Record<string, unknown> | null;
+  return !!r && typeof r.tipo === 'string' && Number.isInteger(r.id) && typeof r.rotulo === 'string';
+};
+
+/** Volta escondidas: a pessoa vê as abas e escolhe; no celular, "Tela" volta à última vista (UC-JUNICA-40). */
+export function lerAbasGuardadas(): Record<number, AbasDaConversa> {
+  let cru: unknown;
+  try {
+    cru = JSON.parse(guarda()?.getItem(CHAVE_ABAS) ?? '{}');
+  } catch {
+    return {};
+  }
+  const saida: Record<number, AbasDaConversa> = {};
+  if (!cru || typeof cru !== 'object') return saida;
+  for (const [conversa, g] of Object.entries(cru as Record<string, Guardada>)) {
+    const abas = Array.isArray(g?.abas) ? g.abas.filter(ehAba).slice(-MAX_ABAS) : [];
+    if (!/^\d+$/.test(conversa) || abas.length === 0) continue;
+    saida[Number(conversa)] = {
+      abas: abas.map((a) => ({ tipo: a.tipo, id: a.id, rotulo: a.rotulo, valor: null, destaque: null, ...(a.naTela ? { naTela: true as const } : {}) })),
+      ativa: null,
+      ultima: typeof g.ultima === 'string' ? g.ultima : null,
+    };
+  }
+  return saida;
+}
+
+/** Guarda as abas de cada conversa; as conversas sem aba saem, e só as últimas vinte ficam. */
+export function guardarAbas(por: Record<number, AbasDaConversa>) {
+  const g = guarda();
+  if (!g) return;
+  const cheias = Object.entries(por).filter(([, e]) => e.abas.length > 0).slice(-MAX_CONVERSAS);
+  const saida: Record<string, Guardada> = {};
+  for (const [conversa, e] of cheias) {
+    saida[conversa] = {
+      abas: e.abas.map((a) => ({ tipo: a.tipo, id: a.id, rotulo: a.rotulo, ...(a.naTela ? { naTela: true as const } : {}) })),
+      ultima: e.ativa ?? e.ultima ?? null,
+    };
+  }
+  try {
+    if (cheias.length === 0) g.removeItem(CHAVE_ABAS);
+    else g.setItem(CHAVE_ABAS, JSON.stringify(saida));
+  } catch {
+    // cheio ou bloqueado: segue só na memória desta visita
+  }
+}
