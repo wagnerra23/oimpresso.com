@@ -57,6 +57,7 @@ const MODULE_VALIDOS    = [
     'fisio',        // ADR 0437 — Modules/Fisio vertical de fisioterapia (aceita 2026-10-18)
     'clinica',      // ADR 0474 — Modules/Clinica, clínica do profissional indicada pelo paciente (PR C4)
     'vozdocliente', // ADR 0495 — Modules/VozDoCliente, chamado de suporte com IA (2026-12-11)
+    'captacao',     // ADR 0504 — Modules/Captacao, catálogo comum de editais (2026-12-18)
     // Legacy/Wave variants (case-sensitive em ADRs aceitas pre-migração — append-only Tier 0)
     'Sells', 'Autopecas', 'Comissao', 'Pcp', 'Governance', 'ADS',
     'Infra', 'jana', 'sells', 'design-system', 'Sells',

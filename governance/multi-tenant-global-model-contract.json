@@ -23,6 +23,14 @@
     "Modules/Juridico/Entities/Quesito.php": {
       "reason": "Catálogo global e versionado dos quesitos da perícia (CNJ e complementares): texto de referência igual para todos os escritórios, sem dado de cliente. O que é de cada escritório (prova, ligação prova x quesito, dossiê) fica em tabelas com business_id e escopo.",
       "decision": "memory/decisions/0468-advpericia-juridico-para-escritorios-emenda-0461.md"
+    },
+    "Modules/Captacao/Entities/EditalDoCatalogo.php": {
+      "reason": "Catalogo comum de editais publicos (captacao_editais_catalogo), igual para toda empresa: titulo, orgao, prazo, link, sem dado de empresa nem dado pessoal. A empresa so le o que esta publicado e copia para as proprias fontes (captacao_fontes, com business_id e global scope); nada volta para ca. So o robo de editais e a plataforma escrevem.",
+      "decision": "memory/decisions/0504-captacao-catalogo-comum-de-editais.md"
+    },
+    "Modules/Captacao/Entities/PaginaDeEditais.php": {
+      "reason": "Lista da plataforma com as paginas oficiais publicas que o robo de editais le todo dia (captacao_editais_paginas): nome, url e hash do texto lido. Nao guarda dado de empresa nem dado pessoal; so a plataforma escreve.",
+      "decision": "memory/decisions/0504-captacao-catalogo-comum-de-editais.md"
     }
   }
 }

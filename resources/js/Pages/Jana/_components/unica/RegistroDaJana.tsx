@@ -1,5 +1,5 @@
 // Ajustes › Registro (UC-JUNICA-58): o que foi aprovado nos últimos 30 dias, só leitura.
-// Âncora: prototipo-ui/cowork/Wagner/jana-tela-unica.html, `ajustes()`, seção `reg`.
+// Âncora: prototipo-ui/cowork/Wagner/jana-unica-page.jsx, `ajustes()`, seção `reg`.
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { quandoFoi } from './quandoFoi';
 

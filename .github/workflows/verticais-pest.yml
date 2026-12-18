@@ -1168,12 +1168,14 @@ jobs:
             Modules/Associacoes/Tests/Feature/TelasDaAssociadaPeloAppContratoTest.php \
             Modules/Associacoes/Tests/Feature/VivaFibroVendaContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoAportesContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoCatalogoEditaisContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEmendasContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoEsquemaContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFinanceiroContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoRoboEditaisContratoTest.php \
             Modules/Captacao/Tests/Feature/RubricaTecnologiaE1ContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaComercialContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php \

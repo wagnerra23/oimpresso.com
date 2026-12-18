@@ -24,7 +24,7 @@
     },
     {
       "screen": "Jana",
-      "note": "52 arquivo(s)",
+      "note": "64 arquivo(s)",
       "cells": {
         "tokens": "yes",
         "primitivos": "yes",
@@ -90,7 +90,7 @@
     },
     {
       "screen": "Cliente",
-      "note": "43 arquivo(s)",
+      "note": "45 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -596,7 +596,7 @@
     },
     {
       "screen": "Sells",
-      "note": "109 arquivo(s)",
+      "note": "110 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -805,7 +805,7 @@
     },
     {
       "screen": "Purchase",
-      "note": "13 arquivo(s)",
+      "note": "14 arquivo(s)",
       "cells": {
         "tokens": "no",
         "primitivos": "yes",
@@ -884,8 +884,8 @@
   "progressPct": 74,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "c2220323b6",
-  "generatedAt": "2026-12-16T19:36:13.818Z",
+  "measuredAgainstSha": "b76500e503",
+  "generatedAt": "2026-12-18T13:12:16.840Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

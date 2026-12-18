@@ -1,4 +1,4 @@
-// Comandos que o campo da tela única resolve sem a IA (UC-JUNICA-50; âncora `jana-tela-unica.html`, `mandou`).
+// Comandos que o campo da tela única resolve sem a IA (UC-JUNICA-50; âncora `jana-unica-page.jsx`, `mandou`).
 // Só os que o motor não atende pela conversa: "pare" e "volte" (o motor responde "use o botão") e o
 // "aprova"/"manda" curto, que nunca aprova. "Lembra que…", lembrete, rotina e tarefa seguem para a Jana,
 // que os repassa ao motor. Tudo só para o dono: é ele quem tem decisão e pausa.

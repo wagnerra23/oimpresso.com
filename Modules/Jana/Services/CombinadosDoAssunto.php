@@ -12,7 +12,7 @@ use Modules\Jana\Entities\Conversa;
  * "O que combinamos aqui" (UC-JUNICA-56): dentro de um assunto, "lembre que…" guarda a frase só
  * naquele assunto, a Jana responde sem chamar a IA, e a frase vai junto em cada resposta dali.
  * Não passa para outro assunto, para Tudo nem para outra pessoa. Fonte: protótipo
- * `jana-tela-unica.html` (`lembre|guarde|anote … que`, `sobre()`).
+ * `jana-unica-page.jsx` (`lembre|guarde|anote … que`, `sobre()`).
  *
  * Tier 0 (ADR 0093): o assunto é sempre o da conversa, conferido por empresa e pessoa.
  */

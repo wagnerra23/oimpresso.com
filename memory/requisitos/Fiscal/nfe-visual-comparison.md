@@ -343,6 +343,28 @@ O protótipo mantém o primário "Emitir". A produção tira o botão (que estav
 EmitirSheet): NF-e e NFC-e são emitidas **só pelas vendas** (decisão do dono, a mesma da NFS-e). A linha
 D6 acima ("presente, desabilitado") é fato datado. "Inutilizar faixa" continua no topo: não emite nota.
 
+## Dívidas da lista de 2026-11-30, conferidas no código — 2026-12-17
+
+> A tabela de 2026-11-30 (D4–D8) ficou com cinco "DÍVIDA A FECHAR". Conferido no `Nfe.tsx` e no
+> `fiscal-cockpit.css` do `main` em 2026-12-17: quatro já estavam fechadas por PRs posteriores, e a quinta
+> (filtros) fecha neste PR. As linhas antigas ficam como estavam, porque registram a medição daquela data.
+
+| dim | item de 2026-11-30 | estado em 2026-12-17 |
+|---|---|---|
+| D4 | título 22px · 700 (protótipo 600) | **fechado**: `.fx-hero-l h1` com `font-weight: 600` |
+| D8 | colunas | **fechado**: seleção · Tipo · Número · Cliente / chave · Status · Prazo · Valor, como no protótipo |
+| D8 | Status sem pílula | **fechado**: `.fx-sefaz` com pílula e motivo abaixo na rejeitada |
+| D8 | ações XML/PDF por linha | **fechado**: botões XML e PDF na célula de valor |
+| D7 | filtros: conjunto e rótulos | **fechado neste PR** (UC-FNFE-90): visões salvas do protótipo (Todas · Pra resolver hoje · Janela 24h aberta · Aguardando SEFAZ · Só balcão (NFC-e)), caixa de situação com "Autorizadas", e "Filtro manual" quando nenhuma visão bate |
+
+O chip "Janela 24h" da produção levava o ícone `RefreshCw`; a visão "Janela 24h aberta" do protótipo não
+tem ícone, e ele saiu. "Só serviço (NFS-e)" fica de fora porque a NFS-e tem tela própria, como o protótipo
+faz ao filtrar as visões pelo tipo da página.
+
+**Defeito achado na conferência:** a situação "Janela 24h" não filtrava a lista no servidor
+(`buildRowsPayload` não tinha o caso `cancelaveis`): o contador respeitava a janela e a lista vinha inteira.
+Corrigido com a mesma regra do contador (UC-FNFE-89).
+
 ## Busca por cliente e CNPJ — 2026-12-17 · código × protótipo
 
 O protótipo busca por "nº, cliente, CNPJ, chave" e mostra o cliente em cada linha. A produção lia o

@@ -1,4 +1,4 @@
-// Detalhe da tarefa da Jana: orientar e assumir, como no protótipo (jana-tela-unica.html, vista
+// Detalhe da tarefa da Jana: orientar e assumir, como no protótipo (jana-unica-page.jsx, vista
 // `tarefa|N`). A orientação entra nos passos como "Você orientou: …"; assumir passa o que falta para
 // o dono e a Jana espera até ele devolver. Só aparece o que o servidor diz que a tarefa aceita
 // (`pode_orientar`, `pode_assumir`, `pode_devolver`): trabalho longo, feita ou cancelada não têm.
