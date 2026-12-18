@@ -327,8 +327,8 @@ describe('tela única da Jana', () => {
         expect(document.querySelector('[data-destaque="true"]')?.textContent).toContain('02/12/2026');
         expect(screen.getByRole('link', { name: 'Abrir em Contas a receber' }).getAttribute('href')).toBe(ficha.href);
         expect(screen.getByTestId('chat-da-jana')).toBe(conversa);
-        // as abas estão na barra de cima: tocar na aba à vista volta ao painel de antes
-        fireEvent.click(screen.getByRole('tab', { selected: true }));
+        // as abas estão na barra de cima: "Esconder o painel" volta ao painel de antes ([W] 2026-12-18)
+        fireEvent.click(screen.getByRole('button', { name: 'Esconder o painel' }));
         expect(screen.getByRole('complementary', { name: 'Tarefas' })).toBeTruthy();
       });
 
