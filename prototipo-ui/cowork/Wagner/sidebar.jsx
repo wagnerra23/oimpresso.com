@@ -258,8 +258,8 @@ function MenuGroup({ entry, meta, items, activeRoute, onSelectRoute, showGhosts 
   useEffect(() => {if (hasActive && !open) setOpen(true);}, [hasActive]);
 
   const hue = hueOf(meta);
-  const groupColor = hue == null ? "var(--text-mute)" : `oklch(0.72 0.09 ${hue})`;
-  const groupDot = hue == null ? "var(--text-mute)" : `oklch(0.65 0.14 ${hue})`;
+  const groupColor = hue == null ? SB_NEUTRO : `oklch(0.72 0.09 ${hue})`;
+  const groupDot = hue == null ? SB_NEUTRO : `oklch(0.65 0.14 ${hue})`;
   // Ícone Lucide por grupo (paridade Sidebar.tsx GROUP_ICON_MAP) — substitui o ponto quando existe.
   const GroupIcon = meta.icon ? I[meta.icon] : null;
 
@@ -493,19 +493,85 @@ function SidebarUser() {
   }, [open]);
 
   return (
-    <div className="sb-user" ref={ref}>
+    <div className="sb-user" ref={ref} style={{ position: "relative" }}>
       {open && <UserMenu onClose={() => setOpen(false)} />}
-      <button type="button" className="sb-user-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
+      <button type="button" className="sb-user-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}
+        aria-label="Wagner Rocha — menu da conta">
         <span className="avatar" aria-hidden="true">WR</span>
-        <div className="who">
+        <div className="who" style={{ paddingRight: 30 }}>
           <b>Wagner Rocha</b>
-          <small>Administrador</small>
+          {/* Com a Jana, o plano no lugar do cargo; o cargo segue no menu da conta (UC-SB-24, #12724). */}
+          <small>Jana Pro</small>
         </div>
         <I.chevUd className="ic chev" />
       </button>
+      <AnelDeUso respostas={JANA_USO_DEMO.respostas} franquia={JANA_USO_DEMO.franquia} />
     </div>);
 
 }
+
+// Anel de uso da Jana no rodapé do menu (UC-SB-24, produção: AnelDeUso em Sidebar.tsx, #12724).
+// Enche com as respostas da IA do mês contra a franquia do Pro: roxo abaixo de 90%, laranja a
+// partir de 90%, vermelho e cheio quando acaba. Tocar abre Ajustes da Jana, onde está o Plano.
+// Dados de exemplo; a conta real é TelaUnicaController::respostasNoMes().
+const JANA_USO_DEMO = { respostas: 412, franquia: 1000 };
+const COR_DO_ANEL = { ok: "var(--accent)", alto: "var(--color-warning)", esgotado: "var(--color-destructive)" };
+// [W] 2026-12-18 ("pode copiar", print do rodapé do Claude): passar o mouse ou focar o anel abre um
+// cartão acima do rodapé, como o "Limites de uso do plano" do Claude: título com o plano e "Ver tudo",
+// a franquia do mês com o dia em que reinicia, a porcentagem e a barra na cor do anel.
+function AnelDeUso({ respostas, franquia }) {
+  const [aberto, setAberto] = useState(false);
+  const fecha = useRef(null);
+  const parte = franquia > 0 ? Math.min(respostas / franquia, 1) : 0;
+  const nivel = parte >= 1 ? "esgotado" : parte >= 0.9 ? "alto" : "ok";
+  const volta = 2 * Math.PI * 14;
+  const fmt = (n) => n.toLocaleString("pt-BR");
+  const pct = Math.round(parte * 100);
+  const texto = `Respostas da IA: ${fmt(respostas)} de ${fmt(franquia)} neste mês`;
+  // A franquia é do mês: reinicia no dia 1 do mês seguinte.
+  const hoje = new Date();
+  const reinicia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1)
+    .toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(" de ", " ").replace(".", "");
+  const mostra = () => { clearTimeout(fecha.current); setAberto(true); };
+  const esconde = () => { fecha.current = setTimeout(() => setAberto(false), 120); };
+  const abreAjustes = (e) => { e.preventDefault(); setAberto(false); window.__selectRoute?.("jana-unica"); };
+  return (
+    <>
+      <a className="sb-anel" data-nivel={nivel} href="#" aria-label={texto} aria-describedby={aberto ? "sb-uso" : undefined}
+        onClick={abreAjustes} onMouseEnter={mostra} onMouseLeave={esconde} onFocus={mostra} onBlur={esconde}
+        onKeyDown={(e) => { if (e.key === "Escape") setAberto(false); }}
+        style={{ position: "absolute", right: 38, top: "50%", transform: "translateY(-50%)", display: "block", width: 22, height: 22, padding: 2, borderRadius: "50%" }}>
+        <svg viewBox="0 0 36 36" width="18" height="18" style={{ display: "block" }} fill="none" strokeWidth="5" aria-hidden="true">
+          <circle cx="18" cy="18" r="14" style={{ stroke: "var(--sb-border)" }} />
+          <circle cx="18" cy="18" r="14" style={{ stroke: COR_DO_ANEL[nivel] }} strokeLinecap="round"
+            strokeDasharray={`${(parte * volta).toFixed(1)} ${volta.toFixed(1)}`} transform="rotate(-90 18 18)" />
+        </svg>
+      </a>
+      {aberto &&
+      <div id="sb-uso" role="tooltip" onMouseEnter={mostra} onMouseLeave={esconde}
+        style={{ position: "absolute", left: 8, right: 8, bottom: "calc(100% + 6px)", zIndex: 40, background: "var(--sb-bg)",
+          border: "1px solid var(--sb-border)", borderRadius: 10, boxShadow: "0 8px 24px rgb(0 0 0 / .35)", color: "var(--sb-text)", fontSize: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 12px" }}>
+          <span style={{ color: "var(--sb-text)" }}>Uso da Jana · Pro</span>
+          <a href="#" onClick={abreAjustes} style={{ color: "var(--sb-text-hi)", fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>Ver tudo →</a>
+        </div>
+        <div style={{ borderTop: "1px solid var(--sb-border)", padding: "10px 12px 12px" }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+            <b style={{ color: "var(--sb-text-hi)", fontWeight: 600, whiteSpace: "nowrap" }}>Mensal · respostas da IA</b>
+            <span style={{ color: "var(--sb-text)", whiteSpace: "nowrap" }}>{pct}%</span>
+          </div>
+          <div style={{ marginTop: 8, height: 4, borderRadius: 2, background: "var(--sb-border)", overflow: "hidden" }}>
+            <div style={{ width: `${pct}%`, height: "100%", borderRadius: 2, background: COR_DO_ANEL[nivel] }} />
+          </div>
+          <div style={{ marginTop: 6, color: "var(--sb-text)" }}>{fmt(respostas)} de {fmt(franquia)} · reinicia {reinicia}</div>
+        </div>
+      </div>}
+    </>);
+}
+
+// Grupo sem cor (PLATAFORMA): o menu é escuro nos dois temas, então a cor neutra sai do próprio menu.
+// Vinha de --text-mute, da página, que escurece no tema claro (3,73:1). [W] 2026-12-18, nota 85.
+const SB_NEUTRO = "color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg))";
 
 // ─── Rail (sidebar compacta) ───
 function CompanyPickerRail({ company, onChange }) {
@@ -594,7 +660,7 @@ function SidebarMenuRail({ activeRoute, onSelectRoute, papel, showGhosts }) {
         if (!items.length) return null;
         const meta = (MOCK.GROUP_META || {})[entry.group] || { label: entry.group };
         const hue = hueOf(meta);
-        const groupDot = hue == null ? "var(--text-mute)" : `oklch(0.62 0.13 ${hue})`;
+        const groupDot = hue == null ? SB_NEUTRO : `oklch(0.62 0.13 ${hue})`;
         const hasActive = items.some((i) => i.id === activeRoute || (i.ghosts || []).some((g) => g.id === activeRoute));
         const GroupIcon = meta.icon ? I[meta.icon] : null;
         const sep = sepPosto ? null : (sepPosto = true, <div key="sep" className="sb-rail-sep" aria-hidden="true" />);
@@ -620,8 +686,8 @@ function SidebarMenuRail({ activeRoute, onSelectRoute, papel, showGhosts }) {
         if (!entry) return null;
         const meta = (MOCK.GROUP_META || {})[entry.group] || { label: entry.group };
         const hue = hueOf(meta);
-        const groupColor = hue == null ? "var(--text-mute)" : `oklch(0.72 0.09 ${hue})`;
-        const groupDot = hue == null ? "var(--text-mute)" : `oklch(0.65 0.14 ${hue})`;
+        const groupColor = hue == null ? SB_NEUTRO : `oklch(0.72 0.09 ${hue})`;
+        const groupDot = hue == null ? SB_NEUTRO : `oklch(0.65 0.14 ${hue})`;
         const items = itemsOf(entry);
         return (
           <div className="sb-rail-flyout" ref={flyoutRef}

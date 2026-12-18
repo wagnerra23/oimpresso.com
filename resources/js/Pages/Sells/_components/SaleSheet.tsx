@@ -484,8 +484,11 @@ export default function SaleSheet({
 
               {/* Núcleo da gráfica V3 (US-SELL-083): o que o gerente propõe sobre a venda e as OS dela
                   (só o dono vê, e decide ali mesmo: onda D, UC-MOTOR-300..310), e o painel das OS do
-                  PCP — etapa, prova da arte, material e "Entregue" travado. Os três somem quando não
-                  há nada a mostrar. No protótipo a produção da venda fica logo abaixo da etapa. */}
+                  PCP — etapa, prova da arte, material e "Entregue" travado. Somem quando não há nada a
+                  mostrar. No protótipo a produção da venda fica logo abaixo da etapa. Faturar e receber
+                  saíram daqui em 2026-12-18 ([L]): empurravam as abas para baixo da dobra, e o protótipo
+                  não tem bloco entre a produção e as abas. O checklist da nota mora na aba Fiscal e o
+                  a receber, com o "Receber", na aba Pagamento. */}
               <div className="px-5 pt-3 space-y-3 empty:hidden">
                 <CartaoDoGerente transactionId={data.id} enabled={open} />
                 <ProducaoDaVenda
@@ -495,7 +498,6 @@ export default function SaleSheet({
                   nomeCliente={data.customer?.name ?? null}
                   celularCliente={data.customer?.mobile ?? null}
                 />
-                <FaturarReceber transactionId={data.id} />
               </div>
 
               <AbasDaVenda
@@ -641,45 +643,63 @@ export default function SaleSheet({
                 )}
 
                 {aba === 'fiscal' && (
-                  // Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
-                  // sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3).
-                  data.fiscal_liberado !== false ? (
-                    <FiscalSection saleId={data.id} enabled={open} />
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Emissão de nota não está liberada para esta empresa.
-                    </p>
-                  )
+                  <>
+                    {/* O que falta para a nota (US-SELL-084, UC-SH-10..14), antes das emissões: quem abre
+                        a aba para emitir vê primeiro se já pode. Some sem a flag da venda V3. */}
+                    <FaturarReceber transactionId={data.id} parte="faturar" />
+                    {/* Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
+                        sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3). */}
+                    {data.fiscal_liberado !== false ? (
+                      <FiscalSection saleId={data.id} enabled={open} />
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Emissão de nota não está liberada para esta empresa.
+                      </p>
+                    )}
+                  </>
                 )}
 
                 {aba === 'pagamento' && (
                   <>
-                    {/* Resumo do pagamento — protótipo .vd-pay-meta (dl de 2 colunas). */}
+                    {/* Resumo do pagamento — protótipo .vd-pay-meta (dl de 2 colunas). No mesmo cartão, embaixo,
+                        o título do Financeiro com o "Receber" (US-SELL-084, UC-SH-15): um bloco só, sem repetir
+                        Total e Saldo. Recebeu, a gaveta relê a venda e o Pago do resumo se atualiza. */}
                     <Section title="Pagamento">
-                      <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-lg border border-border bg-card px-4 py-3 text-[12.5px]">
-                        <dt className="text-muted-foreground">Total</dt>
-                        <dd className="font-mono tabular-nums text-foreground">{formatBRL(data.final_total)}</dd>
-                        <dt className="text-muted-foreground">Pago</dt>
-                        <dd className={'font-mono tabular-nums ' + (data.payment_status === 'paid' ? 'text-success-fg' : 'text-foreground')}>
-                          {formatBRL(data.total_paid)}
-                        </dd>
-                        <dt className="text-muted-foreground">Saldo</dt>
-                        <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
-                          {formatBRL(saldoDevedor)}
-                        </dd>
-                        <dt className="text-muted-foreground">Forma</dt>
-                        <dd className="text-foreground">
-                          {data.payments[0] ? PAYMENT_METHOD_LABEL[data.payments[0].method] ?? data.payments[0].method : '—'}
-                        </dd>
-                        <dt className="text-muted-foreground">Status</dt>
-                        <dd>
-                          {data.status === 'draft' ? (
-                            <span className="text-muted-foreground">Rascunho</span>
-                          ) : (
-                            <PaymentBadge status={data.payment_status} />
-                          )}
-                        </dd>
-                      </dl>
+                      <div className="rounded-lg border border-border bg-card text-[12.5px]">
+                        <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 px-4 py-3">
+                          <dt className="text-muted-foreground">Total</dt>
+                          <dd className="font-mono tabular-nums text-foreground">{formatBRL(data.final_total)}</dd>
+                          <dt className="text-muted-foreground">Pago</dt>
+                          <dd className={'font-mono tabular-nums ' + (data.payment_status === 'paid' ? 'text-success-fg' : 'text-foreground')}>
+                            {formatBRL(data.total_paid)}
+                          </dd>
+                          <dt className="text-muted-foreground">Saldo</dt>
+                          <dd className={'font-mono font-semibold tabular-nums ' + (saldoDevedor > 0 ? 'text-warning-fg' : 'text-success-fg')}>
+                            {formatBRL(saldoDevedor)}
+                          </dd>
+                          <dt className="text-muted-foreground">Forma</dt>
+                          <dd className="text-foreground">
+                            {data.payments[0] ? PAYMENT_METHOD_LABEL[data.payments[0].method] ?? data.payments[0].method : '—'}
+                          </dd>
+                          <dt className="text-muted-foreground">Status</dt>
+                          <dd>
+                            {data.status === 'draft' ? (
+                              <span className="text-muted-foreground">Rascunho</span>
+                            ) : (
+                              <PaymentBadge status={data.payment_status} />
+                            )}
+                          </dd>
+                        </dl>
+                        <FaturarReceber
+                          transactionId={data.id}
+                          parte="receber"
+                          venda={{ pago: data.total_paid, saldo: saldoDevedor }}
+                          onRecebido={() => {
+                            void fetchData();
+                            onSaleChanged?.();
+                          }}
+                        />
+                      </div>
                     </Section>
 
                     {/* Histórico de pagamentos + ação rápida */}

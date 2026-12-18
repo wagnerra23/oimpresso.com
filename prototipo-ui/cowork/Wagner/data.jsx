@@ -94,7 +94,14 @@ const MENU = [
       { id: "vest-etiquetas", icon: "print", label: "Etiquetas" },
       { id: "vest-remarcacao", icon: "percent", label: "Remarcação por coleção" },
     ]},
-    // Fisio (Modules/Fisio · COMERCIAL no vivo, só para a empresa com o módulo no pacote). As telas são
+  ]},
+  // SAÚDE logo após COMERCIAL (ADR 0462, [W] 2026-12-01 lote S1; Sidebar.tsx SIDEBAR_GROUPS key 'saude').
+  // No vivo o grupo só aparece com item visível: Pacientes, Linha de cuidado, Equipe clínica e as
+  // profissões dependem do pacote de cada módulo. Esta empresa de exemplo tem só a Fisio.
+  // ASSOCIAÇÃO (key 'rede') e JURÍDICO também existem no vivo, só com os pacotes de associação e
+  // de escritório; o protótipo não desenha uma empresa com eles, então não entram aqui.
+  { group: "SAÚDE", items: [
+    // Fisio (Modules/Fisio · grupo SAÚDE no vivo desde 2026-12-01, ADR 0462; só para a empresa com o módulo no pacote). As telas são
     // as do canvas Prescreve Pro (prototipos/fisio/); a ordem segue a ADR 0437 §3.3. O canvas não desenha
     // a lista de pacientes, por isso ela não entra aqui. As outras telas ficam no seletor da página.
     { id: "fisio",       icon: "users",   label: "Fisio", ghosts: [
@@ -158,7 +165,7 @@ const MENU = [
     ]},
   ]},
   // No vivo também aparecem Reservas, Cozinha e Pedidos (restaurante) aqui, só para a empresa que
-  // tem o módulo no pacote. O protótipo desenha uma empresa sem eles. (A Fisio entrou em COMERCIAL.)
+  // tem o módulo no pacote. O protótipo desenha uma empresa sem eles. (A Fisio fica em SAÚDE.)
   { group: "PRODUÇÃO", items: [
     // Produção (comunicação visual) — OS como projeto. Entra 1º: é a visão do PCP sobre as OS abaixo.
     { id: "pcv", icon: "layers", label: "Painel de produção", ghosts: [
@@ -669,6 +676,7 @@ const FIN_SUBNAV_OVERFLOW = [
 const GROUP_META = {
   "CADASTRO":  { icon:"book",    label:"Cadastro",  hue: 202,  key:"cadastro",  desc:"Clientes, produtos, catálogo, fabricação" },
   "COMERCIAL": { icon:"cash",    label:"Comercial", hue: 55,   key:"comercial", desc:"CRM, vendas, oficina auto" },
+  "SAÚDE":     { icon:"heartPulse", label:"Saúde", hue: 340, key:"saude",     desc:"Fisioterapia, pacientes, linha de cuidado" },
   "FINANÇAS":  { icon:"cash",    label:"Finanças",  hue: 145,  key:"financas",  desc:"Caixa, cobrança, financeiro, recorrente" },
   "FISCAL":    { icon:"receipt", label:"Fiscal",    hue: 175,  key:"fiscal",    desc:"NF-e, NFS-e, certificado" },
   "PRODUÇÃO":  { icon:"factory", label:"Produção",  hue: 8,    key:"producao",  desc:"Painel de produção, OS, instalação, assistência técnica" },

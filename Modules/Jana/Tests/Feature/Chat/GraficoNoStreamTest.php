@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// @covers-uc UC-JUNICA-63 — o gráfico que a ferramenta devolveu vai num evento `grafico` próprio, antes do fim.
+// @covers-uc UC-JUNICA-74 — o gráfico que a ferramenta devolveu vai num evento `grafico` próprio, antes do fim.
 
 use App\User;
 use Illuminate\Database\Schema\Blueprint;
@@ -115,7 +115,7 @@ afterEach(function () {
     }
 });
 
-it('UC-JUNICA-63: o gráfico do turno sai num evento próprio, depois do texto e antes do fim', function () {
+it('UC-JUNICA-74: o gráfico do turno sai num evento próprio, depois do texto e antes do fim', function () {
     $grafico = ['titulo' => 'Saldo previsto, dia a dia', 'serie' => [['rotulo' => '14/12', 'valor' => 130.0], ['rotulo' => '17/12', 'valor' => 10.0]]];
     $tipos = fn (array $ev) => array_column($ev, 'type');
     $eventos = gnsEventos($this, ['graficos' => [$grafico]]);
@@ -127,7 +127,7 @@ it('UC-JUNICA-63: o gráfico do turno sai num evento próprio, depois do texto e
         ->and(array_search('grafico', $tipos($eventos), true))->toBeLessThan(array_search('end', $tipos($eventos), true));
 });
 
-it('UC-JUNICA-63: turno sem gráfico não manda o evento', function (array $outcome) {
+it('UC-JUNICA-74: turno sem gráfico não manda o evento', function (array $outcome) {
     $tipos = array_column(gnsEventos($this, $outcome), 'type');
 
     expect($tipos)->not->toContain('grafico')

@@ -8,6 +8,13 @@ owner: wagner
 last_run: "2026-12-18"
 ---
 
+> **Revalidação `last_run` 2026-12-17 — busca por cliente e CNPJ (UC-FNFE-92):** a lista passa a ler o
+> cliente da venda ligada à nota, e a busca acha por ele. O UC-FNFE-66 segue verde: número e motivo
+> continuam achando a nota, e a vizinha continua fora.
+
+> **Revalidação `last_run` 2026-12-18 — clicar no cliente filtra (UC-FNFE-93):** o nome do cliente na linha
+> virou o botão "Filtrar por <nome>" do protótipo. O UC-FNFE-12 segue verde: o nome continua na célula,
+> agora dentro do botão (o seletor do teste passou de `td.cli > b` para `td.cli b`).
 > **Revalidação `last_run` 2026-12-17 — filtros da lista na forma do protótipo (UC-FNFE-89 e 90):** os
 > chips viraram as visões salvas do protótipo e "Autorizadas" foi para a caixa de situação. O UC-FNFE-66
 > segue o mesmo no aceite (o filtro do servidor não mudou), só troca "chips" por "situação". "Janela 24h"
@@ -169,6 +176,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-85 | "Rejeitadas" inclui a nota que nem chegou à SEFAZ; "Processando" a que está enviando | `[must]` `[fiscal]` `[T0]` | CU-FISC-02 · onda E | `OndaETelasFiscaisTest` | 🧪 |
 | UC-FNFE-86 | `/fiscal/nfe?nota={id}` abre a gaveta daquela nota, só se for da empresa | `[must]` `[T0]` | onda E (destino do cartão "nota rejeitada") | `OndaETelasFiscaisTest` (2) · `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
+| UC-FNFE-92 | a busca acha a nota pelo cliente (nome, razão social, CPF/CNPJ) e a lista mostra quem é, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfeBuscaClienteTest` (2) | 🧪 |
+| UC-FNFE-93 | clicar no nome do cliente filtra a lista por ele, exato, só da empresa; o × limpa | `[must]` `[T0]` | protótipo `FxNotasTable` (`onCliente`) · comparação 2026-12-17 | `NfeBuscaClienteTest` (1) · `fiscal-nfe-cliente.test.tsx` (4) | 🧪 |
 | UC-FNFE-89 | "Janela 24h aberta" lista só as autorizadas no prazo de cancelamento, e o contador bate | `[must]` `[reg]` `[T0]` | CU-FISC-03 · comparação 2026-12-17 | `NfeCockpitMultiTenantTest` | 🧪 |
 | UC-FNFE-90 | os filtros da lista são as visões salvas do protótipo, com "Filtro manual" | `[must]` | protótipo `FX_SAVED_VIEWS` · comparação 2026-11-30 D7 | `fiscal-nfe-visoes.test.tsx` (5) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
@@ -1010,6 +1019,29 @@ registro de alterações; sem usuário aparece "Sistema", e o texto da SEFAZ fic
 não aparece. Nota de outra empresa dá 404, evento gravado com outra empresa não entra, e sem
 `fiscal.nfe.view` a rota dá 403. Se a busca falhar, a gaveta avisa e não mostra seção nenhuma.
 
+## UC-FNFE-92 · A busca acha a nota pelo cliente, e a lista mostra quem é · `must` `[T0]`
+
+Status: 🧪 (`NfeBuscaClienteTest` — `UC-FNFE-92 · …`, 2 casos)
+
+Antes de 2026-12-17 a coluna "Cliente / chave" lia o cliente só de `metadata` da nota, e nenhuma emissão
+grava esse campo: em produção a coluna saía "—" nas 21 notas, e a busca não achava por cliente. **Dado**
+notas da empresa ligadas a vendas com cliente (um com razão social e CNPJ, outro com CPF), uma nota sem
+venda e uma nota da vizinha com o mesmo CNPJ e nome parecido **Quando** o operador busca **Então** a busca
+acha pela razão social, pelo nome, pelo CNPJ formatado ou só por parte dos dígitos, e pelo CPF; o número
+continua achando; a nota da vizinha nunca aparece. E a coluna mostra a razão social (ou o nome), o
+documento e a UF do cadastro do cliente da venda; nota sem venda segue "—". O que a nota trouxer em
+`metadata` vale antes do cadastro.
+
+## UC-FNFE-93 · Clicar no nome do cliente filtra a lista por ele · `must` `[T0]`
+
+Status: 🧪 (`NfeBuscaClienteTest` — `UC-FNFE-93 · …`, 1 caso; `fiscal-nfe-cliente.test.tsx`, 4 casos)
+
+**Dado** notas da empresa de um cliente com razão social, de outro cujo nome começa igual, uma nota sem
+venda com o mesmo nome no `metadata` e uma nota da vizinha com cliente de mesmo nome **Quando** o operador
+clica no nome do cliente numa linha **Então** a lista mostra só as notas cujo cliente, como a coluna mostra
+(razão social, senão o nome), é exatamente aquele, sem abrir a gaveta; o nome parecido e a vizinha ficam
+fora; aparece "Filtrando por cliente: <nome>" com o × que volta à lista inteira; e nota sem cliente ("—")
+não tem o que clicar. O filtro vai na URL (`?cliente=`), então F5 e link mantêm.
 ## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
 
 Status: 🧪 (`NfeCockpitMultiTenantTest` — `UC-FNFE-89 · …`)
@@ -1171,6 +1203,10 @@ real".
 - 2026-12-18 · [F+C] Topo da lista: **+1 UC (94)**. Botões "Eventos" e "Enviar p/ contabilidade" do
   protótipo; a gaveta usa o pacote mensal ao contador (US-NFE-073) por três rotas novas e substitui a de
   exemplo do Cockpit. Os UC anteriores não mudam.
+- 2026-12-18 · [F+C] Filtro pelo cliente da linha: **+1 UC (93)**. O nome do cliente vira botão que filtra
+  a lista, como no protótipo. O UC-FNFE-12 teve só o seletor ajustado.
+- 2026-12-17 · [F+C] Busca por cliente: **+1 UC (92)**. A lista mostra e busca o cliente da venda ligada à
+  nota. Os UC anteriores não mudam.
 - 2026-12-17 · [F+C] Filtros da lista: **+2 UC (89, 90)**. Chips trocados pelas visões salvas do protótipo,
   caixa de situação nova, e a situação "Janela 24h" passa a filtrar a lista no servidor. UC-FNFE-66 só troca
   "chips" por "situação" no texto.

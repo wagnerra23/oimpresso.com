@@ -163,7 +163,7 @@ class AssuntosDaJana
     }
 
     /**
-     * A última conversa do assunto (UC-JUNICA-68): a pergunta mais recente que a pessoa fez ali num dia
+     * A última conversa do assunto (UC-JUNICA-75): a pergunta mais recente que a pessoa fez ali num dia
      * anterior a hoje, com o começo da resposta da Jana. A de hoje já está na conversa logo abaixo.
      * Só da conversa de um assunto desta pessoa nesta empresa; fora disso, `null`.
      *

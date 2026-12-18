@@ -4,6 +4,7 @@ namespace Modules\Fiscal\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Routing\Controller;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,6 +47,7 @@ class NfeCockpitController extends Controller
 
         $filters = [
             'search' => (string) $request->input('search', ''),
+            'cliente' => mb_substr(trim((string) $request->input('cliente', '')), 0, 191),
             'status' => (string) $request->input('status', 'todas'),
             'tab'    => (string) $request->input('tab', 'todos'), // 'todos' = sem filtro de modelo (protótipo: "Todos os tipos")
             'focus'  => (string) $request->input('focus', ''),
@@ -140,7 +142,11 @@ class NfeCockpitController extends Controller
             ->whereKey($id)
             ->first();
 
-        return $nota instanceof NfeEmissao ? $this->mapRow($nota) : null;
+        if (! $nota instanceof NfeEmissao) {
+            return null;
+        }
+
+        return $this->mapRow($nota, $this->clientesDasVendas($businessId, [$nota->transaction_id])[$nota->transaction_id] ?? null);
     }
 
     /**
@@ -195,23 +201,43 @@ class NfeCockpitController extends Controller
         // Antes de 2026-12-17 este filtro não existia: o chip "Janela 24h" contava, mas a lista vinha inteira.
         if ($filters['status'] === 'cancelaveis')  $this->naJanelaDeCancelamento($query);
 
-        // Search: número, chave (44 dígitos), ou últimos 6 da chave
+        // Cliente clicado na linha (UC-FNFE-93): só as notas cujo cliente, como a coluna mostra,
+        // é exatamente este. Da venda ligada à nota (razão social, senão nome) ou do metadata.
+        if (($filters['cliente'] ?? '') !== '') {
+            $cliente = $filters['cliente'];
+            $businessId = (int) session('user.business_id');
+            $query->where(function ($q) use ($cliente, $businessId) {
+                $q->whereIn('transaction_id', $this->vendasDoClienteExato($businessId, $cliente))
+                  ->orWhere('metadata->dest_name', $cliente);
+            });
+        }
+
+        // Busca: número, chave (44 dígitos ou parte), motivo da SEFAZ e, desde 2026-12-17
+        // (UC-FNFE-92), o cliente — nome ou CPF/CNPJ do cadastro da venda ligada à nota, ou o que a
+        // nota tiver em metadata. Como no protótipo: "Buscar nº, cliente, CNPJ, chave…".
         if ($filters['search'] !== '') {
             $s = preg_replace('/\D/', '', $filters['search']);
             $raw = $filters['search'];
-            $query->where(function ($q) use ($s, $raw) {
+            $businessId = (int) session('user.business_id');
+            $query->where(function ($q) use ($s, $raw, $businessId) {
                 if (strlen($s) >= 1) {
                     $q->where('numero', 'like', "%{$s}%")
                       ->orWhere('chave_44', 'like', "%{$s}%");
                 }
-                $q->orWhere('motivo', 'like', "%{$raw}%");
+                $q->orWhere('motivo', 'like', "%{$raw}%")
+                  ->orWhere('metadata->dest_name', 'like', "%{$raw}%")
+                  ->orWhereIn('transaction_id', $this->vendasDoCliente($businessId, $raw, $s));
+                if (strlen($s) >= 3) {
+                    $q->orWhere('metadata->dest_cnpj', 'like', "%{$s}%")
+                      ->orWhere('metadata->dest_cpf', 'like', "%{$s}%");
+                }
             });
         }
 
         $paginator = $query->paginate($this->porPagina($filters['por_pagina'] ?? null));
 
         return [
-            'data' => $paginator->getCollection()->map(fn (NfeEmissao $e) => $this->mapRow($e))->all(),
+            'data' => $this->mapRows($paginator->getCollection()),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page'    => $paginator->lastPage(),
@@ -232,14 +258,96 @@ class NfeCockpitController extends Controller
     }
 
     /**
+     * Vendas da empresa cujo cliente casa com a busca: nome, razão social ou CPF/CNPJ (só dígitos,
+     * a partir de 3). A empresa vai explícita nas duas tabelas, porque o subselect não passa pelo
+     * escopo do model (ADR 0093).
+     */
+    protected function vendasDoCliente(int $businessId, string $raw, string $digitos)
+    {
+        return DB::table('transactions as t')
+            ->join('contacts as c', function ($j) use ($businessId) {
+                $j->on('c.id', '=', 't.contact_id')->where('c.business_id', '=', $businessId);
+            })
+            ->where('t.business_id', $businessId)
+            ->where(function ($w) use ($raw, $digitos) {
+                $w->where('c.name', 'like', "%{$raw}%")
+                  ->orWhere('c.supplier_business_name', 'like', "%{$raw}%");
+                if (strlen($digitos) >= 3) {
+                    $w->orWhereRaw(
+                        "REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(NULLIF(c.tax_number, ''), c.cpf_cnpj, ''), '.', ''), '/', ''), '-', ''), ' ', '') LIKE ?",
+                        ["%{$digitos}%"],
+                    );
+                }
+            })
+            ->select('t.id');
+    }
+
+    /**
+     * Vendas da empresa cujo cliente se chama exatamente assim, com o nome que a coluna mostra:
+     * razão social quando houver, senão o nome. Empresa explícita nas duas tabelas (ADR 0093).
+     */
+    protected function vendasDoClienteExato(int $businessId, string $cliente)
+    {
+        return DB::table('transactions as t')
+            ->join('contacts as c', function ($j) use ($businessId) {
+                $j->on('c.id', '=', 't.contact_id')->where('c.business_id', '=', $businessId);
+            })
+            ->where('t.business_id', $businessId)
+            ->whereRaw("COALESCE(NULLIF(TRIM(c.supplier_business_name), ''), TRIM(c.name)) = ?", [$cliente])
+            ->select('t.id');
+    }
+
+    /**
+     * Cliente da venda de cada nota, numa consulta só: nome (razão social antes, como o emissor),
+     * documento e UF do cadastro. Chave = transaction_id. Só da empresa.
+     *
+     * @param  array<int, int|null>  $transactionIds
+     * @return array<int, object>
+     */
+    protected function clientesDasVendas(int $businessId, array $transactionIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $transactionIds))));
+        if ($businessId <= 0 || $ids === []) {
+            return [];
+        }
+
+        return DB::table('transactions as t')
+            ->join('contacts as c', function ($j) use ($businessId) {
+                $j->on('c.id', '=', 't.contact_id')->where('c.business_id', '=', $businessId);
+            })
+            ->where('t.business_id', $businessId)
+            ->whereIn('t.id', $ids)
+            ->get(['t.id', 'c.name', 'c.supplier_business_name', 'c.tax_number', 'c.cpf_cnpj', 'c.state'])
+            ->keyBy('id')
+            ->all();
+    }
+
+    /** @param  \Illuminate\Support\Collection<int, NfeEmissao>  $notas */
+    protected function mapRows($notas): array
+    {
+        $clientes = $this->clientesDasVendas(
+            (int) session('user.business_id'),
+            $notas->pluck('transaction_id')->all(),
+        );
+
+        return $notas->map(fn (NfeEmissao $e) => $this->mapRow($e, $clientes[$e->transaction_id] ?? null))->all();
+    }
+
+    /**
      * Shape de cada linha da tabela.
      * Sem PII direto (nome cliente) no PR #1 — design exibe `dest` mas vamos
      * popular via metadata->dest_name quando emissor preencher; fallback "—".
      * Próximo PR junta com transactions/contacts pra nome+CNPJ corretos.
      */
-    protected function mapRow(NfeEmissao $e): array
+    protected function mapRow(NfeEmissao $e, ?object $cliente = null): array
     {
         $metadata = $e->metadata ?? [];
+
+        // O que a nota trouxer em metadata vale primeiro; sem isso, o cadastro do cliente da venda.
+        // Em 2026-12-17 nenhuma emissão gravava dest_name, e a coluna saía "—" em toda nota.
+        $docCliente = $cliente ? (string) preg_replace('/\D/', '', (string) ($cliente->tax_number ?: $cliente->cpf_cnpj)) : '';
+        $nomeCliente = $cliente ? trim((string) ($cliente->supplier_business_name ?: $cliente->name)) : '';
+        $ufCliente = $cliente ? strtoupper(trim((string) $cliente->state)) : '';
 
         return [
             'id'             => $e->id,
@@ -254,10 +362,10 @@ class NfeCockpitController extends Controller
             'emittedAtIso'   => $e->emitido_em?->toIso8601String(),
             'when'           => $e->emitido_em?->format('d/m H:i'),
             'transactionId'  => $e->transaction_id,
-            'dest'           => $metadata['dest_name'] ?? '—',
-            'cnpj'           => $metadata['dest_cnpj'] ?? null,
-            'cpf'            => $metadata['dest_cpf'] ?? null,
-            'uf'             => $metadata['dest_uf'] ?? null,
+            'dest'           => $metadata['dest_name'] ?? ($nomeCliente !== '' ? $nomeCliente : '—'),
+            'cnpj'           => $metadata['dest_cnpj'] ?? (strlen($docCliente) === 14 ? $docCliente : null),
+            'cpf'            => $metadata['dest_cpf'] ?? (strlen($docCliente) === 11 ? $docCliente : null),
+            'uf'             => $metadata['dest_uf'] ?? (preg_match('/^[A-Z]{2}$/', $ufCliente) ? $ufCliente : null),
             'items'          => $metadata['items_count'] ?? null,
             'cancelavel'     => $this->isCancelavel($e),
         ];

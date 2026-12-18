@@ -106,3 +106,21 @@ describe('UC-JPAIN-38 · barra de abas da Jana', () => {
     expect(abas[1]?.getAttribute('href')).toBe('/forja/motor');
   });
 });
+
+describe('UC-SB-25 · na tela única, o atalho Jana é o item atual', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('UC-SB-25: em /ia/unica só o atalho Jana leva aria-current; em /ia/alertas o atalho não marca', () => {
+    shell.atual = { shortcuts: { ia: true, atendimento: false }, sidebar_counts: {} };
+    window.history.replaceState(null, '', '/ia/unica');
+    render(<SidebarMenu items={[VISAO, JANA]} />);
+    const marcados = document.querySelectorAll('[aria-current="page"]');
+    expect(marcados).toHaveLength(1);
+    expect(marcados[0]?.querySelector('.label')?.textContent).toBe('Jana');
+    expect(marcados[0]?.classList.contains('active')).toBe(true);
+    cleanup();
+    window.history.replaceState(null, '', '/ia/alertas');
+    render(<SidebarMenu items={[VISAO, JANA]} />);
+    expect(document.querySelector('.sb-shortcuts .sb-shortcut[aria-current]')).toBeNull();
+  });
+});

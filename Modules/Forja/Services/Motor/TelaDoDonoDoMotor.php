@@ -44,7 +44,7 @@ final class TelaDoDonoDoMotor implements TelaDoDono
     public function dados(Request $request): array
     {
         $dados = $this->motor->dadosDaTela($request);
-        // Só a tela única mostra as sugestões (UC-JUNICA-52) e os artefatos (UC-JUNICA-54); /forja/motor não paga as leituras.
+        // Só a tela única mostra as sugestões (UC-JUNICA-72) e os artefatos (UC-JUNICA-54); /forja/motor não paga as leituras.
         $businessId = (int) $request->session()->get('user.business_id');
         $dados['sugestoes'] = app(SugestoesDoGerente::class)->paraODono(
             $businessId, (int) $request->user()->id, CarbonImmutable::now(),

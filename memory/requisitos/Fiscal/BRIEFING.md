@@ -37,6 +37,11 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 
 ## Última mudança
 Em 2026-12-18 (topo da lista): `/fiscal/nfe` ganhou os botões **Eventos** (leva à timeline, com o total de eventos e faixas inutilizadas dos últimos 30 dias) e **Enviar p/ contabilidade** do protótipo (UC-FNFE-94). A gaveta usa o pacote mensal de XML ao contador (US-NFE-073), que só saía pelo agendamento: mostra competência, pré-checagem, conteúdo e histórico, baixa o ZIP e envia por e-mail ao contador cadastrado, com confirmação do que sai e reenvio explícito. Serve também ao Cockpit, no lugar da gaveta com números fixos.
+
+Em 2026-12-18 (cliente): clicar no nome do cliente numa linha de `/fiscal/nfe` filtra a lista por ele, com o chip "Filtrando por cliente" e o × que limpa, como no protótipo (UC-FNFE-93).
+
+Em 2026-12-17 (busca): a lista de `/fiscal/nfe` mostra o cliente da venda ligada à nota (razão social ou nome, CPF/CNPJ e UF do cadastro) e a busca acha por ele, como no protótipo. Antes a coluna saía "—" em toda nota (UC-FNFE-92).
+
 Em 2026-12-17 (filtros): a lista de `/fiscal/nfe` trocou os chips pelas **visões salvas** do protótipo (Todas, Pra resolver hoje, Janela 24h aberta, Aguardando SEFAZ, Só balcão), com caixa de situação e "Filtro manual" (UC-FNFE-90). A situação **Janela 24h** passou a filtrar a lista no servidor; antes só o contador respeitava a janela (UC-FNFE-89).
 Em 2026-12-17: a gaveta da nota em `/fiscal/nfe` ganhou as seções **Itens**, **Eventos SEFAZ** e **Auditoria** do protótipo (UC-FNFE-88), buscadas ao abrir por `GET /fiscal/nfe/{id}/detalhe`. Os itens vêm do XML da nota, ou das linhas da venda quando ainda não há XML. Seguem faltando, frente ao protótipo, Etapa, Cobrança, Arquivos e E-mails.
 Em 2026-12-17 (paginação): a lista de `/fiscal/nfe` ganhou o rodapé de paginação do protótipo (Anterior/Próxima, 8, 25 ou 50 por página, padrão 50). Antes, com mais de 50 notas no filtro, as mais antigas não apareciam (UC-FNFE-91).

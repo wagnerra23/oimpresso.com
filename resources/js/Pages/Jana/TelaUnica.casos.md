@@ -9,7 +9,7 @@ last_run: "2026-12-18"
 
 > ℹ️ **2026-12-18 (UC-JUNICA-61).** A mudança que para ou termina relê Artefatos; caso novo no `jana-tela-unica.test.tsx`, verde, e vermelho sem o conserto.
 
-> ℹ️ **`last_run` 2026-12-17 → 2026-12-18 (G-6).** A tela mudou na main com o [#12664](https://github.com/wagnerra23/oimpresso.com/pull/12664) (o gráfico na resposta, UC-JUNICA-63). Conferido contra a tela de hoje: este PR (UC-JUNICA-64, aprovar o orçamento pelo WhatsApp do dono) não toca na tela; o cartão continua o mesmo da conversa. **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
+> ℹ️ **`last_run` 2026-12-17 → 2026-12-18 (G-6).** A tela mudou na main com o [#12664](https://github.com/wagnerra23/oimpresso.com/pull/12664) (o gráfico na resposta, UC-JUNICA-74). Conferido contra a tela de hoje: este PR (UC-JUNICA-64, aprovar o orçamento pelo WhatsApp do dono) não toca na tela; o cartão continua o mesmo da conversa. **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
 
@@ -188,8 +188,9 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 **Aceite:** Cada registro aberto ao lado da conversa (título, cliente, venda, OS, produto, caixa) vira uma aba. No
 computador as abas ficam no fim da barra de cima, já com uma só, e o painel do registro não tem linha de título: o
 conteúdo começa logo abaixo da barra (venda, produção e compra precisam de cada milímetro). Com abas abertas, Tarefas
-e Ajustes ficam só com o ícone; sem abas, mostram o nome. Tocar na aba à vista esconde o painel e volta ao de
-antes. No celular as abas viram um seletor na linha do título. No máximo três: a quarta
+e Ajustes ficam só com o ícone; sem abas, mostram o nome. Tocar na aba à vista leva ao painel, sem
+escondê-lo; esconder é o botão "Esconder o painel", à vista ao lado das abas enquanto um registro está aberto ([W]
+2026-12-18). Até 1.100 px de tela, com abas, o estado da Jana fica só na bolinha e as abas ganham mais espaço. No celular as abas viram um seletor na linha do título. No máximo três: a quarta
 tira a mais antiga. Abrir de novo um registro que já tem aba leva a ela, sem abrir outra. Fechar a aba à vista mostra
 a vizinha. Cada conversa guarda as suas abas: trocar de conversa mostra as dela e voltar traz de volta as da primeira.
 Pelo teclado, só a aba à vista entra no Tab, as setas trocam de aba e Delete fecha. No celular, as abas viram um menu
@@ -806,8 +807,8 @@ informa em vez de perguntar.
 
 **Regressão que defende:** o sim sumir sem a Jana dizer o que guardou, ou prometer um aprendizado que o motor não faz.
 
-## UC-JUNICA-52 — Sugestões da Jana em Tarefas
-Status: 🧪 (`tests/js/jana-tela-unica-sugestoes.test.tsx` e `Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php`, os `UC-JUNICA-52 …`)
+## UC-JUNICA-72 — Sugestões da Jana em Tarefas
+Status: 🧪 (`tests/js/jana-tela-unica-sugestoes.test.tsx` e `Modules/Forja/Tests/Feature/Motor/MotorGerenteTrabalhoLongoTest.php`, os `UC-JUNICA-72 …`)
 
 **Aceite:** Em Tarefas, depois de "Resultados da semana e do mês" e antes de "Você deixou para depois", um recolhido
 **Sugestões da Jana (n)** com levantamentos que os dados da empresa justificam: clientes que pararam de comprar, quem
@@ -941,8 +942,8 @@ pessoa, na empresa da sessão. Fonte: protótipo `prototipo-ui/cowork/Wagner/jan
 **Regressão que defende:** mensagem de assunto de outra pessoa ou empresa aparecer em Tudo, o selo sumir, ou
 aparecer selo em mensagem que não é de assunto.
 
-## UC-JUNICA-68 — [T0] A última conversa do assunto, no topo
-Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-68 …`)
+## UC-JUNICA-75 — [T0] A última conversa do assunto, no topo
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-75 …`)
 
 **Aceite:** Ao abrir um assunto, o topo mostra "Última conversa, {quando}: “{pergunta}” {começo da resposta}" e o
 link **Abrir conversa**, que rola a conversa até essa pergunta. É a pergunta mais recente que a pessoa fez naquele
@@ -973,7 +974,7 @@ ou cancelada não aceitam). Nada é enviado a cliente.
 **Regressão que defende:** janela ao vivo inventada (sem leitura de verdade) ou destacando tarefa parada, orientação que some, a Jana seguir mexendo numa tarefa que a pessoa assumiu, ou botão de
 orientar e assumir onde a tarefa não aceita.
 
-## UC-JUNICA-58 — [T0] A Jana responde o caixa na conversa, com os números
+## UC-JUNICA-73 — [T0] A Jana responde o caixa na conversa, com os números
 Status: 🧪 (`Modules/Jana/Tests/Feature/CaixaNaConversaTest.php`)
 
 **Aceite:** "Como está o caixa da semana?" (ou do saldo, do que entra e sai) é respondido na conversa, em poucas
@@ -989,12 +990,12 @@ caixa da semana?", respondida no chat com os números e o gráfico).
 fazer outra conta de caixa que diria número diferente do Financeiro, ou mostrar o caixa de outra empresa ou a quem não
 tem a permissão.
 
-## UC-JUNICA-63 — [T0] O gráfico vem dentro da resposta
+## UC-JUNICA-74 — [T0] O gráfico vem dentro da resposta
 Status: 🧪 (`Modules/Jana/Tests/Feature/CaixaNaConversaTest.php`, `Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php`,
-`Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php` e `tests/js/jana-tela-unica-grafico.test.tsx`, os `UC-JUNICA-63 …`)
+`Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php` e `tests/js/jana-tela-unica-grafico.test.tsx`, os `UC-JUNICA-74 …`)
 
 **Aceite:** Quando a resposta da Jana é de um número que muda dia a dia, o gráfico aparece logo embaixo dela, na
-conversa, sem abrir nada ao lado. O primeiro é o caixa (UC-JUNICA-58): "Como está o caixa da semana?" responde com os
+conversa, sem abrir nada ao lado. O primeiro é o caixa (UC-JUNICA-73): "Como está o caixa da semana?" responde com os
 números e, embaixo, "Saldo previsto, dia a dia", com o mesmo desenho e a mesma série da ficha do caixa ao lado (a
 conta de `/financeiro/fluxo`). O gráfico sai só do resultado da ferramenta, num evento `grafico` próprio do streaming,
 antes do fim; nunca do texto da IA. No máximo dois gráficos por resposta e 31 pontos por gráfico; série com menos de

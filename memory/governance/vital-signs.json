@@ -2,11 +2,11 @@
   "generated_at": "2026-12-18",
   "contrato": "memory/sessions/2026-07-05-arte-maquina-governanca-telas.md §3.2/§3.4/§3.5",
   "fleet": {
-    "telas": 465,
-    "com_scorecard": 343,
-    "charter": 465,
-    "casos": 465,
-    "stale": 225
+    "telas": 467,
+    "com_scorecard": 342,
+    "charter": 467,
+    "casos": 467,
+    "stale": 227
   },
   "modulos": [
     {
@@ -124,9 +124,9 @@
     {
       "mod": "Captacao",
       "classe": "resto",
-      "telas": 6,
+      "telas": 7,
       "com_scorecard": 0,
-      "sem_scorecard": 6,
+      "sem_scorecard": 7,
       "nota_min": null,
       "pior_tela": null,
       "nota_media": null,
@@ -292,9 +292,9 @@
     {
       "mod": "Documentacao",
       "classe": "resto",
-      "telas": 4,
+      "telas": 6,
       "com_scorecard": 0,
-      "sem_scorecard": 4,
+      "sem_scorecard": 6,
       "nota_min": null,
       "pior_tela": null,
       "nota_media": null,
@@ -488,12 +488,12 @@
     {
       "mod": "kb",
       "classe": "resto",
-      "telas": 3,
-      "com_scorecard": 3,
+      "telas": 2,
+      "com_scorecard": 2,
       "sem_scorecard": 0,
       "nota_min": 74,
       "pior_tela": "kb/Graph",
-      "nota_media": 76,
+      "nota_media": 74,
       "idade_max_dias": 166,
       "charter_pct": 100,
       "casos_pct": 100,
@@ -1394,6 +1394,17 @@
       "prioridade": 150
     },
     {
+      "screen": "Documentacao/Busca",
+      "mod": "Documentacao",
+      "classe": "resto",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 150
+    },
+    {
       "screen": "Documentacao/CasosDeUso",
       "mod": "Documentacao",
       "classe": "resto",
@@ -1406,6 +1417,17 @@
     },
     {
       "screen": "Documentacao/CasosPorTela",
+      "mod": "Documentacao",
+      "classe": "resto",
+      "nota": null,
+      "stale": true,
+      "casos": true,
+      "charter": true,
+      "idade": null,
+      "prioridade": 150
+    },
+    {
+      "screen": "Documentacao/Doc",
       "mod": "Documentacao",
       "classe": "resto",
       "nota": null,
@@ -1693,28 +1715,6 @@
     {
       "screen": "Plataforma/Clientes",
       "mod": "Plataforma",
-      "classe": "resto",
-      "nota": null,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": null,
-      "prioridade": 150
-    },
-    {
-      "screen": "Plataforma/Painel",
-      "mod": "Plataforma",
-      "classe": "resto",
-      "nota": null,
-      "stale": true,
-      "casos": true,
-      "charter": true,
-      "idade": null,
-      "prioridade": 150
-    },
-    {
-      "screen": "Produto/AtualizarPreco/Index",
-      "mod": "Produto",
       "classe": "resto",
       "nota": null,
       "stale": true,

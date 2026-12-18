@@ -134,16 +134,16 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Abrir telas ao lado | Parcial | Gavetas reaproveitáveis de título, cliente, OS, venda e produto |
 | Dividir conversa e painel (barra ajustável) | Só no protótipo | Guardar a medida por usuário; o protótipo guarda no navegador |
 | Caixa da semana | Parcial | Entregar 7 dias do `FluxoCaixaService` |
-| Compra | Parcial | Hoje cria requisição; falta fornecedor e pedido |
+| Compra | Parcial | Com a chave `janaSimPedidoCompra` ligada, o sim abre um rascunho de pedido por fornecedor (sem preço) na tela de Compras; desligada, cria requisição |
 | Pagamento | Parcial | Hoje só revisa; ligar à aprovação do título no Financeiro. Não paga no banco |
-| Nota recusada | Parcial | Corrigir o cadastro e retransmitir depois do sim |
+| Nota recusada | Parcial | O sim retransmite pelo NfeBrasil atrás de `janaSimCorrigirNfe` (desligada) quando a causa já pode estar resolvida; o motor não corrige cadastro, e sem mudança segue o recado ao contador |
 | Preço | Parcial | Hoje grava proposta e não toca o cadastro, por regra escrita no código |
 | Regras por cliente | Parcial | Regra de horário é anotada, mas não aplicada |
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
 | Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Pronta | A Jana lê a foto e a conta a pagar abre preenchida ao lado; só grava no Salvar do Financeiro (UC-JUNICA-65) |
-| Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-63); outras ferramentas passam a devolver `grafico` |
+| Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-74); outras ferramentas passam a devolver `grafico` |
 | Orçamento pela conversa | Pronta | Monta e grava depois do sim (chave na empresa 1); pelo WhatsApp do dono vira o cartão e o código grava em rascunho (UC-JUNICA-64) |
 | Artefatos com versões | Pronta | Tarefa longa e o que ela monta a pedido na conversa (UC-JUNICA-54, 60 a 62 e 66) |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
@@ -185,7 +185,7 @@ as telas ao lado na conversa, o rascunho ao lado, o orçamento pela conversa e a
 toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calculadora ao lado; o cartão fica só como
 reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
-Etapa 7: o gráfico vem dentro da resposta (UC-JUNICA-63), começando pelo caixa da semana, num evento `grafico`
+Etapa 7: o gráfico vem dentro da resposta (UC-JUNICA-74), começando pelo caixa da semana, num evento `grafico`
 próprio do streaming, só a partir do resultado da ferramenta. Ordem escolhida por [W] para o resto da etapa 7: gráfico,
 depois aprovar orçamento pelo WhatsApp do dono, depois foto de nota (que lê e monta o rascunho do lançamento ao lado, e
 só grava quando a pessoa salva).
@@ -211,6 +211,21 @@ passa a sair com o sim do dono no cartão, atrás da chave por empresa `janaSimR
 (UC-MOTOR-485 a 489). Ligada só na empresa 1 por decisão [W] (2026-12-18), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. O texto continua sem oferta, preço ou desconto: cita só a data da última compra. Faltam a nota
 e o pedido de compra.
 
+**Estado em 2026-12-18, etapa 5.** A nota recusada (`corrigir_nfe_rejeitada`) passa a ser retransmitida com o sim
+do dono no cartão, atrás da chave por empresa `janaSimCorrigirNfe`, desligada (UC-MOTOR-490 a 494). O motor não
+corrige cadastro: o cartão vira "retransmitir" só com erro no envio ou com o cadastro do código da SEFAZ (cliente,
+produtos da venda ou empresa) mudado depois da rejeição; duplicidade e uso denegado nunca. Fora disso segue o
+recado ao contador. A retransmissão é a do botão do Fiscal (`NfeService::retransmitir`, a nota antiga fica
+inutilizada, nunca apagada), por contrato do núcleo e num job da fila depois do sim. Ligar na empresa 1 é decisão
+[W].
+
+**Estado em 2026-12-18, etapa 5 (pedido de compra).** O sim do dono no cartão de reposição (`repor_estoque`),
+atrás da chave por empresa `janaSimPedidoCompra`, desligada, abre um rascunho de compra nova por fornecedor (o da
+última compra do item) na tela de Compras, para a pessoa que disse sim conferir e salvar (UC-MOTOR-495 a 498). Só
+produto e quantidade: a Jana não grava preço, total, linha de compra nem estoque; o custo e o total são os da tela,
+e o pedido só existe no Salvar de sempre. A cotação ao fornecedor segue pelo cartão de mensagem. Chave desligada e
+"faz e me avisa" seguem na requisição. Ligar em alguma empresa é decisão [W].
+
 ### Módulos ajustados
 
 Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes
@@ -228,7 +243,7 @@ módulos; a coluna da direita é só o que muda.
 | Comunicação Visual | Instalações na agenda; orçamento pela conversa | 4, 7 |
 | Compras | Da requisição ao pedido com fornecedor | 5 |
 | Produto | Produto ao lado; preço, conforme a decisão do §6 | 4, 5 |
-| NfeBrasil e Fiscal | Corrigir o cadastro e retransmitir a nota | 5 |
+| NfeBrasil e Fiscal | Retransmitir a nota pelo sim (contrato `RetransmissaoDeNota`); o cadastro segue corrigido pela empresa | 5 |
 | Whatsapp | Enviar o aviso de atraso, o orçamento e a recompra; avisar que a tarefa terminou | 5 |
 
 Ponto só fornece sinais (férias e divergência) e não muda.
