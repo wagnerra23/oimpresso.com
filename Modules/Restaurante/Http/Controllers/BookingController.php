@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Restaurant;
+namespace Modules\Restaurante\Http\Controllers;
 
 use App\BusinessLocation;
 use App\Contact;

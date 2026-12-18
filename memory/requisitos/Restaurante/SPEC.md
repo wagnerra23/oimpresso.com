@@ -2,7 +2,7 @@
 id: requisitos-restaurante-spec
 module: Restaurante
 status: ativo
-version: "0.1"
+version: "0.2"
 last_updated: "2026-12-17"
 lifecycle: em-construcao
 related_adrs:
@@ -32,9 +32,11 @@ permissão aparecem no superadmin e nos papéis; as 3 rotas de instalação exis
 
 ### US-REST-002 · As 5 telas no módulo, com as URLs de hoje — **P1**
 
-> owner: claude · priority: p1 · status: todo · type: story
+> owner: claude · priority: p1 · status: done · type: story
 
-**Implementado em:** _pendente_
+**Implementado em:** `Modules/Restaurante/Routes/web.php` · `Modules/Restaurante/Http/Controllers/KitchenController.php` · `Modules/Restaurante/Http/Controllers/BookingController.php` · `Modules/Restaurante/Http/Controllers/DataController.php` · `Modules/Restaurante/Resources/js/Pages/Restaurante/`
+
+**Testado em:** `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php` (os contratos de cada tela seguem em CozinhaContratoTest, PedidosContratoTest, MesasContratoTest, ModificadoresContratoTest e ReservasContratoTest, cobrindo os UC das telas)
 
 **DoD:** cozinha, pedidos, mesas, modificadores e reservas abrem nas URLs de hoje a partir do módulo, atrás
 do pacote; sem o pacote, 403; o PDV continua mostrando mesa e garçom pelas chaves de "Recursos do negócio".
