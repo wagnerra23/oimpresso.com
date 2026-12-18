@@ -987,6 +987,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     // Ver app/Http/Controllers/SellsV3Controller.php pro racional completo.
     Route::get('/sells/create-v3', [\App\Http\Controllers\SellsV3Controller::class, 'create'])
         ->name('sells.create-v3');
+    // Consulta F3 da V3 (UC-V426): só lê a categoria dos produtos que a busca achou, do business
+    // da sessão. A busca segue no /products/list de sempre, que a tela viva também usa.
+    Route::get('/sells/create-v3/categorias-de-produtos', [\App\Http\Controllers\SellsV3Controller::class, 'categoriasDosProdutos'])
+        ->name('sells.create-v3.categorias');
     // Detalhe do destinatário da V3 (UC-V428): só lê os dados fiscais de um cliente do business
     // da sessão. A busca de clientes segue no /contacts/customers de sempre.
     Route::get('/sells/create-v3/clientes/{id}/dados', [\App\Http\Controllers\SellsV3Controller::class, 'dadosDoCliente'])

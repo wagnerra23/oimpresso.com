@@ -1642,6 +1642,20 @@ Valor: nenhum valor gravado muda — as colunas só ganham casas à direita (as 
 
 Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a ser arredondados nas casas da empresa ao lançar (antes, sempre 2). Na nota, só muda o número de casas escrito (ex.: qCom "2.0000" vira "2.00" numa empresa de 2 casas); o valor e os totais são os mesmos.
 
+## UC-V426 · "Consultar produto… F3" mostra a categoria do cadastro, gravando
+
+**Status:** 🧪 — `tests/js/sells-v3-consulta-produto.test.tsx` (render, verde local em 2026-12-17) e `tests/Feature/Sells/SellsCreateV3CategoriasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (17/12/2026) — "completar o F3 (dados reais nessas colunas e um filtro por categoria) e depois tirar o Procurar na lista". Coluna "Categoria" da `ConsultaProduto` de `prototipo-ui/cowork/Wagner/venda-v3.jsx`.
+
+- **Dado** a venda gravando e uma busca de produto com 2 letras ou mais,
+- **Quando** a busca do `/products/list` devolve os produtos,
+- **Então** a tela pede a categoria desses produtos a `GET /sells/create-v3/categorias-de-produtos` (só leitura, só do business da sessão) e a coluna "Categoria" do F3 mostra o nome do cadastro.
+- **E** produto sem categoria, ou de outra empresa, fica com travessão; a rota não devolve nada de outro business (Tier 0).
+- **E** EAN e código de fábrica seguem com travessão: o cadastro guarda os dois em campos personalizados configurados por empresa, e escolher qual campo é qual depende de decisão de produto.
+
+Valor: nenhum. Preço, estoque e variação continuam os do `/products/list`, que não muda (a tela viva também o usa).
+
 ## UC-V427 · O prazo de pagamento começa no do cliente e o vendedor troca só nesta venda
 
 **Status:** 🧪 — `tests/js/sells-v3-prazo-editavel.test.tsx` (domínio e tela, verde local em 2026-12-17). Sem veredito no manifesto ainda.
