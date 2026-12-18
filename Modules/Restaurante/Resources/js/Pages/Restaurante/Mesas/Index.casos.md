@@ -5,8 +5,10 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a mesa de outro negócio na tela é incidente Tier 0; uma mesa dada como livre com pedido em aberto engana o salão.
 owner: wagner
-last_run: "2026-11-03"
+last_run: "2026-12-17"
 ---
+
+> ℹ️ **`last_run` 2026-11-03 → 2026-12-17 (G-6).** Neste PR a `Index.tsx` ganhou a gaveta de cadastro e edição (UC desta tela marcados abaixo) e, por último, só trocou o import de `chamarMesa`, que foi para `_components/chamarMesa.ts` (ESLint `react-refresh/only-export-components`). O bump diz *trio reconciliado com a tela nesta data*; não afirma que todo UC foi reexecutado.
 
 # Casos de Uso & Aceite — Mesas
 
@@ -43,10 +45,28 @@ last_run: "2026-11-03"
   falso (a DataTable também esconde editar e excluir dele).
 - **Status: 🧪**
 
+## UC-MESA-05 · Cadastrar mesa na gaveta · `[T0]`
+- **Persona:** quem monta o salão antes de abrir o PDV.
+- **Aceite:** Dado `access_tables` · Quando abro "Nova mesa" · Então escolho só entre os locais do meu negócio
+  (prop `locais`) · E ao salvar (`POST /modules/tables`) a mesa nasce no meu negócio · E um local de outro negócio ou
+  um nome vazio voltam erro no campo (422), sem gravar.
+- **Status: 🧪**
+
+## UC-MESA-06 · Editar mesa na gaveta · `[T0]`
+- **Aceite:** Dado o papel `Admin#<negócio>` (como a DataTable) · Quando edito nome e descrição (`PUT /modules/tables/{id}`)
+  · Então a mesa muda · E a mesa de outro negócio não muda (`success: false`) · E o local não se troca depois de criada,
+  como na Blade.
+- **Status: 🧪**
+
+## UC-MESA-07 · Excluir mesa com confirmação · `[T0]`
+- **Aceite:** Dado o papel `Admin#<negócio>` · Quando confirmo "Excluir" (`DELETE /modules/tables/{id}`) · Então a mesa
+  sai (exclusão lógica, `deleted_at`) · E a de outro negócio fica.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
-- [BACKLOG] Cadastrar, editar e excluir mesa no drawer, mantendo o "só `Admin#`" do legado.
 - [BACKLOG] Excluir mesa com pedido aberto: o legado deixa; decidir se a tela nova impede — decisão [W].
 - [BACKLOG] Aba Atendentes, quando o índice decidir onde ela mora.
 
 ## Trilha do tempo
 - 2026-10-13 · [CL] criado com a F3 da thread `restaurante/playbook/01`.
+- 2026-12-17 · [W+C] cadastro, edição e exclusão na gaveta (UC-MESA-05..07, ADR 0503); a tela clássica fica até o PR que a apaga.

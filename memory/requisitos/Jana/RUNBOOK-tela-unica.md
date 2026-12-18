@@ -144,8 +144,8 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Pronta | A Jana lê a foto e a conta a pagar abre preenchida ao lado; só grava no Salvar do Financeiro (UC-JUNICA-65) |
 | Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-63); outras ferramentas passam a devolver `grafico` |
-| Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
-| Artefatos com versões | Não existe | Tabela, versões e editor |
+| Orçamento pela conversa | Pronta | Monta e grava depois do sim (chave na empresa 1); pelo WhatsApp do dono vira o cartão e o código grava em rascunho (UC-JUNICA-64) |
+| Artefatos com versões | Pronta | Tarefa longa e o que ela monta a pedido na conversa (UC-JUNICA-54, 60 a 62 e 66) |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
 
@@ -189,6 +189,10 @@ Etapa 7: o gráfico vem dentro da resposta (UC-JUNICA-63), começando pelo caixa
 próprio do streaming, só a partir do resultado da ferramenta. Ordem escolhida por [W] para o resto da etapa 7: gráfico,
 depois aprovar orçamento pelo WhatsApp do dono, depois foto de nota (que lê e monta o rascunho do lançamento ao lado, e
 só grava quando a pessoa salva).
+
+Etapa 6, Artefatos: além do resultado da tarefa longa, entra o que a Jana monta a pedido na conversa (relatório,
+lista, documento, texto), guardado como um trabalho já feito de tipo próprio, na mesma tabela das tarefas e com as
+mesmas versões, sem tabela nova (UC-JUNICA-66). Orçamento fica de fora: é rascunho do módulo (decisão [W] 2026-12-17).
 
 ### Módulos ajustados
 

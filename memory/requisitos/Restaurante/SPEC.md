@@ -43,8 +43,12 @@ do pacote; sem o pacote, 403; o PDV continua mostrando mesa e garçom pelas chav
 
 ### US-REST-003 · Sem Blade nas telas do restaurante — **P2**
 
-> owner: claude · priority: p2 · status: todo · type: story
+> owner: claude · priority: p2 · status: doing · type: story
 
 **Implementado em:** _pendente_
 
 **DoD:** as Blades das 5 telas saem; o censo `blade-migration-census.mjs` mostra 5 híbridos a menos.
+
+**Andamento (2026-12-17):** Cozinha e Pedidos saíram da Blade (híbridos 5 → 3; a impressão do item veio para a tela
+React, UC-PEDR-05). Mesas, Modificadores e Reservas só listam em React; o cadastro ainda abre a Blade. Cada uma sai
+depois que o cadastro em gaveta estiver no `main` (decisão da coordenação, sem perder capacidade).

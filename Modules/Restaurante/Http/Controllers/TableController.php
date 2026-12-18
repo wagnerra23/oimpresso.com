@@ -12,6 +12,7 @@ use Datatables;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class TableController extends Controller
@@ -38,13 +39,17 @@ class TableController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        // `?classico=1` mantém a Blade alcançável com a flag ligada: cadastrar, editar e excluir seguem nos modais dela.
+        // `?classico=1` mantém a Blade alcançável com a flag ligada. Cadastrar, editar e excluir também existem na
+        // tela React (gaveta, UC-MESA-05..07), pelos mesmos store/update/destroy.
         if (! request()->boolean('classico') && (! request()->ajax() || request()->inertia())
             && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
             return Inertia::render('Restaurante/Mesas/Index', [
                 'mesas' => Inertia::defer(fn () => $this->mesasDoNegocio((int) $business_id)),
                 'pedidos_hoje' => Inertia::defer(fn () => $this->pedidosHoje((int) $business_id)),
                 'pode_gerenciar' => auth()->user()->hasRole('Admin#'.$business_id),
+                // Os mesmos locais do select da Blade (BusinessLocation::forDropdown: ativos e permitidos ao usuário).
+                'locais' => collect(BusinessLocation::forDropdown($business_id))
+                    ->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => $nome])->values()->all(),
             ]);
         }
 
@@ -161,9 +166,16 @@ class TableController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $business_id = $request->session()->get('user.business_id');
+        // O local tem de ser da empresa e permitido ao usuário (Tier 0): antes aceitava qualquer location_id.
+        $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'description' => ['nullable', 'string', 'max:191'],
+            'location_id' => ['required', Rule::in(collect(BusinessLocation::forDropdown($business_id))->keys()->all())],
+        ], $this->mensagens());
+
         try {
             $input = $request->only(['name', 'description', 'location_id']);
-            $business_id = $request->session()->get('user.business_id');
             $input['business_id'] = $business_id;
             $input['created_by'] = $request->session()->get('user.id');
 
@@ -230,6 +242,11 @@ class TableController extends Controller
         }
 
         if (request()->ajax()) {
+            $request->validate([
+                'name' => ['required', 'string', 'max:191'],
+                'description' => ['nullable', 'string', 'max:191'],
+            ], $this->mensagens());
+
             try {
                 $input = $request->only(['name', 'description']);
                 $business_id = $request->session()->get('user.business_id');
@@ -285,5 +302,17 @@ class TableController extends Controller
 
             return $output;
         }
+    }
+
+    /** Mensagens de validação em português, iguais para a Blade e para a gaveta React. */
+    private function mensagens(): array
+    {
+        return [
+            'name.required' => 'Informe o nome da mesa.',
+            'name.max' => 'O nome da mesa tem no máximo 191 caracteres.',
+            'description.max' => 'A descrição tem no máximo 191 caracteres.',
+            'location_id.required' => 'Escolha o local do negócio.',
+            'location_id.in' => 'Escolha um local do seu negócio.',
+        ];
     }
 }

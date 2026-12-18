@@ -288,89 +288,6 @@ it('o sumario da pagina e derivado dos titulos, com ancora estavel nos codigos d
     }
 });
 
-it('a paleta da documentacao nao drifa dos tokens do DS', function () {
-    // A página é editorial e standalone: não carrega o CSS do app, então os tokens do DS
-    // estão ESPELHADOS no :root do layout (o arquivo do DS escopa tudo em `.cockpit` e
-    // traz ~80 tokens de tela de ERP que uma página de leitura não usa). Espelho sem
-    // trava vira cópia que apodrece — este caso é a trava: mexeu no token do DS e não
-    // no layout (ou o contrário), cai aqui.
-    //
-    // Roda sempre: só lê arquivo do repo, sem banco e sem sessão.
-    $bloco = function (string $arquivo, string $seletor): array {
-        $css = file_get_contents(base_path($arquivo));
-        // preg_quote no seletor porque ele tem [ ] " . — e o corpo vai até a primeira `}`.
-        expect(preg_match('/' . preg_quote($seletor, '/') . '\s*\{([^}]*)\}/', $css, $m))
-            ->toBe(1, "bloco '{$seletor}' não encontrado em {$arquivo}");
-
-        // `;` opcional: o último par antes da chave pode não tê-lo, e o caso não pode
-        // depender do estilo de escrita de quem editar o CSS.
-        preg_match_all('/--([a-z0-9-]+)\s*:\s*([^;]+);?/i', $m[1], $vars, PREG_SET_ORDER);
-
-        return collect($vars)->mapWithKeys(
-            fn ($v) => ['--' . $v[1] => trim(preg_replace('/\s+/', ' ', $v[2]))]
-        )->all();
-    };
-
-    $ds = 'resources/css/tokens/_generated-cockpit-light.css';
-    $dsDark = 'resources/css/tokens/_generated-cockpit-dark.css';
-    $layout = 'resources/views/documentacao/layout.blade.php';
-
-    // Mapa dos nomes locais → token do DS. Os nomes diferem de propósito: o DS chama
-    // `--surface` o branco puro, e aqui `--surface` é o cinza de fundo de código.
-    $mapa = [
-        '--paper' => '--bg',
-        '--surface' => '--bg-2',
-        '--ink' => '--text',
-        '--ink-soft' => '--text-dim',
-        '--ink-mute' => '--text-mute',
-        '--rule' => '--border',
-        '--rule-soft' => '--border-2',
-        '--accent' => '--accent',
-        '--accent-bg' => '--accent-soft',
-    ];
-
-    $dsLight = $bloco($ds, '.cockpit');
-    $localLight = $bloco($layout, ':root');
-
-    foreach ($mapa as $local => $token) {
-        expect($localLight)->toHaveKey($local);
-        expect($dsLight)->toHaveKey($token);
-        expect($localLight[$local])->toBe(
-            $dsLight[$token],
-            "{$local} do layout divergiu de {$token} do DS — rode `npm run tokens:build` e reconcilie"
-        );
-    }
-
-    // Tipografia: a stack tem que ser a MESMA do DS (IBM Plex à frente), senão a página
-    // desenha noutra fonte que o resto do produto.
-    expect($localLight['--sans'])->toBe($dsLight['--font-sans']);
-    expect($localLight['--mono'])->toBe($dsLight['--font-mono']);
-
-    // 2026-09-02 (ADR UI-0031): o lembrete que o comentário anterior deixou marcado
-    // DISPAROU — o DS passou a declarar `--accent` no escuro. A divergência local (0.74)
-    // existia porque o dark HERDAVA oklch(0.55 …), que sobre este papel dá contraste 3.02
-    // e reprova o AA de texto. O par escuro novo do DS é oklch(0.70 0.15 295) = 5.55,
-    // acima de 4.5 — a causa da exceção sumiu, então a exceção sumiu junto e o `--accent`
-    // do layout voltou a ser paridade pura com o DS, como no claro.
-    $dsEscuro = $bloco($dsDark, '.cockpit[data-theme="dark"]');
-    $localEscuro = $bloco($layout, ':root[data-theme="dark"]');
-
-    foreach (['--paper' => '--bg', '--surface' => '--bg-2', '--ink' => '--text',
-        '--ink-soft' => '--text-dim', '--ink-mute' => '--text-mute',
-        '--rule' => '--border', '--rule-soft' => '--border-2',
-        '--accent' => '--accent', '--accent-bg' => '--accent-soft'] as $local => $token) {
-        // `toHaveKey($k, $v)` compara o VALOR no 2º argumento — não é mensagem. Pra dar
-        // mensagem própria, o assert é sobre o booleano. (Custou um CI vermelho em 2026-09-02.)
-        expect(array_key_exists($token, $dsEscuro))->toBeTrue(
-            "o DS parou de declarar {$token} no dark — se foi de propósito, reconcilie o layout junto"
-        );
-        expect($localEscuro[$local])->toBe(
-            $dsEscuro[$token],
-            "{$local} (dark) divergiu de {$token} do DS"
-        );
-    }
-});
-
 it('resolve link de documento em subpasta contra a pasta dele, nao contra memory/', function () {
     // /documentacao/{slug} serve o acervo INTEIRO, e boa parte dele mora em subpasta
     // (memory/reference/…, memory/requisitos/<Mod>/…). Com a base fixa em `memory/`,
@@ -607,13 +524,13 @@ it('o escopo que a pagina MOSTRA e derivado de TIPOS_DOC — nenhum tipo some ca
     ));
     expect($foraDaProsa)->toBe([]);
 
-    // 3. O construtor PUBLICA os dois pra toda view da rota — incluindo o layout, que
-    //    carrega o aria-label da busca e não recebe payload de método nenhum. Sem esta
-    //    perna, a derivação existiria e não chegaria na tela.
-    new App\Http\Controllers\DocumentacaoController;
+    // 3. A derivação CHEGA na tela: desde o cutover da US-DOC-001 não há layout Blade lendo
+    //    `View::share` — cada Page recebe `escopo` como prop, e é dela que o rail tira o
+    //    aria-label da busca. Sem esta perna, a derivação existiria e não chegaria na tela.
+    ['props' => $p] = docInertiaProps((new App\Http\Controllers\DocumentacaoController)
+        ->index(Illuminate\Http\Request::create('/documentacao')));
 
-    expect(Illuminate\Support\Facades\View::shared('escopoTipos'))->toBe($tipos);
-    expect(Illuminate\Support\Facades\View::shared('escopoProsa'))->toBe($prosa);
+    expect($p['escopo'])->toBe(['tipos' => $tipos, 'prosa' => $prosa]);
 });
 
 /**
