@@ -142,16 +142,18 @@ export function MenuDoMais({ acoes }: { acoes: AcaoDoMais[] }) {
           className="absolute inset-x-0 bottom-full z-10 mb-1 gap-0.5 rounded-lg border border-border bg-card p-2 shadow-[0_14px_34px_-14px_rgb(0_0_0/0.45)]"
         >
           {acoes.map((a) => (
-            <button
+            <Grid
               key={a.rotulo}
-              type="button"
-              onClick={() => escolher(a)}
-              className="grid grid-cols-[34px_minmax(0,1fr)] items-center rounded-md px-2.5 py-[9px] text-left leading-[1.35] hover:bg-muted focus:bg-muted focus:outline-none"
+              asChild
+              gap={0}
+              className="grid-cols-[34px_minmax(0,1fr)] items-center rounded-md px-2.5 py-[9px] text-left leading-[1.35] hover:bg-muted focus:bg-muted focus:outline-none"
             >
-              <a.Icone className="row-span-2 h-5 w-5 text-primary" aria-hidden />
-              <strong className="text-[length:var(--fs-4)] font-medium">{a.rotulo}</strong>
-              <small className="text-[length:var(--fs-3)] text-muted-foreground">{a.detalhe}</small>
-            </button>
+              <button type="button" onClick={() => escolher(a)}>
+                <a.Icone className="row-span-2 h-5 w-5 text-primary" aria-hidden />
+                <strong className="text-[length:var(--fs-4)] font-medium">{a.rotulo}</strong>
+                <small className="text-[length:var(--fs-3)] text-muted-foreground">{a.detalhe}</small>
+              </button>
+            </Grid>
           ))}
         </Grid>
       )}
