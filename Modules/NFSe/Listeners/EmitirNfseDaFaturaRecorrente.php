@@ -164,6 +164,7 @@ class EmitirNfseDaFaturaRecorrente
     private function marcarPendente(int $faturaId, array $meta): void
     {
         if (empty($meta[self::PENDENTE])) {
+            Log::warning('rb.nfse.pendente', ['invoice_id' => $faturaId]);
             $meta[self::PENDENTE] = now()->toIso8601String();
             $this->rb->gravarMetadataDaFatura($faturaId, json_encode($meta));
         }
