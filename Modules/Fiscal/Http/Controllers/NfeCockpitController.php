@@ -10,6 +10,8 @@ use Inertia\Response;
 use Modules\Fiscal\Services\NotaDetalheService;
 use Modules\Fiscal\Services\SefazCstatService;
 use Modules\NfeBrasil\Models\NfeEmissao;
+use Modules\NfeBrasil\Models\NfeEvento;
+use Modules\NfeBrasil\Models\NfeInutilizacao;
 
 /**
  * Cockpit NF-e · NFC-e (sub-página 2 do design Fiscal).
@@ -69,7 +71,23 @@ class NfeCockpitController extends Controller
             'sefazCodes' => $this->sefazCodes($this->cstatsDoBusiness()),
             'rows'       => Inertia::defer(fn () => $this->buildRowsPayload($filters)),
             'notaFoco'   => $notaFoco,
+            // Botão "Eventos" do topo (UC-FNFE-94): o total que a tela de Eventos mostra ao abrir.
+            'eventos30d' => Inertia::defer(fn () => $this->eventos30d()),
         ]);
+    }
+
+    /**
+     * Eventos fiscais e faixas inutilizadas dos últimos 30 dias — a mesma soma e a mesma janela
+     * padrão do `total` da tela de Eventos (`EventosController::computeCounts`, `dias=30`), para
+     * o número do botão ser o que a pessoa vê ao clicar. Empresa da sessão explícita nas duas.
+     */
+    protected function eventos30d(): int
+    {
+        $businessId = (int) session('user.business_id');
+        $desde = now()->subDays(30);
+
+        return NfeEvento::query()->where('business_id', $businessId)->where('created_at', '>=', $desde)->count()
+            + NfeInutilizacao::query()->where('business_id', $businessId)->where('created_at', '>=', $desde)->count();
     }
 
     /**

@@ -31,7 +31,7 @@ import NotaDrawerV2, { type NotaDrawerData } from './_components/NotaDrawerV2';
 import RibbonSpark from './_components/RibbonSpark';
 import SavedViewsChips from './_components/SavedViewsChips';
 import { SeloProcedencia } from './_components/SeloProcedencia';
-import SendToContabilDrawer, { type SendToContabilData } from './_components/SendToContabilDrawer';
+import SendToContabilDrawer from './_components/SendToContabilDrawer';
 import { brl, truncKey } from './_lib/fiscal-helpers';
 import { useDensidadeFiscal } from './_lib/densidade-fiscal';
 import { type MapaProcedencia } from './_lib/procedencia';
@@ -138,7 +138,6 @@ interface CockpitProps {
   sefazStatus: SefazStatus;
   // Onda 2 — drawers do header (Eventos + Enviar p/ contabilidade)
   eventosMock?: EventoFiscal[];
-  contabilData?: SendToContabilData | null;
   // CU-FISC-16 — procedência por superfície, declarada em CockpitController::procedencia().
   procedencia?: MapaProcedencia;
   // Atalho para a seção Naturezas de operação da Tributação; null = sem flag ou sem permissão.
@@ -237,7 +236,7 @@ function mapToNFSeDrawerData(n: NotaRow): NFSeDrawerData {
 
 export default function Cockpit({
   kpis, sparklines, alerts, notas, savedViewCounts, sefazStatus,
-  eventosMock = [], contabilData = null,
+  eventosMock = [],
   procedencia,
   naturezasUrl = null,
 }: CockpitProps) {
@@ -429,8 +428,7 @@ export default function Cockpit({
               type="button"
               variant="cowork-ghost"
               onClick={() => setContabilOpen(true)}
-              disabled={!contabilData}
-              title={contabilData ? 'Abrir fluxo de envio mensal' : 'Backend stub — TODO[CL]'}
+              title="Pacote mensal de XML para o contador"
             >
               <Archive size={12} /> Enviar p/ contabilidade
               <SeloProcedencia mapa={procedencia} chave="contabil" />
@@ -849,7 +847,6 @@ export default function Cockpit({
       {/* Drawer Enviar p/ contabilidade (chip do header — Onda 2 D) */}
       <SendToContabilDrawer
         open={contabilOpen}
-        data={contabilData}
         onClose={() => setContabilOpen(false)}
       />
       {dialogo}

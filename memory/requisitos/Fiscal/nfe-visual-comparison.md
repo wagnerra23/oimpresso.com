@@ -364,3 +364,23 @@ faz ao filtrar as visões pelo tipo da página.
 **Defeito achado na conferência:** a situação "Janela 24h" não filtrava a lista no servidor
 (`buildRowsPayload` não tinha o caso `cancelaveis`): o contador respeitava a janela e a lista vinha inteira.
 Corrigido com a mesma regra do contador (UC-FNFE-89).
+
+## Botões "Eventos" e "Enviar p/ contabilidade" — 2026-12-18
+
+O topo do protótipo (`FxNotasPage`) tem, antes do "Emitir", **Eventos** com o total e **Enviar p/
+contabilidade**, que abre o `FxContabilDrawer`. A produção não tinha nenhum dos dois na lista (UC-FNFE-94).
+Entram antes de "Inutilizar faixa", na mesma ordem, e a gaveta segue a forma do protótipo: título,
+competência e destinatário; Pré-checagem do pacote; Conteúdo; Histórico de envios; rodapé com "Enviar por
+e-mail" (primário) e "Baixar pacote (ZIP)"; cada saída com a confirmação do que vai junto e o aviso.
+
+Diferenças declaradas, por o dado do protótipo não existir no pacote real:
+
+| item | protótipo | produção | por quê |
+|---|---|---|---|
+| total do botão Eventos | todos os eventos da demonstração | eventos e faixas inutilizadas dos últimos 30 dias | é o total que a tela de Eventos abre (janela padrão 30 dias) |
+| competência | fixa no cabeçalho | escolha entre o mês atual e os cinco anteriores, padrão o mês anterior | o pacote ao contador é do mês fechado, como no envio agendado |
+| pré-checagem | inclui DF-e manifestadas e SPED pronto | notas que entram, rejeitadas fora, certificado, contador | DF-e e SPED não vão no pacote; mostrar seria prometer o que ele não leva |
+| conteúdo | NF-e, NFS-e e eventos | NF-e, NFC-e e canceladas | o pacote (US-NFE-073) leva só XML de NF-e e NFC-e autorizadas e canceladas |
+| histórico | e-mail e download | só e-mail | o download não é registrado; o histórico é o de `nfe_envios_contador` |
+| confirmação | modal do protótipo | mesma forma do `LoteSaidaModal` (inline), com a data do envio anterior quando o mês já foi enviado | o reenvio é pedido explícito |
+

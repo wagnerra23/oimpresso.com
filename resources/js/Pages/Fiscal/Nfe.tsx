@@ -21,7 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Eraser, Search } from 'lucide-react';
+import { Archive, Eraser, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -30,6 +30,7 @@ import InutilizacaoModal from './_components/InutilizacaoModal';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
 import NotaDrawer, { type NotaRow } from './_components/NotaDrawer';
+import SendToContabilDrawer from './_components/SendToContabilDrawer';
 import { chipCount, chipProps, type ChipTone } from './_lib/chip-filtro';
 import {
   brl,
@@ -88,14 +89,17 @@ interface NfeProps {
   // Onda E · `?nota={id}` (destino do cartão "nota rejeitada" do gerente): a linha daquela nota,
   // lida no servidor com o filtro da empresa. Null quando não existe nesta empresa.
   notaFoco?: NotaRow | null;
+  // Botão "Eventos" do topo (UC-FNFE-94): eventos e inutilizações dos últimos 30 dias (deferred).
+  eventos30d?: number;
 }
 
-export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null }: NfeProps) {
+export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows, notaFoco = null, eventos30d }: NfeProps) {
   const [filters, setFilters] = useState<Filters>(initialFilters);
   // A gaveta já abre na nota pedida pelo link; fechar segue normal.
   const [opened, setOpened] = useState<NotaRow | null>(notaFoco);
   const [cursor, setCursor] = useState(0);
   const [inutOpen, setInutOpen] = useState(false);
+  const [contabilOpen, setContabilOpen] = useState(false);
   // Seleção e lote (backend dos UC-FCKP-22..24): o mesmo backend e a mesma confirmação do Painel.
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [saida, setSaida] = useState<TipoSaidaLote | null>(null);
@@ -156,6 +160,9 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
       const isTyping =
         target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if (isTyping) return;
+      // Tecla dentro de gaveta ou modal é da gaveta: sem isto, Enter num botão focado da gaveta
+      // "Enviar p/ contabilidade" era engolido pelo preventDefault e abria a nota do cursor.
+      if (target instanceof Element && target.closest('[role="dialog"]')) return;
 
       if (e.key === 'j' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -212,6 +219,28 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                 + utilitária de cor: `.cw-btn-*` mora unlayered e VENCE a Tailwind, que é
                 layered (armadilha documentada em cowork-fields.css:168-176). Por isso
                 aqui é `outline` + `size="cowork"` — ambos layered, então compõem. */}
+            {/* Eventos e Enviar p/ contabilidade, na ordem do protótipo (UC-FNFE-94). */}
+            <Button
+              type="button"
+              variant="cowork-ghost"
+              onClick={() => router.visit('/fiscal/eventos')}
+              title="Eventos fiscais e faixas inutilizadas dos últimos 30 dias"
+              data-acao="ir-eventos"
+            >
+              <RefreshCw size={12} aria-hidden="true"/> Eventos
+              {eventos30d !== undefined && (
+                <b style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-1)' }}>{eventos30d}</b>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="cowork-ghost"
+              onClick={() => setContabilOpen(true)}
+              title="Pacote mensal de XML para o contador"
+              data-acao="enviar-contabilidade"
+            >
+              <Archive size={12} aria-hidden="true"/> Enviar p/ contabilidade
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -503,6 +532,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
         onClose={() => setInutOpen(false)}
         defaultModelo={filters.tab === 'saida_nfce' ? '65' : '55'}
       />
+      <SendToContabilDrawer open={contabilOpen} onClose={() => setContabilOpen(false)} />
     </AppShellV2>
   );
 }

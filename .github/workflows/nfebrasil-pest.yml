@@ -334,6 +334,7 @@ jobs:
             Modules/Fiscal/Tests/Feature/CockpitControllerTest.php \
             Modules/Fiscal/Tests/Feature/CockpitMultiTenantTest.php \
             Modules/Fiscal/Tests/Feature/ConfigControllerTest.php \
+            Modules/Fiscal/Tests/Feature/ContabilidadeEnvioTest.php \
             Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php \
             Modules/Fiscal/Tests/Feature/DasControllerTest.php \
             Modules/Fiscal/Tests/Feature/DfeControllerTest.php \
