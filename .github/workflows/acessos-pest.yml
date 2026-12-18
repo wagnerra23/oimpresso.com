@@ -29,6 +29,9 @@ name: Acessos · Pest (MySQL)
 #     e a Page do módulo estão no gatilho.
 #   - ReclamarContratoTest — botão "Reclamar ou sugerir" do AppShellV2 (ADR 0105): o POST grava
 #     tela, URL, tipo e autor no negócio da sessão; o portão `shell.voz_do_cliente`; isolamento 98×99.
+#   - MenuLinksLevamARotaContratoTest — todo link do menu (entrada, filho, aba, botão principal)
+#     casa com uma rota GET registrada (origem #10285: "Novo título" do Financeiro dava 404 em
+#     produção). Os DataControllers dos módulos estão no gatilho porque é lá que os links nascem.
 #   - RoleTenantIsolationTest — Tier 0 (ADR 0093): /roles/{id} não alcança papel de outro
 #     negócio. Traz o controle POSITIVO junto, senão um filtro largo demais passaria no
 #     negativo e o teste diria "ninguém edita nada" chamando isso de sucesso.
@@ -105,6 +108,11 @@ on:
       - 'resources/views/role/**'
       - 'tests/Feature/Roles/**'
       - 'tests/Feature/Users/**'
+      - 'tests/Feature/Menu/**'
+      - 'Modules/*/Http/Controllers/DataController.php'
+      - 'app/Http/Middleware/AdminSidebarMenu.php'
+      - 'app/Services/ShellMenuBuilder.php'
+      - 'app/Services/LegacyMenuAdapter.php'
       - 'tests/Feature/Relatorios/**'
       # As páginas de Relatórios: os testes acima conferem a página Inertia de cada relatório; sem
       # esta linha, mudar só a página não rodava os casos de uso dela (2026-12-02, PR do DataGrid).
@@ -243,6 +251,11 @@ jobs:
               - 'resources/views/role/**'
               - 'tests/Feature/Roles/**'
               - 'tests/Feature/Users/**'
+              - 'tests/Feature/Menu/**'
+              - 'Modules/*/Http/Controllers/DataController.php'
+              - 'app/Http/Middleware/AdminSidebarMenu.php'
+              - 'app/Services/ShellMenuBuilder.php'
+              - 'app/Services/LegacyMenuAdapter.php'
               - 'tests/Feature/Relatorios/**'
               - 'resources/js/Pages/Relatorios/**'
               - 'tests/Feature/CutoverMenu/RelatoriosSemXInertiaTest.php'
@@ -340,7 +353,7 @@ jobs:
           mkdir -p test-results
           vendor/bin/pest --no-coverage --colors=always tests/Feature/Relatorios/ \
             --log-junit test-results/pest-acessos-junit.xml \
-            tests/Feature/Roles/ tests/Feature/Users/ \
+            tests/Feature/Roles/ tests/Feature/Users/ tests/Feature/Menu/ \
             tests/Feature/NotificationTemplateTest.php \
             tests/Feature/NotificationTemplate/DualTest.php \
             tests/Feature/Support/SuporteLogContratoTest.php \
