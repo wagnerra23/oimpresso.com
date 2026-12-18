@@ -196,7 +196,7 @@ it('§7 risco 2 · index NÃO filtra inativas — meta desativada continua lista
     // mediria o layout, não o contrato — não há no repo um só teste que renderize Blade
     // deste módulo com sucesso (os GETs de `/ia` que passam são todos Inertia). O que o
     // contrato promete é o DADO que o controller entrega; `getData()` o lê sem render.
-    // `?classico=1`: sem ele a lista leva às Metas da tela única (etapa 8, UC-JUNICA-63).
+    // `?classico=1`: sem ele a lista leva às Metas da tela única (etapa 8, UC-JUNICA-70).
     $metas = app(\Modules\Jana\Http\Controllers\MetasController::class)
         ->index(\Illuminate\Http\Request::create('/ia/metas', 'GET', ['classico' => 1]))
         ->getData()['metas'];
@@ -273,7 +273,7 @@ it('UC-JPAIN-36 · cutover: ver, editar, criar e fonte da meta voltam pro Painel
     }
 });
 
-it('UC-JUNICA-63 · a lista antiga de metas leva às Metas ao lado da tela única; ?classico=1 segue na lista', function () {
+it('UC-JUNICA-70 · a lista antiga de metas leva às Metas ao lado da tela única; ?classico=1 segue na lista', function () {
     $this->get('/ia/metas')->assertRedirect('/ia/unica?lado=metas');
 
     $lista = app(\Modules\Jana\Http\Controllers\MetasController::class)

@@ -14,7 +14,7 @@ module: KB
 >
 > **O que isto é:** o inventário completo das raízes `Modules/KB/**` + `resources/js/Pages/kb/**` (namespace Inertia `kb`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `KB` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 179 arquivos em 18 papéis.
+**Total mapeado:** 175 arquivos em 18 papéis.
 
 ## Controllers — 14
 
@@ -128,11 +128,10 @@ module: KB
 - [config.php](../../../Modules/KB/Config/config.php)
 - [retention.php](../../../Modules/KB/Config/retention.php)
 
-## Telas (Inertia/React) — 4
+## Telas (Inertia/React) — 3
 
 - [Graph.tsx](../../../Modules/KB/Resources/js/Pages/ads/Admin/Graph.tsx)
 - [Graph.tsx](../../../resources/js/Pages/kb/Graph.tsx)
-- [Index.tsx](../../../resources/js/Pages/kb/Index.tsx)
 - [Index.v2.tsx](../../../resources/js/Pages/kb/Index.v2.tsx)
 
 ## Componentes / apoio de tela — 13
@@ -151,27 +150,25 @@ module: KB
 - [PathsDialog.tsx](../../../resources/js/Pages/kb/_components/PathsDialog.tsx)
 - [TroubleshooterDialog.tsx](../../../resources/js/Pages/kb/_components/TroubleshooterDialog.tsx)
 
-## Charters (lei da tela) — 7
+## Charters (lei da tela) — 6
 
 - [Graph.charter.md](../../../Modules/KB/Resources/js/Pages/ads/Admin/Graph.charter.md)
 - [Graph.charter.md](../../../resources/js/Pages/kb/Graph.charter.md)
-- [Index.charter.md](../../../resources/js/Pages/kb/Index.charter.md)
 - [Index.v2.charter.md](../../../resources/js/Pages/kb/Index.v2.charter.md)
 - [NodeReader.charter.md](../../../resources/js/Pages/kb/_components/NodeReader.charter.md)
 - [PathsDialog.charter.md](../../../resources/js/Pages/kb/_components/PathsDialog.charter.md)
 - [TroubleshooterDialog.charter.md](../../../resources/js/Pages/kb/_components/TroubleshooterDialog.charter.md)
 
-## Casos (contrato UC) — 4
+## Casos (contrato UC) — 3
 
 - [Graph.casos.md](../../../Modules/KB/Resources/js/Pages/ads/Admin/Graph.casos.md)
 - [Graph.casos.md](../../../resources/js/Pages/kb/Graph.casos.md)
-- [Index.casos.md](../../../resources/js/Pages/kb/Index.casos.md)
 - [Index.v2.casos.md](../../../resources/js/Pages/kb/Index.v2.casos.md)
 
-## Testes (Pest) — 42
+## Testes (Pest) — 41
 
 - 1 em [Modules/KB/Tests/](../../../Modules/KB/Tests)
-- 24 em [Modules/KB/Tests/Feature/](../../../Modules/KB/Tests/Feature)
+- 23 em [Modules/KB/Tests/Feature/](../../../Modules/KB/Tests/Feature)
 - 5 em [Modules/KB/Tests/Feature/Http/](../../../Modules/KB/Tests/Feature/Http)
 - 12 em [Modules/KB/Tests/Unit/](../../../Modules/KB/Tests/Unit)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._

@@ -246,6 +246,8 @@ export type TrabalhoDoGerente = {
   pode_assumir?: boolean;
   pode_devolver?: boolean;
   trabalho_longo?: TrabalhoLongoNaTela | null;
+  /** O arquivo de Artefatos que a tarefa deixou ao terminar (UC-JUNICA-68); `null` sem arquivo. */
+  artefato_id?: number | null;
   criado_em: string | null;
   atualizado_em: string | null;
 };

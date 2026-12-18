@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class OrdemEncontradaAoLado implements EncontraAoLado
 {
-    private const PREFIXO = '/^(?:(?:a|o)\s+)?(?:(?:op|os)(?:\b|(?=\d))|ordem\b(?:\s+de\s+produ[çc][ãa]o)?)?\s*(?:n(?:[º°.]|o\b)\s*)?#?\s*/iu';
+    public const PREFIXO = '/^(?:(?:a|o)\s+)?(?:(?:op|os)(?:\b|(?=\d))|ordem\b(?:\s+de\s+produ[çc][ãa]o)?)?\s*(?:n(?:[º°.]|o\b)\s*)?#?\s*/iu';
 
     public function __construct(private readonly ModuleUtil $modulos) {}
 

@@ -33,16 +33,10 @@ class FeatureFlagService
      * Defaults seguros — se GrowthBook estiver inacessível, estes valores
      * são retornados em vez de quebrar a aplicação.
      *
-     * Wagner 2026-05-27: useV2SellsCreate → true após cadeia de hotfixes
-     * resolverem todos bugs do rollback original (2026-05-13):
-     *   PRs #1716 boot · #1719 route:cache · #1721 SQL · #1726 script PHP
-     *   #1729 CustomerSearch · #1732 Status · #1733 AlertDialog · #1746 i18n
-     *   #1752 remover hardcode V2-off · #1753 saldo devedor · #1754 price_group
-     *   #1755 agrupar variações · #1758 barcode/lot · #1756 quick-add Sheet
-     * Wagner: "ative para todos pronto" → flip fallback default p/ TRUE.
+     * useV2SellsCreate saiu em 2026-12-17 (decisão [W], "Apagar agora"): a Blade de nova venda foi
+     * apagada e SellController/SellPosController abrem sempre a tela React, sem consultar flag.
      */
     private array $fallbackDefaults = [
-        'useV2SellsCreate' => true,
         // [F] 2026-11-27 ("Sim, pode ligar" + "Tem que ligar a tela nova em react"): Marketplace B2B do CRM
         // em React para todas as empresas (RUNBOOK-marketplace). Rollback = remover a linha; `?classico=1`
         // abre a Blade.

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Modules\ComunicacaoVisual\Services\OrcamentoPelaConversa;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Jobs\Motor\RespostaDaJanaAoDonoJob;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
@@ -55,9 +56,12 @@ function opcMigrations(): array
         require $dir.'2026_12_12_200000_motor_fase2_objetivos_e_resumo.php',
         require $dir.'2026_12_12_300000_motor_fase3_execucao.php',
         require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
+        require $dir.'2026_12_12_510000_motor_fase4_aviso_dono_celular.php',
+        require $dir.'2026_12_12_600000_motor_avisos_whatsapp_do_dono.php',
         require $dir.'2026_12_13_100000_forja_motor_desfazer_aprovacao.php',
         require $dir.'2026_12_13_110000_forja_motor_degraus_de_confianca.php',
         require $dir.'2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php',
+        require $dir.'2026_12_14_200000_create_forja_motor_codigos_cartao_table.php',
     ];
 }
 
@@ -65,7 +69,7 @@ function opcOrigem(): array
 {
     return ['comvis_orcamento_itens', 'comvis_orcamentos', 'cv_acabamentos', 'comvis_materiais', 'contacts', 'business',
         'jana_acao_aprovacoes', 'users', 'activity_log', 'model_has_permissions', 'model_has_roles', 'role_has_permissions',
-        'permissions', 'roles'];
+        'permissions', 'roles', 'jana_conversas', 'jana_rascunhos'];
 }
 
 function opcDerrubar(): void
@@ -88,6 +92,7 @@ function opcMontar(): void
         $t->increments('id');
         $t->string('name');
         $t->unsignedInteger('owner_id')->nullable();
+        $t->string('time_zone')->nullable();
     });
     Schema::create('contacts', function ($t) {
         $t->increments('id');
@@ -592,4 +597,146 @@ it('UC-JUNICA-39 · [T0] com a calculadora ao lado, o pedido guarda o rascunho e
     } finally {
         $tabela->down();
     }
+});
+
+/**
+ * UC-JUNICA-64 — [T0] Aprovar o orçamento pelo WhatsApp do dono. Liga os avisos no WhatsApp da 98 e da 99,
+ * com o canal FALSO (nada sai, nenhum número real) e a Jana FALSA: ela monta o orçamento como a ferramenta
+ * faz e responde um total ERRADO, para provar que o dono recebe o texto do cartão, não o da IA. Com a
+ * calculadora ao lado existindo (tabela dos rascunhos), para provar que pelo celular vale o cartão.
+ */
+function opcWhatsapp(): object
+{
+    config(['projectmgmt.motor.aviso_dono_celular' => true, 'projectmgmt.motor.codigo_whatsapp' => true,
+        'projectmgmt.motor.codigo_whatsapp_minutos' => 30, 'projectmgmt.motor.codigo_whatsapp_erros' => 5]);
+    DB::table('business')->where('id', 98)->update(['owner_id' => 7, 'time_zone' => 'America/Sao_Paulo']);
+    DB::table('business')->where('id', 99)->update(['owner_id' => 9, 'time_zone' => 'America/Sao_Paulo']);
+    foreach ([98, 99] as $biz) {
+        \Modules\Forja\Entities\Motor\Politica::query()->updateOrCreate(['business_id' => $biz], ['ligado' => true, 'resumo_whatsapp' => true, 'hora_resumo' => '07:30']);
+        foreach ([7, 8, 9] as $u) {
+            \Illuminate\Support\Facades\RateLimiter::clear(\Modules\Forja\Services\Motor\Celular\CodigoDoCartao::chaveDoBloqueio($biz, $u));
+        }
+    }
+    Schema::create('jana_conversas', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('titulo')->nullable();
+        $t->string('status')->default('ativa');
+        $t->timestamp('iniciada_em')->nullable();
+        $t->timestamps();
+    });
+    Schema::create('jana_rascunhos', fn ($t) => $t->increments('id'));
+    app()->instance(\App\Contracts\Chat\ChatAssistente::class, new class implements \App\Contracts\Chat\ChatAssistente
+    {
+        public function enviar(\App\User $user, int $businessId, string $texto, ?string $conversaId): ?array
+        {
+            app(OrcamentoNaConversa::class)->montar($businessId, (int) $user->id, opcBanners());
+
+            return ['conversa_id' => (string) $conversaId, 'texto' => 'Pronto, o total ficou em 999,00.', 'criada_em' => null];
+        }
+
+        public function historico(\App\User $user, int $businessId, string $conversaId): ?array
+        {
+            return [];
+        }
+    });
+    $canal = new class implements \App\Contracts\Atendimento\AvisaUsuarioWhatsapp
+    {
+        /** @var list<array{business_id: int, user_id: int, texto: string}> */
+        public array $chamadas = [];
+
+        public function avisarUsuario(int $businessId, int $userId, string $texto, string $gravado): array
+        {
+            $this->chamadas[] = ['business_id' => $businessId, 'user_id' => $userId, 'texto' => $texto];
+
+            return ['enviado' => true, 'motivo' => null];
+        }
+
+        public function ultima(): string
+        {
+            return $this->chamadas === [] ? '' : $this->chamadas[count($this->chamadas) - 1]['texto'];
+        }
+    };
+    app()->instance(\App\Contracts\Atendimento\AvisaUsuarioWhatsapp::class, $canal);
+
+    return $canal;
+}
+
+function opcEscreve(int $biz, int $user, string $texto): void
+{
+    $antes = Bus::dispatched(RespostaDaJanaAoDonoJob::class)->count();
+    app(\App\Contracts\Atendimento\RecebeMensagemDoDono::class)->mensagemDoDono($biz, $user, $texto);
+    // A pergunta à Jana vai por job na fila (#12657) e o Bus está falso neste arquivo: roda aqui o que
+    // esta mensagem despachou, como o worker faria.
+    Bus::dispatched(RespostaDaJanaAoDonoJob::class)->slice($antes)->each(fn (RespostaDaJanaAoDonoJob $job) => app()->call([$job, 'handle']));
+}
+
+function opcCodigoNaResposta(string $resposta): string
+{
+    expect(preg_match('/responda ([A-Z2-9]{4}) \(vale até \d{2}:\d{2}\)/', $resposta, $m))->toBe(1);
+
+    return $m[1];
+}
+
+it('UC-JUNICA-64 · [T0] pelo WhatsApp, o pedido vira o cartão com o texto exato e o código; o código grava o MESMO valor em rascunho', function () {
+    $canal = opcWhatsapp();
+
+    opcEscreve(98, 7, 'orçamento pro João Silva: 2 banners de lona 3x1,5m com ilhós');
+
+    $t = Tarefa::query()->where('business_id', 98)->where('acao_tipo', OrcamentoPelaConversaAcao::ACAO)->sole();
+    $cartao = opcCartao(98, $t);
+    $resposta = $canal->ultima();
+    expect($t->status)->toBe(Tarefa::PROPOSTA)
+        ->and($resposta)->toContain('Só gravo depois do seu sim')->toContain(trim($cartao['mensagem']))->toContain('451,60')
+        ->and($resposta)->not->toContain('999,00')
+        ->and(DB::table('jana_rascunhos')->count())->toBe(0)
+        ->and(opcGravados(98))->toBe(0);
+
+    opcEscreve(98, 7, opcCodigoNaResposta($resposta));
+
+    $t->refresh();
+    $orc = DB::table('comvis_orcamentos')->where('business_id', 98)->sole();
+    // Dois caminhos: a conta à mão (9 m² × 50,00 + 2 ilhós × 0,80, em reais) e o total do cartão que o dono leu.
+    $mao = round(round(3 * 1.5 * 2 * 50.00, 2) + round(2 * 0.80, 2), 2);
+    expect($t->status)->toBe(Tarefa::APROVADA)
+        ->and($mao)->toBe(451.6)
+        ->and((float) $orc->total)->toBe($mao)->toBe($cartao['campos']['total'])
+        ->and((int) $orc->contato_id)->toBe(30)
+        ->and($orc->status)->toBe('rascunho')
+        ->and($canal->ultima())->toContain('Aprovado:')->toContain('gravado em rascunho')->toContain('451,60')->toContain('Nada foi enviado ao cliente');
+    $recibo = DB::table('jana_acao_aprovacoes')->where('id', $t->aprovacao_id)->sole();
+    expect((int) $recibo->business_id)->toBe(98)
+        ->and(json_decode((string) $recibo->contexto, true))->toMatchArray(['origem' => DecisaoDoDono::ORIGEM_WHATSAPP, 'preparado_hash' => $cartao['hash']]);
+
+    // Só ao dono, pelo canal falso: nada ao cliente.
+    expect(array_unique(array_column($canal->chamadas, 'user_id')))->toBe([7]);
+    Mail::assertNothingSent();
+    Http::assertNothingSent();
+});
+
+it('UC-JUNICA-64 · [T0] preço mudado depois do código: nada é aprovado nem gravado', function () {
+    $canal = opcWhatsapp();
+    opcEscreve(98, 7, 'orçamento pro João Silva: 2 banners de lona 3x1,5m com ilhós');
+    $codigo = opcCodigoNaResposta($canal->ultima());
+
+    DB::table('comvis_materiais')->where('id', 1)->update(['preco_venda_m2' => 60.00]);
+    opcEscreve(98, 7, $codigo);
+
+    expect(Tarefa::query()->where('business_id', 98)->where('acao_tipo', OrcamentoPelaConversaAcao::ACAO)->sole()->status)->toBe(Tarefa::PROPOSTA)
+        ->and(opcGravados(98))->toBe(0)
+        ->and($canal->ultima())->toContain('Nada foi aprovado');
+});
+
+it('UC-JUNICA-64 · [T0] o código só vale do dono e na empresa dele', function () {
+    $canal = opcWhatsapp();
+    opcEscreve(98, 7, 'orçamento pro João Silva: 2 banners de lona 3x1,5m com ilhós');
+    $codigo = opcCodigoNaResposta($canal->ultima());
+
+    opcEscreve(98, 8, $codigo); // da 98, não é o dono
+    opcEscreve(99, 9, $codigo); // o dono da outra empresa
+
+    expect(Tarefa::query()->where('business_id', 98)->where('acao_tipo', OrcamentoPelaConversaAcao::ACAO)->sole()->status)->toBe(Tarefa::PROPOSTA)
+        ->and(opcGravados(98))->toBe(0)->and(opcGravados(99))->toBe(0)
+        ->and(array_column($canal->chamadas, 'user_id'))->not->toContain(8);
 });

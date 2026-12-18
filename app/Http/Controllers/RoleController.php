@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\SellingPriceGroup;
-use App\Services\FeatureFlagService;
 use App\User;
 use App\Utils\FormularioDeFuncao;
 use App\Utils\ModuleUtil;
@@ -21,16 +20,6 @@ class RoleController extends Controller
      * All Utils instance.
      */
     protected $moduleUtil;
-
-    /**
-     * Flag do caminho React (thread sistema/playbook/02, F3). Convenção `useV2<Area><Tela>`.
-     * Sem a chave no GrowthBook o FeatureFlagService cai no fallbackDefaults, que a lista com `true`
-     * desde o cutover [W] 2026-10-13: a tela React vale para todas as empresas. Desligar uma empresa
-     * é flag OFF no GrowthBook (flag:set), não deploy.
-     *
-     * @see memory/requisitos/User/RUNBOOK-funcoes.md
-     */
-    private const FLAG_V2 = 'useV2SistemaFuncoes';
 
     /**
      * Create a new controller instance.
@@ -94,23 +83,20 @@ class RoleController extends Controller
                 ->make(false);
         }
 
-        if (app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => $business_id])) {
-            $user = auth()->user();
+        // F5 (2026-12-17): a Blade `role.index` saiu; a lista é só React para todas as empresas.
+        $user = auth()->user();
 
-            return Inertia::render('Funcoes/Index', [
-                'funcoes' => Inertia::defer(fn () => $this->funcoesDoNegocio((int) $business_id)),
-                // Drawer de cadastrar/editar (F3-2): só vem no partial reload que o abre, com
-                // `?funcao=<id>` ou `?funcao=nova`. Fora dele nem é calculado.
-                'editor' => Inertia::optional(fn () => $this->editorDaFuncao((int) $business_id, (string) request('funcao', ''))),
-                'pode' => [
-                    'criar' => $user->can('roles.create'),
-                    'editar' => $user->can('roles.update'),
-                    'excluir' => $user->can('roles.delete'),
-                ],
-            ]);
-        }
-
-        return view('role.index');
+        return Inertia::render('Funcoes/Index', [
+            'funcoes' => Inertia::defer(fn () => $this->funcoesDoNegocio((int) $business_id)),
+            // Drawer de cadastrar/editar (F3-2): só vem no partial reload que o abre, com
+            // `?funcao=<id>` ou `?funcao=nova`. Fora dele nem é calculado.
+            'editor' => Inertia::optional(fn () => $this->editorDaFuncao((int) $business_id, (string) request('funcao', ''))),
+            'pode' => [
+                'criar' => $user->can('roles.create'),
+                'editar' => $user->can('roles.update'),
+                'excluir' => $user->can('roles.delete'),
+            ],
+        ]);
     }
 
     /**

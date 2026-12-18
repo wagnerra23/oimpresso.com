@@ -17,11 +17,12 @@ last_run_ci: "_pendente_ — o trio nasce na Onda 1 do RUNBOOK-marketplace. O ve
 
 ---
 
-## UC-CRMMKT-01 · Admin abre a tela React; ?classico=1 abre a Blade · `must`
+## UC-CRMMKT-01 · Admin abre a tela React; ?classico=1 redireciona para ela · `must`
 
-**Dado** a integração ligada e a flag `useV2CrmMarketplace` ligada
+**Dado** a integração ligada
 **Quando** um Admin do negócio abre `/crm/b2b-marketplace`
-**Então** recebe Inertia `Crm/Marketplace/Index`; com `?classico=1`, a view `crm::marketplace.index`.
+**Então** recebe Inertia `Crm/Marketplace/Index`; com `?classico=1`, um 302 para `/crm/b2b-marketplace`.
+**Por quê:** F5 de 2026-12-17 ([W]: *"não deixe telas duplicadas no sistema"): a Blade foi apagada.
 
 Status: 🧪
 

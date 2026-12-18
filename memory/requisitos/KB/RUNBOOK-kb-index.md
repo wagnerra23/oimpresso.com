@@ -6,13 +6,16 @@ type: runbook
 module: KB
 page: /kb
 component: resources/js/Pages/kb/Index.tsx
-status: rascunho
+status: arquivado
 updated_at: 2026-10-13
 version: 0.1
 owner: W
 ---
 
 # RUNBOOK — /kb (KB · Knowledge Base, lista)
+
+> **Arquivado em 2026-12-17.** [W] decidiu *"Fica a v2"*: `kb/Index.tsx` saiu, e `/kb` serve `kb/Index.v2`
+> (ver o charter da v2, decisão D2). Este RUNBOOK fica como registro histórico da tela antiga.
 
 > **F1 PLAN do MWART** ([ADR 0104](../../decisions/0104-processo-mwart-canonico-unico-caminho.md)) para a tela que
 > **já está em React**. Criado na thread 01 do playbook Telas soltas (contratos de tela), que só põe atributo

@@ -1,4 +1,4 @@
-// UC-JUNICA-63: o endereço antigo leva à parte certa da tela única (RUNBOOK-tela-unica §8, etapa 8).
+// UC-JUNICA-70: o endereço antigo leva à parte certa da tela única (RUNBOOK-tela-unica §8, etapa 8).
 // /ia/metas chega como /ia/unica?lado=metas e abre Metas ao lado, mesmo em tela estreita e sem escolha guardada.
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -14,7 +14,7 @@ afterEach(() => {
   window.history.replaceState({}, '', '/');
 });
 
-describe('ladoInicial com ?lado= (UC-JUNICA-63)', () => {
+describe('ladoInicial com ?lado= (UC-JUNICA-70)', () => {
   it('?lado=metas abre Metas para qualquer pessoa, mesmo estreita e com outra escolha guardada', () => {
     window.localStorage.setItem('oimpresso.jana.lado', 'ajustes');
     em('?lado=metas', 800);

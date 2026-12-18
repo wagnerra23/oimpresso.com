@@ -249,7 +249,7 @@ it('UC-JCHAT-08 — o render NÃO chama o Brain B, e NÃO vaza credencial pro cl
     }
 });
 
-it('UC-JUNICA-63 · a conversa antiga leva à tela única; ?classico=1 segue abrindo a tela antiga', function () {
+it('UC-JUNICA-70 · a conversa antiga leva à tela única; ?classico=1 segue abrindo a tela antiga', function () {
     $dono = \App\User::query()->where('business_id', 98)->first();
 
     if (! $dono) {
