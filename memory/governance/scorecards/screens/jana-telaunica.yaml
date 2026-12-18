@@ -36,17 +36,17 @@ gaps:
     best_of_class: "Navegador/VS Code: clicar a aba ativa não faz nada; esconder o painel é um controle à parte"
     fix: "Tocar na aba à vista esconde o painel (TelaUnica.tsx:370-372): é o oposto do padrão de abas e não tem pista visual. O protótipo faz igual e o painel do registro não tem Voltar/Fechar visível no largo (protótipo .lt.reg{display:none}), então a única saída por mouse é essa aba ou o X dela. Decisão de forma é do protótipo (UI-0029); medir com a pessoa antes de mudar, ou pôr um tooltip 'Tocar de novo volta ao painel anterior'."
     esforco: baixo
-    origin: TelaUnica.tsx + prototipo-ui/cowork/Wagner/jana-tela-unica.html
+    origin: TelaUnica.tsx + prototipo-ui/cowork/Wagner/jana-unica-page.jsx
   - dim: "Error-recovery"
     best_of_class: "ChatGPT/Claude fora do ar: o campo avisa e não deixa mandar mensagem que vai falhar"
     fix: "A faixa (FaixaIaFora.tsx) avisa, mas o campo de mensagem continua ativo: JanaAssistantUiChat não recebe iaFora (TelaUnica.tsx:397-418), então a pessoa manda e a resposta falha. Passar o estado ao campo (placeholder ou aviso no envio). A faixa só some ao reabrir a tela (por contrato do UC-JUNICA-25)."
     esforco: baixo
     origin: TelaUnica.tsx, FaixaIaFora.tsx
   - dim: "Information-hierarchy"
-    best_of_class: "Protótipo jana-tela-unica.html: conversa 15 px (--fs-5), título da decisão 18 px (--fs-6)"
+    best_of_class: "Protótipo jana-unica-page.jsx: conversa 15 px (--fs-5), título da decisão 18 px (--fs-6)"
     fix: "Inalterado: a fala da conversa (JanaAssistantUiChat compacto) e o título da decisão não foram medidos renderizados. No largo o nome do registro só aparece na aba (max-w-44, truncado; AbasDoLado.tsx:95): conferir se nomes longos de venda/OS ficam legíveis. Medir com getComputedStyle nos dois lados antes de mexer."
     esforco: baixo
-    origin: prototipo-ui/cowork/Wagner/jana-tela-unica.html :root --fs-*
+    origin: prototipo-ui/cowork/Wagner/jana-unica-page.jsx :root --fs-*
   - dim: "Mobile-fit"
     best_of_class: "WhatsApp Web/Claude móvel: painel por cima tem voltar no topo e a conversa por trás não recebe Tab"
     fix: "inert fechado. Falta o 375 px rodar no E2E e um caso de abas no estreito (seletor DropdownMenu, AbasDoLado.tsx:38-58)."

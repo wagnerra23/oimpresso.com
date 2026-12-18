@@ -31,7 +31,7 @@ use Modules\Jana\Services\Modulos\MudouAoLado;
 use Modules\Jana\Services\RegistroDoDono;
 
 /**
- * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
+ * /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-unica-page.jsx).
  *
  * Conversa no centro (a mesma de /ia/conversa); Tarefas, Metas e Ajustes ao lado. Nada novo é
  * gravado aqui: cada peça usa a rota que já tinha. A parte do dono só vai ao navegador do dono,

@@ -87,7 +87,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 
 ## Etapa 6 — Artefatos e Assuntos (proposta, decide [W])
 
-Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`prontos()`, `doc()`, `ASS`, `sobre()`) e
+Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (`prontos()`, `doc()`, `ASS`, `sobre()`) e
 RUNBOOK-tela-unica §2 e §4, etapa 6. Os nomes seguem o protótipo; trocar um nome é decisão [W] e muda o protótipo
 junto (foi o que aconteceu com Prontos → Artefatos).
 

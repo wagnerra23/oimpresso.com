@@ -30,7 +30,7 @@ steps:
 
 ## 1. O protótipo
 
-- Tela: `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (fonte única).
+- Tela: `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (fonte única).
 - No menu: `jana-unica-page.jsx` monta essa tela no protótipo agrupado. O menu é o do sistema, o contador
   do item "Jana" é o número de decisões esperando, e a conversa continua ao sair e voltar.
 - As telas ligadas a uma decisão têm "Abrir em …", que leva à tela do sistema.

@@ -1,7 +1,7 @@
 // "Desfazer" na conversa (UC-JUNICA-38): a pessoa salvou na tela ao lado o que a Jana preencheu e o módulo
 // sabe voltar. A linha fica no fim da conversa até o tempo que o servidor deu; quem confere tempo, pessoa,
 // permissão e se o registro mudou depois é o servidor, pelo mesmo caminho do desfazer da tela do módulo.
-// Forma: a linha "feito" do protótipo (`jana-tela-unica.html`, `registro()`): texto e o link "Desfazer".
+// Forma: a linha "feito" do protótipo (`jana-unica-page.jsx`, `registro()`): texto e o link "Desfazer".
 
 import { useEffect, useState } from 'react';
 import { Inline } from '@/Components/layout';

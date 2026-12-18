@@ -312,7 +312,7 @@ function Decisao({
 }
 
 /**
- * A pausa dita na conversa (UC-JUNICA-53; protótipo jana-tela-unica.html, a linha `pausa` na thread): quem
+ * A pausa dita na conversa (UC-JUNICA-53; protótipo jana-unica-page.jsx, a linha `pausa` na thread): quem
  * pausou vê ali mesmo que a Jana só responde, e volta com um toque. A pausa é a mesma do painel e do motor.
  */
 function PausaNaConversa() {
