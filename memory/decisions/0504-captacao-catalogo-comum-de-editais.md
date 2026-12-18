@@ -9,7 +9,7 @@ lifecycle: ativo
 kind: decision
 decided_by: [W]
 decided_at: "2026-12-18"
-module: Captacao
+module: captacao
 quarter: 2026-Q4
 tags: [captacao, edital, catalogo, osc, multi-tenant, mapa-da-cultura, pncp, transferegov]
 supersedes: []
