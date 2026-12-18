@@ -979,7 +979,7 @@
       "anchor": "decisão [W] 2026-12-14: avisos da Jana no WhatsApp do dono na empresa 1 (RUNBOOK-tela-unica §3); a sessão não tem SSH"
     },
     "jana-sim-chaves-liga-biz1.yml": {
-      "nome": "Jana — liga janaSimAvisoAtrasoOs e janaSimAprovaPagamento só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as duas avaliam true na 1 e false em 4, 98 e 99",
+      "nome": "Jana — liga janaSimAvisoAtrasoOs, janaSimAprovaPagamento, janaSimLembrarOrcamento e janaSimReativarCliente só na empresa 1 via php artisan flag:set quando o arquivo chega ao main; confere só lendo que as quatro avaliam true na 1 e false em 4, 98 e 99",
       "classe": "automacao",
       "terminal": "automacao",
       "anchor": "decisão [W] 2026-12-14 ('Ligue e ative tudo', só na empresa 1): chaves da etapa 5 ligadas depois do merge de #12436 e #12438; a sessão não tem SSH nem acesso ao GrowthBook"

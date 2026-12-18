@@ -82,6 +82,18 @@ final class Tabelas
         }
         ksort($oficial);
         $ref = array_key_last($oficial);
+        if ($ref !== null && $mesDib < $ref) {
+            // DIB anterior: encadeia pela PRIMEIRA tabela posterior à DIB, não pela mais recente. Cada tabela
+            // é a anterior × INPC arredondada a 6 casas; encadear por uma tabela mais distante acumula esse
+            // arredondamento (medido em 2026-12-18: pela de 12/2026 a DIB 10/2026 erra 114 competências na
+            // 6ª casa contra a Portaria 1.458; pela de 11/2026, nenhuma).
+            foreach (array_keys($oficial) as $k) {
+                if ($k > $mesDib) {
+                    $ref = $k;
+                    break;
+                }
+            }
+        }
         if ($ref !== null) {
             $fatores = (array) $oficial[$ref]['fatores'];
             $fonte = (string) $oficial[$ref]['fonte'];

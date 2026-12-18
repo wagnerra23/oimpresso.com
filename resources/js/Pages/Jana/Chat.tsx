@@ -315,7 +315,8 @@ export default function Chat({
     // D-14: partial reload — troca de conversa só re-busca conversa/mensagens/
     // sugestões (ref PR #3889). Shell (conversas, businesses, usuário) não
     // trafega de novo — highlight da lista é client-side via activeConvId.
-    router.get(`/ia/conversas/${id}`, {}, {
+    // `classico: 1`: aqui é a tela antiga, aberta por /ia/conversa?classico=1; sem ele a troca levaria à tela única.
+    router.get(`/ia/conversas/${id}`, { classico: 1 }, {
       preserveScroll: true,
       preserveState: true,
       only: ['conversa', 'mensagens', 'sugestoesPendentes'],

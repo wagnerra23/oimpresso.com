@@ -396,6 +396,32 @@ it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.apagar')?->uri())->toBe('ia/unica/assuntos/{id}');
 });
 
+it('UC-JUNICA-63 · [T0] em Tudo entram as mensagens de hoje dos assuntos da pessoa, cada uma com o assunto; fora de Tudo, não', function () {
+    $ass = app(AssuntosDaJana::class);
+    $daOutraEmpresa = collect($ass->daPessoa(99, 10))->firstWhere('nome', 'Vendas')['conversa_id'];
+    $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
+    $cobranca = $porNome['Cobrança'];
+    $daOutraPessoa = collect($ass->daPessoa(98, 11))->firstWhere('nome', 'Vendas')['conversa_id'];
+    $msg = fn (int $conversa, string $texto, $quando) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => 'user', 'content' => $texto, 'created_at' => $quando, 'updated_at' => $quando]);
+    $msg(1, 'Bom dia, Jana', now()->addMinute());
+    $msg($cobranca['conversa_id'], 'Quem está devendo?', now()->addMinutes(2));
+    $msg($cobranca['conversa_id'], 'de ontem', now()->subDay());
+    $msg($daOutraPessoa, 'da outra pessoa', now()->addMinutes(3));
+    $msg($daOutraEmpresa, 'da outra empresa', now()->addMinutes(3));
+
+    $linhas = fn (array $props) => collect($props['mensagens'])->map(fn ($m) => is_array($m) ? $m : $m->toArray())->values();
+
+    $tudo = $linhas(tuProps(tuReq(tuUsuario(false))));
+    expect($tudo->pluck('content')->all())->toBe(['Bom dia, Jana', 'Quem está devendo?'])
+        ->and($tudo[0])->not->toHaveKey('assunto')
+        ->and($tudo[1]['assunto'])->toBe(['id' => $cobranca['id'], 'nome' => 'Cobrança', 'conversa_id' => $cobranca['conversa_id']]);
+
+    // Dentro do assunto: só as mensagens dele, sem selo.
+    $noAssunto = $linhas(tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca['conversa_id']])));
+    expect($noAssunto->pluck('content')->sort()->values()->all())->toBe(['Quem está devendo?', 'de ontem'])
+        ->and($noAssunto->every(fn ($m) => ! array_key_exists('assunto', $m)))->toBeTrue();
+});
+
 it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o criado pela pessoa, nenhuma', function () {
     $ass = app(AssuntosDaJana::class);
     $daPessoa = $ass->criar(98, 10, 'Instalações');
@@ -466,6 +492,49 @@ it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem 
     $comb->esquecer(98, 10, $cobranca['id'], 0);
     expect($combinados(10, $cobranca))->toBe([])
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
+});
+
+it('UC-JUNICA-68 · [T0] o topo do assunto traz a última conversa de um dia anterior, só da pessoa e da empresa dela', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-17 10:00:00'));
+    $ass = app(AssuntosDaJana::class);
+    [$cobranca, $vendas, $contas] = $ass->daPessoa(98, 10);
+    $daOutraPessoa = $ass->daPessoa(98, 11)[0]['conversa_id'];
+    $daOutraEmpresa = $ass->daPessoa(99, 10)[0]['conversa_id'];
+    $msg = function (int $conversa, string $role, string $texto, string $quando): int {
+        return (int) DB::table('jana_mensagens')->insertGetId(['conversa_id' => $conversa, 'role' => $role, 'content' => $texto, 'created_at' => $quando, 'updated_at' => $quando]);
+    };
+    $c = $cobranca['conversa_id'];
+    $msg($c, 'user', 'Pergunta de anteontem', '2026-12-15 09:00:00');
+    $msg($c, 'assistant', 'Resposta de anteontem', '2026-12-15 09:00:05');
+    $ontem = $msg($c, 'user', 'O cliente   7 pagou?', '2026-12-16 15:00:00');
+    $msg($c, 'assistant', 'Ainda não. '.str_repeat('Detalhe ', 40), '2026-12-16 15:00:05');
+    // A de hoje já aparece na conversa logo abaixo: não vai para o topo.
+    $msg($c, 'user', 'Pergunta de hoje', '2026-12-17 08:00:00');
+    $msg($vendas['conversa_id'], 'user', 'Vendas de sábado', '2026-12-12 11:00:00');
+    $msg($contas['conversa_id'], 'user', 'Caixa do começo do mês', '2026-12-01 11:00:00');
+    $msg($contas['conversa_id'], 'user', 'Só hoje', '2026-12-17 09:00:00');
+    // Mensagens de outra pessoa e de outra empresa, que nunca podem aparecer aqui.
+    $msg($daOutraPessoa, 'user', 'Da outra pessoa', '2026-12-16 16:00:00');
+    $msg($daOutraEmpresa, 'user', 'Da outra empresa', '2026-12-16 16:00:00');
+
+    $ultima = $ass->ultimaConversa(98, 10, $c);
+    expect($ultima)->toMatchArray(['mensagem_id' => $ontem, 'quando' => 'ontem', 'pergunta' => 'O cliente 7 pagou?'])
+        ->and($ultima['resposta'])->toStartWith('Ainda não.')->toEndWith('…')
+        ->and(mb_strlen($ultima['resposta']))->toBeLessThanOrEqual(160)
+        ->and($ass->ultimaConversa(98, 10, $vendas['conversa_id']))->toMatchArray(['quando' => 'sábado', 'pergunta' => 'Vendas de sábado', 'resposta' => null])
+        ->and($ass->ultimaConversa(98, 10, $contas['conversa_id'])['quando'])->toBe('em 01/12')
+        // Conversa de outra pessoa ou de outra empresa, ou que não é de assunto: nada.
+        ->and($ass->ultimaConversa(98, 11, $c))->toBeNull()
+        ->and($ass->ultimaConversa(98, 10, $daOutraPessoa))->toBeNull()
+        ->and($ass->ultimaConversa(99, 10, $c))->toBeNull()
+        ->and($ass->ultimaConversa(98, 10, $daOutraEmpresa))->toBeNull()
+        ->and($ass->ultimaConversa(98, 10, 1))->toBeNull();
+
+    // Na tela: vem depois da primeira pintura; em Tudo, nada.
+    $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $c]));
+    expect($props['ultimaDoAssunto'])->toBeInstanceOf(DeferProp::class)
+        ->and(($props['ultimaDoAssunto'])()['pergunta'])->toBe('O cliente 7 pagou?')
+        ->and((tuProps(tuReq(tuUsuario(false)))['ultimaDoAssunto'])())->toBeNull();
 });
 
 it('UC-JUNICA-55 · [T0] a conversa do assunto cabe em jana_conversas.status (o enum nasceu só com ativa e arquivada)', function () {
@@ -651,4 +720,28 @@ it('UC-JUNICA-58 · o Registro vai ao dono de toda empresa, sem chave; quem não
 
     tuMotor(false);
     expect(tuProps(tuReq(tuUsuario(false))))->not->toHaveKey('registro');
+});
+
+it('UC-SB-24 · [T0] o anel do menu conta as respostas do mês por empresa, guardadas 5 min sem misturar empresas', function () {
+    Cache::flush();
+    config(['copiloto.pro_franquia.respostas' => 1000]);
+    $msg = fn (int $conversa, string $role) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => 'x', 'created_at' => now()]);
+    $msg(1, 'assistant');
+    $msg(2, 'assistant');
+    $msg(1, 'user');       // fala da pessoa: não conta
+    $msg(3, 'assistant');  // empresa 99
+
+    tuProps(tuReq(tuUsuario(true)));  // sessão na empresa 98
+    $uso = fn (int $biz) => (new ReflectionMethod(\App\Http\Middleware\HandleInertiaRequests::class, 'janaUsoNoMes'))
+        ->invoke(app(\App\Http\Middleware\HandleInertiaRequests::class), $biz);
+
+    expect($uso(98))->toBe(['respostas' => 2, 'franquia' => 1000])
+        // A 99 não lê o que ficou guardado da 98.
+        ->and($uso(99)['respostas'])->not->toBe(2);
+
+    // Dentro dos 5 min a conta não roda de novo: o menu sai em toda página.
+    $msg(1, 'assistant');
+    expect($uso(98)['respostas'])->toBe(2);
+    Cache::forget('jana:uso:biz:98');
+    expect($uso(98)['respostas'])->toBe(3);
 });

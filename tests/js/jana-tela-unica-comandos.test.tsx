@@ -36,16 +36,30 @@ describe('UC-JUNICA-50: o que o campo entende', () => {
 });
 
 describe('UC-JUNICA-50: o campo responde sem chamar a IA', () => {
-  it('UC-JUNICA-50: comando reconhecido não vai ao stream e a resposta fica abaixo do campo', async () => {
+  it('UC-JUNICA-50: comando reconhecido não vai ao stream e vira troca de mensagens na conversa', async () => {
     const f = vi.fn();
     vi.stubGlobal('fetch', f);
-    render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto comandos={(t) => comandoDoCampo(t, false)?.resposta ?? null} />);
-    const campo = screen.getByPlaceholderText('Pergunte ou peça algo');
-    fireEvent.change(campo, { target: { value: 'aprova' } });
+    const msg = (id: number, role: 'user' | 'assistant', content: string) => ({ id, role, content, created_at: '2026-12-18T10:00:00Z' });
+    const antes = [msg(1, 'user', 'quanto vendi hoje?'), msg(2, 'assistant', 'Vendeu 12 pedidos.')];
+    const comandos = (t: string) => comandoDoCampo(t, false)?.resposta ?? null;
+    const { container, rerender } = render(<JanaAssistantUiChat conversaId={9} mensagensIniciais={antes} compacto comandos={comandos} />);
+    fireEvent.change(screen.getByPlaceholderText('Pergunte ou peça algo'), { target: { value: 'aprova' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(RESPOSTAS.aprovar));
-    expect(screen.queryByText(AVISO)).toBeNull();
+    await waitFor(() => expect(screen.getByText(RESPOSTAS.aprovar)).toBeTruthy());
+    const ordem = () => [...container.querySelectorAll('.whitespace-pre-wrap, .prose')].map((e) => e.textContent?.trim());
+    expect(ordem().join('|')).toMatch(/quanto vendi hoje\?.*Vendeu 12 pedidos\..*aprova.*Para aprovar, toque em Sim/);
+    // A linha embaixo do campo saiu: o aviso de que a IA pode errar continua no lugar dela.
+    expect(container.querySelector('[data-jana-resposta-comando]')).toBeNull();
+    expect(screen.queryByText(AVISO)).not.toBeNull();
     expect(f).not.toHaveBeenCalled();
+    // A pausa recarrega a página e as mensagens chegam de novo do servidor: a troca continua no mesmo lugar.
+    const depois = [...antes, msg(3, 'user', 'e ontem?'), msg(4, 'assistant', 'Ontem foram 9.')];
+    rerender(<JanaAssistantUiChat conversaId={9} mensagensIniciais={depois} compacto comandos={comandos} />);
+    await waitFor(() => expect(screen.getByText('Ontem foram 9.')).toBeTruthy());
+    expect(ordem().join('|')).toMatch(/Vendeu 12 pedidos\..*Para aprovar, toque em Sim.*e ontem\?.*Ontem foram 9\./);
+    // Outra conversa: a troca era desta.
+    rerender(<JanaAssistantUiChat conversaId={10} mensagensIniciais={[]} compacto comandos={comandos} />);
+    await waitFor(() => expect(screen.queryByText(RESPOSTAS.aprovar)).toBeNull());
   });
 
   it('UC-JUNICA-50: sem a prop (Chat clássico e quem não é dono), o texto vai à Jana', async () => {

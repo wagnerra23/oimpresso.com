@@ -43,6 +43,7 @@ on:
       - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
       - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
       - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'  # cutover-menu thread 02
+      - 'tests/Feature/Mwart/MwartPortaGrowthbookTest.php'  # porta GrowthBook do Mwart (2026-12-17)
       - 'Modules/ProductCatalogue/**'  # modulo inteiro: testes, rotas, Requests, Repository, views
       - 'app/Http/Middleware/AdminSidebarMenu.php'  # ghost Catálogo QR do hub Vendas (CatalogueQrMenuContratoTest)
       - 'resources/js/Pages/ProductCatalogue/**'
@@ -264,6 +265,7 @@ jobs:
               - 'Modules/PaymentGateway/Services/Tef/**'  # TEF no caixa (US-SELL-075)
               - 'Modules/PaymentGateway/Http/Controllers/TefController.php'
               - 'tests/Feature/CutoverMenu/VendasListasSemXInertiaTest.php'
+              - 'tests/Feature/Mwart/MwartPortaGrowthbookTest.php'
               - 'Modules/ProductCatalogue/**'  # mesmo escopo do push (as duas camadas mudam juntas)
               - 'app/Http/Middleware/AdminSidebarMenu.php'  # idem push
               - 'resources/js/Pages/ProductCatalogue/**'
@@ -736,6 +738,7 @@ jobs:
             tests/Feature/Sells/ImportSalesContratoTest.php \
             tests/Feature/Sells/ImportSalesReverterContratoTest.php \
             tests/Feature/Sells/VendasMwartCutoverTest.php \
+            tests/Feature/Mwart/MwartPortaGrowthbookTest.php \
             tests/Feature/Sells/CommissionSplitAuditTest.php \
             tests/Feature/Sells/SellsQuotationsContratoTest.php \
             tests/Feature/Sells/SellsSubscriptionsContratoTest.php \

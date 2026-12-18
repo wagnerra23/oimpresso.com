@@ -1,4 +1,4 @@
-// A divisa arrastável entre a conversa e o painel (protótipo jana-tela-unica.html, linhas 190-195 e 732-744).
+// A divisa arrastável entre a conversa e o painel (protótipo jana-unica-page.jsx, linhas 190-195 e 746-758).
 // Uma pílula no meio de uma faixa de 13 px; ao passar, ao focar ou ao puxar, ela cresce e fica na cor de
 // destaque. Setas movem, Home e duplo clique voltam ao tamanho que o painel pede.
 

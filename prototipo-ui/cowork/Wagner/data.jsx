@@ -15,7 +15,7 @@ const COMPANIES = [
 // Auditoria: AUDITORIA_MODULOS.md. Cada item.id casa com a chave em MIGRATION_INFO (app.jsx).
 const MENU = [
   // ── Shortcuts de topo (não-grupos) — IA · Visão geral · Atendimento (ordem do vivo) ──
-  // "Jana" = tela única (jana-tela-unica.html): junta a Jana em abas e o Gerente. [W] 2026-12-14
+  // "Jana" = tela única (jana-unica-page.jsx): junta a Jana em abas e o Gerente. [W] 2026-12-14
   { id: "jana-unica", icon: "bot", label: "Jana",        shortcut: true },
   { id: "dash-legacy", icon: "chart", label: "Visão geral", shortcut: true },
   { id: "inbox",    icon: "inbox", label: "Atendimento", shortcut: true },

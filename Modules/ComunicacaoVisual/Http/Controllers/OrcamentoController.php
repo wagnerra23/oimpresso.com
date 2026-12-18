@@ -269,6 +269,11 @@ class OrcamentoController extends Controller
                 return response()->json(['message' => "O orçamento {$orcamento->numero} está {$orcamento->status} e não pode mais ser alterado."], 422);
             }
 
+            // UC-JUNICA-37: com rascunho da Jana, não sobrescreve o que um colega salvou depois que ela preencheu.
+            if ($rascunho > 0 && ($conflito = $this->conflitoDoRascunho($businessId, $orcamento, $rascunho)) !== null) {
+                return $conflito;
+            }
+
             // UC-JUNICA-38: o que havia antes, para saber se só o prazo mudou (aí o Salvar tem volta).
             $antes = self::retrato($orcamento);
             $gravado = $this->gravador->regravar($businessId, $orcamento, $calculado);
@@ -301,6 +306,32 @@ class OrcamentoController extends Controller
 
     // ------------------------------------------------------------------
     // POST /comunicacao-visual/api/orcamentos/{id}/desfazer-jana
+    /**
+     * UC-JUNICA-37: salvar o rascunho da Jana não sobrescreve a mudança de um colega. Dentro da trava do orçamento,
+     * se o prazo, o desconto ou uma peça gravada já não é o que a Jana viu, nada é gravado e a resposta diz o que
+     * mudou; o rascunho fica aberto (a calculadora o mostra vencido) para descartar e pedir de novo. Rascunho que
+     * não está aberto para esta pessoa, neste orçamento, também não grava.
+     */
+    private function conflitoDoRascunho(int $businessId, Orcamento $orcamento, int $rascunhoId): ?JsonResponse
+    {
+        $tipo = \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::TIPO;
+        $r = app(\App\Services\Jana\RascunhosAoLado::class)->abertoPorId($businessId, (int) auth()->id(), $rascunhoId, $tipo, (int) $orcamento->id);
+        if ($r === null) {
+            return response()->json(['message' => 'Esse rascunho da Jana não está mais aberto. Nada foi gravado; peça de novo na conversa.'], 409);
+        }
+        $mudou = \Modules\ComunicacaoVisual\Services\Jana\PrazoDoOrcamentoAoLado::mudouDesde($businessId, (int) $orcamento->id, $r['campos']);
+        if ($mudou === []) {
+            return null;
+        }
+        $frases = implode('; ', array_map(fn (array $m) => "{$m['rotulo']} era {$m['era_rotulo']} e agora é {$m['agora_rotulo']}", $mudou));
+
+        return response()->json([
+            'message' => "O orçamento {$orcamento->numero} mudou depois que a Jana preencheu: {$frases}. Nada foi gravado. "
+                .'Descarte o rascunho e peça de novo na conversa, sobre o orçamento como está agora.',
+            'mudou' => $mudou,
+        ], 409);
+    }
+
     // UC-JUNICA-38: até 5 min depois de salvar o prazo que a Jana preencheu, a mesma pessoa volta o prazo de
     // antes. Só o prazo: o Salvar que mudou valor ou fechou link do cliente não oferece desfazer. Não mexe em valor.
     // ------------------------------------------------------------------

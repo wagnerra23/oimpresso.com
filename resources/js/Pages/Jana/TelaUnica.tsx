@@ -1,4 +1,4 @@
-// /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-tela-unica.html).
+// /ia/unica: a Jana numa tela só (RUNBOOK-tela-unica, etapa 2; protótipo jana-unica-page.jsx).
 //
 // A conversa fica no centro e nunca sai do lugar, e a decisão chega nela, uma por vez. Tarefas e
 // Ajustes abrem ao lado (Metas, pela conversa e por Ajustes), com a divisa que arrasta e fica guardada no navegador. Quem decide se cabe ao lado é o espaço da
@@ -6,8 +6,8 @@
 //
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
-import { Head, Link, router } from '@inertiajs/react';
-import { AlarmClock, AppWindow, FileText, History, ListChecks, ListPlus, Menu, Settings, SquarePen } from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, Settings } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -27,14 +27,15 @@ import type { Meta } from './_components/metaFormat';
 import type { ModuloNaJana } from './_components/unica/AjustesDosModulos';
 import type { UsoDaIa } from './_components/unica/PlanoDaJana';
 import AbasDoLado from './_components/unica/AbasDoLado';
-import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana } from './_components/unica/AssuntosNaLista';
-import { abrirAba, ativaDe, esconder, fecharAba, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
-import { Artefato } from './_components/unica/ArtefatosDaJana';
+import AssuntosNaLista, { TopoDoAssunto, type AssuntoDaJana, type UltimaDoAssunto } from './_components/unica/AssuntosNaLista';
+import { abrirAba, ativaDe, comoAba, esconder, fecharAba, guardarAbas, lerAbasGuardadas, reabrir, SEM_ABAS, soRegistros, TIPO_ARTEFATO, type AbasDaConversa, type RegistroAberto } from './_components/unica/abas';
+import { Artefato, GuardadoNaConversa } from './_components/unica/ArtefatosDaJana';
 import { Carregando, MolduraDoLado } from './_components/unica/MolduraDoLado';
 import AvisoDeTermino from './_components/unica/AvisoDeTermino';
 import DecisaoNaConversa from './_components/unica/DecisaoNaConversa';
 import FaixaIaFora, { type IaFora } from './_components/unica/FaixaIaFora';
 import FichaAoLado, { TelasLigadas } from './_components/unica/FichaAoLado';
+import GraficoNaConversa from './_components/unica/GraficoNaConversa';
 import PainelAoLado from './_components/unica/PainelAoLado';
 import DesfazerNaConversa, { type OfertaDeDesfazer } from './_components/unica/DesfazerNaConversa';
 import DivisaDoLado from './_components/unica/DivisaDoLado';
@@ -44,6 +45,7 @@ import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
+import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
 import { artefatosNovos, chegou, estadoDaJana, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
@@ -71,9 +73,13 @@ type Props = Partial<PartesDoDono> & {
   telasAoLadoNaConversa?: boolean;
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
   orcamentoPelaConversa?: boolean;
+  /** "Mandar foto de nota" no "+": só para quem lança conta a pagar (UC-JUNICA-65). */
+  fotoDeNota?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
   assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
+  /** A última conversa do assunto aberto, de um dia anterior (UC-JUNICA-68); vem depois da primeira pintura. */
+  ultimaDoAssunto?: UltimaDoAssunto | null;
   /** Assuntos ligado para a empresa (toda empresa desde 2026-12-17, UC-JUNICA-55). */
   assuntosLigados?: boolean;
   /** Artefatos ligado para a empresa (toda empresa desde 2026-12-17, UC-JUNICA-54); só conta para o dono. */
@@ -109,11 +115,27 @@ export default function TelaUnica(daTela: Props) {
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
   const comArtefatos = ehDono && !!props.artefatosLigados;
+  // Artefatos diz "a Jana está mudando este arquivo" pela lista que veio do servidor, e a pergunta de
+  // tempos em tempos só traz as tarefas. Quando um pedido de mudança sai de "trabalhando" (parou ou
+  // ficou pronto), relê só Artefatos: o campo destrava e a versão nova aparece (UC-JUNICA-61).
+  const chaveMudancas = (trabalhos ?? [])
+    .filter((t) => t.tipo === 'mudar_artefato' && (t.estado === 'trabalhando' || t.estado === 'precisa_de_voce'))
+    .map((t) => t.id)
+    .join(',');
+  const mudancasAntes = useRef(chaveMudancas);
+  useEffect(() => {
+    const antes = mudancasAntes.current ? mudancasAntes.current.split(',') : [];
+    const agora = chaveMudancas ? chaveMudancas.split(',') : [];
+    mudancasAntes.current = chaveMudancas;
+    if (comArtefatos && antes.some((id) => !agora.includes(id))) router.reload({ only: ['artefatos'] });
+  }, [chaveMudancas, comArtefatos]);
   // As decisões que esta conversa mostra: todas em Tudo, só as do assunto num assunto (UC-JUNICA-59).
   const donoAqui = ehDono && chegou(props) ? (props.assunto ? soDoAssunto(props, props.assunto.decisoes ?? []) : props) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
-  const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>({});
+  // Ficam também no navegador: a visita inteira desmonta a página, e elas voltam escondidas (UC-JUNICA-67).
+  const [abasPor, setAbasPor] = useState<Record<number, AbasDaConversa>>(lerAbasGuardadas);
+  useEffect(() => guardarAbas(abasPor), [abasPor]);
   const minhas = abasPor[conversa.id] ?? SEM_ABAS;
   const ficha = ativaDe(minhas);
   // UC-JUNICA-34: rascunho da Jana sem salvar num registro aberto ao lado pergunta antes de sair da conversa.
@@ -133,6 +155,9 @@ export default function TelaUnica(daTela: Props) {
   // UC-JUNICA-38: o Salvar feito na tela ao lado tem volta; a conversa oferece "Desfazer" (só nesta conversa).
   const [desfazerPor, setDesfazerPor] = useState<Record<number, OfertaDeDesfazer | null>>({});
   const [releitura, setReleitura] = useState(0);
+  // A última resposta que guardou um arquivo em Artefatos (UC-JUNICA-66), só na conversa em que foi feita.
+  const [guardado, setGuardado] = useState<{ conversa: number; id: number } | null>(null);
+  const guardadoAqui = guardado?.conversa === conversa.id ? (props.artefatos?.find((a) => a.id === guardado.id) ?? null) : null;
   const desfazerAqui = desfazerPor[conversa.id] ?? null;
   const { ref, cabe } = useCabeAoLado();
   // A largura do painel sai do que ele mostra (lista, registro ou tela ligada), como no protótipo.
@@ -153,8 +178,19 @@ export default function TelaUnica(daTela: Props) {
     if (novo) setFocoVez((v) => v + 1);
     setFocarPedido(0);
   };
+  // Foto de nota (UC-JUNICA-65): a Jana lê e a conta a pagar abre preenchida ao lado; nada é gravado até o Salvar.
+  const fotoDaNota = useRef<HTMLInputElement | null>(null);
+  const [linhaDaNota, setLinhaDaNota] = useState<string | null>(null);
+  const mandarNota = async (foto: File | undefined) => {
+    if (!foto) return;
+    setLinhaDaNota(LINHAS_DA_NOTA.lendo);
+    const r = await lerNota(foto);
+    setLinhaDaNota(r.linha);
+    if (r.abrir) setFicha(r.abrir);
+  };
   // O "+" do campo só com o que a Jana atende aqui (UC-JUNICA-51): orçamento com a ferramenta dele, lembrete pelo motor (só o dono).
   const mais: AcaoDoMais[] = [
+    ...(props.fotoDeNota ? [{ rotulo: 'Mandar foto de nota', detalhe: 'Ela lê e prepara o lançamento', Icone: Camera, fazer: () => fotoDaNota.current?.click() }] : []),
     ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
     ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
     // Quem vê o campo de pedir em Tarefas: o dono, com a IA respondendo (UC-JUNICA-52).
@@ -166,6 +202,16 @@ export default function TelaUnica(daTela: Props) {
     lembrarDeOnde();
     mudarAbas((e) => abrirAba(e, r));
     setFocoVez((v) => v + 1);
+  };
+  // O aviso "Terminei" abre o arquivo em Artefatos (UC-JUNICA-68). O arquivo acabou de nascer e a lista
+  // pode ser de antes: até a lista voltar, a aba mostra "carregando", não "não achei".
+  const [buscandoArquivo, setBuscandoArquivo] = useState<number | null>(null);
+  const abrirArtefato = (id: number, titulo: string) => {
+    setFicha({ tipo: TIPO_ARTEFATO, id, rotulo: titulo, valor: null, destaque: null });
+    setBuscandoArquivo(id);
+    const recarregar = () => router.reload({ only: ['artefatos'], onFinish: () => setBuscandoArquivo(null) });
+    // A mesma marca de aberto da lista; o servidor confere a empresa (404 fora dela).
+    router.post(`/forja/motor/artefatos/${id}/aberto`, {}, { preserveScroll: true, preserveState: true, onFinish: recarregar });
   };
   const aberto = Boolean(lado || ficha);
   const estavaAberto = useRef(aberto);
@@ -235,7 +281,7 @@ export default function TelaUnica(daTela: Props) {
     router.get('/ia/unica', { conversa: id }, {
       preserveScroll: true,
       preserveState: true,
-      only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto'],
+      only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'],
     });
 
   // Estreito, com duas ou mais abas, elas ocupam a linha do título do painel.
@@ -262,7 +308,7 @@ export default function TelaUnica(daTela: Props) {
     <MolduraDoLado titulo={ficha.rotulo} onFechar={() => abrir(null)} abas={abasEstreitas} semCabecalho={cabe} porCima={!cabe} focoVez={focoVez}>
       {arquivo ? (
         <Artefato key={arquivo.id} a={arquivo} onVoltar={() => abrir('artefatos')} />
-      ) : props.artefatos ? (
+      ) : props.artefatos && buscandoArquivo !== ficha.id ? (
         <p role="status" className="text-sm">
           Não achei mais este arquivo.
         </p>
@@ -334,6 +380,7 @@ export default function TelaUnica(daTela: Props) {
         <Inline asChild gap={2} className={cn('shrink-0 border-b border-border', cabe ? 'min-h-11.5 gap-2.5 py-1 pl-4 pr-2.5' : 'min-h-14 py-0.5 pl-3 pr-1.5')}>
           <header data-contract="unica-topo">
             {cabe && (
+              // "Nova conversa" mora dentro do histórico, no + do cabeçalho dele (UC-JUNICA-69).
               <Inline gap={0} className="-ml-2 gap-0.5">
                 <Button
                   variant="ghost"
@@ -346,11 +393,6 @@ export default function TelaUnica(daTela: Props) {
                   onClick={() => abrirHistorico(!historico)}
                 >
                   <History className="size-4.5" aria-hidden />
-                </Button>
-                <Button variant="ghost" size="icon" className="text-muted-foreground" asChild>
-                  <Link href="/ia/conversas/nova?volta=unica" aria-label="Nova conversa" title="Nova conversa">
-                    <SquarePen className="size-4.5" aria-hidden />
-                  </Link>
                 </Button>
               </Inline>
             )}
@@ -491,7 +533,20 @@ export default function TelaUnica(daTela: Props) {
               {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
                   cima nos dois tamanhos) e, no estreito, também o painel. */}
               <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
-                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={donoAqui ? donoAqui.propostas.length : null} />}
+                {props.fotoDeNota && (
+                  <input
+                    ref={fotoDaNota}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="environment"
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-label="Foto da nota"
+                    data-jana-foto-nota
+                    onChange={(e) => { void mandarNota(e.target.files?.[0]); e.target.value = ''; }}
+                  />
+                )}
+                {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={donoAqui ? donoAqui.propostas.length : null} ultima={props.ultimaDoAssunto} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
                   semResposta={Boolean(props.iaFora)}
@@ -501,6 +556,7 @@ export default function TelaUnica(daTela: Props) {
                   perguntasProntas={props.assunto?.perguntas}
                   mais={mais}
                   voz
+                  linhaDoCampo={linhaDaNota}
                   comandos={
                     ehDono && chegou(props)
                       ? (texto) => {
@@ -522,7 +578,16 @@ export default function TelaUnica(daTela: Props) {
                         )
                       : undefined
                   }
-                  aoTerminarResposta={props.assunto ? () => router.reload({ only: ['assunto'] }) : undefined}
+                  aoTerminarResposta={({ artefato }) => {
+                    if (props.assunto) router.reload({ only: ['assunto'] });
+                    // O que ela montou a pedido já está em Artefatos (UC-JUNICA-66): relê a lista e mostra aqui.
+                    if (artefato !== null && comArtefatos) {
+                      setGuardado({ conversa: conversa.id, id: artefato });
+                      router.reload({ only: ['artefatos'] });
+                    }
+                  }}
+                  graficosDaResposta={(graficos) => <GraficoNaConversa graficos={graficos} />}
+                  aoAbrirAssunto={props.assuntosLigados && !props.assunto ? (a) => escolherConversa(String(a.conversa_id)) : undefined}
                   abrirSozinho={props.telasAoLadoNaConversa ? ({ abrir: _pedido, ...r }) => setFicha({ ...r, naTela: true }) : undefined}
                   fimDaConversa={(enviadas, pedidos) => (
                     <>
@@ -530,9 +595,10 @@ export default function TelaUnica(daTela: Props) {
                       {donoAqui && (
                         <>
                           <DecisaoNaConversa dono={donoAqui} enviadas={enviadas} pedidos={pedidos} onVerMetas={() => abrir('metas')} onAbrirFicha={setFicha} comAbertura={!props.assunto} />
-                          {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} />}
+                          {!props.assunto && <AvisoDeTermino trabalhos={props.trabalhos ?? []} onAbrirArtefato={comArtefatos ? abrirArtefato : undefined} />}
                         </>
                       )}
+                      {guardadoAqui && <GuardadoNaConversa a={guardadoAqui} onAbrir={(a) => setFicha(comoAba(a))} />}
                       <DesfazerNaConversa
                         conversaId={conversa.id}
                         oferta={desfazerAqui}
@@ -589,7 +655,7 @@ export default function TelaUnica(daTela: Props) {
                     conversaAtual={conversa.id}
                     emAssunto={Boolean(props.assunto)}
                     onAbrir={(id) => {
-                      if (id === null) router.get('/ia/unica', {}, { preserveScroll: true, preserveState: true, only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto'] });
+                      if (id === null) router.get('/ia/unica', {}, { preserveScroll: true, preserveState: true, only: ['conversa', 'mensagens', 'sugestoesPendentes', 'assunto', 'ultimaDoAssunto'] });
                       else escolherConversa(String(id));
                       if (!cabe) abrirHistorico(false);
                     }}

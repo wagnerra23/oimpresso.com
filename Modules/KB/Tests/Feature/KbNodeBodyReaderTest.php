@@ -225,3 +225,47 @@ it('L4: GET /kb/nodes/{slug} anonimo nao devolve corpo (auth exigida)', function
     expect($response->status())->not->toBe(500);
     expect(in_array($response->status(), [302, 401, 403, 404], true))->toBeTrue();
 });
+
+// ── UC-KB-02 [T0] — o corpo respeita o mesmo escopo que a lista ─────────────
+// Veio do KbIndexContratoTest (tela antiga, removida com a decisão D2). O assert é de
+// COMPORTAMENTO ("o corpo não sai"), não de status.
+it('I2: corpo de doc admin_only não é servido nem listado a quem não pode ver (UC-KB-02)', function () use ($permKb) {
+    kbActAsUser(bizId: 1, permissions: $permKb);
+
+    $segredo = 'CONTEUDO ADMIN ONLY QUE NAO PODE VAZAR UCKB02';
+    $seed = kbSeedBridgedNode(1, 'uckb02-admin-only', "# Restrito\n\n{$segredo}\n");
+    DB::table('mcp_memory_documents')->where('id', $seed['doc_id'])->update(['admin_only' => 1]);
+
+    $lista = $this->get('/kb');
+    $lista->assertOk();
+    expect($lista->getContent())->not->toContain('uckb02-admin-only');
+
+    $detalhe = $this->getJson("/kb/nodes/{$seed['slug']}");
+    expect($detalhe->getContent())->not->toContain($segredo);
+});
+
+it('I2b: corpo de doc com scope_required que o usuário não tem não é servido nem listado (UC-KB-02)', function () use ($permKb) {
+    kbActAsUser(bizId: 1, permissions: $permKb);
+
+    $segredo = 'CONTEUDO ESCOPADO QUE NAO PODE VAZAR UCKB02B';
+    $seed = kbSeedBridgedNode(1, 'uckb02b-escopado', "# Escopado\n\n{$segredo}\n");
+    // Permissão que o usuário de teste NÃO recebeu (ele só tem a do módulo).
+    DB::table('mcp_memory_documents')->where('id', $seed['doc_id'])
+        ->update(['scope_required' => 'copiloto.mcp.admin']);
+
+    $lista = $this->get('/kb');
+    $lista->assertOk();
+    expect($lista->getContent())->not->toContain('uckb02b-escopado');
+
+    $detalhe = $this->getJson("/kb/nodes/{$seed['slug']}");
+    expect($detalhe->getContent())->not->toContain($segredo);
+});
+
+it('I2c: o mesmo nó-ponte, com documento liberado, continua listado e entrega o corpo (UC-KB-02)', function () use ($permKb) {
+    kbActAsUser(bizId: 1, permissions: $permKb);
+
+    $seed = kbSeedBridgedNode(1, 'uckb02c-liberado', "# Livre\n\nCORPO-LIBERADO-UCKB02C\n");
+
+    expect($this->get('/kb')->getContent())->toContain('uckb02c-liberado');
+    expect($this->getJson("/kb/nodes/{$seed['slug']}")->json('content_md'))->toContain('CORPO-LIBERADO-UCKB02C');
+});

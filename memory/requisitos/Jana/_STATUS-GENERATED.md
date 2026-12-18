@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
-| UC declarados | 168 |
-| UC com teste que os cita | 166 |
+| UC declarados | 185 |
+| UC com teste que os cita | 183 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -248,6 +248,20 @@ authority: generated
 | UC-JUNICA-54 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-55 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-56 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-57 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-58 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-59 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-60 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-61 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-62 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-63 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-64 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-65 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-66 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-67 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-68 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-69 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-70 | Chat | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-02 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-03 | Memoria | 🧪 aguarda veredito da lane |
@@ -262,9 +276,11 @@ authority: generated
 | UC-MEM-12 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-13 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-14 | Memoria | 🧪 aguarda veredito da lane |
+| UC-MOTOR-378 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MOTOR-463 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MOTOR-464 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MOTOR-470 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-PCAPA-08 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-PLAT-00 | Plataforma | 🧪 aguarda veredito da lane |
 | UC-PLAT-01 | Plataforma | 🧪 aguarda veredito da lane |
 | UC-PLAT-02 | Plataforma | 🧪 aguarda veredito da lane |
@@ -277,6 +293,7 @@ authority: generated
 | UC-PRO-05 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-06 | Pro | 🧪 aguarda veredito da lane |
 | UC-PRO-07 | Pro | 🧪 aguarda veredito da lane |
+| UC-PURCRE-22 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-SHELL-09 | TelaUnica | 🧪 aguarda veredito da lane |
 
 ---

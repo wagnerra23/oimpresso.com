@@ -1399,11 +1399,10 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
     Route::resource('account-types', AccountTypeController::class);
 
-    //Restaurant module
+    // Restaurante: as telas (cozinha, pedidos, mesas, modificadores e reservas) moram no
+    // Modules/Restaurante atrás do pacote restaurante_module, com as mesmas URLs (ADR 0503).
+    // Ficam aqui só os endpoints que o PDV e o cadastro de produto usam.
     Route::prefix('modules')->group(function () {
-        Route::resource('tables', Restaurant\TableController::class);
-        Route::resource('modifiers', Restaurant\ModifierSetsController::class);
-
         //Map modifier to products
         Route::get('/product-modifiers/{id}/edit', [Restaurant\ProductModifierSetController::class, 'edit']);
         Route::post('/product-modifiers/{id}/update', [Restaurant\ProductModifierSetController::class, 'update']);
@@ -1411,21 +1410,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
 
         Route::get('/add-selected-modifiers', [Restaurant\ProductModifierSetController::class, 'add_selected_modifiers']);
 
-        Route::get('/kitchen', [Restaurant\KitchenController::class, 'index']);
-        Route::get('/kitchen/mark-as-cooked/{id}', [Restaurant\KitchenController::class, 'markAsCooked']);
-        Route::post('/refresh-orders-list', [Restaurant\KitchenController::class, 'refreshOrdersList']);
-        Route::post('/refresh-line-orders-list', [Restaurant\KitchenController::class, 'refreshLineOrdersList']);
-
-        Route::get('/orders', [Restaurant\OrderController::class, 'index']);
-        Route::get('/orders/mark-as-served/{id}', [Restaurant\OrderController::class, 'markAsServed']);
         Route::get('/data/get-pos-details', [Restaurant\DataController::class, 'getPosDetails']);
         Route::get('/data/check-staff-pin', [Restaurant\DataController::class, 'checkStaffPin']);
-        Route::get('/orders/mark-line-order-as-served/{id}', [Restaurant\OrderController::class, 'markLineOrderAsServed']);
-        Route::get('/print-line-order', [Restaurant\OrderController::class, 'printLineOrder']);
     });
-
-    Route::get('bookings/get-todays-bookings', [Restaurant\BookingController::class, 'getTodaysBookings']);
-    Route::resource('bookings', Restaurant\BookingController::class);
 
     Route::resource('types-of-service', TypesOfServiceController::class);
     Route::get('sells/edit-shipping/{id}', [SellController::class, 'editShipping']);
@@ -1493,14 +1480,18 @@ Route::middleware(['auth'])->group(function () {
     )->name('user.preferences.sidebar');
 
     // Documentação do sistema: a capa (/documentacao) migrou pra Inertia e mora no grupo de
-    // stack completo logo abaixo deste. As rotas daqui ainda são Blade (US-DOC-001, em ondas).
+    // stack completo logo abaixo deste. As rotas daqui também são Inertia (US-DOC-001) e levam o
+    // stack de sessão na própria declaração, para não sair da ordem em relação ao {slug}.
 
     // Busca no acervo — usa o FULLTEXT que JÁ existe em `mcp_memory_documents`
     // (índice `mcp_md_fulltext_idx`), a tabela sincronizada do git por webhook.
     // Nenhum índice novo foi criado pra esta página.
+    //
+    // Inertia desde a US-DOC-001 (onda 4): stack de sessão NA ROTA, mesmo padrão de /programa.
     Route::get('/documentacao/buscar',
         [\App\Http\Controllers\DocumentacaoController::class, 'buscar']
-    )->name('documentacao.buscar');
+    )->middleware(['setData', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+        ->name('documentacao.buscar');
 
     // Programa de documentação (Trilha D) — vista estruturada do PLANO-MESTRE.
     // Mesma razão de ordem que /buscar abaixo: precisa vir ANTES de /{slug}, senão
@@ -1556,9 +1547,14 @@ Route::middleware(['auth'])->group(function () {
     //
     // A `/` fazer o {slug} casar mais de um segmento é intencional e contido: quem
     // precisa de precedência (/buscar, /programa) está declarado ACIMA e casa antes.
+    //
+    // Inertia desde a US-DOC-001 (onda 3): o stack de sessão vai NA ROTA, mesmo padrão de
+    // /programa — o AppShellV2 lê menu e cockpit da sessão, e a rota fica onde está na ordem.
     Route::get('/documentacao/{slug}',
         [\App\Http\Controllers\DocumentacaoController::class, 'documento']
-    )->where('slug', '[A-Za-z0-9._:/-]+')->name('documentacao.documento');
+    )->where('slug', '[A-Za-z0-9._:/-]+')
+        ->middleware(['setData', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'])
+        ->name('documentacao.documento');
 });
 
 // Documentação do sistema — capa em Inertia (US-DOC-001, onda 2b). Renderiza

@@ -30,7 +30,7 @@ steps:
 
 ## 1. O protótipo
 
-- Tela: `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (fonte única).
+- Tela: `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (fonte única).
 - No menu: `jana-unica-page.jsx` monta essa tela no protótipo agrupado. O menu é o do sistema, o contador
   do item "Jana" é o número de decisões esperando, e a conversa continua ao sair e voltar.
 - As telas ligadas a uma decisão têm "Abrir em …", que leva à tela do sistema.
@@ -126,7 +126,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Memória do negócio | Pronta, em dois lugares | Uma ler a outra |
 | Desfazer (5 min) | Pronta só para mensagem | Estender a compra e preço |
 | WhatsApp ao cliente | Desligada por empresa | O dono ligar. Só cobrança e lembrete saem hoje |
-| Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" não existe |
+| Avisos no WhatsApp do dono | Desligada por empresa | O dono ligar; "quando a tarefa terminar" fica só na tela por ora: o aviso "Terminei" na conversa abre o arquivo (UC-JUNICA-68). Decisão [W] 2026-12-17: o dono não recebe mensagem sempre; o aviso fora da tela se liga **por módulo**, quando uma parte da empresa precisa olhar, e quem liga é a pessoa ou a Jana ("ele pode ligar ou a IA pode ligar"). Ainda não construído |
 | Agenda do dia | Desligada | Credencial Google ou Microsoft; lista na tela; instalações e entregas |
 | Conversa única | Pronta | Falta a pergunta feita pelo WhatsApp do dono, que ainda não entra no histórico |
 | Jana criar cartão na conversa | Parcial | Liberar as intenções no contrato; evento de cartão no streaming |
@@ -142,10 +142,10 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
 | Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
-| Foto de nota | Parcial | Há leitor de boleto; falta o de nota e o lançamento |
-| Gráfico na resposta | Parcial | Evento próprio no streaming |
-| Orçamento pela conversa | Parcial | Monta e grava depois do sim (chave na empresa 1); falta aprovar pelo WhatsApp do dono |
-| Artefatos com versões | Não existe | Tabela, versões e editor |
+| Foto de nota | Pronta | A Jana lê a foto e a conta a pagar abre preenchida ao lado; só grava no Salvar do Financeiro (UC-JUNICA-65) |
+| Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-63); outras ferramentas passam a devolver `grafico` |
+| Orçamento pela conversa | Pronta | Monta e grava depois do sim (chave na empresa 1); pelo WhatsApp do dono vira o cartão e o código grava em rascunho (UC-JUNICA-64) |
+| Artefatos com versões | Pronta | Tarefa longa e o que ela monta a pedido na conversa (UC-JUNICA-54, 60 a 62 e 66) |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
 | Voz | Não existe | Ditado e leitura no navegador; a do protótipo só funciona no Claude |
 
@@ -177,7 +177,7 @@ três em abas, e o orçamento da gráfica abre ao lado (UC-JUNICA-30), atrás da
 Etapa 7 começada: orçamento de gráfica pela conversa, gravado em rascunho só depois do sim (UC-JUNICA-28), atrás da
 chave `useJanaOrcamentoPelaConversa`. As duas chaves ligam só na empresa 1 pelo workflow
 `jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. A resposta do motor cita o cliente, os títulos e a OS de cada cartão,
-então os botões saem também para título e OS. Falta: abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
+então os botões saem também para título e OS. _(2026-12-17: as abas por conversa voltam depois de recarregar ou de uma visita inteira, também no celular, UC-JUNICA-67; o orçamento pelo WhatsApp do dono é o UC-JUNICA-64.)_
 
 **Estado em 2026-12-17.** As chaves por empresa da tela única saíram do código por decisão [W] ("retire a chave e
 ligue para todos"): a tela e `/ia` levando a ela, Assuntos, Registro, Artefatos (com Corrigir e Pedir uma mudança),
@@ -185,6 +185,31 @@ as telas ao lado na conversa, o rascunho ao lado, o orçamento pela conversa e a
 toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calculadora ao lado; o cartão fica só como
 reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
+Etapa 7: o gráfico vem dentro da resposta (UC-JUNICA-63), começando pelo caixa da semana, num evento `grafico`
+próprio do streaming, só a partir do resultado da ferramenta. Ordem escolhida por [W] para o resto da etapa 7: gráfico,
+depois aprovar orçamento pelo WhatsApp do dono, depois foto de nota (que lê e monta o rascunho do lançamento ao lado, e
+só grava quando a pessoa salva).
+
+Etapa 6, Artefatos: além do resultado da tarefa longa, entra o que a Jana monta a pedido na conversa (relatório,
+lista, documento, texto), guardado como um trabalho já feito de tipo próprio, na mesma tabela das tarefas e com as
+mesmas versões, sem tabela nova (UC-JUNICA-66). Orçamento fica de fora: é rascunho do módulo (decisão [W] 2026-12-17).
+
+**Etapa 8, primeira parte (2026-12-17).** Os 7 dias na empresa 1 foram pulados (decisão [W]). Levam à tela única,
+com `?classico=1` de saída (UC-JUNICA-70): `/ia/conversa` e `/ia/conversas/{id}` (a mesma conversa), `/ia/metas` e
+ver/editar/criar meta (Metas ao lado, `?lado=metas`). Ficam, porque a tela única só tem o link para elas: Alertas
+(`/ia/alertas` e a configuração), Ações (`/ia/acoes`, a fila de aprovação), Memória (`/ia/memoria`, o que a Jana
+lembra). Ficam pela tabela acima: Jana Pro e Plataforma (`/ia/superadmin/metas`). Falta: Decisões do dia e Tarefas
+(`/forja/motor`, rotas da Forja) e trazer Alertas, Ações e Memória para dentro da tela única antes de levá-las.
+
+**Estado em 2026-12-17, etapa 5.** O lembrete de orçamento parado (`lembrar_orcamento`) passa a sair com o sim
+do dono no cartão, atrás da chave por empresa `janaSimLembrarOrcamento`, desligada (UC-MOTOR-480 a 484). Ligada
+só na empresa 1 por decisão [W] (2026-12-17), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. Já saíam assim o aviso de atraso (`janaSimAvisoAtrasoOs`) e a aprovação de pagamento
+(`janaSimAprovaPagamento`). Faltam a recompra, a nota e o pedido de compra.
+
+**Estado em 2026-12-18, etapa 5.** A recompra (contato com o cliente que parou de comprar, `reativar_cliente`)
+passa a sair com o sim do dono no cartão, atrás da chave por empresa `janaSimReativarCliente`, desligada
+(UC-MOTOR-485 a 489). Ligada só na empresa 1 por decisão [W] (2026-12-18), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. O texto continua sem oferta, preço ou desconto: cita só a data da última compra. Faltam a nota
+e o pedido de compra.
 
 ### Módulos ajustados
 

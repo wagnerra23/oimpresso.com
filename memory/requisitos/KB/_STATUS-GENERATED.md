@@ -18,17 +18,24 @@ authority: generated
 |---|---:|
 | US no SPEC | 8 |
 | CU no SDD | 10 |
-| Telas (.tsx) | 3 |
-| Telas com `casos.md` | 3 |
-| UC declarados | 29 |
-| UC com teste que os cita | 26 |
+| Telas (.tsx) | 2 |
+| Telas com `casos.md` | 2 |
+| UC declarados | 24 |
+| UC com teste que os cita | 22 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
 | Lacuna | O que falta escrever |
 |---|---|
+| `CU-KB-01` sem UC | caso de uso que o exercite — Listar o acervo com filtro, busca e paginação |
+| `CU-KB-02` sem UC | caso de uso que o exercite — Só se vê o que se pode ver |
+| `CU-KB-03` sem UC | caso de uso que o exercite — Ler o documento no preview |
+| `CU-KB-04` sem UC | caso de uso que o exercite — Soft-delete LGPD com dupla confirmação |
+| `CU-KB-05` sem UC | caso de uso que o exercite — Restaurar documento deletado |
 | `CU-KB-06` sem UC | caso de uso que o exercite — Histórico de revisões |
 | `CU-KB-07` sem UC | caso de uso que o exercite — KPIs do acervo |
+| `CU-KB-08` sem UC | caso de uso que o exercite — Abrir a tela é leitura pura |
+| `CU-KB-10` sem UC | caso de uso que o exercite — Tri-pane sobre |
 
 ### Backlog — NÃO é lacuna
 
@@ -40,6 +47,7 @@ authority: generated
 | US | status | Título |
 |---|---|---|
 | US-KB-001 | `desconhecido` | — Bridge canon dos 143 ADRs (ONDA 1, ✅ LIVE) |
+| US-KB-002 | `desconhecido` | — Artigo editável (Larissa Cowork, ONDA 3 parcial) |
 | US-KB-003 | `desconhecido` | — Pergunta IA RAG sobre grafo (ONDA 4, ✅ LIVE) |
 | US-KB-004 | `desconhecido` | — Trilha de aprendizado Larissa (ONDA 3+5) |
 | US-KB-005 | `desconhecido` | — Troubleshooter Q→Sim/Não→Fix (ONDA 3) |
@@ -57,17 +65,12 @@ authority: generated
 | UC-09 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-10 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-13 | Index.v2 | 🧪 aguarda veredito da lane |
-| UC-14 | Index.v2 | 📝 sem_teste |
-| UC-KB-01 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-02 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-03 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-04 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-05 | Index | 🧪 aguarda veredito da lane |
-| UC-KB-06 | Index | 🧪 aguarda veredito da lane |
+| UC-14 | Index.v2 | 🧪 aguarda veredito da lane |
+| UC-KB-02 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBG-01 | Graph | 🧪 aguarda veredito da lane |
 | UC-KBG-02 | Graph | 🧪 aguarda veredito da lane |
 | UC-KBG-03 | Graph | 🧪 aguarda veredito da lane |
-| UC-KBV2-01 | Index | 🧪 aguarda veredito da lane |
+| UC-KBV2-01 | Graph | 🧪 aguarda veredito da lane |
 | UC-KBV2-02 | Index.v2 | 🧪 aguarda veredito da lane |
 | UC-KBV2-03 | Graph | 🧪 aguarda veredito da lane |
 | UC-KBV2-04 | Index.v2 | 🧪 aguarda veredito da lane |
