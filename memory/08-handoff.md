@@ -1,5 +1,6 @@
 # 08 — Handoff (índice)
 
+- [2026-12-18 07:45 BRT — **Gestão da fila: lotes 1–3 das sessões**](handoffs/2026-12-18-0745-gestao-fila-merges-lotes-1-3.md) (33 PRs mergeados, fila das sessões zerada · Restaurante vira módulo · KB v2 + vazamento fechado no deploy · #12707 com aprovação [W] de valor · 26 chaves ligadas por padrão · pendente: smoke logado biz=1 e Produtos nas biz 4/199/235)
 - [2026-12-17 07:58 BRT — **Campo da Jana: comandos, voz e "Pedir uma tarefa"**](handoffs/2026-12-17-0758-jana-campo-comandos-voz-tarefa.md) (#12587 #12592 #12598 no main · UC-JUNICA-50/51/52 · charter v17 · smoke de /ia/unica pendente · etapa 6 com [W])
 - [2026-12-16 18:06 BRT — **Gestão da fila: Jana/Forja e rodada de smoke**](handoffs/2026-12-16-1806-gestao-fila-merges-jana-forja.md) (#12545 mergeado · 5 PRs com derivado regenerado · #12579 #12590 esperam revisão [W] · lanes MySQL com Docker pull falho)
 - [2026-12-15 08:15 BRT — **Uniafibro: leis de todos os estados conferidas, só na VivaFibro**](handoffs/2026-12-15-0815-uniafibro-leis-todos-estados-conferidas.md) (#12464 em rascunho · 172 normas no arquivo da VivaFibro, nunca no site · 18.928 corrigida no site · histórico das revisões preservado · MA e AP não abriram daqui, conferir pelo Chrome)
