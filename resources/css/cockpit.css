@@ -553,9 +553,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0;
-  /* Era --sb-text-dim a 36%: 1,51:1 no tema escuro, medido em 2026-12-18. A cor sai do próprio
-     menu, sem opacidade, como no protótipo (styles.css, .sb-ghost-count): 6,2:1. */
-  color: color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg));
+  color: color-mix(in oklch, var(--sb-text) 80%, transparent); /* era --sb-text-dim a 36% (1,51:1, medido 2026-12-18); o texto do menu a 80%, como no protótipo */
   transition: opacity .12s;
 }
 /* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
@@ -2008,7 +2006,7 @@
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: normal;
-  color: color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg)); /* protótipo .sb-group-n: legível nos dois temas */
+  color: color-mix(in oklch, var(--sb-text) 80%, transparent); /* protótipo .sb-group-n: legível nos dois temas */
 }
 .cockpit .sb-group-h {
   display: flex;
