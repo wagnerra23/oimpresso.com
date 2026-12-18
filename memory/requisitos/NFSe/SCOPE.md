@@ -12,6 +12,7 @@ contains:
   - "EmitirNfseJob (fila nfse)"
   - "TransactionNfseObserver — cria rascunho a partir da venda recorrente"
   - "NotaDaVendaNfse — diz à venda se ela tem NFS-e emitida (trava de edição, US-SELL-072)"
+  - "NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob (fila nfse) — NFS-e autorizada vai ao tomador por e-mail com PDF, XML e boletos anexados (US-FIN-091 CU-BJ-04, chave nfse.email_ao_tomador)"
   - "Comandos nfse:health e nfse:importar-cert"
 db_tables_owned:
   - nfse_provider_configs
@@ -23,6 +24,8 @@ not_contains:
   - "Cancelamento por evento assinado (nfse_eventos_cancelamento, CancelarNfseJob) → Modules/NfeBrasil"
   - "Cockpit fiscal de leitura (/fiscal/nfse) → Modules/Fiscal"
   - "Retenção da NFS-e como baixa no título → Modules/Financeiro"
+  - "Boletos em aberto da venda ou da fatura, lidos para anexar ao e-mail da NFS-e (BoletosDaVendaParaAnexo, só leitura) → Modules/PaymentGateway"
+  - "Fatura da Recorrência e sua marca metadata.nfse_idempotency, lidas pelo Invoice para achar o tomador da NFS-e (só leitura) → Modules/RecurringBilling"
 trust_required: L3
 owner: wagner
 permission_prefix: nfse.*
