@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Jana\Contracts\AiAdapter;
 use Modules\Jana\Entities\Conversa;
+use Modules\Jana\Http\Controllers\ChatController;
 use Modules\Jana\Support\ContextoNegocio;
 
 uses(Tests\TestCase::class);
@@ -37,12 +38,29 @@ final class GraficoStreamAdapterFake implements AiAdapter
     public function ultimoUsoTokens(): array { return ['tokens_in' => 1, 'tokens_out' => 1]; }
 }
 
-/** @return list<array<string, mixed>> os eventos SSE do stream, na ordem */
+/** Controller de teste: guarda os eventos em vez de escrever (o stream fecha todo buffer de saída). */
+final class GraficoStreamRecordingController extends ChatController
+{
+    /** @var list<array<string, mixed>> */
+    public array $eventos = [];
+
+    protected function enviarEvento(array $payload): void
+    {
+        $this->eventos[] = $payload;
+    }
+}
+
+/**
+ * Os eventos SSE do stream, na ordem. Um pedido por teste: a rota guarda o controller do primeiro.
+ *
+ * @return list<array<string, mixed>>
+ */
 function gnsEventos(object $test, array $outcome): array
 {
     app()->instance(AiAdapter::class, new GraficoStreamAdapterFake($outcome + [
         'path' => 'llm', 'status' => 'ok', 'cache_hit' => false, 'recall_count' => 0, 'jobs_dispatched' => 0, 'error_class' => null,
     ]));
+    app()->instance(ChatController::class, $controller = app(GraficoStreamRecordingController::class));
     $response = $test->actingAs(User::findOrFail(10))->withoutMiddleware()
         ->post(route('jana.conversas.mensagens.stream', 20), ['content' => 'mostra o saldo previsto']);
     $response->assertOk();
@@ -53,19 +71,18 @@ function gnsEventos(object $test, array $outcome): array
         $response->baseResponse->sendContent();
     } finally {
         while (ob_get_level() > $level) {
-            $saida = (string) ob_get_clean();
+            ob_end_clean();
         }
         while (ob_get_level() < $level) {
             ob_start();
         }
     }
-    preg_match_all('/^data:\s*(.+)$/m', $saida ?? '', $m);
 
-    return array_values(array_filter(array_map(fn (string $j) => json_decode($j, true), $m[1]), 'is_array'));
+    return $controller->eventos;
 }
 
 const GNS_TABELAS = [
-    'users' => ['business_id', 'first_name', 'username', 'password', 'surname', 'language'],
+    'users' => ['business_id', 'first_name', 'last_name', 'username', 'email', 'password', 'surname', 'language'],
     'jana_conversas' => ['business_id', 'user_id', 'titulo', 'status'],
     'jana_mensagens' => ['conversa_id', 'role', 'content', 'tokens_in', 'tokens_out'],
 ];
@@ -110,7 +127,12 @@ it('UC-JUNICA-63: o gráfico do turno sai num evento próprio, depois do texto e
         ->and(array_search('grafico', $tipos($eventos), true))->toBeLessThan(array_search('end', $tipos($eventos), true));
 });
 
-it('UC-JUNICA-63: turno sem gráfico não manda o evento', function () {
-    expect(array_column(gnsEventos($this, []), 'type'))->not->toContain('grafico')
-        ->and(array_column(gnsEventos($this, ['graficos' => []]), 'type'))->toContain('end');
-});
+it('UC-JUNICA-63: turno sem gráfico não manda o evento', function (array $outcome) {
+    $tipos = array_column(gnsEventos($this, $outcome), 'type');
+
+    expect($tipos)->not->toContain('grafico')
+        ->and($tipos)->toContain('end');
+})->with([
+    'sem a chave' => [[]],
+    'lista vazia' => [['graficos' => []]],
+]);
