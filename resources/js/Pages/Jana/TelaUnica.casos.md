@@ -418,7 +418,14 @@ Na conversa, "compra 2 rolos de lona da Lonas do Sul" preenche a compra e a abre
 regra da busca da tela; nome que não acha ou que acha mais de um volta como pergunta, e preço falado não entra
 (`CompraNovaDaJanaTest`).
 
-Falta: outros registros com valor (OS), quando tiverem rascunho.
+Começado na OP da Produção (o material gasto): "usei 3 de lona na OP 12" vira rascunho só para quem tem a
+etapa iniciada na OP, com um dos materiais que o Apontamento oferece para ela, achado pelo nome, e a quantidade; custo
+nenhum (`ProducaoMaterialContratoTest`). A ficha ao lado leva ao Apontamento, que recebe o rascunho da etapa rodando, e
+a baixa de sempre (`POST /producao/apontamento/material`) com o rascunho tira do estoque e o fecha. Antes de baixar, a
+Jana avisa que o material não volta pela tela.
+
+No Apontamento, o formulário de material da etapa abre sozinho, preenchido com o material e a quantidade da conversa,
+com o aviso de que não volta; o operador confere ou corrige e baixa (UC-PCAPA-08, `producao-apontamento-rascunho-jana.test.tsx`).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -647,6 +654,23 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
 
+## UC-JUNICA-65 — [T0] Foto de nota vira a conta a pagar ao lado
+Status: 🧪 (`Modules/Jana/Tests/Feature/FotoDeNotaTest.php`, `Modules/Financeiro/Tests/Feature/ContaPagarDaNotaTest.php` e `tests/js/jana-tela-unica-foto-nota.test.ts`, os `UC-JUNICA-65 …`)
+
+**Aceite:** No "+" do campo, **Mandar foto de nota** ("Ela lê e prepara o lançamento") abre a câmera ou a galeria.
+A Jana lê a foto e copia fornecedor, número, emissão, vencimento, valor total e o que foi comprado; não calcula
+nada. O Financeiro guarda o RASCUNHO da conta a pagar desta pessoa nesta empresa, e a "Nova conta a pagar" da Visão
+Unificada abre ao lado já preenchida, com a frase "nada foi gravado até você salvar". A linha abaixo do campo diz o
+que foi lido (fornecedor, valor e vencimento). A conta só existe no **Salvar** da tela, o `POST /financeiro/unificado`
+de sempre, que valida tudo de novo e fecha só o rascunho dela. Sem fornecedor ou valor total legível, ou valor fora
+do que a tela aceita, não guarda nada e pede outra foto; com a IA fora, diz que não leu. Só imagem até 5 MB, e a
+foto não é guardada. Só para quem lança conta a pagar; a ficha e o rascunho são só da pessoa e da empresa da
+sessão. Nada é enviado a ninguém. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`FAZ`,
+"Mandar foto de nota") e a decisão [W] de 2026-12-17: lê e monta o rascunho, só grava no Salvar.
+
+**Regressão que defende:** a conta ser gravada sem a pessoa ver, um valor diferente do escrito na nota chegar ao
+título, ou o rascunho de uma pessoa abrir para outra ou outra empresa.
+
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
 
@@ -809,6 +833,20 @@ cliente de exemplo.
 
 **Regressão que defende:** um assunto mostrar pergunta de outro, ou um chip citar cliente que não existe.
 
+## UC-JUNICA-63 — Selo do assunto nas mensagens de Tudo
+Status: 🧪 (`Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `tests/js/jana-tela-unica-selo.test.tsx`, os `UC-JUNICA-63 …`)
+
+**Aceite:** Em Tudo (a conversa de hoje), entram também as mensagens que a pessoa trocou nos assuntos dela desde
+que a conversa de hoje começou, na ordem em que foram ditas. A mensagem da pessoa que veio de um assunto leva, acima
+do texto, um selo com o nome do assunto; tocar no selo abre a conversa daquele assunto. Mensagem dita em Tudo não
+leva selo. Dentro de um assunto e numa conversa anterior, só as mensagens dela, sem selo. Só os assuntos da própria
+pessoa, na empresa da sessão. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`bolha`, o
+`.lk.de` com `data-as`, e `conversa()`, que em Tudo mostra as mensagens de todos os assuntos) e charter, seção
+"Assuntos".
+
+**Regressão que defende:** mensagem de assunto de outra pessoa ou empresa aparecer em Tudo, o selo sumir, ou
+aparecer selo em mensagem que não é de assunto.
+
 ## UC-JUNICA-48 — Detalhe da tarefa da Jana: ao vivo, orientar e assumir
 Status: 🧪 (`tests/js/jana-tarefa-orientar-assumir.test.tsx`, os `UC-JUNICA-48 …`; regra no motor: UC-MOTOR-470 a 473)
 
@@ -840,3 +878,21 @@ caixa da semana?", respondida no chat com os números e o gráfico).
 **Regressão que defende:** a Jana dizer só "a tela já abriu" sem nenhum número (o que produção fazia em 2026-12-17),
 fazer outra conta de caixa que diria número diferente do Financeiro, ou mostrar o caixa de outra empresa ou a quem não
 tem a permissão.
+
+## UC-JUNICA-63 — [T0] O gráfico vem dentro da resposta
+Status: 🧪 (`Modules/Jana/Tests/Feature/CaixaNaConversaTest.php`, `Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php`,
+`Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php` e `tests/js/jana-tela-unica-grafico.test.tsx`, os `UC-JUNICA-63 …`)
+
+**Aceite:** Quando a resposta da Jana é de um número que muda dia a dia, o gráfico aparece logo embaixo dela, na
+conversa, sem abrir nada ao lado. O primeiro é o caixa (UC-JUNICA-58): "Como está o caixa da semana?" responde com os
+números e, embaixo, "Saldo previsto, dia a dia", com o mesmo desenho e a mesma série da ficha do caixa ao lado (a
+conta de `/financeiro/fluxo`). O gráfico sai só do resultado da ferramenta, num evento `grafico` próprio do streaming,
+antes do fim; nunca do texto da IA. No máximo dois gráficos por resposta e 31 pontos por gráfico; série com menos de
+dois pontos não vira gráfico. Sem a permissão do fluxo de caixa, nem número nem gráfico, e a empresa é a da conversa.
+O leitor de tela ouve o título, o primeiro e o último dia e o dia mais baixo. A próxima pergunta apaga o gráfico da
+resposta anterior; ao recarregar a conversa ele não volta (fica o texto e o botão do caixa no histórico do turno). Só
+leitura: não mexe em valor nem envia mensagem. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+(resposta do caixa termina em `grafico()`) e RUNBOOK-tela-unica §3, "Gráfico na resposta: evento próprio no streaming".
+
+**Regressão que defende:** a IA desenhar um gráfico com número que ela mesma escreveu, o gráfico do chat dizer valor
+diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não tem a permissão.

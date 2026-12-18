@@ -16,7 +16,7 @@
 // compõe nossa própria Thread aqui, com nossas classes Tailwind 4.
 
 import {
-  useCallback, useEffect, useRef, useState,
+  createContext, useCallback, useContext, useEffect, useRef, useState,
   type ReactNode, type RefObject,
 } from 'react';
 import {
@@ -37,7 +37,9 @@ import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Coins, Compass, Square, Target } from 'lucide-react';
 import { Inline } from '@/Components/layout';
+import { Badge } from '@/Components/ui/badge';
 import { registrosDoFim, type RegistroCitado } from './registrosDaResposta';
+import { graficosDoEvento, type GraficoDaResposta } from './graficosDaResposta';
 import { BotaoDeVoz, MenuDoMais, type AcaoDoMais } from './unica/VozEMaisDoCampo';
 import { lerEmVoz } from './unica/voz';
 
@@ -48,7 +50,15 @@ interface MensagemBackend {
   role: 'user' | 'assistant' | 'system';
   content: string;
   created_at: string;
+  /** Tela única, em Tudo: o assunto de onde a mensagem veio (UC-JUNICA-63). Sem assunto, sem selo. */
+  assunto?: AssuntoDaMensagem | null;
 }
+
+/** O assunto de uma mensagem mostrada em Tudo. */
+export type AssuntoDaMensagem = { id: number; nome: string; conversa_id: number };
+
+/** Quem abre o assunto quando a pessoa toca no selo. */
+const AbrirAssunto = createContext<((a: AssuntoDaMensagem) => void) | null>(null);
 
 /** Cartões que o motor montou para a mensagem de número `vez` desta visita. */
 export type CartoesPedidos = { vez: number; ids: number[] };
@@ -71,6 +81,9 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
+  /** Logo abaixo da última resposta: o gráfico que a ferramenta devolveu (evento `grafico`, UC-JUNICA-63).
+      Sem esta prop, o evento é ignorado. */
+  graficosDaResposta?: (graficos: GraficoDaResposta[]) => ReactNode;
   /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
   abrirSozinho?: (registro: RegistroCitado) => void;
   /** Sem os prompts grandes: só os chips de uma linha, também na conversa vazia. */
@@ -83,6 +96,8 @@ interface Props {
   mais?: AcaoDoMais[];
   /** Tela única: microfone, quando o navegador tem ditado; a resposta ao que foi falado é lida em voz alta. */
   voz?: boolean;
+  /** Linha abaixo do campo vinda de fora da conversa (a foto de nota, UC-JUNICA-65). A da voz tem a vez. */
+  linhaDoCampo?: string | null;
   /** Tela única: o que o campo resolve sem a IA ("pare", "volte", "aprova"). Devolve a resposta, que
       aparece logo abaixo do campo, ou `null` para a mensagem seguir à Jana (UC-JUNICA-50). */
   comandos?: (texto: string) => string | null;
@@ -91,6 +106,8 @@ interface Props {
   pedidoDeFora?: { vez: number; texto: string } | null;
   /** Quando a resposta termina (o fim do stream): a tela única relê o que a resposta pode ter mudado. */
   aoTerminarResposta?: () => void;
+  /** Tela única, em Tudo: tocar no selo do assunto de uma mensagem abre o assunto (UC-JUNICA-63). */
+  aoAbrirAssunto?: (assunto: AssuntoDaMensagem) => void;
 }
 
 /** Manda na conversa o pedido feito fora do campo. A vez de quando montou não reenvia. */
@@ -113,6 +130,7 @@ type ChatMessage = {
   role: 'user' | 'assistant' | 'system';
   content: string;
   createdAt: Date;
+  assunto?: AssuntoDaMensagem | null;
 };
 
 const convertMessage = (m: ChatMessage): ThreadMessageLike => ({
@@ -120,6 +138,7 @@ const convertMessage = (m: ChatMessage): ThreadMessageLike => ({
   role: m.role,
   content: [{ type: 'text', text: m.content }],
   createdAt: m.createdAt,
+  ...(m.assunto ? { metadata: { custom: { assunto: m.assunto } } } : {}),
 });
 
 const newId = () => `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -129,6 +148,7 @@ const fmtFromBackend = (m: MensagemBackend): ChatMessage => ({
   role: m.role === 'system' ? 'assistant' : m.role,
   content: m.content,
   createdAt: new Date(m.created_at),
+  assunto: m.assunto ?? null,
 });
 
 function getCsrfToken(): string {
@@ -227,10 +247,25 @@ function QuickPrompts({ sugestoes }: { sugestoes: string[] }) {
   );
 }
 
+/** O selo do assunto, na mensagem da pessoa em Tudo (protótipo: `bolha`, `.lk.de`). Tocar abre o assunto. */
+function SeloDoAssunto() {
+  const assunto = useMessage((m) => (m.metadata?.custom as { assunto?: AssuntoDaMensagem } | undefined)?.assunto ?? null);
+  const abrir = useContext(AbrirAssunto);
+  if (!assunto) return null;
+  return (
+    <Badge asChild variant="secondary" className="mb-1 block w-fit cursor-pointer">
+      <button type="button" aria-label={`Abrir o assunto ${assunto.nome}`} data-contract="unica-selo-assunto" onClick={() => abrir?.(assunto)}>
+        {assunto.nome}
+      </button>
+    </Badge>
+  );
+}
+
 function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end px-4 py-2">
       <div className="max-w-[80%] rounded-lg rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap break-words">
+        <SeloDoAssunto />
         <MessagePrimitive.Parts />
       </div>
     </MessagePrimitive.Root>
@@ -488,15 +523,18 @@ export function JanaAssistantUiChat({
   perguntasProntas,
   fimDaConversa,
   registrosDaResposta,
+  graficosDaResposta,
   abrirSozinho,
   compacto = false,
   belowThread,
   semResposta = false,
   mais,
   voz = false,
+  linhaDoCampo = null,
   comandos,
   pedidoDeFora,
   aoTerminarResposta,
+  aoAbrirAssunto,
 }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(
     () => mensagensIniciais.map(fmtFromBackend),
@@ -505,6 +543,7 @@ export function JanaAssistantUiChat({
   const [enviadas, setEnviadas] = useState(0);
   const [pedidos, setPedidos] = useState(NENHUM_PEDIDO);
   const [citados, setCitados] = useState<RegistroCitado[]>([]);
+  const [graficos, setGraficos] = useState<GraficoDaResposta[]>([]);
   const [linhaDaVoz, setLinhaDaVoz] = useState<string | null>(null);
   const pelaVoz = useRef(false);
   const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
@@ -524,7 +563,10 @@ export function JanaAssistantUiChat({
   }, [mensagensIniciais]);
 
   // Outra conversa: os registros eram da resposta de lá.
-  useEffect(() => setCitados([]), [conversaId]);
+  useEffect(() => {
+    setCitados([]);
+    setGraficos([]);
+  }, [conversaId]);
 
   // Cleanup: aborta stream em andamento se user sair da página
   useEffect(
@@ -565,6 +607,7 @@ export function JanaAssistantUiChat({
       let montouCartao = false;
       setEnviadas(vez);
       setCitados([]);
+      setGraficos([]);
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -604,6 +647,7 @@ export function JanaAssistantUiChat({
             try {
               const ev = JSON.parse(json);
               if (ev.type === 'end') terminou.current?.();
+              if (ev.type === 'grafico' && graficosDaResposta) setGraficos(graficosDoEvento(ev.graficos));
               if (ev.type === 'end' && registrosDaResposta) {
                 const ligadas = registrosDoFim(ev.ligadas);
                 setCitados(ligadas);
@@ -645,7 +689,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa, semResposta, registrosDaResposta, compacto, comandos],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, graficosDaResposta, compacto, comandos],
   );
 
   const onCancel = useCallback(async () => {
@@ -669,6 +713,7 @@ export function JanaAssistantUiChat({
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <AbrirAssunto.Provider value={aoAbrirAssunto ?? null}>
       <PedidoDeFora pedido={pedidoDeFora} semResposta={semResposta} />
       {/* `flex-1 min-h-0` é crítico: ancestor .main-body é flex-col com min-height:0
           mas SEM altura explícita; sem isso, nosso viewport infla pra altura do
@@ -681,6 +726,7 @@ export function JanaAssistantUiChat({
               AssistantMessage,
             }}
           />
+          {graficos.length > 0 && graficosDaResposta?.(graficos)}
           {citados.length > 0 && registrosDaResposta?.(citados)}
           {fimDaConversa?.(enviadas, pedidos)}
           <div className="h-4" />
@@ -709,23 +755,24 @@ export function JanaAssistantUiChat({
           {/* Onda 3b: chips só com a conversa em andamento — no vazio quem
               aparece é o `QuickPrompts`, como na âncora. Na tela única os chips são os de cima. */}
           {!compacto && hasUserMessage && !semResposta && <SugestoesRapidas />}
-          {compacto && linhaDaVoz !== null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-linha-voz>
-              {linhaDaVoz}
+              {linhaDaVoz ?? linhaDoCampo}
             </p>
           )}
-          {compacto && linhaDaVoz === null && respostaDoCampo !== null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo !== null && (
             <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
               {respostaDoCampo}
             </p>
           )}
-          {compacto && linhaDaVoz === null && respostaDoCampo === null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo === null && (
             <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>
           )}
         </div>
       </ThreadPrimitive.Root>
+      </AbrirAssunto.Provider>
     </AssistantRuntimeProvider>
   );
 }

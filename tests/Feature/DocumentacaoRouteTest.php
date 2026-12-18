@@ -855,3 +855,196 @@ it('/documentacao/casos-de-uso resolve pra casos, nao pra documento de slug "cas
     expect($rota->getName())->toBe('documentacao.casos');
     expect($rota->getActionMethod())->toBe('casos');
 });
+
+// ─── Documentacao/Doc (US-DOC-001 onda 3) ────────────────────────────────────────────────
+//
+// O corpus é uma tabela MySQL sincronizada por webhook. Na lane sqlite (:memory:, sem migrate)
+// ela não existe, então os casos que precisam de documento CRIAM a tabela com as colunas que a
+// rota lê e a derrubam no fim. Em MySQL real a tabela já existe e tem dado vivo: aí o caso pula,
+// declarado — escrever no corpus de verdade não é teste, é mutação.
+
+/** Cria o corpus mínimo no sqlite, roda $caso e derruba a tabela. */
+function comCorpusSqlite(array $docs, Closure $caso): void
+{
+    $schema = Illuminate\Support\Facades\Schema::getFacadeRoot();
+    if (Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
+        test()->markTestSkipped('Corpus fixture só em sqlite — em MySQL a tabela tem dado vivo.');
+    }
+
+    $schema->create('mcp_memory_documents', function (Illuminate\Database\Schema\Blueprint $t) {
+        $t->id();
+        $t->string('slug');
+        $t->string('type');
+        $t->string('module')->nullable();
+        $t->string('title');
+        $t->string('git_path')->nullable();
+        $t->string('git_sha')->nullable();
+        $t->longText('content_md')->nullable();
+        $t->text('metadata')->nullable();
+        $t->string('scope_required')->nullable();
+        $t->boolean('admin_only')->default(false);
+        $t->integer('pii_redactions_count')->default(0);
+        $t->timestamp('indexed_at')->nullable();
+        $t->timestamp('deleted_at')->nullable();
+    });
+
+    try {
+        // DB::table, não o model: o model é Searchable e sincronizaria com o Meilisearch.
+        Illuminate\Support\Facades\DB::table('mcp_memory_documents')->insert($docs);
+        $caso();
+    } finally {
+        $schema->dropIfExists('mcp_memory_documents');
+    }
+}
+
+function docFixture(array $sobre = []): array
+{
+    return array_merge([
+        'slug' => 'runbook:Exemplo/tela',
+        'type' => 'runbook',
+        'module' => 'Exemplo',
+        'title' => 'Runbook de exemplo',
+        'git_path' => 'memory/requisitos/Exemplo/RUNBOOK-tela.md',
+        'git_sha' => 'abcdef0123456789',
+        'content_md' => "---\nid: x\n---\n\n## Primeira parte\n\nVer [o irmão](RUNBOOK-irmao.md).\n\n## Segunda parte\n\ntexto",
+        'metadata' => '{"segredo":"nao-sai"}',
+        'scope_required' => null,
+        'admin_only' => false,
+        'pii_redactions_count' => 2,
+        'indexed_at' => '2026-12-01 10:00:00',
+        'deleted_at' => null,
+    ], $sobre);
+}
+
+function abrirDoc(string $slug): array
+{
+    return docInertiaProps((new App\Http\Controllers\DocumentacaoController)
+        ->documento(Illuminate\Http\Request::create('/documentacao/' . $slug), $slug));
+}
+
+it('UC-DOCLER-01 · o documento chega convertido NO SERVIDOR, com sumario, item ativo e link do git', function () {
+    comCorpusSqlite([docFixture()], function () {
+        ['component' => $componente, 'props' => $p] = abrirDoc('runbook:Exemplo/tela');
+
+        expect($componente)->toBe('Documentacao/Doc');
+        expect($p['html'])->toContain('<h2');
+        expect($p['html'])->not->toContain('id: x');   // frontmatter fora
+        expect(array_column($p['sumario'], 'rotulo'))->toBe(['Primeira parte', 'Segunda parte']);
+        expect($p['atual'])->toBe('runbook:Exemplo/tela');   // AR-DOC-034
+        expect($p['blob'])->toBe('https://github.com/wagnerra23/oimpresso.com/blob/main/memory/requisitos/Exemplo/RUNBOOK-tela.md');
+        expect($p['nav']['grupos'])->not->toBeEmpty();
+        expect($p['doc']['git_sha'])->toBe('abcdef01');
+        expect($p['doc']['indexed_at'])->toBe('2026-12-01');
+    });
+});
+
+it('UC-DOCLER-02 · o payload leva o documento MOLDADO, nunca o model cru', function () {
+    comCorpusSqlite([docFixture()], function () {
+        ['props' => $p] = abrirDoc('runbook:Exemplo/tela');
+
+        expect(array_keys($p['doc']))->toBe([
+            'slug', 'title', 'type', 'module', 'git_path', 'git_sha', 'indexed_at', 'pii_redactions_count',
+        ]);
+        // Bite: o conteúdo do metadata não aparece em lugar nenhum do payload.
+        expect(json_encode($p))->not->toContain('nao-sai');
+    });
+});
+
+it('UC-DOCLER-03 · sem corpus 503; documento fora do acervo 404 — tres estados, nunca um so', function () {
+    // Sem a tabela: 503 (AR-DOC-031).
+    expect(fn () => abrirDoc('qualquer'))->toThrow(
+        Symfony\Component\HttpKernel\Exception\HttpException::class,
+        'Índice de documentação indisponível no momento.',
+    );
+
+    // Com a tabela: cada motivo de exclusão dá 404, e o controle positivo abre (AR-DOC-032).
+    comCorpusSqlite([
+        docFixture(['slug' => 'ok']),
+        docFixture(['slug' => 'sessao', 'type' => 'session']),
+        docFixture(['slug' => 'admin', 'admin_only' => true]),
+        docFixture(['slug' => 'escopo', 'scope_required' => 'financeiro.access']),
+        docFixture(['slug' => 'apagado', 'deleted_at' => '2026-12-02 00:00:00']),
+    ], function () {
+        expect(abrirDoc('ok')['component'])->toBe('Documentacao/Doc');
+
+        foreach (['sessao', 'admin', 'escopo', 'apagado', 'nao-existe'] as $slug) {
+            try {
+                abrirDoc($slug);
+                $status = 200;
+            } catch (Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $status = $e->getStatusCode();
+            }
+            expect($status)->toBe(404, "slug {$slug} deveria dar 404");
+        }
+    });
+});
+
+it('UC-DOCLER-04 · link relativo resolve pela pasta do documento, nao por memory/', function () {
+    comCorpusSqlite([docFixture()], function () {
+        ['props' => $p] = abrirDoc('runbook:Exemplo/tela');
+
+        expect($p['html'])->toContain('blob/main/memory/requisitos/Exemplo/RUNBOOK-irmao.md');
+        expect($p['html'])->not->toContain('blob/main/memory/RUNBOOK-irmao.md');
+    });
+});
+
+// ─── Documentacao/Busca (US-DOC-001 onda 4) ──────────────────────────────────────────────
+
+function buscarNoAcervo(string $q): array
+{
+    return docInertiaProps((new App\Http\Controllers\DocumentacaoController)
+        ->buscar(Illuminate\Http\Request::create('/documentacao/buscar', 'GET', ['q' => $q])));
+}
+
+it('UC-DOCBUS-01 · sem corpus a busca diz indisponivel, com 200 — nao finge vazio nem da 503', function () {
+    // Sem a tabela (lane sqlite sem migrate). Não lança: a tela é servida (AR-DOC-021).
+    if (Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('Em MySQL o corpus existe; o caso de corpus ausente é da lane sqlite.');
+    }
+    ['component' => $componente, 'props' => $p] = buscarNoAcervo('financeiro');
+
+    expect($componente)->toBe('Documentacao/Busca');
+    expect($p['indisponivel'])->toBeTrue();
+    expect($p['resultados'])->toBe([]);
+    expect($p['termo'])->toBe('financeiro');
+    expect($p['atual'])->toBeNull();
+});
+
+it('UC-DOCBUS-02 · termo com menos de 2 caracteres nao consulta o acervo', function () {
+    comCorpusSqlite([docFixture()], function () {
+        Illuminate\Support\Facades\DB::enableQueryLog();
+        ['props' => $p] = buscarNoAcervo('a');
+        $noAcervo = array_filter(
+            Illuminate\Support\Facades\DB::getQueryLog(),
+            fn ($q) => str_contains($q['query'], 'from "mcp_memory_documents"'),
+        );
+
+        expect($p['indisponivel'])->toBeFalse();
+        expect($p['resultados'])->toBe([]);
+        expect($noAcervo)->toBe([]);   // AR-DOC-022
+    });
+});
+
+it('UC-DOCBUS-03 · a consulta e MATCH OU LIKE no titulo, por relevancia, com teto', function () {
+    // O sqlite não executa `MATCH … AGAINST` (é sintaxe MySQL): o caso prova a CONSULTA que a
+    // rota envia, lida da exceção. Executar contra o FULLTEXT real é o smoke pós-deploy.
+    comCorpusSqlite([docFixture()], function () {
+        try {
+            buscarNoAcervo('MCP');
+            $sql = null;
+        } catch (Illuminate\Database\QueryException $e) {
+            $sql = strtolower($e->getSql());
+            $bindings = $e->getBindings();
+        }
+
+        expect($sql)->not->toBeNull();
+        expect($sql)->toContain('match(title, content_md) against (? in natural language mode)');
+        expect($sql)->toContain('or "title" like ?');                 // AR-DOC-023 — termo curto
+        expect($sql)->toMatch('/order by match\(title, content_md\) against .* desc/');   // AR-DOC-024
+        expect($sql)->toContain('limit 25');
+        expect($bindings)->toContain('%MCP%');
+        // Mesmo filtro de acesso do documento: tipos da documentação, sem admin e sem escopo.
+        expect($sql)->toContain('"admin_only" = ?');
+        expect($sql)->toContain('"scope_required" is null');
+    });
+});
