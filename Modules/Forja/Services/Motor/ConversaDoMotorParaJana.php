@@ -17,8 +17,11 @@ use Modules\Forja\Services\Motor\EmailEAgenda\DadoDeFora;
  * (`ConversaComDono::responder`, que não grava a troca), com os números conferidos da empresa.
  *
  * Mesmo recorte do "Pergunte ao motor" do MCP (`Modules\Jana\Services\Mcp\Negocio\LeitorDoMotor`):
- *  - pedido que cria REGRA ("não cobrar o João"), muda o degrau ou a memória não é atendido: volta a
- *    frase pedindo para fazer isso na tela do motor, com o link;
+ *  - pedido que cria REGRA ("não cobrar o João") ou mexe na memória não é atendido: volta a frase
+ *    pedindo para fazer isso na tela do motor, com o link;
+ *  - o degrau (`INTENCOES_DE_AUTONOMIA`, UC-JUNICA-78) é atendido, ao contrário do MCP: "pode cobrar
+ *    até 500 sem me perguntar" muda o degrau pela regra do motor, e a resposta diz o que passou a
+ *    valer e como desfazer;
  *  - pedido que monta CARTÃO (`INTENCOES_QUE_MONTAM_CARTAO`: "cobra o João", "avisa o João que...") é
  *    atendido, ao contrário do MCP: a proposta espera o dono, e `cartoes` diz qual é;
  *  - os botões da resposta viram links absolutos para telas do motor: `ver_cartao` → o cartão (é lá
@@ -77,9 +80,10 @@ class ConversaDoMotorParaJana implements ConversaDoMotor
 
         $intencao = $conversa->intencao($pergunta);
         $montaCartao = in_array($intencao, self::INTENCOES_QUE_MONTAM_CARTAO, true);
-        if (! $montaCartao && in_array($intencao, self::INTENCOES_QUE_CRIAM, true)) {
+        $autonomia = in_array($intencao, self::INTENCOES_DE_AUTONOMIA, true);
+        if (! $montaCartao && ! $autonomia && in_array($intencao, self::INTENCOES_QUE_CRIAM, true)) {
             return self::naoAtendida(
-                'Pelo chat eu não crio a regra de não cobrar, não mudo o quanto o motor faz sozinho e não mexo na memória do gerente. '
+                'Pelo chat eu não crio a regra de não cobrar e não mexo na memória do gerente. '
                 .'Peça isso em "Pergunte ao motor", na tela do motor.',
                 [$abrirMotor],
             );
