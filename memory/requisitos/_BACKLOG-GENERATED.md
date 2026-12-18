@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1237 tarefas abertas** em **72 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1238 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -80,6 +80,7 @@
 | [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
+| [`Restaurante`](#restaurante) | 1 | 0 | 0 | 0 | 1 |
 
 
 ## Jana
@@ -1834,3 +1835,10 @@
 ### todo
 
 - **US-PCAT-004** — Instalar, atualizar e desinstalar o módulo (padrão ADR 0011) _(@W)_
+
+## Restaurante
+
+
+### todo
+
+- **US-REST-003** — Sem Blade nas telas do restaurante — **P2** _(`p2` · @claude)_

@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Modules\Forja\Entities\Motor\Trabalho;
 
 /**
- * O que a Jana monta pela conversa vira artefato (UC-JUNICA-64): um trabalho já feito, de tipo próprio,
+ * O que a Jana monta pela conversa vira artefato (UC-JUNICA-66): um trabalho já feito, de tipo próprio,
  * com o resultado no mesmo formato da tarefa longa (frase e tabelas). Assim Novo, Corrigir, Versões e
  * Pedir uma mudança valem sem tabela nova. A tabela markdown da resposta vira tabela; o resto, a frase.
  *

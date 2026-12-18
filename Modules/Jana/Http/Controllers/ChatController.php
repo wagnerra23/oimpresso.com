@@ -450,7 +450,7 @@ class ChatController extends Controller
         }
     }
 
-    /** Quem decide no motor é quem tem Artefatos (UC-JUNICA-64). Sem a Forja, ninguém. */
+    /** Quem decide no motor é quem tem Artefatos (UC-JUNICA-66). Sem a Forja, ninguém. */
     protected function donoDoMotor(Request $request): bool
     {
         try {
@@ -482,6 +482,7 @@ class ChatController extends Controller
      *   data: {"type":"chunk","content":"Olá"}\n\n
      *   data: {"type":"chunk","content":", como"}\n\n
      *   ...
+     *   data: {"type":"grafico","graficos":[{"titulo":"…","serie":[…]}]}\n\n  (só se a ferramenta devolveu, UC-JUNICA-63)
      *   data: {"type":"end","assistant_message_id":43,"chars":120}\n\n
      *
      * Em erro:
@@ -503,7 +504,7 @@ class ChatController extends Controller
         $userId = (int) $conversa->user_id;
 
         $usuario = $request->user();
-        // Artefatos são só do dono (UC-JUNICA-64): confere aqui, com a sessão, antes do fluxo.
+        // Artefatos são só do dono (UC-JUNICA-66): confere aqui, com a sessão, antes do fluxo.
         $guardaArtefato = $this->donoDoMotor($request);
 
         $response = new StreamedResponse(function () use ($conversa, $userInput, $businessId, $userId, $usuario, $guardaArtefato) {
@@ -637,12 +638,16 @@ class ChatController extends Controller
                         'tokens_out' => $uso['tokens_out'] ?? null,
                     ]);
 
-                    // O que ela montou a pedido vira artefato (UC-JUNICA-64); decisão em cartão fica na conversa.
+                    // O que ela montou a pedido vira artefato (UC-JUNICA-66); decisão em cartão fica na conversa.
                     $artefato = $guardaArtefato && $result === 'ok' && ! in_array($path, ['clarify', 'dry_run'], true) && ($outcome['cartoes'] ?? []) === []
                         ? $this->guardarArtefato($businessId, $userId, (int) $msgAssistant->id, $userInput, $textoCompleto)
                         : null;
 
                     if (! $cancelled) {
+                        // O gráfico que a ferramenta devolveu, num evento próprio antes do fim (UC-JUNICA-63).
+                        if (($outcome['graficos'] ?? []) !== []) {
+                            $write(['type' => 'grafico', 'graficos' => $outcome['graficos']]);
+                        }
                         $write([
                             'type' => 'end',
                             'assistant_message_id' => $msgAssistant->id,

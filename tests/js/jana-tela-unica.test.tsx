@@ -1346,7 +1346,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
       expect(abas()).toEqual(['OS atrasadas e por quê']);
     });
 
-    it('UC-JUNICA-64: a resposta que montou um arquivo relê Artefatos, diz "Guardei em Artefatos." e abre a aba dele', () => {
+    it('UC-JUNICA-66: a resposta que montou um arquivo relê Artefatos, diz "Guardei em Artefatos." e abre a aba dele', () => {
       montar({ ...dono, artefatosLigados: true, artefatos });
       expect(screen.queryByText('Guardei em Artefatos.')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Resposta que montou o arquivo' }));
@@ -1356,7 +1356,7 @@ describe('UC-JUNICA-54: Artefatos', () => {
       expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
     });
 
-    it('UC-JUNICA-64: quem não é dono não vê o aviso do arquivo', () => {
+    it('UC-JUNICA-66: quem não é dono não vê o aviso do arquivo', () => {
       montar({ ...dono, ehDono: false, artefatosLigados: true, artefatos });
       fireEvent.click(screen.getByRole('button', { name: 'Resposta que montou o arquivo' }));
       expect(screen.queryByText('Guardei em Artefatos.')).toBeNull();

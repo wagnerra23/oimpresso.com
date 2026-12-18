@@ -14,7 +14,7 @@ uses(Tests\TestCase::class);
 require_once __DIR__.'/../../Support/gerente-do-motor.php';
 
 /**
- * UC-JUNICA-64 — o que a Jana monta a pedido na conversa entra em Artefatos. Empresas 98 e 99 (nunca a 4);
+ * UC-JUNICA-66 — o que a Jana monta a pedido na conversa entra em Artefatos. Empresas 98 e 99 (nunca a 4);
  * só no sqlite :memory: (tabelas do motor pelo gerente-do-motor). Relógio: 17/12/2026.
  */
 function conversaRelatorio(): string
@@ -30,7 +30,7 @@ beforeEach(function () {
     gerenteMontar();
 });
 
-it('UC-JUNICA-64 · [T0] o pedido de montar vira artefato da própria empresa: tabela vira tabela, o resto vira texto', function () {
+it('UC-JUNICA-66 · [T0] o pedido de montar vira artefato da própria empresa: tabela vira tabela, o resto vira texto', function () {
     $id = app(ArtefatoDaConversaDoMotor::class)->guardar(98, 7, 501, 'Faça um relatório das vendas do mês', conversaRelatorio());
     $art = app(ArtefatosDoDono::class);
     $lista = $art->lista(98, CarbonImmutable::now());
@@ -47,7 +47,7 @@ it('UC-JUNICA-64 · [T0] o pedido de montar vira artefato da própria empresa: t
         ->and($art->marcarAberto(99, $id, CarbonImmutable::now()))->toBeFalse();
 });
 
-it('UC-JUNICA-64 · conversa comum, orçamento e resposta vazia não entram; a mesma mensagem não vira dois arquivos', function () {
+it('UC-JUNICA-66 · conversa comum, orçamento e resposta vazia não entram; a mesma mensagem não vira dois arquivos', function () {
     $guardar = app(ArtefatoDaConversaDoMotor::class);
 
     expect($guardar->guardar(98, 7, 502, 'Quem está devendo?', conversaRelatorio()))->toBeNull()
@@ -60,7 +60,7 @@ it('UC-JUNICA-64 · conversa comum, orçamento e resposta vazia não entram; a m
         ->and(Trabalho::query()->where('business_id', 98)->count())->toBe(1);
 });
 
-it('UC-JUNICA-64 · o arquivo da conversa não aparece em Tarefas, e Corrigir aceita texto maior que a frase da tarefa', function () {
+it('UC-JUNICA-66 · o arquivo da conversa não aparece em Tarefas, e Corrigir aceita texto maior que a frase da tarefa', function () {
     $id = app(ArtefatoDaConversaDoMotor::class)->guardar(98, 7, 507, 'Prepare um resumo da semana', 'Semana boa.');
     $longo = str_repeat('Texto corrigido. ', 40);
 

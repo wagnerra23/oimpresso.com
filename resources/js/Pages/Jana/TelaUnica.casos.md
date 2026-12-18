@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-18"
 ---
+
+> ℹ️ **`last_run` 2026-12-17 → 2026-12-18 (G-6).** A tela mudou na main com o [#12664](https://github.com/wagnerra23/oimpresso.com/pull/12664) (o gráfico na resposta, UC-JUNICA-63). Conferido contra a tela de hoje: este PR (UC-JUNICA-64, aprovar o orçamento pelo WhatsApp do dono) não toca na tela; o cartão continua o mesmo da conversa. **Nenhum UC foi reexecutado**: o bump registra *trio reconciliado com a tela nesta data*.
 
 # Casos de uso — /ia/unica (a Jana numa tela só)
 
@@ -241,6 +243,22 @@ preenchida (UC-JUNICA-39).
 **Regressão que defende:** a IA inventar preço, gravar sem o sim, gravar valor diferente do mostrado, usar cliente,
 material ou preço de outra empresa, ou uma mensagem sair para o cliente.
 
+## UC-JUNICA-64 — [T0] Aprovar o orçamento pelo WhatsApp do dono
+Status: 🧪 (`Modules/Jana/Tests/Feature/OrcamentoPelaConversaTest.php`, os `UC-JUNICA-64 …`)
+
+**Aceite:** O dono pede o orçamento pelo WhatsApp dele ("orçamento pro João Silva: 2 banners de lona 3x1,5m com
+ilhós"). No celular não há tela ao lado: vira o cartão do motor (UC-JUNICA-28), mesmo onde a calculadora ao lado
+existe. A resposta que chega a ele é o texto do cartão, com o valor do cálculo da Comunicação Visual (nunca a frase da
+IA), e o código: "Para gravar em rascunho, responda ABC4 (vale até 14:30).". Responder o código aprova pelo mesmo
+caminho da tela (UC-MOTOR-378), com recibo de origem WhatsApp, e grava na hora o orçamento em rascunho com o mesmo
+valor que ele leu; a resposta diz o número e o valor gravados e que nada foi enviado ao cliente. Preço do cadastro
+mudado depois do código: nada é aprovado nem gravado, e ele confere o texto novo pelo link. O código só vale do celular
+do dono e na empresa dele. Sem código (desligado), a resposta manda aprovar pelo link. Fonte: RUNBOOK-tela-unica §3,
+"Orçamento pela conversa: falta aprovar pelo WhatsApp do dono", e ADR 0499 (aprovar continua só pelo cartão).
+
+**Regressão que defende:** o dono aprovar um valor diferente do que leu, a IA escrever o valor no WhatsApp, o código
+gravar orçamento de outra empresa ou de quem não é o dono, ou algo sair para o cliente.
+
 ## UC-JUNICA-29 — [T0] O registro de que a Jana fala abre ao lado
 Status: 🧪 (`RegistrosCitadosTest`, `MotorGerenteTarefasTest`, `tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-chat-registros-da-resposta.test.tsx` e `tests/js/jana-ficha-tela-ao-lado.test.tsx`)
 
@@ -424,7 +442,8 @@ nenhum (`ProducaoMaterialContratoTest`). A ficha ao lado leva ao Apontamento, qu
 a baixa de sempre (`POST /producao/apontamento/material`) com o rascunho tira do estoque e o fecha. Antes de baixar, a
 Jana avisa que o material não volta pela tela.
 
-Falta: o formulário de material do Apontamento abrir preenchido com o rascunho.
+No Apontamento, o formulário de material da etapa abre sozinho, preenchido com o material e a quantidade da conversa,
+com o aviso de que não volta; o operador confere ou corrige e baixa (UC-PCAPA-08, `producao-apontamento-rascunho-jana.test.tsx`).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -653,8 +672,8 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
 
-## UC-JUNICA-64 — [T0] Artefatos: o que a Jana monta pela conversa
-Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatoDaConversaTest.php` e `tests/js/jana-tela-unica-artefatos.test.tsx`, os `UC-JUNICA-64 …`)
+## UC-JUNICA-66 — [T0] Artefatos: o que a Jana monta pela conversa
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ArtefatoDaConversaTest.php` e `tests/js/jana-tela-unica-artefatos.test.tsx`, os `UC-JUNICA-66 …`)
 
 **Aceite:** Quando o dono pede para fazer, montar, preparar, escrever, gerar ou criar um relatório, lista, documento,
 texto, tabela, planilha, resumo, carta ou comunicado, a resposta inteira da Jana entra em Artefatos como arquivo
@@ -669,6 +688,23 @@ entra em `DOCS` como Novo) e charter, seção "Etapa 6".
 
 **Regressão que defende:** arquivo de outra empresa ou de quem não é dono em Artefatos, conversa comum enchendo
 Artefatos, o orçamento aparecendo duas vezes, ou o arquivo da conversa virando tarefa feita em Tarefas.
+
+## UC-JUNICA-65 — [T0] Foto de nota vira a conta a pagar ao lado
+Status: 🧪 (`Modules/Jana/Tests/Feature/FotoDeNotaTest.php`, `Modules/Financeiro/Tests/Feature/ContaPagarDaNotaTest.php` e `tests/js/jana-tela-unica-foto-nota.test.ts`, os `UC-JUNICA-65 …`)
+
+**Aceite:** No "+" do campo, **Mandar foto de nota** ("Ela lê e prepara o lançamento") abre a câmera ou a galeria.
+A Jana lê a foto e copia fornecedor, número, emissão, vencimento, valor total e o que foi comprado; não calcula
+nada. O Financeiro guarda o RASCUNHO da conta a pagar desta pessoa nesta empresa, e a "Nova conta a pagar" da Visão
+Unificada abre ao lado já preenchida, com a frase "nada foi gravado até você salvar". A linha abaixo do campo diz o
+que foi lido (fornecedor, valor e vencimento). A conta só existe no **Salvar** da tela, o `POST /financeiro/unificado`
+de sempre, que valida tudo de novo e fecha só o rascunho dela. Sem fornecedor ou valor total legível, ou valor fora
+do que a tela aceita, não guarda nada e pede outra foto; com a IA fora, diz que não leu. Só imagem até 5 MB, e a
+foto não é guardada. Só para quem lança conta a pagar; a ficha e o rascunho são só da pessoa e da empresa da
+sessão. Nada é enviado a ninguém. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`FAZ`,
+"Mandar foto de nota") e a decisão [W] de 2026-12-17: lê e monta o rascunho, só grava no Salvar.
+
+**Regressão que defende:** a conta ser gravada sem a pessoa ver, um valor diferente do escrito na nota chegar ao
+título, ou o rascunho de uma pessoa abrir para outra ou outra empresa.
 
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
@@ -877,3 +913,21 @@ caixa da semana?", respondida no chat com os números e o gráfico).
 **Regressão que defende:** a Jana dizer só "a tela já abriu" sem nenhum número (o que produção fazia em 2026-12-17),
 fazer outra conta de caixa que diria número diferente do Financeiro, ou mostrar o caixa de outra empresa ou a quem não
 tem a permissão.
+
+## UC-JUNICA-63 — [T0] O gráfico vem dentro da resposta
+Status: 🧪 (`Modules/Jana/Tests/Feature/CaixaNaConversaTest.php`, `Modules/Jana/Tests/Feature/Chat/GraficoNoStreamTest.php`,
+`Modules/Jana/Tests/Unit/GraficosDaRespostaTest.php` e `tests/js/jana-tela-unica-grafico.test.tsx`, os `UC-JUNICA-63 …`)
+
+**Aceite:** Quando a resposta da Jana é de um número que muda dia a dia, o gráfico aparece logo embaixo dela, na
+conversa, sem abrir nada ao lado. O primeiro é o caixa (UC-JUNICA-58): "Como está o caixa da semana?" responde com os
+números e, embaixo, "Saldo previsto, dia a dia", com o mesmo desenho e a mesma série da ficha do caixa ao lado (a
+conta de `/financeiro/fluxo`). O gráfico sai só do resultado da ferramenta, num evento `grafico` próprio do streaming,
+antes do fim; nunca do texto da IA. No máximo dois gráficos por resposta e 31 pontos por gráfico; série com menos de
+dois pontos não vira gráfico. Sem a permissão do fluxo de caixa, nem número nem gráfico, e a empresa é a da conversa.
+O leitor de tela ouve o título, o primeiro e o último dia e o dia mais baixo. A próxima pergunta apaga o gráfico da
+resposta anterior; ao recarregar a conversa ele não volta (fica o texto e o botão do caixa no histórico do turno). Só
+leitura: não mexe em valor nem envia mensagem. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html`
+(resposta do caixa termina em `grafico()`) e RUNBOOK-tela-unica §3, "Gráfico na resposta: evento próprio no streaming".
+
+**Regressão que defende:** a IA desenhar um gráfico com número que ela mesma escreveu, o gráfico do chat dizer valor
+diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não tem a permissão.

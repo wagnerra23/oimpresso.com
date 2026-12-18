@@ -33,6 +33,9 @@ related:
 as duas Blades junto com a da lista). Gravar continua nos endpoints de sempre: `POST /spreadsheet/sheets`
 (`store`) e `PUT /spreadsheet/sheets/{id}` (`update`).
 
+> **F5 feito em 2026-12-17.** As Blades `sheet.show` e `sheet.create` saíram; `?legacy=1` devolve 302
+> para a mesma URL sem o parâmetro (UC-PLED-07).
+
 ## Escopo
 
 - **Entra:** barra do editor (Voltar, nome, estado salvo/não salvo, Importar .xlsx, Salvar/Atualizar),

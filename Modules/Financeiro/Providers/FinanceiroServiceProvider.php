@@ -71,6 +71,10 @@ class FinanceiroServiceProvider extends ServiceProvider
         if (class_exists(\Modules\RecurringBilling\Events\InvoicePaid::class)) {
             $events->listen(\Modules\RecurringBilling\Events\InvoicePaid::class, [\Modules\Financeiro\Listeners\BaixarTituloDaFaturaRecorrente::class, 'handle']);
         }
+        // US-RB-058: fatura recorrente cancelada → cancela o título dela (se não houver baixa ativa).
+        if (class_exists(\Modules\RecurringBilling\Events\FaturaCancelada::class)) {
+            $events->listen(\Modules\RecurringBilling\Events\FaturaCancelada::class, [\Modules\Financeiro\Listeners\CancelarTituloDaFaturaRecorrente::class, 'handle']);
+        }
 
         // US-RB-060: cobrança emitida (boleto/Pix, qualquer origem) vai ao cliente — só com
         // "Enviar a cobrança ao emitir" ligado na empresa (desligado por padrão). Fila, afterCommit.
@@ -150,6 +154,10 @@ class FinanceiroServiceProvider extends ServiceProvider
         $this->app->tag([\Modules\Financeiro\Services\Jana\TituloEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
         // UC-JUNICA-31: o caixa previsto pedido na conversa da Jana abre ao lado ("o caixa da semana").
         $this->app->tag([\Modules\Financeiro\Services\Jana\CaixaEncontradoAoLado::class], \App\Contracts\Jana\EncontraAoLado::TAG);
+        // UC-JUNICA-65: a foto de nota vira o rascunho da conta a pagar, que abre ao lado da conversa da Jana.
+        $this->app->singleton(\Modules\Financeiro\Services\Jana\ContaPagarDaNota::class);
+        $this->app->bind(\App\Contracts\Jana\NotaParaLancar::class, \Modules\Financeiro\Services\Jana\ContaPagarDaNota::class);
+        $this->app->tag([\Modules\Financeiro\Services\Jana\ContaPagarDaNota::class], \App\Contracts\Jana\FichaAoLado::TAG);
     }
 
     /**

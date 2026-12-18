@@ -17,15 +17,11 @@ use Modules\Spreadsheet\Http\Requests\UpdateSpreadsheetRequest;
 use Modules\Spreadsheet\Notifications\SpreadsheetShared;
 use Modules\Spreadsheet\Services\SpreadsheetService;
 use Notification;
-use App\Services\FeatureFlagService;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
 
 class SpreadsheetController extends Controller
 {
-    /** Tela React da lista (`Spreadsheet/Index`, RUNBOOK-spreadsheet-index). Ligada para todas no cutover [W] 2026-10-13; `?legacy=1` abre a Blade. */
-    private const FLAG_INDEX = 'useV2SpreadsheetIndex';
-
     /**
      * All Utils instance.
      */
@@ -53,7 +49,7 @@ class SpreadsheetController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\View\View|\Inertia\Response
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function index()
     {
@@ -63,61 +59,22 @@ class SpreadsheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        if ($this->usaIndexReact($business_id)) {
-            return Inertia::render('Spreadsheet/Index', [
-                'podeCriar' => auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'),
-                'planilhas' => Inertia::defer(fn () => $this->buildPlanilhasPayload($business_id)),
-                'pastas'    => Inertia::defer(fn () => $this->buildPastasPayload($business_id)),
-            ]);
+        // F5 (2026-12-17): a Blade da lista saiu; `?legacy=1` volta para a tela React.
+        if (request()->has('legacy')) {
+            return redirect(request()->fullUrlWithoutQuery('legacy'));
         }
 
-        $user_id = request()->session()->get('user.id');
-        $module_data = $this->moduleUtil->getModuleData('getAssignedTaskForUser', $user_id);
-        $spreadsheets = $this->planilhasVisiveis($business_id);
-
-        $todos = [];
-        if (! empty($module_data['Essentials'])) {
-            $todos = $module_data['Essentials'];
-        }
-
-        $users = User::forDropdown($business_id, false);
-        $roles = $this->moduleUtil->getDropdownForRoles($business_id);
-
-        foreach ($spreadsheets as $key => $value) {
-            if (count($value->shares) > 0) {
-                $shered_users = [];
-                $shared_roles = [];
-                $shared_todos = [];
-
-                foreach ($value->shares as $share) {
-                    if ($share->shared_with == 'user') {
-                        $shered_users[] = $users[$share->shared_id] ?? '';
-                    } elseif ($share->shared_with == 'role') {
-                        $shared_roles[] = $roles[$share->shared_id] ?? '';
-                    } elseif ($share->shared_with == 'role') {
-                        $shared_todos[] = $todos[$share->shared_id] ?? '';
-                    }
-                }
-
-                $spreadsheets[$key]->shered_users = $shered_users;
-                $spreadsheets[$key]->shared_roles = $shared_roles;
-                $spreadsheets[$key]->shared_todos = $shared_todos;
-            }
-        }
-
-        $folders = Category::where('business_id', $business_id)
-                        ->where('category_type', 'spreadsheet')
-                        ->orderBy('name', 'asc')
-                        ->get();
-
-        return view('spreadsheet::sheet.index')
-            ->with(compact('spreadsheets', 'folders'));
+        return Inertia::render('Spreadsheet/Index', [
+            'podeCriar' => auth()->user()->can('superadmin') || auth()->user()->can('create.spreadsheet'),
+            'planilhas' => Inertia::defer(fn () => $this->buildPlanilhasPayload($business_id)),
+            'pastas'    => Inertia::defer(fn () => $this->buildPastasPayload($business_id)),
+        ]);
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Inertia\Response|\Illuminate\View\View
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function create()
     {
@@ -128,17 +85,18 @@ class SpreadsheetController extends Controller
         }
         $folder_id = request()->input('folder_id', null);
 
-        // Editor em React (thread telas-soltas/04b, RUNBOOK-editor). `?legacy=1` serve a Blade até o F5.
-        if (! request()->boolean('legacy')) {
-            return Inertia::render('Spreadsheet/Editor', [
-                'planilha'    => null,
-                'pasta_id'    => $folder_id !== null && $folder_id !== '' ? (int) $folder_id : null,
-                'pode_gravar' => true,
-                'voltar'      => action([self::class, 'index']),
-            ]);
+        // Editor em React (thread telas-soltas/04b, RUNBOOK-editor). F5 (2026-12-17): a Blade saiu;
+        // `?legacy=1` volta para o editor React.
+        if (request()->has('legacy')) {
+            return redirect(request()->fullUrlWithoutQuery('legacy'));
         }
 
-        return view('spreadsheet::sheet.create')->with(compact('folder_id'));
+        return Inertia::render('Spreadsheet/Editor', [
+            'planilha'    => null,
+            'pasta_id'    => $folder_id !== null && $folder_id !== '' ? (int) $folder_id : null,
+            'pode_gravar' => true,
+            'voltar'      => action([self::class, 'index']),
+        ]);
     }
 
     /**
@@ -177,7 +135,7 @@ class SpreadsheetController extends Controller
      * Show the specified resource.
      *
      * @param  int  $id
-     * @return \Inertia\Response|\Illuminate\View\View
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function show($id)
     {
@@ -191,12 +149,12 @@ class SpreadsheetController extends Controller
             ->select('sheet_spreadsheets.business_id', 'sheet_spreadsheets.id', 'sheet_spreadsheets.name', 'sheet_spreadsheets.sheet_data', 'sheet_spreadsheets.created_by')
             ->firstOrFail();
 
-        if (! request()->boolean('legacy')) {
-            return Inertia::render('Spreadsheet/Editor', $this->propsDoEditor($spreadsheet));
+        // F5 (2026-12-17): a Blade saiu; `?legacy=1` volta para o editor React.
+        if (request()->has('legacy')) {
+            return redirect(request()->fullUrlWithoutQuery('legacy'));
         }
 
-        return view('spreadsheet::sheet.show')
-            ->with(compact('spreadsheet'));
+        return Inertia::render('Spreadsheet/Editor', $this->propsDoEditor($spreadsheet));
     }
 
     /**
@@ -350,25 +308,20 @@ class SpreadsheetController extends Controller
                 $shared_users = $shared_spreadsheets['user']->pluck('shared_id')->toArray();
             }
 
-            // Tela React (lista): as mesmas listas em JSON. A Blade segue recebendo o partial.
-            if ($request->wantsJson()) {
-                $opcoes = fn ($lista) => collect($lista)->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => trim((string) $nome)])
-                    ->filter(fn ($o) => $o['id'] > 0)->values();
+            // Tela React (lista): as listas em JSON. O partial da Blade saiu no F5 (2026-12-17).
+            $opcoes = fn ($lista) => collect($lista)->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => trim((string) $nome)])
+                ->filter(fn ($o) => $o['id'] > 0)->values();
 
-                return response()->json([
-                    'usuarios' => $opcoes($users),
-                    'funcoes' => $opcoes($roles),
-                    'tarefas' => $opcoes($todos),
-                    'selecionados' => [
-                        'user' => array_map('intval', $shared_users),
-                        'role' => array_map('intval', $shared_roles),
-                        'todo' => array_map('intval', $shared_todos),
-                    ],
-                ]);
-            }
-
-            return view('spreadsheet::sheet.partials.share_sheet')
-                ->with(compact('todos', 'id', 'shared_roles', 'roles', 'users', 'shared_todos', 'shared_users'));
+            return response()->json([
+                'usuarios' => $opcoes($users),
+                'funcoes' => $opcoes($roles),
+                'tarefas' => $opcoes($todos),
+                'selecionados' => [
+                    'user' => array_map('intval', $shared_users),
+                    'role' => array_map('intval', $shared_roles),
+                    'todo' => array_map('intval', $shared_todos),
+                ],
+            ]);
         }
     }
 
@@ -530,16 +483,6 @@ class SpreadsheetController extends Controller
                 ->action([\Modules\Spreadsheet\Http\Controllers\SpreadsheetController::class, 'index'])
                 ->with('status', $output);
         }
-    }
-
-    /**
-     * Flag ligada e sem `?legacy=1`. A flag decide no 1º GET de HTML (sem `X-Inertia`); o
-     * `legacy=1` é a volta à Blade para as ações que ainda não estão na tela React.
-     */
-    private function usaIndexReact(int $business_id): bool
-    {
-        return ! request()->boolean('legacy')
-            && app(FeatureFlagService::class)->isOn(self::FLAG_INDEX, ['business_id' => $business_id]);
     }
 
     /**

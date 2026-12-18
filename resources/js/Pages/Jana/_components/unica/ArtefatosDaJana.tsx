@@ -1,6 +1,6 @@
 // Artefatos (UC-JUNICA-54, etapa 6): tudo o que a Jana terminou, o mais novo primeiro, com "Novo"
 // até a pessoa abrir: o resultado de cada tarefa longa (a frase e as tabelas do cartão da tarefa) e o
-// que ela montou pela conversa (UC-JUNICA-64); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
+// que ela montou pela conversa (UC-JUNICA-66); abre ao lado, com a planilha para baixar. Com a chave de Corrigir (UC-JUNICA-60) o
 // servidor manda as versões, e só então aparecem Corrigir e Versões: a correção vira versão nova e a
 // anterior continua consultável. Com a chave de Pedir uma mudança (UC-JUNICA-61) e a IA no ar, o
 // servidor marca `pedir_mudanca`: o pedido vira tarefa da Jana e volta como versão nova.
@@ -30,7 +30,7 @@ export type ArtefatoDaJana = {
   pedir_mudanca?: boolean;
   /** O pedido que a Jana ainda está fazendo neste arquivo. */
   mudando?: string | null;
-  /** Até quantas letras a frase vai em Corrigir: o texto montado pela conversa é maior (UC-JUNICA-64). */
+  /** Até quantas letras a frase vai em Corrigir: o texto montado pela conversa é maior (UC-JUNICA-66). */
   limite_frase?: number;
 };
 
@@ -261,7 +261,7 @@ export function Artefato({ a, onVoltar }: { a: ArtefatoDaJana; onVoltar: () => v
   );
 }
 
-/** Logo abaixo da resposta que montou um arquivo (UC-JUNICA-64): ele já está em Artefatos e abre daqui. */
+/** Logo abaixo da resposta que montou um arquivo (UC-JUNICA-66): ele já está em Artefatos e abre daqui. */
 export function GuardadoNaConversa({ a, onAbrir }: { a: ArtefatoDaJana; onAbrir: (a: ArtefatoDaJana) => void }) {
   const abrir = () => {
     onAbrir(a);

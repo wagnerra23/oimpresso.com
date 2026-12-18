@@ -458,7 +458,7 @@ class TrabalhosDoGerente
         $ordem = array_flip(Trabalho::ESTADOS);
 
         return Trabalho::query()->where('business_id', $businessId)
-            // O artefato montado pela conversa (UC-JUNICA-64) nasce feito: é de Artefatos, não de Tarefas.
+            // O artefato montado pela conversa (UC-JUNICA-66) nasce feito: é de Artefatos, não de Tarefas.
             ->where('tipo', '!=', ArtefatosDoDono::TIPO_CONVERSA)
             ->where(static function ($q) use ($hoje, $diasFeito): void {
                 $q->whereIn('estado', Trabalho::ABERTOS)
