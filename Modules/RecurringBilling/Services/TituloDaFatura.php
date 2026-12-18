@@ -56,9 +56,39 @@ final class TituloDaFatura
                 'rb_invoice_id' => (int) $fatura->getKey(),
                 'rb_subscription_id' => (int) $fatura->getAttribute('subscription_id'),
                 'numero_documento' => $numero,
-            ],
+            ] + self::registroDaRetencao($fatura),
         ));
 
         return (int) $titulo->getKey();
+    }
+
+    /**
+     * Fatura com retenção (decisão [W] 2026-12-18): o título nasce no BRUTO e leva o registro
+     * `retencao_nfse` no formato que o Financeiro já lê para bruto / retido / líquido
+     * (RetencaoNfseTituloService::valoresDoTitulo). Estado `pendente` = retido conhecido, baixa
+     * ainda não feita; a baixa `retencao` sai quando a fatura é paga (BaixarTituloDaFaturaRecorrente).
+     *
+     * @return array<string, mixed>
+     */
+    private static function registroDaRetencao(Invoice $fatura): array
+    {
+        $r = ((array) ($fatura->getAttribute('metadata') ?? []))['retencao'] ?? null;
+        if (! is_array($r) || ! is_int($r['total'] ?? null) || $r['total'] <= 0) {
+            return [];
+        }
+
+        return ['retencao_nfse' => [
+            'origem' => 'fatura_recorrente',
+            'nfse_id' => null,
+            'estado' => 'pendente',
+            'retencoes' => [
+                'ir' => $r['ir'] / 100, 'pis' => $r['pis'] / 100, 'cofins' => $r['cofins'] / 100, 'csll' => $r['csll'] / 100,
+            ],
+            'retido_total' => $r['total'] / 100,
+            'retido_centavos' => $r['total'],
+            'baixado' => 0,
+            'pendente' => $r['total'] / 100,
+            'em' => now()->toDateTimeString(),
+        ]];
     }
 }
