@@ -14,7 +14,8 @@ import { TelasLigadas } from './FichaAoLado';
 import type { PartesDoDono } from './partesDoDono';
 
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
-const TOQUE = 'min-h-11 md:min-h-9';
+// Neste tema `rounded-lg` mede 12 px e `rounded-md` 6 px; o raio 8 vai literal. No computador, os 38 px, o raio 8 e os 13,5 px do botão do protótipo (`.btn` de `jana-unica-page.jsx`).
+const TOQUE = 'min-h-11 md:min-h-[38px] rounded-[8px] text-[13.5px]';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 
@@ -32,11 +33,13 @@ function abertura(hoje: number, depois: number): string {
 
 export function Fala({ children }: { children: ReactNode }) {
   return (
-    <Inline gap={3} align="start" className="px-4 py-2">
-      <Inline justify="center" gap={0} aria-hidden className="h-8 w-8 shrink-0 rounded-full bg-primary/10 text-xs font-semibold text-primary">
+    // Protótipo `.m{gap:10px}` · `.m>.av{24px; raio 6; fundo de destaque}` · fala em 15 px (`--t3`),
+    // ocupando a coluna (`.m>div{flex:1}`). Medido em 2026-12-18: era avatar 32 redondo e texto 14 px.
+    <Inline gap={3} align="start" className="gap-2.5 px-4 py-2">
+      <Inline justify="center" gap={0} aria-hidden className="h-6 w-6 shrink-0 rounded-md bg-primary text-[12.5px] font-semibold text-primary-foreground">
         J
       </Inline>
-      <Stack gap={2} className="min-w-0 max-w-2xl flex-1 pt-1.5 text-sm">
+      <Stack gap={2} className="min-w-0 flex-1 text-[15px] leading-normal">
         {children}
       </Stack>
     </Inline>
@@ -53,13 +56,13 @@ function Desfazer({ janelas }: { janelas: PartesDoDono['desfazer'] }) {
       {sozinhas
         .filter((j) => falta(j.ate, agora) > 0)
         .map((j) => (
-          <Inline key={j.tarefas[0]!.id} wrap gap={2} className="py-1 pl-15 pr-4 text-xs text-muted-foreground">
+          <Inline key={j.tarefas[0]!.id} wrap gap={2} className="py-1 pl-[50px] pr-4 text-xs text-muted-foreground">
             <span>{j.tarefas[0]!.titulo}</span>
             <DesfazerNoCartao tarefa={j.tarefas[0]!.id} ate={j.ate} />
           </Inline>
         ))}
       {erro && (
-        <p role="alert" className="pl-15 pr-4 text-xs text-destructive">
+        <p role="alert" className="pl-[50px] pr-4 text-xs text-destructive">
           {erro}
         </p>
       )}
@@ -171,7 +174,7 @@ function Decisao({
   return (
     <Stack gap={2} asChild>
       <section data-contract="decisao-na-conversa" data-testid={`jana-decisao-${c.id}`} aria-label={`Decidir: ${c.titulo}`}>
-        <h2 className="text-base font-semibold">{c.titulo}</h2>
+        <h2 className="text-lg font-semibold leading-[1.3] tracking-[-0.01em]">{c.titulo}</h2>
         {!d.recado && (
           <p className="text-muted-foreground">
             {brl(c.rs_em_jogo)} em jogo
@@ -270,7 +273,7 @@ function Decisao({
           </Inline>
         ) : (
           <Inline wrap gap={2}>
-            <Button className={TOQUE} disabled={!podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
+            <Button className={`${TOQUE} font-semibold`} disabled={!podeAprovar} onClick={() => d.decidir('aprovar')} aria-keyshortcuts="Control+Enter">
               {sim}
             </Button>
             {d.pronta && (
@@ -322,7 +325,7 @@ function PausaNaConversa() {
     router.post('/forja/motor/pausa', { pausado: false }, { preserveScroll: true, onFinish: () => setSalvando(false) });
   };
   return (
-    <Inline wrap gap={2} role="status" data-contract="jana-pausa-na-conversa" className="py-2 pl-15 pr-4 text-sm">
+    <Inline wrap gap={2} role="status" data-contract="jana-pausa-na-conversa" className="py-2 pl-[50px] pr-4 text-sm">
       <span className="text-muted-foreground">Estou em pausa: respondo, mas não faço nada sozinha.</span>
       <button type="button" disabled={salvando} onClick={voltar} className="min-h-11 text-primary hover:underline disabled:opacity-60">
         {salvando ? 'Voltando…' : 'Voltar a trabalhar'}
@@ -392,7 +395,7 @@ export default function DecisaoNaConversa({
         />
       )}
       {atual && !aberta ? (
-        <Inline wrap gap={2} className="py-2 pl-15 pr-4 text-sm">
+        <Inline wrap gap={2} className="py-2 pl-[50px] pr-4 text-sm">
           <span className="text-muted-foreground">Espera você: {atual.titulo}</span>
           <Button size="sm" variant="outline" onClick={() => setAbertaEm(enviadas)}>
             Voltar à decisão

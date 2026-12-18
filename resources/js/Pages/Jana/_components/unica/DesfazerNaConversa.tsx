@@ -73,7 +73,7 @@ export default function DesfazerNaConversa({
       <p
         role={resposta.ok ? 'status' : 'alert'}
         data-contract="desfazer-na-conversa-resposta"
-        className={`py-1 pl-15 pr-4 text-xs ${resposta.ok ? 'text-muted-foreground' : 'text-destructive'}`}
+        className={`py-1 pl-[50px] pr-4 text-xs ${resposta.ok ? 'text-muted-foreground' : 'text-destructive'}`}
       >
         {resposta.texto}
       </p>
@@ -81,7 +81,7 @@ export default function DesfazerNaConversa({
   }
   if (!aberta) return null;
   return (
-    <Inline wrap gap={2} data-contract="desfazer-na-conversa" className="py-1 pl-15 pr-4 text-xs text-muted-foreground">
+    <Inline wrap gap={2} data-contract="desfazer-na-conversa" className="py-1 pl-[50px] pr-4 text-xs text-muted-foreground">
       <span>
         Salvo na tela ao lado: {aberta.titulo}. Dá para voltar atrás até{' '}
         {new Date(aberta.ate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.

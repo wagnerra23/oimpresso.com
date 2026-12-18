@@ -60,6 +60,14 @@ export type AssuntoDaMensagem = { id: number; nome: string; conversa_id: number 
 /** Quem abre o assunto quando a pessoa toca no selo. */
 const AbrirAssunto = createContext<((a: AssuntoDaMensagem) => void) | null>(null);
 
+// Tela única (`compacto`): a conversa segue o protótipo `jana-unica-page.jsx` — coluna de 760 px no
+// centro (`.in{max-width:760px;margin:0 auto}`), avatar 24 px quadrado (`.m>.av`), fala sem balão em
+// 15 px (`--t3`). O chat antigo (`Chat.tsx`) usa os mesmos componentes e continua como era.
+// Medido com o design-diff em 2026-12-18: produção alinhada à esquerda e campo com 988 px.
+const NaTelaUnica = createContext(false);
+/** Avatar da Jana nas mensagens da tela única, igual ao `Fala` de `unica/DecisaoNaConversa`. */
+const AVATAR_UNICA = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary text-[12.5px] font-semibold text-primary-foreground';
+
 /** Cartões que o motor montou para a mensagem de número `vez` desta visita. */
 export type CartoesPedidos = { vez: number; ids: number[] };
 
@@ -265,9 +273,16 @@ function SeloDoAssunto() {
 function UserMessage() {
   // A âncora que "Abrir conversa" do topo do assunto procura (UC-JUNICA-75).
   const id = useMessage((s) => s.id);
+  const unica = useContext(NaTelaUnica);
   return (
     <MessagePrimitive.Root className="flex justify-end px-4 py-2" data-mensagem-id={id}>
-      <div className="max-w-[80%] rounded-lg rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap break-words">
+      <div
+        className={
+          unica
+            ? 'max-w-[80%] rounded-lg bg-primary/15 px-3.5 py-2 text-[15px] text-foreground whitespace-pre-wrap break-words'
+            : 'max-w-[80%] rounded-lg rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap break-words'
+        }
+      >
         <SeloDoAssunto />
         <MessagePrimitive.Parts />
       </div>
@@ -379,6 +394,16 @@ function AssistantMessageContent() {
 }
 
 function AssistantMessage() {
+  if (useContext(NaTelaUnica)) {
+    return (
+      <MessagePrimitive.Root className="flex gap-2.5 px-4 py-2">
+        <div aria-hidden className={AVATAR_UNICA}>J</div>
+        <div className="min-w-0 flex-1 text-[15px]">
+          <AssistantMessageContent />
+        </div>
+      </MessagePrimitive.Root>
+    );
+  }
   return (
     <MessagePrimitive.Root className="flex gap-3 px-4 py-3">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
@@ -476,14 +501,24 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
   // `.campo:focus-within{border-color:var(--accent)}`). O anel de 2px com offset ficava
   // claro demais no tema escuro e gritava ao entrar no campo ([W] 2026-12-18).
   return (
-    <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary">
+    <ComposerPrimitive.Root
+      className={
+        compacto
+          ? 'relative flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary'
+          : 'relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary'
+      }
+    >
       {compacto && !semResposta && <MenuDoMais acoes={mais} />}
       <ComposerPrimitive.Input
         autoFocus={focar && !semResposta}
         rows={1}
         disabled={semResposta}
         placeholder={semResposta ? 'A Jana não está respondendo agora' : compacto ? 'Pergunte ou peça algo' : COMPOSER_PLACEHOLDER}
-        className="min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
+        className={
+          compacto
+            ? 'min-h-9 max-h-[40vh] flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] leading-normal outline-none placeholder:text-muted-foreground'
+            : 'min-h-[40px] max-h-[40vh] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground'
+        }
       />
       {compacto && !semResposta && voz && <BotaoDeVoz {...voz} />}
       {semResposta ? (
@@ -741,6 +776,7 @@ export function JanaAssistantUiChat({
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <NaTelaUnica.Provider value={compacto}>
       <AbrirAssunto.Provider value={aoAbrirAssunto ?? null}>
       <PedidoDeFora pedido={pedidoDeFora} semResposta={semResposta} />
       {/* `flex-1 min-h-0` é crítico: ancestor .main-body é flex-col com min-height:0
@@ -748,15 +784,18 @@ export function JanaAssistantUiChat({
           conteúdo (todas as mensagens) e empurra o composer pra fora da tela. */}
       <ThreadPrimitive.Root className="relative flex flex-1 flex-col bg-background min-h-0 overflow-hidden">
         <ThreadPrimitive.Viewport className="flex-1 min-h-0 overflow-y-auto">
-          <ThreadPrimitive.Messages
-            components={{
-              UserMessage,
-              AssistantMessage,
-            }}
-          />
-          {graficos.length > 0 && graficosDaResposta?.(graficos)}
-          {citados.length > 0 && registrosDaResposta?.(citados)}
-          {fimDaConversa?.(enviadas, pedidos)}
+          {/* Na tela única, 760 px de conteúdo no centro: 792 = 760 + o px-4 de cada mensagem. */}
+          <div className={compacto ? 'mx-auto w-full max-w-[792px]' : undefined}>
+            <ThreadPrimitive.Messages
+              components={{
+                UserMessage,
+                AssistantMessage,
+              }}
+            />
+            {graficos.length > 0 && graficosDaResposta?.(graficos)}
+            {citados.length > 0 && registrosDaResposta?.(citados)}
+            {fimDaConversa?.(enviadas, pedidos)}
+          </div>
           <div className="h-4" />
         </ThreadPrimitive.Viewport>
 
@@ -773,6 +812,7 @@ export function JanaAssistantUiChat({
           ref={composerRef}
           className="shrink-0 border-t border-border bg-background/80 px-4 py-3 backdrop-blur"
         >
+          <div className={compacto ? 'mx-auto w-full max-w-[760px]' : undefined}>
           {compacto && !hasUserMessage && !semResposta && <ChipsDaTelaUnica perguntas={perguntasProntas} />}
           <Composer
             compacto={compacto}
@@ -793,9 +833,11 @@ export function JanaAssistantUiChat({
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>
           )}
+          </div>
         </div>
       </ThreadPrimitive.Root>
       </AbrirAssunto.Provider>
+      </NaTelaUnica.Provider>
     </AssistantRuntimeProvider>
   );
 }

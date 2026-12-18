@@ -71,6 +71,27 @@ Medida com o `getBoundingClientRect` e o `getComputedStyle` nos dois lados, jane
 
 Causa: a tela usava o `ResizablePanelGroup` do DS com tamanhos em porcentagem, e esta linha marcava "feito" sem medir. A correção troca pela divisa do protótipo (`DivisaDoLado` + `divisa.ts`, larguras por conteúdo, chaves `oimpresso.jana.divisa` e `oimpresso.jana.divisa.tela`) e põe o painel em `bg-card` com borda. Teste: `tests/js/jana-tela-unica-divisa.test.tsx`, com os números tirados do protótipo.
 
+## Conversa e barra: design-diff em 2026-12-18
+
+Sonda canônica do `scripts/design/design-diff.mjs` (a mesma nos dois lados), janela de 1280 × 800, tema escuro, produção biz=1 contra o protótipo servido do git (`oimpresso.com.html`, rota `jana-unica`, histórico fechado). O protótipo fica num shadow root: a sonda rodou com o `document` trocado por um que procura primeiro dentro dele. Papéis marcados com `data-dd` pelo texto de cada elemento. Veredito da máquina: 1 `DIVERGE (bug)` (título) e o resto `a classificar`; a classificação abaixo é a forma, e o protótipo manda nela (UI-0029).
+
+| Elemento | Protótipo | Produção antes | Onda |
+|---|---|---|---|
+| Coluna da conversa | 760 px no centro (`.in{max-width:760px;margin:0 auto}`) | alinhada à esquerda, mensagens até 672 px | 1 |
+| Campo | 760 × 46, padding 4, raio 12, sem sombra, texto 15 px | 988 × 58, padding 8, com sombra, texto 14 px | 1 |
+| Fala da Jana | 15 px / 22,5 | 14 px / 20 | 1 |
+| Avatar J | 24 px, raio 6, fundo de destaque cheio | 32 px redondo, destaque a 10% | 1 |
+| Título da decisão | 18 px, 600, −0,01em | 16 px, 600 | 1 |
+| Botões da decisão | 38 px, raio 8, 13,5 px; o primário em 600 | 36 px, raio 6, 14 px, 500 | 1 |
+| Botões Tarefas, Artefatos, Ajustes | raio 8, 13,5 px | raio 12, 14 px | 2 |
+| Ícones da barra e do campo | traço 1,8 | traço 2 | 2 |
+| Item atual do menu (Jana) | fundo de destaque, texto claro, 500 | sem marca nenhuma | 3 |
+| Cabeçalho de grupo do menu | 26 px, ícone com traço 1,6 | 27,75 px, traço 2 | 3 |
+
+Fora desta tela, só registrado: o texto principal sai de famílias de token diferentes (protótipo `--color-foreground` 0.965 · 240, produção o `--text` do cockpit 0.94 · 90), e o mesmo vale para a tinta do botão primário. É decisão do Design System, não da Jana.
+
+Não medido ainda: comportamento e rede (D1), qual ícone é cada um (D3), as perguntas prontas no meio de uma conversa (o protótipo mostra, a produção só na conversa vazia) e o resumo da manhã (linha de 46 px com borda no protótipo, link de 16 px na produção).
+
 ## Para fechar este inventário
 
 Cada linha vira `igual` / `diferente` só com a sonda nos dois renders (skill `comparar-design-prod`). Até lá, "igualado" não pode ser afirmado.
