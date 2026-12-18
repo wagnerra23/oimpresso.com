@@ -177,7 +177,7 @@ três em abas, e o orçamento da gráfica abre ao lado (UC-JUNICA-30), atrás da
 Etapa 7 começada: orçamento de gráfica pela conversa, gravado em rascunho só depois do sim (UC-JUNICA-28), atrás da
 chave `useJanaOrcamentoPelaConversa`. As duas chaves ligam só na empresa 1 pelo workflow
 `jana-orcamento-ao-lado-liga-biz1.yml`, depois do merge. A resposta do motor cita o cliente, os títulos e a OS de cada cartão,
-então os botões saem também para título e OS. Falta: abas guardadas por conversa e no celular, e aprovar orçamento pelo WhatsApp do dono.
+então os botões saem também para título e OS. _(2026-12-17: as abas por conversa voltam depois de recarregar ou de uma visita inteira, também no celular, UC-JUNICA-67; o orçamento pelo WhatsApp do dono é o UC-JUNICA-64.)_
 
 **Estado em 2026-12-17.** As chaves por empresa da tela única saíram do código por decisão [W] ("retire a chave e
 ligue para todos"): a tela e `/ia` levando a ela, Assuntos, Registro, Artefatos (com Corrigir e Pedir uma mudança),

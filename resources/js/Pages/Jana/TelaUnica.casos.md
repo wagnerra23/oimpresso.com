@@ -724,6 +724,20 @@ sessão. Nada é enviado a ninguém. Fonte: protótipo `prototipo-ui/cowork/Wagn
 **Regressão que defende:** a conta ser gravada sem a pessoa ver, um valor diferente do escrito na nota chegar ao
 título, ou o rascunho de uma pessoa abrir para outra ou outra empresa.
 
+## UC-JUNICA-67 — As abas de cada conversa voltam depois de uma visita inteira
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`, os `UC-JUNICA-67 …`)
+
+**Aceite:** As abas do UC-JUNICA-23 e do UC-JUNICA-62 ficam guardadas por conversa também quando a página é montada
+de novo: Nova conversa, recarregar, chegar de outra tela. Voltar à conversa traz as abas dela escondidas, na ordem em
+que estavam; tocar numa aba abre a ficha ou a tela de novo, pela mesma porta (permissão e empresa conferidas outra
+vez). No celular, "Tela" volta à que estava à vista. Ficam na aba do navegador: fechar a aba do navegador apaga, e
+nada vai ao servidor. Guarda só tipo, id e nome de cada aba (nunca valor) das últimas vinte conversas com aba;
+guardado estragado é ignorado. Fonte: charter, regra das abas ("cada conversa guarda as suas, como cada sessão no
+Claude Code") e UC-JUNICA-23 ("as abas ficam só na tela: nada vai ao servidor").
+
+**Regressão que defende:** as abas sumirem quando a página desmonta (o estado só na memória da tela), ou o nome do
+cliente ficar guardado no computador depois de fechar a aba do navegador.
+
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
 
