@@ -92,7 +92,7 @@ import BuscaPessoas, { BotaoBuscaPessoas } from '@/Components/shared/BuscaPessoa
 import PwaInstallBanner from '@/Components/shared/PwaInstallBanner';
 import ConsentBanner from '@/Components/shared/ConsentBanner';
 import ReclamarOuSugerir from '@/Components/shared/ReclamarOuSugerir';
-import PainelDoAssistente, { BotaoDoAssistente } from '@/Components/shared/PainelDoAssistente';
+import PainelDoAssistente from '@/Components/shared/PainelDoAssistente';
 
 import '../../css/foundations.css';
 import '../../css/cockpit.css';
@@ -635,18 +635,6 @@ export default function AppShellV2({
             <nav className="sb-body" aria-label="Navegação principal" data-contract="sb-corpo">
               <SidebarMenu items={shellMenu} mode={renderSidebarMode} />
             </nav>
-            {/* Assistente (onda A) logo acima, mesmo formato de item da barra. */}
-            {iaAtiva && (
-              <div style={{ padding: '4px 8px 0' }} data-contract="sb-assistente">
-                <BotaoDoAssistente
-                  compacto={renderSidebarMode === 'rail'}
-                  onAbrir={() => {
-                    setMobileMenuOpen(false);
-                    setAssistenteOpen(true);
-                  }}
-                />
-              </div>
-            )}
             {/* "Reclamar ou sugerir" fixo no pé da barra (ADR 0105, UC-SHELL-05): o flutuante
                 no canto inferior direito cobria as opções da venda (ROTA LIVRE, 2026-12-11). */}
             <div style={{ padding: '4px 8px' }} data-contract="sb-reclamar">
@@ -805,9 +793,6 @@ export default function AppShellV2({
           {/* Barra lateral escondida (modo `hidden`, desktop): o botão volta como ícone flutuante
              no canto inferior ESQUERDO — os botões de ação das telas ficam à direita. */}
           {!aoLado && !isMobile && sidebarMode === 'hidden' && <ReclamarOuSugerir variante="flutuante" />}
-          {!aoLado && !isMobile && sidebarMode === 'hidden' && iaAtiva && (
-            <BotaoDoAssistente variante="flutuante" onAbrir={() => setAssistenteOpen(true)} />
-          )}
 
           <main className="main-body">
             {espaco && (
