@@ -71,7 +71,7 @@ import { TituloEditSheet } from './_components/TituloEditSheet';
 // Cartão do motor de decisão (Forja) dentro do título: componente do módulo, mesmo padrão de
 // import relativo de Pages/Associacoes/Painel.tsx (não há alias para Modules/ no vite).
 import CartaoNoTitulo from '../../../../../Modules/Forja/Resources/js/Pages/Forja/Motor/_components/CartaoNoTitulo';
-import { TituloCreateSheet } from './_components/TituloCreateSheet';
+import { TituloCreateSheet, type RascunhoDaJana } from './_components/TituloCreateSheet';
 // 2026-06-03 — diálogo de baixa (escolher valor/conta/forma/plano ao receber/pagar).
 import { FinBaixaSheet } from './_components/FinBaixaSheet';
 import { FinBaixaLoteConfirm } from './_components/FinBaixaLoteConfirm';
@@ -252,6 +252,8 @@ interface Props {
   planosConta: PlanoConta[];
   periodLabel: string;
   businessName: string;
+  /** UC-JUNICA-65: a conta a pagar que a Jana preencheu com a foto de uma nota (`?rascunho={id}`). */
+  rascunhoJana?: RascunhoDaJana | null;
   /** Abas que a permissão libera ([W] 2026-12-10): quem só vê um tipo fica preso nele. */
   lentesPermitidas?: LenteId[];
   /** US-FIN-071 — Inertia::optional: só chega quando o painel abre (reload `only: ['lembretes']`). */
@@ -1291,7 +1293,7 @@ function LinhaTabela({ row, dens, selected, onSelect, onBaixar, conferido, isFav
 // ---------- Página principal ----------
 // (FinanceiroSubNav extraído pra `_shared/FinanceiroSubNav.tsx` 2026-05-21 — ADR 0180 Fase 5 propagação)
 
-function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes }: Props) {
+function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, categorias, planosConta, periodLabel, businessName, lentesPermitidas, lembretes, rascunhoJana }: Props) {
   const lentesVisiveis: LenteId[] = lentesPermitidas ?? ['caixa', 'receber', 'pagar'];
   // US-FIN-028 (Onda 22) — gate Spatie pra aprovar/rejeitar.
   // HOTFIX 2026-05-20: shared `auth.can` vem do HandleInertiaRequests.share como
@@ -1410,7 +1412,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
   const [editOpen, setEditOpen] = useState(false);
   // Onda 25 (2026-05-25) US-FIN-021 — Insert manual via TituloCreateSheet.
   // `createTipo` controla qual variante abre (receber=verde · pagar=rose).
-  const [createTipo, setCreateTipo] = useState<'receber' | 'pagar' | null>(null);
+  const [createTipo, setCreateTipo] = useState<'receber' | 'pagar' | null>(rascunhoJana ? 'pagar' : null);
+  // UC-JUNICA-65: a gaveta abre preenchida com o rascunho da Jana; fechar sem salvar volta ao vazio.
+  const [daJana, setDaJana] = useState(rascunhoJana ?? null);
   // UC-NOV-01 (QA 2026-12-10): `/financeiro/unificado?novo=receber|pagar` chega aqui com a
   // gaveta de criar já aberta — é para onde o hub `/financeiro/unificado/novo` (e os
   // "Novo lançamento" das telas irmãs que passam por ele) encaminha. O parâmetro sai da URL
@@ -3121,8 +3125,9 @@ function FinanceiroUnificado({ kpis, lancamentos, pagination, filters, contas, c
       {createTipo && (
         <TituloCreateSheet
           open={createTipo !== null}
-          onClose={() => setCreateTipo(null)}
+          onClose={() => { setCreateTipo(null); setDaJana(null); }}
           tipo={createTipo}
+          rascunho={createTipo === 'pagar' ? daJana : null}
           categorias={categorias}
           planos={planosConta}
         />

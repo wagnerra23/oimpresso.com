@@ -97,6 +97,20 @@ it('chave fora do mapa e business_id inválido nunca ligam nem consultam o Growt
     expect($flags->perguntas)->toBe([]);
 });
 
+it('?classico=1 abre o Blade com a tela ligada; com X-Inertia segue React', function () {
+    config(['mwart.repair_index' => ['enabled' => true, 'business_ids' => []]]);
+    flagsSoPara('useV2RepairJobSheetCreate', [98]);
+
+    app()->instance('request', \Illuminate\Http\Request::create('/repair/repair?classico=1'));
+    expect(telaRepair()->decide('repair_index', 98))->toBeFalse();
+    expect(telaRepair()->decide('repair_job_sheet_create', 98))->toBeFalse();
+
+    $inertia = \Illuminate\Http\Request::create('/repair/repair?classico=1');
+    $inertia->headers->set('X-Inertia', 'true');
+    app()->instance('request', $inertia);
+    expect(telaRepair()->decide('repair_index', 98))->toBeTrue();
+});
+
 it('toda chave repair_* de config/mwart.php tem flag GrowthBook mapeada', function () {
     $semFlag = [];
     foreach (array_keys((array) config('mwart')) as $chave) {
