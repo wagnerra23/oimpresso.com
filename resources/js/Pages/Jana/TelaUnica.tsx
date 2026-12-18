@@ -7,7 +7,7 @@
 // O que é do dono (cartões, tarefas, regras) só chega para o dono, conferido no servidor.
 
 import { Head, Link, router } from '@inertiajs/react';
-import { AlarmClock, AppWindow, FileText, History, ListChecks, ListPlus, Menu, Settings, SquarePen } from 'lucide-react';
+import { AlarmClock, AppWindow, Camera, FileText, History, ListChecks, ListPlus, Menu, Settings, SquarePen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Inline, Stack } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -45,6 +45,7 @@ import { useRascunhoAoSair } from './_components/unica/rascunhoAoSair';
 import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
+import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
 import { artefatosNovos, chegou, estadoDaJana, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
@@ -72,6 +73,8 @@ type Props = Partial<PartesDoDono> & {
   telasAoLadoNaConversa?: boolean;
   /** A Jana monta orçamento pela conversa para esta pessoa (UC-JUNICA-51). */
   orcamentoPelaConversa?: boolean;
+  /** "Mandar foto de nota" no "+": só para quem lança conta a pagar (UC-JUNICA-65). */
+  fotoDeNota?: boolean;
   /** O assunto da conversa aberta; `null` = Tudo (UC-JUNICA-55). */
   assunto?: { id: number; nome: string; meu: boolean; combinados?: string[]; perguntas?: string[]; decisoes?: string[] } | null;
   assuntos?: AssuntoDaJana[];
@@ -154,8 +157,19 @@ export default function TelaUnica(daTela: Props) {
     if (novo) setFocoVez((v) => v + 1);
     setFocarPedido(0);
   };
+  // Foto de nota (UC-JUNICA-65): a Jana lê e a conta a pagar abre preenchida ao lado; nada é gravado até o Salvar.
+  const fotoDaNota = useRef<HTMLInputElement | null>(null);
+  const [linhaDaNota, setLinhaDaNota] = useState<string | null>(null);
+  const mandarNota = async (foto: File | undefined) => {
+    if (!foto) return;
+    setLinhaDaNota(LINHAS_DA_NOTA.lendo);
+    const r = await lerNota(foto);
+    setLinhaDaNota(r.linha);
+    if (r.abrir) setFicha(r.abrir);
+  };
   // O "+" do campo só com o que a Jana atende aqui (UC-JUNICA-51): orçamento com a ferramenta dele, lembrete pelo motor (só o dono).
   const mais: AcaoDoMais[] = [
+    ...(props.fotoDeNota ? [{ rotulo: 'Mandar foto de nota', detalhe: 'Ela lê e prepara o lançamento', Icone: Camera, fazer: () => fotoDaNota.current?.click() }] : []),
     ...(props.orcamentoPelaConversa ? [{ rotulo: 'Fazer um orçamento', detalhe: 'Banner, adesivo, cartão', texto: 'Faça um orçamento de ', Icone: FileText }] : []),
     ...(ehDono ? [{ rotulo: 'Criar um lembrete', detalhe: 'Uma vez ou todo mês', texto: 'Me lembre de ', Icone: AlarmClock }] : []),
     // Quem vê o campo de pedir em Tarefas: o dono, com a IA respondendo (UC-JUNICA-52).
@@ -492,6 +506,19 @@ export default function TelaUnica(daTela: Props) {
               {/* O que cobre a conversa a tira do Tab e do leitor de tela: o histórico sempre (ele abre por
                   cima nos dois tamanhos) e, no estreito, também o painel. */}
               <Stack gap={0} inert={historico || (!cabe && aberto)} className="h-full min-h-0">
+                {props.fotoDeNota && (
+                  <input
+                    ref={fotoDaNota}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="environment"
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-label="Foto da nota"
+                    data-jana-foto-nota
+                    onChange={(e) => { void mandarNota(e.target.files?.[0]); e.target.value = ''; }}
+                  />
+                )}
                 {props.assunto && <TopoDoAssunto assunto={props.assunto} esperam={donoAqui ? donoAqui.propostas.length : null} />}
                 <JanaAssistantUiChat
                   conversaId={conversa.id}
@@ -502,6 +529,7 @@ export default function TelaUnica(daTela: Props) {
                   perguntasProntas={props.assunto?.perguntas}
                   mais={mais}
                   voz
+                  linhaDoCampo={linhaDaNota}
                   comandos={
                     ehDono && chegou(props)
                       ? (texto) => {

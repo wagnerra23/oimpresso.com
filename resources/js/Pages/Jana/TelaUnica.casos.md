@@ -424,7 +424,8 @@ nenhum (`ProducaoMaterialContratoTest`). A ficha ao lado leva ao Apontamento, qu
 a baixa de sempre (`POST /producao/apontamento/material`) com o rascunho tira do estoque e o fecha. Antes de baixar, a
 Jana avisa que o material não volta pela tela.
 
-Falta: o formulário de material do Apontamento abrir preenchido com o rascunho.
+No Apontamento, o formulário de material da etapa abre sozinho, preenchido com o material e a quantidade da conversa,
+com o aviso de que não volta; o operador confere ou corrige e baixa (UC-PCAPA-08, `producao-apontamento-rascunho-jana.test.tsx`).
 
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
@@ -652,6 +653,23 @@ ligada quanto o arquivo `doc`) e charter, regra das abas.
 
 **Regressão que defende:** o arquivo aberto sumir ao trocar de painel, ou a aba de um arquivo mandar ao servidor um
 "registro" que não existe.
+
+## UC-JUNICA-65 — [T0] Foto de nota vira a conta a pagar ao lado
+Status: 🧪 (`Modules/Jana/Tests/Feature/FotoDeNotaTest.php`, `Modules/Financeiro/Tests/Feature/ContaPagarDaNotaTest.php` e `tests/js/jana-tela-unica-foto-nota.test.ts`, os `UC-JUNICA-65 …`)
+
+**Aceite:** No "+" do campo, **Mandar foto de nota** ("Ela lê e prepara o lançamento") abre a câmera ou a galeria.
+A Jana lê a foto e copia fornecedor, número, emissão, vencimento, valor total e o que foi comprado; não calcula
+nada. O Financeiro guarda o RASCUNHO da conta a pagar desta pessoa nesta empresa, e a "Nova conta a pagar" da Visão
+Unificada abre ao lado já preenchida, com a frase "nada foi gravado até você salvar". A linha abaixo do campo diz o
+que foi lido (fornecedor, valor e vencimento). A conta só existe no **Salvar** da tela, o `POST /financeiro/unificado`
+de sempre, que valida tudo de novo e fecha só o rascunho dela. Sem fornecedor ou valor total legível, ou valor fora
+do que a tela aceita, não guarda nada e pede outra foto; com a IA fora, diz que não leu. Só imagem até 5 MB, e a
+foto não é guardada. Só para quem lança conta a pagar; a ficha e o rascunho são só da pessoa e da empresa da
+sessão. Nada é enviado a ninguém. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-tela-unica.html` (`FAZ`,
+"Mandar foto de nota") e a decisão [W] de 2026-12-17: lê e monta o rascunho, só grava no Salvar.
+
+**Regressão que defende:** a conta ser gravada sem a pessoa ver, um valor diferente do escrito na nota chegar ao
+título, ou o rascunho de uma pessoa abrir para outra ou outra empresa.
 
 ## UC-JUNICA-45 — Avisos da Jana em Tarefas
 Status: 🧪 (`tests/js/jana-tela-unica-avisos.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-45 …`)
