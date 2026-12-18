@@ -54,4 +54,4 @@ Mostrar à cozinha o que falta preparar, do pedido mais antigo para o mais novo,
 
 ## Refs
 
-RUNBOOK: [`RUNBOOK-cozinha.md`](../../../../../memory/requisitos/Restaurante/RUNBOOK-cozinha.md) · ADR 0093 · ADR 0104 · ADR 0358.
+RUNBOOK: [`RUNBOOK-cozinha.md`](../../../../../../../memory/requisitos/Restaurante/RUNBOOK-cozinha.md) · ADR 0093 · ADR 0104 · ADR 0358.

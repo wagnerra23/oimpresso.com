@@ -52,4 +52,4 @@ Mostrar os conjuntos de modificadores do negócio, com os modificadores e os pro
 
 ## Refs
 
-RUNBOOK: [`RUNBOOK-modificadores.md`](../../../../../memory/requisitos/Restaurante/RUNBOOK-modificadores.md) · ADR 0093 · ADR 0104 · ADR 0358.
+RUNBOOK: [`RUNBOOK-modificadores.md`](../../../../../../../memory/requisitos/Restaurante/RUNBOOK-modificadores.md) · ADR 0093 · ADR 0104 · ADR 0358.
