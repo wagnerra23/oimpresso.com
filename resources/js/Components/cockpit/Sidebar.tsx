@@ -1610,7 +1610,7 @@ export function AnelDeUso({ respostas, franquia }: { respostas: number; franquia
   return (
     <>
     <a
-      className="sb-anel absolute right-7.5 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
+      className="sb-anel absolute right-4 top-1/2 block size-5.5 -translate-y-1/2 rounded-full p-0.5 hover:bg-[var(--sb-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] [.sb--rail_&]:hidden"
       data-nivel={nivel}
       href="/ia/unica?lado=ajustes"
       aria-label={texto}
@@ -2210,7 +2210,7 @@ export function SidebarFooter({
           type="button"
           // Espaço para o anel, que fica fora do botão (link dentro de botão não vale). Inline porque
           // o `.sb-user-btn` do cockpit.css está fora de @layer e venceria uma classe utilitária.
-          style={plano?.pro && plano.uso ? { paddingRight: 36 } : undefined}
+          style={plano?.pro && plano.uso ? { paddingRight: 40 } : undefined}
           onClick={() => setOpenUser((v) => !v)}
           // Nome acessível explícito: sem ele o botão só tem nome quando `nome`/`cargo` vêm
           // preenchidos — com usuário sem nome (o tenant de teste, 2026-09-23) o axe acusa
