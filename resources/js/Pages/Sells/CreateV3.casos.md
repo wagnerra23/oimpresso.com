@@ -5,7 +5,7 @@ irmaos: CreateV3.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: luiz
-last_run: "2026-12-17"
+last_run: "2026-12-18"
 ---
 
 # Casos de Uso & Aceite — Venda V3 (preview)
@@ -1656,3 +1656,16 @@ Valor: nenhum valor gravado muda. Na tela, a quantidade e o unitário passam a s
 - **E** sem gravar, o prazo segue só como texto do cadastro.
 
 Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pelo mesmo campo da tela de venda atual.
+
+## UC-V432 · A UF de destino do DIFAL oferece as 27 UFs
+
+**Status:** 🧪 — `tests/js/item-tributacao.test.tsx` (verde local em 2026-12-18). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "completa também a lista de UF do DIFAL". A lista vinha da âncora com 9 UFs (PR, SP, RJ, MG, RS, BA, PE, GO, DF), e um item vendido para outro estado não tinha como escolher a UF de destino.
+
+- **Dado** o detalhe do item, aba Tributação, com o ICMS aberto,
+- **Quando** o operador liga o DIFAL e abre "UF de destino",
+- **Então** a lista traz as 27 UFs, em ordem alfabética.
+- **E** ao ligar o DIFAL, a UF sugerida continua sendo PR, como antes.
+
+Valor: nenhum. A UF de destino não entra no cálculo do DIFAL (que usa só as alíquotas) e não é gravada na venda.
