@@ -29,6 +29,7 @@ use Modules\Forja\Services\Motor\Acoes\MensagemAPessoaAcao;
 use Modules\Forja\Services\Motor\Acoes\MensagemDoDono;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\Acoes\RascunhoDoGerente;
+use Modules\Forja\Services\Motor\Acoes\RetransmitirNfeAcao;
 use Modules\Forja\Services\Motor\CartaoDoTitulo;
 use Modules\Forja\Services\Motor\Celular\AvisoAoDonoNoCelular;
 use Modules\Forja\Services\Motor\Celular\DonoDaEmpresa;
@@ -1202,7 +1203,11 @@ class MotorController extends Controller
             if ($tipo === '' && ! $acao instanceof MensagemAPessoaAcao) {
                 // Recado da onda D ainda não preparado: o destinatário sai do preparar de agora.
                 try {
-                    $tipo = (string) ($acao->preparar($businessId, $t)['destinatario']['tipo'] ?? '');
+                    $prep = $acao->preparar($businessId, $t);
+                    if (($prep['canal'] ?? null) === RetransmitirNfeAcao::CANAL) {
+                        return 'Aprovada. '.RetransmitirNfeAcao::NO_SIM; // etapa 5: o sim retransmite a nota
+                    }
+                    $tipo = (string) ($prep['destinatario']['tipo'] ?? '');
                 } catch (\Throwable) {
                     $tipo = '';
                 }
