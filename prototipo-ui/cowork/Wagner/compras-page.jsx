@@ -248,24 +248,21 @@ function ComprasPainel({ onFiltro, onAbrir }) {
 }
 
 // ─── Ações da linha (paridade com a produção · Purchase/Index.tsx) ───
-// Como na produção, o que mais se usa fica à vista em botões de ícone (Button do DS): Ver,
-// Imprimir e Imprimir etiquetas — esta última é incondicional e é regressão protegida na
-// produção (UC-PURIDX-04). O resto vai no Kebab "⋮" do DS (gatilho do DropdownMenu): teclado,
-// clique-fora, tom danger e separadores vêm do DS. Cada item obedece ao perfil e ao estágio.
+// Como na produção, "Etiquetas" fica à vista em toda linha: é incondicional e é regressão
+// protegida (UC-PURIDX-04 — Larissa imprime a etiqueta das peças assim que lança a compra).
+// O resto vai no Kebab "⋮" do DS (gatilho do DropdownMenu): teclado, clique-fora, tom danger e
+// separadores vêm do DS. Cada item obedece ao perfil e ao estágio.
 function AcoesLinha({ p, perm, onPagamentos, onExcluir, avisar }) {
-  const { Kebab, DropdownMenu } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
+  const { Kebab } = window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
   const I = window.I || {};
   const ic = (n) => I[n] ? React.createElement(I[n], { size: 14 }) : null;
   const fora = (txt) => () => avisar && avisar(txt);
-  // As duas impressões num botão com texto, "Imprimir ▾": a lupa do antigo "Ver" parecia busca e
-  // impressora e etiqueta lado a lado se confundiam. Dois botões com texto não cabem a 1280px
-  // (medido: a coluna ia a 193px e o Fornecedor quebrava em duas linhas). O "Ver" virou o número
+  // Um botão com texto só: dois não cabem a 1280px (medido: a coluna ia a 193px e o Fornecedor
+  // quebrava em duas linhas). Por isso a nota da compra vai para o "⋮". O "Ver" virou o número
   // da compra, que abre o detalhe.
-  const impressoes = [
-    perm.view && { id: "nota", label: "Nota da compra", icon: ic("printer"), onSelect: fora("Imprimir abre a nota da compra em nova aba (/purchases/print/" + p.id + ") — fora deste protótipo.") },
-    { id: "etq", label: "Etiquetas dos produtos", icon: ic("tag"), onSelect: fora("Imprimir etiquetas abre /labels/show?purchase_id=" + p.id + " em nova aba — fora deste protótipo.") },
-  ].filter(Boolean);
   const lista = [
+    { id: "nota", label: "Imprimir nota da compra",            icon: "printer", hidden: !perm.view, onSelect: fora("Imprimir abre a nota da compra em nova aba (/purchases/print/" + p.id + ") — fora deste protótipo.") },
+    { sep: true },
     { id: "edit", label: "Editar",                             icon: "pencil",  hidden: !perm.update, onSelect: fora("Editar abre /purchases/" + p.id + "/edit — fora deste protótipo.") },
     { id: "del",  label: "Excluir",                            icon: "x",       tone: "danger", hidden: !perm.delete, onSelect: () => onExcluir(p) },
     { sep: true },
@@ -289,12 +286,9 @@ function AcoesLinha({ p, perm, onPagamentos, onExcluir, avisar }) {
   });
   return (
     <div className="cmp-acoes-linha">
-      {DropdownMenu &&
-        <DropdownMenu align="start" width={210} items={impressoes}
-          trigger={({ open, onClick }) =>
-            <button type="button" className="cmp-imp-btn" onClick={onClick} aria-haspopup="menu" aria-expanded={open}>
-              Imprimir<span className="cmp-sr"> — compra {p.id}</span>{I.chevDown && <I.chevDown size={12} />}
-            </button>} />}
+      <button type="button" className="cmp-imp-btn" onClick={fora("Imprimir etiquetas abre /labels/show?purchase_id=" + p.id + " em nova aba — fora deste protótipo.")}>
+        {ic("tag")}Etiquetas<span className="cmp-sr"> — compra {p.id}</span>
+      </button>
       {Kebab && items.length > 0 && <Kebab size="sm" align="start" width={270} label={"Mais ações — compra " + p.id} items={items} />}
     </div>
   );
