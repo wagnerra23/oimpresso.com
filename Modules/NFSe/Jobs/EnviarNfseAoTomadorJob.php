@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\NFSe\Mail\NfseAutorizadaMail;
 use Modules\NFSe\Models\NfseEmissao;
 use Modules\PaymentGateway\Services\BoletosDaVendaParaAnexo;
+use Modules\RecurringBilling\Models\Invoice;
 use Throwable;
 
 /**
@@ -129,7 +130,8 @@ class EnviarNfseAoTomadorJob implements ShouldQueue
         }
 
         if ($emissao->idempotency_key && Schema::hasTable('rb_invoices') && Schema::hasColumn('rb_invoices', 'metadata')) {
-            $fatura = DB::table('rb_invoices')
+            // Model do dono (RecurringBilling), só leitura. SUPERADMIN: fila sem sessão; empresa explícita.
+            $fatura = Invoice::withoutGlobalScopes()
                 ->where('business_id', $this->businessId)
                 ->where('metadata->nfse_idempotency', $emissao->idempotency_key)
                 ->whereNull('deleted_at')
