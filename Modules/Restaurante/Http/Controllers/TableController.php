@@ -171,7 +171,7 @@ class TableController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:191'],
             'description' => ['nullable', 'string', 'max:191'],
-            'location_id' => ['required', Rule::in(array_keys(BusinessLocation::forDropdown($business_id)->toArray()))],
+            'location_id' => ['required', Rule::in(collect(BusinessLocation::forDropdown($business_id))->keys()->all())],
         ], $this->mensagens());
 
         try {
