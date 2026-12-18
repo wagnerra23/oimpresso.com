@@ -1686,3 +1686,17 @@ Valor: nenhum. O frete (dinheiro) segue em `shipping_charges`, pela cadeia de se
 - **E** com "sem ocorrência de transporte" os cinco campos vão vazios.
 
 Valor: nenhum. Não são campos da NF-e e não entram em total nem em estoque.
+
+## UC-V431 · A gaveta de entrega oferece as 27 UFs
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (verde local em 2026-12-18). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "completa a lista de UF com os 27 estados". A lista vinha da âncora com 9 UFs (SC, PR, RS, SP, RJ, MG, BA, GO, DF), e uma venda para outro estado não tinha como escolher a UF.
+
+- **Dado** a gaveta "Entrega e frete",
+- **Quando** o operador abre a UF do veículo, a UF de destino do transporte ou a UF do endereço de entrega,
+- **Então** as três listas trazem as 27 UFs, em ordem alfabética.
+- **E** venda nova continua sugerindo SC no veículo e no endereço, como antes.
+- **E** orçamento gravado com UF fora das 9 antigas (ex.: AM, TO) reabre com ela.
+
+Valor: nenhum.

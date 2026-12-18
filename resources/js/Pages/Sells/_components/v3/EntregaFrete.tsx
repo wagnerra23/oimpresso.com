@@ -50,6 +50,7 @@ import {
   MODALIDADES,
   STATUS_REMESSA,
   STATUS_REMESSA_GRAVADO,
+  UF_PADRAO,
   UFS,
   codigoModFrete,
   dataParaEnvio,
@@ -179,10 +180,10 @@ function estadoInicial(
   const statusPadrao = gravando ? (STATUS_REMESSA_GRAVADO[0]?.[0] ?? 'Pedido') : (STATUS_REMESSA[0] ?? 'Pendente');
   if (!inicial) {
     return {
-      porConta: FRETE_CIF, transp: null as Transportadora | null, uf: 'SC', pesoManual: false,
+      porConta: FRETE_CIF, transp: null as Transportadora | null, uf: UF_PADRAO, pesoManual: false,
       pesoBruto: '0,000', pesoLiquido: '0,000', outroEndereco: false, placa: '', qtdVolumes: '1',
       especie: ESPECIES[0] ?? 'Caixa', numeracao: '1', statusRemessa: statusPadrao, rastreio: '',
-      endereco: { ...ENDERECO_VAZIO, uf: UFS[0] ?? 'SC' } as EnderecoEntrega,
+      endereco: { ...ENDERECO_VAZIO, uf: UF_PADRAO } as EnderecoEntrega,
       renavam: '', modalidade: 'Rodoviário', ufDestino: '', codigoColeta: '', dataColeta: '',
     };
   }
@@ -193,7 +194,7 @@ function estadoInicial(
   return {
     porConta: FRETE_POR_CONTA.find((o) => codigoModFrete(o) === inicial.modFrete) ?? FRETE_CIF,
     transp: transportadoras.find((t) => inicial.transportadoraId !== null && t.cod === String(inicial.transportadoraId)) ?? null,
-    uf: inicial.uf || 'SC',
+    uf: inicial.uf || UF_PADRAO,
     pesoManual,
     pesoBruto: num(inicial.pesoBruto, 3),
     pesoLiquido: num(inicial.pesoLiquido, 3),
@@ -206,7 +207,7 @@ function estadoInicial(
     rastreio: inicial.rastreio,
     endereco: comEndereco
       ? { ...ENDERECO_VAZIO, logradouro: inicial.enderecoEntrega, recebedor: inicial.recebedor }
-      : ({ ...ENDERECO_VAZIO, uf: UFS[0] ?? 'SC' } as EnderecoEntrega),
+      : ({ ...ENDERECO_VAZIO, uf: UF_PADRAO } as EnderecoEntrega),
     renavam: inicial.renavam ?? '',
     modalidade: inicial.modalidade || 'Rodoviário',
     ufDestino: inicial.ufDestino ?? '',
