@@ -985,8 +985,8 @@ leitura: não mexe em valor nem envia mensagem. Fonte: protótipo `prototipo-ui/
 **Regressão que defende:** a IA desenhar um gráfico com número que ela mesma escreveu, o gráfico do chat dizer valor
 diferente do caixa ao lado, ou mostrar a série de outra empresa ou a quem não tem a permissão.
 
-## UC-JUNICA-67 — O menu leva à tela única
-Status: 🧪 (`Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, os `UC-JUNICA-67 …`)
+## UC-JUNICA-71 — O menu leva à tela única
+Status: 🧪 (`Modules/Jana/Tests/Feature/MenuTelaUnicaContratoTest.php`, os `UC-JUNICA-71 …`)
 
 **Aceite:** No menu lateral, o botão "Conversar com Jana" e o item "Jana" do dropdown levam a `/ia/unica`, para o dono,
 o funcionário com `jana.access` e o superadmin, em qualquer empresa. O dropdown não tem mais "Conversar"

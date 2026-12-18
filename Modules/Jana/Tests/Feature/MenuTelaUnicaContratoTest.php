@@ -15,10 +15,10 @@ use Spatie\Permission\Models\Role;
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
 /**
- * Jana · UC-JUNICA-67 — o menu leva à tela única.
+ * Jana · UC-JUNICA-71 — o menu leva à tela única.
  *
  * Contrato (fonte, não o código):
- *   - resources/js/Pages/Jana/TelaUnica.casos.md UC-JUNICA-67.
+ *   - resources/js/Pages/Jana/TelaUnica.casos.md UC-JUNICA-71.
  *   - Protótipo prototipo-ui/cowork/Wagner/data.jsx l.18-19: o item "Jana" abre a tela única;
  *     a versão em abas fica fora do menu (FORA_DA_NAV, l.386).
  *   - Decisão [W] 2026-12-17 sobre a tabela item → destino ("Aplicar a proposta").
@@ -115,7 +115,7 @@ dataset('papeis', [
     'dono da 99'        => ['dono', true],
 ]);
 
-it('UC-JUNICA-67 · o menu leva à tela única, não à conversa antiga nem a /ia', function (string $papel, bool $na99) {
+it('UC-JUNICA-71 · o menu leva à tela única, não à conversa antiga nem a /ia', function (string $papel, bool $na99) {
     menuUnicaExigeSchema();
     $business = $na99 ? test()->seededSupportClientTenant() : test()->seededTenant();
     $jana = menuUnicaEntry(menuUnicaUsuario($papel, $business));
@@ -135,7 +135,7 @@ it('UC-JUNICA-67 · o menu leva à tela única, não à conversa antiga nem a /i
     expect(Route::getRoutes()->match(Request::create('/ia/unica', 'GET'))->getName())->toBe('jana.unica');
 })->with('papeis');
 
-it('UC-JUNICA-67 · a aba "Painel" das telas antigas abre o Painel, e as keys seguem casadas', function (string $papel, bool $na99) {
+it('UC-JUNICA-71 · a aba "Painel" das telas antigas abre o Painel, e as keys seguem casadas', function (string $papel, bool $na99) {
     menuUnicaExigeSchema();
     $business = $na99 ? test()->seededSupportClientTenant() : test()->seededTenant();
     $jana = menuUnicaEntry(menuUnicaUsuario($papel, $business));
