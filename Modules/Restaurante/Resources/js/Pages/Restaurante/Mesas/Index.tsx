@@ -34,7 +34,8 @@ import DataTable from '@/Components/shared/DataTable';
 import KpiCard from '@/Components/shared/KpiCard';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import EditorMesa, { chamarMesa, type Local } from './_components/EditorMesa';
+import EditorMesa from './_components/EditorMesa';
+import { chamarMesa, type Local } from './_components/chamarMesa';
 
 export interface Mesa {
   id: number;
