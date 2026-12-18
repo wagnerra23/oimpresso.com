@@ -17,14 +17,14 @@ use Stringable;
 
 /**
  * Tool do chat da Jana: "como está o caixa da semana?" é respondido na conversa, com os números
- * (UC-JUNICA-58, como no protótipo jana-unica-page.jsx: saldo, o que entra e sai, o dia mais apertado).
+ * (UC-JUNICA-73, como no protótipo jana-unica-page.jsx: saldo, o que entra e sai, o dia mais apertado).
  *
  * Os números são os da ficha do caixa do módulo dono ({@see FichasAoLado}, tipo `caixa`), a mesma conta
  * de `/financeiro/fluxo` e da tela ao lado (UC-JUNICA-20): a Jana não faz outra conta de caixa. A ficha
  * confere a permissão do fluxo de caixa; sem ela, a resposta é a mesma de quem não tem acesso.
  *
  * Devolve o caixa em `registros`, e a conversa oferece "Abrir ao lado"; não abre sozinha. A série dia a
- * dia da mesma ficha vai em `grafico`, e a conversa a desenha dentro da resposta (UC-JUNICA-63).
+ * dia da mesma ficha vai em `grafico`, e a conversa a desenha dentro da resposta (UC-JUNICA-74).
  *
  * Tier 0 ([ADR 0141]): `businessId` e `userId` vêm da conversa (constructor), nunca do pedido.
  */

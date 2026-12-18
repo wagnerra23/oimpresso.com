@@ -91,7 +91,7 @@ export default function AssuntosNaLista({
   );
 }
 
-/** A última conversa do assunto, de um dia anterior a hoje (UC-JUNICA-68). */
+/** A última conversa do assunto, de um dia anterior a hoje (UC-JUNICA-75). */
 export type UltimaDoAssunto = { mensagem_id: number; quando: string; pergunta: string; resposta: string | null };
 
 /** Rola a conversa até a mensagem; ela está na mesma conversa do assunto, mais acima. */
@@ -108,7 +108,7 @@ export function TopoDoAssunto({
   assunto: { id: number; nome: string; meu: boolean; combinados?: string[] };
   /** Quantas decisões deste assunto esperam o dono (UC-JUNICA-59); `null` para quem não decide. */
   esperam?: number | null;
-  /** A última conversa do assunto (UC-JUNICA-68); `null` quando ainda não chegou ou não há. */
+  /** A última conversa do assunto (UC-JUNICA-75); `null` quando ainda não chegou ou não há. */
   ultima?: UltimaDoAssunto | null;
 }) {
   const [confirmar, setConfirmar] = useState(false);

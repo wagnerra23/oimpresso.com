@@ -301,7 +301,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
     }
 
     /**
-     * UC-JUNICA-58 — "como está o caixa?" respondido na conversa, com os números da ficha do caixa do
+     * UC-JUNICA-73 — "como está o caixa?" respondido na conversa, com os números da ficha do caixa do
      * módulo dono (a conta de `/financeiro/fluxo`). Com as telas ao lado ligadas, usuário na conversa e
      * um módulo que mostre o caixa; a permissão do fluxo de caixa é conferida pela ficha, para esta pessoa.
      */
@@ -466,7 +466,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             PROMPT;
         }
 
-        // UC-JUNICA-58 — só quando a tool do caixa foi de fato declarada (usuário + módulo que mostra o caixa).
+        // UC-JUNICA-73 — só quando a tool do caixa foi de fato declarada (usuário + módulo que mostra o caixa).
         if ($temCaixa) {
             $partes[] = <<<PROMPT
             O CAIXA (responda na conversa):

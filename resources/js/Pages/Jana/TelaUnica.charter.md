@@ -65,7 +65,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
 - Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
-- Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-68).
+- Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-75).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado (UC-JUNICA-54).
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
 - Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
@@ -74,7 +74,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).
-- "Sugestões da Jana" traz levantamentos que os dados justificam; "Pode fazer" pede na conversa e "Agora não" tira por uma semana (UC-JUNICA-52).
+- "Sugestões da Jana" traz levantamentos que os dados justificam; "Pode fazer" pede na conversa e "Agora não" tira por uma semana (UC-JUNICA-72).
 - Em pausa, a conversa diz que a Jana só responde e oferece "Voltar a trabalhar" ali mesmo (UC-JUNICA-53).
 - No detalhe da tarefa, a janela Ao vivo mostra o que a Jana está lendo (só com leitura de verdade), a pessoa orienta a Jana (o texto entra nos passos) e assume a tarefa ou a devolve; só onde a tarefa aceita (UC-JUNICA-48).
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.

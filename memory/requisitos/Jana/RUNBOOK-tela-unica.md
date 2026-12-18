@@ -143,7 +143,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Lista de conversas (ícone na barra: nova, busca, assuntos e anteriores) | Parcial | A aba Conversa já tem lista; falta reunir assuntos e contador de decisões |
 | Busca nas conversas | Parcial | Buscar no conteúdo; hoje só no título |
 | Foto de nota | Pronta | A Jana lê a foto e a conta a pagar abre preenchida ao lado; só grava no Salvar do Financeiro (UC-JUNICA-65) |
-| Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-63); outras ferramentas passam a devolver `grafico` |
+| Gráfico na resposta | Pronta para o caixa | Evento `grafico` no streaming (UC-JUNICA-74); outras ferramentas passam a devolver `grafico` |
 | Orçamento pela conversa | Pronta | Monta e grava depois do sim (chave na empresa 1); pelo WhatsApp do dono vira o cartão e o código grava em rascunho (UC-JUNICA-64) |
 | Artefatos com versões | Pronta | Tarefa longa e o que ela monta a pedido na conversa (UC-JUNICA-54, 60 a 62 e 66) |
 | Assuntos e memória por assunto | Não existe | Campo de assunto na conversa, no cartão e na memória |
@@ -185,7 +185,7 @@ as telas ao lado na conversa, o rascunho ao lado, o orçamento pela conversa e a
 toda empresa, inclusive a ROTA LIVRE. O orçamento pedido no chat abre a calculadora ao lado; o cartão fica só como
 reserva quando a tabela dos rascunhos não existe. Os workflows `jana-tela-unica-liga-biz1.yml` e
 `jana-orcamento-ao-lado-liga-biz1.yml` saíram junto: não há mais chave a ligar.
-Etapa 7: o gráfico vem dentro da resposta (UC-JUNICA-63), começando pelo caixa da semana, num evento `grafico`
+Etapa 7: o gráfico vem dentro da resposta (UC-JUNICA-74), começando pelo caixa da semana, num evento `grafico`
 próprio do streaming, só a partir do resultado da ferramenta. Ordem escolhida por [W] para o resto da etapa 7: gráfico,
 depois aprovar orçamento pelo WhatsApp do dono, depois foto de nota (que lê e monta o rascunho do lançamento ao lado, e
 só grava quando a pessoa salva).

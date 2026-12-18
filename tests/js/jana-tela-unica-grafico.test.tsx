@@ -1,4 +1,4 @@
-// UC-JUNICA-63 — o gráfico dentro da resposta da Jana (resources/js/Pages/Jana/TelaUnica.casos.md).
+// UC-JUNICA-74 — o gráfico dentro da resposta da Jana (resources/js/Pages/Jana/TelaUnica.casos.md).
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import GraficoNaConversa from '@/Pages/Jana/_components/unica/GraficoNaConversa';
@@ -15,8 +15,8 @@ const caixa = {
   ],
 };
 
-describe('UC-JUNICA-63 · gráfico na resposta', () => {
-  it('UC-JUNICA-63 · lê o evento `grafico` e descarta o que não é série de números', () => {
+describe('UC-JUNICA-74 · gráfico na resposta', () => {
+  it('UC-JUNICA-74 · lê o evento `grafico` e descarta o que não é série de números', () => {
     expect(graficosDoEvento([caixa])).toEqual([caixa]);
     expect(graficosDoEvento(undefined)).toEqual([]);
     expect(graficosDoEvento([{ titulo: 'Um ponto', serie: [{ rotulo: 'a', valor: 1 }] }])).toEqual([]);
@@ -24,7 +24,7 @@ describe('UC-JUNICA-63 · gráfico na resposta', () => {
     expect(graficosDoEvento([{ serie: caixa.serie }])).toEqual([]);
   });
 
-  it('UC-JUNICA-63 · desenha o gráfico com o título e um resumo para leitor de tela com o dia mais baixo', () => {
+  it('UC-JUNICA-74 · desenha o gráfico com o título e um resumo para leitor de tela com o dia mais baixo', () => {
     render(<GraficoNaConversa graficos={[caixa]} />);
     const bloco = document.querySelector('[data-contract="unica-grafico-da-resposta"]') as HTMLElement;
     expect(bloco.querySelector('figcaption')?.textContent).toBe('Saldo previsto, dia a dia');

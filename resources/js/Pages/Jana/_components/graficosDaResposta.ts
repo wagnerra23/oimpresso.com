@@ -1,4 +1,4 @@
-// O gráfico que vai dentro da última resposta da Jana (evento `grafico` do stream, UC-JUNICA-63).
+// O gráfico que vai dentro da última resposta da Jana (evento `grafico` do stream, UC-JUNICA-74).
 // O servidor só manda o que uma ferramenta devolveu; aqui só o formato.
 
 export type PontoDoGrafico = { rotulo: string; valor: number };

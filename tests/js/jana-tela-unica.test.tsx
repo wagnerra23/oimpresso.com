@@ -1283,7 +1283,7 @@ describe('UC-JUNICA-55: Assuntos', () => {
     expect(router.delete).toHaveBeenCalledWith('/ia/unica/assuntos/1/combinados/1', expect.objectContaining({ only: ['assunto'] }));
   });
 
-  it('UC-JUNICA-68: o topo do assunto mostra a última conversa, com quando, o trecho e o link que rola até ela', () => {
+  it('UC-JUNICA-75: o topo do assunto mostra a última conversa, com quando, o trecho e o link que rola até ela', () => {
     const cobranca = { id: 1, nome: 'Cobrança', meu: false, combinados: [] };
     const ultima = { mensagem_id: 41, quando: 'ontem', pergunta: 'O cliente 7 pagou?', resposta: 'Ainda não.' };
     montar({ ehDono: false, assuntosLigados: true, assuntos, assunto: cobranca, ultimaDoAssunto: ultima });

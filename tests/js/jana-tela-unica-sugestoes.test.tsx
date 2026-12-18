@@ -1,4 +1,4 @@
-/** "Sugestões da Jana" em Tarefas (UC-JUNICA-52). Contrato em Pages/Jana/TelaUnica.casos.md. */
+/** "Sugestões da Jana" em Tarefas (UC-JUNICA-72). Contrato em Pages/Jana/TelaUnica.casos.md. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { router } from '@inertiajs/react';
@@ -27,8 +27,8 @@ const montar = (sugestoes: object[], onPedir?: (t: string) => void) =>
 beforeEach(() => vi.mocked(router.post).mockClear());
 afterEach(cleanup);
 
-describe('UC-JUNICA-52: Sugestões da Jana', () => {
-  it('UC-JUNICA-52: recolhido com a contagem, depois dos resultados; cada sugestão diz o título e o porquê', () => {
+describe('UC-JUNICA-72: Sugestões da Jana', () => {
+  it('UC-JUNICA-72: recolhido com a contagem, depois dos resultados; cada sugestão diz o título e o porquê', () => {
     montar([sugestao], vi.fn());
     const grupo = screen.getByText('Sugestões da Jana (1)').closest('details')!;
     expect(grupo.open).toBe(false);
@@ -38,7 +38,7 @@ describe('UC-JUNICA-52: Sugestões da Jana', () => {
     expect(resumos.indexOf('Sugestões da Jana (1)')).toBe(resumos.indexOf('Resultados da semana e do mês') + 1);
   });
 
-  it('UC-JUNICA-52: "Pode fazer" manda o pedido para a conversa e avisa que pediu', () => {
+  it('UC-JUNICA-72: "Pode fazer" manda o pedido para a conversa e avisa que pediu', () => {
     const onPedir = vi.fn();
     montar([sugestao], onPedir);
     fireEvent.click(screen.getByRole('button', { name: 'Pode fazer: Ver os clientes que pararam de comprar' }));
@@ -48,7 +48,7 @@ describe('UC-JUNICA-52: Sugestões da Jana', () => {
     expect(router.post).not.toHaveBeenCalled();
   });
 
-  it('UC-JUNICA-52: "Agora não" avisa o motor; sem conversa não há "Pode fazer"; sem sugestão não há grupo', () => {
+  it('UC-JUNICA-72: "Agora não" avisa o motor; sem conversa não há "Pode fazer"; sem sugestão não há grupo', () => {
     montar([sugestao]);
     expect(screen.queryByRole('button', { name: /^Pode fazer/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Agora não: Ver os clientes que pararam de comprar' }));
