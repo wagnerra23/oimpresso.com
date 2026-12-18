@@ -13,6 +13,8 @@ contains:
   - "TransactionNfseObserver — cria rascunho a partir da venda recorrente"
   - "NotaDaVendaNfse — diz à venda se ela tem NFS-e emitida (trava de edição, US-SELL-072)"
   - "Comandos nfse:health e nfse:importar-cert"
+  - "EmitirNfseDaFaturaRecorrente — ouve InvoicePaid do RecurringBilling e emite a NFS-e da fatura recorrente paga quando a nota resolvida (NotaDaFatura) é nfse; flag por empresa fiscal.nfse_fatura_recorrente_business_ids, vazia por padrão (US-RECURRINGBILLING-004)"
+  - "Comando nfse:fatura-recorrente-pendentes — nova tentativa diária das NFS-e pendentes de fatura recorrente"
 db_tables_owned:
   - nfse_provider_configs
   - nfse_emissoes (COMPARTILHADA — o NfeBrasil também a cria (migration idempotente) e a altera em 2026-10-13 e 2026-10-20; os dois módulos têm model próprio para ela e vocabulários de status diferentes. Dono final pendente de ADR da D-NFSE-CONSOLIDA)
@@ -32,6 +34,8 @@ related_adrs:
   - 0080-trust-tiers-operacional-audit-findings
 url_prefixes:
   - /nfse/*
+depends_on:
+  - RecurringBilling
 drift_alerts: []
 ---
 

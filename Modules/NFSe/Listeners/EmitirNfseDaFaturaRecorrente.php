@@ -32,8 +32,8 @@ use Throwable;
  * Assinatura de origem `vivafibro` é IGNORADA aqui: a VivaFibro tem listener próprio (empresa
  * vendedora, tomador = associação, não o contato). Dois listeners na mesma fatura dariam nota em dobro.
  *
- * Flag por empresa, padrão desligada: `nfse.fatura_recorrente_empresas` (env
- * `NFSE_FATURA_RECORRENTE_EMPRESAS`, lista de business_id). Ligar é decisão [W].
+ * Flag por empresa, padrão desligada: `fiscal.nfse_fatura_recorrente_business_ids` (env
+ * `NFSE_FATURA_RECORRENTE_BIZ`, lista de business_id). Ligar é decisão [W].
  */
 class EmitirNfseDaFaturaRecorrente
 {
@@ -47,7 +47,7 @@ class EmitirNfseDaFaturaRecorrente
 
     public static function ligadaPara(int $businessId): bool
     {
-        return $businessId > 0 && in_array($businessId, array_map('intval', (array) config('nfse.fatura_recorrente_empresas', [])), true);
+        return $businessId > 0 && in_array($businessId, array_map('intval', (array) config('fiscal.nfse_fatura_recorrente_business_ids', [])), true);
     }
 
     public function handle(InvoicePaid $e): void

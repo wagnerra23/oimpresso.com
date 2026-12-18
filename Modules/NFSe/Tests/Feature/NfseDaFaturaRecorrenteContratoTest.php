@@ -35,13 +35,13 @@ beforeEach(function () {
         }
     }
     $this->biz = (int) $this->seededTenant()->id;
-    config(['nfse.fatura_recorrente_empresas' => [$this->biz], 'nfebrasil.auto_emission_on_invoice_paid' => false]);
+    config(['fiscal.nfse_fatura_recorrente_business_ids' => [$this->biz], 'nfebrasil.auto_emission_on_invoice_paid' => false]);
     Bus::fake([EmitirNfseJob::class]);
     nfrConfig($this->biz);
 });
 
 afterEach(function () {
-    config(['nfse.fatura_recorrente_empresas' => [], 'nfebrasil.auto_emission_on_invoice_paid' => false]);
+    config(['fiscal.nfse_fatura_recorrente_business_ids' => [], 'nfebrasil.auto_emission_on_invoice_paid' => false]);
     \Mockery::close();
 });
 
@@ -53,6 +53,21 @@ function nfrConfig(int $biz, ?float $aliquota = 0.02): void
         'serie_default' => '1', 'lc116_codigo_default' => '1.05', 'aliquota_iss' => $aliquota,
         'ambiente' => 'homologacao', 'created_at' => now(), 'updated_at' => now(),
     ]);
+}
+
+/** CPF fictício válido, gerado na hora (nenhum documento real no repositório). */
+function nfrCpf(): string
+{
+    $d = array_map('intval', str_split((string) random_int(100_000_000, 999_999_999)));
+    foreach ([10, 11] as $peso) {
+        $soma = 0;
+        foreach ($d as $i => $n) {
+            $soma += $n * ($peso - $i);
+        }
+        $d[] = ($soma * 10) % 11 % 10;
+    }
+
+    return implode('', $d);
 }
 
 /**
@@ -67,9 +82,10 @@ function nfrFatura(int $biz, ?string $fiscalType, array $metadata = [], ?string 
     if (! $user) {
         test()->markTestSkipped("Empresa {$biz} sem usuário no seed.");
     }
+    $cpf = nfrCpf();
     $contato = DB::table('contacts')->insertGetId([
         'business_id' => $biz, 'created_by' => $user, 'type' => 'customer', 'name' => 'Cliente Honorários',
-        'tax_number' => '529.982.247-25', 'email' => 'honorarios@example.test', 'created_at' => now(), 'updated_at' => now(),
+        'tax_number' => substr($cpf, 0, 3).'.'.substr($cpf, 3, 3).'.'.substr($cpf, 6, 3).'-'.substr($cpf, 9), 'email' => 'honorarios@example.test', 'created_at' => now(), 'updated_at' => now(),
     ]);
     $plano = $fiscalType === null ? null : Plan::create([
         'business_id' => $biz, 'name' => 'Plano NFR '.$fiscalType, 'slug' => 'plano-nfr-'.uniqid(), 'valor' => 300.00,
@@ -86,6 +102,8 @@ function nfrFatura(int $biz, ?string $fiscalType, array $metadata = [], ?string 
         'business_id' => $biz, 'subscription_id' => $sub->id, 'contact_id' => $contato, 'numero_documento' => $numero,
         'valor' => 300.00, 'status' => 'paid', 'vencimento' => '2026-12-10', 'pago_em' => '2026-12-12 10:00:00',
     ]);
+
+    test()->cpf = $cpf;
 
     return [$numero, (int) $fatura->id];
 }
@@ -109,7 +127,7 @@ it('UC-RB-NFSE-01 · plano nfse: a fatura paga despacha UMA NFS-e com o serviço
     expect($p->businessId)->toBe($this->biz)
         ->and($p->lc116Codigo)->toBe('17.01')
         ->and($p->descricao)->toBe('Assessoria de dezembro de 2026 — fatura '.$numero)
-        ->and($p->tomadorCpf)->toBe('52998224725')
+        ->and($p->tomadorCpf)->toBe($this->cpf)
         ->and($p->aliquotaIss)->toBe(0.02)
         ->and(nfrMeta($id)['nfse_idempotency'] ?? null)->toBe($p->idempotencyKey())
         ->and(nfrMeta($id)['nfse_despachada_em'] ?? null)->not->toBeNull();
@@ -192,7 +210,7 @@ it('UC-RB-NFSE-05 · sem alíquota na config não emite nem marca despachada; o 
 });
 
 it('UC-RB-NFSE-06 · flag desligada para a empresa: nada sai', function () {
-    config(['nfse.fatura_recorrente_empresas' => []]);
+    config(['fiscal.nfse_fatura_recorrente_business_ids' => []]);
     [$numero, $id] = nfrFatura($this->biz, 'nfse');
     nfrPagar($this->biz, $numero);
 
