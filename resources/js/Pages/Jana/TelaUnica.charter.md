@@ -4,7 +4,7 @@ page: /ia/unica
 component: resources/js/Pages/Jana/TelaUnica.tsx
 owner: wagner
 status: draft
-last_validated: "2026-12-16"
+last_validated: "2026-12-17"
 parent_module: Jana
 parent_adr: memory/decisions/0499-gerente-de-gabinete-jana-cerebro-unico-whatsapp-do-dono-mcp.md
 related_prototype: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
@@ -23,7 +23,7 @@ alcance:
   menu_hook: Modules/Jana/Http/Controllers/DataController.php::modifyAdminMenu
   pacote: jana_module
 tier: A
-charter_version: 17
+charter_version: 18
 permissao: jana.access
 ---
 
@@ -41,6 +41,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Começa só com a conversa. Tarefas e Ajustes abrem ao lado, um por vez; Metas, pela conversa e por Ajustes. A divisa arrasta e a medida fica no navegador.
 - Com menos de 680 px de espaço, o painel cobre a conversa, que continua viva por baixo.
 - O histórico abre por um ícone na barra. "Nova conversa" fica dentro dele (o + do cabeçalho) e volta para esta tela (UC-JUNICA-69).
+- No menu lateral, "Conversar com Jana" e o item "Jana" abrem esta tela; a versão em abas fica fora do menu e o "Painel" das abas antigas abre `/ia?classico=1` (UC-JUNICA-71).
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
 - Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome.

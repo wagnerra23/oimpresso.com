@@ -81,6 +81,56 @@ class SellsV3Controller extends Controller
     }
 
     /**
+     * Dados fiscais do cliente da venda — detalhe do destinatário da V3 (UC-V428).
+     *
+     * A busca de clientes (`/contacts/customers`, a mesma da tela viva) não traz CPF/CNPJ, IE,
+     * inscrição municipal, situação de ICMS, e-mails nem ISS retido, e a tela mostrava travessão
+     * mesmo com o cadastro preenchido. Esta rota só LÊ esses campos de um cliente do business da
+     * sessão; cliente de outra empresa, ou que não é cliente, é 404. Nada é gravado.
+     */
+    public function dadosDoCliente(int $id)
+    {
+        $businessId = (int) request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $contato = Contact::where('business_id', $businessId)
+            ->whereIn('type', ['customer', 'both'])
+            ->where('id', $id)
+            ->first();
+        abort_if($contato === null, 404);
+
+        return response()->json(self::dadosFiscaisDoContato($contato->toArray()));
+    }
+
+    /**
+     * Campos fiscais do cadastro para a grade "Detalhes do destinatário". Vazio vira `—`, nunca
+     * inventado. `indicador_ie` segue a NF-e: 1 contribuinte, 2 isento, 9 (ou vazio) não contribuinte.
+     *
+     * @return array{doc:string, ie:string, im:string, contrib:string, email:string, emailNfe:string, issRetido:bool|null}
+     */
+    public static function dadosFiscaisDoContato(array $contato): array
+    {
+        $texto = fn ($v): string => $v === null || trim((string) $v) === '' ? '—' : trim((string) $v);
+        $indicador = (int) ($contato['indicador_ie'] ?? 0);
+        $contrib = $indicador === 1 ? 'sim' : ($indicador === 2 ? 'isento' : 'nao');
+        $iss = $contato['iss_retido'] ?? null;
+
+        return [
+            // O primeiro preenchido: `cpf_cnpj` (campo BR) ou `tax_number` (padrão do UltimatePOS).
+            'doc' => $texto(trim((string) ($contato['cpf_cnpj'] ?? '')) !== '' ? $contato['cpf_cnpj'] : ($contato['tax_number'] ?? null)),
+            'ie' => $texto($contato['inscricao_estadual'] ?? null),
+            'im' => $texto($contato['inscricao_municipal'] ?? null),
+            'contrib' => $contrib,
+            'email' => $texto($contato['email'] ?? null),
+            'emailNfe' => $texto($contato['email_nfe'] ?? null),
+            'issRetido' => $iss === null || $iss === '' ? null : ((int) $iss) === 1,
+        ];
+    }
+
+    /**
      * Reabre na V3 o orçamento gravado por ela, com as medidas de cada linha (US-SELL-081 · UC-V419).
      *
      * Só leitura, como `create`: a tela grava pelo PUT /pos/{id} (SellPosController@update, o mesmo

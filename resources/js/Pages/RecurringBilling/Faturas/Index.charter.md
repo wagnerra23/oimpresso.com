@@ -5,7 +5,7 @@ owner: wagner
 status: live
 last_validated: "2026-05-17"
 parent_module: RecurringBilling
-related_us: [US-RB-042]
+related_us: [US-RB-042, US-RECURRINGBILLING-003]
 related_adrs: [93, 94, 101, 104, 107, 114, 143]
 tier: A
 charter_version: 1
@@ -48,6 +48,7 @@ Listar **faturas individuais** (`rb_invoices`) com filtros por status (open/paid
   - Status em pílula com borda de 1px, por token do DS (Pendente=marca · Paga=success · Atrasada=destructive · Cancelada=muted riscada · Reembolsada=muted)
   - Gateway como etiqueta neutra de texto (Banco Inter / C6 Bank / Asaas), sem cor por banco
   - Ações: botão "Cancelar" (só se `is_cancelavel` true · abre dialog confirm)
+  - Ações de boleto (US-RECURRINGBILLING-003, chave `recurringbilling.boleto_da_fatura`, desligada por padrão): "Gerar boleto" na fatura em aberto/atrasada sem boleto; com boleto pagável, "Imprimir boleto" (abre o PDF em nova aba) e "Copiar linha" (linha digitável). O envio ao cliente não é desta tela: é o da emissão (US-RB-060)
 - Inertia::defer em `kpis` + `invoices` (props caras — agregação + paginate eager)
 - Multi-tenant Tier 0: `HasBusinessScope` automático em Invoice + Repository scopa explícito + Pest cross-tenant biz=1 vs biz=99
 - Permission gate Spatie pra cancel: `recurringbilling.invoices.cancel` (InvoiceController.php:122; o nome antigo `recurringbilling.invoice.cancel` não era declarado em lugar nenhum)
@@ -93,6 +94,7 @@ Listar **faturas individuais** (`rb_invoices`) com filtros por status (open/paid
 |---|---|---|
 | GET | `/recurring-billing/faturas` (X-Inertia) | Inertia render `RecurringBilling/Faturas/Index` props `{filters, kpis (defer), invoices (defer)}` |
 | POST | `/financeiro/rb-invoices/{invoice}/cancelar` | JSON `{ok, gateway_call, skipped?}` — existente desde US-RB-042 |
+| POST | `/financeiro/rb-invoices/{invoice}/boleto` | JSON `{ok, mensagem, emitido, boleto: {pdf_url, linha_digitavel}}` — US-RECURRINGBILLING-003; devolve o boleto existente sem chamar o banco |
 
 ---
 

@@ -14,7 +14,7 @@ module: Captacao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Captacao/**` + `resources/js/Pages/Captacao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 75 arquivos em 15 papéis.
+**Total mapeado:** 82 arquivos em 16 papéis.
 
 ## Controllers — 9
 
@@ -32,27 +32,30 @@ module: Captacao
 
 - [CaptacaoLiberado.php](../../../Modules/Captacao/Http/Middleware/CaptacaoLiberado.php)
 
-## Services — 9
+## Services — 10
 
 - [CaptacaoAcesso.php](../../../Modules/Captacao/Services/CaptacaoAcesso.php)
 - [DeclaracaoArt39.php](../../../Modules/Captacao/Services/DeclaracaoArt39.php)
 - [DespesasDoProjeto.php](../../../Modules/Captacao/Services/DespesasDoProjeto.php)
 - [GestaoDoProjeto.php](../../../Modules/Captacao/Services/GestaoDoProjeto.php)
+- [LeitorDeEditais.php](../../../Modules/Captacao/Services/LeitorDeEditais.php)
 - [PrecosDaVivaFibro.php](../../../Modules/Captacao/Services/PrecosDaVivaFibro.php)
 - [PrestacaoDeContas.php](../../../Modules/Captacao/Services/PrestacaoDeContas.php)
 - [ProjetosParaAssociacao.php](../../../Modules/Captacao/Services/ProjetosParaAssociacao.php)
 - [RelatorioPrestacaoPdf.php](../../../Modules/Captacao/Services/RelatorioPrestacaoPdf.php)
 - [RubricaDeTecnologia.php](../../../Modules/Captacao/Services/RubricaDeTecnologia.php)
 
-## Models / Entities — 9
+## Models / Entities — 11
 
 - [Aporte.php](../../../Modules/Captacao/Entities/Aporte.php)
 - [Comprovante.php](../../../Modules/Captacao/Entities/Comprovante.php)
+- [EditalDoCatalogo.php](../../../Modules/Captacao/Entities/EditalDoCatalogo.php)
 - [Emenda.php](../../../Modules/Captacao/Entities/Emenda.php)
 - [EmendaPendencia.php](../../../Modules/Captacao/Entities/EmendaPendencia.php)
 - [Etapa.php](../../../Modules/Captacao/Entities/Etapa.php)
 - [Exigencia.php](../../../Modules/Captacao/Entities/Exigencia.php)
 - [Fonte.php](../../../Modules/Captacao/Entities/Fonte.php)
+- [PaginaDeEditais.php](../../../Modules/Captacao/Entities/PaginaDeEditais.php)
 - [PlanoItem.php](../../../Modules/Captacao/Entities/PlanoItem.php)
 - [Projeto.php](../../../Modules/Captacao/Entities/Projeto.php)
 
@@ -60,6 +63,10 @@ module: Captacao
 
 - [AporteLancado.php](../../../Modules/Captacao/Events/AporteLancado.php)
 - [AporteViraTitulo.php](../../../Modules/Captacao/Listeners/AporteViraTitulo.php)
+
+## Console / Commands — 1
+
+- [LerEditaisCommand.php](../../../Modules/Captacao/Console/LerEditaisCommand.php)
 
 ## Providers — 2
 
@@ -70,7 +77,7 @@ module: Captacao
 
 - [web.php](../../../Modules/Captacao/Routes/web.php)
 
-## Migrations (schema) — 6
+## Migrations (schema) — 7
 
 - [2026_11_14_000001_create_captacao_tables.php](../../../Modules/Captacao/Database/Migrations/2026_11_14_000001_create_captacao_tables.php)
 - [2026_12_01_000001_create_captacao_emendas_tables.php](../../../Modules/Captacao/Database/Migrations/2026_12_01_000001_create_captacao_emendas_tables.php)
@@ -78,6 +85,7 @@ module: Captacao
 - [2026_12_02_000001_add_fonte_id_to_captacao_projetos.php](../../../Modules/Captacao/Database/Migrations/2026_12_02_000001_add_fonte_id_to_captacao_projetos.php)
 - [2026_12_02_000002_add_mrosc_e_gestao_de_projetos_to_captacao.php](../../../Modules/Captacao/Database/Migrations/2026_12_02_000002_add_mrosc_e_gestao_de_projetos_to_captacao.php)
 - [2026_12_03_100001_add_rubrica_tecnologia_to_captacao_plano_itens.php](../../../Modules/Captacao/Database/Migrations/2026_12_03_100001_add_rubrica_tecnologia_to_captacao_plano_itens.php)
+- [2026_12_18_000001_create_captacao_editais_tables.php](../../../Modules/Captacao/Database/Migrations/2026_12_18_000001_create_captacao_editais_tables.php)
 
 ## Config — 1
 
@@ -115,13 +123,14 @@ module: Captacao
 - [Projeto.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projeto.casos.md)
 - [Projetos.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projetos.casos.md)
 
-## Testes (Pest) — 8
+## Testes (Pest) — 9
 
-- 8 em [Modules/Captacao/Tests/Feature/](../../../Modules/Captacao/Tests/Feature)
+- 9 em [Modules/Captacao/Tests/Feature/](../../../Modules/Captacao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 7
+## Demais arquivos (manifestos, docs, assets e misc) — 8
 
+- [ExtrairEditaisAgent.php](../../../Modules/Captacao/Ai/Agents/ExtrairEditaisAgent.php)
 - [TabelaDePrecosAprovada.php](../../../Modules/Captacao/Contracts/TabelaDePrecosAprovada.php)
 - [rotulos.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/rotulos.ts)
 - [trilhaCaptacao.ts](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/trilhaCaptacao.ts)

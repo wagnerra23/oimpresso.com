@@ -16,4 +16,14 @@ return [
     // CriaTituloAReceber. Ligado por [W] em 2026-12-02; desligar é trocar este literal. Sem env() aqui: o
     // Larastan recusa env() fora de config/ da raiz (noEnvCallsOutsideOfConfig).
     'titulo_no_financeiro' => true,
+
+    // ADR 0504 D4: robô que lê as páginas oficiais de editais todo dia e põe os editais novos na fila
+    // de aprovação. Ligado por escolha do [W] em 2026-12-18 ("Robô com a Jana"). Sem página
+    // cadastrada não faz nada; página cujo texto não mudou não chama a IA. provider/model nulos =
+    // padrão do laravel/ai (ADR 0035). O conteúdo enviado é página pública, sem dado pessoal.
+    'robo_editais' => [
+        'ligado' => true,
+        'provider' => null,
+        'model' => null,
+    ],
 ];
