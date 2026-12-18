@@ -165,6 +165,47 @@ it('UC-JUNICA-34 [T0] · o rascunho é só de quem pediu; e se o prazo mudou dep
     expect(cvpTela($this, $this->operador, $this->orc)['vencido'])->toBeTrue();
 });
 
+it('UC-JUNICA-37 [T0] · um colega salvou o orçamento depois que a Jana preencheu: o Salvar não sobrescreve e diz o que mudou', function () {
+    $total = fn () => round((float) DB::table('comvis_orcamentos')->where('id', $this->orc)->value('total'), 2);
+    $salvar = fn (\App\User $quem, int $rascunho, array $mais = []) => cvpComo($this, $quem)
+        ->putJson("/comunicacao-visual/api/orcamentos/{$this->orc}", $mais + ['rascunho' => $rascunho, 'total_mostrado' => $total()] + $this->payload);
+    $antes = cvpPrazo($this->orc);
+    $daJana = Carbon::today()->addDays(9);
+    $r = cvpPreencher($this->biz->id, $this->operador, $this->numero, $daJana->toDateString());
+
+    // O colega muda o prazo pela calculadora, sem a Jana.
+    $colega = $this->usuarioComPermissoes(['comvis.orcamento.view', 'comvis.orcamento.create'], $this->biz);
+    $doColega = Carbon::today()->addDays(20);
+    cvpComo($this, $colega)->putJson("/comunicacao-visual/api/orcamentos/{$this->orc}", ['data_prazo' => $doColega->toDateString()] + $this->payload)->assertOk();
+
+    // Rascunho de outra pessoa não grava; o meu, com o prazo de antes, também não, e diz o que mudou.
+    $salvar($colega, $r['rascunho'], ['data_prazo' => $daJana->toDateString()])->assertStatus(409)
+        ->assertJsonFragment(['message' => 'Esse rascunho da Jana não está mais aberto. Nada foi gravado; peça de novo na conversa.']);
+    $recusou = $salvar($this->operador, $r['rascunho'], ['data_prazo' => $daJana->toDateString()])->assertStatus(409);
+    expect($recusou->json('message'))->toBe("O orçamento {$this->numero} mudou depois que a Jana preencheu: Prazo de entrega era "
+        .Carbon::parse($antes)->format('d/m/Y').' e agora é '.$doColega->format('d/m/Y').'. Nada foi gravado. '
+        .'Descarte o rascunho e peça de novo na conversa, sobre o orçamento como está agora.')
+        ->and($recusou->json('mudou.0.campo'))->toBe('prazo')
+        ->and(cvpPrazo($this->orc))->toBe($doColega->toDateString())
+        ->and(DB::table('jana_rascunhos')->where('id', $r['rascunho'])->value('estado'))->toBe('aberto')
+        ->and(cvpTela($this, $this->operador, $this->orc)['vencido'])->toBeTrue();
+
+    // A peça que a Jana mudou foi mudada por outro: também não grava, e a peça segue como o outro deixou.
+    $p = app(PrazoDoOrcamentoAoLado::class)->propor($this->operador, $this->biz->id, $this->orc, ['item_1_quantidade' => '3']);
+    $rp = app(RascunhosAoLado::class)->guardar($this->biz->id, $this->operador->id, PrazoDoOrcamentoAoLado::TIPO, $this->orc, $p['campos'], 'teste');
+    DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->orc)->update(['quantidade' => 2]);
+    $peca = $salvar($this->operador, $rp, ['data_prazo' => $doColega->toDateString()])->assertStatus(409);
+    expect($peca->json('mudou'))->toBe([['campo' => 'item_1_quantidade', 'rotulo' => 'Peça 1 (Banner), quantidade', 'era_rotulo' => '1', 'agora_rotulo' => '2']])
+        ->and((int) DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->orc)->value('quantidade'))->toBe(2);
+
+    // CONTROLE: com o orçamento como a Jana viu, o mesmo Salvar grava e fecha o rascunho.
+    DB::table('comvis_orcamento_itens')->where('orcamento_id', $this->orc)->update(['quantidade' => 1]);
+    $salvar($this->operador, $rp, ['data_prazo' => $doColega->toDateString()])->assertOk();
+    expect(DB::table('jana_rascunhos')->where('id', $rp)->value('estado'))->toBe('salvo');
+    Mail::assertNothingSent();
+    Notification::assertNothingSent();
+});
+
 /** Os valores gravados do orçamento, para provar que desfazer o prazo não mexe em valor. */
 function cvpValores(int $orc): array
 {

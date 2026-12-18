@@ -1176,6 +1176,26 @@ Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 Mesmo com a chave ligada, o aviso de atraso não pode ir para "faz e me avisa", e um recibo gravado por degrau não faz o aviso sair: só o sim do dono naquele cartão.
 Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 
+## UC-MOTOR-480 · Sem a chave da empresa, o lembrete de orçamento aprovado não sai
+Etapa 5 da tela única da Jana. O lembrete de orçamento parado (`lembrar_orcamento`) fica fora da lista fixa de envio. Com a chave `janaSimLembrarOrcamento` desligada na empresa (o padrão), o cartão aprovado fecha "preparada sem envio", com o motivo "Esta ação ainda não manda mensagem ao cliente", e nada vai para o cliente. O cartão cita o número, o valor e a validade do orçamento como estão no banco.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-481 · Com a chave ligada, o sim do dono manda o lembrete exatamente como ele viu
+Com a chave ligada na empresa e o envio ao cliente ligado, o sim do dono no cartão (com o hash do texto mostrado) manda ao cliente da própria empresa exatamente a mensagem do cartão, uma vez só, em horário comercial.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-482 · A chave do lembrete de uma empresa não vale para outra
+A chave ligada na empresa 98 não faz o lembrete da empresa 99 sair.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-483 · Orçamento respondido depois do sim não recebe lembrete
+O orçamento é relido na hora de mandar. Se ele saiu de "enviado" entre o sim do dono e o envio, a tarefa fecha "dispensada" e nada vai para o cliente.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-484 · O "faz e me avisa" nunca manda o lembrete de orçamento
+Mesmo com a chave ligada, o lembrete não pode ir para "faz e me avisa", e um recibo gravado por degrau não o faz sair: só o sim do dono naquele cartão.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
 ## UC-MOTOR-440 · Título a pagar esperando aprovação vira cartão
 Etapa 5 da tela única da Jana. Dado na empresa 98 um título a pagar aberto com aprovação pendente no Financeiro, o motor propõe o cartão "Aprovar pagamento" (`aprovar_pagamento`) com o fornecedor, o valor aberto (o valor em jogo) e o vencimento. Título já aprovado, sem fluxo de aprovação, a receber, quitado ou de outra empresa não vira cartão. A Forja lê só pelo contrato `AprovacaoDePagamento` do Financeiro, nunca `fin_titulos`.
 Status: 🧪 (`Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php`)
