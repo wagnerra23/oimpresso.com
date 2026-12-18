@@ -14,7 +14,7 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 217 arquivos em 20 papéis.
+**Total mapeado:** 221 arquivos em 20 papéis.
 
 ## Controllers — 12
 
@@ -45,7 +45,7 @@ module: RecurringBilling
 
 - [RecurringBillingLiberado.php](../../../Modules/RecurringBilling/Http/Middleware/RecurringBillingLiberado.php)
 
-## Services — 23
+## Services — 24
 
 - [AssinaturaCobrancaService.php](../../../Modules/RecurringBilling/Services/AssinaturaCobrancaService.php)
 - [AssinaturaService.php](../../../Modules/RecurringBilling/Services/AssinaturaService.php)
@@ -67,6 +67,7 @@ module: RecurringBilling
 - [MensalidadesAoLado.php](../../../Modules/RecurringBilling/Services/Jana/MensalidadesAoLado.php)
 - [MandatoPixAutomatico.php](../../../Modules/RecurringBilling/Services/MandatoPixAutomatico.php)
 - [MensalidadePagaSemNotaSinal.php](../../../Modules/RecurringBilling/Services/Motor/MensalidadePagaSemNotaSinal.php)
+- [NotaDaAssinatura.php](../../../Modules/RecurringBilling/Services/NotaDaAssinatura.php)
 - [PainelDasMensalidades.php](../../../Modules/RecurringBilling/Services/PainelDasMensalidades.php)
 - [RegistrosDaCobrancaRecorrente.php](../../../Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php)
 - [TituloDaFatura.php](../../../Modules/RecurringBilling/Services/TituloDaFatura.php)
@@ -160,13 +161,14 @@ module: RecurringBilling
 - [Edit.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Edit.tsx)
 - [Index.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Index.tsx)
 
-## Componentes / apoio de tela — 12
+## Componentes / apoio de tela — 13
 
 - [CartaoRecorrenteBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/CartaoRecorrenteBloco.tsx)
 - [CheatSheet.tsx](../../../resources/js/Pages/RecurringBilling/_components/CheatSheet.tsx)
 - [CmdPalette.tsx](../../../resources/js/Pages/RecurringBilling/_components/CmdPalette.tsx)
 - [FiltroChip.tsx](../../../resources/js/Pages/RecurringBilling/_components/FiltroChip.tsx)
 - [JanaPanel.tsx](../../../resources/js/Pages/RecurringBilling/_components/JanaPanel.tsx)
+- [NotaFiscalBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/NotaFiscalBloco.tsx)
 - [PixAutomaticoBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/PixAutomaticoBloco.tsx)
 - [PlanoFormDrawer.tsx](../../../resources/js/Pages/RecurringBilling/_components/PlanoFormDrawer.tsx)
 - [PresentationMode.tsx](../../../resources/js/Pages/RecurringBilling/_components/PresentationMode.tsx)
@@ -193,12 +195,12 @@ module: RecurringBilling
 - [Edit.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Edit.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.casos.md)
 
-## Testes (Pest) — 61
+## Testes (Pest) — 62
 
-- 61 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 62 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 33
+## Demais arquivos (manifestos, docs, assets e misc) — 34
 
 - [.gitkeep](../../../Modules/RecurringBilling/Config/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Console/.gitkeep)
@@ -230,6 +232,7 @@ module: RecurringBilling
 - [composer.json](../../../Modules/RecurringBilling/composer.json)
 - [module.json](../../../Modules/RecurringBilling/module.json)
 - [SCOPE.md](../../../memory/requisitos/RecurringBilling/SCOPE.md)
+- [notaFiscal.ts](../../../resources/js/Pages/RecurringBilling/_components/notaFiscal.ts)
 - [printExtractStyles.ts](../../../resources/js/Pages/RecurringBilling/_components/printExtractStyles.ts)
 - [troubleshooters-data.ts](../../../resources/js/Pages/RecurringBilling/_components/troubleshooters-data.ts)
 - [useJanaAsk.ts](../../../resources/js/Pages/RecurringBilling/_components/useJanaAsk.ts)
