@@ -535,36 +535,31 @@ class DocumentacaoController extends Controller
         }, $m);
     }
 
-    /** Busca full-text no corpus sincronizado do git. */
-    public function buscar(Request $request): View
+    /**
+     * Busca full-text no corpus sincronizado do git.
+     *
+     * Inertia desde a US-DOC-001 (onda 4). `resultados` fica EAGER, contra o default de
+     * `Inertia::defer`: a migração é regida por contrato de paridade, e deferir muda o momento em
+     * que o resultado chega — logo o que os casos observam (RUNBOOK-busca §Estados).
+     */
+    public function buscar(Request $request): InertiaResponse
     {
         $termo = trim((string) $request->query('q', ''));
+        $indisponivel = ! $this->corpusDisponivel();
+        $resultados = [];
 
-        if (! $this->corpusDisponivel()) {
-            // Não finge resultado vazio: diz que o índice não está acessível.
-            return view('documentacao.busca', [
-                'termo' => $termo,
-                'resultados' => collect(),
-                'indisponivel' => true,
-                'nav' => $this->navegacao($this->lenteAtiva($request)),
-                'atual' => null,
-            ]);
-        }
-
-        $resultados = collect();
-
-        if (Str::length($termo) >= 2) {
+        // Sem corpus a tela diz `indisponivel` com HTTP 200 — não finge resultado vazio e não dá
+        // 503 (AR-DOC-021). Termo curto não consulta o banco (AR-DOC-022).
+        if (! $indisponivel && Str::length($termo) >= 2) {
             $resultados = $this->consultaBase()
-                ->when(true, function ($q) use ($termo) {
+                ->where(function ($sub) use ($termo) {
                     // FULLTEXT ignora palavra < 4 chars (ft_min_word_len) e stopwords —
                     // por isso o LIKE no título entra como rede de segurança, não como
                     // substituto: sem ele, buscar "NFe" ou "MCP" devolveria vazio.
-                    $q->where(function ($sub) use ($termo) {
-                        $sub->whereRaw(
-                            'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE)',
-                            [$termo]
-                        )->orWhere('title', 'like', '%' . $termo . '%');
-                    });
+                    $sub->whereRaw(
+                        'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE)',
+                        [$termo]
+                    )->orWhere('title', 'like', '%' . $termo . '%');
                 })
                 ->orderByRaw(
                     'MATCH(title, content_md) AGAINST (? IN NATURAL LANGUAGE MODE) DESC',
@@ -579,15 +574,17 @@ class DocumentacaoController extends Controller
                     'title' => $d->title,
                     'git_path' => $d->git_path,
                     'trecho' => $this->trecho($d->content_md, $termo),
-                ]);
+                ])
+                ->all();
         }
 
-        return view('documentacao.busca', [
+        return Inertia::render('Documentacao/Busca', [
             'termo' => $termo,
             'resultados' => $resultados,
-            'indisponivel' => false,
+            'indisponivel' => $indisponivel,
             'nav' => $this->navegacao($this->lenteAtiva($request)),
             'atual' => null,
+            'escopo' => ['tipos' => self::TIPOS_DOC, 'prosa' => self::escopoEmProsa()],
         ]);
     }
 

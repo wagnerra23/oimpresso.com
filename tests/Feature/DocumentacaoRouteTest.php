@@ -987,3 +987,64 @@ it('UC-DOCLER-04 · link relativo resolve pela pasta do documento, nao por memor
         expect($p['html'])->not->toContain('blob/main/memory/RUNBOOK-irmao.md');
     });
 });
+
+// ─── Documentacao/Busca (US-DOC-001 onda 4) ──────────────────────────────────────────────
+
+function buscarNoAcervo(string $q): array
+{
+    return docInertiaProps((new App\Http\Controllers\DocumentacaoController)
+        ->buscar(Illuminate\Http\Request::create('/documentacao/buscar', 'GET', ['q' => $q])));
+}
+
+it('UC-DOCBUS-01 · sem corpus a busca diz indisponivel, com 200 — nao finge vazio nem da 503', function () {
+    // Sem a tabela (lane sqlite sem migrate). Não lança: a tela é servida (AR-DOC-021).
+    if (Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('Em MySQL o corpus existe; o caso de corpus ausente é da lane sqlite.');
+    }
+    ['component' => $componente, 'props' => $p] = buscarNoAcervo('financeiro');
+
+    expect($componente)->toBe('Documentacao/Busca');
+    expect($p['indisponivel'])->toBeTrue();
+    expect($p['resultados'])->toBe([]);
+    expect($p['termo'])->toBe('financeiro');
+    expect($p['atual'])->toBeNull();
+});
+
+it('UC-DOCBUS-02 · termo com menos de 2 caracteres nao consulta o acervo', function () {
+    comCorpusSqlite([docFixture()], function () {
+        Illuminate\Support\Facades\DB::enableQueryLog();
+        ['props' => $p] = buscarNoAcervo('a');
+        $noAcervo = array_filter(
+            Illuminate\Support\Facades\DB::getQueryLog(),
+            fn ($q) => str_contains($q['query'], 'from "mcp_memory_documents"'),
+        );
+
+        expect($p['indisponivel'])->toBeFalse();
+        expect($p['resultados'])->toBe([]);
+        expect($noAcervo)->toBe([]);   // AR-DOC-022
+    });
+});
+
+it('UC-DOCBUS-03 · a consulta e MATCH OU LIKE no titulo, por relevancia, com teto', function () {
+    // O sqlite não executa `MATCH … AGAINST` (é sintaxe MySQL): o caso prova a CONSULTA que a
+    // rota envia, lida da exceção. Executar contra o FULLTEXT real é o smoke pós-deploy.
+    comCorpusSqlite([docFixture()], function () {
+        try {
+            buscarNoAcervo('MCP');
+            $sql = null;
+        } catch (Illuminate\Database\QueryException $e) {
+            $sql = strtolower($e->getSql());
+            $bindings = $e->getBindings();
+        }
+
+        expect($sql)->not->toBeNull();
+        expect($sql)->toContain('match(title, content_md) against (? in natural language mode)');
+        expect($sql)->toContain('or "title" like ?');                 // AR-DOC-023 — termo curto
+        expect($sql)->toMatch('/order by match\(title, content_md\) against .* desc/');   // AR-DOC-024
+        expect($sql)->toContain('limit 25');
+        expect($bindings)->toContain('%MCP%');
+        // Mesmo filtro de acesso do documento: tipos da documentação, sem admin e sem escopo.
+        expect($sql)->toContain('"admin_only" = ?');
+        expect($sql)->toContain('"scope_required" is null');
+    });
+});
