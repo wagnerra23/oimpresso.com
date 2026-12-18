@@ -115,6 +115,20 @@ export default function TelaUnica(daTela: Props) {
   const props = { ...daTela, trabalhos };
   const { conversa, conversas, ehDono, mensagens, sugestoesPendentes = [] } = props;
   const comArtefatos = ehDono && !!props.artefatosLigados;
+  // Artefatos diz "a Jana está mudando este arquivo" pela lista que veio do servidor, e a pergunta de
+  // tempos em tempos só traz as tarefas. Quando um pedido de mudança sai de "trabalhando" (parou ou
+  // ficou pronto), relê só Artefatos: o campo destrava e a versão nova aparece (UC-JUNICA-61).
+  const chaveMudancas = (trabalhos ?? [])
+    .filter((t) => t.tipo === 'mudar_artefato' && (t.estado === 'trabalhando' || t.estado === 'precisa_de_voce'))
+    .map((t) => t.id)
+    .join(',');
+  const mudancasAntes = useRef(chaveMudancas);
+  useEffect(() => {
+    const antes = mudancasAntes.current ? mudancasAntes.current.split(',') : [];
+    const agora = chaveMudancas ? chaveMudancas.split(',') : [];
+    mudancasAntes.current = chaveMudancas;
+    if (comArtefatos && antes.some((id) => !agora.includes(id))) router.reload({ only: ['artefatos'] });
+  }, [chaveMudancas, comArtefatos]);
   // As decisões que esta conversa mostra: todas em Tudo, só as do assunto num assunto (UC-JUNICA-59).
   const donoAqui = ehDono && chegou(props) ? (props.assunto ? soDoAssunto(props, props.assunto.decisoes ?? []) : props) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
