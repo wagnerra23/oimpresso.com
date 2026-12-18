@@ -98,11 +98,13 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
 
 ## UC-JUNICA-13 — Tarefas em duas listas
-Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-pedir-tarefa.test.tsx`)
 
 **Aceite:** "Com você" traz decisões, valores para confirmar e o que só a pessoa pode fazer, com o que é de hoje
 primeiro. "Com a Jana" traz o que ela está fazendo, com as etapas. Terminadas, decididas, lembretes e resultados
-ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa.
+ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa. Cada
+linha tem o título numa linha só, cortado com "…" e inteiro ao passar o mouse, com o valor à direita e embaixo
+o "Para hoje" em âmbar ou o andamento (protótipo `jana-unica-page.jsx`, Tarefas).
 
 ## UC-JUNICA-14 — [T0] A Jana avisa na conversa quando termina
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `TelaUnicaTest`)
