@@ -267,7 +267,7 @@ class ModifierSetsController extends Controller
     /**
      * Show the form for editing the specified resource.
      *
-     * @return Response
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Contracts\View\View|null
      */
     public function edit($id, Request $request)
     {
@@ -279,15 +279,21 @@ class ModifierSetsController extends Controller
         if ($request->wantsJson() && ! $request->inertia()) {
             $conjunto = Product::where('business_id', $request->session()->get('user.business_id'))
                 ->where('type', 'modifier')
-                ->with(['variations'])
                 ->findOrFail($id);
+
+            // Consulta direta no lugar do eager-load de `variations` (o Larastan não resolve essa relação do Product).
+            $modificadores = DB::table('variations')
+                ->where('product_id', $conjunto->id)
+                ->whereNull('deleted_at')
+                ->orderBy('id')
+                ->get(['id', 'name', 'sell_price_inc_tax']);
 
             return response()->json([
                 'id' => $conjunto->id,
                 'nome' => $conjunto->name,
                 // Texto do banco (ex.: "2.5000"): a gaveta mostra em pt-BR sem arredondar, e reenvia como texto.
-                'modificadores' => $conjunto->variations->map(fn ($v) => [
-                    'id' => $v->id, 'nome' => $v->name, 'preco' => (string) $v->sell_price_inc_tax,
+                'modificadores' => $modificadores->map(fn ($v) => [
+                    'id' => (int) $v->id, 'nome' => $v->name, 'preco' => (string) $v->sell_price_inc_tax,
                 ])->values()->all(),
             ]);
         }
@@ -307,6 +313,8 @@ class ModifierSetsController extends Controller
 
             $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
         }
+
+        return null;
     }
 
     /**
