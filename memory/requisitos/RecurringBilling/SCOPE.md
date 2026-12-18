@@ -20,6 +20,7 @@ not_contains:
   - "MCP server admin → Modules/Forja"
   - "Emissão da cobrança, driver do banco (BcbPixDriver, Pix Automático) e credenciais do gateway → Modules/PaymentGateway"
   - "Emissão e situação da NFS-e da fatura (NfseEmissao, lida pela ficha do cliente) → Modules/NFSe"
+  - "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade → Modules/NfeBrasil"
 trust_required: L3
 owner: wagner
 permission_prefix: recurringbilling.*
