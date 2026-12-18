@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: a planilha muda o preço de todo o catálogo de uma vez. Gravar diferente do caminho antigo, gravar ao só conferir ou tocar preço de outro negócio vira venda errada em massa.
 owner: wagner
-last_run: "2026-11-19"
+last_run: "2026-12-17"
 last_run_ci: "_pendente_ — o trio nasce na thread Produto/06. O veredito por UC entra no manifesto quando a lane estoque-pest rodar; até lá o Status é 🧪."
 ---
 
@@ -24,7 +24,8 @@ Origem: charter R1/R4 · UC-PRC-02 (grupo inativo não aparece).
 **Dado** que tenho `product.update` no negócio 98, com um grupo ativo, um inativo, e o negócio 99 com outro grupo
 **Quando** abro `/update-product-price`
 **Então** recebo Inertia `Produto/AtualizarPreco/Index` com só o grupo ativo do 98; sem `product.update` recebo 403;
-e `?classico=1` devolve a view `selling_price_group.update_product_price`.
+e `?classico=1` devolve 302 para `/update-product-price` (a Blade `selling_price_group.update_product_price`
+saiu no F5 de 2026-12-17; exportar e importar seguem nas mesmas rotas).
 
 Status: 🧪
 

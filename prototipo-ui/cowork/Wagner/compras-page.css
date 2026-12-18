@@ -57,15 +57,14 @@
 .compras-root .list{min-width:0;overflow:auto;padding:14px 20px;background:var(--cmp-bg)}
 
 /* DRAWER overlay — reusa shell .os-drawer-back/.os-drawer (padrão venda) */
-.compras-root .os-drawer.wide{width:560px;max-width:92vw}
-@media (max-width:980px){ .compras-root .os-drawer.wide{width:95vw} }
 .compras-root .cmp-drawer-total{font-family:var(--cmp-mono);font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--cmp-ink);font-variant-numeric:tabular-nums}
 
 /* KPIs */
 .compras-root .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 
 /* TABELA */
-.compras-root .tbl{margin:0;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:hidden}
+/* overflow visível: o menu "⋮" da linha (DropdownMenu do DS) era cortado pela tabela */
+.compras-root .tbl{margin:0;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius);overflow:visible}
 .compras-root table.purchases{width:100%;border-collapse:collapse;font-size:12.5px}
 .compras-root table.purchases th{text-align:left;padding:8px 10px;background:var(--bg-2);border-bottom:1px solid var(--cmp-line);font-weight:600;color:var(--cmp-ink-2);font-size:10px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:1}
 .compras-root table.purchases td{padding:9px 10px;border-bottom:1px solid var(--cmp-line-2);cursor:pointer;vertical-align:middle}
@@ -88,8 +87,6 @@
 .compras-root .pill.cancelada{background:var(--cmp-err-soft);color:var(--cmp-err)}
 
 /* DRAWER (conteúdo interno — chrome via shell .os-drawer*) */
-.compras-root .fsm{padding:12px 18px;border-bottom:1px solid var(--cmp-line-2);background:var(--bg-2)}
-.compras-root .fsm-track{display:flex;gap:0;align-items:stretch;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .compras-root .fsm-step{flex:1;padding:6px 4px;text-align:center;background:var(--surface);border:1px solid var(--cmp-line);border-right:none;color:var(--cmp-ink-3);position:relative}
 .compras-root .fsm-step:first-child{border-radius:var(--radius-sm) 0 0 var(--radius-sm)}
 .compras-root .fsm-step:last-child{border-radius:0 var(--radius-sm) var(--radius-sm) 0;border-right:1px solid var(--cmp-line)}
@@ -97,16 +94,8 @@
 .compras-root .fsm-step.now{background:var(--cmp-accent);color:var(--surface);border-color:var(--cmp-accent-2);font-weight:700;z-index:1}
 .compras-root .fsm-step .ic{display:block;font-size:13px;margin-bottom:1px}
 
-.compras-root .drw-tabs{display:flex;padding:0 18px;border-bottom:1px solid var(--cmp-line-2);gap:0}
-.compras-root .drw-tabs button{border:none;background:transparent;padding:9px 12px;font-size:12px;color:var(--cmp-ink-2);border-bottom:2px solid transparent;cursor:pointer;display:flex;align-items:center;gap:5px}
-.compras-root .drw-tabs button.active{color:var(--cmp-accent);border-bottom-color:var(--cmp-accent);font-weight:600}
-.compras-root .drw-tabs button:hover:not(.active){color:var(--cmp-ink)}
-.compras-root .drw-tabs button .ct{font-size:10px;font-family:var(--cmp-mono);color:var(--cmp-ink-3);background:var(--cmp-line-2);padding:0 5px;border-radius:99px}
 
 .compras-root .drw-body{flex:1;overflow:auto;padding:14px 18px}
-.compras-root .drw-foot{padding:11px 18px;border-top:1px solid var(--cmp-line);background:var(--bg-2);display:flex;align-items:center;gap:8px}
-.compras-root .drw-foot .total{flex:1;font-size:11.5px;color:var(--cmp-ink-3)}
-.compras-root .drw-foot .total b{display:block;font-size:17px;font-weight:700;font-family:var(--cmp-mono);color:var(--cmp-ink);font-variant-numeric:tabular-nums;margin-top:1px}
 
 /* SECTION dentro do drawer */
 .compras-root .sec{margin-bottom:14px}
@@ -139,16 +128,6 @@
 .compras-root .pay-row .val.paid{color:var(--cmp-ok)}
 
 /* TIMELINE */
-.compras-root .tl{position:relative;padding-left:18px}
-.compras-root .tl::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:1px;background:var(--cmp-line)}
-.compras-root .tl-item{position:relative;padding-bottom:10px;font-size:11.5px}
-.compras-root .tl-item::before{content:"";position:absolute;left:-16px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--surface);border:2px solid var(--cmp-ink-3)}
-.compras-root .tl-item.ok::before{border-color:var(--cmp-ok);background:var(--cmp-ok)}
-.compras-root .tl-item.warn::before{border-color:var(--cmp-warn);background:var(--cmp-warn)}
-.compras-root .tl-item.now::before{border-color:var(--cmp-accent);background:var(--cmp-accent);box-shadow:0 0 0 3px var(--cmp-accent-soft)}
-.compras-root .tl-item b{font-size:12px;font-weight:600;display:block;color:var(--cmp-ink)}
-.compras-root .tl-item .when{font-size:10px;color:var(--cmp-ink-3);font-family:var(--cmp-mono);margin-top:1px}
-.compras-root .tl-item p{margin:3px 0 0;color:var(--cmp-ink-2);font-size:11px}
 
 /* FOOTER sticky */
 .compras-root .ft{background:var(--surface);border-top:1px solid var(--cmp-line);padding:8px 20px;display:flex;align-items:center;gap:14px;font-size:11.5px;color:var(--cmp-ink-3)}
@@ -168,9 +147,6 @@
 .compras-root .btn.warn:hover{background:var(--warn-fg)}
 
 /* XML drop badge */
-.compras-root .xml-badge{background:var(--cmp-info-soft);border:1px dashed color-mix(in oklch,var(--accent) 35%,transparent);color:var(--cmp-info);padding:8px 12px;border-radius:var(--radius);font-size:11.5px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.compras-root .xml-badge b{color:var(--cmp-info);font-weight:700}
-.compras-root .xml-badge .key{font-family:var(--cmp-mono);font-size:10.5px;background:var(--surface);padding:2px 6px;border-radius:var(--radius-sm);border:1px solid var(--cmp-line)}
 
 /* ── TOOLBAR (por-página · exports · colunas) ── */
 .compras-root .cmp-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:7px 12px;background:var(--surface);border:1px solid var(--cmp-line);border-radius:var(--radius)}
@@ -197,8 +173,6 @@
 .compras-root .cmp-sum-cell.warn b{color:var(--cmp-warn)}
 .compras-root .cmp-sum-cell.err b{color:var(--cmp-err)}
 
-/* Drawer largo não pode passar por baixo da sidebar em telas estreitas (medido a 924px: 850px a partir de x=94). */
-.os-drawer.wide.cmp-drawer{max-width:calc(100vw - 260px)}
 
 /* ─── Onda 1 da mescla com /purchases (2026-12-17): filtros, colunas e marcas da produção ─── */
 .compras-root .cmp-filtros{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -224,3 +198,38 @@
 /* Com Filial e Pagamento a 1280px, os valores quebravam em "R$ / 8.420,00" (medido no preview). */
 .compras-root table.purchases td.num,.compras-root table.purchases td.mono{white-space:nowrap}
 .compras-root table.purchases td.num small,.compras-root table.purchases td.mono small{white-space:normal}
+/* Ações da linha: Button de ícone + Kebab do DS */
+.compras-root .cmp-acoes-linha{display:inline-flex;align-items:center;gap:2px}
+/* Campo de filtro com lista do DS: caixa e rótulo iguais aos do Select do DS (controlStyle/fieldShell) */
+.compras-root .cmp-sel{display:flex;flex-direction:column;gap:4px}
+.compras-root .cmp-sel>div{display:flex!important;width:100%}
+.compras-root .cmp-sel-rot{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-mute)}
+.compras-root .cmp-sel-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;font:13px/1.4 var(--font-sans);color:var(--text);padding:7px 10px;border-radius:var(--radius-md,6px);border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;outline:none;transition:border-color .15s,box-shadow .15s}
+.compras-root .cmp-sel-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compras-root .cmp-sel-btn svg{flex:none;color:var(--text-mute)}
+.compras-root .cmp-sel-btn:focus-visible,.compras-root .cmp-sel-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+/* Drawer da compra (Drawer do DS) */
+.compras-root .cmp-drw-badge{display:flex;align-items:center;gap:10px;min-width:0}
+.compras-root .cmp-drw-id{font-family:var(--cmp-mono);font-size:11.5px;color:var(--text-mute);white-space:nowrap}
+.compras-root .cmp-drw-nav{position:sticky;top:0;z-index:2;background:var(--surface)}
+.compras-root .cmp-drw-fsm{padding:12px 18px}
+.compras-root .cmp-drw-ajuda{margin:0 0 10px;font-size:11.5px;color:var(--text-mute)}
+.compras-root .cmp-drw-obs{margin:0;font-size:12px;line-height:1.5;color:var(--text-dim)}
+.compras-root .cmp-drw-botoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.compras-root .cmp-chave{display:block;margin-top:4px;font-family:var(--cmp-mono);font-size:10.5px;word-break:break-all}
+.compras-root .cmp-fin{width:100%;border-collapse:collapse;font-size:12px}
+.compras-root .cmp-fin td{padding:5px 0;color:var(--text-mute)}
+.compras-root .cmp-fin td.num{text-align:right;font-family:var(--cmp-mono);color:var(--text);font-variant-numeric:tabular-nums}
+.compras-root .cmp-fin tr.total td{border-top:1px solid var(--border);padding-top:8px;font-weight:700;color:var(--text)}
+.compras-root .cmp-fin tr.total td.num{font-size:14px}
+.compras-root .cmp-fin tr.neg td.num{color:var(--cmp-err)}
+.compras-root .cmp-fin tr.pos td,.compras-root .cmp-pos{color:var(--cmp-ok)}
+.compras-root .cmp-fin tr.pos td.num{color:var(--cmp-ok)}
+.compras-root .cmp-fin tr.warn td{color:var(--cmp-warn);font-weight:600}
+.compras-root .cmp-fin tr.warn td.num{color:var(--cmp-warn);font-weight:700}
+.compras-root .cmp-q-num{width:76px}
+.compras-root .cmp-q-num input{text-align:right}
+.compras-root .cmp-q-rodape{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.compras-root .cmp-q-rodape small{color:var(--text-mute)}
+.compras-root .cmp-q-dev{font-family:var(--cmp-mono);font-weight:600}
+.compras-root .cmp-q-rodape .cmp-q-erro{display:block;color:var(--cmp-err)}

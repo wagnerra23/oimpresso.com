@@ -1426,6 +1426,11 @@ abaixo. Cada um cita o UC de origem: é ele que diz o que "pronto" significa.
 substitui o cadastro (`Sells/Create`) e a edição (`Sells/Edit`); o PDV de balcão segue como tela
 própria (NG-03). Por isso ficam **fora** da lista da V3, e com o PDV:
 
+> **Decisão [W] 2026-12-17 — "A V2 vira o PDV".** O PDV de balcão é a própria `Sells/Create.tsx` (V2),
+> servida só em `/pos/create`. Não nasce tela de PDV nova. No cutover (US-SELL-009), `/sells/create`
+> passa a abrir esta tela (V3), e a edição sai de `Sells/Edit.tsx` para cá. Até lá, o item "Nova venda
+> (V3)" do menu aparece só na biz=1 ([W]: *"Só biz=1"*).
+
 - **Venda offline** (UC-VOFF-01 a 04): reenviar a mesma venda grava uma vez e baixa o estoque uma vez.
 - Suspender venda, venda expressa, cédulas do caixa e vendas recentes do balcão (`disable_suspend`, `disable_express_checkout`, `cash_denominations`, `hide_recent_trans`).
 
