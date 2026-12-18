@@ -50,7 +50,7 @@ visual_source: prototipo-ui/cowork/Wagner/jana-unica-page.jsx
 | 29 | Estreito: painel cobre, menu de um ícone (299-327, 519) | `TelaUnica.tsx` | feito | 08, 40 |
 | 30 | Teclado: Esc fecha, foco volta (454, 708) | `TelaUnica.tsx` | feito | 24 |
 | 31 | Voz (581-595) | `BotaoDeVoz` (ditado do navegador, Web Speech API) | feito: fala vai ao campo, a pausa envia, a resposta é lida; sem ditado no navegador, sem microfone. Sem "Ouvir" na abertura (linha 5) | 51 |
-| 32 | Comandos no chat: "lembre que…", limite sozinha, pare/volte (612-624) | `comandosDoCampo.ts` (pare, volte, aprovar escrito); "lembre que…", lembrete e tarefa pela Jana → motor | parcial: comando e resposta viram mensagens na conversa (2026-12-18), sem guardar no servidor; sem "pode cobrar até N sozinha" (o motor não cria regra pela conversa) | 50 |
+| 32 | Comandos no chat: "lembre que…", limite sozinha, pare/volte (612-624) | `comandosDoCampo.ts` (pare, volte, aprovar escrito); "lembre que…", lembrete, tarefa e o limite sozinha pela Jana → motor (`DegrausDeConfianca`) | parcial: comando e resposta viram mensagens na conversa (2026-12-18), sem guardar no servidor. "Pode cobrar até N sem me perguntar" pronto no servidor em 2026-12-18: o motor grava o degrau "Faz e me avisa" com o limite por título, responde o que passou a valer e como desfazer, só para o dono e só na empresa dele. O item "Criar uma regra" do "+" segue fora até [W] liberar no charter | 50, 78 |
 
 ## O que a tela viva tinha e o protótipo não mostrava
 
