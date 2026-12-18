@@ -1,3 +1,4 @@
+// @covers-us US-SELL-085
 // 2026-12-18 — filtro "Cliente" da tela Remessas busca no servidor (UC-REM-08).
 //
 // Antes o filtro recebia a lista inteira de clientes (`filters.customers`) e o navegador travava

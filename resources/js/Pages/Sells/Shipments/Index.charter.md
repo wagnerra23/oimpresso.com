@@ -4,6 +4,7 @@ page: /shipments
 component: resources/js/Pages/Sells/Shipments/Index.tsx
 related_prototype: prototipo-ui/cowork/Wagner/venda-blade.jsx — função TelaRemessas, rota venda-remessas (alvo medido em governance/design/targets/vendas--remessas--index.*)
 related_runbook: memory/requisitos/Sells/RUNBOOK-shipments.md
+related_us: [US-SELL-085]
 owner: wagner
 status: draft
 last_validated: "2026-12-18"
