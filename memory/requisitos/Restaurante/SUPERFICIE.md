@@ -14,7 +14,7 @@ module: Restaurante
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Restaurante/**` + `resources/js/Pages/Restaurante/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 39 arquivos em 12 papéis.
+**Total mapeado:** 40 arquivos em 12 papéis.
 
 ## Controllers — 7
 
@@ -56,10 +56,11 @@ module: Restaurante
 - [Index.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx)
 - [Index.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx)
 
-## Componentes / apoio de tela — 2
+## Componentes / apoio de tela — 3
 
 - [EditorMesa.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/_components/EditorMesa.tsx)
 - [EditorConjunto.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/_components/EditorConjunto.tsx)
+- [GavetaReserva.tsx](../../../Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/_components/GavetaReserva.tsx)
 
 ## Charters (lei da tela) — 5
 

@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-RESV-01, UC-RESV-02, UC-RESV-03, UC-RESV-04 (Restaurante/Reservas/Index.casos.md).
+// Cobre UC-RESV-01, UC-RESV-02, UC-RESV-03, UC-RESV-04, UC-RESV-05, UC-RESV-06, UC-RESV-07 (Restaurante/Reservas/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -133,4 +133,126 @@ test('UC-RESV-04 Tier 0 — com só crud_own_bookings, só as reservas que o usu
 
     expect($lista->has($criou))->toBeTrue();
     expect($lista->has($doColega))->toBeFalse();
+});
+
+/** Chamada JSON como a gaveta faz (fetch com X-Requested-With e Accept JSON). */
+function reservasAjax($teste, string $metodo, string $url, array $dados = []): \Illuminate\Testing\TestResponse
+{
+    $teste->flushHeaders();
+
+    return $teste->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->json($metodo, $url, $dados);
+}
+
+/** Sessão com o que o store e o create leem do negócio: formato de data (para a Blade) e módulo de mesas. */
+function reservasSessaoNegocio($teste): void
+{
+    session(['business.date_format' => 'd/m/Y', 'business.time_format' => 24, 'business.enabled_modules' => ['tables']]);
+}
+
+function reservasCliente(int $businessId, int $criador, string $nome): int
+{
+    return (int) DB::table('contacts')->insertGetId([
+        'business_id' => $businessId, 'type' => 'customer', 'name' => $nome, 'mobile' => '',
+        'created_by' => $criador, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+function reservasMesa(int $businessId, int $local, int $criador): int
+{
+    return (int) DB::table('res_tables')->insertGetId([
+        'business_id' => $businessId, 'location_id' => $local, 'name' => 'Mesa '.uniqid(),
+        'created_by' => $criador, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+test('UC-RESV-05 Tier 0 — a gaveta abre só com clientes e mesas do meu negócio, e cria a reserva nele', function () {
+    reservasSessaoNegocio($this);
+    $outro = $this->seededSupportClientTenant();
+    $localAlheio = EstoqueFixture::locationId($outro->id, '-RES-'.uniqid());
+    $cliente = reservasCliente($this->business->id, $this->user->id, 'Cliente '.uniqid());
+    $clienteAlheio = reservasCliente($outro->id, $this->user->id, 'Alheio '.uniqid());
+    $mesa = reservasMesa($this->business->id, $this->local, $this->user->id);
+
+    $op = reservasAjax($this, 'GET', '/bookings/create')->assertOk()->json();
+    expect(array_keys($op['clientes']))->toContain($cliente)->not->toContain($clienteAlheio);
+    expect(array_keys($op['por_local']))->toContain($this->local)->not->toContain($localAlheio);
+    expect(array_keys($op['por_local'][$this->local]['mesas']))->toBe([$mesa]);
+
+    // ISO, como o datetime-local da gaveta manda.
+    $inicio = now()->addDays(2)->setTime(19, 30);
+    reservasAjax($this, 'POST', '/bookings', [
+        'location_id' => $this->local, 'contact_id' => $cliente, 'res_table_id' => $mesa,
+        'booking_start' => $inicio->format('Y-m-d\TH:i'), 'booking_end' => $inicio->copy()->addHours(2)->format('Y-m-d\TH:i'),
+        'booking_note' => 'Aniversário',
+    ])->assertOk()->assertJson(['success' => 1]);
+    $gravada = DB::table('bookings')->where('contact_id', $cliente)->first();
+    expect((int) $gravada->business_id)->toBe($this->business->id);
+    expect((int) $gravada->table_id)->toBe($mesa);
+    expect($gravada->booking_start)->toBe($inicio->format('Y-m-d H:i:00'));
+    expect($gravada->booking_status)->toBe('booked');
+    expect($gravada->booking_note)->toBe('Aniversário');
+
+    // O formato da empresa, como a Blade manda, continua gravando igual.
+    $outroCliente = reservasCliente($this->business->id, $this->user->id, 'Blade '.uniqid());
+    reservasAjax($this, 'POST', '/bookings', [
+        'location_id' => $this->local, 'contact_id' => $outroCliente,
+        'booking_start' => $inicio->format('d/m/Y H:i'), 'booking_end' => $inicio->copy()->addHour()->format('d/m/Y H:i'),
+    ])->assertOk()->assertJson(['success' => 1]);
+    expect(DB::table('bookings')->where('contact_id', $outroCliente)->value('booking_start'))->toBe($inicio->format('Y-m-d H:i:00'));
+});
+
+test('UC-RESV-05 Tier 0 — id de outro negócio, mesa de outro local ou fim antes do início não gravam (422)', function () {
+    reservasSessaoNegocio($this);
+    $outro = $this->seededSupportClientTenant();
+    $cliente = reservasCliente($this->business->id, $this->user->id, 'Cliente '.uniqid());
+    $outroLocal = EstoqueFixture::locationId($this->business->id, '-RES2-'.uniqid());
+    $mesaDeOutroLocal = reservasMesa($this->business->id, $outroLocal, $this->user->id);
+    $base = ['location_id' => $this->local, 'contact_id' => $cliente,
+        'booking_start' => now()->addDay()->format('Y-m-d\TH:i'), 'booking_end' => now()->addDay()->addHour()->format('Y-m-d\TH:i')];
+    $antes = DB::table('bookings')->count();
+
+    reservasAjax($this, 'POST', '/bookings', ['contact_id' => reservasCliente($outro->id, $this->user->id, 'Alheio '.uniqid())] + $base)
+        ->assertStatus(422)->assertJsonValidationErrors(['contact_id']);
+    reservasAjax($this, 'POST', '/bookings', ['location_id' => EstoqueFixture::locationId($outro->id, '-RES-'.uniqid())] + $base)
+        ->assertStatus(422)->assertJsonValidationErrors(['location_id']);
+    reservasAjax($this, 'POST', '/bookings', ['res_table_id' => $mesaDeOutroLocal] + $base)
+        ->assertStatus(422)->assertJsonValidationErrors(['res_table_id']);
+    reservasAjax($this, 'POST', '/bookings', ['booking_end' => now()->format('Y-m-d\TH:i')] + $base)
+        ->assertStatus(422)->assertJsonValidationErrors(['booking_end']);
+    expect(DB::table('bookings')->count())->toBe($antes);
+});
+
+test('UC-RESV-06 Tier 0 — mudar situação só na reserva que posso mexer, e só para uma situação válida', function () {
+    $minha = reservasContratoReserva($this->business->id, $this->local, $this->user->id, 'Minha '.uniqid());
+    $outro = $this->seededSupportClientTenant();
+    $alheia = reservasContratoReserva($outro->id, EstoqueFixture::locationId($outro->id, '-RES-'.uniqid()), $this->user->id, 'Alheia '.uniqid());
+
+    reservasAjax($this, 'PUT', "/bookings/{$minha}", ['booking_status' => 'completed'])->assertOk()->assertJson(['success' => 1]);
+    expect(DB::table('bookings')->where('id', $minha)->value('booking_status'))->toBe('completed');
+    reservasAjax($this, 'PUT', "/bookings/{$minha}", ['booking_status' => 'qualquer'])->assertStatus(422);
+    reservasAjax($this, 'PUT', "/bookings/{$alheia}", ['booking_status' => 'cancelled'])->assertOk()->assertJson(['success' => 0]);
+    expect(DB::table('bookings')->where('id', $alheia)->value('booking_status'))->toBe('booked');
+
+    // Com só crud_own_bookings, a reserva do colega não muda (a mesma regra da lista, UC-RESV-04).
+    $proprio = $this->usuarioComPermissoes(['crud_own_bookings', 'access_all_locations'], $this->business);
+    reservasContratoEntrar($this, $proprio);
+    reservasAjax($this, 'PUT', "/bookings/{$minha}", ['booking_status' => 'cancelled'])->assertOk()->assertJson(['success' => 0]);
+    expect(DB::table('bookings')->where('id', $minha)->value('booking_status'))->toBe('completed');
+});
+
+test('UC-RESV-07 Tier 0 — excluir tira só a reserva do meu negócio que posso mexer', function () {
+    $minha = reservasContratoReserva($this->business->id, $this->local, $this->user->id, 'Minha '.uniqid());
+    $doColega = reservasContratoReserva($this->business->id, $this->local, $this->user->id, 'Colega '.uniqid());
+    $outro = $this->seededSupportClientTenant();
+    $alheia = reservasContratoReserva($outro->id, EstoqueFixture::locationId($outro->id, '-RES-'.uniqid()), $this->user->id, 'Alheia '.uniqid());
+
+    reservasAjax($this, 'DELETE', "/bookings/{$minha}")->assertOk()->assertJson(['success' => 1]);
+    reservasAjax($this, 'DELETE', "/bookings/{$alheia}")->assertOk()->assertJson(['success' => 0]);
+    expect(DB::table('bookings')->where('id', $minha)->exists())->toBeFalse();
+    expect(DB::table('bookings')->where('id', $alheia)->exists())->toBeTrue();
+
+    $proprio = $this->usuarioComPermissoes(['crud_own_bookings', 'access_all_locations'], $this->business);
+    reservasContratoEntrar($this, $proprio);
+    reservasAjax($this, 'DELETE', "/bookings/{$doColega}")->assertOk()->assertJson(['success' => 0]);
+    expect(DB::table('bookings')->where('id', $doColega)->exists())->toBeTrue();
 });

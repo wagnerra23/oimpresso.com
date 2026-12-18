@@ -289,7 +289,7 @@
 - **US-SELL-006** — Pagamento + frete + descontos colapsáveis
 - **US-SELL-007** — Atalhos + auto-save draft + estados visuais
 - **US-SELL-008** — QA: audit + smoke biz=1 + canary Wagner 7d + rollback plan
-- **US-SELL-009** — Cutover ROTA LIVRE + remover Blade após 30d
+- **US-SELL-009** — Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição)
 - **US-SELL-010** — Investigar State Machines existentes (Repair, Project, mcp_tasks) + propor ADR padrão FSM canônico
 - **US-SELL-011** — Modelar 4 tabelas FSM canônicas (processes + stages + actions + RBAC)
 - **US-SELL-012** — Gate de emissão NFe por venda (aplicar FSM canônica em Sale)

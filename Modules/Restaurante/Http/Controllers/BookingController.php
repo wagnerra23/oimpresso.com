@@ -6,12 +6,15 @@ use App\BusinessLocation;
 use App\Contact;
 use App\CustomerGroup;
 use App\Restaurant\Booking;
+use App\Restaurant\ResTable;
 use App\Services\FeatureFlagService;
 use App\User;
 use App\Utils\RestaurantUtil;
 use App\Utils\Util;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -25,6 +28,9 @@ class BookingController extends Controller
      * @see memory/requisitos/Restaurante/RUNBOOK-reservas.md
      */
     private const FLAG_V2 = 'useV2RestauranteReservas';
+
+    /** As situações que a reserva aceita (o enum da coluna). */
+    private const SITUACOES = ['waiting', 'booked', 'completed', 'cancelled'];
 
     /**
      * All Utils instance.
@@ -111,6 +117,7 @@ class BookingController extends Controller
             ->leftJoin('res_tables as rt', 'rt.id', '=', 'bookings.table_id')
             ->leftJoin('business_locations as bl', 'bl.id', '=', 'bookings.location_id')
             ->leftJoin('users as w', 'w.id', '=', 'bookings.waiter_id')
+            ->leftJoin('users as cu', 'cu.id', '=', 'bookings.correspondent_id')
             ->where('bookings.business_id', $business_id)
             ->whereNull('c.deleted_at')
             ->where('bookings.booking_start', '>=', now()->startOfMonth())
@@ -124,6 +131,7 @@ class BookingController extends Controller
             'bookings.id', 'bookings.booking_start', 'bookings.booking_end', 'bookings.location_id', 'bookings.booking_status',
             'c.name as cliente', 'rt.name as mesa', 'bl.name as local',
             'w.surname as w_surname', 'w.first_name as w_first', 'w.last_name as w_last', 'w.id as w_id',
+            'cu.first_name as cu_first', 'cu.last_name as cu_last', 'cu.id as cu_id', 'bookings.booking_note',
         ])->map(fn ($b) => [
             'id' => (int) $b->id,
             'inicio' => (string) $b->booking_start,
@@ -134,17 +142,51 @@ class BookingController extends Controller
             'local' => $b->local,
             'atendente' => $b->w_id ? trim($b->w_surname.' '.$b->w_first.' '.$b->w_last) : null,
             'situacao' => $b->booking_status,
+            'correspondente' => $b->cu_id ? trim($b->cu_first.' '.$b->cu_last) : null,
+            'nota' => $b->booking_note,
         ])->values()->all();
     }
 
     /**
      * Show the form for creating a new resource.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\JsonResponse
      */
     public function create()
     {
-        //
+        // As opções da gaveta "Nova reserva" (UC-RESV-05), as mesmas que a Blade monta: clientes, usuários e, por
+        // local, mesas e garçons. Tudo do negócio da sessão; o store confere cada id de novo.
+        if (! auth()->user()->can('crud_all_bookings') && ! auth()->user()->can('crud_own_bookings')) {
+            abort(403, 'Unauthorized action.');
+        }
+        $business_id = (int) request()->session()->get('user.business_id');
+        $mesasLigadas = $this->commonUtil->isModuleEnabled('tables');
+        $garconsLigados = $this->commonUtil->isModuleEnabled('service_staff');
+
+        $porLocal = [];
+        foreach (collect(BusinessLocation::forDropdown($business_id))->keys()->all() as $local) {
+            $porLocal[$local] = [
+                'mesas' => $mesasLigadas ? ResTable::where('business_id', $business_id)->where('location_id', $local)->pluck('name', 'id') : [],
+                'garcons' => $garconsLigados ? $this->commonUtil->getServiceStaff($business_id, $local, true) : [],
+            ];
+        }
+
+        return response()->json([
+            'clientes' => Contact::customersDropdown($business_id, false),
+            'correspondentes' => User::forDropdown($business_id, false),
+            'por_local' => $porLocal,
+        ]);
+    }
+
+    /** Quem não tem crud_all_bookings nem é Admin só mexe nas reservas que criou — a mesma regra do index. */
+    private function minhasReservas(int $business_id)
+    {
+        $query = Booking::where('business_id', $business_id);
+        if (! auth()->user()->hasPermissionTo('crud_all_bookings') && ! $this->restUtil->is_admin(auth()->user(), $business_id)) {
+            $query->where('created_by', request()->session()->get('user.id'));
+        }
+
+        return $query;
     }
 
     /**
@@ -158,14 +200,36 @@ class BookingController extends Controller
         if (! auth()->user()->can('crud_all_bookings') && ! auth()->user()->can('crud_own_bookings')) {
             abort(403, 'Unauthorized action.');
         }
+        // Tier 0 (UC-RESV-05): local, cliente, mesa, garçom e correspondente têm de ser do negócio da sessão. O store
+        // legado gravava qualquer id que chegasse.
+        $business_id = (int) $request->session()->get('user.business_id');
+        $request->validate([
+            'location_id' => ['required', Rule::in(collect(BusinessLocation::forDropdown($business_id))->keys()->all())],
+            'contact_id' => ['required', Rule::exists('contacts', 'id')->where('business_id', $business_id)->whereIn('type', ['customer', 'both'])->whereNull('deleted_at')],
+            'res_table_id' => ['nullable', Rule::exists('res_tables', 'id')->where('business_id', $business_id)->where('location_id', $request->input('location_id'))->whereNull('deleted_at')],
+            'res_waiter_id' => ['nullable', Rule::exists('users', 'id')->where('business_id', $business_id)],
+            'correspondent' => ['nullable', Rule::exists('users', 'id')->where('business_id', $business_id)],
+            'booking_start' => ['required', 'string'],
+            'booking_end' => ['required', 'string'],
+            'booking_note' => ['nullable', 'string', 'max:2000'],
+        ], $this->mensagens());
+
         try {
             if ($request->ajax()) {
-                $business_id = request()->session()->get('user.business_id');
                 $user_id = request()->session()->get('user.id');
 
                 $input = $request->input();
-                $booking_start = $this->commonUtil->uf_date($input['booking_start'], true);
-                $booking_end = $this->commonUtil->uf_date($input['booking_end'], true);
+                $input['booking_note'] = $request->input('booking_note');
+                // A gaveta manda ISO (datetime-local); a Blade, o formato da empresa. uf_datetime_input aceita os dois.
+                try {
+                    $booking_start = $this->commonUtil->uf_datetime_input($input['booking_start']);
+                    $booking_end = $this->commonUtil->uf_datetime_input($input['booking_end']);
+                } catch (\Throwable $e) {
+                    throw ValidationException::withMessages(['booking_start' => 'Data ou hora inválida.']);
+                }
+                if ($booking_end < $booking_start) {
+                    throw ValidationException::withMessages(['booking_end' => 'O fim precisa ser depois do início.']);
+                }
                 $date_range = [$booking_start, $booking_end];
 
                 //Check if booking is available for the required input
@@ -269,21 +333,21 @@ class BookingController extends Controller
      *
      * @param  \Illuminate\Http\Request  $request
      * @param  \App\Booking  $booking
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>
      */
     public function update(Request $request, $id)
     {
         if (! auth()->user()->can('crud_all_bookings') && ! auth()->user()->can('crud_own_bookings')) {
             abort(403, 'Unauthorized action.');
         }
+        $request->validate(['booking_status' => ['required', Rule::in(self::SITUACOES)]], ['booking_status.in' => 'Situação inválida.']);
         try {
-            $business_id = $request->session()->get('user.business_id');
-            $booking = Booking::where('business_id', $business_id)
-                                ->find($id);
-            if (! empty($booking)) {
-                $booking->booking_status = $request->booking_status;
-                $booking->save();
+            $booking = $this->minhasReservas((int) $request->session()->get('user.business_id'))->find($id);
+            if (empty($booking)) {
+                return ['success' => 0, 'msg' => __('messages.something_went_wrong')];
             }
+            $booking->booking_status = $request->booking_status;
+            $booking->save();
 
             $output = ['success' => 1,
                 'msg' => trans('lang_v1.updated_success'),
@@ -302,7 +366,7 @@ class BookingController extends Controller
      * Remove the specified resource from storage.
      *
      * @param  \App\Booking  $booking
-     * @return \Illuminate\Http\Response
+     * @return array<string, mixed>
      */
     public function destroy($id)
     {
@@ -310,10 +374,10 @@ class BookingController extends Controller
             abort(403, 'Unauthorized action.');
         }
         try {
-            $business_id = request()->session()->get('user.business_id');
-            $booking = Booking::where('business_id', $business_id)
-                                ->where('id', $id)
-                                ->delete();
+            $apagadas = $this->minhasReservas((int) request()->session()->get('user.business_id'))->where('id', $id)->delete();
+            if ($apagadas === 0) {
+                return ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+            }
             $output = ['success' => 1,
                 'msg' => trans('lang_v1.deleted_success'),
             ];
@@ -387,5 +451,21 @@ class BookingController extends Controller
                ->removeColumn('id')
                 ->make(true);
         }
+    }
+
+    /** Mensagens em PT para a gaveta mostrar no campo. */
+    private function mensagens(): array
+    {
+        return [
+            'location_id.required' => 'Escolha o local.',
+            'location_id.in' => 'Escolha um local da sua empresa.',
+            'contact_id.required' => 'Escolha o cliente.',
+            'contact_id.exists' => 'Escolha um cliente da sua empresa.',
+            'res_table_id.exists' => 'Escolha uma mesa deste local.',
+            'res_waiter_id.exists' => 'Escolha um garçom da sua empresa.',
+            'correspondent.exists' => 'Escolha um usuário da sua empresa.',
+            'booking_start.required' => 'Informe o início.',
+            'booking_end.required' => 'Informe o fim.',
+        ];
     }
 }

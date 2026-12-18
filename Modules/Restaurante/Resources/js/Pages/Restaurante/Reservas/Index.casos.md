@@ -41,10 +41,29 @@ last_run: "2026-11-03"
   Então vejo a minha e não a do colega — a mesma regra do calendário da Blade (`ReservasBaselineTest`).
 - **Status: 🧪**
 
+## UC-RESV-05 · Nova reserva na gaveta, só com o que é do meu negócio · `[T0]`
+- **Aceite:** Dado `crud_all_bookings` ou `crud_own_bookings` · Quando abro "Nova reserva" · Então as opções
+  (`GET /bookings/create`) trazem só clientes, locais e mesas do meu negócio, com mesa e garçom por local · E ao salvar a
+  reserva nasce no meu negócio, com a data do `datetime-local` (ISO) ou no formato da empresa (Blade) gravada igual ·
+  E cliente, local, mesa ou usuário de outro negócio, mesa de outro local ou fim antes do início voltam 422 sem gravar.
+- **Status: 🧪**
+
+## UC-RESV-06 · Ver a reserva e mudar a situação · `[T0]`
+- **Aceite:** Dado uma reserva da lista · Quando clico "Ver" e escolho outra situação · Então ela muda · E situação
+  fora de aguardando/reservado/concluída/cancelada volta 422 · E a reserva de outro negócio, ou de colega quando só tenho
+  `crud_own_bookings`, não muda (`success: 0`).
+- **Status: 🧪**
+
+## UC-RESV-07 · Excluir com confirmação · `[T0]`
+- **Aceite:** Dado o detalhe da reserva · Quando confirmo "Excluir reserva" · Então ela sai · E a de outro negócio, ou de
+  colega com só `crud_own_bookings`, fica.
+- **Status: 🧪**
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
-- [BACKLOG] Criar, ver, mudar situação e excluir no drawer do protótipo.
+- [BACKLOG] Enviar notificação ao cliente na gaveta (hoje o detalhe leva à tela clássica) — falta antes de apagar a Blade.
 - [BACKLOG] Unificar a regra de quem vê (calendário × reservas de hoje) — decisão [W].
 - [BACKLOG] Calendário, se [W] quiser de volta.
 
 ## Trilha do tempo
 - 2026-10-13 · [CL] criado com a F3 da thread `restaurante/playbook/03`.
+- 2026-12-17 · [W+C] criar, ver, mudar situação e excluir nas gavetas (UC-RESV-05..07, ADR 0503); o store passa a conferir os ids do negócio.
