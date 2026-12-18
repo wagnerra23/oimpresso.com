@@ -1,12 +1,18 @@
 ---
 id: resources-js-pages-kb-index-v2-casos
-casos: KB Unificado V2 (tri-pane) — DADO REAL · /kb/v2 + /sops
-irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3 atual, coexiste)
+casos: KB Unificado V2 (tri-pane) — DADO REAL · /kb (302 de /kb/v2 e /sops)
+irmaos: Index.v2.charter.md (lei · v4) · Index.charter.md (V3, removido em 2026-12-17 com a decisão D2)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-status_tela: viva-dado-real (roteada /kb/v2 + /sops via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
-last_run: "2026-09-11"
+status_tela: viva-dado-real (roteada em /kb desde 2026-12-17, antes /kb/v2 + /sops, via KbController@indexV2; serve kb_nodes reais; leitor do corpo ligado em 2026-07-29 via GET /kb/nodes/{slug} — JOIN mcp_memory_documents, read-only)
+last_run: "2026-12-17"
 ---
+
+> ℹ️ **`last_run` 2026-09-11 → 2026-12-17 (G-6): o toque em `Index.v2.tsx` foi a troca do cabeçalho, não comportamento.**
+> No PR da decisão D2 ("fica a v2") o cabeçalho passou de `@/Components/shared/PageHeader` para o canon
+> `@/Components/PageHeader` (ADR 0409): mesmo título, mesma descrição e os mesmos botões, com `icon`→`leading`,
+> `description`→`subtitle` e `action`→`actions`. Nenhum handler, prop de dado ou UC mudou; nenhum UC foi reexecutado
+> por este bump, que significa *trio reconciliado com a tela nesta data* (mesmo tratamento do #7224 abaixo).
 
 > ℹ️ **`last_run` 2026-08-25 → 2026-09-11 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.v2.tsx` no [#7224](https://github.com/wagnerra23/oimpresso.com/pull/7224) foi **1 linha(s) de COMENTÁRIO** —
@@ -15,7 +21,7 @@ last_run: "2026-09-11"
 > só tem linhas iniciadas por `//`, `*` ou `{/*`). **Nenhum UC desta tela foi reexecutado nem revalidado**; o bump é o que o campo
 > significa na prática (*trio reconciliado com a tela nesta data*), não afirmação de re-run — mesmo tratamento do #6913.
 
-# Casos de uso — /kb/v2 (KB Unificado tri-pane · DADO REAL)
+# Casos de uso — /kb (KB Unificado tri-pane · DADO REAL)
 
 > **Status por UC:** ✅ passa (provado por teste verde) · 🧪 em teste (Pest/Vitest escrito ou a criar, aguarda run verde CT100) · ⬜ não verificado · ❌ quebrou (medido) · ⚠️ contrato pendente de decisão/backend.
 
@@ -36,23 +42,23 @@ last_run: "2026-09-11"
 
 ## UC-KBV2-01 — Rota viva exige autenticação
 Status: 🧪 (`Modules/KB/Tests/Feature/KbIndexV2ContractTest.php` — V1/V1b, GET anônimo redireciona login)
-Um visitante não autenticado que abre `/kb/v2` ou `/sops` é barrado pela stack middleware canônica (`auth`) — nunca vê o conteúdo. Âncora: rotas KB com middleware `['web', 'SetSessionData', 'auth', ...]`; ADR 0093 (nada exposto sem sessão).
-**Pronto quando:** GET anônimo em `/kb/v2` e `/sops` retorna redirect (302) OU 401/403 — nunca 200 nem 500.
+Um visitante não autenticado que abre `/kb` ou `/sops` é barrado pela stack middleware canônica (`auth`) — nunca vê o conteúdo. Âncora: rotas KB com middleware `['web', 'SetSessionData', 'auth', ...]`; ADR 0093 (nada exposto sem sessão).
+**Pronto quando:** GET anônimo em `/kb` e `/sops` retorna redirect (302) OU 401/403 — nunca 200 nem 500.
 
 ## UC-KBV2-02 — Renderiza o componente Inertia kb/Index.v2
-Status: 🧪 (`KbIndexV2ContractTest.php` — V2/V2b/V2c, component + rota nomeada)
-Wagner autenticado (biz=1) abre `/kb/v2` e recebe a página Inertia `kb/Index.v2` (tri-pane). O alias `/sops` renderiza o **mesmo** componente (coexistência /kb V3 · /kb/v2 gate · /sops atalho). Âncora: charter `component: kb/Index.v2.tsx` + rotas `kb.v2` / `sops.index`.
-**Pronto quando:** `/kb/v2` responde 200 com `assertInertia(component == 'kb/Index.v2')`; `Route::has('kb.v2')` e `Route::has('sops.index')` são true; ambas resolvem o mesmo componente.
+Status: 🧪 (`KbIndexV2ContractTest.php` — V2/V2b/V2c, component + rota nomeada + 302)
+Wagner autenticado (biz=1) abre `/kb` e recebe a página Inertia `kb/Index.v2` (tri-pane). Desde 2026-12-17 ([W]: *"Fica a v2"*) `/kb/v2` e o atalho `/sops` são 302 para `/kb` e levam a query junto. Âncora: charter `component: kb/Index.v2.tsx` + rotas `kb.index`, `kb.v2` e `sops.index`.
+**Pronto quando:** `/kb` responde 200 com `assertInertia(component == 'kb/Index.v2')`; `Route::has('kb.v2')` e `Route::has('sops.index')` são true; `/kb/v2` e `/sops` respondem 302 para `/kb`, e `/kb/v2?category=fiscal&q=nfe` vai para `/kb?category=fiscal&q=nfe`.
 
 ## UC-KBV2-03 — GET é read-only (não muta estado)
 Status: 🧪 (`KbIndexV2ContractTest.php` — V3, nenhuma escrita no render)
 Abrir a tela é leitura pura: nada é escrito no banco no render. Âncora: charter §6 Anti-hook "NUNCA escrever no banco ao abrir a tela".
-**Pronto quando:** o count de `kb_nodes` (e de `kb_node_versions`) é idêntico antes e depois do GET `/kb/v2`.
+**Pronto quando:** o count de `kb_nodes` (e de `kb_node_versions`) é idêntico antes e depois do GET `/kb`.
 
 ## UC-KBV2-04 — Abrir a tela não dispara Jobs nem IA
 Status: 🧪 (`KbIndexV2ContractTest.php` — V4, `Queue::fake()` sem push)
-Renderizar `/kb/v2` não enfileira nenhum Job e não chama Brain B/Sonnet — a IA RAG só roda na ação explícita "Perguntar ao KB". Âncora: charter §6 "NUNCA disparar Jobs, e-mail, WhatsApp ou IA ao abrir".
-**Pronto quando:** com `Queue::fake()`, GET `/kb/v2` resulta em `Queue::assertNothingPushed()`.
+Renderizar `/kb` não enfileira nenhum Job e não chama Brain B/Sonnet — a IA RAG só roda na ação explícita "Perguntar ao KB". Âncora: charter §6 "NUNCA disparar Jobs, e-mail, WhatsApp ou IA ao abrir".
+**Pronto quando:** com `Queue::fake()`, GET `/kb` resulta em `Queue::assertNothingPushed()`.
 
 ## UC-KBV2-05 — Tier 0: governança de um business NUNCA vaza pra outro
 Status: 🧪 (prova FORTE — `KbIndexV2ContractTest.php` V5: com o Controller `indexV2`, o payload TEM `nodes.data` e o nó de biz=99 NÃO aparece; global scope isola, não "por construção". + `CrossTenantIsolationTest.php` R5 no modelo. Aguarda run verde CT100)
@@ -119,6 +125,13 @@ Wagner abre um ADR na lista e **lê o documento inteiro** no painel direito — 
 > Duas leituras que este recibo trava: **(1)** o gap nunca foi de backend — era o `.tsx` não chamar o que já existia (por isso rota nova seria 2º oráculo); **(2)** o corpus real **tem tabela GFM**, então o renderer precisa de `remark-gfm` — o `SimpleMarkdown` de `@/Components/shared` (sem tabela) renderizaria a tabela como parágrafo. O recibo envelhece à vista: se a data incomodar, **re-rode**, não edite o número.
 
 > ⚠️ **Efeito colateral consciente, declarado:** `KbNodeController@show` incrementa `reads_count` (é o contrato do `NodeReader.charter.md` Goal 2 — *"incrementa reads_count atomic"*). Abrir um **nó** escreve essa métrica; abrir a **tela** (`GET /kb/v2`) continua sendo leitura pura (UC-KBV2-03, intacto). Por isso o hook tem debounce de 250ms + `AbortController`: navegar com `j`/`k` não infla a métrica com nós que só passaram de raspão.
+
+## UC-KB-02 — O conteúdo respeita o mesmo escopo que a lista `[must][T0]`
+Status: 🧪 (`Modules/KB/Tests/Feature/KbNodeBodyReaderTest.php` — I2 `admin_only` · I2b `scope_required`. Aguarda run verde na lane kb-pest.)
+
+Veio da tela antiga (`kb/Index.casos.md`, removida em 2026-12-17 com a decisão D2 "fica a v2"), com o **mesmo id e a mesma marca crítica**: a regra de acesso não sai com a tela. Na v2 o corpo de um documento canônico chega por nó-ponte (`kb_nodes.source_doc_id` → `mcp_memory_documents`), então a regra é a do **documento de origem**: um documento `admin_only`, ou com `scope_required` que o usuário não tem, é barrado por `McpMemoryDocument::scopeAcessiveisPara`. Até 2026-12-17 a v2 **não** repetia esse filtro — nem a lista (`KbArticleService::buildListQuery`) nem o leitor (`KbNodeController@show`), que devolvia o `content_md` do documento a qualquer um com a permissão do módulo. Agora os dois passam por `KbNode::scopeAcessivelPara`, que delega ao escopo do documento; artigo sem documento de origem não é afetado.
+
+**Pronto quando:** para um nó-ponte cujo documento é `admin_only`, ou pede `scope_required` que o usuário não tem, (a) o nó **não aparece** na lista de `GET /kb` e (b) `GET /kb/nodes/{slug}` **não entrega o corpo** — o texto sensível não sai na resposta. O contrato é *"o conteúdo não aparece"*, não *"a resposta é 404"*: hoje é 404, mas 403 ou payload filtrado satisfariam igualmente.
 
 ## Backlog — decidido, não construído (vira UC quando ganhar teste)
 

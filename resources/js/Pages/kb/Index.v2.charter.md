@@ -1,10 +1,11 @@
 ---
 id: resources-js-pages-kb-index-v2-charter
-page: /kb/v2
+page: /kb
 component: resources/js/Pages/kb/Index.v2.tsx
 controller: Modules\KB\Http\Controllers\KbController@indexV2
-route: kb.v2
+route: kb.index
 status: live
+smoke: "2026-12-17 — render prod OK (Chrome MCP, sessão WR2 Sistemas, https://oimpresso.com/kb/v2): HTTP 200, componente Inertia kb/Index.v2, cabeçalho 'Procedimentos Operacionais Padrão', lateral de categorias e lista de SOPs carregadas. Depois do merge do PR da decisão D2, /kb passa a servir este componente."
 owner: wagner
 parent_module: KB
 related_us: [US-KB-001]
@@ -349,7 +350,7 @@ Corte/Acabamento · Instalação) · `Equipamentos` · `Pré-impressão` · `Ate
 | **NOVO-A** | **Indicador da empresa ativa ao lado da busca** | ✅ **DECIDIDA (v4)** — [W] 2026-07-17: *"qual KB que o cliente está filtrando? isso deveria estar ao lado do buscar"*. Confirmado por medição como **rótulo** (não seletor): governança não vaza (`adr` biz=4 = 0), a seleção de empresa vive no `CompanyPicker` da Sidebar e o KB herda via sessão. §2-bis + Goal 9 + Anti-hook. |
 | **NOVO-B** | **Categoria vazia não aparece na lateral** | ✅ **DECIDIDA (v4)** — achado da medição 2026-07-17: biz=4 tem `Governança` (id 16) seeded com **0 docs**. Regra: lateral só mostra categoria com ≥1 doc pra empresa ativa (biz=4 mostraria só producao/equipamentos/fiscal). Goal 10 + Anti-hook. |
 | **D5** | ~~"Diversos: 639" visível na lateral~~ | ⚰️ **SEM OBJETO (v2.1)** — os "639 sem tipo" eram artefato da contagem no **disco**. No banco **todo nó tem `type`**; o que não tem é `category_id` (1.412/1.415) — e isso não é uma linha da lateral, é o **bloqueador** (§3). O princípio de [W] (dívida à vista, não escondida) sobrevive **melhor**: a tela não abre até classificar. |
-| **D2** | **O `/kb` de hoje continua, ou a V2 toma o lugar?** | 🔴 **ABERTA** — o `/kb` tem **histórico de versões, soft-delete e filtro de PII** que a V2 **não tem**. Cutover sem isso **perde função**. Enquanto indefinido: **coexistem** (`/kb` legado · `/kb/v2` novo) — é o estado atual e não bloqueia o Controller. |
+| **D2** | **O `/kb` de hoje continua, ou a V2 toma o lugar?** | ✅ **DECIDIDA** — [W] 2026-12-17: *"Fica a v2"*, depois de ver a comparação das duas (a antiga lista o acervo com ver, apagar, restaurar e histórico; a v2 tem leitor, favoritos, painel de saúde e drift). `/kb` passa a servir esta tela; `/kb/v2` e `/sops` viram 302 para `/kb` com a query; saem `kb/Index.tsx`, o charter, o casos e os endpoints JSON que só ela chamava (`/kb/{slug}/show`, `history`, `restore` e o `DELETE`). **Perda aceita:** histórico por documento, apagar/restaurar documento do acervo e o filtro de PII deixam de ter tela. |
 | **D4** | As **68 cores cruas** → tokens (gate visual ADR 0114) | 🔴 **ABERTA** — mudança visual, PR separado, não bloqueia o Controller. **Mas bloqueia a baseline definitiva:** contratar a tela no visreg congela em pixel o que existir na hora (§8-bis). |
 | **D6** | **O template de categorias por vertical** | 🔴 **ABERTA (v2.1)** — as 7 categorias de cliente são de **gráfica** e estão seeded igual em biz=4, que é **vestuário**. [W] define por vertical, ou o agente propõe e [W] corta. **Não bloqueia** o eixo `Governança` — que é 100% do que a tela serve hoje. É onde o **classificador** (§3) entra: a equipe o especifica, não implementa até esta decisão. |
 | **FASE-5** | **Surfacar o drift doc↔código (5º quadrante + badge)** | ✅ **DECIDIDA (v5)** — [W] 2026-07-23: *"fazer agora, com emenda"*. Leitura pura de `code_drift_state` (já no payload), additive, sem tocar Controller, independente do bloqueador `category_id`. Goal 11 + Anti-hook + UC-KBV2-13 + teste V7. **Risco assumido:** se **D2** aposentar a Index.v2, o surface se perde junto — decisão [W] consciente. |
@@ -425,7 +426,7 @@ it('abre em 1280px sem scroll horizontal')                        // visual/manu
 
 - Blueprint Cowork: `prototipo-ui/cowork/Wagner/kb-page.jsx`
 - Casos (contrato executável): [`Index.v2.casos.md`](Index.v2.casos.md)
-- V3 atual (docs canônicos, dado real): [`Index.charter.md`](Index.charter.md)
+- V3 (docs canônicos, dado real): `Index.charter.md`, removido em 2026-12-17 com a decisão D2 ("fica a v2")
 - Switcher de empresa (NOVO-A): `resources/js/Components/cockpit/Sidebar.tsx` (`CompanyPicker`, ~L342)
 - Isolamento (NOVO-A/NOVO-B): `Modules/KB/Entities/Concerns/BelongsToBusinessTrait.php` (global scope)
 - Bridge que popula o acervo: `Modules/KB/Jobs/KbBridgeFromMcpJob.php` (cron 15min, `app/Console/Kernel.php`)

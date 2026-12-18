@@ -56,8 +56,11 @@ class KbNodeController extends Controller
      */
     public function show(Request $request, string $slug): JsonResponse
     {
+        // UC-KB-02 [T0]: o corpo obedece à mesma regra da lista — quem não vê o documento
+        // canônico não o lê pelo slug (404, como se não existisse).
         $node = KbNode::query()
             ->where('slug', $slug)
+            ->acessivelPara($request->user())
             ->with(['sourceDoc:id,content_md,git_path,git_sha,metadata'])
             ->firstOrFail();
 

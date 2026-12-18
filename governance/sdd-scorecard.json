@@ -22,21 +22,21 @@
       "source": "scripts/governance/anchor-lint.mjs --json .summary.anchor_coverage_pct (fonte única — ADR 0273 §2)",
       "detail": {
         "coverage_pct": 93.7,
-        "specs_total": 71,
-        "us_total": 1548,
+        "specs_total": 72,
+        "us_total": 1551,
         "anchor_coverage_pct": 93.7,
         "by_state": {
           "sem_campo": 86,
           "placeholder": 10,
-          "pendente": 599,
+          "pendente": 601,
           "parcial": 165,
-          "anchored_ok": 687,
+          "anchored_ok": 688,
           "anchored_dead": 1,
           "anchored_zombie": 0
         },
-        "fields_total": 1469,
+        "fields_total": 1472,
         "fields_placeholder": 10,
-        "fields_grammar_ok": 1042,
+        "fields_grammar_ok": 1044,
         "orphan_fields": 7,
         "dead_tests_total": 0,
         "testado_sem_covers_total": 0,
@@ -141,8 +141,8 @@
           "B": 0,
           "C": 0
         },
-        "with_manual_ddl": 338,
-        "effectively_guarded": 338
+        "with_manual_ddl": 340,
+        "effectively_guarded": 340
       },
       "stream": "FV"
     },
