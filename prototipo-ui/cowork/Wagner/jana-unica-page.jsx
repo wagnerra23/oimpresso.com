@@ -104,14 +104,15 @@ h1{font-size:var(--t3);font-weight:600}
 .hs{flex:none;width:248px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:8px;padding:8px;overflow:hidden}
 .hs .cp{min-height:34px}
 .hl{flex:1;overflow-y:auto;scrollbar-width:thin;display:grid;align-content:start;gap:1px}
-.hl .gh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:var(--t1);font-weight:500;color:var(--text-dim)}
+.hl .gh,.ht{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:var(--t1);font-weight:500;color:var(--text-dim)}
 .hs .hi{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:none;text-align:left}
 .hs .hi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs .hi:hover{background:var(--bg-2)}
 .hs .hi[aria-current]{background:var(--accent-soft);color:var(--accent-tx);font-weight:500}
 .hs .hi b{font-size:var(--t1);font-weight:500;color:var(--warn)}
 .hs .hi svg{width:17px;height:17px;flex:none}
-.hl .gh button{border:0;background:none;border-radius:6px;width:28px;height:28px;display:grid;place-items:center;color:var(--text-dim);margin:-4px -4px -4px 0}.hl .gh svg{width:15px;height:15px}
+.hl .gh button,.ht button{border:0;background:none;border-radius:6px;width:28px;height:28px;display:grid;place-items:center;color:var(--text-dim);margin:-4px -4px -4px 0}.hl .gh svg,.ht svg{width:15px;height:15px}
+.ht{padding:2px 4px 0 8px;font-size:var(--t3);font-weight:600;color:var(--text)}
 .mt{display:flex;align-items:baseline;gap:14px}.mt .hora{margin-left:auto}
 .lk.de{display:block;font-size:var(--t1)}
 .pe.voz{display:block!important;color:var(--accent-tx)}
@@ -327,7 +328,7 @@ th{color:var(--text-dim);font-weight:500}
 .card .bt .btn.p{flex:1 1 100%}.card .bt .btn:not(.p){flex:1 1 auto;padding-inline:6px;white-space:nowrap}
 .lc{padding-inline:12px}.lt{padding-left:12px}.campo input,.lado .campo input,.cp,.row select{font-size:16px}}
 /* toque: alvo de dedo em qualquer largura; com mouse fica compacto */
-@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn{min-height:40px}.hl .gh button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
+@media(pointer:coarse),(max-width:600px){.card .bt .btn,.abre button,.lt button{min-height:44px}.hs .hi,.hs .cp,.btn.m1,.gx .btn{min-height:40px}.hl .gh button,.ht button{width:40px;height:40px}.lk{min-height:30px}.campo button{width:42px;height:42px}.t{padding-block:10px}}
 /* tela baixa (celular deitado): a altura vai para a conversa */
 @media(max-height:500px){.top,.lt{min-height:40px}.abre button,.lt button{min-height:38px}.comp .chips,.pe:not(.voz){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -345,7 +346,7 @@ th{color:var(--text-dim);font-weight:500}
   <div class="g">Cadastro <span>›</span></div><div class="g">Comercial <span>›</span></div><div class="g">Finanças <span>›</span></div><div class="g">Fiscal <span>›</span></div><div class="g">Produção <span>›</span></div><div class="g">Estoque <span>›</span></div><div class="g">RH <span>›</span></div><div class="g">Sistema <span>›</span></div>
 </nav>
 <div class="main">
-  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas (Alt+Shift+C)" aria-keyshortcuts="Alt+Shift+C"></button><button data-a="novac" aria-label="Nova conversa" title="Nova conversa"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
+  <header class="top"><div class="hb"><button id="abh" data-a="hist" aria-controls="hs" aria-expanded="false" aria-label="Conversas" title="Conversas (Alt+Shift+C)" aria-keyshortcuts="Alt+Shift+C"></button></div><span class="av" aria-hidden="true">J</span><h1>Jana</h1><span class="cam" id="cam"></span><span class="st" id="st"></span><span class="ex"><span>Dados de </span>exemplo</span><div class="abre" id="abre"></div><div class="abas" id="abt" role="group" aria-label="Abertos ao lado" hidden></div></header>
   <div class="fora" id="fora" role="alert" hidden><strong>A Jana não consegue responder agora</strong><span>A IA que ela usa parou de responder hoje às 14:05, por falta de crédito na conta da IA. Quando ela voltar, a Jana responde de novo.</span></div>
   <div class="corpo"><nav class="hs" id="hs" aria-label="Conversas" hidden></nav><section class="chat" id="chat" aria-label="Conversa com a Jana"></section><div class="divisa" id="divisa" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="lado" aria-label="Largura do painel" title="Arraste para dividir. Dois cliques voltam ao padrão."></div><aside class="lado" id="lado" hidden></aside></div>
 </div>
@@ -472,7 +473,7 @@ const volteFoco=k=>[$('#ab-'+k),$('#ab-menu'),$('#q')].find(x=>x?.offsetParent)?
 /* ---- conversas: nova, busca, assuntos e anteriores ---- */
 const sobrepoe=()=>larg()<1000;
 const lista=()=>{const e=$('#hs');e.hidden=!hAb;$('#abh').setAttribute('aria-expanded',hAb);$('.corpo').style.setProperty('--hs',hAb&&!sobrepoe()?'248px':'0px');if(!hAb)return;
- if(!$('#hl'))e.innerHTML=\`<button class="hi" data-a="novac">\${ic(LAP)}<span>Nova conversa</span></button><input type="search" class="cp" id="bh" placeholder="Procurar conversas" aria-label="Procurar conversas"><div class="hl" id="hl"></div>\`;
+ if(!$('#hl'))e.innerHTML=\`<p class="ht">Conversas<button data-a="novac" aria-label="Nova conversa" title="Nova conversa">\${ic(MAIS)}</button></p><input type="search" class="cp" id="bh" placeholder="Procurar conversas" aria-label="Procurar conversas"><div class="hl" id="hl"></div>\`;
  const q=bus.trim().toLowerCase(),tem=a=>!q||(a.n+' '+CHAT.filter(c=>c.as===a.k).map(c=>(c.eu||'')+' '+(c.j||'')).join(' ')).toLowerCase().includes(q);
  const it=a=>{const n=a.d?abertas().filter(d=>a.d.includes(d.id)).length:0;return \`<button class="hi" data-as="\${a.k}" title="\${esc(a.n)}"\${a.k===as?' aria-current="true"':''}><span>\${esc(a.k==='tudo'?'Conversa de hoje':a.n)}</span>\${n?\`<b aria-label="\${pl(n,'decisão espera','decisões esperam')} você">\${n}</b>\`:''}</button>\`;};
  const l=ASS.filter(a=>!a.nova&&tem(a)),g={Hoje:l.filter(a=>a.k==='tudo'||a.dia==='Hoje')};l.filter(a=>a.h&&a.dia!=='Hoje').forEach(a=>(g[a.dia]??=[]).push(a));
@@ -760,7 +761,7 @@ dv.addEventListener('lostpointercapture',()=>{corpo.classList.remove('puxa');if(
 dv.addEventListener('dblclick',()=>divide(0,1));
 dv.addEventListener('keydown',e=>{const p={ArrowLeft:.02,ArrowRight:-.02}[e.key];if(p){e.preventDefault();e.stopPropagation();corpo.classList.add('puxa');divide(parte()+p,1);parte();corpo.classList.remove('puxa');}else if(e.key==='Home'){e.preventDefault();divide(0,1);}});
 aplicaDiv();
-$('#abh').innerHTML=ic(REV);$('.hb [data-a=novac]').innerHTML=ic(LAP);try{hAb=!sobrepoe()&&!!localStorage.getItem('jana.conversas')}catch{}
+$('#abh').innerHTML=ic(REV);try{hAb=!sobrepoe()&&!!localStorage.getItem('jana.conversas')}catch{}
 /* Plano: nesta prévia o clique só troca o estado mostrado (sem Pro / com Pro) */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plano]');if(!b)return;e.stopPropagation();PLANO=b.dataset.plano;PROCMP=0;pn='ajustes';sub=null;topo();painel();},true);
 document.documentElement.lang='pt-BR';
