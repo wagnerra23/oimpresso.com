@@ -56,7 +56,7 @@ export const comoAba = (a: ArtefatoDaJana): RegistroLigado => ({ tipo: TIPO_ARTE
 /** Os registros de módulo entre as abas: o que pode ter ficha ou rascunho no servidor. */
 export const soRegistros = (abas: RegistroAberto[]) => abas.filter((a) => a.tipo !== TIPO_ARTEFATO);
 
-// Abas guardadas no navegador, por conversa (UC-JUNICA-63): trocar de conversa por uma visita inteira
+// Abas guardadas no navegador, por conversa (UC-JUNICA-67): trocar de conversa por uma visita inteira
 // (Nova conversa, recarregar, chegar de outra tela) desmonta a página, e o estado da tela some com ela.
 // Fica na aba do navegador (sessionStorage): some ao fechá-la, e o rótulo (nome do cliente) não fica no
 // computador. Guarda só o que a aba mostra; a ficha e a tela se buscam de novo, pela mesma porta.

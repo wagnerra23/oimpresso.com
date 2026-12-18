@@ -25,29 +25,29 @@
     "supersededBy"
   ],
   "stats": {
-    "modules": 52,
-    "nodes": 1416,
-    "edges": 1917,
+    "modules": 53,
+    "nodes": 1438,
+    "edges": 1937,
     "by_node_type": {
-      "module": 63,
-      "table": 179,
-      "adr": 181,
-      "component": 867,
-      "api": 126
+      "module": 64,
+      "table": 181,
+      "adr": 184,
+      "component": 877,
+      "api": 132
     },
     "by_edge_type": {
       "ownsTable": 152,
       "ownsLegacyView": 13,
-      "consumesTable": 28,
-      "providesApi": 130,
+      "consumesTable": 30,
+      "providesApi": 136,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 876,
+      "hasComponent": 886,
       "dependsOn": 240,
       "delegatesTo": 192,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 94,
+      "supersedesPartially": 96,
       "supersededBy": 31
     },
     "dangling": 0
@@ -741,6 +741,13 @@
       "exists": true
     },
     {
+      "id": "adr:0277",
+      "type": "adr",
+      "num": "0277",
+      "slug": "0277-rota-migracao-blade-ondas-completude",
+      "exists": true
+    },
+    {
       "id": "adr:0291",
       "type": "adr",
       "num": "0291",
@@ -1322,6 +1329,20 @@
       "exists": true
     },
     {
+      "id": "adr:0502",
+      "type": "adr",
+      "num": "0502",
+      "slug": "0502-cycle-id-estado-vivo-vinculo-task-cycle",
+      "exists": true
+    },
+    {
+      "id": "adr:0503",
+      "type": "adr",
+      "num": "0503",
+      "slug": "0503-restaurante-vira-modulo-emenda-0277",
+      "exists": true
+    },
+    {
       "id": "api:/.well-known/assetlinks.json",
       "type": "api",
       "prefix": "/.well-known/assetlinks.json",
@@ -1569,6 +1590,14 @@
       "prefix": "/auditoria/*",
       "providers": [
         "Auditoria"
+      ]
+    },
+    {
+      "id": "api:/bookings",
+      "type": "api",
+      "prefix": "/bookings",
+      "providers": [
+        "Restaurante"
       ]
     },
     {
@@ -1964,6 +1993,38 @@
       ]
     },
     {
+      "id": "api:/modules/kitchen",
+      "type": "api",
+      "prefix": "/modules/kitchen",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
+      "id": "api:/modules/modifiers",
+      "type": "api",
+      "prefix": "/modules/modifiers",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
+      "id": "api:/modules/orders",
+      "type": "api",
+      "prefix": "/modules/orders",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
+      "id": "api:/modules/tables",
+      "type": "api",
+      "prefix": "/modules/tables",
+      "providers": [
+        "Restaurante"
+      ]
+    },
+    {
       "id": "api:/nfe-brasil/*",
       "type": "api",
       "prefix": "/nfe-brasil/*",
@@ -2218,6 +2279,14 @@
       "prefix": "/reports/activity-log",
       "providers": [
         "Auditoria"
+      ]
+    },
+    {
+      "id": "api:/restaurante/install",
+      "type": "api",
+      "prefix": "/restaurante/install",
+      "providers": [
+        "Restaurante"
       ]
     },
     {
@@ -7808,6 +7877,76 @@
       "desc": ""
     },
     {
+      "id": "component:Restaurante/BookingController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "BookingController",
+      "desc": "reservas (/bookings) e reservas no calendário da home pelo DataController — US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/DataController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "DataController",
+      "desc": ""
+    },
+    {
+      "id": "component:Restaurante/InstallController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "InstallController",
+      "desc": ""
+    },
+    {
+      "id": "component:Restaurante/KitchenController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "KitchenController",
+      "desc": "cozinha (/modules/kitchen) — US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/Menu Restaurante",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "Menu Restaurante",
+      "desc": "US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/ModifierSetsController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "ModifierSetsController",
+      "desc": "conjuntos de modificadores (/modules/modifiers) — US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/OrderController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "OrderController",
+      "desc": "pedidos do atendente (/modules/orders) — US-REST-002"
+    },
+    {
+      "id": "component:Restaurante/RestauranteAcesso + RestauranteLiberado",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "RestauranteAcesso + RestauranteLiberado",
+      "desc": "regra única de acesso: pacote restaurante_module e permissão restaurante.access — ADR 0503"
+    },
+    {
+      "id": "component:Restaurante/RestauranteNaJana",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "RestauranteNaJana",
+      "desc": "conexão com a Jana sem ajustes próprios (ADR 0501)"
+    },
+    {
+      "id": "component:Restaurante/TableController",
+      "type": "component",
+      "module": "Restaurante",
+      "name": "TableController",
+      "desc": "mesas (/modules/tables) — US-REST-002"
+    },
+    {
       "id": "component:ServicoSocial/CasoController",
       "type": "component",
       "module": "ServicoSocial",
@@ -9079,6 +9218,19 @@
       "catalog_status": "catalogued"
     },
     {
+      "id": "module:Restaurante",
+      "type": "module",
+      "module": "Restaurante",
+      "purpose": "Operação de restaurante: cozinha, pedidos do atendente, mesas, modificadores e reservas, liberada por empresa pelo pacote restaurante_module. Decidido pela ADR 0503 em 2026-12-17 (emenda da ADR 0277 §4, que mandava erradicar).",
+      "trust": "",
+      "owner": "wagner",
+      "permission_prefix": "",
+      "charter_adr": "",
+      "path": "memory/requisitos/Restaurante/SCOPE.md",
+      "catalog_kind": "scope",
+      "catalog_status": "catalogued"
+    },
+    {
       "id": "module:Sells",
       "type": "module",
       "module": "Sells",
@@ -9228,6 +9380,17 @@
       "owners": [],
       "consumers": [
         "Captacao"
+      ],
+      "legacy_views": [],
+      "ownership_mode": "unowned"
+    },
+    {
+      "id": "table:bookings",
+      "type": "table",
+      "name": "bookings",
+      "owners": [],
+      "consumers": [
+        "Restaurante"
       ],
       "legacy_views": [],
       "ownership_mode": "unowned"
@@ -11074,6 +11237,17 @@
       "ownership_mode": "unowned"
     },
     {
+      "id": "table:res_tables",
+      "type": "table",
+      "name": "res_tables",
+      "owners": [],
+      "consumers": [
+        "Restaurante"
+      ],
+      "legacy_views": [],
+      "ownership_mode": "unowned"
+    },
+    {
       "id": "table:sem",
       "type": "table",
       "name": "sem",
@@ -12127,6 +12301,18 @@
     {
       "from": "adr:0501",
       "to": "adr:0500",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0502",
+      "to": "adr:0144",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0503",
+      "to": "adr:0277",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },
@@ -21911,6 +22097,114 @@
       "source": "url_prefixes"
     },
     {
+      "from": "module:Restaurante",
+      "to": "table:bookings",
+      "type": "consumesTable",
+      "source": "db_tables_consumed"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "table:res_tables",
+      "type": "consumesTable",
+      "source": "db_tables_consumed"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/BookingController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/InstallController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/KitchenController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/Menu Restaurante",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/ModifierSetsController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/OrderController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/RestauranteAcesso + RestauranteLiberado",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/RestauranteNaJana",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "component:Restaurante/TableController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/bookings",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/kitchen",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/modifiers",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/orders",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/modules/tables",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
+      "from": "module:Restaurante",
+      "to": "api:/restaurante/install",
+      "type": "providesApi",
+      "source": "url_prefixes"
+    },
+    {
       "from": "module:ServicoSocial",
       "to": "module:Fisio",
       "type": "delegatesTo",
@@ -23182,6 +23476,12 @@
         ]
       },
       {
+        "table": "bookings",
+        "consumers": [
+          "Restaurante"
+        ]
+      },
+      {
         "table": "business_locations",
         "consumers": [
           "Manufacturing"
@@ -23233,6 +23533,12 @@
         "table": "purchase_lines",
         "consumers": [
           "Manufacturing"
+        ]
+      },
+      {
+        "table": "res_tables",
+        "consumers": [
+          "Restaurante"
         ]
       },
       {

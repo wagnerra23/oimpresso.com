@@ -11,7 +11,8 @@ vi.mock('@inertiajs/react', () => ({
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
-  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas }: {
+  JanaAssistantUiChat: ({ fimDaConversa, semResposta, registrosDaResposta, abrirSozinho, pedidoDeFora, mais, voz, comandos, perguntasProntas, aoTerminarResposta }: {
+    aoTerminarResposta?: (fim: { artefato: number | null }) => void;
     perguntasProntas?: readonly string[];
     pedidoDeFora?: { vez: number; texto: string } | null;
     mais?: { rotulo: string; fazer?: () => void }[];
@@ -37,6 +38,7 @@ vi.mock('@/Pages/Jana/_components/AssistantUiChat', () => ({
         <button type="button" onClick={() => responder([['orcamento_grafica', 12, 'Orçamento 12'], ['os_grafica', 4, 'OS 4'], ['cliente', 5, 'Fictício'], ['titulo', 7, 'Título 7']])}>
           Resposta com registros
         </button>
+        <button type="button" onClick={() => aoTerminarResposta?.({ artefato: 9 })}>Resposta que montou o arquivo</button>
         <button type="button" onClick={() => abrirSozinho?.({ tipo: 'os_grafica', id: 4, rotulo: 'OS 4', valor: null, destaque: null, abrir: true })}>
           Resposta que abre a OS
         </button>
@@ -445,14 +447,14 @@ describe('tela única da Jana', () => {
         expect(abas()).toEqual(['Título 1', 'Título 2*']);
       });
 
-      describe('UC-JUNICA-63: as abas de cada conversa voltam depois que a página é montada de novo', () => {
+      describe('UC-JUNICA-67: as abas de cada conversa voltam depois que a página é montada de novo', () => {
         // Visita inteira (Nova conversa, recarregar, chegar de outra tela): a página desmonta de verdade.
         const remontar = (atual: { unmount: () => void }, conversa: number) => {
           atual.unmount();
           return render(tela(conversa));
         };
 
-        it('UC-JUNICA-63: trocar de conversa por visita inteira e voltar traz as abas dela, escondidas, e a aba abre a ficha', async () => {
+        it('UC-JUNICA-67: trocar de conversa por visita inteira e voltar traz as abas dela, escondidas, e a aba abre a ficha', async () => {
           fichas();
           let pagina = render(tela(1));
           tocar(1);
@@ -470,7 +472,7 @@ describe('tela única da Jana', () => {
           expect(abas()).toEqual(['Título 3']);
         });
 
-        it('UC-JUNICA-63: no celular, depois de montar de novo, "Tela" volta à última vista', async () => {
+        it('UC-JUNICA-67: no celular, depois de montar de novo, "Tela" volta à última vista', async () => {
           fichas();
           const pagina = render(tela(1));
           tocar(1);
@@ -485,7 +487,7 @@ describe('tela única da Jana', () => {
           expect(await screen.findByRole('complementary', { name: 'Ficha 1' })).toBeTruthy();
         });
 
-        it('UC-JUNICA-63: guarda só o que a aba mostra, na aba do navegador; guardado estragado é ignorado', () => {
+        it('UC-JUNICA-67: guarda só o que a aba mostra, na aba do navegador; guardado estragado é ignorado', () => {
           fichas();
           render(tela(1));
           tocar(1);
@@ -1403,6 +1405,23 @@ describe('UC-JUNICA-54: Artefatos', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Artefatos' }));
       expect(screen.getByRole('list', { name: 'Artefatos' })).toBeTruthy();
       expect(abas()).toEqual(['OS atrasadas e por quê']);
+    });
+
+    it('UC-JUNICA-66: a resposta que montou um arquivo relê Artefatos, diz "Guardei em Artefatos." e abre a aba dele', () => {
+      montar({ ...dono, artefatosLigados: true, artefatos });
+      expect(screen.queryByText('Guardei em Artefatos.')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Resposta que montou o arquivo' }));
+      expect(router.reload).toHaveBeenCalledWith({ only: ['artefatos'] });
+      fireEvent.click(screen.getByRole('button', { name: 'Abrir OS atrasadas e por quê' }));
+      expect(abas()).toEqual(['OS atrasadas e por quê*']);
+      expect(screen.getByTestId('trabalho-longo-frase').textContent).toBe('4 OS atrasadas.');
+    });
+
+    it('UC-JUNICA-66: quem não é dono não vê o aviso do arquivo', () => {
+      montar({ ...dono, ehDono: false, artefatosLigados: true, artefatos });
+      fireEvent.click(screen.getByRole('button', { name: 'Resposta que montou o arquivo' }));
+      expect(screen.queryByText('Guardei em Artefatos.')).toBeNull();
+      expect(router.reload).not.toHaveBeenCalledWith({ only: ['artefatos'] });
     });
 
     it('UC-JUNICA-62: dois arquivos, duas abas; a aba troca o arquivo à vista e o X fecha', () => {

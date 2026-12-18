@@ -1,7 +1,7 @@
 ---
-tela: kb/Index (/kb)
+tela: kb/Index.v2 (/kb)
 prototipo: prototipo-ui/cowork/Wagner/kb-page.jsx
-tela_viva: resources/js/Pages/kb/Index.tsx
+tela_viva: resources/js/Pages/kb/Index.v2.tsx
 id: requisitos-kb-kb-gap
 ---
 
@@ -9,6 +9,8 @@ id: requisitos-kb-kb-gap
 
 > **Fase 1 (read-only) skill `aplicar-prototipo`.** Mapeamento do que o protótipo Cowork propõe que a tela VIVA não tem, e do que está STALE no mockup.
 > Gerado 2026-06-30.
+
+> ⚠️ **2026-12-17 — a tela viva mudou.** Com a decisão D2 ("fica a v2"), `/kb` passou a servir `kb/Index.v2.tsx` e a `kb/Index.tsx` comparada abaixo foi apagada. O `tela_viva` do frontmatter (e o `kb.map.json`) já apontam para a v2; **a análise abaixo segue sendo a da tela antiga** e precisa ser refeita contra a v2 antes de virar decisão de design.
 
 ## Arquivos comparados
 

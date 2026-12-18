@@ -160,6 +160,7 @@ class ForjaServiceProvider extends ServiceProvider
         $this->app->bind(\App\Contracts\Motor\MemoriaDoDono::class, \Modules\Forja\Services\Motor\Memoria\MemoriaDoDonoParaJana::class); // uma memória só: a Jana lê a do dono e guarda palpite (UC-MEM-11)
         $this->app->bind(\App\Contracts\Motor\CartoesDoTrabalho::class, \Modules\Forja\Services\Motor\CartoesDoTrabalhoDoMotor::class); // cartão do gerente na gaveta da venda (US-SELL-083), só leitura
         $this->app->bind(\App\Contracts\Motor\TelaDoDono::class, \Modules\Forja\Services\Motor\TelaDoDonoDoMotor::class); // a parte do dono na tela única da Jana, só leitura
+        $this->app->bind(\App\Contracts\Motor\ArtefatoDaConversa::class, \Modules\Forja\Services\Motor\Gerente\ArtefatoDaConversaDoMotor::class); // o que a Jana monta pela conversa vira artefato (UC-JUNICA-66)
         $this->app->bind(\App\Contracts\Motor\TrabalhosLongosDoMes::class, \Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhosLongosDoMesDoMotor::class); // trabalhos longos do mês no Plano da Jana (UC-JUNICA-49), só leitura
         $this->app->bind(\App\Contracts\Motor\RascunhosDoGerente::class, \Modules\Forja\Services\Motor\RascunhosDoGerenteDoMotor::class); // proposta de preço e lista de ligação para a tela dona (onda D), só leitura
     }

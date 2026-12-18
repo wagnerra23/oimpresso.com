@@ -11,14 +11,10 @@ use Illuminate\Routing\Controller;
 use Modules\Crm\Entities\CrmContact;
 use Modules\Crm\Entities\ProposalTemplate;
 use App\Support\Privacy\PiiRedactor;
-use App\Services\FeatureFlagService;
 use Inertia\Inertia;
 
 class ProposalTemplateController extends Controller
 {
-    /** Tela React do Modelo de proposta (RUNBOOK-modelo-proposta). `?classico=1` mantém a Blade. */
-    private const FLAG_V2 = 'useV2CrmModeloProposta';
-
     /**
      * All Utils instance.
      */
@@ -38,7 +34,7 @@ class ProposalTemplateController extends Controller
     /**
      * Display a listing of the resource.
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function index()
     {
@@ -49,18 +45,18 @@ class ProposalTemplateController extends Controller
 
         $proposal_template = $this->__getProposalTemplate($business_id);
 
-        if (! request()->boolean('classico') && app(FeatureFlagService::class)->isOn(self::FLAG_V2, ['business_id' => (int) $business_id])) {
-            $user = auth()->user();
-
-            return Inertia::render('Crm/ModeloProposta/Index', [
-                'modelo' => $this->modeloParaTela($proposal_template),
-                'pode_editar' => (bool) $user->can('crm.add_proposal_template'),
-                'pode_mandar' => (bool) $user->can('crm.access_proposal'),
-            ]);
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if (request()->has('classico')) {
+            return redirect(request()->fullUrlWithoutQuery('classico'));
         }
 
-        return view('crm::proposal_template.index')
-            ->with(compact('proposal_template'));
+        $user = auth()->user();
+
+        return Inertia::render('Crm/ModeloProposta/Index', [
+            'modelo' => $this->modeloParaTela($proposal_template),
+            'pode_editar' => (bool) $user->can('crm.add_proposal_template'),
+            'pode_mandar' => (bool) $user->can('crm.access_proposal'),
+        ]);
     }
 
     /**
