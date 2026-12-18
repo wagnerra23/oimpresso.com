@@ -226,7 +226,7 @@ class ReportController extends Controller
     /**
      * Shows product report of a business
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response|array<string, mixed>
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse|array<string, mixed>
      */
     public function getPurchaseSell(Request $request)
     {
@@ -236,27 +236,14 @@ class ReportController extends Controller
 
         $business_id = $request->session()->get('user.business_id');
 
-        // Tela React (playbook sistema/07). Vem ANTES do ajax(): a visita Inertia manda
-        // X-Requested-With e cairia no JSON. Os totais vêm do MESMO JSON abaixo, que a Page
-        // busca com `fetch` (X-Requested-With, sem X-Inertia), então ele segue no ramo ajax().
-        // Cutover pelo menu · thread 05 (D1 [W] 2026-10-07): React é o padrão, Blade só com
-        // `?classico=1` (molde `UnitController@index`); `?tela=nova` segue abrindo o React.
-        if ($request->query('tela') === 'nova' || (! $request->boolean('classico') && (! $request->ajax() || $request->header('X-Inertia')))) {
-            return Inertia::render('Relatorios/CompraVenda/Index', [
-                'locais' => collect(BusinessLocation::forDropdown($business_id, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
-                'periodo' => [
-                    'inicio' => (string) $request->session()->get('financial_year.start', now()->startOfYear()->toDateString()),
-                    'fim' => (string) $request->session()->get('financial_year.end', now()->endOfYear()->toDateString()),
-                ],
-                'moeda' => [
-                    'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
-                    'casas' => (int) $request->session()->get('business.currency_precision', 2),
-                ],
-            ]);
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if ($request->has('classico')) {
+            return redirect($request->fullUrlWithoutQuery('classico'));
         }
 
-        //Return the details in ajax call
-        if ($request->ajax()) {
+        // Os totais da tela React vêm deste JSON, que a Page busca com `fetch` (X-Requested-With, sem
+        // X-Inertia). A visita Inertia também manda X-Requested-With: por isso a perna `! X-Inertia`.
+        if ($request->query('tela') !== 'nova' && $request->ajax() && ! $request->header('X-Inertia')) {
             $start_date = $request->get('start_date');
             $end_date = $request->get('end_date');
 
@@ -311,10 +298,18 @@ class ReportController extends Controller
             ];
         }
 
-        $business_locations = BusinessLocation::forDropdown($business_id, true);
-
-        return view('report.purchase_sell')
-                    ->with(compact('business_locations'));
+        // Tela React (playbook sistema/07).
+        return Inertia::render('Relatorios/CompraVenda/Index', [
+            'locais' => collect(BusinessLocation::forDropdown($business_id, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
+            'periodo' => [
+                'inicio' => (string) $request->session()->get('financial_year.start', now()->startOfYear()->toDateString()),
+                'fim' => (string) $request->session()->get('financial_year.end', now()->endOfYear()->toDateString()),
+            ],
+            'moeda' => [
+                'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
+                'casas' => (int) $request->session()->get('business.currency_precision', 2),
+            ],
+        ]);
     }
 
     /**
@@ -1521,7 +1516,7 @@ class ReportController extends Controller
     /**
      * Shows expense report of a business
      *
-     * @return \Illuminate\Contracts\View\View|\Inertia\Response
+     * @return \Inertia\Response|\Illuminate\Http\RedirectResponse
      */
     public function getExpenseReport(Request $request)
     {
@@ -1544,71 +1539,48 @@ class ReportController extends Controller
             $filters['end_date'] = \Carbon::now()->endOfMonth()->format('Y-m-d');
         }
 
-        // Tela React (playbook sistema/07): período em ISO (o date_range da Blade vem no formato
-        // do negócio). Fora disso, os MESMOS filtros e a MESMA consulta que a Blade recebe.
-        // Cutover pelo menu (D1 [W] 2026-10-07): React é o padrão, Blade só com `?classico=1`
-        // (molde `getPurchaseSell`); `?tela=nova` segue abrindo o React. Não há ramo ajax() aqui:
-        // a Blade filtra recarregando a página, e o formulário dela leva `classico=1`.
-        $telaNova = $request->query('tela') === 'nova' || ! $request->boolean('classico');
-        if ($telaNova) {
-            foreach (['start_date', 'end_date'] as $campo) {
-                $iso = (string) $request->query($campo, '');
-                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $iso)) {
-                    $filters[$campo] = $iso;
-                }
+        // F5 (2026-12-17): a Blade saiu; `?classico=1` volta para a tela React.
+        if ($request->has('classico')) {
+            return redirect($request->fullUrlWithoutQuery('classico'));
+        }
+
+        // Tela React (playbook sistema/07): período em ISO. Fora disso, os mesmos filtros e a mesma
+        // consulta de antes.
+        foreach (['start_date', 'end_date'] as $campo) {
+            $iso = (string) $request->query($campo, '');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $iso)) {
+                $filters[$campo] = $iso;
             }
         }
 
         $expenses = $this->transactionUtil->getExpenseReport($business_id, $filters);
 
-        if ($telaNova) {
-            $linhas = collect($expenses)->map(fn ($e) => [
-                'categoria' => $e->category,
-                'total' => (float) $e->total_expense,
-            ])->values();
-            // Mesma soma que o tfoot da Blade faz sobre as linhas.
-            $total = (float) $linhas->sum('total');
-            // Participação de cada categoria no total do período (a tela não pagina: o total é o do período).
-            $linhas = $linhas->map(fn (array $l) => $l + ['participacao' => $this->participacao($l['total'], $total)])->values();
+        $linhas = collect($expenses)->map(fn ($e) => [
+            'categoria' => $e->category,
+            'total' => (float) $e->total_expense,
+        ])->values();
+        // Mesma soma que o tfoot da Blade faz sobre as linhas.
+        $total = (float) $linhas->sum('total');
+        // Participação de cada categoria no total do período (a tela não pagina: o total é o do período).
+        $linhas = $linhas->map(fn (array $l) => $l + ['participacao' => $this->participacao($l['total'], $total)])->values();
 
-            return Inertia::render('Relatorios/Despesas/Index', [
-                'linhas' => $linhas,
-                'total' => $total,
-                'filtros' => [
-                    'location_id' => (string) ($filters['location_id'] ?? ''),
-                    'category' => (string) ($filters['category'] ?? ''),
-                    'start_date' => $filters['start_date'],
-                    'end_date' => $filters['end_date'],
-                ],
-                'locais' => collect(BusinessLocation::forDropdown($business_id, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
-                'categorias' => ExpenseCategory::where('business_id', $business_id)->orderBy('name')->get(['id', 'name'])
-                    ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values(),
-                'moeda' => [
-                    'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
-                    'casas' => (int) $request->session()->get('business.currency_precision', 2),
-                ],
-            ]);
-        }
-
-        $values = [];
-        $labels = [];
-        foreach ($expenses as $expense) {
-            $values[] = (float) $expense->total_expense;
-            $labels[] = ! empty($expense->category) ? $expense->category : __('report.others');
-        }
-
-        $chart = new CommonChart;
-        $chart->labels($labels)
-            ->title(__('report.expense_report'))
-            ->dataset(__('report.total_expense'), 'column', $values);
-
-        $categories = ExpenseCategory::where('business_id', $business_id)
-                            ->pluck('name', 'id');
-
-        $business_locations = BusinessLocation::forDropdown($business_id, true);
-
-        return view('report.expense_report')
-                    ->with(compact('chart', 'categories', 'business_locations', 'expenses'));
+        return Inertia::render('Relatorios/Despesas/Index', [
+            'linhas' => $linhas,
+            'total' => $total,
+            'filtros' => [
+                'location_id' => (string) ($filters['location_id'] ?? ''),
+                'category' => (string) ($filters['category'] ?? ''),
+                'start_date' => $filters['start_date'],
+                'end_date' => $filters['end_date'],
+            ],
+            'locais' => collect(BusinessLocation::forDropdown($business_id, false))->map(fn ($nome, $id) => ['id' => (int) $id, 'nome' => (string) $nome])->values(),
+            'categorias' => ExpenseCategory::where('business_id', $business_id)->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])->values(),
+            'moeda' => [
+                'simbolo' => (string) $request->session()->get('business.currency_symbol', 'R$'),
+                'casas' => (int) $request->session()->get('business.currency_precision', 2),
+            ],
+        ]);
     }
 
     /**
