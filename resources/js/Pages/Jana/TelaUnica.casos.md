@@ -448,13 +448,18 @@ com o aviso de que não volta; o operador confere ou corrige e baixa (UC-PCAPA-0
 **Regressão que defende:** valor inventado pela IA, ou gravado diferente do que a pessoa viu (regra mestre de valor e estoque).
 
 ## UC-JUNICA-37 — [T0] Outro mudou o registro enquanto o rascunho esperava
-Status: 🧪 parcial: só a etapa da OS da gráfica (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`)
+Status: 🧪 parcial: a etapa da OS da gráfica (`OsRascunhoDaJanaTest` e `tests/js/cv-ordem-rascunho-jana.test.tsx`) e o prazo, o desconto e as peças do orçamento da gráfica (`OrcamentoPrazoDaJanaTest` e `tests/js/cv-rascunho-jana-prazo.test.tsx`)
 
 **Aceite:** Se outra pessoa salvou o mesmo registro depois que a Jana preencheu, Salvar não sobrescreve: o servidor
 compara a etapa de onde a Jana partiu com a da OS agora, dentro da mesma trava do salvar, e responde 409 com o que
 mudou ("estava em Produção e agora está em Acabamento"). Nada é gravado e o rascunho fica aberto; a ficha recarrega,
 mostra a OS de agora e o rascunho vencido, só com Descartar, e pede para refazer o pedido na conversa. O Salvar também
 recusa rascunho que não é aberto da própria pessoa, ou etapa diferente da que a Jana preencheu.
+
+Feito também no orçamento gravado da gráfica: o Salvar com o rascunho da Jana compara, dentro da trava, o prazo, o
+desconto e cada peça (quantidade, largura, altura) de onde a Jana partiu com o gravado agora. Se um colega mudou algum,
+responde 409 com cada campo ("Prazo de entrega era … e agora é …"), nada é gravado e o rascunho fica aberto; a
+calculadora reabre o orçamento gravado, com o rascunho vencido. Rascunho que não está mais aberto também dá 409.
 
 Falta: os outros registros e campos, quando tiverem rascunho.
 

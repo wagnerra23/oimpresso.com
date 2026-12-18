@@ -711,6 +711,7 @@ export default function Index({
     // clique a mais em "Conferir no servidor" (atrito T4 da medição por tarefa, 2026-12-14).
     const visto = conferido ?? (await conferirNoServidor());
     if (!visto) return;
+    const comRascunhoDaJana = !!salvo && !!rascunhoDoPrazo && !rascunhoDoPrazo.vencido;
     setSalvando(true);
     setErro(null);
     try {
@@ -722,7 +723,7 @@ export default function Index({
         // UC-JUNICA-34: no reaberto, o Salvar leva o rascunho do prazo da Jana (não vencido), que o servidor fecha.
         !salvo && rascunho
           ? { ...montarPayload(), rascunho: rascunho.id, total_mostrado: visto.total }
-          : salvo && rascunhoDoPrazo && !rascunhoDoPrazo.vencido
+          : salvo && rascunhoDoPrazo && comRascunhoDaJana
             ? { ...montarPayload(), rascunho: rascunhoDoPrazo.id, total_mostrado: visto.total }
             : montarPayload(),
       )) as { id: number; numero: string; status: string; desfazer?: DesfazerPrazo };
@@ -741,6 +742,10 @@ export default function Index({
       // UC-JUNICA-36: o valor mudou entre mostrar e salvar; a tela passa a mostrar o novo cálculo.
       if (e instanceof ErroDaApi && e.status === 409 && e.dados?.recalculado) {
         setConferido(e.dados.recalculado as ServerResult);
+      } else if (e instanceof ErroDaApi && e.status === 409 && comRascunhoDaJana && salvo) {
+        // UC-JUNICA-37: um colega salvou depois que a Jana preencheu (ou o rascunho fechou). Nada foi
+        // gravado; a tela reabre o orçamento como está gravado agora, com o rascunho vencido.
+        router.visit(`/comunicacao-visual?orcamento=${salvo.id}`, { preserveScroll: true });
       }
       setErro(e instanceof Error ? e.message : 'Falha inesperada ao salvar o orçamento.');
     } finally {
