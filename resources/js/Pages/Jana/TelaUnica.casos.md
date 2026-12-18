@@ -188,8 +188,9 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 **Aceite:** Cada registro aberto ao lado da conversa (título, cliente, venda, OS, produto, caixa) vira uma aba. No
 computador as abas ficam no fim da barra de cima, já com uma só, e o painel do registro não tem linha de título: o
 conteúdo começa logo abaixo da barra (venda, produção e compra precisam de cada milímetro). Com abas abertas, Tarefas
-e Ajustes ficam só com o ícone; sem abas, mostram o nome. Tocar na aba à vista esconde o painel e volta ao de
-antes. No celular as abas viram um seletor na linha do título. No máximo três: a quarta
+e Ajustes ficam só com o ícone; sem abas, mostram o nome. Tocar na aba à vista leva ao painel, sem
+escondê-lo; esconder é o botão "Esconder o painel", à vista ao lado das abas enquanto um registro está aberto ([W]
+2026-12-18). Até 1.100 px de tela, com abas, o estado da Jana fica só na bolinha e as abas ganham mais espaço. No celular as abas viram um seletor na linha do título. No máximo três: a quarta
 tira a mais antiga. Abrir de novo um registro que já tem aba leva a ela, sem abrir outra. Fechar a aba à vista mostra
 a vizinha. Cada conversa guarda as suas abas: trocar de conversa mostra as dela e voltar traz de volta as da primeira.
 Pelo teclado, só a aba à vista entra no Tab, as setas trocam de aba e Delete fecha. No celular, as abas viram um menu
