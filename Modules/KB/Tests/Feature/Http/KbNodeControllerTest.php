@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia;
  * Feature specs — endpoints REST KbNode (SCHEMA-DB-V1 §11).
  *
  * Endpoints cobertos:
- *   GET    /kb                            Inertia 'kb/Index'
+ *   GET    /kb                            Inertia 'kb/Index.v2'
  *   GET    /kb/nodes                      JSON paginado (cursor pagination)
  *   GET    /kb/nodes/{slug}               JSON detalhe (+JOIN mcp se bridge)
  *   POST   /kb/nodes                      cria artigo (perm: kb.write)
@@ -38,20 +38,18 @@ afterEach(function () {
     kbTeardownSchema();
 });
 
-it('GET /kb returns Inertia kb/Index component (perm: kb.view)', function () {
+it('GET /kb returns Inertia kb/Index.v2 component with nodes (perm: kb.view)', function () {
+    // Desde 2026-12-17 ([W]: fica a v2) /kb serve KbController@indexV2.
+    config(['inertia.testing.ensure_pages_exist' => false]);
     kbActAsUser(bizId: 1, permissions: ['jana.mcp.memory.manage', 'kb.view']);
 
     $response = $this->get('/kb');
 
     $response->assertOk();
-    // TODO[CL]: assertInertia component depende de KbController estar renderizando kb/Index.
-    // Atualmente KbController@index renderiza 'kb/Index' (resources/js/Pages/kb/Index.tsx).
-    // Pode estar via Inertia direto OR via vista Blade. Se Inertia:
     $response->assertInertia(fn (AssertableInertia $p) =>
-        $p->component('kb/Index')->has('nodes')
+        $p->component('kb/Index.v2')->has('nodes')
     );
-})->skip('Pendente Agent A criar GET /kb retornando Inertia kb/Index com prop nodes');
-// TODO[CL]: remover skip quando Agent A confirmar contrato.
+});
 
 it('GET /kb/nodes?type=adr filters by type', function () {
     kbActAsUser(bizId: 1, permissions: ['jana.mcp.memory.manage', 'kb.view']);

@@ -20,7 +20,7 @@ related_adrs:
   - 0114-prototipo-ui-cowork-loop-formalizado
 related_briefing: ../../../memory/requisitos/KB/BRIEFING.md
 related_schema: ../../../memory/requisitos/KB/SCHEMA-DB-V1.md
-related_index_charter: ./Index.charter.md
+related_index_charter: ./Index.v2.charter.md
 ---
 
 # Charter — `resources/js/Pages/kb/Graph.tsx`
@@ -67,7 +67,7 @@ Cumpre a promessa central da ADR 0150: *"ter essa visualização sobre meus dado
 - **Layout tri-pane** (filters esquerda 240px / canvas centro flex / detail direita 320px quando node selecionado).
 - **Persona-principal Wagner 1440px:**
   - Filtros sidebar visível por padrão
-  - Detail panel abre lateral (não modal full-screen — charter Index.charter.md §"Anti-padrões")
+  - Detail panel abre lateral (não modal full-screen — charter Index.v2.charter.md)
   - Densidade `comfortable`
 - **Persona-secundária Larissa 1280px (ONDA 6+):**
   - Filtros sidebar pode colapsar (TODO[CL])
@@ -109,7 +109,7 @@ Tokens completos em `_lib/graphLayout.ts` constante `NODE_COLORS`.
 
 ## Anti-padrões / Proibições visuais (tokens canon)
 
-Conforme [`Index.charter.md`](Index.charter.md) §"Anti-padrões":
+Conforme o charter da tela antiga (`Index.charter.md`, removido em 2026-12-17 com a decisão D2) §"Anti-padrões":
 
 - ❌ `rounded-xl+` — usar `rounded-sm` (charter Index §"Anti-padrões")
 - ❌ Cores fora dos tokens OKLCH

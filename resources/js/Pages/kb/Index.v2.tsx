@@ -1,23 +1,22 @@
 // @memcofre
-//   tela: /kb/v2 (port tri-pane do Cowork [CC])
+//   tela: /kb (port tri-pane do Cowork [CC]); /kb/v2 e /sops são 302 para /kb
 //   module: KB
 //   stories: ONDA 2 KB-Unificado (BRIEFING.md, ADR 0149 proposal)
-//   charter: resources/js/Pages/kb/Index.charter.md (v1.0 — 2026-05-15)
+//   charter: resources/js/Pages/kb/Index.v2.charter.md
 //   adrs: 0039 (cockpit), 0093 (multi-tenant Tier 0), 0104 (MWART), 0114 (gate visual)
 //
 // V2 ONDA 2 — port do protótipo Cowork prototipo-ui/cowork/Wagner/kb-page.jsx
 // pra Inertia React 19 + TS estrito + AppShellV2 + tokens canon OKLCH hue 240.
 //
-// NÃO substitui Index.tsx (V3 atual) — roda em paralelo em /kb/v2 pra Wagner
-// aprovar gate visual antes do cutover (ADR 0114).
+// Desde 2026-12-17 ([W]: "Fica a v2") é a única tela do KB: a antiga (kb/Index.tsx) saiu.
 //
-// Backend (ONDA 1 — 2026-07-29): /kb/v2 servido por KbController@indexV2 (dado real) e
+// Backend (ONDA 1 — 2026-07-29): /kb servido por KbController@indexV2 (dado real) e
 // o LEITOR do corpo por GET /kb/nodes/{slug} (KbNodeController@show → JOIN
 // mcp_memory_documents.content_md), consumido pelo NodeReader via `useKbNodeBody`.
 // Ainda em mock: /kb/paths e /kb/decision-trees. Sem props, a página cai em MOCK_NODES.
 
 import AppShellV2 from '@/Layouts/AppShellV2';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import * as React from 'react';
@@ -30,6 +29,7 @@ import {
   Wrench,
   HeartPulse,
   Network,
+  BookOpen,
 } from 'lucide-react';
 
 import CategorySidebar from './_components/CategorySidebar';
@@ -361,14 +361,14 @@ function KbIndexV2(props: KbIndexProps) {
   return (
     <div className="flex flex-col gap-3 px-4 py-3 min-h-0 h-[calc(100vh-3.5rem)]">
       <PageHeader
-        icon="book-open"
+        leading={<BookOpen className="size-5 text-muted-foreground" aria-hidden="true" />}
         title="Procedimentos Operacionais Padrão"
-        description={
+        subtitle={
           usingMock
             ? `${numBR(baseNodes.length)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas · MOCK (Agent A pendente)`
             : `${numBR(kpis.total)} SOPs · ${numBR(kpis.total_reads)} leituras · ${numBR(kpis.total_os_linked)} OS vinculadas`
         }
-        action={
+        actions={
           <div className="flex items-center gap-1.5 flex-wrap">
             <Button
               variant="ghost"
