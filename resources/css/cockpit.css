@@ -474,7 +474,7 @@
   font-size: 10.5px;
   font-weight: 600;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-fg); /* branco no roxo claro do escuro dava pouco contraste; o protótipo usa a tinta do destaque */
   border-radius: 999px;
   padding: 1px 6px;
   min-width: 18px;
@@ -553,8 +553,9 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0;
-  color: var(--sb-text-dim);
-  opacity: .36;
+  /* Era --sb-text-dim a 36%: 1,51:1 no tema escuro, medido em 2026-12-18. A cor sai do próprio
+     menu, sem opacidade, como no protótipo (styles.css, .sb-ghost-count): 6,2:1. */
+  color: color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg));
   transition: opacity .12s;
 }
 /* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
@@ -666,7 +667,7 @@
 }
 .cockpit .sb-user-btn .who small {
   display: inline;
-  color: var(--sb-text-dim);
+  color: var(--sb-text); /* protótipo: o plano ao lado do nome com contraste de texto */
   font-size: var(--fs-2);
   font-family: var(--font-sans);
 }
@@ -2007,7 +2008,7 @@
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: normal;
-  color: var(--sb-text-dim);
+  color: color-mix(in oklch, var(--sb-text) 80%, var(--sb-bg)); /* protótipo .sb-group-n: legível nos dois temas */
 }
 .cockpit .sb-group-h {
   display: flex;
