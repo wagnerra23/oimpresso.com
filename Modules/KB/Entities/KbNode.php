@@ -174,7 +174,10 @@ class KbNode extends Model
     {
         return $q->where(function (Builder $w) use ($user) {
             $w->whereNull('source_doc_id')
-                ->orWhereHas('sourceDoc', fn ($d) => $d->acessiveisPara($user));
+                ->orWhereHas('sourceDoc', function (Builder $d) use ($user): void {
+                    /** @var Builder<McpMemoryDocument> $d */
+                    $d->acessiveisPara($user);
+                });
         });
     }
 
