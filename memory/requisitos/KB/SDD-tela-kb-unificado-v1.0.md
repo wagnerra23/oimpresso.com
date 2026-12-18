@@ -490,7 +490,7 @@ MWART 5 fases + gate visual [W]; cutover V2×V3 é decisão [W] pendente (charte
 - [ADR 0093](../../decisions/0093-multi-tenant-isolation-tier-0.md) · [ADR 0061](../../decisions/0061-conhecimento-canonico-git-mcp-zero-automem.md) · [ADR 0101](../../decisions/0101-tests-business-id-1-nunca-cliente.md)
 - [ADR 0264](../../decisions/0264-governanca-executavel-trio-dominio-e2e.md) — trio/casos-gate · [ADR 0351](../../decisions/0351-sdd-from-source.md) — este processo
 - [`SPEC.md`](SPEC.md) · [`BRIEFING.md`](BRIEFING.md) · [`SCHEMA-DB-V1.md`](SCHEMA-DB-V1.md) · [`SUPERFICIE.md`](SUPERFICIE.md)
-- Contratos de tela: [`Index.casos.md`](../../../resources/js/Pages/kb/Index.casos.md) · [`Index.v2.casos.md`](../../../resources/js/Pages/kb/Index.v2.casos.md)
+- Contratos de tela: `Index.casos.md` (da tela antiga, removido em 2026-12-17 com a decisão D2 "fica a v2") · [`Index.v2.casos.md`](../../../resources/js/Pages/kb/Index.v2.casos.md)
 
 ---
 

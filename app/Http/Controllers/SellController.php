@@ -1113,104 +1113,62 @@ class SellController extends Controller
 
         $change_return = $this->dummyPaymentLine;
 
-        // US-SELL-002 — dual response: Inertia/React (MWART) se feature flag on, senão Blade legacy.
-        // Rota /sells/create mapeia pra SellController (este). Pos POS rápido em /pos/create
-        // mapeia pra SellPosController (que tem branch idêntico).
-        // Refs: ADR 0104 (MWART canônico §F2 backend baseline), ADR 0105 (3 graus regulação).
-        //
-        // HOTFIX 2026-05-13 (biz=4 rollback) REMOVIDO em 2026-05-27.
-        // Histórico: Larissa @ ROTA LIVRE reportou 3 bugs v2 (variação duplicada, falta
-        // preço diferenciado/tamanho/conversão, erro visível) → guard hardcoded `$business_id !== 4`.
-        // Após cadeia hotfixes 2026-05-27 (PRs #1716/#1719/#1721/#1726/#1729/#1732/#1733/#1746):
-        //   - PR #1729 fixou CustomerSearch concatenação (parte do bug 2 — recalcular preço cliente)
-        //   - Bugs 1 (variação duplicada) e 3 (erro visível) endereçados em PRs separados R4/R5
-        //   - Wagner 2026-05-27: "remova hardcode, ative para todos"
-        // V2 agora controlada APENAS pela feature flag (FeatureFlagService.useV2SellsCreate).
-        $ffs = app(\App\Services\FeatureFlagService::class);
-        $useV2 = $ffs->isOn('useV2SellsCreate', ['business_id' => $business_id]);
-        if ($useV2) {
-            return \Inertia\Inertia::render('Sells/Create', [
-                'businessLocations'    => $business_locations,
-                'blAttributes'         => $bl_attributes,
-                'defaultLocation'      => $default_location,
-                'walkInCustomer'       => $walk_in_customer,
-                // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
-                'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
-                'paymentTypes'         => $payment_types,
-                'invoiceSchemes'       => $invoice_schemes,
-                'defaultInvoiceScheme' => $default_invoice_schemes,
-                // TaxRate::forBusinessDropdown(business_id, true, true) retorna
-                // ['tax_rates' => Collection<id,name>, 'attributes' => array<id, attrs>].
-                // Frontend espera Record<id, name> simples.
-                'taxes'                => is_array($taxes) && isset($taxes['tax_rates'])
-                    ? $taxes['tax_rates']
-                    : $taxes,
-                'priceGroups'          => $price_groups,
-                'defaultPriceGroupId'  => $default_price_group_id,
-                'shippingStatuses'     => $shipping_statuses,
-                // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
-                // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
-                // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
-                // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
-                // A Blade segue recebendo `$default_datetime` no formato da empresa.
-                'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
-                'commissionAgents'     => $commission_agent,
-                'customerGroups'       => $customer_groups,
-                'accounts'             => $accounts,
-                'typesOfService'       => $types_of_service,
-                // ADR 0251 — veículo na venda direta de oficina (gated per-business).
-                'hasOficinaAuto'       => $has_oficina_auto,
-                'vehicleTypes'         => $vehicle_types,
-                'users'                => $users,
-                'permissions'          => [
-                    'editDiscount' => true,  // SellController não tem flag separado (pos screen é só SellPosController)
-                    'editPrice'    => true,
-                    'maxDiscount'  => auth()->user()->max_sales_discount_percent,
-                ],
-                'posSettings'          => $pos_settings,
-                'subType'              => $sale_type ?: null,
-                'statuses'             => $statuses,
-                'isOrderRequestEnabled' => $is_order_request_enabled,
-                // US-SELL-080 — cliente/produto/origem vindos da query, só do business da sessão.
-                // null = sem parâmetros (a tela de sempre). É a porta do "Renovar pacote" do Fisio.
-                'prefill'              => app(\App\Services\Sells\VendaPreenchida::class)->paraTela(
-                    (int) $business_id,
-                    request()->query(),
-                    ! empty($default_location->id) ? (int) $default_location->id : null,
-                    $default_price_group_id !== null ? (int) $default_price_group_id : null,
-                ),
-            ]);
-        }
-
-        return view('sell.create')
-            ->with(compact(
-                'business_details',
-                'taxes',
-                'walk_in_customer',
-                'business_locations',
-                'bl_attributes',
-                'default_location',
-                'commission_agent',
-                'types',
-                'customer_groups',
-                'payment_line',
-                'payment_types',
-                'price_groups',
-                'default_datetime',
-                'pos_settings',
-                'invoice_schemes',
-                'default_invoice_schemes',
-                'types_of_service',
-                'accounts',
-                'shipping_statuses',
-                'status',
-                'sale_type',
-                'statuses',
-                'is_order_request_enabled',
-                'users',
-                'default_price_group_id',
-                'change_return'
-            ));
+        // Nova venda abre sempre a tela React `Sells/Create` (V2). A Blade de criação foi
+        // apagada em 2026-12-17 por decisão [W] ("Apagar agora"): a flag `useV2SellsCreate`
+        // valia `true` para todas as empresas desde 2026-05-27 (fallback do FeatureFlagService),
+        // então a ramificação Blade não era alcançável. Decisão [W] 2026-12-17: a V2 vira o PDV
+        // de balcão; o cadastro e a edição passam para a V3 no cutover (US-SELL-009).
+        return \Inertia\Inertia::render('Sells/Create', [
+            'businessLocations'    => $business_locations,
+            'blAttributes'         => $bl_attributes,
+            'defaultLocation'      => $default_location,
+            'walkInCustomer'       => $walk_in_customer,
+            // US-SELL-079 — resgate de pontos de fidelidade (null = escondido).
+            'pontosFidelidade'     => \App\Services\Sells\ResgatePontosFidelidade::propsDaTela((int) $business_id),
+            'paymentTypes'         => $payment_types,
+            'invoiceSchemes'       => $invoice_schemes,
+            'defaultInvoiceScheme' => $default_invoice_schemes,
+            // TaxRate::forBusinessDropdown(business_id, true, true) retorna
+            // ['tax_rates' => Collection<id,name>, 'attributes' => array<id, attrs>].
+            // Frontend espera Record<id, name> simples.
+            'taxes'                => is_array($taxes) && isset($taxes['tax_rates'])
+                ? $taxes['tax_rates']
+                : $taxes,
+            'priceGroups'          => $price_groups,
+            'defaultPriceGroupId'  => $default_price_group_id,
+            'shippingStatuses'     => $shipping_statuses,
+            // UC-SIDX-60 — a tela React lê e grava a data no formato fixo d/m/Y H:i
+            // (`toDatetimeLocal`/`fromDatetimeLocal` em Sells/Create.tsx e o parse explícito
+            // `d/m/Y H:i` do store). Mandar no `date_format` da empresa trocava dia e mês em
+            // empresa m/d/Y: "12/14/2026" virava fevereiro de 2027 e a venda sumia de "Hoje".
+            // A Blade segue recebendo `$default_datetime` no formato da empresa.
+            'defaultDatetime'      => \Carbon::now()->format('d/m/Y H:i'),
+            'commissionAgents'     => $commission_agent,
+            'customerGroups'       => $customer_groups,
+            'accounts'             => $accounts,
+            'typesOfService'       => $types_of_service,
+            // ADR 0251 — veículo na venda direta de oficina (gated per-business).
+            'hasOficinaAuto'       => $has_oficina_auto,
+            'vehicleTypes'         => $vehicle_types,
+            'users'                => $users,
+            'permissions'          => [
+                'editDiscount' => true,  // SellController não tem flag separado (pos screen é só SellPosController)
+                'editPrice'    => true,
+                'maxDiscount'  => auth()->user()->max_sales_discount_percent,
+            ],
+            'posSettings'          => $pos_settings,
+            'subType'              => $sale_type ?: null,
+            'statuses'             => $statuses,
+            'isOrderRequestEnabled' => $is_order_request_enabled,
+            // US-SELL-080 — cliente/produto/origem vindos da query, só do business da sessão.
+            // null = sem parâmetros (a tela de sempre). É a porta do "Renovar pacote" do Fisio.
+            'prefill'              => app(\App\Services\Sells\VendaPreenchida::class)->paraTela(
+                (int) $business_id,
+                request()->query(),
+                ! empty($default_location->id) ? (int) $default_location->id : null,
+                $default_price_group_id !== null ? (int) $default_price_group_id : null,
+            ),
+        ]);
     }
 
     /**
