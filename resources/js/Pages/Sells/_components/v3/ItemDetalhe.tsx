@@ -59,6 +59,7 @@ import {
   ROTULO_DA_ABA,
   TIPOS_IMPRESSAO,
   UFS_DIFAL,
+  UF_DIFAL_PADRAO,
   VIAS_TRANSPORTE,
   aliquotaDe,
   cstDoImposto,
@@ -1040,7 +1041,7 @@ export default function ItemDetalhe({
                                     <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
                                       <Escolha
                                         label="UF de destino"
-                                        value={fv('difal_uf', UFS_DIFAL[0]!)}
+                                        value={fv('difal_uf', UF_DIFAL_PADRAO)}
                                         onChange={setFv('difal_uf')}
                                         options={UFS_DIFAL}
                                       />

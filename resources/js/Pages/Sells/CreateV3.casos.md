@@ -1718,6 +1718,19 @@ Valor: nenhum. Não são campos da NF-e e não entram em total nem em estoque.
 
 Valor: nenhum.
 
+## UC-V432 · A UF de destino do DIFAL oferece as 27 UFs
+
+**Status:** 🧪 — `tests/js/item-tributacao.test.tsx` (verde local em 2026-12-18). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "completa também a lista de UF do DIFAL". A lista vinha da âncora com 9 UFs (PR, SP, RJ, MG, RS, BA, PE, GO, DF), e um item vendido para outro estado não tinha como escolher a UF de destino.
+
+- **Dado** o detalhe do item, aba Tributação, com o ICMS aberto,
+- **Quando** o operador liga o DIFAL e abre "UF de destino",
+- **Então** a lista traz as 27 UFs, em ordem alfabética.
+- **E** ao ligar o DIFAL, a UF sugerida continua sendo PR, como antes.
+
+Valor: nenhum. A UF de destino não entra no cálculo do DIFAL (que usa só as alíquotas) e não é gravada na venda.
+
 ## UC-V433 · Gravando, o detalhe do item tem as abas cujo dado a venda grava
 
 **Status:** 🧪 — `tests/js/sells-v3-item-gravando.test.tsx` (tela, 6 testes, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3MedidasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.

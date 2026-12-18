@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 0 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 8 |
-| UC declarados | 186 |
-| UC com teste que os cita | 184 |
+| UC declarados | 194 |
+| UC com teste que os cita | 192 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -263,6 +263,14 @@ authority: generated
 | UC-JUNICA-69 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-JUNICA-70 | Chat | 🧪 aguarda veredito da lane |
 | UC-JUNICA-71 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-72 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-73 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-74 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-75 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-78 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-79 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-81 | TelaUnica | 🧪 aguarda veredito da lane |
+| UC-JUNICA-82 | TelaUnica | 🧪 aguarda veredito da lane |
 | UC-MEM-01 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-02 | Memoria | 🧪 aguarda veredito da lane |
 | UC-MEM-03 | Memoria | 🧪 aguarda veredito da lane |

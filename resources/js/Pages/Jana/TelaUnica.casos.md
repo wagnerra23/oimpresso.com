@@ -1071,3 +1071,32 @@ tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato s
 
 **Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
 saber que falhou.
+
+## UC-JUNICA-81 — [T0] A Jana responde as mensalidades na conversa, só lendo
+Status: 🧪 (`Modules/Jana/Tests/Feature/MensalidadesNaConversaTest.php`)
+
+**Aceite:** "Como estão as mensalidades?" (ou das assinaturas, das faturas recorrentes, das notas delas) é
+respondido na conversa com os números do mês: assinaturas ativas; faturas pagas, em aberto e vencidas, com
+quantidade e valor; as faturas pagas sem NFS-e (número e cliente) e as assinaturas sem nota configurada. Mês
+pedido como AAAA-MM, o atual quando não se diz. Os números são os da ficha `mensalidades` do RecurringBilling, que
+vira o botão "Abrir ao lado"; a Jana não lê as tabelas da Cobrança Recorrente. Só da empresa da conversa, com o
+pacote da Cobrança Recorrente e a permissão `recurringbilling.access`; sem eles, "Não consigo ver as mensalidades
+por aqui", sem número. A consulta não emite nota, não cobra e não muda nada. Fonte: pedido [W] de 2026-12-18
+(programa da cobrança de mensalidades com NFS-e pela Recorrência; a tela central da cobrança é a Jana).
+
+**Regressão que defende:** mostrar mensalidade de outra empresa, ou a quem não tem o pacote ou a permissão; a Jana
+dizer que emitiu ou cobrou numa consulta; ou contar a fatura vencida como em aberto.
+
+## UC-JUNICA-82 — [T0] A mensalidade vencida entra na cobrança da Jana pelo caminho dos títulos
+Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php`)
+
+**Aceite:** Com `recurringbilling.titulo_no_financeiro` ligado, a fatura recorrente vira título a receber
+`recurring:{fatura}` (US-RB-058) e, vencida, entra no assunto "Cobrança" pelo cartão `cobrar_cliente` do motor, o
+mesmo dos títulos: "Cobrar <cliente>" com o valor da fatura em jogo e o título dentro. Não há código novo na Jana
+nem no motor para isso. Mensagem e 2ª via seguem no cartão de decisão, com o sim da pessoa. Mensalista sem celular
+fica na conferência das cobranças, como qualquer título. Só a empresa da fatura: a 99 não vê a mensalidade da 98.
+Com a flag desligada (o padrão de produção até decisão [W]) a fatura não vira título e não entra na cobrança.
+Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
+
+**Regressão que defende:** a mensalidade vencida ficar fora da cobrança com a flag ligada, ser cobrada em outra
+empresa, ou a Jana cobrar sem o sim da pessoa no cartão.
