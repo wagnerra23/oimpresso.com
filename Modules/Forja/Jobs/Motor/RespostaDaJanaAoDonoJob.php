@@ -54,9 +54,11 @@ class RespostaDaJanaAoDonoJob implements ShouldQueue
         if ($this->businessId <= 0 || $this->userId <= 0) {
             return;
         }
-        $r = $contexto->comEmpresa($this->businessId, fn () => $aviso->responderTextoAoDono(
-            $this->businessId, $this->userId, $this->perguntar()
-        ));
+        $r = $contexto->comEmpresa($this->businessId, fn () => $aviso->conversaNoLimiteDoDia($this->businessId, $this->userId)
+            // O limite do dia pode ter acabado enquanto a pergunta esperava na fila: a resposta não sairia,
+            // então a Jana não é chamada (mesma conta e mesmo status de responderTextoAoDono).
+            ? ['status' => 'limite_do_dia']
+            : $aviso->responderTextoAoDono($this->businessId, $this->userId, $this->perguntar()));
         Log::info('forja.motor.aviso_celular.resposta', ['business_id' => $this->businessId, 'user_id' => $this->userId, 'tipo' => 'jana', 'status' => $r['status']]);
     }
 

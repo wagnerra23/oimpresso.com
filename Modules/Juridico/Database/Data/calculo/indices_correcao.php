@@ -14,7 +14,9 @@
  *   INPC    07/1995 a 04/1996 — IBGE.
  *   IGP-DI  05/1996 a 01/2004 — FGV IBRE; transcrito de idinheiro.com.br/tabelas/tabela-igp-di/ (2026-12-04).
  *   INPC    02/2004 em diante — IBGE (art. 29-B, Lei 10.887/2004); transcrito de idinheiro.com.br/tabelas/tabela-inpc/
- *           (2026-12-04); 10/2026 = 0,22% da Portaria MPS 1.624/2026 (novembro). Conferência por 2º caminho: o
+ *           (2026-12-04); 10/2026 = 0,22% da Portaria MPS 1.624/2026 (novembro);
+ *           11/2026 = 0,41%, IBGE, Indicadores IPCA/INPC de novembro/2026, de 11/12/2026 (ftp.ibge.gov.br,
+ *           ipca-inpc_202611caderno.pdf), transcrito em 2026-12-16. Conferência por 2º caminho: o
  *           acumulado anual reproduz o INPC oficial do ano (2019 4,48 · 2020 5,45 · 2021 10,16 · 2022 5,93 ·
  *           2023 3,71 · 2024 4,77 · 2025 3,90).
  * Períodos por índice: ajuda.calculojuridico.com.br "Salários de Contribuição: índices de atualização" e Informe
@@ -28,8 +30,8 @@
 
 return [
     'fonte' => 'IPC-r/INPC (IBGE) e IGP-DI (FGV), composição do INSS; série derivada — ver cabeçalho',
-    'atualizado_em' => '2026-12-04',
-    'ultima_competencia' => '2026-10',
+    'atualizado_em' => '2026-12-16',
+    'ultima_competencia' => '2026-11',
     'mensal' => [
     '1994-07' => [6.08, 'IPC-r'],
     '1994-08' => [5.46, 'IPC-r'],
@@ -419,5 +421,6 @@ return [
     '2026-08' => [-0.32, 'INPC'],
     '2026-09' => [0.82, 'INPC'],
     '2026-10' => [0.22, 'INPC'],
+    '2026-11' => [0.41, 'INPC'],
     ],
 ];

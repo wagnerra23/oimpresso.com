@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
-| UC declarados | 388 |
-| UC com teste que os cita | 381 |
+| UC declarados | 389 |
+| UC com teste que os cita | 382 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -71,7 +71,7 @@ authority: generated
 | US-SELL-001 | `desconhecido` | Epic — Migrar /sells/create pra MWART |
 | US-SELL-008 | `desconhecido` | QA: audit + smoke biz=1 + canary Wagner 7d + rollback plan |
 | US-SELL-040 | `todo` | Pest integration HTTP full do `SellPosController@store` (caminho B) |
-| US-SELL-009 | `todo` | Cutover ROTA LIVRE + remover Blade após 30d |
+| US-SELL-009 | `todo` | Cutover da ROTA LIVRE para a Venda V3 (cadastro e edição) |
 | US-SELL-015 | `todo` | Modo "Grade Avançada" — toggle + layout densa base · **P0** |
 | US-SELL-016 | `desconhecido` | Multiseleção + ações em lote (imprimir/exportar/agrupar) · **P0** |
 | US-SELL-019 | `todo` | Agrupamento drag-to-group por campo do grid · **P1 confirmado** |
@@ -436,6 +436,7 @@ authority: generated
 | UC-V423 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V424 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V425 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V427 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VCAN-01 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-02 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-03 | Show | 🧪 aguarda veredito da lane |

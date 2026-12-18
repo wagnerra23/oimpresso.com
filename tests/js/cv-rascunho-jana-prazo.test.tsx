@@ -13,7 +13,7 @@ vi.mock('@inertiajs/react', () => ({
   Head: () => null,
   Deferred: ({ children }: { children: unknown }) => children,
   Link: ({ children }: { children: unknown }) => children,
-  router: { get: vi.fn(), reload: vi.fn(), replace: vi.fn() },
+  router: { get: vi.fn(), reload: vi.fn(), replace: vi.fn(), visit: vi.fn() },
   usePage: () => ({ props: { shell: { menu: [] } }, url: '/comunicacao-visual' }),
 }));
 vi.mock('@/Layouts/AppShellV2', () => ({
@@ -21,6 +21,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({
 }));
 vi.mock('@/Pages/Sells/_components/CustomerSearchAutocomplete', () => ({ default: () => null }));
 
+import { router } from '@inertiajs/react';
 import Index, { type RascunhoPrazo } from '@/Pages/ComunicacaoVisual/Index';
 
 const resposta = (status: number, corpo: unknown) => ({ ok: status < 400, status, json: () => Promise.resolve(corpo) });
@@ -146,6 +147,47 @@ describe('Calculadora CV · prazo preenchido pela Jana', () => {
     await waitFor(() => expect(screen.getByText(/Não dá mais para desfazer/)).toBeTruthy());
     expect(campoPrazo().value).toBe('2030-01-20');
     expect(botaoDesfazer()).toBeNull();
+  });
+
+  it('UC-JUNICA-37 · um colega salvou depois que a Jana preencheu: o 409 mostra o que mudou e reabre o orçamento gravado', async () => {
+    const recusa = resposta(409, {
+      message: 'O orçamento ORC-2026-00003 mudou depois que a Jana preencheu: Prazo de entrega era 10/01/2030 e agora é 25/01/2030. Nada foi gravado.',
+      mudou: [{ campo: 'prazo', rotulo: 'Prazo de entrega', era_rotulo: '10/01/2030', agora_rotulo: '25/01/2030' }],
+    });
+    globalThis.fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes('cartoes-do-gerente') ? resposta(200, []) : url.endsWith('/calcular') ? resposta(200, { subtotal: 60, total: 60, itens: [] }) : recusa,
+      ),
+    ) as unknown as typeof fetch;
+    const visit = vi.mocked(router.visit);
+    visit.mockClear();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={prazo} recentes={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(screen.getByText(/era 10\/01\/2030 e agora é 25\/01\/2030/)).toBeTruthy());
+    expect(JSON.parse(chamadas()[1][1].body).rascunho).toBe(44);
+    expect(visit).toHaveBeenCalledWith('/comunicacao-visual?orcamento=3', { preserveScroll: true });
+    expect(botaoDesfazer()).toBeNull();
+  });
+
+  it('UC-JUNICA-37 · CONTROLE: 409 do Salvar sem rascunho da Jana não reabre a tela', async () => {
+    globalThis.fetch = vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes('cartoes-do-gerente')
+          ? resposta(200, [])
+          : url.endsWith('/calcular')
+            ? resposta(200, { subtotal: 60, total: 60, itens: [] })
+            : resposta(409, { message: 'Orçamento já virou OS.' }),
+      ),
+    ) as unknown as typeof fetch;
+    const visit = vi.mocked(router.visit);
+    visit.mockClear();
+    render(<Index podeCriar bizName="Gráfica Teste" materiais={materiais} orcamento={orcamento} rascunhoPrazo={null} recentes={[]} />);
+
+    fireEvent.change(campoPrazo(), { target: { value: '2030-02-01' } });
+    fireEvent.click(screen.getByRole('button', { name: /Salvar alterações/ }));
+    await waitFor(() => expect(screen.getByText('Orçamento já virou OS.')).toBeTruthy());
+    expect(visit).not.toHaveBeenCalled();
   });
 
   it('UC-JUNICA-38 · passou a hora que o servidor deu, o Desfazer some', async () => {

@@ -509,9 +509,34 @@ class TrabalhosDoGerente
             'pode_assumir'      => self::podeMexer($t) && ! $parado && ! self::assumidoPeloDono($t),
             'pode_devolver'     => self::assumidoPeloDono($t),
             'trabalho_longo'    => TrabalhosLongos::paraTela($t),
+            'artefato_id'       => self::artefatoDe($t),
             'criado_em'         => $t->created_at?->toIso8601String(),
             'atualizado_em'     => $t->updated_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * O arquivo de Artefatos que esta tarefa deixou, para o aviso "Terminei" abrir (charter da tela
+     * única, Etapa 6; UC-JUNICA-68): o próprio trabalho longo feito com resultado, ou o arquivo que o
+     * pedido de mudança mudou. `null` enquanto não terminou ou quando não deixou arquivo. O trabalho já
+     * é da empresa da sessão; quem abre confere de novo (`artefatoAberto`, 404 fora dela).
+     */
+    public static function artefatoDe(Trabalho $t): ?int
+    {
+        if ($t->estado !== Trabalho::FEITO) {
+            return null;
+        }
+        $dados = (array) ($t->dados ?? []);
+        if ($t->tipo === TrabalhoLongoReceita::TIPO) {
+            return is_array($dados['relatorio'] ?? null) ? (int) $t->id : null;
+        }
+        if ($t->tipo === MudarArtefatoReceita::TIPO) {
+            $id = (int) ($dados['artefato_id'] ?? 0);
+
+            return $id > 0 ? $id : null;
+        }
+
+        return null;
     }
 
     public function quantosPrecisamDeVoce(int $businessId): int

@@ -28,6 +28,10 @@ uses(Tests\TestCase::class);
  *  - com as travas de sempre: envio ao cliente ligado na empresa, horário comercial.
  * O "faz e me avisa" (degrau e regra de envio) nunca manda este aviso: ele lê só a lista fixa.
  *
+ * O lembrete de orçamento parado (`lembrar_orcamento`, chave `janaSimLembrarOrcamento`) segue as mesmas
+ * travas (UC-MOTOR-480 a 484) e ainda relê o orçamento na hora de mandar: respondido = nada sai.
+ * Número, valor e validade saem do banco; a ação não calcula nada.
+ *
  * Canal de WhatsApp e GrowthBook são dublês: nada sai, nenhum número real. Empresas fictícias 98 e
  * 99 (ADR 0358; nunca a 1 nem a 4). Era-sqlite: tabelas sintéticas, só na lane sqlite.
  *
@@ -50,7 +54,7 @@ function simAtrasoMigrations(): array
 
 function simAtrasoOrigem(): array
 {
-    return ['fin_titulos', 'fin_titulo_baixas', 'fin_titulo_lembretes', 'contacts', 'business', 'transactions', 'jana_acao_aprovacoes', 'users', 'products', 'purchase_lines'];
+    return ['comvis_orcamentos', 'fin_titulos', 'fin_titulo_baixas', 'fin_titulo_lembretes', 'contacts', 'business', 'transactions', 'jana_acao_aprovacoes', 'users', 'products', 'purchase_lines'];
 }
 
 function simAtrasoDerrubar(): void
@@ -79,6 +83,16 @@ function simAtrasoMontar(): void
         $t->string('name');
         $t->string('mobile')->nullable();
         $t->boolean('whatsapp_consent')->nullable();
+        $t->timestamp('deleted_at')->nullable();
+    });
+    Schema::create('comvis_orcamentos', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->string('numero', 20);
+        $t->unsignedInteger('contato_id')->nullable();
+        $t->string('status', 20);
+        $t->decimal('total', 14, 2)->default(0);
+        $t->date('data_validade')->nullable();
         $t->timestamp('deleted_at')->nullable();
     });
     Schema::create('fin_titulos', function ($t) {
@@ -124,15 +138,15 @@ function simAtrasoMontar(): void
 }
 
 /** Dublê do GrowthBook: a chave liga só nas empresas listadas. */
-function simAtrasoChave(array $empresas): void
+function simAtrasoChave(array $empresas, string $chave = 'janaSimAvisoAtrasoOs'): void
 {
-    app()->instance(FeatureFlagService::class, new class($empresas) extends FeatureFlagService
+    app()->instance(FeatureFlagService::class, new class($empresas, $chave) extends FeatureFlagService
     {
-        public function __construct(private array $empresas) {}
+        public function __construct(private array $empresas, private string $chave) {}
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === 'janaSimAvisoAtrasoOs' && in_array((int) ($attrs['business_id'] ?? 0), $this->empresas, true);
+            return $flag === $this->chave && in_array((int) ($attrs['business_id'] ?? 0), $this->empresas, true);
         }
     });
 }
@@ -184,7 +198,25 @@ function simAtrasoTarefa(int $biz, int $cliente, int $os, array $extra = []): Ta
 
 function simAtrasoCartao(int $biz, Tarefa $t): array
 {
-    return app(ExecutorDeAcoes::class)->acao('avisar_atraso_os')->preparar($biz, $t);
+    return app(ExecutorDeAcoes::class)->acao((string) $t->acao_tipo)->preparar($biz, $t);
+}
+
+/** Orçamento da gráfica enviado e parado, e a tarefa do motor que o lembra. */
+function simOrcTarefa(int $biz, int $orcamento, int $contato, string $status = 'enviado'): Tarefa
+{
+    DB::table('comvis_orcamentos')->insert([
+        'id' => $orcamento, 'business_id' => $biz, 'numero' => 'ORC-'.$orcamento, 'contato_id' => $contato,
+        'status' => $status, 'total' => 1250.00, 'data_validade' => '2026-12-31', 'deleted_at' => null,
+    ]);
+
+    return simAtrasoTarefa($biz, $contato, $orcamento, [
+        'objetivo'   => 'vendas',
+        'acao_tipo'  => 'lembrar_orcamento',
+        'acao_chave' => 'lembrar_orcamento:teste',
+        'chave'      => 'orcamento:'.$orcamento,
+        'titulo'     => 'Orçamento parado '.$orcamento,
+        'explicacao' => ['origem' => 'grafica', 'orcamento_id' => $orcamento],
+    ]);
 }
 
 function simAtrasoAprovar(int $biz, Tarefa $t, ?string $hash, ?string $mensagem = null): Tarefa
@@ -315,6 +347,90 @@ it('UC-MOTOR-434 · o "faz e me avisa" nunca manda o aviso de atraso, mesmo com 
     $degrau = DB::table('forja_motor_degraus')->insertGetId(['business_id' => 98, 'acao' => 'avisar_atraso_os', 'degrau' => Degrau::AVISA, 'created_at' => now(), 'updated_at' => now()]);
     $id = DB::table('jana_acao_aprovacoes')->insertGetId([
         'business_id' => 98, 'user_id' => 7, 'acao_key' => 'forja_motor.avisar_atraso_os', 'status' => 'aprovada',
+        'previa'      => $cartao['mensagem'],
+        'contexto'    => json_encode(['tarefa_id' => $t->id, 'preparado_hash' => $cartao['hash'], 'aprovador' => 'degrau:'.$degrau]),
+        'aprovada_em' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $t->forceFill(['status' => Tarefa::APROVADA, 'aprovacao_id' => $id])->save();
+
+    $r = simAtrasoRodar(98, $t);
+    expect($r['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($r['motivo'])->toBe(AcaoAoCliente::FORA_DA_LISTA)
+        ->and($this->canal->chamadas)->toBe([]);
+});
+
+it('UC-MOTOR-480 · sem a chave da empresa o lembrete de orçamento aprovado não sai, e o cartão diz isso', function () {
+    simAtrasoLigarEnvio(98);
+    $t = simOrcTarefa(98, 501, 30);
+    $cartao = simAtrasoCartao(98, $t);
+    expect($cartao['status'])->toBe('pronto')
+        ->and($cartao['mensagem'])->toContain('ORC-501')->toContain('1.250,00')->toContain('31/12/2026');
+
+    $t = simAtrasoAprovar(98, $t, $cartao['hash']);
+    $r = simAtrasoRodar(98, $t);
+
+    expect($r['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($r['motivo'])->toBe(AcaoAoCliente::FORA_DA_LISTA)
+        ->and($this->canal->chamadas)->toBe([])
+        ->and(app(ChaveDeEnvio::class)->acaoNaListaDaEmpresa('lembrar_orcamento', 98))->toBeFalse();
+});
+
+it('UC-MOTOR-481 · com a chave ligada só na 98, o sim do dono manda exatamente o texto que ele viu, ao cliente dela', function () {
+    simAtrasoChave([98], 'janaSimLembrarOrcamento');
+    simAtrasoLigarEnvio(98);
+    $t = simOrcTarefa(98, 501, 30);
+    $cartao = simAtrasoCartao(98, $t);
+
+    $t = simAtrasoAprovar(98, $t, $cartao['hash']);
+    $r = simAtrasoRodar(98, $t);
+
+    expect($r['status'])->toBe('enviada')
+        ->and($this->canal->chamadas)->toHaveCount(1)
+        ->and($this->canal->chamadas[0]['business_id'])->toBe(98)
+        ->and($this->canal->chamadas[0]['contact_id'])->toBe(30)
+        ->and($this->canal->chamadas[0]['texto'])->toBe($cartao['mensagem']);
+
+    // Rodar de novo não manda outra vez.
+    expect(simAtrasoRodar(98, $t)['status'])->toBe('ja_executada')
+        ->and($this->canal->chamadas)->toHaveCount(1);
+});
+
+it('UC-MOTOR-482 · a chave de uma empresa não vale para a outra', function () {
+    simAtrasoChave([98], 'janaSimLembrarOrcamento');
+    simAtrasoLigarEnvio(99);
+    $t = simOrcTarefa(99, 777, 40);
+    $t = simAtrasoAprovar(99, $t, simAtrasoCartao(99, $t)['hash']);
+
+    expect(simAtrasoRodar(99, $t)['status'])->toBe(ExecutorDeAcoes::PREPARADA_SEM_ENVIO)
+        ->and($this->canal->chamadas)->toBe([])
+        ->and(app(ChaveDeEnvio::class)->acaoNaListaDaEmpresa('lembrar_orcamento', 99))->toBeFalse();
+});
+
+it('UC-MOTOR-483 · o orçamento respondido depois do sim não recebe lembrete', function () {
+    simAtrasoChave([98], 'janaSimLembrarOrcamento');
+    simAtrasoLigarEnvio(98);
+    $t = simOrcTarefa(98, 501, 30);
+    $t = simAtrasoAprovar(98, $t, simAtrasoCartao(98, $t)['hash']);
+
+    DB::table('comvis_orcamentos')->where('id', 501)->update(['status' => 'aprovado']);
+
+    expect(simAtrasoRodar(98, $t)['status'])->toBe('dispensada')
+        ->and($this->canal->chamadas)->toBe([]);
+});
+
+it('UC-MOTOR-484 · o "faz e me avisa" nunca manda o lembrete de orçamento, mesmo com a chave ligada', function () {
+    simAtrasoChave([98], 'janaSimLembrarOrcamento');
+    simAtrasoLigarEnvio(98);
+
+    expect(app(DegrausDeConfianca::class)->permitidos('lembrar_orcamento'))->not->toContain(Degrau::AVISA)
+        ->and(app(ChaveDeEnvio::class)->acaoNaLista('lembrar_orcamento'))->toBeFalse();
+
+    // Recibo gravado por um degrau (não pelo dono): o executor lê só a lista fixa.
+    $t = simOrcTarefa(98, 501, 30);
+    $cartao = simAtrasoCartao(98, $t);
+    $degrau = DB::table('forja_motor_degraus')->insertGetId(['business_id' => 98, 'acao' => 'lembrar_orcamento', 'degrau' => Degrau::AVISA, 'created_at' => now(), 'updated_at' => now()]);
+    $id = DB::table('jana_acao_aprovacoes')->insertGetId([
+        'business_id' => 98, 'user_id' => 7, 'acao_key' => 'forja_motor.lembrar_orcamento', 'status' => 'aprovada',
         'previa'      => $cartao['mensagem'],
         'contexto'    => json_encode(['tarefa_id' => $t->id, 'preparado_hash' => $cartao['hash'], 'aprovador' => 'degrau:'.$degrau]),
         'aprovada_em' => now(), 'created_at' => now(), 'updated_at' => now(),

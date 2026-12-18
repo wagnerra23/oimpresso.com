@@ -162,6 +162,61 @@ class AssuntosDaJana
         })->values()->all();
     }
 
+    /**
+     * A última conversa do assunto (UC-JUNICA-68): a pergunta mais recente que a pessoa fez ali num dia
+     * anterior a hoje, com o começo da resposta da Jana. A de hoje já está na conversa logo abaixo.
+     * Só da conversa de um assunto desta pessoa nesta empresa; fora disso, `null`.
+     *
+     * @return array{mensagem_id: int, quando: string, pergunta: string, resposta: ?string}|null
+     */
+    public function ultimaConversa(int $businessId, int $userId, int $conversaId): ?array
+    {
+        if ($businessId <= 0 || $userId <= 0 || $conversaId <= 0) {
+            return null;
+        }
+        $doAssunto = Assunto::query()->where('business_id', $businessId)->where('user_id', $userId)->where('conversa_id', $conversaId)->exists()
+            && Conversa::query()->where('business_id', $businessId)->where('user_id', $userId)->whereKey($conversaId)->exists();
+        if (! $doAssunto) {
+            return null;
+        }
+        // A conversa já foi conferida (empresa e pessoa) acima.
+        $pergunta = DB::table('jana_mensagens')->where('conversa_id', $conversaId)->where('role', 'user')
+            ->where('created_at', '<', now()->startOfDay())->orderByDesc('created_at')->orderByDesc('id')->first(['id', 'content', 'created_at']);
+        if ($pergunta === null) {
+            return null;
+        }
+        $resposta = DB::table('jana_mensagens')->where('conversa_id', $conversaId)->where('role', 'assistant')
+            ->where('id', '>', $pergunta->id)->orderBy('id')->value('content');
+
+        return [
+            'mensagem_id' => (int) $pergunta->id,
+            'quando'      => self::quando(Carbon::parse($pergunta->created_at)),
+            'pergunta'    => self::trecho((string) $pergunta->content, 120),
+            'resposta'    => $resposta === null ? null : self::trecho((string) $resposta, 160),
+        ];
+    }
+
+    /** "ontem", o dia da semana até 6 dias atrás, e "em dd/mm" depois disso (protótipo: "Última conversa, ontem"). */
+    private static function quando(Carbon $em): string
+    {
+        $dias = (int) $em->copy()->startOfDay()->diffInDays(now()->startOfDay());
+        if ($dias <= 1) {
+            return 'ontem';
+        }
+        if ($dias <= 6) {
+            return ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][$em->dayOfWeek];
+        }
+
+        return 'em '.$em->format('d/m');
+    }
+
+    private static function trecho(string $texto, int $max): string
+    {
+        $t = trim((string) preg_replace('/\s+/u', ' ', strip_tags($texto)));
+
+        return mb_strlen($t) > $max ? rtrim(mb_substr($t, 0, $max - 1)).'…' : $t;
+    }
+
     /** Cria um assunto da pessoa e devolve o id da conversa dele. */
     public function criar(int $businessId, int $userId, string $nome): int
     {

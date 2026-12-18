@@ -43,7 +43,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O histórico abre por um ícone na barra. "Nova conversa" volta para esta tela.
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
-- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome.
+- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome.
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
@@ -64,6 +64,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
 - Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
+- Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-68).
 - Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado (UC-JUNICA-54).
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
 - Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
@@ -97,7 +98,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 - O arquivo abre ao lado: texto ou tabela, com **Corrigir** (a pessoa edita ali mesmo e salva) e **Pedir uma
   mudança** (o pedido vai para a conversa e volta como versão nova).
 - Cada correção ou mudança guarda uma versão; a anterior continua consultável. Nada se apaga sozinho.
-- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos.
+- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos (UC-JUNICA-68).
 - Só o dono vê Artefatos nesta etapa, e só os da empresa da sessão (Tier 0).
 
 **Assuntos** ("conversas por assunto")

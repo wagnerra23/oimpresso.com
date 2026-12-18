@@ -14,7 +14,7 @@ mwart_pattern_reuse:
   blueprint_cowork: "prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx"
   blueprint_screenshot_approval: "pendente [W]"
   derived_screens: [Modificadores]
-  divergence_from_blueprint: "sem preço ao lado do modificador (a Blade não mostra; valor é decisão [W]); cadastro, edição, produtos e exclusão na tela clássica até o drawer"
+  divergence_from_blueprint: "sem preço ao lado do modificador (a Blade não mostra; valor é decisão [W]); cadastro, edição e exclusão na gaveta desde 2026-12-17; ligar produtos ainda na clássica"
 related_runbook: memory/requisitos/Restaurante/RUNBOOK-modificadores.md
 ---
 
@@ -34,12 +34,13 @@ Mostrar os conjuntos de modificadores do negócio, com os modificadores e os pro
 - Lista dos conjuntos (conjunto · modificadores · produtos) com busca por qualquer um dos três.
 - Mesmo predicado de acesso da Blade e do menu: `product.view` ou `product.create`.
 - Abas de Configurações derivadas do menu (`ConfiguracoesSubNav`).
-- Tela clássica (`?classico=1`) alcançável para quem pode cadastrar, editar ou excluir.
+- Cadastrar, editar e excluir na gaveta (PT-02), cada ação com a permissão do botão da DataTable. O preço só aparece
+  na gaveta, como no modal da Blade, e vai ao servidor como o texto digitado (mesma leitura `Util::num_uf`).
+- Tela clássica (`?classico=1`) alcançável para ligar produtos, até essa gaveta existir.
 
 ## Non-Goals
 
-- ❌ Mostrar ou calcular preço de modificador (regra mestre de valor; a Blade não mostra).
-- ❌ Cadastrar, editar, ligar produtos ou excluir nesta tela antes do drawer.
+- ❌ Mostrar preço de modificador na lista, ou converter o preço no navegador (regra mestre de valor).
 - ❌ Listar produto ligado de outro negócio, mesmo que o pivô o tenha.
 
 ## Regras
@@ -49,6 +50,7 @@ Mostrar os conjuntos de modificadores do negócio, com os modificadores e os pro
 | R1 | Só conjuntos do negócio da sessão; produtos ligados filtrados pelo negócio | `ModifierSetsController::conjuntosDoNegocio` |
 | R2 | Com a flag desligada, ou com `?classico=1`, a rota devolve a Blade | `ModifierSetsController::index` (`FLAG_V2`) |
 | R3 | Acesso com `product.view` ou `product.create` (#5432) | `ModifierSetsController::index` |
+| R4 | Criar `product.create` · editar `product.update` · excluir `product.delete` | `ModifierSetsController` |
 
 ## Refs
 
