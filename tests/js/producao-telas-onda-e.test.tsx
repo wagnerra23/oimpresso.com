@@ -49,7 +49,7 @@ const TELAS: Array<[string, string, string[]]> = [
   ['UC-PCLIN-02', 'Não foi possível carregar a linha do tempo', ['linha', 'eventos']],
   ['UC-PCROT-13', 'Não foi possível carregar os roteiros', ['roteiros', 'postos']],
   ['UC-PCPOS-03', 'Não foi possível carregar os cadastros', ['postos', 'ferramentas', 'colaboradores', 'usuarios']],
-  ['UC-PCAPA-06', 'Não foi possível carregar suas etapas', ['etapas', 'rodando', 'motivos', 'motivos_refugo', 'materiais', 'artes']],
+  ['UC-PCAPA-06', 'Não foi possível carregar suas etapas', ['etapas', 'rodando', 'motivos', 'motivos_refugo', 'materiais', 'artes', 'rascunho_jana']],
 ];
 
 describe('carga que falha vira erro com "Tentar de novo"', () => {

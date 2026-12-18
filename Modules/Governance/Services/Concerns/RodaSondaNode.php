@@ -6,6 +6,7 @@ namespace Modules\Governance\Services\Concerns;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
+use Symfony\Component\Process\ExecutableFinder;
 use Throwable;
 
 /**
@@ -34,7 +35,7 @@ trait RodaSondaNode
         $this->motivoNaoMedido = null;
 
         try {
-            $result = Process::path(base_path())->timeout($timeoutSegundos)->run(['node', ...$args]);
+            $result = Process::path(base_path())->timeout($timeoutSegundos)->run([self::binarioNode(), ...$args]);
         } catch (Throwable $e) {
             Log::debug("[{$tag}] shell-out falhou: ".$e->getMessage());
             $this->motivoNaoMedido = 'node indisponível: '.mb_substr($e->getMessage(), 0, 80);
@@ -57,6 +58,50 @@ trait RodaSondaNode
         };
 
         return null;
+    }
+
+    /**
+     * Caminho do node que a sonda vai usar, sem spawnar processo (Process::fake segue valendo).
+     *
+     * Ordem: config `governance.node_binary` → PATH → nvm do usuário (maior versão) → 'node'.
+     * A config não tem chave em Config/config.php de propósito: um env() lá subiria o baseline
+     * do Larastan (noEnvCallsOutsideOfConfig). Fica nula; serve a teste e a override explícito.
+     * O brief:generate roda no cron do Hostinger, que NÃO herda o PATH do nvm: lá o node
+     * só existe em ~/.nvm/versions/node/v<x>/bin/ (medido 2026-12-17 com `env -i`, as 7
+     * sondas de repo devolveram JSON pelo caminho absoluto). Chamar 'node' cru dava exit 127.
+     * É um processo por sonda que termina sozinho — não é daemon (ADR 0062).
+     */
+    private static function binarioNode(): string
+    {
+        $configurado = config('governance.node_binary');
+        if (is_string($configurado) && $configurado !== '') {
+            return $configurado;
+        }
+
+        $noPath = (new ExecutableFinder())->find('node');
+        if (is_string($noPath) && $noPath !== '') {
+            return $noPath;
+        }
+
+        $home = getenv('HOME');
+        if (($home === false || $home === '') && function_exists('posix_getpwuid') && function_exists('posix_geteuid')) {
+            $home = posix_getpwuid(posix_geteuid())['dir'] ?? '';
+        }
+
+        if (is_string($home) && $home !== '') {
+            $candidatos = glob(rtrim($home, '/').'/.nvm/versions/node/v*/bin/node') ?: [];
+            usort($candidatos, static fn (string $a, string $b): int => version_compare(
+                ltrim(basename(dirname($b, 2)), 'v'),
+                ltrim(basename(dirname($a, 2)), 'v'),
+            ));
+            foreach ($candidatos as $candidato) {
+                if (is_executable($candidato)) {
+                    return $candidato;
+                }
+            }
+        }
+
+        return 'node';
     }
 
     /** "⚪ <rótulo>: não medido (<motivo>)", ou null se a última sonda não falhou. */

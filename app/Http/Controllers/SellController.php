@@ -2816,9 +2816,13 @@ class SellController extends Controller
         $status_color_in_activity = Transaction::sales_order_statuses();
         $sales_orders = $sell->salesOrders();
 
-        // Wave 1 W1-A — branch dual MWART. Inertia se header X-Inertia presente.
+        // Wave 1 W1-A — Page React. Grupo D das telas duplicadas ([W] 2026-12-17): o React é o
+        // padrão também no link direto e no F5 — antes só a navegação com `X-Inertia` abria a Page,
+        // e a página inteira caía no parcial do modal, sem layout. O modal Blade (`.btn-modal`,
+        // pedido AJAX sem `X-Inertia`) continua recebendo `sale_pos.show`; `?classico=1` também.
+        // Mesmo predicado do `SellPosController` e das listas (§5 2026-09-08).
         // Detail (8 with()-pesados + activities + line_taxes) vai DEFERRED — RUNBOOK-show §3.1.
-        if (request()->header('X-Inertia')) {
+        if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
             $totalPaid = (float) collect($sell->payment_lines ?? [])->sum('amount');
 
             // US-NFE-MANUAL (espelha index linha 1265): fiscal_status da emissão mais
@@ -3346,9 +3350,12 @@ class SellController extends Controller
         // a tela React salva pelo SellPosController@update e salvar sem mexer não muda o
         // valor (UC-SEDIT-09). Ver UC-SEDIT-08 em Sells/Edit.casos.md.
 
-        // Wave 1 W1-A — branch dual MWART. Inertia se header X-Inertia presente.
+        // Wave 1 W1-A — Page React. Grupo D das telas duplicadas ([W] 2026-12-17): o React é o
+        // padrão também no link direto e no F5 — antes a página inteira caía no Blade `sell.edit`.
+        // As duas telas gravam pelo mesmo `SellPosController@update`, e salvar sem mexer não muda
+        // valor (UC-SEDIT-09). `?classico=1` mantém o Blade enquanto ele existir.
         // Form payload pesado (sell_details join 6 tables + payment_lines + dropdowns) vai DEFERRED.
-        if (request()->header('X-Inertia')) {
+        if (! request()->boolean('classico') && (! request()->ajax() || request()->header('X-Inertia'))) {
             $headline = [
                 'id' => (int) $transaction->id,
                 'invoice_no' => (string) $transaction->invoice_no,

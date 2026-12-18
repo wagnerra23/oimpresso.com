@@ -913,7 +913,7 @@ function buscarNoAcervo(string $q): array
         ->buscar(Illuminate\Http\Request::create('/documentacao/buscar', 'GET', ['q' => $q])));
 }
 
-it('UC-DOCBUSCA-01 · sem corpus a busca diz indisponivel, com 200 — nao finge vazio nem da 503', function () {
+it('UC-DOCBUS-01 · sem corpus a busca diz indisponivel, com 200 — nao finge vazio nem da 503', function () {
     // Sem a tabela (lane sqlite sem migrate). Não lança: a tela é servida (AR-DOC-021).
     if (Illuminate\Support\Facades\DB::getDriverName() !== 'sqlite') {
         $this->markTestSkipped('Em MySQL o corpus existe; o caso de corpus ausente é da lane sqlite.');
@@ -927,7 +927,7 @@ it('UC-DOCBUSCA-01 · sem corpus a busca diz indisponivel, com 200 — nao finge
     expect($p['atual'])->toBeNull();
 });
 
-it('UC-DOCBUSCA-02 · termo com menos de 2 caracteres nao consulta o acervo', function () {
+it('UC-DOCBUS-02 · termo com menos de 2 caracteres nao consulta o acervo', function () {
     comCorpusSqlite([docFixture()], function () {
         Illuminate\Support\Facades\DB::enableQueryLog();
         ['props' => $p] = buscarNoAcervo('a');
@@ -942,7 +942,7 @@ it('UC-DOCBUSCA-02 · termo com menos de 2 caracteres nao consulta o acervo', fu
     });
 });
 
-it('UC-DOCBUSCA-03 · a consulta e MATCH OU LIKE no titulo, por relevancia, com teto', function () {
+it('UC-DOCBUS-03 · a consulta e MATCH OU LIKE no titulo, por relevancia, com teto', function () {
     // O sqlite não executa `MATCH … AGAINST` (é sintaxe MySQL): o caso prova a CONSULTA que a
     // rota envia, lida da exceção. Executar contra o FULLTEXT real é o smoke pós-deploy.
     comCorpusSqlite([docFixture()], function () {

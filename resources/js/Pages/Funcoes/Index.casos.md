@@ -26,8 +26,9 @@ last_run: "2026-10-13"
   com `pode` refletindo `roles.create|update|delete`.
 - **Status: 🧪**
 
-## UC-FUNC-02 · Com a flag desligada, a Blade continua
-- **Aceite:** Dado a flag desligada · Quando faço `GET /roles` · Então a resposta é a Blade `role.index`.
+## UC-FUNC-02 · Com a flag desligada, a tela segue React (F5)
+- **Aceite:** Dado a flag desligada · Quando faço `GET /roles` · Então a resposta é Inertia `Funcoes/Index`.
+  A Blade `role.index` saiu no F5 de 2026-12-17 ([W]: *"não deixe telas duplicadas no sistema"*).
 - **Status: 🧪**
 
 ## UC-FUNC-03 · A lista é só do meu negócio · `[T0]`

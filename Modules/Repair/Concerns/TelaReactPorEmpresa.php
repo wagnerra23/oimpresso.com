@@ -47,6 +47,12 @@ trait TelaReactPorEmpresa
 
     protected function mwartEnabled(string $key, int $business_id): bool
     {
+        // `?classico=1` abre o Blade enquanto a tela está em canary ([W] 2026-12-17, "pode ligar
+        // as telas do React"). Sai no F5, junto com o Blade.
+        if (request()->boolean('classico') && ! request()->header('X-Inertia')) {
+            return false;
+        }
+
         if (config("mwart.{$key}.enabled")) {
             $beta = (array) config("mwart.{$key}.business_ids", []);
 
