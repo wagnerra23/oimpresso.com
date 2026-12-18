@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1443,
-    "edges": 1942,
+    "nodes": 1445,
+    "edges": 1945,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 879,
+      "component": 881,
       "api": 133
     },
     "by_edge_type": {
@@ -42,8 +42,8 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 888,
-      "dependsOn": 240,
+      "hasComponent": 890,
+      "dependsOn": 241,
       "delegatesTo": 192,
       "migratesTo": 1,
       "supersedes": 27,
@@ -6534,6 +6534,13 @@
       "desc": "CRUD regras NCM (US-NFE-010 fase 2)"
     },
     {
+      "id": "component:NFSe/Comando nfse:fatura-recorrente-pendentes",
+      "type": "component",
+      "module": "NFSe",
+      "name": "Comando nfse:fatura-recorrente-pendentes",
+      "desc": "nova tentativa diária das NFS-e pendentes de fatura recorrente"
+    },
+    {
       "id": "component:NFSe/Comandos nfse:health e nfse:importar-cert",
       "type": "component",
       "module": "NFSe",
@@ -6546,6 +6553,13 @@
       "module": "NFSe",
       "name": "DataController",
       "desc": "menu e permissões nfse.view/emit/cancel"
+    },
+    {
+      "id": "component:NFSe/EmitirNfseDaFaturaRecorrente",
+      "type": "component",
+      "module": "NFSe",
+      "name": "EmitirNfseDaFaturaRecorrente",
+      "desc": "ouve InvoicePaid do RecurringBilling e emite a NFS-e da fatura recorrente paga quando a nota resolvida (NotaDaFatura) é nfse; flag por empresa fiscal.nfse_fatura_recorrente_business_ids, vazia por padrão (US-RECURRINGBILLING-004)"
     },
     {
       "id": "component:NFSe/EmitirNfseJob",
@@ -20124,6 +20138,12 @@
     },
     {
       "from": "module:NFSe",
+      "to": "module:RecurringBilling",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:NFSe",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -20136,6 +20156,12 @@
     },
     {
       "from": "module:NFSe",
+      "to": "component:NFSe/Comando nfse:fatura-recorrente-pendentes",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NFSe",
       "to": "component:NFSe/Comandos nfse:health e nfse:importar-cert",
       "type": "hasComponent",
       "source": "contains"
@@ -20143,6 +20169,12 @@
     {
       "from": "module:NFSe",
       "to": "component:NFSe/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "component:NFSe/EmitirNfseDaFaturaRecorrente",
       "type": "hasComponent",
       "source": "contains"
     },
