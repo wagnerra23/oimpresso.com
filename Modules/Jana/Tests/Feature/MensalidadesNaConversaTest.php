@@ -22,11 +22,11 @@ uses(Tests\TestCase::class);
  * Empresas fictícias 98 e 99 (ADR 0358). Hoje = 14/12/2026. Mês pedido = dezembro.
  * Empresa 98, conta à mão:
  *  - assinaturas ativas: 1 (Alfa, com nota) e 2 (Beta, sem nota); a 3 está cancelada → 2 ativas, 1 sem nota (Beta).
- *  - faturas de dezembro: RB-1 paga 100 e RB-2 paga 100 (com nota despachada) → pagas 2 · R$ 200,00;
- *    RB-3 aberta, vence 20/12, 50 → em aberto 1 · R$ 50,00; RB-4 aberta vencida em 10/12, 70, e RB-5 overdue 30
- *    → vencidas 2 · R$ 100,00; RB-6 cancelada fica fora.
+ *  - faturas de dezembro: RB-1 paga 100 e RB-2 paga 100 (com nota despachada) → pagas 2 · 200,00;
+ *    RB-3 aberta, vence 20/12, 50 → em aberto 1 · 50,00; RB-4 aberta vencida em 10/12, 70, e RB-5 overdue 30
+ *    → vencidas 2 · 100,00; RB-6 cancelada fica fora.
  *  - pagas sem NFS-e (últimos 60 dias): RB-1 e RB-7 (novembro), as duas da Alfa. RB-2 tem a marca.
- * Empresa 99: uma assinatura ativa (Gama, sem nota) e a RB-8 paga de R$ 999,00 sem nota.
+ * Empresa 99: uma assinatura ativa (Gama, sem nota) e a RB-8 paga de 999,00 sem nota.
  */
 const MNC_TABELAS = [
     'contacts' => ['business_id', 'name', 'supplier_business_name', 'type'],

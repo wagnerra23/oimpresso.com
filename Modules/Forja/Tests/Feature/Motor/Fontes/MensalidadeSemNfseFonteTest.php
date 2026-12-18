@@ -21,7 +21,7 @@ uses(Tests\TestCase::class);
 
 /**
  * Empresas fictícias 98 e 99 (ADR 0358). Ciclo de 14/12/2026 (00:00). Conta à mão, empresa 98:
- *  - F1 (assinatura 1, com nota) paga em 12/12 08:00, sem marca → entra, 40 horas sem nota, R$ 100,00.
+ *  - F1 (assinatura 1, com nota) paga em 12/12 08:00, sem marca → entra, 40 horas sem nota, 100,00.
  *  - F2 paga em 13/12 12:00 → menos de 24 h, fora. F3 tem a marca → fora. F4 é da assinatura 2, sem nota
  *    configurada → fora. F5 paga em 01/11 → mais de 30 dias, fora. F7 está em aberto → fora.
  * Empresa 99: F6 (assinatura 3, com nota) paga em 12/12, sem marca → só no ciclo da 99.
