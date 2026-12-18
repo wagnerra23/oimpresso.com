@@ -397,14 +397,15 @@ class DegrausDeConfianca
     }
 
     /**
-     * "Pode cobrar até 500 sem me perguntar" (UC-JUNICA-78): "pode" + o verbo, "até" + um número e
+     * "Pode cobrar até 500 sem me perguntar" (UC-JUNICA-78): "pode" + o verbo, "até" + um valor e
      * "sozinha"/"sem me perguntar". Os três juntos, de propósito: "pode cobrar o João" é pedido de
-     * cobrança, e "até 500" sem "sozinha" não diz que o dono abriu mão de aprovar.
+     * cobrança, e "até 500" sem "sozinha" não diz que o dono abriu mão de aprovar. O valor escrito por
+     * extenso ("até quinhentos") também entra aqui, para o motor pedir o número em vez de seguir adiante.
      */
     public static function pedeLimite(string $textoNormalizado): bool
     {
         return preg_match('/\bpode\s+(?:cobrar|mandar|enviar|fazer)\b/', $textoNormalizado) === 1
-            && preg_match('/\bate\s+(?:r\s+)?\d/', $textoNormalizado) === 1
+            && preg_match('/\bate\s+\S/', $textoNormalizado) === 1
             && preg_match('/\bsozinh[ao]s?\b|\bsem\s+(?:me\s+|te\s+)?(?:perguntar|pedir|consultar)\b/', $textoNormalizado) === 1;
     }
 
