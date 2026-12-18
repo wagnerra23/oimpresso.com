@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/
 import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { brl, LoteDoTipo, type Cartao, type ChaveDoDegrau, type DegrauDoTipo } from './motor';
+import { resumoDoQueFazSozinha } from './resumoDoQueFaz';
 
 const ROTULO: Record<ChaveDoDegrau, string> = {
   cada_um: 'Eu aprovo cada um',
@@ -24,13 +25,6 @@ const ROTULO: Record<ChaveDoDegrau, string> = {
 /** Cartão que entra no lote: sem mensagem (ação interna) ou com a mensagem pronta e o hash. */
 function entraNoLote(c: Cartao): boolean {
   return c.mensagem === null || (c.mensagem.status === 'pronto' && !!c.mensagem.hash);
-}
-
-/** A linha de baixo da seção: como está hoje, sem abrir. */
-export function resumoDoQueFazSozinha(degraus: DegrauDoTipo[]): string {
-  const sozinha = degraus.filter((d) => d.degrau !== 'cada_um').length;
-  if (sozinha === 0) return 'Hoje ela sempre pergunta antes';
-  return sozinha === 1 ? '1 tipo de trabalho sem perguntar um a um' : `${sozinha} tipos de trabalho sem perguntar um a um`;
 }
 
 export default function FazSozinha({ degraus, propostas }: { degraus: DegrauDoTipo[]; propostas: Cartao[] }) {

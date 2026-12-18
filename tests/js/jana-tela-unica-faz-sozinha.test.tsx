@@ -6,7 +6,8 @@ const pagina = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 const post = vi.hoisted(() => vi.fn());
 vi.mock('@inertiajs/react', () => ({ usePage: () => pagina, router: { post } }));
 
-import FazSozinha, { resumoDoQueFazSozinha } from '@/Pages/Jana/_components/unica/FazSozinha';
+import FazSozinha from '@/Pages/Jana/_components/unica/FazSozinha';
+import { resumoDoQueFazSozinha } from '@/Pages/Jana/_components/unica/resumoDoQueFaz';
 
 type Chave = 'cada_um' | 'lote' | 'avisa';
 const tipo = (acao: string, rotulo: string, degrau: Chave, extra: Record<string, unknown> = {}) => ({
