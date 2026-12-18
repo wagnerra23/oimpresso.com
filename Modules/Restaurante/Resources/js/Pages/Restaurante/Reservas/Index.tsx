@@ -5,8 +5,8 @@
 //   permissao: crud_all_bookings | crud_own_bookings
 //
 // Reservas do negócio. Atrás da flag `useV2RestauranteReservas` (BookingController::FLAG_V2); desligada, a rota segue na
-// Blade `restaurant.booking.index`. `?classico=1` abre a Blade com a flag ligada — é lá que se cria, muda a situação e
-// exclui. Charter: ./Index.charter.md · Casos: ./Index.casos.md · RUNBOOK: memory/requisitos/Restaurante/RUNBOOK-reservas.md
+// Blade `restaurant.booking.index`. Criar, ver, mudar a situação e excluir ficam nas gavetas de ./_components/GavetaReserva
+// (UC-RESV-05..07); `?classico=1` segue alcançável para o calendário e a notificação ao cliente. Charter: ./Index.charter.md · Casos: ./Index.casos.md · RUNBOOK: memory/requisitos/Restaurante/RUNBOOK-reservas.md
 // Âncora de design: governance/design/targets/restaurante--reservas--index.alvo.json (A1) ← restaurante-operacao.jsx
 //   RestauranteOperacaoPage view="cfg-reservas". Contrato: governance/design/contracts/restaurante-reservas.contract.json.
 //
@@ -15,7 +15,7 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, usePage } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { ExternalLink, Plus } from 'lucide-react';
+import { Eye, Plus } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
@@ -26,6 +26,7 @@ import DataTable from '@/Components/shared/DataTable';
 import KpiCard from '@/Components/shared/KpiCard';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { DetalheReserva, NovaReserva } from './_components/GavetaReserva';
 
 export interface Reserva {
   id: number;
@@ -37,6 +38,8 @@ export interface Reserva {
   local: string | null;
   atendente: string | null;
   situacao: 'waiting' | 'booked' | 'completed' | 'cancelled' | string;
+  correspondente: string | null;
+  nota: string | null;
 }
 interface Props {
   reservas?: Reserva[];
@@ -45,7 +48,6 @@ interface Props {
 interface ItemDeMenu { label: string; href?: string; children?: ItemDeMenu[] }
 
 const AQUI = '/bookings';
-const CLASSICA = '/bookings?classico=1';
 /** As telas do Restaurante, na ordem do protótipo. Atendentes fica de fora: o índice não lhe deu dono. */
 const TELAS = ['/modules/tables', '/bookings', '/modules/kitchen', '/modules/orders'];
 const caminho = (href: string) => new URL(href, window.location.origin).pathname;
@@ -97,6 +99,9 @@ function ReservasIndex({ reservas, locais }: Props) {
   const todas = useMemo(() => reservas ?? [], [reservas]);
   const [filtro, setFiltro] = useState<Filtro>('abertas');
   const [local, setLocal] = useState('');
+  const [nova, setNova] = useState(false);
+  const [verId, setVerId] = useState<number | null>(null);
+  const vendo = todas.find((r) => r.id === verId) ?? null;
   const opcoesLocal = Object.entries(locais ?? {}).filter(([id]) => Boolean(id));
 
   const doLocal = todas.filter((r) => !local || String(r.local_id) === local);
@@ -117,7 +122,9 @@ function ReservasIndex({ reservas, locais }: Props) {
     },
     {
       id: 'acoes', header: 'Ações',
-      cell: () => <Button asChild size="sm" variant="ghost"><a href={CLASSICA}>Abrir na tela clássica</a></Button>,
+      cell: ({ row: { original: r } }) => (
+        <Button size="sm" variant="ghost" onClick={() => setVerId(r.id)} aria-label={`Ver a reserva de ${r.cliente}`}><Eye className="size-4" /> Ver</Button>
+      ),
     },
   ];
 
@@ -127,7 +134,7 @@ function ReservasIndex({ reservas, locais }: Props) {
         <PageHeader title="Reservas"
           subtitle={reservas ? <><strong>{adiante}</strong> {adiante === 1 ? 'reserva em aberto' : 'reservas em aberto'}</> : 'reservas do restaurante'}
           subnav={<RestauranteAbas />}
-          actions={<Button asChild><a href={CLASSICA}><Plus className="size-4" /> Nova reserva</a></Button>} />
+          actions={<Button onClick={() => setNova(true)}><Plus className="size-4" /> Nova reserva</Button>} />
       </div>
 
       <Stack gap={4} className="px-6 pt-4">
@@ -167,12 +174,14 @@ function ReservasIndex({ reservas, locais }: Props) {
           ) : (
             <div data-contract="vazio">
               <EmptyState title="Nenhuma reserva neste mês ou depois"
-                description="As reservas criadas na tela clássica aparecem aqui, da mais próxima para a mais distante."
-                action={<Button asChild variant="outline"><a href={CLASSICA}><ExternalLink className="size-4" /> Abrir na tela clássica</a></Button>} />
+                description="As reservas aparecem aqui, da mais próxima para a mais distante."
+                action={<Button variant="outline" onClick={() => setNova(true)}><Plus className="size-4" /> Nova reserva</Button>} />
             </div>
           )}
         </Deferred>
       </Stack>
+      <NovaReserva aberta={nova} locais={locais} onClose={() => setNova(false)} />
+      <DetalheReserva reserva={vendo} onClose={() => setVerId(null)} />
     </div>
   );
 }

@@ -97,7 +97,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 - O arquivo abre ao lado: texto ou tabela, com **Corrigir** (a pessoa edita ali mesmo e salva) e **Pedir uma
   mudança** (o pedido vai para a conversa e volta como versão nova).
 - Cada correção ou mudança guarda uma versão; a anterior continua consultável. Nada se apaga sozinho.
-- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos.
+- O aviso "Terminei uma tarefa" na conversa abre o arquivo em Artefatos (UC-JUNICA-68).
 - Só o dono vê Artefatos nesta etapa, e só os da empresa da sessão (Tier 0).
 
 **Assuntos** ("conversas por assunto")
