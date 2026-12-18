@@ -111,8 +111,10 @@ final class BoletoDaFatura
             return self::falha(422, 'Boleto exige valor de pelo menos 1,00.');
         }
 
-        $vencimento = $fatura->vencimento !== null && $fatura->vencimento->greaterThan(Carbon::today())
-            ? $fatura->vencimento->toDateString()
+        // Coluna crua: `vencimento` pode vir nula do banco, e o cast `date` esconde isso do tipo.
+        $vencBanco = $fatura->getRawOriginal('vencimento');
+        $vencimento = $vencBanco !== null && Carbon::parse((string) $vencBanco)->greaterThan(Carbon::today())
+            ? Carbon::parse((string) $vencBanco)->toDateString()
             : Carbon::today()->toDateString();
 
         // SUPERADMIN: idem — conta só as emissões desta fatura nesta empresa (ids colidem entre empresas).
