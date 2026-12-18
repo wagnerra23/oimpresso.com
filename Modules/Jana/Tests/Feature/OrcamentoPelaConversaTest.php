@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Tools\Request as ToolRequest;
 use Modules\ComunicacaoVisual\Services\OrcamentoPelaConversa;
 use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Jobs\Motor\RespostaDaJanaAoDonoJob;
 use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
 use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
 use Modules\Forja\Services\Motor\DecisaoDoDono;
@@ -664,7 +665,11 @@ function opcWhatsapp(): object
 
 function opcEscreve(int $biz, int $user, string $texto): void
 {
+    $antes = Bus::dispatched(RespostaDaJanaAoDonoJob::class)->count();
     app(\App\Contracts\Atendimento\RecebeMensagemDoDono::class)->mensagemDoDono($biz, $user, $texto);
+    // A pergunta à Jana vai por job na fila (#12657) e o Bus está falso neste arquivo: roda aqui o que
+    // esta mensagem despachou, como o worker faria.
+    Bus::dispatched(RespostaDaJanaAoDonoJob::class)->slice($antes)->each(fn (RespostaDaJanaAoDonoJob $job) => app()->call([$job, 'handle']));
 }
 
 function opcCodigoNaResposta(string $resposta): string
