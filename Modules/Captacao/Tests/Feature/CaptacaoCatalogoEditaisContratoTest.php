@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+// @covers-us US-CAPT-013
 
 // Cobre UC-EDITAI-00..05 (Editais.casos.md), em Modules/Captacao/Resources/js/Pages/Captacao/.
 

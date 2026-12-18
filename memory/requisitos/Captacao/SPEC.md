@@ -180,7 +180,7 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 
 ### US-CAPT-012 · Robô de editais: a Jana lê as páginas oficiais todo dia — **P1**
 
-> owner: claude · priority: p1 · status: review · type: story · ADR 0504 (onda 2)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-18 · type: story · ADR 0504 (onda 2)
 
 **Implementado em:** `Modules/Captacao/Database/Migrations/2026_12_18_000001_create_captacao_editais_tables.php` · `Modules/Captacao/Entities/PaginaDeEditais.php` · `Modules/Captacao/Entities/EditalDoCatalogo.php` · `Modules/Captacao/Ai/Agents/ExtrairEditaisAgent.php` · `Modules/Captacao/Services/LeitorDeEditais.php` · `Modules/Captacao/Console/LerEditaisCommand.php`
 
@@ -190,7 +190,7 @@ Pedido de [W] em 2026-12-02 ("captação de verbas e gestão desses projetos"). 
 
 ### US-CAPT-013 · Catálogo de editais: tela da plataforma para conferir e publicar — **P1**
 
-> owner: claude · priority: p1 · status: review · type: story · ADR 0504 (onda 3)
+> owner: claude · priority: p1 · status: done · done_at: 2026-12-18 · type: story · ADR 0504 (onda 3)
 
 **Implementado em:** `Modules/Captacao/Http/Controllers/CatalogoDeEditaisController.php` · `Modules/Captacao/Resources/js/Pages/Captacao/Editais.tsx` · `Modules/Captacao/Http/Controllers/DataController.php` (aba só para superadmin)
 
