@@ -47,6 +47,9 @@ class NfeCockpitController extends Controller
             'status' => (string) $request->input('status', 'todas'),
             'tab'    => (string) $request->input('tab', 'todos'), // 'todos' = sem filtro de modelo (protótipo: "Todos os tipos")
             'focus'  => (string) $request->input('focus', ''),
+            // Tamanho da página, como no protótipo (8, 25 ou 50 por página). Qualquer outro valor
+            // vira 50, o tamanho de antes. A página em si vem de `?page=` (paginate() lê sozinho).
+            'por_pagina' => (string) $this->porPagina($request->input('por_pagina')),
         ];
 
         // Onda E · destino do cartão do gerente ("nota rejeitada"): `?nota={id}` abre a gaveta
@@ -190,7 +193,7 @@ class NfeCockpitController extends Controller
             });
         }
 
-        $paginator = $query->paginate(50);
+        $paginator = $query->paginate($this->porPagina($filters['por_pagina'] ?? null));
 
         return [
             'data' => $paginator->getCollection()->map(fn (NfeEmissao $e) => $this->mapRow($e))->all(),
@@ -201,6 +204,16 @@ class NfeCockpitController extends Controller
                 'per_page'     => $paginator->perPage(),
             ],
         ];
+    }
+
+    /** Notas por página aceitas pela lista (as opções do protótipo); fora delas, 50. */
+    public const POR_PAGINA = [8, 25, 50];
+
+    protected function porPagina($valor): int
+    {
+        $n = (int) $valor;
+
+        return in_array($n, self::POR_PAGINA, true) ? $n : 50;
     }
 
     /**

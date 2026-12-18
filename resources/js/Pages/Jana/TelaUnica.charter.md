@@ -43,7 +43,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - O histórico abre por um ícone na barra. "Nova conversa" fica dentro dele (o + do cabeçalho) e volta para esta tela (UC-JUNICA-69).
 - "Buscar conversas" acha pelo título e pelo que foi dito, e mostra o trecho em que a palavra aparece.
 - Em Tarefas, a agenda de hoje do dono (Google ou Outlook conectados) aparece antes das rotinas, com o choque de horário marcado.
-- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome.
+- Os registros abertos ao lado ficam em até três abas, no fim da barra de cima (o painel do registro fica sem linha de título), e cada conversa guarda as suas (como cada sessão no Claude Code), também depois de recarregar ou de uma visita inteira, na aba do navegador (UC-JUNICA-67). Com abas, Tarefas, Artefatos e Ajustes ficam só com o ícone; sem abas, com o nome.
 - O painel ao lado funciona pelo teclado: o foco vai a ele ao abrir, e Esc fecha e devolve o foco a quem abriu. O mesmo vale para as conversas.
 - O registro em que a decisão se apoia fica à vista na conversa, sem abrir "Ver detalhes".
 - Atalhos com Alt+Shift: T para Tarefas, A para Ajustes, C para as conversas.
@@ -115,7 +115,7 @@ junto (foi o que aconteceu com Prontos → Artefatos).
 
 ## Non-Goals
 
-- Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave.
+- Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave. Nem as telas antigas que levam à tela única desde a etapa 8 (UC-JUNICA-70): Conversa e Metas seguem em `?classico=1`; Alertas, Ações e Memória não levam, porque a tela única não tem parte igual.
 - Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo. No "+" do campo, relatório e regra ficam de fora até existirem. A foto de nota só prepara a conta a pagar ao lado; quem grava é o Salvar do Financeiro (UC-JUNICA-65).
 - Não mostra botão de coisa que ainda não existe.
 

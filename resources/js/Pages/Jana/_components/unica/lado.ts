@@ -27,17 +27,29 @@ export const GUARDA = {
   },
 };
 
-// Link para um cartão (?cartao=ID) abre Tarefas. Senão vale a última escolha; sem escolha, só a
-// conversa: a decisão chega nela, como no protótipo.
+// Link para um cartão (?cartao=ID) abre Tarefas. Endereço antigo que leva a uma parte (?lado=metas,
+// etapa 8 do RUNBOOK-tela-unica) abre essa parte, se a pessoa pode vê-la. Senão vale a última
+// escolha; sem escolha, só a conversa: a decisão chega nela, como no protótipo.
 export function ladoInicial(ehDono: boolean, comArtefatos = ehDono): Lado | null {
   if (typeof window === 'undefined') return null;
-  if (ehDono && new URLSearchParams(window.location.search).has('cartao')) return 'tarefas';
+  const busca = new URLSearchParams(window.location.search);
+  if (ehDono && busca.has('cartao')) return 'tarefas';
+  const pedido = busca.get('lado');
+  if (pedido && podeVer(pedido, ehDono, comArtefatos)) return pedido as Lado;
   if (window.innerWidth <= 1180) return null;
   const guardado = GUARDA.getItem(CHAVE_LADO);
   if (guardado === '') return null;
   if (guardado === 'artefatos') return comArtefatos ? 'artefatos' : null;
-  if (guardado && LADOS.includes(guardado) && (guardado !== 'tarefas' || ehDono)) return guardado as Lado;
+  if (guardado && podeVer(guardado, ehDono, comArtefatos)) return guardado as Lado;
   return null;
+}
+
+// Tarefas é só do dono; Artefatos, de quem os recebe; Metas e Ajustes, de todos.
+function podeVer(lado: string, ehDono: boolean, comArtefatos: boolean): boolean {
+  if (!LADOS.includes(lado)) return false;
+  if (lado === 'tarefas') return ehDono;
+  if (lado === 'artefatos') return comArtefatos;
+  return true;
 }
 
 export function guardarLado(lado: Lado | null) {

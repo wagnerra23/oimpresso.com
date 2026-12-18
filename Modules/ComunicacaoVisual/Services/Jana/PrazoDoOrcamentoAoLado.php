@@ -187,6 +187,51 @@ final class PrazoDoOrcamentoAoLado implements PreencheAoLado
         ];
     }
 
+    /**
+     * O que mudou no orçamento gravado depois que a Jana preencheu (UC-JUNICA-37): cada campo do rascunho cujo `de`
+     * já não é o valor gravado (prazo, desconto ou a medida de uma peça, ou a peça que sumiu). O Salvar chama dentro
+     * da trava do orçamento; lista vazia quando nada mudou. Tier 0: `business_id` explícito.
+     *
+     * @phpstan-impure
+     *
+     * @param  list<array<string, mixed>>  $campos  os campos do rascunho
+     * @return list<array{campo: string, rotulo: string, era_rotulo: string, agora_rotulo: string}>
+     */
+    public static function mudouDesde(int $businessId, int $orcamentoId, array $campos): array
+    {
+        $o = DB::table('comvis_orcamentos')->where('business_id', $businessId)->where('id', $orcamentoId)->first(['data_prazo', 'desconto']);
+        if ($o === null) {
+            return [];
+        }
+        $pecas = DB::table('comvis_orcamento_itens')->where('business_id', $businessId)->where('orcamento_id', $orcamentoId)
+            ->orderBy('ordem')->orderBy('id')->get(['largura_m', 'altura_m', 'quantidade'])->values();
+        $mudou = [];
+        foreach ($campos as $c) {
+            $campo = (string) ($c['campo'] ?? '');
+            $de = $c['de'] ?? null;
+            $agora = null;
+            if ($campo === 'prazo') {
+                $gravado = $o->data_prazo ? Carbon::parse($o->data_prazo)->toDateString() : null;
+                $agora = $gravado === $de ? null : ($gravado ? Carbon::parse($gravado)->format('d/m/Y') : 'sem prazo');
+            } elseif ($campo === 'desconto') {
+                $gravado = round((float) $o->desconto, 2);
+                $agora = is_numeric($de) && abs(round((float) $de, 2) - $gravado) < 0.005 ? null : self::rotuloReais($gravado);
+            } elseif (preg_match(self::PECA, $campo, $m) === 1) {
+                $coluna = self::MEDIDAS[$m[2]][0];
+                $peca = $pecas[(int) $m[1] - 1] ?? null;
+                $gravado = $peca === null ? null : (float) $peca->{$coluna};
+                $agora = $gravado !== null && is_numeric($de) && abs($gravado - (float) $de) < 0.0005 ? null
+                    : ($gravado === null ? 'a peça não existe mais'
+                        : self::semZeros($coluna === 'quantidade' ? (string) (int) $gravado : number_format($gravado, 3, ',', '').' m'));
+            }
+            if ($agora !== null) {
+                $mudou[] = ['campo' => $campo, 'rotulo' => (string) ($c['rotulo'] ?? $campo), 'era_rotulo' => (string) ($c['de_rotulo'] ?? $de), 'agora_rotulo' => $agora];
+            }
+        }
+
+        return $mudou;
+    }
+
     private const PECA = '/^item_(\d{1,3})_(quantidade|largura|altura)$/';
 
     /** @var array<string, array{0: string, 1: string}> campo do pedido => [coluna da peça, nome falado] */

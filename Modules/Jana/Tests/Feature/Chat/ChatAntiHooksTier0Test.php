@@ -115,7 +115,7 @@ it('UC-JCHAT-05 — não devolve thread de OUTRO business (anti-hook Tier 0 · A
     // abaixo passarem sem que isolamento nenhum tivesse sido exercitado. Provar
     // primeiro que o vizinho ALCANÇA a própria conversa é o que garante que o 403
     // que sobra só pode vir da guarda de propriedade.
-    expect($this->actingAs($vizinho)->get(route('jana.conversas.show', $propria->id))->status())
+    expect($this->actingAs($vizinho)->get(route('jana.conversas.show', ['id' => $propria->id, 'classico' => 1]))->status())
         ->toBe(200, 'O vizinho não alcança nem a PRÓPRIA conversa — logo o assert abaixo mediria o gate de acesso, não o isolamento de tenant.');
 
     // O vizinho pede a conversa do OUTRO business pelo id.
@@ -146,7 +146,7 @@ it('UC-JCHAT-06 — abrir a thread é leitura PURA: zero e-mail, zero notificaç
     // O `assertOk()` é ANTI-VÁCUO, não decoração: se o GET voltasse 403 (banco sem a
     // permission — ver `chatTier0ComAcesso`) não haveria render, e "nenhum e-mail
     // enviado" seria verdade por nada ter acontecido.
-    $this->actingAs($dono)->get(route("jana.conversas.show", $conversa->id))->assertOk();
+    $this->actingAs($dono)->get(route('jana.conversas.show', ['id' => $conversa->id, 'classico' => 1]))->assertOk();
 
     // O charter: "Não dispara emails ao abrir (read da thread é puro)" +
     // "Não dispara SMS". Abrir uma conversa é consulta — quem manda mensagem é o
@@ -170,7 +170,7 @@ it('UC-JCHAT-07 — o render inicial NÃO escreve no banco de mensagens', functi
 
     // ANTI-VÁCUO, mesma razão do UC-06: sem render (403) a contagem ficaria igual
     // por nada ter rodado, e o UC declararia "não escreve" sobre uma página negada.
-    $this->actingAs($dono)->get(route('jana.conversas.show', $conversa->id))->assertOk();
+    $this->actingAs($dono)->get(route('jana.conversas.show', ['id' => $conversa->id, 'classico' => 1]))->assertOk();
 
     $depois = \Illuminate\Support\Facades\DB::table('jana_mensagens')
         ->where('conversa_id', $conversa->id)->count();
@@ -226,7 +226,7 @@ it('UC-JCHAT-08 — o render NÃO chama o Brain B, e NÃO vaza credencial pro cl
     ]);
 
     $conversa = chatTier0Conversa(98, $dono->id);
-    $resposta = $this->actingAs($dono)->get(route('jana.conversas.show', $conversa->id));
+    $resposta = $this->actingAs($dono)->get(route('jana.conversas.show', ['id' => $conversa->id, 'classico' => 1]));
 
     $resposta->assertOk();
 
@@ -247,4 +247,24 @@ it('UC-JCHAT-08 — o render NÃO chama o Brain B, e NÃO vaza credencial pro cl
     if ($token !== '') {
         expect($corpo)->not->toContain($token);
     }
+});
+
+it('UC-JUNICA-70 · a conversa antiga leva à tela única; ?classico=1 segue abrindo a tela antiga', function () {
+    $dono = \App\User::query()->where('business_id', 98)->first();
+
+    if (! $dono) {
+        chatTier0Skip('Sem usuário em biz=98 — nada a abrir.');
+    }
+
+    chatTier0ComAcesso($dono);
+    $conversa = chatTier0Conversa(98, $dono->id);
+
+    $this->actingAs($dono)->get(route('jana.chat.index'))->assertRedirect(route('jana.unica'));
+    $this->actingAs($dono)->get(route('jana.conversas.show', $conversa->id))
+        ->assertRedirect(route('jana.unica', ['conversa' => $conversa->id]));
+
+    // A saída: a tela antiga continua de pé (anti-vácuo: o 200 é render, não redirect).
+    $this->actingAs($dono)->get(route('jana.conversas.show', ['id' => $conversa->id, 'classico' => 1]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Jana/Chat'));
 });
