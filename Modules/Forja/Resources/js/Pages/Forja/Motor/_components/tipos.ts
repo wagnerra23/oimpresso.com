@@ -24,6 +24,8 @@ export type Mensagem = {
   livre?: boolean;
   redigido_por?: 'regra' | 'ia' | string;
   candidatos?: Candidato[];
+  // Quem está no cartão agora (`tipo:id`), para a escolha "Quem recebe" (UC-JUNICA-46).
+  escolhido?: string | null;
   // Onda C: o que o gerente já ajustou ao jeito de escrever do dono (vazio = texto no jeito padrão).
   jeito?: string[];
 };
@@ -83,6 +85,10 @@ export type Cartao = {
   conta: string | null;
   mensagem: Mensagem | null;
   estado: EstadoDoCartao | null;
+  // Envio aprovado que não saiu (UC-JUNICA-78): o motivo, o que fazer e se dá para usar outro contato.
+  falha_envio?: FalhaDoEnvio | null;
+  // Recado que voltou à fila com outro contato: o id da tarefa que não saiu.
+  reabre?: number | null;
   // Onda E: a tela do módulo dono onde o dono faz o que o cartão propõe (TelaDoCartao.php).
   tela?: { rotulo: string; href: string } | null;
   // Registros que pesaram na decisão, para abrir ao lado da conversa da Jana.
@@ -97,6 +103,8 @@ export type Cartao = {
     historico: { sucessos: number; tentativas: number } | null;
   };
 };
+
+export type FalhaDoEnvio = { motivo: string; fazer: string; outro_contato: boolean; reaberta: boolean };
 
 export type MotivoRecusa = { chave: string; rotulo: string };
 

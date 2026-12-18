@@ -1355,6 +1355,76 @@ it('UC-MOTOR-464 · depois de escolher, o cartão pronto segue com as opções e
         ->and($tela->mensagem(1, $um)['candidatos'])->toBe([]);
 });
 
+it('UC-JUNICA-78 · o recado que não saiu diz o motivo, e "Usar outro contato" volta à fila com outra pessoa sem enviar nada', function () {
+    recadoMontar();
+    recadoLigar(1, 'parceiro');
+    // O canal recusa: a pessoa não tem celular válido para o WhatsApp.
+    $canal = new class implements AvisaClienteWhatsapp {
+        public int $chamadas = 0;
+
+        public function avisar(int $businessId, int $contactId, string $texto): array
+        {
+            $this->chamadas++;
+
+            return ['enviado' => false, 'motivo' => 'sem_celular'];
+        }
+    };
+    app()->instance(AvisaClienteWhatsapp::class, $canal);
+    $tela = new class extends MotorController
+    {
+        /** @return array<string, mixed> */
+        public function cartaoDe(Tarefa $t): array
+        {
+            return $this->cartao($t);
+        }
+    };
+    $falha = app(\Modules\Forja\Services\Motor\FalhaDoEnvio::class);
+    $hoje = CarbonImmutable::parse('2026-12-14');
+
+    recadoPedir(1, 'fala com o João que amanhã não abre');
+    $t = recadoTarefa(1);
+    app(RecadoPedidoPeloDono::class)->escolher(1, (int) $t->id, 'parceiro', 32);
+    // Antes de sair, não há falha.
+    expect($falha->para(1, $t->refresh()))->toBeNull();
+    $t = envioMotorDecidir(1, $t, 'aprovar', envioMotorCartao(1, $t)['hash']);
+    expect(envioMotorRodar(1, $t)['status'])->toBe('nao_enviada');
+
+    $f = $tela->cartaoDe($t->refresh())['falha_envio'];
+    expect($f['motivo'])->toBe('a pessoa não tem celular no cadastro')
+        ->and($f['outro_contato'])->toBeTrue()
+        ->and($f['fazer'])->toBe('Escolha outro contato.');
+
+    // Outra empresa não reabre o recado desta.
+    expect(fn () => app(RecadoPedidoPeloDono::class)->outroContato(2, (int) $t->id, $hoje))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    $nova = app(RecadoPedidoPeloDono::class)->outroContato(1, (int) $t->id, $hoje);
+    expect($nova->id)->not->toBe($t->id)
+        ->and($nova->status)->toBe(Tarefa::PROPOSTA)
+        ->and($nova->explicacao['destinatario'])->toBe(['tipo' => 'funcionario', 'id' => 50, 'nome' => 'João Lima'])
+        ->and($tela->cartaoDe($nova)['reabre'])->toBe((int) $t->id)
+        // A tarefa que falhou fica como está: é o registro do que aconteceu. Nada saiu de novo.
+        ->and($t->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and($canal->chamadas)->toBe(1);
+
+    // Uma vez por tarefa: depois de reaberta, a conversa diz e não oferece de novo.
+    $f = $falha->para(1, $t);
+    expect($f['reaberta'])->toBeTrue()
+        ->and($f['outro_contato'])->toBeFalse()
+        ->and(fn () => app(RecadoPedidoPeloDono::class)->outroContato(1, (int) $t->id, $hoje))->toThrow(DomainException::class);
+
+    // Recado com uma pessoa só: diz o que fazer e não tem outro contato.
+    recadoPedir(1, 'pede pra Tintas Norte enviar o boleto');
+    recadoLigar(1, 'fornecedor');
+    $um = recadoTarefa(1);
+    $um = envioMotorDecidir(1, $um, 'aprovar', envioMotorCartao(1, $um)['hash']);
+    envioMotorRodar(1, $um);
+    $f = $falha->para(1, $um->refresh());
+    expect($f['outro_contato'])->toBeFalse()
+        ->and($f['fazer'])->toBe('Faça o contato como sempre.')
+        ->and(fn () => app(RecadoPedidoPeloDono::class)->outroContato(1, (int) $um->id, $hoje))->toThrow(DomainException::class);
+});
+
 it('UC-MOTOR-203 · ninguém com o nome, gente demais ou cliente: responde e não cria cartão', function () {
     recadoMontar();
 
