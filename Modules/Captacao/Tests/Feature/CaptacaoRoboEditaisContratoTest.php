@@ -38,11 +38,12 @@ beforeEach(function () {
     $this->pagina = PaginaDeEditais::cadastrar('Página fictícia de editais', ROBO_URL.'?t='.uniqid());
 });
 
-function roboPagina(string $corpo = 'Edital 01/2027 aberto'): void
+function roboPagina(string $corpo = 'Edital 01/2027 aberto'): string
 {
-    Http::fake(['editais.exemplo.test/*' => Http::response(
-        '<html><script>var x=1;</script><body><h1>Editais</h1><p>'.$corpo.'</p><a href="/edital-01.pdf">Edital 01/2027</a></body></html>'
-    )]);
+    $html = '<html><script>var x=1;</script><body><h1>Editais</h1><p>'.$corpo.'</p><a href="/edital-01.pdf">Edital 01/2027</a></body></html>';
+    Http::fake(['editais.exemplo.test/*' => Http::response($html)]);
+
+    return $html;
 }
 
 function roboEdital(array $extra = []): array
@@ -86,11 +87,11 @@ it('ADR 0504 · lê a página, a Jana extrai e o edital entra pendente com link 
 });
 
 it('ADR 0504 · página com o mesmo texto não chama a IA de novo', function () {
-    roboPagina();
-    ExtrairEditaisAgent::fake([roboEdital()]);
-    app(LeitorDeEditais::class)->ler($this->pagina);
-
+    // Página já lida com este mesmo texto (o hash é o que o leitor grava depois de chamar a IA).
+    $html = roboPagina();
+    $this->pagina->update(['ultimo_hash' => hash('sha256', LeitorDeEditais::textoDaPagina($html, $this->pagina->url))]);
     ExtrairEditaisAgent::fake([])->preventStrayPrompts();
+
     $r = app(LeitorDeEditais::class)->ler($this->pagina->fresh());
 
     expect($r)->toBe(['situacao' => 'sem_mudanca', 'novos' => 0]);
