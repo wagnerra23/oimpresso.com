@@ -10,7 +10,7 @@ use Modules\PaymentGateway\Events\CobrancaPaga;
 use Modules\PaymentGateway\Models\Cobranca;
 use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Models\Invoice;
-use Modules\RecurringBilling\Services\Centavos;
+use Modules\RecurringBilling\Services\RetencaoDaFatura;
 
 /**
  * Cobrança paga pelo PaymentGateway → fatura da assinatura paga (US-RB-057).
@@ -69,7 +69,8 @@ final class MarcarFaturaPagaDaCobranca
                 return ['ja_paga', null];
             }
             // `valor` é decimal(…,2) e chega como texto "123.45": centavos sem passar por float.
-            $faturaCentavos = Centavos::de((string) $fatura->valor);
+            // Cliente que retém paga o líquido: compara com bruto menos a retenção da fatura.
+            $faturaCentavos = RetencaoDaFatura::aCobrarCentavos((string) $fatura->getRawOriginal('valor'), $fatura->getRawOriginal('metadata'));
             if ($pagoCentavos < $faturaCentavos) {
                 return ['valor_insuficiente', null];
             }
