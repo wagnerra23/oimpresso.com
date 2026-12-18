@@ -244,15 +244,65 @@ it('UC-REM-07 Inertia renderiza Sells/Shipments/Index e o Blade segue como fallb
         'datatable' => '/sells',
         'edit' => '/sells/edit-shipping/',
         'update' => '/sells/update-shipping/',
+        'clientes' => '/shipments/clientes',
     ]);
+    // UC-REM-08: a lista inteira de clientes não vai mais para a tela (o filtro busca no servidor).
+    expect(array_key_exists('customers', $p['filters']))->toBeFalse();
 
-    // As URLs apontam para rotas que JÁ existem (nenhuma rota nova).
+    // Cada URL aponta para uma rota que existe. A única rota nova da tela é a busca do filtro Cliente.
     $rotas = collect(app('router')->getRoutes()->getRoutes())->map(fn ($r) => implode('|', $r->methods()) . ' ' . $r->uri());
     expect($rotas->contains(fn ($r) => str_contains($r, 'GET') && str_ends_with($r, ' sells/edit-shipping/{id}')))->toBeTrue();
     expect($rotas->contains(fn ($r) => str_contains($r, 'PUT') && str_ends_with($r, ' sells/update-shipping/{id}')))->toBeTrue();
+    expect($rotas->contains(fn ($r) => str_contains($r, 'GET') && str_ends_with($r, ' shipments/clientes')))->toBeTrue();
 
     // Fallback Blade preservado (cutover F5 é humano).
     $ctrl = (string) file_get_contents(app_path('Http/Controllers/SellController.php'));
     expect($ctrl)->toContain("Inertia::render('Sells/Shipments/Index'");
     expect($ctrl)->toContain("return view('sell.shipments')");
+});
+
+/** Contato de teste com marcador único no nome, para a busca não esbarrar em cadastro do tenant. */
+function remContato(int $bizId, int $userId, string $nome, string $tipo = 'customer', string $status = 'active'): int
+{
+    return (int) DB::table('contacts')->insertGetId([
+        'business_id' => $bizId, 'type' => $tipo, 'name' => $nome, 'contact_status' => $status,
+        'created_by' => $userId, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
+it('UC-REM-08 [T0] a busca do filtro Cliente traz só id e nome dos clientes ativos da própria empresa', function () {
+    $marca = 'REMCLI' . uniqid();
+    $uid = $this->user->id;
+    $meu = remContato($this->bizId, $uid, "{$marca} Ana");
+    $ambos = remContato($this->bizId, $uid, "{$marca} Bia", 'both');
+    $fornecedor = remContato($this->bizId, $uid, "{$marca} Fornecedor", 'supplier');
+    $inativo = remContato($this->bizId, $uid, "{$marca} Inativo", 'customer', 'inactive');
+    $alheio = remContato($this->outroBizId, $uid, "{$marca} Alheio");
+
+    // PRÉ-CONDIÇÃO ANTI-VÁCUO: o contato do 99 existe e casa a mesma busca.
+    expect((int) DB::table('contacts')->where('id', $alheio)->value('business_id'))->toBe($this->outroBizId);
+
+    $res = $this->withHeaders(remAjaxHeaders())->getJson('/shipments/clientes?q=' . urlencode($marca));
+    $res->assertOk();
+    $clientes = $res->json('clientes');
+
+    expect(array_column($clientes, 'id'))->toBe([$meu, $ambos]);
+    expect(array_keys($clientes[0]))->toBe(['id', 'nome']);
+    expect($clientes[0]['nome'])->toBe("{$marca} Ana");
+    foreach ([$fornecedor, $inativo, $alheio] as $fora) {
+        expect(in_array($fora, array_column($clientes, 'id'), true))->toBeFalse();
+    }
+});
+
+it('UC-REM-08 a busca pede 2 letras, devolve no máximo 20 e exige a permissão da tela', function () {
+    $marca = 'REMLIM' . uniqid();
+    for ($i = 1; $i <= 22; $i++) {
+        remContato($this->bizId, $this->user->id, sprintf('%s %02d', $marca, $i));
+    }
+
+    expect($this->withHeaders(remAjaxHeaders())->getJson('/shipments/clientes?q=R')->json('clientes'))->toBe([]);
+    expect(count($this->withHeaders(remAjaxHeaders())->getJson('/shipments/clientes?q=' . urlencode($marca))->json('clientes')))->toBe(20);
+
+    remLogin($this, remUsuario($this->bizId, []));
+    $this->withHeaders(remAjaxHeaders())->getJson('/shipments/clientes?q=' . urlencode($marca))->assertStatus(403);
 });
