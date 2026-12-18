@@ -16,7 +16,7 @@
 // compõe nossa própria Thread aqui, com nossas classes Tailwind 4.
 
 import {
-  createContext, useCallback, useContext, useEffect, useRef, useState,
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode, type RefObject,
 } from 'react';
 import {
@@ -81,7 +81,7 @@ interface Props {
   /** Logo abaixo da última resposta: os registros de que ela falou (`ligadas` do fim do stream).
       Sem esta prop, `ligadas` é ignorado. */
   registrosDaResposta?: (ligadas: RegistroCitado[]) => ReactNode;
-  /** Logo abaixo da última resposta: o gráfico que a ferramenta devolveu (evento `grafico`, UC-JUNICA-63).
+  /** Logo abaixo da última resposta: o gráfico que a ferramenta devolveu (evento `grafico`, UC-JUNICA-74).
       Sem esta prop, o evento é ignorado. */
   graficosDaResposta?: (graficos: GraficoDaResposta[]) => ReactNode;
   /** A pessoa pediu um registro e veio um só (`abrir` no fim do stream): abre a tela dele (UC-JUNICA-31). */
@@ -176,7 +176,7 @@ export const SUGESTOES_RAPIDAS = [
   { Icone: Target,  label: 'Quais ações hoje?'    },
 ] as const;
 
-// Os chips da tela única (âncora `jana-tela-unica.html`, `.chips`): texto puro, acima do campo, e somem
+// Os chips da tela única (âncora `jana-unica-page.jsx`, `.chips`): texto puro, acima do campo, e somem
 // depois que a pessoa fala (UC-JUNICA-41).
 export const SUGESTOES_TELA_UNICA = [
   'Como está o caixa da semana?',
@@ -263,7 +263,7 @@ function SeloDoAssunto() {
 }
 
 function UserMessage() {
-  // A âncora que "Abrir conversa" do topo do assunto procura (UC-JUNICA-68).
+  // A âncora que "Abrir conversa" do topo do assunto procura (UC-JUNICA-75).
   const id = useMessage((s) => s.id);
   return (
     <MessagePrimitive.Root className="flex justify-end px-4 py-2" data-mensagem-id={id}>
@@ -472,8 +472,11 @@ type VozDoCampo = { onLinha: (t: string | null) => void; onPelaVoz: () => void }
 function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto: boolean; semResposta?: boolean; mais?: AcaoDoMais[]; voz?: VozDoCampo }) {
   // No celular, focar sozinho abre o teclado por cima da decisão que a pessoa veio ver.
   const focar = !compacto || (typeof window !== 'undefined' && window.innerWidth >= 768);
+  // Foco do campo = só a borda na cor de destaque, como o protótipo (`jana-tela-unica.html`,
+  // `.campo:focus-within{border-color:var(--accent)}`). O anel de 2px com offset ficava
+  // claro demais no tema escuro e gritava ao entrar no campo ([W] 2026-12-18).
   return (
-    <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-1 focus-within:ring-offset-background">
+    <ComposerPrimitive.Root className="relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary">
       {compacto && !semResposta && <MenuDoMais acoes={mais} />}
       <ComposerPrimitive.Input
         autoFocus={focar && !semResposta}
@@ -549,7 +552,10 @@ export function JanaAssistantUiChat({
   const [graficos, setGraficos] = useState<GraficoDaResposta[]>([]);
   const [linhaDaVoz, setLinhaDaVoz] = useState<string | null>(null);
   const pelaVoz = useRef(false);
-  const [respostaDoCampo, setRespostaDoCampo] = useState<string | null>(null);
+  // Comando resolvido no campo (UC-JUNICA-50): vira troca de mensagens na conversa, como no protótipo, mas não é
+  // guardado no servidor. Fica fora de `messages` porque o recarregamento das props (a pausa recarrega a página)
+  // substitui `messages` inteiro; `depois` é quantas mensagens havia antes do comando, e é ali que a troca aparece.
+  const [doCampo, setDoCampo] = useState<{ depois: number; msgs: ChatMessage[] }[]>([]);
   const abrirPedido = useRef(abrirSozinho);
   abrirPedido.current = abrirSozinho;
   const terminou = useRef(aoTerminarResposta);
@@ -569,6 +575,7 @@ export function JanaAssistantUiChat({
   useEffect(() => {
     setCitados([]);
     setGraficos([]);
+    setDoCampo([]);
   }, [conversaId]);
 
   // Cleanup: aborta stream em andamento se user sair da página
@@ -588,11 +595,21 @@ export function JanaAssistantUiChat({
       }
       const userText = part.text;
       if (semResposta) return;
-      const doCampo = compacto ? comandos?.(userText) ?? null : null;
-      setRespostaDoCampo(doCampo);
-      if (doCampo !== null) {
+      const resposta = compacto ? comandos?.(userText) ?? null : null;
+      if (resposta !== null) {
+        const agora = new Date();
+        setDoCampo((prev) => [
+          ...prev,
+          {
+            depois: messages.length,
+            msgs: [
+              { id: newId(), role: 'user', content: userText, createdAt: agora },
+              { id: newId(), role: 'assistant', content: resposta, createdAt: agora },
+            ],
+          },
+        ]);
         // Comando falado: a resposta do campo também é lida em voz alta (UC-JUNICA-51).
-        if (pelaVoz.current) lerEmVoz(doCampo);
+        if (pelaVoz.current) lerEmVoz(resposta);
         pelaVoz.current = false;
         return;
       }
@@ -692,7 +709,7 @@ export function JanaAssistantUiChat({
         });
       }
     },
-    [conversaId, fimDaConversa, semResposta, registrosDaResposta, graficosDaResposta, compacto, comandos],
+    [conversaId, fimDaConversa, semResposta, registrosDaResposta, graficosDaResposta, compacto, comandos, messages.length],
   );
 
   const onCancel = useCallback(async () => {
@@ -700,9 +717,17 @@ export function JanaAssistantUiChat({
     setIsRunning(false);
   }, []);
 
+  const naConversa = useMemo(() => {
+    if (doCampo.length === 0) return messages;
+    const todas = [...messages];
+    // Do fim para o começo, para que inserir uma troca não desloque a posição das anteriores.
+    for (const t of [...doCampo].reverse()) todas.splice(Math.min(t.depois, messages.length), 0, ...t.msgs);
+    return todas;
+  }, [messages, doCampo]);
+
   const runtime = useExternalStoreRuntime({
     isRunning,
-    messages,
+    messages: naConversa,
     convertMessage,
     onNew,
     onCancel,
@@ -763,12 +788,7 @@ export function JanaAssistantUiChat({
               {linhaDaVoz ?? linhaDoCampo}
             </p>
           )}
-          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo !== null && (
-            <p role="status" className="mt-1.5 text-center text-xs text-foreground" data-jana-resposta-comando>
-              {respostaDoCampo}
-            </p>
-          )}
-          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && respostaDoCampo === null && (
+          {compacto && (linhaDaVoz ?? linhaDoCampo) === null && (
             <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block [@media(max-height:500px)]:hidden" data-jana-aviso-ia>
               A Jana é uma IA e pode errar. Confira antes de aprovar.
             </p>

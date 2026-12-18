@@ -212,6 +212,20 @@ class Kernel extends ConsoleKernel
         // Vale nos DOIS lados da US-FORJA-005 (reativar × aposentar), por isso não
         // espera a decisão [W]: se reativar, [W] abre cycle com nome e escopo; se
         // aposentar, o rito sai e este cron perde o resto do propósito.
+        // Robô de editais do Captação (ADR 0504 D4): lê as páginas oficiais monitoradas e põe os
+        // editais novos na fila de aprovação. Catálogo comum (sem business_id), não itera empresa.
+        // Página cujo texto não mudou não chama a IA. 06:40 BRT, antes do dia das entidades.
+        $schedule->command('captacao:editais-ler')
+            ->dailyAt('06:40')
+            ->timezone('America/Sao_Paulo')
+            ->withoutOverlapping(60)
+            ->environments(['live'])
+            ->onFailure(function () {
+                \Illuminate\Support\Facades\Log::channel('single')->error(
+                    'Schedule captacao:editais-ler FALHOU — editais novos não entram na fila do catálogo'
+                );
+            });
+
         $schedule->command('jana:cycles:auto-close-expired --no-auto-create-next')
             ->dailyAt('23:55')
             ->timezone('America/Sao_Paulo')

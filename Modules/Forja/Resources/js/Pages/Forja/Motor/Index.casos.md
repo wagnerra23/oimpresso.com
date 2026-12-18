@@ -1196,6 +1196,26 @@ Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 Mesmo com a chave ligada, o lembrete não pode ir para "faz e me avisa", e um recibo gravado por degrau não o faz sair: só o sim do dono naquele cartão.
 Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
 
+## UC-MOTOR-485 · Sem a chave da empresa, a recompra aprovada não sai
+Etapa 5 da tela única da Jana. A recompra é o contato com o cliente que parou de comprar (`reativar_cliente`), e fica fora da lista fixa de envio. Com a chave `janaSimReativarCliente` desligada na empresa (o padrão), o cartão aprovado fecha "preparada sem envio", com o motivo "Esta ação ainda não manda mensagem ao cliente", e nada vai para o cliente. O cartão cita a data da última compra como está no banco, sem oferta, preço ou desconto.
+Status: 🧪 (`Tests/Feature/Motor/MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-486 · Com a chave ligada, o sim do dono manda a recompra exatamente como ele viu
+Com a chave ligada na empresa e o envio ao cliente ligado, o sim do dono no cartão (com o hash do texto mostrado) manda ao cliente da própria empresa exatamente a mensagem do cartão, uma vez só, em horário comercial.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-487 · A chave da recompra de uma empresa não vale para outra
+A chave ligada na empresa 98 não faz a recompra da empresa 99 sair.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-488 · Cliente que voltou a comprar depois do sim não recebe a recompra
+As vendas são relidas na hora de mandar. Se o cliente comprou de novo entre o sim do dono e o envio, a tarefa fecha "dispensada" e nada vai para ele.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
+## UC-MOTOR-489 · O "faz e me avisa" nunca manda a recompra
+Mesmo com a chave ligada, um recibo gravado por degrau não faz a recompra sair: só o sim do dono naquele cartão.
+Status: 🧪 (`MotorSimAvisoAtrasoTest.php`)
+
 ## UC-MOTOR-440 · Título a pagar esperando aprovação vira cartão
 Etapa 5 da tela única da Jana. Dado na empresa 98 um título a pagar aberto com aprovação pendente no Financeiro, o motor propõe o cartão "Aprovar pagamento" (`aprovar_pagamento`) com o fornecedor, o valor aberto (o valor em jogo) e o vencimento. Título já aprovado, sem fluxo de aprovação, a receber, quitado ou de outra empresa não vira cartão. A Forja lê só pelo contrato `AprovacaoDePagamento` do Financeiro, nunca `fin_titulos`.
 Status: 🧪 (`Tests/Feature/Motor/MotorSimAprovaPagamentoTest.php`)

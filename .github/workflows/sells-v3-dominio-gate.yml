@@ -264,6 +264,7 @@ jobs:
             tests/js/cliente-gravacao-dominio.test.ts \
             tests/js/tabela-preco-dominio.test.ts \
             tests/js/fechamento-dominio.test.ts \
+            tests/js/venda-v3-propriedades-dominio.test.ts \
             tests/js/medidas-linha-dominio.test.ts \
             tests/js/casas-decimais-empresa.test.ts \
             --reporter=default \

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\ShellMenuBuilder;
 use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -205,6 +206,11 @@ class HandleInertiaRequests extends Middleware
             // `JanaModuleChaveCanonicaTest` existe pra impedir no caso do `jana_module`.
             'jana' => [
                 'pro' => fn () => $user && $businessId ? $this->janaPlanoPro((int) $businessId) : false,
+                // Anel do rodapé do menu (UC-SB-24): respostas da IA no mês contra a franquia do Pro.
+                // Sem o Pro não há franquia a mostrar, e a conta nem roda.
+                'uso' => fn () => $user && $businessId && $this->janaPlanoPro((int) $businessId)
+                    ? $this->janaUsoNoMes((int) $businessId)
+                    : null,
             ],
             // US-SELL-015 — props de UI específicas do módulo Sells, lazy
             // (só computa quando a Page solicita `sells.*`). ADR 0136:
@@ -733,6 +739,27 @@ class HandleInertiaRequests extends Middleware
             return ! empty($detalhes['jana_pro_module']);
         } catch (\Throwable $e) {
             return false;
+        }
+    }
+
+    /**
+     * Respostas da IA no mês e a franquia do Pro, pro anel do rodapé (UC-SB-24).
+     *
+     * O menu sai em TODA página: sem cache, cada clique contaria as mensagens do mês. Guarda 5 min,
+     * e a chave leva a empresa (Tier 0): uma empresa nunca lê a conta guardada de outra.
+     * Sem a Jana instalada, ou com erro na conta, o rodapé fica sem anel.
+     *
+     * @return array{respostas: int, franquia: int}|null
+     */
+    protected function janaUsoNoMes(int $businessId): ?array
+    {
+        try {
+            return Cache::remember("jana:uso:biz:{$businessId}", 300, fn () => [
+                'respostas' => \Modules\Jana\Http\Controllers\TelaUnicaController::respostasNoMes($businessId),
+                'franquia'  => (int) config('copiloto.pro_franquia.respostas', 1000),
+            ]);
+        } catch (\Throwable $e) {
+            return null;
         }
     }
 

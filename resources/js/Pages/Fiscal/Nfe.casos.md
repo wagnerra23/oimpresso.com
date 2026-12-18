@@ -8,6 +8,11 @@ owner: wagner
 last_run: "2026-12-17"
 ---
 
+> **Revalidação `last_run` 2026-12-17 — filtros da lista na forma do protótipo (UC-FNFE-89 e 90):** os
+> chips viraram as visões salvas do protótipo e "Autorizadas" foi para a caixa de situação. O UC-FNFE-66
+> segue o mesmo no aceite (o filtro do servidor não mudou), só troca "chips" por "situação". "Janela 24h"
+> passou a filtrar a lista de verdade (UC-FNFE-89); antes só o contador respeitava a janela.
+
 > **Revalidação `last_run` 2026-12-17 — gaveta ganha Itens, Eventos SEFAZ e Auditoria (UC-FNFE-88):**
 > as seções entram depois de "Destinatário e operação" e só aparecem com registro. Os UC que leem a
 > gaveta (UC-FNFE-03 selo e motivo, UC-FNFE-51 cancelar) seguem verdes: nenhum cita o fim da gaveta.
@@ -159,6 +164,8 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-85 | "Rejeitadas" inclui a nota que nem chegou à SEFAZ; "Processando" a que está enviando | `[must]` `[fiscal]` `[T0]` | CU-FISC-02 · onda E | `OndaETelasFiscaisTest` | 🧪 |
 | UC-FNFE-86 | `/fiscal/nfe?nota={id}` abre a gaveta daquela nota, só se for da empresa | `[must]` `[T0]` | onda E (destino do cartão "nota rejeitada") | `OndaETelasFiscaisTest` (2) · `fiscal-onda-e-telas.test.tsx` | 🧪 |
 | UC-FNFE-87 | inutilizar números pede conferência da faixa e um "entendi" antes de enviar | `[must]` `[fiscal]` | CU-FISC-06 · auditoria 2026-12-11 A3 | `fiscal-onda-e-telas.test.tsx` | 🧪 |
+| UC-FNFE-89 | "Janela 24h aberta" lista só as autorizadas no prazo de cancelamento, e o contador bate | `[must]` `[reg]` `[T0]` | CU-FISC-03 · comparação 2026-12-17 | `NfeCockpitMultiTenantTest` | 🧪 |
+| UC-FNFE-90 | os filtros da lista são as visões salvas do protótipo, com "Filtro manual" | `[must]` | protótipo `FX_SAVED_VIEWS` · comparação 2026-11-30 D7 | `fiscal-nfe-visoes.test.tsx` (5) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
@@ -779,7 +786,7 @@ Status: 🧪
 **Dado** NF-e e NFC-e da empresa, uma delas rejeitada com motivo, e uma NF-e da vizinha **Quando** a lista
 deferida é montada **Então** o tipo NF-e traz só modelo 55, da mais nova para a mais antiga, o tipo NFC-e
 só o 65, e "Todos os tipos" (o padrão desde 2026-12-01, quando a fileira de abas virou a caixa de tipo do
-protótipo) traz os dois juntos; os chips "rejeitadas" e "autorizadas" separam as situações; a busca acha pelo número e pelo motivo
+protótipo) traz os dois juntos; a situação "rejeitadas" ou "autorizadas" separa as notas; a busca acha pelo número e pelo motivo
 da rejeição; a nota da vizinha nunca aparece; e a página tem 50 linhas. Âncora: CU-FISC-01 · CU-FISC-12.
 Teste: `NfeCockpitMultiTenantTest`.
 
@@ -997,6 +1004,27 @@ registro de alterações; sem usuário aparece "Sistema", e o texto da SEFAZ fic
 não aparece. Nota de outra empresa dá 404, evento gravado com outra empresa não entra, e sem
 `fiscal.nfe.view` a rota dá 403. Se a busca falhar, a gaveta avisa e não mostra seção nenhuma.
 
+## UC-FNFE-89 · "Janela 24h aberta" lista só as notas que ainda dá para cancelar · `must` `[T0]`
+
+Status: 🧪 (`NfeCockpitMultiTenantTest` — `UC-FNFE-89 · …`)
+
+**Dado** notas da empresa autorizadas dentro e fora do prazo de cancelamento (24h para NFC-e, 168h para
+NF-e), uma rejeitada e uma autorizada da vizinha **Quando** o operador escolhe a situação "Janela 24h" (ou a
+visão "Janela 24h aberta") **Então** a lista traz só as autorizadas dentro do prazo, da mais nova para a mais
+antiga; toda linha listada tem `cancelavel` verdadeiro pela regra da linha; a da vizinha não aparece; e o
+número do chip é o total da lista. Antes de 2026-12-17 o servidor não filtrava essa situação: o contador
+respeitava a janela e a lista vinha inteira.
+
+## UC-FNFE-90 · Os filtros da lista são as visões salvas do protótipo · `must`
+
+Status: 🧪 (`fiscal-nfe-visoes.test.tsx`, 5 casos)
+
+**Dado** a lista de NF-e/NFC-e **Quando** ela abre **Então** a linha de chips "Visões salvas" mostra, nessa
+ordem, Todas · Pra resolver hoje · Janela 24h aberta · Aguardando SEFAZ · Só balcão (NFC-e), cada uma com o
+contador da empresa; acende a visão cujo tipo e situação batem com os filtros; o clique numa visão fixa tipo e
+situação e limpa a busca; tipo ou situação escolhidos nas caixas sem visão igual acendem "Filtro manual" com o
+total da lista; e "Autorizadas" fica na caixa de situação ("Todos status · N"), como no protótipo.
+
 ## UC-FNFE-22 · Com a chave desligada, ou sem a fatura, nenhuma nota sai · `must`
 
 Status: 🧪 (`EmitirNFeAoReceberPagamentoTest` — `UC-FNFE-22 · …`, 2 casos)
@@ -1116,6 +1144,9 @@ Status: 🧪
 
 ## Trilha do tempo
 
+- 2026-12-17 · [F+C] Filtros da lista: **+2 UC (89, 90)**. Chips trocados pelas visões salvas do protótipo,
+  caixa de situação nova, e a situação "Janela 24h" passa a filtrar a lista no servidor. UC-FNFE-66 só troca
+  "chips" por "situação" no texto.
 - 2026-12-17 · [F+C] Gaveta da nota: **+1 UC (88)**. Itens, Eventos SEFAZ e Auditoria, as seções do
   `FxNotaDrawer` do protótipo que faltavam, por `GET /fiscal/nfe/{id}/detalhe`. Os UC anteriores não mudam.
 - 2026-12-17 · [F+C] Paginação da lista: **+1 UC (91)**. Rodapé de paginação do protótipo; a lista

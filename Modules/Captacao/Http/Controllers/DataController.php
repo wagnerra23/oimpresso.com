@@ -43,8 +43,11 @@ class DataController extends Controller
         }
 
         $ativo = request()->segment(1) === 'captacao';
+        // ADR 0504 onda 3: o catálogo comum de editais é tela da plataforma. A aba só aparece para
+        // superadmin, a mesma regra da rota (`can:superadmin`); para o resto, não existe.
+        $plataforma = (bool) auth()->user()?->can('superadmin');
 
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo) {
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($ativo, $plataforma) {
             // ADR 0470 ([W] 2026-12-02): Captação é UM link + `ghosts`, no molde do Fisio (ADR 0182 ·
             // 0418). As abas de toda tela da Captação (`CaptacaoHeader` → `ModuleTabs`) saem desta
             // lista: menu e abas têm uma fonte só. Ordem do protótipo aprovado (CaptProjetos.dc.html).
@@ -60,6 +63,7 @@ class DataController extends Controller
                     ['key' => 'emendas',   'label' => 'Emendas',             'href' => '/captacao/emendas',   'icon' => 'file-signature'],
                     ['key' => 'aportes',   'label' => 'Aportes',             'href' => '/captacao/aportes',   'icon' => 'hand-coins'],
                     ['key' => 'prestacao', 'label' => 'Prestação de contas', 'href' => '/captacao/prestacao', 'icon' => 'file-check'],
+                    ...($plataforma ? [['key' => 'editais', 'label' => 'Catálogo de editais', 'href' => '/captacao/editais', 'icon' => 'library']] : []),
                 ],
             ]);
         });

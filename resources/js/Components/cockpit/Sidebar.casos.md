@@ -232,3 +232,15 @@ last_run: "2026-12-14"
 - **Muda:** antes o número da Jana contava avisos internos da equipe, que ela não mostra.
 - **Teste:** `tests/js/sidebar-jana-decisoes.test.tsx` e
   `Modules/Forja/Tests/Feature/Motor/ContadorDaJanaNoMenuTest.php`.
+
+### UC-SB-24 · [T0] O rodapé mostra o plano da Jana e o anel de uso da IA no mês 🧪
+- **Aceite:** Dado a empresa com a Jana Pro · Então o rodapé mostra "Jana Pro" embaixo do nome, no lugar
+  do cargo (o cargo segue no menu da conta), e um anel antes da seta que enche com as respostas da IA do
+  mês contra a franquia. Abaixo de 90% o anel tem a cor da Jana, a partir de 90% fica laranja, e com a
+  franquia acabada fica vermelho e cheio. Ao passar o mouse: "Respostas da IA: 7 de 1.000 neste mês".
+  Tocar no anel abre Ajustes da Jana, onde está o Plano, também no celular. Sem o Pro, só "Jana", sem
+  anel. Sem a Jana, o cargo de antes. No menu recolhido o anel some. A conta vem do servidor, guardada
+  5 minutos por empresa: uma empresa nunca lê a conta de outra. O 144 continua no atalho da Jana.
+- **Origem:** pedido [W] 2026-12-17 (opção A da prévia "Menu: plano e anel de uso da Jana").
+- **Teste:** `tests/js/sidebar-anel-uso.test.tsx` (lane `cockpit-sidebar-jsdom-gate`) e
+  `Modules/Jana/Tests/Feature/TelaUnicaTest.php` (UC-SB-24, empresas 98 e 99).

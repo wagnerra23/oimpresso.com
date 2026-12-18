@@ -9,12 +9,15 @@ name: Jana — liga as duas ações do "sim que executa" na empresa 1
 # Decisão [W] 2026-12-17 ("Ligar na empresa 1"), mesma regra:
 #   - janaSimLembrarOrcamento: lembrete de orçamento parado ao cliente (#12660). Só sai depois do
 #     sim do dono no cartão, com o texto exato que ele viu e o orçamento ainda parado.
-# Rodar de novo as duas primeiras é inócuo: flag:set grava o mesmo estado.
+# Decisão [W] 2026-12-18 ("Ligar na empresa 1"), mesma regra:
+#   - janaSimReativarCliente: recompra ao cliente que parou de comprar (#12734). Só sai depois do
+#     sim do dono no cartão, com o texto exato que ele viu e sem compra nova do cliente desde então.
+# Rodar de novo as chaves já ligadas é inócuo: flag:set grava o mesmo estado.
 # Caminho normal do sistema: `php artisan flag:set` (rule `biz-1`, auditoria em
 # feature_flag_audits). Não toca prod-flags.json nem route-hits.json.
 #
 # Travado: flags e empresa escritas aqui, sem input. Roda uma vez quando este arquivo chega ao
-# main. Depois confere, só lendo, que as duas avaliam true na 1 e false em 4, 98 e 99.
+# main. Depois confere, só lendo, que todas avaliam true na 1 e false em 4, 98 e 99.
 # Rollback: `php artisan flag:set <flag> --biz=1 --remove --clear-cache`.
 
 on:
@@ -84,12 +87,13 @@ jobs:
           "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan flag:set janaSimAvisoAtrasoOs --biz=1 --enabled=true --criar --descricao='Jana: aviso de OS atrasada ao cliente com o sim do dono no cartão (etapa 5)' --clear-cache --no-ansi"
           "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan flag:set janaSimAprovaPagamento --biz=1 --enabled=true --criar --descricao='Jana: o sim do dono aprova o título a pagar no Financeiro, nunca paga (etapa 5)' --clear-cache --no-ansi"
           "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan flag:set janaSimLembrarOrcamento --biz=1 --enabled=true --criar --descricao='Jana: lembrete de orçamento parado ao cliente com o sim do dono no cartão (etapa 5)' --clear-cache --no-ansi"
+          "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php artisan flag:set janaSimReativarCliente --biz=1 --enabled=true --criar --descricao='Jana: recompra ao cliente que parou de comprar com o sim do dono no cartão (etapa 5)' --clear-cache --no-ansi"
 
       - name: Confere (só leitura) — ligadas na 1, desligadas nas outras
         run: |
           set -uo pipefail
           falhou=0
-          for f in janaSimAvisoAtrasoOs janaSimAprovaPagamento janaSimLembrarOrcamento; do
+          for f in janaSimAvisoAtrasoOs janaSimAprovaPagamento janaSimLembrarOrcamento janaSimReativarCliente; do
             "$RUNNER_TEMP/ssh_exec.sh" "cd $RDIR && php scripts/deploy/flag-confere.php $f 1 4 98 99" > "$RUNNER_TEMP/raw-$f.txt" 2>&1 || true
             node - "$RUNNER_TEMP/raw-$f.txt" "$f" <<'JS' || falhou=1
           const fs = require('fs');

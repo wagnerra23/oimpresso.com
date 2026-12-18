@@ -722,7 +722,7 @@ O saldo fiscal do produto e o aviso na emissão estão em `Produto/Index.casos.m
   [`CompraNovaDaJanaTest.php`](../../../../tests/Feature/Purchase/CompraNovaDaJanaTest.php) (o que o servidor
   entrega, o colega e a outra empresa não veem, e o POST fecha o rascunho).
 - **Contrato:** ADR 0093; rascunho sem valor: o preço é sempre o do cadastro, na tela.
-- **Origem:** UC-JUNICA-36 (protótipo `jana-tela-unica.html`, decisão "Comprar 2 rolos de lona").
+- **Origem:** UC-JUNICA-36 (protótipo `jana-unica-page.jsx`, decisão "Comprar 2 rolos de lona").
 - **Status: 🧪 comportamento**
 
 ---

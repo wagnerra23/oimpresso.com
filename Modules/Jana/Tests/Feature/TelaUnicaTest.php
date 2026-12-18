@@ -242,7 +242,7 @@ it('UC-JUNICA-14 · [T0] perguntar pelas tarefas responde só ao dono e não rem
 it('UC-JUNICA-03 · toda parte do contrato existe na montagem de /forja/motor', function () {
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function dadosDaTela\(.*?\n    \}/s', $src, $m))->toBe(1);
-    // As sugestões (UC-JUNICA-52) e os artefatos (UC-JUNICA-54) só a tela única monta, em TelaDoDonoDoMotor::dados:
+    // As sugestões (UC-JUNICA-72) e os artefatos (UC-JUNICA-54) só a tela única monta, em TelaDoDonoDoMotor::dados:
     // /forja/motor não paga as leituras.
     $daTela = (string) file_get_contents(base_path('Modules/Forja/Services/Motor/TelaDoDonoDoMotor.php'));
     expect(preg_match('/public function dados\(.*?\n    \}/s', $daTela, $t))->toBe(1);
@@ -494,7 +494,7 @@ it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem 
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.combinado.esquecer')?->uri())->toBe('ia/unica/assuntos/{id}/combinados/{indice}');
 });
 
-it('UC-JUNICA-68 · [T0] o topo do assunto traz a última conversa de um dia anterior, só da pessoa e da empresa dela', function () {
+it('UC-JUNICA-75 · [T0] o topo do assunto traz a última conversa de um dia anterior, só da pessoa e da empresa dela', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-17 10:00:00'));
     $ass = app(AssuntosDaJana::class);
     [$cobranca, $vendas, $contas] = $ass->daPessoa(98, 10);
@@ -720,4 +720,28 @@ it('UC-JUNICA-58 · o Registro vai ao dono de toda empresa, sem chave; quem não
 
     tuMotor(false);
     expect(tuProps(tuReq(tuUsuario(false))))->not->toHaveKey('registro');
+});
+
+it('UC-SB-24 · [T0] o anel do menu conta as respostas do mês por empresa, guardadas 5 min sem misturar empresas', function () {
+    Cache::flush();
+    config(['copiloto.pro_franquia.respostas' => 1000]);
+    $msg = fn (int $conversa, string $role) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => $role, 'content' => 'x', 'created_at' => now()]);
+    $msg(1, 'assistant');
+    $msg(2, 'assistant');
+    $msg(1, 'user');       // fala da pessoa: não conta
+    $msg(3, 'assistant');  // empresa 99
+
+    tuProps(tuReq(tuUsuario(true)));  // sessão na empresa 98
+    $uso = fn (int $biz) => (new ReflectionMethod(\App\Http\Middleware\HandleInertiaRequests::class, 'janaUsoNoMes'))
+        ->invoke(app(\App\Http\Middleware\HandleInertiaRequests::class), $biz);
+
+    expect($uso(98))->toBe(['respostas' => 2, 'franquia' => 1000])
+        // A 99 não lê o que ficou guardado da 98.
+        ->and($uso(99)['respostas'])->not->toBe(2);
+
+    // Dentro dos 5 min a conta não roda de novo: o menu sai em toda página.
+    $msg(1, 'assistant');
+    expect($uso(98)['respostas'])->toBe(2);
+    Cache::forget('jana:uso:biz:98');
+    expect($uso(98)['respostas'])->toBe(3);
 });

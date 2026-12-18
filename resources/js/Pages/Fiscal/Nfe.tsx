@@ -21,7 +21,7 @@ import { Input } from '@/Components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
-import { Eraser, RefreshCw, Search } from 'lucide-react';
+import { Eraser, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import DensidadeToggle from './_components/DensidadeToggle';
@@ -30,7 +30,7 @@ import InutilizacaoModal from './_components/InutilizacaoModal';
 import LoteSaidaModal, { type TipoSaidaLote } from './_components/LoteSaidaModal';
 import { enviarLote } from './_lib/lote-saida';
 import NotaDrawer, { type NotaRow } from './_components/NotaDrawer';
-import { chipCount, chipProps } from './_lib/chip-filtro';
+import { chipCount, chipProps, type ChipTone } from './_lib/chip-filtro';
 import {
   brl,
   formatDoc,
@@ -62,6 +62,18 @@ interface Counts {
   canceladas: number;
   cancelaveis: number;
 }
+
+/**
+ * Visões salvas do protótipo (`fiscal-data.jsx` FX_SAVED_VIEWS), na ordem dele. "Só serviço (NFS-e)" fica
+ * de fora: a NFS-e tem tela própria. As contagens são as da empresa inteira, como no protótipo.
+ */
+const VISOES: { id: string; label: string; tab: Filters['tab']; status: Filters['status']; tone?: ChipTone; conta: (c: Counts) => number }[] = [
+  { id: 'todas',       label: 'Todas',             tab: 'todos',      status: 'todas',       conta: (c) => c.total },
+  { id: 'resolver',    label: 'Pra resolver hoje', tab: 'todos',      status: 'rejeitadas',  tone: 'danger', conta: (c) => c.rejeitadas },
+  { id: 'janela24',    label: 'Janela 24h aberta', tab: 'todos',      status: 'cancelaveis', tone: 'warn',   conta: (c) => c.cancelaveis },
+  { id: 'processando', label: 'Aguardando SEFAZ',  tab: 'todos',      status: 'processando', conta: (c) => c.processando },
+  { id: 'nfce',        label: 'Só balcão (NFC-e)', tab: 'saida_nfce', status: 'todas',       conta: (c) => c.nfce },
+];
 
 interface RowsPayload {
   data: NotaRow[];
@@ -108,6 +120,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
     }
   };
   const [density, setDensity] = useDensidadeFiscal();
+  const visao = VISOES.find((v) => v.tab === filters.tab && v.status === filters.status) ?? null;
 
   const dataRows: NotaRow[] = rows?.data ?? [];
 
@@ -215,7 +228,7 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
       >
         <>
             {/* Filtros chip-row */}
-            <Inline gap={2} align="center" wrap className="mb-3" data-contract="fiscal-nfe-filters">
+            <Inline gap={2} align="center" wrap className="mb-2" data-contract="fiscal-nfe-filters">
               {/* Busca na primitiva <Input> do DS. O espaço da lupa vem da utilitária
                   canon `.cw-input-icon-left` (cowork-fields.css), NÃO de `pl-*`: a
                   Tailwind é layered e perde pro `.cw-input` unlayered. Mesmo idioma de
@@ -252,40 +265,45 @@ export default function Nfe({ filters: initialFilters, counts, sefazCodes, rows,
                   <SelectItem value="saida_nfce">NFC-e · {counts.nfce}</SelectItem>
                 </SelectContent>
               </Select>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'todas')}
-                aria-pressed={filters.status === 'todas'}
-                onClick={() => applyFilters({ status: 'todas' })}
-              >Todas <span className={chipCount(filters.status === 'todas')}>{counts.total}</span></Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'autorizadas')}
-                aria-pressed={filters.status === 'autorizadas'}
-                onClick={() => applyFilters({ status: 'autorizadas' })}
-              >Autorizadas <span className={chipCount(filters.status === 'autorizadas')}>{counts.autorizadas}</span></Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'rejeitadas', 'danger')}
-                aria-pressed={filters.status === 'rejeitadas'}
-                onClick={() => applyFilters({ status: 'rejeitadas' })}
-              >Rejeitadas <span className={chipCount(filters.status === 'rejeitadas')}>{counts.rejeitadas}</span></Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'cancelaveis', 'warn')}
-                aria-pressed={filters.status === 'cancelaveis'}
-                onClick={() => applyFilters({ status: 'cancelaveis' })}
-              >
-                <RefreshCw size={11} aria-hidden="true"/> Janela 24h <span className={chipCount(filters.status === 'cancelaveis')}>{counts.cancelaveis}</span>
-              </Button>
-              <Button
-                type="button"
-                {...chipProps(filters.status === 'processando')}
-                aria-pressed={filters.status === 'processando'}
-                onClick={() => applyFilters({ status: 'processando' })}
-              >Processando <span className={chipCount(filters.status === 'processando')}>{counts.processando}</span></Button>
+              {/* Situação numa caixa, como no protótipo ("Todos status · N"). "Autorizadas" mora aqui: o
+                  protótipo não tem chip para ela. */}
+              <Select value={filters.status} onValueChange={(v) => applyFilters({ status: v as Filters['status'] })}>
+                <SelectTrigger size="sm" className="fx-select w-auto" aria-label="Filtrar por situação">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todas">Todos status · {counts.total}</SelectItem>
+                  <SelectItem value="autorizadas">Autorizadas · {counts.autorizadas}</SelectItem>
+                  <SelectItem value="rejeitadas">Rejeitadas · {counts.rejeitadas}</SelectItem>
+                  <SelectItem value="cancelaveis">Janela 24h · {counts.cancelaveis}</SelectItem>
+                  <SelectItem value="processando">Processando · {counts.processando}</SelectItem>
+                </SelectContent>
+              </Select>
 
               <DensidadeToggle value={density} onChange={setDensity} />
+            </Inline>
+
+            {/* Visões salvas do protótipo (fiscal-data.jsx FX_SAVED_VIEWS, sem "Só serviço", que é da
+                NFS-e). Cada visão fixa tipo + situação e limpa a busca; a ativa é a que bate com os dois.
+                Tipo ou situação escolhidos nas caixas sem visão igual acendem "Filtro manual". */}
+            <Inline gap={2} align="center" wrap className="mb-3" role="group" aria-label="Visões salvas" data-contract="visoes-salvas">
+              {VISOES.map((v) => {
+                const ativa = visao?.id === v.id;
+                return (
+                  <Button
+                    key={v.id}
+                    type="button"
+                    {...chipProps(ativa, v.tone)}
+                    aria-pressed={ativa}
+                    onClick={() => applyFilters({ tab: v.tab, status: v.status, search: '' })}
+                  >{v.label} <span className={chipCount(ativa)}>{v.conta(counts)}</span></Button>
+                );
+              })}
+              {!visao && (
+                <Button type="button" {...chipProps(true)} aria-pressed="true">
+                  Filtro manual <span className={chipCount(true)}>{rows?.meta.total ?? '…'}</span>
+                </Button>
+              )}
             </Inline>
 
             {/* Tabela com Deferred (Inertia partial reload) */}

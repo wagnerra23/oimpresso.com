@@ -65,6 +65,7 @@ import ResumoComissao from './_components/v3/ResumoComissao';
 import ConsultaCliente from './_components/v3/ConsultaCliente';
 import ConsultaProduto from './_components/v3/ConsultaProduto';
 import {
+  marcadorIss,
   rotuloIcmsLongo,
   type ClienteConsulta,
 } from './_components/v3/cliente-consulta-dominio';
@@ -312,6 +313,41 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
   const [consultaProdAberta, setConsultaProdAberta] = useState(false);
   /* Gravando, o cliente escolhido na consulta (UC-V393); null = o cliente padrão da empresa. */
   const [cliGravacao, setCliGravacao] = useState<ClienteDaGravacao | null>(null);
+  /* Dados fiscais do cliente da venda (UC-V428). A busca de clientes não traz CPF/CNPJ, IE,
+     inscrição municipal, ICMS, e-mails nem ISS retido; uma rota só de leitura da V3 traz, do
+     business da sessão. Gravando, vale para o cliente padrão e para o escolhido na consulta. */
+  const contatoDaVenda = gravacao ? (cliGravacao?.id ?? gravacao.contactId) : null;
+  useEffect(() => {
+    if (!contatoDaVenda) return;
+    const ctrl = new AbortController();
+    void (async () => {
+      try {
+        const res = await fetch(`/sells/create-v3/clientes/${contatoDaVenda}/dados`, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin',
+          signal: ctrl.signal,
+        });
+        if (!res.ok) return;
+        const d = (await res.json()) as Partial<Pick<ClienteConsulta, 'doc' | 'ie' | 'im' | 'contrib' | 'email' | 'emailNfe' | 'issRetido'>> | null;
+        // Resposta fora do formato (ou de outra rota) não troca nada: melhor travessão que vazio.
+        if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d.doc !== 'string') return;
+        const contrib = d.contrib === 'sim' || d.contrib === 'isento' ? d.contrib : 'nao';
+        setCli((c) => ({
+          ...c,
+          doc: d.doc ?? c.doc,
+          ie: d.ie ?? c.ie,
+          im: d.im ?? c.im,
+          contrib,
+          email: d.email ?? c.email,
+          emailNfe: d.emailNfe ?? c.emailNfe,
+          issRetido: d.issRetido ?? null,
+        }));
+      } catch {
+        /* rede fora ou troca de cliente no meio: fica o que já estava */
+      }
+    })();
+    return () => ctrl.abort();
+  }, [contatoDaVenda]);
   /* Prazo desta venda (UC-V427). Começa no do cliente (ou no da venda reaberta) e o vendedor pode
      trocar só para esta venda, como na tela de venda atual (`Create.tsx`, pay_term_number/type).
      null = segue o do cliente; trocar de cliente volta a seguir o do cliente novo. */
@@ -857,6 +893,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
             {[
               ['CNPJ / CPF', cli.doc],
               ['Inscrição estadual', cli.ie],
+              ['Inscrição municipal', cli.im ?? '—'],
               ['Regime tributário', cli.regime],
               ['Situação de ICMS', rotuloIcmsLongo(cli.contrib)],
               ['Telefone', cli.fone],
@@ -867,6 +904,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
               ['Cidade / UF', `${cli.cidade}/${cli.uf}`],
               ['Grupo de preço', cli.grupo],
               ['Prazo de pagamento', cli.prazo],
+              ['Marcadores fiscais', marcadorIss(cli.issRetido)],
             ].map(([rotulo, valor]) => (
               <div key={rotulo}>
                 <Lbl>{rotulo}</Lbl>
@@ -875,6 +913,20 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 </span>
               </div>
             ))}
+            {/* "Abrir cadastro completo" da âncora: o cadastro do cliente numa aba nova, para a
+                venda montada não se perder (a V3 não guarda rascunho). */}
+            {contatoDaVenda && (
+              <div className="self-end">
+                <a
+                  href={`/contacts/${contatoDaVenda}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11.5px] font-semibold text-primary underline-offset-2 hover:underline"
+                >
+                  Abrir cadastro completo
+                </a>
+              </div>
+            )}
           </Grid>
         )}
 
