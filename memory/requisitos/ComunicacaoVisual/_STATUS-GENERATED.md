@@ -230,7 +230,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FLX-21 | Agenda | 🧪 aguarda veredito da lane |
 | UC-JUNICA-32 | Ordem | 🧪 aguarda veredito da lane |
 | UC-JUNICA-34 | Index | 🧪 aguarda veredito da lane |
-| UC-JUNICA-37 | Index | 🧪 aguarda veredito da lane |
+| UC-JUNICA-37 | Ordem | 🧪 aguarda veredito da lane |
 | UC-JUNICA-38 | Ordem | 🧪 aguarda veredito da lane |
 | UC-MOTOR-300 | Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-308 | Index | 🧪 aguarda veredito da lane |
