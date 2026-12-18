@@ -14,11 +14,12 @@ module: Captacao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Captacao/**` + `resources/js/Pages/Captacao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 82 arquivos em 16 papéis.
+**Total mapeado:** 87 arquivos em 16 papéis.
 
-## Controllers — 9
+## Controllers — 10
 
 - [AportesController.php](../../../Modules/Captacao/Http/Controllers/AportesController.php)
+- [CatalogoDeEditaisController.php](../../../Modules/Captacao/Http/Controllers/CatalogoDeEditaisController.php)
 - [DataController.php](../../../Modules/Captacao/Http/Controllers/DataController.php)
 - [EmendasController.php](../../../Modules/Captacao/Http/Controllers/EmendasController.php)
 - [FontesController.php](../../../Modules/Captacao/Http/Controllers/FontesController.php)
@@ -91,9 +92,10 @@ module: Captacao
 
 - [config.php](../../../Modules/Captacao/Config/config.php)
 
-## Telas (Inertia/React) — 6
+## Telas (Inertia/React) — 7
 
 - [Aportes.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/Aportes.tsx)
+- [Editais.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/Editais.tsx)
 - [Emendas.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/Emendas.tsx)
 - [Fontes.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/Fontes.tsx)
 - [Prestacao.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.tsx)
@@ -105,27 +107,29 @@ module: Captacao
 - [CaptacaoHeader.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/CaptacaoHeader.tsx)
 - [RubricaTecnologia.tsx](../../../Modules/Captacao/Resources/js/Pages/Captacao/_components/RubricaTecnologia.tsx)
 
-## Charters (lei da tela) — 6
+## Charters (lei da tela) — 7
 
 - [Aportes.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Aportes.charter.md)
+- [Editais.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Editais.charter.md)
 - [Emendas.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Emendas.charter.md)
 - [Fontes.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Fontes.charter.md)
 - [Prestacao.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.charter.md)
 - [Projeto.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projeto.charter.md)
 - [Projetos.charter.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projetos.charter.md)
 
-## Casos (contrato UC) — 6
+## Casos (contrato UC) — 7
 
 - [Aportes.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Aportes.casos.md)
+- [Editais.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Editais.casos.md)
 - [Emendas.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Emendas.casos.md)
 - [Fontes.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Fontes.casos.md)
 - [Prestacao.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Prestacao.casos.md)
 - [Projeto.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projeto.casos.md)
 - [Projetos.casos.md](../../../Modules/Captacao/Resources/js/Pages/Captacao/Projetos.casos.md)
 
-## Testes (Pest) — 9
+## Testes (Pest) — 10
 
-- 9 em [Modules/Captacao/Tests/Feature/](../../../Modules/Captacao/Tests/Feature)
+- 10 em [Modules/Captacao/Tests/Feature/](../../../Modules/Captacao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 8
