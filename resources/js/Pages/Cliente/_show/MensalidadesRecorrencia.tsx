@@ -1,4 +1,4 @@
-// UC-CLI-SUB-01 — As mensalidades da Cobrança Recorrente na aba Assinaturas da ficha do cliente.
+// UC-CIDX-51 — As mensalidades da Cobrança Recorrente na aba Assinaturas da ficha do cliente.
 // Fonte: GET /cliente/{id}/mensalidades-json (ContactController::mensalidadesJson →
 // Modules/RecurringBilling/Services/AssinaturasDoContato). Desenho: prototipo-ui/cowork/Wagner/
 // cliente-drawer760.jsx, sub-aba "subscriptions" (bloco cd-assin).
@@ -7,45 +7,10 @@
 // bloco não aparece (nem o título). Só leitura: "abrir" leva à lista da Recorrência filtrada pelo
 // cliente, onde o drawer da assinatura abre.
 
-import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
-
-export interface NfseDaFatura {
-  id: number | null;
-  situacao: string;
-  numero: string | null;
-  url: string | null;
-}
-
-export interface FaturaDaMensalidade {
-  id: number;
-  numero: string | null;
-  vencimento: string | null;
-  valor: number;
-  situacao: string;
-  nfse: NfseDaFatura | null;
-}
-
-export interface MensalidadeItem {
-  id: number;
-  plano: string | null;
-  valor: number | null;
-  valor_origem: 'negociado' | 'plano' | null;
-  ciclo: string | null;
-  proxima_cobranca: string | null;
-  status: string;
-  situacao: string;
-  tipo_nota: string;
-  faturas: FaturaDaMensalidade[];
-}
-
-export interface MensalidadesResposta {
-  disponivel: boolean;
-  assinaturas: MensalidadeItem[];
-  busca?: string;
-}
+import type { MensalidadesResposta } from './useMensalidades';
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -74,37 +39,6 @@ function Pill({ tom, children, testId }: { tom: Tom; children: string; testId?: 
       {children}
     </Badge>
   );
-}
-
-export function useMensalidades(contactId?: number) {
-  const [resp, setResp] = useState<MensalidadesResposta | null>(null);
-  const [falhou, setFalhou] = useState(false);
-
-  useEffect(() => {
-    if (!contactId) return;
-    let cancelado = false;
-    setResp(null);
-    setFalhou(false);
-    fetch(`/cliente/${contactId}/mensalidades-json`, {
-      headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-      credentials: 'same-origin',
-    })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((j: MensalidadesResposta) => {
-        if (!cancelado) setResp(j && Array.isArray(j.assinaturas) ? j : { disponivel: false, assinaturas: [] });
-      })
-      .catch(() => {
-        if (!cancelado) setFalhou(true);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, [contactId]);
-
-  return { resp, falhou, carregando: !!contactId && resp === null && !falhou };
 }
 
 export default function MensalidadesRecorrencia({ resp }: { resp: MensalidadesResposta }) {

@@ -1,13 +1,14 @@
 // Onda Final.D — Tab Assinaturas (transactions is_recurring=1).
 // Paridade com Blade sale_pos/partials/subscriptions_table.
-// UC-CLI-SUB-01 (2026-12-18) — acima da recorrência antiga, as mensalidades da Cobrança
+// UC-CIDX-51 (2026-12-18) — acima da recorrência antiga, as mensalidades da Cobrança
 // Recorrente (rb_subscriptions) com faturas e NFS-e (MensalidadesRecorrencia). A tabela antiga
 // segue igual, agora rotulada "Vendas recorrentes (modelo antigo)".
 
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Recycle, ExternalLink } from 'lucide-react';
-import MensalidadesRecorrencia, { useMensalidades } from './MensalidadesRecorrencia';
+import MensalidadesRecorrencia from './MensalidadesRecorrencia';
+import { useMensalidades } from './useMensalidades';
 
 export interface SubscriptionItem {
   id: number;

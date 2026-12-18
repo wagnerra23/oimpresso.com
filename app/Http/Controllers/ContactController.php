@@ -372,7 +372,7 @@ class ContactController extends Controller
      * (`subscriptionsJson`), que segue igual.
      *
      * Sem o pacote `recurringbilling_module` ou sem `recurringbilling.access`, responde
-     * `{disponivel: false}` e a aba não mostra o bloco (UC-CLI-SUB-01).
+     * `{disponivel: false}` e a aba não mostra o bloco (UC-CIDX-51).
      * Tier 0: contato DENTRO do business + `business_id` explícito em toda consulta.
      *
      * GET /cliente/{id}/mensalidades-json
