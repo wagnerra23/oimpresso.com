@@ -15,7 +15,7 @@ CT 100: **3 passed, 17 assertions**, com os três arquivos de serviço iguais ao
 Nenhum valor gravado mudou. Os números abaixo são um exemplo didático (mensalidade de 1.000,00), não
 valor de cliente.
 
-## Veredito
+## TL;DR (veredito)
 
 **As retenções não alcançam a mensalidade hoje, e não existe regra por cliente.** A peça que lança a
 retenção no Financeiro só sabe tratar NFS-e de **venda**. A fatura recorrente não é venda, então nunca
