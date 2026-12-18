@@ -1174,6 +1174,7 @@ jobs:
             Modules/Captacao/Tests/Feature/CaptacaoFontesProjetosContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoGestaoProjetoContratoTest.php \
             Modules/Captacao/Tests/Feature/CaptacaoPrestacaoContratoTest.php \
+            Modules/Captacao/Tests/Feature/CaptacaoRoboEditaisContratoTest.php \
             Modules/Captacao/Tests/Feature/RubricaTecnologiaE1ContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaComercialContratoTest.php \
             Modules/Clinica/Tests/Feature/ClinicaCompartilhamentoContratoTest.php \
