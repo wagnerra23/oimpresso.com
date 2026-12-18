@@ -32,7 +32,9 @@ interface MensalidadeParaCriar
      * Guarda o rascunho da assinatura com o que a pessoa falou.
      *
      * @param  PedidoDeMensalidade  $pedido
-     * @return array{ok: true, tipo: string, id: int, resumo: list<string>}|array{ok: false, pergunta: string}
+     * `aviso`: o que a Jana precisa dizer antes de a pessoa salvar (ex.: a data mudou porque o mês já foi cobrado).
+     *
+     * @return array{ok: true, tipo: string, id: int, resumo: list<string>, aviso?: string}|array{ok: false, pergunta: string}
      */
     public function guardar(Authorizable $usuario, int $businessId, array $pedido): array;
 }

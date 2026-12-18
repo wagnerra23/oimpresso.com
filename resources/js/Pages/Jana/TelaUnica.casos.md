@@ -1060,6 +1060,9 @@ sem o dia usa o último dia. Valor com separador de milhar ("1.500,00") volta co
 serviço também volta como pergunta. A pessoa confere e salva. O store fecha só o rascunho dela. O cliente é achado
 só na empresa. A 99 não acha o cliente da 98 nem abre o rascunho dela. Sem a permissão de criar assinatura ou sem o
 pacote, nada é guardado. O drawer preenchido pela prop é do Chip 3 (PR seguinte ao #12785).
+Mês que já tem conta a receber do Delphi para o cliente (`metadata.legacy_source = wr-comercial-delphi`, contrato
+`MesesCobradosNoLegado` do Financeiro) é pulado: a data vai para o mesmo dia do mês seguinte livre e a Jana avisa
+(regra [W] 2026-12-18: nunca cobrar duas vezes o mesmo mês). Título cancelado, de outra origem ou de outra empresa não conta.
 Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
 
 **Regressão que defende:** a Jana gravar a assinatura sozinha, abrir rascunho ou cliente de outra empresa, ou mandar

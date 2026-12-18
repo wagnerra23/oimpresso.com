@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Modules\Financeiro\Contracts\MesesCobradosNoLegado;
 use Modules\RecurringBilling\Http\Middleware\RecurringBillingLiberado;
 use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
@@ -23,7 +24,8 @@ use Modules\RecurringBilling\Services\NotaDaAssinatura;
  * O rascunho fica em `jana_rascunhos` (tipo {@see self::TIPO}, `registro_id` 0: a assinatura ainda não existe), com
  * UM campo `assinatura`, nos nomes que o `StoreAssinaturaRequest` recebe (o drawer preenche sem traduzir). Não há
  * "dia de vencimento" na tela: "todo dia 10" vira a próxima data dia 10 em `data_proxima_cobranca`. A nota segue o
- * contrato do {@see NotaDaAssinatura} (`{tipo, servico, descricao}`; sem nota dita = herda do plano).
+ * contrato do {@see NotaDaAssinatura} (`{tipo, servico, descricao}`; sem nota dita = herda do plano). Mês que já tem
+ * conta a receber do Delphi para o cliente é pulado, com aviso ({@see MesesCobradosNoLegado}, regra [W] 2026-12-18).
  *
  * Valor: é o que a pessoa falou, só com ponto ou vírgula decimal e até 2 casas. Separador de milhar volta como
  * pergunta (regra mestre de valor: nada de número ambíguo). A pessoa confere no drawer antes de salvar.
@@ -90,8 +92,8 @@ final class AssinaturaNovaDaJana implements FichaAoLado, MensalidadeParaCriar
         }
         $nota = NotaDaAssinatura::normalizar($nota);
         $descricao = trim((string) ($pedido['descricao'] ?? ''));
-        $data = self::proximoDia($dia, CarbonImmutable::today());
         $contactId = (int) array_key_first($achados);
+        [$data, $pulados] = $this->semMesJaCobrado($businessId, $contactId, $dia, self::proximoDia($dia, CarbonImmutable::today()));
 
         $id = app(RascunhosAoLado::class)->guardar($businessId, (int) $usuario->id, self::TIPO, 0, [[
             'campo' => 'assinatura',
@@ -111,7 +113,8 @@ final class AssinaturaNovaDaJana implements FichaAoLado, MensalidadeParaCriar
             'Valor: '.Ficha::reais($valor).' ('.$ciclo.')',
             'Próxima cobrança: '.$data->format('d/m/Y'),
             'Nota: '.self::rotuloDaNota($nota),
-        ]];
+        ], ...($pulados === [] ? [] : ['aviso' => 'O cliente já tem cobrança do sistema antigo em '.implode(', ', $pulados)
+            .'. Para não cobrar duas vezes o mesmo mês, a primeira cobrança ficou em '.$data->format('d/m/Y').'.'])];
     }
 
     /**
@@ -175,6 +178,28 @@ final class AssinaturaNovaDaJana implements FichaAoLado, MensalidadeParaCriar
             href: "/recurring-billing?rascunho={$id}",
             rotuloDoLink: 'Abrir a mensalidade',
         );
+    }
+
+    /**
+     * Regra [W] 2026-12-18: a Jana nunca propõe cobrar duas vezes o mesmo mês. Se o mês da data proposta já tem conta
+     * a receber do Delphi para o cliente, a data vai para o mesmo dia do mês seguinte, até achar um mês livre.
+     *
+     * @return array{0: CarbonImmutable, 1: list<string>} a data e os meses pulados (`MM/AAAA`)
+     */
+    private function semMesJaCobrado(int $businessId, int $contactId, int $dia, CarbonImmutable $data): array
+    {
+        if (! app()->bound(MesesCobradosNoLegado::class)) {
+            return [$data, []];
+        }
+        $cobrados = array_flip(app(MesesCobradosNoLegado::class)->meses($businessId, $contactId, $data->format('Y-m')));
+        $pulados = [];
+        while (isset($cobrados[$data->format('Y-m')]) && count($pulados) < 24) {
+            $pulados[] = $data->format('m/Y');
+            $proximo = $data->startOfMonth()->addMonthNoOverflow();
+            $data = $proximo->setDay(min($dia, $proximo->daysInMonth));
+        }
+
+        return [$data, $pulados];
     }
 
     /** O próximo dia `$dia` a partir de hoje (hoje conta); mês sem o dia (31 em junho) usa o último dia do mês. */
