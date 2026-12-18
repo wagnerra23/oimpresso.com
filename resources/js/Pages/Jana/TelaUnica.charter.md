@@ -68,6 +68,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
 - Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
 - O arquivo aberto em Artefatos vira aba com o nome dele, junto das abas dos registros; "Artefatos" volta à lista e a aba fica (UC-JUNICA-62).
+- O que a Jana monta a pedido na conversa (relatório, lista, documento, texto) entra em Artefatos, e a resposta mostra "Guardei em Artefatos." com o botão de abrir; orçamento fica no módulo (UC-JUNICA-66).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).

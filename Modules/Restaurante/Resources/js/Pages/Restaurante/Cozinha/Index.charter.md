@@ -20,9 +20,8 @@ related_runbook: memory/requisitos/Restaurante/RUNBOOK-cozinha.md
 
 # Page Charter — /modules/kitchen (DRAFT)
 
-> **Status:** draft. Thread `restaurante/playbook/04` (Cozinha). `GET /modules/kitchen` responde Inertia só com a flag
-> `useV2RestauranteCozinha` ligada para o negócio; desligada, a Blade `restaurant.kitchen.index` segue. Vira `live` no
-> cutover, decisão [W]. Casos: [`Index.casos.md`](./Index.casos.md). Alvo de design:
+> **Status:** draft. Thread `restaurante/playbook/04` (Cozinha). `GET /modules/kitchen` responde só Inertia desde
+> 2026-12-17 (ADR 0503: a Blade e a flag `useV2RestauranteCozinha` saíram), atrás do pacote `restaurante_module`. Casos: [`Index.casos.md`](./Index.casos.md). Alvo de design:
 > `governance/design/targets/restaurante--cozinha--index.alvo.json` (thread A1). Contrato:
 > `governance/design/contracts/restaurante-cozinha.contract.json`.
 

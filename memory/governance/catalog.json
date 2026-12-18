@@ -26,12 +26,12 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1437,
-    "edges": 1936,
+    "nodes": 1438,
+    "edges": 1937,
     "by_node_type": {
       "module": 64,
       "table": 181,
-      "adr": 183,
+      "adr": 184,
       "component": 877,
       "api": 132
     },
@@ -47,7 +47,7 @@
       "delegatesTo": 192,
       "migratesTo": 1,
       "supersedes": 27,
-      "supersedesPartially": 95,
+      "supersedesPartially": 96,
       "supersededBy": 31
     },
     "dangling": 0
@@ -1326,6 +1326,13 @@
       "type": "adr",
       "num": "0501",
       "slug": "0501-jana-modulo-nucleo-todo-modulo-se-conecta",
+      "exists": true
+    },
+    {
+      "id": "adr:0502",
+      "type": "adr",
+      "num": "0502",
+      "slug": "0502-cycle-id-estado-vivo-vinculo-task-cycle",
       "exists": true
     },
     {
@@ -12294,6 +12301,12 @@
     {
       "from": "adr:0501",
       "to": "adr:0500",
+      "type": "supersedesPartially",
+      "source": "supersedes_partially"
+    },
+    {
+      "from": "adr:0502",
+      "to": "adr:0144",
       "type": "supersedesPartially",
       "source": "supersedes_partially"
     },

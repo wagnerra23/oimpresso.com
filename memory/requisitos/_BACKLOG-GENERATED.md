@@ -80,7 +80,7 @@
 | [`Captacao`](#captacao) | 1 | 0 | 0 | 0 | 0 |
 | [`Mcp`](#mcp) | 1 | 0 | 0 | 0 | 1 |
 | [`ProductCatalogue`](#productcatalogue) | 1 | 0 | 0 | 0 | 1 |
-| [`Restaurante`](#restaurante) | 1 | 0 | 0 | 0 | 1 |
+| [`Restaurante`](#restaurante) | 1 | 1 | 0 | 0 | 0 |
 
 
 ## Jana
@@ -1839,6 +1839,6 @@
 ## Restaurante
 
 
-### todo
+### doing
 
 - **US-REST-003** — Sem Blade nas telas do restaurante — **P2** _(`p2` · @claude)_

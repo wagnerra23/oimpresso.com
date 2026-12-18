@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-// Cobre UC-PEDR-01, UC-PEDR-02, UC-PEDR-03, UC-PEDR-04 (Restaurante/Pedidos/Index.casos.md).
+// Cobre UC-PEDR-01, UC-PEDR-02, UC-PEDR-03, UC-PEDR-04, UC-PEDR-05 (Restaurante/Pedidos/Index.casos.md).
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -9,10 +9,8 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\EstoqueFixture;
 
 /**
- * Thread restaurante/playbook/05, F3 — /modules/orders em Inertia atrás da flag useV2RestaurantePedidos.
- *
- * A flag é ligada pelo override de ambiente (`feature-flags.forced_on`, inerte em produção).
- * A Blade e o markAsServed estão travados em PedidosBaselineTest. Tenant de teste 98 x cliente fictício 99 (ADR 0358).
+ * /modules/orders só em Inertia desde 2026-12-17 (ADR 0503: a Blade saiu).
+ * O markAsServed está travado em PedidosBaselineTest. Tenant de teste 98 x cliente fictício 99 (ADR 0358).
  */
 
 uses(DatabaseTransactions::class);
@@ -83,36 +81,19 @@ function pedidosContratoVisita($teste, string $url, ?string $parcial = null): \I
     return $r;
 }
 
-function pedidosFlagDesligada(): void
-{
-    app()->instance(\App\Services\FeatureFlagService::class, new class extends \App\Services\FeatureFlagService
-    {
-        public function isOn(string $flag, array $attrs = []): bool
-        {
-            return $flag === 'useV2RestaurantePedidos' ? false : parent::isOn($flag, $attrs);
-        }
-    });
-}
-
-test('UC-PEDR-01 com a flag ligada, GET /modules/orders renderiza Inertia', function () {
-    config(['feature-flags.forced_on' => 'useV2RestaurantePedidos']);
+test('UC-PEDR-01 GET /modules/orders renderiza Inertia, sem flag', function () {
     pedidosContratoEntrar($this, pedidosContratoAtendente($this));
 
     expect(pedidosContratoVisita($this, '/modules/orders')->json('component'))->toBe('Restaurante/Pedidos/Index');
 });
 
-test('UC-PEDR-02 com a flag desligada, ou com ?classico=1, GET /modules/orders segue na Blade', function () {
+test('UC-PEDR-02 a Blade saiu: ?classico=1 também abre a tela React', function () {
     pedidosContratoEntrar($this, pedidosContratoAtendente($this));
-    pedidosFlagDesligada();
-    $this->get('/modules/orders')->assertOk()->assertViewIs('restaurant.orders.index');
 
-    app()->forgetInstance(\App\Services\FeatureFlagService::class);
-    config(['feature-flags.forced_on' => 'useV2RestaurantePedidos']);
-    $this->get('/modules/orders?classico=1')->assertOk()->assertViewIs('restaurant.orders.index');
+    expect(pedidosContratoVisita($this, '/modules/orders?classico=1')->json('component'))->toBe('Restaurante/Pedidos/Index');
 });
 
 test('UC-PEDR-03 Tier 0 — o atendente vê só os pedidos e itens dele, do negócio da sessão', function () {
-    config(['feature-flags.forced_on' => 'useV2RestaurantePedidos']);
     $eu = pedidosContratoAtendente($this);
     $colega = pedidosContratoAtendente($this);
     $meu = pedidosContratoPedido($this->business->id, $this->local, $eu->id, [null, 'cooked']);
@@ -133,7 +114,6 @@ test('UC-PEDR-03 Tier 0 — o atendente vê só os pedidos e itens dele, do neg�
 });
 
 test('UC-PEDR-04 quem não é atendente escolhe o atendente; sem escolha, nenhum pedido', function () {
-    config(['feature-flags.forced_on' => 'useV2RestaurantePedidos']);
     $atendente = pedidosContratoAtendente($this);
     $pedido = pedidosContratoPedido($this->business->id, $this->local, $atendente->id, [null]);
     pedidosContratoEntrar($this, $this->usuarioComPermissoes(['access_all_locations'], $this->business));
@@ -146,4 +126,20 @@ test('UC-PEDR-04 quem não é atendente escolhe o atendente; sem escolha, nenhum
 
     $com = pedidosContratoVisita($this, '/modules/orders?service_staff='.$atendente->id, 'pedidos');
     expect(collect($com->json('props.pedidos'))->pluck('id')->all())->toContain($pedido);
+});
+
+test('UC-PEDR-05 Tier 0 — imprimir item devolve o comprovante do meu item e recusa o de outro negócio', function () {
+    $eu = pedidosContratoAtendente($this);
+    $meu = pedidosContratoPedido($this->business->id, $this->local, $eu->id, [null]);
+    $outro = $this->seededSupportClientTenant();
+    $alheio = pedidosContratoPedido($outro->id, EstoqueFixture::locationId($outro->id, '-PED-'.uniqid()), $eu->id, [null]);
+    $minhaLinha = (int) DB::table('transaction_sell_lines')->where('transaction_id', $meu)->value('id');
+    $linhaAlheia = (int) DB::table('transaction_sell_lines')->where('transaction_id', $alheio)->value('id');
+    $nota = DB::table('transactions')->where('id', $meu)->value('invoice_no');
+    pedidosContratoEntrar($this, $eu);
+
+    $this->getJson('/modules/print-line-order?line_id='.$minhaLinha)
+        ->assertOk()->assertJson(['success' => 1])
+        ->assertJsonPath('html_content', fn ($html) => str_contains((string) $html, (string) $nota));
+    $this->getJson('/modules/print-line-order?line_id='.$linhaAlheia)->assertOk()->assertJson(['success' => 0]);
 });
