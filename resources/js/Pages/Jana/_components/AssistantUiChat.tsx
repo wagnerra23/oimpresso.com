@@ -279,7 +279,7 @@ function UserMessage() {
       <div
         className={
           unica
-            ? 'max-w-[80%] rounded-xl bg-primary/15 px-3.5 py-2 text-[15px] text-foreground whitespace-pre-wrap break-words'
+            ? 'max-w-[80%] rounded-lg bg-primary/15 px-3.5 py-2 text-[15px] text-foreground whitespace-pre-wrap break-words'
             : 'max-w-[80%] rounded-lg rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap break-words'
         }
       >
@@ -504,7 +504,7 @@ function Composer({ compacto, semResposta = false, mais = [], voz }: { compacto:
     <ComposerPrimitive.Root
       className={
         compacto
-          ? 'relative flex w-full items-center gap-0.5 rounded-xl border border-border bg-card p-1 transition-colors focus-within:border-primary'
+          ? 'relative flex w-full items-center gap-0.5 rounded-lg border border-border bg-card p-1 transition-colors focus-within:border-primary'
           : 'relative flex w-full items-end gap-2 rounded-lg border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-primary'
       }
     >

@@ -14,8 +14,8 @@ import { TelasLigadas } from './FichaAoLado';
 import type { PartesDoDono } from './partesDoDono';
 
 // Alvo de toque de 44 px no celular; no computador, a altura normal do botão.
-// No computador, os 38 px, o raio 8 e os 13,5 px do botão do protótipo (`.btn` de `jana-unica-page.jsx`).
-const TOQUE = 'min-h-11 md:min-h-[38px] rounded-lg text-[13.5px]';
+// Neste tema `rounded-lg` mede 12 px e `rounded-md` 6 px; o raio 8 vai literal. No computador, os 38 px, o raio 8 e os 13,5 px do botão do protótipo (`.btn` de `jana-unica-page.jsx`).
+const TOQUE = 'min-h-11 md:min-h-[38px] rounded-[8px] text-[13.5px]';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 
