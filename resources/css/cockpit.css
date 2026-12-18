@@ -473,8 +473,8 @@
 .cockpit .sb-item .ic { width: 16px; height: 16px; flex: 0 0 auto; opacity: .85; }.cockpit .sb-item .label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.cockpit .sb-item .badge {
   font-size: 10.5px;
   font-weight: 600;
-  background: var(--accent);
-  color: var(--accent-fg); /* branco no roxo claro do escuro dava pouco contraste; o protótipo usa a tinta do destaque */
+  background: var(--sb-accent); /* [W] 2026-12-18: branco no --accent do escuro dava 2,61:1; no roxo da barra (fixo), 4,78:1 */
+  color: var(--sb-text-hi);
   border-radius: 999px;
   padding: 1px 6px;
   min-width: 18px;
@@ -553,7 +553,7 @@
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10px;
   letter-spacing: 0;
-  color: color-mix(in oklch, var(--sb-text) 80%, transparent); /* era --sb-text-dim a 36% (1,51:1, medido 2026-12-18); o texto do menu a 80%, como no protótipo */
+  color: color-mix(in oklch, var(--sb-text) 65%, transparent); /* 65%: o tom mais discreto que passa no AA (4,71:1 sobre o menu, medido 2026-12-18). 36% de opacidade dava 1,51:1; 80% (6,45:1) pesava demais — [W] "perdeu o modo premium" */
   transition: opacity .12s;
 }
 /* Quando o item TEM atalho, os dois dividem a mesma célula do grid: em repouso
@@ -1985,8 +1985,8 @@
   justify-content: center;
   min-width: 22px; height: 18px;
   padding: 0 6px;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--sb-accent); /* mesmo par do .sb-item .badge: branco sobre o roxo da barra, 4,78:1 */
+  color: var(--sb-text-hi);
   border-radius: 9px;
   font-size: 10.5px;
   font-weight: 600;
@@ -2006,7 +2006,7 @@
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: normal;
-  color: color-mix(in oklch, var(--sb-text) 80%, transparent); /* protótipo .sb-group-n: legível nos dois temas */
+  color: color-mix(in oklch, var(--sb-text) 65%, transparent); /* mesmo tom do contador de telas (.sb-ghost-count): 4,71:1 */
 }
 .cockpit .sb-group-h {
   display: flex;

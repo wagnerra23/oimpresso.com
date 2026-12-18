@@ -256,6 +256,7 @@ return [
             // Fiscal
             \Modules\Forja\Services\Motor\Fontes\CertificadoVencendoFonte::class,   // renovar_certificado
             \Modules\Forja\Services\Motor\Fontes\NfeRejeitadaFonte::class,          // corrigir_nfe_rejeitada
+            \Modules\Forja\Services\Motor\Fontes\MensalidadeSemNfseFonte::class,    // emitir_nfse_mensalidade (sinal do RecurringBilling)
             \Modules\Forja\Services\Motor\Fontes\NotaSemManifestacaoFonte::class,   // manifestar_nota_recebida (onda D, só propõe)
         ],
 
