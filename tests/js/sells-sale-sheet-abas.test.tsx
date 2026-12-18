@@ -1,6 +1,6 @@
 // Consulta de vendas — a gaveta da venda segue o protótipo: cabeçalho, painel Etapa e abas.
 //
-// Cobre UC-SIDX-17 (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
+// Cobre UC-SIDX-17 e o lugar do checklist da nota, UC-SH-10 (resources/js/Pages/Sells/Index.casos.md). Gabarito: `VendaDetailDrawer` em
 // prototipo-ui/cowork/Wagner/vendas-page.jsx + `OiEtapaPainel` em fsm-etapa.jsx.
 //
 // Lane: Vitest do `Frontend / Vite build` (.github/workflows/ci.yml).
@@ -71,6 +71,27 @@ const LINHA = {
   ],
 };
 
+// GET /sells/{id}/faturar-receber com a flag da venda V3 ligada (US-SELL-084).
+const FATURAR = {
+  data: {
+    ligado: true,
+    venda: { id: 42, numero: 'V-7834', valor: 1520, status: 'final' },
+    prontidao: {
+      pronto: false,
+      faltam: 1,
+      itens: [
+        { chave: 'finalizada', ok: true, informativo: false, texto: 'Venda finalizada.', onde: null, link: null },
+        { chave: 'certificado', ok: false, informativo: false, texto: 'Sem certificado A1.', onde: 'Fiscal › Certificado', link: '/nfe-brasil/certificados' },
+      ],
+    },
+    recebivel: {
+      situacao: 'a_receber', texto: 'Em aberto.', valor_total: 1520, valor_recebido: 0, valor_aberto: 1520,
+      vencimento: '2026-12-30', recebido_em: null, titulo_id: 9, conta_bancaria: true,
+    },
+    pode: { receber: false },
+  },
+};
+
 const resposta = (corpo: unknown) => ({ ok: true, status: 200, json: async () => corpo });
 
 afterEach(() => {
@@ -87,6 +108,7 @@ function montar() {
       if (String(url).includes('/sheet-data')) return resposta(VENDA);
       if (String(url).includes('fsm-actions')) return resposta(FSM);
       if (String(url).includes('timeline-unified')) return resposta(LINHA);
+      if (String(url).includes('/faturar-receber')) return resposta(FATURAR);
       return resposta({});
     }),
   );
@@ -136,5 +158,23 @@ describe('UC-SIDX-17 · A gaveta da venda segue o protótipo', () => {
       .getAllByText(/Venda registrada|Pagamento recebido/)
       .map((el) => el.textContent);
     expect(titulos).toEqual(['Venda registrada', 'Pagamento recebido']);
+  });
+});
+
+describe('UC-SH-10 · O checklist da nota fica na aba Fiscal, não entre a etapa e as abas', () => {
+  it('UC-SH-10 o "Pronto para faturar" só aparece ao abrir a aba Fiscal', async () => {
+    montar();
+    const abas = await screen.findByRole('tablist', { name: 'Abas da venda' });
+    // Aberta em Itens: nada do checklist na gaveta (antes ele vinha acima das abas e as empurrava).
+    expect(screen.queryByText('Pronto para faturar')).toBeNull();
+    expect(screen.queryByText('Sem certificado A1.')).toBeNull();
+
+    fireEvent.click(within(abas).getByRole('tab', { name: 'Fiscal' }));
+    const painel = screen.getByRole('tabpanel');
+    expect(await within(painel).findByText('Pronto para faturar')).toBeTruthy();
+    expect(within(painel).getByText('Falta 1 item para emitir a nota.')).toBeTruthy();
+    expect(within(painel).getByText('Sem certificado A1.')).toBeTruthy();
+    // O a receber não vem junto para a aba Fiscal.
+    expect(within(painel).queryByText('Recebimento')).toBeNull();
   });
 });

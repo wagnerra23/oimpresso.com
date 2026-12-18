@@ -5,8 +5,14 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-15"
+last_run: "2026-12-18"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-18 (G-6): na gaveta, o checklist "Pronto para faturar" saiu de cima das abas e foi
+para a aba Fiscal, antes das emissões ([L] 2026-12-18): ali ele empurrava as abas para baixo da dobra, e o
+protótipo não tem bloco entre a produção e as abas. O a receber com o "Receber" segue acima das abas até o PR
+seguinte levá-lo à aba Pagamento. Endpoint, dados e regras não mudam; UC-SH-10 ganha a prova do lugar no Vitest
+`sells-sale-sheet-abas`, que passa a rodar no CI. -->
 
 <!-- REVALIDAÇÃO 2026-12-15 (G-6), 2ª: `SaleSheet.tsx` reescrita na forma do protótipo (cabeçalho, painel Etapa,
 abas Itens/Fiscal/Pagamento/Timeline/✦ IA, itens em cartões com lápis para o Editar) e `SaleTimeline.tsx` ganhou a
@@ -806,16 +812,16 @@ cruzar com os casos de outras frentes da gaveta. Faixa UC-SH-10..17 (começa 10 
 
 ## Núcleo da gráfica V3 · faturar e receber na gaveta (US-SELL-084)
 
-Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/FaturarReceber.tsx`), lido de
+Bloco "Pronto para faturar" da gaveta da venda, na aba Fiscal (`Sells/_components/sale-sheet/FaturarReceber.tsx`), lido de
 `GET /sells/{id}/faturar-receber`. Aparece só com a flag da venda V3 (`useV3SellsGravar`). Teste de todos:
 `tests/Feature/Sells/SellsFaturarReceberContratoTest.php` (Pest, lane `PHP / Pest (Sells · MySQL)`).
 
 ## UC-SH-10 · O checklist diz o que falta para a nota, cada linha com onde arrumar `[must]`
 - **Persona:** dona da gráfica (Wagner) ou o balcão — abre a venda entregue e quer saber se já dá para emitir a nota.
-- **Como usa:** abre a venda na lista; na gaveta, o bloco "Pronto para faturar" lista o que está certo e o que falta.
+- **Como usa:** abre a venda na lista; na gaveta, vai na aba Fiscal, onde o bloco "Pronto para faturar" lista o que está certo e o que falta, antes das emissões.
 - **Aceite:** Dado um orçamento sem entrega e a empresa sem certificado A1 · Quando abro a gaveta · Então as linhas "venda finalizada", "entregue" e "certificado" aparecem como falta, cada uma com onde arrumar, e o resumo conta as faltas · E a linha "Nota fiscal emitida manualmente: emissão automática desligada." aparece como aviso, sem contar como falta · Quando a venda está finalizada, entregue, com a natureza fiscal decidida e certificado no prazo · Então o bloco diz que está tudo certo e nenhuma linha traz onde arrumar.
 - **Âncora de contrato:** pedido do núcleo da gráfica na V3, frente F4 (2026-12-13) · porte do `ProntidaoDoFaturamento` (US-COMVIS-027).
-- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-10 …`.
+- **Teste:** `SellsFaturarReceberContratoTest.php` — `UC-SH-10 …` (o checklist) · `tests/js/sells-sale-sheet-abas.test.tsx` — `UC-SH-10 …` (o lugar: só na aba Fiscal).
 - **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ## UC-SH-11 · A linha da produção só aparece com OS do PCP e fica pronta com todas as OS concluídas `[must]`
@@ -845,7 +851,7 @@ Bloco "Pronto para faturar" da gaveta da venda (`Sells/_components/sale-sheet/Fa
 
 ## UC-SH-15 · A receber, vencido, recebido em parte e recebido saem do Financeiro, e "Receber" é a baixa de lá `[V0]` `[must]`
 - **Persona:** quem cobra o cliente na retirada do banner.
-- **Como usa:** ao lado do checklist vê a situação do título; com acesso ao Financeiro, informa valor e forma e clica em "Receber".
+- **Como usa:** acima das abas da gaveta vê a situação do título; com acesso ao Financeiro, informa valor e forma e clica em "Receber".
 - **Aceite:** Dado a venda de 60,00 com título aberto vencendo em 10 dias · Então "A receber", 60,00 em aberto · Com o vencimento ontem · Então "Vencido" · Quando o Financeiro baixa 25,00 · Então "A receber (recebido em parte)", 35,00 em aberto e 25,00 recebidos, conferido também pela soma das baixas gravadas · Quitado · Então "Recebido" com a data da baixa · Dado a venda paga no caixa, sem título vivo · Então "Recebido no caixa.".
 - **Âncora de contrato:** baixa do Financeiro (`UnificadoController::baixar`, baixa parcial vira título filho quitado) · porte do `RecebimentoDaOs` (US-COMVIS-027).
 - **Teste:** `SellsFaturarReceberContratoTest.php` — os dois `UC-SH-15 …` (leitura e o POST real da baixa).

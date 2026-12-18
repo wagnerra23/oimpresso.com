@@ -484,8 +484,10 @@ export default function SaleSheet({
 
               {/* Núcleo da gráfica V3 (US-SELL-083): o que o gerente propõe sobre a venda e as OS dela
                   (só o dono vê, e decide ali mesmo: onda D, UC-MOTOR-300..310), e o painel das OS do
-                  PCP — etapa, prova da arte, material e "Entregue" travado. Os três somem quando não
-                  há nada a mostrar. No protótipo a produção da venda fica logo abaixo da etapa. */}
+                  PCP — etapa, prova da arte, material e "Entregue" travado. Somem quando não há nada a
+                  mostrar. No protótipo a produção da venda fica logo abaixo da etapa. O checklist da nota
+                  ("Pronto para faturar") mora na aba Fiscal desde 2026-12-18: aqui ele empurrava as abas
+                  para baixo da dobra, e o protótipo não tem bloco entre a produção e as abas. */}
               <div className="px-5 pt-3 space-y-3 empty:hidden">
                 <CartaoDoGerente transactionId={data.id} enabled={open} />
                 <ProducaoDaVenda
@@ -495,7 +497,7 @@ export default function SaleSheet({
                   nomeCliente={data.customer?.name ?? null}
                   celularCliente={data.customer?.mobile ?? null}
                 />
-                <FaturarReceber transactionId={data.id} />
+                <FaturarReceber transactionId={data.id} parte="receber" />
               </div>
 
               <AbasDaVenda
@@ -641,15 +643,20 @@ export default function SaleSheet({
                 )}
 
                 {aba === 'fiscal' && (
-                  // Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
-                  // sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3).
-                  data.fiscal_liberado !== false ? (
-                    <FiscalSection saleId={data.id} enabled={open} />
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Emissão de nota não está liberada para esta empresa.
-                    </p>
-                  )
+                  <>
+                    {/* O que falta para a nota (US-SELL-084, UC-SH-10..14), antes das emissões: quem abre
+                        a aba para emitir vê primeiro se já pode. Some sem a flag da venda V3. */}
+                    <FaturarReceber transactionId={data.id} parte="faturar" />
+                    {/* Fiscal — emissões NFC-e/NFe + ações (US-NFE-MANUAL). Só com o pacote fiscal_module:
+                        sem ele as rotas /nfe-brasil/* respondem 403 (lote 3.3). */}
+                    {data.fiscal_liberado !== false ? (
+                      <FiscalSection saleId={data.id} enabled={open} />
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Emissão de nota não está liberada para esta empresa.
+                      </p>
+                    )}
+                  </>
                 )}
 
                 {aba === 'pagamento' && (

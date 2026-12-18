@@ -3,8 +3,10 @@
 // e o a receber da venda lido dos títulos do Financeiro. "Receber" chama a baixa que já existe no
 // Financeiro (POST /financeiro/unificado/{id}/baixar), com a permissão de lá; nada de baixa aqui.
 // A nota continua manual: nenhum botão deste bloco emite nota. Sem a flag da venda V3 (`ligado`), não aparece.
+// `parte` escolhe o que mostrar, para a gaveta pôr cada metade na aba dela (2026-12-18, [L]): o checklist da
+// nota vai na aba Fiscal (`faturar`) e o a receber, com o "Receber", fica com o pagamento (`receber`).
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Info, Receipt, XCircle } from 'lucide-react';
+import { CheckCircle2, Info, Receipt, Wallet, XCircle } from 'lucide-react';
 
 import { Grid, Inline } from '@/Components/layout';
 import { Badge } from '@/Components/ui/badge';
@@ -73,7 +75,9 @@ function csrf(): string {
   return (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '';
 }
 
-export function FaturarReceber({ transactionId }: { transactionId: number }) {
+export type ParteFaturarReceber = 'faturar' | 'receber';
+
+export function FaturarReceber({ transactionId, parte }: { transactionId: number; parte: ParteFaturarReceber }) {
   const [dados, setDados] = useState<Dados | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [ocupado, setOcupado] = useState(false);
@@ -146,18 +150,20 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
   // Sem a flag da venda V3 a gaveta fica como sempre foi.
   if (dados && !dados.ligado) return null;
 
+  const faturar = parte === 'faturar';
+  const contrato = faturar ? 'sale-faturar' : 'sale-receber';
   const titulo = (
     <Inline asChild className="mb-2 gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
       <h3>
-        <Receipt size={11} aria-hidden="true" />
-        Pronto para faturar
+        {faturar ? <Receipt size={11} aria-hidden="true" /> : <Wallet size={11} aria-hidden="true" />}
+        {faturar ? 'Pronto para faturar' : 'Recebimento'}
       </h3>
     </Inline>
   );
 
   if (!dados) {
     return (
-      <section data-contract="sale-faturar-receber">
+      <section data-contract={contrato}>
         {titulo}
         {carregando ? (
           <p className="text-xs text-muted-foreground">Carregando o faturamento…</p>
@@ -174,11 +180,14 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
   const situacao = recebivel ? SITUACAO[recebivel.situacao] : null;
   const recebe = recebivel !== null && recebivel.titulo_id !== null && (recebivel.situacao === 'a_receber' || recebivel.situacao === 'vencido');
 
+  // Nada a mostrar nesta metade: a seção some (a outra metade pode ter conteúdo na outra aba).
+  if (faturar ? !prontidao : !(recebivel && situacao)) return null;
+
   return (
-    <section data-contract="sale-faturar-receber" className="space-y-3">
+    <section data-contract={contrato} className="space-y-3">
       {titulo}
 
-      {prontidao && (
+      {faturar && prontidao && (
         <div className="space-y-2">
           <p className="text-xs font-medium">
             {prontidao.pronto
@@ -222,7 +231,7 @@ export function FaturarReceber({ transactionId }: { transactionId: number }) {
       )}
 
       {/* A receber, lido do Financeiro */}
-      {recebivel && situacao && (
+      {!faturar && recebivel && situacao && (
         <div className="space-y-2 rounded-md border border-border p-3" data-contract="sale-faturar-recebivel">
           <Inline>
             <Badge variant={situacao.variant}>{situacao.rotulo}</Badge>
