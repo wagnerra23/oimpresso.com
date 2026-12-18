@@ -3,7 +3,7 @@
 // direita, e a seção recolhida diz em uma linha como está.
 //
 // Os degraus e os caminhos são os do motor (Forja › Motor, DegrausDeConfianca): "Eu aprovo cada um",
-// "Aprovo em lote" e "Faz e me avisa". O protótipo fala em limite por valor ("Sozinha até R$ 500");
+// "Aprovo em lote" e "Faz e me avisa". O protótipo fala em limite por valor ("Sozinha até" um valor);
 // aqui o limite fica em "Mandar sem me perguntar", mais abaixo, e o texto da linha diz isso quando
 // importa. O motor nunca sobe o degrau sozinho: a sugestão aparece na linha, e o dono decide.
 
@@ -11,6 +11,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
+import { Inline } from '@/Components/layout';
 import { Button } from '@/Components/ui/button';
 import { brl, LoteDoTipo, type Cartao, type ChaveDoDegrau, type DegrauDoTipo } from './motor';
 
@@ -48,9 +49,9 @@ export default function FazSozinha({ degraus, propostas }: { degraus: DegrauDoTi
 
   return (
     <details data-contract="degraus" className="border-t border-border">
-      <summary className="flex min-h-11 cursor-pointer flex-col justify-center py-2">
-        <span className="text-[length:var(--fs-4)] font-medium">O que ela faz sozinha</span>
-        <span className="text-[length:var(--fs-3)] text-muted-foreground">{resumoDoQueFazSozinha(degraus)}</span>
+      <summary className="min-h-11 cursor-pointer py-2">
+        <span className="block text-[length:var(--fs-4)] font-medium">O que ela faz sozinha</span>
+        <span className="block text-[length:var(--fs-3)] text-muted-foreground">{resumoDoQueFazSozinha(degraus)}</span>
       </summary>
       <ul className="divide-y divide-border pb-2">
         {degraus.map((d) => {
@@ -58,7 +59,7 @@ export default function FazSozinha({ degraus, propostas }: { degraus: DegrauDoTi
           const lote = d.degrau === 'lote' ? propostas.filter((c) => c.acao === d.acao && entraNoLote(c)) : [];
           return (
             <li key={d.acao} data-testid={`motor-degrau-${d.acao}`} className="space-y-2 py-2">
-              <div className="flex items-center justify-between gap-3">
+              <Inline justify="between" gap={3} wrap={false}>
                 <label htmlFor={id} className="min-w-0 text-[length:var(--fs-4)]">
                   {d.rotulo}
                 </label>
@@ -80,7 +81,7 @@ export default function FazSozinha({ degraus, propostas }: { degraus: DegrauDoTi
                     {ROTULO[d.degrau]}
                   </span>
                 )}
-              </div>
+              </Inline>
               {d.precisa_limites && d.degrau === 'avisa' && (
                 <p className="text-[length:var(--fs-3)] text-muted-foreground">
                   {d.limite_valor != null && d.min_titulos_pagos != null
@@ -91,14 +92,14 @@ export default function FazSozinha({ degraus, propostas }: { degraus: DegrauDoTi
               {d.sugestao && (
                 <div data-testid={`motor-degrau-sugestao-${d.acao}`} className="space-y-2 rounded-[8px] bg-muted p-2">
                   <p className="text-[length:var(--fs-4)]">{d.sugestao.texto}</p>
-                  <div className="flex flex-wrap gap-2">
+                  <Inline gap={2} wrap>
                     <Button size="sm" className="h-auto whitespace-normal text-left" disabled={salvando === d.acao} onClick={() => mudar(d.acao, d.sugestao!.para)}>
                       Passar para "{d.sugestao.rotulo}"
                     </Button>
                     <Button size="sm" variant="ghost" disabled={salvando === d.acao} onClick={() => agoraNao(d.acao)}>
                       Agora não
                     </Button>
-                  </div>
+                  </Inline>
                 </div>
               )}
               {erros.degrau && erros.acao === d.acao && (
