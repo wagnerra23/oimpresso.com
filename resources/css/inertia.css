@@ -246,15 +246,15 @@
   align-items: center;
   gap: 6px;
   padding: 3px 4px 3px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--accent);
   border-radius: 9999px;
-  background: var(--surface);
+  background: var(--accent-soft);
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-3);
   font-weight: 500;
   white-space: nowrap;
 }
-.sells-cowork .vd-date-chip > svg { color: var(--text-mute); }
+.sells-cowork .vd-date-chip > svg { color: var(--accent); }
 .sells-cowork .vd-date-chip.stale { border-color: color-mix(in oklch, var(--color-warning) 45%, transparent); }
 .sells-cowork .vd-date-chip.stale > svg { color: var(--color-warning-fg); }
 .sells-cowork .vd-date-chip-x {
@@ -270,7 +270,7 @@
   color: var(--text-mute);
   cursor: pointer;
 }
-.sells-cowork .vd-date-chip-x:hover { background: var(--bg-2); color: var(--text); }
+.sells-cowork .vd-date-chip-x:hover { background: color-mix(in oklch, var(--accent) 22%, transparent); color: var(--text); }
 .sells-cowork .vd-date-chip-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .sells-cowork .vd-date-filter-hint {

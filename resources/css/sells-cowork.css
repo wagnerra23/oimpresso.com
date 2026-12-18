@@ -2542,7 +2542,7 @@
   /* Formato do Badge de status do DS (ui/badge `success|warning|danger|neutral`):
      pílula, sans, 11px, peso 500, fundo -soft + texto -fg + borda 20%. Tokens light+dark. */
   display: inline-flex; align-items: center; gap: 4px;
-  font-family: inherit; font-size: 11px; font-weight: 500; line-height: 1.4;
+  font-family: inherit; font-size: var(--fs-2); font-weight: 500; line-height: 1.4;
   padding: 1px 8px; border-radius: 9999px;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -2553,7 +2553,7 @@
 .sells-cowork .vendas-aplus .vd-fb-bad  { background: var(--color-destructive-soft); color: var(--color-destructive-fg); border-color: color-mix(in oklch, var(--color-destructive) 20%, transparent); }
 .sells-cowork .vendas-aplus .vd-fb-canc { background: var(--bg-2); color: var(--text-mute); border-color: var(--border); }
 .sells-cowork .vendas-aplus .vd-fb-na { background: transparent; color: var(--text-mute); padding: 1px 4px; border-color: transparent; }
-.sells-cowork .vendas-aplus .vd-fb-ic { flex-shrink: 0; font-size: 11px; }
+.sells-cowork .vendas-aplus .vd-fb-ic { flex-shrink: 0; }
 .sells-cowork .vendas-aplus .vd-fb-tip {
   position: absolute; bottom: calc(100% + 6px); left: 50%;
   transform: translateX(-50%) translateY(4px);
@@ -2770,7 +2770,7 @@
      10,5px negrito com cantos de 4px. As cores seguem a escala --sla-* (ADR 0310). */
   display: inline-flex; align-items: center; gap: 4px;
   padding: 1px 8px; border-radius: 9999px;
-  font-family: inherit; font-size: 11px; font-weight: 500; line-height: 1.4;
+  font-family: inherit; font-size: var(--fs-2); font-weight: 500; line-height: 1.4;
   white-space: nowrap;
 }
 .sells-cowork .vendas-aplus .vd-pay-none { color: var(--text-mute); font-weight: 400; }

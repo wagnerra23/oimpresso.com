@@ -5,8 +5,15 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-15"
+last_run: "2026-12-18"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-18 (G-6): `Index.tsx` e `SellsTabelaUnificada.tsx` mudaram só na forma, no PR #12726.
+O filtro de data em uso virou um chip ao lado de "Filtros avançados", e a faixa larga ficou só para o filtro antigo
+que esconde vendas novas (bug de 2026-05-18; `SellsFilterHintStaleTest`). A pílula fiscal e a "Faturada" usam
+os tokens do DS. A coluna Pagamento diz "Sem pagamento" e mostra o prazo por extenso só quando há vencimento
+(Vitest `sells-index-prazo-pagamento`). Nenhum UC desta lista muda de comportamento: pílulas de status,
+filtros, totais, gaveta e permissões seguem como estavam. -->
 
 <!-- REVALIDAÇÃO 2026-12-15 (G-6), 2ª: `SaleSheet.tsx` reescrita na forma do protótipo (cabeçalho, painel Etapa,
 abas Itens/Fiscal/Pagamento/Timeline/✦ IA, itens em cartões com lápis para o Editar) e `SaleTimeline.tsx` ganhou a
