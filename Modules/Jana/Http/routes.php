@@ -347,9 +347,9 @@ Route::redirect('/copiloto/admin/cc-sessions',  '/team-mcp/cc-sessions',  301);
 // Split KB (2026-05-03) — clients novos devem chamar /kb diretamente:
 Route::middleware(['web'])->group(function () {
     Route::redirect('/copiloto/admin/memoria', '/kb', 301);
-    Route::redirect('/copiloto/admin/memoria/{slug}/show', '/kb/{slug}/show', 301)
+    Route::redirect('/copiloto/admin/memoria/{slug}/show', '/kb', 301)
         ->where('slug', '[A-Za-z0-9\-_]+');
-    Route::redirect('/copiloto/admin/memoria/{slug}/history', '/kb/{slug}/history', 301)
+    Route::redirect('/copiloto/admin/memoria/{slug}/history', '/kb', 301)
         ->where('slug', '[A-Za-z0-9\-_]+');
 });
 
