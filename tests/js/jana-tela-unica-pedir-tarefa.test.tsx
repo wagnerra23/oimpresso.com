@@ -82,3 +82,20 @@ describe('UC-JUNICA-44: "Peça uma tarefa" em Com a Jana', () => {
     expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe('UC-JUNICA-13: a linha da tarefa na forma do protótipo', () => {
+  const longo = 'Levantar quem parou de comprar nos últimos seis meses e montar a lista com o telefone de cada cliente';
+  const trabalho = { id: 9, titulo: longo, estado: 'em_andamento', proxima_acao: 'Cruzando as vendas', passos: [{ estado: 'feito' }, { estado: 'fazendo' }], pode_marcar_feito: true };
+
+  it('UC-JUNICA-13: o título fica numa linha só e inteiro no title; a linha abre as etapas', () => {
+    render(<TarefasDaJana dono={{ ...dono, trabalhos: [trabalho] } as never} onAbrirFicha={() => {}} />);
+    const titulo = screen.getByTitle(longo);
+    expect(titulo.textContent).toBe(longo);
+    expect(titulo.className).toContain('truncate');
+    const linha = titulo.closest('button')!;
+    expect(linha.textContent).toContain('1 de 2 etapas · Cruzando as vendas');
+    expect(linha.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(linha);
+    expect(linha.getAttribute('aria-expanded')).toBe('true');
+  });
+});

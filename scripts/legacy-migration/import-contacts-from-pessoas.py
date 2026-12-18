@@ -42,6 +42,11 @@ Uso:
     python import-contacts-from-pessoas.py --target-business 199 \\
         --firebird-path "servidor-crm:D:\\DadosClientes\\Sabor Brasil\\Dados\\BANCO.FDB"
 
+    # Só quem paga mensalidade: papel Mensalista (IS_MEN='S') OU título em
+    # MENSALIDADE_FINANCEIRO vencendo entre 30 dias atrás e 45 à frente
+    python import-contacts-from-pessoas.py --target-business <N> --so-mensalistas \\
+        --firebird-path "servidor-crm:banco"
+
     # Produção (exige --confirm e aprovação [W] do dry-run)
     python import-contacts-from-pessoas.py --alias Camargo --target-business 199 \\
         --target prod --confirm
@@ -64,7 +69,7 @@ import os
 import re
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -87,14 +92,15 @@ LEGACY_PREFIX_SEM_DOC = "PES:"
 CAMPOS_PII = {
     "name", "supplier_business_name", "cpf_cnpj", "tax_number", "ie_rg",
     "address_line_1", "rua", "numero", "address_line_2", "bairro", "zip_code",
-    "email", "mobile", "landline",
+    "email", "email_nfe", "inscricao_municipal", "mobile", "landline",
 }
 
 # Colunas lidas de PESSOAS. As ausentes nesta versão do banco viram NULL (adapter).
 COLS_PESSOAS = [
-    "CODIGO", "TIPO", "RAZAOSOCIAL", "FANTASIA", "CNPJCPF", "INSCIDENT",
+    "CODIGO", "TIPO", "RAZAOSOCIAL", "FANTASIA", "CNPJCPF", "INSCIDENT", "INSC_MUNICIPAL",
     "ENDERECO", "NUMERO", "COMPLEMENTO", "BAIRRO", "CEP", "CODCIDADE", "UF",
-    "EMAIL", "FONE1", "FONE2", "ATIVO", "IS_CLI", "IS_FOR", "IS_REP", "IS_FUN",
+    "EMAIL", "EMAIL_NFE", "FONE1", "FONE2", "ATIVO", "IS_CLI", "IS_FOR", "IS_REP", "IS_FUN",
+    "IS_MEN",
 ]
 
 
@@ -122,8 +128,83 @@ def sim(v) -> bool:
     return str(v or "").strip().upper() == "S"
 
 
-def papel(row: dict) -> str:
-    """Papel da pessoa → 'customer' | 'supplier' | 'both' | motivo de pular."""
+JANELA_TITULO_DIAS_ANTES = 30
+JANELA_TITULO_DIAS_DEPOIS = 45
+
+
+MESES_TITULO_PAPEL = 6
+
+
+def inicio_janela_6m(hoje: date) -> date:
+    """1º dia do mês, 5 meses antes do atual: os últimos 6 meses contando o atual."""
+    m = hoje.year * 12 + hoje.month - 1 - (MESES_TITULO_PAPEL - 1)
+    return date(m // 12, m % 12 + 1, 1)
+
+
+def titulo_cancelado(lancamentos: list[dict], status_agrupador: dict) -> bool:
+    """O título de mensalidade está cancelado no FINANCEIRO?
+
+    Um título vira várias linhas no FINANCEIRO (cancelado e regerado, agrupado e agrupador). Ele só
+    está cancelado quando TODAS as linhas estão: STATUS começa com INATIVO (regra [W] 2026-06-03),
+    menos 'INATIVO AGRUPADO', que vale o que vale o agrupador (FINANCEIRO.AGRUPADOR). Sem linha no
+    FINANCEIRO, ou com agrupador que não se acha, não há prova de cancelamento: não conta como cancelado.
+    """
+    if not lancamentos:
+        return False
+    for lanc in lancamentos:
+        st = str(lanc.get("STATUS") or "").strip().upper()
+        if st == "INATIVO AGRUPADO":
+            pai = status_agrupador.get(lanc.get("AGRUPADOR"))
+            if pai is None or not str(pai).strip().upper().startswith("INATIVO"):
+                return False
+        elif not st.startswith("INATIVO"):
+            return False
+    return True
+
+
+def origem_mensalista(row: dict) -> str | None:
+    """Por que a pessoa entra em --so-mensalistas: 'papel' | 'titulo' | 'os_dois' | None.
+
+    Decisão [W] 2026-12-18 ("135 + os 7"): UNIÃO de quem tem o papel Mensalista no Delphi
+    (IS_MEN='S') com quem tem título em MENSALIDADE_FINANCEIRO vencendo entre 30 dias atrás e
+    45 dias à frente. Emenda [W] 2026-12-18 (mesmo dia): título CANCELADO no FINANCEIRO não conta,
+    e quem só tem o papel precisa de um título não cancelado nos últimos 6 meses.
+    O main marca `_TEM_TITULO` (título não cancelado na janela) e `_TEM_TITULO_6M`.
+    """
+    p, t = sim(row.get("IS_MEN")), bool(row.get("_TEM_TITULO"))
+    if p and t:
+        return "os_dois"
+    if t:
+        return "titulo"
+    if p and row.get("_TEM_TITULO_6M"):
+        return "papel"
+    return None
+
+
+def motivo_fora_mensalista(row: dict) -> str | None:
+    """Por que um candidato saiu da carga (só para o relatório): None quando entra ou nunca foi candidato."""
+    if origem_mensalista(row) is not None:
+        return None
+    p, cancelado = sim(row.get("IS_MEN")), bool(row.get("_TITULO_JANELA_CANCELADO"))
+    if p and cancelado:
+        return "papel_e_titulo_cancelado"
+    if p:
+        return "papel_sem_titulo_valido_6m"
+    if cancelado:
+        return "titulo_cancelado"
+    return None
+
+
+def papel(row: dict, so_mensalistas: bool = False) -> str:
+    """Papel da pessoa → 'customer' | 'supplier' | 'both' | motivo de pular.
+
+    so_mensalistas: só entra quem paga mensalidade ({@see origem_mensalista}), e conta
+    como cliente mesmo sem IS_CLI (quem paga mensalidade é cliente).
+    """
+    if so_mensalistas:
+        if origem_mensalista(row) is None:
+            return "skip:nao_mensalista"
+        return "both" if sim(row.get("IS_FOR")) else "customer"
     cli, forn = sim(row.get("IS_CLI")), sim(row.get("IS_FOR"))
     if cli and forn:
         return "both"
@@ -167,7 +248,24 @@ def tipo_combinado(atual: str | None, novo: str) -> str:
     return atual
 
 
-def mapear(row: dict, business_id: int, cidade_nome: str | None) -> dict:
+def email_nfe(row: dict, so_mensalistas: bool = False) -> tuple[str | None, str]:
+    """(e-mail de NF-e, origem) com origem 'email_nfe' | 'email_geral' | 'nenhum'.
+
+    EMAIL_NFE do Delphi vale quando preenchido. Na carga dos mensalistas, se ele estiver
+    vazio, vai o e-mail geral (decisão [W] 2026-12-18: "Usar o e-mail geral"). Fora dessa
+    carga o comportamento antigo segue: sem EMAIL_NFE, fica vazio.
+    """
+    proprio = norm(row.get("EMAIL_NFE"), 320)
+    if proprio:
+        return proprio, "email_nfe"
+    if so_mensalistas:
+        geral = norm(row.get("EMAIL"), 320)
+        if geral:
+            return geral, "email_geral"
+    return None, "nenhum"
+
+
+def mapear(row: dict, business_id: int, cidade_nome: str | None, so_mensalistas: bool = False) -> dict:
     legacy_id, doc = chave_legada(row)
     razao = norm(row.get("RAZAOSOCIAL"), 191)
     fantasia = norm(row.get("FANTASIA"), 191)
@@ -175,13 +273,14 @@ def mapear(row: dict, business_id: int, cidade_nome: str | None) -> dict:
     endereco = norm(row.get("ENDERECO"), 191)
     return {
         "business_id": business_id,
-        "type": papel(row),
+        "type": papel(row, so_mensalistas),
         "contact_type": tipo_tela(doc, row.get("TIPO")),
         "name": nome[:191],
         "supplier_business_name": fantasia or razao,
         "cpf_cnpj": doc,
         "tax_number": doc,
         "ie_rg": norm(row.get("INSCIDENT"), 18),
+        "inscricao_municipal": norm(row.get("INSC_MUNICIPAL"), 30),
         "address_line_1": endereco,
         "rua": norm(row.get("ENDERECO"), 80),
         "numero": norm(row.get("NUMERO"), 10),
@@ -193,6 +292,7 @@ def mapear(row: dict, business_id: int, cidade_nome: str | None) -> dict:
         "state": norm(row.get("UF"), 191),
         "country": "BRASIL",
         "email": norm(row.get("EMAIL"), 191),
+        "email_nfe": email_nfe(row, so_mensalistas)[0],
         "mobile": norm(row.get("FONE1"), 191) or "",  # NOT NULL no schema
         "landline": norm(row.get("FONE2"), 191),
         "contact_status": "inactive" if str(row.get("ATIVO") or "").strip().upper() == "N" else "active",
@@ -210,8 +310,10 @@ def redigir_chave(legacy_id: str) -> str:
 
 def selftest() -> int:
     falhas = []
+    contadas = [0]
 
     def ok(cond, msg):
+        contadas[0] += 1
         if not cond:
             falhas.append(msg)
 
@@ -251,13 +353,63 @@ def selftest() -> int:
     ok(m["name"] == "MERCADO X", "nome pela razão social")
     ok(mapear({"CODIGO": "9", "IS_CLI": "S"}, 199, None)["name"] == "Cadastro Delphi 9", "nome nunca vazio")
 
+    # --so-mensalistas: o papel Mensalista do Delphi (IS_MEN) decide, e quem paga é cliente
+    ok(papel({**base, "IS_CLI": "S"}, True) == "skip:nao_mensalista", "cliente sem IS_MEN fica fora")
+    ok(papel({**base, "IS_MEN": "S", "_TEM_TITULO_6M": True}, True) == "customer", "mensalista sem IS_CLI entra como cliente")
+    ok(papel({**base, "IS_MEN": "S", "IS_FOR": "S", "_TEM_TITULO_6M": True}, True) == "both", "mensalista fornecedor vira both")
+    ok(papel({**base, "IS_MEN": "S"}) == "skip:sem_papel", "sem a opção, IS_MEN sozinho não entra")
+    mm = mapear({**base, "IS_MEN": "S", "_TEM_TITULO_6M": True, "EMAIL_NFE": " nf@x.test ", "INSC_MUNICIPAL": "123"}, 7, None, True)
+    ok(mm["type"] == "customer" and mm["email_nfe"] == "nf@x.test", "e-mail de NF-e mapeado")
+    ok(mm["inscricao_municipal"] == "123", "inscrição municipal mapeada")
+    ok("email_nfe" in CAMPOS_PII and "inscricao_municipal" in CAMPOS_PII, "campos novos mascarados no preview")
+    # união papel + título na janela (decisão [W] "135 + os 7")
+    ok(origem_mensalista({**base, "IS_MEN": "S", "_TEM_TITULO_6M": True}) == "papel", "só papel, com título em 6 meses")
+    ok(origem_mensalista({**base, "IS_MEN": "S"}) is None, "só papel sem título em 6 meses fica fora")
+    ok(motivo_fora_mensalista({**base, "IS_MEN": "S"}) == "papel_sem_titulo_valido_6m", "motivo: papel sem título")
+    # borda 1: só título, e o título da janela está cancelado -> sai
+    so_cancelado = {**base, "_TEM_TITULO": False, "_TITULO_JANELA_CANCELADO": True}
+    ok(origem_mensalista(so_cancelado) is None, "só-título com título cancelado sai")
+    ok(motivo_fora_mensalista(so_cancelado) == "titulo_cancelado", "motivo: título cancelado")
+    ok(motivo_fora_mensalista({**so_cancelado, "IS_MEN": "S"}) == "papel_e_titulo_cancelado",
+       "motivo: papel com título cancelado e nada em 6 meses")
+    # borda 2: mensalista com título em aberto (não cancelado) -> fica
+    ok(origem_mensalista({**base, "IS_MEN": "S", "_TEM_TITULO": True, "_TEM_TITULO_6M": True}) == "os_dois",
+       "mensalista com título em aberto fica")
+    ok(motivo_fora_mensalista({**base, "IS_MEN": "S", "_TEM_TITULO_6M": True}) is None, "quem entra não tem motivo")
+    # título cancelado no FINANCEIRO: todas as linhas INATIVO; agrupado segue o agrupador
+    ok(titulo_cancelado([{"STATUS": "INATIVO CANCELADO"}, {"STATUS": "INATIVO EXCLUIDA"}], {}), "tudo INATIVO = cancelado")
+    ok(not titulo_cancelado([{"STATUS": "INATIVO CANCELADO"}, {"STATUS": "ATIVO"}], {}), "regerado ATIVO = válido")
+    ok(not titulo_cancelado([], {}), "sem linha no FINANCEIRO não é cancelado")
+    ok(titulo_cancelado([{"STATUS": "INATIVO AGRUPADO", "AGRUPADOR": 5}], {5: "INATIVO CANCELADO"}),
+       "agrupado cujo agrupador foi cancelado = cancelado")
+    ok(not titulo_cancelado([{"STATUS": "INATIVO AGRUPADO", "AGRUPADOR": 5}], {5: "ATIVO AGRUPADO"}),
+       "agrupado com agrupador ativo = válido")
+    ok(not titulo_cancelado([{"STATUS": "INATIVO AGRUPADO", "AGRUPADOR": 6}], {}), "agrupador não achado = válido")
+    ok(inicio_janela_6m(date(2026, 12, 18)) == date(2026, 7, 1), "6 meses contando o atual")
+    ok(inicio_janela_6m(date(2027, 3, 2)) == date(2026, 10, 1), "6 meses atravessando o ano")
+    ok(origem_mensalista({**base, "_TEM_TITULO": True}) == "titulo", "só título")
+    ok(origem_mensalista({**base, "IS_MEN": "S", "_TEM_TITULO": True}) == "os_dois", "papel e título")
+    ok(origem_mensalista(base) is None, "nem papel nem título")
+    ok(papel({**base, "_TEM_TITULO": True}, True) == "customer", "título sem papel entra como cliente")
+    # dedupe por legacy_id: mesma pessoa pelos dois critérios conta uma vez (o main usa `vistos`)
+    dois = [{**base, "CNPJCPF": "11.222.333/0001-44", "IS_MEN": "S", "_TEM_TITULO": True},  # pii-allowlist (fictício)
+            {**base, "CODIGO": "99", "CNPJCPF": "11222333000144", "_TEM_TITULO": True}]  # pii-allowlist (fictício)
+    ok(len({mapear(r, 7, None, True)["legacy_id"] for r in dois}) == 1, "mesmo documento vira um contato só")
+    # e-mail de NF-e: EMAIL_NFE vale; vazio → e-mail geral só na carga de mensalistas
+    men = {**base, "IS_MEN": "S", "EMAIL": "geral@x.test"}
+    ok(email_nfe({**men, "EMAIL_NFE": "nf@x.test"}, True) == ("nf@x.test", "email_nfe"), "EMAIL_NFE preenchido vale")
+    ok(email_nfe(men, True) == ("geral@x.test", "email_geral"), "EMAIL_NFE vazio usa o e-mail geral")
+    ok(email_nfe({**men, "EMAIL": "  "}, True) == (None, "nenhum"), "sem nenhum e-mail fica vazio")
+    ok(mapear(men, 7, None, True)["email_nfe"] == "geral@x.test", "mapear grava o e-mail geral no email_nfe")
+    ok(mapear({**men, "IS_CLI": "S"}, 7, None)["email_nfe"] is None, "fora da carga de mensalistas não preenche")
+
     ok(redigir_chave("12345678000190") == "[DOC14-1234...]", "documento redigido no audit")
     ok(redigir_chave("PES:12-1") == "PES:12-1", "código do Delphi não é PII")
 
     if falhas:
         print("SELFTEST FALHOU:", *falhas, sep="\n  - ")
         return 1
-    print("SELFTEST OK (26 verificações)")
+    print(f"SELFTEST OK ({contadas[0]} verificações)")
     return 0
 
 
@@ -271,12 +423,67 @@ def sql_value(v) -> str:
     return "'" + str(v).replace("'", "''") + "'"
 
 
+def _marcas_titulo_mensalidade(fb, hoje: date) -> dict[str, dict]:
+    """PESSOAS.CODIGO -> marcas de título de mensalidade, lidas do Delphi (só leitura).
+
+    _TEM_TITULO: título NÃO cancelado vencendo na janela (30 dias atrás a 45 à frente).
+    _TITULO_JANELA_CANCELADO: teve título na janela, mas todos cancelados (só para o relatório).
+    _TEM_TITULO_6M: título não cancelado vencendo dos últimos 6 meses até o fim da janela.
+    O cancelamento vem do FINANCEIRO, casado por (DOCUMENTO, pessoa) — MENSALIDADE_FINANCEIRO.STATUS
+    é 'ATIVO' em todas as linhas e não serve.
+    """
+    ini6 = inicio_janela_6m(hoje)
+    ini_jan = hoje - timedelta(days=JANELA_TITULO_DIAS_ANTES)
+    fim_jan = hoje + timedelta(days=JANELA_TITULO_DIAS_DEPOIS)
+    ini = min(ini6, ini_jan)
+    cur = fb.cursor()
+    cur.execute("SELECT TRIM(DOCUMENTO), PESSOA_RESPONSAVEL_CODIGO, CAST(DT_VENCTO AS DATE) "
+                "FROM MENSALIDADE_FINANCEIRO WHERE DT_VENCTO BETWEEN ? AND ?", (ini, fim_jan))
+    titulos = cur.fetchall()
+    # Regerado pode vencer em outra data: busca o FINANCEIRO com folga de 60 dias.
+    folga = ini - timedelta(days=60)
+    cur.execute("SELECT TRIM(DOCUMENTO), PESSOA_RESPONSAVEL_CODIGO, TRIM(STATUS), AGRUPADOR "
+                "FROM FINANCEIRO WHERE VENCTO >= ?", (folga,))
+    lancs: dict[tuple, list[dict]] = {}
+    for doc, pes, st, agr in cur.fetchall():
+        lancs.setdefault((doc, str(pes).strip()), []).append({"STATUS": st, "AGRUPADOR": agr})
+    cur.execute("SELECT CODIGO, TRIM(STATUS) FROM FINANCEIRO WHERE CODIGO IN (SELECT DISTINCT AGRUPADOR "
+                "FROM FINANCEIRO WHERE AGRUPADOR IS NOT NULL AND STATUS = 'INATIVO AGRUPADO' AND VENCTO >= ?)",
+                (folga,))
+    agrupador = {c: st for c, st in cur.fetchall()}
+    cur.close()
+
+    marcas: dict[str, dict] = {}
+    for doc, pes, venc in titulos:
+        if pes is None:
+            continue
+        cod = str(pes).strip()
+        m = marcas.setdefault(cod, {"_TEM_TITULO": False, "_TITULO_JANELA_CANCELADO": False, "_TEM_TITULO_6M": False})
+        cancelado = titulo_cancelado(lancs.get((doc, cod), []), agrupador)
+        na_janela = ini_jan <= venc <= fim_jan
+        if na_janela and not cancelado:
+            m["_TEM_TITULO"] = True
+        if na_janela and cancelado:
+            m["_TITULO_JANELA_CANCELADO"] = True
+        if venc >= ini6 and not cancelado:
+            m["_TEM_TITULO_6M"] = True
+    for m in marcas.values():
+        if m["_TEM_TITULO"]:
+            m["_TITULO_JANELA_CANCELADO"] = False
+    return marcas
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--selftest", action="store_true")
     p.add_argument("--alias", help="alias do Delphi no registry (HKCU)")
     p.add_argument("--firebird-path", help="caminho do banco, quando a máquina não tem o alias")
     p.add_argument("--target-business", type=int)
+    p.add_argument("--so-mensalistas", action="store_true",
+                   help="só quem paga mensalidade: UNIÃO de quem tem o papel Mensalista no Delphi "
+                        "(PESSOAS.IS_MEN='S') com quem tem título em MENSALIDADE_FINANCEIRO vencendo "
+                        f"entre {JANELA_TITULO_DIAS_ANTES} dias atrás e {JANELA_TITULO_DIAS_DEPOIS} dias "
+                        "à frente (decisão [W] 2026-12-18). O relatório separa papel / título / os dois.")
     p.add_argument("--target", choices=["dry-run", "local", "prod"], default="dry-run")
     p.add_argument("--mysql-host", default=os.environ.get("MYSQL_HOST", "127.0.0.1"))
     p.add_argument("--mysql-port", type=int, default=int(os.environ.get("MYSQL_PORT", "3306")))
@@ -336,6 +543,11 @@ def main() -> int:
             linhas.append(dict(zip(nomes, t)))
         cur.close()
 
+        if args.so_mensalistas:
+            marcas = _marcas_titulo_mensalidade(fb, date.today())
+            for row in linhas:
+                row.update(marcas.get(str(row.get("CODIGO") or "").strip(), {}))
+
     stats = Counter()
     registros, preview = [], [
         f"-- import-contacts-from-pessoas v{IMPORTER_VERSION} · {datetime.now(timezone.utc).isoformat()}",
@@ -347,12 +559,14 @@ def main() -> int:
     vistos = set()
     for row in linhas:
         stats["pessoas_lidas"] += 1
-        tp = papel(row)
+        tp = papel(row, args.so_mensalistas)
         if tp.startswith("skip:"):
             stats[tp] += 1
+            if args.so_mensalistas and motivo_fora_mensalista(row):
+                stats[f"fora:{motivo_fora_mensalista(row)}"] += 1
             continue
         try:
-            data = mapear(row, args.target_business, row.get("CIDADE_NOME"))
+            data = mapear(row, args.target_business, row.get("CIDADE_NOME"), args.so_mensalistas)
         except ValueError:
             stats["skip:sem_codigo"] += 1
             continue
@@ -360,6 +574,9 @@ def main() -> int:
             stats["skip:documento_repetido_no_delphi"] += 1
             continue
         vistos.add(data["legacy_id"])
+        if args.so_mensalistas:
+            stats[f"mensalista:{origem_mensalista(row)}"] += 1
+            stats[f"email_nfe_de:{email_nfe(row, True)[1]}"] += 1
         stats[f"tipo:{data['type']}"] += 1
         stats["sem_documento" if data["tax_number"] is None else "com_documento"] += 1
         stats[f"status:{data['contact_status']}"] += 1

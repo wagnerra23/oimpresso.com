@@ -437,7 +437,7 @@ export default function TelaUnica(daTela: Props) {
                       size={soIcone ? 'icon' : 'sm'}
                       className={cn(
                         'relative rounded-[8px] font-medium text-muted-foreground',
-                        !soIcone && 'h-9 gap-1.75 px-2.75 text-[13.5px]',
+                        !soIcone && 'h-9 gap-1.75 px-2.75 text-[length:var(--fs-4)]',
                         ativo && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
                       )}
                       aria-expanded={ativo}
