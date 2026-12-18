@@ -66,7 +66,6 @@
     "Juridico/EscritorioPlano",
     "Juridico/EscritorioProva",
     "Juridico/EscritorioQuesitos",
-    "kb/Index",
     "kb/Index.v2",
     "Manufacturing/Index",
     "Modules/Index",
@@ -227,6 +226,26 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/venda-blade.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Documentacao/Busca",
+      "arquivo": "resources/js/Pages/Documentacao/Busca.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/documentacao-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Documentacao/Doc",
+      "arquivo": "resources/js/Pages/Documentacao/Doc.tsx",
+      "modulo": "core",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/documentacao-page.jsx",
       "falta": [
         "scorecard"
       ]
@@ -507,56 +526,6 @@
       "modulo": "core",
       "status": "1-ciclo",
       "prototipo": "prototipo-ui/cowork/Wagner/devolucao-v3-2.html",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Cozinha/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Mesas/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/integra-extras.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Modificadores/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Pedidos/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
-      "falta": [
-        "scorecard"
-      ]
-    },
-    {
-      "tela": "Restaurante/Reservas/Index",
-      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx",
-      "modulo": "core",
-      "status": "1-ciclo",
-      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
       "falta": [
         "scorecard"
       ]
@@ -893,6 +862,56 @@
       ]
     },
     {
+      "tela": "Restaurante/Cozinha/Index",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Cozinha/Index.tsx",
+      "modulo": "Restaurante",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Restaurante/Mesas/Index",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Mesas/Index.tsx",
+      "modulo": "Restaurante",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/integra-extras.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Restaurante/Modificadores/Index",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Modificadores/Index.tsx",
+      "modulo": "Restaurante",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/configuracoes-cadastros.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Restaurante/Pedidos/Index",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Pedidos/Index.tsx",
+      "modulo": "Restaurante",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
+      "tela": "Restaurante/Reservas/Index",
+      "arquivo": "Modules/Restaurante/Resources/js/Pages/Restaurante/Reservas/Index.tsx",
+      "modulo": "Restaurante",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/restaurante-operacao.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "superadmin/Comunicador/Index",
       "arquivo": "Modules/Superadmin/Resources/js/Pages/superadmin/Comunicador/Index.tsx",
       "modulo": "Superadmin",
@@ -953,5 +972,5 @@
       ]
     }
   ],
-  "total": 256
+  "total": 257
 }
