@@ -31,17 +31,18 @@ last_run: "2026-12-14"
   tela nova e na Blade.
 - **Status: 🧪**
 
-## UC-RDE-03 · O menu abre a tela nova; a Blade só com `?classico=1` · `must`
+## UC-RDE-03 · O menu abre a tela nova; `?classico=1` redireciona para ela · `must`
 > Fonte: a regra de cutover D1 [W] 2026-10-07 (*por tela, React vira padrão, Blade só com `?classico=1`*), registrada
 > na US-REL-002 do SPEC de Relatorios. O controller só confirma.
 - **Persona:** usuário com `expense_report.view` que entra em Relatórios › Despesas pelo menu.
 - **Aceite:** Dado o cutover pelo menu · Quando abro `/reports/expense-report` como o menu navega (sem `X-Inertia`) ·
   Então recebo a Page · E a visita Inertia (`X-Inertia` + `X-Requested-With`) também · E `?tela=nova` continua
-  valendo · E com `?classico=1` recebo a Blade, cujo formulário de filtro leva `classico=1` para não cair na Page.
+  valendo · E com `?classico=1` recebo 302 para a mesma URL sem o parâmetro (os filtros ficam). A Blade
+  `report.expense_report` saiu no F5 de 2026-12-17 ([W]: *"não deixe telas duplicadas no sistema"*).
 - **Teste:** `tests/Feature/Relatorios/DespesasReportPageTest.php` — `UC-RDE-03 cutover — o menu abre a Page;
-  ?classico=1 abre a Blade, com o classico no formulário`. Lane `acessos-pest.yml` (MySQL).
-- **Regressão que defende:** o menu voltar a abrir a Blade (cutover desfeito sem decisão), e o filtro da Blade em
-  `?classico=1` jogar o usuário na Page porque o formulário perdeu o `classico`.
+  ?classico=1 redireciona para ela (F5)`. Lane `acessos-pest.yml` (MySQL).
+- **Regressão que defende:** o menu voltar a abrir a Blade (cutover desfeito sem decisão), e o link antigo com
+  `?classico=1` dar erro em vez de cair na Page.
 - **Status: ⬜** — o teste cita o UC, mas a lane ainda não rodou neste PR (2026-10-27); vira 🧪 com o run e as
   assertions do CI.
 

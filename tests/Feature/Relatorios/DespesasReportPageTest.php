@@ -73,15 +73,18 @@ function rdePage($teste): array
         'total' => (float) $r->json('props.total'), 'props' => $r->json('props')];
 }
 
-test('UC-RDE-01 valor — linhas e total da Page = o que a Blade recebe = soma direta', function () {
+test('UC-RDE-01 valor — linhas e total da Page = TransactionUtil::getExpenseReport = soma direta', function () {
     [$a, $b] = rdeCenario($this->business->id, $this->user->id);
     rdeDespesa($this->business->id, $this->user->id, null, 40); // sem categoria → "Outros"
 
-    // Caminho 1: o que a Blade recebe.
-    $blade = $this->get('/reports/expense-report?classico=1');
-    $blade->assertOk();
-    $linhasBlade = collect($blade->viewData('expenses'))->mapWithKeys(fn ($e) => [$e->category ?? '' => (float) $e->total_expense])->all();
-    $totalBlade = (float) collect($blade->viewData('expenses'))->sum('total_expense'); // o tfoot da Blade soma as linhas
+    // Caminho 1: a consulta que a Blade recebia, chamada direto (a Blade saiu no F5, 2026-12-17).
+    $util = app(\App\Utils\TransactionUtil::class)->getExpenseReport($this->business->id, [
+        'start_date' => now()->startOfMonth()->toDateString(),
+        'end_date' => now()->endOfMonth()->toDateString(),
+        'permitted_locations' => $this->user->permitted_locations($this->business->id),
+    ]);
+    $linhasBlade = collect($util)->mapWithKeys(fn ($e) => [$e->category ?? '' => (float) $e->total_expense])->all();
+    $totalBlade = (float) collect($util)->sum('total_expense'); // o tfoot da Blade somava as linhas
 
     // Caminho 2: a Page.
     $page = rdePage($this);
@@ -121,13 +124,13 @@ test('UC-RDE-02 Tier 0 — o negócio 99 não entra nas linhas, categorias nem l
     expect(collect($depois['props']['categorias'])->pluck('nome'))->not->toContain($aAlheia);
     expect(collect($depois['props']['locais'])->pluck('id'))->not->toContain($localAlheio);
 
-    // Sem a permissão: 403 na tela nova e na Blade.
+    // Sem a permissão: 403 na tela nova e no link antigo (a guarda vem antes do redirect do F5).
     $this->actingAs($this->usuarioComPermissoes([], $this->business));
     $this->withHeaders($this->inertia)->get('/reports/expense-report?tela=nova')->assertForbidden();
     $this->get('/reports/expense-report?classico=1')->assertForbidden();
 });
 
-test('UC-RDE-03 cutover — o menu abre a Page; ?classico=1 abre a Blade, com o classico no formulário', function () {
+test('UC-RDE-03 cutover — o menu abre a Page; ?classico=1 redireciona para ela (F5)', function () {
     // GET comum, como o menu navega (carga cheia, sem X-Inertia).
     $this->get('/reports/expense-report')->assertOk()
         ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->component('Relatorios/Despesas/Index', false));
@@ -136,10 +139,9 @@ test('UC-RDE-03 cutover — o menu abre a Page; ?classico=1 abre a Blade, com o 
     expect($this->withHeaders($this->inertia)->get('/reports/expense-report')->json('component'))->toBe('Relatorios/Despesas/Index');
     expect($this->withHeaders($this->inertia)->get('/reports/expense-report?tela=nova')->json('component'))->toBe('Relatorios/Despesas/Index');
 
-    // A Blade só com ?classico=1, e o formulário de filtro dela leva o classico adiante.
-    $blade = $this->flushHeaders()->get('/reports/expense-report?classico=1'); // withHeaders acumula entre requisições
-    $blade->assertOk()->assertViewIs('report.expense_report');
-    expect($blade->getContent())->toMatch('/<input[^>]*name="classico"[^>]*value="1"/');
+    // F5 (2026-12-17): a Blade saiu; o link antigo cai na Page e os filtros ficam na URL.
+    $this->flushHeaders()->get('/reports/expense-report?classico=1&location_id=7') // withHeaders acumula entre requisições
+        ->assertRedirect(url('/reports/expense-report?location_id=7'));
 });
 
 // ── Onda F-backend (2026-12-14): participação de cada categoria no total do período ─────────────────────
