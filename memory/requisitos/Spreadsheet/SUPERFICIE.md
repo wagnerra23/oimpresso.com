@@ -14,7 +14,7 @@ module: Spreadsheet
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Spreadsheet/**` + `resources/js/Pages/Spreadsheet/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 85 arquivos em 17 papéis.
+**Total mapeado:** 81 arquivos em 17 papéis.
 
 ## Controllers — 3
 
@@ -70,15 +70,11 @@ module: Spreadsheet
 - [retention.php](../../../Modules/Spreadsheet/Config/retention.php)
 - [retention.spreadsheet.php](../../../Modules/Spreadsheet/Config/retention.spreadsheet.php)
 
-## Views (Blade) — 7
+## Views (Blade) — 3
 
 - [index.blade.php](../../../Modules/Spreadsheet/Resources/views/index.blade.php)
 - [app.blade.php](../../../Modules/Spreadsheet/Resources/views/layouts/app.blade.php)
 - [nav.blade.php](../../../Modules/Spreadsheet/Resources/views/layouts/nav.blade.php)
-- [create.blade.php](../../../Modules/Spreadsheet/Resources/views/sheet/create.blade.php)
-- [index.blade.php](../../../Modules/Spreadsheet/Resources/views/sheet/index.blade.php)
-- [share_sheet.blade.php](../../../Modules/Spreadsheet/Resources/views/sheet/partials/share_sheet.blade.php)
-- [show.blade.php](../../../Modules/Spreadsheet/Resources/views/sheet/show.blade.php)
 
 ## Telas (Inertia/React) — 2
 

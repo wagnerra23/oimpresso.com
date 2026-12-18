@@ -1,0 +1,48 @@
+---
+id: requisitos-restaurante-spec
+module: Restaurante
+status: ativo
+version: "0.1"
+last_updated: "2026-12-17"
+lifecycle: em-construcao
+related_adrs:
+  - "0503-restaurante-vira-modulo-emenda-0277"
+  - "0093-multi-tenant-isolation-tier-0"
+  - "0358-doutrina-de-teste-tenant-98-supersede-0101"
+owner: [W]
+---
+
+# Especificação funcional — Restaurante
+
+> Convenção do ID: `US-REST-NNN`. A ordem segue a [ADR 0503](../../decisions/0503-restaurante-vira-modulo-emenda-0277.md).
+
+## User stories
+
+### US-REST-001 · Módulo liberado por pacote — **P1**
+
+> owner: claude · priority: p1 · status: done · type: story
+
+**Implementado em:** `Modules/Restaurante/Services/RestauranteAcesso.php` · `Modules/Restaurante/Http/Controllers/DataController.php` · `Modules/Restaurante/Routes/web.php`
+
+**Testado em:** `Modules/Restaurante/Tests/Feature/RestauranteAcessoContratoTest.php`
+
+**DoD:** a regra de acesso libera só com o pacote `restaurante_module` da empresa e a permissão
+`restaurante.access` (98 com pacote entra, 99 sem pacote não, usuário sem permissão não); o pacote e a
+permissão aparecem no superadmin e nos papéis; as 3 rotas de instalação existem; o módulo está conectado à Jana.
+
+### US-REST-002 · As 5 telas no módulo, com as URLs de hoje — **P1**
+
+> owner: claude · priority: p1 · status: todo · type: story
+
+**Implementado em:** _pendente_
+
+**DoD:** cozinha, pedidos, mesas, modificadores e reservas abrem nas URLs de hoje a partir do módulo, atrás
+do pacote; sem o pacote, 403; o PDV continua mostrando mesa e garçom pelas chaves de "Recursos do negócio".
+
+### US-REST-003 · Sem Blade nas telas do restaurante — **P2**
+
+> owner: claude · priority: p2 · status: todo · type: story
+
+**Implementado em:** _pendente_
+
+**DoD:** as Blades das 5 telas saem; o censo `blade-migration-census.mjs` mostra 5 híbridos a menos.
