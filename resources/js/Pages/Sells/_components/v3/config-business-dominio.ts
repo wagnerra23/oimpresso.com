@@ -46,7 +46,7 @@ export function bloqueioDaConfig(config: ConfigVenda, prazo: PrazoDoCliente, com
     return 'Esta empresa exige comissionado na venda — escolha o comissionado.';
   }
   if (config.prazoObrigatorio && (!prazoPreenchido(prazo))) {
-    return 'Esta empresa exige prazo de pagamento, e o cliente da venda não tem prazo no cadastro.';
+    return 'Esta empresa exige prazo de pagamento: informe o prazo em Observações e produção.';
   }
   return null;
 }
@@ -58,6 +58,13 @@ export function temSelectDeComissionado(config: ConfigVenda): boolean {
 
 export function prazoPreenchido(prazo: PrazoDoCliente): boolean {
   return prazo.numero !== null && String(prazo.numero).trim() !== '' && !!prazo.tipo;
+}
+
+/** Prazo em texto, como o cadastro mostra: "28 dias", "2 meses" ou "À vista" (UC-V427). */
+export function textoDoPrazo(prazo: PrazoDoCliente): string {
+  if (!prazoPreenchido(prazo)) return 'À vista';
+  const n = Number(prazo.numero);
+  return `${prazo.numero} ${prazo.tipo === 'months' ? (n === 1 ? 'mês' : 'meses') : n === 1 ? 'dia' : 'dias'}`;
 }
 
 export type LinhaLancavel = {
