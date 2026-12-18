@@ -570,6 +570,14 @@
     const [gw, setGw] = useState("inter");
     const [forma, setForma] = useState("boleto");
     const [desc, setDesc] = useState("");
+    // Nota fiscal da assinatura (pedido [E] 2026-12-18 — como no Asaas): herdar do plano ou a própria.
+    const [nota, setNota] = useState("herdar");
+    const [servico, setServico] = useState("");
+    const [notaDesc, setNotaDesc] = useState("");
+    const planoSel = PLANOS_BASE.find((x) => String(x.id) === plano);
+    const MESES_NF = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    const dProx = new Date(prox + "T12:00");
+    const previaNota = notaDesc.trim() ? notaDesc.split("{mes}").join(MESES_NF[dProx.getMonth()]).split("{ano}").join(String(dProx.getFullYear())).split("{cliente}").join(cli.trim() || "{cliente}") : "";
     const sugestoes = cli.trim() ? SUBS.map((s) => s.client).filter((n, i, a) => a.indexOf(n) === i && n.toLowerCase().includes(cli.toLowerCase())).slice(0, 4) : [];
     const pickPlano = (id) => {
       setPlano(id);const p = PLANOS_BASE.find((x) => String(x.id) === id);
@@ -577,7 +585,7 @@
     };
     return (
       <FormDrawer eyebrow="Assinatura" title="Nova assinatura" sub="Cadastrar cobrança recorrente para um cliente" onClose={onClose}
-      foot={<><span className="cr-act-spacer" /><button className="cr-act" onClick={onClose}>Cancelar</button><button className="cr-act primary" onClick={onClose} disabled={!cli.trim() || !valor}>Criar assinatura</button></>}>
+      foot={<><span className="cr-act-spacer" /><button className="cr-act" onClick={onClose}>Cancelar</button><button className="cr-act primary" onClick={onClose} disabled={!cli.trim() || !valor || (nota === "nfse" && !servico.trim())}>Criar assinatura</button></>}>
         <Field label="Cliente" req>
           <div className="cr-search" style={{ padding: "5px 10px" }}>
             <I.search size={14} style={{ color: "var(--text-mute)" }} />
@@ -611,6 +619,18 @@
           </div>
         </Field>
         <Field label="Descrição" hint="Opcional — aparece no boleto/Pix."><textarea style={AREA} value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
+        <div className="cr-blk-label" style={{ marginBottom: 8 }}>Nota fiscal</div>
+        <Field label="Tipo">
+          <select style={FIELD} value={nota} onChange={(e) => setNota(e.target.value)} aria-label="Tipo de nota fiscal">
+            <option value="herdar">{planoSel ? "Herdar do plano (" + FISCAL[planoSel.fiscal].t + ")" : "Herdar do plano (sem plano: sem nota)"}</option>
+            <option value="nfse">NFS-e (serviço)</option><option value="nfe">NF-e (produto)</option><option value="none">Sem nota</option>
+          </select>
+        </Field>
+        {nota === "nfse" && <Field label="Código do serviço" req hint="Item da lista de serviços (LC 116/2003)."><input style={{ ...FIELD, ...MONO }} value={servico} onChange={(e) => setServico(e.target.value)} placeholder="17.14" /></Field>}
+        {(nota === "nfse" || nota === "nfe") && <Field label="Descrição da nota" hint="Use {mes}, {ano} e {cliente}: trocados na emissão de cada mês.">
+          <textarea style={AREA} value={notaDesc} onChange={(e) => setNotaDesc(e.target.value)} placeholder="Mensalidade de {mes}/{ano} — {cliente}" />
+          {previaNota && <div style={{ marginTop: 6, padding: "6px 10px", borderRadius: 6, background: "color-mix(in oklch, var(--text) 6%, var(--surface))", fontSize: 12 }}><span style={{ color: "var(--text-mute)" }}>Prévia: </span>{previaNota}</div>}
+        </Field>}
       </FormDrawer>);
 
   }
