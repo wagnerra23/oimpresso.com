@@ -44,7 +44,7 @@ last_run: "2026-11-19"
 | UC-LOGS-05 | Busca livre acha por hostname e exclui quem não casa | must | `LogsBaselineTest` | 🧪 |
 | UC-LOGS-06 | Estado atual separa bloqueada de ativa — nos dois sentidos | must | `LogsBaselineTest` | 🧪 |
 | UC-LOGS-07 | `business_id` não-numérico devolve vazio, não erro | must `[bug]` | `LogsBaselineTest` | 🧪 |
-| UC-LOGS-08 | Com a flag OFF a tela continua servindo Blade | must | `LogsBaselineTest` | 🧪 |
+| UC-LOGS-08 | A Blade saiu: com a chave desligada, lista e timeline seguem React | must | `LogsBaselineTest` | 🧪 |
 | UC-LOGS-09 | Com a flag ON a tela responde Inertia com filtros e permissões | must | `LogsBaselineTest` | 🧪 |
 | UC-LOGS-10 | A flag ON não afrouxa a guarda de acesso | must `[sec]` | `LogsBaselineTest` | 🧪 |
 | UC-LOGS-14 | No partial reload do navegador a lista adiada chega, não o JSON do DataTables | must `[bug]` | `LogsBaselineTest` | 🧪 |
@@ -118,15 +118,16 @@ Este caso trava o ramo da máquina; o ramo da empresa está em `[BACKLOG]`.
 **Por quê:** o valor vem da query string (string). Tipar o parâmetro da consulta como `?int`
 transforma isto em `TypeError`. Migração não pode trocar *"vazio"* por *"quebrou"*.
 
-## UC-LOGS-08 · Flag OFF mantém o Blade · `must`
+## UC-LOGS-08 · A Blade saiu: a chave não decide mais a tela · `must`
 
-**Status:** 🧪 — teste escrito e na allowlist da lane; a lane ainda nao rodou.
+**Status:** 🧪 — teste reescrito na F5 (2026-12-17); a lane ainda nao rodou.
 
 **Dado** a feature flag `useV2OfficeimpressoLogs` desligada explicitamente
-**Quando** a tela é aberta
-**Então** o servidor devolve a **view Blade**, não Inertia.
-**Por quê:** até 2026-10-14 este era o default e garantia que mergear a migração não mudava nada
-pro usuário. Desde que [W] ligou a flag (2026-10-14), é a rota de fuga.
+**Quando** a lista e a timeline são abertas
+**Então** as duas respondem **Inertia** (`Officeimpresso/Logs/Index` e `Officeimpresso/Logs/Timeline`).
+**Por quê:** a F5 do MWART (2026-12-17, [W]: *"não deixe telas duplicadas no sistema"*) apagou
+as views `licenca_log/index` e `licenca_log/timeline`. Até então este caso provava a rota de fuga
+(flag OFF → Blade); agora prova que nenhum ramo Blade voltou atrás da chave.
 
 ## UC-LOGS-15 · Cutover: sem regra no GrowthBook, abre a tela React · `must`
 
@@ -138,13 +139,13 @@ lista com `true` desde 2026-10-14, decisão [W])
 **Então** a resposta é Inertia com `Officeimpresso/Logs/Index`.
 **Por quê:** prova o estado de produção com o serviço real, sem dublê.
 
-## UC-LOGS-16 · Rota de fuga: flag OFF no GrowthBook volta o Blade · `must`
+## UC-LOGS-16 · Sem rota de fuga: flag OFF no GrowthBook não volta o Blade · `must`
 
-**Status:** 🧪 — teste escrito e na allowlist da lane; a lane ainda nao rodou.
+**Status:** 🧪 — teste reescrito na F5 (2026-12-17); a lane ainda nao rodou.
 
 **Dado** a flag com `defaultValue: false` no GrowthBook
 **Quando** a tela é aberta
-**Então** volta a **view Blade**, sem deploy.
+**Então** segue a tela **React** — a view Blade foi apagada na F5 (2026-12-17).
 **E** uma regra OFF só para um negócio **não** desliga a tela do suporte: quem vê todas as empresas
 passa `business_id` nulo à flag (é o filtro da query, não a sessão).
 

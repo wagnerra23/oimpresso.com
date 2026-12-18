@@ -5,16 +5,11 @@ declare(strict_types=1);
 namespace Modules\Forja\Services\Motor\Celular;
 
 use App\Contracts\Atendimento\RecebeMensagemDoDono;
-use App\Contracts\Chat\ChatAssistente;
 use App\Tenancy\ContextoEmpresa;
-use App\User;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Modules\Forja\Entities\Motor\Tarefa;
-use Modules\Forja\Services\Motor\Acoes\ExecutorDeAcoes;
-use Modules\Forja\Services\Motor\Acoes\OrcamentoPelaConversaAcao;
+use Modules\Forja\Jobs\Motor\RespostaDaJanaAoDonoJob;
 use Modules\Forja\Services\Motor\ConversaComDono;
-use Modules\Jana\Entities\Conversa;
 
 /**
  * O dono escreveu do celular dele para o número da empresa (US-FORJA-014). O Whatsapp só chama aqui
@@ -26,10 +21,11 @@ use Modules\Jana\Entities\Conversa;
  *     link assinado de sempre ({@see AvisoAoDonoNoCelular::responderAoDono}).
  *  2. **"resumo"**: o resumo do dia, o mesmo corpo do resumo da manhã ({@see AvisoAoDonoNoCelular::resumoDoDia}).
  *  3. **O resto**: todo texto que não é código, "resumo" nem "link" vai para a Jana ({@see janaLigada},
- *     toda empresa desde 2026-12-17, decisão [W]), na conversa aberta da tela única do dono
- *     ({@see ChatAssistente::enviar}), e a resposta dela volta só para ele. A Jana só responde texto:
- *     aprovar continua sendo pelo cartão (ADR 0499). Orçamento pedido por aqui vira o cartão, e a
- *     resposta é o texto dele com o código (UC-JUNICA-64).
+ *     toda empresa desde 2026-12-17, decisão [W]) num job na fila ({@see RespostaDaJanaAoDonoJob}): a
+ *     mensagem recebida não espera a IA. A resposta dela volta só para ele. A mesma mensagem recebida
+ *     duas vezes vai uma vez só ({@see JANA_REPETIDA_SEG}). A Jana só responde texto: aprovar continua
+ *     sendo pelo cartão (ADR 0499). Orçamento pedido por aqui vira o cartão, e a resposta é o texto dele
+ *     com o código (UC-JUNICA-64, no job).
  *  4. **"link"** (ou "manda o link") e o texto vazio: um link novo, como sempre.
  *
  * Toda resposta volta só para o dono, pelo canal dos avisos ao dono. Com "Avisos no meu WhatsApp"
@@ -41,10 +37,16 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
     /** "link", "manda o link", "me envia o link"... (texto normalizado, sem acento). */
     private const LINK = '/^(?:(?:me\s+)?(?:manda|mande|envia|envie|passa|passe)\s+)?(?:o\s+)?link(?:\s+(?:por\s+favor|pfv|pf))?$/';
 
-    private const FALHA = 'Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco.';
+    public const FALHA = 'Não consegui responder agora. Abra os cartões pelo link ou tente de novo daqui a pouco.';
 
     /** "resumo", "resumo do dia", "manda o resumo"... (texto normalizado, sem acento). */
     private const RESUMO = '/^(?:(?:me\s+)?(?:manda|mande|envia|envie|mostra|mostre)\s+)?(?:o\s+)?resumo(?:\s+(?:do\s+dia|de\s+hoje|da\s+manha|do\s+motor))?(?:\s+(?:por\s+favor|pfv|pf))?$/';
+
+    /** Por quanto tempo a mesma mensagem (pelo id dela; sem id, pelo texto) não vai de novo à Jana. */
+    public const JANA_REPETIDA_SEG = 86400;
+
+    /** Sem o id da mensagem, o mesmo texto em menos que isto é tratado como a mesma mensagem. */
+    public const JANA_REPETIDA_SEM_ID_SEG = 60;
 
     public function __construct(
         private readonly AvisoAoDonoNoCelular $aviso,
@@ -58,17 +60,17 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         return $businessId > 0;
     }
 
-    public function mensagemDoDono(int $businessId, int $userId, string $texto = ''): void
+    public function mensagemDoDono(int $businessId, int $userId, string $texto = '', ?string $mensagemId = null): void
     {
         if ($businessId <= 0 || $userId <= 0) {
             return;
         }
-        $r = $this->contexto->comEmpresa($businessId, fn () => $this->atender($businessId, $userId, $texto));
+        $r = $this->contexto->comEmpresa($businessId, fn () => $this->atender($businessId, $userId, $texto, $mensagemId));
         Log::info('forja.motor.aviso_celular.resposta', ['business_id' => $businessId, 'user_id' => $userId, 'tipo' => $r['tipo'], 'status' => $r['status']]);
     }
 
     /** @return array{tipo: string, status: string} */
-    private function atender(int $businessId, int $userId, string $texto): array
+    private function atender(int $businessId, int $userId, string $texto, ?string $mensagemId): array
     {
         // Avisos desligados na empresa (ou o motor): nada acontece, nem decisão por código.
         if (! AvisoAoDonoNoCelular::ligadoNaEmpresa($businessId)) {
@@ -105,77 +107,27 @@ final class RespostaDoDonoNoWhatsapp implements RecebeMensagemDoDono
         }
 
         if (self::janaLigada($businessId) && $normal !== '' && preg_match(self::LINK, $normal) !== 1) {
-            return ['tipo' => 'jana', 'status' => $this->aviso->responderTextoAoDono($businessId, $userId, $this->perguntarAJana($businessId, $userId, $texto))['status']];
+            return ['tipo' => 'jana', 'status' => $this->despacharJana($businessId, $userId, $texto, $mensagemId)];
         }
 
         return ['tipo' => 'link', 'status' => $this->aviso->responderAoDono($businessId, $userId)['status']];
     }
 
     /**
-     * Um turno da Jana na conversa aberta da tela única do dono (a mesma que a tela abre), para a troca
-     * aparecer lá também. Sem conversa aberta, abre uma, como a tela faz. Só devolve texto: nada aqui
-     * aprova, decide ou manda mensagem a cliente.
+     * Põe a pergunta na fila da Jana uma vez por mensagem: a chave é da empresa e do dono, com o id da
+     * mensagem (sem id, o texto, por {@see JANA_REPETIDA_SEM_ID_SEG}). A repetida não vai à fila.
      */
-    private function perguntarAJana(int $businessId, int $userId, string $texto): string
+    private function despacharJana(int $businessId, int $userId, string $texto, ?string $mensagemId): string
     {
-        try {
-            $user = User::find($userId);
-            if (! $user instanceof User) {
-                throw new \RuntimeException('dono sem usuário');
-            }
-            $conversa = Conversa::abertaDe($businessId, $userId) ?? Conversa::create([
-                'business_id' => $businessId,
-                'user_id'     => $userId,
-                'titulo'      => 'Nova conversa',
-                'status'      => 'ativa',
-                'iniciada_em' => now(),
-            ]);
-            $turno = PedidoPeloWhatsapp::durante(fn () => app(ChatAssistente::class)->enviar($user, $businessId, $texto, (string) $conversa->id));
-            // Orçamento montado neste turno: a resposta é o texto exato do cartão e o código, não a frase da IA.
-            $cartoes = $this->cartoesDeOrcamento($businessId, $turno['cartoes']);
-            if ($cartoes !== '') {
-                return $cartoes;
-            }
-            $r = $turno['valor'];
-            if ($r === null || trim($r['texto']) === '') {
-                throw new \RuntimeException('a Jana não respondeu');
-            }
-
-            return $r['texto'];
-        } catch (\Throwable $e) {
-            Log::warning('forja.motor.aviso_celular.jana_falhou', ['business_id' => $businessId, 'user_id' => $userId, 'erro' => $e->getMessage()]);
-
-            return self::FALHA;
+        $id = $mensagemId !== null && trim($mensagemId) !== '' ? 'id:'.trim($mensagemId) : 'texto:'.$texto;
+        $chave = 'forja:motor:jana_dono:'.$businessId.':'.$userId.':'.sha1($id);
+        $ttl = str_starts_with($id, 'id:') ? self::JANA_REPETIDA_SEG : self::JANA_REPETIDA_SEM_ID_SEG;
+        if (! Cache::add($chave, 1, $ttl)) {
+            return 'repetida';
         }
-    }
+        RespostaDaJanaAoDonoJob::dispatch($businessId, $userId, $texto)
+            ->onQueue((string) config('projectmgmt.motor.trabalho_longo_fila', 'forja-motor'));
 
-    /**
-     * O orçamento pedido pelo WhatsApp (UC-JUNICA-64): o texto do cartão, o mesmo que a tela mostra (valor do
-     * cálculo da Comunicação Visual, nunca da IA), e o código que o aprova. Responder o código grava o orçamento
-     * em rascunho ({@see CodigoDoCartao::usar}); nada vai ao cliente. Sem código (desligado), o link.
-     *
-     * @param  list<int>  $ids
-     */
-    private function cartoesDeOrcamento(int $businessId, array $ids): string
-    {
-        $partes = [];
-        foreach ($ids as $id) {
-            $t = Tarefa::query()->where('business_id', $businessId)->whereKey($id)
-                ->where('acao_tipo', OrcamentoPelaConversaAcao::ACAO)->where('status', Tarefa::PROPOSTA)->first();
-            if ($t === null) {
-                continue;
-            }
-            $cartao = app(ExecutorDeAcoes::class)->acao(OrcamentoPelaConversaAcao::ACAO)?->preparar($businessId, $t);
-            if (($cartao['status'] ?? null) !== 'pronto') {
-                continue;
-            }
-            $codigo = app(CodigoDoCartao::class)->paraCartaoAgora($businessId, $t);
-            $partes[] = trim((string) $cartao['mensagem'])."\n".($codigo === null
-                ? 'Para gravar em rascunho, responda "link" e aprove no cartão.'
-                : sprintf('Para gravar em rascunho, responda %s (vale até %s).', $codigo['codigo'],
-                    Carbon::parse($codigo['expira_em'])->setTimezone(AvisoAoDonoNoCelular::fusoDaEmpresa($businessId))->format('H:i')));
-        }
-
-        return $partes === [] ? '' : "Montei o orçamento. Só gravo depois do seu sim:\n\n".implode("\n\n", $partes);
+        return 'na_fila';
     }
 }
