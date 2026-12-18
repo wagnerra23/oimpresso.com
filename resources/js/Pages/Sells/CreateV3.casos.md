@@ -1671,3 +1671,18 @@ Valor: nenhum valor muda. O prazo define o vencimento do que ficar a receber, pe
 - **E** venda sem transporte reabre como "sem ocorrência de transporte".
 
 Valor: nenhum. O frete (dinheiro) segue em `shipping_charges`, pela cadeia de sempre.
+
+## UC-V430 · Renavam, modalidade, UF de destino e coleta são gravados na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-reaberta.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: decisão do [L] (18/12/2026) — "mantém as colunas Renavam, modalidade, UF de destino, código e data da coleta. Não é padrão da NF-e, mas algumas empresas podem precisar dessas informações." Campos da gaveta "Entrega e frete" da âncora `sells-entrega.jsx`, que com a gravação ligada ficavam escondidos por não terem onde gravar.
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador preenche Renavam, modalidade, UF de destino, código e data da coleta,
+- **Então** os cinco campos são gravados na venda (colunas próprias em `transactions`, criadas pela migration `2026_12_18_000001`) ao criar e ao salvar o orçamento reaberto, e voltam à gaveta ao reabrir.
+- **E** o Renavam guarda só os dígitos (até 11); a UF de destino é opcional ("Não informada").
+- **E** data da coleta que não existe (ex.: 31/02) não é gravada, e a gaveta avisa "Data da coleta inválida".
+- **E** com "sem ocorrência de transporte" os cinco campos vão vazios.
+
+Valor: nenhum. Não são campos da NF-e e não entram em total nem em estoque.

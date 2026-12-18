@@ -69,8 +69,45 @@ class TransactionUtil extends Util
                 $out[$campo] = round(min(max((float) $input[$campo], 0), 99999.999), 3);
             }
         }
+        // Transporte complementar (UC-V430): não é da NF-e; vazio grava null. Antes da migration
+        // rodar, as chaves são ignoradas em vez de derrubar a gravação da venda.
+        static $temComplementar = null;
+        $temComplementar ??= \Illuminate\Support\Facades\Schema::hasColumn('transactions', 'data_coleta');
+        if (! $temComplementar) {
+            return $out;
+        }
+        if (array_key_exists('renavam', $input)) {
+            $out['renavam'] = substr((string) preg_replace('/\D/', '', (string) $input['renavam']), 0, 11) ?: null;
+        }
+        foreach (['modalidade_transporte', 'codigo_coleta'] as $campo) {
+            if (array_key_exists($campo, $input)) {
+                $out[$campo] = mb_substr(trim((string) $input[$campo]), 0, 30) ?: null;
+            }
+        }
+        if (array_key_exists('uf_destino_transporte', $input)) {
+            $uf = strtoupper(trim((string) $input['uf_destino_transporte']));
+            $out['uf_destino_transporte'] = preg_match('/^[A-Z]{2}$/', $uf) ? $uf : null;
+        }
+        if (array_key_exists('data_coleta', $input)) {
+            $out['data_coleta'] = self::dataDaColeta((string) $input['data_coleta']);
+        }
 
         return $out;
+    }
+
+    /** `aaaa-mm-dd` ou `dd/mm/aaaa` válidos viram `aaaa-mm-dd`; o resto, null (UC-V430). */
+    public static function dataDaColeta(string $texto): ?string
+    {
+        $texto = trim($texto);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $texto, $m)) {
+            [$a, $mes, $d] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('#^(\d{2})/(\d{2})/(\d{4})$#', $texto, $m)) {
+            [$d, $mes, $a] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } else {
+            return null;
+        }
+
+        return checkdate($mes, $d, $a) ? sprintf('%04d-%02d-%02d', $a, $mes, $d) : null;
     }
 
     /**

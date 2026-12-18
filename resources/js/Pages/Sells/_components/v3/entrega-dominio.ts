@@ -155,7 +155,23 @@ export type TransporteDaVenda = {
   rastreio: string;
   enderecoEntrega: string;
   recebedor: string;
+  /* Complementar (UC-V430): não é da NF-e; algumas empresas usam. Opcional: servidor antigo não manda. */
+  renavam?: string;
+  modalidade?: string;
+  ufDestino?: string;
+  codigoColeta?: string;
+  /** Como a tela mostra, `dd/mm/aaaa`. */
+  dataColeta?: string;
 };
+
+/** `dd/mm/aaaa` válido → `aaaa-mm-dd`; o resto, vazio (o servidor grava null). */
+export function dataParaEnvio(texto: string): string {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto.trim());
+  if (!m) return '';
+  const [d, mes, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(a, mes - 1, d);
+  return dt.getFullYear() === a && dt.getMonth() === mes - 1 && dt.getDate() === d ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
 
 /** `0 — …` → 0. O código é o `modFrete` da NF-e. */
 export function codigoModFrete(fretePorConta: string): number {
@@ -180,5 +196,10 @@ export function camposDoTransporte(t: TransporteDaVenda): Record<string, unknown
     shipping_details: sem ? '' : t.rastreio,
     shipping_address: t.enderecoEntrega,
     delivered_to: t.recebedor,
+    renavam: sem ? '' : (t.renavam ?? '').replace(/\D/g, ''),
+    modalidade_transporte: sem ? '' : (t.modalidade ?? ''),
+    uf_destino_transporte: sem ? '' : (t.ufDestino ?? ''),
+    codigo_coleta: sem ? '' : (t.codigoColeta ?? '').trim(),
+    data_coleta: sem ? '' : dataParaEnvio(t.dataColeta ?? ''),
   };
 }

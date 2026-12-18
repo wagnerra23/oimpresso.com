@@ -2,6 +2,7 @@
  * Venda V3 — a gaveta de entrega do orçamento reaberto abre com o transporte gravado.
  *
  * @covers-us UC-V429
+ * @covers-us UC-V430
  *
  * Antes, a gaveta abria no padrão (CIF, SC, 1 volume) e salvar o orçamento trocava o gravado pelo
  * padrão. Agora o `inicial` (o que `SellsV3Controller::transporteGravado` devolve) vira o estado da
@@ -27,6 +28,11 @@ const gravado: TransporteDaVenda = {
   rastreio: 'RASTREIO-1',
   enderecoEntrega: 'Rua de Teste, 10 · Centro',
   recebedor: 'Recebedor de Teste',
+  renavam: '12345678901',
+  modalidade: 'Motoboy',
+  ufDestino: 'RS',
+  codigoColeta: 'COL-77',
+  dataColeta: '20/12/2026',
 };
 const transportadoras = [
   { cod: '7', nome: 'Transportadora de Teste', doc: '—', uf: 'SC', modal: 'Rodoviário', placa: '', antt: '' },
@@ -72,6 +78,25 @@ describe('UC-V429 · gaveta de entrega do orçamento reaberto', () => {
     await waitFor(() => expect(subir).toHaveBeenCalled());
     const campos = camposDoTransporte(subir.mock.calls.at(-1)?.[0] as TransporteDaVenda);
     expect(campos).toMatchObject({ mod_frete: 9, transportadora_id: null, placa: '', qtd_volumes: 0, shipping_address: '' });
+  });
+
+  it('UC-V430 · Renavam, modalidade, UF de destino e coleta aparecem gravando e voltam do gravado', async () => {
+    const subir = montar(gravado);
+    expect(screen.getByDisplayValue('12345678901')).toBeTruthy();
+    expect(screen.getByDisplayValue('COL-77')).toBeTruthy();
+    expect(screen.getByDisplayValue('20/12/2026')).toBeTruthy();
+    await waitFor(() => expect(subir).toHaveBeenCalled());
+    expect(camposDoTransporte(subir.mock.calls.at(-1)?.[0] as TransporteDaVenda)).toMatchObject({
+      renavam: '12345678901', modalidade_transporte: 'Motoboy', uf_destino_transporte: 'RS',
+      codigo_coleta: 'COL-77', data_coleta: '2026-12-20',
+    });
+  });
+
+  it('UC-V430 · data da coleta inválida não é gravada e a gaveta avisa', async () => {
+    const subir = montar({ ...gravado, dataColeta: '31/02/2026' });
+    expect(screen.getByRole('alert').textContent).toContain('Data da coleta inválida');
+    await waitFor(() => expect(subir).toHaveBeenCalled());
+    expect(camposDoTransporte(subir.mock.calls.at(-1)?.[0] as TransporteDaVenda).data_coleta).toBe('');
   });
 
   it('venda nova (sem inicial) segue abrindo no padrão (controle)', async () => {
