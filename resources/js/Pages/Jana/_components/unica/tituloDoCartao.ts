@@ -9,8 +9,8 @@ export function tituloSemValor(titulo: string): string {
   return titulo.match(ANTIGO)?.[1] ?? titulo;
 }
 
-/** "6 títulos vencidos", vindo do detalhe do cartão; null quando o cartão não é de títulos. */
-export function quantosTitulos(quantidade: number | null | undefined): string | null {
+/** "6 parcelas vencidas", vindo do detalhe do cartão: a cobrança é sempre em parcelas mensais iguais ([W] 2026-12-18). */
+export function quantasParcelas(quantidade: number | null | undefined): string | null {
   if (!quantidade || quantidade < 1) return null;
-  return quantidade === 1 ? '1 título vencido' : `${quantidade} títulos vencidos`;
+  return quantidade === 1 ? '1 parcela vencida' : `${quantidade} parcelas vencidas`;
 }

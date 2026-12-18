@@ -15,7 +15,7 @@ import SugestoesDaJana from './SugestoesDaJana';
 import { TelasLigadas } from './FichaAoLado';
 import { BotaoAssumir, OrientarAJana } from './OrientarEAssumir';
 import TarefaAoVivo from './TarefaAoVivo';
-import { quantosTitulos, tituloSemValor } from './tituloDoCartao';
+import { quantasParcelas, tituloSemValor } from './tituloDoCartao';
 import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
@@ -241,7 +241,7 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir, focarPedido
               titulo={tituloSemValor(c.titulo)}
               valor={c.rs_em_jogo > 0 ? brl(c.rs_em_jogo) : undefined}
               hoje={ehDeHoje(c)}
-              detalhe={[ehDeHoje(c) ? 'Para hoje' : 'Pode esperar', c.acao === 'cobrar_cliente' ? quantosTitulos(c.detalhe?.quantidade) : null].filter(Boolean).join(' · ')}
+              detalhe={[ehDeHoje(c) ? 'Para hoje' : 'Pode esperar', c.acao === 'cobrar_cliente' ? quantasParcelas(c.detalhe?.quantidade) : null].filter(Boolean).join(' · ')}
             >
               <Stack gap={2}>
                 <TelasLigadas ligadas={c.ligadas ?? []} onAbrir={onAbrirFicha} />

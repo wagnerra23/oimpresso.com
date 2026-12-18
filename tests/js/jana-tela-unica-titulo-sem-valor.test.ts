@@ -1,6 +1,6 @@
 // Tarefas: o valor aparece uma vez só, ao lado, e não no título ([W] 2026-12-18).
 import { describe, expect, it } from 'vitest';
-import { quantosTitulos, tituloSemValor } from '@/Pages/Jana/_components/unica/tituloDoCartao';
+import { quantasParcelas, tituloSemValor } from '@/Pages/Jana/_components/unica/tituloDoCartao';
 
 describe('título do cartão sem o valor', () => {
   it('tira o valor e a contagem do título antigo de cobrança', () => {
@@ -14,10 +14,10 @@ describe('título do cartão sem o valor', () => {
     expect(tituloSemValor('Retomar orçamento 12 de Beta: R$ 500,00 parado há 9 dias')).toBe('Retomar orçamento 12 de Beta: R$ 500,00 parado há 9 dias');
   });
 
-  it('a contagem de títulos vai para a linha de baixo', () => {
-    expect(quantosTitulos(6)).toBe('6 títulos vencidos');
-    expect(quantosTitulos(1)).toBe('1 título vencido');
-    expect(quantosTitulos(null)).toBeNull();
-    expect(quantosTitulos(0)).toBeNull();
+  it('a contagem de parcelas vai para a linha de baixo', () => {
+    expect(quantasParcelas(6)).toBe('6 parcelas vencidas');
+    expect(quantasParcelas(1)).toBe('1 parcela vencida');
+    expect(quantasParcelas(null)).toBeNull();
+    expect(quantasParcelas(0)).toBeNull();
   });
 });
