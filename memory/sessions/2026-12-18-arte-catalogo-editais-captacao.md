@@ -76,10 +76,10 @@ dele é a **curadoria**, não o acesso exclusivo.
 
 ## Fontes
 
-- Alt Editais: páginas `/segmentos/ongs-e-oscs`, `/`, `/planos` e `/termos-de-uso` (termos versão 2026-05-24), lidas em 2026-12-18
+- Alt Editais, lido em 2026-12-18: [segmento ONGs e OSCs](https://alteditais.com.br/segmentos/ongs-e-oscs) · [página inicial](https://alteditais.com.br/) · [planos](https://alteditais.com.br/planos) · [termos de uso](https://alteditais.com.br/termos-de-uso) (versão 2026-05-24)
 - [Mapa das OSC — editais](https://mapaosc.ipea.gov.br/editais) · [Perguntas frequentes](https://mapaosc.ipea.gov.br/perguntas-frequentes)
 - [Relatório Prosas (2019)](https://mapaosc.ipea.gov.br/arquivos/posts/5601-prosascompac.pdf) · [Palmares: como criar conta na Prosas](https://www.gov.br/palmares/pt-br/acesso-a-informacao/Como_criar_uma_conta_na_Prosas__1_.pdf/@@download/file)
 - [Idealist: como encontrar editais](https://www.idealist.org/pt/central-captacao/como-encontrar-editais-para-captar-recursos-em-sua-ong)
-- [Manual PNCP API de Consultas](https://www.gov.br/pncp/pt-br/acesso-a-informacao/manuais/ManualPNCPAPIConsultasVerso1.0.pdf) · [PNCP perguntas e respostas](https://www.gov.br/pncp/pt-br/pncp/perguntas-e-respostas)
+- [PNCP — documentação da API de consultas (Swagger)](https://pncp.gov.br/api/consulta/swagger-ui/index.html) · [Manuais do PNCP](https://www.gov.br/pncp/pt-br/central-de-conteudo/manuais) · [PNCP perguntas e respostas](https://www.gov.br/pncp/pt-br/pncp/perguntas-e-respostas)
 - [Transferegov — API módulo TED](https://www.gov.br/transferegov/pt-br/ferramentas-gestao/dados-abertos/api-modulo-ted) · [Consultar dados do Transferegov](https://www.gov.br/pt-br/servicos/consultar-dados-da-plataforma-mais-brasil)
 - [Mapa da Cultura — cadastrar oportunidade](https://www.gov.br/pt-br/servicos/cadastrar-oportunidade-na-plataforma-mapa-da-cultura)
