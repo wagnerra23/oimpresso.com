@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 22 |
 | Telas com `casos.md` | 22 |
-| UC declarados | 313 |
-| UC com teste que os cita | 303 |
+| UC declarados | 320 |
+| UC com teste que os cita | 310 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -176,6 +176,12 @@ authority: generated
 | UC-COBENV-08 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-09 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-COBENV-10 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COBJ-01 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COBJ-02 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COBJ-03 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COBJ-04 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COBJ-05 | Cobranca/Index | 🧪 aguarda veredito da lane |
+| UC-COBJ-06 | Cobranca/Index | 🧪 aguarda veredito da lane |
 | UC-CONTAB-00 | Contabilidade | 🧪 stub (não executa) |
 | UC-CONTAB-01 | Contabilidade | 🧪 stub (não executa) |
 | UC-CRAB-01 | Unificado/Index | 🧪 aguarda veredito da lane |
@@ -407,6 +413,7 @@ authority: generated
 | UC-IMP-09 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-10 | Impostos/Index | 🧪 aguarda veredito da lane |
 | UC-IMP-11 | Impostos/Index | 🧪 aguarda veredito da lane |
+| UC-JUNICA-65 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-140 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-MOTOR-410 | Unificado/Index | 🧪 aguarda veredito da lane |
 | UC-NOV-01 | Unificado/Novo | 🧪 aguarda veredito da lane |
