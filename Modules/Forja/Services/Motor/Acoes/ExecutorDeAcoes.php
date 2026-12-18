@@ -57,6 +57,10 @@ use Modules\Jana\Entities\AcaoAprovacao;
  * `aprovar_pagamento` aprova o título no Financeiro (nunca paga) só com o recibo do DONO naquele
  * cartão, com o texto visto (hash) e a chave `janaSimAprovaPagamento` da empresa; recibo de degrau
  * ou regra fecha sem aprovar.
+ *
+ * `corrigir_nfe_rejeitada` com a chave `janaSimCorrigirNfe` e a causa resolvível vira "retransmitir"
+ * (RetransmitirNfeAcao): só com o sim do dono naquele cartão, pela nota vista (hash); a SEFAZ fica
+ * com um job na fila, depois do commit.
  */
 final class ExecutorDeAcoes
 {
@@ -184,6 +188,19 @@ final class ExecutorDeAcoes
                 }
                 $aprovador = (string) ($recibo['contexto']['aprovador'] ?? '');
                 $preparado['aprovado_por'] = str_starts_with($aprovador, 'dono:') ? (int) substr($aprovador, 5) : $userId;
+            }
+
+            if ($acao instanceof AvisarContadorNfeAcao && ($preparado['canal'] ?? null) === RetransmitirNfeAcao::CANAL) {
+                // Etapa 5: com a chave `janaSimCorrigirNfe`, o cartão da nota é "retransmitir" (nada vai ao
+                // contador). Só com o sim do dono NAQUELE cartão, para a nota que ele viu (hash).
+                if ($degrau !== null) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => RetransmitirNfeAcao::NAO_RETRANSMITIDA, 'motivo' => 'Retransmitir nota só com o seu sim no cartão: o "faz e me avisa" não retransmite.'], $userId);
+                }
+                $erro = $this->comOTextoAprovado($preparado, $recibo);
+                if ($erro !== null || ! hash_equals((string) ($recibo['contexto']['preparado_hash'] ?? ''), (string) $preparado['hash'])) {
+                    return $this->fechar($businessId, $tarefa, $preparado, ['status' => self::AGUARDA_APROVACAO, 'motivo' => 'A nota mudou desde a aprovação: nada foi retransmitido.'], $userId);
+                }
+                $acao = app(RetransmitirNfeAcao::class);
             }
 
             if ($acao->chegaAoCliente()) {

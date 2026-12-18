@@ -149,6 +149,8 @@ class ForjaServiceProvider extends ServiceProvider
         $this->app->bindIf(\App\Contracts\Atendimento\CanalDoUsuarioWhatsapp::class, \App\Contracts\Atendimento\Nulo\SemCanalDoUsuario::class);
         // Cartão "aprovar pagamento": sem o Financeiro, nada pendente e nada se aprova (o Financeiro faz `bind`).
         $this->app->bindIf(\App\Contracts\Financeiro\AprovacaoDePagamento::class, \App\Contracts\Financeiro\Nulo\SemAprovacaoDePagamento::class);
+        // Cartão da nota rejeitada: sem o NfeBrasil, nada se retransmite (o NfeBrasil faz `bind`).
+        $this->app->bindIf(\App\Contracts\Fiscal\RetransmissaoDeNota::class, \App\Contracts\Fiscal\Nulo\SemRetransmissaoDeNota::class);
         // O dono escreveu do celular dele para o número da empresa: código curto do cartão (aprova ou desfaz
         // aquele cartão; cobrança e pagamento só pelo link), resumo, pergunta ou link novo.
         $this->app->bind(\App\Contracts\Atendimento\RecebeMensagemDoDono::class, \Modules\Forja\Services\Motor\Celular\RespostaDoDonoNoWhatsapp::class);

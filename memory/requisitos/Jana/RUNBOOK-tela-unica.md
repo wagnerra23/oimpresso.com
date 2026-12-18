@@ -136,7 +136,7 @@ a ela como descrito em `RUNBOOK-conectar-modulo.md`, e as configurações dos m�
 | Caixa da semana | Parcial | Entregar 7 dias do `FluxoCaixaService` |
 | Compra | Parcial | Hoje cria requisição; falta fornecedor e pedido |
 | Pagamento | Parcial | Hoje só revisa; ligar à aprovação do título no Financeiro. Não paga no banco |
-| Nota recusada | Parcial | Corrigir o cadastro e retransmitir depois do sim |
+| Nota recusada | Parcial | O sim retransmite pelo NfeBrasil atrás de `janaSimCorrigirNfe` (desligada) quando a causa já pode estar resolvida; o motor não corrige cadastro, e sem mudança segue o recado ao contador |
 | Preço | Parcial | Hoje grava proposta e não toca o cadastro, por regra escrita no código |
 | Regras por cliente | Parcial | Regra de horário é anotada, mas não aplicada |
 | Pausa geral | Parcial | O campo existe, sem botão; o que já foi aprovado sai mesmo em pausa |
@@ -211,6 +211,14 @@ passa a sair com o sim do dono no cartão, atrás da chave por empresa `janaSimR
 (UC-MOTOR-485 a 489). Ligada só na empresa 1 por decisão [W] (2026-12-18), pelo `jana-sim-chaves-liga-biz1.yml` depois do merge. O texto continua sem oferta, preço ou desconto: cita só a data da última compra. Faltam a nota
 e o pedido de compra.
 
+**Estado em 2026-12-18, etapa 5.** A nota recusada (`corrigir_nfe_rejeitada`) passa a ser retransmitida com o sim
+do dono no cartão, atrás da chave por empresa `janaSimCorrigirNfe`, desligada (UC-MOTOR-490 a 494). O motor não
+corrige cadastro: o cartão vira "retransmitir" só com erro no envio ou com o cadastro do código da SEFAZ (cliente,
+produtos da venda ou empresa) mudado depois da rejeição; duplicidade e uso denegado nunca. Fora disso segue o
+recado ao contador. A retransmissão é a do botão do Fiscal (`NfeService::retransmitir`, a nota antiga fica
+inutilizada, nunca apagada), por contrato do núcleo e num job da fila depois do sim. Ligar na empresa 1 é decisão
+[W]. Falta o pedido de compra.
+
 ### Módulos ajustados
 
 Ligações lidas no código em `dc4cf5dd5f` (2026-12-14), sem rodar. O motor já lê os sinais de todos estes
@@ -228,7 +236,7 @@ módulos; a coluna da direita é só o que muda.
 | Comunicação Visual | Instalações na agenda; orçamento pela conversa | 4, 7 |
 | Compras | Da requisição ao pedido com fornecedor | 5 |
 | Produto | Produto ao lado; preço, conforme a decisão do §6 | 4, 5 |
-| NfeBrasil e Fiscal | Corrigir o cadastro e retransmitir a nota | 5 |
+| NfeBrasil e Fiscal | Retransmitir a nota pelo sim (contrato `RetransmissaoDeNota`); o cadastro segue corrigido pela empresa | 5 |
 | Whatsapp | Enviar o aviso de atraso, o orçamento e a recompra; avisar que a tarefa terminou | 5 |
 
 Ponto só fornece sinais (férias e divergência) e não muda.
