@@ -14,7 +14,7 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 213 arquivos em 20 papéis.
+**Total mapeado:** 214 arquivos em 20 papéis.
 
 ## Controllers — 12
 
@@ -45,10 +45,11 @@ module: RecurringBilling
 
 - [RecurringBillingLiberado.php](../../../Modules/RecurringBilling/Http/Middleware/RecurringBillingLiberado.php)
 
-## Services — 20
+## Services — 21
 
 - [AssinaturaCobrancaService.php](../../../Modules/RecurringBilling/Services/AssinaturaCobrancaService.php)
 - [AssinaturaService.php](../../../Modules/RecurringBilling/Services/AssinaturaService.php)
+- [AssinaturasDoContato.php](../../../Modules/RecurringBilling/Services/AssinaturasDoContato.php)
 - [C6StatementDriver.php](../../../Modules/RecurringBilling/Services/Banking/Drivers/C6StatementDriver.php)
 - [CoraStatementDriver.php](../../../Modules/RecurringBilling/Services/Banking/Drivers/CoraStatementDriver.php)
 - [InterPixCobDriver.php](../../../Modules/RecurringBilling/Services/Banking/Drivers/InterPixCobDriver.php)
