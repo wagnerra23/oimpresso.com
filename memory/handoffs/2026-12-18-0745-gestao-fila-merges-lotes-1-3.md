@@ -2,6 +2,10 @@
 
 Pedido [W]: *"gerencie até o merge de todos"*, depois *"Todos sim"* e *"Pode ligar e pode Merge"*.
 
+## Estado MCP no momento do fechamento
+
+`brief-fetch` (Brief #934): cycle ativo **CYCLE-2026-W52** "Fila limpa + receita (21–27/12)", 3 dias restantes, 5 HITL pendentes do [W]. As 20 tasks das sessões dos lotes estão ligadas a esse cycle (`cycles-active` conferido durante a gerência). Fila medida por `npm run -s gerente:fila` (REST).
+
 ## Placar
 
 | | Antes | Depois |
@@ -29,13 +33,17 @@ Destaques:
 
 - `useV2VendasPedidoVenda` ligada nas 102 empresas (conferido com `isOn`); smoke biz=1: `/sales-order` em React, `?classico=1` abre as telas antigas.
 - 20 tasks ligadas ao CYCLE-2026-W52.
-- Padrão das 26 chaves (sem `useV2ProdutoCadastro`): [W] disse "Pode ligar" em 2026-12-18; repassado à sessão das duplicadas, que aplica via `flag:default`.
+- Padrão das 26 chaves (sem `useV2ProdutoCadastro`): **ainda desligado**. [W] escreveu "Pode ligar e pode Merge" na sessão coordenadora; a sessão das duplicadas recusou o repasse (OK de produção tem de vir escrito lá) e espera o [W]. O comando `flag:default` (#12715) já está no main.
 
 ## Pendências [W]
+
+- Escrever "Pode ligar" na sessão das duplicadas para ligar o padrão das 26 chaves.
 
 - Produtos nas biz 4, 199 e 235: só ligar depois que [W] avisar os clientes.
 
 ## Em voo / sem dono
+
+- #12721: links dos charters do Restaurante com um `../` a menos (check `charter_refs_broken` vermelho no main).
 
 - Smoke logado na biz=1 da `/kb` (redirecionamentos da v2, documento restrito escondido), /documentacao e rotas do Restaurante. Curl sem login só prova o 302 para `/login`.
 - Cron `mv-metabolismo.yml` falhou no main em 17/12 15:57 UTC: deixa o check "crons de governança vivos?" vermelho em todo PR (não é required).
