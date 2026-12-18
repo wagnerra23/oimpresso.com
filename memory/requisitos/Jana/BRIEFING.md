@@ -10,7 +10,7 @@ distilled_by: jana:distill-module-truth
 # BRIEFING — Jana (verdade destilada)
 
 ## Estado atual
-O módulo Jana opera como a camada de inteligência artificial do Oimpresso, providenciando um chat com memória persistente, briefs diários, sugestões de metas e avaliações. Está atualmente em produção, com controle de qualidade ativo e melhorias na interface, incluindo uma nova tela de superadmin e reorganização do código. Desde dezembro de 2026 tem a **tela única** (`/ia/unica`), em que o dono conversa, decide e acompanha as tarefas da Jana sem sair da conversa; ela só abre para a empresa com a chave `useV2JanaTelaUnica` (a troca geral de `/ia` é a etapa 8 do RUNBOOK).
+O módulo Jana opera como a camada de inteligência artificial do Oimpresso, providenciando um chat com memória persistente, briefs diários, sugestões de metas e avaliações. Está atualmente em produção, com controle de qualidade ativo e melhorias na interface, incluindo uma nova tela de superadmin e reorganização do código. Desde dezembro de 2026 tem a **tela única** (`/ia/unica`), em que o dono conversa, decide e acompanha as tarefas da Jana sem sair da conversa; desde 2026-12-17 (decisão [W]) ela e as partes dela (Assuntos, Registro, Artefatos, telas e rascunho ao lado, orçamento pela conversa e a Jana no WhatsApp do dono) valem para toda empresa, sem chave, e `/ia` leva a ela.
 
 ## Capacidades
 - Chat com memória persistente, interagindo com `MemoriaContrato` e `MeilisearchDriver`.

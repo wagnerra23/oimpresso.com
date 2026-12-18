@@ -992,11 +992,6 @@
     "resources/js/Pages/kb/Graph.tsx": {
       "R1": 3
     },
-    "resources/js/Pages/kb/Index.tsx": {
-      "R1": 32,
-      "R3": 6,
-      "R4": 1
-    },
     "resources/js/Pages/kb/_components/BlockRenderer.tsx": {
       "R1": 18
     },

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor\Gerente;
 
-use App\Services\FeatureFlagService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -15,13 +14,13 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
 
 /**
  * Artefatos da tela única da Jana (UC-JUNICA-54, etapa 6): tudo o que ela terminou, o mais novo
- * primeiro. Nesta etapa um artefato é o resultado de uma tarefa longa feita (a frase e as tabelas
- * que hoje ficam no cartão da tarefa); o que ela monta pela conversa entra quando for guardado.
+ * primeiro: o resultado de uma tarefa longa feita (a frase e as tabelas do cartão da tarefa) e o que
+ * ela montou pela conversa (UC-JUNICA-66, {@see ArtefatoDaConversaDoMotor}), no mesmo formato.
  *
  * "Novo" vale até a pessoa abrir o artefato, e só para o que terminou nos últimos dias
  * ({@see self::DIAS_DE_NOVO}): o que já era velho quando Artefatos chegou não acende como novo.
  *
- * Corrigir e versões (UC-JUNICA-60) ficam atrás de outra chave ({@see self::CHAVE_CORRIGIR}): cada
+ * Corrigir e versões (UC-JUNICA-60): cada
  * correção salva uma versão nova em `forja_motor_artefato_versoes`; a versão 1, a da Jana, continua
  * no trabalho, intocada. Nada se apaga.
  *
@@ -30,17 +29,18 @@ use Modules\Forja\Services\Motor\Gerente\TrabalhoLongo\TrabalhoLongoReceita;
  */
 final class ArtefatosDoDono
 {
-    /** Chave por empresa no GrowthBook (charter, etapa 6: cada parte atrás da própria chave). */
-    public const CHAVE = 'useJanaArtefatos';
-
     /** Por quantos dias um artefato não aberto ainda conta como novo. */
     public const DIAS_DE_NOVO = 14;
 
-    /** Chave da parte Corrigir e versões (UC-JUNICA-60); só vale com Artefatos ligado. */
-    public const CHAVE_CORRIGIR = 'useJanaArtefatosCorrigir';
 
-    /** Chave da parte Pedir uma mudança (UC-JUNICA-61); só vale com Corrigir ligado. */
-    public const CHAVE_MUDANCA = 'useJanaArtefatosMudanca';
+    /** O artefato montado pela conversa (UC-JUNICA-66): um trabalho já feito, fora de Tarefas. */
+    public const TIPO_CONVERSA = 'artefato_conversa';
+
+    /** O que entra em Artefatos. */
+    public const TIPOS = [TrabalhoLongoReceita::TIPO, self::TIPO_CONVERSA];
+
+    /** Tamanho máximo do texto de um artefato da conversa (o da tarefa longa é a frase, {@see RelatorioDoTrabalho::MAX_FRASE}). */
+    public const MAX_TEXTO = 4000;
 
     /** Tamanho máximo de uma célula corrigida. */
     public const MAX_CELULA = 200;
@@ -57,22 +57,25 @@ final class ArtefatosDoDono
     /** Quantos artefatos a lista traz. */
     public const LIMITE = 50;
 
-    /** Ligada para a empresa. Desligada, a tela única não mostra Artefatos e a rota não marca nada. */
+    /**
+     * Ligado para toda empresa válida. As chaves por empresa (useJanaArtefatos, useJanaArtefatosCorrigir
+     * e useJanaArtefatosMudanca) saíram por decisão [W] em 2026-12-17: "retire a chave e ligue para todos".
+     */
     public static function ligada(int $businessId): bool
     {
-        return $businessId > 0 && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return $businessId > 0;
     }
 
-    /** Corrigir ligado para a empresa: precisa das duas chaves. */
+    /** Corrigir e versões (UC-JUNICA-60): onde Artefatos vale. */
     public static function corrigirLigada(int $businessId): bool
     {
-        return self::ligada($businessId) && app(FeatureFlagService::class)->isOn(self::CHAVE_CORRIGIR, ['business_id' => $businessId]);
+        return self::ligada($businessId);
     }
 
-    /** Pedir uma mudança ligado para a empresa: precisa das três chaves. */
+    /** Pedir uma mudança (UC-JUNICA-61): onde Artefatos vale; a IA no ar é conferida por quem chama. */
     public static function mudancaLigada(int $businessId): bool
     {
-        return self::corrigirLigada($businessId) && app(FeatureFlagService::class)->isOn(self::CHAVE_MUDANCA, ['business_id' => $businessId]);
+        return self::ligada($businessId);
     }
 
     /**
@@ -86,7 +89,7 @@ final class ArtefatosDoDono
         $corte = $hoje->subDays(self::DIAS_DE_NOVO)->startOfDay();
 
         return Trabalho::query()->where('business_id', $businessId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)
+            ->whereIn('tipo', self::TIPOS)
             ->where('estado', Trabalho::FEITO)
             ->orderByDesc('concluido_em')->orderByDesc('id')
             ->limit(self::LIMITE * 2)->get()
@@ -101,6 +104,7 @@ final class ArtefatosDoDono
                     'terminado_em' => $t->concluido_em?->toIso8601String(),
                     'novo'         => ! isset($dados['artefato_aberto_em']) && $t->concluido_em !== null && $t->concluido_em->greaterThanOrEqualTo($corte),
                     'relatorio'    => (array) $dados['relatorio'],
+                    'limite_frase' => self::limiteDaFrase((string) $t->tipo),
                 ];
             })
             ->values()->all();
@@ -113,7 +117,7 @@ final class ArtefatosDoDono
             return false;
         }
         $t = Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
+            ->whereIn('tipo', self::TIPOS)->where('estado', Trabalho::FEITO)->first();
         if ($t === null) {
             return false;
         }
@@ -201,8 +205,8 @@ final class ArtefatosDoDono
         if ($frase === '') {
             throw new \InvalidArgumentException('A frase não pode ficar vazia.');
         }
-        if (mb_strlen($frase) > RelatorioDoTrabalho::MAX_FRASE) {
-            throw new \InvalidArgumentException('A frase passou de '.RelatorioDoTrabalho::MAX_FRASE.' letras.');
+        if (mb_strlen($frase) > $atual['limite']) {
+            throw new \InvalidArgumentException('A frase passou de '.$atual['limite'].' letras.');
         }
         [$tabelas, $mudou] = self::celulasCorrigidas((array) ($base['tabelas'] ?? []), $novo['tabelas'] ?? []);
         if (! $mudou && $frase === trim((string) ($base['frase'] ?? ''))) {
@@ -218,22 +222,29 @@ final class ArtefatosDoDono
     /**
      * A versão de agora de um artefato desta empresa (a 1 é a da Jana); null quando não é artefato dela.
      *
-     * @return array{numero: int, relatorio: array<string, mixed>}|null
+     * @return array{numero: int, relatorio: array<string, mixed>, limite: int}|null
      */
     public function versaoAtual(int $businessId, int $trabalhoId): ?array
     {
         $t = $businessId <= 0 ? null : Trabalho::query()->where('business_id', $businessId)->whereKey($trabalhoId)
-            ->where('tipo', TrabalhoLongoReceita::TIPO)->where('estado', Trabalho::FEITO)->first();
+            ->whereIn('tipo', self::TIPOS)->where('estado', Trabalho::FEITO)->first();
         $original = $t === null ? null : (((array) ($t->dados ?? []))['relatorio'] ?? null);
         if (! is_array($original)) {
             return null;
         }
         $ultima = DB::table(self::VERSOES)->where('business_id', $businessId)->where('trabalho_id', $trabalhoId)
             ->orderByDesc('numero')->first(['numero', 'relatorio']);
+        $limite = self::limiteDaFrase((string) $t->tipo);
 
         return $ultima === null
-            ? ['numero' => 1, 'relatorio' => $original]
-            : ['numero' => (int) $ultima->numero, 'relatorio' => (array) json_decode((string) $ultima->relatorio, true)];
+            ? ['numero' => 1, 'relatorio' => $original, 'limite' => $limite]
+            : ['numero' => (int) $ultima->numero, 'relatorio' => (array) json_decode((string) $ultima->relatorio, true), 'limite' => $limite];
+    }
+
+    /** Até quantas letras a frase do artefato vai: o texto da conversa é maior que a frase da tarefa. */
+    public static function limiteDaFrase(string $tipo): int
+    {
+        return $tipo === self::TIPO_CONVERSA ? self::MAX_TEXTO : RelatorioDoTrabalho::MAX_FRASE;
     }
 
     /**

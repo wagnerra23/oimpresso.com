@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Jana\Ai\Tools\Rascunho;
 
 use App\Contracts\Jana\PreencheAoLado;
-use App\Services\FeatureFlagService;
 use App\Services\Jana\RascunhosAoLado;
 use App\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -29,19 +28,15 @@ use Stringable;
  */
 class PreencherAoLadoTool implements Tool, DeclaraPermissao
 {
-    /** Chave por empresa, além das telas ao lado ({@see RegistrosCitados::ligada}). */
-    public const CHAVE = 'useJanaRascunhoAoLado';
-
     public function __construct(
         private readonly int $businessId,
         private readonly int $userId,
     ) {}
 
-    /** Ligada para a empresa: esta chave e as telas ao lado. */
+    /** Ligada onde as telas ao lado valem. Sem chave por empresa desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos"). */
     public static function ligada(int $businessId): bool
     {
-        return RegistrosCitados::ligada($businessId)
-            && app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return RegistrosCitados::ligada($businessId);
     }
 
     public function description(): Stringable|string

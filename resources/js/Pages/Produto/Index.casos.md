@@ -713,7 +713,7 @@ last_run_ci: "2026-12-15, avisos a conferir (UC-PIDX-58) junto com o tipo do ite
 
 ## UC-PIDX-57 · O produto aberto ao lado da conversa · `should`
 - **Persona:** quem conversa com a Jana e pede para ver um produto sem sair do chat.
-- **Aceite:** Dada a chave `useJanaTelasAoLadoNaConversa` ligada · Quando a Jana (ou a pessoa) abre o link da ficha do produto, `/products?ver={id}`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então a lista abre sem o menu do sistema, com o painel de detalhe carregado no produto · E a página não rola de lado e nada passa da largura (só tabela larga dentro de um contêiner que rola e cabe no quadro não conta) · E sem erro de JavaScript nem violação de acessibilidade.
+- **Aceite:** Quando a Jana (ou a pessoa) abre o link da ficha do produto, `/products?ver={id}`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa · Então a lista abre sem o menu do sistema, com o painel de detalhe carregado no produto · E a página não rola de lado e nada passa da largura (só tabela larga dentro de um contêiner que rola e cabe no quadro não conta) · E sem erro de JavaScript nem violação de acessibilidade.
 - **Âncora:** `app/Services/Jana/ProdutoAoLado.php` (`href`) · `app/Support/Shell/MolduraAoLado.php` · RUNBOOK-tela-unica §8.
 - **Teste:** `tests/Browser/Produto/ProdutoAoLadoBrowserTest.php` (step advisory "E2E de render · produto ao lado" em `visual-regression.yml`) — `UC-PIDX-57 …`.
 - **Status: ⬜** — medição na primeira rodada do CI.

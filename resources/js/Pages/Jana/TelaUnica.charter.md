@@ -59,15 +59,16 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Tarefas tem duas listas, Com você e Com a Jana; o resto fica recolhido.
 - O que a pessoa deixou para depois fica num recolhido próprio, e um toque traz de volta para decidir (UC-JUNICA-43).
 - Em Com a Jana, "Peça uma tarefa" entrega o pedido à conversa, por onde a tarefa nasce (UC-JUNICA-44).
-- Nas conversas, o grupo Assuntos com Tudo, os de partida (dos módulos da empresa) e os da pessoa; só o criado por ela se apaga; atrás da chave `useJanaAssuntos` (UC-JUNICA-55).
+- Nas conversas, o grupo Assuntos com Tudo, os de partida (dos módulos da empresa) e os da pessoa; só o criado por ela se apaga (UC-JUNICA-55).
 - Num assunto, "lembre que…" guarda só ali; o topo mostra "O que combinamos aqui" com Esquecer, e a IA daquele assunto recebe o combinado (UC-JUNICA-56).
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
 - Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
-- Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado, atrás da chave `useJanaArtefatos` (UC-JUNICA-54).
-- No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. Atrás da chave `useJanaArtefatosCorrigir` (UC-JUNICA-60).
-- Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. Atrás da chave `useJanaArtefatosMudanca` (UC-JUNICA-61).
+- Artefatos, só do dono, lista o resultado de cada tarefa longa feita, com "Novo" até abrir, e abre ao lado (UC-JUNICA-54).
+- No artefato aberto, Corrigir edita a frase e as células ali mesmo e salva como versão nova; Versões mostra as anteriores para ler. (UC-JUNICA-60).
+- Pedir uma mudança vira tarefa da Jana e volta como versão nova, só com o que já está no arquivo. (UC-JUNICA-61).
 - O arquivo aberto em Artefatos vira aba com o nome dele, junto das abas dos registros; "Artefatos" volta à lista e a aba fica (UC-JUNICA-62).
+- O que a Jana monta a pedido na conversa (relatório, lista, documento, texto) entra em Artefatos, e a resposta mostra "Guardei em Artefatos." com o botão de abrir; orçamento fica no módulo (UC-JUNICA-66).
 - "Avisos da Jana" traz os desvios de meta acima do corte (a conta de /ia/alertas), com "Perguntar" na conversa (UC-JUNICA-45).
 - No recado com mais de uma pessoa possível, "Usar outro contato" troca quem recebe antes do sim; trocar não envia nada (UC-JUNICA-46).
 - Depois do sim, a conversa diz o que a Jana aprendeu e, se o motor sugerir, pergunta se pode fazer sozinha (UC-JUNICA-47).
@@ -76,7 +77,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - No detalhe da tarefa, a janela Ao vivo mostra o que a Jana está lendo (só com leitura de verdade), a pessoa orienta a Jana (o texto entra nos passos) e assume a tarefa ou a devolve; só onde a tarefa aceita (UC-JUNICA-48).
 - O cartão abre ao lado a OS, a venda, o cliente, o produto, o caixa previsto e os títulos que ele usou, com o dado que pesou em destaque, pela conversa e por Tarefas.
 - Quando a Jana termina um trabalho, ela avisa na conversa, abaixo da decisão aberta, com o resultado.
-- Quando a resposta da Jana fala de um registro (OS, orçamento, cliente, título), a conversa oferece abri-lo ao lado. Os registros vêm do resultado das ferramentas do turno, nunca do texto da IA, e só aparecem os que a pessoa pode abrir. Atrás da chave `useJanaTelasAoLadoNaConversa`.
+- Quando a resposta da Jana fala de um registro (OS, orçamento, cliente, título), a conversa oferece abri-lo ao lado. Os registros vêm do resultado das ferramentas do turno, nunca do texto da IA, e só aparecem os que a pessoa pode abrir.
 - O orçamento da gráfica abre ao lado com cliente, itens, m², valor, data, validade e situação.
 - Até três registros abertos ao lado, em abas na linha do título: abrir de novo leva à aba que existe, a quarta fecha a mais antiga, o X fecha a aba à vista e mostra a vizinha. A barra só aparece com duas ou mais.
 - Trocar de conversa ou fechar a aba com rascunho da Jana sem salvar num registro aberto ao lado pergunta antes; o rascunho fica guardado (UC-JUNICA-34).
@@ -106,15 +107,15 @@ junto (foi o que aconteceu com Prontos → Artefatos).
   decisão cai no assunto do módulo dela.
 - Dentro de um assunto: só as mensagens e as decisões dele, quantas decisões esperam ali, a última conversa e as
   perguntas prontas do assunto. "Lembre que…" dito ali vale só ali; dito em Tudo vale para todos.
-- Em Tudo, cada mensagem que pertence a um assunto leva um selo com o nome dele, e o selo abre o assunto.
+- Em Tudo entram as mensagens de hoje dos assuntos; a da pessoa que veio de um assunto leva um selo com o nome dele, e o selo abre o assunto (UC-JUNICA-63).
 - Só o assunto que a pessoa criou tem **Apagar assunto**. Apagar devolve as mensagens para Tudo e apaga a memória
   daquele assunto, depois de confirmar.
 - Cada pessoa tem os seus assuntos; a memória do assunto é da empresa e da pessoa, nunca passa para outra empresa.
 
 ## Non-Goals
 
-- Não troca `/ia` para todos: só a empresa com a chave `useV2JanaTelaUnica` entra por aqui. A troca geral é a etapa 8.
-- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo, cada parte atrás da própria chave. No "+" do campo, foto de nota, relatório e regra ficam de fora até existirem.
+- Não apaga o Painel antigo: `/ia?classico=1` segue abrindo. Desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos") `/ia` leva à tela única em toda empresa, sem chave.
+- Pela conversa, só monta cobrança de um cliente e recado; preço, pagamento e compra são a etapa 5. Artefatos e Assuntos entram como na seção "Etapa 6" abaixo. No "+" do campo, relatório e regra ficam de fora até existirem. A foto de nota só prepara a conta a pagar ao lado; quem grava é o Salvar do Financeiro (UC-JUNICA-65).
 - Não mostra botão de coisa que ainda não existe.
 
 ## Automation Anti-hooks

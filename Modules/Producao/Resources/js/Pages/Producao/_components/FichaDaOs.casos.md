@@ -181,7 +181,7 @@ Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (
 
 ## UC-PCOSF-12 · A OP aberta ao lado da conversa · `should`
 
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada e uma OS da empresa **Quando** a Jana (ou a pessoa) abre o link da
+**Dado** uma OS da empresa **Quando** a Jana (ou a pessoa) abre o link da
 ficha da OP, `/producao/ordens/{id}`, com `lado=1`, no quadro de cerca de 576px ao lado da conversa **Então** o
 redirecionamento para o Quadro mantém `lado=1`, a tela abre sem o menu do sistema e a Ficha mostra "OP {id}" com as
 etapas · a página não rola de lado e nada passa da largura (só tabela larga em contêiner que rola e cabe não conta) ·

@@ -65,7 +65,7 @@
       ]
     },
     "jana": {
-      "route": "/ia",
+      "route": "/ia?classico=1",
       "anchor": "Jana",
       "charter": "resources/js/Pages/Jana/Index.charter.md",
       "source": "Jana",

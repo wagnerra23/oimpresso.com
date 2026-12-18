@@ -77,7 +77,8 @@ beforeEach(function () {
     (require base_path('Modules/Jana/Database/Migrations/2026_12_16_130000_add_combinados_to_jana_assuntos.php'))->up();
     // Assuntos de partida (UC-JUNICA-55): no teste a empresa 98 tem o Financeiro e a 99 não tem nada.
     app()->instance(AssuntosDaJana::class, new AssuntosDaJana(fn (int $biz, string $m): bool => $biz === 98 && $m === 'financeiro_module'));
-    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE]);
+    // As chaves da Jana saíram em 2026-12-17 (decisão [W]): nenhuma chave ligada no teste.
+    config(['feature-flags.forced_on' => '']);
 });
 
 /** Usuário de mentira: papel decidido aqui, sem tocar nas tabelas de permissão. */
@@ -167,15 +168,13 @@ function tuProps(Request $req): array
     return $p->getValue($r);
 }
 
-it('UC-JUNICA-01 · com a chave desligada a tela não abre: volta ao Painel', function () {
-    config(['feature-flags.forced_on' => '']);
-    $r = app(TelaUnicaController::class)->index(tuReq(tuUsuario(true)));
-
-    expect($r)->toBeInstanceOf(RedirectResponse::class)
-        ->and($r->getTargetUrl())->toBe(route('jana.index'));
+it('UC-JUNICA-01 · vale para toda empresa, sem chave (decisão [W] 2026-12-17); sem empresa, volta ao Painel', function () {
+    expect(TelaUnicaController::ligada(98))->toBeTrue()
+        ->and(TelaUnicaController::ligada(99))->toBeTrue()
+        ->and(TelaUnicaController::ligada(0))->toBeFalse();
 });
 
-it('UC-JUNICA-01 · com a chave ligada o menu da Jana entra pela tela única', function () {
+it('UC-JUNICA-01 · o menu da Jana entra pela tela única', function () {
     $r = app()->call([app(IndexController::class), 'index'], ['request' => tuReq(tuUsuario(true))]);
 
     expect($r)->toBeInstanceOf(RedirectResponse::class)
@@ -353,14 +352,9 @@ it('UC-JUNICA-55 · [T0] os assuntos de partida vêm dos módulos da empresa, de
     expect(DB::table('jana_assuntos')->where('business_id', 98)->where('user_id', 10)->count())->toBe(3);
 
     $cobranca = $ass->daPessoa(98, 10)[0]['conversa_id'];
-    // Atrás da própria chave: desligada, a tela não leva Assuntos.
-    $desligada = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
-    expect($desligada['assuntosLigados'])->toBeFalse()
-        ->and($desligada['assunto'])->toBeNull()
-        ->and($desligada)->not->toHaveKey('assuntos')
-        ->and(AssuntosDaJana::ligada(98))->toBeFalse();
-    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.AssuntosDaJana::CHAVE]);
-    expect(AssuntosDaJana::ligada(0))->toBeFalse();
+    // Sem chave desde 2026-12-17 (decisão [W]): toda empresa válida leva Assuntos.
+    expect(AssuntosDaJana::ligada(98))->toBeTrue()
+        ->and(AssuntosDaJana::ligada(0))->toBeFalse();
 
     $props = tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca]));
     expect($props['assunto'])->toBe(['id' => $ass->daPessoa(98, 10)[0]['id'], 'nome' => 'Cobrança', 'meu' => false, 'combinados' => [], 'perguntas' => ['Quem está devendo?'], 'decisoes' => AssuntosDaJana::DECISOES['Cobrança']])
@@ -400,6 +394,32 @@ it('UC-JUNICA-55 · criar dá nome de 1 a 24 letras sem repetir; só o criado se
         ->and(DB::table('jana_mensagens')->where('content', 'a lona chegou?')->value('conversa_id'))->toBe(1)
         ->and(DB::table('jana_conversas')->where('id', $conversa)->exists())->toBeFalse()
         ->and(app('router')->getRoutes()->getByName('jana.unica.assuntos.apagar')?->uri())->toBe('ia/unica/assuntos/{id}');
+});
+
+it('UC-JUNICA-63 · [T0] em Tudo entram as mensagens de hoje dos assuntos da pessoa, cada uma com o assunto; fora de Tudo, não', function () {
+    $ass = app(AssuntosDaJana::class);
+    $daOutraEmpresa = collect($ass->daPessoa(99, 10))->firstWhere('nome', 'Vendas')['conversa_id'];
+    $porNome = collect($ass->daPessoa(98, 10))->keyBy('nome');
+    $cobranca = $porNome['Cobrança'];
+    $daOutraPessoa = collect($ass->daPessoa(98, 11))->firstWhere('nome', 'Vendas')['conversa_id'];
+    $msg = fn (int $conversa, string $texto, $quando) => DB::table('jana_mensagens')->insert(['conversa_id' => $conversa, 'role' => 'user', 'content' => $texto, 'created_at' => $quando, 'updated_at' => $quando]);
+    $msg(1, 'Bom dia, Jana', now()->addMinute());
+    $msg($cobranca['conversa_id'], 'Quem está devendo?', now()->addMinutes(2));
+    $msg($cobranca['conversa_id'], 'de ontem', now()->subDay());
+    $msg($daOutraPessoa, 'da outra pessoa', now()->addMinutes(3));
+    $msg($daOutraEmpresa, 'da outra empresa', now()->addMinutes(3));
+
+    $linhas = fn (array $props) => collect($props['mensagens'])->map(fn ($m) => is_array($m) ? $m : $m->toArray())->values();
+
+    $tudo = $linhas(tuProps(tuReq(tuUsuario(false))));
+    expect($tudo->pluck('content')->all())->toBe(['Bom dia, Jana', 'Quem está devendo?'])
+        ->and($tudo[0])->not->toHaveKey('assunto')
+        ->and($tudo[1]['assunto'])->toBe(['id' => $cobranca['id'], 'nome' => 'Cobrança', 'conversa_id' => $cobranca['conversa_id']]);
+
+    // Dentro do assunto: só as mensagens dele, sem selo.
+    $noAssunto = $linhas(tuProps(tuReq(tuUsuario(false), ['conversa' => $cobranca['conversa_id']])));
+    expect($noAssunto->pluck('content')->sort()->values()->all())->toBe(['Quem está devendo?', 'de ontem'])
+        ->and($noAssunto->every(fn ($m) => ! array_key_exists('assunto', $m)))->toBeTrue();
 });
 
 it('UC-JUNICA-57 · cada assunto de partida traz as perguntas prontas dele; o criado pela pessoa, nenhuma', function () {
@@ -447,7 +467,6 @@ it('UC-JUNICA-59 · cada assunto de partida leva os tipos de decisão dele; o cr
 });
 
 it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem a IA e vai junto para a IA dali', function () {
-    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.AssuntosDaJana::CHAVE]);
     $ass = app(AssuntosDaJana::class);
     $comb = app(CombinadosDoAssunto::class);
     [$cobranca, $vendas] = $ass->daPessoa(98, 10);
@@ -466,10 +485,6 @@ it('UC-JUNICA-56 · [T0] "lembre que" num assunto guarda só nele, responde sem 
         // Em Tudo e em pergunta comum, segue o caminho de sempre.
         ->and($comb->guardarSePedido($conv(1), 'lembre que o caixa fecha às 18h'))->toBeNull()
         ->and($comb->guardarSePedido($conv($cobranca['conversa_id']), 'quem está devendo?'))->toBeNull();
-
-    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE]);
-    expect($comb->guardarSePedido($conv($vendas['conversa_id']), 'lembre que tem promoção'))->toBeNull()
-        ->and($combinados(10, $vendas))->toBe([]);
 
     foreach ([[99, 10, 0], [98, 11, 0], [98, 10, 5]] as [$biz, $user, $indice]) {
         expect(fn () => $comb->esquecer($biz, $user, $cobranca['id'], $indice))->toThrow(InvalidArgumentException::class);
@@ -651,13 +666,10 @@ it('UC-JUNICA-58 · [T0] o Registro lista só as aprovações da empresa, dos ú
         ->and(app(RegistroDoDono::class)->lista(0, 10, CarbonImmutable::now()))->toBe([]);
 });
 
-it('UC-JUNICA-58 · o Registro vai ao dono só com a chave ligada; quem não é dono não recebe', function () {
+it('UC-JUNICA-58 · o Registro vai ao dono de toda empresa, sem chave; quem não é dono não recebe', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-17 12:00:00'));
     tuLivroDeAprovacoes();
     tuMotor(true);
-    expect(tuProps(tuReq(tuUsuario(true))))->not->toHaveKey('registro');
-
-    config(['feature-flags.forced_on' => TelaUnicaController::CHAVE.','.RegistroDoDono::CHAVE]);
     $props = tuProps(tuReq(tuUsuario(true)));
     expect($props['registro'])->toBeInstanceOf(DeferProp::class)
         ->and(array_column(($props['registro'])(), 'tipo'))->toContain('Cobrança')

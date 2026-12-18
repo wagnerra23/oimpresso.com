@@ -97,7 +97,7 @@ it('UC-JPERM-01 · com jana.access, as 4 telas abrem com 200 (não só "não é 
     iaPermConcede($this->user, 'jana.access');
 
     foreach (IAPERM_TELAS as $nome) {
-        expect($this->get(route($nome))->status())->toBe(200, "{$nome} não abriu com jana.access");
+        expect($this->get(route($nome, $nome === 'jana.index' ? ['classico' => 1] : []))->status())->toBe(200, "{$nome} não abriu com jana.access");
     }
 })->group('tier0');
 
@@ -149,7 +149,7 @@ it('UC-JPERM-02 · só com jana.access: vê o Painel, NÃO conversa (403) e a te
     $this->post(route('jana.conversas.mensagens.store', $id), ['content' => 'oi'])->assertStatus(403);
     $this->post(route('jana.conversas.store'))->assertStatus(403);
     // Anti-vácuo contra "403 por outro motivo": o Painel da MESMA pessoa abre.
-    $this->get(route('jana.index'))
+    $this->get(route('jana.index', ['classico' => 1]))
         ->assertStatus(200)
         ->assertInertia(fn ($page) => $page->where('podeConversar', false));
 })->group('tier0');
@@ -163,5 +163,5 @@ it('UC-JPERM-02 · com jana.chat a trava deixa passar, e a tela recebe podeConve
     $this->post(route('jana.conversas.mensagens.store', $id), [])
         ->assertStatus(302)
         ->assertSessionHasErrors('content');
-    $this->get(route('jana.index'))->assertInertia(fn ($page) => $page->where('podeConversar', true));
+    $this->get(route('jana.index', ['classico' => 1]))->assertInertia(fn ($page) => $page->where('podeConversar', true));
 })->group('tier0');

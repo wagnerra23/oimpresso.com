@@ -14,7 +14,7 @@ module: Producao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Producao/**` + `resources/js/Pages/Producao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 219 arquivos em 17 papéis.
+**Total mapeado:** 221 arquivos em 17 papéis.
 
 ## Controllers — 28
 
@@ -51,7 +51,7 @@ module: Producao
 
 - [SalvarRoteiroRequest.php](../../../Modules/Producao/Http/Requests/SalvarRoteiroRequest.php)
 
-## Services — 49
+## Services — 50
 
 - [AlocacaoDaEtapa.php](../../../Modules/Producao/Services/AlocacaoDaEtapa.php)
 - [ApontamentoOperadorService.php](../../../Modules/Producao/Services/ApontamentoOperadorService.php)
@@ -72,6 +72,7 @@ module: Producao
 - [FaltaDeMaterialDaOs.php](../../../Modules/Producao/Services/FaltaDeMaterialDaOs.php)
 - [FichaDaOrdem.php](../../../Modules/Producao/Services/FichaDaOrdem.php)
 - [HorasDosPostosService.php](../../../Modules/Producao/Services/HorasDosPostosService.php)
+- [MaterialDaOpAoLado.php](../../../Modules/Producao/Services/Jana/MaterialDaOpAoLado.php)
 - [OrdemAoLado.php](../../../Modules/Producao/Services/Jana/OrdemAoLado.php)
 - [OrdemEncontradaAoLado.php](../../../Modules/Producao/Services/Jana/OrdemEncontradaAoLado.php)
 - [LinhaDaProducao.php](../../../Modules/Producao/Services/LinhaDaProducao.php)
@@ -182,8 +183,9 @@ module: Producao
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.tsx)
 - [Index.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.tsx)
 
-## Componentes / apoio de tela — 13
+## Componentes / apoio de tela — 14
 
+- [FormMaterial.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/_components/FormMaterial.tsx)
 - [AcaoDaProva.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Painel/_components/AcaoDaProva.tsx)
 - [CustoPessoa.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/_components/CustoPessoa.tsx)
 - [EditorPosto.tsx](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/_components/EditorPosto.tsx)

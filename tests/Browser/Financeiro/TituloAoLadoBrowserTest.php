@@ -13,14 +13,13 @@ declare(strict_types=1);
  * listado pelo nome.
  *
  * Usuário e empresa como o `ConciliacaoIndexTest` (o tenant do VisregTenantSeeder, que tem o
- * Financeiro). Chave da moldura ligada por stub. Cria e apaga um título marcado: `fin_titulos`
+ * Financeiro). Outras chaves desligadas por stub; a moldura vale para toda empresa. Cria e apaga um título marcado: `fin_titulos`
  * alimenta a baseline de pixel do Unificado, por isso o step roda depois da captura e o
  * `afterEach` apaga. Valores são constantes de fixture; nenhum cálculo é tocado.
  * Roda só no CI (step do visual-regression.yml).
  */
 
 use App\Business;
-use App\Support\Shell\MolduraAoLado;
 use App\User;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +39,7 @@ beforeEach(function () {
 
         public function isOn(string $flag, array $attrs = []): bool
         {
-            return $flag === MolduraAoLado::CHAVE;
+            return false; // As chaves da Jana saíram em 2026-12-17 (decisão [W]); as outras seguem desligadas.
         }
     });
 

@@ -95,6 +95,9 @@ Route::group(
         Route::get('/unica/ficha/{tipo}/{id}', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'ficha'])
             ->where(['tipo' => '[a-z_]+', 'id' => '[0-9]{1,18}'])
             ->name('jana.unica.ficha');
+        // Foto de nota (UC-JUNICA-65): a Jana lê e a conta a pagar abre preenchida ao lado. Nada é gravado aqui.
+        Route::post('/unica/nota', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'lerNota'])
+            ->middleware('throttle:10,1')->name('jana.unica.nota');
         // Descartar o rascunho que a Jana preencheu numa tela ao lado (UC-JUNICA-34). Só o da própria
         // pessoa, na própria empresa; não muda o registro.
         Route::post('/unica/rascunhos/{id}/descartar', [\Modules\Jana\Http\Controllers\TelaUnicaController::class, 'descartarRascunho'])
@@ -344,9 +347,9 @@ Route::redirect('/copiloto/admin/cc-sessions',  '/team-mcp/cc-sessions',  301);
 // Split KB (2026-05-03) — clients novos devem chamar /kb diretamente:
 Route::middleware(['web'])->group(function () {
     Route::redirect('/copiloto/admin/memoria', '/kb', 301);
-    Route::redirect('/copiloto/admin/memoria/{slug}/show', '/kb/{slug}/show', 301)
+    Route::redirect('/copiloto/admin/memoria/{slug}/show', '/kb', 301)
         ->where('slug', '[A-Za-z0-9\-_]+');
-    Route::redirect('/copiloto/admin/memoria/{slug}/history', '/kb/{slug}/history', 301)
+    Route::redirect('/copiloto/admin/memoria/{slug}/history', '/kb', 301)
         ->where('slug', '[A-Za-z0-9\-_]+');
 });
 

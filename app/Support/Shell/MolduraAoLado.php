@@ -2,7 +2,6 @@
 
 namespace App\Support\Shell;
 
-use App\Services\FeatureFlagService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,12 +14,11 @@ use Symfony\Component\HttpFoundation\Response;
  * desenha em volta. Pedida por `?lado=1` na primeira carga e, nas navegações dentro do quadro,
  * pelo cabeçalho `X-Moldura: lado` que o próprio AppShellV2 manda.
  *
- * Atrás da chave `useJanaTelasAoLadoNaConversa`, ligada só na empresa 1. Sem a chave, o pedido é
- * ignorado e a tela vem com o menu, como sempre.
+ * Vale para toda empresa da sessão desde 2026-12-17 (decisão [W]: "retire a chave e ligue para todos");
+ * sem o pedido, a tela vem com o menu, como sempre.
  */
 final class MolduraAoLado
 {
-    public const CHAVE = 'useJanaTelasAoLadoNaConversa';
 
     public const CABECALHO = 'X-Moldura';
 
@@ -38,7 +36,7 @@ final class MolduraAoLado
             return false;
         }
 
-        return app(FeatureFlagService::class)->isOn(self::CHAVE, ['business_id' => $businessId]);
+        return true;
     }
 
     /**

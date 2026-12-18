@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-17"
 last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -83,7 +83,7 @@ Status: 🧪
 
 ## UC-CVOSF-08 · A OS abre ao lado da conversa da Jana, sem o menu e cabendo em 576px · `must`
 
-**Dado** a chave `useJanaTelasAoLadoNaConversa` ligada na empresa **Quando** a ficha abre pelo link da Jana
+**Quando** a ficha abre pelo link da Jana
 (`/comunicacao-visual/ordens/{id}`) com `lado=1`, num quadro de 576px **Então** não há o menu do sistema (moldura
 `lado`, UC-SHELL-09), nenhum elemento passa da largura do quadro e não há rolagem lateral; sem erro de JS e sem falha
 crítica ou séria de acessibilidade. É a mesma rota, o mesmo controlador e as mesmas ações da ficha inteira

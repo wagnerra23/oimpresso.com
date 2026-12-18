@@ -13,13 +13,31 @@ from falsos import Banco, colunas_mysql, rodar  # noqa: E402
 
 BIZ = 98
 COLS_NF = ["CODIGO", "TIPO", "ATIVO", "NUN_NF", "DT_NOTA", "DATA", "TOTAL", "VDESC", "NF_VFRETE", "OBSERVACAO",
-           "NF_CHAVE", "DT_ALTERACAO", "DT_FATURAMENTO", "PESSOA_RESPONSAVEL_CODIGO", "CODNOTA_FISCAL_ENTRADA"]
-COLS_ITEM = ["CODIGO", "CODNF_ENTRADA", "CODPRODUTO", "QUANT", "VALOR_COMPRA", "TOTAL_COMPRA", "DESCRICAO", "UNIDADE"]
+           "NF_CHAVE", "DT_ALTERACAO", "DT_FATURAMENTO", "PESSOA_RESPONSAVEL_CODIGO", "CODNOTA_FISCAL_ENTRADA",
+           "NF_IPI_VIPI", "NF_VICMSST", "VOUTRO"]
+COLS_ITEM = ["CODIGO", "CODNF_ENTRADA", "CODPRODUTO", "QUANT", "VALOR_COMPRA", "TOTAL_COMPRA", "DESCRICAO", "UNIDADE",
+             "NF_VICMS", "NF_VIPI"]
 
 
-def nota(codigo, tipo="NOTA FISCAL", ativo="S", finalizada=True, antiga=None):
-    return (codigo, tipo, ativo, 100, "2026-11-02", "2026-11-03", 50, 0, 0, None, None, None,
-            "2026-11-04" if finalizada else None, "21", antiga)
+def nota(codigo, tipo="NOTA FISCAL", ativo="S", finalizada=True, antiga=None, total=50, desconto=0, frete=0,
+         ipi=None, st=None, outras=None):
+    return (codigo, tipo, ativo, 100, "2026-11-02", "2026-11-03", total, desconto, frete, None, None, None,
+            "2026-11-04" if finalizada else None, "21", antiga, ipi, st, outras)
+
+
+def item(codigo, nota_, produto, quant, valor, descricao="Lona 440g", unidade="M2", icms=None, ipi=None):
+    return (codigo, nota_, produto, quant, valor, quant * valor, descricao, unidade, icms, ipi)
+
+
+def total_da_tela_de_editar(oi, ref_no):
+    """A conta do Edit.tsx (totais): soma(qtd × preço c/ imposto) − desconto + imposto + frete + despesas."""
+    (tx_id, desconto, imposto, frete, d1, d2, d3, d4), = oi.ver(
+        "SELECT id, discount_amount, tax_amount, shipping_charges, additional_expense_value_1, "
+        "additional_expense_value_2, additional_expense_value_3, additional_expense_value_4 "
+        f"FROM transactions WHERE ref_no = '{ref_no}'")
+    (subtotal,), = oi.ver(f"SELECT COALESCE(SUM(quantity * purchase_price_inc_tax), 0) FROM purchase_lines "
+                          f"WHERE transaction_id = {tx_id}")
+    return round(subtotal - desconto + imposto + frete + d1 + d2 + d3 + d4, 2)
 
 
 class ImportCompras(unittest.TestCase):
@@ -48,8 +66,9 @@ class ImportCompras(unittest.TestCase):
         self.dir.cleanup()
 
     def banco(self, notas, itens):
-        self.delphi.tabela("NF_ENTRADA", COLS_NF, notas)
-        self.delphi.tabela("NF_ENTRADA_PRODUTOS", COLS_ITEM, itens)
+        # Caso antigo sem as colunas de imposto: elas vêm vazias, como num banco que não as preenche.
+        self.delphi.tabela("NF_ENTRADA", COLS_NF, [n + (None,) * (len(COLS_NF) - len(n)) for n in notas])
+        self.delphi.tabela("NF_ENTRADA_PRODUTOS", COLS_ITEM, [i + (None,) * (len(COLS_ITEM) - len(i)) for i in itens])
 
     def rodar(self, *extra):
         codigo, saida = rodar("import-compras.py", self.delphi, self.oi, "--alias", "x", "--target-business",
@@ -175,6 +194,46 @@ class ImportCompras(unittest.TestCase):
         self.rodar()
         self.assertEqual(self.oi.ver("SELECT ref_no, status FROM transactions"), [("2-1", "pending")])
         self.assertEqual(self.oi.ver("SELECT product_id, quantity FROM purchase_lines"), [(10, 2.0)])
+
+    # Decisão 2026-12-16 (memory/decisions/proposals/2026-12-16-compra-importada-impostos-no-total-decisao-w.md).
+
+    def test_ipi_e_st_vao_no_imposto_e_outras_no_despesa_adicional_e_a_edicao_fecha_o_total(self):
+        # itens 10 × 100,00 = 1.000,00 · desconto 20,00 · frete 50,00 · IPI 100,00 · ST 15,00 · outras 30,00
+        self.banco([nota("1-1", total=1175, desconto=20, frete=50, ipi=100, st=15, outras=30)],
+                   [item(1, "1-1", "LONA", 10, 100, icms=180, ipi=100)])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT final_total, tax_amount, additional_expense_key_1, "
+                                     "additional_expense_value_1 FROM transactions"),
+                         [(1175.0, 115.0, "Outras despesas", 30.0)])
+        # Caminho 2: a conta que a tela de editar faz com o que foi gravado chega ao total do Delphi.
+        self.assertEqual(total_da_tela_de_editar(self.oi, "1-1"), 1175.0)
+
+    def test_nota_sem_ipi_st_nem_outras_fica_como_antes(self):
+        self.banco([nota("1-1", total=70, frete=50)], [item(1, "1-1", "LONA", 2, 10)])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT tax_amount, additional_expense_key_1, additional_expense_value_1 "
+                                     "FROM transactions"), [(0.0, None, 0.0)])
+        self.assertEqual(total_da_tela_de_editar(self.oi, "1-1"), 70.0)
+
+    def test_item_grava_imposto_zero_e_preco_sem_desconto(self):
+        # ICMS 18,00 e IPI 10,00 na linha ficavam no item_tax e a tela os somava por unidade (380,00).
+        self.banco([nota("1-1", total=110, ipi=10)], [item(1, "1-1", "LONA", 10, 10, icms=18, ipi=10)])
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT quantity, pp_without_discount, purchase_price, purchase_price_inc_tax, "
+                                     "item_tax FROM purchase_lines"), [(10.0, 10.0, 10.0, 10.0, 0.0)])
+        # Redigitar o preço na edição: pp × (1 − 0%) + item_tax = 10,00 → linha 100,00.
+        (pp, tax), = self.oi.ver("SELECT pp_without_discount, item_tax FROM purchase_lines")
+        self.assertEqual(10 * (pp * (1 - 0) + tax), 100.0)
+        self.assertEqual(total_da_tela_de_editar(self.oi, "1-1"), 110.0)
+
+    def test_rodar_de_novo_regrava_o_imposto_da_nota(self):
+        self.banco([nota("1-1", total=110, ipi=10)], [item(1, "1-1", "LONA", 10, 10)])
+        self.rodar()
+        self.delphi.ver("UPDATE NF_ENTRADA SET TOTAL = 112, NF_IPI_VIPI = 12 WHERE CODIGO = '1-1'")
+        self.rodar()
+        self.assertEqual(self.oi.ver("SELECT COUNT(*), MAX(tax_amount), MAX(final_total) FROM transactions"),
+                         [(1, 12.0, 112.0)])
+
 
 if __name__ == "__main__":
     unittest.main()
