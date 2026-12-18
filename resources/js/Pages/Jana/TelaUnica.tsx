@@ -386,7 +386,7 @@ export default function TelaUnica(daTela: Props) {
       <Head title="Jana" />
       <Stack ref={ref} gap={0} className="relative min-h-0 flex-1 overflow-hidden">
         {/* Medidas do protótipo (barra de 46 px, ícones de 18 px, nome da conversa na própria barra). */}
-        <Inline asChild gap={2} className={cn('shrink-0', cabe ? 'min-h-11.5 gap-2.5 pl-4 pr-2.5' : 'min-h-14 border-b border-border py-0.5 pl-3 pr-1.5')}>
+        <Inline asChild gap={2} className={cn('shrink-0 [&_svg]:stroke-[1.8]', cabe ? 'min-h-11.5 gap-2.5 pl-4 pr-2.5' : 'min-h-14 border-b border-border py-0.5 pl-3 pr-1.5')}>
           <header data-contract="unica-topo">
             {cabe && (
               // "Nova conversa" mora dentro do histórico, no + do cabeçalho dele (UC-JUNICA-69).
