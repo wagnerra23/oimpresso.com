@@ -440,6 +440,7 @@ authority: generated
 | UC-V428 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V429 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-V430 | CreateV3 | 🧪 aguarda veredito da lane |
+| UC-V431 | CreateV3 | 🧪 aguarda veredito da lane |
 | UC-VCAN-01 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-02 | Show | 🧪 aguarda veredito da lane |
 | UC-VCAN-03 | Show | 🧪 aguarda veredito da lane |
