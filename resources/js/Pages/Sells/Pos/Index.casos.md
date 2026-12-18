@@ -5,9 +5,13 @@ irmaos: Index.charter.md (lei) · tests/Feature/Sells/SellsPosIndexContratoTest.
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-03"
+last_run: "2026-12-18"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-18 (G-6): o .tsx mudou só no item "Imprimir recibo" do menu da linha (UC-POS-07). Era um
+     link com target="_blank" para /sells/{id}/print, rota que só responde a AJAX: a aba abria em branco. Agora pede o
+     recibo por AJAX e abre o diálogo de impressão (printSaleReceipt, o mesmo da lista de vendas). Nenhum outro caso
+     desta tela foi tocado. -->
 <!-- REVALIDAÇÃO 2026-12-03 (G-6): o .tsx mudou só no destino de "Devolver venda" (UC-POS-08), de
      /sell-return/add/{id} para /vendas/devolucoes/venda/{id} (ADR 0465, onda 1 passo 4: o registro antigo saiu
      e o endereço antigo só redireciona). Nenhum outro caso desta tela foi tocado. -->
@@ -77,7 +81,7 @@ last_run: "2026-12-03"
 ---
 
 ## UC-POS-07 · "Imprimir recibo" abre a folha de impressão
-- **Aceite:** Dado clique em "Imprimir recibo", então abre a folha com os 9 layouts do legado.
+- **Aceite:** Dado clique em "Imprimir recibo", então o recibo da venda é pedido a `/sells/{id}/print` (no layout de recibo do legado) e abre o diálogo de impressão · E quando o servidor não devolve o recibo, a tela mostra a mensagem dele.
 - **Teste:** `e2e/sells-pos-index.spec.ts` (stub `test.fixme`, pendente).
 - **Status: ⬜**
 
