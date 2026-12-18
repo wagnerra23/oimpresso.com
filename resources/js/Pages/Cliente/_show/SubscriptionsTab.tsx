@@ -7,7 +7,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Recycle, ExternalLink } from 'lucide-react';
-import MensalidadesRecorrencia, { useMensalidades } from './MensalidadesRecorrencia';
+import MensalidadesRecorrencia from './MensalidadesRecorrencia';
+import { useMensalidades } from './useMensalidades';
 
 export interface SubscriptionItem {
   id: number;

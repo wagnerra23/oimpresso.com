@@ -7,7 +7,6 @@
 // bloco não aparece (nem o título). Só leitura: "abrir" leva à lista da Recorrência filtrada pelo
 // cliente, onde o drawer da assinatura abre.
 
-import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Badge } from '@/Components/ui/badge';
 import { Inline, Stack } from '@/Components/layout';
@@ -74,37 +73,6 @@ function Pill({ tom, children, testId }: { tom: Tom; children: string; testId?: 
       {children}
     </Badge>
   );
-}
-
-export function useMensalidades(contactId?: number) {
-  const [resp, setResp] = useState<MensalidadesResposta | null>(null);
-  const [falhou, setFalhou] = useState(false);
-
-  useEffect(() => {
-    if (!contactId) return;
-    let cancelado = false;
-    setResp(null);
-    setFalhou(false);
-    fetch(`/cliente/${contactId}/mensalidades-json`, {
-      headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-      credentials: 'same-origin',
-    })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((j: MensalidadesResposta) => {
-        if (!cancelado) setResp(j && Array.isArray(j.assinaturas) ? j : { disponivel: false, assinaturas: [] });
-      })
-      .catch(() => {
-        if (!cancelado) setFalhou(true);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, [contactId]);
-
-  return { resp, falhou, carregando: !!contactId && resp === null && !falhou };
 }
 
 export default function MensalidadesRecorrencia({ resp }: { resp: MensalidadesResposta }) {
