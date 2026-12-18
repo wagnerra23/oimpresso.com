@@ -14,6 +14,10 @@ use Modules\Forja\Entities\Motor\Tarefa;
  * Confere no banco, na própria empresa, que o cliente não voltou a comprar depois da última
  * compra que gerou a tarefa (voltou = nada a mandar). Sem oferta nem desconto no texto: o motor
  * não promete nada em nome da empresa; a data da última compra sai de `transactions`.
+ *
+ * Etapa 5 da tela única da Jana (a recompra): sai para o cliente só com a chave da empresa
+ * `janaSimReativarCliente` ligada ({@see ChaveDeEnvio::LISTA_POR_EMPRESA}, desligada por padrão) e o
+ * sim do dono naquele cartão. O "faz e me avisa" nunca manda esta mensagem.
  */
 final class ReativarClienteAcao extends AcaoAoCliente
 {
