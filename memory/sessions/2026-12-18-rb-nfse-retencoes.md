@@ -137,3 +137,33 @@ gravado muda. Mensalidade de cliente que não retém fica igual.
 Tudo o que falta mexe em valor (itens 4 e 5), é arquivo do Chip 1 (item 3) ou é decisão de produto
 (itens 1, 2 e 6). Não há conserto de retenção que se possa fazer sem isso. O PR deste chip leva só o
 teste de medição e este log.
+
+## Atualização, mesmo dia: decisão [W] e implementação dos itens 4 e 5
+
+[W] respondeu "sim para os itens 4 e 5: boleto pelo valor líquido e título com bruto, retido e
+líquido". Implementado no mesmo PR:
+
+- **Onde se marca (item 1, escolhido pelo agente):** `rb_subscriptions.metadata.retencoes =
+  {ir_percentual: "1.50", pis_cofins_csll: true}`, por assinatura, como o `invoiceSettings` do
+  Asaas. Ainda **sem tela**: a marca vai pelo drawer da assinatura num próximo PR.
+- **Conta:** `Modules/RecurringBilling/Services/RetencaoDaFatura.php`. O IR é o percentual informado;
+  PIS/COFINS/CSLL é a conta do `RetencoesNfseService` (fonte única: dispensa de valor pequeno e
+  Simples). Calculada uma vez na geração e congelada em `rb_invoices.metadata.retencao`. A fatura
+  segue no **bruto**.
+- **Item 4:** boleto (`BoletoDaFatura`), Pix Automático (`CobradorPixAutomatico`) e os três
+  conferidores de pagamento (`ProcessAsaasWebhookJob`, `ProcessInterWebhookJob`,
+  `MarcarFaturaPagaDaCobranca`) usam bruto − retenção.
+- **Item 5:** o `TituloDaFatura` grava `retencao_nfse` pendente no título (a tela A receber já lê
+  bruto / retido / líquido dali). O `BaixarTituloDaFaturaRecorrente` lança a baixa
+  `meio_pagamento=retencao` (sem caixa) antes da baixa do pagamento.
+- **Teste:** `RetencaoDaMensalidadeContratoTest`, com 6 casos: 1.000,00 vira 938,50 por dois caminhos;
+  o pagamento de 938,49 não quita e o de 938,50 quita fatura e título (61,50 + 938,50 = 1.000,00);
+  entrega repetida não duplica; assinatura sem marca não muda; o tenant 99 no Simples só retém o IR;
+  percentual com vírgula não fatura.
+
+**Ainda falta:** a tela para marcar a retenção (item 1), o IR e a retenção dentro da própria NFS-e
+(itens 2 e 3; o listener do Chip 1 pode ler `rb_invoices.metadata.retencao`) e a confirmação do
+contador sobre alíquota e dispensa do IR.
+
+**CT 100:** o disco do container `oimpresso-staging` está 100% cheio (156 MB livres na medição), e
+não coube um `vendor` para o worktree do teste. Os testes rodaram pela lane de CI (MySQL).
