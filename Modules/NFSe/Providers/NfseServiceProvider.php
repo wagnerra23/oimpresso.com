@@ -25,6 +25,14 @@ class NfseServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/Migrations'));
+
+        // US-RECURRINGBILLING-004: fatura recorrente paga → NFS-e (flag por empresa, padrão desligada).
+        if (class_exists(\Modules\RecurringBilling\Events\InvoicePaid::class)) {
+            \Illuminate\Support\Facades\Event::listen(
+                \Modules\RecurringBilling\Events\InvoicePaid::class,
+                \Modules\NFSe\Listeners\EmitirNfseDaFaturaRecorrente::class,
+            );
+        }
     }
 
     public function register(): void
@@ -47,12 +55,17 @@ class NfseServiceProvider extends ServiceProvider
         $this->commands([
             ImportarCertificadoCommand::class,
             NfseHealthCommand::class,
+            \Modules\NFSe\Console\Commands\FaturaRecorrentePendentesCommand::class,
         ]);
     }
 
     protected function registerCommandSchedules(): void
     {
-        // Sem agendamentos por enquanto
+        // US-RECURRINGBILLING-004: nova tentativa das NFS-e pendentes de fatura recorrente.
+        // Com a flag vazia o comando não faz nada.
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function (\Illuminate\Console\Scheduling\Schedule $s) {
+            $s->command('nfse:fatura-recorrente-pendentes')->dailyAt('02:45')->timezone('America/Sao_Paulo')->environments(['live'])->withoutOverlapping();
+        });
     }
 
     public function registerTranslations(): void

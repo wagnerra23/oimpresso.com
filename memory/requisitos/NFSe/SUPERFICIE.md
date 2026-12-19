@@ -14,7 +14,7 @@ module: NFSe
 >
 > **O que isto é:** o inventário completo das raízes `Modules/NFSe/**` + `resources/js/Pages/Nfse/**` (namespace Inertia `Nfse`, declarado em `module-surface.mjs::PAGES_NS` porque difere do nome do módulo `NFSe` — confira com `--namespaces`), separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 77 arquivos em 17 papéis.
+**Total mapeado:** 80 arquivos em 18 papéis.
 
 ## Controllers — 4
 
@@ -52,8 +52,13 @@ module: NFSe
 - [EmitirNfseJob.php](../../../Modules/NFSe/Jobs/EmitirNfseJob.php)
 - [EnviarNfseAoTomadorJob.php](../../../Modules/NFSe/Jobs/EnviarNfseAoTomadorJob.php)
 
-## Console / Commands — 2
+## Events / Listeners — 1
 
+- [EmitirNfseDaFaturaRecorrente.php](../../../Modules/NFSe/Listeners/EmitirNfseDaFaturaRecorrente.php)
+
+## Console / Commands — 3
+
+- [FaturaRecorrentePendentesCommand.php](../../../Modules/NFSe/Console/Commands/FaturaRecorrentePendentesCommand.php)
 - [ImportarCertificadoCommand.php](../../../Modules/NFSe/Console/Commands/ImportarCertificadoCommand.php)
 - [NfseHealthCommand.php](../../../Modules/NFSe/Console/Commands/NfseHealthCommand.php)
 
@@ -103,9 +108,9 @@ module: NFSe
 - [Index.casos.md](../../../resources/js/Pages/Nfse/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/Nfse/Show.casos.md)
 
-## Testes (Pest) — 15
+## Testes (Pest) — 16
 
-- 15 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
+- 16 em [Modules/NFSe/Tests/Feature/](../../../Modules/NFSe/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 20
