@@ -1,0 +1,235 @@
+"""A mesma separação, agora contra um MariaDB de verdade (as provas do SQLite rodam aqui de novo).
+
+O SQLite do test_import_financeiro_separar não reproduz três coisas que importam para gravar certo:
+- o rowcount do MySQL, que conta só a linha que MUDOU (o pymysql não liga CLIENT.FOUND_ROWS),
+  e é nele que o `exige(n == 1)` da gravação se apoia;
+- o ENUM de meio_pagamento lido do information_schema de verdade;
+- o modo estrito, DECIMAL(22,4) e DATE.
+
+Roda só quando há um MariaDB descartável apontado por variável de ambiente; sem ela, é pulado:
+    SEPARAR_MARIADB_HOST=127.0.0.1 SEPARAR_MARIADB_PORT=3306 SEPARAR_MARIADB_USER=root \\
+    SEPARAR_MARIADB_PASSWORD=... python -m unittest tests.test_import_financeiro_separar_mariadb
+O teste cria e apaga a própria database (`separar_teste`): NUNCA aponte para um banco com dados.
+As tabelas fin_* saem do database/schema/mysql-schema.sql (o DDL real, sem as chaves estrangeiras).
+"""
+import os
+import re
+import sys
+import unittest
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from falsos import SCHEMA  # noqa: E402
+import test_import_financeiro_separar as base  # noqa: E402
+
+HOST = os.environ.get("SEPARAR_MARIADB_HOST")
+DATABASE = "separar_teste"
+
+try:
+    import pymysql
+    import pymysql.cursors
+except ImportError:  # pragma: no cover - só no ambiente sem o driver
+    pymysql = None
+
+
+def ddl_real(tabela: str) -> str:
+    corpo = re.search(rf"CREATE TABLE `{tabela}` \(.*?\n\) ENGINE[^;]*;", SCHEMA.read_text(encoding="utf-8"), re.S).group(0)
+    linhas = [l for l in corpo.split("\n") if "FOREIGN KEY" not in l]
+    texto = "\n".join(linhas)
+    return re.sub(r",(\s*\n\) ENGINE)", r"\1", texto)  # a vírgula que sobrou antes do fecha-parêntese
+
+
+def _normal(v):
+    if isinstance(v, Decimal):
+        return float(v)
+    if isinstance(v, datetime):
+        return v.isoformat(sep=" ")
+    if isinstance(v, date):
+        return v.isoformat()
+    return v
+
+
+class _Execucao:
+    def __init__(self, cur):
+        self.cur = cur
+        self.lastrowid = cur.lastrowid
+        self.rowcount = cur.rowcount
+
+    def fetchall(self):
+        return self.cur.fetchall()
+
+
+class _ConTeste:
+    """O que os testes chamam como `self.oi.con`: SQL com `?`, como no SQLite."""
+
+    def __init__(self, real):
+        self.real = real
+
+    def execute(self, sql, params=()):
+        cur = self.real.cursor(pymysql.cursors.Cursor)
+        cur.execute(sql.replace("?", "%s"), tuple(params) or None)
+        return _Execucao(cur)
+
+    def commit(self):
+        self.real.commit()
+
+
+class MariaDB:
+    """Faz o papel do `Banco` dos testes: o importador recebe a conexão real, o teste lê tuplas."""
+
+    def __init__(self, real):
+        self.real = real
+        self.con = _ConTeste(real)
+
+    def cursor(self, *_):
+        return self.real.cursor(pymysql.cursors.DictCursor)
+
+    def ver(self, sql):
+        cur = self.real.cursor(pymysql.cursors.Cursor)
+        cur.execute(sql)
+        return [tuple(_normal(v) for v in r) for r in cur.fetchall()]
+
+    commit = lambda self: self.real.commit()
+    rollback = lambda self: self.real.rollback()
+    close = lambda self: None
+
+
+@unittest.skipUnless(HOST and pymysql, "sem MariaDB descartável (SEPARAR_MARIADB_HOST)")
+class SepararNoMariaDB(base.SepararColisao):
+    """Herda as fixtures e repete no MariaDB as provas que não dependem de SQL do SQLite."""
+
+    def setUp(self):
+        real = pymysql.connect(host=HOST, port=int(os.environ.get("SEPARAR_MARIADB_PORT", "3306")),
+                               user=os.environ.get("SEPARAR_MARIADB_USER", "root"),
+                               password=os.environ.get("SEPARAR_MARIADB_PASSWORD", ""), charset="utf8mb4",
+                               autocommit=False)
+        with real.cursor() as c:
+            c.execute(f"DROP DATABASE IF EXISTS {DATABASE}")
+            c.execute(f"CREATE DATABASE {DATABASE}")
+            c.execute(f"USE {DATABASE}")
+            c.execute("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO'")
+            c.execute("CREATE TABLE transactions (id INT PRIMARY KEY AUTO_INCREMENT, business_id INT, ref_no VARCHAR(64))")
+            c.execute("CREATE TABLE contacts (id INT PRIMARY KEY AUTO_INCREMENT, business_id INT, legacy_id VARCHAR(64))")
+            c.execute("CREATE TABLE accounts_legacy_map (business_id INT, legacy_source VARCHAR(64), "
+                      "legacy_id VARCHAR(64), account_id INT)")
+            c.execute("CREATE TABLE fin_contas_bancarias (id INT PRIMARY KEY, business_id INT)")
+            c.execute(f"INSERT INTO fin_contas_bancarias VALUES (3, {base.BIZ})")
+            c.execute(ddl_real("fin_titulos"))
+            c.execute(ddl_real("fin_titulo_baixas"))
+            # A migration do Financeiro que acrescenta 'perda' ao ENUM (o dump ainda não a tem).
+            c.execute("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=%s "
+                      "AND TABLE_NAME='fin_titulo_baixas' AND COLUMN_NAME='meio_pagamento'", (DATABASE,))
+            self.enum_original = c.fetchone()[0]
+        real.commit()
+        self.real = real
+        self.liberar_perda()
+        # Reaproveita o setUp do SQLite para o Delphi e para a carga antiga, trocando só o banco do oimpresso.
+        self._setup_com_mariadb(base.SepararColisao.setUp)
+
+    def _setup_com_mariadb(self, super_setup):
+        oi = MariaDB(self.real)
+        # O setUp do SQLite cria tabelas e ATTACH no SQLite; aqui elas já existem no MariaDB.
+        oi.tabela = lambda *a, **k: None
+        oi.con.create_function = lambda *a, **k: None
+        executa = oi.con.execute
+
+        def execute(sql, params=()):
+            if sql.startswith(("ATTACH", "CREATE TABLE information_schema", "INSERT INTO information_schema",
+                               "CREATE UNIQUE INDEX uk_baixa_idempotency", "CREATE TRIGGER limite_")):
+                return None  # o MariaDB já tem o índice único, o tamanho das colunas e o information_schema
+            return executa(sql, params)
+
+        oi.con.execute = execute
+        original = base.Banco
+        base.Banco = lambda mysql: oi if mysql else original(mysql)
+        try:
+            super_setup(self)
+        finally:
+            base.Banco = original
+        oi.con.execute = executa
+
+    def liberar_perda(self):
+        tipo = self.enum_original
+        if "'perda'" not in tipo:
+            tipo = tipo[:-1] + ",'perda')"
+        with self.real.cursor() as c:
+            c.execute(f"ALTER TABLE fin_titulo_baixas MODIFY meio_pagamento {tipo} NOT NULL")
+        self.real.commit()
+
+    def tearDown(self):
+        with self.real.cursor() as c:
+            c.execute(f"DROP DATABASE IF EXISTS {DATABASE}")
+        self.real.commit()
+        self.real.close()
+        super().tearDown()
+
+    def rodar(self, *extra, esperado=0, target="local"):
+        return super().rodar("--mysql-database", DATABASE, *extra, esperado=esperado, target=target)
+
+    # --- só no MariaDB: o ENUM de verdade --------------------------------------------------------
+
+    def test_enum_real_sem_perda_recusa_e_com_perda_grava(self):
+        with self.real.cursor() as c:
+            c.execute(f"ALTER TABLE fin_titulo_baixas MODIFY meio_pagamento {self.enum_original} "
+                      "NOT NULL")
+        self.real.commit()
+        antes = self.estado()
+        self.assertIn("não aceita 'perda'", self.gravar(esperado=3, target="prod"))
+        self.assertIn("não aceita 'perda'", self.rodar("--separar-colisao", "--ensaio", esperado=3, target="prod"))
+        self.assertEqual(self.estado(), antes)
+        self.liberar_perda()
+        self.assertIn("linha a linha e agregado conferem: COMMIT", self.gravar(target="prod"))
+        self.assertEqual(self.titulos(), base.DEPOIS)
+        self.assertEqual(self.baixas(), base.BAIXAS_DEPOIS)
+
+
+    # --- as provas de defeito injetado, com TRIGGER do MariaDB (BEFORE INSERT: muda a linha antes de gravar) --
+
+    def defeito(self, corpo):
+        with self.real.cursor() as c:
+            c.execute(corpo)
+        self.real.commit()
+
+    def recusa(self, trecho):
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn(trecho, saida)
+        self.assertEqual(self.estado(), antes)
+        return saida
+
+    def test_uma_divergencia_sozinha_desfaz_no_mariadb(self):
+        self.defeito("CREATE TRIGGER defeito BEFORE INSERT ON fin_titulos FOR EACH ROW "
+                     "IF NEW.legacy_id = '1-20-1-7' THEN SET NEW.vencimento = '2014-05-02'; END IF")
+        self.recusa("ROLLBACK — primeiras: ['1-20-1-7: vencimento']")
+        self.rodar("--separar-colisao", "--ensaio", esperado=3)
+
+    def test_perda_com_data_errada_desfaz_no_mariadb(self):
+        self.defeito("CREATE TRIGGER defeito BEFORE INSERT ON fin_titulo_baixas FOR EACH ROW "
+                     "IF NEW.meio_pagamento = 'perda' THEN SET NEW.data_baixa = NEW.data_baixa + INTERVAL 1 DAY; END IF")
+        self.recusa("1-0-7: data da perda")
+
+    def test_agregado_sozinho_no_mariadb(self):
+        # DECIMAL(22,4) guarda o 0,004 que some de cada título: linha a linha passa, a soma não.
+        self.defeito("CREATE TRIGGER defeito BEFORE INSERT ON fin_titulos FOR EACH ROW "
+                     "SET NEW.valor_total = NEW.valor_total - 0.004")
+        saida = self.recusa("'agregado valor'")
+        self.assertNotIn(": valor'", saida)
+
+
+# As provas do SQLite que dependem de SQL próprio dele (TRIGGER do SQLite, ATTACH, função DATABASE)
+# ficam só lá: o MariaDB não as executa, e aqui o que se quer é o rowcount, o ENUM e o modo estrito.
+_SO_SQLITE = {
+    "test_uma_divergencia_sozinha_tambem_desfaz", "test_perda_com_data_errada_desfaz_a_gravacao",
+    "test_agregado_sozinho_pega_erro_abaixo_do_centavo_por_linha", "test_enum_sem_perda_nao_grava",
+    "test_enum_ilegivel_barra_producao_e_libera_banco_local", "test_ensaio_tambem_respeita_o_enum",
+    "test_leitura_do_enum", "test_ensaio_com_divergencia_sai_com_erro", "test_conferencia_divergente_desfaz_tudo",
+    "test_erro_no_meio_da_gravacao_desfaz_tudo",
+}
+for _nome in _SO_SQLITE:
+    setattr(SepararNoMariaDB, _nome, unittest.skip("usa SQL do SQLite")(getattr(base.SepararColisao, _nome)))
+
+
+if __name__ == "__main__":
+    unittest.main()

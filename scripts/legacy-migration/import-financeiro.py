@@ -375,7 +375,10 @@ def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> di
     destino_baixas = []
     for b in sorted(baixas, key=lambda x: x["id"]):
         cands = sorted((l for l in linhas if l["datapagto"] == b["data_baixa"] and mesmo_valor(l["valor"], b["valor_baixa"])
-                        and l["pk"] not in tomadas), key=lambda l: (l["pk"] != dono, l["pk"]))
+                        and l["pk"] not in tomadas),
+                       # Linha ativa antes de cancelada (a baixa de uma linha cancelada é removida), depois a
+                       # dona, depois a PK: duas linhas iguais na mesma data recebem sempre a mesma baixa.
+                       key=lambda l: (not grava_baixa(l["status"]), l["pk"] != dono, l["pk"]))
         if not cands:
             return {"indeterminado": f"baixa {b['id']} não casa com nenhuma linha paga"}
         alvo = cands[0]
@@ -549,9 +552,14 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
                                     (baixa_id, business_id, titulo_id)), f"baixa {baixa_id}")
                     tot["baixas_removidas"] += 1
                     continue
-                exige(c.execute("UPDATE fin_titulo_baixas SET titulo_id=%s, idempotency_key=%s "
-                                "WHERE id=%s AND business_id=%s AND titulo_id=%s",
-                                (ids[alvo], chave_baixa(business_id, alvo), baixa_id, business_id, titulo_id)),
+                fin_alvo = grupo[alvo]["fin"]
+                # A baixa passa a representar a linha que ela paga: juros, desconto e observação vêm dela
+                # (a carga antiga gravou os da última linha do grupo). A chave sempre muda (CODIGO → PK).
+                exige(c.execute("UPDATE fin_titulo_baixas SET titulo_id=%s, idempotency_key=%s, juros=%s, desconto=%s, "
+                                "observacoes=%s WHERE id=%s AND business_id=%s AND titulo_id=%s",
+                                (ids[alvo], chave_baixa(business_id, alvo), normalize_decimal(fin_alvo.get("JUROS")),
+                                 normalize_decimal(fin_alvo.get("DESCONTO")),
+                                 f"Importado de FINANCEIRO Delphi PK={alvo}", baixa_id, business_id, titulo_id)),
                       f"baixa {baixa_id}")
                 tot["baixas_mantidas" if acao == "manter" else "baixas_movidas"] += 1
             for pk in plano["baixas_novas"]:
@@ -598,7 +606,8 @@ def _mesmo_valor_gravado(obtido, quer) -> bool:
     return str(obtido) == str(quer)
 
 
-def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]]) -> tuple[list[str], dict]:
+def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
+                       regra_perda: str | None = None) -> tuple[list[str], dict]:
     """Os dois caminhos da conferência depois de gravar (ou da simulação de leitura, se nada foi gravado).
 
     Caminho 1, linha a linha: cada PK do Delphi tem exatamente um título, com valor, status e valor
@@ -609,6 +618,7 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
     ricos_dados = {pk: v.get("data") for g in ricos.values() for pk, v in g.items()}
     ricos_fin = {pk: v.get("fin") for g in ricos.values() for pk, v in g.items()}
     juros_desconto: dict[int, tuple[float, float]] = {}
+    detalhe_baixas: dict[int, list[dict]] = {}
     # Terceiro caminho, só com a linha crua do Delphi: SUM(VALOR) sem passar pelo mapeamento.
     bruto = [v["fin"].get("VALOR") for g in ricos.values() for v in g.values() if v.get("fin") is not None]
     pks = list(esperado)
@@ -630,6 +640,13 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
                       f"AND t.legacy_id IN ({marcas}) GROUP BY b.titulo_id", (business_id, MEIO_PERDA, *lote))
             for r in c.fetchall():
                 juros_desconto[int(r["titulo_id"])] = (float(r["j"] or 0), float(r["d"] or 0))
+            c.execute(f"SELECT b.titulo_id, b.meio_pagamento, b.data_baixa, b.conta_bancaria_id, cb.id conta_da_empresa "
+                      f"FROM fin_titulo_baixas b JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
+                      f"LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id AND cb.business_id=b.business_id "
+                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND t.legacy_id IN ({marcas})",
+                      (business_id, *lote))
+            for r in c.fetchall():
+                detalhe_baixas.setdefault(int(r["titulo_id"]), []).append(r)
             c.execute(f"SELECT b.titulo_id, b.meio_pagamento, SUM(b.valor_baixa) s FROM fin_titulo_baixas b "
                       f"JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
                       f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND t.legacy_id IN ({marcas}) "
@@ -681,6 +698,18 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
                                         ("desconto", b_jd[1], normalize_decimal(fin.get("DESCONTO")))):
                 if abs(obtido - quer) >= 0.005:
                     divergencias.append(f"{pk}: {campo}")
+        for bx in detalhe_baixas.get(int(t["id"]), []):
+            data_bx = str(bx["data_baixa"])[:10]
+            if bx["meio_pagamento"] == MEIO_PERDA:
+                if bx["conta_bancaria_id"] is not None:
+                    divergencias.append(f"{pk}: conta da perda")
+                if regra_perda and data_bx != data_da_perda(linha["vencimento"], regra_perda).isoformat():
+                    divergencias.append(f"{pk}: data da perda")
+            else:
+                if bx["conta_da_empresa"] is None:
+                    divergencias.append(f"{pk}: conta da baixa")
+                if linha["datapagto"] is None or data_bx != str(linha["datapagto"])[:10]:
+                    divergencias.append(f"{pk}: data da baixa")
         venc = t.get("vencimento")
         venc = venc.date() if isinstance(venc, datetime) else (
             venc if isinstance(venc, date) or venc is None else date.fromisoformat(str(venc)[:10]))
@@ -1841,7 +1870,8 @@ def main() -> int:
                     feito = aplicar_separacao(con, args.target_business, ricos_plano, planos, conta_default,
                                               args.created_by, args.data_perda)
                     print(f"  [gravar] {feito}")
-                    divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano)
+                    divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano,
+                                                                 args.data_perda)
                     print(f"  [conferência] títulos Delphi {agregados['delphi']['titulos']} · gravados "
                           f"{agregados['mysql']['titulos']} · divergências {len(divergencias)}")
                     if args.ensaio:

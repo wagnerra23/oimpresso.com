@@ -12,7 +12,9 @@ import json
 import sqlite3
 import sys
 import tempfile
+import types
 import unittest
+from unittest import mock
 from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
@@ -336,8 +338,10 @@ class SepararColisao(unittest.TestCase):
 
     def test_enum_ilegivel_barra_producao_e_libera_banco_local(self):
         self.oi.con.execute("DELETE FROM information_schema.COLUMNS WHERE TABLE_NAME='fin_titulo_baixas'")
+        self.oi.con.commit()  # sem isso o ROLLBACK da 1ª recusa traria o ENUM de volta para o 2º caso
         antes = self.estado()
         self.gravar(esperado=3, target="prod")
+        self.rodar("--separar-colisao", "--ensaio", esperado=3, target="prod")
         self.assertEqual(self.estado(), antes)
         self.gravar(target="local")
         self.assertEqual(self.titulos(), DEPOIS)
@@ -363,7 +367,7 @@ class SepararColisao(unittest.TestCase):
         return self.oi.ver(f"SELECT id FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='{legacy_id}'")[0][0]
 
     def test_baixa_com_centavos_a_mais_nao_casa(self):
-        self.baixa(self.id_titulo("11"), 20.5, "2018-05-05", f"leg-{BIZ}-11-b")
+        self.baixa(self.id_titulo("11"), 20.01, "2018-05-05", f"leg-{BIZ}-11-b")  # um centavo
         self.indeterminado("CODIGO     11: indeterminado (baixa")
 
     def test_titulo_sem_linha_dona_ou_com_duas(self):
@@ -523,20 +527,88 @@ class SepararColisao(unittest.TestCase):
         for d in ("1-0-7: pago", "1-20-1-7: pago", "1-23-1-7: 2 títulos", "agregado titulos", "agregado valor"):
             self.assertIn(d, divergencias)
 
-    def test_conferencia_acusa_cliente_competencia_emissao_e_o_valor_cru_do_delphi(self):
-        mod = carregar()
-        self.gravar()
+    @staticmethod
+    def ricos_do_grupo_7():
         ricos = {"7": {}}
         for cod, ped, emp, _t, _s, _a, valor, emissao, venc, _p, _r, juros, desconto in DELPHI:
             pk = f"{emp}-{ped}-{cod}"
             if cod == 7:
                 ricos["7"][pk] = {"linha": resumo_delphi()[pk],
                                   "fin": {"VALOR": valor, "JUROS": juros, "DESCONTO": desconto},
-                                  "data": {"cliente_id": None, "competencia_mes": venc[:7], "emissao": emissao}}
+                                  "data": {"cliente_id": None, "competencia_mes": venc[:7],
+                                           "emissao": date.fromisoformat(emissao)}}
+        return ricos
+
+    def test_conferencia_acusa_data_conta_e_meio_das_baixas(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos, "vencimento+1ano")[0], [])
+        perda, paga = f"perda-{BIZ}-1-0-7", f"leg-{BIZ}-1-20-1-7"
+        for sql in (f"UPDATE fin_titulo_baixas SET data_baixa='2014-03-11', conta_bancaria_id=3 WHERE idempotency_key='{perda}'",
+                    f"UPDATE fin_titulo_baixas SET data_baixa='2014-05-31' WHERE idempotency_key='{paga}'",
+                    "UPDATE fin_titulo_baixas SET conta_bancaria_id=999 WHERE idempotency_key='leg-98-1-22-1-7'"):
+            self.oi.con.execute(sql)
+        divergencias = mod.conferir_separacao(self.oi, BIZ, ricos, "vencimento+1ano")[0]
+        self.assertEqual(sorted(divergencias), ["1-0-7: conta da perda", "1-0-7: data da perda",
+                                                "1-20-1-7: data da baixa", "1-22-1-7: conta da baixa"])
+        # Sem a regra, a data da perda não é julgada (quem chama sem regra não sabe qual era).
+        self.assertNotIn("1-0-7: data da perda", mod.conferir_separacao(self.oi, BIZ, ricos)[0])
+
+    def test_perda_com_data_errada_desfaz_a_gravacao(self):
+        self.oi.con.execute("CREATE TRIGGER defeito AFTER INSERT ON fin_titulo_baixas WHEN NEW.meio_pagamento='perda'"
+                            " BEGIN UPDATE fin_titulo_baixas SET data_baixa=date(data_baixa, '+1 day') WHERE id=NEW.id; END")
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("1-0-7: data da perda", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_agregado_sozinho_pega_erro_abaixo_do_centavo_por_linha(self):
+        # Cada título inserido perde 0,004: linha a linha passa, a soma não.
+        self.oi.con.execute("CREATE TRIGGER defeito AFTER INSERT ON fin_titulos BEGIN"
+                            " UPDATE fin_titulos SET valor_total = valor_total - 0.004 WHERE id=NEW.id; END")
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("'agregado valor'", saida)
+        self.assertNotIn(": valor'", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_mesma_pk_em_outra_empresa_nao_atrapalha_a_conferencia(self):
+        self.titulo_antigo("1-20-1-7", "receber", "aberto", 70, 70, "2014-05-01", "20-1", biz=OUTRA)
+        self.oi.con.commit()
+        outra = (self.titulos(OUTRA), self.baixas(OUTRA))
+        self.assertIn("linha a linha e agregado conferem: COMMIT", self.gravar())
+        self.assertEqual(self.titulos(), DEPOIS)
+        self.assertEqual((self.titulos(OUTRA), self.baixas(OUTRA)), outra)
+
+    def test_baixa_movida_leva_juros_e_observacao_da_linha_que_paga(self):
+        t10 = self.id_titulo("10")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET juros=1, desconto=2, observacoes='PK=10' WHERE titulo_id={t10}")
+        self.oi.con.commit()
+        self.assertIn("COMMIT", self.gravar())
+        self.assertEqual(self.oi.ver(f"SELECT juros, desconto, observacoes FROM fin_titulo_baixas"
+                                     f" WHERE business_id={BIZ} AND idempotency_key='leg-{BIZ}-1-50-1-10'"),
+                         [(0, 0, "Importado de FINANCEIRO Delphi PK=1-50-1-10")])
+
+    def test_baixa_vai_para_a_linha_ativa_e_nao_para_a_cancelada_igual(self):
+        mod = carregar()
+        dia = date(2018, 5, 5)
+        linhas = [{"pk": "1-60-1-11", "pedido": "60-1", "tipo": "receber", "status": "cancelado", "valor": 20.0,
+                   "vencimento": dia, "datapagto": dia},
+                  {"pk": "1-61-1-11", "pedido": "61-1", "tipo": "receber", "status": "quitado", "valor": 20.0,
+                   "vencimento": dia, "datapagto": dia}]
+        plano = mod.plano_da_colisao(linhas, {"pedido": "60-1"}, [{"id": 5, "valor_baixa": 20, "data_baixa": dia}])
+        self.assertEqual(plano["baixas"], [(5, "mover", "1-61-1-11")])
+        self.assertEqual(plano["baixas_novas"], [])  # a dona cancelada não ganha baixa
+
+    def test_conferencia_acusa_cliente_competencia_emissao_e_o_valor_cru_do_delphi(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
         self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [])
         for s in (f"UPDATE fin_titulos SET cliente_id=7 WHERE business_id={BIZ} AND legacy_id='1-20-1-7'",
                   f"UPDATE fin_titulos SET competencia_mes='1999-01' WHERE business_id={BIZ} AND legacy_id='1-23-1-7'",
-                  f"UPDATE fin_titulos SET emissao='1999-01-01' WHERE business_id={BIZ} AND legacy_id='1-0-7'",
+                  f"UPDATE fin_titulos SET emissao='2013-01-02' WHERE business_id={BIZ} AND legacy_id='1-0-7'",  # um dia
                   f"UPDATE fin_titulo_baixas SET juros=3 WHERE business_id={BIZ} AND idempotency_key='leg-{BIZ}-1-20-1-7'"):
             self.oi.con.execute(s)
         ricos["7"]["1-25-1-7"]["fin"]["VALOR"] = 13  # o Delphi diz 13; o mapeamento (e o banco) disseram 12
@@ -588,9 +660,13 @@ class CursorTiposReais(Cursor):
 def carregar():
     spec = importlib.util.spec_from_file_location("import_financeiro_testado", PASTA / "import-financeiro.py")
     mod = importlib.util.module_from_spec(spec)
+    # O leitor do Firebird importa winreg (só Windows); as funções testadas aqui não o usam.
+    leitor = types.ModuleType("lib.firebird_reader")
+    leitor.firebird_connect = None
     sys.path.insert(0, str(PASTA))
     try:
-        spec.loader.exec_module(mod)
+        with mock.patch.dict(sys.modules, {"lib.firebird_reader": leitor}):
+            spec.loader.exec_module(mod)
     finally:
         sys.path.remove(str(PASTA))
     return mod
