@@ -308,6 +308,7 @@ def fica_para_decisao(linha: dict) -> bool:
 # Decisão [W] 2026-12-18 (Martinho, biz 164): a receber em aberto que veio de 2011 a 2016 nos grupos
 # de CODIGO repetido entra quitado por uma baixa de perda, lançada na DRE como perda com clientes.
 ULTIMO_ANO_DA_PERDA = 2016
+LEGACY_ID_MAX = 32  # fin_titulos.legacy_id varchar(32)
 MEIO_PERDA = "perda"
 
 
@@ -404,6 +405,11 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
     with con.cursor() as c:
         for codigo in sorted(grupos, key=lambda x: int(x) if x.isdigit() else 0):
             linhas = grupos[codigo]
+            longas = [l["pk"] for l in linhas if len(l["pk"]) > LEGACY_ID_MAX]
+            if longas:
+                print(f"  CODIGO {codigo:>6s}: indeterminado ({len(longas)} PK maior que legacy_id) — fica fora")
+                tot["indeterminados"] += 1
+                continue
             c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata FROM fin_titulos "
                       "WHERE business_id=%s AND legacy_id=%s", (business_id, codigo))
             titulos = c.fetchall()
@@ -510,6 +516,8 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
     (ou sai, se a linha é cancelada); linha paga sem baixa ganha a sua; a receber em aberto até
     ULTIMO_ANO_DA_PERDA é quitado por uma baixa `perda` sem conta bancária.
     Toda escrita filtra business_id e confere o valor anterior; se uma não acerta 1 linha, levanta.
+    O pymysql não liga CLIENT.FOUND_ROWS, então o MySQL conta só linha que MUDOU: por isso cada UPDATE
+    daqui muda sempre uma coluna (legacy_id do título, idempotency_key da baixa, status da perda).
     """
     tot = {"titulos_rechaveados": 0, "titulos_inseridos": 0, "baixas_movidas": 0, "baixas_mantidas": 0,
            "baixas_removidas": 0, "baixas_novas": 0, "baixas_perda": 0}
@@ -1508,8 +1516,11 @@ def main() -> int:
         com_perda: set[int] = set()
         if con is not None:
             with con.cursor() as pcur:
-                pcur.execute("SELECT DISTINCT titulo_id FROM fin_titulo_baixas WHERE business_id=%s "
-                             "AND meio_pagamento=%s AND estorno_de_id IS NULL", (args.target_business, MEIO_PERDA))
+                # Perda estornada (o cliente pagou depois) não protege mais o título.
+                pcur.execute("SELECT DISTINCT b.titulo_id FROM fin_titulo_baixas b WHERE b.business_id=%s "
+                             "AND b.meio_pagamento=%s AND b.estorno_de_id IS NULL AND NOT EXISTS (SELECT 1 FROM "
+                             "fin_titulo_baixas e WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id)",
+                             (args.target_business, MEIO_PERDA))
                 com_perda = {int(r["titulo_id"]) for r in pcur.fetchall()}
         gravados: dict[str, int] = {}
         pendentes: list[tuple[int, str, str]] = []
