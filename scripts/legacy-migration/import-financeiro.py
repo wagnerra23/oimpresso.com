@@ -577,7 +577,7 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
         for i in range(0, len(pks), 500):
             lote = pks[i:i + 500]
             marcas = ", ".join(["%s"] * len(lote))
-            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, valor_aberto FROM fin_titulos "
+            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, valor_aberto, vencimento FROM fin_titulos "
                       f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *lote))
             for r in c.fetchall():
                 gravado.setdefault(str(r["legacy_id"]), []).append(r)
@@ -615,12 +615,16 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
             continue
         t = achados[0]
         b = baixas.get(int(t["id"]), {"pago": 0.0, "perda": 0.0})
+        venc = t.get("vencimento")
+        venc = venc.date() if isinstance(venc, datetime) else (
+            venc if isinstance(venc, date) or venc is None else date.fromisoformat(str(venc)[:10]))
         for campo, obtido, quer in (("valor", float(t["valor_total"]), linha["valor"]),
+                                    ("vencimento", venc, linha["vencimento"]),
                                     ("status", t["status"], est["status"]),
                                     ("tipo", t["tipo"], linha["tipo"]),
                                     ("aberto", float(t["valor_aberto"]), est["valor_aberto"]),
                                     ("pago", b["pago"], est["pago"]), ("perda", b["perda"], est["perda"])):
-            igual = obtido == quer if isinstance(quer, str) else abs(obtido - quer) < 0.005
+            igual = obtido == quer if not isinstance(quer, float) else abs(obtido - quer) < 0.005
             if not igual:
                 divergencias.append(f"{pk}: {campo}")
     for k in ("valor", "aberto", "pago", "perda"):
@@ -1491,6 +1495,7 @@ def main() -> int:
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
         grupos: dict[str, list[dict]] = {}
+        codigo_saida = 0  # 3 = a separação recusou gravar ou desfez (conferência divergente)
         ricos: dict[str, dict[str, dict]] = {}
         com_perda: set[int] = set()
         if con is not None:
@@ -1733,13 +1738,20 @@ def main() -> int:
                 assert con is not None
                 planos: dict = {}
                 tot_sep = imprimir_separacao(con, args.target_business, grupos, planos)
+                recusa = None
                 if args.gravar_separacao or args.ensaio:
-                    if tot_sep["indeterminados"]:
-                        raise RuntimeError(f"{tot_sep['indeterminados']} grupo(s) indeterminado(s): nada gravado")
                     liberado = meio_perda_liberado(con)
-                    if liberado is False or (liberado is None and args.target == "prod"):
-                        raise RuntimeError("fin_titulo_baixas.meio_pagamento não aceita 'perda' (ou não deu para "
-                                           "ler o ENUM): a migration do Financeiro tem de estar em produção antes")
+                    if tot_sep["indeterminados"]:
+                        recusa = f"{tot_sep['indeterminados']} grupo(s) indeterminado(s): nada gravado"
+                    elif liberado is False or (liberado is None and args.target == "prod"):
+                        recusa = ("fin_titulo_baixas.meio_pagamento não aceita 'perda' (ou não deu para ler o "
+                                  "ENUM): a migration do Financeiro tem de estar em produção antes")
+                    if recusa:
+                        con.rollback()
+                        print(f"  [ERRO] separação recusada: {recusa}", file=sys.stderr)
+                        stats["errors"] += 1
+                        codigo_saida = 3
+                if (args.gravar_separacao or args.ensaio) and not recusa:
                     ricos_plano = {c: ricos[c] for c in planos}
                     feito = aplicar_separacao(con, args.target_business, ricos_plano, planos, conta_default,
                                               args.created_by, args.data_perda)
@@ -1755,6 +1767,7 @@ def main() -> int:
                         con.rollback()
                         print(f"  [conferência] ROLLBACK — primeiras: {divergencias[:10]}", file=sys.stderr)
                         stats["errors"] += 1
+                        codigo_saida = 3
                     else:
                         con.commit()
                         print("  [conferência] linha a linha e agregado conferem: COMMIT")
@@ -1861,6 +1874,9 @@ def main() -> int:
     if stats.get("preservados_perda"):
         print(f"  preservados_perda  : {stats['preservados_perda']} (lançados como perda: status e valor em aberto mantidos)")
     print(f"  Errors             : {stats['errors']}")
+    if codigo_saida:
+        print(f"[FALHOU] separação não gravada (v{IMPORTER_VERSION}, target={args.target})")
+        return codigo_saida
     print(f"[OK] FINANCEIRO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0
 
