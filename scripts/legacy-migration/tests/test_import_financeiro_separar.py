@@ -13,16 +13,18 @@ import sqlite3
 import sys
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime, time
+from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from falsos import PASTA, Banco, colunas_mysql, rodar  # noqa: E402
+from falsos import PASTA, Banco, Cursor, colunas_mysql, rodar  # noqa: E402
 
 BIZ = 98
 OUTRA = 99
 COLS = ["CODIGO", "CODPEDIDO", "CODEMPRESA", "TIPO", "STATUS", "ATIVO", "VALOR", "EMISSAO DATE", "VENCTO DATE",
-        "DATAPAGTO DATE", "PESSOA_RESPONSAVEL_CODIGO"]
+        "DATAPAGTO DATE", "PESSOA_RESPONSAVEL_CODIGO", "JUROS", "DESCONTO"]
+COLS_INSERT = "INSERT INTO FINANCEIRO (" + ", ".join(c.split()[0] for c in COLS[:11]) + ") VALUES"
 ENUM_NOVO = "enum('dinheiro','pix','boleto','transferencia','outro','retencao','perda')"
 ENUM_VELHO = "enum('dinheiro','pix','boleto','transferencia','outro','retencao')"
 PEDIDO_LONGO = "1234567890123456789012-1"
@@ -32,8 +34,8 @@ PEDIDO_PAGO_LONGO = "9876543210987654321098765-1"
 PK_PAGA_LONGA = f"1-{PEDIDO_PAGO_LONGO}-13"      # "leg-98-" + PK passa de 36: a baixa usa a chave em hash
 
 
-def linha(codigo, pedido, valor, venc, pago=None, tipo="A RECEBER", status="ATIVO", emissao=None):
-    return (codigo, pedido, 1, tipo, status, "S", valor, emissao or venc, venc, pago, None)
+def linha(codigo, pedido, valor, venc, pago=None, tipo="A RECEBER", status="ATIVO", emissao=None, juros=0, desconto=0):
+    return (codigo, pedido, 1, tipo, status, "S", valor, emissao or venc, venc, pago, None, juros, desconto)
 
 
 # Grupo 7: perda (A), paga sem baixa (B), dona a pagar (C), cancelada que levou a baixa antiga (D, removida).
@@ -48,7 +50,7 @@ def linha(codigo, pedido, valor, venc, pago=None, tipo="A RECEBER", status="ATIV
 # cancelada sem pagamento (entra cancelada, com o valor em aberto como o importador sempre gravou).
 DELPHI = [
     linha(7, "0", 30, "2013-03-10", emissao="2013-01-01"),
-    linha(7, "20-1", 70, "2014-05-01", pago="2014-05-30"),
+    linha(7, "20-1", 70, "2014-05-01", pago="2014-05-30", desconto=1),
     linha(7, "22-1", 40, "2015-01-05", pago="2015-01-10", tipo="A PAGAR"),
     linha(7, "23-1", 55, "2015-01-20", pago="2015-02-01", status="INATIVO CANCELADA"),
     linha(7, "24-1", 18, "2014-03-03", tipo="A PAGAR"),
@@ -64,7 +66,7 @@ DELPHI = [
     linha(12, "70-1", 33.33, "2016-02-29"),
     linha(12, PEDIDO_LONGO, 0.01, "2015-07-15"),
     linha(12, "12345678901234567890-1", 5.55, "2014-08-08"),
-    linha(13, "81-1", 20, "2019-01-01", pago="2019-01-10"),
+    linha(13, "81-1", 20, "2019-01-01", pago="2019-01-10", juros=2.5),
     linha(13, PEDIDO_PAGO_LONGO, 20, "2019-01-01", pago="2019-02-10"),
 ]
 
@@ -233,6 +235,46 @@ class SepararColisao(unittest.TestCase):
                       "manter 0 mover 1 remover 0 · inserir 1 títulos e 0 baixas · fora (decisão) 0", saida)
         self.assertEqual((self.titulos(OUTRA), self.baixas(OUTRA)), outra_antes)
 
+    def test_juros_desconto_e_autor_das_baixas_novas(self):
+        self.gravar("--created-by", "7")
+        self.assertEqual(self.oi.ver(f"SELECT t.legacy_id, b.juros, b.desconto, b.created_by FROM fin_titulo_baixas b"
+                                     f" JOIN fin_titulos t ON t.id = b.titulo_id WHERE b.business_id={BIZ}"
+                                     " AND t.legacy_id IN ('1-20-1-7', '1-81-1-13', '1-0-7') ORDER BY t.legacy_id"),
+                         [("1-0-7", 0, 0, 7), ("1-20-1-7", 0, 1, 7), ("1-81-1-13", 2.5, 0, 7)])
+        self.assertEqual(self.oi.ver(f"SELECT DISTINCT created_by FROM fin_titulos WHERE business_id={BIZ}"
+                                     " AND legacy_id IN ('1-20-1-7', '1-23-1-7')"), [(7,)])
+
+    def test_tipos_que_o_firebird_devolve_de_verdade(self):
+        # Decimal no VALOR, data de pagamento com hora e CODPEDIDO CHAR com espaços à direita.
+        self.delphi.cursor = lambda *_: CursorTiposReais(self.delphi.con, self.delphi.traduz, False)
+        # A carga antiga guardou o CODPEDIDO cru, com os espaços do CHAR, no metadata do título.
+        self.oi.con.execute(f"UPDATE fin_titulos SET metadata='{{\"delphi_codpedido\": \"22-1      \"}}'"
+                            f" WHERE business_id={BIZ} AND legacy_id='7'")
+        saida = self.gravar()
+        self.assertIn("linha a linha e agregado conferem: COMMIT", saida)
+        self.assertEqual(self.titulos(), DEPOIS)
+        self.assertEqual(self.baixas(), BAIXAS_DEPOIS)
+
+    def test_uma_divergencia_sozinha_tambem_desfaz(self):
+        # Só o vencimento de uma linha sai errado: 1 divergência, nenhum agregado muda.
+        self.oi.con.execute("CREATE TRIGGER defeito AFTER INSERT ON fin_titulos WHEN NEW.legacy_id='1-20-1-7' BEGIN"
+                            " UPDATE fin_titulos SET vencimento='2014-05-02' WHERE id=NEW.id; END")
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("ROLLBACK — primeiras: ['1-20-1-7: vencimento']", saida)
+        self.assertEqual(self.estado(), antes)
+        self.rodar("--separar-colisao", "--ensaio", esperado=3)
+        self.assertEqual(self.estado(), antes)
+
+    def test_empresa_sem_conta_bancaria_nao_grava(self):
+        self.oi.con.execute("UPDATE fin_contas_bancarias SET business_id=777")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("não tem conta bancária", saida)
+        self.assertEqual(self.estado(), antes)
+        self.rodar("--separar-colisao", "--ensaio", esperado=3)
+
     def test_rodar_de_novo_nao_muda_nada_e_a_carga_normal_nao_reabre_a_perda(self):
         self.gravar()
         depois = self.estado()
@@ -330,7 +372,7 @@ class SepararColisao(unittest.TestCase):
         self.indeterminado("CODIGO      8: indeterminado (0 linhas casam")
 
     def test_duas_linhas_com_o_pedido_do_titulo(self):
-        self.delphi.con.execute("INSERT INTO FINANCEIRO VALUES (8, '30-1', 2, 'A RECEBER', 'ATIVO', 'S', 4,"
+        self.delphi.con.execute(COLS_INSERT + " (8, '30-1', 2, 'A RECEBER', 'ATIVO', 'S', 4,"
                                 " '2016-01-01', '2016-01-01', NULL, NULL)")
         self.indeterminado("CODIGO      8: indeterminado (2 linhas casam")
 
@@ -381,7 +423,7 @@ class SepararColisao(unittest.TestCase):
         self.indeterminado("CODIGO      7: 0 título(s) com a chave antiga")
 
     def test_pk_maior_que_a_coluna_deixa_o_grupo_de_fora(self):
-        self.delphi.con.execute("INSERT INTO FINANCEIRO VALUES (8, '12345678901234567890123456789-1', 1, 'A RECEBER',"
+        self.delphi.con.execute(COLS_INSERT + " (8, '12345678901234567890123456789-1', 1, 'A RECEBER',"
                                 " 'ATIVO', 'S', 4, '2016-01-01', '2016-01-01', NULL, NULL)")
         self.indeterminado("CODIGO      8: indeterminado (1 PK maior que legacy_id)")
 
@@ -430,7 +472,7 @@ class SepararColisao(unittest.TestCase):
 
     def test_grupo_maior_que_o_lote_da_conferencia(self):
         # 1.100 linhas num CODIGO: a conferência lê em lotes de 500 e tem de somar todos.
-        self.delphi.con.executemany("INSERT INTO FINANCEIRO VALUES (?, ?, 1, 'A RECEBER', 'ATIVO', 'S', 2,"
+        self.delphi.con.executemany(COLS_INSERT + " (?, ?, 1, 'A RECEBER', 'ATIVO', 'S', 2,"
                                     " '2019-01-01', '2019-01-01', '2019-01-02', NULL)",
                                     [(20, f"{i}-1") for i in range(1100)])
         self.titulo_antigo("20", "receber", "quitado", 2, 0, "2019-01-01", "0-1")
@@ -485,19 +527,21 @@ class SepararColisao(unittest.TestCase):
         mod = carregar()
         self.gravar()
         ricos = {"7": {}}
-        for cod, ped, emp, _t, _s, _a, valor, emissao, venc, _p, _r in DELPHI:
+        for cod, ped, emp, _t, _s, _a, valor, emissao, venc, _p, _r, juros, desconto in DELPHI:
             pk = f"{emp}-{ped}-{cod}"
             if cod == 7:
-                ricos["7"][pk] = {"linha": resumo_delphi()[pk], "fin": {"VALOR": valor},
+                ricos["7"][pk] = {"linha": resumo_delphi()[pk],
+                                  "fin": {"VALOR": valor, "JUROS": juros, "DESCONTO": desconto},
                                   "data": {"cliente_id": None, "competencia_mes": venc[:7], "emissao": emissao}}
         self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [])
         for s in (f"UPDATE fin_titulos SET cliente_id=7 WHERE business_id={BIZ} AND legacy_id='1-20-1-7'",
                   f"UPDATE fin_titulos SET competencia_mes='1999-01' WHERE business_id={BIZ} AND legacy_id='1-23-1-7'",
-                  f"UPDATE fin_titulos SET emissao='1999-01-01' WHERE business_id={BIZ} AND legacy_id='1-0-7'"):
+                  f"UPDATE fin_titulos SET emissao='1999-01-01' WHERE business_id={BIZ} AND legacy_id='1-0-7'",
+                  f"UPDATE fin_titulo_baixas SET juros=3 WHERE business_id={BIZ} AND idempotency_key='leg-{BIZ}-1-20-1-7'"):
             self.oi.con.execute(s)
         ricos["7"]["1-25-1-7"]["fin"]["VALOR"] = 13  # o Delphi diz 13; o mapeamento (e o banco) disseram 12
         divergencias = mod.conferir_separacao(self.oi, BIZ, ricos)[0]
-        for d in ("1-20-1-7: cliente_id", "1-23-1-7: competencia_mes", "1-0-7: emissao",
+        for d in ("1-20-1-7: cliente_id", "1-20-1-7: juros", "1-23-1-7: competencia_mes", "1-0-7: emissao",
                   "agregado valor bruto do Delphi"):
             self.assertIn(d, divergencias)
 
@@ -526,6 +570,21 @@ class SepararColisao(unittest.TestCase):
         self.assertIsNone(mod.meio_perda_liberado(self.oi))  # erro de leitura vira "não sei", nunca "pode"
 
 
+class CursorTiposReais(Cursor):
+    def _linha(self, r):
+        if r is None:
+            return r
+        r = list(r)
+        for i, nome in enumerate(d[0] for d in self.c.description):
+            if nome in ("VALOR", "JUROS", "DESCONTO") and r[i] is not None:
+                r[i] = Decimal(str(r[i]))
+            elif nome == "DATAPAGTO" and r[i]:
+                r[i] = datetime.combine(r[i], time(14, 30))
+            elif nome == "CODPEDIDO" and r[i] is not None:
+                r[i] = str(r[i]).ljust(30)
+        return tuple(r)
+
+
 def carregar():
     spec = importlib.util.spec_from_file_location("import_financeiro_testado", PASTA / "import-financeiro.py")
     mod = importlib.util.module_from_spec(spec)
@@ -541,7 +600,7 @@ def resumo_delphi():
     """O resumo de cada linha (o mesmo formato que o importador passa ao plano), montado à parte."""
     tipos = {"A RECEBER": "receber", "A PAGAR": "pagar"}
     saida = {}
-    for cod, ped, emp, tipo, status, _ativo, valor, _emissao, venc, pago, _p in DELPHI:
+    for cod, ped, emp, tipo, status, _ativo, valor, _emissao, venc, pago, _p, _j, _d in DELPHI:
         st = "cancelado" if status.startswith("INATIVO") else ("quitado" if pago else "aberto")
         saida[f"{emp}-{ped}-{cod}"] = {"pk": f"{emp}-{ped}-{cod}", "pedido": ped, "tipo": tipos[tipo],
                                        "status": st, "valor": float(valor), "vencimento": date.fromisoformat(venc),

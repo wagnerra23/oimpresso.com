@@ -365,7 +365,8 @@ def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> di
     def mesmo_valor(a, b):
         return abs(float(a) - float(b)) < 0.005
 
-    donos = [l for l in linhas if titulo.get("pedido") is not None and str(l["pedido"]) == str(titulo["pedido"])]
+    donos = [l for l in linhas if titulo.get("pedido") is not None
+             and str(l["pedido"]).strip() == str(titulo["pedido"]).strip()]
     if len(donos) != 1:
         return {"indeterminado": f"{len(donos)} linhas casam com o título"}
     dono = donos[0]["pk"]
@@ -576,6 +577,27 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
     return tot
 
 
+def _mesmo_valor_gravado(obtido, quer) -> bool:
+    """O que o banco devolve (Decimal, date, texto do JSON) bate com o que o importador montou?"""
+    if quer is None or obtido is None:
+        return quer is None and obtido is None
+    if isinstance(quer, bool):
+        return bool(obtido) == quer
+    if isinstance(quer, (int, float)):
+        try:
+            return abs(float(obtido) - float(quer)) < 0.005
+        except (TypeError, ValueError):
+            return False
+    if isinstance(quer, date):
+        return str(obtido)[:10] == quer.isoformat()[:10]
+    if isinstance(quer, str) and quer[:1] in "{[":
+        try:
+            return json.loads(obtido) == json.loads(quer)
+        except (TypeError, ValueError):
+            return False
+    return str(obtido) == str(quer)
+
+
 def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]]) -> tuple[list[str], dict]:
     """Os dois caminhos da conferência depois de gravar (ou da simulação de leitura, se nada foi gravado).
 
@@ -585,6 +607,8 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
     com a soma das linhas do Delphi. Devolve (divergências, agregados)."""
     esperado = {pk: (v["linha"], estado_esperado(v["linha"])) for g in ricos.values() for pk, v in g.items()}
     ricos_dados = {pk: v.get("data") for g in ricos.values() for pk, v in g.items()}
+    ricos_fin = {pk: v.get("fin") for g in ricos.values() for pk, v in g.items()}
+    juros_desconto: dict[int, tuple[float, float]] = {}
     # Terceiro caminho, só com a linha crua do Delphi: SUM(VALOR) sem passar pelo mapeamento.
     bruto = [v["fin"].get("VALOR") for g in ricos.values() for v in g.values() if v.get("fin") is not None]
     pks = list(esperado)
@@ -596,11 +620,16 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
         for i in range(0, len(pks), 500):
             lote = pks[i:i + 500]
             marcas = ", ".join(["%s"] * len(lote))
-            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, valor_aberto, vencimento, cliente_id, "
-                      f"competencia_mes, emissao FROM fin_titulos "
+            c.execute(f"SELECT * FROM fin_titulos "
                       f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *lote))
             for r in c.fetchall():
                 gravado.setdefault(str(r["legacy_id"]), []).append(r)
+            c.execute(f"SELECT b.titulo_id, SUM(b.juros) j, SUM(b.desconto) d FROM fin_titulo_baixas b "
+                      f"JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
+                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND b.meio_pagamento<>%s "
+                      f"AND t.legacy_id IN ({marcas}) GROUP BY b.titulo_id", (business_id, MEIO_PERDA, *lote))
+            for r in c.fetchall():
+                juros_desconto[int(r["titulo_id"])] = (float(r["j"] or 0), float(r["d"] or 0))
             c.execute(f"SELECT b.titulo_id, b.meio_pagamento, SUM(b.valor_baixa) s FROM fin_titulo_baixas b "
                       f"JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
                       f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND t.legacy_id IN ({marcas}) "
@@ -637,10 +666,20 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
         b = baixas.get(int(t["id"]), {"pago": 0.0, "perda": 0.0})
         dados = ricos_dados.get(pk)
         if dados:
-            # Os campos que o título da dona herda da linha dela (além dos comparados abaixo).
-            for campo in ("cliente_id", "competencia_mes", "emissao"):
-                obtido, quer = t.get(campo), dados.get(campo)
-                if str(obtido)[:10] != str(quer)[:10] and not (obtido is None and quer is None):
+            # Todo campo que o título herda da linha dele. Ficam de fora só os que o UPDATE da dona não
+            # toca (o título continua sendo o mesmo registro) e os que a perda muda de propósito.
+            for campo, quer in dados.items():
+                if campo in ("business_id", "numero", "origem", "origem_id", "created_by", "status", "valor_aberto",
+                             "tipo", "valor_total", "vencimento"):  # os três últimos: comparados abaixo
+                    continue
+                if not _mesmo_valor_gravado(t.get(campo), quer):
+                    divergencias.append(f"{pk}: {campo}")
+        fin = ricos_fin.get(pk)
+        if fin is not None and grava_baixa(linha["status"]) and linha["datapagto"] is not None:
+            b_jd = juros_desconto.get(int(t["id"]), (0.0, 0.0))
+            for campo, obtido, quer in (("juros", b_jd[0], normalize_decimal(fin.get("JUROS"))),
+                                        ("desconto", b_jd[1], normalize_decimal(fin.get("DESCONTO")))):
+                if abs(obtido - quer) >= 0.005:
                     divergencias.append(f"{pk}: {campo}")
         venc = t.get("vencimento")
         venc = venc.date() if isinstance(venc, datetime) else (
@@ -1082,8 +1121,9 @@ def map_financeiro_to_titulo(
         "valor_total": valor,
         "valor_aberto": valor_aberto,
         "moeda": "BRL",
-        "emissao": emissao if isinstance(emissao, date) else (emissao.date() if emissao else date.today()),
-        "vencimento": vencto if isinstance(vencto, date) else (vencto.date() if vencto else date.today()),
+        # datetime é subclasse de date: testar datetime primeiro, senão a hora vai junto para a coluna DATE.
+        "emissao": emissao.date() if isinstance(emissao, datetime) else (emissao or date.today()),
+        "vencimento": vencto.date() if isinstance(vencto, datetime) else (vencto or date.today()),
         "competencia_mes": competencia,
         "origem": origem,
         "origem_id": origem_id,
@@ -1173,7 +1213,7 @@ def map_baixa(
         "juros": juros,
         "multa": 0,
         "desconto": desconto,
-        "data_baixa": datapagto if isinstance(datapagto, date) else datapagto.date(),
+        "data_baixa": datapagto.date() if isinstance(datapagto, datetime) else datapagto,
         "meio_pagamento": "outro",  # Delphi não distingue
         "idempotency_key": chave_baixa(business_id, legacy_id),
         "observacoes": f"Importado de FINANCEIRO Delphi PK={legacy_id}",
@@ -1377,6 +1417,7 @@ def main() -> int:
         # (mapping populado por import-contas-bancarias.py — fonte de verdade)
         conta_legacy_map: dict[str, int] = {}
         conta_default = 1  # fallback: primeira conta bancária biz alvo
+        conta_da_empresa = False  # a separação só grava baixa com conta desta empresa (Tier 0)
 
         if args.target in ("local", "prod"):
             if pymysql is None:
@@ -1428,6 +1469,7 @@ def main() -> int:
                     row = cur.fetchone()
                     if row:
                         conta_default = int(row["id"])
+                        conta_da_empresa = True
             finally:
                 tmp_con.close()
             print(f"[Transactions lookup] {len(transaction_lookup)} entries")
@@ -1783,6 +1825,9 @@ def main() -> int:
                     liberado = meio_perda_liberado(con)
                     if tot_sep["indeterminados"]:
                         recusa = f"{tot_sep['indeterminados']} grupo(s) indeterminado(s): nada gravado"
+                    elif not conta_da_empresa:
+                        recusa = (f"a empresa {args.target_business} não tem conta bancária (fin_contas_bancarias): "
+                                  "a baixa nova iria para a conta de reserva id=1, que pode ser de outra empresa")
                     elif liberado is False or (liberado is None and args.target == "prod"):
                         recusa = ("fin_titulo_baixas.meio_pagamento não aceita 'perda' (ou não deu para ler o "
                                   "ENUM): a migration do Financeiro tem de estar em produção antes")
