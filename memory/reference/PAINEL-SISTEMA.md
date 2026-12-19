@@ -12,7 +12,7 @@ lente: [construir]
 
 # 🗺️ PAINEL-SISTEMA — estado do oimpresso
 
-> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-18**. NÃO edite à mão — a próxima geração sobrescreve.
+> ⚙️ **Gerado por máquina** (`system-map.mjs`) em **2026-12-19**. NÃO edite à mão — a próxima geração sobrescreve.
 > Regenerar: `node scripts/governance/system-map.mjs`. Este é um **índice que aponta pros donos canônicos**, não uma cópia deles.
 > Views humanas (mapa 🗺️ / guia 🧭 em claude.ai) derivam DESTES dados.
 
@@ -61,7 +61,7 @@ lente: [construir]
 | Producao | [BRIEFING](../requisitos/Producao/BRIEFING.md) | 2026-11-16 |
 | ProductCatalogue | [BRIEFING](../requisitos/ProductCatalogue/BRIEFING.md) | 2026-11-12 |
 | Psicologia | [BRIEFING](../requisitos/Psicologia/BRIEFING.md) | 2026-12-08 |
-| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-17 |
+| RecurringBilling | [BRIEFING](../requisitos/RecurringBilling/BRIEFING.md) | 2026-12-19 |
 | Repair | [BRIEFING](../requisitos/Repair/BRIEFING.md) | 2026-12-14 |
 | Restaurante | [BRIEFING](../requisitos/Restaurante/BRIEFING.md) | 2026-12-17 |
 | ServicoSocial | [BRIEFING](../requisitos/ServicoSocial/BRIEFING.md) | 2026-12-03 |
@@ -447,14 +447,14 @@ lente: [construir]
 
 ## Rastro
 
-- **645** handoffs · **852** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
+- **645** handoffs · **853** session logs. Índice: [`memory/08-handoff.md`](../08-handoff.md).
 - Sessions recentes:
+  - `2026-12-18-rb-nfse-retencoes`
   - `2026-12-18-arte-catalogo-editais-captacao`
   - `2026-12-17-triagem-backlog`
   - `2026-12-17-telas-duplicadas`
   - `2026-12-15-arte-registro-ao-lado-da-conversa`
   - `2026-12-14-agendador-minutos-pulados`
-  - `2026-12-11-auditoria-usabilidade-vendas-suporte`
 
 ---
-_Gerado por `scripts/governance/system-map.mjs` · 2026-12-18 · deriva das fontes canônicas, não as substitui._
+_Gerado por `scripts/governance/system-map.mjs` · 2026-12-19 · deriva das fontes canônicas, não as substitui._
