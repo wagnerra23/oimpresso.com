@@ -12,7 +12,7 @@ use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\NfeBrasil\Services\NfeService;
 use Modules\RecurringBilling\Events\InvoicePaid;
 use Modules\RecurringBilling\Models\Invoice;
-use Modules\RecurringBilling\Models\Plan;
+use Modules\RecurringBilling\Services\NotaDaFatura;
 use Throwable;
 
 /**
@@ -81,15 +81,18 @@ class EmitirNFeAoReceberPagamento implements ShouldQueue
             return;
         }
 
-        // O campo "Nota fiscal" do plano (rb_plans.fiscal_type) manda:
-        //   - 'nfse' (ex.: mensalidade VivaFibro): a nota é a NFS-e, emitida por quem vende o serviço.
-        //     NF-e de produto (modelo 55) aqui seria nota em dobro.
-        //   - 'none' ("Sem nota"): o plano não emite nota. US-FIN-091 CU-BJ-13, decisão [W] 2026-12-11:
-        //     "se tiver marcado o envio de nota deveria tirar a nota e enviar" — só sai nota se marcado.
-        //   - 'nfe': emite. Fatura sem assinatura/plano (avulsa) segue emitindo como antes.
-        $notaDoPlano = $this->notaDoPlano($event);
-        if ($notaDoPlano === 'nfse' || $notaDoPlano === 'none') {
-            Log::info('NFe auto-emission: plano sem NF-e de produto (fiscal_type=' . $notaDoPlano . ') — no-op', [
+        // Qual nota sai é decidido pelo resolvedor ÚNICO do RecurringBilling (US-RECURRINGBILLING-004),
+        // o mesmo que a NFS-e da fatura recorrente usa — os dois nunca discordam:
+        //   - a assinatura sobrepõe o plano (`rb_subscriptions.metadata.nota.tipo`), senão o plano
+        //     (`rb_plans.fiscal_type`); só 'nfe' emite NF-e de produto (modelo 55);
+        //   - 'nfse' é nota de serviço (outro listener) e 'none' é "Sem nota" (US-FIN-091 CU-BJ-13,
+        //     decisão [W] 2026-12-11: só sai nota se marcado);
+        //   - fatura de assinatura SEM plano e sem nota marcada não emite: antes saía NF-e 55 como avulsa,
+        //     e para honorário negociado por cliente isso era nota errada.
+        // Fatura avulsa de verdade (sem assinatura) segue emitindo como antes.
+        $nota = app(NotaDaFatura::class)->daFatura($event->businessId, $event->invoiceRef);
+        if ($nota !== null && $nota['tipo'] !== 'nfe') {
+            Log::info('NFe auto-emission: assinatura sem NF-e de produto (tipo=' . $nota['tipo'] . ', origem=' . $nota['origem'] . ') — no-op', [
                 'business_id' => $event->businessId,
                 'invoice_ref' => $event->invoiceRef,
             ]);
@@ -169,25 +172,6 @@ class EmitirNFeAoReceberPagamento implements ShouldQueue
             'cstat'        => $emissao->cstat,
             'chave_44'     => $emissao->chave_44,
         ]);
-    }
-
-    /** Valor de rb_plans.fiscal_type do plano da fatura (nfe|nfse|none), ou null se não há plano. */
-    private function notaDoPlano(InvoicePaid $event): ?string
-    {
-        $subscriptionId = Invoice::where('business_id', $event->businessId)
-            ->where('numero_documento', $event->invoiceRef)
-            ->value('subscription_id');
-        if (! $subscriptionId) {
-            return null;
-        }
-        $planId = \Modules\RecurringBilling\Models\Subscription::where('business_id', $event->businessId)
-            ->whereKey($subscriptionId)->value('plan_id');
-        if (! $planId) {
-            return null;
-        }
-        $tipo = Plan::where('business_id', $event->businessId)->whereKey($planId)->value('fiscal_type');
-
-        return $tipo === null ? null : (string) $tipo;
     }
 
     public function failed(InvoicePaid $event, Throwable $e): void
