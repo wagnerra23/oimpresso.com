@@ -297,6 +297,38 @@ last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por 
 
 ---
 
+## UC-RBFAT-18 · Fatura paga da mensalidade emite UMA NFS-e e ela aparece na ficha do cliente · `must` `[T0]`
+- **Aceite:** Dado a empresa na lista `fiscal.nfse_fatura_recorrente_business_ids` e a assinatura com
+  nota `nfse`, serviço `1.05` e descrição `Licença de uso {mes}/{ano} — {cliente}` · Quando o boleto
+  da fatura de 20/01/2027 é pago (`CobrancaPaga` → fatura `paid` → `InvoicePaid`) · Então sai **uma**
+  NFS-e de 150,00 com o serviço da assinatura, descrição `Licença de uso janeiro/2027 — <cliente> —
+  fatura <número>`, o CPF do contato como tomador e o ambiente da config da empresa; a nota
+  autorizada aparece na fatura da ficha do cliente (`/cliente/{id}/mensalidades-json`) como
+  `emitida`, com o número. A empresa 99 não acha a fatura da 98 pelo número.
+- **Teste:** [`MensalidadeComNfsePontaAPontaTest`](../../../../../Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php) — `UC-RBFAT-18` (a história inteira, com o provedor falso de NFS-e).
+- **Contrato:** US-RECURRINGBILLING-004 (PR #12788, listener `EmitirNfseDaFaturaRecorrente`) + ficha
+  do cliente (PR #12797) + ADR 0093. A nota da fatura é achada pela `metadata.nfse_idempotency`,
+  porque a emissão é assíncrona e não grava `recurring_invoice_id`.
+- **Regressão que defende:** fatura paga sem nota, nota com o serviço do plano em vez do da
+  assinatura, ou nota emitida que a ficha mostra como "pendente".
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-19 · Pagamento repetido ou evento reemitido não emite a segunda NFS-e · `must` `[V0]` `[T0]`
+- **Aceite:** Dado a fatura paga com a NFS-e já despachada · Quando a mesma cobrança chega paga de
+  novo, o `InvoicePaid` é reemitido (inclusive com o número da fatura sob a empresa 99) e o job de
+  emissão roda outra vez · Então o job sai **uma** vez, o provedor é chamado **uma** vez e há **uma**
+  linha em `nfse_emissoes` com aquela chave; a 99 não ganha linha nenhuma.
+- **Teste:** [`MensalidadeComNfsePontaAPontaTest`](../../../../../Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php) — `UC-RBFAT-19`.
+- **Contrato:** US-RECURRINGBILLING-004 (marca `nfse_despachada_em` sob trava da fatura, PR #12788) +
+  idempotência do `NfseEmissaoService`.
+- **Regressão que defende:** duas notas para a mesma mensalidade (imposto em dobro, cliente cobrado
+  duas vezes no fiscal).
+- **Status: 🧪**
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG]** Sem a permissão `recurringbilling.invoices.cancel` → **403** antes de tocar o gateway

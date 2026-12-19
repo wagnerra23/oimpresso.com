@@ -49,6 +49,11 @@ on:
       - 'Modules/Financeiro/Contracts/MesesCobradosNoLegado.php'
       - 'Modules/Financeiro/Services/Legado/MesesDoLegadoDoCliente.php'
       - 'app/Services/Jana/RascunhosAoLado.php'
+      # Ponta a ponta da mensalidade com NFS-e (MensalidadeComNfsePontaAPontaTest).
+      - 'Modules/NFSe/Listeners/EmitirNfseDaFaturaRecorrente.php'
+      - 'Modules/NFSe/Jobs/**'
+      - 'Modules/NFSe/Observers/NfseEmissaoEnvioObserver.php'
+      - 'Modules/NFSe/Services/NfseEmissaoService.php'
       # UC-JUNICA-82: a fatura vencida entra na cobrança do motor (FaturaVencidaEntraNaCobrancaDaJanaTest).
       - 'Modules/Forja/Services/Motor/Fontes/CobrancaVencidosFonte.php'
       - 'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php'
@@ -100,6 +105,11 @@ jobs:
               - 'Modules/Financeiro/Contracts/MesesCobradosNoLegado.php'
               - 'Modules/Financeiro/Services/Legado/MesesDoLegadoDoCliente.php'
               - 'app/Services/Jana/RascunhosAoLado.php'
+              # Ponta a ponta da mensalidade com NFS-e (MensalidadeComNfsePontaAPontaTest).
+              - 'Modules/NFSe/Listeners/EmitirNfseDaFaturaRecorrente.php'
+              - 'Modules/NFSe/Jobs/**'
+              - 'Modules/NFSe/Observers/NfseEmissaoEnvioObserver.php'
+              - 'Modules/NFSe/Services/NfseEmissaoService.php'
               - 'Modules/Forja/Services/Motor/Fontes/CobrancaVencidosFonte.php'
               - 'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php'
               - 'Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php'
@@ -161,6 +171,7 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php \
             Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php \
             Modules/RecurringBilling/Tests/Feature/RetencaoDaMensalidadeContratoTest.php \
