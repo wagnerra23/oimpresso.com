@@ -42,6 +42,7 @@ on:
       - 'resources/js/Pages/Fiscal/Nfe.tsx'
       - 'resources/js/Pages/Fiscal/_components/NotaDrawer.tsx'
       - 'resources/js/Pages/Fiscal/_components/NotaDrawerDetalhe.tsx'
+      - 'resources/js/Pages/Fiscal/_components/SendToContabilDrawer.tsx'
       # A tela do cockpit e o drawer que os casos dela assertam. Sem `Cockpit.tsx` aqui,
       # mexer na lista unificada não acordava o teste de teclado dela — o gate mudo com
       # cara de cobertura que o cabeçalho adverte. (Ela já acordava o
@@ -62,6 +63,7 @@ on:
       - 'tests/js/fiscal-nfe-teclado.test.tsx'
       - 'tests/js/fiscal-nfe-sefaz-pilula.test.tsx'
       - 'tests/js/fiscal-nfe-cancelar-escopo.test.tsx'
+      - 'tests/js/fiscal-nfe-contabil.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
       - 'tests/js/fiscal-nfe-cliente.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
@@ -76,6 +78,7 @@ on:
       - 'resources/js/Pages/Fiscal/Nfe.tsx'
       - 'resources/js/Pages/Fiscal/_components/NotaDrawer.tsx'
       - 'resources/js/Pages/Fiscal/_components/NotaDrawerDetalhe.tsx'
+      - 'resources/js/Pages/Fiscal/_components/SendToContabilDrawer.tsx'
       # a tela do cockpit e o drawer dela — mesmo motivo da perna de PR acima
       - 'resources/js/Pages/Fiscal/Cockpit.tsx'
       - 'resources/js/Pages/Fiscal/_components/NotaDrawerV2.tsx'
@@ -93,6 +96,7 @@ on:
       - 'tests/js/fiscal-nfe-teclado.test.tsx'
       - 'tests/js/fiscal-nfe-sefaz-pilula.test.tsx'
       - 'tests/js/fiscal-nfe-cancelar-escopo.test.tsx'
+      - 'tests/js/fiscal-nfe-contabil.test.tsx'
       - 'tests/js/fiscal-nfe-drawer-status.test.tsx'
       - 'tests/js/fiscal-nfe-cliente.test.tsx'
       - 'tests/js/fiscal-nfe-paginacao.test.tsx'
@@ -137,6 +141,7 @@ jobs:
             tests/js/fiscal-nfe-teclado.test.tsx \
             tests/js/fiscal-nfe-sefaz-pilula.test.tsx \
             tests/js/fiscal-nfe-cancelar-escopo.test.tsx \
+            tests/js/fiscal-nfe-contabil.test.tsx \
             tests/js/fiscal-nfe-drawer-status.test.tsx \
             tests/js/fiscal-nfe-cliente.test.tsx \
             tests/js/fiscal-nfe-paginacao.test.tsx \

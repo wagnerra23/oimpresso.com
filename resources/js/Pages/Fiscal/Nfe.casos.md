@@ -5,7 +5,7 @@ irmaos: Nfe.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-18"
 ---
 
 > **Revalidação `last_run` 2026-12-17 — busca por cliente e CNPJ (UC-FNFE-92):** a lista passa a ler o
@@ -23,6 +23,11 @@ last_run: "2026-12-17"
 > **Revalidação `last_run` 2026-12-17 — gaveta ganha Itens, Eventos SEFAZ e Auditoria (UC-FNFE-88):**
 > as seções entram depois de "Destinatário e operação" e só aparecem com registro. Os UC que leem a
 > gaveta (UC-FNFE-03 selo e motivo, UC-FNFE-51 cancelar) seguem verdes: nenhum cita o fim da gaveta.
+
+> **Revalidação `last_run` 2026-12-18 — botões "Eventos" e "Enviar p/ contabilidade" no topo (UC-FNFE-94):**
+> os dois entram antes de "Inutilizar faixa", na ordem do protótipo. O atalho J/K/Enter da lista passa a
+> ignorar tecla dentro de gaveta ou modal (antes, Enter num botão da gaveta abria a nota do cursor); os UC
+> de teclado (UC-FNFE-10/11/12) seguem verdes.
 
 > **Revalidação `last_run` 2026-12-17 — paginação da lista (UC-FNFE-91):** o rodapé "N–M de T · por
 > página · Anterior · página/total · Próxima" do protótipo entra depois da tabela. Os UC da lista seguem
@@ -177,6 +182,7 @@ não tem as migrations do NfeBrasil. É lacuna de ambiente, não defeito do test
 | UC-FNFE-90 | os filtros da lista são as visões salvas do protótipo, com "Filtro manual" | `[must]` | protótipo `FX_SAVED_VIEWS` · comparação 2026-11-30 D7 | `fiscal-nfe-visoes.test.tsx` (5) | 🧪 |
 | UC-FNFE-88 | a gaveta mostra Itens, Eventos SEFAZ e Auditoria da nota, só da empresa | `[must]` `[T0]` | protótipo `FxNotaDrawer` · comparação 2026-12-17 | `NotaDetalheGavetaTest` (2) · `fiscal-nfe-drawer-detalhe.test.tsx` | 🧪 |
 | UC-FNFE-91 | a lista pagina: Anterior/Próxima e 8, 25 ou 50 por página, só da empresa | `[must]` `[T0]` | protótipo `FxNotasPage` · comparação 2026-12-17 | `NfePaginacaoTest` (2) · `fiscal-nfe-paginacao.test.tsx` (5) | 🧪 |
+| UC-FNFE-94 | "Eventos" leva à timeline com o total de 30 dias; "Enviar p/ contabilidade" baixa ou envia o pacote do mês, só da empresa | `[must]` `[T0]` | protótipo `FxHeader` + `FxContabilDrawer` · US-NFE-073 | `ContabilidadeEnvioTest` (5) · `fiscal-nfe-contabil.test.tsx` (7) | 🧪 |
 | UC-FNFE-23 | SEFAZ fora não derruba o pagamento: a emissão volta pra fila (UC-FLX-26) | `[must]` `[fiscal]` | CU-RB-09 item 3 | `EmitirNFeAoReceberPagamentoTest` (3) | 🧪 |
 
 > **Por que esta tabela nasceu em 2026-09-01 (e o que ela NÃO fez):** os 8 UC desta tela já eram
@@ -1115,6 +1121,24 @@ nem gravado. O agendamento do dia 5 às 07:00 existe e só passa com `NFEBRASIL_
 
 Status: 🧪
 
+## UC-FNFE-94 · "Eventos" e "Enviar p/ contabilidade" no topo da lista · `must` `[T0]`
+
+Status: 🧪 (`ContabilidadeEnvioTest` — `UC-FNFE-94 · …`, 5 casos pela rota HTTP; `fiscal-nfe-contabil.test.tsx`, 7 casos)
+
+Até 2026-12-18 a lista não tinha os dois botões do protótipo, e o pacote ao contador (UC-FNFE-37 a 39)
+só saía pelo agendamento mensal. A gaveta "Enviar p/ contabilidade" do Cockpit mostrava números fixos no
+código, com o envio desligado. **Dado** a empresa com notas autorizadas, canceladas e rejeitadas no mês, um
+contador cadastrado e uma vizinha com notas, contador e envio no mesmo mês **Quando** o operador abre a
+gaveta **Então** ela mostra a competência (o mês anterior por padrão, até seis meses atrás), a pré-checagem
+(notas que entram, rejeitadas que ficam fora com atalho para a lista filtrada, certificado e contador), o
+conteúdo (NF-e, NFC-e, canceladas) e o histórico de envios por e-mail, tudo só da empresa. "Baixar pacote
+(ZIP)" e "Enviar por e-mail" confirmam antes o que sai do sistema. O ZIP leva só os XML da empresa. O e-mail
+vai ao contador da empresa e fica no histórico; o mesmo mês só sai de novo quando a confirmação, que mostra
+a data do envio anterior, pede o reenvio. Quem só vê a lista não baixa nem envia; sem contador, só o ZIP. O
+botão "Eventos" leva à timeline e mostra o total que ela abre (eventos e faixas inutilizadas dos últimos 30
+dias, da empresa). A mesma gaveta serve ao Cockpit, cujo selo de procedência de `contabil` passa a "leitura
+real".
+
 ## Backlog de casos (sem id — entram quando um teste de COMPORTAMENTO os cobrir)
 
 - **[~~BACKLOG~~ · 🧪 tem teste, NÃO executa · Tier 0] Gate de permissão `fiscal.nfe.view` bloqueia a leitura da lista** — Dado usuário sem `fiscal.nfe.view` nem `superadmin` · Quando faz `GET /fiscal/nfe` · Então 403. **Corrigido em 2026-09-01:** a redação anterior dizia *"nenhum teste o exercita"* e isso era **falso** — o caso existe em [`GatesPermissaoFiscalTest.php:72`](../../../../Modules/Fiscal/Tests/Feature/GatesPermissaoFiscalTest.php), **com controle negativo** em `:79` (superadmin não recebe 403), e ancora `UC-FNFE-08`. O que é verdade é outra coisa, e a distinção importa: o arquivo inteiro **pula** (`:49-55`) em SQLite e sem `nfe_emissoes`, então o caso **não executa** em nenhuma lane de hoje. *Teste ausente* e *teste que não roda* pedem trabalhos diferentes — o primeiro é escrever, o segundo é dar lane ao módulo (o item de maior alavancagem do plano: 15 de 21 arquivos de teste do Fiscal chamam `markTestSkipped`).
@@ -1176,6 +1200,9 @@ Status: 🧪
 
 ## Trilha do tempo
 
+- 2026-12-18 · [F+C] Topo da lista: **+1 UC (94)**. Botões "Eventos" e "Enviar p/ contabilidade" do
+  protótipo; a gaveta usa o pacote mensal ao contador (US-NFE-073) por três rotas novas e substitui a de
+  exemplo do Cockpit. Os UC anteriores não mudam.
 - 2026-12-18 · [F+C] Filtro pelo cliente da linha: **+1 UC (93)**. O nome do cliente vira botão que filtra
   a lista, como no protótipo. O UC-FNFE-12 teve só o seletor ajustado.
 - 2026-12-17 · [F+C] Busca por cliente: **+1 UC (92)**. A lista mostra e busca o cliente da venda ligada à

@@ -30,12 +30,14 @@ O Fiscal é a cara única do domínio fiscal: 8 telas sob `/fiscal` (Cockpit, NF
 
 ## Gaps
 - SPED: os 6 valores fixos do GAP-FISCAL-003 viraram fallback com motor tributário (US-FISCAL-020), mas a UF de origem ainda cai em `'SP'` e o cabeçalho do emitente está em discussão; a trava fica ligada até o PVA real. Liberar é decisão [W] (proposta `decisions/proposals/2026-09-04-sped-identificacao-do-emitente-fonte-de-verdade.md` §7).
-- Drawer "Enviar p/ contabilidade", status da SEFAZ e resumo de inadimplência do Cockpit seguem com dado de demonstração; a decisão [W] é marcar a procedência (SDD CU-FISC-16), ainda não feita.
+- Status da SEFAZ e resumo de inadimplência do Cockpit seguem com dado de demonstração (o drawer "Enviar p/ contabilidade" virou leitura real em 2026-12-18, UC-FNFE-94); a decisão [W] é marcar a procedência (SDD CU-FISC-16), ainda não feita.
 - DAS: falta lançar a pagar e a segregação de receitas (US-FISCAL-030). IBS/CBS: falta a Saúde fiscal apontar a regra do regime normal sem CST (US-FISCAL-025) e o split UF/Município (US-FISCAL-024).
 - O rollout para ROTA LIVRE (biz=4) está em pré-canary, aguardando testes manuais antes da promoção.
 - Pré-voo da NFC-e automática (2026-10-26, [W] 2026-10-26): nenhuma empresa foi ligada. A biz=4 e a biz=164 emitiam pelo Delphi (WR Comercial/OfficeImpresso), que está sendo migrado — ligar aqui duplicaria a nota; virou cutover por empresa (US-NFE-074 do NfeBrasil). A biz=1 estava ligada, mas com o certificado A1 vencido em 2026-08-06 e sem credenciamento NFC-e na SEFAZ-SC (rejeição 781).
 
 ## Última mudança
+Em 2026-12-18 (topo da lista): `/fiscal/nfe` ganhou os botões **Eventos** (leva à timeline, com o total de eventos e faixas inutilizadas dos últimos 30 dias) e **Enviar p/ contabilidade** do protótipo (UC-FNFE-94). A gaveta usa o pacote mensal de XML ao contador (US-NFE-073), que só saía pelo agendamento: mostra competência, pré-checagem, conteúdo e histórico, baixa o ZIP e envia por e-mail ao contador cadastrado, com confirmação do que sai e reenvio explícito. Serve também ao Cockpit, no lugar da gaveta com números fixos.
+
 Em 2026-12-18 (cliente): clicar no nome do cliente numa linha de `/fiscal/nfe` filtra a lista por ele, com o chip "Filtrando por cliente" e o × que limpa, como no protótipo (UC-FNFE-93).
 
 Em 2026-12-17 (busca): a lista de `/fiscal/nfe` mostra o cliente da venda ligada à nota (razão social ou nome, CPF/CNPJ e UF do cadastro) e a busca acha por ele, como no protótipo. Antes a coluna saía "—" em toda nota (UC-FNFE-92).

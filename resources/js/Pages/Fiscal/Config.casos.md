@@ -242,8 +242,9 @@ caracteres**;
 - **Contrato:** D-CONTADOR (playbook Fiscal thread 15: *"a empresa cadastra o contador — nome, e-mail,
   CRC — em `/fiscal/config` › Envio de documentos"*) · US-NFE-009.
 - **Fora daqui:** o envio automático de documentos ao contador (cópia de toda nota ou digest) segue
-  sem decisão; o cadastro só guarda quem ele é. O drawer "Enviar p/ contabilidade" do cockpit segue
-  mockado — é a thread 28.
+  sem decisão; o cadastro só guarda quem ele é. O drawer "Enviar p/ contabilidade" do cockpit era
+  mockado (thread 28) até 2026-12-18; desde então usa este contador para o e-mail do pacote do mês
+  (UC-FNFE-94, em `Nfe.casos.md`).
 - **Teste:** `Modules/Fiscal/Tests/Feature/ContadorCadastroTest.php` — `UC-FCFG-08 · cadastro do contador por empresa, com o gate da tela`.
 - **Status:** 🧪 veredito da lane `PHP / Pest (NfeBrasil · MySQL)`.
 
