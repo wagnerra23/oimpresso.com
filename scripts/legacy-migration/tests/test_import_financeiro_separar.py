@@ -47,12 +47,13 @@ def linha(codigo, pedido, valor, venc, pago=None, tipo="A RECEBER", status="ATIV
 # No grupo 7 há também uma a pagar em aberto de 2014 (perda é só de a receber: entra em aberto) e uma
 # cancelada sem pagamento (entra cancelada, com o valor em aberto como o importador sempre gravou).
 DELPHI = [
-    linha(7, "0", 30, "2013-03-10"),
+    linha(7, "0", 30, "2013-03-10", emissao="2013-01-01"),
     linha(7, "20-1", 70, "2014-05-01", pago="2014-05-30"),
     linha(7, "22-1", 40, "2015-01-05", pago="2015-01-10", tipo="A PAGAR"),
     linha(7, "23-1", 55, "2015-01-20", pago="2015-02-01", status="INATIVO CANCELADA"),
     linha(7, "24-1", 18, "2014-03-03", tipo="A PAGAR"),
     linha(7, "25-1", 12, "2015-03-03", status="INATIVO CANCELADA"),
+    linha(7, "26-1", 9, "2015-04-04", pago="2015-04-04", status="INATIVO CANCELADA"),
     linha(8, "30-1", 10, "2016-12-31"),
     linha(8, "31-1", 80, "2017-01-02", emissao="2016-11-01"),
     linha(9, "40-1", 15, "2016-06-01"),
@@ -74,6 +75,7 @@ DEPOIS = {  # legacy_id: (tipo, status, valor_total, valor_aberto, vencimento)
     "1-23-1-7": ("receber", "cancelado", 55, 0, "2015-01-20"),
     "1-24-1-7": ("pagar", "aberto", 18, 18, "2014-03-03"),     # a pagar em aberto até 2016: não é perda
     "1-25-1-7": ("receber", "cancelado", 12, 12, "2015-03-03"),
+    "1-26-1-7": ("receber", "cancelado", 9, 0, "2015-04-04"),   # cancelada paga: sem baixa nova
     "1-30-1-8": ("receber", "quitado", 10, 0, "2016-12-31"),    # dona do 8, 2016: perda
     "1-31-1-8": ("receber", "aberto", 80, 80, "2017-01-02"),    # vence em 2017: segue em aberto
     "1-40-1-9": ("receber", "aberto", 15, 15, "2016-06-01"),    # fora dos grupos: intocado
@@ -105,8 +107,8 @@ BAIXAS_DEPOIS = sorted([  # (legacy_id, meio, valor, data, conta, idempotency_ke
 ])
 # O plano que o [W] aprova, contado à mão a partir das fixtures (valores e contagens).
 PLANO = {"grupos": 6, "indeterminados": 0, "titulos_separados": 6, "baixas_mantidas": 1, "baixas_movidas": 2,
-         "baixas_removidas": 1, "titulos_novos": 7, "baixas_novas": 4, "fora": 4, "perdas": 5,
-         "v_titulos_antes": 222.33, "v_titulos_depois": 148.33, "v_novos": 295.0, "v_baixas_novas": 150.0,
+         "baixas_removidas": 1, "titulos_novos": 8, "baixas_novas": 4, "fora": 4, "perdas": 5,
+         "v_titulos_antes": 222.33, "v_titulos_depois": 148.33, "v_novos": 304.0, "v_baixas_novas": 150.0,
          "v_fora": 115.56, "v_movidas": 120.0, "v_perdas": 78.89,
          "dono_muda_valor": 1, "dono_muda_vencimento": 1, "dono_muda_status": 1, "dono_muda_tipo": 1}
 
@@ -128,6 +130,11 @@ class SepararColisao(unittest.TestCase):
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
         # As regras do MySQL que o importador não pode furar: chave da baixa única por empresa.
         self.oi.con.execute("CREATE UNIQUE INDEX uk_baixa_idempotency ON fin_titulo_baixas (business_id, idempotency_key)")
+        for tabela, coluna, limite in (("fin_titulo_baixas", "idempotency_key", 36), ("fin_titulos", "legacy_id", 32)):
+            for evento in ("INSERT", "UPDATE"):
+                self.oi.con.execute(f"CREATE TRIGGER limite_{tabela}_{evento} BEFORE {evento} ON {tabela} "
+                                    f"WHEN length(NEW.{coluna}) > {limite} BEGIN "
+                                    f"SELECT RAISE(ABORT, '{coluna} maior que {limite}'); END")
         # O ENUM do banco, lido pelo importador antes de gravar: por padrão a migration do 'perda' já rodou.
         self.oi.con.create_function("DATABASE", 0, lambda: "oimpresso")
         self.oi.con.execute("ATTACH DATABASE ':memory:' AS information_schema")
@@ -140,6 +147,8 @@ class SepararColisao(unittest.TestCase):
         self.titulo_antigo("8", "receber", "aberto", 10, 10, "2016-12-31", "30-1")
         self.titulo_antigo("1-40-1-9", "receber", "aberto", 15, 15, "2016-06-01", "40-1")
         t10 = self.titulo_antigo("10", "pagar", "quitado", 99, 0, "2019-01-01", "51-1")
+        # A carga antiga deixou no 10 o cliente e a competência de outra linha: a dona não tem cliente.
+        self.oi.con.execute(f"UPDATE fin_titulos SET cliente_id=555, competencia_mes='2015-01' WHERE id={t10}")
         self.baixa(t10, 100, "2020-03-01", f"leg-{BIZ}-10")              # paga a 50-1
         t11 = self.titulo_antigo("11", "receber", "quitado", 20, 0, "2018-05-01", "61-1")
         self.baixa_mantida = self.baixa(t11, 20, "2018-05-05", f"leg-{BIZ}-11")  # casa com 60-1 e 61-1
@@ -217,6 +226,9 @@ class SepararColisao(unittest.TestCase):
                          [("Perda: a receber de 2013 sem pagamento no Delphi (decisão [W] 2026-12-18) PK=1-0-7",)])
         self.assertEqual((len(HASH_LONGA), len(HASH_PAGA), len("perda-98-" + PK_36)), (36, 36, 36))
         self.assertLessEqual(max(len(k) for k in self.titulos()), 32)  # fin_titulos.legacy_id varchar(32)
+        self.assertEqual(self.oi.ver(f"SELECT cliente_id, competencia_mes, emissao FROM fin_titulos WHERE business_id={BIZ}"
+                                     " AND legacy_id IN ('1-51-1-10', '1-0-7') ORDER BY legacy_id"),
+                         [(None, "2013-03", "2013-01-01"), (None, "2021-04", "2021-04-10")])
         self.assertIn("CODIGO     10: título fica com 1-51-1-10 (muda: valor, vencimento, status, tipo) · baixas "
                       "manter 0 mover 1 remover 0 · inserir 1 títulos e 0 baixas · fora (decisão) 0", saida)
         self.assertEqual((self.titulos(OUTRA), self.baixas(OUTRA)), outra_antes)
@@ -262,7 +274,13 @@ class SepararColisao(unittest.TestCase):
                       ["--separar-colisao", "--gravar-separacao"],         # pedir sem --confirm
                       ["--gravar-separacao", "--confirm"],                 # sem --separar-colisao
                       ["--separar-colisao", "--ensaio", "--gravar-separacao", "--confirm"],
-                      ["--separar-colisao", "--data-perda", "31/12/2026"]):
+                      ["--separar-colisao", "--data-perda", "31/12/2026"],
+                      # recortar a leitura gravaria um grupo pela metade
+                      ["--separar-colisao", "--gravar-separacao", "--confirm", "--limit", "5"],
+                      ["--separar-colisao", "--gravar-separacao", "--confirm", "--start-date", "2014-01-01"],
+                      ["--separar-colisao", "--gravar-separacao", "--confirm", "--end-date", "2020-01-01"],
+                      ["--separar-colisao", "--ensaio", "--vencimento-ate", "2026-12-31"],
+                      ["--separar-colisao", "--gravar-separacao", "--confirm", "--skip-baixas"]):
             self.rodar(*extra, esperado=2)
 
     # --- recusas: nada gravado, saída 3 -----------------------------------------------------------
@@ -388,6 +406,21 @@ class SepararColisao(unittest.TestCase):
         self.assertEqual(sorted(b[:3] for b in self.baixas() if b[0].endswith("-11")),
                          [("1-60-1-11", "outro", 20), ("1-61-1-11", "outro", 20)])
 
+    def test_ensaio_com_grupo_indeterminado_sai_com_erro(self):
+        self.baixa(self.id_titulo("8"), 999, "2010-01-01", f"leg-{BIZ}-8")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.rodar("--separar-colisao", "--ensaio", esperado=3)
+        self.assertIn("separação recusada", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_chaves_da_empresa_de_tres_digitos_cabem(self):
+        mod = carregar()
+        for pk in (PK_LONGA, PK_36, PK_PAGA_LONGA, "1-45618-1-90872"):
+            self.assertLessEqual(len(mod.chave_perda(164, pk)), 36, pk)
+            self.assertLessEqual(len(mod.chave_baixa(164, pk)), 36, pk)
+        self.assertEqual(mod.chave_perda(164, PK_36)[:11], "perda-164-h")  # 37 com o 164: vira hash
+
     def test_ensaio_tambem_respeita_o_enum(self):
         self.oi.con.execute("UPDATE information_schema.COLUMNS SET COLUMN_TYPE=?", (ENUM_VELHO,))
         antes = self.estado()
@@ -403,7 +436,7 @@ class SepararColisao(unittest.TestCase):
         self.titulo_antigo("20", "receber", "quitado", 2, 0, "2019-01-01", "0-1")
         self.oi.con.commit()
         saida = self.gravar()
-        self.assertIn("títulos Delphi 1117 · gravados 1117 · divergências 0", saida)
+        self.assertIn("títulos Delphi 1118 · gravados 1118 · divergências 0", saida)
         self.assertEqual(self.oi.ver(f"SELECT COUNT(*), SUM(valor_total) FROM fin_titulos WHERE business_id={BIZ}"
                                      " AND legacy_id LIKE '%-20'"), [(1100, 2200)])
 
@@ -446,6 +479,26 @@ class SepararColisao(unittest.TestCase):
         self.titulo_antigo("1-23-1-7", "receber", "cancelado", 55, 0, "2015-01-20", "23-1")
         divergencias, _ = mod.conferir_separacao(self.oi, BIZ, ricos)
         for d in ("1-0-7: pago", "1-20-1-7: pago", "1-23-1-7: 2 títulos", "agregado titulos", "agregado valor"):
+            self.assertIn(d, divergencias)
+
+    def test_conferencia_acusa_cliente_competencia_emissao_e_o_valor_cru_do_delphi(self):
+        mod = carregar()
+        self.gravar()
+        ricos = {"7": {}}
+        for cod, ped, emp, _t, _s, _a, valor, emissao, venc, _p, _r in DELPHI:
+            pk = f"{emp}-{ped}-{cod}"
+            if cod == 7:
+                ricos["7"][pk] = {"linha": resumo_delphi()[pk], "fin": {"VALOR": valor},
+                                  "data": {"cliente_id": None, "competencia_mes": venc[:7], "emissao": emissao}}
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [])
+        for s in (f"UPDATE fin_titulos SET cliente_id=7 WHERE business_id={BIZ} AND legacy_id='1-20-1-7'",
+                  f"UPDATE fin_titulos SET competencia_mes='1999-01' WHERE business_id={BIZ} AND legacy_id='1-23-1-7'",
+                  f"UPDATE fin_titulos SET emissao='1999-01-01' WHERE business_id={BIZ} AND legacy_id='1-0-7'"):
+            self.oi.con.execute(s)
+        ricos["7"]["1-25-1-7"]["fin"]["VALOR"] = 13  # o Delphi diz 13; o mapeamento (e o banco) disseram 12
+        divergencias = mod.conferir_separacao(self.oi, BIZ, ricos)[0]
+        for d in ("1-20-1-7: cliente_id", "1-23-1-7: competencia_mes", "1-0-7: emissao",
+                  "agregado valor bruto do Delphi"):
             self.assertIn(d, divergencias)
 
     def test_os_dois_caminhos_da_conferencia_tratam_estorno_igual(self):

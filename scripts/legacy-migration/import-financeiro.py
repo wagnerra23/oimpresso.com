@@ -584,6 +584,9 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
     Caminho 2, agregado: SUM/COUNT feitos pelo MySQL sobre todos os títulos dos grupos, comparados
     com a soma das linhas do Delphi. Devolve (divergências, agregados)."""
     esperado = {pk: (v["linha"], estado_esperado(v["linha"])) for g in ricos.values() for pk, v in g.items()}
+    ricos_dados = {pk: v.get("data") for g in ricos.values() for pk, v in g.items()}
+    # Terceiro caminho, só com a linha crua do Delphi: SUM(VALOR) sem passar pelo mapeamento.
+    bruto = [v["fin"].get("VALOR") for g in ricos.values() for v in g.values() if v.get("fin") is not None]
     pks = list(esperado)
     divergencias: list[str] = []
     gravado: dict[str, list[dict]] = {}
@@ -593,7 +596,8 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
         for i in range(0, len(pks), 500):
             lote = pks[i:i + 500]
             marcas = ", ".join(["%s"] * len(lote))
-            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, valor_aberto, vencimento FROM fin_titulos "
+            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, valor_aberto, vencimento, cliente_id, "
+                      f"competencia_mes, emissao FROM fin_titulos "
                       f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *lote))
             for r in c.fetchall():
                 gravado.setdefault(str(r["legacy_id"]), []).append(r)
@@ -631,6 +635,13 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
             continue
         t = achados[0]
         b = baixas.get(int(t["id"]), {"pago": 0.0, "perda": 0.0})
+        dados = ricos_dados.get(pk)
+        if dados:
+            # Os campos que o título da dona herda da linha dela (além dos comparados abaixo).
+            for campo in ("cliente_id", "competencia_mes", "emissao"):
+                obtido, quer = t.get(campo), dados.get(campo)
+                if str(obtido)[:10] != str(quer)[:10] and not (obtido is None and quer is None):
+                    divergencias.append(f"{pk}: {campo}")
         venc = t.get("vencimento")
         venc = venc.date() if isinstance(venc, datetime) else (
             venc if isinstance(venc, date) or venc is None else date.fromisoformat(str(venc)[:10]))
@@ -648,6 +659,8 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]])
             divergencias.append(f"agregado {k}")
     if agg_mysql["titulos"] != agg_delphi["titulos"]:
         divergencias.append("agregado titulos")
+    if bruto and abs(round(sum(float(x) for x in bruto), 2) - round(agg_mysql["valor"], 2)) >= 0.005:
+        divergencias.append("agregado valor bruto do Delphi")
     return divergencias, {"delphi": agg_delphi, "mysql": agg_mysql}
 
 
@@ -1286,6 +1299,14 @@ def main() -> int:
     if args.separar_colisao and (args.target == "dry-run" or args.so_chave
                                  or args.so_cliente or args.so_mensalidade):
         print("[ERRO] --separar-colisao: use --target prod|local e nenhum outro modo", file=sys.stderr)
+        return 2
+    recorte = [nome for nome, v in (("--limit", args.limit), ("--start-date", args.start_date),
+                                    ("--end-date", args.end_date), ("--vencimento-ate", args.vencimento_ate),
+                                    ("--skip-baixas", args.skip_baixas), ("--plano-chaves", args.plano_chaves)) if v]
+    if args.separar_colisao and recorte:
+        # Recortar a leitura deixaria um grupo com parte das linhas: o grupo seria gravado pela metade e
+        # o re-run completo não conseguiria mais separá-lo.
+        print(f"[ERRO] --separar-colisao lê a empresa inteira; tire {', '.join(recorte)}", file=sys.stderr)
         return 2
     if args.separar_colisao and args.confirm != args.gravar_separacao:
         print("[ERRO] --separar-colisao simula sem --confirm; para gravar use --gravar-separacao --confirm "
