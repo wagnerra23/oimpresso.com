@@ -420,6 +420,14 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 tot["indeterminados"] += 1
                 continue
             t = titulos[0]
+            c.execute("SELECT COUNT(*) n FROM fin_titulo_baixas WHERE business_id=%s AND titulo_id=%s "
+                      "AND estorno_de_id IS NOT NULL", (business_id, t["id"]))
+            if int(c.fetchone()["n"]):
+                # Estorno acompanha a baixa original; mover uma sem a outra separa o par. No Martinho não
+                # há estorno (medido 2026-12-18): o grupo que tiver fica fora, para decisão à mão.
+                print(f"  CODIGO {codigo:>6s}: indeterminado (título tem baixa estornada) — fica fora")
+                tot["indeterminados"] += 1
+                continue
             c.execute("SELECT id, valor_baixa, data_baixa FROM fin_titulo_baixas "
                       "WHERE business_id=%s AND titulo_id=%s AND estorno_de_id IS NULL", (business_id, t["id"]))
             baixas = [{"id": b["id"], "valor_baixa": float(b["valor_baixa"]), "data_baixa": dia(b["data_baixa"])}
@@ -1763,6 +1771,9 @@ def main() -> int:
                         con.rollback()
                         print(f"  [ensaio] ROLLBACK (nada ficou gravado) · divergências {divergencias[:10]}")
                         print(f"  [ensaio] agregados {agregados}")
+                        if divergencias:
+                            stats["errors"] += 1
+                            codigo_saida = 3
                     elif divergencias:
                         con.rollback()
                         print(f"  [conferência] ROLLBACK — primeiras: {divergencias[:10]}", file=sys.stderr)
