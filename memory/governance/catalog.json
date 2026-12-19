@@ -27,7 +27,7 @@
   "stats": {
     "modules": 53,
     "nodes": 1446,
-    "edges": 1952,
+    "edges": 1954,
     "by_node_type": {
       "module": 64,
       "table": 183,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 891,
-      "dependsOn": 244,
-      "delegatesTo": 195,
+      "dependsOn": 245,
+      "delegatesTo": 196,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -21965,6 +21965,13 @@
     },
     {
       "from": "module:RecurringBilling",
+      "to": "module:NFSe",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Emissão e situação da NFS-e da fatura (NfseEmissao, lida pela ficha do cliente)"
+    },
+    {
+      "from": "module:RecurringBilling",
       "to": "module:PaymentGateway",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -21997,6 +22004,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Emissão e situação da NFS-e da fatura (NfseEmissao, lida pela ficha do cliente)"
     },
     {
       "from": "module:RecurringBilling",

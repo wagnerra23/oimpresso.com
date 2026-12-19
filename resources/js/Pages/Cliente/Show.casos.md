@@ -5,7 +5,7 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: Show está deprecated (drawer 760 substituiu, ADR 0179), mas os _show/*Tab são REUSADOS pelo drawer — o comportamento deles continua vivo.
 owner: wagner
-last_run: "2026-07-08"
+last_run: "2026-12-18"
 last_run_ci: "UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP / Pest (Cliente · MySQL)"
 ---
 
@@ -74,5 +74,6 @@ last_run_ci: "UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP /
 4. **Cadência:** ao mexer nos `_show/*Tab` (que o drawer reusa), revalidar aqui E na aba Operações do drawer.
 
 ## Trilha do tempo
+- 2026-12-18 · [W+C] `last_run` 2026-07-08 → 2026-12-18 (G-6): o `Show.tsx` passa o `contactId` à aba Assinaturas, que agora também busca as mensalidades da Cobrança Recorrente (UC-CIDX-51 no `Index.casos.md`, onde a gaveta vive). Revalidado no CT 100 no head `8283f67eb0`: `LedgerTabTest` + `SalesTabTest` + `ClientePagamentosPiiTest` + `Show/SubscriptionsTabTest` — 23 passed (132 assertions). Nenhum UC daqui mudou.
 - 2026-07-27 · [CC] chip S-Cliente do passo 5 (agent `sdd-from-source`, [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md)). **+UC-CSHW-03** (PII bancária + Tier 0 da aba Pagamentos), promovendo o `[BACKLOG]` mais antigo deste arquivo; teste novo `ClientePagamentosPiiTest`. **Correção factual:** o cabeçalho dizia "em lane ativa" — medido, não havia lane nenhuma de PR pro Cliente (`ci-sqlite-pest.list` = 0 entradas); os testes rodavam só no nightly CT 100. Lane criada no mesmo PR, **advisory**, com a força declarada. **+2 `[BACKLOG]`** derivados do SDD §5.4.1 e §5.4.3, sem id de propósito (UC sem implementação = órfão, G-2). Refs: [SDD Cliente](../../../../memory/requisitos/Cliente/SDD-cadastro-cliente-v1.0.md) §5.4.1/§5.4.3/§6.3 · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - 2026-07-08 · [CC] criado — Fase 2 (lanes Cliente), fecha o trio da última tela roteada (Show, deprecated). UCs ancorados nos `Show/*Tab` reusados pelo drawer. Novos casos devem ir pra Index.casos.md (aba Operações). Refs: [ADR 0264](../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md) G-1/G-2 · [ADR 0179](../../../../memory/decisions/0179-cliente-drawer-760px-substitui-show-fullpage.md).

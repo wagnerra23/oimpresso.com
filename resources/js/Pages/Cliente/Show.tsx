@@ -299,7 +299,7 @@ export default function ClienteShow(props: ClienteShowPageProps) {
               )}
               {activeTab === 'subscriptions' && (
                 <Deferred data="subscriptions" fallback={<TabSkeleton />}>
-                  <SubscriptionsTab subscriptions={props.subscriptions} />
+                  <SubscriptionsTab subscriptions={props.subscriptions} contactId={contact.id} />
                 </Deferred>
               )}
               {activeTab === 'rewards' && (

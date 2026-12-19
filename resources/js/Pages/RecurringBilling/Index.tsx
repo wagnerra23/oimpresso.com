@@ -17,7 +17,8 @@ import JanaPanel from './_components/JanaPanel';
 import PixAutomaticoBloco, { type PixAutoStatus } from './_components/PixAutomaticoBloco';
 import CartaoRecorrenteBloco, { type CartaoRecorrente } from './_components/CartaoRecorrenteBloco';
 import NotaFiscalBloco from './_components/NotaFiscalBloco';
-import { NOTA_VAZIA, notaDeGravada, notaParaPayload, notaValida, type NotaGravada } from './_components/notaFiscal';
+import { notaDeGravada, notaParaPayload, notaValida, type NotaGravada } from './_components/notaFiscal';
+import { formDoRascunho, type RascunhoAssinatura } from './_components/rascunhoAssinatura';
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
 import { Segmented } from '@/Components/ui/segmented';
@@ -158,6 +159,8 @@ interface PageProps {
   subscriptions?: SubsPaginated;
   plans?: PlanRow[];
   openCreate?: boolean;
+  // UC-RBSUB-14 / UC-JUNICA-83: mensalidade que a Jana preencheu (?rascunho={id}); null sem rascunho.
+  rascunhoAssinatura?: RascunhoAssinatura | null;
 }
 
 // Filtro por plano: shadcn Select proíbe SelectItem value="" — sentinel pro "todos".
@@ -388,7 +391,8 @@ export default function RecurringBillingIndex(props: PageProps) {
   const [tab] = useState<Tab>(props.tab || 'assinaturas');
   const [activeId, setActiveId] = useState<number | null>(null);
   // Onda 21 v9,75 — drawer "Nova assinatura" (auto-abre via ?new=1 / atalho N).
-  const [showCreate, setShowCreate] = useState<boolean>(props.openCreate ?? false);
+  // Rascunho da Jana abre o drawer Nova assinatura já preenchido (a pessoa confere e salva).
+  const [showCreate, setShowCreate] = useState<boolean>((props.openCreate ?? false) || !!props.rascunhoAssinatura);
   // Onda 24 v9,75 — drawer Editar cobrança (valor/ciclo/forma → PUT).
   const [editSub, setEditSub] = useState<SubRow | null>(null);
   // Filtro em linha (2026-12-10 [W]): status multi-select, igual aos chips do Financeiro.
@@ -836,6 +840,7 @@ export default function RecurringBillingIndex(props: PageProps) {
       {showCreate && (
         <NewSubscriptionDrawer
           plans={plans || []}
+          rascunho={props.rascunhoAssinatura ?? null}
           onClose={() => setShowCreate(false)}
           onCreated={() => {
             setShowCreate(false);
@@ -1422,17 +1427,28 @@ const NO_PLAN = '__none__';
 
 function NewSubscriptionDrawer({
   plans,
+  rascunho,
   onClose,
   onCreated,
 }: {
   plans: PlanRow[];
+  rascunho: RascunhoAssinatura | null;
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const defaultNext = useMemo(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    return d.toISOString().slice(0, 10);
+  }, []);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  // UC-RBSUB-14: com rascunho da Jana, o estado inicial vem dele; sem rascunho, os padrões de sempre.
+  const [inicial] = useState(() => formDoRascunho(rascunho, { semPlano: NO_PLAN, dataProxima: defaultNext, hoje: todayStr }));
+
   // ── Cliente (busca debounced)
-  const [contactId, setContactId] = useState<number | null>(null);
-  const [contactLabel, setContactLabel] = useState('');
-  const [query, setQuery] = useState('');
+  const [contactId, setContactId] = useState<number | null>(inicial.contactId);
+  const [contactLabel, setContactLabel] = useState(inicial.contactLabel);
+  const [query, setQuery] = useState(inicial.contactLabel);
   const [hits, setHits] = useState<ContactHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(false);
@@ -1440,24 +1456,17 @@ function NewSubscriptionDrawer({
   const [avisoBusca, setAvisoBusca] = useState<string | null>(null);
 
   // ── Campos do form
-  const [planId, setPlanId] = useState<string>(NO_PLAN);
-  const [valor, setValor] = useState('');
-  const [ciclo, setCiclo] = useState('mensal');
-  const defaultNext = useMemo(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() + 1);
-    return d.toISOString().slice(0, 10);
-  }, []);
-  const [dataProxima, setDataProxima] = useState(defaultNext);
-  const [gateway, setGateway] = useState('inter');
-  const [forma, setForma] = useState('boleto');
-  const [descricao, setDescricao] = useState('');
-  const [nota, setNota] = useState(NOTA_VAZIA);
+  const [planId, setPlanId] = useState<string>(inicial.planId);
+  const [valor, setValor] = useState(inicial.valor);
+  const [ciclo, setCiclo] = useState(inicial.ciclo);
+  const [dataProxima, setDataProxima] = useState(inicial.dataProxima);
+  const [gateway, setGateway] = useState(inicial.gateway);
+  const [forma, setForma] = useState(inicial.forma);
+  const [descricao, setDescricao] = useState(inicial.descricao);
+  const [nota, setNota] = useState(inicial.nota);
 
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   // Debounce da busca de cliente.
   useEffect(() => {
@@ -1526,6 +1535,8 @@ function NewSubscriptionDrawer({
       forma_pagamento: forma,
       descricao: descricao || null,
       nota: notaParaPayload(nota),
+      // Fecha o rascunho da Jana ao salvar (o store só fecha o rascunho aberto desta pessoa).
+      rascunho_id: rascunho?.id ?? null,
     };
     router.post(
       '/recurring-billing',
@@ -1558,7 +1569,9 @@ function NewSubscriptionDrawer({
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[760px]">
         <SheetHeader className="border-b px-6 py-4">
           <SheetTitle>Nova assinatura</SheetTitle>
-          <SheetDescription>Cadastrar cobrança recorrente para um cliente</SheetDescription>
+          <SheetDescription>
+            {rascunho ? 'A Jana preencheu a partir da conversa. Confira e salve.' : 'Cadastrar cobrança recorrente para um cliente'}
+          </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-5">

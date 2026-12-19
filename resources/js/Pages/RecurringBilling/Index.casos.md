@@ -72,6 +72,7 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 | UC-RBSUB-10 | Filtro em linha: situação multi-select, Retentando × Falharam pela regra do rótulo | must | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
 | UC-RBSUB-11 | Filtro por plano não enxerga plano de outra empresa | must `[T0]` | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
 | UC-RBSUB-13 | Nota fiscal na própria assinatura (herdar / NFS-e / NF-e / sem nota) grava `metadata.nota` | must `[T0]` | `CU-RB-02` · `CU-RB-04` | `NotaDaAssinaturaContratoTest` · `nota-fiscal-bloco.test.tsx` | 🧪 |
+| UC-RBSUB-14 | Mensalidade que a Jana preencheu abre o drawer Nova assinatura preenchido e o Salvar fecha o rascunho | must | `CU-RB-02` | `rascunho-assinatura.test.ts` · `AssinaturaNovaDaJanaTest` (UC-JUNICA-83) | 🧪 |
 
 > ℹ️ **`last_run` 2026-07-28 → 2026-08-25 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` foi **comentário de ponteiro de design**: a linha citava um
@@ -302,6 +303,27 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 - **Regressão que defende:** nota configurável só no plano; a assinatura negociada sairia sem nota
   ou com a do plano errado.
 - **Status: 🧪**
+
+## UC-RBSUB-14 · O rascunho da Jana abre a Nova assinatura preenchida · `must`
+- **Persona:** quem pede à Jana "cria a mensalidade do cliente X de R$ Y todo dia 10 com nota de serviço
+  17.14". A Jana monta o rascunho e abre `/recurring-billing?rascunho={id}` ao lado da conversa; ela
+  nunca grava a assinatura.
+- **Aceite:** Dado a prop `rascunhoAssinatura` (UC-JUNICA-83, só o rascunho aberto desta pessoa nesta
+  empresa) · Quando a tela abre · Então o drawer Nova assinatura já vem aberto com cliente, plano, valor
+  (ponto e 2 casas), ciclo, próxima cobrança, gateway, forma, descrição e o bloco Nota fiscal
+  (UC-RBSUB-13) preenchidos · E o que não serve no formulário cai no padrão (data no passado, ciclo,
+  gateway ou forma desconhecidos) · E o cliente que saiu do cadastro abre vazio para a pessoa escolher ·
+  E o Salvar manda `rascunho_id`, e o store fecha o rascunho.
+- **Teste:** [`rascunho-assinatura.test.ts`](../../../../tests/rascunho-assinatura.test.ts) (estado
+  inicial do drawer) — `UC-RBSUB-14`; o lado do servidor (prop e fechar no store) é do
+  [`AssinaturaNovaDaJanaTest`](../../../../Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php)
+  — `UC-JUNICA-83`.
+- **Contrato:** `CU-RB-02` + UC-JUNICA-83 (`resources/js/Pages/Jana/TelaUnica.casos.md`).
+- **Regressão que defende:** a Jana preenche e a tela abre vazia (a pessoa redigita tudo), ou o
+  rascunho fica aberto depois de salvo.
+- **Status: 🧪**
+
+---
 
 ## Cobrança automática pelo Pix Automático do BCB (US-RB-021 · decisão [W] 2026-10-26)
 
