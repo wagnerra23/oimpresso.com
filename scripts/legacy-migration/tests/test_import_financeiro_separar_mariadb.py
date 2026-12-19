@@ -224,7 +224,7 @@ _SO_SQLITE = {
     "test_uma_divergencia_sozinha_tambem_desfaz", "test_perda_com_data_errada_desfaz_a_gravacao",
     "test_agregado_sozinho_pega_erro_abaixo_do_centavo_por_linha", "test_enum_sem_perda_nao_grava",
     "test_enum_ilegivel_barra_producao_e_libera_banco_local", "test_ensaio_tambem_respeita_o_enum",
-    "test_leitura_do_enum", "test_ensaio_com_divergencia_sai_com_erro", "test_conferencia_divergente_desfaz_tudo",
+    "test_leitura_do_enum", "test_enum_com_parecido_mas_sem_perda_nao_grava", "test_ensaio_com_divergencia_sai_com_erro", "test_conferencia_divergente_desfaz_tudo",
     "test_erro_no_meio_da_gravacao_desfaz_tudo",
 }
 for _nome in _SO_SQLITE:

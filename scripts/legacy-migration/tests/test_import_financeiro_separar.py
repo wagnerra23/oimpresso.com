@@ -403,7 +403,8 @@ class SepararColisao(unittest.TestCase):
                             f" DELETE FROM fin_titulo_baixas WHERE idempotency_key='leg-{BIZ}-10'; END")
         self.oi.con.commit()
         antes = self.estado()
-        with self.assertRaisesRegex(RuntimeError, "esperava 1 linha"):
+        # A trava do grupo 10 já vê a baixa sumida; sem ela, o UPDATE da baixa não acertaria 1 linha.
+        with self.assertRaisesRegex(RuntimeError, "esperava 1 linha|baixas mudaram"):
             self.gravar()
         self.oi.con.execute("DROP TRIGGER some")
         self.assertEqual(self.estado(), antes)
@@ -589,6 +590,50 @@ class SepararColisao(unittest.TestCase):
         self.assertEqual(self.oi.ver(f"SELECT juros, desconto, observacoes FROM fin_titulo_baixas"
                                      f" WHERE business_id={BIZ} AND idempotency_key='leg-{BIZ}-1-50-1-10'"),
                          [(0, 0, "Importado de FINANCEIRO Delphi PK=1-50-1-10")])
+
+    def test_baixa_gravada_por_outro_processo_depois_do_plano_desfaz_tudo(self):
+        # Entre o plano impresso e a gravação, outro processo baixa o título antigo do grupo 10.
+        cursor_original, t10 = self.oi.cursor, self.id_titulo("10")
+
+        def cursor(*a):
+            cur = cursor_original(*a)
+            executa = cur.execute
+
+            def execute(sql, params=()):
+                if "FOR UPDATE" in sql and "fin_titulo_baixas" in sql and params[1] == t10:
+                    self.baixa(t10, 5, "2020-03-02", f"leg-{BIZ}-concorrente")
+                return executa(sql, params)
+            cur.execute = execute
+            return cur
+        self.oi.cursor = cursor
+        antes = self.estado()
+        with self.assertRaisesRegex(RuntimeError, "título 10: as baixas mudaram"):
+            self.gravar()
+        self.oi.con.execute(f"DELETE FROM fin_titulo_baixas WHERE idempotency_key='leg-{BIZ}-concorrente'")
+        self.assertEqual(self.estado(), antes)
+
+    def test_baixa_numa_conta_de_outra_empresa_desfaz(self):
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA})")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE titulo_id={self.id_titulo('10')}")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("1-50-1-10: conta da baixa", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_conferencia_acusa_baixa_dividida_em_duas(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET valor_baixa=35 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
+        self.baixa(self.id_titulo("1-20-1-7"), 35, "2014-05-30", f"leg-{BIZ}-metade")
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: baixas"])
+
+    def test_enum_com_parecido_mas_sem_perda_nao_grava(self):
+        self.oi.con.execute("UPDATE information_schema.COLUMNS SET COLUMN_TYPE=?",
+                            (ENUM_VELHO[:-1] + ",'perda_cambial')",))
+        self.oi.con.commit()
+        self.assertIn("não aceita 'perda'", self.gravar(esperado=3, target="prod"))
 
     def test_baixa_vai_para_a_linha_ativa_e_nao_para_a_cancelada_igual(self):
         mod = carregar()

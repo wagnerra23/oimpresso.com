@@ -535,6 +535,16 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
             titulo_id, plano = planos[codigo]
             grupo = ricos[codigo]
             dono = plano["dono"]
+            # Trava o título antigo e as baixas dele (leitura travada vê o último commit, não o retrato da
+            # transação): se outro processo baixou o título depois do plano impresso, o plano não vale mais.
+            c.execute("SELECT id FROM fin_titulos WHERE id=%s AND business_id=%s AND legacy_id=%s FOR UPDATE",
+                      (titulo_id, business_id, codigo))
+            exige(len(c.fetchall()), f"título {codigo} (trava)")
+            c.execute("SELECT id FROM fin_titulo_baixas WHERE business_id=%s AND titulo_id=%s FOR UPDATE",
+                      (business_id, titulo_id))
+            atuais = {int(r["id"] if isinstance(r, dict) else r[0]) for r in c.fetchall()}
+            if atuais != {b[0] for b in plano["baixas"]}:
+                raise RuntimeError(f"título {codigo}: as baixas mudaram depois do plano impresso; rode de novo")
             campos = {k: v for k, v in grupo[dono]["data"].items()
                       if k not in ("business_id", "numero", "origem", "origem_id", "created_by")}
             sets = ", ".join(f"{k}=%s" for k in campos)
@@ -698,6 +708,9 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                                         ("desconto", b_jd[1], normalize_decimal(fin.get("DESCONTO")))):
                 if abs(obtido - quer) >= 0.005:
                     divergencias.append(f"{pk}: {campo}")
+        pagas = [bx for bx in detalhe_baixas.get(int(t["id"]), []) if bx["meio_pagamento"] != MEIO_PERDA]
+        if len(pagas) != (1 if linha["datapagto"] is not None and grava_baixa(linha["status"]) else 0):
+            divergencias.append(f"{pk}: baixas")  # ex.: duas de 35 no lugar de uma de 70 somam igual
         for bx in detalhe_baixas.get(int(t["id"]), []):
             data_bx = str(bx["data_baixa"])[:10]
             if bx["meio_pagamento"] == MEIO_PERDA:

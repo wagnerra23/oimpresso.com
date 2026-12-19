@@ -74,7 +74,8 @@ class Banco:
 
     def traduz(self, sql):
         if self.mysql:
-            return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP")
+            # O SQLite não tem leitura travada: numa conexão só, o FOR UPDATE não muda o resultado.
+            return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP").replace(" FOR UPDATE", "")
         m = re.search(r"SELECT\s+FIRST\s+(\d+)", sql)
         return sql if not m else re.sub(r"FIRST\s+\d+", "", sql, count=1) + f" LIMIT {m.group(1)}"
 
