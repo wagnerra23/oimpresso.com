@@ -29,7 +29,8 @@ use Throwable;
  *  - o cancelamento da fatura cancela no banco, porque a fatura passa a ter `gateway` + `gateway_ref`.
  *
  * VALOR (regra mestre): o boleto sai com o valor da fatura em centavos inteiros (`Centavos::de`
- * sobre o decimal em texto, sem float). Vencimento: o da fatura, ou hoje se ela já venceu.
+ * sobre o decimal em texto, sem float), menos a retenção congelada na fatura quando o cliente
+ * retém (RetencaoDaFatura, decisão [W] 2026-12-18). Vencimento: o da fatura, ou hoje se ela já venceu.
  *
  * Idempotente: com boleto pagável (`emitida`/`vencida`) da fatura, devolve o existente e não fala
  * com o banco — o banco cobra tarifa por emissão. Fatura paga, cancelada ou estornada não emite.
@@ -106,7 +107,8 @@ final class BoletoDaFatura
             return self::falha(422, 'Nenhuma conta bancária ativa para boleto nesta empresa.');
         }
 
-        $valorCentavos = Centavos::de((string) $fatura->getRawOriginal('valor'));
+        // Cliente que retém paga o líquido (decisão [W] 2026-12-18): bruto menos a retenção da fatura.
+        $valorCentavos = RetencaoDaFatura::aCobrarCentavos((string) $fatura->getRawOriginal('valor'), $fatura->getRawOriginal('metadata'));
         if ($valorCentavos < 100) {
             return self::falha(422, 'Boleto exige valor de pelo menos 1,00.');
         }

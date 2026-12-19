@@ -71,7 +71,7 @@ class CobradorPixAutomatico
             ])
             ->orderBy('i.vencimento')
             ->orderBy('i.id')
-            ->get(['i.id', 'i.numero_documento', 'i.valor', 'i.vencimento', 'i.contact_id', 's.metadata']);
+            ->get(['i.id', 'i.numero_documento', 'i.valor', 'i.vencimento', 'i.contact_id', 'i.metadata as fatura_metadata', 's.metadata']);
 
         $resultado = [];
         $credencial = null;
@@ -85,7 +85,7 @@ class CobradorPixAutomatico
                 'fatura_id' => (int) $f->id,
                 'numero_documento' => (string) $f->numero_documento,
                 'vencimento' => substr((string) $f->vencimento, 0, 10),
-                'valor_centavos' => Centavos::de((string) $f->valor),
+                'valor_centavos' => RetencaoDaFatura::aCobrarCentavos((string) $f->valor, $f->fatura_metadata), // líquido
                 'acao' => 'cobrar',
             ];
 

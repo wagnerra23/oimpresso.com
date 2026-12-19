@@ -27,7 +27,7 @@
   "stats": {
     "modules": 53,
     "nodes": 1445,
-    "edges": 1948,
+    "edges": 1950,
     "by_node_type": {
       "module": 64,
       "table": 183,
@@ -43,8 +43,8 @@
       "charteredByAdr": 30,
       "governedByAdr": 103,
       "hasComponent": 890,
-      "dependsOn": 242,
-      "delegatesTo": 194,
+      "dependsOn": 243,
+      "delegatesTo": 195,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -21939,6 +21939,13 @@
     },
     {
       "from": "module:RecurringBilling",
+      "to": "module:NfeBrasil",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade"
+    },
+    {
+      "from": "module:RecurringBilling",
       "to": "module:PaymentGateway",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -21964,6 +21971,13 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Conhecimento canônico (ADRs, sessions)"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:NfeBrasil",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade"
     },
     {
       "from": "module:RecurringBilling",
