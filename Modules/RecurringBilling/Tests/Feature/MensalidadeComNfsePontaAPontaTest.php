@@ -97,11 +97,11 @@ beforeEach(function () {
         'ambiente' => 'homologacao', 'created_at' => now(), 'updated_at' => now(),
     ]);
 
-    // Certificado A1 "ativo" sem arquivo: a validação passa e o provedor falso não precisa dele.
+    // Certificado A1 falso: a validação passa e o provedor falso ignora o conteúdo.
     $cert = (new NfeCertificado())->forceFill(['business_id' => $this->biz, 'valido_ate' => now()->addYear(), 'ativo' => true]);
     $this->partialMock(CertificadoService::class, function ($m) use ($cert) {
         $m->shouldReceive('certificadoAtivo')->andReturnUsing(fn (int $biz) => $biz === $this->biz ? $cert : null);
-        $m->shouldReceive('carregarCertificado')->andThrow(new \RuntimeException('sem arquivo no teste'));
+        $m->shouldReceive('carregarCertificado')->andReturn(['pfx_binary' => 'pfx-falso', 'senha' => 'senha-falsa']);
     });
 
     // Provedor falso: conta as chamadas; a prefeitura nunca é chamada.
