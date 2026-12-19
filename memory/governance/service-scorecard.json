@@ -15,7 +15,7 @@
     },
     "vital_signs": {
       "path": "memory/governance/vital-signs.json",
-      "generated_at": "2026-12-18"
+      "generated_at": "2026-12-19"
     }
   },
   "stats": {
@@ -81,7 +81,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 0,
@@ -382,7 +382,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 86
+          "idade_max_dias": 87
         },
         "graph": {
           "depends_on": 1,
@@ -484,7 +484,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 86
+          "idade_max_dias": 87
         },
         "graph": {
           "depends_on": 3,
@@ -586,7 +586,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 12
+          "idade_max_dias": 13
         },
         "graph": {
           "depends_on": 12,
@@ -688,7 +688,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 4,
@@ -892,7 +892,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 0,
@@ -994,7 +994,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 6
+          "idade_max_dias": 7
         },
         "graph": {
           "depends_on": 3,
@@ -1198,7 +1198,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 4,
@@ -1300,7 +1300,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 37
+          "idade_max_dias": 38
         },
         "graph": {
           "depends_on": 4,
@@ -1504,7 +1504,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 12
+          "idade_max_dias": 13
         },
         "graph": {
           "depends_on": 5,
@@ -1606,7 +1606,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 4
+          "idade_max_dias": 5
         },
         "graph": {
           "depends_on": 3,
@@ -2014,7 +2014,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 6
+          "idade_max_dias": 7
         },
         "graph": {
           "depends_on": 0,
@@ -2116,7 +2116,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 4,
@@ -2218,7 +2218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 6,
@@ -2320,7 +2320,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 6
+          "idade_max_dias": 7
         },
         "graph": {
           "depends_on": 12,
@@ -2810,7 +2810,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 7,
@@ -2912,7 +2912,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 5,
@@ -3008,13 +3008,13 @@
           "via": "direto",
           "telas": 8,
           "com_scorecard": 8,
-          "nota_media": 76,
+          "nota_media": 77,
           "nota_min": 72,
           "pior_tela": "Jana/Memoria",
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 8,
@@ -3116,7 +3116,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 6
+          "idade_max_dias": 7
         },
         "graph": {
           "depends_on": 3,
@@ -3218,7 +3218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 7,
@@ -3422,7 +3422,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 4,
@@ -3728,11 +3728,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 8,
-          "dependents": 13,
+          "dependents": 14,
           "provides_api": 5,
           "owns_tables": 22,
           "owns_legacy_views": 0,
@@ -3830,17 +3830,17 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
-          "depends_on": 4,
-          "dependents": 6,
+          "depends_on": 6,
+          "dependents": 7,
           "provides_api": 1,
           "owns_tables": 2,
           "owns_legacy_views": 0,
           "consumes_tables": 1,
           "governed_by_adr": 3,
-          "components": 10,
+          "components": 13,
           "dangling_edges": 0,
           "connected": true
         },
@@ -3932,7 +3932,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 6
+          "idade_max_dias": 7
         },
         "graph": {
           "depends_on": 2,
@@ -4233,7 +4233,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 86
+          "idade_max_dias": 87
         },
         "graph": {
           "depends_on": 6,
@@ -4335,7 +4335,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 3,
@@ -4437,11 +4437,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 168
+          "idade_max_dias": 169
         },
         "graph": {
           "depends_on": 7,
-          "dependents": 4,
+          "dependents": 5,
           "provides_api": 3,
           "owns_tables": 6,
           "owns_legacy_views": 0,
@@ -4539,7 +4539,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 12
+          "idade_max_dias": 13
         },
         "graph": {
           "depends_on": 4,
@@ -4743,7 +4743,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 36
+          "idade_max_dias": 37
         },
         "graph": {
           "depends_on": 0,
@@ -4845,7 +4845,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 0,
@@ -5146,11 +5146,11 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
-          "depends_on": 4,
-          "dependents": 5,
+          "depends_on": 6,
+          "dependents": 6,
           "provides_api": 6,
           "owns_tables": 0,
           "owns_legacy_views": 0,
@@ -5162,7 +5162,7 @@
         },
         "briefing": {
           "present": true,
-          "last_commit": "2026-12-17",
+          "last_commit": "2026-12-19",
           "verdict_owner": "briefing-code-staleness.mjs"
         },
         "cost": {
@@ -5248,7 +5248,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 3,
@@ -5452,7 +5452,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 0,
@@ -5952,7 +5952,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 86
+          "idade_max_dias": 87
         },
         "graph": {
           "depends_on": 7,
@@ -6156,7 +6156,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 3,
@@ -6360,7 +6360,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 166
+          "idade_max_dias": 167
         },
         "graph": {
           "depends_on": 8,
