@@ -601,7 +601,7 @@ jobs:
         run: ./vendor/bin/pest tests/Browser/Financeiro/TituloAoLadoBrowserTest.php
 
       # ── E2E — Cliente ao lado da conversa (NASCE ADVISORY) ───────────────────────────
-      # UC-CIDX-48: /cliente/{id}?lado=1 a 576 px, moldura sem menu, sem rolagem lateral e
+      # UC-CIDX-52: /cliente/{id}?lado=1 a 576 px, moldura sem menu, sem rolagem lateral e
       # sem elemento vazando; com a lista nova ligada o redirecionamento mantém lado=1.
       # Tenant 98, chave ligada por stub. Promoção = 2 verdes que EXECUTARAM; flip [W].
       - name: E2E de render · cliente ao lado (ADVISORY)
@@ -609,6 +609,16 @@ jobs:
         id: e2e-cliente-ao-lado
         continue-on-error: true
         run: ./vendor/bin/pest tests/Browser/Cliente/ClienteAoLadoBrowserTest.php
+
+      # ── E2E — lista de clientes a 1280 e 1440 px, com axe (NASCE ADVISORY) ──────────────
+      # UC-CIDX-53: /cliente cabe sem rolagem lateral nas duas larguras, a busca rápida (⌘K) abre
+      # como caixa de combinação, sem erro de JS e sem violação axe crítica/séria. Tenant 98,
+      # todas as chaves de recurso desligadas por stub. Promoção = 2 verdes que EXECUTARAM; flip [W].
+      - name: E2E de render · lista de clientes (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-cliente-lista
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Cliente/ClienteIndexBrowserTest.php
 
       # ── E2E — venda ao lado da conversa da Jana, /sells?open=ID&lado=1 (NASCE ADVISORY) ──
       # Etapa 3 do RUNBOOK-tela-unica §8: a tela de verdade num quadro de 576px, sem o menu do
