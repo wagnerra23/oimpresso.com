@@ -315,6 +315,10 @@ last_run_ci: "2026-12-20 (PR cancelar sem JSON cru, screen-qa) — vitest EXECUT
   porque a emissão é assíncrona e não grava `recurring_invoice_id`.
 - **Regressão que defende:** fatura paga sem nota, nota com o serviço do plano em vez do da
   assinatura, ou nota emitida que a ficha mostra como "pendente".
+- **Status: 🧪**
+
+---
+
 ## UC-RBFAT-19 · Pagamento repetido ou evento reemitido não emite a segunda NFS-e · `must` `[V0]` `[T0]`
 - **Aceite:** Dado a fatura paga com a NFS-e já despachada · Quando a mesma cobrança chega paga de
   novo, o `InvoicePaid` é reemitido (inclusive com o número da fatura sob a empresa 99) e o job de
@@ -325,6 +329,10 @@ last_run_ci: "2026-12-20 (PR cancelar sem JSON cru, screen-qa) — vitest EXECUT
   idempotência do `NfseEmissaoService`.
 - **Regressão que defende:** duas notas para a mesma mensalidade (imposto em dobro, cliente cobrado
   duas vezes no fiscal).
+- **Status: 🧪**
+
+---
+
 ## UC-RBFAT-20 · Cancelar confirma num diálogo acessível e mostra a recusa do servidor · `must`
 - **Persona:** Eliana [E] cancela a fatura duplicada pelo teclado e precisa saber quando o sistema recusa.
 - **Aceite:** Dado uma fatura cancelável · Quando aciono "Cancelar fatura <número>" · Então abre um
@@ -337,16 +345,16 @@ last_run_ci: "2026-12-20 (PR cancelar sem JSON cru, screen-qa) — vitest EXECUT
 - **Contrato:** `CU-RB-06` + charter §UX Anti-patterns ("AlertDialog confirm minimal com motivo opcional").
 - **Regressão que defende:** cancelar "dar certo" no servidor e a tela mostrar um modal de erro; a
   recusa da fatura paga sumir sem o operador ler.
+- **Status: 🧪**
+
+---
+
 ## UC-RBFAT-21 · Vazio de primeira vez ≠ vazio de filtro · `should`
 - **Aceite:** Sem filtro e sem faturas · "Nenhuma fatura gerada ainda." Com filtro sem resultado ·
   "Nenhuma fatura encontrada." + "Ajuste os filtros ou a busca." Fatura paga, cancelada ou
   reembolsada não mostra "há Nd" no vencimento; a tabela tem legenda e cabeçalhos de coluna.
 - **Teste:** [`recurring-faturas-cancelar-e-vazio.test.tsx`](../../../../../tests/js/recurring-faturas-cancelar-e-vazio.test.tsx) — `UC-RBFAT-21`.
 - **Contrato:** `CU-RB-11` + protótipo `Faturas()` (os dois vazios e o prazo só em pendente/atrasada).
-- **Status: 🧪**
-
----
-
 - **Status: 🧪**
 
 ---
