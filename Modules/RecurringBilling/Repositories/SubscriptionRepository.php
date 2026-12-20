@@ -240,6 +240,7 @@ class SubscriptionRepository
                 $hojeData->copy()->endOfMonth()->toDateString(),
             ])
             ->get(['id', 'subscription_id', 'status', 'vencimento'])
+            ->toBase()
             ->groupBy('subscription_id');
     }
 
