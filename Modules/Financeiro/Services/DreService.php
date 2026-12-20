@@ -374,16 +374,22 @@ class DreService
                 }
             });
 
-        return collect($porMes)->map(fn (float $total, string $mes) => (object) [
-            'competencia_mes' => $mes,
-            'titulo_tipo'     => 'receber',
-            'plano_conta_id'  => null,
-            'plano_codigo'    => self::PERDAS_CODIGO,
-            'plano_nome'      => self::PERDAS_NOME,
-            'plano_tipo'      => 'despesa',
-            'plano_dre_linha' => 'despesas',
-            'total'           => round($total, 2),
-        ])->values();
+        /** @var list<object> $linhas */
+        $linhas = [];
+        foreach ($porMes as $mes => $total) {
+            $linhas[] = (object) [
+                'competencia_mes' => (string) $mes,
+                'titulo_tipo'     => 'receber',
+                'plano_conta_id'  => null,
+                'plano_codigo'    => self::PERDAS_CODIGO,
+                'plano_nome'      => self::PERDAS_NOME,
+                'plano_tipo'      => 'despesa',
+                'plano_dre_linha' => 'despesas',
+                'total'           => round($total, 2),
+            ];
+        }
+
+        return collect($linhas);
     }
 
     /**
