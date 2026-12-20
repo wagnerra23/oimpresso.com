@@ -18,9 +18,10 @@ const SHORTCUTS: Array<[string, string]> = [
   ['Esc', 'fechar'],
 ];
 
-interface Props { onClose: () => void }
+// `atalhos`: a tela passa só os que ela tem; sem a prop, a lista da página de assinaturas.
+interface Props { onClose: () => void; atalhos?: Array<[string, string]> }
 
-export default function CheatSheet({ onClose }: Props) {
+export default function CheatSheet({ onClose, atalhos = SHORTCUTS }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -31,6 +32,7 @@ export default function CheatSheet({ onClose }: Props) {
     <div
       role="dialog"
       aria-modal="true"
+      aria-label="Atalhos de teclado"
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 backdrop-blur-sm"
     >
@@ -46,7 +48,7 @@ export default function CheatSheet({ onClose }: Props) {
           </button>
         </header>
         <ul className="grid grid-cols-1 divide-y divide-border">
-          {SHORTCUTS.map(([k, l]) => (
+          {atalhos.map(([k, l]) => (
             <li key={k} className="flex items-center justify-between px-4 py-2 text-xs">
               <kbd className="rounded bg-muted px-2 py-0.5 font-mono text-[11px] text-foreground ring-1 ring-border">{k}</kbd>
               <span className="text-foreground">{l}</span>
