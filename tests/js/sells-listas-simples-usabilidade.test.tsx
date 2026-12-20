@@ -34,6 +34,10 @@ vi.mock('@/Components/shared/EmptyState', () => ({
 }));
 const toastErro = vi.fn();
 const toastOk = vi.fn();
+const imprimirCotacaoFalso = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/Lib/printSaleReceipt', () => ({
+  printSaleReceipt: (...args: unknown[]) => imprimirCotacaoFalso(...args),
+}));
 vi.mock('sonner', () => ({ toast: { error: (m: string) => toastErro(m), success: (m: string) => toastOk(m) } }));
 
 import Quotations from '@/Pages/Sells/Quotations';
@@ -160,11 +164,16 @@ describe('Vendas · listas simples · PT-01', () => {
 
   it('UC-QUO-16 · a ação de PDF diz o que faz (imprimir), não "Enviar"', async () => {
     respostas = [{ ok: true, json: cotacoes }];
+    imprimirCotacaoFalso.mockReset().mockResolvedValue(undefined);
     render(<Quotations {...(propsCotacoes as any)} />);
     await screen.findByText('COT-002');
     expect(screen.queryByText('Enviar')).toBeNull();
-    const pdf = screen.getByRole('link', { name: /Imprimir ou gerar PDF da cotação COT-002/ });
-    expect(pdf.getAttribute('href')).toBe('/sells/11/print?quotation=1');
+    // /sells/{id}/print só responde a AJAX: o link em aba nova abria em branco (2026-12-18).
+    const pdf = screen.getByRole('button', { name: /Imprimir ou gerar PDF da cotação COT-002/ });
+    fireEvent.click(pdf);
+    await waitFor(() =>
+      expect(imprimirCotacaoFalso).toHaveBeenCalledWith({ printUrl: '/sells/11/print?quotation=1', invoiceNo: 'COT-002' }),
+    );
   });
 
   it('UC-DRAFT-08 · falha ao carregar rascunhos mostra erro com retry, e busca sem resultado oferece limpar', async () => {

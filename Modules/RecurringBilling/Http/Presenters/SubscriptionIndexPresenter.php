@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Models\ChargeAttempt;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
 /**
  * Presenter — Subscription → DTO consumido por Pages/RecurringBilling/Index.tsx.
@@ -78,8 +79,16 @@ class SubscriptionIndexPresenter
             'at'   => $sub->pinnedNote->updated_at?->toIso8601String(),
         ] : null;
 
+        // Tipo efetivo: o da própria assinatura (metadata.nota) ou o herdado do plano.
+        // `nota` é o que a assinatura gravou (null = herda), para a edição abrir preenchida.
+        $efetiva = NotaDaAssinatura::efetiva($sub);
+        $propria = (($sub->metadata ?? [])['nota'] ?? null);
         $row['fiscal'] = [
-            'type'     => $sub->plan?->fiscal_type ?? 'none',
+            'type'     => $efetiva['type'],
+            'origem'   => $efetiva['origem'],
+            'servico'  => $efetiva['servico'],
+            'nota'     => is_array($propria) ? $propria : null,
+            'plano_type' => $sub->plan?->getAttribute('fiscal_type'),
             'channels' => [],
             'last_nf'  => null,
         ];

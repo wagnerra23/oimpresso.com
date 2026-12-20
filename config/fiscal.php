@@ -102,6 +102,18 @@ return [
         explode(',', (string) env('NFEBRASIL_DEVOLUCAO_COMPRA_BIZ', ''))
     ))),
 
+    /**
+     * US-RECURRINGBILLING-004 · NFS-e da fatura recorrente paga (listener do Modules/NFSe
+     * EmitirNfseDaFaturaRecorrente): empresas em que a fatura paga emite NFS-e conforme a nota da
+     * assinatura ou do plano (NotaDaFatura). Lista VAZIA = desligada em TODAS (ao contrário das
+     * listas acima, aqui vazio não liga ninguém). Ligar é decisão [W]: emite nota fiscal de verdade
+     * no ambiente configurado da empresa. Mora aqui porque o Larastan proíbe env() no config do módulo.
+     */
+    'nfse_fatura_recorrente_business_ids' => array_values(array_filter(array_map(
+        'intval',
+        explode(',', (string) env('NFSE_FATURA_RECORRENTE_BIZ', ''))
+    ))),
+
     /*
     |---------------------------------------------------------------------------
     | Matriz UFs suportadas pelo SEFAZ ConsultaCadastro (ADR 0186 §Decisão)

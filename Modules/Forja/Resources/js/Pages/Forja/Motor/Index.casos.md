@@ -567,8 +567,8 @@ Status: 🧪 (`MotorEnvioTest.php`)
 No degrau mais alto o motor aprova sozinho o que cabe nas travas (recibo `degrau:<id>` em nome do dono que pôs o degrau), sem janela de desfazer. Rascunho de compra é interno e roda mesmo com o envio desligado; mensagem ao cliente continua presa ao interruptor da empresa (ADR 0497) e aos limites (ADR 0498). O grupo de controle e a outra empresa ficam de fora. O cartão diz "Feita pelo motor" e o resumo da manhã seguinte conta quantos cartões o motor fez sozinho.
 Status: 🧪 (`MotorEnvioTest.php`)
 
-## UC-MOTOR-188 · O dono muda o degrau pela conversa; a Jana não
-Em "Pergunte ao motor", "aprovo as cobranças em lote", "faz os rascunhos de compra e me avisa" ou "quero aprovar cada orçamento" mudam o degrau daquele tipo (fica registrado como mudança pela conversa). "Cobra a Ana" continua sendo pedido de cobrança. Falta de limite ou de quem pede: a resposta explica e nada muda. A Jana e o MCP recusam esse pedido (`INTENCOES_QUE_CRIAM`).
+## UC-MOTOR-188 · O dono muda o degrau pela conversa
+Em "Pergunte ao motor", "aprovo as cobranças em lote", "faz os rascunhos de compra e me avisa" ou "quero aprovar cada orçamento" mudam o degrau daquele tipo (fica registrado como mudança pela conversa). "Cobra a Ana" continua sendo pedido de cobrança. Falta de limite ou de quem pede: a resposta explica e nada muda. O MCP recusa esse pedido (`INTENCOES_QUE_CRIAM`). A Jana recusava até 2026-12-18; desde então repassa ao motor (`INTENCOES_DE_AUTONOMIA`), que muda o degrau pela mesma regra, e "pode cobrar até N sem me perguntar" grava também o limite por título (UC-JUNICA-78, na tela única da Jana).
 Status: 🧪 (`MotorEnvioTest.php`)
 
 ## UC-MOTOR-189 · O resultado da semana em uma linha
@@ -1315,3 +1315,7 @@ Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
 ## UC-MOTOR-473 · Ao vivo: a última leitura do trabalho longo na tela
 A tarefa de trabalho longo leva para a tela a última leitura gravada pelo trabalhador: o passo e até 3 linhas (primeira coluna e o resto juntos com " · ", sem célula vazia), com `lendo` só enquanto ela trabalha. Sem leitura, feita ou cancelada: nada. Outro tipo de tarefa não tem. A tarefa de uma empresa não aparece na lista de outra.
 Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
+
+## UC-MOTOR-499 · Mensalidade paga sem NFS-e vira cartão de revisão
+Fatura recorrente paga há mais de 24 horas (`mensalidade_sem_nfse_horas`), de assinatura com nota configurada (chave `nota` no metadata), sem a marca `nfse_despachada_em`, vira o cartão fiscal "Emitir a NFS-e da mensalidade de <cliente>", com o valor da fatura em jogo. Paga há mais de 30 dias, assinatura sem nota configurada ou fatura de outra empresa não entram. Nota despachada que voltou com erro não entra aqui: é o cartão da NfeRejeitadaFonte (UC sem duplicar). O fato vem do RecurringBilling pelo sinal `mensalidade_paga_sem_nota`; a Forja não lê `rb_invoices`. Aprovar só revisa, não emite. Rendeu quando a fatura ganha a marca de nota despachada.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/MensalidadeSemNfseFonteTest.php`)
