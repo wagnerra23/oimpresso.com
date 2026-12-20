@@ -74,6 +74,8 @@ last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por 
 | UC-RBFAT-15 | Fatura com boleto pagável não emite outro; atrasada sai com vencimento de hoje | must `[V0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
 | UC-RBFAT-16 | Paga, cancelada, abaixo de 1,00 ou com a chave desligada não emite | must `[V0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
 | UC-RBFAT-17 | Boleto de outra empresa não aparece nem é emitido; sem permissão é 403 | must `[T0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
+| UC-RBFAT-20 | Cancelar confirma num diálogo acessível e mostra a recusa do servidor | must | `CU-RB-06` | `recurring-faturas-cancelar-e-vazio.test.tsx` | 🧪 |
+| UC-RBFAT-21 | Vazio de primeira vez ≠ vazio de filtro; prazo só em fatura aberta | should | `CU-RB-11` | `recurring-faturas-cancelar-e-vazio.test.tsx` | 🧪 |
 
 ---
 
@@ -283,6 +285,8 @@ last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por 
   fatura muda.
 - **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-16`.
 - **Contrato:** US-RECURRINGBILLING-003; chave desligada por padrão (ligar é decisão [W]).
+- **Na tela:** [`recurring-faturas-cancelar-e-vazio.test.tsx`](../../../../../tests/js/recurring-faturas-cancelar-e-vazio.test.tsx)
+  — com a chave no padrão (desligada) nenhuma ação de boleto aparece; ligada só dentro do teste.
 - **Status: 🧪**
 
 ---
@@ -293,6 +297,32 @@ last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por 
   **403**, antes de tocar o serviço.
 - **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-17`.
 - **Contrato:** US-RECURRINGBILLING-003 + ADR 0093.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-20 · Cancelar confirma num diálogo acessível e mostra a recusa do servidor · `must`
+- **Persona:** Eliana [E] cancela a fatura duplicada pelo teclado e precisa saber quando o sistema recusa.
+- **Aceite:** Dado uma fatura cancelável · Quando aciono "Cancelar fatura <número>" · Então abre um
+  `alertdialog` com número, cliente e o que acontece no gateway; "Voltar" (ou Esc) não envia nada e o
+  foco volta ao botão da linha. Ao confirmar, o pedido vai por `fetch` à rota de cancelar (o endpoint
+  devolve JSON; por `router.post` o Inertia abria o JSON cru num modal), motivo em branco **não** vai
+  no corpo (o servidor grava o padrão na auditoria) e o sucesso fecha e recarrega. Recusa (ex.: 422
+  "use estorno") fica escrita no diálogo, que segue aberto.
+- **Teste:** [`recurring-faturas-cancelar-e-vazio.test.tsx`](../../../../../tests/js/recurring-faturas-cancelar-e-vazio.test.tsx) — `UC-RBFAT-20`.
+- **Contrato:** `CU-RB-06` + charter §UX Anti-patterns ("AlertDialog confirm minimal com motivo opcional").
+- **Regressão que defende:** cancelar "dar certo" no servidor e a tela mostrar um modal de erro; a
+  recusa da fatura paga sumir sem o operador ler.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-21 · Vazio de primeira vez ≠ vazio de filtro · `should`
+- **Aceite:** Sem filtro e sem faturas · "Nenhuma fatura gerada ainda." Com filtro sem resultado ·
+  "Nenhuma fatura encontrada." + "Ajuste os filtros ou a busca." Fatura paga, cancelada ou
+  reembolsada não mostra "há Nd" no vencimento; a tabela tem legenda e cabeçalhos de coluna.
+- **Teste:** [`recurring-faturas-cancelar-e-vazio.test.tsx`](../../../../../tests/js/recurring-faturas-cancelar-e-vazio.test.tsx) — `UC-RBFAT-21`.
+- **Contrato:** `CU-RB-11` + protótipo `Faturas()` (os dois vazios e o prazo só em pendente/atrasada).
 - **Status: 🧪**
 
 ---
