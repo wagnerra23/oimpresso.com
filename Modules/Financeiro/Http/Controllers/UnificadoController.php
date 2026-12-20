@@ -1455,6 +1455,7 @@ class UnificadoController extends Controller
             ->where('tb.business_id', $businessId)
             ->where('t.status', '!=', 'cancelado') // não conta baixas de títulos cancelados (Wagner 2026-06-03)
             ->whereNull('tb.estorno_de_id')
+            ->where(fn ($q) => TituloBaixa::semPerda($q, 'tb.meio_pagamento')) // a perda não mexe no saldo
             ->whereBetween('tb.data_baixa', [$inicioStr, $hojeStr])
             ->groupBy('tb.data_baixa', 't.tipo')
             ->selectRaw('tb.data_baixa as d, t.tipo as tipo, SUM(tb.valor_baixa) as total')
@@ -1790,8 +1791,10 @@ class UnificadoController extends Controller
         // Wagner 2026-06-03: baixas de títulos CANCELADOS (status='cancelado')
         // NÃO podem somar em RECEBIDO/PAGO — um título cancelado não é um
         // recebimento/pagamento válido (pareia com a lista, que esconde cancelado).
+        // 2026-12-18: a perda quita sem dinheiro — fora (a compensação segue como antes).
         $aplicarBaixa = function ($q, string $tipo) use ($campo, $sd, $ed) {
             $q->whereNull('estorno_de_id');
+            TituloBaixa::semPerda($q);
             if ($campo === 'pagamento') {
                 $q->whereBetween('data_baixa', [$sd, $ed])
                   ->whereHas('titulo', fn ($t) => $t->where('tipo', $tipo)->where('status', '!=', 'cancelado'));

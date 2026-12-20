@@ -38,8 +38,11 @@ use Modules\Financeiro\Models\TituloBaixa;
  */
 class FluxoRealizadoService
 {
-    /** Meio de baixa que não movimenta caixa: o encontro de contas (compensação). */
-    public const MEIO_SEM_CAIXA = 'compensacao';
+    /**
+     * Compensação (encontro de contas). Mantida por compatibilidade: a lista completa das baixas
+     * que não movimentam caixa (compensação + perda) é TituloBaixa::MEIOS_SEM_CAIXA.
+     */
+    public const MEIO_SEM_CAIXA = TituloBaixa::MEIO_COMPENSACAO;
 
     /**
      * Busca movimentações realizadas agrupadas por mês.
@@ -121,11 +124,8 @@ class FluxoRealizadoService
                   ->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id')
                   ->where('e.business_id', $businessId);
             })
-            // Compensação (agrupamento, abatimento da devolução) é encontro de contas, sem dinheiro.
-            ->where(function ($q) {
-                $q->whereNull('fin_titulo_baixas.meio_pagamento')
-                  ->orWhere('fin_titulo_baixas.meio_pagamento', '!=', self::MEIO_SEM_CAIXA);
-            })
+            // Compensação (agrupamento, abatimento da devolução) e perda (2026-12-18) não são dinheiro.
+            ->where(fn ($q) => TituloBaixa::somenteComCaixa($q, 'fin_titulo_baixas.meio_pagamento'))
             ->whereNull('t.deleted_at')
             ->select([
                 DB::raw('YEAR(fin_titulo_baixas.data_baixa) as ano'),
@@ -210,7 +210,7 @@ class FluxoRealizadoService
      * método ainda: trocar o cálculo de uma tela é mudança de VALOR exibido e só acontece depois do
      * antes → depois (`financeiro:simular-regra-recebido`) e da aprovação humana.
      *
-     * Por que mora aqui e não num service novo: este é o dono da regra (constante MEIO_SEM_CAIXA, o
+     * Por que mora aqui e não num service novo: este é o dono da regra (TituloBaixa::MEIOS_SEM_CAIXA, o
      * par baixa estornada + estorno, título deletado). Um service paralelo seria a segunda cópia da
      * regra que esta unificação existe para acabar. `buscarInternal` NÃO foi reescrito para usar
      * `baixasRealizadas()` neste passo, de propósito: a tela não muda de comportamento enquanto [W]
@@ -269,7 +269,7 @@ class FluxoRealizadoService
     /**
      * A seleção de baixas do Realizado, sem agregação — mesmos filtros de `buscarInternal`
      * (linhas 107-129): data_baixa no período, sem a linha do estorno, sem a baixa que foi
-     * estornada, sem compensação, sem título deletado. Sem alias na tabela do model pelo mesmo
+     * estornada, sem compensação nem perda, sem título deletado. Sem alias na tabela do model pelo mesmo
      * motivo do 500 documentado em `buscarInternal`.
      */
     private function baixasRealizadas(int $businessId, string $inicio, string $fim): \Illuminate\Database\Eloquent\Builder
@@ -288,10 +288,7 @@ class FluxoRealizadoService
                   ->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id')
                   ->where('e.business_id', $businessId);
             })
-            ->where(function ($q) {
-                $q->whereNull('fin_titulo_baixas.meio_pagamento')
-                  ->orWhere('fin_titulo_baixas.meio_pagamento', '!=', self::MEIO_SEM_CAIXA);
-            })
+            ->where(fn ($q) => TituloBaixa::somenteComCaixa($q, 'fin_titulo_baixas.meio_pagamento'))
             ->whereNull('t.deleted_at');
     }
 }

@@ -3,6 +3,7 @@
 namespace Modules\Financeiro\Services;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * Lançamentos contábeis da competência, nos leiautes de importação do contador (US-FIN-077).
@@ -11,6 +12,9 @@ use Illuminate\Support\Facades\DB;
  * debita o banco e credita a conta do título; pagar faz o inverso. Juros+multa e desconto saem
  * em linhas próprias, então o líquido no banco fecha com valor_baixa + juros + multa − desconto
  * (a mesma conta do DashboardController). Estorno (valor_baixa negativo) inverte débito e crédito.
+ *
+ * Baixa por perda (TituloBaixa::MEIO_PERDA, 2026-12-18) fica fora: não entrou dinheiro no banco,
+ * então não há débito em banco a lançar nem conta bancária a pedir (a perda vai para a DRE).
  *
  * Valor sempre em centavos inteiros. Origem sem código no de-para (`fin_contabil_contas`) não é
  * omitida em silêncio: vira pendência e o arquivo não sai.
@@ -30,6 +34,7 @@ class ExportacaoContabilService
             ->where('b.business_id', $businessId)
             ->where('t.business_id', $businessId)
             ->whereBetween('b.data_baixa', [$inicio, $fim])
+            ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhere('b.meio_pagamento', '!=', TituloBaixa::MEIO_PERDA))
             ->orderBy('b.data_baixa')->orderBy('b.id')
             ->get(['b.id', 'b.data_baixa', 'b.conta_bancaria_id', 'b.valor_baixa', 'b.juros', 'b.multa', 'b.desconto',
                 't.tipo', 't.numero', 't.plano_conta_id', 't.cliente_descricao']);
