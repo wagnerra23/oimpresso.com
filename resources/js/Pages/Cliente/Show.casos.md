@@ -5,8 +5,8 @@ irmaos: Show.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: Show está deprecated (drawer 760 substituiu, ADR 0179), mas os _show/*Tab são REUSADOS pelo drawer — o comportamento deles continua vivo.
 owner: wagner
-last_run: "2026-12-18"
-last_run_ci: "UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP / Pest (Cliente · MySQL)"
+last_run: "2026-12-20"
+last_run_ci: "2026-12-20 (PR abas com teclado, screen-qa) — vitest EXECUTADO local: tests/js/cliente-show-abas-teclado.test.tsx 7 passed (UC-CSHW-04), também depois da troca do cabeçalho por <Inline>; contra o Show.tsx anterior 6 de 7 reprovam. Os testes de tela em tests/Feature/Cliente/Show procuram strings no .tsx e foram conferidos um a um. Pest da lane NÃO executado aqui (só CT 100/CI). ---- REGISTRO ANTERIOR: last_run 2026-12-18. UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP / Pest (Cliente · MySQL)"
 ---
 
 # Casos de Uso & Aceite — Detalhe do cliente (Show · deprecated)
