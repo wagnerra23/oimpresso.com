@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: fatura é dinheiro — cancelar a errada, duplicar a certa ou perder o filtro tem custo direto.
 owner: wagner
-last_run: "2026-12-03"
-last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por conferência do diff, suite NAO executada. O único commit na tela depois do last_run é o #11393 (merge em 24/11): a largura dos selects de gateway e período passa para um contêiner de 150px e 160px. aria-label, valores e applyFilters iguais; UC-RBFAT-01 segue com os mesmos parâmetros. A revalidação já estava no registro abaixo, com a data da véspera do merge. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: so a largura dos selects de gateway e periodo (contêiner de 150px e 160px), que ocupavam a linha inteira em producao. Nenhum UC asserta layout; os parametros do filtro sao os mesmos. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: forma da tela (filtros numa linha, busca no cabecalho da lista, pilula com borda e cor por token, gateway como etiqueta de texto, sem o CTA desabilitado, chip Reembolsadas). Zero linha de controller, service ou query. Os 13 UCs sao de dado, tenant, cancelamento, geracao e estorno: nenhum asserta marcacao. O UC-RBFAT-01 (filtros combinam) segue com os mesmos parametros status/gateway/periodo/q no router.reload; o status refunded ja era aceito pelo repositorio. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-08. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: last_run 2026-07-28."
+last_run: "2026-12-19"
+last_run_ci: "2026-12-19 (lane recurringbilling-pest, run 50468870988, workflow_dispatch na branch do PR #12806) — SUITE EXECUTADA: 115 passed (539 assertions), 0 skip. Revalida a mudanca da tela no #12742 (boleto da fatura, UC-RBFAT-14..17 via BoletoDaFaturaContratoTest) e prova os novos UC-RBFAT-18/19 (MensalidadeComNfsePontaAPontaTest). ---- REGISTRO ANTERIOR: last_run 2026-12-03. 2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por conferência do diff, suite NAO executada. O único commit na tela depois do last_run é o #11393 (merge em 24/11): a largura dos selects de gateway e período passa para um contêiner de 150px e 160px. aria-label, valores e applyFilters iguais; UC-RBFAT-01 segue com os mesmos parâmetros. A revalidação já estava no registro abaixo, com a data da véspera do merge. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: so a largura dos selects de gateway e periodo (contêiner de 150px e 160px), que ocupavam a linha inteira em producao. Nenhum UC asserta layout; os parametros do filtro sao os mesmos. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: forma da tela (filtros numa linha, busca no cabecalho da lista, pilula com borda e cor por token, gateway como etiqueta de texto, sem o CTA desabilitado, chip Reembolsadas). Zero linha de controller, service ou query. Os 13 UCs sao de dado, tenant, cancelamento, geracao e estorno: nenhum asserta marcacao. O UC-RBFAT-01 (filtros combinam) segue com os mesmos parametros status/gateway/periodo/q no router.reload; o status refunded ja era aceito pelo repositorio. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-08. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: last_run 2026-07-28."
 ---
 
 # Casos de Uso & Aceite — Faturas (`/recurring-billing/faturas`)
@@ -293,6 +293,38 @@ last_run_ci: "2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por 
   **403**, antes de tocar o serviço.
 - **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-17`.
 - **Contrato:** US-RECURRINGBILLING-003 + ADR 0093.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-18 · Fatura paga da mensalidade emite UMA NFS-e e ela aparece na ficha do cliente · `must` `[T0]`
+- **Aceite:** Dado a empresa na lista `fiscal.nfse_fatura_recorrente_business_ids` e a assinatura com
+  nota `nfse`, serviço `1.05` e descrição `Licença de uso {mes}/{ano} — {cliente}` · Quando o boleto
+  da fatura de 20/01/2027 é pago (`CobrancaPaga` → fatura `paid` → `InvoicePaid`) · Então sai **uma**
+  NFS-e de 150,00 com o serviço da assinatura, descrição `Licença de uso janeiro/2027 — <cliente> —
+  fatura <número>`, o CPF do contato como tomador e o ambiente da config da empresa; a nota
+  autorizada aparece na fatura da ficha do cliente (`/cliente/{id}/mensalidades-json`) como
+  `emitida`, com o número. A empresa 99 não acha a fatura da 98 pelo número.
+- **Teste:** [`MensalidadeComNfsePontaAPontaTest`](../../../../../Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php) — `UC-RBFAT-18` (a história inteira, com o provedor falso de NFS-e).
+- **Contrato:** US-RECURRINGBILLING-004 (PR #12788, listener `EmitirNfseDaFaturaRecorrente`) + ficha
+  do cliente (PR #12797) + ADR 0093. A nota da fatura é achada pela `metadata.nfse_idempotency`,
+  porque a emissão é assíncrona e não grava `recurring_invoice_id`.
+- **Regressão que defende:** fatura paga sem nota, nota com o serviço do plano em vez do da
+  assinatura, ou nota emitida que a ficha mostra como "pendente".
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-19 · Pagamento repetido ou evento reemitido não emite a segunda NFS-e · `must` `[V0]` `[T0]`
+- **Aceite:** Dado a fatura paga com a NFS-e já despachada · Quando a mesma cobrança chega paga de
+  novo, o `InvoicePaid` é reemitido (inclusive com o número da fatura sob a empresa 99) e o job de
+  emissão roda outra vez · Então o job sai **uma** vez, o provedor é chamado **uma** vez e há **uma**
+  linha em `nfse_emissoes` com aquela chave; a 99 não ganha linha nenhuma.
+- **Teste:** [`MensalidadeComNfsePontaAPontaTest`](../../../../../Modules/RecurringBilling/Tests/Feature/MensalidadeComNfsePontaAPontaTest.php) — `UC-RBFAT-19`.
+- **Contrato:** US-RECURRINGBILLING-004 (marca `nfse_despachada_em` sob trava da fatura, PR #12788) +
+  idempotência do `NfseEmissaoService`.
+- **Regressão que defende:** duas notas para a mesma mensalidade (imposto em dobro, cliente cobrado
+  duas vezes no fiscal).
 - **Status: 🧪**
 
 ---
