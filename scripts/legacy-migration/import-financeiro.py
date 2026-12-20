@@ -2112,6 +2112,7 @@ def main() -> int:
             # execução, e a reconferência depois da trava não enxergaria a edição feita nesse intervalo.
             with con.cursor() as icur:
                 icur.execute("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            # (É o primeiro comando da conexão nova; o nível vale a partir da transação seguinte, a primeira.)
             # Uma execução por empresa: duas cargas ao mesmo tempo (ou carga e separação) podem gravar o mesmo
             # legacy_id duas vezes, e fin_titulos não tem índice único nele. A trava cai junto com a conexão.
             with con.cursor() as lcur:

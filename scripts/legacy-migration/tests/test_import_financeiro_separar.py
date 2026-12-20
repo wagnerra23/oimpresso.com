@@ -1322,6 +1322,9 @@ class SepararColisao(unittest.TestCase):
             return cur
         plano = self.impressao()
         antes = self.oi.ver(f"SELECT COUNT(*) FROM fin_titulos WHERE business_id={BIZ}")
+        # As leituras do teste abrem transação na conexão reaproveitada (no MariaDB, no nível que ela tinha):
+        # fecha, para a gravação começar a dela em READ COMMITTED, como na conexão nova de produção.
+        self.oi.con.commit()
         self.oi.cursor = cursor
         try:
             with self.assertRaisesRegex(RuntimeError, f"título {legacy_id}: mexido no app depois do plano impresso"):

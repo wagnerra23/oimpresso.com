@@ -259,8 +259,9 @@ class SepararNoMariaDB(base.SepararColisao):
         try:
             self.injetar_antes_da_trava("10", mexer)
         finally:
+            self.real.rollback()
             with self.real.cursor() as c:
-                c.execute(f"DELETE FROM activity_log WHERE subject_id={self.id_titulo('10')}")
+                c.execute("DELETE FROM activity_log WHERE description='updated' AND log_name='financeiro.titulo'")
             self.real.commit()
 
     def test_conexao_pede_read_committed(self):
