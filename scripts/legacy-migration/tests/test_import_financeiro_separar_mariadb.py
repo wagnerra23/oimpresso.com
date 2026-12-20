@@ -167,6 +167,10 @@ class SepararNoMariaDB(base.SepararColisao):
 
     MYSQL = ("--mysql-database", DATABASE)
 
+    def test_trava_ocupada_fecha_a_conexao_e_nao_grava(self):
+        self.skipTest("a trava falsa é do SQLite; aqui a trava real é provada em "
+                      "test_outra_execucao_na_mesma_empresa_faz_esta_recusar_sem_gravar")
+
     def rodar(self, *extra, esperado=0, target="local"):
         return super().rodar("--mysql-database", DATABASE, *extra, esperado=esperado, target=target)
 

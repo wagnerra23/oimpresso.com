@@ -998,30 +998,33 @@ class SepararColisao(unittest.TestCase):
         self.assertIn("o que já foi separado não confere: ['1-20-1-7: valor'", saida)
         self.assertEqual(self.estado(), antes)
 
-    def test_impressao_cobre_data_do_pagamento_conta_e_baixa_nova_no_titulo_antigo(self):
-        # Cada mudança depois da aprovação muda o plano que seria gravado: nada é gravado.
+    def mudou_depois_da_aprovacao(self, mudar):
+        """Aprova a simulação, aplica a mudança e grava com a impressão aprovada: nada pode ser gravado."""
+        aprovado = self.impressao()
+        mudar()
+        self.delphi.con.commit()
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(plano=aprovado, esperado=3)
+        self.assertIn(f"não é o aprovado ({aprovado})", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_impressao_cobre_a_data_do_pagamento(self):
+        # A baixa nova sai da DATAPAGTO; a conferência lê o mesmo Delphi novo, só a impressão pega.
+        self.mudou_depois_da_aprovacao(lambda: self.delphi.con.execute(
+            "UPDATE FINANCEIRO SET DATAPAGTO='2014-05-29' WHERE CODIGO=7 AND CODPEDIDO='20-1'"))
+
+    def test_impressao_cobre_a_conta_das_baixas(self):
+        self.mudou_depois_da_aprovacao(lambda: self.oi.con.execute(
+            f"INSERT INTO fin_contas_bancarias VALUES (2, {BIZ}, NULL)"))
+
+    def test_impressao_cobre_baixa_nova_no_titulo_antigo(self):
         def baixa_nova():
             antigo = self.oi.ver(f"SELECT id FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='7'")[0][0]
             self.oi.con.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
                                 " data_baixa, meio_pagamento, idempotency_key, created_by) VALUES "
                                 f"({BIZ}, {antigo}, 3, 5, '2020-01-01', 'outro', 'app-x', 1)")
-        mudancas = (
-            ("DATAPAGTO", lambda: self.delphi.con.execute(
-                "UPDATE FINANCEIRO SET DATAPAGTO='2014-05-29' WHERE CODIGO=7 AND CODPEDIDO='20-1'")),
-            ("conta", lambda: self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (2, {BIZ}, NULL)")),
-            ("baixa nova", baixa_nova),
-        )
-        for nome, mudar in mudancas:
-            with self.subTest(nome):
-                self.setUp()
-                aprovado = self.impressao()
-                mudar()
-                self.delphi.con.commit()
-                self.oi.con.commit()
-                antes = self.estado()
-                saida = self.gravar(plano=aprovado, esperado=3)
-                self.assertIn(f"não é o aprovado ({aprovado})", saida)
-                self.assertEqual(self.estado(), antes)
+        self.mudou_depois_da_aprovacao(baixa_nova)
 
     def test_gravacao_confere_tambem_os_grupos_ja_separados(self):
         # Separa tudo; depois o grupo 8 volta ao estado da carga antiga (há o que gravar) e o grupo 7, já
