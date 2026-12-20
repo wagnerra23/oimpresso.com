@@ -803,7 +803,7 @@ class SepararColisao(unittest.TestCase):
             self.oi.cursor = cursor_original
         for codigo, titulo in antigos.items():
             trava = [i for i, (sql, p) in enumerate(enviados)
-                     if sql.startswith("SELECT id FROM fin_titulos") and sql.endswith("FOR UPDATE") and p and p[0] == titulo]
+                     if sql.startswith("SELECT id, metadata, updated_by, deleted_at FROM fin_titulos") and sql.endswith("FOR UPDATE") and p and p[0] == titulo]
             alteracoes = [i for i, (sql, p) in enumerate(enviados)
                           if sql.startswith("UPDATE fin_titulos") and titulo in p]
             self.assertTrue(trava and alteracoes, codigo)
@@ -1273,6 +1273,83 @@ class SepararColisao(unittest.TestCase):
         self.oi.con.commit()
         self.assertIn("CODIGO      8: indeterminado (título antigo mexido no app) — fica fora",
                       self.rodar("--separar-colisao"))
+
+    def test_edicao_do_app_entre_o_plano_e_a_trava_nao_e_sobrescrita(self):
+        # O plano foi impresso sem sinal do app; o usuário renegocia o título antigo antes da trava.
+        cursor_original, t10 = self.oi.cursor, self.id_titulo("10")
+        feito = []
+
+        def cursor(*a):
+            cur = cursor_original(*a)
+            executa = cur.execute
+
+            def execute(sql, params=()):
+                if "FOR UPDATE" in sql and "FROM fin_titulos" in sql and params and params[0] == t10 and not feito:
+                    feito.append(1)
+                    self.oi.con.execute(f"UPDATE fin_titulos SET vencimento='2033-03-03', updated_by=5 WHERE id={t10}")
+                return executa(sql, params)
+            cur.execute = execute
+            return cur
+        plano = self.impressao()
+        antes = self.oi.ver(f"SELECT COUNT(*) FROM fin_titulos WHERE business_id={BIZ}")
+        self.oi.cursor = cursor
+        try:
+            with self.assertRaisesRegex(RuntimeError, "título 10: mexido no app depois do plano impresso"):
+                self.gravar(plano=plano)
+        finally:
+            self.oi.cursor = cursor_original
+        self.assertTrue(feito)
+        # Nada da separação ficou: o título 10 segue com a chave antiga e nenhuma linha virou título.
+        # (No falso a edição do app foi pela mesma conexão e saiu junto no rollback; no banco é outra transação.)
+        self.assertEqual(self.oi.ver(f"SELECT COUNT(*) FROM fin_titulos WHERE business_id={BIZ}"), antes)
+        self.assertEqual(self.oi.ver(f"SELECT legacy_id FROM fin_titulos WHERE id={t10}"), [("10",)])
+
+    def test_titulo_antigo_so_com_updated_by_fica_fora(self):
+        # Recategorizado ou cancelado em lote: só updated_by, sem marca nem histórico por título.
+        self.oi.con.execute(f"UPDATE fin_titulos SET updated_by=5 WHERE business_id={BIZ} AND legacy_id='8'")
+        self.oi.con.commit()
+        self.assertIn("CODIGO      8: indeterminado (título antigo mexido no app) — fica fora",
+                      self.rodar("--separar-colisao"))
+
+    def test_titulo_antigo_so_com_marca_do_app_fica_fora(self):
+        self.oi.con.execute(f"UPDATE fin_titulos SET metadata=? WHERE business_id={BIZ} AND legacy_id='8'",
+                            (json.dumps({"valor_antes_parcial": 1.0}),))
+        self.oi.con.commit()
+        self.assertIn("CODIGO      8: indeterminado (título antigo mexido no app) — fica fora",
+                      self.rodar("--separar-colisao"))
+
+    def test_campos_aceitos_so_pelo_campo_certo_do_historico(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        t = self.id_titulo("1-22-1-7")
+        self.oi.con.execute("SAVEPOINT x")
+        self.oi.con.execute(f"UPDATE fin_titulos SET status='cancelado', valor_total=valor_total+3, updated_by=5 "
+                            f"WHERE id={t}")
+        # Histórico só em texto (sem attributes) não desculpa campo nenhum.
+        self.oi.con.execute("INSERT INTO activity_log (log_name, description, subject_id, subject_type, properties)"
+                            " VALUES ('financeiro.app', 'Alterado: descrição', ?, ?, NULL)", (t, mod.TITULO_MORPH))
+        # Log de outro sistema (não é o do Financeiro) com os mesmos campos não desculpa nada.
+        self.oi.con.execute("INSERT INTO activity_log (log_name, description, subject_id, subject_type, properties)"
+                            " VALUES ('default', 'updated', ?, ?, ?)",
+                            (t, mod.TITULO_MORPH, json.dumps({"attributes": {"status": 1, "valor_total": 1}})))
+        # Mudança só de vencimento não desculpa cancelamento nem valor.
+        self.registrar_no_app("1-22-1-7", "vencimento")
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos),
+                         ["1-22-1-7: cancelamento", "1-22-1-7: valor"])
+        # O cancelamento em lote só deixa o lote no activity_log (ids em properties): desculpa o status.
+        self.oi.con.execute("INSERT INTO activity_log (log_name, description, business_id, properties) VALUES "
+                            "('financeiro.titulo', 'bulk_cancelar', ?, ?)",
+                            (BIZ, json.dumps({"action": "cancelar", "ids": [t + 1000, t], "count": 1})))
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), ["1-22-1-7: valor"])
+        self.oi.con.execute("ROLLBACK TO x")
+        # Lote de OUTRA empresa com o mesmo id não conta.
+        self.oi.con.execute("SAVEPOINT x")
+        self.oi.con.execute(f"UPDATE fin_titulos SET status='cancelado', updated_by=5 WHERE id={t}")
+        self.oi.con.execute("INSERT INTO activity_log (log_name, description, business_id, properties) VALUES "
+                            "('financeiro.titulo', 'bulk_cancelar', ?, ?)", (BIZ + 1, json.dumps({"ids": [t]})))
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), ["1-22-1-7: cancelamento"])
+        self.oi.con.execute("ROLLBACK TO x")
 
     def test_titulo_antigo_apagado_no_app_fica_fora_com_nome(self):
         self.oi.con.execute(f"UPDATE fin_titulos SET deleted_at='2026-01-01 00:00:00' "

@@ -499,7 +499,7 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 tot["indeterminados"] += 1
                 continue
             t = titulos[0]
-            if mexido_no_app(t) or campos_mexidos_no_app(con, [int(t["id"])]):
+            if mexido_no_app(t) or campos_mexidos_no_app(con, business_id, [int(t["id"])]):
                 # Excluído, renegociado ou pago em parte no app: separar reescreveria a decisão de alguém
                 # com o Delphi. Fica para gente decidir.
                 print(f"  CODIGO {codigo:>6s}: indeterminado (título antigo mexido no app) — fica fora")
@@ -621,9 +621,15 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
             dono = plano["dono"]
             # Trava o título antigo e as baixas dele (leitura travada vê o último commit, não o retrato da
             # transação): se outro processo baixou o título depois do plano impresso, o plano não vale mais.
-            c.execute("SELECT id FROM fin_titulos WHERE id=%s AND business_id=%s AND legacy_id=%s FOR UPDATE",
-                      (titulo_id, business_id, codigo))
-            exige(len(c.fetchall()), f"título {codigo} (trava)")
+            c.execute("SELECT id, metadata, updated_by, deleted_at FROM fin_titulos "
+                      "WHERE id=%s AND business_id=%s AND legacy_id=%s FOR UPDATE", (titulo_id, business_id, codigo))
+            travado = c.fetchall()
+            exige(len(travado), f"título {codigo} (trava)")
+            # A simulação só pôs no plano título sem sinal do app; se apareceu um entre o plano e a trava,
+            # alguém mexeu agora (o app grava updated_by e o activity_log em toda ação): não sobrescreve.
+            if (travado[0]["deleted_at"] is not None or mexido_no_app(travado[0])
+                    or campos_mexidos_no_app(con, business_id, [titulo_id])):
+                raise RuntimeError(f"título {codigo}: mexido no app depois do plano impresso; rode de novo")
             c.execute("SELECT id, valor_baixa FROM fin_titulo_baixas WHERE business_id=%s AND titulo_id=%s FOR UPDATE",
                       (business_id, titulo_id))
             valor_atual = {int(r["id"]): float(r["valor_baixa"]) for r in c.fetchall()}
@@ -1481,10 +1487,22 @@ def eh_restante(metadata) -> bool:
 TITULO_MORPH = chr(92).join(("Modules", "Financeiro", "Models", "Titulo"))
 
 
-def campos_mexidos_no_app(con, titulo_ids: list[int]) -> dict[int, set[str]]:
-    """Por título: os campos que o app mudou, segundo o activity_log."""
+def campos_mexidos_no_app(con, business_id: int, titulo_ids: list[int]) -> dict[int, set[str]]:
+    """Por título: os campos que o app mudou, segundo o activity_log. Linha de histórico só em texto
+    ("Alterado: ...", log financeiro.app) marca o título como mexido ("?"), mas não desculpa campo nenhum.
+    O cancelamento em lote do app (UnificadoController, update sem o model) só deixa uma linha
+    'bulk_cancelar' com os ids em properties.ids: conta como status mudado nesses ids."""
     campos: dict[int, set[str]] = {}
+    alvo = set(titulo_ids)
     with con.cursor() as c:
+        if alvo:
+            c.execute("SELECT properties FROM activity_log WHERE business_id=%s AND log_name='financeiro.titulo' "
+                      "AND description='bulk_cancelar'", (business_id,))
+            for a in c.fetchall():
+                ids = _metadata(a["properties"]).get("ids") or []
+                for i in ids if isinstance(ids, list) else []:
+                    if str(i).isdigit() and int(i) in alvo:
+                        campos.setdefault(int(i), set()).add("status")
         for i in range(0, len(titulo_ids), 300):
             lote = titulo_ids[i:i + 300]
             if not lote:
@@ -1494,8 +1512,8 @@ def campos_mexidos_no_app(con, titulo_ids: list[int]) -> dict[int, set[str]]:
                       f"AND log_name IN ('financeiro.titulo', 'financeiro.app') AND subject_id IN ({marcas})",
                       (TITULO_MORPH, *lote))
             for a in c.fetchall():
-                props = _metadata(a["properties"])
-                mudou = set((props.get("attributes") or {}).keys()) if isinstance(props.get("attributes"), dict) else set()
+                atributos = _metadata(a["properties"]).get("attributes")
+                mudou = set(atributos) if isinstance(atributos, dict) else set()
                 campos.setdefault(int(a["subject_id"]), set()).update(mudou or {"?"})
     return campos
 
@@ -1548,7 +1566,7 @@ def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dic
                       (business_id, *chaves, business_id, *lote))
             for b in c.fetchall():
                 baixas[int(b["id"])] = b  # a mesma baixa pode voltar em dois lotes: uma vez só
-    mexidos = campos_mexidos_no_app(con, [int(t["id"]) for ts in titulos.values() for t in ts])
+    mexidos = campos_mexidos_no_app(con, business_id, [int(t["id"]) for ts in titulos.values() for t in ts])
     por_chave = {str(b["idempotency_key"]): b for b in baixas.values()}
     por_titulo: dict[int, list[dict]] = {}
     for b in baixas.values():
