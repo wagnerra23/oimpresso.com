@@ -188,6 +188,23 @@ def faixa_vencimento(vencto, hoje: date) -> str:
     return "futuro"
 
 
+def gravado_por_mes_no_banco(con, business_id: int, legacy_ids: list[str]) -> dict[str, tuple[int, float]]:
+    """Mês de vencimento -> (títulos, soma) do que está GRAVADO para estes legacy_id, sem cancelado."""
+    por_mes: dict[str, tuple[int, float]] = {}
+    with con.cursor() as c:
+        for i in range(0, len(legacy_ids), 500):
+            lote = legacy_ids[i:i + 500]
+            marcas = ", ".join(["%s"] * len(lote))
+            c.execute(f"SELECT vencimento, valor_total FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})"
+                      " AND status<>'cancelado'", (business_id, *lote))
+            for r in c.fetchall():
+                venc = r["vencimento"] if isinstance(r, dict) else r[0]
+                mes = _mes(venc if isinstance(venc, date) else date.fromisoformat(str(venc)[:10]))
+                n, soma = por_mes.get(mes, (0, 0.0))
+                por_mes[mes] = (n + 1, soma + float(r["valor_total"] if isinstance(r, dict) else r[1]))
+    return por_mes
+
+
 def alem_do_corte(vencto, corte: date | None) -> bool:
     d = _como_data(vencto)
     return corte is not None and d is not None and d > corte
@@ -336,6 +353,15 @@ def data_da_perda(vencimento: date, regra: str) -> date:
     return datetime.strptime(regra, "%Y-%m-%d").date()
 
 
+def chave_estorno(business_id: int, legacy_id: str) -> str:
+    """idempotency_key do estorno da baixa de uma linha cancelada (prefixo próprio, coluna de 36)."""
+    chave = f"est-{business_id}-{legacy_id}"
+    if len(chave) <= 36:
+        return chave
+    prefixo = f"est-{business_id}-h"
+    return prefixo + hashlib.sha1(legacy_id.encode()).hexdigest()[: 36 - len(prefixo)]
+
+
 def nome_da_trava(business_id: int) -> str:
     """Nome do GET_LOCK do importador por empresa (o mesmo para carga normal e separação)."""
     return f"oimpresso-import-financeiro-{int(business_id)}"
@@ -370,7 +396,7 @@ def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> di
     titulo: {pedido} do título gravado (metadata.delphi_codpedido, que a carga antiga gravou junto
     com o resto da última linha); baixas: {id, valor_baixa, data_baixa}.
     Devolve dono (a linha do pedido que o título carrega), o destino de cada baixa (manter no dono,
-    mover para o título de outra linha, remover se a linha dela é cancelada), as linhas a inserir,
+    mover para o título de outra linha, estornar se a linha dela é cancelada), as linhas a inserir,
     as que ficam fora (fica_para_decisao) e as que ganham baixa nova. Se o dono ou uma baixa não
     casa com exatamente uma linha, o grupo inteiro fica 'indeterminado' e nada é gravado.
     """
@@ -388,7 +414,7 @@ def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> di
     for b in sorted(baixas, key=lambda x: x["id"]):
         cands = sorted((l for l in linhas if l["datapagto"] == b["data_baixa"] and mesmo_valor(l["valor"], b["valor_baixa"])
                         and l["pk"] not in tomadas),
-                       # Linha ativa antes de cancelada (a baixa de uma linha cancelada é removida), depois a
+                       # Linha ativa antes de cancelada (a baixa de uma linha cancelada é estornada), depois a
                        # dona, depois a PK: duas linhas iguais na mesma data recebem sempre a mesma baixa.
                        key=lambda l: (not grava_baixa(l["status"]), l["pk"] != dono, l["pk"]))
         if not cands:
@@ -396,7 +422,7 @@ def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> di
         alvo = cands[0]
         tomadas.add(alvo["pk"])
         if not grava_baixa(alvo["status"]):
-            destino_baixas.append((b["id"], "remover", alvo["pk"]))
+            destino_baixas.append((b["id"], "estornar", alvo["pk"]))
         else:
             destino_baixas.append((b["id"], "manter" if alvo["pk"] == dono else "mover", alvo["pk"]))
     fora = [l["pk"] for l in linhas if l["pk"] != dono and fica_para_decisao(l)]
@@ -416,7 +442,7 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
             v.date() if isinstance(v, datetime) else date.fromisoformat(str(v)[:10]))
 
     tot = {"grupos": 0, "indeterminados": 0, "titulos_separados": 0, "baixas_mantidas": 0,
-           "baixas_movidas": 0, "baixas_removidas": 0, "titulos_novos": 0, "baixas_novas": 0,
+           "baixas_movidas": 0, "baixas_estornadas": 0, "titulos_novos": 0, "baixas_novas": 0,
            "fora": 0, "v_titulos_antes": 0.0, "v_titulos_depois": 0.0, "v_novos": 0.0, "v_baixas_novas": 0.0, "v_fora": 0.0, "v_movidas": 0.0}
     with con.cursor() as c:
         for codigo in sorted(grupos, key=lambda x: int(x) if x.isdigit() else 0):
@@ -434,8 +460,14 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 marcas = ", ".join(["%s"] * len(pks))
                 c.execute(f"SELECT COUNT(*) n FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})",
                           (business_id, *pks))
-                if int(c.fetchone()["n"]) == len(pks):
+                n = int(c.fetchone()["n"])
+                if n == len(pks):
                     tot["ja_separados"] = tot.get("ja_separados", 0) + 1
+                    continue
+                if n > len(pks):
+                    # Mais títulos que linhas: algum a receber está em dobro. Não passa calado como separado.
+                    print(f"  CODIGO {codigo:>6s}: indeterminado ({n} títulos para {len(pks)} linhas) — fica fora")
+                    tot["indeterminados"] += 1
                     continue
             if len(titulos) != 1:
                 print(f"  CODIGO {codigo:>6s}: {len(titulos)} título(s) com a chave antiga — fica fora")
@@ -488,12 +520,12 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
             tot["v_titulos_antes"] += float(t["valor_total"])
             tot["v_titulos_depois"] += dono["valor"]
             valor_baixa = {b["id"]: b["valor_baixa"] for b in baixas}
-            n = {k: sum(1 for d in plano["baixas"] if d[1] == k) for k in ("manter", "mover", "remover")}
+            n = {k: sum(1 for d in plano["baixas"] if d[1] == k) for k in ("manter", "mover", "estornar")}
             tot["grupos"] += 1
             tot["titulos_separados"] += 1
             tot["baixas_mantidas"] += n["manter"]
             tot["baixas_movidas"] += n["mover"]
-            tot["baixas_removidas"] += n["remover"]
+            tot["baixas_estornadas"] += n["estornar"]
             tot["v_movidas"] += sum(valor_baixa[i] for i, acao, _ in plano["baixas"] if acao == "mover")
             tot["titulos_novos"] += len(plano["inserir"])
             tot["v_novos"] += sum(por_pk[pk]["valor"] for pk in plano["inserir"])
@@ -502,7 +534,7 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
             tot["fora"] += len(plano["fora"])
             tot["v_fora"] += sum(por_pk[pk]["valor"] for pk in plano["fora"])
             print(f"  CODIGO {codigo:>6s}: título fica com {plano['dono']} (muda: {', '.join(muda) or 'nada'}) · baixas manter {n['manter']} "
-                  f"mover {n['mover']} remover {n['remover']} · inserir {len(plano['inserir'])} títulos "
+                  f"mover {n['mover']} estornar {n['estornar']} · inserir {len(plano['inserir'])} títulos "
                   f"e {len(plano['baixas_novas'])} baixas · fora do grupo, inseridos à parte (perda ou em aberto) {len(plano['fora'])}")
     print(f"  [separar] {tot}")
     return tot
@@ -545,7 +577,7 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
     daqui muda sempre uma coluna (legacy_id do título, idempotency_key da baixa, status da perda).
     """
     tot = {"titulos_rechaveados": 0, "titulos_inseridos": 0, "baixas_movidas": 0, "baixas_mantidas": 0,
-           "baixas_removidas": 0, "baixas_novas": 0, "baixas_perda": 0}
+           "baixas_estornadas": 0, "baixas_novas": 0, "baixas_perda": 0}
 
     def exige(n, o_que):
         if n != 1:
@@ -561,9 +593,10 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
             c.execute("SELECT id FROM fin_titulos WHERE id=%s AND business_id=%s AND legacy_id=%s FOR UPDATE",
                       (titulo_id, business_id, codigo))
             exige(len(c.fetchall()), f"título {codigo} (trava)")
-            c.execute("SELECT id FROM fin_titulo_baixas WHERE business_id=%s AND titulo_id=%s FOR UPDATE",
+            c.execute("SELECT id, valor_baixa FROM fin_titulo_baixas WHERE business_id=%s AND titulo_id=%s FOR UPDATE",
                       (business_id, titulo_id))
-            atuais = {int(r["id"] if isinstance(r, dict) else r[0]) for r in c.fetchall()}
+            valor_atual = {int(r["id"]): float(r["valor_baixa"]) for r in c.fetchall()}
+            atuais = set(valor_atual)
             if atuais != {b[0] for b in plano["baixas"]}:
                 raise RuntimeError(f"título {codigo}: as baixas mudaram depois do plano impresso; rode de novo")
             campos = {k: v for k, v in grupo[dono]["data"].items()
@@ -578,11 +611,6 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
                 ids[pk] = _inserir(c, "fin_titulos", grupo[pk]["data"])
                 tot["titulos_inseridos"] += 1
             for baixa_id, acao, alvo in plano["baixas"]:
-                if acao == "remover":
-                    exige(c.execute("DELETE FROM fin_titulo_baixas WHERE id=%s AND business_id=%s AND titulo_id=%s",
-                                    (baixa_id, business_id, titulo_id)), f"baixa {baixa_id}")
-                    tot["baixas_removidas"] += 1
-                    continue
                 fin_alvo = grupo[alvo]["fin"]
                 # A baixa passa a representar a linha que ela paga: juros, desconto e observação vêm dela
                 # (a carga antiga gravou os da última linha do grupo). A chave sempre muda (CODIGO → PK).
@@ -596,6 +624,19 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
                                  normalize_decimal(fin_alvo.get("DESCONTO")),
                                  f"Importado de FINANCEIRO Delphi PK={alvo}", baixa_id, business_id, titulo_id)),
                       f"baixa {baixa_id}")
+                if acao == "estornar":
+                    # A linha que ela pagava está cancelada no Delphi. A regra do Financeiro é estornar, nunca
+                    # apagar (decisão 2026-12-20): a baixa vai para o título dessa linha, com a chave dela, e
+                    # ganha ali a linha de estorno (valor negativo, sem conta, estorno_de_id), como no app.
+                    c.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
+                              " juros, multa, desconto, data_baixa, meio_pagamento, idempotency_key, estorno_de_id,"
+                              " observacoes, created_by) VALUES (%s, %s, NULL, %s, 0, 0, 0, %s, 'outro', %s, %s, %s, %s)",
+                              (business_id, ids[alvo], -valor_atual[baixa_id], date.today().isoformat(),
+                               chave_estorno(business_id, alvo), baixa_id,
+                               f"Estorno: linha {alvo} cancelada no Delphi (separação da chave)", created_by))
+                    tot["baixas_estornadas"] += 1
+                    tot.setdefault("estornos", []).append({"baixa_id": baixa_id, "pk": alvo, "titulo_id": ids[alvo]})
+                    continue
                 tot["baixas_mantidas" if acao == "manter" else "baixas_movidas"] += 1
             for pk in plano["baixas_novas"]:
                 baixa = map_baixa(grupo[pk]["fin"], ids[pk], business_id, conta_baixa, created_by)
@@ -654,6 +695,10 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
     ricos_fin = {pk: v.get("fin") for g in ricos.values() for pk, v in g.items()}
     juros_desconto: dict[int, tuple[float, float]] = {}
     detalhe_baixas: dict[int, list[dict]] = {}
+    estornos: dict[str, list[dict]] = {}
+    # Baixa ativa: não é estorno nem foi estornada (a baixa de linha cancelada fica com o par).
+    ATIVA = ("b.estorno_de_id IS NULL AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e "
+             "WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id) AND")
     # Terceiro caminho, só com a linha crua do Delphi: SUM(VALOR) sem passar pelo mapeamento.
     bruto = [v["fin"].get("VALOR") for g in ricos.values() for v in g.values() if v.get("fin") is not None]
     pks = list(esperado)
@@ -671,7 +716,7 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                 gravado.setdefault(str(r["legacy_id"]), []).append(r)
             c.execute(f"SELECT b.titulo_id, SUM(b.juros) j, SUM(b.desconto) d FROM fin_titulo_baixas b "
                       f"JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
-                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND b.meio_pagamento<>%s "
+                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id) AND b.meio_pagamento<>%s "
                       f"AND t.legacy_id IN ({marcas}) GROUP BY b.titulo_id", (business_id, MEIO_PERDA, *lote))
             for r in c.fetchall():
                 juros_desconto[int(r["titulo_id"])] = (float(r["j"] or 0), float(r["d"] or 0))
@@ -681,13 +726,22 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                       f"FROM fin_titulo_baixas b JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
                       f"LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id AND cb.business_id=b.business_id "
                       f"AND cb.deleted_at IS NULL "
-                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND t.legacy_id IN ({marcas})",
+                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id) AND t.legacy_id IN ({marcas})",
                       (business_id, *lote))
             for r in c.fetchall():
                 detalhe_baixas.setdefault(int(r["titulo_id"]), []).append(r)
+            # Estornos (a baixa de linha cancelada): no mesmo título da baixa, valor exatamente oposto, sem
+            # conta, um por baixa, e só em linha que não grava baixa (cancelada).
+            c.execute(f"SELECT t.legacy_id pk, b.id, b.titulo_id, b.valor_baixa v, e.titulo_id et, e.valor_baixa ev, "
+                      f"e.conta_bancaria_id ec, e.idempotency_key ek FROM fin_titulo_baixas e "
+                      f"JOIN fin_titulo_baixas b ON b.id=e.estorno_de_id AND b.business_id=e.business_id "
+                      f"JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
+                      f"WHERE e.business_id=%s AND t.legacy_id IN ({marcas})", (business_id, *lote))
+            for r in c.fetchall():
+                estornos.setdefault(str(r["pk"]), []).append(r)
             c.execute(f"SELECT b.titulo_id, b.meio_pagamento, SUM(b.valor_baixa) s FROM fin_titulo_baixas b "
                       f"JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
-                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND t.legacy_id IN ({marcas}) "
+                      f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND NOT EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id) AND t.legacy_id IN ({marcas}) "
                       f"GROUP BY b.titulo_id, b.meio_pagamento", (business_id, *lote))
             for r in c.fetchall():
                 chave = "perda" if r["meio_pagamento"] == MEIO_PERDA else "pago"
@@ -700,8 +754,8 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
             agg_mysql["valor"] += float(r["v"])
             agg_mysql["aberto"] += float(r["a"])
             c.execute(f"SELECT COALESCE(SUM(CASE WHEN meio_pagamento<>%s THEN valor_baixa END),0) p, "
-                      f"COALESCE(SUM(CASE WHEN meio_pagamento=%s THEN valor_baixa END),0) d FROM fin_titulo_baixas "
-                      f"WHERE business_id=%s AND estorno_de_id IS NULL AND titulo_id IN "
+                      f"COALESCE(SUM(CASE WHEN meio_pagamento=%s THEN valor_baixa END),0) d FROM fin_titulo_baixas b "
+                      f"WHERE b.business_id=%s AND {ATIVA} b.titulo_id IN "
                       f"(SELECT id FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas}))",
                       (MEIO_PERDA, MEIO_PERDA, business_id, business_id, *lote))
             r = c.fetchone()
@@ -730,6 +784,17 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                 if not _mesmo_valor_gravado(t.get(campo), quer):
                     divergencias.append(f"{pk}: {campo}")
         fin = ricos_fin.get(pk)
+        if fin is not None:
+            # Contra a linha CRUA do Delphi, sem passar pelo mapeamento do importador (o resumo e o
+            # estado esperado vêm do mesmo mapeamento que gravou; isto não).
+            cru_tipo = "receber" if "RECEB" in str(fin.get("TIPO") or "").upper() else "pagar"
+            if t.get("tipo") != cru_tipo:
+                divergencias.append(f"{pk}: tipo cru")
+            cru_venc = _como_data(fin.get("VENCTO"))
+            if cru_venc is not None and str(t.get("vencimento"))[:10] != cru_venc.isoformat():
+                divergencias.append(f"{pk}: vencimento cru")
+            if str(fin.get("STATUS") or "").upper().strip().startswith("INATIVO") and t.get("status") != "cancelado":
+                divergencias.append(f"{pk}: status cru")
         if fin is not None and grava_baixa(linha["status"]) and linha["datapagto"] is not None:
             b_jd = juros_desconto.get(int(t["id"]), (0.0, 0.0))
             for campo, obtido, quer in (("juros", b_jd[0], normalize_decimal(fin.get("JUROS"))),
@@ -739,6 +804,14 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
         pagas = [bx for bx in detalhe_baixas.get(int(t["id"]), []) if bx["meio_pagamento"] != MEIO_PERDA]
         if len(pagas) != (1 if linha["datapagto"] is not None and grava_baixa(linha["status"]) else 0):
             divergencias.append(f"{pk}: baixas")  # ex.: duas de 35 no lugar de uma de 70 somam igual
+        for e in estornos.get(pk, []):
+            if (int(e["et"]) != int(e["titulo_id"]) or abs(float(e["ev"]) + float(e["v"])) >= 0.005
+                    or e["ec"] is not None or e["ek"] != chave_estorno(business_id, pk)):
+                divergencias.append(f"{pk}: estorno")
+            if grava_baixa(linha["status"]):
+                divergencias.append(f"{pk}: estorno em linha ativa")
+        if len({int(e["id"]) for e in estornos.get(pk, [])}) != len(estornos.get(pk, [])):
+            divergencias.append(f"{pk}: estorno")  # a mesma baixa estornada duas vezes
         perdas = [bx for bx in detalhe_baixas.get(int(t["id"]), []) if bx["meio_pagamento"] == MEIO_PERDA]
         if len(perdas) != (1 if est["perda"] else 0):
             divergencias.append(f"{pk}: baixas de perda")  # idem: duas perdas de meio valor somam igual
@@ -929,8 +1002,8 @@ def _selftest() -> int:
                              [{"id": 2, "valor_baixa": 80.0, "data_baixa": d2},
                               {"id": 3, "valor_baixa": 70.0, "data_baixa": d1}])
     conferir("colisão: título fica com a linha que ele carrega", plano["dono"], "1-A-1")
-    conferir("colisão: baixa de outra linha muda de título; a de cancelada sai",
-             plano["baixas"], [(2, "mover", "1-B-1"), (3, "remover", "1-D-1")])
+    conferir("colisão: baixa de outra linha muda de título; a de cancelada é estornada",
+             plano["baixas"], [(2, "mover", "1-B-1"), (3, "estornar", "1-D-1")])
     conferir("colisão: a receber em aberto fica fora; a pagar em aberto entra",
              (plano["inserir"], plano["fora"]), (["1-B-1", "1-D-1", "1-E-1"], ["1-C-1"]))
     conferir("colisão: dono pago sem baixa ganha a dele; a já movida não duplica", plano["baixas_novas"], ["1-A-1"])
@@ -1349,6 +1422,30 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
     return saida
 
 
+def impressao_do_plano(business_id: int, planos: dict, ricos: dict, data_perda: str) -> str:
+    """Impressão digital do plano impresso: muda se mudar qualquer baixa, título, linha do Delphi que o
+    plano grava ou a data da perda. O [W] aprova a tabela da simulação; --gravar-separacao só grava se a
+    impressão do plano daquela hora for a mesma (--plano-aprovado)."""
+    def sem_relogio(data: dict) -> dict:
+        d = dict(data)
+        meta = d.get("metadata")
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except ValueError:
+                pass
+        if isinstance(meta, dict):
+            meta = {k: v for k, v in meta.items() if k != "imported_at_iso"}
+        d["metadata"] = meta
+        return d
+    corpo = {"business_id": business_id, "data_perda": data_perda,
+             "planos": {c: list(planos[c]) for c in sorted(planos)},
+             "delphi": {c: {pk: sem_relogio(ricos[c][pk].get("data") or {}) for pk in sorted(ricos[c])}
+                        for c in sorted(planos)}}
+    texto = json.dumps(corpo, sort_keys=True, default=str, ensure_ascii=False)
+    return hashlib.sha256(texto.encode()).hexdigest()[:16]
+
+
 def erro_de_flags(args) -> str | None:
     """Combinação de flags que não pode rodar (mensagem do erro), ou None. Nada foi lido ainda."""
     if args.so_chave and (args.so_cliente or args.so_mensalidade):
@@ -1370,6 +1467,11 @@ def erro_de_flags(args) -> str | None:
         return "--gravar-separacao e --ensaio exigem --separar-colisao"
     if args.gravar_separacao and args.ensaio:
         return "escolha --ensaio (sempre desfaz) ou --gravar-separacao (grava)"
+    if args.gravar_separacao and not args.plano_aprovado:
+        return ("--gravar-separacao exige --plano-aprovado <impressão>: a impressão do plano que a simulação "
+                "mostrou e o [W] aprovou")
+    if args.plano_aprovado and not args.gravar_separacao:
+        return "--plano-aprovado só vale com --gravar-separacao"
     try:
         data_da_perda(date(2015, 2, 28), args.data_perda)
     except ValueError:
@@ -1388,6 +1490,12 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
     codigo = 0
     planos: dict = {}
     tot_sep = imprimir_separacao(con, args.target_business, grupos, planos)
+    impressao = impressao_do_plano(args.target_business, planos, ricos, args.data_perda)
+    print(f"  [plano] impressão {impressao}  (para gravar este plano: --gravar-separacao --confirm "
+          f"--plano-aprovado {impressao})")
+    # Vai para o JSON de auditoria: o plano de cada grupo (que baixa fica, muda de título ou é estornada).
+    stats["separacao"] = {"impressao": impressao, "totais": tot_sep,
+                          "planos": {c: {"titulo_antigo_id": planos[c][0], **planos[c][1]} for c in sorted(planos)}}
     recusa = None
     if args.gravar_separacao or args.ensaio:
         liberado = meio_perda_liberado(con)
@@ -1396,6 +1504,9 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
             # Delphi entrariam nesta, e a conferência (mesma leitura) não veria.
             recusa = (f"o Delphi tem mais de uma CODEMPRESA ({', '.join(sorted(empresas_delphi))}): "
                       "a separação só roda com uma empresa")
+        elif args.gravar_separacao and args.plano_aprovado != impressao:
+            recusa = (f"o plano de agora (impressão {impressao}) não é o aprovado ({args.plano_aprovado}): "
+                      "rode a simulação de novo e leve a tabela nova ao [W]")
         elif tot_sep["indeterminados"]:
             recusa = f"{tot_sep['indeterminados']} grupo(s) indeterminado(s): nada gravado"
         elif not conta_da_empresa:
@@ -1416,6 +1527,7 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
         feito = aplicar_separacao(con, args.target_business, ricos_plano, planos, conta_default,
                                   args.created_by, args.data_perda)
         print(f"  [gravar] {feito}")
+        stats["separacao"]["gravado"] = feito
         divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano,
                                                      args.data_perda)
         print(f"  [conferência] títulos Delphi {agregados['delphi']['titulos']} · gravados "
@@ -1491,6 +1603,9 @@ def main() -> int:
     parser.add_argument("--ensaio", action="store_true",
                         help="Com --separar-colisao: grava o plano numa transação, roda a conferência e faz "
                              "ROLLBACK sempre. Mostra o depois real sem deixar nada gravado")
+    parser.add_argument("--plano-aprovado", default=None,
+                        help="Com --gravar-separacao: a impressão do plano que a simulação imprimiu e o [W] "
+                             "aprovou. Se o plano de agora for outro, nada é gravado")
     parser.add_argument("--data-perda", default="vencimento+1ano",
                         help="Data da baixa de perda: 'vencimento+1ano' (padrão) ou uma data AAAA-MM-DD")
     args = parser.parse_args()
@@ -1533,6 +1648,7 @@ def main() -> int:
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
     faixas: dict[str, int] = {}
     gravado_por_mes: dict[str, tuple[int, float]] = {}
+    gravado_no_banco: dict[str, tuple[int, float]] | None = None
     futuros_fora: dict[str, int] = {}
     titulos_assinatura: list[dict] = []
     ids_vistos: dict[str, int] = {}
@@ -1731,6 +1847,7 @@ def main() -> int:
             if int((travou["l"] if isinstance(travou, dict) else travou[0]) or 0) != 1:
                 print(f"[ERRO] outra execução do importador está gravando na empresa {args.target_business}; "
                       "nada foi feito", file=sys.stderr)
+                con.close()
                 return 3
         grupos: dict[str, list[dict]] = {}
         codigo_saida = 0  # 3 = a separação recusou gravar ou desfez (conferência divergente)
@@ -2011,6 +2128,10 @@ def main() -> int:
             if con and batch_count > 0:
                 con.commit()
                 print(f"  [batch final] commited {batch_count}")
+            if con and args.so_mensalidade:
+                # O lado gravado da conferência por mês vem do BANCO, não do que o laço montou: linha parada na
+                # colisão, ou que não chegou a gravar, não pode aparecer como gravada.
+                gravado_no_banco = gravado_por_mes_no_banco(con, args.target_business, list(ids_vistos))
         except Exception as e:
             if con:
                 con.rollback()
@@ -2107,14 +2228,22 @@ def main() -> int:
         primeira = fim_do_mes(corte) + timedelta(days=1)
         print(f"    1ª cobrança da assinatura: {primeira:%Y-%m} (mês seguinte ao corte; nunca o mês do corte)")
         # Valores só no terminal: NUNCA copiar para arquivo versionado, PR ou commit (regra BRL Tier 0).
+        lado = "linhas montadas (dry-run)"
+        if gravado_no_banco is not None:
+            gravado_por_mes, lado = gravado_no_banco, "títulos no banco"
         linhas, tudo_confere = conferencia_por_mes(agregado_fb, gravado_por_mes)
-        print("  Conferência por mês de vencimento (não cancelado) — Firebird SUM x linhas montadas:")
+        print(f"  Conferência por mês de vencimento (não cancelado) — Firebird SUM x {lado}:")
         print(f"    {'mes':8s} {'n_fb':>5s} {'soma_fb':>14s} {'n_grava':>7s} {'soma_grava':>14s}  ok")
         for mes, n_fb, s_fb, n_gr, s_gr, ok in linhas:
             print(f"    {mes:8s} {n_fb:5d} {s_fb:14.2f} {n_gr:7d} {s_gr:14.2f}  {'sim' if ok else 'NAO'}")
         tot = [sum(l[i] for l in linhas) for i in (1, 2, 3, 4)]
         print(f"    {'TOTAL':8s} {tot[0]:5d} {tot[1]:14.2f} {tot[2]:7d} {tot[3]:14.2f}  "
               f"{'CONFERE' if tudo_confere else 'DIVERGE'}")
+        if not tudo_confere:
+            print("[ERRO] a conferência por mês da mensalidade DIVERGE: confira antes de seguir com a Recorrência",
+                  file=sys.stderr)
+            stats["errors"] += 1
+            codigo_saida = codigo_saida or 3
     if stats.get("preservados_perda"):
         print(f"  preservados_perda  : {stats['preservados_perda']} (lançados como perda: status e valor em aberto mantidos)")
     print(f"  Errors             : {stats['errors']}")

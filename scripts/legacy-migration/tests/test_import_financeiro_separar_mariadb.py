@@ -165,6 +165,8 @@ class SepararNoMariaDB(base.SepararColisao):
         self.real.close()
         super().tearDown()
 
+    MYSQL = ("--mysql-database", DATABASE)
+
     def rodar(self, *extra, esperado=0, target="local"):
         return super().rodar("--mysql-database", DATABASE, *extra, esperado=esperado, target=target)
 
@@ -191,6 +193,7 @@ class SepararNoMariaDB(base.SepararColisao):
         # desistir (lock wait timeout), sem gravar nada. Sem o FOR UPDATE ela leria o retrato antigo,
         # gravaria e faria commit — e o título antigo ficaria com uma baixa que o plano não viu.
         t10 = self.id_titulo("10")
+        plano = self.impressao()  # o plano aprovado, antes de B entrar
         # A gravação roda nesta mesma conexão (self.real): o tempo de espera é o da sessão dela.
         with self.real.cursor() as c:
             c.execute("SET SESSION innodb_lock_wait_timeout = 2")
@@ -210,7 +213,7 @@ class SepararNoMariaDB(base.SepararColisao):
                     base.rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x",
                                "--target-business", str(base.BIZ), "--target", "local",
                                "--output-dir", self.dir.name, "--mysql-database", DATABASE,
-                               "--separar-colisao", "--gravar-separacao", "--confirm")
+                               "--separar-colisao", "--gravar-separacao", "--confirm", "--plano-aprovado", plano)
                 self.assertIn("1205", str(erro.exception))  # Lock wait timeout exceeded
             finally:
                 b.rollback()
@@ -226,11 +229,12 @@ class SepararNoMariaDB(base.SepararColisao):
                                password=os.environ.get("SEPARAR_MARIADB_PASSWORD", ""), database=DATABASE,
                                autocommit=False)
 
-    def gravar_direto(self):
+    def gravar_direto(self, plano=None):
+        plano = plano or self.impressao()
         return base.rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x",
                           "--target-business", str(base.BIZ), "--target", "local",
                           "--output-dir", self.dir.name, "--mysql-database", DATABASE,
-                          "--separar-colisao", "--gravar-separacao", "--confirm")
+                          "--separar-colisao", "--gravar-separacao", "--confirm", "--plano-aprovado", plano)
 
     def test_outra_execucao_na_mesma_empresa_faz_esta_recusar_sem_gravar(self):
         # Duas execuções ao mesmo tempo podiam gravar o mesmo legacy_id duas vezes (fin_titulos não tem
@@ -242,7 +246,7 @@ class SepararNoMariaDB(base.SepararColisao):
                 c.execute(f"SELECT GET_LOCK('{mod.nome_da_trava(base.BIZ)}', 0)")
                 self.assertEqual(c.fetchone()[0], 1)
             antes = self.estado()
-            for extra in (("--separar-colisao", "--gravar-separacao", "--confirm"), ()):
+            for extra in (("--separar-colisao", "--gravar-separacao", "--confirm", "--plano-aprovado", "qualquer"), ()):
                 with self.subTest(extra=extra):
                     codigo, saida = base.rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x",
                                                "--target-business", str(base.BIZ), "--target", "local",
@@ -295,6 +299,7 @@ class SepararNoMariaDB(base.SepararColisao):
                 return executa(sql, params)
             cur.execute = execute
             return cur
+        plano = self.impressao()  # simulação antes de ligar o gancho do cursor
         try:
             antes = self.estado()
             self.oi.cursor = cursor
@@ -302,7 +307,7 @@ class SepararNoMariaDB(base.SepararColisao):
             # MariaDB 11.6+ (innodb_snapshot_isolation=ON, o padrão): o próprio banco recusa a leitura
             # travada de linha mudada depois do retrato (erro 1020). Nos dois casos: aborta e desfaz.
             with self.assertRaises(Exception) as erro:
-                self.gravar_direto()
+                self.gravar_direto(plano)
             texto = str(erro.exception)
             if exige_mensagem:
                 self.assertIn("título 10: as baixas mudaram", texto)
@@ -324,13 +329,14 @@ class SepararNoMariaDB(base.SepararColisao):
         t10 = self.id_titulo("10")
         with self.real.cursor() as c:
             c.execute("SET SESSION innodb_lock_wait_timeout = 2")
+        plano = self.impressao()
         b = self.conexao_b()
         try:
             antes = self.estado()
             with b.cursor() as c:
                 c.execute("UPDATE fin_titulos SET observacoes='b' WHERE id=%s", (t10,))
             with self.assertRaises(Exception) as erro:
-                self.gravar_direto()
+                self.gravar_direto(plano)
             self.assertIn("1205", str(erro.exception))
         finally:
             b.rollback()

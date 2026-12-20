@@ -117,9 +117,14 @@ class ChaveDoFinanceiro(unittest.TestCase):
             (6, "11-1", 1, "A RECEBER", "ATIVO", "S", 60, hoje, hoje, None, "55", "X9", None),
             # Do lote, mas vence depois do corte desta carga: fica para a Recorrência.
             (8, "12-1", 1, "A RECEBER", "ATIVO", "S", 100, hoje, depois, None, "55", "M2", None),
+            # Do lote e vence NO DIA do corte: entra (o corte é inclusivo).
+            (9, "14-1", 1, "A RECEBER", "ATIVO", "S", 45, hoje, self.corte, None, "55", "M3", None),
+            # Do lote, cancelada: entra como título cancelado e fica fora das duas somas da conferência.
+            (11, "15-1", 1, "A RECEBER", "INATIVO CANCELADA", "S", 70, hoje, hoje, None, "55", "M4", None),
         ])
         self.delphi.tabela("MENSALIDADE_FINANCEIRO", ["DOCUMENTO", "PESSOA_RESPONSAVEL_CODIGO", "DT_VENCTO DATE"],
-                           [("M1", "55", hoje), ("M2", "55", depois)])
+                           [("M1", "55", hoje), ("M2", "55", depois), ("M3", "55", self.corte),
+                            ("M4", "55", hoje)])
         self.delphi.con.execute("ALTER TABLE PESSOAS ADD COLUMN IS_MEN")
         self.delphi.con.execute("INSERT INTO PESSOAS (CODIGO, CNPJCPF, IS_MEN) VALUES ('55', NULL, 'S')")
 
@@ -132,12 +137,36 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.mensalidade()
         codigo, saida = self.rodar_mensalidade()
         self.assertEqual(codigo, 0, saida)
-        self.assertEqual(self.titulos(), {"1-10-1-5": 100})
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100, "1-14-1-9": 45, "1-15-1-11": 70})
+        self.assertEqual(self.oi.ver(f"SELECT status FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='1-15-1-11'"),
+                         [("cancelado",)])
         self.assertEqual(self.oi.ver(f"SELECT idempotency_key, conta_bancaria_id FROM fin_titulo_baixas "
                                      f"WHERE business_id={BIZ}"), [(f"leg-{BIZ}-1-10-1-5", 3)])
-        meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ}")[0][0])
-        self.assertTrue(meta["delphi_mensalidade"])
-        self.assertRegex(saida, r"TOTAL +1 .* 1 .* CONFERE")  # por mês contra o Delphi, já com o corte
+        for (meta,) in self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ}"):
+            self.assertTrue(json.loads(meta)["delphi_mensalidade"])
+        # Por mês contra o Delphi, lido do banco: 2 não cancelados (o do dia do corte entra), sem o cancelado.
+        self.assertIn("Firebird SUM x títulos no banco", saida)
+        self.assertRegex(saida, r"TOTAL +2 .* 2 .* CONFERE")
+
+    def test_so_mensalidade_com_linha_parada_na_colisao_diverge_e_sai_com_erro(self):
+        # A linha 5 tem CODIGO repetido no Delphi e a carga antiga gravou o título com legacy_id = CODIGO:
+        # ela fica parada na colisão. Montada não é gravada: a conferência (lida do banco) tem de divergir.
+        self.mensalidade()
+        self.delphi.con.execute("INSERT INTO FINANCEIRO VALUES (5, '99-1', 1, 'A RECEBER', 'ATIVO', 'S', 1, "
+                                "'2026-01-01', '2026-01-01', NULL, '77', 'Z1', NULL)")
+        self.carga_antiga("5", 100, com_baixa=False)
+        self.oi.con.commit()
+        codigo, saida = self.rodar_mensalidade()
+        self.assertEqual(codigo, 3, saida)
+        self.assertIn("DIVERGE", saida)
+        self.assertIn("a conferência por mês da mensalidade DIVERGE", saida)
+
+    def test_autoteste_do_importador_passa(self):
+        # As checagens internas (corte inclusivo, data da perda, chave...) rodam pelo --selftest.
+        import subprocess
+        r = subprocess.run([sys.executable, str(Path(__file__).parent.parent / "import-financeiro.py"), "--selftest"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_so_mensalidade_sem_conta_da_empresa_recusa_sem_gravar(self):
         self.mensalidade()
@@ -197,7 +226,7 @@ class ChaveDoFinanceiro(unittest.TestCase):
             " 'manual', '7', 1, '2026-11-02', '2026-11-02')")
         antes = (self.titulos(), self.baixas())
         saida = self.rodar("--separar-colisao")
-        self.assertIn("título fica com 1-20-1-7 (muda: valor) · baixas manter 1 mover 0 remover 0 · "
+        self.assertIn("título fica com 1-20-1-7 (muda: valor) · baixas manter 1 mover 0 estornar 0 · "
                       "inserir 1 títulos e 1 baixas · fora do grupo, inseridos à parte (perda ou em aberto) 1", saida)
         self.assertEqual((self.titulos(), self.baixas()), antes)
         codigo, _ = rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business",

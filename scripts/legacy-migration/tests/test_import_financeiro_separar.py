@@ -9,6 +9,7 @@ import ast
 import hashlib
 import importlib.util
 import json
+import re
 import sqlite3
 import sys
 import tempfile
@@ -108,13 +109,25 @@ BAIXAS_DEPOIS = sorted([  # (legacy_id, meio, valor, data, conta, idempotency_ke
     (PK_36, "perda", 5.55, "2015-08-08", None, "perda-98-" + PK_36),
     ("1-81-1-13", "outro", 20, "2019-01-10", 3, "leg-98-1-81-1-13"),
     (PK_PAGA_LONGA, "outro", 20, "2019-02-10", 3, HASH_PAGA),
+    # A linha 1-23-1-7 está cancelada no Delphi: a baixa que a pagava vai para o título dela e é estornada
+    # (regra do Financeiro: estornar, nunca apagar). O estorno tem a data do dia em que a separação roda.
+    ("1-23-1-7", "outro", 55, "2015-02-01", 3, "leg-98-1-23-1-7"),
+    ("1-23-1-7", "outro", -55, date.today().isoformat(), None, "est-98-1-23-1-7"),
 ])
 # O plano que o [W] aprova, contado à mão a partir das fixtures (valores e contagens).
 PLANO = {"grupos": 6, "indeterminados": 0, "titulos_separados": 6, "baixas_mantidas": 1, "baixas_movidas": 2,
-         "baixas_removidas": 1, "titulos_novos": 8, "baixas_novas": 4, "fora": 4, "perdas": 5,
+         "baixas_estornadas": 1, "titulos_novos": 8, "baixas_novas": 4, "fora": 4, "perdas": 5,
          "v_titulos_antes": 222.33, "v_titulos_depois": 148.33, "v_novos": 304.0, "v_baixas_novas": 150.0,
          "v_fora": 115.56, "v_movidas": 120.0, "v_perdas": 78.89,
          "dono_muda_valor": 1, "dono_muda_vencimento": 1, "dono_muda_status": 1, "dono_muda_tipo": 1}
+
+
+def impressao_da_simulacao(delphi, oi, saida_dir, target, *extra, mysql=()) -> str:
+    """Roda a simulação (só leitura) e devolve a impressão do plano que ela imprimiu."""
+    _codigo, saida = rodar("import-financeiro.py", delphi, oi, "--alias", "x", "--target-business", str(BIZ),
+                           "--target", target, "--output-dir", saida_dir, *mysql, "--separar-colisao", *extra)
+    achou = re.search(r"\[plano\] impressão ([0-9a-f]{16})", saida)
+    return achou.group(1) if achou else "sem-impressao"
 
 
 class SepararColisao(unittest.TestCase):
@@ -187,9 +200,17 @@ class SepararColisao(unittest.TestCase):
         self.assertEqual(codigo, esperado, saida)
         return saida
 
-    def gravar(self, *extra, esperado=0, target="local"):
-        return self.rodar("--separar-colisao", "--gravar-separacao", "--confirm", *extra,
-                          esperado=esperado, target=target)
+    MYSQL: tuple = ()  # o teste MariaDB aponta para o banco dele
+
+    def impressao(self, *extra, target="local"):
+        return impressao_da_simulacao(self.delphi, self.oi, self.dir.name, target, *extra, mysql=self.MYSQL)
+
+    def gravar(self, *extra, esperado=0, target="local", plano=None):
+        # Como em produção: a simulação imprime a impressão do plano, e a gravação leva essa impressão.
+        if plano is None:
+            plano = self.impressao(*extra, target=target)
+        return self.rodar("--separar-colisao", "--gravar-separacao", "--confirm", "--plano-aprovado", plano,
+                          *extra, esperado=esperado, target=target)
 
     def titulos(self, biz=BIZ):
         return {r[0]: r[1:] for r in self.oi.ver(
@@ -234,7 +255,7 @@ class SepararColisao(unittest.TestCase):
                                      " AND legacy_id IN ('1-51-1-10', '1-0-7') ORDER BY legacy_id"),
                          [(None, "2013-03", "2013-01-01"), (None, "2021-04", "2021-04-10")])
         self.assertIn("CODIGO     10: título fica com 1-51-1-10 (muda: valor, vencimento, status, tipo) · baixas "
-                      "manter 0 mover 1 remover 0 · inserir 1 títulos e 0 baixas · fora do grupo, inseridos à parte (perda ou em aberto) 0", saida)
+                      "manter 0 mover 1 estornar 0 · inserir 1 títulos e 0 baixas · fora do grupo, inseridos à parte (perda ou em aberto) 0", saida)
         self.assertEqual((self.titulos(OUTRA), self.baixas(OUTRA)), outra_antes)
 
     def test_juros_desconto_e_autor_das_baixas_novas(self):
@@ -263,7 +284,7 @@ class SepararColisao(unittest.TestCase):
                             " UPDATE fin_titulos SET vencimento='2014-05-02' WHERE id=NEW.id; END")
         antes = self.estado()
         saida = self.gravar(esperado=3)
-        self.assertIn("ROLLBACK — primeiras: ['1-20-1-7: vencimento']", saida)
+        self.assertIn("ROLLBACK — primeiras: ['1-20-1-7: vencimento cru', '1-20-1-7: vencimento']", saida)
         self.assertEqual(self.estado(), antes)
         self.rodar("--separar-colisao", "--ensaio", esperado=3)
         self.assertEqual(self.estado(), antes)
@@ -546,11 +567,12 @@ class SepararColisao(unittest.TestCase):
     @staticmethod
     def ricos_do_grupo_7():
         ricos = {"7": {}}
-        for cod, ped, emp, _t, _s, _a, valor, emissao, venc, _p, _r, juros, desconto in DELPHI:
+        for cod, ped, emp, tipo, status, _a, valor, emissao, venc, _p, _r, juros, desconto in DELPHI:
             pk = f"{emp}-{ped}-{cod}"
             if cod == 7:
                 ricos["7"][pk] = {"linha": resumo_delphi()[pk],
-                                  "fin": {"VALOR": valor, "JUROS": juros, "DESCONTO": desconto},
+                                  "fin": {"VALOR": valor, "JUROS": juros, "DESCONTO": desconto, "TIPO": tipo,
+                                          "STATUS": status, "VENCTO": date.fromisoformat(venc)},
                                   "data": {"cliente_id": None, "competencia_mes": venc[:7],
                                            "emissao": date.fromisoformat(emissao)}}
         return ricos
@@ -682,8 +704,11 @@ class SepararColisao(unittest.TestCase):
     def test_carga_normal_avisa_baixa_ja_gravada_em_conta_alheia_e_nao_a_corrige(self):
         self.gravar()
         self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
+        # Só as baixas pagas ativas (a carga normal procura a baixa da linha que paga; a estornada e o estorno,
+        # da linha cancelada, ela não procura).
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE business_id={BIZ} "
-                            "AND meio_pagamento<>'perda'")
+                            "AND meio_pagamento<>'perda' AND estorno_de_id IS NULL AND id NOT IN "
+                            "(SELECT estorno_de_id FROM fin_titulo_baixas WHERE estorno_de_id IS NOT NULL)")
         self.oi.con.commit()
         # Uma baixa paga sem conta nenhuma não é "conta alheia": não entra no aviso.
         sem_conta = self.oi.ver(f"SELECT MIN(id) FROM fin_titulo_baixas WHERE business_id={BIZ} AND conta_bancaria_id=50")[0][0]
@@ -783,7 +808,7 @@ class SepararColisao(unittest.TestCase):
             self.assertLess(trava[0], alteracoes[0], codigo)
             # As baixas do título antigo também: travadas antes de qualquer mudança nelas (UPDATE ou remoção).
             trava_b = [i for i, (sql, p) in enumerate(enviados)
-                       if sql.startswith("SELECT id FROM fin_titulo_baixas") and sql.endswith("FOR UPDATE")
+                       if sql.startswith("SELECT id") and "FROM fin_titulo_baixas" in sql and sql.endswith("FOR UPDATE")
                        and p and p[1] == titulo]
             mexe_b = [i for i, (sql, p) in enumerate(enviados)
                       if sql.split()[0] in ("UPDATE", "DELETE") and "fin_titulo_baixas" in sql.split()[:3]]
@@ -848,6 +873,101 @@ class SepararColisao(unittest.TestCase):
         self.assertNotIn("conferem: COMMIT", saida)
         self.assertEqual(self.estado(), antes)
 
+    def test_titulo_dono_e_o_inserido_herdam_historico_parcela_e_boleto_da_sua_linha(self):
+        # Nas outras fixtures esses campos ficam nulos dos dois lados; aqui cada linha tem os seus.
+        for col in ("HISTORICO", "PARCELA", "BOLETO_NOSSO_NR"):
+            self.delphi.con.execute(f"ALTER TABLE FINANCEIRO ADD COLUMN {col}")
+        for ped, hist, parc, nn in (("51-1", "hist dono", "2/3", "NN51"), ("50-1", "hist outra", "1/3", "NN50")):
+            mudou = self.delphi.con.execute("UPDATE FINANCEIRO SET HISTORICO=?, PARCELA=?, BOLETO_NOSSO_NR=? "
+                                            "WHERE CODIGO=10 AND CODPEDIDO=?", (hist, parc, nn, ped))
+            self.assertEqual(mudou.rowcount, 1)
+        self.delphi.con.commit()
+        self.assertIn("COMMIT", self.gravar())
+        for pk, hist, parc, nn in (("1-51-1-10", "hist dono", (2, 3), "NN51"), ("1-50-1-10", "hist outra", (1, 3), "NN50")):
+            obs, pnum, ptot, meta = self.oi.ver(
+                "SELECT observacoes, parcela_numero, parcela_total, metadata FROM fin_titulos "
+                f"WHERE business_id={BIZ} AND legacy_id='{pk}'")[0]
+            self.assertEqual((obs, (pnum, ptot), json.loads(meta)["boleto_nosso_numero"]), (hist, parc, nn), pk)
+
+    def test_conferencia_confere_tipo_vencimento_e_cancelamento_contra_a_linha_crua(self):
+        # O resumo e o estado esperado saem do mesmo mapeamento que gravou; a linha crua não. Gravado
+        # trocado em tipo, vencimento ou status aparece mesmo que o mapeamento errasse dos dois lados.
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [])
+        for campo, sql in (("tipo cru", "tipo='pagar'"), ("vencimento cru", "vencimento='2014-05-02'")):
+            self.oi.con.execute("SAVEPOINT x")
+            self.oi.con.execute(f"UPDATE fin_titulos SET {sql} WHERE business_id={BIZ} AND legacy_id='1-20-1-7'")
+            self.assertIn(f"1-20-1-7: {campo}", mod.conferir_separacao(self.oi, BIZ, ricos)[0], sql)
+            self.oi.con.execute("ROLLBACK TO x")
+        # Linha INATIVO no Delphi que ficou não-cancelada no banco.
+        cancelada = next(pk for pk, v in ricos["7"].items() if v["fin"]["STATUS"].startswith("INATIVO"))
+        self.oi.con.execute(f"UPDATE fin_titulos SET status='quitado' WHERE business_id={BIZ} AND legacy_id='{cancelada}'")
+        self.assertIn(f"{cancelada}: status cru", mod.conferir_separacao(self.oi, BIZ, ricos)[0])
+
+    def test_conferencia_acusa_metadata_adulterado(self):
+        # metadata leva boleto_nosso_numero, que a baixa automática do banco usa para casar o recebimento.
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        gravado = self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='1-20-1-7'")[0][0]
+        ricos["7"]["1-20-1-7"]["data"]["metadata"] = gravado
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [])
+        adulterado = json.loads(gravado)
+        adulterado["boleto_nosso_numero"] = "OUTRO"
+        self.oi.con.execute("UPDATE fin_titulos SET metadata=? WHERE business_id=? AND legacy_id='1-20-1-7'",
+                            (json.dumps(adulterado), BIZ))
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: metadata"])
+
+    def test_ja_separado_com_titulo_duplicado_fica_indeterminado(self):
+        # Um título a receber em dobro não pode passar calado como "já separado".
+        self.gravar()
+        t = self.id_titulo("1-20-1-7")
+        self.oi.con.execute(f"INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total,"
+                            f" valor_aberto, emissao, vencimento, competencia_mes, origem, legacy_id, metadata, created_by,"
+                            f" created_at, updated_at) SELECT business_id, numero || '-b', tipo, status, cliente_descricao,"
+                            f" valor_total, valor_aberto, emissao, vencimento, competencia_mes, origem, legacy_id, metadata,"
+                            f" created_by, created_at, updated_at FROM fin_titulos WHERE id={t}")
+        self.oi.con.commit()
+        saida = self.rodar("--separar-colisao")
+        self.assertIn("CODIGO      7: indeterminado (8 títulos para 7 linhas)", saida)
+        self.assertIn("recusada", self.gravar(esperado=3))
+
+    def test_gravar_sem_plano_aprovado_e_erro_de_uso(self):
+        antes = self.estado()
+        saida = self.rodar("--separar-colisao", "--gravar-separacao", "--confirm", esperado=2)
+        self.assertIn("--gravar-separacao exige --plano-aprovado", saida)
+        self.rodar("--separar-colisao", "--plano-aprovado", "abc", esperado=2)
+        self.assertEqual(self.estado(), antes)
+
+    def test_plano_que_mudou_depois_da_aprovacao_nao_grava(self):
+        # O [W] aprovou a tabela; depois o Delphi mudou um valor do grupo. A impressão de agora é outra:
+        # nada é gravado e a saída diz para simular de novo.
+        aprovado = self.impressao()
+        mudou = self.delphi.con.execute("UPDATE FINANCEIRO SET VALOR=41 WHERE CODIGO=7 AND CODPEDIDO='22-1'")
+        self.assertEqual(mudou.rowcount, 1)
+        self.delphi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(plano=aprovado, esperado=3)
+        self.assertIn(f"não é o aprovado ({aprovado})", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_impressao_muda_com_a_data_da_perda_e_nao_com_o_relogio(self):
+        a = self.impressao()
+        self.assertRegex(a, r"^[0-9a-f]{16}$")
+        self.assertEqual(self.impressao(), a)
+        self.assertNotEqual(self.impressao("--data-perda", "2019-01-01"), a)
+        self.assertIn("COMMIT", self.gravar("--data-perda", "2019-01-01"))  # a impressão casa com a data dela
+
+    def test_json_de_auditoria_guarda_o_plano_e_os_estornos(self):
+        self.gravar()
+        arquivos = sorted(Path(self.dir.name).glob("audit-financeiro-biz98-*.json"))
+        sep = json.loads(arquivos[-1].read_text(encoding="utf-8"))["stats"]["separacao"]
+        self.assertRegex(sep["impressao"], r"^[0-9a-f]{16}$")
+        self.assertEqual(sep["planos"]["7"]["baixas"][0][1:], ["estornar", "1-23-1-7"])
+        self.assertEqual([e["pk"] for e in sep["gravado"]["estornos"]], ["1-23-1-7"])
+
     def test_delphi_com_duas_codempresa_nao_separa(self):
         self.delphi.con.execute(f"{COLS_INSERT} ('7', '27-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "
                                 "'2014-01-01', NULL, NULL)")
@@ -908,18 +1028,40 @@ class SepararColisao(unittest.TestCase):
                   "agregado valor bruto do Delphi"):
             self.assertIn(d, divergencias)
 
-    def test_os_dois_caminhos_da_conferencia_tratam_estorno_igual(self):
-        # Linha a linha e agregado ignoram a linha de estorno do mesmo jeito; se só um ignorasse, uma
-        # empresa com estorno daria divergência falsa (ou esconderia uma verdadeira).
+    def test_estorno_da_linha_cancelada_nao_conta_como_pago_nos_dois_caminhos(self):
+        # A baixa estornada e o estorno somem do pago na conferência linha a linha E no agregado; se só um
+        # caminho os tirasse, a gravação desfaria por divergência falsa (ou esconderia uma verdadeira).
+        mod = carregar()
+        self.gravar()
+        ricos = {"7": {pk: {"linha": l} for pk, l in resumo_delphi().items() if pk.endswith("-7")}}
+        self.assertEqual(self.oi.ver(f"SELECT COUNT(*) FROM fin_titulo_baixas WHERE business_id={BIZ} "
+                                     "AND estorno_de_id IS NOT NULL"), [(1,)])
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [])
+
+    def test_conferencia_acusa_estorno_adulterado(self):
+        mod = carregar()
+        self.gravar()
+        ricos = {"7": {pk: {"linha": l} for pk, l in resumo_delphi().items() if pk.endswith("-7")}}
+        outro_titulo = self.id_titulo("1-0-7")
+        for sql in ("valor_baixa=-54", "conta_bancaria_id=3", "idempotency_key='est-x'", f"titulo_id={outro_titulo}"):
+            self.oi.con.execute("SAVEPOINT x")
+            self.oi.con.execute(f"UPDATE fin_titulo_baixas SET {sql} WHERE idempotency_key='est-{BIZ}-1-23-1-7'")
+            self.assertIn("1-23-1-7: estorno", mod.conferir_separacao(self.oi, BIZ, ricos)[0], sql)
+            self.oi.con.execute("ROLLBACK TO x")
+
+    def test_conferencia_acusa_estorno_em_linha_ativa(self):
+        # Só a baixa de linha cancelada pode ser estornada pela separação.
         mod = carregar()
         self.gravar()
         ricos = {"7": {pk: {"linha": l} for pk, l in resumo_delphi().items() if pk.endswith("-7")}}
         original = self.oi.ver(f"SELECT id FROM fin_titulo_baixas WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")[0][0]
         self.oi.con.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
                             " data_baixa, meio_pagamento, idempotency_key, estorno_de_id, created_by)"
-                            f" VALUES ({BIZ}, {self.id_titulo('1-20-1-7')}, 3, -70, '2014-06-01', 'outro', 'est-2',"
-                            f" {original}, 1)")
-        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [])
+                            f" VALUES ({BIZ}, {self.id_titulo('1-20-1-7')}, NULL, -70, '2014-06-01', 'outro',"
+                            f" 'est-{BIZ}-1-20-1-7', {original}, 1)")
+        divergencias = mod.conferir_separacao(self.oi, BIZ, ricos)[0]
+        self.assertIn("1-20-1-7: estorno em linha ativa", divergencias)
+        self.assertIn("1-20-1-7: baixas", divergencias)  # a paga dela deixou de estar ativa
 
     def test_leitura_do_enum(self):
         mod = carregar()
