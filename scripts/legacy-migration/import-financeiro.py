@@ -378,14 +378,15 @@ def chave_perda(business_id: int, legacy_id: str) -> str:
 
 def estado_esperado(linha: dict) -> dict:
     """Como a linha do Delphi tem de ficar gravada depois da separação: status, valor em aberto,
-    baixa de pagamento e baixa de perda. É o primeiro caminho da conferência."""
+    baixa de pagamento e baixa de perda. É o primeiro caminho da conferência. Em 4 casas, como as colunas
+    gravam: o Delphi tem valor de 3 casas (meio centavo), e arredondar a 2 acusava diferença que não existe."""
     perda = vai_para_perda(linha)
     paga = linha["datapagto"] is not None and grava_baixa(linha["status"])
     return {
         "status": "quitado" if perda else linha["status"],
-        "valor_aberto": 0.0 if (perda or linha["datapagto"] is not None) else round(linha["valor"], 2),
-        "pago": round(linha["valor"], 2) if paga else 0.0,
-        "perda": round(linha["valor"], 2) if perda else 0.0,
+        "valor_aberto": 0.0 if (perda or linha["datapagto"] is not None) else round(linha["valor"], 4),
+        "pago": round(linha["valor"], 4) if paga else 0.0,
+        "perda": round(linha["valor"], 4) if perda else 0.0,
     }
 
 
@@ -700,7 +701,8 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
                 c.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, juros,"
                           " multa, desconto, data_baixa, meio_pagamento, idempotency_key, observacoes, created_by)"
                           " VALUES (%s, %s, NULL, %s, 0, 0, 0, %s, %s, %s, %s, %s)",
-                          (business_id, tid, round(linha["valor"], 2), data_da_perda(linha["vencimento"], regra_perda),
+                          # O valor inteiro do título (4 casas, como a coluna): a 2 casas o meio centavo ficava em aberto.
+                          (business_id, tid, round(linha["valor"], 4), data_da_perda(linha["vencimento"], regra_perda),
                            MEIO_PERDA, chave_perda(business_id, pk),
                            f"Perda: a receber de {linha['vencimento'].year} sem pagamento no Delphi "
                            f"(decisão [W] 2026-12-18) PK={pk}", created_by))
