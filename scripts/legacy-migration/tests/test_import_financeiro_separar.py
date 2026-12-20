@@ -145,6 +145,7 @@ class SepararColisao(unittest.TestCase):
         self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
         self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(3, BIZ, None)])
         self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
+        self.oi.tabela("activity_log", colunas_mysql("activity_log"))
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
         # As regras do MySQL que o importador não pode furar: chave da baixa única por empresa.
         self.oi.con.execute("CREATE UNIQUE INDEX uk_baixa_idempotency ON fin_titulo_baixas (business_id, idempotency_key)")
@@ -1216,19 +1217,30 @@ class SepararColisao(unittest.TestCase):
                 self.assertIn(erro, mod.estrutura_ja_separados(self.oi, BIZ, ricos))
                 self.oi.con.execute("ROLLBACK TO x")
 
+    def registrar_no_app(self, legacy_id, *campos):
+        """O que o model Titulo grava no activity_log quando o app muda status/valor/vencimento."""
+        props = json.dumps({"attributes": {c: "x" for c in campos}, "old": {c: "y" for c in campos}})
+        self.oi.con.execute("INSERT INTO activity_log (log_name, description, subject_id, subject_type, business_id,"
+                            " causer_id, properties) VALUES ('financeiro.titulo', 'updated', ?, ?, NULL, 5, ?)",
+                            (self.id_titulo(legacy_id), carregar().TITULO_MORPH, props))
+
     def test_alteracao_no_app_vencimento_e_valor_so_avisa(self):
-        # "Alterar" do app: renegocia vencimento e valor e grava updated_by.
-        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
-            f"UPDATE fin_titulos SET vencimento='2030-01-10', valor_total=valor_total+5, updated_by=5 "
-            f"WHERE business_id={BIZ} AND legacy_id='1-31-1-8'"), 0)
+        # "Alterar" do app: renegocia vencimento e valor; o model registra os dois campos no activity_log.
+        def alterar():
+            self.oi.con.execute(f"UPDATE fin_titulos SET vencimento='2030-01-10', valor_total=valor_total+5, "
+                                f"updated_by=5 WHERE business_id={BIZ} AND legacy_id='1-31-1-8'")
+            self.registrar_no_app("1-31-1-8", "vencimento", "valor_total")
+        saida = self.ensaio_ja_separado(alterar, 0)
         self.assertIn("estrutura 0", saida)
         self.assertIn("[AVISO] mudou depois da separação", saida)
 
     def test_parcial_restante_apagado_e_retorno_no_app_so_avisa(self):
         # Pagamento parcial, restante apagado e "retornar": valor abaixo do Delphi, sem valor_antes_parcial.
-        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
-            f"UPDATE fin_titulos SET valor_total=valor_total-1, status='aberto', updated_by=5 "
-            f"WHERE business_id={BIZ} AND legacy_id='1-31-1-8'"), 0)
+        def retornar():
+            self.oi.con.execute(f"UPDATE fin_titulos SET valor_total=valor_total-1, status='aberto', updated_by=5 "
+                                f"WHERE business_id={BIZ} AND legacy_id='1-31-1-8'")
+            self.registrar_no_app("1-31-1-8", "valor_total", "status")
+        saida = self.ensaio_ja_separado(retornar, 0)
         self.assertIn("estrutura 0", saida)
 
     def copiar_titulo_apagado(self, legacy_id):
@@ -1243,6 +1255,24 @@ class SepararColisao(unittest.TestCase):
     def test_titulo_apagado_no_app_num_grupo_separado_fica_fora_com_nome(self):
         saida = self.ensaio_ja_separado(lambda: self.copiar_titulo_apagado("1-60-1-11"), 3)
         self.assertIn("CODIGO     11: indeterminado (1 título(s) das linhas apagado(s) no app) — fica fora", saida)
+
+    def test_titulo_antigo_mexido_no_app_fica_fora_e_nada_e_gravado(self):
+        # Excluído no app (cancelado + marcas + updated_by): separar reviveria o título com o Delphi.
+        meta = json.dumps({"motivo_exclusao": "duplicado", "status_antes_exclusao": "aberto"})
+        self.oi.con.execute(f"UPDATE fin_titulos SET status='cancelado', metadata=?, updated_by=5 "
+                            f"WHERE business_id={BIZ} AND legacy_id='8'", (meta,))
+        self.oi.con.commit()
+        self.assertIn("CODIGO      8: indeterminado (título antigo mexido no app) — fica fora",
+                      self.rodar("--separar-colisao"))
+        antes = self.estado()
+        self.gravar(esperado=3)
+        self.assertEqual(self.estado(), antes)
+
+    def test_titulo_antigo_com_historico_do_app_fica_fora(self):
+        self.registrar_no_app("8", "vencimento")
+        self.oi.con.commit()
+        self.assertIn("CODIGO      8: indeterminado (título antigo mexido no app) — fica fora",
+                      self.rodar("--separar-colisao"))
 
     def test_titulo_antigo_apagado_no_app_fica_fora_com_nome(self):
         self.oi.con.execute(f"UPDATE fin_titulos SET deleted_at='2026-01-01 00:00:00' "
@@ -1284,6 +1314,18 @@ class SepararColisao(unittest.TestCase):
              "1-22-1-7: cancelamento"),
             (f"UPDATE fin_titulos SET deleted_at='2026-01-01' WHERE business_id={BIZ} AND legacy_id='1-22-1-7'",
              "1-22-1-7: título apagado no app"),
+            (f"UPDATE fin_titulo_baixas SET meio_pagamento='perda' WHERE idempotency_key='{b}'",
+             "1-20-1-7: meio da baixa do importador"),
+            (f"UPDATE fin_titulo_baixas SET meio_pagamento='outro' WHERE idempotency_key='perda-{BIZ}-1-0-7'",
+             "1-0-7: meio da perda do importador"),
+            (f"UPDATE fin_titulo_baixas SET conta_bancaria_id=1 WHERE idempotency_key='{b}'",
+             "1-20-1-7: conta da baixa do importador"),
+            (f"UPDATE fin_titulo_baixas SET conta_bancaria_id=3 WHERE idempotency_key='perda-{BIZ}-1-0-7'",
+             "1-0-7: conta da perda do importador"),
+            (f"UPDATE fin_titulo_baixas SET juros=COALESCE(juros, 0)+1 WHERE idempotency_key='{b}'",
+             "1-20-1-7: juros ou desconto da baixa do importador"),
+            (f"UPDATE fin_titulo_baixas SET desconto=COALESCE(desconto, 0)+1 WHERE idempotency_key='{b}'",
+             "1-20-1-7: juros ou desconto da baixa do importador"),
         )
         for sql, erro in casos:
             with self.subTest(erro):
@@ -1291,11 +1333,26 @@ class SepararColisao(unittest.TestCase):
                 self.oi.con.execute(sql)
                 self.assertIn(erro, mod.estrutura_ja_separados(self.oi, BIZ, ricos))
                 self.oi.con.execute("ROLLBACK TO x")
-        # Mexido no app (updated_by): cancelar, mudar vencimento e valor não é estrutura.
+        # Só updated_by (recategorização em lote também grava): não desculpa valor, vencimento nem status.
         self.oi.con.execute("SAVEPOINT x")
         self.oi.con.execute(f"UPDATE fin_titulos SET status='cancelado', vencimento='2031-01-01', "
                             f"valor_total=valor_total+3, updated_by=5 WHERE business_id={BIZ} AND legacy_id='1-22-1-7'")
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos),
+                         ["1-22-1-7: vencimento", "1-22-1-7: cancelamento", "1-22-1-7: valor"])
+        # Com o activity_log do app para cada campo, vira aviso; um campo sem registro segue bloqueando.
+        self.registrar_no_app("1-22-1-7", "status", "vencimento")
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), ["1-22-1-7: valor"])
+        self.registrar_no_app("1-22-1-7", "valor_total")
         self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), [])
+        self.oi.con.execute("ROLLBACK TO x")
+        # Registro de OUTRO model com o mesmo id (subject_id não é único entre tabelas) não desculpa nada.
+        self.oi.con.execute("SAVEPOINT x")
+        self.oi.con.execute(f"UPDATE fin_titulos SET valor_total=valor_total+3 WHERE business_id={BIZ} "
+                            f"AND legacy_id='1-22-1-7'")
+        self.oi.con.execute("INSERT INTO activity_log (log_name, description, subject_id, subject_type, properties)"
+                            " VALUES ('financeiro.titulo', 'updated', ?, 'App\\Transaction', ?)",
+                            (self.id_titulo("1-22-1-7"), json.dumps({"attributes": {"valor_total": 1}})))
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), ["1-22-1-7: valor"])
         self.oi.con.execute("ROLLBACK TO x")
         # Estorno do importador numa linha que o Delphi diz paga: o estorno sobra.
         torto = copy.deepcopy(ricos)

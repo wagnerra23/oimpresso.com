@@ -118,6 +118,7 @@ class SepararNoMariaDB(base.SepararColisao):
             c.execute(f"INSERT INTO fin_contas_bancarias VALUES (3, {base.BIZ}, NULL)")
             c.execute(ddl_real("fin_titulos"))
             c.execute(ddl_real("fin_titulo_baixas"))
+            c.execute(ddl_real("activity_log"))
             # A migration do Financeiro que acrescenta 'perda' ao ENUM (o dump ainda não a tem).
             c.execute("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=%s "
                       "AND TABLE_NAME='fin_titulo_baixas' AND COLUMN_NAME='meio_pagamento'", (DATABASE,))

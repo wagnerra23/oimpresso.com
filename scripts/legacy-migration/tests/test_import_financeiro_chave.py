@@ -38,6 +38,7 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
         self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(3, BIZ, None)])
         self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
+        self.oi.tabela("activity_log", colunas_mysql("activity_log"))
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
 
     def tearDown(self):

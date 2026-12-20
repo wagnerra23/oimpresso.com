@@ -454,7 +454,7 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 print(f"  CODIGO {codigo:>6s}: indeterminado ({len(longas)} PK maior que legacy_id) — fica fora")
                 tot["indeterminados"] += 1
                 continue
-            c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata, deleted_at FROM fin_titulos "
+            c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata, deleted_at, updated_by FROM fin_titulos "
                       "WHERE business_id=%s AND legacy_id=%s", (business_id, codigo))
             titulos = c.fetchall()
             if any(t["deleted_at"] is not None for t in titulos):
@@ -499,6 +499,12 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 tot["indeterminados"] += 1
                 continue
             t = titulos[0]
+            if mexido_no_app(t) or campos_mexidos_no_app(con, [int(t["id"])]):
+                # Excluído, renegociado ou pago em parte no app: separar reescreveria a decisão de alguém
+                # com o Delphi. Fica para gente decidir.
+                print(f"  CODIGO {codigo:>6s}: indeterminado (título antigo mexido no app) — fica fora")
+                tot["indeterminados"] += 1
+                continue
             pks = [l["pk"] for l in linhas]
             marcas = ", ".join(["%s"] * len(pks))
             c.execute(f"SELECT COUNT(*) n FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})",
@@ -1470,8 +1476,33 @@ def eh_restante(metadata) -> bool:
     return bool(_metadata(metadata).get("restante_de"))
 
 
+# O model Titulo registra no activity_log (log 'financeiro.titulo', properties.attributes) cada mudança de
+# status, valor e vencimento feita pelo app. O importador grava por SQL e nunca passa por lá.
+TITULO_MORPH = chr(92).join(("Modules", "Financeiro", "Models", "Titulo"))
+
+
+def campos_mexidos_no_app(con, titulo_ids: list[int]) -> dict[int, set[str]]:
+    """Por título: os campos que o app mudou, segundo o activity_log."""
+    campos: dict[int, set[str]] = {}
+    with con.cursor() as c:
+        for i in range(0, len(titulo_ids), 300):
+            lote = titulo_ids[i:i + 300]
+            if not lote:
+                continue
+            marcas = ", ".join(["%s"] * len(lote))
+            c.execute(f"SELECT subject_id, properties FROM activity_log WHERE subject_type=%s "
+                      f"AND log_name IN ('financeiro.titulo', 'financeiro.app') AND subject_id IN ({marcas})",
+                      (TITULO_MORPH, *lote))
+            for a in c.fetchall():
+                props = _metadata(a["properties"])
+                mudou = set((props.get("attributes") or {}).keys()) if isinstance(props.get("attributes"), dict) else set()
+                campos.setdefault(int(a["subject_id"]), set()).update(mudou or {"?"})
+    return campos
+
+
 def mexido_no_app(titulo: dict) -> bool:
-    """O importador nunca grava updated_by; o app grava em toda alteração, exclusão e retorno."""
+    """Sinal largo (para NÃO mexer): o importador nunca grava updated_by; o app grava em qualquer ação,
+    até na recategorização em lote. Para ACEITAR uma diferença vale só o campo no activity_log."""
     meta = _metadata(titulo.get("metadata"))
     return titulo.get("updated_by") is not None or any(k in meta for k in MARCAS_DO_APP)
 
@@ -1483,9 +1514,11 @@ def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dic
     nomeado); tipo diferente da linha crua; baixa ou perda do importador no título de outra linha, faltando,
     ativa onde não devia, ou com valor/data diferente do Delphi (o app não edita baixa); baixa com a
     observação do importador e chave de fora; estorno do importador torto.
-    Bloqueia só se o app NÃO mexeu no título (mexido_no_app): vencimento, valor e cancelamento diferentes
-    do Delphi. Mexido no app, isso é renegociação, pagamento parcial, exclusão ou retorno: vira aviso, que a
-    conferência completa imprime."""
+    Também sempre: meio, conta (da empresa; perda sem conta) e juros/desconto da baixa do importador.
+    Vencimento, valor e cancelamento diferentes do Delphi bloqueiam, a não ser que o activity_log mostre o
+    app mudando AQUELE campo (renegociação, pagamento parcial, exclusão, retorno): aí vira aviso, que a
+    conferência completa imprime. updated_by sozinho não basta (a recategorização em lote também grava).
+    A data da perda fica de aviso: --data-perda pode mudar de uma execução para outra."""
     linhas = {pk: v for g in ricos.values() for pk, v in g.items()}
     pks = list(linhas)
     erros: list[str] = []
@@ -1506,13 +1539,16 @@ def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dic
             chaves = [f(business_id, pk) for pk in lote for f in (chave_baixa, chave_perda, chave_estorno)]
             marcas_k = ", ".join(["%s"] * len(chaves))
             c.execute(f"SELECT b.id, b.titulo_id, b.idempotency_key, b.observacoes, b.estorno_de_id, b.valor_baixa, "
-                      f"b.data_baixa, b.conta_bancaria_id, EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE "
+                      f"b.data_baixa, b.conta_bancaria_id, b.meio_pagamento, b.juros, b.desconto, cb.id conta_da_empresa, "
+                      f"EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE "
                       f"e.business_id=b.business_id AND e.estorno_de_id=b.id) estornada FROM fin_titulo_baixas b "
+                      f"LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id AND cb.business_id=b.business_id "
                       f"WHERE b.business_id=%s AND (b.idempotency_key IN ({marcas_k}) OR b.titulo_id IN "
                       f"(SELECT id FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})))",
                       (business_id, *chaves, business_id, *lote))
             for b in c.fetchall():
                 baixas[int(b["id"])] = b  # a mesma baixa pode voltar em dois lotes: uma vez só
+    mexidos = campos_mexidos_no_app(con, [int(t["id"]) for ts in titulos.values() for t in ts])
     por_chave = {str(b["idempotency_key"]): b for b in baixas.values()}
     por_titulo: dict[int, list[dict]] = {}
     for b in baixas.values():
@@ -1528,17 +1564,20 @@ def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dic
             continue
         t = achados[0]
         tid = int(t["id"])
-        app = mexido_no_app(t)
+        app = mexidos.get(tid, set())
+        meta = _metadata(t.get("metadata"))
         cru_tipo = "receber" if "RECEB" in str(fin.get("TIPO") or linha["tipo"]).upper() else "pagar"
         if fin and t["tipo"] != cru_tipo:
             erros.append(f"{pk}: tipo")
         cru_venc = _como_data(fin.get("VENCTO"))
-        if not app and cru_venc is not None and str(t["vencimento"])[:10] != cru_venc.isoformat():
+        if "vencimento" not in app and cru_venc is not None and str(t["vencimento"])[:10] != cru_venc.isoformat():
             erros.append(f"{pk}: vencimento")
         inativo = str(fin.get("STATUS") or "").upper().strip().startswith("INATIVO")
-        if not app and inativo != (t["status"] == "cancelado"):
+        if "status" not in app and inativo != (t["status"] == "cancelado"):
             erros.append(f"{pk}: cancelamento")
-        if not app and (t["valor_total"] is None or abs(float(t["valor_total"]) - linha["valor"]) >= 0.005):
+        antes = meta.get("valor_antes_parcial")
+        if "valor_total" not in app and all(x is None or abs(float(x) - linha["valor"]) >= 0.005
+                                            for x in (t["valor_total"], antes)):
             erros.append(f"{pk}: valor")
         paga = linha["datapagto"] is not None and grava_baixa(linha["status"])
         perda = estado_esperado(linha)["perda"] > 0
@@ -1557,6 +1596,17 @@ def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dic
                 erros.append(f"{pk}: {nome} do importador ativa onde não devia")
             if abs(float(b["valor_baixa"]) - linha["valor"]) >= 0.005:
                 erros.append(f"{pk}: valor da {nome} do importador")
+            # Meio e conta decidem a DRE e o tenant; o app não edita baixa, então diferença é erro de carga.
+            if (b["meio_pagamento"] == MEIO_PERDA) != (nome == "perda"):
+                erros.append(f"{pk}: meio da {nome} do importador")
+            if nome == "perda" and b["conta_bancaria_id"] is not None:
+                erros.append(f"{pk}: conta da perda do importador")
+            if nome == "baixa" and b["conta_da_empresa"] is None:
+                erros.append(f"{pk}: conta da baixa do importador")
+            if nome == "baixa" and fin and any(
+                    abs(float(b[campo] or 0) - normalize_decimal(fin.get(cru))) >= 0.005
+                    for campo, cru in (("juros", "JUROS"), ("desconto", "DESCONTO"))):
+                erros.append(f"{pk}: juros ou desconto da baixa do importador")
             if (nome == "baixa" and linha["datapagto"] is not None
                     and str(b["data_baixa"])[:10] != str(linha["datapagto"])[:10]):
                 erros.append(f"{pk}: data da baixa do importador")
