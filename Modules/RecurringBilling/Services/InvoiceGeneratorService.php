@@ -204,7 +204,16 @@ class InvoiceGeneratorService
         }
         $numeroDocumento = sprintf('RB-%d-%s', $subId, $vencimento->format('Y-m'));
 
-        DB::transaction(function () use ($sub, $businessId, $subId, $planId, $planValor, $planNome, $planCiclo, $vencimento, $proximo, $numeroDocumento): void {
+        // Decisão [W] 2026-12-18: cliente que retém IR e/ou PIS/COFINS/CSLL paga o líquido. A fatura
+        // guarda o bruto; a retenção fica congelada aqui e é o que boleto/Pix/webhook descontam.
+        // Configuração inválida lança e a assinatura conta como erro: não se inventa percentual.
+        $retencao = app(RetencaoDaFatura::class)->calcular(
+            $businessId,
+            (array) ($sub->getAttribute('metadata') ?? []),
+            Centavos::de(number_format($planValor, 2, '.', '')),
+        );
+
+        DB::transaction(function () use ($sub, $businessId, $subId, $planId, $planValor, $planNome, $planCiclo, $vencimento, $proximo, $numeroDocumento, $retencao): void {
             $fatura = Invoice::create([
                 'business_id'       => $businessId,
                 'subscription_id'   => $subId,
@@ -222,7 +231,7 @@ class InvoiceGeneratorService
                     'plan_ciclo'    => $planCiclo,
                     'valor_origem'  => $planId === null ? 'assinatura' : 'plano',
                     'us'            => 'US-RB-003',
-                ],
+                ] + ($retencao === null ? [] : ['retencao' => $retencao]),
             ]);
 
             // US-RB-058: a fatura vira título a receber no Financeiro, na mesma transação (flag

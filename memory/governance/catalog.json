@@ -26,13 +26,13 @@
   ],
   "stats": {
     "modules": 53,
-    "nodes": 1443,
-    "edges": 1942,
+    "nodes": 1446,
+    "edges": 1954,
     "by_node_type": {
       "module": 64,
       "table": 183,
       "adr": 184,
-      "component": 879,
+      "component": 882,
       "api": 133
     },
     "by_edge_type": {
@@ -42,9 +42,9 @@
       "providesApi": 137,
       "charteredByAdr": 30,
       "governedByAdr": 103,
-      "hasComponent": 888,
-      "dependsOn": 240,
-      "delegatesTo": 192,
+      "hasComponent": 891,
+      "dependsOn": 245,
+      "delegatesTo": 196,
       "migratesTo": 1,
       "supersedes": 27,
       "supersedesPartially": 96,
@@ -6534,6 +6534,13 @@
       "desc": "CRUD regras NCM (US-NFE-010 fase 2)"
     },
     {
+      "id": "component:NFSe/Comando nfse:fatura-recorrente-pendentes",
+      "type": "component",
+      "module": "NFSe",
+      "name": "Comando nfse:fatura-recorrente-pendentes",
+      "desc": "nova tentativa diária das NFS-e pendentes de fatura recorrente"
+    },
+    {
       "id": "component:NFSe/Comandos nfse:health e nfse:importar-cert",
       "type": "component",
       "module": "NFSe",
@@ -6546,6 +6553,13 @@
       "module": "NFSe",
       "name": "DataController",
       "desc": "menu e permissões nfse.view/emit/cancel"
+    },
+    {
+      "id": "component:NFSe/EmitirNfseDaFaturaRecorrente",
+      "type": "component",
+      "module": "NFSe",
+      "name": "EmitirNfseDaFaturaRecorrente",
+      "desc": "ouve InvoicePaid do RecurringBilling e emite a NFS-e da fatura recorrente paga quando a nota resolvida (NotaDaFatura) é nfse; flag por empresa fiscal.nfse_fatura_recorrente_business_ids, vazia por padrão (US-RECURRINGBILLING-004)"
     },
     {
       "id": "component:NFSe/EmitirNfseJob",
@@ -6574,6 +6588,13 @@
       "module": "NFSe",
       "name": "NfseController",
       "desc": "telas Index/Emitir/Show, cancelar, pdf e POST /nfse/transactions/{tx}/emitir (emissão a partir da venda)"
+    },
+    {
+      "id": "component:NFSe/NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob",
+      "type": "component",
+      "module": "NFSe",
+      "name": "NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob",
+      "desc": "NFS-e autorizada vai ao tomador por e-mail com PDF, XML e boletos anexados (US-FIN-091 CU-BJ-04, chave nfse.email_ao_tomador)"
     },
     {
       "id": "component:NFSe/NfseEmissaoService",
@@ -20089,6 +20110,20 @@
     },
     {
       "from": "module:NFSe",
+      "to": "module:PaymentGateway",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Boletos em aberto da venda ou da fatura, lidos para anexar ao e-mail da NFS-e (BoletosDaVendaParaAnexo, só leitura)"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "module:RecurringBilling",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Fatura da Recorrência e sua marca metadata.nfse_idempotency, lidas pelo Invoice para achar o tomador da NFS-e (só leitura)"
+    },
+    {
+      "from": "module:NFSe",
       "to": "module:Financeiro",
       "type": "dependsOn",
       "source": "delegatesTo",
@@ -20124,6 +20159,26 @@
     },
     {
       "from": "module:NFSe",
+      "to": "module:PaymentGateway",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Boletos em aberto da venda ou da fatura, lidos para anexar ao e-mail da NFS-e (BoletosDaVendaParaAnexo, só leitura)"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "module:RecurringBilling",
+      "type": "dependsOn",
+      "source": "depends_on"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "module:RecurringBilling",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Fatura da Recorrência e sua marca metadata.nfse_idempotency, lidas pelo Invoice para achar o tomador da NFS-e (só leitura)"
+    },
+    {
+      "from": "module:NFSe",
       "to": "adr:0079",
       "type": "governedByAdr",
       "source": "related_adrs"
@@ -20136,6 +20191,12 @@
     },
     {
       "from": "module:NFSe",
+      "to": "component:NFSe/Comando nfse:fatura-recorrente-pendentes",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NFSe",
       "to": "component:NFSe/Comandos nfse:health e nfse:importar-cert",
       "type": "hasComponent",
       "source": "contains"
@@ -20143,6 +20204,12 @@
     {
       "from": "module:NFSe",
       "to": "component:NFSe/DataController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "component:NFSe/EmitirNfseDaFaturaRecorrente",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -20167,6 +20234,12 @@
     {
       "from": "module:NFSe",
       "to": "component:NFSe/NfseController",
+      "type": "hasComponent",
+      "source": "contains"
+    },
+    {
+      "from": "module:NFSe",
+      "to": "component:NFSe/NfseEmissaoEnvioObserver + EnviarNfseAoTomadorJob",
       "type": "hasComponent",
       "source": "contains"
     },
@@ -21885,6 +21958,20 @@
     },
     {
       "from": "module:RecurringBilling",
+      "to": "module:NfeBrasil",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:NFSe",
+      "type": "delegatesTo",
+      "source": "not_contains",
+      "note": "Emissão e situação da NFS-e da fatura (NfseEmissao, lida pela ficha do cliente)"
+    },
+    {
+      "from": "module:RecurringBilling",
       "to": "module:PaymentGateway",
       "type": "delegatesTo",
       "source": "not_contains",
@@ -21910,6 +21997,20 @@
       "type": "dependsOn",
       "source": "delegatesTo",
       "note": "Conhecimento canônico (ADRs, sessions)"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:NfeBrasil",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade"
+    },
+    {
+      "from": "module:RecurringBilling",
+      "to": "module:NFSe",
+      "type": "dependsOn",
+      "source": "delegatesTo",
+      "note": "Emissão e situação da NFS-e da fatura (NfseEmissao, lida pela ficha do cliente)"
     },
     {
       "from": "module:RecurringBilling",

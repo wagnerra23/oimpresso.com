@@ -98,11 +98,13 @@ Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
 recolhe numa linha, para a resposta ficar à vista, e "Voltar à decisão" a traz de volta.
 
 ## UC-JUNICA-13 — Tarefas em duas listas
-Status: 🧪 (`tests/js/jana-tela-unica.test.tsx`)
+Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `tests/js/jana-tela-unica-pedir-tarefa.test.tsx`)
 
 **Aceite:** "Com você" traz decisões, valores para confirmar e o que só a pessoa pode fazer, com o que é de hoje
 primeiro. "Com a Jana" traz o que ela está fazendo, com as etapas. Terminadas, decididas, lembretes e resultados
-ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa.
+ficam recolhidos. Tarefa que só espera cartões não conta duas vezes. "Aprovar várias" abre a lista completa. Cada
+linha tem o título numa linha só, cortado com "…" e inteiro ao passar o mouse, com o valor à direita e embaixo
+o "Para hoje" em âmbar ou o andamento (protótipo `jana-unica-page.jsx`, Tarefas).
 
 ## UC-JUNICA-14 — [T0] A Jana avisa na conversa quando termina
 Status: 🧪 (`tests/js/jana-tela-unica.test.tsx` e `TelaUnicaTest`)
@@ -587,6 +589,28 @@ seguem para a Jana, que os repassa ao motor. Quem não é dono e o Chat da Jana 
 **Regressão que defende:** "aprova" escrito virar aprovação sem o dono ver o texto, "pare" escrito não parar nada, ou o
 campo engolir um pedido de verdade que começa com "manda".
 
+## UC-JUNICA-78 — [T0] "Pode cobrar até N sem me perguntar" na conversa
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/MotorEnvioTest.php`, os `UC-JUNICA-78 …`)
+
+**Aceite:** O dono escreve na conversa da tela única "pode cobrar até N sem me perguntar" (ou "sozinha", com "R$",
+milhar com ponto, centavos com vírgula, "2 mil"). A Jana repassa a frase ao motor, que muda o degrau das cobranças para
+"Faz e me avisa" com o limite por título N, pela mesma regra de "Quanto o motor faz sozinho" e de "Mandar sem me
+perguntar" (`DegrausDeConfianca`, ADR 0498): a linha gravada é a mesma que a tela grava com o número digitado. Os
+títulos pagos exigidos do cliente são os que o dono disser ("com 5 títulos pagos"), senão os já guardados, senão o
+mínimo do sistema. A resposta diz o que passou a valer (o valor, os títulos pagos, que acima disso o cartão espera o
+dono e que só sai com o envio ao cliente ligado) e como desfazer: escrever "quero aprovar cada cobrança", que volta a
+"Eu aprovo cada um", ou usar a tela. Frase de novo com outro valor ajusta o limite. Valor por extenso ou ilegível, ou
+tipo que não manda mensagem ao cliente, não muda nada e a resposta diz por quê. Só o dono da empresa muda (quem não é
+dono e conversa sem usuário recebem a recusa, sem gravar nada); a mudança vale só na empresa da conversa e fica
+registrada como mudança pela conversa. "Pode cobrar o João" e "até N" sem "sozinha"/"sem me perguntar" não mudam
+degrau. O MCP de leitura continua recusando.
+
+**Fora daqui:** o item "Criar uma regra" do "+" do campo segue fora até [W] liberar no charter; a frase escrita já
+funciona.
+
+**Regressão que defende:** a Jana agir sozinha acima do valor que o dono disse, ler "1.500" como 1,5 ou 15, um
+funcionário ou outra empresa abrir a autonomia, ou a conversa prometer uma regra que o motor não gravou.
+
 ## UC-JUNICA-51 — Voz e o "+" do campo
 Status: 🧪 (`tests/js/jana-tela-unica-voz.test.tsx`, `tests/js/jana-tela-unica.test.tsx` e `Modules/Jana/Tests/Feature/TelaUnicaTest.php`, os `UC-JUNICA-51 …`)
 
@@ -1047,3 +1071,68 @@ tem WhatsApp") não volta para a tarefa do motor; e a cobrança tem um contato s
 
 **Regressão que defende:** o dono achar que a mensagem saiu porque disse "Sim", ou reenviar para a mesma pessoa sem
 saber que falhou.
+
+## UC-JUNICA-81 — [T0] A Jana responde as mensalidades na conversa, só lendo
+Status: 🧪 (`Modules/Jana/Tests/Feature/MensalidadesNaConversaTest.php`)
+
+**Aceite:** "Como estão as mensalidades?" (ou das assinaturas, das faturas recorrentes, das notas delas) é
+respondido na conversa com os números do mês: assinaturas ativas; faturas pagas, em aberto e vencidas, com
+quantidade e valor; as faturas pagas sem NFS-e (número e cliente) e as assinaturas sem nota configurada. Mês
+pedido como AAAA-MM, o atual quando não se diz. Os números são os da ficha `mensalidades` do RecurringBilling, que
+vira o botão "Abrir ao lado"; a Jana não lê as tabelas da Cobrança Recorrente. Só da empresa da conversa, com o
+pacote da Cobrança Recorrente e a permissão `recurringbilling.access`; sem eles, "Não consigo ver as mensalidades
+por aqui", sem número. A consulta não emite nota, não cobra e não muda nada. Fonte: pedido [W] de 2026-12-18
+(programa da cobrança de mensalidades com NFS-e pela Recorrência; a tela central da cobrança é a Jana).
+
+**Regressão que defende:** mostrar mensalidade de outra empresa, ou a quem não tem o pacote ou a permissão; a Jana
+dizer que emitiu ou cobrou numa consulta; ou contar a fatura vencida como em aberto.
+
+## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
+Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
+
+**Aceite:** Em Ajustes, a seção **O que ela faz sozinha** vem recolhida e diz em uma linha como está: "Hoje ela
+sempre pergunta antes" quando todo tipo de trabalho está em "Eu aprovo cada um", e "N tipo(s) de trabalho sem
+perguntar um a um" quando algum está em lote ou em "Faz e me avisa". Aberta, mostra uma linha por tipo de trabalho:
+o nome à esquerda e a escolha do degrau à direita, ligada ao nome. Com um degrau só permitido, a linha mostra o
+texto, sem escolha. Mudar a escolha grava em `/forja/motor/degraus`; a sugestão do motor aparece na própria linha e
+responde por `/forja/motor/degraus` ("Passar para …") e `/forja/motor/degraus/sugestao` ("Agora não"). Em "Faz e me
+avisa" com limites pendentes, a linha diz para dar os limites em "Mandar sem me perguntar". Sem tipos de trabalho,
+a seção não aparece. Nada no painel passa da largura dele: os botões de ação da regra e as abas da memória quebram a
+linha. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `faz`, "O que ela faz sozinha").
+
+**Regressão que defende:** voltar o cartão grande da tela do Motor para dentro do painel, que a 1280 px criava
+rolagem para o lado (botão de 407 px num painel de 326 px, medido em produção em 2026-12-18).
+
+## UC-JUNICA-82 — [T0] A mensalidade vencida entra na cobrança da Jana pelo caminho dos títulos
+Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php`)
+
+**Aceite:** Com `recurringbilling.titulo_no_financeiro` ligado, a fatura recorrente vira título a receber
+`recurring:{fatura}` (US-RB-058) e, vencida, entra no assunto "Cobrança" pelo cartão `cobrar_cliente` do motor, o
+mesmo dos títulos: "Cobrar <cliente>" com o valor da fatura em jogo e o título dentro. Não há código novo na Jana
+nem no motor para isso. Mensagem e 2ª via seguem no cartão de decisão, com o sim da pessoa. Mensalista sem celular
+fica na conferência das cobranças, como qualquer título. Só a empresa da fatura: a 99 não vê a mensalidade da 98.
+Com a flag desligada (o padrão de produção até decisão [W]) a fatura não vira título e não entra na cobrança.
+Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
+
+**Regressão que defende:** a mensalidade vencida ficar fora da cobrança com a flag ligada, ser cobrada em outra
+empresa, ou a Jana cobrar sem o sim da pessoa no cartão.
+
+## UC-JUNICA-83 — [T0] Mensalidade pedida na conversa abre preenchida no drawer "Nova assinatura"
+Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php`)
+
+**Aceite:** "Cria a mensalidade do cliente X de 150 todo dia 10 com nota de serviço 17.14" vira um RASCUNHO de assinatura
+(`jana_rascunhos`, tipo `assinatura_nova`) pelo contrato `MensalidadeParaCriar` do núcleo. A Jana não grava a assinatura.
+A ficha ao lado abre `/recurring-billing?rascunho={id}`, e a tela recebe a prop `rascunhoAssinatura` com os nomes que o
+store recebe (`contact_id`, `contact_name`, `plan_id`, `valor`, `ciclo`, `data_proxima_cobranca`, `gateway`,
+`forma_pagamento`, `descricao`, `nota{tipo,servico,descricao}`). "Todo dia 10" vira a próxima data dia 10, e um mês
+sem o dia usa o último dia. Valor com separador de milhar ("1.500,00") volta como pergunta. NFS-e sem código de
+serviço também volta como pergunta. A pessoa confere e salva. O store fecha só o rascunho dela. O cliente é achado
+só na empresa. A 99 não acha o cliente da 98 nem abre o rascunho dela. Sem a permissão de criar assinatura ou sem o
+pacote, nada é guardado. O drawer preenchido pela prop é do Chip 3 (PR seguinte ao #12785).
+Mês que já tem conta a receber do Delphi para o cliente (`metadata.legacy_source = wr-comercial-delphi`, contrato
+`MesesCobradosNoLegado` do Financeiro) é pulado: a data vai para o mesmo dia do mês seguinte livre e a Jana avisa
+(regra [W] 2026-12-18: nunca cobrar duas vezes o mesmo mês). Título cancelado, de outra origem ou de outra empresa não conta.
+Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
+
+**Regressão que defende:** a Jana gravar a assinatura sozinha, abrir rascunho ou cliente de outra empresa, ou mandar
+ao drawer um valor ou uma data que a tela recusaria.

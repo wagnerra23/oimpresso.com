@@ -45,6 +45,14 @@ on:
       - 'Modules/PaymentGateway/**'
       - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
       - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
+      - 'app/Contracts/Jana/MensalidadeParaCriar.php'
+      - 'Modules/Financeiro/Contracts/MesesCobradosNoLegado.php'
+      - 'Modules/Financeiro/Services/Legado/MesesDoLegadoDoCliente.php'
+      - 'app/Services/Jana/RascunhosAoLado.php'
+      # UC-JUNICA-82: a fatura vencida entra na cobrança do motor (FaturaVencidaEntraNaCobrancaDaJanaTest).
+      - 'Modules/Forja/Services/Motor/Fontes/CobrancaVencidosFonte.php'
+      - 'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php'
+      - 'Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php'
       - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
       - 'tests/Feature/Modules/RecurringBilling/**'
       - 'tests/Support/WithSeededTenant.php'
@@ -88,6 +96,13 @@ jobs:
               - 'Modules/PaymentGateway/**'
               - 'Modules/Financeiro/Listeners/BaixarTituloDaFaturaRecorrente.php'
               - 'Modules/Financeiro/Listeners/CancelarTituloDaFaturaRecorrente.php'
+              - 'app/Contracts/Jana/MensalidadeParaCriar.php'
+              - 'Modules/Financeiro/Contracts/MesesCobradosNoLegado.php'
+              - 'Modules/Financeiro/Services/Legado/MesesDoLegadoDoCliente.php'
+              - 'app/Services/Jana/RascunhosAoLado.php'
+              - 'Modules/Forja/Services/Motor/Fontes/CobrancaVencidosFonte.php'
+              - 'Modules/Forja/Services/Motor/Coletores/TitulosVencidosColetor.php'
+              - 'Modules/Forja/Services/Motor/ConferenciaDeCobrancas.php'
               - 'tests/Feature/Calculo/CalculoRecurringBillingTest.php'
               - 'tests/Feature/Modules/RecurringBilling/**'
               - 'tests/Support/WithSeededTenant.php'
@@ -134,6 +149,7 @@ jobs:
           vendor/bin/pest --no-coverage \
             --log-junit test-results/pest-recurringbilling-junit.xml \
             Modules/RecurringBilling/Tests/Feature/AssinaturaNegociadaSchemaRealContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php \
             Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CartaoRecorrenteDrawerContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CobrarPixAutomaticoContratoTest.php \
@@ -141,10 +157,13 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaBaixaTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaPagaPorCobrancaContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaViraTituloContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FiltroEmLinhaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/MandatoPixAutomaticoContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/RecurringBillingTenantIsolationTest.php \
+            Modules/RecurringBilling/Tests/Feature/RetencaoDaMensalidadeContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/TrocaFormaPagamentoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/WebhookPixAutomaticoContratoTest.php \
             tests/Feature/Calculo/CalculoRecurringBillingTest.php \

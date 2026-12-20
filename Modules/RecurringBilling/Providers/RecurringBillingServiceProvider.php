@@ -16,6 +16,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->registerMensalidadePelaJana();
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerTranslations();
@@ -41,6 +42,16 @@ class RecurringBillingServiceProvider extends ServiceProvider
             \Modules\PaymentGateway\Events\RecorrenciaPixAtualizada::class,
             [\Modules\RecurringBilling\Listeners\AtualizarMandatoDaAssinatura::class, 'handle'],
         );
+    }
+
+    /**
+     * UC-JUNICA-83: a mensalidade pedida na conversa da Jana vira rascunho de assinatura, que abre no drawer
+     * "Nova assinatura" ao lado. A Jana chega aqui pelo contrato do núcleo, nunca por `rb_*`.
+     */
+    protected function registerMensalidadePelaJana(): void
+    {
+        $this->app->bind(\App\Contracts\Jana\MensalidadeParaCriar::class, \Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana::class);
+        $this->app->tag([\Modules\RecurringBilling\Services\Jana\AssinaturaNovaDaJana::class], \App\Contracts\Jana\FichaAoLado::TAG);
     }
 
     /**
@@ -80,6 +91,17 @@ class RecurringBillingServiceProvider extends ServiceProvider
         $this->registerInterPixServices();
         $this->registerRepositories();
         $this->registerPolicies();
+        $this->registerContratosDoNucleo();
+    }
+
+    /**
+     * As mensalidades para a Jana (ficha `mensalidades`) e para o motor da Forja (sinal
+     * `mensalidade_paga_sem_nota`), pelos contratos do núcleo: nenhum dos dois lê `rb_*`.
+     */
+    protected function registerContratosDoNucleo(): void
+    {
+        $this->app->tag([\Modules\RecurringBilling\Services\Jana\MensalidadesAoLado::class], \App\Contracts\Jana\FichaAoLado::TAG);
+        $this->app->tag([\Modules\RecurringBilling\Services\Motor\MensalidadePagaSemNotaSinal::class], \App\Contracts\Motor\SinaisDoModulo::TAG);
     }
 
     /**

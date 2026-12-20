@@ -21,16 +21,22 @@ import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './p
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 const feitos = (t: TrabalhoDoGerente) => t.passos.filter((p) => p.estado === 'feito').length;
 
+const LINHA = 'min-h-11 w-full rounded-[8px] px-[10px] py-[6px] text-left text-[length:var(--fs-4)] hover:bg-muted';
+
 function Linha({ titulo, valor, detalhe, hoje, children }: { titulo: string; valor?: string; detalhe: string; hoje?: boolean; children: ReactNode }) {
   const [aberta, setAberta] = useState(false);
   return (
     <li className="py-1">
-      <button type="button" aria-expanded={aberta} onClick={() => setAberta((v) => !v)} className="min-h-11 w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted">
-        <Inline justify="between" align="start" gap={2}>
-          <span className="min-w-0 font-medium">{titulo}</span>
+      {/* Forma da linha do protótipo (jana-unica-page.jsx, Tarefas): uma linha de título, cortada com "…" e inteira
+          no title; o "Para hoje" em âmbar. Medido em 2026-12-18 a 1280: os títulos quebravam em 3 a 5 linhas. */}
+      <button type="button" aria-expanded={aberta} onClick={() => setAberta((v) => !v)} className={LINHA}>
+        <Inline justify="between" align="start" gap={2} wrap={false}>
+          <span className="min-w-0 truncate font-medium" title={titulo}>
+            {titulo}
+          </span>
           {valor && <span className="shrink-0 tabular-nums">{valor}</span>}
         </Inline>
-        <span className={`text-xs ${hoje ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>{detalhe}</span>
+        <span className={`block truncate text-[length:var(--fs-3)] ${hoje ? 'font-medium text-warning-fg' : 'text-muted-foreground'}`}>{detalhe}</span>
       </button>
       {aberta && <div className="px-2 pb-2 pt-1">{children}</div>}
     </li>
@@ -126,12 +132,14 @@ function Adiada({ c }: { c: Cartao }) {
   };
   return (
     <li className="py-1">
-      <button type="button" disabled={enviando} onClick={trazer} className="min-h-11 w-full rounded-md px-2 py-1 text-left text-sm hover:bg-muted disabled:opacity-60">
-        <Inline justify="between" align="start" gap={2}>
-          <span className="min-w-0 font-medium">{c.titulo}</span>
+      <button type="button" disabled={enviando} onClick={trazer} className={`${LINHA} disabled:opacity-60`}>
+        <Inline justify="between" align="start" gap={2} wrap={false}>
+          <span className="min-w-0 truncate font-medium" title={c.titulo}>
+            {c.titulo}
+          </span>
           {c.rs_em_jogo > 0 && <span className="shrink-0 tabular-nums">{brl(c.rs_em_jogo)}</span>}
         </Inline>
-        <span className="text-xs text-muted-foreground">{enviando ? 'Trazendo…' : 'Deixada para depois · toque para trazer agora'}</span>
+        <span className="block text-[length:var(--fs-3)] text-muted-foreground">{enviando ? 'Trazendo…' : 'Deixada para depois · toque para trazer agora'}</span>
       </button>
     </li>
   );

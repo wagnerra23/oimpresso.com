@@ -30,7 +30,7 @@ function entraNoLote(c: Cartao): boolean {
   return c.mensagem === null || (c.mensagem.status === 'pronto' && !!c.mensagem.hash);
 }
 
-function LoteDoTipo({ tipo, cartoes }: { tipo: DegrauDoTipo; cartoes: Cartao[] }) {
+export function LoteDoTipo({ tipo, cartoes }: { tipo: DegrauDoTipo; cartoes: Cartao[] }) {
   const [aprovando, setAprovando] = useState(false);
   if (cartoes.length === 0) return null;
   const aprovar = () => {

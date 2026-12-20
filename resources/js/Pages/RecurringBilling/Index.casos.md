@@ -71,6 +71,8 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 | UC-RBSUB-09 | Criar assinatura recusa contato de outra empresa ou excluído | must `[T0]` | `CU-RB-02` 1/2 | `Wave21NewSubscriptionTest` | 🧪 |
 | UC-RBSUB-10 | Filtro em linha: situação multi-select, Retentando × Falharam pela regra do rótulo | must | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
 | UC-RBSUB-11 | Filtro por plano não enxerga plano de outra empresa | must `[T0]` | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
+| UC-RBSUB-13 | Nota fiscal na própria assinatura (herdar / NFS-e / NF-e / sem nota) grava `metadata.nota` | must `[T0]` | `CU-RB-02` · `CU-RB-04` | `NotaDaAssinaturaContratoTest` · `nota-fiscal-bloco.test.tsx` | 🧪 |
+| UC-RBSUB-14 | Mensalidade que a Jana preencheu abre o drawer Nova assinatura preenchido e o Salvar fecha o rascunho | must | `CU-RB-02` | `rascunho-assinatura.test.ts` · `AssinaturaNovaDaJanaTest` (UC-JUNICA-83) | 🧪 |
 
 > ℹ️ **`last_run` 2026-07-28 → 2026-08-25 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` foi **comentário de ponteiro de design**: a linha citava um
@@ -276,6 +278,49 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 - **Contrato:** US-RB-064 + [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - **Regressão que defende:** a criação grava a forma só na coluna e a edição só no `metadata`; a lista
   e a edição liam lugares diferentes.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-13 · A assinatura escolhe a própria nota fiscal · `must` `[T0]`
+- **Persona:** Eliana [E] cobra a mensalidade de cada cliente pela Recorrência com NFS-e, assinatura
+  por assinatura, como no Asaas. A assinatura sem plano (valor negociado, UC-RBSUB-05) não tinha
+  onde dizer que nota sai. Pedido [E] 2026-12-18.
+- **Aceite:** Dado o drawer Nova assinatura ou Editar cobrança · Quando escolho NFS-e, informo o
+  código do serviço (LC 116, ex.: 17.14) e a descrição com `{mes}` `{ano}` `{cliente}` · Então
+  `rb_subscriptions.metadata.nota` grava `{tipo, servico, descricao}` sem mexer em `metadata.valor`
+  · E a prévia mostra a descrição com os marcadores trocados · E NFS-e sem código é recusada (422) ·
+  E "Herdar do plano" remove a chave (o tipo volta a ser o do plano; sem plano, sem nota) · E NF-e
+  e "sem nota" não gravam código do serviço · E o drawer mostra o tipo efetivo e de onde veio
+  (assinatura ou plano) · E a empresa 99 recebe 404 e a nota da 98 não muda.
+- **Teste:** [`NotaDaAssinaturaContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/NotaDaAssinaturaContratoTest.php)
+  (servidor) · [`nota-fiscal-bloco.test.tsx`](../../../../tests/nota-fiscal-bloco.test.tsx) (tela) —
+  `UC-RBSUB-13`.
+- **Contrato:** `CU-RB-02` · `CU-RB-04` + contrato `metadata.nota` do lote NFS-e por assinatura
+  ([`NotaDaAssinatura`](../../../../Modules/RecurringBilling/Services/NotaDaAssinatura.php)) +
+  [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md). Este UC só grava e
+  mostra; quem emite a nota lê a chave em outro lugar.
+- **Regressão que defende:** nota configurável só no plano; a assinatura negociada sairia sem nota
+  ou com a do plano errado.
+- **Status: 🧪**
+
+## UC-RBSUB-14 · O rascunho da Jana abre a Nova assinatura preenchida · `must`
+- **Persona:** quem pede à Jana "cria a mensalidade do cliente X de R$ Y todo dia 10 com nota de serviço
+  17.14". A Jana monta o rascunho e abre `/recurring-billing?rascunho={id}` ao lado da conversa; ela
+  nunca grava a assinatura.
+- **Aceite:** Dado a prop `rascunhoAssinatura` (UC-JUNICA-83, só o rascunho aberto desta pessoa nesta
+  empresa) · Quando a tela abre · Então o drawer Nova assinatura já vem aberto com cliente, plano, valor
+  (ponto e 2 casas), ciclo, próxima cobrança, gateway, forma, descrição e o bloco Nota fiscal
+  (UC-RBSUB-13) preenchidos · E o que não serve no formulário cai no padrão (data no passado, ciclo,
+  gateway ou forma desconhecidos) · E o cliente que saiu do cadastro abre vazio para a pessoa escolher ·
+  E o Salvar manda `rascunho_id`, e o store fecha o rascunho.
+- **Teste:** [`rascunho-assinatura.test.ts`](../../../../tests/rascunho-assinatura.test.ts) (estado
+  inicial do drawer) — `UC-RBSUB-14`; o lado do servidor (prop e fechar no store) é do
+  [`AssinaturaNovaDaJanaTest`](../../../../Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php)
+  — `UC-JUNICA-83`.
+- **Contrato:** `CU-RB-02` + UC-JUNICA-83 (`resources/js/Pages/Jana/TelaUnica.casos.md`).
+- **Regressão que defende:** a Jana preenche e a tela abre vazia (a pessoa redigita tudo), ou o
+  rascunho fica aberto depois de salvo.
 - **Status: 🧪**
 
 ---

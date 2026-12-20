@@ -170,8 +170,8 @@ Status: 🧪
 
 **Dado** uma cotação na lista
 **Quando** olho as ações da linha
-**Então** a ação que abre `/sells/{id}/print?quotation=1` se chama "Imprimir / PDF" (antes "Enviar", mas não enviava nada)
-**E** o leitor de tela ouve que abre em nova aba.
+**Então** a ação que imprime a cotação (`/sells/{id}/print?quotation=1`) se chama "Imprimir / PDF" (antes "Enviar", mas não enviava nada)
+**E** o clique pede o recibo por AJAX e abre o diálogo de impressão, de onde sai o PDF. Até 2026-12-18 era um link em aba nova, e a rota, que só responde a AJAX, abria a aba em branco.
 
 - **Âncora:** charter Quotations §Actions (PDF da cotação no print blade) · envio real ao cliente é Non-Goal do charter (módulo Whatsapp).
 - **Teste:** `tests/js/sells-listas-simples-usabilidade.test.tsx` — `UC-QUO-16 …`.

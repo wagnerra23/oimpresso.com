@@ -19,6 +19,8 @@ not_contains:
   - "Tasks Jira-style → Modules/Forja"
   - "MCP server admin → Modules/Forja"
   - "Emissão da cobrança, driver do banco (BcbPixDriver, Pix Automático) e credenciais do gateway → Modules/PaymentGateway"
+  - "Emissão e situação da NFS-e da fatura (NfseEmissao, lida pela ficha do cliente) → Modules/NFSe"
+  - "Conta da retenção federal de PIS/COFINS/CSLL (Lei 10.833, RetencoesNfseService) usada no líquido da mensalidade → Modules/NfeBrasil"
 trust_required: L3
 owner: wagner
 permission_prefix: recurringbilling.*
@@ -57,3 +59,4 @@ Ver `not_contains[]` no frontmatter. Em dúvida, consulte
 
 - **v1.0.0** (2026-05-05) — SCOPE.md inicial. Gerado em batch via Fase 3.4 do ADR 0079.
 - **2026-11-19** — `migracao_ui` passou a `concluido` (o `module-surface --migracao` já media 0 Blade servido); Missão reescrita pelo construído; exceção do `/recurringbilling/install*` declarada no `url_prefixes`.
+- **2026-12-18** — `not_contains` declara a NFS-e da fatura como delegada ao `Modules/NFSe`: a ficha do cliente lê o `NfseEmissao` de cada fatura (`AssinaturasDoContato`, UC-CIDX-51).

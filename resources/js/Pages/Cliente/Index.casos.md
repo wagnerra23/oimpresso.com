@@ -496,6 +496,14 @@ last_run: "2026-12-16"
 - **Teste:** `tests/js/cliente-vendas-visual-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-50 …`. Mordida: com o `SalesTab` anterior, os 2 casos falham.
 - **Status: 🧪** — verde local (Vitest); o job Frontend do `ci.yml` não grava no manifesto.
 
+## UC-CIDX-51 · Assinaturas na gaveta mostram a mensalidade da Cobrança Recorrente `[must]`
+- **Persona:** a Eliana [E], que cobra a mensalidade dos clientes pela Recorrência com NFS-e e precisa ver, na ficha do cliente, se a mensalidade está paga e se a nota saiu.
+- **Como usa:** gaveta do cliente → Operações → Assinaturas.
+- **Aceite:** Dado um cliente com assinatura na Cobrança Recorrente · Quando abro Operações › Assinaturas · Então aparece um cartão por assinatura com o plano (ou "Valor negociado"), valor, ciclo, próxima cobrança, situação e a nota que vale (a da assinatura, senão a do plano) e o link "abrir" para a Recorrência · E as últimas 6 faturas com a situação (paga · em aberto · vencida · cancelada) e a NFS-e de cada uma (emitida com link para a nota · pendente quando a fatura está paga com NFS-e e a nota não saiu · erro) · E a recorrência antiga do UltimatePOS continua abaixo, rotulada "Vendas recorrentes (modelo antigo)" · E sem o pacote `recurringbilling_module` ou sem `recurringbilling.access` o bloco da Recorrência não aparece · E a empresa 99 recebe 404 no contato da 98, e linha da 99 apontando para o contato ou a fatura da 98 não entra.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`sub === "subscriptions"`, bloco `cd-assin`) · item G-24 de `memory/requisitos/Crm/cliente-index-visual-comparison.md` · `GET /cliente/{id}/mensalidades-json` (`ContactController::mensalidadesJson` → `Modules/RecurringBilling/Services/AssinaturasDoContato`). A nota que vale segue o contrato `metadata.nota.tipo` do #12785.
+- **Teste:** `tests/Feature/Cliente/ClienteMensalidadesRecorrenciaTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`, tenant 98 × 99) e `tests/js/cliente-mensalidades-recorrencia.test.tsx` (Vitest, job Frontend) — `UC-CIDX-51 …`.
+- **Status: 🧪** — Pest no CT 100 e Vitest verdes; ✅ com o manifesto regravado.
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Clicar num KPI aplica o filtro correspondente (toggle 2x desativa)** — exige spec e2e do `KpiStripClickable`.
@@ -617,6 +625,7 @@ last_run: "2026-12-16"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-18 · [W+C] **UC-CIDX-51** (G-24): a aba Assinaturas da gaveta mostra a mensalidade da Cobrança Recorrente (assinatura, faturas e NFS-e) acima da recorrência antiga, que fica rotulada. Não mexe em `Index.tsx`; `last_run` não muda.
 - 2026-12-16 · [F+C] **UC-CIDX-50** (G-18): Vendas na gaveta mantém a consulta completa e ganha o visual do protótipo (pílula de situação, tabela sem moldura, vazio tracejado). Decisão [F]: não trocar pela tabela simples.
 - 2026-12-16 · [F+C] **UC-CIDX-49** (G-17): o Extrato da gaveta passa à forma do protótipo — resumo com 4 números, "Abrir extrato completo", frescor, saldo e crédito, lista de lançamentos. O envio por e-mail (**UC-CIDX-12**) vai para a página cheia do extrato com o mesmo modal. `last_run` 2026-12-14 → 2026-12-16: o `Index.tsx` passa os números do resumo para a aba Operações; os outros UC não citam o Extrato.
 - 2026-12-11 · [W+C] **UC-CIDX-47**: "Cobrança por" na aba Contato grava `contacts.canal_cobranca` (US-RB-059); a ordem do UC-CIDX-31 ganha o campo depois de "Canal preferido".

@@ -506,10 +506,11 @@ function ComprasPage() {
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [hora, setHora] = useState("09:42");
   // Atalhos do Painel: "Requisições" vira o filtro Etapa (a linha de sub-abas saiu); os outros
-  // são os mesmos filtros dos cards A pagar e Em trânsito.
+  // são os mesmos filtros dos cards A pagar e Em trânsito. Cada atalho troca o recorte inteiro:
+  // os outros limpam a Etapa que "Requisições" pôs, senão "Ver pedidos" ficava em 1 compra.
   const irPara = (x) => {
     if (x === "rascunhos") { setFilter("all"); setFiltro("estagio", "rascunho"); }
-    else setFilter(x || "all");
+    else { setFilter(x || "all"); setFiltro("estagio", ""); }
     setAba("pedidos");
   };
   const abrirCompra = (id) => { setSel(id); setTab("resumo"); setAba("pedidos"); };
