@@ -10,7 +10,6 @@ import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, router } from '@inertiajs/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
@@ -21,7 +20,6 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Clock,
   CornerDownLeft,
   CreditCard,
   Download,
@@ -50,7 +48,7 @@ import { toast } from 'sonner';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
-import { PageHeader, PageHeaderPrimary } from '@/Components/PageHeader';
+import { PageHeaderPrimary } from '@/Components/PageHeader';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import {
   DropdownMenu,
@@ -320,12 +318,9 @@ const STATUS_LABEL: Record<string, string> = {
 
 const STATUS_STYLE: Record<string, string> = {
   late: 'bg-destructive-soft text-destructive-fg border-destructive/20',
-  active: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300',
-  idle: 'bg-stone-50 text-stone-700 border-stone-200 dark:bg-stone-950/40 dark:text-stone-300',
+  active: 'bg-info-soft text-info-fg border-info/20',
+  idle: 'bg-muted text-muted-foreground border-border',
 };
-
-const formatBRL = (value: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
 const formatDate = (iso: string | null) => {
   if (!iso) return '—';
@@ -360,13 +355,6 @@ function readStoredStatusFilter(): StatusFilter {
 /** Nome da linha: o nome; sem ele, a fantasia; sem os dois, vazio (a célula mostra "Sem nome"). */
 function nomeDeExibicao(row: { name?: string | null; fantasia?: string | null }): string {
   return (row.name ?? '').trim() || (row.fantasia ?? '').trim();
-}
-
-function avatarInitial(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
-  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
 // ─── Wave G — Constantes filtros + hook useFavoritos ─────────────────────────
@@ -952,13 +940,6 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
   // Wave G — pills array removido (substituído por 6 FilterDropdown — ver nav acima).
   // KPIs/contadores ficam no header (subtítulo inline) + count "X de Y" ao lado dos filtros.
 
-  // PageHeader canon v3.1 (ADR 0189): primary roxo medio + 3 blocos fechados.
-  // Tokens inline (skel componente <PageHeader> ainda nao codificado em Wave 1).
-  const PRIMARY_HUE = 295;
-  const primaryDk   = `oklch(0.45 0.15 ${PRIMARY_HUE})`;
-  const primarySoft = `oklch(0.96 0.03 ${PRIMARY_HUE})`;
-  const primaryTxt  = `oklch(0.35 0.15 ${PRIMARY_HUE})`;
-
   // ADR 0189 v3.1 + LEARNINGS AP18 (2026-05-25): counter por tab vem do
   // backend via `props.tab_counts` (deferred). NUNCA via `rows.filter`
   // porque rows traz só tipo ativo (server-side filtered) → outros
@@ -1006,7 +987,6 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
       <header
         data-contract="header-identidade"
         className="border-b overflow-visible"
-        role="banner"
         style={{ borderBottomColor: 'var(--border)' }}
       >
         {/* Wagner 2026-05-25: BLOCO 1 header padding canon Vendas (referência /sells):
@@ -1358,8 +1338,8 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                     <SortableTh sortKey="total_os" current={sortKey} dir={sortDir} onSort={handleSort} align="right" className="w-14">OS</SortableTh>
                     <Th>Tags</Th>
                     <Th className="w-24 whitespace-nowrap">Última OS</Th>
-                    <Th className="w-10 text-center">&nbsp;</Th>
-                    <Th className="w-10 text-center">&nbsp;</Th>
+                    <Th className="w-10 text-center"><span className="sr-only">Favorito</span></Th>
+                    <Th className="w-10 text-center"><span className="sr-only">Ações</span></Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1518,8 +1498,8 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
                               className={
                                 'inline-flex h-7 w-7 items-center justify-center rounded transition-colors ' +
                                 (isFavorito
-                                  ? 'text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                                  : 'text-muted-foreground/40 hover:text-amber-500 hover:bg-muted')
+                                  ? 'text-warning hover:bg-warning-soft'
+                                  : 'text-muted-foreground/40 hover:text-warning hover:bg-muted')
                               }
                             >
                               <Star
@@ -1648,7 +1628,7 @@ export default function ClienteIndex(props: ClienteIndexPageProps) {
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); confirmDelete(); }}
               disabled={deleting}
-              className="bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-600"
+              variant="destructive"
             >
               {deleting ? 'Excluindo…' : 'Excluir'}
             </AlertDialogAction>
@@ -1765,7 +1745,6 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
       {open && (
         <div
           className="absolute z-50 top-full mt-1 left-0 min-w-[180px] max-h-[320px] overflow-y-auto rounded-md border border-border bg-background shadow-lg p-1"
-          role="listbox"
         >
           {!multi && singleValue && (
             <button
@@ -1788,6 +1767,8 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
               Limpar tudo
             </button>
           )}
+          {/* "Limpar" fica fora da lista: dentro de um listbox só cabe opção (axe aria-required-children). */}
+          <div role="listbox" aria-label={label} aria-multiselectable={multi || undefined}>
           {options.map((opt) => {
             const isOn = multi ? arrayValue.includes(opt.value) : singleValue === opt.value;
             return (
@@ -1828,69 +1809,9 @@ function FilterDropdown({ label, value, options, onChange, multi = false }: Filt
               </button>
             );
           })}
+          </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function KpiCard({
-  label,
-  value,
-  valueBRL,
-  icon: Icon,
-  danger,
-}: {
-  label: string;
-  value?: number;
-  valueBRL?: number;
-  icon: typeof Users;
-  danger?: boolean;
-}) {
-  const display = valueBRL !== undefined ? formatBRL(valueBRL) : (value ?? 0).toLocaleString('pt-BR');
-  return (
-    <div
-      className={
-        'rounded-lg border p-5 shadow-sm ' +
-        (danger
-          ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/30'
-          : 'border-border bg-background')
-      }
-    >
-      <div
-        className={
-          'text-[11px] font-semibold uppercase tracking-widest ' +
-          (danger ? 'text-destructive' : 'text-muted-foreground')
-        }
-      >
-        {label}
-      </div>
-      <div className="flex items-end justify-between mt-3">
-        <div
-          className={
-            'text-3xl font-semibold tabular-nums ' +
-            (danger ? 'text-destructive' : 'text-foreground')
-          }
-        >
-          {display}
-        </div>
-        <Icon
-          size={24}
-          className={danger ? 'text-rose-400' : 'text-muted-foreground/60'}
-          strokeWidth={1.5}
-        />
-      </div>
-    </div>
-  );
-}
-
-function Avatar({ initial }: { initial: string }) {
-  return (
-    <div
-      className="h-8 w-8 rounded-md bg-gradient-to-br from-stone-100 to-stone-200 dark:from-stone-800 dark:to-stone-700 flex items-center justify-center text-xs font-semibold text-stone-700 dark:text-stone-200"
-      aria-hidden="true"
-    >
-      {initial}
     </div>
   );
 }
@@ -2563,13 +2484,9 @@ function ClienteSheet({
 
         {/* ─── Footer ──────────────────────────────────────────────────── */}
         <div className="border-t border-border bg-[var(--bg-2)] px-[18px] py-3 flex items-center justify-between">
-          <div className="text-xs text-muted-foreground">
-            {/* Placeholder pendencias -- Wave G calcula contagem real. */}
-            <span className="inline-flex items-center gap-1.5">
-              <AlertTriangle size={12} className="text-amber-500" />
-              1 pendência
-            </span>
-          </div>
+          {/* O protótipo (`.cd-foot-pend`) mostra "N pendência(s)"; aqui era o texto fixo "1 pendência"
+              para todo cliente, sem cálculo. Sai até existir a contagem real (decisão [W] do que conta). */}
+          <div className="text-xs text-muted-foreground" />
           <div className="flex items-center gap-2">
             <Button
               variant="cowork-ghost"
@@ -2594,43 +2511,6 @@ function ClienteSheet({
         </div>
       </SheetContent>
     </Sheet>
-  );
-}
-
-/**
- * Placeholder visual para tabs Wave C/D/E/F nao implementadas ainda.
- * Wave C/D/E/F substituem por componente real importado de `./_drawer/*Tab`.
- */
-function DrawerTabPlaceholder({
-  title,
-  body,
-  wave,
-}: {
-  title: string;
-  body: string;
-  wave: 'C' | 'D' | 'E' | 'F';
-}) {
-  return (
-    <div className="rounded-lg border border-dashed border-border bg-muted/20 p-6">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Wave {wave} pendente
-      </div>
-      <h3 className="text-base font-semibold text-foreground mt-1.5">{title}</h3>
-      <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{body}</p>
-    </div>
-  );
-}
-
-function SheetKpi({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <div className={'rounded-lg border p-3 ' + (danger ? 'border-rose-200 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-950/30' : 'border-border bg-background')}>
-      <div className={'text-[10px] font-semibold uppercase tracking-widest ' + (danger ? 'text-destructive' : 'text-muted-foreground')}>
-        {label}
-      </div>
-      <div className={'text-lg font-semibold tabular-nums mt-1 ' + (danger ? 'text-destructive' : 'text-foreground')}>
-        {value}
-      </div>
-    </div>
   );
 }
 
@@ -2838,14 +2718,28 @@ function CommandPalette({
             placeholder="Buscar cliente por nome, CNPJ/CPF, telefone — ou escolha uma ação…"
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
             aria-label="Termo de busca"
+            // Caixa de combinação (WAI-ARIA APG): o foco fica no campo e as setas mudam a opção ativa.
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="cli-palette-lista"
+            aria-autocomplete="list"
+            aria-activedescendant={totalItems > 0 ? `cli-palette-opt-${selectedIdx}` : undefined}
           />
           <Kbd>Esc</Kbd>
         </div>
 
         <div className="max-h-[60vh] overflow-y-auto p-2">
+          {query.trim() && results.length === 0 && (
+            <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+              Sem clientes pra <span className="font-medium text-foreground">"{query}"</span>.
+              Tente outro termo ou crie um novo cliente abaixo.
+            </div>
+          )}
+
+          <div id="cli-palette-lista" role="listbox" aria-label="Resultados da busca rápida">
           {results.length > 0 && (
-            <>
-              <div className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div role="group" aria-labelledby="cli-palette-g-clientes">
+              <div id="cli-palette-g-clientes" className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 Clientes {query.trim() ? `(${results.length})` : '(recentes)'}
               </div>
               {results.map((r, idx) => {
@@ -2853,7 +2747,10 @@ function CommandPalette({
                 return (
                   <button
                     key={r.id}
+                    id={`cli-palette-opt-${idx}`}
                     type="button"
+                    role="option"
+                    tabIndex={-1}
                     onClick={() => activate(idx)}
                     onMouseEnter={() => setSelectedIdx(idx)}
                     className={
@@ -2862,7 +2759,7 @@ function CommandPalette({
                     }
                     aria-selected={sel}
                   >
-                    <Avatar initial={avatarInitial(r.name)} />
+                    <ClienteAvatar name={r.name} size={32} />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm text-foreground truncate">{r.name}</div>
                       <div className="text-[11px] text-muted-foreground tabular-nums truncate">
@@ -2874,18 +2771,11 @@ function CommandPalette({
                   </button>
                 );
               })}
-            </>
-          )}
-
-          {query.trim() && results.length === 0 && (
-            <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-              Sem clientes pra <span className="font-medium text-foreground">"{query}"</span>.
-              Tente outro termo ou crie um novo cliente abaixo.
             </div>
           )}
 
-          <div className="mt-2 pt-2 border-t border-border">
-            <div className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div role="group" aria-labelledby="cli-palette-g-acoes" className="mt-2 pt-2 border-t border-border">
+            <div id="cli-palette-g-acoes" className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Ações
             </div>
             {actions.map((a, idx) => {
@@ -2897,7 +2787,7 @@ function CommandPalette({
                 (sel ? 'bg-muted text-foreground' : 'hover:bg-muted/50 text-muted-foreground');
               if (a.href) {
                 return (
-                  <a key={a.id} href={a.href} onMouseEnter={() => setSelectedIdx(absIdx)} className={cls} aria-selected={sel}>
+                  <a key={a.id} id={`cli-palette-opt-${absIdx}`} role="option" tabIndex={-1} href={a.href} onMouseEnter={() => setSelectedIdx(absIdx)} className={cls} aria-selected={sel}>
                     <Icon size={14} />
                     <span className="text-sm">{a.label}</span>
                   </a>
@@ -2906,7 +2796,10 @@ function CommandPalette({
               return (
                 <button
                   key={a.id}
+                  id={`cli-palette-opt-${absIdx}`}
                   type="button"
+                  role="option"
+                  tabIndex={-1}
                   onClick={() => activate(absIdx)}
                   onMouseEnter={() => setSelectedIdx(absIdx)}
                   className={cls}
@@ -2917,6 +2810,7 @@ function CommandPalette({
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
 
