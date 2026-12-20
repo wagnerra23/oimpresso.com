@@ -339,14 +339,15 @@ function KpiCard({ label, value, delta, deltaTone = 'neutral', hero = false }: {
   }[deltaTone];
 
   if (hero) {
-    // Forma do protótipo `.cr-stat-hero`: fundo = cor do texto, valor = cor da superfície (inverte
-    // nos dois temas). Sem sparkline: o protótipo não tem, e a que havia aqui era inventada a
+    // Forma do protótipo `.cr-stat-hero`: no claro, fundo = cor do texto e valor = cor da superfície.
+    // No escuro o cartão NÃO inverte para claro (catraca tema-escuro: nenhuma superfície clara no
+    // escuro); fica no tom `muted`, destacado do resto pelo contraste do valor. Sem sparkline: o protótipo não tem, e a que havia aqui era inventada a
     // partir do MRR atual (não havia histórico por trás — gap de confiança do scorecard 07-05).
     return (
-      <div data-contract="kpi-mrr" className="rounded-lg bg-foreground p-4 text-background shadow-sm ring-1 ring-foreground">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-background/75">{label}</div>
+      <div data-contract="kpi-mrr" className="rounded-lg bg-foreground p-4 text-background shadow-sm ring-1 ring-foreground dark:bg-muted dark:text-foreground dark:ring-border">
+        <div className="text-[11px] font-medium uppercase tracking-wider text-background/75 dark:text-muted-foreground">{label}</div>
         <div className="mt-2 text-2xl font-bold tabular-nums">{value}</div>
-        {delta && <div className="mt-1 text-xs font-medium text-background/80">{delta}</div>}
+        {delta && <div className="mt-1 text-xs font-medium text-background/80 dark:text-muted-foreground">{delta}</div>}
       </div>
     );
   }
