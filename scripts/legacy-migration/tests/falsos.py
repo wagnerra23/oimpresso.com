@@ -74,11 +74,15 @@ class Banco:
         self.trava = "1"     # resposta do GET_LOCK ("0" = outra execução segura a empresa)
         self.fechadas = 0    # quantas vezes o importador fechou esta conexão depois do GET_LOCK
 
+    log_bin = (0, "ROW")  # (@@log_bin, @@binlog_format) que o servidor de mentira responde
+
     def traduz(self, sql):
         if self.mysql:
             # O SQLite não tem leitura travada: numa conexão só, o FOR UPDATE não muda o resultado. A trava
             # é provada no MariaDB, com uma segunda conexão (test_import_financeiro_separar_mariadb.py).
             # GET_LOCK (uma execução por empresa) só existe no MySQL; o teste da trava roda no MariaDB.
+            if sql.startswith("SELECT @@log_bin"):
+                return f"SELECT {self.log_bin[0]} AS log_bin, '{self.log_bin[1]}' AS formato"
             if sql.startswith("SET SESSION TRANSACTION ISOLATION LEVEL"):
                 self.isolamento = sql.rsplit("LEVEL ", 1)[1]  # o SQLite não tem; o teste confere o pedido
                 return "SELECT 1"

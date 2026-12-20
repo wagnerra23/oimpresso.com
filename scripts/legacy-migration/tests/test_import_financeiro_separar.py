@@ -1364,6 +1364,42 @@ class SepararColisao(unittest.TestCase):
         self.assertIn("CODIGO      8: indeterminado (título antigo mexido no app) — fica fora",
                       self.rodar("--separar-colisao"))
 
+    def test_titulo_antigo_com_boleto_emitido_no_app_fica_fora(self):
+        # A emissão de boleto do app só grava metadata.boleto: sem updated_by e sem activity_log.
+        t = self.id_titulo("10")
+        meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE id={t}")[0][0])
+        meta["boleto"] = {"nosso_numero": "123", "cobranca_id": 9}
+        self.oi.con.execute("UPDATE fin_titulos SET metadata=? WHERE id=?", (json.dumps(meta), t))
+        self.oi.con.commit()
+        self.assertIn("CODIGO     10: indeterminado (título antigo mexido no app) — fica fora",
+                      self.rodar("--separar-colisao"))
+        antes = self.estado()
+        self.gravar(esperado=3)
+        self.assertEqual(self.estado(), antes)
+
+    def test_boleto_emitido_entre_o_plano_e_a_trava_barra(self):
+        def emitir(t):
+            meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE id={t}")[0][0])
+            meta["boleto"] = {"nosso_numero": "123"}
+            self.oi.con.execute("UPDATE fin_titulos SET metadata=? WHERE id=?", (json.dumps(meta), t))
+        self.injetar_antes_da_trava("10", emitir)
+
+    def test_chaves_do_importador_cobrem_o_que_ele_grava(self):
+        # Chave nova no metadata do importador sem entrar na lista faria todo título parecer mexido no app.
+        mod = carregar()
+        self.gravar()
+        for (meta,) in self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ}"):
+            self.assertEqual(set(json.loads(meta)) - mod.CHAVES_DO_IMPORTADOR, set())
+
+    def test_log_binario_em_statement_para_antes_de_tudo(self):
+        self.oi.log_bin = (1, "STATEMENT")
+        antes = self.estado()
+        saida = self.rodar("--separar-colisao", esperado=3)
+        self.assertIn("log binário em STATEMENT", saida)
+        self.assertEqual(self.estado(), antes)
+        self.oi.log_bin = (0, "STATEMENT")  # sem log binário o InnoDB não reclama
+        self.rodar("--separar-colisao")
+
     def test_titulo_antigo_so_com_marca_do_app_fica_fora(self):
         self.oi.con.execute(f"UPDATE fin_titulos SET metadata=? WHERE business_id={BIZ} AND legacy_id='8'",
                             (json.dumps({"valor_antes_parcial": 1.0}),))

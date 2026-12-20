@@ -420,6 +420,7 @@ _SO_SQLITE = {
     "test_enum_ilegivel_barra_producao_e_libera_banco_local", "test_ensaio_tambem_respeita_o_enum",
     "test_leitura_do_enum", "test_enum_com_parecido_mas_sem_perda_nao_grava", "test_ensaio_com_divergencia_sai_com_erro", "test_conferencia_divergente_desfaz_tudo",
     "test_erro_no_meio_da_gravacao_desfaz_tudo",
+    "test_log_binario_em_statement_para_antes_de_tudo",  # a resposta do @@binlog_format é a do falso
 }
 for _nome in _SO_SQLITE:
     setattr(SepararNoMariaDB, _nome, unittest.skip("usa SQL do SQLite")(getattr(base.SepararColisao, _nome)))

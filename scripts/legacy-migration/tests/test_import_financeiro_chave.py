@@ -143,8 +143,12 @@ class ChaveDoFinanceiro(unittest.TestCase):
                          [("cancelado",)])
         self.assertEqual(self.oi.ver(f"SELECT idempotency_key, conta_bancaria_id FROM fin_titulo_baixas "
                                      f"WHERE business_id={BIZ}"), [(f"leg-{BIZ}-1-10-1-5", 3)])
+        from test_import_financeiro_separar import carregar  # noqa: PLC0415
+        chaves = carregar().CHAVES_DO_IMPORTADOR
         for (meta,) in self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ}"):
             self.assertTrue(json.loads(meta)["delphi_mensalidade"])
+            # A separação lê chave fora dessa lista como edição do app.
+            self.assertEqual(set(json.loads(meta)) - chaves, set())
         # Por mês contra o Delphi, lido do banco: 2 não cancelados (o do dia do corte entra), sem o cancelado.
         self.assertIn("Firebird SUM x títulos no banco", saida)
         self.assertRegex(saida, r"TOTAL +2 .* 2 .* CONFERE")

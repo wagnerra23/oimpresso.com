@@ -1469,8 +1469,18 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
 
 
 OBS_IMPORTADOR = "Importado de FINANCEIRO Delphi PK="
-# Marcas que o app deixa no metadata ao excluir, pagar em parte ou retornar (FinanceiroLancamentoAcoesController).
-MARCAS_DO_APP = ("motivo_exclusao", "status_antes_exclusao", "valor_antes_parcial", "restante_id")
+# As chaves de metadata que o PRÓPRIO importador grava (esta versão e as anteriores). Qualquer outra é
+# do app: boleto emitido, reemissão, exclusão, pagamento parcial, retorno. Lista do importador, não do app,
+# para que a próxima funcionalidade do app que grave metadata (sem updated_by nem activity_log) já conte.
+CHAVES_DO_IMPORTADOR = frozenset({
+    "legacy_source", "legacy_id", "delphi_status_raw", "delphi_tipo_raw", "delphi_codpedido",
+    "delphi_status_kind", "delphi_codfinanceiro_grupo", "delphi_agrupador", "is_agrupador_pai",
+    "is_em_espera", "is_previsao_cheque", "transaction_id_resolved", "delphi_notafiscal_redacted",
+    "boleto_nosso_numero", "boleto_banco", "delphi_documento_redacted", "delphi_juros", "delphi_desconto",
+    "delphi_tipopagto", "delphi_condicaopagto", "is_write_off_candidate", "imported_at_iso",
+    "importer_version", "delphi_mensalidade",
+    "delphi_boleto_nosso_nr_redacted",  # versões antigas do importador
+})
 
 
 def _metadata(valor) -> dict:
@@ -1524,10 +1534,11 @@ def campos_mexidos_no_app(con, business_id: int, titulo_ids: list[int]) -> dict[
 
 
 def mexido_no_app(titulo: dict) -> bool:
-    """Sinal largo (para NÃO mexer): o importador nunca grava updated_by; o app grava em qualquer ação,
-    até na recategorização em lote. Para ACEITAR uma diferença vale só o campo no activity_log."""
+    """Sinal largo (para NÃO mexer): o importador nunca grava updated_by nem chave de metadata fora de
+    CHAVES_DO_IMPORTADOR; o app faz um dos dois em toda ação (a emissão de boleto só grava metadata).
+    Para ACEITAR uma diferença num grupo já separado vale só o campo no activity_log."""
     meta = _metadata(titulo.get("metadata"))
-    return titulo.get("updated_by") is not None or any(k in meta for k in MARCAS_DO_APP)
+    return titulo.get("updated_by") is not None or any(k not in CHAVES_DO_IMPORTADOR for k in meta)
 
 
 def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dict]]) -> list[str]:
@@ -2111,6 +2122,15 @@ def main() -> int:
             # que o app gravou depois do plano. Em REPEATABLE READ ela leria o retrato do primeiro SELECT da
             # execução, e a reconferência depois da trava não enxergaria a edição feita nesse intervalo.
             with con.cursor() as icur:
+                # Com log binário em STATEMENT o InnoDB recusa gravar em READ COMMITTED: pára antes, com aviso.
+                icur.execute("SELECT @@log_bin AS log_bin, @@binlog_format AS formato")
+                binlog = icur.fetchone()
+                binlog = binlog if isinstance(binlog, dict) else {"log_bin": binlog[0], "formato": binlog[1]}
+                if int(binlog["log_bin"] or 0) == 1 and str(binlog["formato"]).upper() == "STATEMENT":
+                    print("[ERRO] o servidor grava o log binário em STATEMENT, que não aceita READ COMMITTED; "
+                          "nada foi feito (peça binlog_format=ROW ou MIXED)", file=sys.stderr)
+                    con.close()
+                    return 3
                 icur.execute("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
             # (É o primeiro comando da conexão nova; o nível vale a partir da transação seguinte, a primeira.)
             # Uma execução por empresa: duas cargas ao mesmo tempo (ou carga e separação) podem gravar o mesmo
