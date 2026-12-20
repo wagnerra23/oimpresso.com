@@ -277,6 +277,21 @@ class SepararColisao(unittest.TestCase):
         self.assertEqual(self.estado(), antes)
         self.rodar("--separar-colisao", "--ensaio", esperado=3)
 
+    def test_carga_normal_sem_conta_da_empresa_nao_grava_e_skip_baixas_grava(self):
+        # Antes caía na conta de reserva id=1, que pode ser de outra empresa (Tier 0).
+        self.oi.con.execute("UPDATE fin_contas_bancarias SET business_id=777")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.rodar(esperado=3)
+        self.assertIn("não tem conta bancária", saida)
+        self.assertIn("Nada gravado", saida)
+        self.assertEqual(self.estado(), antes)
+        # Sem baixas não há conta envolvida: a carga dos títulos roda (exit 0) e não cria baixa.
+        saida = self.rodar("--skip-baixas")
+        self.assertNotIn("não tem conta bancária", saida)
+        self.assertEqual(self.baixas(), antes[1])
+        self.assertEqual((self.titulos(OUTRA), self.baixas(OUTRA)), antes[2:])
+
     def test_rodar_de_novo_nao_muda_nada_e_a_carga_normal_nao_reabre_a_perda(self):
         self.gravar()
         depois = self.estado()
@@ -612,14 +627,27 @@ class SepararColisao(unittest.TestCase):
         self.oi.con.execute(f"DELETE FROM fin_titulo_baixas WHERE idempotency_key='leg-{BIZ}-concorrente'")
         self.assertEqual(self.estado(), antes)
 
-    def test_baixa_numa_conta_de_outra_empresa_desfaz(self):
+    def test_baixa_antiga_na_conta_de_outra_empresa_vai_para_a_conta_da_empresa(self):
+        # O caso da 164: a carga de 2026-05 gravou as baixas na conta de reserva id=1, de outra empresa.
         self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA})")
-        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE titulo_id={self.id_titulo('10')}")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE business_id={BIZ}")
         self.oi.con.commit()
-        antes = self.estado()
-        saida = self.gravar(esperado=3)
-        self.assertIn("1-50-1-10: conta da baixa", saida)
-        self.assertEqual(self.estado(), antes)
+        self.gravar()
+        contas = {r[0] for r in self.oi.ver(f"SELECT DISTINCT conta_bancaria_id FROM fin_titulo_baixas "
+                                            f"WHERE business_id={BIZ} AND meio_pagamento<>'perda'")}
+        movidas = self.oi.ver(f"SELECT conta_bancaria_id FROM fin_titulo_baixas WHERE business_id={BIZ} "
+                              f"AND idempotency_key='leg-{BIZ}-1-50-1-10'")
+        self.assertEqual(movidas, [(3,)])
+        # Só sai da conta alheia a baixa que a separação mexe; as de fora do grupo ficam como estão.
+        self.assertIn(3, contas)
+
+    def test_conferencia_acusa_baixa_numa_conta_de_outra_empresa(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA})")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: conta da baixa"])
 
     def test_conferencia_acusa_baixa_dividida_em_duas(self):
         mod = carregar()

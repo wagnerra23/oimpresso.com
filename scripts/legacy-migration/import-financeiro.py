@@ -565,9 +565,13 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
                 fin_alvo = grupo[alvo]["fin"]
                 # A baixa passa a representar a linha que ela paga: juros, desconto e observação vêm dela
                 # (a carga antiga gravou os da última linha do grupo). A chave sempre muda (CODIGO → PK).
-                exige(c.execute("UPDATE fin_titulo_baixas SET titulo_id=%s, idempotency_key=%s, juros=%s, desconto=%s, "
+                # A conta vai para a da empresa, a mesma das baixas novas: a carga de 2026-05 gravou as
+                # baixas da 164 na conta de reserva id=1, que é de outra empresa (Tier 0).
+                exige(c.execute("UPDATE fin_titulo_baixas SET titulo_id=%s, idempotency_key=%s, conta_bancaria_id=%s, "
+                                "juros=%s, desconto=%s, "
                                 "observacoes=%s WHERE id=%s AND business_id=%s AND titulo_id=%s",
-                                (ids[alvo], chave_baixa(business_id, alvo), normalize_decimal(fin_alvo.get("JUROS")),
+                                (ids[alvo], chave_baixa(business_id, alvo), conta_baixa,
+                                 normalize_decimal(fin_alvo.get("JUROS")),
                                  normalize_decimal(fin_alvo.get("DESCONTO")),
                                  f"Importado de FINANCEIRO Delphi PK={alvo}", baixa_id, business_id, titulo_id)),
                       f"baixa {baixa_id}")
@@ -1505,7 +1509,7 @@ def main() -> int:
                         pass
                     # Conta bancária default (primeira ativa) — fallback se CODCONTA não mapeada
                     cur.execute(
-                        "SELECT id FROM fin_contas_bancarias WHERE business_id=%s LIMIT 1",
+                        "SELECT id FROM fin_contas_bancarias WHERE business_id=%s ORDER BY id LIMIT 1",
                         (args.target_business,),
                     )
                     row = cur.fetchone()
@@ -1528,6 +1532,16 @@ def main() -> int:
             print(f"[Conta bancária default] id={conta_default} (fallback)")
         else:
             print("[Lookups] dry-run · vazio (origem_id e cliente_id ficarão NULL)")
+
+        # A carga normal grava baixa com conta_default. Sem conta desta empresa ele fica no id=1 de
+        # reserva, que pode ser conta de OUTRA empresa (Tier 0): recusa antes de gravar qualquer linha.
+        grava_baixa_normal = (args.target in ("local", "prod") and not args.separar_colisao
+                              and not args.so_chave and not args.skip_baixas and not args.so_cliente)
+        if grava_baixa_normal and not conta_da_empresa:
+            print(f"[ERRO] a empresa {args.target_business} não tem conta bancária (fin_contas_bancarias): "
+                  "as baixas iriam para a conta de reserva id=1, que pode ser de outra empresa. "
+                  "Cadastre a conta da empresa ou rode com --skip-baixas. Nada gravado.", file=sys.stderr)
+            return 3
 
         # Query FINANCEIRO com filtro
         where_parts = []
