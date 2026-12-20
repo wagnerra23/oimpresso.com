@@ -437,6 +437,15 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 tot["indeterminados"] += 1
                 continue
             t = titulos[0]
+            pks = [l["pk"] for l in linhas]
+            marcas = ", ".join(["%s"] * len(pks))
+            c.execute(f"SELECT COUNT(*) n FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})",
+                      (business_id, *pks))
+            if int(c.fetchone()["n"]):
+                # Alguma linha já tem título com a chave nova ao lado do antigo: separar criaria um segundo.
+                print(f"  CODIGO {codigo:>6s}: indeterminado (linha já tem título próprio) — fica fora")
+                tot["indeterminados"] += 1
+                continue
             c.execute("SELECT COUNT(*) n FROM fin_titulo_baixas WHERE business_id=%s AND titulo_id=%s "
                       "AND estorno_de_id IS NOT NULL", (business_id, t["id"]))
             if int(c.fetchone()["n"]):
@@ -661,7 +670,8 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                       f"AND t.legacy_id IN ({marcas}) GROUP BY b.titulo_id", (business_id, MEIO_PERDA, *lote))
             for r in c.fetchall():
                 juros_desconto[int(r["titulo_id"])] = (float(r["j"] or 0), float(r["d"] or 0))
-            c.execute(f"SELECT b.titulo_id, b.meio_pagamento, b.data_baixa, b.conta_bancaria_id, cb.id conta_da_empresa "
+            c.execute(f"SELECT b.titulo_id, b.meio_pagamento, b.data_baixa, b.conta_bancaria_id, b.multa, b.observacoes, "
+                      f"cb.id conta_da_empresa "
                       f"FROM fin_titulo_baixas b JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
                       f"LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id AND cb.business_id=b.business_id "
                       f"AND cb.deleted_at IS NULL "
@@ -733,6 +743,10 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
             else:
                 if bx["conta_da_empresa"] is None:
                     divergencias.append(f"{pk}: conta da baixa")
+                if bx["meio_pagamento"] != "outro" or float(bx["multa"] or 0) != 0.0:
+                    divergencias.append(f"{pk}: meio ou multa da baixa")  # o Delphi não distingue o meio
+                if bx["observacoes"] != f"Importado de FINANCEIRO Delphi PK={pk}":
+                    divergencias.append(f"{pk}: observação da baixa")
                 if linha["datapagto"] is None or data_bx != str(linha["datapagto"])[:10]:
                     divergencias.append(f"{pk}: data da baixa")
         venc = t.get("vencimento")
@@ -1439,7 +1453,7 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
-        "baixas_previstas": 0, "baixas_em_conta_alheia": 0,
+        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_puladas_perda": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
@@ -1853,6 +1867,12 @@ def main() -> int:
                             )
                             if baixa and not grava_baixa(data["status"]):
                                 baixa = None
+                            if baixa and titulo_id in com_perda:
+                                # O título já foi quitado pela baixa de perda: gravar o pagamento que o
+                                # Delphi passou a ter quitaria duas vezes. Pula e avisa; estornar a perda
+                                # e lançar o pagamento é decisão à parte.
+                                stats["baixas_puladas_perda"] += 1
+                                baixa = None
                             if baixa:
                                 # Idempotência via idempotency_key
                                 wcur.execute(
@@ -1989,6 +2009,9 @@ def main() -> int:
     print(f"  Titulos INSERT     : {stats['inserts_titulos']}")
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
+    if stats["baixas_puladas_perda"]:
+        print(f"  [AVISO] {stats['baixas_puladas_perda']} pagamento(s) do Delphi em título já lançado como perda: "
+              "baixa NÃO gravada (seria quitar duas vezes). Estornar a perda e lançar o pagamento é decisão à parte.")
     if stats["baixas_em_conta_alheia"]:
         print(f"  [AVISO] {stats['baixas_em_conta_alheia']} baixa(s) já gravada(s) numa conta que não é desta "
               "empresa (ex.: a reserva id=1). A carga não as corrige: é decisão à parte.")

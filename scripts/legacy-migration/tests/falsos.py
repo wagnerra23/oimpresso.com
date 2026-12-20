@@ -74,7 +74,8 @@ class Banco:
 
     def traduz(self, sql):
         if self.mysql:
-            # O SQLite não tem leitura travada: numa conexão só, o FOR UPDATE não muda o resultado.
+            # O SQLite não tem leitura travada: numa conexão só, o FOR UPDATE não muda o resultado. A trava
+            # é provada no MariaDB, com uma segunda conexão (test_import_financeiro_separar_mariadb.py).
             return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP").replace(" FOR UPDATE", "")
         m = re.search(r"SELECT\s+FIRST\s+(\d+)", sql)
         return sql if not m else re.sub(r"FIRST\s+\d+", "", sql, count=1) + f" LIMIT {m.group(1)}"

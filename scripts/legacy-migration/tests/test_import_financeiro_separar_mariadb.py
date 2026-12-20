@@ -220,6 +220,81 @@ class SepararNoMariaDB(base.SepararColisao):
             with self.real.cursor() as c:
                 c.execute("SET SESSION innodb_lock_wait_timeout = 50")
 
+    def conexao_b(self):
+        return pymysql.connect(host=HOST, port=int(os.environ.get("SEPARAR_MARIADB_PORT", "3306")),
+                               user=os.environ.get("SEPARAR_MARIADB_USER", "root"),
+                               password=os.environ.get("SEPARAR_MARIADB_PASSWORD", ""), database=DATABASE,
+                               autocommit=False)
+
+    def gravar_direto(self):
+        return base.rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x",
+                          "--target-business", str(base.BIZ), "--target", "local",
+                          "--output-dir", self.dir.name, "--mysql-database", DATABASE,
+                          "--separar-colisao", "--gravar-separacao", "--confirm")
+
+    def test_baixa_de_outra_conexao_com_commit_depois_do_plano_aborta_a_gravacao(self):
+        # O plano é lido num retrato (REPEATABLE READ). Outra conexão grava E FAZ COMMIT de uma baixa no
+        # título antigo do grupo 10 logo antes da trava. A gravação tem de abortar e desfazer tudo.
+        t10 = self.id_titulo("10")
+        b = self.conexao_b()
+        cursor_original = self.oi.cursor
+
+        def cursor(*args):
+            cur = cursor_original(*args)
+            executa = cur.execute
+
+            def execute(sql, params=()):
+                if "FOR UPDATE" in sql and "fin_titulo_baixas" in sql and params[1] == t10:
+                    with b.cursor() as c:
+                        c.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, "
+                                  "valor_baixa, data_baixa, meio_pagamento, idempotency_key, created_by) "
+                                  "VALUES (%s, %s, 3, 5, '2020-03-02', 'outro', %s, 1)",
+                                  (base.BIZ, t10, f"leg-{base.BIZ}-concorrente-commit"))
+                    b.commit()
+                return executa(sql, params)
+            cur.execute = execute
+            return cur
+        try:
+            antes = self.estado()
+            self.oi.cursor = cursor
+            # MySQL (produção): a leitura travada vê o commit de B e a conferência do importador acusa.
+            # MariaDB 11.6+ (innodb_snapshot_isolation=ON, o padrão): o próprio banco recusa a leitura
+            # travada de linha mudada depois do retrato (erro 1020). Nos dois casos: aborta e desfaz.
+            with self.assertRaises(Exception) as erro:
+                self.gravar_direto()
+            texto = str(erro.exception)
+            self.assertTrue("título 10: as baixas mudaram" in texto or "1020" in texto, texto)
+        finally:
+            self.oi.cursor = cursor_original
+            with b.cursor() as c:
+                c.execute("DELETE FROM fin_titulo_baixas WHERE idempotency_key=%s",
+                          (f"leg-{base.BIZ}-concorrente-commit",))
+            b.commit()
+            b.close()
+        self.assertEqual(self.estado(), antes)
+
+    def test_titulo_antigo_preso_por_outra_conexao_faz_a_gravacao_esperar_e_desistir(self):
+        # B altera o título antigo do grupo 10 sem commit. A gravação não pode passar por cima: espera e
+        # desiste (1205), sem gravar nada. (O UPDATE do título também esperaria; este teste prova a espera,
+        # não distingue a trava do título da do UPDATE.)
+        t10 = self.id_titulo("10")
+        with self.real.cursor() as c:
+            c.execute("SET SESSION innodb_lock_wait_timeout = 2")
+        b = self.conexao_b()
+        try:
+            antes = self.estado()
+            with b.cursor() as c:
+                c.execute("UPDATE fin_titulos SET observacoes='b' WHERE id=%s", (t10,))
+            with self.assertRaises(Exception) as erro:
+                self.gravar_direto()
+            self.assertIn("1205", str(erro.exception))
+        finally:
+            b.rollback()
+            b.close()
+            with self.real.cursor() as c:
+                c.execute("SET SESSION innodb_lock_wait_timeout = 50")
+        self.assertEqual(self.estado(), antes)
+
     # --- as provas de defeito injetado, com TRIGGER do MariaDB (BEFORE INSERT: muda a linha antes de gravar) --
 
     def defeito(self, corpo):

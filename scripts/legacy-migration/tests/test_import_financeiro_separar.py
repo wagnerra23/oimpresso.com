@@ -704,6 +704,56 @@ class SepararColisao(unittest.TestCase):
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=4 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
         self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: conta da baixa"])
 
+    def test_baixa_movida_leva_o_par_exato_de_juros_e_desconto_da_linha(self):
+        # Juros e desconto diferentes entre si e de zero: troca ou perda de um deles aparece.
+        self.delphi.con.execute("UPDATE FINANCEIRO SET JUROS=1.5, DESCONTO=0.5 WHERE CODPEDIDO='50-1'")
+        self.delphi.con.commit()
+        self.assertIn("COMMIT", self.gravar())
+        self.assertEqual(self.oi.ver(f"SELECT juros, desconto FROM fin_titulo_baixas WHERE business_id={BIZ} "
+                                     f"AND idempotency_key='leg-{BIZ}-1-50-1-10'"), [(1.5, 0.5)])
+
+    def test_conferencia_acusa_juros_desconto_meio_multa_e_observacao_da_baixa_paga(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        chave = f"leg-{BIZ}-1-20-1-7"
+        for sql, achado in ((f"desconto=9", "1-20-1-7: desconto"), (f"juros=3", "1-20-1-7: juros"),
+                            ("meio_pagamento='pix'", "1-20-1-7: meio ou multa da baixa"),
+                            ("multa=2", "1-20-1-7: meio ou multa da baixa"),
+                            ("observacoes='outra'", "1-20-1-7: observação da baixa")):
+            self.oi.con.execute("SAVEPOINT x")
+            self.oi.con.execute(f"UPDATE fin_titulo_baixas SET {sql} WHERE idempotency_key='{chave}'")
+            self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [achado], sql)
+            self.oi.con.execute("ROLLBACK TO x")
+
+    def test_pagamento_tardio_sobre_perda_nao_baixa_em_dobro(self):
+        self.gravar()
+        # Depois da perda, o Delphi passa a ter o pagamento da linha 1-0-7.
+        mudou = self.delphi.con.execute("UPDATE FINANCEIRO SET DATAPAGTO='2014-06-01' WHERE CODIGO=7 AND CODPEDIDO='0'")
+        self.assertEqual(mudou.rowcount, 1)
+        self.delphi.con.commit()
+        antes = self.baixas()
+        saida = self.rodar()
+        self.assertIn("[AVISO] 1 pagamento(s) do Delphi em título já lançado como perda", saida)
+        self.assertEqual(self.baixas(), antes)
+        self.assertEqual([b for b in self.baixas() if b[0] == "1-0-7"],
+                         [("1-0-7", "perda", 30, "2014-03-10", None, "perda-98-1-0-7")])
+
+    def test_codempresa_fora_dos_grupos_tambem_nao_separa(self):
+        self.delphi.con.execute(f"{COLS_INSERT} ('77', '1-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "
+                                "'2014-01-01', NULL, NULL)")
+        self.delphi.con.commit()
+        antes = self.estado()
+        self.assertIn("mais de uma CODEMPRESA (1, 2)", self.gravar(esperado=3))
+        self.assertEqual(self.estado(), antes)
+
+    def test_linha_que_ja_tem_titulo_proprio_e_indeterminada_ja_na_simulacao(self):
+        self.titulo_antigo("1-20-1-7", "receber", "aberto", 70, 70, "2014-05-01", "20-1")
+        self.oi.con.commit()
+        saida = self.rodar("--separar-colisao")
+        self.assertIn("CODIGO      7: indeterminado (linha já tem título próprio)", saida)
+        self.assertEqual(self.plano_impresso(saida)["indeterminados"], 1)
+
     def test_delphi_com_duas_codempresa_nao_separa(self):
         self.delphi.con.execute(f"{COLS_INSERT} ('7', '27-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "
                                 "'2014-01-01', NULL, NULL)")
@@ -727,7 +777,9 @@ class SepararColisao(unittest.TestCase):
         ricos = self.ricos_do_grupo_7()
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET valor_baixa=35 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
         self.baixa(self.id_titulo("1-20-1-7"), 35, "2014-05-30", f"leg-{BIZ}-metade")
-        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: baixas"])
+        # A baixa extra não tem a observação da carga: a conferência acusa as duas coisas.
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0],
+                         ["1-20-1-7: baixas", "1-20-1-7: observação da baixa"])
 
     def test_enum_com_parecido_mas_sem_perda_nao_grava(self):
         self.oi.con.execute("UPDATE information_schema.COLUMNS SET COLUMN_TYPE=?",
