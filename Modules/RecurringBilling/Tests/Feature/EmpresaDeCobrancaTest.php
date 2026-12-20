@@ -17,12 +17,16 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  */
 
 beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        // Criar empresa passa por papéis, permissões, local e assinatura: precisa do schema real.
+        $this->markTestSkipped('Precisa do schema real (MySQL do CT 100).');
+    }
     // Permissões que a empresa nova dá ao papel Caixa (BusinessUtil::newBusinessDefaultResources).
     foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $perm) {
         Spatie\Permission\Models\Permission::findOrCreate($perm, 'web');
     }
     $this->origem = (int) $this->seededTenant()->id;
-    $this->cnpj = '11.222.333/0001-81';
+    $this->cnpj = '11.222.333/0001-81'; // CNPJ fictício de teste # pii-allowlist
     DB::table('business')->where('id', $this->origem)->update([
         'cnpj' => $this->cnpj, 'razao_social' => 'EMPRESA TESTE LTDA', 'tax_number_2' => 'IE-TESTE',
         'regime' => 1, 'cep' => '88700-000', 'certificado' => 'blob-teste', 'senha_certificado' => 'senha-teste',
