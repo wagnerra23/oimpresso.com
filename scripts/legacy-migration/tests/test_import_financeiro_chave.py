@@ -156,10 +156,14 @@ class ChaveDoFinanceiro(unittest.TestCase):
                                 "'2026-01-01', '2026-01-01', NULL, '77', 'Z1', NULL)")
         self.carga_antiga("5", 100, com_baixa=False)
         self.oi.con.commit()
+        antes = self.titulos()
         codigo, saida = self.rodar_mensalidade()
         self.assertEqual(codigo, 3, saida)
         self.assertIn("DIVERGE", saida)
-        self.assertIn("a conferência por mês da mensalidade DIVERGE", saida)
+        self.assertIn("a conferência por mês da mensalidade DIVERGE: ROLLBACK, nada foi gravado", saida)
+        self.assertEqual(self.titulos(), antes)  # a conferência decide o commit: nada ficou gravado
+        auditoria = sorted(Path(self.dir.name).glob("audit-financeiro-*.json"))[-1]
+        self.assertGreaterEqual(json.loads(auditoria.read_text(encoding="utf-8"))["stats"]["errors"], 1)
 
     def test_so_mensalidade_sem_conta_da_empresa_recusa_sem_gravar(self):
         self.mensalidade()

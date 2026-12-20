@@ -432,11 +432,13 @@ def plano_da_colisao(linhas: list[dict], titulo: dict, baixas: list[dict]) -> di
     return {"dono": dono, "baixas": destino_baixas, "inserir": inserir, "fora": fora, "baixas_novas": baixas_novas}
 
 
-def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], planos: dict | None = None) -> dict:
+def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], planos: dict | None = None,
+                       separados: list | None = None) -> dict:
     """Lê (só SELECT) o título antigo e as baixas de cada CODIGO repetido e imprime o plano.
 
     planos (opcional): recebe {CODIGO: (id do título antigo, plano)} dos grupos determinados, para o
-    --gravar-separacao executar exatamente o que foi impresso."""
+    --gravar-separacao executar exatamente o que foi impresso. separados (opcional): recebe os CODIGO
+    já separados (um título por linha), que a gravação e o ensaio também conferem."""
     def dia(v):
         return v if isinstance(v, date) and not isinstance(v, datetime) else (
             v.date() if isinstance(v, datetime) else date.fromisoformat(str(v)[:10]))
@@ -458,15 +460,20 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
             if not titulos:
                 pks = [l["pk"] for l in linhas]
                 marcas = ", ".join(["%s"] * len(pks))
-                c.execute(f"SELECT COUNT(*) n FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})",
-                          (business_id, *pks))
-                n = int(c.fetchone()["n"])
-                if n == len(pks):
+                c.execute(f"SELECT COUNT(*) n, COUNT(DISTINCT legacy_id) d FROM fin_titulos "
+                          f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *pks))
+                contagem = c.fetchone()
+                n, distintos = int(contagem["n"]), int(contagem["d"])
+                if n == len(pks) and distintos == len(pks):
                     tot["ja_separados"] = tot.get("ja_separados", 0) + 1
+                    if separados is not None:
+                        separados.append(codigo)
                     continue
-                if n > len(pks):
-                    # Mais títulos que linhas: algum a receber está em dobro. Não passa calado como separado.
-                    print(f"  CODIGO {codigo:>6s}: indeterminado ({n} títulos para {len(pks)} linhas) — fica fora")
+                if n > len(pks) or (n == len(pks) and distintos != n):
+                    # Um título por linha, sem sobra e sem falta. Título em dobro, ou linha sem título com
+                    # outra em dobro (mesma contagem), não passa calado como separado.
+                    print(f"  CODIGO {codigo:>6s}: indeterminado ({n} títulos, {distintos} linhas com título, "
+                          f"{len(pks)} linhas) — fica fora")
                     tot["indeterminados"] += 1
                     continue
             if len(titulos) != 1:
@@ -628,6 +635,8 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
                     # A linha que ela pagava está cancelada no Delphi. A regra do Financeiro é estornar, nunca
                     # apagar (decisão 2026-12-20): a baixa vai para o título dessa linha, com a chave dela, e
                     # ganha ali a linha de estorno (valor negativo, sem conta, estorno_de_id), como no app.
+                    # A estornada fica na conta da empresa, como as outras (sai da reserva id=1, que pode ser
+                    # de outra empresa); relatório que segue a regra do Financeiro exclui a estornada e o estorno.
                     c.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
                               " juros, multa, desconto, data_baixa, meio_pagamento, idempotency_key, estorno_de_id,"
                               " observacoes, created_by) VALUES (%s, %s, NULL, %s, 0, 0, 0, %s, 'outro', %s, %s, %s, %s)",
@@ -676,9 +685,13 @@ def _mesmo_valor_gravado(obtido, quer) -> bool:
         return str(obtido)[:10] == quer.isoformat()[:10]
     if isinstance(quer, str) and quer[:1] in "{[":
         try:
-            return json.loads(obtido) == json.loads(quer)
+            a, b = json.loads(obtido), json.loads(quer)
         except (TypeError, ValueError):
             return False
+        if isinstance(a, dict) and isinstance(b, dict):
+            # A hora da carga muda a cada execução; conferir de novo o que já foi gravado não pode acusar isso.
+            a, b = ({k: v for k, v in x.items() if k != "imported_at_iso"} for x in (a, b))
+        return a == b
     return str(obtido) == str(quer)
 
 
@@ -810,8 +823,6 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                 divergencias.append(f"{pk}: estorno")
             if grava_baixa(linha["status"]):
                 divergencias.append(f"{pk}: estorno em linha ativa")
-        if len({int(e["id"]) for e in estornos.get(pk, [])}) != len(estornos.get(pk, [])):
-            divergencias.append(f"{pk}: estorno")  # a mesma baixa estornada duas vezes
         perdas = [bx for bx in detalhe_baixas.get(int(t["id"]), []) if bx["meio_pagamento"] == MEIO_PERDA]
         if len(perdas) != (1 if est["perda"] else 0):
             divergencias.append(f"{pk}: baixas de perda")  # idem: duas perdas de meio valor somam igual
@@ -1422,7 +1433,8 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
     return saida
 
 
-def impressao_do_plano(business_id: int, planos: dict, ricos: dict, data_perda: str) -> str:
+def impressao_do_plano(business_id: int, planos: dict, ricos: dict, data_perda: str,
+                       conta=None, created_by=None) -> str:
     """Impressão digital do plano impresso: muda se mudar qualquer baixa, título, linha do Delphi que o
     plano grava ou a data da perda. O [W] aprova a tabela da simulação; --gravar-separacao só grava se a
     impressão do plano daquela hora for a mesma (--plano-aprovado)."""
@@ -1438,7 +1450,10 @@ def impressao_do_plano(business_id: int, planos: dict, ricos: dict, data_perda: 
             meta = {k: v for k, v in meta.items() if k != "imported_at_iso"}
         d["metadata"] = meta
         return d
-    corpo = {"business_id": business_id, "data_perda": data_perda,
+    corpo = {"business_id": business_id, "data_perda": data_perda, "conta": conta, "created_by": created_by,
+             # A linha crua inteira (DATAPAGTO, JUROS, DESCONTO...): a baixa nova sai dela, e a conferência
+             # compara com a mesma leitura, então só a impressão pega mudança depois da aprovação.
+             "fin": {c: {pk: ricos[c][pk].get("fin") or {} for pk in sorted(ricos[c])} for c in sorted(planos)},
              "planos": {c: list(planos[c]) for c in sorted(planos)},
              "delphi": {c: {pk: sem_relogio(ricos[c][pk].get("data") or {}) for pk in sorted(ricos[c])}
                         for c in sorted(planos)}}
@@ -1489,8 +1504,10 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
     Devolve o código de saída: 0, ou 3 quando recusou ou desfez."""
     codigo = 0
     planos: dict = {}
-    tot_sep = imprimir_separacao(con, args.target_business, grupos, planos)
-    impressao = impressao_do_plano(args.target_business, planos, ricos, args.data_perda)
+    separados: list = []
+    tot_sep = imprimir_separacao(con, args.target_business, grupos, planos, separados)
+    impressao = impressao_do_plano(args.target_business, planos, ricos, args.data_perda,
+                                   conta_default, args.created_by)
     print(f"  [plano] impressão {impressao}  (para gravar este plano: --gravar-separacao --confirm "
           f"--plano-aprovado {impressao})")
     # Vai para o JSON de auditoria: o plano de cada grupo (que baixa fica, muda de título ou é estornada).
@@ -1522,14 +1539,24 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
             codigo = 3
     if (args.gravar_separacao or args.ensaio) and not recusa and not planos:
         print("  [gravar] nada a separar: os grupos já estão separados ou ficaram de fora")
+        if separados:
+            # Nada a gravar, mas o que já foi separado tem de seguir conferindo com o Delphi.
+            divergencias, _ = conferir_separacao(con, args.target_business, {c: ricos[c] for c in separados},
+                                                 args.data_perda)
+            print(f"  [conferência] grupos já separados {len(separados)} · divergências {len(divergencias)}")
+            if divergencias:
+                print(f"  [ERRO] o que já foi separado não confere: {divergencias[:10]}", file=sys.stderr)
+                stats["errors"] += 1
+                codigo = 3
     elif (args.gravar_separacao or args.ensaio) and not recusa:
         ricos_plano = {c: ricos[c] for c in planos}
         feito = aplicar_separacao(con, args.target_business, ricos_plano, planos, conta_default,
                                   args.created_by, args.data_perda)
         print(f"  [gravar] {feito}")
         stats["separacao"]["gravado"] = feito
-        divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano,
-                                                     args.data_perda)
+        # Confere o que acabou de gravar e também o que já estava separado.
+        divergencias, agregados = conferir_separacao(
+            con, args.target_business, {c: ricos[c] for c in [*planos, *separados]}, args.data_perda)
         print(f"  [conferência] títulos Delphi {agregados['delphi']['titulos']} · gravados "
               f"{agregados['mysql']['titulos']} · divergências {len(divergencias)}")
         if args.ensaio:
@@ -1642,13 +1669,14 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
-        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_puladas_perda": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
+        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_ja_estornadas": 0, "baixas_puladas_perda": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
     faixas: dict[str, int] = {}
     gravado_por_mes: dict[str, tuple[int, float]] = {}
     gravado_no_banco: dict[str, tuple[int, float]] | None = None
+    mensalidade_desfeita = False
     futuros_fora: dict[str, int] = {}
     titulos_assinatura: list[dict] = []
     ids_vistos: dict[str, int] = {}
@@ -2083,7 +2111,9 @@ def main() -> int:
                             if baixa:
                                 # Idempotência via idempotency_key
                                 wcur.execute(
-                                    "SELECT b.id, b.conta_bancaria_id, cb.id conta_ok FROM fin_titulo_baixas b "
+                                    "SELECT b.id, b.conta_bancaria_id, cb.id conta_ok, EXISTS (SELECT 1 FROM "
+                                    "fin_titulo_baixas e WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id) "
+                                    "estornada FROM fin_titulo_baixas b "
                                     "LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id "
                                     "AND cb.business_id=b.business_id AND cb.deleted_at IS NULL "
                                     "WHERE b.business_id=%s AND b.idempotency_key=%s LIMIT 1",
@@ -2095,6 +2125,10 @@ def main() -> int:
                                     # Já gravada numa conta que não é desta empresa (a carga de 2026-05 da
                                     # 164 usou a reserva id=1). Não corrige aqui: conta e avisa no fim.
                                     stats["baixas_em_conta_alheia"] += 1
+                                if existente and int(existente["estornada"] or 0):
+                                    # A linha voltou a valer no Delphi, mas a baixa dela foi estornada (a
+                                    # separação estorna a baixa de linha cancelada). Não relança: avisa.
+                                    stats["baixas_ja_estornadas"] += 1
                                 if not existente:
                                     cols_b = list(baixa.keys())
                                     placeholders_b = ", ".join(["%s"] * len(cols_b))
@@ -2108,7 +2142,8 @@ def main() -> int:
                                         sample_baixas.append({k: str(v)[:60] for k, v in baixa.items()})
 
                     batch_count += 1
-                    if batch_count >= args.batch_size:
+                    # --so-mensalidade grava numa transação só: o commit depende da conferência por mês.
+                    if batch_count >= args.batch_size and not args.so_mensalidade:
                         con.commit()
                         print(f"  [batch] commited {batch_count} · total lidos: {stats['lidos']}")
                         batch_count = 0
@@ -2125,13 +2160,18 @@ def main() -> int:
                     trocar_chaves(wcur, args.target_business, pendentes)
                 con.commit()
                 print(f"  [--so-chave] {stats['chave_migrar']} chaves trocadas (final)")
+            if con and args.so_mensalidade:
+                # O lado gravado da conferência por mês vem do BANCO, não do que o laço montou (linha parada na
+                # colisão não aparece como gravada), e é lido ANTES do commit: divergiu, nada fica gravado.
+                gravado_no_banco = gravado_por_mes_no_banco(con, args.target_business, list(ids_vistos))
+                if not conferencia_por_mes(agregado_fb, gravado_no_banco)[1]:
+                    con.rollback()
+                    mensalidade_desfeita = True
+                    stats["errors"] += 1
+                    batch_count = 0
             if con and batch_count > 0:
                 con.commit()
                 print(f"  [batch final] commited {batch_count}")
-            if con and args.so_mensalidade:
-                # O lado gravado da conferência por mês vem do BANCO, não do que o laço montou: linha parada na
-                # colisão, ou que não chegou a gravar, não pode aparecer como gravada.
-                gravado_no_banco = gravado_por_mes_no_banco(con, args.target_business, list(ids_vistos))
         except Exception as e:
             if con:
                 con.rollback()
@@ -2184,6 +2224,9 @@ def main() -> int:
     if stats["baixas_puladas_perda"]:
         print(f"  [AVISO] {stats['baixas_puladas_perda']} pagamento(s) do Delphi em título já lançado como perda: "
               "baixa NÃO gravada (seria quitar duas vezes). Estornar a perda e lançar o pagamento é decisão à parte.")
+    if stats["baixas_ja_estornadas"]:
+        print(f"  [AVISO] {stats['baixas_ja_estornadas']} baixa(s) do Delphi já estão estornadas no banco (linha que "
+              "estava cancelada e voltou a valer?). A carga não relança o pagamento: é decisão à parte.")
     if stats["baixas_em_conta_alheia"]:
         print(f"  [AVISO] {stats['baixas_em_conta_alheia']} baixa(s) já gravada(s) numa conta que não é desta "
               "empresa (ex.: a reserva id=1). A carga não as corrige: é decisão à parte.")
@@ -2240,9 +2283,11 @@ def main() -> int:
         print(f"    {'TOTAL':8s} {tot[0]:5d} {tot[1]:14.2f} {tot[2]:7d} {tot[3]:14.2f}  "
               f"{'CONFERE' if tudo_confere else 'DIVERGE'}")
         if not tudo_confere:
-            print("[ERRO] a conferência por mês da mensalidade DIVERGE: confira antes de seguir com a Recorrência",
-                  file=sys.stderr)
-            stats["errors"] += 1
+            print("[ERRO] a conferência por mês da mensalidade DIVERGE: "
+                  + ("ROLLBACK, nada foi gravado" if mensalidade_desfeita else "confira antes de seguir")
+                  + ". Confira antes de seguir com a Recorrência", file=sys.stderr)
+            if not mensalidade_desfeita:
+                stats["errors"] += 1  # na gravação já foi contado antes do JSON de auditoria
             codigo_saida = codigo_saida or 3
     if stats.get("preservados_perda"):
         print(f"  preservados_perda  : {stats['preservados_perda']} (lançados como perda: status e valor em aberto mantidos)")

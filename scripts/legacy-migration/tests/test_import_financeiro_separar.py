@@ -931,7 +931,7 @@ class SepararColisao(unittest.TestCase):
                             f" created_by, created_at, updated_at FROM fin_titulos WHERE id={t}")
         self.oi.con.commit()
         saida = self.rodar("--separar-colisao")
-        self.assertIn("CODIGO      7: indeterminado (8 títulos para 7 linhas)", saida)
+        self.assertIn("CODIGO      7: indeterminado (8 títulos, 7 linhas com título, 7 linhas)", saida)
         self.assertIn("recusada", self.gravar(esperado=3))
 
     def test_gravar_sem_plano_aprovado_e_erro_de_uso(self):
@@ -977,6 +977,111 @@ class SepararColisao(unittest.TestCase):
             codigo = mod._selftest()
         self.assertEqual(codigo, 0, saida.getvalue())
         self.assertNotIn("FALHOU", saida.getvalue())
+
+    def test_titulo_de_uma_linha_trocado_para_outra_nao_passa_como_separado(self):
+        # Mesma contagem de títulos, mas a linha 25 ficou sem título e a 24 com dois.
+        self.gravar()
+        self.oi.con.execute(f"UPDATE fin_titulos SET legacy_id='1-24-1-7' WHERE business_id={BIZ} AND legacy_id='1-25-1-7'")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.rodar("--separar-colisao", "--ensaio", esperado=3)
+        self.assertIn("CODIGO      7: indeterminado (7 títulos, 6 linhas com título, 7 linhas)", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_grupo_ja_separado_que_deixou_de_conferir_faz_a_gravacao_sair_com_erro(self):
+        self.gravar()
+        self.oi.con.execute(f"UPDATE fin_titulos SET valor_total=71 WHERE business_id={BIZ} AND legacy_id='1-20-1-7'")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("nada a separar", saida)
+        self.assertIn("o que já foi separado não confere: ['1-20-1-7: valor'", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_impressao_cobre_data_do_pagamento_conta_e_baixa_nova_no_titulo_antigo(self):
+        # Cada mudança depois da aprovação muda o plano que seria gravado: nada é gravado.
+        def baixa_nova():
+            antigo = self.oi.ver(f"SELECT id FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='7'")[0][0]
+            self.oi.con.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
+                                " data_baixa, meio_pagamento, idempotency_key, created_by) VALUES "
+                                f"({BIZ}, {antigo}, 3, 5, '2020-01-01', 'outro', 'app-x', 1)")
+        mudancas = (
+            ("DATAPAGTO", lambda: self.delphi.con.execute(
+                "UPDATE FINANCEIRO SET DATAPAGTO='2014-05-29' WHERE CODIGO=7 AND CODPEDIDO='20-1'")),
+            ("conta", lambda: self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (2, {BIZ}, NULL)")),
+            ("baixa nova", baixa_nova),
+        )
+        for nome, mudar in mudancas:
+            with self.subTest(nome):
+                self.setUp()
+                aprovado = self.impressao()
+                mudar()
+                self.delphi.con.commit()
+                self.oi.con.commit()
+                antes = self.estado()
+                saida = self.gravar(plano=aprovado, esperado=3)
+                self.assertIn(f"não é o aprovado ({aprovado})", saida)
+                self.assertEqual(self.estado(), antes)
+
+    def test_gravacao_confere_tambem_os_grupos_ja_separados(self):
+        # Separa tudo; depois o grupo 8 volta ao estado da carga antiga (há o que gravar) e o grupo 7, já
+        # separado, deixa de conferir. A gravação do 8 tem de desfazer por causa do 7.
+        self.gravar()
+        ids8 = [r[0] for r in self.oi.ver(f"SELECT id FROM fin_titulos WHERE business_id={BIZ} "
+                                          "AND legacy_id IN ('1-30-1-8', '1-31-1-8')")]
+        marcas = ", ".join(map(str, ids8))
+        self.oi.con.execute(f"DELETE FROM fin_titulo_baixas WHERE business_id={BIZ} AND titulo_id IN ({marcas})")
+        self.oi.con.execute(f"DELETE FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='1-31-1-8'")
+        self.oi.con.execute("UPDATE fin_titulos SET legacy_id='8', status='aberto', valor_total=10, valor_aberto=10, "
+                            f"vencimento='2016-12-31', metadata=? WHERE business_id={BIZ} AND legacy_id='1-30-1-8'",
+                            (json.dumps({"delphi_codpedido": "30-1"}),))
+        self.oi.con.execute(f"UPDATE fin_titulos SET valor_total=71 WHERE business_id={BIZ} AND legacy_id='1-20-1-7'")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("CODIGO      8: título fica com 1-30-1-8", saida)
+        self.assertIn("ROLLBACK — primeiras: ['1-20-1-7: valor'", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_impressao_muda_quando_muda_a_baixa_que_o_plano_move(self):
+        # Mesmo Delphi, mesmo dono: só o id da baixa do título antigo mudou depois da aprovação.
+        aprovado = self.impressao()
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET id=999 WHERE business_id={BIZ} "
+                            f"AND idempotency_key='leg-{BIZ}-7'")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(plano=aprovado, esperado=3)
+        self.assertIn(f"não é o aprovado ({aprovado})", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_trava_ocupada_fecha_a_conexao_e_nao_grava(self):
+        self.oi.trava = "0"
+        antes = self.estado()
+        saida = self.gravar(plano="qualquer", esperado=3)
+        self.assertIn("outra execução do importador está gravando", saida)
+        self.assertEqual(self.oi.fechadas, 1)
+        self.assertEqual(self.estado(), antes)
+
+    def test_linha_cancelada_que_volta_a_valer_avisa_que_a_baixa_esta_estornada(self):
+        # Depois da separação a baixa da 1-23-1-7 está estornada. Se a linha voltar a ATIVO no Delphi, a
+        # carga normal não relança o pagamento (o estorno fica) e avisa.
+        self.gravar()
+        mudou = self.delphi.con.execute("UPDATE FINANCEIRO SET STATUS='ATIVO' WHERE CODIGO=7 AND CODPEDIDO='23-1'")
+        self.assertEqual(mudou.rowcount, 1)
+        self.delphi.con.commit()
+        baixas = self.baixas()
+        saida = self.rodar()
+        self.assertIn("[AVISO] 1 baixa(s) do Delphi já estão estornadas no banco", saida)
+        self.assertEqual(self.baixas(), baixas)
+
+    def test_baixa_estornada_vai_para_a_conta_da_empresa_e_fica_fora_do_pago(self):
+        # Como no app: a baixa estornada fica com a conta (aqui a da empresa, saindo da reserva) e o estorno
+        # não tem conta. Relatório que segue a regra exclui os dois.
+        self.gravar()
+        par = self.oi.ver(f"SELECT b.conta_bancaria_id, e.conta_bancaria_id, b.valor_baixa + e.valor_baixa "
+                          f"FROM fin_titulo_baixas b JOIN fin_titulo_baixas e ON e.estorno_de_id=b.id "
+                          f"WHERE b.business_id={BIZ}")
+        self.assertEqual(par, [(3, None, 0)])
 
     def test_delphi_com_duas_codempresa_nao_separa(self):
         self.delphi.con.execute(f"{COLS_INSERT} ('7', '27-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "

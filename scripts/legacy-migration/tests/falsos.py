@@ -71,13 +71,17 @@ class Banco:
     def __init__(self, mysql: bool):
         self.con = sqlite3.connect(":memory:")
         self.mysql = mysql
+        self.trava = "1"     # resposta do GET_LOCK ("0" = outra execução segura a empresa)
+        self.fechadas = 0    # quantas vezes o importador fechou esta conexão depois do GET_LOCK
 
     def traduz(self, sql):
         if self.mysql:
             # O SQLite não tem leitura travada: numa conexão só, o FOR UPDATE não muda o resultado. A trava
             # é provada no MariaDB, com uma segunda conexão (test_import_financeiro_separar_mariadb.py).
             # GET_LOCK (uma execução por empresa) só existe no MySQL; o teste da trava roda no MariaDB.
-            sql = re.sub(r"GET_LOCK\('[^']*', 0\)", "1", sql)
+            if "GET_LOCK" in sql:
+                self.fechadas = 0  # conta só o que fecha depois de pedir a trava
+            sql = re.sub(r"GET_LOCK\('[^']*', 0\)", self.trava, sql)
             return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP").replace(" FOR UPDATE", "")
         # Firebird: CAST(x AS DATE) devolve data; no SQLite viraria número. A coluna já é DATE aqui.
         sql = re.sub(r"CAST\((\w+) AS DATE\)", r"\1", sql)
@@ -97,7 +101,8 @@ class Banco:
 
     commit = lambda self: self.con.commit()
     rollback = lambda self: self.con.rollback()
-    close = lambda self: None
+    def close(self):
+        self.fechadas += 1
 
 
 def rodar(script: str, delphi: Banco, oimpresso: Banco, *args: str) -> tuple[int, str]:
