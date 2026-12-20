@@ -161,13 +161,6 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.assertIn("DIVERGE", saida)
         self.assertIn("a conferência por mês da mensalidade DIVERGE", saida)
 
-    def test_autoteste_do_importador_passa(self):
-        # As checagens internas (corte inclusivo, data da perda, chave...) rodam pelo --selftest.
-        import subprocess
-        r = subprocess.run([sys.executable, str(Path(__file__).parent.parent / "import-financeiro.py"), "--selftest"],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-
     def test_so_mensalidade_sem_conta_da_empresa_recusa_sem_gravar(self):
         self.mensalidade()
         self.oi.con.execute(f"UPDATE fin_contas_bancarias SET deleted_at='2026-01-01' WHERE business_id={BIZ}")

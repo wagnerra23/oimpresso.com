@@ -926,7 +926,7 @@ class SepararColisao(unittest.TestCase):
         t = self.id_titulo("1-20-1-7")
         self.oi.con.execute(f"INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total,"
                             f" valor_aberto, emissao, vencimento, competencia_mes, origem, legacy_id, metadata, created_by,"
-                            f" created_at, updated_at) SELECT business_id, numero || '-b', tipo, status, cliente_descricao,"
+                            f" created_at, updated_at) SELECT business_id, numero, tipo, status, cliente_descricao,"
                             f" valor_total, valor_aberto, emissao, vencimento, competencia_mes, origem, legacy_id, metadata,"
                             f" created_by, created_at, updated_at FROM fin_titulos WHERE id={t}")
         self.oi.con.commit()
@@ -967,6 +967,16 @@ class SepararColisao(unittest.TestCase):
         self.assertRegex(sep["impressao"], r"^[0-9a-f]{16}$")
         self.assertEqual(sep["planos"]["7"]["baixas"][0][1:], ["estornar", "1-23-1-7"])
         self.assertEqual([e["pk"] for e in sep["gravado"]["estornos"]], ["1-23-1-7"])
+
+    def test_autoteste_do_importador_passa(self):
+        # As checagens internas (corte inclusivo, data da perda, plano da colisão...) do --selftest.
+        import contextlib, io
+        mod = carregar()
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            codigo = mod._selftest()
+        self.assertEqual(codigo, 0, saida.getvalue())
+        self.assertNotIn("FALHOU", saida.getvalue())
 
     def test_delphi_com_duas_codempresa_nao_separa(self):
         self.delphi.con.execute(f"{COLS_INSERT} ('7', '27-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "

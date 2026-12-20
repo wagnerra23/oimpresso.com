@@ -362,7 +362,7 @@ class SepararNoMariaDB(base.SepararColisao):
     def test_uma_divergencia_sozinha_desfaz_no_mariadb(self):
         self.defeito("CREATE TRIGGER defeito BEFORE INSERT ON fin_titulos FOR EACH ROW "
                      "IF NEW.legacy_id = '1-20-1-7' THEN SET NEW.vencimento = '2014-05-02'; END IF")
-        self.recusa("ROLLBACK — primeiras: ['1-20-1-7: vencimento']")
+        self.recusa("ROLLBACK — primeiras: ['1-20-1-7: vencimento cru', '1-20-1-7: vencimento']")
         self.rodar("--separar-colisao", "--ensaio", esperado=3)
 
     def test_perda_com_data_errada_desfaz_no_mariadb(self):
