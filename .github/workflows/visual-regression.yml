@@ -579,6 +579,20 @@ jobs:
         id: e2e-jana-tela-unica
         run: ./vendor/bin/pest tests/Browser/Jana/TelaUnicaBrowserTest.php
 
+      # ── E2E — Jana/TelaUnica, funções com tecla real (NASCE ADVISORY) ───────────────────
+      # Buraco medido em 2026-12-19 (scorecard jana-telaunica, nota 87): o step acima prova render
+      # e Ajustes com Esc SINTÉTICO (dispatchEvent); Artefatos, Assuntos e os atalhos Alt+Shift
+      # nunca abriram num navegador. Este arquivo usa `keys()` (locator.press do Playwright, tecla
+      # de verdade). Tenant 98; cria e apaga uma conversa marcada com título próprio.
+      # ADVISORY no nascimento (ADR 0261/0275): Pest Browser é CI-only e o autor não pôde executá-lo
+      # antes do PR. Promoção = REMOVER o `continue-on-error` após 2 verdes que EXECUTARAM, lidos
+      # no log (contador de assertions), flip [W] (ADR 0336).
+      - name: E2E de funções · Jana/TelaUnica (ADVISORY)
+        if: always() && steps.mode.outputs.ui == 'true' && github.event_name != 'workflow_dispatch' && steps.setup-ok.outcome == 'success'
+        id: e2e-jana-tela-unica-funcoes
+        continue-on-error: true
+        run: ./vendor/bin/pest tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php
+
       # ── E2E — produto ao lado da conversa (NASCE ADVISORY) ──────────────────────────
       # UC-PIDX-57: /products?ver={id}&lado=1 a 576 px, painel do produto carregado, moldura sem
       # menu, sem rolagem lateral e sem elemento vazando. Cria e apaga um produto marcado.

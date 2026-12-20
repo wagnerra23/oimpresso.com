@@ -53,7 +53,7 @@ beforeEach(function () {
         'name' => 'Escritório cliente '.uniqid(), 'mobile' => '', 'contact_id' => 'RET-'.uniqid(),
         'created_by' => $autor, 'created_at' => $agora, 'updated_at' => $agora]);
 
-    $this->gerar = function (array $retencoes) use ($contato, $agora): object {
+    $this->gerar = function (array $retencoes) use ($contato, $agora): ?object {
         $sub = (int) DB::table('rb_subscriptions')->insertGetId(['business_id' => $this->biz, 'plan_id' => null,
             'contact_id' => $contato, 'status' => 'active', 'start_date' => '2031-05-10', 'next_due_date' => '2031-06-10',
             'billing_anchor_date' => '2031-06-10', 'conta_bancaria_id' => $this->conta,
