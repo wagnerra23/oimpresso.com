@@ -336,6 +336,11 @@ def data_da_perda(vencimento: date, regra: str) -> date:
     return datetime.strptime(regra, "%Y-%m-%d").date()
 
 
+def nome_da_trava(business_id: int) -> str:
+    """Nome do GET_LOCK do importador por empresa (o mesmo para carga normal e separação)."""
+    return f"oimpresso-import-financeiro-{int(business_id)}"
+
+
 def chave_perda(business_id: int, legacy_id: str) -> str:
     """idempotency_key da baixa de perda: prefixo próprio, para nunca colidir com a baixa do pagamento."""
     chave = f"perda-{business_id}-{legacy_id}"
@@ -671,6 +676,7 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
             for r in c.fetchall():
                 juros_desconto[int(r["titulo_id"])] = (float(r["j"] or 0), float(r["d"] or 0))
             c.execute(f"SELECT b.titulo_id, b.meio_pagamento, b.data_baixa, b.conta_bancaria_id, b.multa, b.observacoes, "
+                      f"b.idempotency_key, "
                       f"cb.id conta_da_empresa "
                       f"FROM fin_titulo_baixas b JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
                       f"LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id AND cb.business_id=b.business_id "
@@ -743,6 +749,10 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                     divergencias.append(f"{pk}: conta da perda")
                 if regra_perda and data_bx != data_da_perda(linha["vencimento"], regra_perda).isoformat():
                     divergencias.append(f"{pk}: data da perda")
+                if linha["vencimento"] is not None and data_bx < str(linha["vencimento"])[:10]:
+                    divergencias.append(f"{pk}: perda antes do vencimento")  # ex.: --data-perda fixa cedo demais
+                if bx["idempotency_key"] != chave_perda(business_id, pk):
+                    divergencias.append(f"{pk}: chave da perda")
             else:
                 if bx["conta_da_empresa"] is None:
                     divergencias.append(f"{pk}: conta da baixa")
@@ -752,6 +762,9 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
                     divergencias.append(f"{pk}: observação da baixa")
                 if linha["datapagto"] is None or data_bx != str(linha["datapagto"])[:10]:
                     divergencias.append(f"{pk}: data da baixa")
+                if bx["idempotency_key"] != chave_baixa(business_id, pk):
+                    # Chave errada: a próxima carga normal não acharia a baixa e gravaria outra (pagamento em dobro).
+                    divergencias.append(f"{pk}: chave da baixa")
         venc = t.get("vencimento")
         venc = venc.date() if isinstance(venc, datetime) else (
             venc if isinstance(venc, date) or venc is None else date.fromisoformat(str(venc)[:10]))
@@ -1336,6 +1349,95 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
     return saida
 
 
+def erro_de_flags(args) -> str | None:
+    """Combinação de flags que não pode rodar (mensagem do erro), ou None. Nada foi lido ainda."""
+    if args.so_chave and (args.so_cliente or args.so_mensalidade):
+        return "--so-chave não combina com --so-cliente nem --so-mensalidade"
+    if args.separar_colisao and (args.target == "dry-run" or args.so_chave
+                                 or args.so_cliente or args.so_mensalidade):
+        return "--separar-colisao: use --target prod|local e nenhum outro modo"
+    recorte = [nome for nome, v in (("--limit", args.limit), ("--start-date", args.start_date),
+                                    ("--end-date", args.end_date), ("--vencimento-ate", args.vencimento_ate),
+                                    ("--skip-baixas", args.skip_baixas), ("--plano-chaves", args.plano_chaves)) if v]
+    if args.separar_colisao and recorte:
+        # Recortar a leitura deixaria um grupo com parte das linhas: o grupo seria gravado pela metade e
+        # o re-run completo não conseguiria mais separá-lo.
+        return f"--separar-colisao lê a empresa inteira; tire {', '.join(recorte)}"
+    if args.separar_colisao and args.confirm != args.gravar_separacao:
+        return ("--separar-colisao simula sem --confirm; para gravar use --gravar-separacao --confirm "
+                "(os dois juntos, depois do sim do [W])")
+    if (args.gravar_separacao or args.ensaio) and not args.separar_colisao:
+        return "--gravar-separacao e --ensaio exigem --separar-colisao"
+    if args.gravar_separacao and args.ensaio:
+        return "escolha --ensaio (sempre desfaz) ou --gravar-separacao (grava)"
+    try:
+        data_da_perda(date(2015, 2, 28), args.data_perda)
+    except ValueError:
+        return "--data-perda: use 'vencimento+1ano' ou AAAA-MM-DD"
+
+    if args.target == "prod" and not args.confirm and not args.separar_colisao:
+        return "--target prod requer --confirm"
+    return None
+
+
+def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: set, conta_da_empresa,
+                       conta_default, stats: dict) -> int:
+    """--separar-colisao depois da leitura: imprime o plano e, com --ensaio ou --gravar-separacao, recusa
+    ou grava numa transação e só faz commit se a conferência linha a linha e agregada não divergir.
+    Devolve o código de saída: 0, ou 3 quando recusou ou desfez."""
+    codigo = 0
+    planos: dict = {}
+    tot_sep = imprimir_separacao(con, args.target_business, grupos, planos)
+    recusa = None
+    if args.gravar_separacao or args.ensaio:
+        liberado = meio_perda_liberado(con)
+        if len(empresas_delphi) > 1:
+            # A leitura não filtra CODEMPRESA: com mais de uma, títulos de outra empresa do
+            # Delphi entrariam nesta, e a conferência (mesma leitura) não veria.
+            recusa = (f"o Delphi tem mais de uma CODEMPRESA ({', '.join(sorted(empresas_delphi))}): "
+                      "a separação só roda com uma empresa")
+        elif tot_sep["indeterminados"]:
+            recusa = f"{tot_sep['indeterminados']} grupo(s) indeterminado(s): nada gravado"
+        elif not conta_da_empresa:
+            recusa = (f"a empresa {args.target_business} não tem conta bancária (fin_contas_bancarias): "
+                      "a baixa nova iria para a conta de reserva id=1, que pode ser de outra empresa")
+        elif liberado is False or (liberado is None and args.target == "prod"):
+            recusa = ("fin_titulo_baixas.meio_pagamento não aceita 'perda' (ou não deu para ler o "
+                      "ENUM): a migration do Financeiro tem de estar em produção antes")
+        if recusa:
+            con.rollback()
+            print(f"  [ERRO] separação recusada: {recusa}", file=sys.stderr)
+            stats["errors"] += 1
+            codigo = 3
+    if (args.gravar_separacao or args.ensaio) and not recusa and not planos:
+        print("  [gravar] nada a separar: os grupos já estão separados ou ficaram de fora")
+    elif (args.gravar_separacao or args.ensaio) and not recusa:
+        ricos_plano = {c: ricos[c] for c in planos}
+        feito = aplicar_separacao(con, args.target_business, ricos_plano, planos, conta_default,
+                                  args.created_by, args.data_perda)
+        print(f"  [gravar] {feito}")
+        divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano,
+                                                     args.data_perda)
+        print(f"  [conferência] títulos Delphi {agregados['delphi']['titulos']} · gravados "
+              f"{agregados['mysql']['titulos']} · divergências {len(divergencias)}")
+        if args.ensaio:
+            con.rollback()
+            print(f"  [ensaio] ROLLBACK (nada ficou gravado) · divergências {divergencias[:10]}")
+            print(f"  [ensaio] agregados {agregados}")
+            if divergencias:
+                stats["errors"] += 1
+                codigo = 3
+        elif divergencias:
+            con.rollback()
+            print(f"  [conferência] ROLLBACK — primeiras: {divergencias[:10]}", file=sys.stderr)
+            stats["errors"] += 1
+            codigo = 3
+        else:
+            con.commit()
+            print("  [conferência] linha a linha e agregado conferem: COMMIT")
+    return codigo
+
+
 def main() -> int:
     if "--selftest" in sys.argv:
         return _selftest()
@@ -1403,40 +1505,9 @@ def main() -> int:
         print("[ERRO] --so-mensalidade exige --vencimento-ate (decisão [W]: 2026-12-31)", file=sys.stderr)
         return 2
 
-    if args.so_chave and (args.so_cliente or args.so_mensalidade):
-        print("[ERRO] --so-chave não combina com --so-cliente nem --so-mensalidade", file=sys.stderr)
-        return 2
-
-    if args.separar_colisao and (args.target == "dry-run" or args.so_chave
-                                 or args.so_cliente or args.so_mensalidade):
-        print("[ERRO] --separar-colisao: use --target prod|local e nenhum outro modo", file=sys.stderr)
-        return 2
-    recorte = [nome for nome, v in (("--limit", args.limit), ("--start-date", args.start_date),
-                                    ("--end-date", args.end_date), ("--vencimento-ate", args.vencimento_ate),
-                                    ("--skip-baixas", args.skip_baixas), ("--plano-chaves", args.plano_chaves)) if v]
-    if args.separar_colisao and recorte:
-        # Recortar a leitura deixaria um grupo com parte das linhas: o grupo seria gravado pela metade e
-        # o re-run completo não conseguiria mais separá-lo.
-        print(f"[ERRO] --separar-colisao lê a empresa inteira; tire {', '.join(recorte)}", file=sys.stderr)
-        return 2
-    if args.separar_colisao and args.confirm != args.gravar_separacao:
-        print("[ERRO] --separar-colisao simula sem --confirm; para gravar use --gravar-separacao --confirm "
-              "(os dois juntos, depois do sim do [W])", file=sys.stderr)
-        return 2
-    if (args.gravar_separacao or args.ensaio) and not args.separar_colisao:
-        print("[ERRO] --gravar-separacao e --ensaio exigem --separar-colisao", file=sys.stderr)
-        return 2
-    if args.gravar_separacao and args.ensaio:
-        print("[ERRO] escolha --ensaio (sempre desfaz) ou --gravar-separacao (grava)", file=sys.stderr)
-        return 2
-    try:
-        data_da_perda(date(2015, 2, 28), args.data_perda)
-    except ValueError:
-        print("[ERRO] --data-perda: use 'vencimento+1ano' ou AAAA-MM-DD", file=sys.stderr)
-        return 2
-
-    if args.target == "prod" and not args.confirm and not args.separar_colisao:
-        print("[ERRO] --target prod requer --confirm", file=sys.stderr)
+    erro = erro_de_flags(args)
+    if erro:
+        print(f"[ERRO] {erro}", file=sys.stderr)
         return 2
 
     print(f"== Importer FINANCEIRO v{IMPORTER_VERSION} ==")
@@ -1456,7 +1527,7 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
-        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_puladas_perda": 0, "perda_valor_mudou": 0,
+        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_puladas_perda": 0, "perda_valor_mudou": 0, "perda_cancelada": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
@@ -1652,6 +1723,15 @@ def main() -> int:
                 database=args.mysql_database, charset="utf8mb4",
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
+            # Uma execução por empresa: duas cargas ao mesmo tempo (ou carga e separação) podem gravar o mesmo
+            # legacy_id duas vezes, e fin_titulos não tem índice único nele. A trava cai junto com a conexão.
+            with con.cursor() as lcur:
+                lcur.execute(f"SELECT GET_LOCK('{nome_da_trava(args.target_business)}', 0) l")
+                travou = lcur.fetchone()
+            if int((travou["l"] if isinstance(travou, dict) else travou[0]) or 0) != 1:
+                print(f"[ERRO] outra execução do importador está gravando na empresa {args.target_business}; "
+                      "nada foi feito", file=sys.stderr)
+                return 3
         grupos: dict[str, list[dict]] = {}
         codigo_saida = 0  # 3 = a separação recusou gravar ou desfez (conferência divergente)
         ricos: dict[str, dict[str, dict]] = {}
@@ -1849,6 +1929,8 @@ def main() -> int:
                                 novo_valor = update_fields.pop("valor_total", None)
                                 if novo_valor is not None and abs(float(novo_valor) - com_perda[titulo_id]) >= 0.005:
                                     stats["perda_valor_mudou"] += 1
+                                if data.get("status") == "cancelado":
+                                    stats["perda_cancelada"] += 1
                                 stats["preservados_perda"] = stats.get("preservados_perda", 0) + 1
                             set_clause = ", ".join(f"{k}=%s" for k in update_fields)
                             wcur.execute(
@@ -1919,53 +2001,8 @@ def main() -> int:
 
             if args.separar_colisao:
                 assert con is not None
-                planos: dict = {}
-                tot_sep = imprimir_separacao(con, args.target_business, grupos, planos)
-                recusa = None
-                if args.gravar_separacao or args.ensaio:
-                    liberado = meio_perda_liberado(con)
-                    if len(empresas_delphi) > 1:
-                        # A leitura não filtra CODEMPRESA: com mais de uma, títulos de outra empresa do
-                        # Delphi entrariam nesta, e a conferência (mesma leitura) não veria.
-                        recusa = (f"o Delphi tem mais de uma CODEMPRESA ({', '.join(sorted(empresas_delphi))}): "
-                                  "a separação só roda com uma empresa")
-                    elif tot_sep["indeterminados"]:
-                        recusa = f"{tot_sep['indeterminados']} grupo(s) indeterminado(s): nada gravado"
-                    elif not conta_da_empresa:
-                        recusa = (f"a empresa {args.target_business} não tem conta bancária (fin_contas_bancarias): "
-                                  "a baixa nova iria para a conta de reserva id=1, que pode ser de outra empresa")
-                    elif liberado is False or (liberado is None and args.target == "prod"):
-                        recusa = ("fin_titulo_baixas.meio_pagamento não aceita 'perda' (ou não deu para ler o "
-                                  "ENUM): a migration do Financeiro tem de estar em produção antes")
-                    if recusa:
-                        con.rollback()
-                        print(f"  [ERRO] separação recusada: {recusa}", file=sys.stderr)
-                        stats["errors"] += 1
-                        codigo_saida = 3
-                if (args.gravar_separacao or args.ensaio) and not recusa:
-                    ricos_plano = {c: ricos[c] for c in planos}
-                    feito = aplicar_separacao(con, args.target_business, ricos_plano, planos, conta_default,
-                                              args.created_by, args.data_perda)
-                    print(f"  [gravar] {feito}")
-                    divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano,
-                                                                 args.data_perda)
-                    print(f"  [conferência] títulos Delphi {agregados['delphi']['titulos']} · gravados "
-                          f"{agregados['mysql']['titulos']} · divergências {len(divergencias)}")
-                    if args.ensaio:
-                        con.rollback()
-                        print(f"  [ensaio] ROLLBACK (nada ficou gravado) · divergências {divergencias[:10]}")
-                        print(f"  [ensaio] agregados {agregados}")
-                        if divergencias:
-                            stats["errors"] += 1
-                            codigo_saida = 3
-                    elif divergencias:
-                        con.rollback()
-                        print(f"  [conferência] ROLLBACK — primeiras: {divergencias[:10]}", file=sys.stderr)
-                        stats["errors"] += 1
-                        codigo_saida = 3
-                    else:
-                        con.commit()
-                        print("  [conferência] linha a linha e agregado conferem: COMMIT")
+                codigo_saida = executar_separacao(con, args, grupos, ricos, empresas_delphi, conta_da_empresa,
+                                                  conta_default, stats)
             if con and pendentes:
                 with con.cursor() as wcur:
                     trocar_chaves(wcur, args.target_business, pendentes)
@@ -2017,6 +2054,9 @@ def main() -> int:
     print(f"  Titulos INSERT     : {stats['inserts_titulos']}")
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
+    if stats["perda_cancelada"]:
+        print(f"  [AVISO] {stats['perda_cancelada']} título(s) lançado(s) como perda estão CANCELADOS no Delphi: "
+              "continuam quitados pela perda (a DRE mostra a perda). Estornar a perda é decisão à parte.")
     if stats["perda_valor_mudou"]:
         print(f"  [AVISO] {stats['perda_valor_mudou']} título(s) lançado(s) como perda mudaram de VALOR no Delphi: "
               "valor NÃO atualizado (a baixa de perda quitou o valor antigo). Ajuste é decisão à parte.")

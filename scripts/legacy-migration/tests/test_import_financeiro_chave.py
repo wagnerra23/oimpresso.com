@@ -5,7 +5,7 @@ A carga antiga gravou legacy_id = CODIGO. O re-run tem que migrar essa chave sem
 baixa, e não pode mexer no título antigo que juntou linhas diferentes.
 """
 import json
-from datetime import date
+from datetime import date, timedelta
 import sqlite3
 import sys
 import tempfile
@@ -110,19 +110,23 @@ class ChaveDoFinanceiro(unittest.TestCase):
         mensalista); a 6 é da mesma pessoa, fora do lote. O critério de quem entra é o do importador de
         contatos, que olha a janela em torno de hoje: por isso as datas são relativas."""
         hoje = date.today().isoformat()
+        depois = (date.today() + timedelta(days=40)).isoformat()
+        self.corte = (date.today() + timedelta(days=20)).isoformat()
         self.delphi.tabela("FINANCEIRO", [*COLS, "DOCUMENTO", "AGRUPADOR"], [
             (5, "10-1", 1, "A RECEBER", "ATIVO", "S", 100, hoje, hoje, hoje, "55", "M1", None),
             (6, "11-1", 1, "A RECEBER", "ATIVO", "S", 60, hoje, hoje, None, "55", "X9", None),
+            # Do lote, mas vence depois do corte desta carga: fica para a Recorrência.
+            (8, "12-1", 1, "A RECEBER", "ATIVO", "S", 100, hoje, depois, None, "55", "M2", None),
         ])
         self.delphi.tabela("MENSALIDADE_FINANCEIRO", ["DOCUMENTO", "PESSOA_RESPONSAVEL_CODIGO", "DT_VENCTO DATE"],
-                           [("M1", "55", hoje)])
+                           [("M1", "55", hoje), ("M2", "55", depois)])
         self.delphi.con.execute("ALTER TABLE PESSOAS ADD COLUMN IS_MEN")
         self.delphi.con.execute("INSERT INTO PESSOAS (CODIGO, CNPJCPF, IS_MEN) VALUES ('55', NULL, 'S')")
 
     def rodar_mensalidade(self):
         return rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business", str(BIZ),
                      "--target", "local", "--output-dir", self.dir.name, "--so-mensalidade",
-                     "--vencimento-ate", "2099-12-31")
+                     "--vencimento-ate", self.corte)
 
     def test_so_mensalidade_grava_so_o_lote_com_a_baixa_na_conta_da_empresa(self):
         self.mensalidade()
@@ -133,6 +137,7 @@ class ChaveDoFinanceiro(unittest.TestCase):
                                      f"WHERE business_id={BIZ}"), [(f"leg-{BIZ}-1-10-1-5", 3)])
         meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ}")[0][0])
         self.assertTrue(meta["delphi_mensalidade"])
+        self.assertRegex(saida, r"TOTAL +1 .* 1 .* CONFERE")  # por mês contra o Delphi, já com o corte
 
     def test_so_mensalidade_sem_conta_da_empresa_recusa_sem_gravar(self):
         self.mensalidade()

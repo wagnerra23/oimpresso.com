@@ -781,6 +781,14 @@ class SepararColisao(unittest.TestCase):
                           if sql.startswith("UPDATE fin_titulos") and titulo in p]
             self.assertTrue(trava and alteracoes, codigo)
             self.assertLess(trava[0], alteracoes[0], codigo)
+            # As baixas do título antigo também: travadas antes de qualquer mudança nelas (UPDATE ou remoção).
+            trava_b = [i for i, (sql, p) in enumerate(enviados)
+                       if sql.startswith("SELECT id FROM fin_titulo_baixas") and sql.endswith("FOR UPDATE")
+                       and p and p[1] == titulo]
+            mexe_b = [i for i, (sql, p) in enumerate(enviados)
+                      if sql.split()[0] in ("UPDATE", "DELETE") and "fin_titulo_baixas" in sql.split()[:3]]
+            self.assertTrue(trava_b, codigo)
+            self.assertLess(trava_b[0], min([i for i in mexe_b if i > trava[0]] or [len(enviados)]), codigo)
 
     def test_conferencia_acusa_perda_dividida_em_duas(self):
         mod = carregar()
@@ -791,7 +799,7 @@ class SepararColisao(unittest.TestCase):
         self.oi.con.execute(f"INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, "
                             f"data_baixa, meio_pagamento, idempotency_key, created_by) VALUES ({BIZ}, {t}, NULL, 15, "
                             f"'2014-03-10', 'perda', 'perda-98-1-0-7-b', 1)")
-        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-0-7: baixas de perda"])
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-0-7: baixas de perda", "1-0-7: chave da perda"])
 
     def test_valor_novo_no_delphi_nao_muda_titulo_ja_lancado_como_perda(self):
         self.gravar()
@@ -802,6 +810,43 @@ class SepararColisao(unittest.TestCase):
         self.assertIn("[AVISO] 1 título(s) lançado(s) como perda mudaram de VALOR no Delphi", saida)
         self.assertEqual(self.oi.ver(f"SELECT valor_total, status, valor_aberto FROM fin_titulos WHERE business_id={BIZ} "
                                      "AND legacy_id='1-0-7'"), [(30, "quitado", 0)])
+
+    def test_conferencia_acusa_chave_errada_da_baixa_paga_e_da_perda(self):
+        # Com a chave errada, a próxima carga normal não acha a baixa e grava outra: pagamento em dobro.
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        for chave_certa, achado in ((f"leg-{BIZ}-1-20-1-7", "1-20-1-7: chave da baixa"),
+                                    (f"perda-{BIZ}-1-0-7", "1-0-7: chave da perda")):
+            self.oi.con.execute("SAVEPOINT x")
+            self.oi.con.execute(f"UPDATE fin_titulo_baixas SET idempotency_key='leg-{BIZ}-7' "
+                                f"WHERE idempotency_key='{chave_certa}'")
+            self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], [achado], chave_certa)
+            self.oi.con.execute("ROLLBACK TO x")
+
+    def test_data_perda_fixa_antes_do_vencimento_desfaz_a_gravacao(self):
+        antes = self.estado()
+        saida = self.gravar("--data-perda", "2010-01-01", esperado=3)
+        self.assertIn("perda antes do vencimento", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_titulo_com_perda_cancelado_no_delphi_avisa_e_continua_quitado(self):
+        self.gravar()
+        mudou = self.delphi.con.execute("UPDATE FINANCEIRO SET STATUS='INATIVO CANCELADA' WHERE CODIGO=7 AND CODPEDIDO='0'")
+        self.assertEqual(mudou.rowcount, 1)
+        self.delphi.con.commit()
+        saida = self.rodar()
+        self.assertIn("[AVISO] 1 título(s) lançado(s) como perda estão CANCELADOS no Delphi", saida)
+        self.assertEqual(self.oi.ver(f"SELECT status FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='1-0-7'"),
+                         [("quitado",)])
+
+    def test_separar_de_novo_diz_que_nao_ha_nada_a_gravar(self):
+        self.gravar()
+        antes = self.estado()
+        saida = self.gravar()
+        self.assertIn("[gravar] nada a separar", saida)
+        self.assertNotIn("conferem: COMMIT", saida)
+        self.assertEqual(self.estado(), antes)
 
     def test_delphi_com_duas_codempresa_nao_separa(self):
         self.delphi.con.execute(f"{COLS_INSERT} ('7', '27-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "
@@ -828,7 +873,7 @@ class SepararColisao(unittest.TestCase):
         self.baixa(self.id_titulo("1-20-1-7"), 35, "2014-05-30", f"leg-{BIZ}-metade")
         # A baixa extra não tem a observação da carga: a conferência acusa as duas coisas.
         self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0],
-                         ["1-20-1-7: baixas", "1-20-1-7: observação da baixa"])
+                         ["1-20-1-7: baixas", "1-20-1-7: observação da baixa", "1-20-1-7: chave da baixa"])
 
     def test_enum_com_parecido_mas_sem_perda_nao_grava(self):
         self.oi.con.execute("UPDATE information_schema.COLUMNS SET COLUMN_TYPE=?",

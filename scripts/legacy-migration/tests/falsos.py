@@ -76,6 +76,8 @@ class Banco:
         if self.mysql:
             # O SQLite não tem leitura travada: numa conexão só, o FOR UPDATE não muda o resultado. A trava
             # é provada no MariaDB, com uma segunda conexão (test_import_financeiro_separar_mariadb.py).
+            # GET_LOCK (uma execução por empresa) só existe no MySQL; o teste da trava roda no MariaDB.
+            sql = re.sub(r"GET_LOCK\('[^']*', 0\)", "1", sql)
             return sql.replace("%s", "?").replace("NOW()", "CURRENT_TIMESTAMP").replace(" FOR UPDATE", "")
         # Firebird: CAST(x AS DATE) devolve data; no SQLite viraria número. A coluna já é DATE aqui.
         sql = re.sub(r"CAST\((\w+) AS DATE\)", r"\1", sql)

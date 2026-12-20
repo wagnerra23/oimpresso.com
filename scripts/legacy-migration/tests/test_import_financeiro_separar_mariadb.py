@@ -232,6 +232,30 @@ class SepararNoMariaDB(base.SepararColisao):
                           "--output-dir", self.dir.name, "--mysql-database", DATABASE,
                           "--separar-colisao", "--gravar-separacao", "--confirm")
 
+    def test_outra_execucao_na_mesma_empresa_faz_esta_recusar_sem_gravar(self):
+        # Duas execuções ao mesmo tempo podiam gravar o mesmo legacy_id duas vezes (fin_titulos não tem
+        # índice único nele). B segura a trava da empresa; a separação e a carga normal recusam.
+        mod = base.carregar()
+        b = self.conexao_b()
+        try:
+            with b.cursor() as c:
+                c.execute(f"SELECT GET_LOCK('{mod.nome_da_trava(base.BIZ)}', 0)")
+                self.assertEqual(c.fetchone()[0], 1)
+            antes = self.estado()
+            for extra in (("--separar-colisao", "--gravar-separacao", "--confirm"), ()):
+                with self.subTest(extra=extra):
+                    codigo, saida = base.rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x",
+                                               "--target-business", str(base.BIZ), "--target", "local",
+                                               "--output-dir", self.dir.name, "--mysql-database", DATABASE, *extra)
+                    self.assertEqual(codigo, 3, saida)
+                    self.assertIn("outra execução do importador está gravando", saida)
+                    self.assertEqual(self.estado(), antes)
+        finally:
+            b.close()  # a trava cai com a conexão
+        # Sem a trava de B, a gravação segue.
+        codigo, saida = self.gravar_direto()
+        self.assertEqual(codigo, 0, saida)
+
     def test_baixa_com_commit_sem_isolamento_de_retrato_e_pega_pela_conferencia_do_importador(self):
         # Como no MySQL de produção (que não tem innodb_snapshot_isolation): o banco deixa a leitura
         # travada ver o commit de B, e quem tem de abortar é o próprio importador.
