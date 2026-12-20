@@ -636,8 +636,12 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
             atuais = set(valor_atual)
             if atuais != {b[0] for b in plano["baixas"]}:
                 raise RuntimeError(f"título {codigo}: as baixas mudaram depois do plano impresso; rode de novo")
+            # Categoria e plano de contas não vêm do Delphi (a carga grava NULL): o título antigo fica com os
+            # que tem. A categorização em lote do app e o backfill do plano gravam sem updated_by e sem
+            # activity_log, então não há outro sinal de que alguém os preencheu.
             campos = {k: v for k, v in grupo[dono]["data"].items()
-                      if k not in ("business_id", "numero", "origem", "origem_id", "created_by")}
+                      if k not in ("business_id", "numero", "origem", "origem_id", "created_by",
+                                   "categoria_id", "plano_conta_id")}
             sets = ", ".join(f"{k}=%s" for k in campos)
             exige(c.execute(f"UPDATE fin_titulos SET {sets}, updated_at=NOW() "
                             f"WHERE id=%s AND business_id=%s AND legacy_id=%s",
@@ -822,7 +826,8 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
             # toca (o título continua sendo o mesmo registro) e os que a perda muda de propósito.
             for campo, quer in dados.items():
                 if campo in ("business_id", "numero", "origem", "origem_id", "created_by", "status", "valor_aberto",
-                             "tipo", "valor_total", "vencimento"):  # os três últimos: comparados abaixo
+                             "tipo", "valor_total", "vencimento",  # os três últimos: comparados abaixo
+                             "categoria_id", "plano_conta_id"):  # não vêm do Delphi: o antigo guarda os seus
                     continue
                 if not _mesmo_valor_gravado(t.get(campo), quer):
                     divergencias.append(f"{pk}: {campo}")
@@ -2102,6 +2107,11 @@ def main() -> int:
                 database=args.mysql_database, charset="utf8mb4",
                 cursorclass=pymysql.cursors.DictCursor, autocommit=False,
             )
+            # READ COMMITTED antes da primeira transação: a leitura sem trava (activity_log, conferência) vê o
+            # que o app gravou depois do plano. Em REPEATABLE READ ela leria o retrato do primeiro SELECT da
+            # execução, e a reconferência depois da trava não enxergaria a edição feita nesse intervalo.
+            with con.cursor() as icur:
+                icur.execute("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
             # Uma execução por empresa: duas cargas ao mesmo tempo (ou carga e separação) podem gravar o mesmo
             # legacy_id duas vezes, e fin_titulos não tem índice único nele. A trava cai junto com a conexão.
             with con.cursor() as lcur:

@@ -79,6 +79,9 @@ class Banco:
             # O SQLite não tem leitura travada: numa conexão só, o FOR UPDATE não muda o resultado. A trava
             # é provada no MariaDB, com uma segunda conexão (test_import_financeiro_separar_mariadb.py).
             # GET_LOCK (uma execução por empresa) só existe no MySQL; o teste da trava roda no MariaDB.
+            if sql.startswith("SET SESSION TRANSACTION ISOLATION LEVEL"):
+                self.isolamento = sql.rsplit("LEVEL ", 1)[1]  # o SQLite não tem; o teste confere o pedido
+                return "SELECT 1"
             if "GET_LOCK" in sql:
                 self.fechadas = 0  # conta só o que fecha depois de pedir a trava
             sql = re.sub(r"GET_LOCK\('[^']*', 0\)", self.trava, sql)

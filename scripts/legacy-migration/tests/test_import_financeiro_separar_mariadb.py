@@ -241,6 +241,34 @@ class SepararNoMariaDB(base.SepararColisao):
                           "--output-dir", self.dir.name, "--mysql-database", DATABASE,
                           "--separar-colisao", "--gravar-separacao", "--confirm", "--plano-aprovado", plano)
 
+    def test_historico_gravado_por_outra_conexao_entre_o_plano_e_a_trava_barra(self):
+        # A edição do app é outra transação, com commit, no meio da gravação. Em REPEATABLE READ a leitura do
+        # activity_log veria o retrato do começo e passaria; em READ COMMITTED ela vê e a gravação desiste.
+        mod = base.carregar()
+
+        def mexer(t):
+            b = self.conexao_b()
+            try:
+                with b.cursor() as c:
+                    c.execute("INSERT INTO activity_log (log_name, description, subject_id, subject_type, properties)"
+                              " VALUES ('financeiro.titulo', 'updated', %s, %s, %s)",
+                              (t, mod.TITULO_MORPH, '{"attributes": {"vencimento": "2033-03-03"}}'))
+                b.commit()
+            finally:
+                b.close()
+        try:
+            self.injetar_antes_da_trava("10", mexer)
+        finally:
+            with self.real.cursor() as c:
+                c.execute(f"DELETE FROM activity_log WHERE subject_id={self.id_titulo('10')}")
+            self.real.commit()
+
+    def test_conexao_pede_read_committed(self):
+        self.rodar("--separar-colisao")
+        with self.real.cursor() as c:
+            c.execute("SELECT @@SESSION.tx_isolation")
+            self.assertEqual(c.fetchone()[0], "READ-COMMITTED")
+
     def test_outra_execucao_na_mesma_empresa_faz_esta_recusar_sem_gravar(self):
         # Duas execuções ao mesmo tempo podiam gravar o mesmo legacy_id duas vezes (fin_titulos não tem
         # índice único nele). B segura a trava da empresa; a separação e a carga normal recusam.

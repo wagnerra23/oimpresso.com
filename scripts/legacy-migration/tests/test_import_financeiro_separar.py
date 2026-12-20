@@ -1304,6 +1304,56 @@ class SepararColisao(unittest.TestCase):
         self.assertEqual(self.oi.ver(f"SELECT COUNT(*) FROM fin_titulos WHERE business_id={BIZ}"), antes)
         self.assertEqual(self.oi.ver(f"SELECT legacy_id FROM fin_titulos WHERE id={t10}"), [("10",)])
 
+    def injetar_antes_da_trava(self, legacy_id, mexer):
+        """Roda `mexer` logo antes do SELECT … FOR UPDATE do título antigo (a janela plano × trava)."""
+        cursor_original, alvo = self.oi.cursor, self.id_titulo(legacy_id)
+        feito = []
+
+        def cursor(*a):
+            cur = cursor_original(*a)
+            executa = cur.execute
+
+            def execute(sql, params=()):
+                if "FOR UPDATE" in sql and "FROM fin_titulos" in sql and params and params[0] == alvo and not feito:
+                    feito.append(1)
+                    mexer(alvo)
+                return executa(sql, params)
+            cur.execute = execute
+            return cur
+        plano = self.impressao()
+        antes = self.oi.ver(f"SELECT COUNT(*) FROM fin_titulos WHERE business_id={BIZ}")
+        self.oi.cursor = cursor
+        try:
+            with self.assertRaisesRegex(RuntimeError, f"título {legacy_id}: mexido no app depois do plano impresso"):
+                self.gravar(plano=plano)
+        finally:
+            self.oi.cursor = cursor_original
+        self.assertTrue(feito)
+        self.assertEqual(self.oi.ver(f"SELECT COUNT(*) FROM fin_titulos WHERE business_id={BIZ}"), antes)
+
+    def test_titulo_apagado_entre_o_plano_e_a_trava_nao_e_separado(self):
+        # delete() do model: só deleted_at, sem updated_by.
+        self.injetar_antes_da_trava("10", lambda t: self.oi.con.execute(
+            f"UPDATE fin_titulos SET deleted_at='2026-12-01 00:00:00' WHERE id={t}"))
+
+    def test_historico_do_app_entre_o_plano_e_a_trava_barra(self):
+        mod = carregar()
+        self.injetar_antes_da_trava("10", lambda t: self.oi.con.execute(
+            "INSERT INTO activity_log (log_name, description, subject_id, subject_type, properties) VALUES "
+            "('financeiro.titulo', 'updated', ?, ?, ?)", (t, mod.TITULO_MORPH, json.dumps({"attributes": {"x": 1}}))))
+
+    def test_separacao_guarda_categoria_e_plano_do_titulo_antigo(self):
+        # Categorização em lote do app e backfill do plano: gravam sem updated_by e sem activity_log.
+        t10 = self.id_titulo("10")
+        self.oi.con.execute(f"UPDATE fin_titulos SET categoria_id=77, plano_conta_id=55 WHERE id={t10}")
+        self.oi.con.commit()
+        self.gravar()
+        self.assertEqual(self.oi.ver(f"SELECT categoria_id, plano_conta_id FROM fin_titulos WHERE id={t10}"), [(77, 55)])
+
+    def test_conexao_pede_read_committed(self):
+        self.rodar("--separar-colisao")
+        self.assertEqual(getattr(self.oi, "isolamento", None), "READ COMMITTED")
+
     def test_titulo_antigo_so_com_updated_by_fica_fora(self):
         # Recategorizado ou cancelado em lote: só updated_by, sem marca nem histórico por título.
         self.oi.con.execute(f"UPDATE fin_titulos SET updated_by=5 WHERE business_id={BIZ} AND legacy_id='8'")
