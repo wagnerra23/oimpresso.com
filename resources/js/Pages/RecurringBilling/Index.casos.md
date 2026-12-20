@@ -73,6 +73,7 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 | UC-RBSUB-11 | Filtro por plano não enxerga plano de outra empresa | must `[T0]` | `CU-RB-14` | `FiltroEmLinhaContratoTest` | 🧪 |
 | UC-RBSUB-13 | Nota fiscal na própria assinatura (herdar / NFS-e / NF-e / sem nota) grava `metadata.nota` | must `[T0]` | `CU-RB-02` · `CU-RB-04` | `NotaDaAssinaturaContratoTest` · `nota-fiscal-bloco.test.tsx` | 🧪 |
 | UC-RBSUB-14 | Mensalidade que a Jana preencheu abre o drawer Nova assinatura preenchido e o Salvar fecha o rascunho | must | `CU-RB-02` | `rascunho-assinatura.test.ts` · `AssinaturaNovaDaJanaTest` (UC-JUNICA-83) | 🧪 |
+| UC-RBSUB-15 | A carteira é operável só pelo teclado e os cartões dizem o que somam | must | `CU-RB-14` | `recurring-billing-index-a11y.test.tsx` | 🧪 |
 
 > ℹ️ **`last_run` 2026-07-28 → 2026-08-25 (G-6), e o que mudou na tela NÃO foi comportamento.**
 > O único toque em `Index.tsx` foi **comentário de ponteiro de design**: a linha citava um
@@ -321,6 +322,27 @@ last_run_ci: "2026-12-10 (PR filtro em linha) — os filtros sairam da coluna da
 - **Contrato:** `CU-RB-02` + UC-JUNICA-83 (`resources/js/Pages/Jana/TelaUnica.casos.md`).
 - **Regressão que defende:** a Jana preenche e a tela abre vazia (a pessoa redigita tudo), ou o
   rascunho fica aberto depois de salvo.
+- **Status: 🧪**
+
+---
+
+## UC-RBSUB-15 · A carteira é operável só pelo teclado e os cartões dizem o que somam · `must`
+- **Persona:** quem cuida da cobrança e passa a manhã na carteira, de teclado (Tab, j/k, Ctrl+K), e
+  quem usa leitor de tela.
+- **Aceite:** Dado a carteira com assinaturas · Quando a pessoa navega por Tab · Então cada linha é um
+  botão "Abrir assinatura de <cliente>" com `aria-expanded` e a estrela é outro botão "Favoritar
+  <cliente>" com `aria-pressed` (forma do `SubRow` do protótipo) · E j/k andam a seleção, e Ctrl/⌘+K
+  abre a paleta sem mexer na seleção · E o resumo "N de T" é anunciado (`role=status`) ao mudar o
+  recorte · E o 4º cartão é "Retentando ou falhou" e soma as duas situações · E o cartão MRR mostra
+  ativas e ticket médio (MRR ÷ ativas), sem gráfico que não vem de histórico · E a carteira vazia
+  oferece "Nova assinatura", e o recorte vazio oferece "Limpar filtros" · E com Pix Automático e
+  cartão recorrente desligados (props `null`, o padrão de produção) os dois blocos não aparecem.
+- **Teste:** [`recurring-billing-index-a11y.test.tsx`](../../../../tests/js/recurring-billing-index-a11y.test.tsx)
+  — `UC-RBSUB-15` (11 casos; 10 deles reprovam contra a Page de antes de 2026-12-19, medido).
+- **Contrato:** `CU-RB-14` + protótipo `prototipo-ui/cowork/Wagner/cobranca-recorrente-page.jsx`
+  (`SubRow`, `KpiStrip`, vazio da lista).
+- **Regressão que defende:** a linha volta a ser `<div onClick>` fora do Tab; o Ctrl+K volta a cair no
+  atalho "k"; o cartão volta a dizer "Retentado falhos" contando só as que falharam.
 - **Status: 🧪**
 
 ---

@@ -6,27 +6,32 @@ screen: RecurringBilling/Index
 path: resources/js/Pages/RecurringBilling/Index.tsx
 archetype: dashboard
 persona: eliana
-nota: 91
+nota: 93
 nivel: "Leader"
-baseline_anterior: 88   # ratchet — nota não cai abaixo disto sem aprovação
+baseline_anterior: 91   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Cockpit 3-col agora funcional de ponta a ponta: Nova assinatura (drawer #2369) + Editar via PUT (#2377) + preset intervalo Personalizado (#3414), no AppShellV2 com Sheet/Input/Button/Select/FieldError do DS e tokens (#2212/#3402); restam mocks client-side e a11y de itens clicáveis."
-dimensoes: { density: 92, discoverability: 93, speed_to_task: 93, error_recovery: 90, cognitive_load: 89, aesthetic_usability: 92, affordance: 91, brand_confidence: 86, mobile_fit: 84, a11y_wcag: 78, i18n_ptbr: 94, performance_perceived: 92, information_hierarchy: 93, microcopy: 93, internal_consistency: 91, preflight_conformance: 88 }
+source: screen-qa-2026-12-19-pre-merge
+graded_at: "2026-12-19"
+resumo: "Linha da lista virou dois botões reais (estrela aria-pressed + 'Abrir assinatura de X' aria-expanded) como o SubRow do protótipo; Ctrl+K deixou de cair no atalho k; cartões no KpiStrip do protótipo (MRR com ativas + ticket médio, sem sparkline inventada; 'Retentando ou falhou' somando as duas); vazio da carteira x do recorte com Limpar filtros; zero cor crua do Tailwind (lint ds/no-raw-palette-color 17 -> 0). Travado por UC-RBSUB-15 (vitest 11 casos, 10 reprovam na Page anterior). Nota de código pré-merge: Champion (95+) exige a grade rodada em produção e o histórico real de pagamentos."
+dimensoes: { density: 93, discoverability: 94, speed_to_task: 94, error_recovery: 92, cognitive_load: 91, aesthetic_usability: 93, affordance: 94, brand_confidence: 89, mobile_fit: 85, a11y_wcag: 90, i18n_ptbr: 95, performance_perceived: 92, information_hierarchy: 94, microcopy: 95, internal_consistency: 93, preflight_conformance: 95 }
 gaps:
-  - dim: "preflight_conformance"
-    best_of_class: "DS v4 — zero blue cru em badges semânticas + casos.md ao lado"
-    fix: "Badge fiscal/timeline ainda com blue-100/400/500 cru (nfe/event-plan/event-nf); tokenizar e criar Index.casos.md (charter já existe)"
-    esforco: baixo
-    origin: regrade-onda1-2026-07-05
-  - dim: "A11y-WCAG"
-    best_of_class: "Linear — itens de lista são button/[role=option] navegáveis por teclado"
-    fix: "Linhas e filtros são <div>/<li> onClick sem role/tabindex/foco visível; promover a button/listbox (j/k existe mas mouse-only no DOM)"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
   - dim: "Brand-confidence"
-    best_of_class: "Stripe — métricas reais, sem mock client-side"
-    fix: "Sparkline e PaymentHistory são mock heurístico no front (marcado em código); puxar histórico real do backend"
+    best_of_class: "Stripe Billing — o histórico por fatura vem do ledger; nada é desenhado a partir de contagem"
+    fix: "PaymentHistory (12 células) ainda é estimado no front a partir de paid/missed e o título de cada célula afirma o mês ('jan — falhou'); o backend precisa mandar as faturas dos últimos 12 meses por assinatura. mrr_delta vem 0 fixo do presenter (por isso o card não mostra variação)."
     esforco: medio
     origin: screen-grades-baseline-2026-05-30
+  - dim: "A11y-WCAG"
+    best_of_class: "GOV.UK Design System — axe sem violação serious, contraste medido nos dois temas, dado pessoal mascarado até a pessoa pedir"
+    fix: "Browser test só exige zero violação axe CRITICAL (level 0); subir para serious e medir contraste do hero invertido e dos tons -fg no tema escuro. Contato no drawer aparece sem máscara (o protótipo mascara telefone/e-mail/CNPJ com 'Mostrar/Ocultar')."
+    esforco: medio
+    origin: screen-qa-2026-12-19-pre-merge
+  - dim: "Mobile-fit"
+    best_of_class: "Linear — abaixo do breakpoint o detalhe vira folha por cima da lista, com voltar"
+    fix: "Abaixo de lg o detalhe empilha embaixo da lista (sem folha nem voltar); o protótipo usa o drawer como dialog. Não medido em 1024/390 nesta passada."
+    esforco: medio
+    origin: screen-qa-2026-12-19-pre-merge
+  - dim: "Champion"
+    best_of_class: "USWDS — scoring run on live application"
+    fix: "Faixa 95-100 exige a grade rodada em produção (1280 e 1440, console, perf) e ratchet verde; esta nota é do código pré-merge."
+    esforco: baixo
+    origin: screen-qa-2026-12-19-pre-merge
