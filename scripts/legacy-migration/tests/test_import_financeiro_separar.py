@@ -1044,7 +1044,6 @@ class SepararColisao(unittest.TestCase):
         saida = self.gravar(esperado=3)
         self.assertIn("CODIGO      8: título fica com 1-30-1-8", saida)
         self.assertIn("o que já foi separado não confere: ['1-20-1-7: valor'", saida)
-        self.assertIn("'agregado valor bruto do Delphi'", saida)
         self.assertIn("ROLLBACK — primeiras: ['grupos já separados']", saida)
         self.assertEqual(self.estado(), antes)
 
@@ -1108,6 +1107,113 @@ class SepararColisao(unittest.TestCase):
         saida = self.rodar("--separar-colisao", "--ensaio", esperado=3)
         self.assertIn("CODIGO      7: 0 título(s) com a chave antiga (7 de 8 linhas já têm título: linha nova no "
                       "Delphi? rode a carga normal antes de separar)", saida)
+
+    def id_baixa(self, chave):
+        return self.oi.ver(f"SELECT id FROM fin_titulo_baixas WHERE business_id={BIZ} AND idempotency_key='{chave}'")[0][0]
+
+    def ensaio_ja_separado(self, mudar, esperado):
+        """Separa, aplica a mudança e roda o ensaio de novo (nada a separar: só a conferência dos separados)."""
+        self.gravar()
+        mudar()
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.rodar("--separar-colisao", "--ensaio", esperado=esperado)
+        self.assertEqual(self.estado(), antes)
+        return saida
+
+    def test_estorno_feito_no_app_num_grupo_separado_so_avisa(self):
+        # O app estorna com a conta da baixa e uma chave uuid, e pode ser em linha ativa.
+        def estornar():
+            original = self.id_baixa(f"leg-{BIZ}-1-60-1-11")
+            self.oi.con.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
+                                " data_baixa, meio_pagamento, idempotency_key, estorno_de_id, created_by) VALUES "
+                                f"({BIZ}, {self.id_titulo('1-60-1-11')}, 3, -20, '2026-12-01', 'outro', 'uuid-a', "
+                                f"{original}, 1)")
+        saida = self.ensaio_ja_separado(estornar, 0)
+        self.assertIn("[AVISO] mudou depois da separação", saida)
+        self.assertIn("estrutura 0", saida)
+
+    def test_pagamento_parcial_no_app_num_grupo_separado_so_avisa(self):
+        # O app baixa o valor do título, guarda o de antes em metadata e cria o "restante" com o mesmo legacy_id.
+        def parcial():
+            t = self.id_titulo("1-31-1-8")
+            valor, meta = self.oi.ver(f"SELECT valor_total, metadata FROM fin_titulos WHERE id={t}")[0]
+            meta = json.loads(meta)
+            restante = self.oi.con.execute(
+                "INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total, valor_aberto,"
+                " emissao, vencimento, competencia_mes, origem, legacy_id, metadata, created_by, created_at, updated_at)"
+                " SELECT business_id, 'APP-9', tipo, 'aberto', cliente_descricao, 1, 1, emissao, vencimento,"
+                f" competencia_mes, 'manual', legacy_id, ?, 1, created_at, updated_at FROM fin_titulos WHERE id={t}",
+                (json.dumps({"restante_de": t}),)).lastrowid
+            meta.update({"valor_antes_parcial": float(valor), "restante_id": restante})
+            self.oi.con.execute("UPDATE fin_titulos SET valor_total=?, metadata=? WHERE id=?",
+                                (float(valor) - 1, json.dumps(meta), t))
+            self.oi.con.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
+                                " data_baixa, meio_pagamento, idempotency_key, created_by) VALUES "
+                                f"({BIZ}, {t}, 3, {float(valor) - 1}, '2026-12-01', 'pix', 'uuid-b', 1)")
+        saida = self.ensaio_ja_separado(parcial, 0)
+        self.assertIn("estrutura 0", saida)
+        self.assertIn("[AVISO] mudou depois da separação", saida)
+
+    def test_baixa_do_importador_movida_de_titulo_bloqueia(self):
+        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
+            f"UPDATE fin_titulo_baixas SET titulo_id={self.id_titulo('1-81-1-13')} "
+            f"WHERE idempotency_key='leg-{BIZ}-1-60-1-11'"), 3)
+        self.assertIn("'1-60-1-11: baixa do importador em outro título'", saida)
+        auditoria = sorted(Path(self.dir.name).glob("audit-financeiro-biz98-*.json"))[-1]
+        sep = json.loads(auditoria.read_text(encoding="utf-8"))["stats"]["separacao"]["ja_separados"]
+        self.assertIn("1-60-1-11: baixa do importador em outro título", sep["estrutura"])
+
+    def test_perda_movida_para_outra_linha_bloqueia(self):
+        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
+            f"UPDATE fin_titulo_baixas SET titulo_id={self.id_titulo('1-31-1-8')} "
+            f"WHERE idempotency_key='perda-{BIZ}-1-0-7'"), 3)
+        self.assertIn("'1-0-7: perda do importador em outro título'", saida)
+
+    def test_segunda_baixa_com_cara_de_importador_bloqueia(self):
+        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
+            "INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, data_baixa,"
+            " meio_pagamento, idempotency_key, observacoes, created_by) VALUES "
+            f"({BIZ}, {self.id_titulo('1-60-1-11')}, 1, 20, '2018-05-05', 'outro', 'leg-velha-x',"
+            " 'Importado de FINANCEIRO Delphi PK=1-60-1-11', 1)"), 3)
+        self.assertIn("'1-60-1-11: baixa do importador fora da chave'", saida)
+
+    def test_baixa_do_importador_sumida_bloqueia(self):
+        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
+            f"UPDATE fin_titulo_baixas SET idempotency_key='app-z', observacoes='x' "
+            f"WHERE idempotency_key='leg-{BIZ}-1-20-1-7'"), 3)
+        self.assertIn("'1-20-1-7: baixa do importador faltando'", saida)
+
+    def test_estrutura_de_grupo_separado_bate_sem_mudanca(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), [])
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=3 WHERE idempotency_key='est-{BIZ}-1-23-1-7'")
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), ["1-23-1-7: estorno do importador"])
+
+    def test_estrutura_de_grupo_separado_acusa_cada_campo(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        casos = (
+            (f"UPDATE fin_titulos SET tipo='pagar' WHERE business_id={BIZ} AND legacy_id='1-20-1-7'", "1-20-1-7: tipo"),
+            (f"UPDATE fin_titulos SET vencimento='2014-05-02' WHERE business_id={BIZ} AND legacy_id='1-20-1-7'",
+             "1-20-1-7: vencimento"),
+            (f"UPDATE fin_titulos SET status='quitado' WHERE business_id={BIZ} AND legacy_id='1-23-1-7'",
+             "1-23-1-7: cancelamento"),
+            (f"UPDATE fin_titulos SET legacy_id='1-20-1-7' WHERE business_id={BIZ} AND legacy_id='1-22-1-7'",
+             "1-22-1-7: 0 títulos"),
+            # Sem o estorno, a baixa da linha cancelada volta a contar como paga.
+            (f"UPDATE fin_titulo_baixas SET estorno_de_id=NULL, idempotency_key='app-e' "
+             f"WHERE idempotency_key='est-{BIZ}-1-23-1-7'", "1-23-1-7: baixa do importador ativa onde não devia"),
+        )
+        for sql, erro in casos:
+            with self.subTest(erro):
+                self.oi.con.execute("SAVEPOINT x")
+                self.oi.con.execute(sql)
+                self.assertIn(erro, mod.estrutura_ja_separados(self.oi, BIZ, ricos))
+                self.oi.con.execute("ROLLBACK TO x")
 
     def test_trava_ocupada_fecha_a_conexao_e_nao_grava(self):
         self.oi.trava = "0"

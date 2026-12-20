@@ -461,8 +461,10 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
             if not titulos:
                 pks = [l["pk"] for l in linhas]
                 marcas = ", ".join(["%s"] * len(pks))
+                # O "restante" do pagamento parcial do app copia o legacy_id (metadata.restante_de): não conta.
                 c.execute(f"SELECT COUNT(*) n, COUNT(DISTINCT legacy_id) d FROM fin_titulos "
-                          f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *pks))
+                          f"WHERE business_id=%s AND legacy_id IN ({marcas}) "
+                          f"AND JSON_EXTRACT(metadata, '$.restante_de') IS NULL", (business_id, *pks))
                 contagem = c.fetchone()
                 n, distintos = int(contagem["n"]), int(contagem["d"])
                 if n == len(pks) and distintos == len(pks):
@@ -1438,20 +1440,99 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
     return saida
 
 
-# Divergências de um grupo JÁ separado que bloqueiam: estrutura (um título por linha), valor, tipo, vencimento
-# e cancelamento contra o Delphi, e o par baixa/estorno. O resto (metadata que depende do dia ou da versão,
-# pagamento ou categoria lançados no app, data da perda de outra execução) muda por uso normal e vira aviso.
-DIVERGENCIA_ESTRUTURAL = {"tipo", "tipo cru", "vencimento cru", "status cru", "valor", "estorno",
-                          "estorno em linha ativa", "agregado titulos",
-                          "agregado valor bruto do Delphi"}  # a soma do valor contra a linha crua
+OBS_IMPORTADOR = "Importado de FINANCEIRO Delphi PK="
 
 
-def separar_divergencias(divergencias: list[str]) -> tuple[list[str], list[str]]:
-    """(estruturais, avisos) de uma conferência de grupos já separados."""
-    def estrutural(d: str) -> bool:
-        sufixo = d.split(": ", 1)[-1]
-        return sufixo in DIVERGENCIA_ESTRUTURAL or sufixo.endswith(" títulos")
-    return [d for d in divergencias if estrutural(d)], [d for d in divergencias if not estrutural(d)]
+def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dict]]) -> list[str]:
+    """Erros de ESTRUTURA num grupo já separado, pelas chaves do próprio importador (não pelo texto de outra
+    conferência). Bloqueia: título que não é um por linha; tipo, vencimento ou cancelamento diferente da
+    linha crua; valor diferente (o pagamento parcial do app guarda o valor de antes em
+    metadata.valor_antes_parcial); baixa ou perda do importador em título de outra linha, ou faltando, ou
+    ativa onde não devia; baixa com a observação do importador e chave de fora; estorno do importador
+    torto. O que o app faz no dia a dia (pagamento, estorno com a conta, categoria) não é estrutura."""
+    linhas = {pk: v for g in ricos.values() for pk, v in g.items()}
+    pks = list(linhas)
+    erros: list[str] = []
+    titulos: dict[str, list[dict]] = {}
+    baixas: list[dict] = []
+    with con.cursor() as c:
+        for i in range(0, len(pks), 300):
+            lote = pks[i:i + 300]
+            marcas = ", ".join(["%s"] * len(lote))
+            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, vencimento, metadata FROM fin_titulos "
+                      f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *lote))
+            for t in c.fetchall():
+                meta_t = t.get("metadata")
+                try:
+                    meta_t = json.loads(meta_t) if isinstance(meta_t, str) else (meta_t or {})
+                except ValueError:
+                    meta_t = {}
+                if isinstance(meta_t, dict) and meta_t.get("restante_de"):
+                    continue  # restante do pagamento parcial do app: copia o legacy_id, não é título da linha
+                titulos.setdefault(str(t["legacy_id"]), []).append(t)
+            chaves = [f(business_id, pk) for pk in lote for f in (chave_baixa, chave_perda, chave_estorno)]
+            marcas_k = ", ".join(["%s"] * len(chaves))
+            c.execute(f"SELECT b.id, b.titulo_id, b.idempotency_key, b.observacoes, b.estorno_de_id, b.valor_baixa, "
+                      f"b.conta_bancaria_id, EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.business_id="
+                      f"b.business_id AND e.estorno_de_id=b.id) estornada FROM fin_titulo_baixas b "
+                      f"WHERE b.business_id=%s AND (b.idempotency_key IN ({marcas_k}) OR b.titulo_id IN "
+                      f"(SELECT id FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})))",
+                      (business_id, *chaves, business_id, *lote))
+            baixas.extend(c.fetchall())
+    por_chave = {str(b["idempotency_key"]): b for b in baixas}
+    por_id = {int(b["id"]): b for b in baixas}
+    vistas: set[int] = set()
+    for pk, v in linhas.items():
+        linha, fin = v["linha"], v.get("fin") or {}
+        achados = titulos.get(pk, [])
+        if len(achados) != 1:
+            erros.append(f"{pk}: {len(achados)} títulos")
+            continue
+        t = achados[0]
+        tid = int(t["id"])
+        cru_tipo = "receber" if "RECEB" in str(fin.get("TIPO") or linha["tipo"]).upper() else "pagar"
+        if fin and t["tipo"] != cru_tipo:
+            erros.append(f"{pk}: tipo")
+        cru_venc = _como_data(fin.get("VENCTO"))
+        if cru_venc is not None and str(t["vencimento"])[:10] != cru_venc.isoformat():
+            erros.append(f"{pk}: vencimento")
+        if str(fin.get("STATUS") or "").upper().strip().startswith("INATIVO") and t["status"] != "cancelado":
+            erros.append(f"{pk}: cancelamento")
+        meta = t.get("metadata")
+        try:
+            meta = json.loads(meta) if isinstance(meta, str) else (meta or {})
+        except ValueError:
+            meta = {}
+        antes = meta.get("valor_antes_parcial") if isinstance(meta, dict) else None
+        if all(x is None or abs(float(x) - linha["valor"]) >= 0.005 for x in (t["valor_total"], antes)):
+            erros.append(f"{pk}: valor")
+        paga = linha["datapagto"] is not None and grava_baixa(linha["status"])
+        perda = estado_esperado(linha)["perda"] > 0
+        for chave, deve, nome in ((chave_baixa(business_id, pk), paga, "baixa"),
+                                  (chave_perda(business_id, pk), perda, "perda")):
+            b = por_chave.get(chave)
+            if b is None:
+                if deve:
+                    erros.append(f"{pk}: {nome} do importador faltando")
+                continue
+            vistas.add(int(b["id"]))
+            if int(b["titulo_id"]) != tid or b["estorno_de_id"] is not None:
+                erros.append(f"{pk}: {nome} do importador em outro título")
+            elif not deve and not int(b["estornada"] or 0):
+                erros.append(f"{pk}: {nome} do importador ativa onde não devia")
+        e = por_chave.get(chave_estorno(business_id, pk))
+        if e is not None:
+            vistas.add(int(e["id"]))
+            alvo = por_id.get(int(e["estorno_de_id"] or 0))
+            if (alvo is None or str(alvo["idempotency_key"]) != chave_baixa(business_id, pk)
+                    or int(e["titulo_id"]) != tid or e["conta_bancaria_id"] is not None
+                    or abs(float(e["valor_baixa"]) + float(alvo["valor_baixa"])) >= 0.005 or paga):
+                erros.append(f"{pk}: estorno do importador")
+        for b in baixas:
+            if (int(b["titulo_id"]) == tid and int(b["id"]) not in vistas and b["estorno_de_id"] is None
+                    and str(b["observacoes"] or "").startswith(OBS_IMPORTADOR)):
+                erros.append(f"{pk}: baixa do importador fora da chave")
+    return erros
 
 
 def impressao_do_plano(business_id: int, planos: dict, ricos: dict, data_perda: str,
@@ -1531,10 +1612,14 @@ def erro_de_flags(args) -> str | None:
 
 
 def conferir_ja_separados(con, args, ricos: dict, separados: list, stats: dict) -> bool:
-    """Confere os grupos já separados. Divergência de estrutura: erro (devolve False). O resto: aviso."""
-    divergencias, _ = conferir_separacao(con, args.target_business, {c: ricos[c] for c in separados},
-                                         args.data_perda)
-    estruturais, avisos = separar_divergencias(divergencias)
+    """Confere os grupos já separados. Estrutura (estrutura_ja_separados): erro, devolve False. O que a
+    conferência completa ainda achar além disso (app, dia, versão): aviso. As duas listas vão inteiras
+    para o JSON de auditoria."""
+    ricos_sep = {c: ricos[c] for c in separados}
+    estruturais = estrutura_ja_separados(con, args.target_business, ricos_sep)
+    avisos, _ = conferir_separacao(con, args.target_business, ricos_sep, args.data_perda)
+    stats.setdefault("separacao", {})["ja_separados"] = {"grupos": len(separados), "estrutura": estruturais,
+                                                         "avisos": avisos}
     print(f"  [conferência] grupos já separados {len(separados)} · estrutura {len(estruturais)} · "
           f"avisos {len(avisos)}")
     if avisos:
@@ -1596,7 +1681,7 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
         print(f"  [gravar] {feito}")
         stats["separacao"]["gravado"] = feito
         divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano, args.data_perda)
-        # O que já estava separado também confere (só a estrutura bloqueia; ver DIVERGENCIA_ESTRUTURAL).
+        # O que já estava separado também confere (só a estrutura bloqueia; ver estrutura_ja_separados).
         if separados and not conferir_ja_separados(con, args, ricos, separados, stats):
             divergencias.append("grupos já separados")
         print(f"  [conferência] títulos Delphi {agregados['delphi']['titulos']} · gravados "
