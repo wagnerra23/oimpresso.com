@@ -15,7 +15,7 @@
     },
     "vital_signs": {
       "path": "memory/governance/vital-signs.json",
-      "generated_at": "2026-12-19"
+      "generated_at": "2026-12-20"
     }
   },
   "stats": {
@@ -81,7 +81,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 0,
@@ -382,7 +382,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 87
+          "idade_max_dias": 88
         },
         "graph": {
           "depends_on": 1,
@@ -484,7 +484,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 87
+          "idade_max_dias": 88
         },
         "graph": {
           "depends_on": 3,
@@ -586,7 +586,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 13
+          "idade_max_dias": 14
         },
         "graph": {
           "depends_on": 12,
@@ -688,7 +688,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 4,
@@ -892,7 +892,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 0,
@@ -994,7 +994,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 7
+          "idade_max_dias": 8
         },
         "graph": {
           "depends_on": 3,
@@ -1198,7 +1198,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 4,
@@ -1300,7 +1300,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 38
+          "idade_max_dias": 39
         },
         "graph": {
           "depends_on": 4,
@@ -1504,7 +1504,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 13
+          "idade_max_dias": 14
         },
         "graph": {
           "depends_on": 5,
@@ -1606,7 +1606,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 5
+          "idade_max_dias": 6
         },
         "graph": {
           "depends_on": 3,
@@ -2014,7 +2014,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 7
+          "idade_max_dias": 8
         },
         "graph": {
           "depends_on": 0,
@@ -2116,7 +2116,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 4,
@@ -2218,7 +2218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 6,
@@ -2320,7 +2320,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 7
+          "idade_max_dias": 8
         },
         "graph": {
           "depends_on": 12,
@@ -2810,7 +2810,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 7,
@@ -2912,7 +2912,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 5,
@@ -3014,7 +3014,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 8,
@@ -3116,7 +3116,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 7
+          "idade_max_dias": 8
         },
         "graph": {
           "depends_on": 3,
@@ -3218,7 +3218,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 7,
@@ -3422,7 +3422,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 4,
@@ -3728,7 +3728,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 8,
@@ -3830,7 +3830,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 6,
@@ -3932,7 +3932,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 7
+          "idade_max_dias": 8
         },
         "graph": {
           "depends_on": 2,
@@ -4233,7 +4233,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 87
+          "idade_max_dias": 88
         },
         "graph": {
           "depends_on": 6,
@@ -4335,7 +4335,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 170
         },
         "graph": {
           "depends_on": 3,
@@ -4437,7 +4437,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 169
+          "idade_max_dias": 170
         },
         "graph": {
           "depends_on": 7,
@@ -4539,7 +4539,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 13
+          "idade_max_dias": 14
         },
         "graph": {
           "depends_on": 4,
@@ -4743,7 +4743,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": false,
-          "idade_max_dias": 37
+          "idade_max_dias": 38
         },
         "graph": {
           "depends_on": 0,
@@ -4845,7 +4845,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 0,
@@ -5146,7 +5146,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 6,
@@ -5248,7 +5248,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 3,
@@ -5452,7 +5452,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 0,
@@ -5952,7 +5952,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 87
+          "idade_max_dias": 88
         },
         "graph": {
           "depends_on": 7,
@@ -6156,7 +6156,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 3,
@@ -6360,7 +6360,7 @@
           "charter_pct": 100,
           "casos_pct": 100,
           "stale": true,
-          "idade_max_dias": 167
+          "idade_max_dias": 168
         },
         "graph": {
           "depends_on": 8,
