@@ -34,6 +34,7 @@ import {
 import { Button } from '@/Components/ui/button';
 import { Badge } from '@/Components/ui/badge';
 import { Avatar } from './_components/Avatar';
+import { Inline } from '@/Components/layout';
 import PaymentsTab from './_show/PaymentsTab';
 import LedgerTab from './_show/LedgerTab';
 import SalesTab, { type SalesPaginator } from './_show/SalesTab';
@@ -190,7 +191,7 @@ export default function ClienteShow(props: ClienteShowPageProps) {
               <ContactPicker currentContactId={contact.id} contacts={props.contact_dropdown} />
             </Deferred>
           </div>
-          <div className="flex flex-wrap items-start gap-4">
+          <Inline wrap gap={4} align="start">
             {/* Mesmo avatar da lista e da gaveta (cor por nome, portada do protótipo). */}
             <Avatar name={contact.name} size={56} />
             <div className="flex-1 min-w-0">
@@ -231,7 +232,7 @@ export default function ClienteShow(props: ClienteShowPageProps) {
                 }}
               />
             </div>
-          </div>
+          </Inline>
 
           <Deferred data="stats" fallback={<StatsSkeleton />}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
