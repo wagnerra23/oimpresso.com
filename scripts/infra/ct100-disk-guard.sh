@@ -22,8 +22,9 @@
 #   3. com o disco acima de GUARD_PODA_PCT, cache de build do Docker com mais de 72 h.
 # O QUE ELA NUNCA TOCA: volumes, imagens, containers, bancos, .env, os checkouts canônicos.
 #
-# Instalação (uma vez, no host CT 100). A cópia é mantida em dia pelo self-update.sh do MCP:
-#   25 * * * * flock -n /tmp/disk-guard.lock /opt/oimpresso-infra/ct100-disk-guard.sh >> /opt/oimpresso-infra/disk-guard.log 2>&1
+# Instalação: nenhuma à mão. O self-update.sh do MCP copia este script para
+# /opt/oimpresso-infra/ e a entrada de cron (infra/cron/disk-guard, de hora em hora) para
+# /etc/cron.d/disk-guard. Log em /opt/oimpresso-infra/disk-guard.log.
 #
 # Uso:        sh scripts/infra/ct100-disk-guard.sh [--dry-run]
 # Auto-teste: sh scripts/infra/ct100-disk-guard.sh --selftest

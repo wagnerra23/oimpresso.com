@@ -139,6 +139,17 @@ if [ -f "$DISKGUARD_SRC" ]; then
       || log "WARN: sync da cópia do disk-guard falhou (não-fatal)"
   fi
 fi
+# A entrada de cron da guarda também vem do git (infra/cron/disk-guard → /etc/cron.d, 644).
+# O cron relê /etc/cron.d sozinho quando o arquivo muda; não precisa reload.
+DISKGUARD_CRON_SRC="$REPO_DIR/infra/cron/disk-guard"
+DISKGUARD_CRON_DST="${DISKGUARD_CRON:-/etc/cron.d/disk-guard}"
+if [ -f "$DISKGUARD_CRON_SRC" ] && [ -f "$DISKGUARD_DST" ] && [ -d "$(dirname "$DISKGUARD_CRON_DST")" ]; then
+  if ! cmp -s "$DISKGUARD_CRON_SRC" "$DISKGUARD_CRON_DST"; then
+    install -m 0644 "$DISKGUARD_CRON_SRC" "$DISKGUARD_CRON_DST.tmp" && mv -f "$DISKGUARD_CRON_DST.tmp" "$DISKGUARD_CRON_DST" \
+      && log "disk-guard: entrada de cron sincronizada em $DISKGUARD_CRON_DST" \
+      || log "WARN: sync do cron do disk-guard falhou (não-fatal)"
+  fi
+fi
 
 git fetch --quiet origin main || { log "FATAL: git fetch falhou"; exit 1; }
 LOCAL="$(git rev-parse HEAD)"
