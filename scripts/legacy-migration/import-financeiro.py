@@ -454,19 +454,30 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 print(f"  CODIGO {codigo:>6s}: indeterminado ({len(longas)} PK maior que legacy_id) — fica fora")
                 tot["indeterminados"] += 1
                 continue
-            c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata FROM fin_titulos "
+            c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata, deleted_at FROM fin_titulos "
                       "WHERE business_id=%s AND legacy_id=%s", (business_id, codigo))
             titulos = c.fetchall()
+            if any(t["deleted_at"] is not None for t in titulos):
+                # Título apagado no app (soft delete, dado antigo): decisão de gente, não da separação.
+                print(f"  CODIGO {codigo:>6s}: indeterminado (título antigo apagado no app) — fica fora")
+                tot["indeterminados"] += 1
+                continue
             n = 0
             if not titulos:
                 pks = [l["pk"] for l in linhas]
                 marcas = ", ".join(["%s"] * len(pks))
+                c.execute(f"SELECT legacy_id, metadata, deleted_at FROM fin_titulos "
+                          f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *pks))
+                achados = c.fetchall()
+                apagados = sum(1 for t in achados if t["deleted_at"] is not None)
                 # O "restante" do pagamento parcial do app copia o legacy_id (metadata.restante_de): não conta.
-                c.execute(f"SELECT COUNT(*) n, COUNT(DISTINCT legacy_id) d FROM fin_titulos "
-                          f"WHERE business_id=%s AND legacy_id IN ({marcas}) "
-                          f"AND JSON_EXTRACT(metadata, '$.restante_de') IS NULL", (business_id, *pks))
-                contagem = c.fetchone()
-                n, distintos = int(contagem["n"]), int(contagem["d"])
+                vivos = [t for t in achados if t["deleted_at"] is None and not eh_restante(t["metadata"])]
+                n, distintos = len(vivos), len({str(t["legacy_id"]) for t in vivos})
+                if apagados:
+                    print(f"  CODIGO {codigo:>6s}: indeterminado ({apagados} título(s) das linhas apagado(s) no "
+                          f"app) — fica fora")
+                    tot["indeterminados"] += 1
+                    continue
                 if n == len(pks) and distintos == len(pks):
                     tot["ja_separados"] = tot.get("ja_separados", 0) + 1
                     if separados is not None:
@@ -1441,70 +1452,93 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
 
 
 OBS_IMPORTADOR = "Importado de FINANCEIRO Delphi PK="
+# Marcas que o app deixa no metadata ao excluir, pagar em parte ou retornar (FinanceiroLancamentoAcoesController).
+MARCAS_DO_APP = ("motivo_exclusao", "status_antes_exclusao", "valor_antes_parcial", "restante_id")
+
+
+def _metadata(valor) -> dict:
+    try:
+        meta = json.loads(valor) if isinstance(valor, (str, bytes)) else (valor or {})
+    except ValueError:
+        return {}
+    return meta if isinstance(meta, dict) else {}
+
+
+def eh_restante(metadata) -> bool:
+    """O "restante" do pagamento parcial do app: cópia do título com o mesmo legacy_id e metadata.restante_de.
+    A mesma regra no SQL e no Python (JSON null não conta), por isso a contagem é feita aqui."""
+    return bool(_metadata(metadata).get("restante_de"))
+
+
+def mexido_no_app(titulo: dict) -> bool:
+    """O importador nunca grava updated_by; o app grava em toda alteração, exclusão e retorno."""
+    meta = _metadata(titulo.get("metadata"))
+    return titulo.get("updated_by") is not None or any(k in meta for k in MARCAS_DO_APP)
 
 
 def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dict]]) -> list[str]:
-    """Erros de ESTRUTURA num grupo já separado, pelas chaves do próprio importador (não pelo texto de outra
-    conferência). Bloqueia: título que não é um por linha; tipo, vencimento ou cancelamento diferente da
-    linha crua; valor diferente (o pagamento parcial do app guarda o valor de antes em
-    metadata.valor_antes_parcial); baixa ou perda do importador em título de outra linha, ou faltando, ou
-    ativa onde não devia; baixa com a observação do importador e chave de fora; estorno do importador
-    torto. O que o app faz no dia a dia (pagamento, estorno com a conta, categoria) não é estrutura."""
+    """Erros de ESTRUTURA num grupo já separado, pelas chaves do próprio importador.
+
+    Bloqueia sempre: título que não é um por linha (o "restante" do app não conta; título apagado no app é
+    nomeado); tipo diferente da linha crua; baixa ou perda do importador no título de outra linha, faltando,
+    ativa onde não devia, ou com valor/data diferente do Delphi (o app não edita baixa); baixa com a
+    observação do importador e chave de fora; estorno do importador torto.
+    Bloqueia só se o app NÃO mexeu no título (mexido_no_app): vencimento, valor e cancelamento diferentes
+    do Delphi. Mexido no app, isso é renegociação, pagamento parcial, exclusão ou retorno: vira aviso, que a
+    conferência completa imprime."""
     linhas = {pk: v for g in ricos.values() for pk, v in g.items()}
     pks = list(linhas)
     erros: list[str] = []
     titulos: dict[str, list[dict]] = {}
-    baixas: list[dict] = []
+    apagados: dict[str, int] = {}
+    baixas: dict[int, dict] = {}
     with con.cursor() as c:
         for i in range(0, len(pks), 300):
             lote = pks[i:i + 300]
             marcas = ", ".join(["%s"] * len(lote))
-            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, vencimento, metadata FROM fin_titulos "
-                      f"WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *lote))
+            c.execute(f"SELECT id, legacy_id, tipo, status, valor_total, vencimento, metadata, updated_by, deleted_at "
+                      f"FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})", (business_id, *lote))
             for t in c.fetchall():
-                meta_t = t.get("metadata")
-                try:
-                    meta_t = json.loads(meta_t) if isinstance(meta_t, str) else (meta_t or {})
-                except ValueError:
-                    meta_t = {}
-                if isinstance(meta_t, dict) and meta_t.get("restante_de"):
-                    continue  # restante do pagamento parcial do app: copia o legacy_id, não é título da linha
-                titulos.setdefault(str(t["legacy_id"]), []).append(t)
+                if t["deleted_at"] is not None:
+                    apagados[str(t["legacy_id"])] = apagados.get(str(t["legacy_id"]), 0) + 1
+                elif not eh_restante(t["metadata"]):
+                    titulos.setdefault(str(t["legacy_id"]), []).append(t)
             chaves = [f(business_id, pk) for pk in lote for f in (chave_baixa, chave_perda, chave_estorno)]
             marcas_k = ", ".join(["%s"] * len(chaves))
             c.execute(f"SELECT b.id, b.titulo_id, b.idempotency_key, b.observacoes, b.estorno_de_id, b.valor_baixa, "
-                      f"b.conta_bancaria_id, EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE e.business_id="
-                      f"b.business_id AND e.estorno_de_id=b.id) estornada FROM fin_titulo_baixas b "
+                      f"b.data_baixa, b.conta_bancaria_id, EXISTS (SELECT 1 FROM fin_titulo_baixas e WHERE "
+                      f"e.business_id=b.business_id AND e.estorno_de_id=b.id) estornada FROM fin_titulo_baixas b "
                       f"WHERE b.business_id=%s AND (b.idempotency_key IN ({marcas_k}) OR b.titulo_id IN "
                       f"(SELECT id FROM fin_titulos WHERE business_id=%s AND legacy_id IN ({marcas})))",
                       (business_id, *chaves, business_id, *lote))
-            baixas.extend(c.fetchall())
-    por_chave = {str(b["idempotency_key"]): b for b in baixas}
-    por_id = {int(b["id"]): b for b in baixas}
+            for b in c.fetchall():
+                baixas[int(b["id"])] = b  # a mesma baixa pode voltar em dois lotes: uma vez só
+    por_chave = {str(b["idempotency_key"]): b for b in baixas.values()}
+    por_titulo: dict[int, list[dict]] = {}
+    for b in baixas.values():
+        por_titulo.setdefault(int(b["titulo_id"]), []).append(b)
     vistas: set[int] = set()
     for pk, v in linhas.items():
         linha, fin = v["linha"], v.get("fin") or {}
         achados = titulos.get(pk, [])
+        if apagados.get(pk):
+            erros.append(f"{pk}: título apagado no app")
         if len(achados) != 1:
             erros.append(f"{pk}: {len(achados)} títulos")
             continue
         t = achados[0]
         tid = int(t["id"])
+        app = mexido_no_app(t)
         cru_tipo = "receber" if "RECEB" in str(fin.get("TIPO") or linha["tipo"]).upper() else "pagar"
         if fin and t["tipo"] != cru_tipo:
             erros.append(f"{pk}: tipo")
         cru_venc = _como_data(fin.get("VENCTO"))
-        if cru_venc is not None and str(t["vencimento"])[:10] != cru_venc.isoformat():
+        if not app and cru_venc is not None and str(t["vencimento"])[:10] != cru_venc.isoformat():
             erros.append(f"{pk}: vencimento")
-        if str(fin.get("STATUS") or "").upper().strip().startswith("INATIVO") and t["status"] != "cancelado":
+        inativo = str(fin.get("STATUS") or "").upper().strip().startswith("INATIVO")
+        if not app and inativo != (t["status"] == "cancelado"):
             erros.append(f"{pk}: cancelamento")
-        meta = t.get("metadata")
-        try:
-            meta = json.loads(meta) if isinstance(meta, str) else (meta or {})
-        except ValueError:
-            meta = {}
-        antes = meta.get("valor_antes_parcial") if isinstance(meta, dict) else None
-        if all(x is None or abs(float(x) - linha["valor"]) >= 0.005 for x in (t["valor_total"], antes)):
+        if not app and (t["valor_total"] is None or abs(float(t["valor_total"]) - linha["valor"]) >= 0.005):
             erros.append(f"{pk}: valor")
         paga = linha["datapagto"] is not None and grava_baixa(linha["status"])
         perda = estado_esperado(linha)["perda"] > 0
@@ -1518,18 +1552,24 @@ def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dic
             vistas.add(int(b["id"]))
             if int(b["titulo_id"]) != tid or b["estorno_de_id"] is not None:
                 erros.append(f"{pk}: {nome} do importador em outro título")
-            elif not deve and not int(b["estornada"] or 0):
+                continue
+            if not deve and not int(b["estornada"] or 0):
                 erros.append(f"{pk}: {nome} do importador ativa onde não devia")
+            if abs(float(b["valor_baixa"]) - linha["valor"]) >= 0.005:
+                erros.append(f"{pk}: valor da {nome} do importador")
+            if (nome == "baixa" and linha["datapagto"] is not None
+                    and str(b["data_baixa"])[:10] != str(linha["datapagto"])[:10]):
+                erros.append(f"{pk}: data da baixa do importador")
         e = por_chave.get(chave_estorno(business_id, pk))
         if e is not None:
             vistas.add(int(e["id"]))
-            alvo = por_id.get(int(e["estorno_de_id"] or 0))
+            alvo = baixas.get(int(e["estorno_de_id"] or 0))
             if (alvo is None or str(alvo["idempotency_key"]) != chave_baixa(business_id, pk)
                     or int(e["titulo_id"]) != tid or e["conta_bancaria_id"] is not None
                     or abs(float(e["valor_baixa"]) + float(alvo["valor_baixa"])) >= 0.005 or paga):
                 erros.append(f"{pk}: estorno do importador")
-        for b in baixas:
-            if (int(b["titulo_id"]) == tid and int(b["id"]) not in vistas and b["estorno_de_id"] is None
+        for b in por_titulo.get(tid, []):
+            if (int(b["id"]) not in vistas and b["estorno_de_id"] is None
                     and str(b["observacoes"] or "").startswith(OBS_IMPORTADOR)):
                 erros.append(f"{pk}: baixa do importador fora da chave")
     return erros

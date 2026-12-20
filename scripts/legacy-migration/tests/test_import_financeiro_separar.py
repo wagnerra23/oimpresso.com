@@ -8,6 +8,7 @@ para a linha que ela paga, e a receber em aberto até 2016 entra quitado por uma
 import ast
 import hashlib
 import importlib.util
+import copy
 import json
 import re
 import sqlite3
@@ -1214,6 +1215,98 @@ class SepararColisao(unittest.TestCase):
                 self.oi.con.execute(sql)
                 self.assertIn(erro, mod.estrutura_ja_separados(self.oi, BIZ, ricos))
                 self.oi.con.execute("ROLLBACK TO x")
+
+    def test_alteracao_no_app_vencimento_e_valor_so_avisa(self):
+        # "Alterar" do app: renegocia vencimento e valor e grava updated_by.
+        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
+            f"UPDATE fin_titulos SET vencimento='2030-01-10', valor_total=valor_total+5, updated_by=5 "
+            f"WHERE business_id={BIZ} AND legacy_id='1-31-1-8'"), 0)
+        self.assertIn("estrutura 0", saida)
+        self.assertIn("[AVISO] mudou depois da separação", saida)
+
+    def test_parcial_restante_apagado_e_retorno_no_app_so_avisa(self):
+        # Pagamento parcial, restante apagado e "retornar": valor abaixo do Delphi, sem valor_antes_parcial.
+        saida = self.ensaio_ja_separado(lambda: self.oi.con.execute(
+            f"UPDATE fin_titulos SET valor_total=valor_total-1, status='aberto', updated_by=5 "
+            f"WHERE business_id={BIZ} AND legacy_id='1-31-1-8'"), 0)
+        self.assertIn("estrutura 0", saida)
+
+    def copiar_titulo_apagado(self, legacy_id):
+        t = self.id_titulo(legacy_id)
+        self.oi.con.execute(
+            "INSERT INTO fin_titulos (business_id, numero, tipo, status, cliente_descricao, valor_total, valor_aberto,"
+            " emissao, vencimento, competencia_mes, origem, legacy_id, metadata, created_by, created_at, updated_at,"
+            " deleted_at) SELECT business_id, 'APAG-1', tipo, status, cliente_descricao, valor_total, valor_aberto,"
+            " emissao, vencimento, competencia_mes, origem, legacy_id, metadata, 1, created_at, updated_at,"
+            f" '2026-01-01 00:00:00' FROM fin_titulos WHERE id={t}")
+
+    def test_titulo_apagado_no_app_num_grupo_separado_fica_fora_com_nome(self):
+        saida = self.ensaio_ja_separado(lambda: self.copiar_titulo_apagado("1-60-1-11"), 3)
+        self.assertIn("CODIGO     11: indeterminado (1 título(s) das linhas apagado(s) no app) — fica fora", saida)
+
+    def test_titulo_antigo_apagado_no_app_fica_fora_com_nome(self):
+        self.oi.con.execute(f"UPDATE fin_titulos SET deleted_at='2026-01-01 00:00:00' "
+                            f"WHERE business_id={BIZ} AND legacy_id='11'")
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.rodar("--separar-colisao")  # a simulação só mostra; gravar recusa (indeterminado)
+        self.assertIn("CODIGO     11: indeterminado (título antigo apagado no app) — fica fora", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_restante_tem_a_mesma_regra_para_json_nulo(self):
+        mod = carregar()
+        self.assertFalse(mod.eh_restante('{"restante_de": null}'))
+        self.assertFalse(mod.eh_restante(None))
+        self.assertFalse(mod.eh_restante("nao e json"))
+        self.assertTrue(mod.eh_restante('{"restante_de": 5}'))
+        self.assertTrue(mod.eh_restante({"restante_de": 5}))
+
+    def test_estrutura_acusa_baixa_perda_e_estorno_do_importador_tortos(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        b = f"leg-{BIZ}-1-20-1-7"
+        casos = (
+            (f"UPDATE fin_titulo_baixas SET valor_baixa=valor_baixa*10 WHERE idempotency_key='{b}'",
+             "1-20-1-7: valor da baixa do importador"),
+            (f"UPDATE fin_titulo_baixas SET data_baixa='2030-01-01' WHERE idempotency_key='{b}'",
+             "1-20-1-7: data da baixa do importador"),
+            (f"UPDATE fin_titulo_baixas SET valor_baixa=valor_baixa*10 WHERE idempotency_key='perda-{BIZ}-1-0-7'",
+             "1-0-7: valor da perda do importador"),
+            (f"UPDATE fin_titulo_baixas SET valor_baixa=-1 WHERE idempotency_key='est-{BIZ}-1-23-1-7'",
+             "1-23-1-7: estorno do importador"),
+            # A linha da chave do importador virou estorno de outra baixa: não é mais a baixa da linha.
+            (f"UPDATE fin_titulo_baixas SET estorno_de_id=(SELECT id FROM fin_titulo_baixas WHERE "
+             f"idempotency_key='perda-{BIZ}-1-0-7') WHERE idempotency_key='{b}'",
+             "1-20-1-7: baixa do importador em outro título"),
+            # Linha ativa cancelada sem nenhum rastro do app: é erro de carga.
+            (f"UPDATE fin_titulos SET status='cancelado' WHERE business_id={BIZ} AND legacy_id='1-22-1-7'",
+             "1-22-1-7: cancelamento"),
+            (f"UPDATE fin_titulos SET deleted_at='2026-01-01' WHERE business_id={BIZ} AND legacy_id='1-22-1-7'",
+             "1-22-1-7: título apagado no app"),
+        )
+        for sql, erro in casos:
+            with self.subTest(erro):
+                self.oi.con.execute("SAVEPOINT x")
+                self.oi.con.execute(sql)
+                self.assertIn(erro, mod.estrutura_ja_separados(self.oi, BIZ, ricos))
+                self.oi.con.execute("ROLLBACK TO x")
+        # Mexido no app (updated_by): cancelar, mudar vencimento e valor não é estrutura.
+        self.oi.con.execute("SAVEPOINT x")
+        self.oi.con.execute(f"UPDATE fin_titulos SET status='cancelado', vencimento='2031-01-01', "
+                            f"valor_total=valor_total+3, updated_by=5 WHERE business_id={BIZ} AND legacy_id='1-22-1-7'")
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, ricos), [])
+        self.oi.con.execute("ROLLBACK TO x")
+        # Estorno do importador numa linha que o Delphi diz paga: o estorno sobra.
+        torto = copy.deepcopy(ricos)
+        for g in torto.values():
+            if "1-23-1-7" in g:
+                g["1-23-1-7"]["linha"]["status"] = "quitado"
+                g["1-23-1-7"]["fin"]["STATUS"] = "ATIVO"
+        self.oi.con.execute("SAVEPOINT x")
+        self.oi.con.execute(f"UPDATE fin_titulos SET status='quitado' WHERE business_id={BIZ} AND legacy_id='1-23-1-7'")
+        self.assertEqual(mod.estrutura_ja_separados(self.oi, BIZ, torto), ["1-23-1-7: estorno do importador"])
+        self.oi.con.execute("ROLLBACK TO x")
 
     def test_trava_ocupada_fecha_a_conexao_e_nao_grava(self):
         self.oi.trava = "0"
