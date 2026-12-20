@@ -12,6 +12,7 @@ baseline_anterior: 86   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
 source: screen-qa-2026-12-19-pre-merge
 graded_at: "2026-12-20"
+rota_viva: false   # conferido em produção 2026-12-20 (só leitura): mwart.cliente_index enabled=true, business_ids=[] (todas as empresas) -> GET /cliente/{id} responde 302 para a gaveta de Cliente/Index. A meta de nota vale para a gaveta; esta tela fica sem esforço de nota.
 resumo: "Pré-merge (código, sem medição em prod). Fechou 3 dos 3 gaps de 07-05: abas WAI-ARIA com setas/Home/End e ?tab= na URL, cores cruas trocadas por Badge/tokens -soft/-fg, aside recolhível no celular. Achado do axe corrigido (<dl> inválido no Contato). Teto atual: charter deprecated/superseded (ADR 0179), sem âncora de protótipo, PT-03 5/8, e com cliente_index ligada /cliente/{id} redireciona 302 para a gaveta: esta tela pode não ser a que a produção mostra."
 dimensoes: { density: 88, discoverability: 88, speed_to_task: 89, error_recovery: 82, cognitive_load: 86, aesthetic_usability: 89, affordance: 89, brand_confidence: 89, mobile_fit: 85, a11y_wcag: 89, i18n_ptbr: 95, performance_perceived: 90, information_hierarchy: 89, microcopy: 89, internal_consistency: 88, preflight_conformance: 80 }
 gaps_fechados_2026_12_20:
