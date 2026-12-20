@@ -25,6 +25,9 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0175-conta-bancaria-
 - **Retenção** (`meio_pagamento=retencao`) = baixa do ISS/PIS/COFINS/CSLL que o tomador reteve
   na NFS-e (US-FIN-072, decisão [W] 2026-10-20): o título mantém o bruto e a retenção o quita em
   parte, sem movimento de caixa. Nasce de um pagamento `retencao` na venda (transaction_payments).
+- **Perda** (`meio_pagamento=perda`) = baixa do título a receber que nunca será pago (decisão [W]
+  2026-12-18): quita o título sem conta bancária e sem dinheiro; vai para a DRE como despesa
+  "Perdas com clientes" no mês da baixa. Fica fora de recebido/pago por `TituloBaixa::semPerda` (onde a compensação contava) ou `MEIOS_SEM_CAIXA` (onde ela já ficava fora); a regra da compensação não mudou.
 - **Classe de custo** = `fin_planos_conta.classe_custo` (`fixa` | `variavel` | nula = fora) — usada
   só no custeio RKW e no ponto de equilíbrio (US-FIN-070); não confundir com `natureza`
   (débito/crédito) nem com `dre_linha` (agrupamento da DRE).
@@ -51,7 +54,7 @@ related_adrs: [0264-governanca-executavel-trio-dominio-e2e, 0175-conta-bancaria-
     "fin_titulos.origem": ["manual", "venda", "compra", "despesa", "recurring", "folha", "caixa"],
     "fin_titulos.forma_pagamento": ["dinheiro", "pix", "boleto", "cartao_credito", "cartao_debito", "transferencia", "cheque", "compensacao", "outro"],
     "fin_titulos.aprovacao_status": ["pendente", "aprovado", "rejeitado"],
-    "fin_titulo_baixas.meio_pagamento": ["dinheiro", "pix", "boleto", "cartao_credito", "cartao_debito", "transferencia", "cheque", "compensacao", "outro", "retencao"],
+    "fin_titulo_baixas.meio_pagamento": ["dinheiro", "pix", "boleto", "cartao_credito", "cartao_debito", "transferencia", "cheque", "compensacao", "outro", "retencao", "perda"],
     "fin_caixa_movimentos.tipo": ["entrada", "saida", "ajuste", "transferencia"],
     "fin_categorias.tipo": ["receita", "despesa", "ambos"],
     "fin_planos_conta.tipo": ["ativo", "passivo", "patrimonio", "receita", "despesa", "custo"],

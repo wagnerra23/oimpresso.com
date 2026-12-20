@@ -2,7 +2,7 @@
 id: requisitos-financeiro-briefing
 module: Financeiro
 status: producao
-updated_at: "2026-10-26"
+updated_at: "2026-12-18"
 distilled_at: "2026-09-06"
 distilled_by: jana:distill-module-truth
 ---
@@ -19,6 +19,7 @@ Visão unificada de Contas a Receber, Contas a Pagar, Fluxo de Caixa, Cobrança 
 - Extrato dos outros bancos (US-FIN-084): OFX importado direto no extrato da conta (`financeiro:importar-extrato-ofx`, atrás de `FINANCEIRO_EXTRATO_OFX_CONTA`, desligada) grava em `fin_extrato_lancamentos` pelo mesmo `StatementPersister` do sync do Inter, então a Conciliação lê igual. Em 27/10/2026 nenhuma conta de produção tinha credencial de API de banco; as credenciais de BB e Bradesco são do [W].
 - Workflow de aprovação com visão AR/AP integrada (`aprovacao_status` em `fin_titulos`).
 - Ações em lote na Visão Unificada (`POST /financeiro/unificado/bulk`) com confirmação e audit trail (até 500 títulos por chamada — limite de contrato do endpoint, US-FIN-031/#3905).
+- Baixa por perda (decisão [W] 2026-12-18): título a receber que nunca será pago é quitado por baixa `meio_pagamento = perda`, sem conta bancária. Não é dinheiro: fica fora de recebido/pago, fluxo realizado, base do DAS, exportação contábil e dos sinais da Forja (`TituloBaixa::semPerda`, ou `MEIOS_SEM_CAIXA` onde a compensação já ficava fora — a regra da compensação não mudou); entra na DRE como despesa "Perdas com clientes" no mês da baixa. Sem tela de lançamento manual — gravada por script (primeiro uso: títulos antigos da empresa 164).
 - Bridge de despesas → títulos (`financeiro:bridge-expense-to-titulos`), corrigida após quebrar em produção (US-FIN-068: filtrava `transactions.deleted_at`, coluna inexistente; o comando não é agendado, então a falha era silenciosa).
 
 ## Gaps

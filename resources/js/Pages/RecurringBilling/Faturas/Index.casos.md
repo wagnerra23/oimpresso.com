@@ -5,8 +5,8 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: fatura é dinheiro — cancelar a errada, duplicar a certa ou perder o filtro tem custo direto.
 owner: wagner
-last_run: "2026-12-19"
-last_run_ci: "2026-12-19 (lane recurringbilling-pest, run 50468870988, workflow_dispatch na branch do PR #12806) — SUITE EXECUTADA: 115 passed (539 assertions), 0 skip. Revalida a mudanca da tela no #12742 (boleto da fatura, UC-RBFAT-14..17 via BoletoDaFaturaContratoTest) e prova os novos UC-RBFAT-18/19 (MensalidadeComNfsePontaAPontaTest). ---- REGISTRO ANTERIOR: last_run 2026-12-03. 2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por conferência do diff, suite NAO executada. O único commit na tela depois do last_run é o #11393 (merge em 24/11): a largura dos selects de gateway e período passa para um contêiner de 150px e 160px. aria-label, valores e applyFilters iguais; UC-RBFAT-01 segue com os mesmos parâmetros. A revalidação já estava no registro abaixo, com a data da véspera do merge. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: so a largura dos selects de gateway e periodo (contêiner de 150px e 160px), que ocupavam a linha inteira em producao. Nenhum UC asserta layout; os parametros do filtro sao os mesmos. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: forma da tela (filtros numa linha, busca no cabecalho da lista, pilula com borda e cor por token, gateway como etiqueta de texto, sem o CTA desabilitado, chip Reembolsadas). Zero linha de controller, service ou query. Os 13 UCs sao de dado, tenant, cancelamento, geracao e estorno: nenhum asserta marcacao. O UC-RBFAT-01 (filtros combinam) segue com os mesmos parametros status/gateway/periodo/q no router.reload; o status refunded ja era aceito pelo repositorio. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-08. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: last_run 2026-07-28."
+last_run: "2026-12-20"
+last_run_ci: "2026-12-20 (PR cancelar sem JSON cru, screen-qa) — vitest EXECUTADO local: tests/js/recurring-faturas-cancelar-e-vazio.test.tsx 6 passed (UC-RBFAT-20/21 e parte de tela do UC-RBFAT-16); contra a tela anterior 6 failed. Pest da lane NAO executado aqui (só CT 100/CI): o Status segue vindo do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-12-19. 2026-12-19 (lane recurringbilling-pest, run 50468870988, workflow_dispatch na branch do PR #12806) — SUITE EXECUTADA: 115 passed (539 assertions), 0 skip. Revalida a mudanca da tela no #12742 (boleto da fatura, UC-RBFAT-14..17 via BoletoDaFaturaContratoTest) e prova os novos UC-RBFAT-18/19 (MensalidadeComNfsePontaAPontaTest). ---- REGISTRO ANTERIOR: last_run 2026-12-03. 2026-12-03 (casos-coverage do main) — REVALIDACAO ANALITICA por conferência do diff, suite NAO executada. O único commit na tela depois do last_run é o #11393 (merge em 24/11): a largura dos selects de gateway e período passa para um contêiner de 150px e 160px. aria-label, valores e applyFilters iguais; UC-RBFAT-01 segue com os mesmos parâmetros. A revalidação já estava no registro abaixo, com a data da véspera do merge. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: so a largura dos selects de gateway e periodo (contêiner de 150px e 160px), que ocupavam a linha inteira em producao. Nenhum UC asserta layout; os parametros do filtro sao os mesmos. ---- REGISTRO ANTERIOR: last_run 2026-11-23. 2026-11-23 (PR forma do protótipo, auditoria RecurringBilling) — REVALIDACAO ANALITICA, suite NAO executada (Pest só no CT 100). O que a mudanca E: forma da tela (filtros numa linha, busca no cabecalho da lista, pilula com borda e cor por token, gateway como etiqueta de texto, sem o CTA desabilitado, chip Reembolsadas). Zero linha de controller, service ou query. Os 13 UCs sao de dado, tenant, cancelamento, geracao e estorno: nenhum asserta marcacao. O UC-RBFAT-01 (filtros combinam) segue com os mesmos parametros status/gateway/periodo/q no router.reload; o status refunded ja era aceito pelo repositorio. Status segue do manifesto G-7. ---- REGISTRO ANTERIOR: last_run 2026-10-13. 2026-10-13 (PR contratos de tela, recorrente thread 01) — REVALIDACAO ANALITICA, suite NAO executada. A mudanca na tela sao so atributos data-contract (ancoras do contrato de tela), sem dado, handler, copy nem classe; nenhum UC afirma ancora. ---- REGISTRO ANTERIOR: last_run 2026-09-08. 2026-09-08 (PR tokenizacao da superficie) — REVALIDACAO ANALITICA, suite NAO executada. Por que: Pest so roda no CT 100 (proibicao Tier 0) e o checkout de la nao contem esta mudanca, entao rodar ali produziria recibo de OUTRO codigo. O que a mudanca E: 518 trocas de `className` (cor crua -> token do DS: bg-white->bg-card, text-stone-*->text-foreground/muted-foreground, ring/border-stone-*->ring/border-border). Zero linha de logica, controller, service ou query. MEDIDO, nao lido: (a) grep por `className|bg-white|text-stone|oklch|css|tailwind|style=` nos 14 arquivos de teste citados por estes casos.md devolveu 0 hits em TODOS, com controle positivo (8 a 33 asserts casam por arquivo, logo o grep funciona); (b) as cores de STATUS ficaram INTACTAS — o diff toca emerald/amber/rose em 2 pontos e ambos sao vizinhanca neutra (`border-stone-300`->`border-border` ao lado de um `focus:ring-rose-100` preservado, e o cinza do icone NAO-pinado ao lado de um `fill-amber-500` preservado), o que mantem o UC-RBSUB-07 ("Larissa/Wagner leem a lista por cor") valido; (c) contraste medido no runtime antes/depois: identico (425 passam AA / 27 reprovam / pior 1.00 nos dois estados). Isto NAO substitui execucao: o Status continua vindo do manifesto G-7, que a lane do PR alimenta. ---- REGISTRO ANTERIOR: last_run 2026-07-28."
 ---
 
 # Casos de Uso & Aceite — Faturas (`/recurring-billing/faturas`)
@@ -74,6 +74,8 @@ last_run_ci: "2026-12-19 (lane recurringbilling-pest, run 50468870988, workflow_
 | UC-RBFAT-15 | Fatura com boleto pagável não emite outro; atrasada sai com vencimento de hoje | must `[V0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
 | UC-RBFAT-16 | Paga, cancelada, abaixo de 1,00 ou com a chave desligada não emite | must `[V0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
 | UC-RBFAT-17 | Boleto de outra empresa não aparece nem é emitido; sem permissão é 403 | must `[T0]` | US-RECURRINGBILLING-003 | `BoletoDaFaturaContratoTest` | 🧪 |
+| UC-RBFAT-20 | Cancelar confirma num diálogo acessível e mostra a recusa do servidor | must | `CU-RB-06` | `recurring-faturas-cancelar-e-vazio.test.tsx` | 🧪 |
+| UC-RBFAT-21 | Vazio de primeira vez ≠ vazio de filtro; prazo só em fatura aberta | should | `CU-RB-11` | `recurring-faturas-cancelar-e-vazio.test.tsx` | 🧪 |
 
 ---
 
@@ -283,6 +285,8 @@ last_run_ci: "2026-12-19 (lane recurringbilling-pest, run 50468870988, workflow_
   fatura muda.
 - **Teste:** [`BoletoDaFaturaContratoTest`](../../../../../Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php) — `UC-RBFAT-16`.
 - **Contrato:** US-RECURRINGBILLING-003; chave desligada por padrão (ligar é decisão [W]).
+- **Na tela:** [`recurring-faturas-cancelar-e-vazio.test.tsx`](../../../../../tests/js/recurring-faturas-cancelar-e-vazio.test.tsx)
+  — com a chave no padrão (desligada) nenhuma ação de boleto aparece; ligada só dentro do teste.
 - **Status: 🧪**
 
 ---
@@ -325,6 +329,32 @@ last_run_ci: "2026-12-19 (lane recurringbilling-pest, run 50468870988, workflow_
   idempotência do `NfseEmissaoService`.
 - **Regressão que defende:** duas notas para a mesma mensalidade (imposto em dobro, cliente cobrado
   duas vezes no fiscal).
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-20 · Cancelar confirma num diálogo acessível e mostra a recusa do servidor · `must`
+- **Persona:** Eliana [E] cancela a fatura duplicada pelo teclado e precisa saber quando o sistema recusa.
+- **Aceite:** Dado uma fatura cancelável · Quando aciono "Cancelar fatura <número>" · Então abre um
+  `alertdialog` com número, cliente e o que acontece no gateway; "Voltar" (ou Esc) não envia nada e o
+  foco volta ao botão da linha. Ao confirmar, o pedido vai por `fetch` à rota de cancelar (o endpoint
+  devolve JSON; por `router.post` o Inertia abria o JSON cru num modal), motivo em branco **não** vai
+  no corpo (o servidor grava o padrão na auditoria) e o sucesso fecha e recarrega. Recusa (ex.: 422
+  "use estorno") fica escrita no diálogo, que segue aberto.
+- **Teste:** [`recurring-faturas-cancelar-e-vazio.test.tsx`](../../../../../tests/js/recurring-faturas-cancelar-e-vazio.test.tsx) — `UC-RBFAT-20`.
+- **Contrato:** `CU-RB-06` + charter §UX Anti-patterns ("AlertDialog confirm minimal com motivo opcional").
+- **Regressão que defende:** cancelar "dar certo" no servidor e a tela mostrar um modal de erro; a
+  recusa da fatura paga sumir sem o operador ler.
+- **Status: 🧪**
+
+---
+
+## UC-RBFAT-21 · Vazio de primeira vez ≠ vazio de filtro · `should`
+- **Aceite:** Sem filtro e sem faturas · "Nenhuma fatura gerada ainda." Com filtro sem resultado ·
+  "Nenhuma fatura encontrada." + "Ajuste os filtros ou a busca." Fatura paga, cancelada ou
+  reembolsada não mostra "há Nd" no vencimento; a tabela tem legenda e cabeçalhos de coluna.
+- **Teste:** [`recurring-faturas-cancelar-e-vazio.test.tsx`](../../../../../tests/js/recurring-faturas-cancelar-e-vazio.test.tsx) — `UC-RBFAT-21`.
+- **Contrato:** `CU-RB-11` + protótipo `Faturas()` (os dois vazios e o prazo só em pendente/atrasada).
 - **Status: 🧪**
 
 ---

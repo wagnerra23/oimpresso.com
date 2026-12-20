@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use App\Services\Pessoa\CelularDoContato;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * Conferência das cobranças antes de cobrar (motor fase 4; ADR 0496 item 2, ADR 0497 item 2).
@@ -647,6 +648,8 @@ final class ConferenciaDeCobrancas
         $linhas = DB::table('fin_titulo_baixas as b')
             ->where('b.business_id', $businessId)
             ->whereIn('b.titulo_id', $abertos)
+            // A perda não é pagamento lançado (a compensação segue como antes).
+            ->when($this->temColuna('fin_titulo_baixas', 'meio_pagamento'), fn ($q) => TituloBaixa::semPerda($q, 'b.meio_pagamento'))
             ->groupBy('b.titulo_id')
             ->select('b.titulo_id')
             ->selectRaw('SUM(b.valor_baixa) as soma')
