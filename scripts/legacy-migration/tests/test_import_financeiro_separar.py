@@ -1384,6 +1384,25 @@ class SepararColisao(unittest.TestCase):
             self.oi.con.execute("UPDATE fin_titulos SET metadata=? WHERE id=?", (json.dumps(meta), t))
         self.injetar_antes_da_trava("10", emitir)
 
+    def test_meio_centavo_do_delphi_confere_e_a_perda_quita_o_valor_inteiro(self):
+        # Produção (164, 2026-12-20): linha paga com valor de 3 casas teve a baixa movida e a conferência,
+        # que arredondava o esperado a 2 casas, acusou "pago". A coluna grava 4 casas: o esperado também.
+        for l in (linha(14, "0", 2318.185, "2021-02-24", pago="2021-02-22"),
+                  linha(14, "90-1", 130, "2021-02-03", pago="2021-02-03"),
+                  linha(15, "95-1", 10.005, "2015-03-03"),
+                  linha(15, "96-1", 5, "2015-04-04")):
+            self.delphi.con.execute(f"INSERT INTO FINANCEIRO VALUES ({', '.join('?' * len(l))})", l)
+        self.delphi.con.commit()
+        t14 = self.titulo_antigo("14", "receber", "quitado", 130, 0, "2021-02-03", "90-1")
+        self.baixa(t14, 2318.185, "2021-02-22", f"leg-{BIZ}-14")
+        self.titulo_antigo("15", "receber", "aberto", 10.005, 10.005, "2015-03-03", "95-1")
+        self.oi.con.commit()
+        self.gravar()
+        self.assertEqual(self.oi.ver(f"SELECT t.legacy_id, b.valor_baixa FROM fin_titulo_baixas b JOIN fin_titulos t "
+                                     f"ON t.id=b.titulo_id WHERE b.business_id={BIZ} AND t.legacy_id IN "
+                                     f"('1-0-14', '1-95-1-15', '1-96-1-15') ORDER BY t.legacy_id"),
+                         [("1-0-14", 2318.185), ("1-95-1-15", 10.005), ("1-96-1-15", 5)])
+
     def test_simulacao_diz_o_motivo_de_cada_titulo_mexido(self):
         t = self.id_titulo("10")
         meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE id={t}")[0][0])
