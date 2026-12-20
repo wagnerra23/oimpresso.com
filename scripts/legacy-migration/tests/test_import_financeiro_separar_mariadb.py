@@ -114,8 +114,8 @@ class SepararNoMariaDB(base.SepararColisao):
             c.execute("CREATE TABLE contacts (id INT PRIMARY KEY AUTO_INCREMENT, business_id INT, legacy_id VARCHAR(64))")
             c.execute("CREATE TABLE accounts_legacy_map (business_id INT, legacy_source VARCHAR(64), "
                       "legacy_id VARCHAR(64), account_id INT)")
-            c.execute("CREATE TABLE fin_contas_bancarias (id INT PRIMARY KEY, business_id INT)")
-            c.execute(f"INSERT INTO fin_contas_bancarias VALUES (3, {base.BIZ})")
+            c.execute("CREATE TABLE fin_contas_bancarias (id INT PRIMARY KEY, business_id INT, deleted_at TIMESTAMP NULL)")
+            c.execute(f"INSERT INTO fin_contas_bancarias VALUES (3, {base.BIZ}, NULL)")
             c.execute(ddl_real("fin_titulos"))
             c.execute(ddl_real("fin_titulo_baixas"))
             # A migration do Financeiro que acrescenta 'perda' ao ENUM (o dump ainda não a tem).
@@ -184,6 +184,41 @@ class SepararNoMariaDB(base.SepararColisao):
         self.assertEqual(self.titulos(), base.DEPOIS)
         self.assertEqual(self.baixas(), base.BAIXAS_DEPOIS)
 
+
+    def test_baixa_nova_de_outra_conexao_trava_a_gravacao_em_vez_de_passar_por_baixo(self):
+        # Prova com DUAS conexões que a trava (SELECT … FOR UPDATE) existe: a conexão B grava uma baixa
+        # nova no título antigo do grupo 10 e segura sem commit. A gravação tem de esperar por B e
+        # desistir (lock wait timeout), sem gravar nada. Sem o FOR UPDATE ela leria o retrato antigo,
+        # gravaria e faria commit — e o título antigo ficaria com uma baixa que o plano não viu.
+        t10 = self.id_titulo("10")
+        # A gravação roda nesta mesma conexão (self.real): o tempo de espera é o da sessão dela.
+        with self.real.cursor() as c:
+            c.execute("SET SESSION innodb_lock_wait_timeout = 2")
+        try:
+            antes = self.estado()
+            b = pymysql.connect(host=HOST, port=int(os.environ.get("SEPARAR_MARIADB_PORT", "3306")),
+                                user=os.environ.get("SEPARAR_MARIADB_USER", "root"),
+                                password=os.environ.get("SEPARAR_MARIADB_PASSWORD", ""), database=DATABASE,
+                                autocommit=False)
+            try:
+                with b.cursor() as c:
+                    c.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, "
+                              "data_baixa, meio_pagamento, idempotency_key, created_by) "
+                              "VALUES (%s, %s, 3, 5, '2020-03-02', 'outro', %s, 1)",
+                              (base.BIZ, t10, f"leg-{base.BIZ}-concorrente-b"))
+                with self.assertRaises(Exception) as erro:
+                    base.rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x",
+                               "--target-business", str(base.BIZ), "--target", "local",
+                               "--output-dir", self.dir.name, "--mysql-database", DATABASE,
+                               "--separar-colisao", "--gravar-separacao", "--confirm")
+                self.assertIn("1205", str(erro.exception))  # Lock wait timeout exceeded
+            finally:
+                b.rollback()
+                b.close()
+            self.assertEqual(self.estado(), antes)
+        finally:
+            with self.real.cursor() as c:
+                c.execute("SET SESSION innodb_lock_wait_timeout = 50")
 
     # --- as provas de defeito injetado, com TRIGGER do MariaDB (BEFORE INSERT: muda a linha antes de gravar) --
 

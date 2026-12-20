@@ -35,7 +35,7 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"])
         self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "legacy_id"])
         self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
-        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id"], [(3, BIZ)])
+        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(3, BIZ, None)])
         self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
 
@@ -138,7 +138,7 @@ class ChaveDoFinanceiro(unittest.TestCase):
         antes = (self.titulos(), self.baixas())
         saida = self.rodar("--separar-colisao")
         self.assertIn("título fica com 1-20-1-7 (muda: valor) · baixas manter 1 mover 0 remover 0 · "
-                      "inserir 1 títulos e 1 baixas · fora (decisão) 1", saida)
+                      "inserir 1 títulos e 1 baixas · fora do grupo, inseridos à parte (perda ou em aberto) 1", saida)
         self.assertEqual((self.titulos(), self.baixas()), antes)
         codigo, _ = rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business",
                           str(BIZ), "--target", "local", "--confirm", "--separar-colisao",

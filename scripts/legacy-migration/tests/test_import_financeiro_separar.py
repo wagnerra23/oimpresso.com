@@ -129,7 +129,7 @@ class SepararColisao(unittest.TestCase):
         self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"])
         self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "legacy_id"])
         self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
-        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id"], [(3, BIZ)])
+        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(3, BIZ, None)])
         self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
         # As regras do MySQL que o importador não pode furar: chave da baixa única por empresa.
@@ -234,7 +234,7 @@ class SepararColisao(unittest.TestCase):
                                      " AND legacy_id IN ('1-51-1-10', '1-0-7') ORDER BY legacy_id"),
                          [(None, "2013-03", "2013-01-01"), (None, "2021-04", "2021-04-10")])
         self.assertIn("CODIGO     10: título fica com 1-51-1-10 (muda: valor, vencimento, status, tipo) · baixas "
-                      "manter 0 mover 1 remover 0 · inserir 1 títulos e 0 baixas · fora (decisão) 0", saida)
+                      "manter 0 mover 1 remover 0 · inserir 1 títulos e 0 baixas · fora do grupo, inseridos à parte (perda ou em aberto) 0", saida)
         self.assertEqual((self.titulos(OUTRA), self.baixas(OUTRA)), outra_antes)
 
     def test_juros_desconto_e_autor_das_baixas_novas(self):
@@ -629,23 +629,95 @@ class SepararColisao(unittest.TestCase):
 
     def test_baixa_antiga_na_conta_de_outra_empresa_vai_para_a_conta_da_empresa(self):
         # O caso da 164: a carga de 2026-05 gravou as baixas na conta de reserva id=1, de outra empresa.
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA})")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE business_id={BIZ}")
+        # Título fora de qualquer grupo, com baixa na conta alheia: a separação não o toca.
+        fora = self.titulo_antigo("1-90-1-14", "receber", "quitado", 5, 0, "2019-09-09", "90-1")
+        self.baixa(fora, 5, "2019-09-10", f"leg-{BIZ}-1-90-1-14")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE titulo_id={fora}")
         self.oi.con.commit()
         self.gravar()
+        self.assertEqual(self.oi.ver(f"SELECT conta_bancaria_id FROM fin_titulo_baixas WHERE titulo_id={fora}"),
+                         [(50,)])
         contas = {r[0] for r in self.oi.ver(f"SELECT DISTINCT conta_bancaria_id FROM fin_titulo_baixas "
                                             f"WHERE business_id={BIZ} AND meio_pagamento<>'perda'")}
         movidas = self.oi.ver(f"SELECT conta_bancaria_id FROM fin_titulo_baixas WHERE business_id={BIZ} "
                               f"AND idempotency_key='leg-{BIZ}-1-50-1-10'")
         self.assertEqual(movidas, [(3,)])
-        # Só sai da conta alheia a baixa que a separação mexe; as de fora do grupo ficam como estão.
         self.assertIn(3, contas)
+
+    def test_carga_normal_grava_baixa_e_uma_condicao_so(self):
+        # A guarda da conta e o INSERT da baixa usam esta mesma função: isentar um modo isenta os dois.
+        mod = carregar()
+        base = dict(target="prod", separar_colisao=False, so_chave=False, skip_baixas=False, so_cliente=False,
+                    so_mensalidade=False)
+        ns = lambda **k: types.SimpleNamespace(**{**base, **k})
+        self.assertTrue(mod.carga_normal_grava_baixa(ns()))
+        self.assertTrue(mod.carga_normal_grava_baixa(ns(target="local")))
+        self.assertTrue(mod.carga_normal_grava_baixa(ns(so_mensalidade=True)))
+        for k in (dict(target="dry-run"), dict(separar_colisao=True), dict(so_chave=True),
+                  dict(skip_baixas=True), dict(so_cliente=True)):
+            self.assertFalse(mod.carga_normal_grava_baixa(ns(**k)), k)
+
+    def test_carga_normal_usa_a_menor_conta_ativa_da_empresa_e_ignora_o_mapa_de_contas(self):
+        # Conta 1 de outra empresa, 2 desta mas apagada, 3 e 5 desta. O mapa de CODCONTA aponta para
+        # accounts.id (outra tabela): se fosse usado, a baixa iria para a 50, da outra empresa.
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (1, {OUTRA}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (2, {BIZ}, '2026-01-01')")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (5, {BIZ}, NULL)")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
+        self.oi.con.execute(f"INSERT INTO accounts_legacy_map VALUES ({BIZ}, 'wr-comercial-delphi', '9', 50)")
+        self.delphi.con.execute("ALTER TABLE FINANCEIRO ADD COLUMN CODCONTA")
+        self.delphi.con.execute("UPDATE FINANCEIRO SET CODCONTA='9'")
+        self.delphi.con.commit()
+        self.gravar()  # a carga normal só regrava as linhas depois da separação (antes, colisão)
+        self.oi.con.execute(f"DELETE FROM fin_titulo_baixas WHERE business_id={BIZ} AND meio_pagamento<>'perda'")
+        self.oi.con.commit()
+        saida = self.rodar()
+        self.assertNotIn("Baixas INSERT      : 0", saida)
+        contas = self.oi.ver(f"SELECT DISTINCT conta_bancaria_id FROM fin_titulo_baixas WHERE business_id={BIZ} "
+                             "AND meio_pagamento<>'perda'")
+        self.assertEqual(contas, [(3,)])
+
+    def test_carga_normal_avisa_baixa_ja_gravada_em_conta_alheia_e_nao_a_corrige(self):
+        self.gravar()
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE business_id={BIZ} "
+                            "AND meio_pagamento<>'perda'")
+        self.oi.con.commit()
+        # Uma baixa paga sem conta nenhuma não é "conta alheia": não entra no aviso.
+        sem_conta = self.oi.ver(f"SELECT MIN(id) FROM fin_titulo_baixas WHERE business_id={BIZ} AND conta_bancaria_id=50")[0][0]
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=NULL WHERE id={sem_conta}")
+        self.oi.con.commit()
+        alheias = self.oi.ver(f"SELECT COUNT(*) FROM fin_titulo_baixas WHERE business_id={BIZ} AND conta_bancaria_id=50")[0][0]
+        self.assertGreater(alheias, 0)
+        antes = self.estado()
+        saida = self.rodar()
+        self.assertIn(f"[AVISO] {alheias} baixa(s) já gravada(s) numa conta que não é desta empresa", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_conferencia_acusa_baixa_em_conta_apagada(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (4, {BIZ}, '2026-01-01')")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=4 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: conta da baixa"])
+
+    def test_delphi_com_duas_codempresa_nao_separa(self):
+        self.delphi.con.execute(f"{COLS_INSERT} ('7', '27-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "
+                                "'2014-01-01', NULL, NULL)")
+        self.delphi.con.commit()
+        antes = self.estado()
+        saida = self.gravar(esperado=3)
+        self.assertIn("mais de uma CODEMPRESA (1, 2)", saida)
+        self.assertEqual(self.estado(), antes)
 
     def test_conferencia_acusa_baixa_numa_conta_de_outra_empresa(self):
         mod = carregar()
         self.gravar()
         ricos = self.ricos_do_grupo_7()
-        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA})")
+        self.oi.con.execute(f"INSERT INTO fin_contas_bancarias VALUES (50, {OUTRA}, NULL)")
         self.oi.con.execute(f"UPDATE fin_titulo_baixas SET conta_bancaria_id=50 WHERE idempotency_key='leg-{BIZ}-1-20-1-7'")
         self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-20-1-7: conta da baixa"])
 

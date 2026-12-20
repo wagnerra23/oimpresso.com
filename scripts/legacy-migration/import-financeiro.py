@@ -298,6 +298,13 @@ def trocar_chaves(cur, business_id: int, pendentes: list[tuple[int, str, str]]) 
                 f"WHERE business_id = %s AND titulo_id IN ({marcas})", (*params_b, business_id, *ids))
 
 
+def carga_normal_grava_baixa(args) -> bool:
+    """A carga normal vai gravar baixa? Uma só condição, usada pela guarda da conta (antes de gravar
+    qualquer linha) e no ponto do INSERT da baixa: um modo novo isento num lugar fica isento no outro."""
+    return (args.target in ("local", "prod") and not args.separar_colisao and not args.so_chave
+            and not args.skip_baixas and not args.so_cliente)
+
+
 def fica_para_decisao(linha: dict) -> bool:
     """Linha do grupo que o --separar-colisao separa à parte: a receber em aberto. No Martinho são
     os 954 títulos de 2011 a 2016 que o [W] decidiu lançar como perda (2026-12-18). O
@@ -482,7 +489,7 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
             tot["v_fora"] += sum(por_pk[pk]["valor"] for pk in plano["fora"])
             print(f"  CODIGO {codigo:>6s}: título fica com {plano['dono']} (muda: {', '.join(muda) or 'nada'}) · baixas manter {n['manter']} "
                   f"mover {n['mover']} remover {n['remover']} · inserir {len(plano['inserir'])} títulos "
-                  f"e {len(plano['baixas_novas'])} baixas · fora (decisão) {len(plano['fora'])}")
+                  f"e {len(plano['baixas_novas'])} baixas · fora do grupo, inseridos à parte (perda ou em aberto) {len(plano['fora'])}")
     print(f"  [separar] {tot}")
     return tot
 
@@ -657,6 +664,7 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
             c.execute(f"SELECT b.titulo_id, b.meio_pagamento, b.data_baixa, b.conta_bancaria_id, cb.id conta_da_empresa "
                       f"FROM fin_titulo_baixas b JOIN fin_titulos t ON t.id=b.titulo_id AND t.business_id=b.business_id "
                       f"LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id AND cb.business_id=b.business_id "
+                      f"AND cb.deleted_at IS NULL "
                       f"WHERE b.business_id=%s AND b.estorno_de_id IS NULL AND t.legacy_id IN ({marcas})",
                       (business_id, *lote))
             for r in c.fetchall():
@@ -1431,7 +1439,7 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
-        "baixas_previstas": 0,
+        "baixas_previstas": 0, "baixas_em_conta_alheia": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
@@ -1509,7 +1517,7 @@ def main() -> int:
                         pass
                     # Conta bancária default (primeira ativa) — fallback se CODCONTA não mapeada
                     cur.execute(
-                        "SELECT id FROM fin_contas_bancarias WHERE business_id=%s ORDER BY id LIMIT 1",
+                        "SELECT id FROM fin_contas_bancarias WHERE business_id=%s AND deleted_at IS NULL ORDER BY id LIMIT 1",
                         (args.target_business,),
                     )
                     row = cur.fetchone()
@@ -1535,9 +1543,7 @@ def main() -> int:
 
         # A carga normal grava baixa com conta_default. Sem conta desta empresa ele fica no id=1 de
         # reserva, que pode ser conta de OUTRA empresa (Tier 0): recusa antes de gravar qualquer linha.
-        grava_baixa_normal = (args.target in ("local", "prod") and not args.separar_colisao
-                              and not args.so_chave and not args.skip_baixas and not args.so_cliente)
-        if grava_baixa_normal and not conta_da_empresa:
+        if carga_normal_grava_baixa(args) and not conta_da_empresa:
             print(f"[ERRO] a empresa {args.target_business} não tem conta bancária (fin_contas_bancarias): "
                   "as baixas iriam para a conta de reserva id=1, que pode ser de outra empresa. "
                   "Cadastre a conta da empresa ou rode com --skip-baixas. Nada gravado.", file=sys.stderr)
@@ -1650,11 +1656,13 @@ def main() -> int:
                 gravados = {str(r["legacy_id"]): int(r["id"]) for r in gcur.fetchall()}
             print(f"[--so-chave] {len(gravados)} legacy_id já gravados")
 
+        empresas_delphi: set[str] = set()
         try:
             batch_count = 0
             for row_tuple in cur:
                 stats["lidos"] += 1
                 fin = dict(zip(col_names, row_tuple))
+                empresas_delphi.add(str(fin.get("CODEMPRESA") or "").strip())
 
                 if args.so_mensalidade and not e_titulo_de_mensalidade(fin, chaves_mens):
                     stats["skipped"] += 1
@@ -1838,7 +1846,7 @@ def main() -> int:
                             stats["inserts_titulos"] += 1
 
                         # Baixa (se pago)
-                        if not args.skip_baixas and not args.so_cliente:
+                        if carga_normal_grava_baixa(args):
                             baixa = map_baixa(
                                 fin, titulo_id, args.target_business, conta_default,
                                 args.created_by, conta_legacy_map=conta_legacy_map,
@@ -1848,10 +1856,19 @@ def main() -> int:
                             if baixa:
                                 # Idempotência via idempotency_key
                                 wcur.execute(
-                                    "SELECT id FROM fin_titulo_baixas WHERE business_id=%s AND idempotency_key=%s LIMIT 1",
+                                    "SELECT b.id, b.conta_bancaria_id, cb.id conta_ok FROM fin_titulo_baixas b "
+                                    "LEFT JOIN fin_contas_bancarias cb ON cb.id=b.conta_bancaria_id "
+                                    "AND cb.business_id=b.business_id AND cb.deleted_at IS NULL "
+                                    "WHERE b.business_id=%s AND b.idempotency_key=%s LIMIT 1",
                                     (args.target_business, baixa["idempotency_key"]),
                                 )
-                                if not wcur.fetchone():
+                                existente = wcur.fetchone()
+                                if existente and existente["conta_bancaria_id"] is not None \
+                                        and existente["conta_ok"] is None:
+                                    # Já gravada numa conta que não é desta empresa (a carga de 2026-05 da
+                                    # 164 usou a reserva id=1). Não corrige aqui: conta e avisa no fim.
+                                    stats["baixas_em_conta_alheia"] += 1
+                                if not existente:
                                     cols_b = list(baixa.keys())
                                     placeholders_b = ", ".join(["%s"] * len(cols_b))
                                     wcur.execute(
@@ -1879,7 +1896,12 @@ def main() -> int:
                 recusa = None
                 if args.gravar_separacao or args.ensaio:
                     liberado = meio_perda_liberado(con)
-                    if tot_sep["indeterminados"]:
+                    if len(empresas_delphi) > 1:
+                        # A leitura não filtra CODEMPRESA: com mais de uma, títulos de outra empresa do
+                        # Delphi entrariam nesta, e a conferência (mesma leitura) não veria.
+                        recusa = (f"o Delphi tem mais de uma CODEMPRESA ({', '.join(sorted(empresas_delphi))}): "
+                                  "a separação só roda com uma empresa")
+                    elif tot_sep["indeterminados"]:
                         recusa = f"{tot_sep['indeterminados']} grupo(s) indeterminado(s): nada gravado"
                     elif not conta_da_empresa:
                         recusa = (f"a empresa {args.target_business} não tem conta bancária (fin_contas_bancarias): "
@@ -1967,6 +1989,9 @@ def main() -> int:
     print(f"  Titulos INSERT     : {stats['inserts_titulos']}")
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
+    if stats["baixas_em_conta_alheia"]:
+        print(f"  [AVISO] {stats['baixas_em_conta_alheia']} baixa(s) já gravada(s) numa conta que não é desta "
+              "empresa (ex.: a reserva id=1). A carga não as corrige: é decisão à parte.")
     print(f"  A receber          : {stats['a_receber']}")
     print(f"  A pagar            : {stats['a_pagar']}")
     print(f"  Status quitado     : {stats['quitados']}")
