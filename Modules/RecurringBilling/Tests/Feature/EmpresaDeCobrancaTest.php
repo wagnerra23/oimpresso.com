@@ -17,6 +17,10 @@ uses(Tests\TestCase::class, DatabaseTransactions::class);
  */
 
 beforeEach(function () {
+    // Permissões que a empresa nova dá ao papel Caixa (BusinessUtil::newBusinessDefaultResources).
+    foreach (['sell.view', 'sell.create', 'sell.update', 'sell.delete', 'access_all_locations', 'view_cash_register', 'close_cash_register'] as $perm) {
+        Spatie\Permission\Models\Permission::findOrCreate($perm, 'web');
+    }
     $this->origem = (int) $this->seededTenant()->id;
     $this->cnpj = '11.222.333/0001-81';
     DB::table('business')->where('id', $this->origem)->update([
