@@ -135,7 +135,9 @@ function bppCenario(object $t): array
 it('perda entra nas duas listas de baixa sem dinheiro; semPerda não tira a compensação', function () {
     expect(TituloBaixa::MEIOS_SEM_CAIXA)->toBe(['compensacao', 'perda'])
         ->and(TituloBaixa::MEIOS_SEM_CAIXA)->not->toContain('retencao')
-        ->and(FluxoRealizadoService::MEIO_SEM_CAIXA)->toBe('compensacao');
+        ->and(FluxoRealizadoService::MEIO_SEM_CAIXA)->toBe('compensacao')
+        // Cópia em app/ (que não importa de Modules/): tem de andar junto.
+        ->and(\App\Services\Sells\PagamentoDaVendaPeloFinanceiro::MEIOS_SEM_DINHEIRO)->toBe(TituloBaixa::MEIOS_SEM_CAIXA);
     $sql = TituloBaixa::semPerda(DB::table('fin_titulo_baixas'))->toSql();
     expect($sql)->toContain('meio_pagamento')->and($sql)->toContain('!=')->and($sql)->not->toContain(' in ');
 });

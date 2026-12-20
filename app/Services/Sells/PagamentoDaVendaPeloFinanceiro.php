@@ -6,7 +6,6 @@ namespace App\Services\Sells;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * `transactions.payment_status` da venda depois da baixa feita no Financeiro (UC-SH-19).
@@ -29,7 +28,7 @@ use Modules\Financeiro\Models\TituloBaixa;
  * Conta (centavos inteiros, Tier 0 em toda consulta):
  *  - recebido no Financeiro = Σ `valor_baixa` (estornos entram negativos) dos títulos da venda e dos
  *    filhos deles (`titulo_pai_id`, até 12 níveis), fora as baixas sem dinheiro
- *    (`TituloBaixa::MEIOS_SEM_CAIXA`: a compensação da devolução — o núcleo também não conta
+ *    (`MEIOS_SEM_DINHEIRO`, igual a `TituloBaixa::MEIOS_SEM_CAIXA`: a compensação da devolução — o núcleo também não conta
  *    devolução no `payment_status` — e a perda, que quita o título sem o cliente pagar);
  *  - pago no núcleo = Σ pagamentos líquidos de troco, igual `TransactionUtil::getTotalPaid`;
  *  - situação = a mais avançada das duas. Todo pagamento do núcleo já vira baixa no título
@@ -42,6 +41,13 @@ use Modules\Financeiro\Models\TituloBaixa;
  */
 final class PagamentoDaVendaPeloFinanceiro
 {
+    /**
+     * Baixas que quitam sem dinheiro: a compensação da devolução (DevolucaoVendaTituloService::MEIO)
+     * e a perda. Cópia de `Modules\Financeiro\Models\TituloBaixa::MEIOS_SEM_CAIXA` — app/ não importa
+     * de Modules/ (DependencyDirectionTest); o BaixaPorPerdaTest trava as duas listas iguais.
+     */
+    public const MEIOS_SEM_DINHEIRO = ['compensacao', 'perda'];
+
     /** Mesmo limite de "restantes" do DevolucaoVendaTituloService. */
     private const NIVEIS = 12;
 
@@ -144,7 +150,7 @@ final class PagamentoDaVendaPeloFinanceiro
         }
 
         $recebido = DB::table('fin_titulo_baixas')->where('business_id', $businessId)->whereIn('titulo_id', $ids)
-            ->where(fn ($q) => TituloBaixa::somenteComCaixa($q))
+            ->where(fn ($q) => $q->whereNull('meio_pagamento')->orWhereNotIn('meio_pagamento', self::MEIOS_SEM_DINHEIRO))
             ->sum('valor_baixa');
 
         return self::situacao(self::centavos($recebido), $total);
