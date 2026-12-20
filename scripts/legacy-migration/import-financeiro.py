@@ -499,10 +499,15 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                 tot["indeterminados"] += 1
                 continue
             t = titulos[0]
-            if mexido_no_app(t) or campos_mexidos_no_app(con, business_id, [int(t["id"])]):
+            sinais = sinais_do_app(t) + (["activity_log"] if campos_mexidos_no_app(con, business_id, [int(t["id"])])
+                                         else [])
+            if sinais:
                 # Excluído, renegociado ou pago em parte no app: separar reescreveria a decisão de alguém
                 # com o Delphi. Fica para gente decidir.
+                for sinal in sinais:
+                    tot.setdefault("sinais_do_app", {})[sinal] = tot.get("sinais_do_app", {}).get(sinal, 0) + 1
                 print(f"  CODIGO {codigo:>6s}: indeterminado (título antigo mexido no app) — fica fora")
+                print(f"                 motivo: {', '.join(sinais)}")
                 tot["indeterminados"] += 1
                 continue
             pks = [l["pk"] for l in linhas]
@@ -629,7 +634,8 @@ def aplicar_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]], 
             # alguém mexeu agora (o app grava updated_by e o activity_log em toda ação): não sobrescreve.
             if (travado[0]["deleted_at"] is not None or mexido_no_app(travado[0])
                     or campos_mexidos_no_app(con, business_id, [titulo_id])):
-                raise RuntimeError(f"título {codigo}: mexido no app depois do plano impresso; rode de novo")
+                motivo = ", ".join(sinais_do_app(travado[0]) or ["deleted_at ou activity_log"])
+                raise RuntimeError(f"título {codigo}: mexido no app depois do plano impresso ({motivo}); rode de novo")
             c.execute("SELECT id, valor_baixa FROM fin_titulo_baixas WHERE business_id=%s AND titulo_id=%s FOR UPDATE",
                       (business_id, titulo_id))
             valor_atual = {int(r["id"]): float(r["valor_baixa"]) for r in c.fetchall()}
@@ -1538,7 +1544,14 @@ def mexido_no_app(titulo: dict) -> bool:
     CHAVES_DO_IMPORTADOR; o app faz um dos dois em toda ação (a emissão de boleto só grava metadata).
     Para ACEITAR uma diferença num grupo já separado vale só o campo no activity_log."""
     meta = _metadata(titulo.get("metadata"))
-    return titulo.get("updated_by") is not None or any(k not in CHAVES_DO_IMPORTADOR for k in meta)
+    return bool(sinais_do_app(titulo))
+
+
+def sinais_do_app(titulo: dict) -> list[str]:
+    """O que faz o título parecer mexido no app, para a simulação dizer o PORQUÊ (uma lista de chaves
+    esquecida aparece como o mesmo motivo repetido, não como uma parede de linhas iguais)."""
+    sinais = ["updated_by"] if titulo.get("updated_by") is not None else []
+    return sinais + [f"metadata.{k}" for k in sorted(_metadata(titulo.get("metadata"))) if k not in CHAVES_DO_IMPORTADOR]
 
 
 def estrutura_ja_separados(con, business_id: int, ricos: dict[str, dict[str, dict]]) -> list[str]:

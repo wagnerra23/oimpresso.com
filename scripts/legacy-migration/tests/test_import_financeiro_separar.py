@@ -1384,6 +1384,27 @@ class SepararColisao(unittest.TestCase):
             self.oi.con.execute("UPDATE fin_titulos SET metadata=? WHERE id=?", (json.dumps(meta), t))
         self.injetar_antes_da_trava("10", emitir)
 
+    def test_simulacao_diz_o_motivo_de_cada_titulo_mexido(self):
+        t = self.id_titulo("10")
+        meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE id={t}")[0][0])
+        meta["tipo_corrigido"] = {"de": "pagar", "para": "receber"}
+        self.oi.con.execute("UPDATE fin_titulos SET metadata=?, updated_by=5 WHERE id=?", (json.dumps(meta), t))
+        self.oi.con.commit()
+        saida = self.rodar("--separar-colisao")
+        self.assertIn("motivo: updated_by, metadata.tipo_corrigido", saida)
+        self.assertIn("'sinais_do_app': {'updated_by': 1, 'metadata.tipo_corrigido': 1}", saida)
+
+    def test_titulo_da_carga_antiga_com_as_chaves_de_versao_anterior_entra_no_plano(self):
+        # A carga de 2026-05 gravou delphi_boleto_nosso_nr_redacted (nome antigo): é chave do importador.
+        mod = carregar()
+        t = self.id_titulo("10")
+        meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE id={t}")[0][0])
+        meta["delphi_boleto_nosso_nr_redacted"] = "***"
+        self.oi.con.execute("UPDATE fin_titulos SET metadata=? WHERE id=?", (json.dumps(meta), t))
+        self.oi.con.commit()
+        self.assertEqual(mod.sinais_do_app({"metadata": json.dumps(meta), "updated_by": None}), [])
+        self.assertNotIn("CODIGO     10: indeterminado", self.rodar("--separar-colisao"))
+
     def test_chaves_do_importador_cobrem_o_que_ele_grava(self):
         # Chave nova no metadata do importador sem entrar na lista faria todo título parecer mexido no app.
         mod = carregar()
