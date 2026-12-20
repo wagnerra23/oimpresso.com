@@ -11,12 +11,12 @@
 
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
   Activity,
-  AlertTriangle,
   Banknote,
   Car,
+  ChevronDown,
   ChevronLeft,
   CreditCard,
   Edit,
@@ -32,6 +32,8 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
+import { Badge } from '@/Components/ui/badge';
+import { Avatar } from './_components/Avatar';
 import PaymentsTab from './_show/PaymentsTab';
 import LedgerTab from './_show/LedgerTab';
 import SalesTab, { type SalesPaginator } from './_show/SalesTab';
@@ -110,6 +112,13 @@ interface ClienteShowPageProps {
   vehicles?: VehiclesPaginator | null;
 }
 
+// O backend manda o `type` cru do UltimatePOS; a tela fala PT-BR (antes mostrava "customer").
+const TIPO_LABEL: Record<ContactInfo['type'], string> = {
+  customer: 'Cliente',
+  supplier: 'Fornecedor',
+  both: 'Cliente e fornecedor',
+};
+
 const formatBRL = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
@@ -133,39 +142,70 @@ export default function ClienteShow(props: ClienteShowPageProps) {
     { key: 'rewards', label: 'Pontos', icon: Gift },
   ];
 
+  // Contato e dados fiscais: no celular ficam recolhidos atrás de um botão, para as abas
+  // aparecerem logo abaixo do cabeçalho; a partir de `md` a coluna lateral fica sempre aberta.
+  const [asideAberto, setAsideAberto] = useState(false);
+
+  // Abas no padrão WAI-ARIA (tablist): só a aba ativa entra no Tab; setas, Home e End trocam de
+  // aba e levam o foco junto (ativação automática — a troca é local, sem ida ao servidor).
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selecionarAba = (key: TabKey) => {
+    setActiveTab(key);
+    // Mantém ?tab= na URL (o controller já lê): recarregar ou mandar o link abre na mesma aba.
+    // Preserva o history.state, que é do Inertia.
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', key);
+      window.history.replaceState(window.history.state, '', url.toString());
+    }
+  };
+  const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const ultimo = tabs.length - 1;
+    const destino =
+      e.key === 'ArrowRight' ? (idx === ultimo ? 0 : idx + 1)
+      : e.key === 'ArrowLeft' ? (idx === 0 ? ultimo : idx - 1)
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? ultimo
+      : null;
+    const alvo = destino === null ? undefined : tabs[destino];
+    if (destino === null || !alvo) return;
+    e.preventDefault();
+    selecionarAba(alvo.key);
+    tabRefs.current[destino]?.focus();
+  };
+
   return (
     <div className="flex-1 bg-muted/30">
       <div className="border-b border-border bg-background">
-        <div className="container mx-auto px-8 pt-6 pb-4 max-w-6xl">
+        <div className="container mx-auto px-4 md:px-8 pt-6 pb-4 max-w-6xl">
           <div className="flex items-center justify-between gap-3 mb-2">
             <a
               href="/cliente"
               className="inline-flex items-center text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ChevronLeft size={14} className="mr-1" />
+              <ChevronLeft size={14} className="mr-1" aria-hidden="true" />
               Voltar para clientes
             </a>
             <Deferred data="contact_dropdown" fallback={<ContactPicker currentContactId={contact.id} />}>
               <ContactPicker currentContactId={contact.id} contacts={props.contact_dropdown} />
             </Deferred>
           </div>
-          <div className="flex items-start gap-4">
-            <div className="h-14 w-14 rounded-md bg-gradient-to-br from-stone-100 to-stone-200 dark:from-stone-800 dark:to-stone-700 flex items-center justify-center text-lg font-semibold text-stone-700 dark:text-stone-200">
-              {contact.name.charAt(0).toUpperCase()}
-            </div>
+          <div className="flex flex-wrap items-start gap-4">
+            {/* Mesmo avatar da lista e da gaveta (cor por nome, portada do protótipo). */}
+            <Avatar name={contact.name} size={56} />
             <div className="flex-1 min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">{contact.name}</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                {contact.tax_number_masked ?? 'Documento não informado'}
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground break-words">{contact.name}</h1>
+              <p className="text-sm text-muted-foreground mt-1 flex flex-wrap items-center gap-2">
+                <span className="tabular-nums">{contact.tax_number_masked ?? 'Documento não informado'}</span>
                 {contact.type && (
-                  <span className="ml-2 inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] uppercase tracking-wider">
-                    {contact.type}
-                  </span>
+                  <Badge variant="neutral" data-testid="cliente-tipo">
+                    {TIPO_LABEL[contact.type] ?? contact.type}
+                  </Badge>
                 )}
                 {!contact.is_active && (
-                  <span className="ml-2 inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-amber-700 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+                  <Badge variant="warning" dot>
                     Inativo
-                  </span>
+                  </Badge>
                 )}
               </p>
             </div>
@@ -194,7 +234,7 @@ export default function ClienteShow(props: ClienteShowPageProps) {
           </div>
 
           <Deferred data="stats" fallback={<StatsSkeleton />}>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mt-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
               <StatCard label="Total vendido" value={formatBRL(props.stats?.total_invoice ?? 0)} icon={ReceiptText} />
               <StatCard
                 label="A receber"
@@ -209,55 +249,98 @@ export default function ClienteShow(props: ClienteShowPageProps) {
         </div>
       </div>
 
-      <div className="container mx-auto px-8 py-6 max-w-6xl">
+      <div className="container mx-auto px-4 md:px-8 py-6 max-w-6xl">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <aside className="md:col-span-1 space-y-4">
-            <div className="rounded-lg border border-border bg-background p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Contato</h3>
-              <dl className="space-y-2 text-sm">
-                <ContactRow icon={Phone} label="Celular" value={contact.mobile} />
-                <ContactRow icon={Phone} label="Fixo" value={contact.landline} />
-                <ContactRow icon={Mail} label="E-mail" value={contact.email} />
-                <ContactRow
-                  icon={MapPin}
-                  label="Endereço"
-                  value={[contact.address_line_1, contact.city, contact.state].filter(Boolean).join(', ') || null}
-                />
-              </dl>
-            </div>
+          <div className="md:col-span-1 space-y-4">
+            <button
+              type="button"
+              className="md:hidden flex w-full items-center justify-between rounded-lg border border-border bg-background px-4 py-3 text-sm font-medium text-foreground"
+              aria-expanded={asideAberto}
+              aria-controls="cliente-show-aside"
+              onClick={() => setAsideAberto((v) => !v)}
+              data-testid="cliente-show-aside-toggle"
+            >
+              Contato e dados fiscais
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className={'text-muted-foreground transition-transform ' + (asideAberto ? 'rotate-180' : '')}
+              />
+            </button>
+            <aside
+              id="cliente-show-aside"
+              aria-label="Contato e dados fiscais"
+              className={(asideAberto ? 'block' : 'hidden') + ' md:block space-y-4'}
+            >
+              <div className="rounded-lg border border-border bg-background p-5">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Contato</h2>
+                <dl className="space-y-2 text-sm">
+                  <ContactRow icon={Phone} label="Celular" value={contact.mobile} href={telHref(contact.mobile)} />
+                  <ContactRow icon={Phone} label="Fixo" value={contact.landline} href={telHref(contact.landline)} />
+                  <ContactRow
+                    icon={Mail}
+                    label="E-mail"
+                    value={contact.email}
+                    href={contact.email ? `mailto:${contact.email}` : undefined}
+                  />
+                  <ContactRow
+                    icon={MapPin}
+                    label="Endereço"
+                    value={[contact.address_line_1, contact.city, contact.state].filter(Boolean).join(', ') || null}
+                  />
+                </dl>
+              </div>
 
-            <DadosFiscaisBRCard contact={contact} />
+              <DadosFiscaisBRCard contact={contact} />
 
-            <RiscoClienteCard contact={contact} stats={props.stats} />
-          </aside>
+              <RiscoClienteCard contact={contact} stats={props.stats} />
+            </aside>
+          </div>
 
-          <section className="md:col-span-2">
-            <div className="border-b border-border mb-4 flex gap-1 overflow-x-auto">
-              {tabs.map((t) => {
+          <section className="md:col-span-2 min-w-0" aria-label="Movimento do cliente">
+            <div
+              role="tablist"
+              aria-label="Seções do cliente"
+              className="border-b border-border mb-4 flex gap-1 overflow-x-auto"
+            >
+              {tabs.map((t, idx) => {
                 const Icon = t.icon;
                 const isActive = activeTab === t.key;
                 return (
                   <button
                     key={t.key}
+                    ref={(el) => {
+                      tabRefs.current[idx] = el;
+                    }}
                     type="button"
-                    onClick={() => setActiveTab(t.key)}
+                    role="tab"
+                    id={`cliente-tab-${t.key}`}
+                    aria-selected={isActive}
+                    aria-controls="cliente-tabpanel"
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => selecionarAba(t.key)}
+                    onKeyDown={(e) => onTabKeyDown(e, idx)}
                     className={
-                      'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ' +
+                      'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t-md ' +
                       (isActive
                         ? 'border-primary text-primary'
                         : 'border-transparent text-muted-foreground hover:text-foreground')
                     }
-                    aria-selected={isActive}
-                    role="tab"
                   >
-                    <Icon size={16} />
+                    <Icon size={16} aria-hidden="true" />
                     {t.label}
                   </button>
                 );
               })}
             </div>
 
-            <div role="tabpanel" className="rounded-lg border border-border bg-background">
+            <div
+              role="tabpanel"
+              id="cliente-tabpanel"
+              aria-labelledby={`cliente-tab-${activeTab}`}
+              tabIndex={0}
+              className="rounded-lg border border-border bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {activeTab === 'ledger' && (
                 <LedgerTab
                   contactId={contact.id}
@@ -322,9 +405,15 @@ export default function ClienteShow(props: ClienteShowPageProps) {
 
 ClienteShow.layout = (page: ReactNode) => <AppShellV2>{page}</AppShellV2>;
 
+// Telefone vira link de discagem só com dígitos (e o + do DDI); sem número, sem link.
+function telHref(numero: string | null): string | undefined {
+  const digitos = (numero ?? '').replace(/[^\d+]/g, '');
+  return digitos.length >= 8 ? `tel:${digitos}` : undefined;
+}
+
 function StatsSkeleton() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mt-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6" role="status" aria-busy="true" aria-label="Carregando resumo do cliente">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="rounded-lg border border-border bg-background p-5 h-24 animate-pulse" />
       ))}
@@ -333,7 +422,11 @@ function StatsSkeleton() {
 }
 
 function TabSkeleton() {
-  return <div className="p-8 text-center text-xs text-muted-foreground">Carregando…</div>;
+  return (
+    <div className="p-8 text-center text-xs text-muted-foreground" role="status" aria-busy="true">
+      Carregando…
+    </div>
+  );
 }
 
 function StatCard({
@@ -352,7 +445,7 @@ function StatCard({
       className={
         'rounded-lg border p-4 shadow-sm ' +
         (danger
-          ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/40 dark:bg-rose-950/30'
+          ? 'border-destructive/20 bg-destructive-soft'
           : 'border-border bg-background')
       }
     >
@@ -373,20 +466,39 @@ function StatCard({
         >
           {value}
         </div>
-        <Icon size={20} className={danger ? 'text-rose-400' : 'text-muted-foreground/60'} strokeWidth={1.5} />
+        <Icon size={20} className={danger ? 'text-destructive' : 'text-muted-foreground/60'} strokeWidth={1.5} aria-hidden="true" />
       </div>
     </div>
   );
 }
 
-function ContactRow({ icon: Icon, label, value }: { icon: typeof Phone; label: string; value: string | null }) {
+function ContactRow({
+  icon: Icon,
+  label,
+  value,
+  href,
+}: {
+  icon: typeof Phone;
+  label: string;
+  value: string | null;
+  href?: string;
+}) {
   return (
-    <div className="flex items-start gap-2">
-      <Icon size={14} className="text-muted-foreground mt-0.5 flex-shrink-0" />
-      <div className="flex-1 min-w-0">
-        <dt className="text-xs text-muted-foreground">{label}</dt>
-        <dd className="text-sm text-foreground truncate">{value ?? '—'}</dd>
-      </div>
+    // dt/dd filhos diretos do grupo (o axe reprovava o ícone e o wrapper entre o <dl> e eles).
+    <div className="min-w-0">
+      <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Icon size={14} className="flex-shrink-0" aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className="pl-[22px] text-sm text-foreground truncate" title={value ?? undefined}>
+        {value && href ? (
+          <a href={href} className="text-primary hover:underline underline-offset-2">
+            {value}
+          </a>
+        ) : (
+          value ?? 'Não informado'
+        )}
+      </dd>
     </div>
   );
 }
@@ -428,9 +540,9 @@ function DadosFiscaisBRCard({ contact }: { contact: ContactInfo }) {
 
   return (
     <div className="rounded-lg border border-border bg-background p-5">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-        Dados fiscais BR
-      </h3>
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+        Dados fiscais
+      </h2>
       <dl className="space-y-2 text-sm">
         {contact.cpf_cnpj_masked && (
           <FiscalRow label="CPF / CNPJ" value={contact.cpf_cnpj_masked} mono />
@@ -454,11 +566,11 @@ function DadosFiscaisBRCard({ contact }: { contact: ContactInfo }) {
           <FiscalRow label="Regime" value={regimeLabel[contact.regime] ?? contact.regime} />
         )}
         {contact.suframa && <FiscalRow label="SUFRAMA" value={contact.suframa} mono />}
-        <FiscalFlags
-          contribuinte={contact.contribuinte ?? true}
-          consumidorFinal={contact.consumidor_final ?? false}
-        />
       </dl>
+      <FiscalFlags
+        contribuinte={contact.contribuinte ?? true}
+        consumidorFinal={contact.consumidor_final ?? false}
+      />
     </div>
   );
 }
@@ -483,24 +595,10 @@ function FiscalFlags({
 }) {
   return (
     <div className="pt-2 mt-2 border-t border-border flex flex-wrap gap-2">
-      <span
-        className={
-          'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ' +
-          (contribuinte
-            ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/40 dark:bg-sky-950/30 dark:text-sky-300'
-            : 'border-stone-200 bg-stone-50 text-stone-700 dark:border-stone-700 dark:bg-stone-900/60 dark:text-stone-300')
-        }
-      >
-        {contribuinte ? '✓ Contribuinte ICMS' : '✗ Não contribuinte'}
-      </span>
-      {consumidorFinal && (
-        <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
-          Consumidor final
-        </span>
-      )}
+      <Badge variant={contribuinte ? 'info' : 'neutral'}>
+        {contribuinte ? 'Contribuinte ICMS' : 'Não contribuinte'}
+      </Badge>
+      {consumidorFinal && <Badge variant="warning">Consumidor final</Badge>}
     </div>
   );
 }
-
-// Eslint hint: AlertTriangle reservado pra futuro badge "Em atraso".
-export const _kept = AlertTriangle;

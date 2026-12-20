@@ -50,6 +50,15 @@ last_run_ci: "UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP /
 
 ---
 
+## UC-CSHW-04 · A ficha fala PT-BR, navega as abas pelo teclado e funciona no celular
+- **Persona:** Larissa (monitor 1280, teclado) — troca de aba sem mouse e lê o tipo do contato em português; no celular as abas aparecem logo abaixo do cabeçalho.
+- **Aceite:** Dado o detalhe do cliente (sem OficinaAuto: 8 abas) · Quando a aba tem foco e aperto seta direita/esquerda, Home ou End · Então a aba muda, o foco vai junto, a URL ganha `?tab=` (recarregar abre a mesma aba), e só a aba ativa entra no Tab; aba e painel ficam ligados por `aria-controls`/`aria-labelledby`. O tipo aparece como "Cliente"/"Fornecedor"/"Cliente e fornecedor", nunca o valor cru do banco. Nenhuma cor crua de status (sky/amber/rose/stone) é renderizada. No celular o bloco de contato e dados fiscais fica recolhido atrás de um botão com `aria-expanded`. Telefone e e-mail viram links `tel:`/`mailto:`. O axe-core não acha violação crítica nem séria.
+- **Teste:** `tests/js/cliente-show-abas-teclado.test.tsx` — `UC-CSHW-04` (7 casos; bite-test 2026-12-20: 6 de 7 reprovam no `Show.tsx` anterior).
+- **Deriva de:** gaps do scorecard 2026-07-05 (`a11y_wcag`, `internal_consistency`, `mobile_fit`) + PT-03 R1/R3 + WAI-ARIA APG "Tabs with automatic activation". Flags: nenhuma ligada; o teste roda com OficinaAuto desligado.
+- **Status: 🧪** — vitest passa local; ✅ com o manifesto regravado.
+
+---
+
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
 - **[BACKLOG] Dropdown Ações (Pagar/Excluir/Ativar/Desconto)** — anchor em `Show/ActionsMenuTest`.
@@ -64,6 +73,7 @@ last_run_ci: "UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP /
 | UC-CSHW-01 | CU-CLI-08 | US-CRM-064 |
 | UC-CSHW-02 | CU-CLI-06 | US-CRM-065 |
 | UC-CSHW-03 | CU-CLI-10 · CU-CLI-11 | US-CRM-063 |
+| UC-CSHW-04 | — (acessibilidade/forma, sem CU próprio) | — |
 
 > As 3 US são declaradas porque o SPEC aponta **estes** arquivos no `**Testado em:**` delas (US-CRM-064 → `Show/LedgerTabTest.php`; US-CRM-065 → a aba Vendas; US-CRM-063 → a aba Pagamentos, cujo endpoint o `ClientePagamentosPiiTest` exercita com `// @covers-us US-CRM-063`). Vínculo por semelhança de tema **não** entra.
 
@@ -74,6 +84,7 @@ last_run_ci: "UC-CSHW-03 nasce em 2026-07-27 — veredito pendente da lane PHP /
 4. **Cadência:** ao mexer nos `_show/*Tab` (que o drawer reusa), revalidar aqui E na aba Operações do drawer.
 
 ## Trilha do tempo
+- 2026-12-20 · [CC] screen-qa: **+UC-CSHW-04** (abas WAI-ARIA com setas/Home/End + `?tab=` na URL, tipo em PT-BR, tokens DS no lugar de sky/amber/rose/stone, aside recolhível no celular, links tel/mailto, axe sem crítica/séria). Teste vitest novo; o axe achou e o PR corrigiu um `<dl>` inválido (ícone e wrapper entre o `dl` e o `dt`/`dd` do bloco Contato).
 - 2026-12-18 · [W+C] `last_run` 2026-07-08 → 2026-12-18 (G-6): o `Show.tsx` passa o `contactId` à aba Assinaturas, que agora também busca as mensalidades da Cobrança Recorrente (UC-CIDX-51 no `Index.casos.md`, onde a gaveta vive). Revalidado no CT 100 no head `8283f67eb0`: `LedgerTabTest` + `SalesTabTest` + `ClientePagamentosPiiTest` + `Show/SubscriptionsTabTest` — 23 passed (132 assertions). Nenhum UC daqui mudou.
 - 2026-07-27 · [CC] chip S-Cliente do passo 5 (agent `sdd-from-source`, [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md)). **+UC-CSHW-03** (PII bancária + Tier 0 da aba Pagamentos), promovendo o `[BACKLOG]` mais antigo deste arquivo; teste novo `ClientePagamentosPiiTest`. **Correção factual:** o cabeçalho dizia "em lane ativa" — medido, não havia lane nenhuma de PR pro Cliente (`ci-sqlite-pest.list` = 0 entradas); os testes rodavam só no nightly CT 100. Lane criada no mesmo PR, **advisory**, com a força declarada. **+2 `[BACKLOG]`** derivados do SDD §5.4.1 e §5.4.3, sem id de propósito (UC sem implementação = órfão, G-2). Refs: [SDD Cliente](../../../../memory/requisitos/Cliente/SDD-cadastro-cliente-v1.0.md) §5.4.1/§5.4.3/§6.3 · [ADR 0093](../../../../memory/decisions/0093-multi-tenant-isolation-tier-0.md).
 - 2026-07-08 · [CC] criado — Fase 2 (lanes Cliente), fecha o trio da última tela roteada (Show, deprecated). UCs ancorados nos `Show/*Tab` reusados pelo drawer. Novos casos devem ir pra Index.casos.md (aba Operações). Refs: [ADR 0264](../../../../memory/decisions/0264-governanca-executavel-trio-dominio-e2e.md) G-1/G-2 · [ADR 0179](../../../../memory/decisions/0179-cliente-drawer-760px-substitui-show-fullpage.md).

@@ -6,41 +6,50 @@ screen: Cliente/Show
 path: resources/js/Pages/Cliente/Show.tsx
 archetype: detail
 persona: larissa
-nota: 86
+nota: 89
 nivel: "Leader"
 baseline_anterior: 86   # ratchet — nota não cai abaixo disto sem aprovação
 peso_real: 1.0
-source: regrade-onda1-2026-07-05
-graded_at: "2026-07-05"
-resumo: "Detalhe de cliente maduro: 9 tabs, Deferred em tudo, cowork-primary, CPF mascarado LGPD; #3387 tokenizou parte dos status mas sky/amber/rose/stone crus ainda abundantes e tabs sem role=tablist."
-dimensoes: { density: 88, discoverability: 86, speed_to_task: 86, error_recovery: 82, cognitive_load: 84, aesthetic_usability: 88, affordance: 86, brand_confidence: 88, mobile_fit: 76, a11y_wcag: 76, i18n_ptbr: 90, performance_perceived: 90, information_hierarchy: 88, microcopy: 86, internal_consistency: 80, preflight_conformance: 78 }
+source: screen-qa-2026-12-19-pre-merge
+graded_at: "2026-12-20"
+resumo: "Pré-merge (código, sem medição em prod). Fechou 3 dos 3 gaps de 07-05: abas WAI-ARIA com setas/Home/End e ?tab= na URL, cores cruas trocadas por Badge/tokens -soft/-fg, aside recolhível no celular. Achado do axe corrigido (<dl> inválido no Contato). Teto atual: charter deprecated/superseded (ADR 0179), sem âncora de protótipo, PT-03 5/8, e com cliente_index ligada /cliente/{id} redireciona 302 para a gaveta: esta tela pode não ser a que a produção mostra."
+dimensoes: { density: 88, discoverability: 88, speed_to_task: 89, error_recovery: 82, cognitive_load: 86, aesthetic_usability: 89, affordance: 89, brand_confidence: 89, mobile_fit: 85, a11y_wcag: 89, i18n_ptbr: 95, performance_perceived: 90, information_hierarchy: 89, microcopy: 89, internal_consistency: 88, preflight_conformance: 80 }
+gaps_fechados_2026_12_20:
+  - "A11y-WCAG: tablist com aria-label, aria-controls/aria-labelledby, roving tabIndex, setas/Home/End (Show.tsx onTabKeyDown) — trava UC-CSHW-04"
+  - "Internal-consistency: sky/amber/rose/stone → Badge info/neutral/warning + destructive-soft; Avatar compartilhado da lista/gaveta"
+  - "Mobile-fit: aside 'Contato e dados fiscais' recolhível (aria-expanded) acima das abas; px-4 no celular; KPIs 1/2/4 colunas"
 gaps:
-  - dim: "Internal-consistency"
-    best_of_class: "Bling padroniza paleta de status"
-    fix: "Consolidar cores cruas sky/amber/rose/stone em tokens semanticos de status v4"
-    esforco: medio
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "A11y-WCAG"
-    best_of_class: "Notion tabs com role=tablist + setas"
-    fix: "Envolver tabs em role=tablist e suportar navegacao por seta/Home/End"
+  - dim: "Preflight-conformance"
+    best_of_class: "Linear: um registro tem uma só superfície de detalhe — a URL do item abre a mesma view, sem rota paralela que envelhece"
+    fix: "Decisão [W]: Show.tsx segue vivo (cliente_show) ou vira só fallback? Se vivo, charter v3 live; se não, a meta de nota deveria apontar para a gaveta (Index)"
     esforco: baixo
-    origin: screen-grades-baseline-2026-05-30
-  - dim: "Mobile-fit"
-    best_of_class: "Stripe colapsa sidebar em sheet no mobile"
-    fix: "No mobile mover aside de contato/fiscal pra accordion acima das tabs"
+    origin: screen-qa-2026-12-20
+  - dim: "Internal-consistency"
+    best_of_class: "Stripe Dashboard: um mesmo componente de métrica em toda tela de detalhe, sem card local"
+    fix: "StatCard local → KpiCard shared (PT-03 R3); abas border-b-2 × pills rounded-full (PT-03 §evitar) exige decisão de forma [W], já que a gaveta (protótipo) usa sublinhado"
     esforco: medio
-    origin: screen-grades-baseline-2026-05-30
+    origin: screen-qa-2026-12-20
+  - dim: "Error-recovery"
+    best_of_class: "Notion: falha de bloco mostra erro com 'Tentar de novo' no lugar, sem derrubar a página"
+    fix: "Abas self-fetch (Pagamentos/Documentos/Assinaturas) com estado de erro + repetir padronizado; medir em prod"
+    esforco: medio
+    origin: screen-qa-2026-12-20
+  - dim: "A11y-WCAG"
+    best_of_class: "GOV.UK: axe em browser real por componente, contraste incluso, no CI"
+    fix: "Pest 4 Browser com axe em 1280/1440 no tenant 98 (o vitest roda axe sem contraste e sem layout real)"
+    esforco: medio
+    origin: screen-qa-2026-12-20
 
 # ───────── Régua estendida (Onda Cliente, Passo 3 · ADR 0320): comportamento AO LADO da UX ─────────
 casos_coverage:
   fonte: resources/js/Pages/Cliente/Show.casos.md
   guard: scripts/casos-coverage-guard.mjs
-  ucs: []
+  ucs: [UC-CSHW-01, UC-CSHW-02, UC-CSHW-03, UC-CSHW-04]
   backlog:
-    - "Ver 360° do cliente (9 abas server-side: extrato/vendas/pagamentos/documentos/atividades/pessoas/assinaturas/pontos/veículos)"
-    - "PII mascarada nos props; acesso 'visualizou' NÃO logado (privacidade — anti-hook charter)"
-    - "Isolamento cross-tenant: contato de outro business retorna 404 (US-CRM-080)"
-  cobertura_uc: "0%"    # foto: UX 86 Leader vs comportamento 0% coberto
+    - "Dropdown Ações (Pagar/Excluir/Ativar/Desconto)"
+    - "Contato type='both' sem abas Compras/Relatório de estoque (decisão [W])"
+    - "CPF/CNPJ censurado no payload (decisão produto+jurídico)"
+  cobertura_uc: "4 UC com teste (03 ✅ manifesto; 01/02/04 🧪)"
 d1_calculo:
   aplica: false         # exibe saldo/stats agregados (read-only), não persiste valor
   nivel: "—"
