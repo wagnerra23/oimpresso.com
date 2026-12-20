@@ -8,6 +8,7 @@ use App\Util\OtelHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Modules\RecurringBilling\Models\Invoice;
 use Modules\RecurringBilling\Models\Subscription;
 
 /**
@@ -211,6 +212,35 @@ class SubscriptionRepository
             'op'          => 'subscription.repo.paginatedForIndex',
             'business_id' => $businessId,
         ]);
+    }
+
+    /**
+     * Faturas dos últimos 12 meses (pelo vencimento) das assinaturas da página, agrupadas por
+     * assinatura — UMA consulta para a página inteira (sem N+1). Só as colunas que o
+     * `SubscriptionIndexPresenter::historico12Meses` lê: nenhum valor sai daqui.
+     *
+     * Tier 0: `business_id` explícito além do escopo global (defesa em profundidade); a
+     * fatura de outra empresa não volta nem se o id da assinatura colidir.
+     *
+     * @param  list<int>  $subscriptionIds
+     * @return \Illuminate\Support\Collection<int|string, \Illuminate\Support\Collection<int, Invoice>>
+     */
+    public function faturasDosUltimos12Meses(int $businessId, array $subscriptionIds, \DateTimeInterface $hoje): \Illuminate\Support\Collection
+    {
+        if ($subscriptionIds === []) {
+            return collect();
+        }
+        $hojeData = \Illuminate\Support\Carbon::instance($hoje);
+
+        return Invoice::query()
+            ->where('business_id', $businessId)
+            ->whereIn('subscription_id', $subscriptionIds)
+            ->whereBetween('vencimento', [
+                $hojeData->copy()->startOfMonth()->subMonthsNoOverflow(11)->toDateString(),
+                $hojeData->copy()->endOfMonth()->toDateString(),
+            ])
+            ->get(['id', 'subscription_id', 'status', 'vencimento'])
+            ->groupBy('subscription_id');
     }
 
     /**
