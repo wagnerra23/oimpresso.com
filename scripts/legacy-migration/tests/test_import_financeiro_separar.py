@@ -754,6 +754,55 @@ class SepararColisao(unittest.TestCase):
         self.assertIn("CODIGO      7: indeterminado (linha já tem título próprio)", saida)
         self.assertEqual(self.plano_impresso(saida)["indeterminados"], 1)
 
+    def test_cada_titulo_antigo_e_travado_antes_de_ser_alterado(self):
+        # O SQLite apaga o FOR UPDATE (falsos.py); aqui se prova a ORDEM no SQL que o importador manda:
+        # em cada grupo, a leitura travada do título antigo vem antes de qualquer UPDATE nele.
+        antigos = {codigo: self.id_titulo(codigo) for codigo in ("7", "10")}
+        cursor_original, enviados = self.oi.cursor, []
+
+        def cursor(*a):
+            cur = cursor_original(*a)
+            executa = cur.execute
+
+            def execute(sql, params=()):
+                enviados.append((" ".join(sql.split()), tuple(params)))
+                return executa(sql, params)
+            cur.execute = execute
+            return cur
+        self.oi.cursor = cursor
+        try:
+            self.assertIn("COMMIT", self.gravar())
+        finally:
+            self.oi.cursor = cursor_original
+        for codigo, titulo in antigos.items():
+            trava = [i for i, (sql, p) in enumerate(enviados)
+                     if sql.startswith("SELECT id FROM fin_titulos") and sql.endswith("FOR UPDATE") and p and p[0] == titulo]
+            alteracoes = [i for i, (sql, p) in enumerate(enviados)
+                          if sql.startswith("UPDATE fin_titulos") and titulo in p]
+            self.assertTrue(trava and alteracoes, codigo)
+            self.assertLess(trava[0], alteracoes[0], codigo)
+
+    def test_conferencia_acusa_perda_dividida_em_duas(self):
+        mod = carregar()
+        self.gravar()
+        ricos = self.ricos_do_grupo_7()
+        t = self.id_titulo("1-0-7")
+        self.oi.con.execute(f"UPDATE fin_titulo_baixas SET valor_baixa=15 WHERE titulo_id={t}")
+        self.oi.con.execute(f"INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, "
+                            f"data_baixa, meio_pagamento, idempotency_key, created_by) VALUES ({BIZ}, {t}, NULL, 15, "
+                            f"'2014-03-10', 'perda', 'perda-98-1-0-7-b', 1)")
+        self.assertEqual(mod.conferir_separacao(self.oi, BIZ, ricos)[0], ["1-0-7: baixas de perda"])
+
+    def test_valor_novo_no_delphi_nao_muda_titulo_ja_lancado_como_perda(self):
+        self.gravar()
+        mudou = self.delphi.con.execute("UPDATE FINANCEIRO SET VALOR=31 WHERE CODIGO=7 AND CODPEDIDO='0'")
+        self.assertEqual(mudou.rowcount, 1)
+        self.delphi.con.commit()
+        saida = self.rodar()
+        self.assertIn("[AVISO] 1 título(s) lançado(s) como perda mudaram de VALOR no Delphi", saida)
+        self.assertEqual(self.oi.ver(f"SELECT valor_total, status, valor_aberto FROM fin_titulos WHERE business_id={BIZ} "
+                                     "AND legacy_id='1-0-7'"), [(30, "quitado", 0)])
+
     def test_delphi_com_duas_codempresa_nao_separa(self):
         self.delphi.con.execute(f"{COLS_INSERT} ('7', '27-1', 2, 'A RECEBER', 'ATIVO', 'S', 11, '2014-01-01', "
                                 "'2014-01-01', NULL, NULL)")

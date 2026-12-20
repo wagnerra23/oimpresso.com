@@ -232,7 +232,24 @@ class SepararNoMariaDB(base.SepararColisao):
                           "--output-dir", self.dir.name, "--mysql-database", DATABASE,
                           "--separar-colisao", "--gravar-separacao", "--confirm")
 
+    def test_baixa_com_commit_sem_isolamento_de_retrato_e_pega_pela_conferencia_do_importador(self):
+        # Como no MySQL de produção (que não tem innodb_snapshot_isolation): o banco deixa a leitura
+        # travada ver o commit de B, e quem tem de abortar é o próprio importador.
+        with self.real.cursor() as c:
+            c.execute("SHOW VARIABLES LIKE 'innodb_snapshot_isolation'")
+            if not c.fetchall():
+                self.skipTest("motor sem innodb_snapshot_isolation: o teste acima já cobre este caso")
+            c.execute("SET SESSION innodb_snapshot_isolation = OFF")
+        try:
+            self._commit_concorrente_depois_do_plano(exige_mensagem=True)
+        finally:
+            with self.real.cursor() as c:
+                c.execute("SET SESSION innodb_snapshot_isolation = DEFAULT")
+
     def test_baixa_de_outra_conexao_com_commit_depois_do_plano_aborta_a_gravacao(self):
+        self._commit_concorrente_depois_do_plano(exige_mensagem=False)
+
+    def _commit_concorrente_depois_do_plano(self, exige_mensagem):
         # O plano é lido num retrato (REPEATABLE READ). Outra conexão grava E FAZ COMMIT de uma baixa no
         # título antigo do grupo 10 logo antes da trava. A gravação tem de abortar e desfazer tudo.
         t10 = self.id_titulo("10")
@@ -263,7 +280,10 @@ class SepararNoMariaDB(base.SepararColisao):
             with self.assertRaises(Exception) as erro:
                 self.gravar_direto()
             texto = str(erro.exception)
-            self.assertTrue("título 10: as baixas mudaram" in texto or "1020" in texto, texto)
+            if exige_mensagem:
+                self.assertIn("título 10: as baixas mudaram", texto)
+            else:
+                self.assertTrue("título 10: as baixas mudaram" in texto or "1020" in texto, texto)
         finally:
             self.oi.cursor = cursor_original
             with b.cursor() as c:

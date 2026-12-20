@@ -733,6 +733,9 @@ def conferir_separacao(con, business_id: int, ricos: dict[str, dict[str, dict]],
         pagas = [bx for bx in detalhe_baixas.get(int(t["id"]), []) if bx["meio_pagamento"] != MEIO_PERDA]
         if len(pagas) != (1 if linha["datapagto"] is not None and grava_baixa(linha["status"]) else 0):
             divergencias.append(f"{pk}: baixas")  # ex.: duas de 35 no lugar de uma de 70 somam igual
+        perdas = [bx for bx in detalhe_baixas.get(int(t["id"]), []) if bx["meio_pagamento"] == MEIO_PERDA]
+        if len(perdas) != (1 if est["perda"] else 0):
+            divergencias.append(f"{pk}: baixas de perda")  # idem: duas perdas de meio valor somam igual
         for bx in detalhe_baixas.get(int(t["id"]), []):
             data_bx = str(bx["data_baixa"])[:10]
             if bx["meio_pagamento"] == MEIO_PERDA:
@@ -1453,7 +1456,7 @@ def main() -> int:
         "skip_by_status": {}, "skip_valor_zero": 0, "skip_ativo_n": 0,
         "clientes_ligados": 0, "so_cliente_sem_alvo": 0,
         "skip_nao_mensalidade": 0, "skip_alem_do_corte": 0, "baixas_negadas_cancelado": 0,
-        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_puladas_perda": 0,
+        "baixas_previstas": 0, "baixas_em_conta_alheia": 0, "baixas_puladas_perda": 0, "perda_valor_mudou": 0,
         "chave_atualizar": 0, "chave_migrar": 0, "chave_inserir": 0, "chave_colisao": 0,
     }
     # Faixa de vencimento x status (contagem) e conferência por mês (não cancelado).
@@ -1652,15 +1655,15 @@ def main() -> int:
         grupos: dict[str, list[dict]] = {}
         codigo_saida = 0  # 3 = a separação recusou gravar ou desfez (conferência divergente)
         ricos: dict[str, dict[str, dict]] = {}
-        com_perda: set[int] = set()
+        com_perda: dict[int, float] = {}  # título -> valor lançado como perda
         if con is not None:
             with con.cursor() as pcur:
                 # Perda estornada (o cliente pagou depois) não protege mais o título.
-                pcur.execute("SELECT DISTINCT b.titulo_id FROM fin_titulo_baixas b WHERE b.business_id=%s "
+                pcur.execute("SELECT b.titulo_id, SUM(b.valor_baixa) valor FROM fin_titulo_baixas b WHERE b.business_id=%s "
                              "AND b.meio_pagamento=%s AND b.estorno_de_id IS NULL AND NOT EXISTS (SELECT 1 FROM "
-                             "fin_titulo_baixas e WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id)",
-                             (args.target_business, MEIO_PERDA))
-                com_perda = {int(r["titulo_id"]) for r in pcur.fetchall()}
+                             "fin_titulo_baixas e WHERE e.business_id=b.business_id AND e.estorno_de_id=b.id) "
+                             "GROUP BY b.titulo_id", (args.target_business, MEIO_PERDA))
+                com_perda = {int(r["titulo_id"]): float(r["valor"]) for r in pcur.fetchall()}
         gravados: dict[str, int] = {}
         pendentes: list[tuple[int, str, str]] = []
         if con is not None and args.so_chave:
@@ -1841,6 +1844,11 @@ def main() -> int:
                                 # mas o re-run não pode reabrir o título nem devolver o valor em aberto.
                                 update_fields.pop("status", None)
                                 update_fields.pop("valor_aberto", None)
+                                # O valor também fica: a perda quitou aquele valor. Se o Delphi mudou o VALOR
+                                # depois, gravar o novo deixaria o título quitado por uma baixa de outro valor.
+                                novo_valor = update_fields.pop("valor_total", None)
+                                if novo_valor is not None and abs(float(novo_valor) - com_perda[titulo_id]) >= 0.005:
+                                    stats["perda_valor_mudou"] += 1
                                 stats["preservados_perda"] = stats.get("preservados_perda", 0) + 1
                             set_clause = ", ".join(f"{k}=%s" for k in update_fields)
                             wcur.execute(
@@ -2009,6 +2017,9 @@ def main() -> int:
     print(f"  Titulos INSERT     : {stats['inserts_titulos']}")
     print(f"  Titulos UPDATE     : {stats['updates_titulos']}")
     print(f"  Baixas INSERT      : {stats['inserts_baixas']}")
+    if stats["perda_valor_mudou"]:
+        print(f"  [AVISO] {stats['perda_valor_mudou']} título(s) lançado(s) como perda mudaram de VALOR no Delphi: "
+              "valor NÃO atualizado (a baixa de perda quitou o valor antigo). Ajuste é decisão à parte.")
     if stats["baixas_puladas_perda"]:
         print(f"  [AVISO] {stats['baixas_puladas_perda']} pagamento(s) do Delphi em título já lançado como perda: "
               "baixa NÃO gravada (seria quitar duas vezes). Estornar a perda e lançar o pagamento é decisão à parte.")

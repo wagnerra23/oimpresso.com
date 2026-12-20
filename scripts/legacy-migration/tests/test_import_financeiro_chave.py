@@ -5,6 +5,7 @@ A carga antiga gravou legacy_id = CODIGO. O re-run tem que migrar essa chave sem
 baixa, e não pode mexer no título antigo que juntou linhas diferentes.
 """
 import json
+from datetime import date
 import sqlite3
 import sys
 import tempfile
@@ -87,6 +88,60 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.rodar()
         self.assertEqual(self.titulos(), {"1-10-1-5": 100})
         self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-10-1-5", 100)])
+
+    def test_troca_de_chave_so_mexe_na_baixa_da_carga_e_preserva_a_lancada_no_app(self):
+        self.delphi_com(linha(5, "10-1", 100, pago="2026-11-30"))
+        for modo in ((), ("--so-chave",)):
+            with self.subTest(modo=modo):
+                self.oi.con.execute(f"DELETE FROM fin_titulo_baixas WHERE business_id={BIZ}")
+                self.oi.con.execute(f"DELETE FROM fin_titulos WHERE business_id={BIZ}")
+                self.carga_antiga("5", 100, com_baixa=True)
+                tid = self.oi.ver(f"SELECT id FROM fin_titulos WHERE business_id={BIZ}")[0][0]
+                self.oi.con.execute(
+                    "INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, data_baixa,"
+                    " meio_pagamento, idempotency_key, created_by) VALUES (?, ?, 3, 7, '2026-12-01', 'pix', 'app-1', 2)",
+                    (BIZ, tid))
+                self.oi.con.commit()
+                self.rodar(*modo)
+                self.assertEqual(self.baixas(), [("app-1", 7), (f"leg-{BIZ}-1-10-1-5", 100)])
+
+    def mensalidade(self):
+        """Delphi com um lote de mensalidade vencendo hoje: a linha 5 é do lote (documento M1, pessoa 55,
+        mensalista); a 6 é da mesma pessoa, fora do lote. O critério de quem entra é o do importador de
+        contatos, que olha a janela em torno de hoje: por isso as datas são relativas."""
+        hoje = date.today().isoformat()
+        self.delphi.tabela("FINANCEIRO", [*COLS, "DOCUMENTO", "AGRUPADOR"], [
+            (5, "10-1", 1, "A RECEBER", "ATIVO", "S", 100, hoje, hoje, hoje, "55", "M1", None),
+            (6, "11-1", 1, "A RECEBER", "ATIVO", "S", 60, hoje, hoje, None, "55", "X9", None),
+        ])
+        self.delphi.tabela("MENSALIDADE_FINANCEIRO", ["DOCUMENTO", "PESSOA_RESPONSAVEL_CODIGO", "DT_VENCTO DATE"],
+                           [("M1", "55", hoje)])
+        self.delphi.con.execute("ALTER TABLE PESSOAS ADD COLUMN IS_MEN")
+        self.delphi.con.execute("INSERT INTO PESSOAS (CODIGO, CNPJCPF, IS_MEN) VALUES ('55', NULL, 'S')")
+
+    def rodar_mensalidade(self):
+        return rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business", str(BIZ),
+                     "--target", "local", "--output-dir", self.dir.name, "--so-mensalidade",
+                     "--vencimento-ate", "2099-12-31")
+
+    def test_so_mensalidade_grava_so_o_lote_com_a_baixa_na_conta_da_empresa(self):
+        self.mensalidade()
+        codigo, saida = self.rodar_mensalidade()
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100})
+        self.assertEqual(self.oi.ver(f"SELECT idempotency_key, conta_bancaria_id FROM fin_titulo_baixas "
+                                     f"WHERE business_id={BIZ}"), [(f"leg-{BIZ}-1-10-1-5", 3)])
+        meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ}")[0][0])
+        self.assertTrue(meta["delphi_mensalidade"])
+
+    def test_so_mensalidade_sem_conta_da_empresa_recusa_sem_gravar(self):
+        self.mensalidade()
+        self.oi.con.execute(f"UPDATE fin_contas_bancarias SET deleted_at='2026-01-01' WHERE business_id={BIZ}")
+        self.oi.con.commit()
+        codigo, saida = self.rodar_mensalidade()
+        self.assertEqual(codigo, 3, saida)
+        self.assertEqual(self.titulos(), {})
+        self.assertEqual(self.baixas(), [])
 
     def test_titulo_antigo_que_juntou_linhas_fica_intocado_e_sem_irmao(self):
         self.delphi_com(linha(7, "0", 30), linha(7, "20-1", 70, pago="2026-11-30"), linha(9, "21-1", 15))
