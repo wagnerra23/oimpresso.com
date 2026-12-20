@@ -1043,7 +1043,9 @@ class SepararColisao(unittest.TestCase):
         antes = self.estado()
         saida = self.gravar(esperado=3)
         self.assertIn("CODIGO      8: título fica com 1-30-1-8", saida)
-        self.assertIn("ROLLBACK — primeiras: ['1-20-1-7: valor'", saida)
+        self.assertIn("o que já foi separado não confere: ['1-20-1-7: valor'", saida)
+        self.assertIn("'agregado valor bruto do Delphi'", saida)
+        self.assertIn("ROLLBACK — primeiras: ['grupos já separados']", saida)
         self.assertEqual(self.estado(), antes)
 
     def test_impressao_muda_quando_muda_a_baixa_que_o_plano_move(self):
@@ -1056,6 +1058,56 @@ class SepararColisao(unittest.TestCase):
         saida = self.gravar(plano=aprovado, esperado=3)
         self.assertIn(f"não é o aprovado ({aprovado})", saida)
         self.assertEqual(self.estado(), antes)
+
+    def test_ja_separado_com_mudanca_do_app_do_dia_e_da_versao_so_avisa(self):
+        # Depois da separação: pagamento e categoria lançados no app, o "candidato a baixa" virou com o dia
+        # e a versão do importador mudou. Nada disso é estrutura: avisa e segue (exit 0, nada gravado).
+        self.gravar()
+        t = self.id_titulo("1-60-1-11")
+        self.oi.con.execute("INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa,"
+                            " data_baixa, meio_pagamento, idempotency_key, created_by) VALUES "
+                            f"({BIZ}, {t}, 3, 1, '2026-12-01', 'pix', 'app-1', 1)")
+        meta = json.loads(self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE id={t}")[0][0])
+        meta["is_write_off_candidate"] = not meta.get("is_write_off_candidate")
+        meta["importer_version"] = "9.9.9"
+        self.oi.con.execute("UPDATE fin_titulos SET categoria_id=5, metadata=? WHERE id=?", (json.dumps(meta), t))
+        self.oi.con.commit()
+        antes = self.estado()
+        saida = self.rodar("--separar-colisao", "--ensaio")
+        self.assertIn("[AVISO] mudou depois da separação", saida)
+        self.assertIn("1-60-1-11: metadata", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_impressao_nao_muda_com_o_dia(self):
+        # O "candidato a baixa" e a data do dia (linha sem VENCTO/EMISSAO) mudam com o relógio.
+        mod = carregar()
+        def ricos(write_off, hoje):
+            return {"7": {"1-0-7": {"fin": {"VALOR": 30, "VENCTO": None, "EMISSAO": None},
+                                    "data": {"valor_total": 30, "vencimento": hoje, "emissao": hoje,
+                                             "competencia_mes": hoje[:7],
+                                             "metadata": json.dumps({"is_write_off_candidate": write_off,
+                                                                     "imported_at_iso": hoje})}}}}
+        planos = {"7": (1, {"dono": "1-0-7", "baixas": []})}
+        dia0 = mod.impressao_do_plano(BIZ, planos, ricos(False, "2026-12-20"), "vencimento+1ano", 3, 1)
+        self.assertEqual(mod.impressao_do_plano(BIZ, planos, ricos(True, "2027-12-21"), "vencimento+1ano", 3, 1), dia0)
+        self.assertNotEqual(mod.impressao_do_plano(BIZ, planos, ricos(False, "2026-12-20"), "vencimento+1ano", 3, 2),
+                            dia0)
+
+    def test_impressao_cobre_quem_grava(self):
+        aprovado = self.impressao("--created-by", "7")
+        antes = self.estado()
+        saida = self.gravar("--created-by", "8", plano=aprovado, esperado=3)
+        self.assertIn(f"não é o aprovado ({aprovado})", saida)
+        self.assertEqual(self.estado(), antes)
+
+    def test_linha_nova_no_delphi_num_grupo_ja_separado_diz_para_rodar_a_carga_normal(self):
+        self.gravar()
+        self.delphi.con.execute(COLS_INSERT + " (7, '27-1', 1, 'A RECEBER', 'ATIVO', 'S', 9, '2025-01-01', "
+                                "'2025-02-01', NULL, NULL)")
+        self.delphi.con.commit()
+        saida = self.rodar("--separar-colisao", "--ensaio", esperado=3)
+        self.assertIn("CODIGO      7: 0 título(s) com a chave antiga (7 de 8 linhas já têm título: linha nova no "
+                      "Delphi? rode a carga normal antes de separar)", saida)
 
     def test_trava_ocupada_fecha_a_conexao_e_nao_grava(self):
         self.oi.trava = "0"

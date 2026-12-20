@@ -128,10 +128,10 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.delphi.con.execute("ALTER TABLE PESSOAS ADD COLUMN IS_MEN")
         self.delphi.con.execute("INSERT INTO PESSOAS (CODIGO, CNPJCPF, IS_MEN) VALUES ('55', NULL, 'S')")
 
-    def rodar_mensalidade(self):
+    def rodar_mensalidade(self, *extra):
         return rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business", str(BIZ),
                      "--target", "local", "--output-dir", self.dir.name, "--so-mensalidade",
-                     "--vencimento-ate", self.corte)
+                     "--vencimento-ate", self.corte, *extra)
 
     def test_so_mensalidade_grava_so_o_lote_com_a_baixa_na_conta_da_empresa(self):
         self.mensalidade()
@@ -157,7 +157,8 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.carga_antiga("5", 100, com_baixa=False)
         self.oi.con.commit()
         antes = self.titulos()
-        codigo, saida = self.rodar_mensalidade()
+        # Lote de 1: sem a transação única, cada título já sairia gravado antes da conferência.
+        codigo, saida = self.rodar_mensalidade("--batch-size", "1")
         self.assertEqual(codigo, 3, saida)
         self.assertIn("DIVERGE", saida)
         self.assertIn("a conferência por mês da mensalidade DIVERGE: ROLLBACK, nada foi gravado", saida)

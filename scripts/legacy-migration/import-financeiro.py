@@ -457,6 +457,7 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
             c.execute("SELECT id, tipo, status, valor_total, vencimento, metadata FROM fin_titulos "
                       "WHERE business_id=%s AND legacy_id=%s", (business_id, codigo))
             titulos = c.fetchall()
+            n = 0
             if not titulos:
                 pks = [l["pk"] for l in linhas]
                 marcas = ", ".join(["%s"] * len(pks))
@@ -477,7 +478,11 @@ def imprimir_separacao(con, business_id: int, grupos: dict[str, list[dict]], pla
                     tot["indeterminados"] += 1
                     continue
             if len(titulos) != 1:
-                print(f"  CODIGO {codigo:>6s}: {len(titulos)} título(s) com a chave antiga — fica fora")
+                dica = ""
+                if not titulos:
+                    dica = (f" ({n} de {len(pks)} linhas já têm título: linha nova no Delphi? rode a carga normal "
+                            "antes de separar)") if n else ""
+                print(f"  CODIGO {codigo:>6s}: {len(titulos)} título(s) com a chave antiga{dica} — fica fora")
                 tot["indeterminados"] += 1
                 continue
             t = titulos[0]
@@ -1433,6 +1438,22 @@ def _agregado_mensalidade_firebird(fb_con, cols, chaves, corte, start_date, end_
     return saida
 
 
+# Divergências de um grupo JÁ separado que bloqueiam: estrutura (um título por linha), valor, tipo, vencimento
+# e cancelamento contra o Delphi, e o par baixa/estorno. O resto (metadata que depende do dia ou da versão,
+# pagamento ou categoria lançados no app, data da perda de outra execução) muda por uso normal e vira aviso.
+DIVERGENCIA_ESTRUTURAL = {"tipo", "tipo cru", "vencimento cru", "status cru", "valor", "estorno",
+                          "estorno em linha ativa", "agregado titulos",
+                          "agregado valor bruto do Delphi"}  # a soma do valor contra a linha crua
+
+
+def separar_divergencias(divergencias: list[str]) -> tuple[list[str], list[str]]:
+    """(estruturais, avisos) de uma conferência de grupos já separados."""
+    def estrutural(d: str) -> bool:
+        sufixo = d.split(": ", 1)[-1]
+        return sufixo in DIVERGENCIA_ESTRUTURAL or sufixo.endswith(" títulos")
+    return [d for d in divergencias if estrutural(d)], [d for d in divergencias if not estrutural(d)]
+
+
 def impressao_do_plano(business_id: int, planos: dict, ricos: dict, data_perda: str,
                        conta=None, created_by=None) -> str:
     """Impressão digital do plano impresso: muda se mudar qualquer baixa, título, linha do Delphi que o
@@ -1447,15 +1468,27 @@ def impressao_do_plano(business_id: int, planos: dict, ricos: dict, data_perda: 
             except ValueError:
                 pass
         if isinstance(meta, dict):
-            meta = {k: v for k, v in meta.items() if k != "imported_at_iso"}
+            # A hora da carga e o "candidato a baixa" (vencido há mais de 365 dias) mudam com o relógio.
+            meta = {k: v for k, v in meta.items() if k not in ("imported_at_iso", "is_write_off_candidate")}
         d["metadata"] = meta
+        return d
+
+    def sem_hoje(data: dict, fin: dict) -> dict:
+        # Sem VENCTO/EMISSAO no Delphi o título usa a data do dia; a impressão olha a linha crua.
+        d = sem_relogio(data)
+        if not (fin or {}).get("VENCTO"):
+            d.pop("vencimento", None)
+            d.pop("competencia_mes", None)
+        if not (fin or {}).get("EMISSAO"):
+            d.pop("emissao", None)
         return d
     corpo = {"business_id": business_id, "data_perda": data_perda, "conta": conta, "created_by": created_by,
              # A linha crua inteira (DATAPAGTO, JUROS, DESCONTO...): a baixa nova sai dela, e a conferência
              # compara com a mesma leitura, então só a impressão pega mudança depois da aprovação.
              "fin": {c: {pk: ricos[c][pk].get("fin") or {} for pk in sorted(ricos[c])} for c in sorted(planos)},
              "planos": {c: list(planos[c]) for c in sorted(planos)},
-             "delphi": {c: {pk: sem_relogio(ricos[c][pk].get("data") or {}) for pk in sorted(ricos[c])}
+             "delphi": {c: {pk: sem_hoje(ricos[c][pk].get("data") or {}, ricos[c][pk].get("fin"))
+                            for pk in sorted(ricos[c])}
                         for c in sorted(planos)}}
     texto = json.dumps(corpo, sort_keys=True, default=str, ensure_ascii=False)
     return hashlib.sha256(texto.encode()).hexdigest()[:16]
@@ -1497,6 +1530,20 @@ def erro_de_flags(args) -> str | None:
     return None
 
 
+def conferir_ja_separados(con, args, ricos: dict, separados: list, stats: dict) -> bool:
+    """Confere os grupos já separados. Divergência de estrutura: erro (devolve False). O resto: aviso."""
+    divergencias, _ = conferir_separacao(con, args.target_business, {c: ricos[c] for c in separados},
+                                         args.data_perda)
+    estruturais, avisos = separar_divergencias(divergencias)
+    print(f"  [conferência] grupos já separados {len(separados)} · estrutura {len(estruturais)} · "
+          f"avisos {len(avisos)}")
+    if avisos:
+        print(f"  [AVISO] mudou depois da separação (app, dia ou versão; não bloqueia): {avisos[:10]}")
+    if estruturais:
+        print(f"  [ERRO] o que já foi separado não confere: {estruturais[:10]}", file=sys.stderr)
+    return not estruturais  # quem chama conta o erro (uma vez)
+
+
 def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: set, conta_da_empresa,
                        conta_default, stats: dict) -> int:
     """--separar-colisao depois da leitura: imprime o plano e, com --ensaio ou --gravar-separacao, recusa
@@ -1511,7 +1558,7 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
     print(f"  [plano] impressão {impressao}  (para gravar este plano: --gravar-separacao --confirm "
           f"--plano-aprovado {impressao})")
     # Vai para o JSON de auditoria: o plano de cada grupo (que baixa fica, muda de título ou é estornada).
-    stats["separacao"] = {"impressao": impressao, "totais": tot_sep,
+    stats["separacao"] = {"impressao": impressao, "totais": tot_sep, "data_perda": args.data_perda,
                           "planos": {c: {"titulo_antigo_id": planos[c][0], **planos[c][1]} for c in sorted(planos)}}
     recusa = None
     if args.gravar_separacao or args.ensaio:
@@ -1539,24 +1586,19 @@ def executar_separacao(con, args, grupos: dict, ricos: dict, empresas_delphi: se
             codigo = 3
     if (args.gravar_separacao or args.ensaio) and not recusa and not planos:
         print("  [gravar] nada a separar: os grupos já estão separados ou ficaram de fora")
-        if separados:
-            # Nada a gravar, mas o que já foi separado tem de seguir conferindo com o Delphi.
-            divergencias, _ = conferir_separacao(con, args.target_business, {c: ricos[c] for c in separados},
-                                                 args.data_perda)
-            print(f"  [conferência] grupos já separados {len(separados)} · divergências {len(divergencias)}")
-            if divergencias:
-                print(f"  [ERRO] o que já foi separado não confere: {divergencias[:10]}", file=sys.stderr)
-                stats["errors"] += 1
-                codigo = 3
+        if separados and not conferir_ja_separados(con, args, ricos, separados, stats):
+            stats["errors"] += 1
+            codigo = 3
     elif (args.gravar_separacao or args.ensaio) and not recusa:
         ricos_plano = {c: ricos[c] for c in planos}
         feito = aplicar_separacao(con, args.target_business, ricos_plano, planos, conta_default,
                                   args.created_by, args.data_perda)
         print(f"  [gravar] {feito}")
         stats["separacao"]["gravado"] = feito
-        # Confere o que acabou de gravar e também o que já estava separado.
-        divergencias, agregados = conferir_separacao(
-            con, args.target_business, {c: ricos[c] for c in [*planos, *separados]}, args.data_perda)
+        divergencias, agregados = conferir_separacao(con, args.target_business, ricos_plano, args.data_perda)
+        # O que já estava separado também confere (só a estrutura bloqueia; ver DIVERGENCIA_ESTRUTURAL).
+        if separados and not conferir_ja_separados(con, args, ricos, separados, stats):
+            divergencias.append("grupos já separados")
         print(f"  [conferência] títulos Delphi {agregados['delphi']['titulos']} · gravados "
               f"{agregados['mysql']['titulos']} · divergências {len(divergencias)}")
         if args.ensaio:
@@ -2293,7 +2335,8 @@ def main() -> int:
         print(f"  preservados_perda  : {stats['preservados_perda']} (lançados como perda: status e valor em aberto mantidos)")
     print(f"  Errors             : {stats['errors']}")
     if codigo_saida:
-        print(f"[FALHOU] separação não gravada (v{IMPORTER_VERSION}, target={args.target})")
+        o_que = "separação não gravada" if args.separar_colisao else "carga não concluída"
+        print(f"[FALHOU] {o_que} (v{IMPORTER_VERSION}, target={args.target})")
         return codigo_saida
     print(f"[OK] FINANCEIRO concluido (v{IMPORTER_VERSION}, target={args.target})")
     return 0
