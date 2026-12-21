@@ -8,17 +8,25 @@ import { Deferred, Head, router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/Components/ui/alert-dialog';
+import { Button } from '@/Components/ui/button';
+import {
   AlertCircle,
   Ban,
   Banknote,
   CheckCircle2,
   Clock,
   Copy,
-  CreditCard,
   FileText,
   Printer,
   Search,
-  TrendingUp,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
@@ -29,10 +37,9 @@ import {
   type ReactNode,
 } from 'react';
 // Onda 22 v9,75 — refinos Cowork na Page Faturas
-import Sparkline from '../_components/Sparkline';
 import CheatSheet from '../_components/CheatSheet';
 import TourOnboarding, { TOUR_DONE_KEY } from '../_components/TourOnboarding';
-import { printSubDetail, installPrintStyles } from '../_components/printExtractStyles';
+import { installPrintStyles } from '../_components/printExtractStyles';
 
 // ────────────────────────────────────────────────────────────────
 // TIPOS — espelham InvoiceController@index payload
@@ -114,6 +121,27 @@ function dueLabel(deltaDias: number | null): string {
   return `há ${Math.abs(deltaDias)}d`;
 }
 
+function numeroDe(inv: InvoiceRow): string {
+  return inv.numero_documento || `#${inv.id}`;
+}
+
+// Os endpoints de fatura (cancelar, boleto) devolvem JSON, não resposta Inertia: chamados por
+// `router.post`, o Inertia abre o JSON cru num modal. Por isso vão por fetch.
+async function postJson(url: string, corpo?: Record<string, string>) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  return { r, j };
+}
+
 // Pílula de status com borda de 1px (protótipo `cr-pill`, vista rb-faturas). Cor pelo sentido
 // da fatura: pendente é normal (a vencer) e fica no tom da marca; só atrasada pede atenção.
 const STATUS_STYLES: Record<InvoiceStatus, { label: string; classes: string }> = {
@@ -170,6 +198,14 @@ const PERIODO_OPTIONS: Array<{ key: PeriodoFilter; label: string }> = [
   { key: 'atrasados', label: 'Apenas atrasadas' },
 ];
 
+// O `?` mostra só o que esta tela faz (o padrão do CheatSheet é o da lista de assinaturas).
+const ATALHOS_FATURAS: Array<[string, string]> = [
+  ['/', 'focar busca'],
+  ['↵', 'aplicar a busca'],
+  ['?', 'ver atalhos'],
+  ['Esc', 'fechar'],
+];
+
 // ────────────────────────────────────────────────────────────────
 // SUB-COMPONENTES
 // ────────────────────────────────────────────────────────────────
@@ -200,55 +236,39 @@ function KpiCard({
   icon: Icon,
   tone = 'neutral',
   hero = false,
-  sparkline,
 }: {
   label: string;
   value: ReactNode;
   delta?: string;
   icon?: LucideIcon;
-  tone?: 'ok' | 'warn' | 'bad' | 'neutral';
+  tone?: 'bad' | 'neutral';
   hero?: boolean;
-  sparkline?: number[];
 }) {
-  const heroTone = {
-    ok: 'bg-emerald-700',
-    warn: 'bg-amber-700',
-    bad: 'bg-rose-700',
-    neutral: 'bg-stone-900',
-  }[tone];
-  const lightDelta = {
-    ok: 'text-emerald-700',
-    warn: 'text-amber-700',
-    bad: 'text-rose-700',
-    neutral: 'text-muted-foreground',
-  }[tone];
-
+  // Hero no tom do protótipo (`.cr-stat-hero { background: var(--text) }`), sem gráfico: o sparkline
+  // que morava aqui era uma série inventada a partir do total do mês, não dado.
   if (hero) {
     return (
-      <div className={`rounded-lg ${heroTone} p-4 text-white shadow-sm ring-1 ring-stone-800`}>
-        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-white/70">
+      <div className="rounded-lg bg-foreground p-4 text-background shadow-sm ring-1 ring-border">
+        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-background/70">
           <span>{label}</span>
-          {sparkline && sparkline.length > 0 ? (
-            <Sparkline points={sparkline} color="oklch(0.85 0.05 145)" />
-          ) : Icon ? (
-            <Icon size={14} className="text-white/80" />
-          ) : (
-            <TrendingUp size={14} className="text-white/80" />
-          )}
+          {Icon && <Icon size={14} aria-hidden="true" className="text-background/70" />}
         </div>
         <div className="mt-2 text-2xl font-bold tabular-nums">{value}</div>
-        {delta && <div className="mt-1 text-xs font-medium text-white/80">{delta}</div>}
+        {delta && <div className="mt-1 text-xs font-medium text-background/70">{delta}</div>}
       </div>
     );
   }
+  // Protótipo `Kpi tone="neg"`: o VALOR fica vermelho; a dica segue neutra.
   return (
     <div className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
       <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         <span>{label}</span>
-        {Icon && <Icon size={14} className="text-muted-foreground" />}
+        {Icon && <Icon size={14} aria-hidden="true" className="text-muted-foreground" />}
       </div>
-      <div className="mt-2 text-2xl font-bold text-foreground tabular-nums">{value}</div>
-      {delta && <div className={`mt-1 text-xs font-medium ${lightDelta}`}>{delta}</div>}
+      <div className={`mt-2 text-2xl font-bold tabular-nums ${tone === 'bad' ? 'text-destructive-fg' : 'text-foreground'}`}>
+        {value}
+      </div>
+      {delta && <div className="mt-1 text-xs font-medium text-muted-foreground">{delta}</div>}
     </div>
   );
 }
@@ -285,78 +305,72 @@ function TableSkeleton() {
 // CANCEL DIALOG (confirm)
 // ────────────────────────────────────────────────────────────────
 
+// AlertDialog do DS (charter §UX Anti-patterns: "AlertDialog confirm minimal com motivo opcional"):
+// role=alertdialog, foco preso, Esc fecha e o foco volta ao botão da linha. Texto do protótipo
+// (`Faturas()` > Confirm "Cancelar fatura").
 function CancelDialog({
   invoice,
   onClose,
   onConfirm,
   busy,
+  erro,
+  origem,
 }: {
   invoice: InvoiceRow;
   onClose: () => void;
   onConfirm: (motivo: string) => void;
   busy: boolean;
+  erro: string | null;
+  origem: HTMLElement | null;
 }) {
-  const [motivo, setMotivo] = useState('ACERTOS');
+  const [motivo, setMotivo] = useState('');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/50 p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-md rounded-lg bg-card p-6 shadow-2xl ring-1 ring-border"
-        onClick={(e) => e.stopPropagation()}
+    <AlertDialog open onOpenChange={(aberto) => !aberto && !busy && onClose()}>
+      {/* Sem AlertDialogTrigger o Radix devolve o foco a um trigger nulo (vai para o <body>):
+          aqui ele volta ao botão "Cancelar" da linha que abriu o diálogo. */}
+      <AlertDialogContent
+        data-contract="confirm-cancelar"
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          origem?.focus();
+        }}
       >
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive-soft text-destructive-fg">
-            <AlertCircle size={20} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-base font-semibold text-foreground">Cancelar fatura</h3>
-            <p className="mt-1 text-sm text-foreground">
-              Você vai cancelar a fatura{' '}
-              <span className="font-mono font-semibold text-foreground">
-                {invoice.numero_documento || `#${invoice.id}`}
-              </span>{' '}
-              de <strong>{invoice.cliente_nome}</strong> ({BRL(invoice.valor)}).
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Se a fatura está num gateway (Inter/C6/Asaas), o cancelamento é propagado.
-              Ação registrada em audit log (LGPD).
-            </p>
-          </div>
-        </div>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Cancelar fatura</AlertDialogTitle>
+          <AlertDialogDescription>
+            {numeroDe(invoice)} · {invoice.cliente_nome} · {BRL(invoice.valor)}. O boleto/Pix é cancelado no
+            gateway e a fatura fica registrada como cancelada.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <label className="mt-4 block text-xs font-medium text-foreground">
+        <label className="block text-xs font-medium text-foreground">
           Motivo (opcional)
           <input
             type="text"
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            placeholder="Ex: ACERTOS, duplicidade, solicitação cliente"
-            className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+            placeholder="Ex: duplicidade, solicitação do cliente"
+            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             disabled={busy}
           />
         </label>
 
-        <div className="mt-5 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
-          >
-            Voltar
-          </button>
-          <button
-            type="button"
-            onClick={() => onConfirm(motivo)}
-            disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-destructive px-3 py-2 text-sm font-medium text-destructive-foreground shadow-sm hover:bg-destructive/90 disabled:opacity-50"
-          >
-            <Ban size={14} />
+        {erro && (
+          <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-xs text-destructive-fg">
+            {erro}
+          </p>
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>Voltar</AlertDialogCancel>
+          <Button variant="destructive" disabled={busy} onClick={() => onConfirm(motivo)}>
+            <Ban size={14} aria-hidden="true" />
             {busy ? 'Cancelando…' : 'Confirmar cancelamento'}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -371,8 +385,11 @@ export default function FaturasIndex(props: PageProps) {
   const [gatewayFilter, setGatewayFilter] = useState<string>(filters.gateway || 'all');
   const [periodoFilter, setPeriodoFilter] = useState<string>(filters.periodo || 'all');
   const [search, setSearch] = useState<string>(filters.busca || '');
+  const [buscaAplicada, setBuscaAplicada] = useState<string>(filters.busca || '');
   const [cancelTarget, setCancelTarget] = useState<InvoiceRow | null>(null);
   const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelErro, setCancelErro] = useState<string | null>(null);
+  const cancelOrigem = useRef<HTMLElement | null>(null);
   // Onda 22 v9,75 — overlays Cowork
   const [showCheatsheet, setShowCheatsheet] = useState(false);
   const [showTour, setShowTour] = useState(false);
@@ -392,6 +409,8 @@ export default function FaturasIndex(props: PageProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
+      // Diálogo aberto (cancelar) cuida do próprio teclado: Esc fecha ele, não a página.
+      if (t.closest?.('[role="alertdialog"]')) return;
       const inField = t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable;
       if (inField && e.key !== 'Escape') return;
       if (e.key === '/') {
@@ -410,6 +429,7 @@ export default function FaturasIndex(props: PageProps) {
   }, []);
 
   function applyFilters(next: Partial<{ status: string; gateway: string; periodo: string; q: string }>) {
+    setBuscaAplicada(next.q ?? search);
     router.reload({
       data: {
         status: next.status ?? statusFilter,
@@ -421,22 +441,37 @@ export default function FaturasIndex(props: PageProps) {
     });
   }
 
-  function handleCancel(motivo: string) {
+  function abrirCancelamento(inv: InvoiceRow, botao: HTMLElement) {
+    cancelOrigem.current = botao;
+    setCancelErro(null);
+    setCancelTarget(inv);
+  }
+
+  // Motivo em branco não vai no corpo: o servidor grava o padrão ('ACERTOS') na auditoria, como antes.
+  // Recusa do servidor (ex.: 422 "use estorno") fica no diálogo, que segue aberto para o operador ler.
+  async function handleCancel(motivo: string) {
     if (!cancelTarget) return;
     setCancelBusy(true);
-    router.post(
-      route('rb-invoices.cancel', cancelTarget.id),
-      { motivo },
-      {
-        preserveScroll: true,
-        onFinish: () => {
-          setCancelBusy(false);
-          setCancelTarget(null);
-          // Recarrega kpis + invoices pra refletir mudança
-          router.reload({ only: ['invoices', 'kpis'] });
-        },
-      },
-    );
+    setCancelErro(null);
+    try {
+      const m = motivo.trim();
+      const { r, j } = await postJson(route('rb-invoices.cancel', cancelTarget.id), m ? { motivo: m } : undefined);
+      if (!r.ok || !j.ok) {
+        setCancelErro(
+          r.status === 403
+            ? 'Você não tem permissão para cancelar faturas.'
+            : (j?.error ?? `Não foi possível cancelar a fatura (erro ${r.status}).`),
+        );
+        return;
+      }
+      toast.success(`Fatura ${numeroDe(cancelTarget)} cancelada.`);
+      setCancelTarget(null);
+      router.reload({ only: ['invoices', 'kpis'] });
+    } catch {
+      setCancelErro('Sem conexão. Tente de novo.');
+    } finally {
+      setCancelBusy(false);
+    }
   }
 
   // US-RECURRINGBILLING-003 — gera o boleto (ou recebe o que a fatura já tem) e recarrega a lista.
@@ -444,15 +479,7 @@ export default function FaturasIndex(props: PageProps) {
   async function gerarBoleto(inv: InvoiceRow) {
     setBoletoBusy(inv.id);
     try {
-      const r = await fetch(route('rb-invoices.boleto', inv.id), {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'X-CSRF-TOKEN': document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-      });
-      const j = await r.json().catch(() => ({}));
+      const { r, j } = await postJson(route('rb-invoices.boleto', inv.id));
       if (!r.ok || !j.ok) {
         toast.error(j?.mensagem ?? `Não foi possível gerar o boleto (erro ${r.status}).`);
       } else {
@@ -476,6 +503,7 @@ export default function FaturasIndex(props: PageProps) {
   }
 
   const rows = invoices?.data || [];
+  const semFiltro = statusFilter === 'all' && gatewayFilter === 'all' && periodoFilter === 'all' && !buscaAplicada.trim();
 
   return (
     <>
@@ -511,14 +539,7 @@ export default function FaturasIndex(props: PageProps) {
                 value={BRL(kpis.total_pago_mes)}
                 delta="faturas liquidadas no mês corrente"
                 icon={CheckCircle2}
-                tone="ok"
                 hero
-                sparkline={(() => {
-                  // Onda 22 v9,75 — sparkline mock derivada do total_pago_mes (12 pontos crescente).
-                  const v = kpis.total_pago_mes || 0;
-                  if (v === 0) return [];
-                  return [0.65, 0.72, 0.78, 0.81, 0.85, 0.88, 0.91, 0.93, 0.95, 0.97, 0.99, 1].map((r) => v * r);
-                })()}
               />
               <KpiCard
                 label="Pendente"
@@ -532,7 +553,7 @@ export default function FaturasIndex(props: PageProps) {
                 value={BRL(kpis.total_atrasado)}
                 delta={`${kpis.count_overdue} ${kpis.count_overdue === 1 ? 'fatura' : 'faturas'} vencidas`}
                 icon={AlertCircle}
-                tone="bad"
+                tone={kpis.count_overdue > 0 ? 'bad' : 'neutral'}
               />
               <KpiCard
                 label="Total de faturas"
@@ -649,28 +670,34 @@ export default function FaturasIndex(props: PageProps) {
           </div>
           <Deferred data="invoices" fallback={<TableSkeleton />}>
             {rows.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 text-center">
+              // Dois vazios, como o protótipo: sem fatura nenhuma × filtro que não casa.
+              <div role="status" className="flex flex-col items-center justify-center p-12 text-center">
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <Banknote size={22} />
+                  <Banknote size={22} aria-hidden="true" />
                 </div>
-                <div className="font-medium text-foreground">Nenhuma fatura encontrada.</div>
+                <div className="font-medium text-foreground">
+                  {semFiltro ? 'Nenhuma fatura gerada ainda.' : 'Nenhuma fatura encontrada.'}
+                </div>
                 <div className="mt-1 text-sm text-muted-foreground">
-                  Ajuste os filtros ou a busca.
+                  {semFiltro
+                    ? 'As faturas aparecem aqui quando as assinaturas chegam ao vencimento.'
+                    : 'Ajuste os filtros ou a busca.'}
                 </div>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
+                  <caption className="sr-only">Faturas da cobrança recorrente</caption>
                   <thead className="border-b border-border bg-muted text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="px-4 py-2.5 text-left font-medium">Número</th>
-                      <th className="px-4 py-2.5 text-left font-medium">Cliente</th>
-                      <th className="px-4 py-2.5 text-left font-medium">Plano</th>
-                      <th className="px-4 py-2.5 text-right font-medium">Valor</th>
-                      <th className="px-4 py-2.5 text-left font-medium">Vencimento</th>
-                      <th className="px-4 py-2.5 text-left font-medium">Status</th>
-                      <th className="px-4 py-2.5 text-left font-medium">Gateway</th>
-                      <th className="px-4 py-2.5 text-right font-medium">Ações</th>
+                      <th scope="col" className="px-4 py-2.5 text-left font-medium">Número</th>
+                      <th scope="col" className="px-4 py-2.5 text-left font-medium">Cliente</th>
+                      <th scope="col" className="px-4 py-2.5 text-left font-medium">Plano</th>
+                      <th scope="col" className="px-4 py-2.5 text-right font-medium">Valor</th>
+                      <th scope="col" className="px-4 py-2.5 text-left font-medium">Vencimento</th>
+                      <th scope="col" className="px-4 py-2.5 text-left font-medium">Status</th>
+                      <th scope="col" className="px-4 py-2.5 text-left font-medium">Gateway</th>
+                      <th scope="col" className="px-4 py-2.5 text-right font-medium">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -702,7 +729,7 @@ export default function FaturasIndex(props: PageProps) {
                               inv.is_overdue ? 'font-medium text-destructive-fg' : 'text-muted-foreground'
                             }`}
                           >
-                            {dueLabel(inv.dias_delta_venc)}
+                            {inv.status === 'open' || inv.status === 'overdue' ? dueLabel(inv.dias_delta_venc) : '—'}
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -720,8 +747,9 @@ export default function FaturasIndex(props: PageProps) {
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
                               title="Abrir o PDF do boleto"
+                              aria-label={`Imprimir boleto da fatura ${numeroDe(inv)} (abre em nova aba)`}
                             >
-                              <Printer size={12} />
+                              <Printer size={12} aria-hidden="true" />
                               Imprimir boleto
                             </a>
                           )}
@@ -731,8 +759,9 @@ export default function FaturasIndex(props: PageProps) {
                               onClick={() => copiarLinha(inv.boleto!.linha_digitavel!)}
                               className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
                               title={inv.boleto.linha_digitavel}
+                              aria-label={`Copiar linha digitável da fatura ${numeroDe(inv)}`}
                             >
-                              <Copy size={12} />
+                              <Copy size={12} aria-hidden="true" />
                               Copiar linha
                             </button>
                           )}
@@ -743,19 +772,20 @@ export default function FaturasIndex(props: PageProps) {
                               disabled={boletoBusy === inv.id}
                               className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-60"
                               title="Gerar o boleto desta fatura no banco"
+                              aria-label={`Gerar boleto da fatura ${numeroDe(inv)}`}
                             >
-                              <FileText size={12} />
+                              <FileText size={12} aria-hidden="true" />
                               {boletoBusy === inv.id ? 'Gerando…' : 'Gerar boleto'}
                             </button>
                           )}
                           {inv.is_cancelavel && (
                             <button
                               type="button"
-                              onClick={() => setCancelTarget(inv)}
+                              onClick={(e) => abrirCancelamento(inv, e.currentTarget)}
                               className="inline-flex items-center gap-1 rounded-lg border border-destructive/20 bg-card px-2.5 py-1 text-xs font-medium text-destructive-fg hover:bg-destructive-soft"
-                              title="Cancelar fatura"
+                              aria-label={`Cancelar fatura ${numeroDe(inv)}`}
                             >
-                              <Ban size={12} />
+                              <Ban size={12} aria-hidden="true" />
                               Cancelar
                             </button>
                           )}
@@ -774,7 +804,7 @@ export default function FaturasIndex(props: PageProps) {
 
           {/* Pagination footer */}
           {invoices?.meta && invoices.meta.last_page > 1 && (
-            <div className="flex items-center justify-between border-t border-border bg-muted/50 px-4 py-2.5 text-xs text-foreground">
+            <nav aria-label="Paginação das faturas" className="flex items-center justify-between border-t border-border bg-muted/50 px-4 py-2.5 text-xs text-foreground">
               <span>
                 Página <strong className="tabular-nums">{invoices.meta.current_page}</strong> de{' '}
                 <strong className="tabular-nums">{invoices.meta.last_page}</strong> ·{' '}
@@ -808,16 +838,10 @@ export default function FaturasIndex(props: PageProps) {
                   Próxima →
                 </button>
               </div>
-            </div>
+            </nav>
           )}
         </div>
 
-        {/* Footer note */}
-        <div className="mt-3 text-[11px] italic text-muted-foreground">
-          Cancelar dispara <code className="font-mono">POST /financeiro/rb-invoices/&#123;id&#125;/cancelar</code>{' '}
-          (US-RB-042). Cancelamento propagado ao gateway + audit log Spatie.
-          <CreditCard size={11} className="ml-1 inline align-text-bottom text-muted-foreground" />
-        </div>
       </div>
 
       {/* Cancel dialog */}
@@ -827,12 +851,14 @@ export default function FaturasIndex(props: PageProps) {
           onClose={() => !cancelBusy && setCancelTarget(null)}
           onConfirm={handleCancel}
           busy={cancelBusy}
+          erro={cancelErro}
+          origem={cancelOrigem.current}
         />
       )}
 
       {/* Onda 22 v9,75 — Tour onboarding 1ª vez + CheatSheet (?) */}
       {showTour && <TourOnboarding onClose={() => setShowTour(false)} />}
-      {showCheatsheet && <CheatSheet onClose={() => setShowCheatsheet(false)} />}
+      {showCheatsheet && <CheatSheet atalhos={ATALHOS_FATURAS} onClose={() => setShowCheatsheet(false)} />}
     </>
   );
 }

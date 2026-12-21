@@ -215,7 +215,7 @@ export default function MemoriaDoDono() {
 
         <section className="space-y-2">
           <h3 className="text-sm font-medium">Anotar</h3>
-          <Segmented value={tipo} onValueChange={(v) => setTipo(v as Tipo)} options={TIPOS} aria-label="Tipo" />
+          <Segmented value={tipo} onValueChange={(v) => setTipo(v as Tipo)} options={TIPOS} aria-label="Tipo" className="max-w-full flex-wrap" />
           <div className="flex flex-wrap items-center gap-2">
             <Input
               value={texto}

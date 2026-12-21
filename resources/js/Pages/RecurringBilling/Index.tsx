@@ -6,7 +6,6 @@
 import AppShellV2 from '@/Layouts/AppShellV2';
 import { Deferred, Head, router } from '@inertiajs/react';
 import { Inline } from '@/Components/layout'; // F3b — layout via primitivos (ADR 0253)
-import Chart from '@/Components/shared/Chart'; // R2/R4 — gráfico é do shared, não hand-roll
 // Onda 12/13/18 v9,75 — sub-components Cowork refinos
 import TroubleshooterOverlay from './_components/TroubleshooterOverlay';
 import PresentationMode from './_components/PresentationMode';
@@ -16,8 +15,12 @@ import CmdPalette from './_components/CmdPalette';
 import JanaPanel from './_components/JanaPanel';
 import PixAutomaticoBloco, { type PixAutoStatus } from './_components/PixAutomaticoBloco';
 import CartaoRecorrenteBloco, { type CartaoRecorrente } from './_components/CartaoRecorrenteBloco';
+import NotaFiscalBloco from './_components/NotaFiscalBloco';
+import { notaDeGravada, notaParaPayload, notaValida, type NotaGravada } from './_components/notaFiscal';
+import { formDoRascunho, type RascunhoAssinatura } from './_components/rascunhoAssinatura';
 import { printSubDetail, installPrintStyles } from './_components/printExtractStyles';
 import { FiltroChip, FiltroSep, type ChipTom } from './_components/FiltroChip';
+import { ticketMedio, precisamDeAcao } from './_components/kpis';
 import { Segmented } from '@/Components/ui/segmented';
 import {
   Banknote,
@@ -29,7 +32,6 @@ import {
   RefreshCw,
   Search,
   Star,
-  TrendingUp,
   XCircle,
   Zap,
   type LucideIcon,
@@ -115,7 +117,16 @@ interface SubRow {
   ltv: number;
   contact: { name: string; phone: string; email: string | null };
   note: { body: string; by: string; at: string | null } | null;
-  fiscal: { type: FiscalType; channels: string[]; last_nf: string | null };
+  // type = efetivo (o da assinatura ou o herdado do plano); origem diz de onde veio; nota = o que a assinatura gravou.
+  fiscal: {
+    type: FiscalType;
+    origem?: 'assinatura' | 'plano' | 'nenhum';
+    servico?: string | null;
+    nota?: NotaGravada | null;
+    plano_type?: FiscalType | null;
+    channels: string[];
+    last_nf: string | null;
+  };
   // US-RB-020 — null = recurso desligado; status null = sem mandato ainda.
   pix_automatico?: { status: PixAutoStatus | null; pix_copia_cola: string | null } | null;
   // US-RB-011 — null = recurso desligado; ultimos_4 null = nenhum cartão salvo. Nunca o token.
@@ -147,6 +158,8 @@ interface PageProps {
   subscriptions?: SubsPaginated;
   plans?: PlanRow[];
   openCreate?: boolean;
+  // UC-RBSUB-14 / UC-JUNICA-83: mensalidade que a Jana preencheu (?rascunho={id}); null sem rascunho.
+  rascunhoAssinatura?: RascunhoAssinatura | null;
 }
 
 // Filtro por plano: shadcn Select proíbe SelectItem value="" — sentinel pro "todos".
@@ -159,10 +172,6 @@ const ALL_PLANS = '__todos__';
 const BRL = (n: number) =>
   n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-const BRLshort = (n: number) =>
-  Math.abs(n) >= 1000
-    ? `R$ ${(n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k`
-    : BRL(n);
 
 function hueFor(name: string): number {
   let h = 0;
@@ -213,28 +222,28 @@ function nextDateBR(iso: string | null): string | null {
 const STATUS_STYLES: Record<VisualStatus, { label: string; classes: string; dot: string }> = {
   em_dia: {
     label: 'em dia',
-    classes: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    dot: 'bg-emerald-500',
+    classes: 'bg-success-soft text-success-fg ring-success/30',
+    dot: 'bg-success',
   },
   retentando: {
     label: 'retentando',
-    classes: 'bg-amber-50 text-amber-700 ring-amber-200',
-    dot: 'bg-amber-500',
+    classes: 'bg-warning-soft text-warning-fg ring-warning/30',
+    dot: 'bg-warning',
   },
   falhou: {
     label: 'falhou',
-    classes: 'bg-rose-50 text-rose-700 ring-rose-200',
-    dot: 'bg-rose-500',
+    classes: 'bg-destructive-soft text-destructive-fg ring-destructive/30',
+    dot: 'bg-destructive',
   },
   pausada: {
     label: 'pausada',
     classes: 'bg-muted text-foreground ring-border',
-    dot: 'bg-stone-400',
+    dot: 'bg-muted-foreground',
   },
   cancelada: {
     label: 'cancelada',
     classes: 'bg-muted text-muted-foreground ring-border line-through',
-    dot: 'bg-stone-300',
+    dot: 'bg-border',
   },
 };
 
@@ -244,11 +253,11 @@ const METHOD_ICONS: Record<PaymentMethod, LucideIcon> = {
   card: CreditCard,
 };
 
-// Badge categórico por TIPO fiscal (nfe/nfse) — paleta de tipo, não status semântico.
-// Map (não className literal inline) pra manter a cor categórica sem violar ds/no-adhoc-status-text.
+// Badge categórico por TIPO fiscal (nfe/nfse). Forma do protótipo `.cr-fiscal-badge`: NF-e no
+// acento (accent-soft/accent), NFS-e no verde — em token do DS (2026-12-19, era blue/emerald cru).
 const FISCAL_TYPE_BADGE: Record<string, string> = {
-  nfe: 'bg-blue-100 text-blue-700',
-  nfse: 'bg-emerald-100 text-emerald-700',
+  nfe: 'bg-primary/10 text-primary',
+  nfse: 'bg-success-soft text-success-fg',
 };
 const FISCAL_TYPE_BADGE_NONE = 'bg-muted text-muted-foreground';
 
@@ -279,11 +288,11 @@ function StatusBadge({ status, retry, retryMax }: { status: VisualStatus; retry?
     const max = retryMax || 3;
     return (
       <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${s.classes}`}>
-        <span className="flex gap-0.5">
+        <span className="flex gap-0.5" aria-hidden="true">
           {Array.from({ length: max }, (_, i) => (
             <span
               key={i}
-              className={`h-1 w-1 rounded-full ${i < retry ? 'bg-amber-600' : 'bg-amber-200'}`}
+              className={`h-1 w-1 rounded-full ${i < retry ? 'bg-warning-fg' : 'bg-warning/30'}`}
             />
           ))}
         </span>
@@ -310,51 +319,31 @@ function MethodIcon({ method, size = 12 }: { method: PaymentMethod; size?: numbe
   return <Icon size={size} className="text-muted-foreground" />;
 }
 
-function KpiCard({ label, value, delta, deltaTone = 'neutral', hero = false, sparkline }: {
+function KpiCard({ label, value, delta, deltaTone = 'neutral', hero = false }: {
   label: string;
   value: ReactNode;
-  delta?: string;
+  delta?: ReactNode;
   deltaTone?: 'ok' | 'warn' | 'bad' | 'neutral';
   hero?: boolean;
-  sparkline?: number[];
 }) {
+  // Tons em token do DS (2026-12-19 — eram emerald/amber/rose cru).
   const deltaCls = {
-    ok: 'text-emerald-300',
-    warn: 'text-amber-400',
-    bad: 'text-rose-400',
-    neutral: 'text-muted-foreground',
-  }[deltaTone];
-  const deltaClsLight = {
-    ok: 'text-emerald-700',
-    warn: 'text-amber-700',
-    bad: 'text-rose-700',
+    ok: 'text-success-fg',
+    warn: 'text-warning-fg',
+    bad: 'text-destructive-fg',
     neutral: 'text-muted-foreground',
   }[deltaTone];
 
   if (hero) {
+    // Forma do protótipo `.cr-stat-hero`: no claro, fundo = cor do texto e valor = cor da superfície.
+    // No escuro o cartão NÃO inverte para claro (catraca tema-escuro: nenhuma superfície clara no
+    // escuro); fica no tom `muted`, destacado do resto pelo contraste do valor. Sem sparkline: o protótipo não tem, e a que havia aqui era inventada a
+    // partir do MRR atual (não havia histórico por trás — gap de confiança do scorecard 07-05).
     return (
-      <div className="rounded-lg bg-stone-900 p-4 text-white shadow-sm ring-1 ring-stone-800">
-        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          <span>{label}</span>
-          {/* Chart do shared (porte 1:1 do DS vivo) no lugar do hand-roll: a cor sai de
-              token, não de literal. w-20 = os 80px que a caixa antiga tinha. */}
-          {sparkline && sparkline.length > 0 ? (
-            <div className="w-20">
-              <Chart
-                type="area"
-                data={sparkline}
-                height={24}
-                color="var(--color-success)"
-                strokeWidth={1.5}
-                formatValue={BRLshort}
-              />
-            </div>
-          ) : (
-            <TrendingUp size={14} className="text-emerald-400" />
-          )}
-        </div>
+      <div data-contract="kpi-mrr" className="rounded-lg bg-foreground p-4 text-background shadow-sm ring-1 ring-foreground dark:bg-muted dark:text-foreground dark:ring-border">
+        <div className="text-[11px] font-medium uppercase tracking-wider text-background/75 dark:text-muted-foreground">{label}</div>
         <div className="mt-2 text-2xl font-bold tabular-nums">{value}</div>
-        {delta && <div className={`mt-1 text-xs font-medium ${deltaCls}`}>{delta}</div>}
+        {delta && <div className="mt-1 text-xs font-medium text-background/80 dark:text-muted-foreground">{delta}</div>}
       </div>
     );
   }
@@ -362,7 +351,7 @@ function KpiCard({ label, value, delta, deltaTone = 'neutral', hero = false, spa
     <div className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
       <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="mt-2 text-2xl font-bold text-foreground tabular-nums">{value}</div>
-      {delta && <div className={`mt-1 text-xs font-medium ${deltaClsLight}`}>{delta}</div>}
+      {delta && <div className={`mt-1 text-xs font-medium ${deltaCls}`}>{delta}</div>}
     </div>
   );
 }
@@ -377,7 +366,8 @@ export default function RecurringBillingIndex(props: PageProps) {
   const [tab] = useState<Tab>(props.tab || 'assinaturas');
   const [activeId, setActiveId] = useState<number | null>(null);
   // Onda 21 v9,75 — drawer "Nova assinatura" (auto-abre via ?new=1 / atalho N).
-  const [showCreate, setShowCreate] = useState<boolean>(props.openCreate ?? false);
+  // Rascunho da Jana abre o drawer Nova assinatura já preenchido (a pessoa confere e salva).
+  const [showCreate, setShowCreate] = useState<boolean>((props.openCreate ?? false) || !!props.rascunhoAssinatura);
   // Onda 24 v9,75 — drawer Editar cobrança (valor/ciclo/forma → PUT).
   const [editSub, setEditSub] = useState<SubRow | null>(null);
   // Filtro em linha (2026-12-10 [W]): status multi-select, igual aos chips do Financeiro.
@@ -428,7 +418,7 @@ export default function RecurringBillingIndex(props: PageProps) {
     });
   }
 
-  const subsData = subscriptions?.data || [];
+  const subsData = useMemo(() => subscriptions?.data || [], [subscriptions]);
 
   // Filtros client-side adicionais (favoritos)
   const filtered = useMemo(() => {
@@ -458,7 +448,7 @@ export default function RecurringBillingIndex(props: PageProps) {
         searchRef.current?.focus();
       } else if (e.key === 'Escape') {
         (t as HTMLInputElement).blur?.();
-      } else if (e.key === 'j' || e.key === 'k') {
+      } else if ((e.key === 'j' || e.key === 'k') && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         const idx = filtered.findIndex((s) => s.id === active?.id);
         if (e.key === 'j' && idx >= 0 && idx < filtered.length - 1) {
@@ -468,7 +458,7 @@ export default function RecurringBillingIndex(props: PageProps) {
           const prev = filtered[idx - 1];
           if (prev) setActiveId(prev.id);
         }
-      } else if (e.key === 'b' || e.key === 'B') {
+      } else if ((e.key === 'b' || e.key === 'B') && !e.metaKey && !e.ctrlKey) {
         if (active) {
           e.preventDefault();
           router.post(`/recurring-billing/${active.id}/favorite`, {} as Record<string, never>, {
@@ -515,6 +505,19 @@ export default function RecurringBillingIndex(props: PageProps) {
     { key: 'pausada', label: 'Pausadas', tom: 'muted' },
     { key: 'cancelada', label: 'Canceladas', tom: 'muted' },
   ];
+  // Protótipo: "vazio total" = carteira sem nada e sem recorte aplicado.
+  const vazioTotal =
+    search.trim() === '' && statusFilter.length === 0 && !onlyPinned && !planFilter && whenFilter === 'any';
+  const limparFiltros = () => {
+    setStatusFilter([]);
+    setPlanFilter(0);
+    setWhenFilter('any');
+    setCustomFrom('');
+    setCustomTo('');
+    setSearch('');
+    setOnlyPinned(false);
+    router.reload({ data: { status: '', plan_id: '', when: 'any', q: '', from: '', to: '' }, only: ['subscriptions', 'kpis'] });
+  };
   const toggleStatus = (k: VisualStatus) => {
     const next = statusFilter.includes(k) ? statusFilter.filter((x) => x !== k) : [...statusFilter, k];
     setStatusFilter(next);
@@ -545,12 +548,13 @@ export default function RecurringBillingIndex(props: PageProps) {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 title="Nova assinatura (N)"
+                aria-keyshortcuts="N"
               >
-                <Plus size={14} />
+                <Plus size={14} aria-hidden="true" />
                 Nova assinatura
-                <kbd className="ml-1 rounded bg-primary px-1 text-[10px] font-mono">N</kbd>
+                <kbd aria-hidden="true" className="ml-1 rounded bg-primary-foreground/20 px-1 text-[10px] font-mono">N</kbd>
               </button>
             </div>
           </div>
@@ -564,37 +568,33 @@ export default function RecurringBillingIndex(props: PageProps) {
         <Deferred data="kpis" fallback={<KpiSkeleton />}>
           {kpis && (
             <div data-contract="kpis" className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Hint do protótipo (`KpiStrip`): ativas + ticket médio. Antes: "baseline", porque o
+                  backend manda mrr_delta = 0 fixo (SubscriptionIndexPresenter::computeKpis). */}
               <KpiCard
                 label="MRR · receita recorrente"
                 value={BRL(kpis.mrr)}
-                delta={kpis.mrr_delta ? `↑ ${BRLshort(kpis.mrr_delta)} vs mês anterior` : 'baseline'}
-                deltaTone="ok"
+                delta={`${kpis.active_count} ${kpis.active_count === 1 ? 'assinatura ativa' : 'assinaturas ativas'} · ticket médio ${BRL(ticketMedio(kpis.mrr, kpis.active_count))}`}
                 hero
-                sparkline={(() => {
-                  // Onda 11 v9,75 — sparkline mock derivada: tendência crescente do MRR atual
-                  // até atingir o valor final. Onda futura: backend retorna histórico 12m real.
-                  const mrr = kpis.mrr || 0;
-                  if (mrr === 0) return [];
-                  return [0.7, 0.75, 0.78, 0.82, 0.85, 0.88, 0.91, 0.93, 0.96, 0.98, 0.99, 1].map((r) => mrr * r);
-                })()}
               />
               <KpiCard
                 label="Churn este mês"
                 value={`${kpis.churn_count} ${kpis.churn_count === 1 ? 'cancelamento' : 'cancelamentos'}`}
                 delta={`taxa ${kpis.churn_rate}%`}
-                deltaTone="warn"
+                deltaTone={kpis.churn_count > 0 ? 'warn' : 'neutral'}
               />
               <KpiCard
                 label="Próxima cobrança"
                 value={kpis.next_charge_when}
-                delta={`${BRL(kpis.next_charge_value)} · ${kpis.next_charge_count} cobranças`}
+                delta={`${BRL(kpis.next_charge_value)} · ${kpis.next_charge_count} ${kpis.next_charge_count === 1 ? 'cobrança' : 'cobranças'}`}
                 deltaTone="neutral"
               />
+              {/* Protótipo: "Retentando ou falhou" = as duas situações que pedem ação. Antes o rótulo
+                  era "Retentado falhos" e o número só contava as que falharam. */}
               <KpiCard
-                label="Retentado falhos"
-                value={kpis.failed_count}
-                delta="requer ação"
-                deltaTone="bad"
+                label="Retentando ou falhou"
+                value={precisamDeAcao(kpis)}
+                delta={precisamDeAcao(kpis) > 0 ? 'requer ação' : 'nada pendente'}
+                deltaTone={precisamDeAcao(kpis) > 0 ? 'bad' : 'neutral'}
               />
             </div>
           )}
@@ -648,7 +648,7 @@ export default function RecurringBillingIndex(props: PageProps) {
                   />
                 </Inline>
               )}
-              <div className="ml-auto whitespace-nowrap text-[12px] text-muted-foreground tabular-nums">
+              <div role="status" aria-live="polite" className="ml-auto whitespace-nowrap text-[12px] text-muted-foreground tabular-nums">
                 {filtered.length} de {subscriptions?.meta.total ?? subsData.length} · MRR filtrado{' '}
                 <span className="font-mono font-semibold text-foreground">{BRL(filteredMrr)}</span>
               </div>
@@ -726,65 +726,89 @@ export default function RecurringBillingIndex(props: PageProps) {
 
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_340px]">
             {/* COL 1 · LISTA */}
-            <section data-contract="lista" className="overflow-hidden rounded-lg bg-card shadow-sm ring-1 ring-border">
+            <section data-contract="lista" aria-label="Assinaturas" className="overflow-hidden rounded-lg bg-card shadow-sm ring-1 ring-border">
               <Deferred data="subscriptions" fallback={<ListSkeleton />}>
                 <div className="max-h-[calc(100vh-360px)] overflow-y-auto">
                   {filtered.length === 0 && (
                     <div className="p-8 text-center">
                       <div className="font-medium text-foreground">Nada por aqui.</div>
+                      {/* Protótipo: carteira vazia e recorte vazio dizem coisas diferentes. */}
                       <div className="mt-1 text-sm text-muted-foreground">
-                        Nenhuma assinatura com este filtro + busca.
+                        {vazioTotal ? 'Nenhuma assinatura cadastrada ainda.' : 'Nenhuma assinatura com este filtro + busca.'}
                       </div>
+                      {vazioTotal ? (
+                        <Button type="button" size="sm" className="mt-3" onClick={() => setShowCreate(true)}>
+                          <Plus size={14} aria-hidden="true" /> Nova assinatura
+                        </Button>
+                      ) : (
+                        <Button type="button" size="sm" variant="outline" className="mt-3" onClick={limparFiltros}>
+                          Limpar filtros
+                        </Button>
+                      )}
                     </div>
                   )}
                   {filtered.map((s) => {
                     const isActive = active?.id === s.id;
+                    const proxima = s.status !== 'cancelada' ? nextDateBR(s.next_at) : null;
+                    // Forma do protótipo `SubRow`: a estrela e o "abrir" são dois <button> reais
+                    // (Tab + Enter/Espaço), não um <div onClick> — gap A11y do scorecard 07-05.
                     return (
                       <div
                         key={s.id}
-                        onClick={() => setActiveId(s.id)}
-                        className={`flex cursor-pointer items-center gap-3 border-b border-border px-3 py-2.5 transition ${
+                        data-contract="linha-assinatura"
+                        className={`flex items-center gap-3 border-b border-border px-3 py-2.5 transition ${
                           isActive
                             ? 'border-l-2 border-l-primary bg-primary/5'
                             : 'hover:bg-muted'
                         }`}
                       >
-                        {/* Onda 19 v9,75 — ★ favorite toggle persistente (POST backend). */}
+                        {/* Onda 19 v9,75 — favorito persistente (POST backend). */}
                         <button
                           type="button"
+                          aria-pressed={s.is_pinned}
+                          aria-label={`Favoritar ${s.client}`}
                           title={s.is_pinned ? 'Desfavoritar' : 'Favoritar (B)'}
-                          onClick={(e) => {
-                            e.stopPropagation();
+                          onClick={() => {
                             router.post(`/recurring-billing/${s.id}/favorite`, {}, {
                               preserveScroll: true,
                               onSuccess: () => router.reload({ only: ['subscriptions'] }),
                             });
                           }}
-                          className="shrink-0 rounded p-0.5 hover:bg-amber-50"
+                          className="shrink-0 rounded p-0.5 hover:bg-warning-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Star
                             size={14}
-                            className={s.is_pinned ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground hover:text-amber-400'}
+                            aria-hidden="true"
+                            className={s.is_pinned ? 'fill-warning text-warning' : 'text-muted-foreground hover:text-warning'}
                           />
                         </button>
-                        <Avatar name={s.client} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
-                            <span className="truncate">{s.client}</span>
+                        <button
+                          type="button"
+                          onClick={() => setActiveId(s.id)}
+                          aria-label={`Abrir assinatura de ${s.client}`}
+                          aria-expanded={isActive}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                        >
+                          <Avatar name={s.client} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">
+                              <span className="truncate">{s.client}</span>
+                            </div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {s.plan_name} · {s.plan_cycle} · desde {daysAgoLabel(s.since) || '—'}
+                              {proxima ? ` · próx. ${proxima}` : ''}
+                            </div>
                           </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {s.plan_name} · {s.plan_cycle} · desde {daysAgoLabel(s.since) || '—'}
+                          <div className="flex flex-col items-end gap-1">
+                            <StatusBadge status={s.status} retry={s.retry} retryMax={s.retry_max} />
+                            {s.status !== 'cancelada' && s.status !== 'pausada' && (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-foreground">
+                                <MethodIcon method={s.method} size={11} />
+                                {BRL(s.next_value)}
+                              </span>
+                            )}
                           </div>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <StatusBadge status={s.status} retry={s.retry} retryMax={s.retry_max} />
-                          {s.status !== 'cancelada' && (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-foreground">
-                              <MethodIcon method={s.method} size={11} />
-                              {BRL(s.next_value)}
-                            </span>
-                          )}
-                        </div>
+                        </button>
                       </div>
                     );
                   })}
@@ -793,7 +817,7 @@ export default function RecurringBillingIndex(props: PageProps) {
             </section>
 
             {/* COL 2 · DETAIL DRAWER */}
-            <aside className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
+            <aside aria-label="Detalhe da assinatura" className="rounded-lg bg-card p-4 shadow-sm ring-1 ring-border">
               {!active && (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   Selecione uma assinatura
@@ -825,6 +849,7 @@ export default function RecurringBillingIndex(props: PageProps) {
       {showCreate && (
         <NewSubscriptionDrawer
           plans={plans || []}
+          rascunho={props.rascunhoAssinatura ?? null}
           onClose={() => setShowCreate(false)}
           onCreated={() => {
             setShowCreate(false);
@@ -922,9 +947,9 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
       {sub.status !== 'cancelada' && (
         <div className={`rounded-lg p-3 ${
           sub.status === 'falhou'
-            ? 'bg-rose-50 ring-1 ring-rose-200'
+            ? 'bg-destructive-soft ring-1 ring-destructive/30'
             : sub.status === 'retentando'
-              ? 'bg-amber-50 ring-1 ring-amber-200'
+              ? 'bg-warning-soft ring-1 ring-warning/30'
               : 'bg-primary/10 ring-1 ring-primary/30'
         }`}>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-foreground">
@@ -956,7 +981,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
         <dd className="font-medium text-foreground">{sub.plan_name}</dd>
         <dt className="text-muted-foreground">Ciclo</dt>
         <dd className="text-foreground">{sub.plan_cycle}</dd>
-        <dt className="text-muted-foreground">Desde</dt>
+        <dt className="text-muted-foreground">Cliente desde</dt>
         <dd className="text-foreground">{daysAgoLabel(sub.since) || '—'}</dd>
         <dt className="text-muted-foreground">Cobranças pagas</dt>
         <dd className="font-mono tabular-nums text-foreground">{sub.paid}</dd>
@@ -964,7 +989,7 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
         <dd className={`font-mono tabular-nums ${sub.missed > 0 ? 'text-destructive font-semibold' : 'text-foreground'}`}>
           {sub.missed}
         </dd>
-        <dt className="text-muted-foreground">LTV</dt>
+        <dt className="text-muted-foreground">LTV acumulado</dt>
         <dd className="font-mono tabular-nums text-foreground">{BRL(sub.ltv)}</dd>
         <dt className="text-muted-foreground">Contato</dt>
         <dd className="truncate text-foreground">
@@ -986,9 +1011,9 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
 
       {/* Nota pinada */}
       {sub.note && (
-        <div className="rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-800">Nota pinada</div>
-          <p className="mt-1 text-xs text-amber-900">{sub.note.body}</p>
+        <div className="rounded-lg bg-warning-soft p-3 ring-1 ring-warning/30">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-warning-fg">Nota fixada</div>
+          <p className="mt-1 text-xs text-foreground">{sub.note.body}</p>
         </div>
       )}
 
@@ -1001,7 +1026,12 @@ function DetailDrawer({ sub, onTrouble, onEdit }: { sub: SubRow; onTrouble?: (t:
             }`}>
               {fiscal.label}
             </span>
-            <div className="mt-1 text-[10px] text-muted-foreground">{fiscal.long}</div>
+            <div className="mt-1 text-[10px] text-muted-foreground">
+              {fiscal.long}
+              {sub.fiscal?.origem === 'plano' && ' · herdada do plano'}
+              {sub.fiscal?.origem === 'assinatura' && ' · definida na assinatura'}
+              {sub.fiscal?.type === 'nfse' && sub.fiscal?.servico ? ` · serviço ${sub.fiscal.servico}` : ''}
+            </div>
           </div>
           {sub.fiscal?.last_nf && (
             <button
@@ -1144,9 +1174,9 @@ function PaymentHistory({ paid, missed }: { paid: number; missed: number }) {
             <div
               className={`h-5 rounded-sm ${
                 c === 'paid'
-                  ? 'bg-emerald-400'
+                  ? 'bg-success'
                   : c === 'missed'
-                    ? 'bg-rose-400'
+                    ? 'bg-destructive/60'
                     : 'bg-muted ring-1 ring-border'
               }`}
             />
@@ -1156,10 +1186,10 @@ function PaymentHistory({ paid, missed }: { paid: number; missed: number }) {
       </div>
       <div className="mt-2 flex items-center gap-3 text-[10px] text-muted-foreground">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-emerald-400" /> pago ({paid})
+          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-sm bg-success" /> pago ({paid})
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-sm bg-rose-400" /> falhou ({missed})
+          <span aria-hidden="true" className="inline-block h-2 w-2 rounded-sm bg-destructive/60" /> falhou ({missed})
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-sm bg-muted ring-1 ring-border" /> futuro
@@ -1227,13 +1257,13 @@ function SubscriptionTimeline({ subId, subStatus }: { subId: number; subStatus: 
   }
 
   const kindStyle: Record<string, { dot: string; label: string }> = {
-    note: { dot: 'bg-amber-400', label: 'nota' },
+    note: { dot: 'bg-warning', label: 'nota' },
     'event-create': { dot: 'bg-primary', label: 'criou' },
-    'event-status': { dot: 'bg-stone-400', label: 'status' },
-    'event-plan': { dot: 'bg-blue-400', label: 'plano' },
-    'event-charge': { dot: 'bg-emerald-400', label: 'cobrança' },
-    'event-retry': { dot: 'bg-amber-500', label: 'retry' },
-    'event-nf': { dot: 'bg-blue-500', label: 'nf' },
+    'event-status': { dot: 'bg-muted-foreground', label: 'status' },
+    'event-plan': { dot: 'bg-info', label: 'plano' },
+    'event-charge': { dot: 'bg-success', label: 'cobrança' },
+    'event-retry': { dot: 'bg-warning', label: 'nova tentativa' },
+    'event-nf': { dot: 'bg-info', label: 'nota fiscal' },
   };
 
   return (
@@ -1265,7 +1295,7 @@ function SubscriptionTimeline({ subId, subStatus }: { subId: number; subStatus: 
             type="button"
             onClick={submitNote}
             disabled={submitting || !noteText.trim()}
-            className="rounded-lg bg-primary px-3 py-1 text-xs font-medium text-white hover:opacity-90 disabled:bg-stone-300"
+            className="rounded-lg bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Anotar
           </button>
@@ -1289,7 +1319,7 @@ function SubscriptionTimeline({ subId, subStatus }: { subId: number; subStatus: 
       {!loading && events.length > 0 && (
         <ul className="space-y-2 max-h-64 overflow-y-auto">
           {events.map((ev) => {
-            const ks = kindStyle[ev.kind] || { dot: 'bg-stone-300', label: ev.kind };
+            const ks = kindStyle[ev.kind] || { dot: 'bg-border', label: ev.kind };
             const when = new Date(ev.occurred_at).toLocaleString('pt-BR', {
               day: '2-digit',
               month: 'short',
@@ -1298,7 +1328,7 @@ function SubscriptionTimeline({ subId, subStatus }: { subId: number; subStatus: 
             });
             return (
               <li key={ev.id} className="flex gap-2 text-xs">
-                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${ks.dot}`} />
+                <span aria-hidden="true" className={`mt-1 h-2 w-2 shrink-0 rounded-full ${ks.dot}`} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                     <span className="font-semibold uppercase">{ks.label}</span>
@@ -1326,19 +1356,19 @@ function ActionBtn({ icon: Icon, label, hint, primary = false, onClick }: {
   onClick?: () => void;
 }) {
   const cls = primary
-    ? 'bg-primary text-white hover:opacity-90'
+    ? 'bg-primary text-primary-foreground hover:opacity-90'
     : 'bg-card text-foreground ring-1 ring-border hover:bg-muted';
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${cls}`}
     >
       <Icon size={12} />
       {label}
       {hint && (
         <kbd className={`rounded px-1 text-[10px] font-mono ${
-          primary ? 'bg-primary' : 'bg-muted text-muted-foreground ring-1 ring-border'
+          primary ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground ring-1 ring-border'
         }`}>{hint}</kbd>
       )}
     </button>
@@ -1406,17 +1436,28 @@ const NO_PLAN = '__none__';
 
 function NewSubscriptionDrawer({
   plans,
+  rascunho,
   onClose,
   onCreated,
 }: {
   plans: PlanRow[];
+  rascunho: RascunhoAssinatura | null;
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const defaultNext = useMemo(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    return d.toISOString().slice(0, 10);
+  }, []);
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  // UC-RBSUB-14: com rascunho da Jana, o estado inicial vem dele; sem rascunho, os padrões de sempre.
+  const [inicial] = useState(() => formDoRascunho(rascunho, { semPlano: NO_PLAN, dataProxima: defaultNext, hoje: todayStr }));
+
   // ── Cliente (busca debounced)
-  const [contactId, setContactId] = useState<number | null>(null);
-  const [contactLabel, setContactLabel] = useState('');
-  const [query, setQuery] = useState('');
+  const [contactId, setContactId] = useState<number | null>(inicial.contactId);
+  const [contactLabel, setContactLabel] = useState(inicial.contactLabel);
+  const [query, setQuery] = useState(inicial.contactLabel);
   const [hits, setHits] = useState<ContactHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(false);
@@ -1424,23 +1465,17 @@ function NewSubscriptionDrawer({
   const [avisoBusca, setAvisoBusca] = useState<string | null>(null);
 
   // ── Campos do form
-  const [planId, setPlanId] = useState<string>(NO_PLAN);
-  const [valor, setValor] = useState('');
-  const [ciclo, setCiclo] = useState('mensal');
-  const defaultNext = useMemo(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() + 1);
-    return d.toISOString().slice(0, 10);
-  }, []);
-  const [dataProxima, setDataProxima] = useState(defaultNext);
-  const [gateway, setGateway] = useState('inter');
-  const [forma, setForma] = useState('boleto');
-  const [descricao, setDescricao] = useState('');
+  const [planId, setPlanId] = useState<string>(inicial.planId);
+  const [valor, setValor] = useState(inicial.valor);
+  const [ciclo, setCiclo] = useState(inicial.ciclo);
+  const [dataProxima, setDataProxima] = useState(inicial.dataProxima);
+  const [gateway, setGateway] = useState(inicial.gateway);
+  const [forma, setForma] = useState(inicial.forma);
+  const [descricao, setDescricao] = useState(inicial.descricao);
+  const [nota, setNota] = useState(inicial.nota);
 
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   // Debounce da busca de cliente.
   useEffect(() => {
@@ -1508,6 +1543,9 @@ function NewSubscriptionDrawer({
       gateway,
       forma_pagamento: forma,
       descricao: descricao || null,
+      nota: notaParaPayload(nota),
+      // Fecha o rascunho da Jana ao salvar (o store só fecha o rascunho aberto desta pessoa).
+      rascunho_id: rascunho?.id ?? null,
     };
     router.post(
       '/recurring-billing',
@@ -1527,7 +1565,8 @@ function NewSubscriptionDrawer({
     );
   }
 
-  const canSubmit = contactId !== null && valor !== '' && Number(valor) > 0 && !!dataProxima;
+  const canSubmit = contactId !== null && valor !== '' && Number(valor) > 0 && !!dataProxima && notaValida(nota);
+  const planoFiscal = plans.find((pl) => String(pl.id) === planId)?.fiscal_type ?? null;
 
   return (
     <Sheet
@@ -1539,7 +1578,9 @@ function NewSubscriptionDrawer({
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-[760px]">
         <SheetHeader className="border-b px-6 py-4">
           <SheetTitle>Nova assinatura</SheetTitle>
-          <SheetDescription>Cadastrar cobrança recorrente para um cliente</SheetDescription>
+          <SheetDescription>
+            {rascunho ? 'A Jana preencheu a partir da conversa. Confira e salve.' : 'Cadastrar cobrança recorrente para um cliente'}
+          </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
@@ -1720,6 +1761,17 @@ function NewSubscriptionDrawer({
               />
               <FieldError>{errors.descricao}</FieldError>
             </div>
+
+            {/* Nota fiscal da assinatura (metadata.nota) — UC-RBSUB-13 */}
+            <NotaFiscalBloco
+              value={nota}
+              onChange={setNota}
+              planoFiscal={planoFiscal}
+              dataReferencia={dataProxima}
+              cliente={contactId ? contactLabel : null}
+              errors={errors}
+              idPrefix="rb"
+            />
           </div>
         </div>
 
@@ -1760,6 +1812,9 @@ function EditSubscriptionDrawer({
   const [valor, setValor] = useState(sub.next_value != null ? String(sub.next_value) : '');
   const [ciclo, setCiclo] = useState(cicloInicial);
   const [forma, setForma] = useState(sub.method === 'card' ? 'cartao' : (sub.method ?? 'boleto'));
+  const [nota, setNota] = useState(() => notaDeGravada(sub.fiscal?.nota));
+  // Tipo do plano para o rótulo "Herdar": quando a assinatura herda, o efetivo é o do plano.
+  const planoFiscal = sub.fiscal?.plano_type ?? null;
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -1771,6 +1826,7 @@ function EditSubscriptionDrawer({
       valor: valor === '' ? null : Number(valor),
       ciclo,
       forma_pagamento: forma,
+      nota: notaParaPayload(nota),
     };
     router.put(
       `/recurring-billing/${sub.id}`,
@@ -1790,7 +1846,7 @@ function EditSubscriptionDrawer({
     );
   }
 
-  const canSubmit = valor !== '' && Number(valor) > 0;
+  const canSubmit = valor !== '' && Number(valor) > 0 && notaValida(nota);
 
   return (
     <Sheet
@@ -1802,7 +1858,7 @@ function EditSubscriptionDrawer({
       <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[560px]">
         <SheetHeader className="border-b px-6 py-4">
           <SheetTitle>Editar cobrança</SheetTitle>
-          <SheetDescription>{sub.client} · atualizar valor, ciclo ou forma de pagamento</SheetDescription>
+          <SheetDescription>{sub.client} · atualizar valor, ciclo, forma de pagamento ou nota fiscal</SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
@@ -1858,6 +1914,17 @@ function EditSubscriptionDrawer({
               </Select>
               <FieldError>{errors.forma_pagamento}</FieldError>
             </div>
+
+            {/* Nota fiscal da assinatura (metadata.nota) — UC-RBSUB-13 */}
+            <NotaFiscalBloco
+              value={nota}
+              onChange={setNota}
+              planoFiscal={planoFiscal}
+              dataReferencia={sub.next_at ?? null}
+              cliente={sub.client}
+              errors={errors}
+              idPrefix="ed"
+            />
         </div>
 
         <SheetFooter className="flex-row justify-end gap-2 border-t px-6 py-4">

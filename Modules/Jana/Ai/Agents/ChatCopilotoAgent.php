@@ -16,6 +16,7 @@ use Modules\Jana\Ai\Cache\PromptCacheConfig;
 use Modules\Jana\Ai\Tools\Abrir\AbrirAoLadoTool;
 use Modules\Jana\Ai\Tools\Compra\CompraPelaConversaTool;
 use Modules\Jana\Ai\Tools\Caixa\CaixaNaConversaTool;
+use Modules\Jana\Ai\Tools\Mensalidades\MensalidadesNaConversaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\InadimplenciaTool;
 use Modules\Jana\Ai\Tools\BriefDiario\NfeStatusTool;
 use Modules\Jana\Ai\Tools\BriefDiario\OportunidadesTool;
@@ -211,6 +212,11 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             $tools[] = $caixa;
         }
 
+        $mensalidades = $this->toolDasMensalidades($businessId);
+        if ($mensalidades !== null) {
+            $tools[] = $mensalidades;
+        }
+
         return $tools;
     }
 
@@ -321,6 +327,26 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
     }
 
     /**
+     * UC-JUNICA-81 — "como estão as mensalidades?" respondido na conversa, com a ficha `mensalidades` do
+     * RecurringBilling. Com as telas ao lado ligadas, usuário na conversa e o módulo conectado; o pacote e
+     * `recurringbilling.access` são conferidos pela ficha, para esta pessoa.
+     */
+    protected function toolDasMensalidades(int $businessId): ?MensalidadesNaConversaTool
+    {
+        $userId = (int) $this->conversa->user_id;
+        if ($userId <= 0) {
+            return null;
+        }
+        try {
+            return MensalidadesNaConversaTool::disponivel($businessId) ? new MensalidadesNaConversaTool($businessId, $userId) : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
      * UC-MOTOR-179 — a pergunta ao motor de decisão da Forja, só leitura e só para o DONO.
      *
      * Independe de `copiloto.chat_tools.enabled`: tem flag própria (`copiloto.chat_motor.enabled`,
@@ -391,6 +417,7 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
         $temAbrir = false;
         $temCaixa = false;
         $temCompra = false;
+        $temMensalidades = false;
         foreach ($tools as $tool) {
             if ($tool instanceof MotorPerguntarChatTool) {
                 $temMotor = true;
@@ -404,6 +431,8 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
                 $temCaixa = true;
             } elseif ($tool instanceof CompraPelaConversaTool) {
                 $temCompra = true;
+            } elseif ($tool instanceof MensalidadesNaConversaTool) {
+                $temMensalidades = true;
             } else {
                 $temConsulta = true;
             }
@@ -427,7 +456,10 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             do dono e o resumo do motor, use a ferramenta do motor e repasse a resposta dele sem
             mudar números, com os links dos cartões. Quando o dono pedir para cobrar um cliente ou
             mandar um recado, repasse o pedido com as palavras dele: o motor monta o cartão. Só diga
-            que o cartão está pronto se a ferramenta devolveu o cartão. Quem aprova é o dono, no cartão:
+            que o cartão está pronto se a ferramenta devolveu o cartão. Quando o dono disser quanto o
+            motor pode fazer sozinho ("pode cobrar até 500 sem me perguntar"), repasse com as palavras
+            dele e devolva a resposta do motor sem mudar o valor; só diga que mudou se o motor disse.
+            Quem aprova é o dono, no cartão:
             NUNCA diga que você aprovou, enviou ou cobrou alguma coisa.
             PROMPT;
         }
@@ -474,6 +506,17 @@ class ChatCopilotoAgent implements Agent, HasProviderOptions, HasTools
             use a ferramenta do caixa e responda aqui, com os números que ela devolver: o saldo, o que entra e o que sai no
             prazo e o dia mais apertado. Não abra a tela do caixa para isso; abra ao lado só se a pessoa pedir para abrir
             ou mostrar o caixa. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
+            PROMPT;
+        }
+
+        // UC-JUNICA-81 — só quando a tool das mensalidades foi de fato declarada (usuário + RecurringBilling).
+        if ($temMensalidades) {
+            $partes[] = <<<PROMPT
+            AS MENSALIDADES (responda na conversa, só leitura):
+            Quando a pessoa perguntar das mensalidades, assinaturas, faturas recorrentes ou das notas delas
+            (ex.: "como estão as mensalidades?", "quais mensalidades pagas estão sem nota?"), use a ferramenta das
+            mensalidades e responda aqui com os números que ela devolver. Ela não emite nota, não cobra e não muda
+            nada. Se a ferramenta disser que não consegue ver, repasse isso, sem supor o motivo.
             PROMPT;
         }
 

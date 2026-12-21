@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — os KPIs reais, paginação/ordenação server-side e a aba "Outros" não mudam no refactor.
 owner: wagner
-last_run: "2026-12-16"
+last_run: "2026-12-20"
 ---
 
 > ℹ️ **`last_run` 2026-12-08 → 2026-12-10 (G-6): linha acima das abas.** A faixa do título ganhou a linha de
@@ -472,12 +472,12 @@ last_run: "2026-12-16"
 - **Teste:** `tests/Feature/Cliente/ClienteCanalCobrancaTest.php` (lane `PHP / Pest (Cliente · MySQL)`) e `tests/js/cliente-contato-prototipo.test.tsx` — `UC-CIDX-47 …`.
 - **Status: 🧪** — 4 casos verdes no CT 100 em 2026-12-11; mutação (tirar o campo da validação) derruba 3.
 
-## UC-CIDX-48 · Ficha do cliente aberta ao lado da conversa `[should]`
+## UC-CIDX-52 · Ficha do cliente aberta ao lado da conversa `[should]`
 - **Persona:** quem conversa com a Jana e pede para ver o cliente sem sair do chat.
 - **Como usa:** a Jana (ou a pessoa) abre `/cliente/{id}?lado=1` no quadro ao lado da conversa, com a moldura sem menu.
 - **Aceite:** Quando abro `/cliente/{id}?lado=1` a 576 px · Então a tela abre sem o menu lateral, sem rolagem horizontal e sem elemento vazando da largura · E com a listagem nova ligada o redirecionamento para `/cliente?contact_id=…` mantém `lado=1` e a gaveta abre dentro da largura · E com a listagem nova desligada a tela antiga também abre sem menu · E a página não tem erro de JavaScript nem violação de acessibilidade.
 - **Âncora de contrato:** `app/Support/Shell/MolduraAoLado.php` (`seguirNoQuadro`) · `routes/web.php` (`/cliente/{id}`) · RUNBOOK-tela-unica §8.
-- **Teste:** `tests/Browser/Cliente/ClienteAoLadoBrowserTest.php` (step advisory "E2E de render · cliente ao lado" em `visual-regression.yml`) — `UC-CIDX-48 …`.
+- **Teste:** `tests/Browser/Cliente/ClienteAoLadoBrowserTest.php` (step advisory "E2E de render · cliente ao lado" em `visual-regression.yml`) — `UC-CIDX-52 …`. Até 2026-12-20 este caso usava o id `UC-CIDX-48`, o mesmo do "cliente novo abre em PF": um teste creditava o outro.
 - **Status: ⬜** — medição na primeira rodada do CI.
 
 ## UC-CIDX-49 · Extrato da gaveta na forma do protótipo: resumo e lançamentos `[must]`
@@ -495,6 +495,22 @@ last_run: "2026-12-16"
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`CdOperacoes`, `sub === "sales"`; estilos `.cd-table`, `.cd-st`, `.cd-empty` em `cliente-drawer760.css`) · item G-18 de `memory/requisitos/Crm/cliente-index-visual-comparison.md` — decisão [F] 2026-12-16: **manter a consulta, ajustar só o visual**. Diferença declarada: o protótipo desenha só Nº · Item · Status · Valor, sem filtros, totais nem paginação; esses ficam. O `_show/SalesTab` também serve a ficha antiga (Show, `deprecated`), que ganha o mesmo visual.
 - **Teste:** `tests/js/cliente-vendas-visual-prototipo.test.tsx` (Vitest, job Frontend) — `UC-CIDX-50 …`. Mordida: com o `SalesTab` anterior, os 2 casos falham.
 - **Status: 🧪** — verde local (Vitest); o job Frontend do `ci.yml` não grava no manifesto.
+
+## UC-CIDX-51 · Assinaturas na gaveta mostram a mensalidade da Cobrança Recorrente `[must]`
+- **Persona:** a Eliana [E], que cobra a mensalidade dos clientes pela Recorrência com NFS-e e precisa ver, na ficha do cliente, se a mensalidade está paga e se a nota saiu.
+- **Como usa:** gaveta do cliente → Operações → Assinaturas.
+- **Aceite:** Dado um cliente com assinatura na Cobrança Recorrente · Quando abro Operações › Assinaturas · Então aparece um cartão por assinatura com o plano (ou "Valor negociado"), valor, ciclo, próxima cobrança, situação e a nota que vale (a da assinatura, senão a do plano) e o link "abrir" para a Recorrência · E as últimas 6 faturas com a situação (paga · em aberto · vencida · cancelada) e a NFS-e de cada uma (emitida com link para a nota · pendente quando a fatura está paga com NFS-e e a nota não saiu · erro) · E a recorrência antiga do UltimatePOS continua abaixo, rotulada "Vendas recorrentes (modelo antigo)" · E sem o pacote `recurringbilling_module` ou sem `recurringbilling.access` o bloco da Recorrência não aparece · E a empresa 99 recebe 404 no contato da 98, e linha da 99 apontando para o contato ou a fatura da 98 não entra.
+- **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/cliente-drawer760.jsx` (`sub === "subscriptions"`, bloco `cd-assin`) · item G-24 de `memory/requisitos/Crm/cliente-index-visual-comparison.md` · `GET /cliente/{id}/mensalidades-json` (`ContactController::mensalidadesJson` → `Modules/RecurringBilling/Services/AssinaturasDoContato`). A nota que vale segue o contrato `metadata.nota.tipo` do #12785.
+- **Teste:** `tests/Feature/Cliente/ClienteMensalidadesRecorrenciaTest.php` (Pest, lane `PHP / Pest (Cliente · MySQL)`, tenant 98 × 99) e `tests/js/cliente-mensalidades-recorrencia.test.tsx` (Vitest, job Frontend) — `UC-CIDX-51 …`.
+- **Status: 🧪** — Pest no CT 100 e Vitest verdes; ✅ com o manifesto regravado.
+
+## UC-CIDX-53 · Lista, filtros e busca rápida acessíveis, sem número inventado na gaveta `[must]`
+- **Persona:** quem atende no balcão (monitor de 1280 px) ou no escritório (1440 px), inclusive com leitor de tela ou só no teclado.
+- **Como usa:** abre `/cliente`, abre os filtros, aperta ⌘K/Ctrl+K e anda pelos resultados com as setas; abre a gaveta de um cliente.
+- **Aceite:** Dado a lista com clientes · Então ela passa no axe sem violação (cabeçalhos das colunas ★ e ⋮ com nome para leitor de tela; o cabeçalho da página não se declara `banner` dentro do conteúdo) · Quando abro cada filtro · Então a lista de opções tem o nome do filtro, o de várias escolhas (Tags) se anuncia como tal e o "Limpar" fica fora da lista · Quando aperto ⌘K · Então o campo é uma caixa de combinação ligada à lista "Resultados da busca rápida", as setas mudam a opção ativa (`aria-activedescendant` + `aria-selected`) e o axe passa · E a situação de cada cliente usa as cores do DS (`info`/`muted`) e o avatar é o da lista · E a 1280 e a 1440 px não há rolagem lateral nem violação axe crítica ou séria · E o rodapé da gaveta não mostra "1 pendência" fixo para todo cliente.
+- **Âncora de contrato:** WAI-ARIA APG (combobox com listbox) · charter `Index.charter.md` (Viewport 1280, atalhos KB-9.75 Slice A) · protótipo `prototipo-ui/cowork/Wagner/clientes-page.jsx` (avatar) e `cliente-drawer760.jsx` (`.cd-foot-pend`: o protótipo traz a contagem de pendências com dado fictício; a produção não tinha cálculo e mostrava o texto fixo, que sai até a contagem real existir — decisão [W] do que conta como pendência).
+- **Teste:** `tests/js/cliente-index-a11y-forma.test.tsx` (Vitest, job Frontend; os 5 casos falhavam antes do conserto, medido local em 2026-12-20) e `tests/Browser/Cliente/ClienteIndexBrowserTest.php` (Pest Browser, step advisory "E2E de render · lista de clientes" em `visual-regression.yml`, tenant 98, todas as chaves desligadas) — `UC-CIDX-53 …`.
+- **Status: 🧪** — Vitest 5/5 verde local; o Pest Browser roda só no CI (nunca local).
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)
 
@@ -617,6 +633,8 @@ last_run: "2026-12-16"
 3. **Cadência:** rodar ao fim de toda mexida em `Index.tsx` ou nos builders do `ContactController` (kpis/customers/sort).
 
 ## Trilha do tempo
+- 2026-12-20 · [C] screen-qa da lista: **UC-CIDX-53** (axe na lista, nos filtros e na busca rápida; tokens do DS na situação; rodapé da gaveta sem o "1 pendência" fixo) e o id duplicado `UC-CIDX-48` do "cliente ao lado" vira **UC-CIDX-52**. `last_run` 2026-12-16 → 2026-12-20: mudou ARIA, cor e o rodapé da gaveta em `Index.tsx`; nenhuma rota, prop, filtro nem gravação mudou. Saíram também 4 componentes mortos (`KpiCard`, `SheetKpi`, `DrawerTabPlaceholder`, avatar cinza) e as 3 cores oklch sem uso.
+- 2026-12-18 · [W+C] **UC-CIDX-51** (G-24): a aba Assinaturas da gaveta mostra a mensalidade da Cobrança Recorrente (assinatura, faturas e NFS-e) acima da recorrência antiga, que fica rotulada. Não mexe em `Index.tsx`; `last_run` não muda.
 - 2026-12-16 · [F+C] **UC-CIDX-50** (G-18): Vendas na gaveta mantém a consulta completa e ganha o visual do protótipo (pílula de situação, tabela sem moldura, vazio tracejado). Decisão [F]: não trocar pela tabela simples.
 - 2026-12-16 · [F+C] **UC-CIDX-49** (G-17): o Extrato da gaveta passa à forma do protótipo — resumo com 4 números, "Abrir extrato completo", frescor, saldo e crédito, lista de lançamentos. O envio por e-mail (**UC-CIDX-12**) vai para a página cheia do extrato com o mesmo modal. `last_run` 2026-12-14 → 2026-12-16: o `Index.tsx` passa os números do resumo para a aba Operações; os outros UC não citam o Extrato.
 - 2026-12-11 · [W+C] **UC-CIDX-47**: "Cobrança por" na aba Contato grava `contacts.canal_cobranca` (US-RB-059); a ordem do UC-CIDX-31 ganha o campo depois de "Canal preferido".

@@ -63,13 +63,13 @@ export default function RiscoClienteCard({ contact, stats }: Props) {
     const daysLastPurchase = daysSince(contact.last_purchase_at);
     const daysSinceCreated = daysSince(contact.created_at);
 
-    // Peso linear ate +3 acima de R$ [redacted Tier 0]k; +2 com saldo > 0; 0 senao.
+    // Peso 3 com saldo acima de 1000; 2 com saldo > 0; 0 senao.
     const saldoWeight = invoiceDue > 1000 ? 3 : invoiceDue > 0 ? 2 : 0;
 
     const signals: RiscoSignal[] = [
       {
         key: 'saldo',
-        label: invoiceDue > 0 ? `Saldo a receber ${BRL(invoiceDue)}` : 'Saldo a receber > R$ [redacted Tier 0]',
+        label: invoiceDue > 0 ? `Saldo a receber ${BRL(invoiceDue)}` : 'Saldo a receber em aberto',
         weight: saldoWeight,
         active: invoiceDue > 0,
       },

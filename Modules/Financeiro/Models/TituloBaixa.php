@@ -19,6 +19,52 @@ class TituloBaixa extends Model
 {
     use HasFactory, BusinessScope, LogsActivity;
 
+    /** Encontro de contas (agrupamento, abatimento da devolução): quita sem dinheiro. */
+    public const MEIO_COMPENSACAO = 'compensacao';
+
+    /**
+     * Baixa por perda (decisão [W] 2026-12-18): título a receber que nunca será pago. Quita o
+     * título (entra na soma que zera o valor_aberto), não tem conta bancária e vai para a DRE
+     * como despesa "Perdas com clientes" (DreService). Não é oferecida no lançamento manual.
+     */
+    public const MEIO_PERDA = 'perda';
+
+    /**
+     * Fonte única das baixas que NÃO são dinheiro: ficam fora de todo recebido/pago, fluxo
+     * realizado, base do DAS e "o cliente pagou". `retencao` fica de fora desta lista de propósito
+     * (tem regra própria, US-FIN-072).
+     */
+    public const MEIOS_SEM_CAIXA = [self::MEIO_COMPENSACAO, self::MEIO_PERDA];
+
+    /**
+     * Restringe a consulta às baixas que movimentaram dinheiro (tira MEIOS_SEM_CAIXA). Serve para
+     * Eloquent e Query Builder; `$coluna` vai qualificada quando há join/alias ("b.meio_pagamento").
+     *
+     * @template T of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     *
+     * @param  T  $query
+     * @return T
+     */
+    public static function somenteComCaixa($query, string $coluna = 'meio_pagamento')
+    {
+        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhereNotIn($coluna, self::MEIOS_SEM_CAIXA));
+    }
+
+    /**
+     * Tira só a perda. Para as consultas que já contavam a compensação como recebido/pago: a
+     * baixa por perda entra sem mudar o que elas mostravam antes (decisão [W] 2026-12-19 — mexer
+     * na compensação não foi pedido e muda valor).
+     *
+     * @template T of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     *
+     * @param  T  $query
+     * @return T
+     */
+    public static function semPerda($query, string $coluna = 'meio_pagamento')
+    {
+        return $query->where(fn ($q) => $q->whereNull($coluna)->orWhere($coluna, '!=', self::MEIO_PERDA));
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()

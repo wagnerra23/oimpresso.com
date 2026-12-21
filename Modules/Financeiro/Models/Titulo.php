@@ -74,6 +74,28 @@ class Titulo extends Model
                 (string) $titulo->tipo,
             );
         });
+
+        // US-RB-066 — avisa quem tem documento ligado pela origem quando o título entra ou sai de
+        // quitado (baixa à mão, estorno). Cancelar não é "deixar de ser quitado".
+        static::updated(function (self $titulo): void {
+            if (! $titulo->wasChanged('status') || $titulo->status === 'cancelado') {
+                return;
+            }
+            $antes = (string) $titulo->getOriginal('status');
+            $quitado = $titulo->status === 'quitado';
+            if ($quitado === ($antes === 'quitado')) {
+                return;
+            }
+
+            \Modules\Financeiro\Events\TituloQuitacaoMudou::dispatch(
+                (int) $titulo->business_id,
+                (int) $titulo->getKey(),
+                (string) $titulo->origem,
+                $titulo->origem_id !== null ? (int) $titulo->origem_id : null,
+                $titulo->origem_chave !== null ? (string) $titulo->origem_chave : null,
+                $quitado,
+            );
+        });
     }
 
     protected $fillable = [
