@@ -67,7 +67,7 @@ class TransporteRascunhoService
                 'cliente'    => (string) ($n->empresa ?: $n->cliente ?: '—'),
                 'destino'    => trim(($n->cidade_dest ?? '').'/'.($n->uf_dest ?? ''), '/'),
                 'uf_destino' => $n->uf_dest ? Str::upper((string) $n->uf_dest) : null,
-                'emitido_em' => $n->emitido_em,
+                'emitido_em' => $n->emitido_em !== null ? (string) $n->emitido_em : null,
             ])
             ->values();
     }
