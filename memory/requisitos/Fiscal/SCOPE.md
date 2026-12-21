@@ -15,6 +15,7 @@ contains:
   - "PaletteSearchController — PR #7 ⌘K palette cross-fiscal (US-FISCAL-015 — busca global notas + DF-e)"
   - "SpedController — sub-página 7 + gerar() download EFD-ICMS/IPI (atrás de fiscal.sped_simples_only_lock) + POST /sped/trava (bypass só na sessão do superadmin)"
   - "DasController — apuração do DAS pelo Anexo, só leitura sobre o ApuracaoDasService (US-FISCAL-030), flag useV2FiscalDas"
+  - "TransporteController — MDF-e e CT-e em rascunho, sem transmitir: lista e cria sobre o TransporteRascunhoService do NfeBrasil (US-FISCAL-029), flag useV2FiscalTransporte"
   - "Services/SpedIcmsIpiGeneratorService — gerador TXT EFD-ICMS/IPI perfil A: os 10 blocos obrigatórios (B, D, G, K e 1 sem dados), Bloco E apuração, Bloco H esqueleto; sem PIS/COFINS"
   - "Services/Sped/EfdIcmsIpiLeiaute — ordem dos blocos (Guia Prático v3.2.3) e COD_VER por ano (NT 2025.001)"
   - "Services/SpedReferenciaArquivoService"
