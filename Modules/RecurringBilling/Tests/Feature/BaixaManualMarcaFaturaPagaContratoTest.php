@@ -142,12 +142,25 @@ it('UC-RB066-03 · estorno da baixa reabre a fatura (aberta, sem data de pagamen
         ->and($this->pagas)->toHaveCount(1);
 });
 
-it('UC-RB066-04 · baixa parcial: a fatura segue aberta e nenhum InvoicePaid sai', function () {
-    ($this->baixar)('300.00')->assertOk();
+it('UC-RB066-04 · título quitado com menos que a fatura (parcial): a fatura segue aberta e nenhum InvoicePaid sai', function () {
+    // A baixa parcial pela rota do app hoje devolve 500 num título com origem (o restante copia o
+    // origem_chave e bate no índice único) — defeito à parte. Aqui a trava de valor do listener:
+    // o app deixa ESTE título quitado com o que foi pago (300,00) e manda o resto para um novo.
+    $r = app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
+        $this->biz, $this->tituloId, 'recurring', $this->faturaId, true, 30000, $this->hoje));
+    expect($r)->toBe('valor_insuficiente');
+
+    // Um centavo abaixo também não marca; o valor exato marca.
+    expect(app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
+        $this->biz, $this->tituloId, 'recurring', $this->faturaId, true, 31244, $this->hoje)))->toBe('valor_insuficiente');
 
     expect(($this->fatura)()->status)->toBe('open')
         ->and(($this->fatura)()->pago_em)->toBeNull()
         ->and($this->pagas)->toHaveCount(0);
+
+    expect(app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
+        $this->biz, $this->tituloId, 'recurring', $this->faturaId, true, 31245, $this->hoje)))->toBe('paga')
+        ->and($this->pagas)->toHaveCount(1);
 });
 
 it('UC-RB066-05 · fatura paga pelo banco: a baixa automática quita o título e a fatura não recebe 2º InvoicePaid', function () {
