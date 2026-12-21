@@ -5,10 +5,13 @@ irmaos: CasoDoAssociado.charter.md (lei) · CasoDoAssociado.tsx (tela)
 tecnica: Caso de uso = narrativa do advogado da associação + critério de aceite verificável (Dado/Quando/Então)
 por_que: parte do dossiê que o associado não liberou aparecendo é quebra de consentimento; valor de benefício calculado aqui é risco de erro caro e fora do escopo; assinatura que não confere com o texto invalida a procuração; prazo errado perde o direito do associado.
 owner: wagner
-last_run: "2026-12-04"
+last_run: "2026-12-21"
 last_run_ci: "pendente — lane verticais-pest (MySQL) do PR do lote J1"
 related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005, US-JURIDICO-006, US-JURIDICO-007, US-JURIDICO-008, US-JURIDICO-010, US-JURIDICO-012]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-JURC-14; os demais UCs não mudam. -->
 
 # Casos de Uso & Aceite — Jurídico · caso (`/juridico/casos/{id}`)
 
@@ -100,6 +103,12 @@ related_us: [US-JURIDICO-001, US-JURIDICO-003, US-JURIDICO-004, US-JURIDICO-005,
 - **Aceite:** Dado prazos do caso em dezembro (perícia, prazo sem aviso, audiência cumprida), um de fevereiro, um de caso revogado e um da 99 · Quando o calendário da 98 pede dezembro com o tipo "Jurídico: perícias e prazos" · Então só 10/12 "Jurídico: perícia" e 11/12 "Jurídico: prazo", sem a descrição; sem link para quem não é advogado e com link para a caixa para o advogado. Sem o tipo marcado ou sem o pacote · Então nada.
 - **Teste:** `JuridicoPecasAgendaContratoTest` — `UC-JURC-13`.
 - **Status: 🧪**
+
+## UC-JURC-14 · Depois das 21h, o prazo novo conta a partir de hoje `[must]`
+- **Persona:** o advogado que lança a intimação à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando incluo um prazo · Então a data da intimação sugerida e enviada é 20/12, e o vencimento não sai um dia depois.
+- **Teste:** `tests/js/juridico-hoje-no-fuso-do-brasil.test.tsx` — `UC-JURC-14` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 
