@@ -16,6 +16,12 @@ Os rótulos são os mesmos daquela análise: C01 a C41 são os clientes que apar
 partir de C42 vêm os pagantes que não apareceram. A lista com os nomes ficou fora do repositório.
 Feito só com consultas: nada foi gravado em banco nem enviado a cliente.
 
+## Resumo executivo
+
+- 114 clientes pagaram mensalidade à WR2 nos últimos 3 meses: 7 vão no grupo a, 2 no grupo b e 105 esperam (grupo c).
+- 78 dos que esperam não tiveram o uso medido, por falta de cópia do banco deles. São os próximos a medir, e podem aumentar os grupos a e b.
+- Só 7 das 36 cópias medidas estão em dia. O uso dos grupos a e b precisa ser conferido com o cliente antes de marcar data.
+
 ## De onde veio cada coluna
 
 | Coluna | Fonte |
