@@ -523,14 +523,40 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         $codigo   = $erro['Codigo'] ?? $erro['codigo'] ?? $erro['code'] ?? '';
         $mensagem = $erro['Descricao'] ?? $erro['descricao'] ?? $erro['mensagem'] ?? $erro['message'] ?? 'Erro desconhecido';
 
+        // O `Complemento` é onde a Sefin diz O QUE falhou (ex.: qual elemento quebrou o esquema no
+        // E1235). Sem ele a rejeição chegava só como "Falha no esquema XML do DF-e." e não dava para
+        // corrigir. A classificação abaixo segue lendo só a Descrição; o texto exibido leva o resto.
+        $texto = self::comDetalhe((string) $mensagem, $erro, (array) ($response['erros'] ?? []));
+
         match (true) {
-            str_starts_with((string) $codigo, 'E501') => throw new IssInvalidoException($mensagem),
-            str_starts_with((string) $codigo, 'E17')  => throw new NfseException($mensagem, (string) $codigo),
+            str_starts_with((string) $codigo, 'E501') => throw new IssInvalidoException($texto),
+            str_starts_with((string) $codigo, 'E17')  => throw new NfseException($texto, (string) $codigo),
             str_contains($mensagem, 'duplicad')       => throw new RpsDuplicadoException(),
-            str_contains($mensagem, 'CNPJ') || str_contains($mensagem, 'CPF') => throw new TomadorInvalidoException($mensagem),
-            str_contains($mensagem, 'LC116') || str_contains($mensagem, 'serviço') => throw new CodigoServicoInvalidoException($mensagem),
+            str_contains($mensagem, 'CNPJ') || str_contains($mensagem, 'CPF') => throw new TomadorInvalidoException($texto),
+            str_contains($mensagem, 'LC116') || str_contains($mensagem, 'serviço') => throw new CodigoServicoInvalidoException($texto),
             str_starts_with((string) $codigo, 'L1')   => throw new PrestadorNaoAutorizadoException(),
-            default => throw new NfseException($mensagem, (string) $codigo),
+            default => throw new NfseException($texto, (string) $codigo),
         };
+    }
+
+    /**
+     * Descrição + Complemento do primeiro erro + os códigos dos demais (a Sefin pode devolver vários).
+     *
+     * @param  array<string, mixed>  $erro
+     * @param  array<int, mixed>  $todos
+     */
+    private static function comDetalhe(string $mensagem, array $erro, array $todos): string
+    {
+        $complemento = trim((string) ($erro['Complemento'] ?? $erro['complemento'] ?? ''));
+        $texto = $complemento !== '' && ! str_contains($mensagem, $complemento) ? "{$mensagem} — {$complemento}" : $mensagem;
+
+        $outros = [];
+        foreach (array_slice($todos, 1) as $e) {
+            if (is_array($e) && ($c = (string) ($e['Codigo'] ?? $e['codigo'] ?? '')) !== '') {
+                $outros[] = $c;
+            }
+        }
+
+        return $outros === [] ? $texto : $texto . ' (também: ' . implode(', ', $outros) . ')';
     }
 }

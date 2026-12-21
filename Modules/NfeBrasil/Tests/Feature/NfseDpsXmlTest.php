@@ -168,6 +168,21 @@ it('R-NFSE-005 erro da Sefin no formato erros[{Codigo, Descricao}] vira NfseExce
     }
 });
 
+it('R-NFSE-005 a rejeição mostra o Complemento da Sefin e os códigos dos demais erros (E1235 sem detalhe não dá para corrigir)', function () {
+    Http::fake(['*' => Http::response(['erros' => [
+        ['Codigo' => 'E1235', 'Descricao' => 'Falha no esquema XML do DF-e.', 'Complemento' => "O elemento 'cLocEmi' tem valor inválido"],
+        ['Codigo' => 'E0042', 'Descricao' => 'Outro erro'],
+    ]], 400)]);
+
+    try {
+        (new SnNfseAdapter())->emitir(dpsxPayload());
+        $this->fail('esperava NfseException');
+    } catch (NfseException $e) {
+        expect($e->codigo)->toBe('E1235');
+        expect($e->getMessage())->toBe("Falha no esquema XML do DF-e. — O elemento 'cLocEmi' tem valor inválido (também: E0042)");
+    }
+});
+
 // --- Leiaute RTC (reforma tributária): cNBS e grupo IBSCBS -------------------------------------
 
 /** Fisioterapia classificada pelo preset do NFSe (PresetsServico::FISIOTERAPIA). */
