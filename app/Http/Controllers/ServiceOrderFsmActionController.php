@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Scopes\ScopeByBusiness;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\Services\PrevisaoDaCobranca;
 use Modules\OficinaAuto\Services\ServiceOrderPipelineStarter;
 use Modules\OficinaAuto\Services\StageGateEvaluator;
 use Symfony\Component\HttpFoundation\Response;
@@ -88,8 +89,9 @@ class ServiceOrderFsmActionController extends Controller
         $user = auth()->user();
         $policy = app(StageActionPolicy::class);
         $gateEvaluator = app(StageGateEvaluator::class);
+        $previsao = app(PrevisaoDaCobranca::class);
 
-        $payload = $actions->map(function (SaleStageAction $a) use ($policy, $user, $order, $processKey, $gateEvaluator) {
+        $payload = $actions->map(function (SaleStageAction $a) use ($policy, $user, $order, $processKey, $gateEvaluator, $previsao) {
             // F3 OS-V2-5 — gate por action: a UI desabilita o botão de avançar + tooltip
             // do que falta. O servidor enforça a MESMA regra em execute() (gate é servidor).
             $gate = $gateEvaluator->evaluate($order, $processKey, $a->key);
@@ -107,6 +109,8 @@ class ServiceOrderFsmActionController extends Controller
                 'has_side_effect' => ! empty($a->side_effect_class),
                 'can_execute' => $policy->canExecute($user, $order, $a->key),
                 'gate' => $gate,
+                // O que esta etapa cobra e de quem (null = não gera cobrança) — a confirmação mostra.
+                'cobranca' => $previsao->daAcao($order, $a),
             ];
         });
 
@@ -456,6 +460,7 @@ class ServiceOrderFsmActionController extends Controller
                 'key'          => $forward->key,
                 'label'        => $forward->label,
                 'is_critical'  => (bool) ($forward->is_critical ?? false),
+                'cobranca'     => app(PrevisaoDaCobranca::class)->daAcao($order, $forward),
                 'target_stage' => $forward->targetStage ? [
                     'key'   => $forward->targetStage->key,
                     'name'  => $forward->targetStage->name,

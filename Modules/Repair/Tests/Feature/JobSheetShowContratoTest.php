@@ -203,3 +203,60 @@ it('UC-JSS-05: usuário sem permissão de OS recebe 403 no detalhe', function ()
 
     $this->actingAs($user)->get("/repair/job-sheet/{$osId}")->assertForbidden();
 });
+
+// ───────────────────────────────────────────────────────
+// UC-JSS-08 / UC-JSS-09 — peças em lista e cobrança da OS
+// ───────────────────────────────────────────────────────
+
+it('UC-JSS-08: as peças da OS chegam como lista, não como mapa por variação', function () {
+    $biz = $this->seededTenant();
+    showComInertiaLigado();
+    $user = Fx::usuario((int) $biz->id);
+    Fx::sessao((int) $biz->id, (int) $user->id);
+    $variacao = Fx::peca((int) $biz->id, (int) $user->id, 'Peca em Lista');
+    $osId = Fx::os((int) $biz->id, Fx::cliente((int) $biz->id, (int) $user->id), Fx::status((int) $biz->id), (int) $user->id, [
+        'parts' => json_encode([$variacao => ['variation_id' => $variacao, 'quantity' => 1]]),
+    ]);
+
+    $this->actingAs($user)->get("/repair/job-sheet/{$osId}")->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn (AssertableInertia $r) => $r
+            ->where('parts', function ($pecas) {
+                $pecas = collect($pecas)->all();
+
+                return count($pecas) === 1 && array_is_list($pecas);
+            })
+        ));
+});
+
+it('UC-JSS-09: a OS que chega ao status concluído mostra a cobrança do valor dela', function () {
+    if (! Schema::hasTable('fin_titulos')) {
+        $this->markTestSkipped('Financeiro não migrado neste banco.');
+    }
+    $biz = $this->seededTenant();
+    showComInertiaLigado();
+    $user = Fx::usuario((int) $biz->id);
+    \Spatie\Permission\Models\Permission::findOrCreate('financeiro.contas_receber.view', 'web');
+    $user->givePermissionTo('financeiro.contas_receber.view');
+    Fx::sessao((int) $biz->id, (int) $user->id);
+
+    $entregue = Fx::status((int) $biz->id, 'Entregue');
+    DB::table('repair_statuses')->where('id', $entregue)->update(['is_completed_status' => 1]);
+    $local = DB::table('business_locations')->where('business_id', $biz->id)->value('id');
+    $cliente = Fx::cliente((int) $biz->id, (int) $user->id);
+    $osId = Fx::os((int) $biz->id, $cliente, Fx::status((int) $biz->id), (int) $user->id, [
+        'estimated_cost' => 320, 'location_id' => $local,
+    ]);
+
+    $this->actingAs($user)->get("/repair/job-sheet/{$osId}")->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('cobranca.situacao', 'sem_venda')->where('cobranca.concluida', false));
+
+    // Pelo Model, não por insert: quem gera a venda é o JobSheetObserver.
+    \Modules\Repair\Entities\JobSheet::query()->where('business_id', $biz->id)->findOrFail($osId)->update(['status_id' => $entregue]);
+
+    $this->actingAs($user)->get("/repair/job-sheet/{$osId}")->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('cobranca.situacao', 'aberta')
+            ->where('cobranca.valor', fn ($v) => (float) $v === 320.0)
+            ->where('cobranca.aberto', fn ($v) => (float) $v === 320.0));
+});

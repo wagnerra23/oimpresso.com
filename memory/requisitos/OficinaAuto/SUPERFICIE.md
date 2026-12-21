@@ -14,7 +14,7 @@ module: OficinaAuto
 >
 > **O que isto é:** o inventário completo das raízes `Modules/OficinaAuto/**` + `resources/js/Pages/OficinaAuto/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 221 arquivos em 19 papéis.
+**Total mapeado:** 226 arquivos em 19 papéis.
 
 ## Controllers — 11
 
@@ -48,7 +48,7 @@ module: OficinaAuto
 
 - [OficinaAutoLiberado.php](../../../Modules/OficinaAuto/Http/Middleware/OficinaAutoLiberado.php)
 
-## Services — 20
+## Services — 21
 
 - [AcoesOsDoApp.php](../../../Modules/OficinaAuto/Services/AcoesOsDoApp.php)
 - [AprovacaoOsService.php](../../../Modules/OficinaAuto/Services/AprovacaoOsService.php)
@@ -63,6 +63,7 @@ module: OficinaAuto
 - [PlacaLookupResult.php](../../../Modules/OficinaAuto/Services/PlacaLookup/PlacaLookupResult.php)
 - [PlacaProvider.php](../../../Modules/OficinaAuto/Services/PlacaLookup/PlacaProvider.php)
 - [StubPlacaProvider.php](../../../Modules/OficinaAuto/Services/PlacaLookup/StubPlacaProvider.php)
+- [PrevisaoDaCobranca.php](../../../Modules/OficinaAuto/Services/PrevisaoDaCobranca.php)
 - [CapacidadeService.php](../../../Modules/OficinaAuto/Services/Producao/CapacidadeService.php)
 - [ServiceOrderItemService.php](../../../Modules/OficinaAuto/Services/ServiceOrderItemService.php)
 - [ServiceOrderPipelineStarter.php](../../../Modules/OficinaAuto/Services/ServiceOrderPipelineStarter.php)
@@ -163,7 +164,7 @@ module: OficinaAuto
 - [Index.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.tsx)
 - [Show.tsx](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.tsx)
 
-## Componentes / apoio de tela — 24
+## Componentes / apoio de tela — 26
 
 - [DragConfirmDialog.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DragConfirmDialog.tsx)
 - [DviInlineEditor.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/DviInlineEditor.tsx)
@@ -172,6 +173,8 @@ module: OficinaAuto
 - [LaudoPhotoSection.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/LaudoPhotoSection.tsx)
 - [ServiceOrderRichSheet.tsx](../../../resources/js/Pages/OficinaAuto/ProducaoOficina/_components/ServiceOrderRichSheet.tsx)
 - [ApprovalGateCard.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/ApprovalGateCard.tsx)
+- [CampoCliente.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/CampoCliente.tsx)
+- [CobrancaOficina.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/CobrancaOficina.tsx)
 - [DviBudgetSection.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/DviBudgetSection.tsx)
 - [EntryCheckinFields.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/EntryCheckinFields.tsx)
 - [FiscalSplitCard.tsx](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/FiscalSplitCard.tsx)
@@ -214,12 +217,12 @@ module: OficinaAuto
 - [Index.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Index.casos.md)
 - [Show.casos.md](../../../resources/js/Pages/OficinaAuto/Vehicles/Show.casos.md)
 
-## Testes (Pest) — 61
+## Testes (Pest) — 62
 
-- 61 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
+- 62 em [Modules/OficinaAuto/Tests/Feature/](../../../Modules/OficinaAuto/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 13
+## Demais arquivos (manifestos, docs, assets e misc) — 14
 
 - [AssinaturaImutavelException.php](../../../Modules/OficinaAuto/Exceptions/AssinaturaImutavelException.php)
 - [ServiceOrderPolicy.php](../../../Modules/OficinaAuto/Policies/ServiceOrderPolicy.php)
@@ -231,6 +234,7 @@ module: OficinaAuto
 - [composer.json](../../../Modules/OficinaAuto/composer.json)
 - [module.json](../../../Modules/OficinaAuto/module.json)
 - [SCOPE.md](../../../memory/requisitos/OficinaAuto/SCOPE.md)
+- [avisoDaCobranca.ts](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/avisoDaCobranca.ts)
 - [boardTone.ts](../../../resources/js/Pages/OficinaAuto/ServiceOrders/_components/board/boardTone.ts)
 - [rotulosVeiculo.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/rotulosVeiculo.ts)
 - [useConsultaPlaca.ts](../../../resources/js/Pages/OficinaAuto/Vehicles/_components/useConsultaPlaca.ts)

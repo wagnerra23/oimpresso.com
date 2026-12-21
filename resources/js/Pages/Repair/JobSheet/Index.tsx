@@ -50,7 +50,8 @@ interface JobSheetRow {
   device: string | null;
   device_model: string | null;
   brand: string | null;
-  status: string | null;
+  /** Nome puro do status. A coluna `status` do endpoint é o HTML do Blade e não entra aqui. */
+  status_nome: string | null;
   status_color: string | null;
   technecian: string | null;
   location: string | null;
@@ -264,7 +265,7 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
                     <td className="px-4 py-3">{r.customer ?? '—'}</td>
                     <td className="px-4 py-3">{device}</td>
                     <td className="px-4 py-3">
-                      {r.status ? (
+                      {r.status_nome ? (
                         <span className="inline-flex items-center gap-1.5">
                           {/* Cor que a empresa deu ao status (cadastro de status); sem cor, primary. */}
                           <span
@@ -272,7 +273,7 @@ export default function JobSheetIndex({ filters, flags, datatable_url }: PagePro
                             style={r.status_color ? { backgroundColor: r.status_color } : undefined}
                             aria-hidden
                           />
-                          {r.status}
+                          {r.status_nome}
                         </span>
                       ) : (
                         '—'

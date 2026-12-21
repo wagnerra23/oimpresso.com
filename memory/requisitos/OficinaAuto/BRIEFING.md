@@ -3,7 +3,7 @@ id: requisitos-oficina-auto-briefing
 module: OficinaAuto
 status: piloto
 status_nota: "piloto LIVE em produção (Martinho, mecânica pesada)"
-updated_at: "2026-12-07"
+updated_at: "2026-12-21"
 distilled_at: "2026-12-06"
 distilled_by: "agente (2026-12-06: re-leitura das telas tocadas no lote de usabilidade #12028 — ServiceOrders Create/Edit/Show, Vehicles Create/Edit/Index/Show, AprovacaoPublica, e do drawer de item; antes, auditoria do módulo 2026-11-05, lote 5, docs)"
 related_adrs:
@@ -76,6 +76,11 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
   locação" contrário à ADR 0265 — em revisão no lote 5 da auditoria.
 
 ## Última mudança
+2026-12-21: a OS mostra a cobrança que gerou (situação e caminho até o título), "Concluir serviço" pede
+confirmação e diz se vai cobrar ou não, e a OS sem cliente avisa antes e aceita o cliente em Editar OS
+(UC-OSH-27/28/29, UC-OED-19). Tier 0: a 1ª requisição depois do login não abre mais OS, veículo nem
+checklist de outra empresa (`EscopoPorNegocioDaSessao`).
+
 Dez/2026 (#12028): usabilidade das telas da OS e de veículos — resumo de erros no topo, confirmação
 ao descartar o drawer, AlertDialog do DS ao excluir item, Ctrl+Enter, cabeçalho canônico no Show
 (placa, Imprimir e Editar voltaram a aparecer). **Correção de valor no drawer de item** (UC-OED-13):

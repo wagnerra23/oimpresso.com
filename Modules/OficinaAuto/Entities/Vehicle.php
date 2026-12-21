@@ -100,7 +100,7 @@ class Vehicle extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('business_id', function (Builder $query) {
-            $businessId = session('user.business_id') ?? session('business.id');
+            $businessId = session('user.business_id') ?? session('business.id') ?? auth()->user()?->business_id;
             if ($businessId !== null) {
                 $query->where('vehicles.business_id', $businessId);
             }

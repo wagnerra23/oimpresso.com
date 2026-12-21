@@ -5,7 +5,7 @@ irmaos: Edit.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-07"
+last_run: "2026-12-21"
 last_run_ci: "0 UC executado — UC-OED-06/07/08 nascem neste PR; veredito pendente da lane PHP / Pest (OficinaAuto · MySQL)"
 related_us: [US-OFICINA-001, US-OFICINA-003]
 related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
@@ -140,6 +140,13 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/ConclusaoPeloFluxoContratoTest.php`
 - **Status: 🧪**
 
+## UC-OED-19 · O cliente entra pela edição, e não muda depois de faturada `[T0]` `[V0]`
+- **Persona:** atendente com uma OS que nasceu sem cliente.
+- **Aceite:** Dado uma OS ainda sem venda · Quando escolhe o cliente e salva · Então a OS fica com ele e concluir passa a cobrar. Cliente de outra empresa é recusado no campo. Dado uma OS já faturada · Então o campo não aparece e o servidor recusa a troca; o resto do formulário salva.
+- **Regressão que defende:** nenhuma tela deixava informar o cliente depois de criar a OS, então ela fechava sem cobrança.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php` · e2e `tarefas2-servicos.spec.ts` (QA T27)
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -163,6 +170,7 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 | UC-OED-16 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
 | UC-OED-17 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
 | UC-OED-18 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
+| UC-OED-19 | must `[T0]` `[V0]` | CU-OFI-04 · CU-OFI-16 · US-OFICINA-001 |
 
 > O **quarto id desta série** (entre `UC-OED-03` e `UC-OED-05`) está **reservado**: foi proposto
 > e nunca ratificado, e id proposto não se reusa. Ele **não é escrito por extenso aqui de
@@ -186,3 +194,4 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 ## Trilha do tempo
 - 2026-07-03 · [CC] contrato inicial (4 UCs 🧪) a partir do charter + Pest existente (régua por tela Onda 0b). UC sobe pra ✅ quando um run CT100 alimentar o manifesto.
 - 2026-12-07 · UC-OED-14..18: a conclusão da OS passa pelo fluxo (gap D1). Lane oficinaauto-pest.
+- 2026-12-21 · [CC] UC-OED-19: cliente na edição, até a OS ser faturada. Pest escrito, ainda sem run.

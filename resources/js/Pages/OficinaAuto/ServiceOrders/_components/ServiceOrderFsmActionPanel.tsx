@@ -17,12 +17,20 @@ import {
   Lock,
   Play,
   Zap,
-  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/Components/ui/button';
 import { Textarea } from '@/Components/ui/textarea';
 import { Label } from '@/Components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/Components/ui/dialog';
+import { avisoDaCobranca, rotuloDaConfirmacao, type PrevisaoDeCobranca } from './avisoDaCobranca';
 
 interface FsmStage {
   key: string;
@@ -50,6 +58,8 @@ interface FsmAction {
   can_execute: boolean;
   /** F3 OS-V2-5 — gate da transição (UI desabilita o botão quando não satisfeito). */
   gate?: FsmActionGate;
+  /** Preenchida quando a etapa gera a venda da OS: a confirmação diz valor e cliente. */
+  cobranca?: PrevisaoDeCobranca | null;
 }
 
 interface ActionsResponse {
@@ -287,6 +297,14 @@ export default function ServiceOrderFsmActionPanel({
     () => (data?.actions ?? []).filter((a) => a.can_execute),
     [data],
   );
+  // O motivo do cadeado só aparecia no tooltip de um botão desabilitado: agora fica escrito.
+  const travadas = actionsExecutable
+    .filter((a) => a.gate && !a.gate.satisfied)
+    .map((a) => ({
+      key: a.key,
+      label: a.label,
+      falta: (a.gate?.requirements ?? []).filter((r) => r.blocking && !r.ok).map((r) => r.label).join(' · '),
+    }));
   const hiddenCount = useMemo(
     () => (data?.actions ?? []).filter((a) => !a.can_execute).length,
     [data],
@@ -381,6 +399,12 @@ export default function ServiceOrderFsmActionPanel({
         </div>
       )}
 
+      {travadas.map((t) => (
+        <p key={t.key} className="text-xs text-muted-foreground">
+          Para “{t.label}” falta: {t.falta}.
+        </p>
+      ))}
+
       {hiddenCount > 0 && (
         <p className="text-xs text-muted-foreground italic flex items-center gap-1">
           <CircleSlash size={12} />
@@ -388,55 +412,44 @@ export default function ServiceOrderFsmActionPanel({
         </p>
       )}
 
-      {/* Modal confirmação */}
-      {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-background border rounded-lg shadow-lg max-w-md w-full p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-sm">Confirmar: {confirmAction.label}</h3>
-              <Button variant="ghost" size="sm" onClick={closeModal} disabled={executing}>
-                <X size={16} />
-              </Button>
-            </div>
-
-            <div className="text-xs text-muted-foreground space-y-1">
-              {confirmAction.is_critical && (
-                <p className="text-warning flex items-center gap-1">
-                  <AlertTriangle size={12} />
-                  Ação crítica — requer autorização explícita
-                </p>
-              )}
-              {confirmAction.has_side_effect && (
-                <p className="flex items-center gap-1">
-                  <Zap size={12} />
-                  Esta ação dispara efeitos colaterais (vehicle status, agendamento, notificação)
-                </p>
-              )}
-              {confirmAction.target_stage && (
-                <p>
-                  Move estágio pra: <strong>{confirmAction.target_stage.name}</strong>
-                </p>
-              )}
-            </div>
+      {/* Dialog do DS, igual ao da folha do reparo: foco preso, Esc = Cancelar, e não fecha no meio
+          da execução. Antes era um overlay à mão, que na gaveta do quadro ficava preso a ela. */}
+      <Dialog open={confirmAction !== null} onOpenChange={(aberto) => !aberto && !executing && closeModal()}>
+        {confirmAction && (
+          <DialogContent className="max-w-md space-y-3">
+            <DialogHeader>
+              <DialogTitle className="text-sm">{confirmAction.label}?</DialogTitle>
+              <DialogDescription>
+                {confirmAction.cobranca
+                  ? avisoDaCobranca(confirmAction.cobranca)
+                  : 'Confirme a mudança de etapa da OS.'}
+                {confirmAction.target_stage && (
+                  <>
+                    {' '}
+                    A OS vai para <strong>{confirmAction.target_stage.name}</strong>.
+                  </>
+                )}
+              </DialogDescription>
+            </DialogHeader>
 
             <div className="space-y-1">
               <Label htmlFor="motivo-os" className="text-xs">
-                Motivo {confirmAction.is_critical ? '(recomendado)' : '(opcional)'}
+                Motivo {isDestructiveAction(confirmAction) ? '(recomendado)' : '(opcional)'}
               </Label>
               <Textarea
                 id="motivo-os"
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
-                placeholder="Ex: Cliente solicitou recolher 1 dia antes do prazo"
+                placeholder="Fica registrado no histórico da OS"
                 rows={2}
                 disabled={executing}
                 className="text-xs"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <DialogFooter className="pt-1">
               <Button variant="outline" size="sm" onClick={closeModal} disabled={executing}>
-                Cancelar
+                Voltar
               </Button>
               <Button
                 variant={isDestructiveAction(confirmAction) ? 'destructive' : 'default'}
@@ -452,14 +465,16 @@ export default function ServiceOrderFsmActionPanel({
                 ) : (
                   <>
                     <Check size={12} className="mr-1" />
-                    Confirmar
+                    {confirmAction.cobranca
+                      ? rotuloDaConfirmacao(confirmAction.label, confirmAction.cobranca)
+                      : 'Confirmar'}
                   </>
                 )}
               </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -455,3 +455,38 @@ it('UC-JSIDX-08: com status cadastrado, filters.status_dropdown chega como mapa 
         DB::table('repair_statuses')->where('id', $statusId)->delete();
     }
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-JSIDX-11 — a linha traz o id (link da OS) e o status sem HTML
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-JSIDX-11: cada linha traz o id da OS e o nome do status sem HTML', function () {
+    if (! Schema::hasTable('repair_statuses')) {
+        $this->markTestSkipped('Schema incompleto — tabela repair_statuses ausente');
+    }
+    $biz = $this->seededTenant();
+    $user = jobSheetIndexUser((int) $biz->id);
+    $numero = 'JSIDX-'.uniqid();
+    [$osId, $contactId] = jobSheetIndexOs((int) $biz->id, (int) $user->id, $numero);
+    $statusId = (int) DB::table('repair_statuses')->insertGetId([
+        'business_id' => (int) $biz->id, 'name' => 'Em bancada', 'color' => '#336699', 'sort_order' => 1,
+        'is_completed_status' => 0, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('repair_job_sheets')->where('id', $osId)->update(['status_id' => $statusId]);
+
+    try {
+        $linha = collect(jobSheetIndexActAs($this, $user)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+            ->get('/repair/job-sheet?draw=1&start=0&length=500')
+            ->assertOk()->json('data'))
+            ->first(fn ($l) => str_contains((string) $l['job_sheet_no'], $numero));
+
+        expect($linha)->not->toBeNull()
+            ->and((int) ($linha['id'] ?? 0))->toBe((int) $osId)
+            ->and($linha['status_nome'] ?? null)->toBe('Em bancada');
+    } finally {
+        DB::table('repair_job_sheets')->where('id', $osId)->delete();
+        DB::table('repair_statuses')->where('id', $statusId)->delete();
+        DB::table('contacts')->where('id', $contactId)->delete();
+    }
+});

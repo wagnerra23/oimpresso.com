@@ -43,6 +43,28 @@ class UpdateServiceOrderRequest extends FormRequest
                     )
                 ),
             ],
+            // Cliente (UC-OED-19): a OS pode nascer sem ele, e sem ele concluir não cobra ninguém.
+            // exists ESCOPADO por business (Tier 0 ADR 0093). Depois de faturada a OS fica com o
+            // cliente da venda: trocar só aqui deixaria a OS e a cobrança em nomes diferentes.
+            'contact_id'          => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('contacts', 'id')->where(
+                    fn ($query) => $query->where(
+                        'business_id',
+                        (int) (session('user.business_id') ?? session('business.id') ?? 0)
+                    )
+                ),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $order = $this->route('order');
+                    if ($order instanceof \Modules\OficinaAuto\Entities\ServiceOrder
+                        && $order->transaction_id !== null
+                        && (int) $value !== (int) $order->contact_id) {
+                        $fail('A OS já gerou a cobrança: o cliente não muda por aqui.');
+                    }
+                },
+            ],
             // transaction_id fora de propósito: o vínculo com a venda é escrito pelo sistema
             // (ServiceOrderObserver ao concluir, CriarOsPorVendaService ao abrir da venda).
             'mileage_at_service'  => ['nullable', 'integer', 'min:0'],
@@ -82,6 +104,7 @@ class UpdateServiceOrderRequest extends FormRequest
         return [
             'vehicle_id.required' => 'Selecione o veículo da OS.',
             'vehicle_id.exists'   => 'Veículo informado não existe ou não pertence ao seu negócio.',
+            'contact_id.exists'   => 'Cliente informado não existe ou não pertence ao seu negócio.',
             'status.required'     => 'Informe o status atual da OS.',
         ];
     }
