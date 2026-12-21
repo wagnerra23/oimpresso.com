@@ -264,15 +264,15 @@ O segundo é uma sonda de uma sessão, não uma porta viva — por isso vive aqu
 | 9 | `borderColor` em atalho, item, cabeçalho e contêiner | a sonda lê a cor da borda de cima, que tem largura 0 nos dois lados. O único lado com borda é o esquerdo do item de grupo, 2 px **transparente** nos dois (`cockpit.css` `.sb-item.sb-sub` = `styles.css` `.sb-item.sb-sub`) | sem efeito na tela | conferido: nada a classificar |
 | 10 | `containerMenu.width` 249 × 259 | efeito do ambiente: no Chromium sem janela do lote a barra de rolagem não ocupa espaço. No mesmo Chrome da produção, o protótipo também reserva 10 px e o menu tem 249 px nos dois lados | sem efeito na tela | `.sb-body` com `offsetWidth` 259 e `clientWidth` 249 nos dois lados |
 | 11 | `minHeight` auto × 0 e `lineHeight` dos itens e atalhos | os dois têm altura fixa de 34 px com conteúdo centrado; nem a altura mínima nem a altura de linha mudam a caixa | sem efeito na tela | `height: 34px` nos dois lados |
-| 12 | `fontFamily` com `-apple-system, "Segoe UI"` só em produção | a primeira fonte é IBM Plex Sans nos dois lados e carregou em produção; o resto da lista só vale se ela falhar | **DERIVA**, sem efeito enquanto a Plex carrega | `--font-sans` do `cockpit.css` desde o primeiro cockpit (`d324a49b4a`, 2026-04-27); o Design System em git (`Design System v4.html`) declara sem os dois |
+| 12 | `fontFamily` com `-apple-system, "Segoe UI"` só em produção | produção segue o token do Design System: `prototipo-ui/design-system/colors_and_type.css` (camada `.cockpit`) e a linha 49 do `styles.css` do próprio protótipo declaram a lista longa. A curta vem da camada de compatibilidade v4→v5 do `styles.css` (2026-06-02, linha ~6452), feita para manter a IBM Plex no lugar da Hanken, não para tirar as duas fontes. Além disso, as duas nunca são usadas: `system-ui` vem antes e todo navegador atual o resolve | sem efeito na tela | a primeira versão desta tabela dizia DERIVA, porque eu tinha lido só o valor calculado do protótipo, sem ler de onde ele vinha. Corrigido no mesmo dia |
 | 13 | `containerMenu.display` flex × block e `gap` 0 × normal | estrutura diferente para empilhar os grupos. Em bloco a margem entre grupos se junta, em flex não | **não medido** | o espaço entre grupos não foi conferido |
 
 **O que se faz com cada uma** (ADR 0385 D-1, que segue `proposto`):
 
-- DERIVA (1 a 5 e 12): conserta. As linhas 1 a 4 e 12 são CSS e uma prop, e mexem no shell de todas as telas, então as baselines visuais se movem junto. A linha 5 exige escolher as letras.
+- DERIVA (1 a 5): conserta. As linhas 1 a 4 são CSS e uma prop, e mexem no shell de todas as telas, então as baselines visuais se movem junto. A linha 5 exige escolher as letras.
 - DESIGN-ANDOU (6): seguir é decisão. O protótipo de hoje rearrumou o menu.
 - DECIDIDA (7 e 8): mantém.
-- Linhas 9 a 11: nada a fazer na tela.
+- Linhas 9 a 12: nada a fazer na tela.
 - Linha 13: medir o espaço entre grupos antes de classificar.
 
 **Achado à parte, fora da classificação:** em produção há letra repetida entre módulos: `G C` no Crm e no Financeiro, `G F` no Financeiro e na Forja (`Modules/*/Http/Controllers/DataController.php`). Não conferi qual vence no ouvinte do teclado.
