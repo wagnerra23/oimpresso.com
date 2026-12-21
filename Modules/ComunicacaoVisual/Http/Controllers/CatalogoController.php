@@ -15,6 +15,7 @@ use Inertia\Response;
 use Modules\ComunicacaoVisual\Entities\Acabamento;
 use Modules\ComunicacaoVisual\Entities\Material;
 use Modules\ComunicacaoVisual\Services\CatalogoInicial;
+use Modules\ComunicacaoVisual\Services\CatalogoPronto;
 
 /**
  * US-COMVIS-002 — catálogo de materiais e acabamentos da empresa (auditoria de uso 2026-12-06, lacuna B2).
@@ -24,7 +25,7 @@ use Modules\ComunicacaoVisual\Services\CatalogoInicial;
  *   PUT  /comunicacao-visual/api/materiais/{id}                  → { material }
  *   POST /comunicacao-visual/api/acabamentos                     → 201 { acabamento }
  *   PUT  /comunicacao-visual/api/acabamentos/{id}                → { acabamento }
- *   POST /comunicacao-visual/api/materiais/catalogo-padrao       → { criados }
+ *   POST /comunicacao-visual/api/materiais/catalogo-pronto       → { materiais, acabamentos, produtos, sem_produto, motivo }
  *
  * Quem cuida do catálogo: `comvis.material.manage` ou superadmin. Nada se apaga: material ou
  * acabamento que saiu de uso é desativado (`ativo: false`) e some do seletor da calculadora; os
@@ -43,7 +44,7 @@ class CatalogoController extends Controller
 
     public const TIPOS_ACABAMENTO = ['m_linear', 'unitario', 'm2', 'fixo'];
 
-    public function __construct(private readonly CatalogoInicial $catalogoInicial) {}
+    public function __construct(private readonly CatalogoInicial $catalogoInicial, private readonly CatalogoPronto $catalogoPronto) {}
 
     public function index(): Response
     {
@@ -63,7 +64,7 @@ class CatalogoController extends Controller
                 ->where('cv_acabamentos.business_id', $biz)
                 ->orderByDesc('ativo')->orderBy('nome')
                 ->get()->map(fn (Acabamento $a) => $this->formatoAcabamento($a))->values()),
-            'catalogoVazio' => $this->catalogoInicial->vazio($biz),
+            'sugestao' => Inertia::defer(fn () => $this->catalogoPronto->sugestao($biz) + ['podeCriarProduto' => $this->podeCriarProduto()]),
         ]);
     }
 
@@ -105,12 +106,29 @@ class CatalogoController extends Controller
         return response()->json(['acabamento' => $this->formatoAcabamento($acabamento->refresh())]);
     }
 
-    /** Botão "Carregar materiais padrão": só na empresa da sessão, só se ela nunca teve material. */
-    public function catalogoPadrao(): JsonResponse
+    /** Catálogo pronto (UC-CVCAT-02/04): cria o que a pessoa confirmou, só na empresa da sessão. */
+    public function catalogoPronto(Request $request): JsonResponse
     {
         $biz = $this->empresa();
+        $item = fn (string $lista, int $max) => [
+            $lista => ['present', 'array', 'max:500'],
+            "{$lista}.*.nome" => ['required', 'string', 'max:150'],
+            "{$lista}.*.preco" => ['required', 'numeric', 'gt:0', "max:{$max}"],
+        ];
+        $dados = validator($request->all(), $item('materiais', 9999999) + $item('acabamentos', 999999), [
+            'materiais.*.preco.*' => 'Informe um preço maior que zero para cada material marcado.',
+            'acabamentos.*.preco.*' => 'Informe um preço maior que zero para cada acabamento marcado.',
+        ])->validate();
 
-        return response()->json(['criados' => $this->catalogoInicial->garantir($biz)]);
+        return response()->json($this->catalogoPronto->aplicar(
+            $biz, (int) auth()->id(), $dados['materiais'], $dados['acabamentos'], $this->podeCriarProduto(),
+        ));
+    }
+
+    /** Criar produto é a alçada do cadastro de produtos, não a do catálogo da gráfica. */
+    private function podeCriarProduto(): bool
+    {
+        return auth()->user()->can('superadmin') || auth()->user()->can('product.create');
     }
 
     /** @return array<string, mixed> */

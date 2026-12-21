@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 10 |
 | Telas (.tsx) | 7 |
 | Telas com `casos.md` | 7 |
-| UC declarados | 186 |
-| UC com teste que os cita | 186 |
+| UC declarados | 187 |
+| UC com teste que os cita | 187 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -102,6 +102,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-CVCAT-01 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVCAT-02 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVCAT-03 | Materiais | 🧪 aguarda veredito da lane |
+| UC-CVCAT-04 | Materiais | 🧪 aguarda veredito da lane |
 | UC-CVCEL-01 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-02 | Instalacao | 🧪 aguarda veredito da lane |
 | UC-CVCEL-03 | Instalacao | 🧪 aguarda veredito da lane |

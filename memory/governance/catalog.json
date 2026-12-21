@@ -3412,11 +3412,11 @@
       "desc": "cartões do gerente (motor da Forja) sobre o orçamento salvo e as OS dele, pelo contrato CartoesDoTrabalho (UC-CVGER-01 · UC-MOTOR-300..310)"
     },
     {
-      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "id": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
       "type": "component",
       "module": "ComunicacaoVisual",
-      "name": "CatalogoController + Services/CatalogoInicial",
-      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-padrao, US-COMVIS-002 · UC-CVMAT-01..05, UC-CVCAT-01..03)"
+      "name": "CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
+      "desc": "/comunicacao-visual/materiais, /comunicacao-visual/api/materiais|acabamentos|materiais/catalogo-pronto, US-COMVIS-002 · UC-CVMAT-01..06, UC-CVCAT-01..04)"
     },
     {
       "id": "component:ComunicacaoVisual/Console/PrepararFaturamentoCommand + Services/ProdutosDoFaturamento",
@@ -14255,7 +14255,7 @@
     },
     {
       "from": "module:ComunicacaoVisual",
-      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial",
+      "to": "component:ComunicacaoVisual/CatalogoController + Services/CatalogoInicial + Services/CatalogoPronto",
       "type": "hasComponent",
       "source": "contains"
     },

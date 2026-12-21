@@ -315,6 +315,7 @@ Origem: em 2026-11-03, com a flag ligada na empresa 1, a venda OS00135 gravou co
 - **Então** a tela posta em `/pos` o mesmo payload com `status: 'quotation'` (como o `Sells/Create.tsx` manda o orçamento), e o store grava `status` `draft`, `sub_status` `quotation`, `is_quotation` 1, com o mesmo total — 156,23 na fixture do UC-V380.
 - O orçamento vai sem pagamento e sem conferir estoque, porque o store não lança pagamento nem baixa estoque de orçamento: o saldo fica em 10. Meio de pagamento que a venda não grava (PIX) não impede o orçamento.
 - A venda nasce em `quote_sent` ("Orçamento enviado"), o estágio do resolver para cotação, com a linha de início no histórico.
+- Gravado, o orçamento fica aberto na própria V3, com PDF e envio (UC-V448).
 - Sem a gravação (preview das outras empresas), o botão só avança o estágio em memória, como antes.
 
 ## UC-V402 · Venda pelo `/pos` sem a marca da V3 continua sem pipeline
@@ -1883,3 +1884,15 @@ Estoque: a baixa segue a quantidade da linha, que é a área cobrada (já era a 
 - **Então** a conta à mão fecha em todas as etapas: linha 1 = 143,25; linha 2 (3 peças de 0,777 × 0,333 m com mínimo de 0,500 m²) = 1,500 m² × 40,00 + bainha de 6,660 m × 2,00 = 73,32; venda 216,57.
 - **E** o estoque baixa 2,625 e 1,500 m² só quando vira venda; nasce uma OS por item, com medida e acabamentos (UC-PCROT-15).
 - **E** nenhuma nota nasce e nada sai para fora (HTTP, e-mail e notificação conferidos em zero).
+
+## UC-V448 · Orçamento salvo fica na tela, com PDF e envio `[T0]` `[must]`
+
+**Status:** 🧪 — `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (lane `Pest (Sells · MySQL)`), `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`) e a T21 da régua. NASCE SEM RUN: sem veredito no manifesto ainda.
+
+- **Dado** a V3 com um orçamento montado,
+- **Quando** o vendedor clica "Salvar como orçamento",
+- **Então** a tela passa a ser a do orçamento gravado (`/sells/{id}/edit-v3`), com "Orçamento salvo", o PDF, "Enviar por WhatsApp", "Copiar link", "Transformar em venda" e "Nova venda".
+- **E** o WhatsApp abre com o texto pronto (cliente, número, empresa, total gravado e o link); quem envia é o vendedor, o sistema não manda nada. Cliente sem celular: ele escolhe o contato. Cliente que não autorizou mensagem: o botão some e a tela diz por quê.
+- **E** o cliente abre `GET /quote/{token}/orcamento.pdf` sem login: o mesmo papel do UC-V446, contado no termômetro da proposta (US-SELL-070). O link vale enquanto for orçamento, como o `/quote/{token}`; depois de virar venda, leva à página da venda.
+- **E** quem não altera venda (`direct_sell.update`), as outras telas de venda e o orçamento que a V3 não reabre voltam à lista de Cotações, como antes.
+- **E** token de outro orçamento não existe por id: quem não tem o link recebe 404.

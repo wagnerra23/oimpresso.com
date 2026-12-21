@@ -216,7 +216,7 @@ Route::middleware(['web', 'SetSessionData', 'auth', 'language', 'timezone', 'Adm
         Route::get('roteiro-padrao', [RoteiroPadraoController::class, 'show'])->name('comvis.api.roteiro-padrao.show');
         Route::put('roteiro-padrao', [RoteiroPadraoController::class, 'update'])->name('comvis.api.roteiro-padrao.update');
         // US-COMVIS-002 · UC-CVMAT / UC-CVCAT: catálogo da empresa (nada se apaga, desativa-se).
-        Route::post('materiais/catalogo-padrao', [CatalogoController::class, 'catalogoPadrao'])->name('comvis.api.materiais.padrao');
+        Route::post('materiais/catalogo-pronto', [CatalogoController::class, 'catalogoPronto'])->name('comvis.api.materiais.pronto');
         Route::post('materiais', [CatalogoController::class, 'materialStore'])->name('comvis.api.materiais.store');
         Route::put('materiais/{id}', [CatalogoController::class, 'materialUpdate'])
             ->whereNumber('id')->name('comvis.api.materiais.update');

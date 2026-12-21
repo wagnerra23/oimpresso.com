@@ -27,7 +27,7 @@ use Tests\Support\EstoqueFixture;
 use Tests\Support\WithSeededTenant;
 
 /**
- * Orçamento por m² na Venda V3, de ponta a ponta (UC-V443 a UC-V447 em CreateV3.casos.md).
+ * Orçamento por m² na Venda V3, de ponta a ponta (UC-V443 a UC-V448 em CreateV3.casos.md).
  *
  * Âncora: pedido do [W] em 2026-12-21, "cadastrar material, orçar com medidas e acabamento, gerar o PDF,
  * virar venda e OS. Confira os valores com 3 casas decimais". Pelas rotas que as telas chamam, no tenant
@@ -143,6 +143,8 @@ beforeEach(function () {
 
     $this->partialMock(ModuleUtil::class, function ($m) {
         $m->shouldReceive('hasThePermissionInSubscription')->byDefault()->passthru();
+        $m->shouldReceive('isQuotaAvailable')->byDefault()->passthru();
+        $m->shouldReceive('isQuotaAvailable')->withSomeOfArgs('products')->andReturn(true);
         foreach (['producao_module', 'comunicacao_visual_module'] as $pacote) {
             $m->shouldReceive('hasThePermissionInSubscription')->withSomeOfArgs($pacote)->andReturn(true);
         }
@@ -340,4 +342,52 @@ it('UC-V443 · [T0] material, acabamento e orçamento da empresa 99 não entram 
         'essentials_duration' => 0, 'created_at' => now(), 'updated_at' => now()]);
     om2Sessao($this);
     $this->get("/sells/{$orcamentoAlheio}/orcamento.pdf")->assertNotFound();
+});
+
+it('UC-V448 · do catálogo pronto ao PDF do cliente sem reabrir: salvo, o orçamento fica na tela com o link e o texto', function () {
+    // Conta à mão: 2 peças de 1,250 × 1,000 m com 5% de perda = 2,625 m² × 40,00 = 105,00 (mínimo 0,500 não pega).
+    Permission::findOrCreate('product.create', 'web');
+    $this->user->givePermissionTo('product.create');
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+    DB::table('comvis_materiais')->where('business_id', $this->biz)->where('nome', 'Lona Mesh Perfurada')->delete();
+    DB::table('contacts')->where('id', $this->cliente)->update(['mobile' => '48999990000']);
+    om2Sessao($this);
+    $this->postJson('/comunicacao-visual/api/materiais/catalogo-pronto', ['materiais' => [['nome' => 'Lona Mesh Perfurada', 'preco' => 40]], 'acabamentos' => []])
+        ->assertOk()->assertJson(['materiais' => 1, 'produtos' => 1]);
+    $produtoId = (int) DB::table('comvis_materiais')->where('business_id', $this->biz)->where('nome', 'Lona Mesh Perfurada')->value('product_id');
+    $produto = (object) ['productId' => $produtoId, 'variations' => [['variation_id' => (int) DB::table('variations')->where('product_id', $produtoId)->value('id')]]];
+    $conta = om2Conta($this, $produto, $this->medLona, [])->assertOk()->json();
+    expect([(float) $conta['quantidade'], (float) $conta['total']])->toBe([2.625, 105.0]);
+    $corpo = om2Orcamento($this, [array_merge(om2Linha($produto, 2.625, 40), ['enable_stock' => 0])], [om2Producao($this->medLona, $conta, [])], 105);
+
+    // Salvo pela V3: abre o próprio orçamento, com o aviso só na primeira vez.
+    om2Sessao($this);
+    $pagina = $this->followingRedirects()->post('/pos', $corpo)->assertOk()->viewData('page');
+    $vendaId = (int) DB::table('transaction_sell_lines')->where('product_id', $produtoId)->value('transaction_id');
+    expect($vendaId)->toBeGreaterThan(0, 'o orçamento não foi gravado: '.json_encode(session('status'), JSON_UNESCAPED_UNICODE));
+    expect($pagina['component'])->toBe('Sells/CreateV3')->and($pagina['props']['edicao']['saleId'])->toBe($vendaId)
+        ->and($pagina['props']['edicao']['recemSalvo'])->toBeTrue();
+    $envio = $pagina['props']['edicao']['envio'];
+    $token = (string) DB::table('transactions')->where('id', $vendaId)->value('invoice_token');
+    expect($token)->not->toBe('')->and($envio['pdf'])->toEndWith("/quote/{$token}/orcamento.pdf")
+        ->and($envio['texto'])->toContain('Cliente Teste M2')->toContain('105,00')->toContain($envio['pdf'])
+        ->and($envio['celular'])->toBe('48999990000')->and($envio['autorizado'])->toBeTrue();
+    $denovo = $this->get("/sells/{$vendaId}/edit-v3")->assertOk()->viewData('page')['props']['edicao'];
+    expect($denovo['recemSalvo'])->toBeFalse()->and($denovo['envio']['pdf'])->toBe($envio['pdf']);
+    DB::table('contacts')->where('id', $this->cliente)->update(['whatsapp_consent' => 0]);
+    expect($this->get("/sells/{$vendaId}/edit-v3")->viewData('page')['props']['edicao']['envio']['autorizado'])->toBeFalse();
+
+    // O cliente abre sem login: o papel dele, contado no termômetro da proposta. Token errado não abre nada.
+    auth()->logout();
+    $pdf = $this->get("/quote/{$token}/orcamento.pdf")->assertOk();
+    expect(substr((string) $pdf->getContent(), 0, 5))->toBe('%PDF-')->and($pdf->headers->get('x-robots-tag'))->toContain('noindex');
+    expect((int) DB::table('transaction_quote_accesses')->where('business_id', $this->biz)->where('transaction_id', $vendaId)->value('open_count'))->toBe(1);
+    $this->get('/quote/'.str_repeat('x', 64).'/orcamento.pdf')->assertNotFound();
+    DB::table('transactions')->where('id', $vendaId)->update(['status' => 'final']);
+    $this->get("/quote/{$token}/orcamento.pdf")->assertRedirect(route('show_invoice', ['token' => $token]));
+
+    // Nada saiu para fora.
+    expect($this->saidas->getArrayCopy())->toBe([]);
+    Mail::assertNothingOutgoing();
+    Notification::assertNothingSent();
 });

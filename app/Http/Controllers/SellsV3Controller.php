@@ -8,6 +8,7 @@ use App\Domain\Fsm\Models\SaleProcess;
 use App\Scopes\ScopeByBusiness;
 use App\Services\Sells\AcessoEdicaoVenda;
 use App\Services\Sells\BaseEdicaoVendaV3;
+use App\Services\Sells\EnvioDoOrcamento;
 use App\Services\Sells\IniciarPipelineVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
 use App\BusinessLocation;
@@ -154,7 +155,10 @@ class SellsV3Controller extends Controller
             ->get();
         ['produtos' => $produtos, 'variacoes' => $variacoes] = self::cadastroDasLinhas($businessId, $linhas);
         $temFilhas = TransactionSellLine::where('transaction_id', $venda->id)->whereNotNull('parent_sell_line_id')->exists();
-        $editorAtual = redirect()->action([SellController::class, 'edit'], [$id]);
+        // Recém-gravado que a V3 não reabre vai para a lista, com o aviso de gravação (UC-V448).
+        $editorAtual = session('orcamento_salvo')
+            ? redirect()->action([SellController::class, 'getQuotations'])->with('status', session('status'))
+            : redirect()->action([SellController::class, 'edit'], [$id]);
         if ((string) $venda->getRawOriginal('type') !== 'sell' || (string) $venda->getRawOriginal('status') !== 'draft'
             || $temFilhas || $linhas->isEmpty()
             || $linhas->contains(fn (TransactionSellLine $l) => ! self::linhaSimples($l, $produtos[(int) $l->product_id] ?? null, $variacoes[(int) $l->variation_id] ?? null))) {
@@ -206,6 +210,9 @@ class SellsV3Controller extends Controller
                 // Virar venda é criar venda: a alçada do store (SellPosController@store).
                 'podeConverter' => (bool) ($user->can('superadmin') || $user->can('sell.create') || $user->can('direct_sell.access')),
                 'base' => $base,
+                // UC-V448: acabou de gravar, e o que vai ao cliente (o link do PDF e o texto).
+                'recemSalvo' => (bool) session('orcamento_salvo'),
+                'envio' => $base['status'] === 'quotation' ? EnvioDoOrcamento::dados($venda, $contato) : null,
                 'inicio' => [
                     'descTipo' => $venda->discount_type === 'percentage' ? 'percentual' : 'fixo',
                     'descVal' => self::decimalBR($venda->getRawOriginal('discount_amount'), 2),

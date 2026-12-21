@@ -116,6 +116,8 @@ A tela viva é `Sells/Create.tsx` (`/pos/create`), e quem a usa é a **ROTA LIVR
   > perda, emenda, acabamentos) é a do servidor, conferida de novo ao gravar. A linha montada assim
   > trava quantidade e unitário. O orçamento salvo tem PDF (`GET /sells/{id}/orcamento.pdf`). A rota
   > de conta só calcula; a gravação segue por `POST /pos` e `PUT /pos/{id}` (UC-V302 segue verdadeiro).
+  > Salvo, o orçamento fica aberto na V3 com o PDF, o WhatsApp do vendedor e o link público do PDF
+  > (`GET /quote/{token}/orcamento.pdf`); a tela não envia nada sozinha (UC-V448).
 - ❌ **Não substitui `/pos/create`.** Não há cutover previsto (RUNBOOK §F5).
 - _pendente [W]/[L]_ — demais Non-Goals.
 

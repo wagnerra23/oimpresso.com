@@ -21,6 +21,7 @@ vi.mock('@/Layouts/AppShellV2', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
+import { OrcamentoSalvo } from '@/Pages/Sells/_components/v3/OrcamentoSalvo';
 import SellsCreateV3 from '@/Pages/Sells/CreateV3';
 
 import { LancarItem, type ItemLancado } from '@/Pages/Sells/_components/v3/LancarItem';
@@ -196,5 +197,35 @@ describe('UC-V445 · orçamento reaberto com linha da gráfica', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Detalhes do item' })[0] as HTMLElement);
     expect(within(screen.getByRole('dialog')).getByTestId('v3-conta-da-grafica').textContent).toContain('Ilhós 8 un');
+  });
+});
+
+describe('UC-V448 · orçamento salvo: PDF e envio na mesma tela', () => {
+  const envio = { pdf: 'https://exemplo.test/quote/abc/orcamento.pdf', texto: 'Olá, Ana! Segue o orçamento 41: https://exemplo.test/quote/abc/orcamento.pdf', celular: '(48) 99999-0000', autorizado: true };
+  const zap = () => screen.queryByRole('link', { name: 'Enviar por WhatsApp' });
+
+  it('recém-salvo avisa, abre o WhatsApp do cliente com o texto pronto e copia o link', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<OrcamentoSalvo saleId={41} envio={envio} recemSalvo />);
+    expect(screen.getByRole('status').textContent).toContain('Orçamento salvo');
+    expect(zap()?.getAttribute('href')).toBe(`https://wa.me/5548999990000?text=${encodeURIComponent(envio.texto)}`);
+    expect(screen.getByRole('link', { name: 'Nova venda' }).getAttribute('href')).toBe('/sells/create-v3');
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar link do PDF' }));
+    expect(await screen.findByRole('button', { name: 'Link copiado' })).not.toBeNull();
+    expect(writeText).toHaveBeenCalledWith(envio.pdf);
+  });
+
+  it('sem celular a pessoa escolhe o contato; sem autorização não há WhatsApp; rascunho só tem o PDF', () => {
+    const { rerender } = render(<OrcamentoSalvo saleId={41} envio={{ ...envio, celular: null }} recemSalvo={false} />);
+    expect(zap()?.getAttribute('href')).toContain('https://wa.me/?text=');
+    expect(screen.getByText(/sem celular no cadastro/)).not.toBeNull();
+    rerender(<OrcamentoSalvo saleId={41} envio={{ ...envio, autorizado: false }} recemSalvo={false} />);
+    expect(zap()).toBeNull();
+    expect(screen.getByText(/não autoriza mensagem por WhatsApp/)).not.toBeNull();
+    rerender(<OrcamentoSalvo saleId={41} envio={null} recemSalvo={false} />);
+    expect(zap()).toBeNull();
+    expect(screen.queryByRole('button', { name: /Copiar link/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'PDF do orçamento salvo' })).not.toBeNull();
   });
 });

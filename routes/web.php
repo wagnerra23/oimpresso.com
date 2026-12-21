@@ -635,6 +635,10 @@ Route::middleware(['setData'])->group(function () {
     Route::get('/quote/{token}', [SellPosController::class, 'showInvoice'])
         ->middleware('throttle:30,1')
         ->name('show_quote');
+    // UC-V448: o mesmo link do orçamento, no PDF com medidas e acabamentos.
+    Route::get('/quote/{token}/orcamento.pdf', [\App\Http\Controllers\Sells\OrcamentoPdfController::class, 'paraCliente'])
+        ->middleware('throttle:30,1')
+        ->name('show_quote_pdf');
 
     Route::get('/pay/{token}', [SellPosController::class, 'invoicePayment'])
         ->middleware('throttle:30,1')

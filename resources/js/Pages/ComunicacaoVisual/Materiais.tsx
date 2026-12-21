@@ -23,6 +23,7 @@ import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
 import { Grid, Inline, Stack } from '@/Components/layout';
+import { CatalogoPronto, type Confirmado, type Sugestao } from './_components/CatalogoPronto';
 
 export interface MaterialRow {
   id: number;
@@ -53,7 +54,8 @@ interface Props {
   bizName?: string;
   materiais?: MaterialRow[];
   acabamentos?: AcabamentoRow[];
-  catalogoVazio?: boolean;
+  /** O que falta do catálogo pronto nesta empresa (UC-CVCAT-04). Opcional: servidor antigo não manda. */
+  sugestao?: Sugestao;
 }
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -103,29 +105,31 @@ function numero(v: string): number | null {
 }
 
 function recarregar() {
-  router.reload({ only: ['materiais', 'acabamentos', 'catalogoVazio'] });
+  router.reload({ only: ['materiais', 'acabamentos', 'sugestao'] });
 }
 
 function Situacao({ ativo }: { ativo: boolean }) {
   return ativo ? <Badge variant="outline">Ativo</Badge> : <Badge variant="secondary">Desativado</Badge>;
 }
 
-export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, catalogoVazio = false }: Props) {
-  const [edicao, setEdicao] = useState<Edicao | null>(null);
-  const [carregandoPadrao, setCarregandoPadrao] = useState(false);
-  const [erroPadrao, setErroPadrao] = useState<string | null>(null);
+/** O que o servidor criou, em uma frase. */
+type Resultado = { materiais: number; acabamentos: number; produtos: number; sem_produto: string[]; motivo: string | null };
+function resumo(r: Resultado): string {
+  const feito = `Pronto: ${r.materiais} materiais e ${r.acabamentos} acabamentos criados, ${r.produtos} materiais ligados a um produto da venda.`;
+  return r.sem_produto.length ? `${feito} Sem produto: ${r.sem_produto.join(', ')}. ${r.motivo ?? ''}`.trim() : feito;
+}
 
-  async function carregarPadrao() {
-    setCarregandoPadrao(true);
-    setErroPadrao(null);
-    try {
-      await enviar('POST', '/comunicacao-visual/api/materiais/catalogo-padrao', {});
-      recarregar();
-    } catch (e) {
-      setErroPadrao(e instanceof Error ? e.message : 'Falha ao carregar os materiais padrão.');
-    } finally {
-      setCarregandoPadrao(false);
-    }
+export default function Materiais({ bizName = 'oimpresso', materiais, acabamentos, sugestao }: Props) {
+  const [edicao, setEdicao] = useState<Edicao | null>(null);
+  const [catalogoAberto, setCatalogoAberto] = useState(false);
+  const [feito, setFeito] = useState<string | null>(null);
+  const falta = !!sugestao && sugestao.materiais.length + sugestao.acabamentos.length > 0;
+
+  async function criarCatalogo(confirmado: Confirmado) {
+    const r = (await enviar('POST', '/comunicacao-visual/api/materiais/catalogo-pronto', confirmado)) as Resultado;
+    setCatalogoAberto(false);
+    setFeito(resumo(r));
+    recarregar();
   }
 
   const colunasMaterial: ColumnDef<MaterialRow>[] = [
@@ -199,6 +203,11 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
           below={<ModuleTabs modulo="Comunicação Visual" />}
           actions={
             <Inline gap={2}>
+              {falta && sugestao.temProdutoLigado && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => setCatalogoAberto(true)}>
+                  <PackageOpen className="mr-1 h-4 w-4" aria-hidden /> Catálogo pronto
+                </Button>
+              )}
               <Button type="button" variant="outline" size="sm" onClick={() => setEdicao({ tipo: 'acabamento', item: null })}>
                 <Plus className="mr-1 h-4 w-4" aria-hidden /> Novo acabamento
               </Button>
@@ -212,20 +221,18 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
 
       <div className="space-y-6 p-6">
         <div data-contract="filtros">
-          {catalogoVazio && (
+          {falta && !sugestao.temProdutoLigado && (
             <Alert>
               <PackageOpen className="h-4 w-4" aria-hidden />
               <AlertDescription>
                 <Inline gap={3} className="flex-wrap">
-                  <span>Sua empresa ainda não tem materiais. Comece pelos 5 materiais padrão e ajuste os preços.</span>
-                  <Button type="button" size="sm" variant="outline" onClick={carregarPadrao} disabled={carregandoPadrao}>
-                    {carregandoPadrao ? 'Carregando…' : 'Carregar materiais padrão'}
-                  </Button>
+                  <span>Comece pelo catálogo pronto: confira os preços e saia com materiais, acabamentos e produtos prontos para orçar por m².</span>
+                  <Button type="button" size="sm" onClick={() => setCatalogoAberto(true)}>Montar catálogo pronto</Button>
                 </Inline>
-                {erroPadrao && <p className="mt-2 text-sm text-destructive">{erroPadrao}</p>}
               </AlertDescription>
             </Alert>
           )}
+          {feito && <p role="status" className="mt-2 text-sm text-foreground">{feito}</p>}
         </div>
 
         <div data-contract="lista" className="space-y-6">
@@ -258,6 +265,12 @@ export default function Materiais({ bizName = 'oimpresso', materiais, acabamento
           </Stack>
         </div>
       </div>
+
+      <Sheet open={catalogoAberto} onOpenChange={setCatalogoAberto}>
+        <SheetContent className="w-full sm:max-w-2xl">
+          {sugestao && <CatalogoPronto sugestao={sugestao} cobranca={TIPOS} aoCriar={criarCatalogo} />}
+        </SheetContent>
+      </Sheet>
 
       <Sheet open={edicao !== null} onOpenChange={(aberto) => !aberto && setEdicao(null)}>
         <SheetContent className="w-full sm:max-w-md">

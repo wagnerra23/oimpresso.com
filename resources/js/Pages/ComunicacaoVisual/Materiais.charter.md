@@ -36,14 +36,14 @@ A gráfica cadastra os materiais (preço de venda e custo por m², mínimo cobra
 
 - Lista de materiais e de acabamentos da empresa, ativos primeiro (UC-CVMAT-01, UC-CVMAT-04)
 - Criar e editar pela gaveta lateral; desativar tira do seletor da calculadora sem apagar (UC-CVMAT-03)
-- Catálogo vazio oferece "Carregar materiais padrão" — os 5 do MaterialSeeder, só na empresa da sessão (UC-CVCAT-02)
+- "Catálogo pronto": materiais, acabamentos e produtos em m² ligados, com os preços conferidos antes de gravar, só na empresa da sessão (UC-CVCAT-02, UC-CVCAT-04)
 - Ligar o material ao produto da venda, para a Venda V3 cobrar por este cadastro (UC-CVMAT-06)
 - Abas do módulo no topo, a mesma lista do sidebar (UC-CVMENU-01)
 - PT-BR em todo label/placeholder/mensagem
 
 ## Non-Goals — Features (NÃO faz)
 
-- ❌ Não calcula orçamento nem mexe na conta do m² (OrcamentoCalculator): só grava o preço de catálogo digitado
+- ❌ Não calcula orçamento nem mexe na conta do m² (OrcamentoCalculator): só grava o preço de catálogo confirmado
 - ❌ Não apaga material nem acabamento: o orçamento antigo guarda o preço do dia
 - ❌ Não escolhe acabamento: isso é na calculadora (UC-CVACB-01) e no lançamento da Venda V3 (UC-V443)
 - ❌ Não importa materiais do Delphi (lacuna I4, decisão [W])

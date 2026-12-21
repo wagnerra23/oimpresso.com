@@ -81,7 +81,7 @@ PR 2 = `claude/cv-faturamento-os` (OS → venda com NF-e e NFS-e, atrás de flag
 
 ## O que falta para a Extreme começar (2026-12-21)
 
-A tela está pronta: cadastro de materiais, orçamento por m² na Venda V3, PDF, venda e OS (US-SELL-087, prova na
+A tela está pronta: cadastro de materiais, orçamento por m² na Venda V3, PDF, envio pelo WhatsApp do vendedor, venda e OS (US-SELL-087, prova na
 empresa de teste 98). O que falta é dado, configuração e decisão. Nada abaixo foi feito em empresa real.
 
 ### 1. Dados que saem do Delphi
@@ -90,8 +90,8 @@ empresa de teste 98). O que falta é dado, configuração e decisão. Nada abaix
 |---|---|---|---|
 | D1 | Clientes | `scripts/legacy-migration/` (contatos com `legacy_id`) | importador pronto; falta o dry-run no banco da Extreme |
 | D2 | Produtos, tipo, unidade, preço e tabelas | `import-produtos.py`, `import-produto-tipos.py`, `import-tabelas-preco.py` | importadores prontos; o UC-MIG-01 (guardar ou não o tipo de origem) espera decisão no #12549 |
-| D3 | Materiais: preço por m², mínimo por peça, perda, bobina, emenda | **não há importador** | listar os produtos vendidos por m² nos últimos 12 meses e digitar na tela; importador só se a lista for grande |
-| D4 | Acabamentos e como cada um é cobrado | **não há importador** | a gráfica informa (metro, unidade, m² ou fixo) |
+| D3 | Materiais: preço por m², mínimo por peça, perda, bobina, emenda | **não há importador** | o Catálogo pronto traz 10 materiais comuns: conferir preço e regra com os dela; o que faltar sai da lista de produtos vendidos por m² nos últimos 12 meses |
+| D4 | Acabamentos e como cada um é cobrado | **não há importador** | o Catálogo pronto traz 8: conferir preço e cobrança (metro, unidade, m² ou fixo) |
 | D5 | Máquinas e etapas | `VENDA_PRODUTO_CENTRO_TRABALHO` mostra quais centros são usados | virar postos e roteiros da Produção, à mão |
 | D6 | Saldo de estoque em m² | `import-estoque.py` | contagem física no dia da virada; conferir se o Delphi guarda em m² ou em rolo |
 | D7 | Títulos em aberto e vendas antigas | `import-financeiro.py`, `import-vendas.py` | importadores prontos; quanto do histórico trazer é decisão |
@@ -101,8 +101,8 @@ Antes de D1 a D7: acesso ao banco Firebird da Extreme (cópia recente) e um dry-
 ### 2. Configuração da empresa
 
 1. Criar a empresa e ligar no pacote: `comunicacao_visual_module` e `producao_module`.
-2. Unidade **m²** com casas decimais e os produtos vendidos por medida nessa unidade. Sem isso a V3 não pede medida.
-3. Cadastrar materiais e acabamentos e ligar cada material ao seu **Produto da venda**. Sem a ligação, a linha segue o preço do produto, sem mínimo nem perda.
+2. Em Comunicação Visual › Materiais, **Montar catálogo pronto**: cria a unidade m², os materiais, os acabamentos e os produtos já ligados. Os preços são sugestão e precisam ser os da gráfica. Produto criado ali não controla estoque; se a gráfica controla, use os produtos do D2.
+3. Material fora do catálogo: cadastrar e ligar ao **Produto da venda**, em m². Sem a ligação, a linha segue o preço do produto, sem mínimo nem perda.
 4. Escolher o modelo de fluxo **gráfica** em Sistema › Fluxos e regras. Sem isso a venda aprovada não abre as OS sozinha (fica o botão na venda).
 5. Cadastrar postos e roteiros e marcar um roteiro padrão. OS sem roteiro fica sem etapas.
 6. Perfis: `comvis.material.manage` para quem mexe em preço; `sell.create`/`direct_sell.access` para o balcão; `producao.access` para a produção.

@@ -973,18 +973,14 @@ class SellPosController extends Controller
             }
             if ($input['status'] == 'draft') {
                 if (isset($input['is_quotation']) && $input['is_quotation'] == 1) {
-                    return redirect()
-                        ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
-                        ->with('status', $output);
+                    return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
                 } else {
                     return redirect()
                         ->action([\App\Http\Controllers\SellController::class, 'getDrafts'])
                         ->with('status', $output);
                 }
             } elseif ($input['status'] == 'quotation') {
-                return redirect()
-                    ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
-                    ->with('status', $output);
+                return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
             } elseif (isset($input['type']) && $input['type'] == 'sales_order') {
                 return redirect()
                     ->action([\App\Http\Controllers\SalesOrderController::class, 'index'])
@@ -1005,6 +1001,26 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
         }
+    }
+
+    /**
+     * Orçamento gravado pela Venda V3 fica aberto na própria V3, com o PDF e o envio à mão (UC-V448).
+     * As outras telas, a gravação que falhou e quem não altera venda voltam à lista de cotações.
+     */
+    private function depoisDeGravarOrcamento(Request $request, int $id, array $output)
+    {
+        if ($id > 0 && $output['success'] === 1
+            && $request->input('origem_tela') === \App\Services\Sells\IniciarPipelineVendaV3::ORIGEM
+            && auth()->user()->can('direct_sell.update')) {
+            return redirect()
+                ->action([\App\Http\Controllers\SellsV3Controller::class, 'editar'], [$id])
+                ->with('status', $output)
+                ->with('orcamento_salvo', true);
+        }
+
+        return redirect()
+            ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
+            ->with('status', $output);
     }
 
     /**
@@ -1992,9 +2008,7 @@ class SellPosController extends Controller
         } else {
             if ($input['status'] == 'draft') {
                 if (isset($input['is_quotation']) && $input['is_quotation'] == 1) {
-                    return redirect()
-                        ->action([\App\Http\Controllers\SellController::class, 'getQuotations'])
-                        ->with('status', $output);
+                    return $this->depoisDeGravarOrcamento($request, (int) ($transaction->id ?? 0), $output);
                 } else {
                     return redirect()
                         ->action([\App\Http\Controllers\SellController::class, 'getDrafts'])

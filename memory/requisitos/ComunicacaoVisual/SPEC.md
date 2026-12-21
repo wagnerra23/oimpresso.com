@@ -93,9 +93,9 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 > **Rota:** `GET /comunicacao-visual/materiais` · `POST/PUT /comunicacao-visual/api/materiais` e `/api/acabamentos`
 > **Controller/ação:** `CatalogoController`
 
-**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php` · `resources/js/Pages/ComunicacaoVisual/Materiais.tsx` · `Modules/ComunicacaoVisual/Entities/Material.php` · `Modules/ComunicacaoVisual/Services/CatalogoInicial.php` · `Modules/ComunicacaoVisual/Services/Venda/PrecoPorMedidaDaGrafica.php` — a tela existe desde 2026-12-06 e a Venda V3 usa o cadastro desde 2026-12-21 (US-SELL-087); faltam reajuste em lote pela Jana (US-013), importar do XML da NF-e e histórico de preço
+**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Http/Controllers/CatalogoController.php` · `resources/js/Pages/ComunicacaoVisual/Materiais.tsx` · `Modules/ComunicacaoVisual/Entities/Material.php` · `Modules/ComunicacaoVisual/Services/CatalogoInicial.php` · `Modules/ComunicacaoVisual/Services/CatalogoPronto.php` · `Modules/ComunicacaoVisual/Services/Venda/PrecoPorMedidaDaGrafica.php` — a tela existe desde 2026-12-06 e a Venda V3 usa o cadastro desde 2026-12-21 (US-SELL-087); faltam reajuste em lote pela Jana (US-013), importar do XML da NF-e e histórico de preço
 
-**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/ContratoTelaOrcamentoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/CatalogoMateriaisContratoTest.php` (UC-CVMAT-01..06)
+**Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/MaterialSeederTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/ContratoTelaOrcamentoTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/CatalogoMateriaisContratoTest.php` (UC-CVMAT-01..06, UC-CVCAT-01..04)
 
 > Contrato: SDD §6 `CU-CV-07`/`CU-CV-09` · `UC-CV-04`/`UC-CV-07` do `Index.casos.md`.
 > O catálogo chega à calculadora desde 2026-09-24 (#7870) e à Venda V3 desde 2026-12-21 (UC-V443).

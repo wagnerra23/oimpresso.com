@@ -103,6 +103,7 @@ import {
   type TabelaDePreco,
 } from './_components/v3/tabela-preco-dominio';
 import type { CatalogoPorMedida, Composicao } from './_components/v3/grafica-dominio';
+import { OrcamentoSalvo, type EnvioDoOrcamento } from './_components/v3/OrcamentoSalvo';
 import { buscarClientes, criarCliente } from './_components/v3/cliente-gravacao-api';
 import {
   Aviso,
@@ -216,6 +217,9 @@ type Props = {
     /* Transformar em venda exige a alçada de criar venda (a do store). */
     podeConverter: boolean;
     base: Record<string, unknown>;
+    /* Acabou de gravar, e o que vai ao cliente (UC-V448). Opcionais: servidor antigo não manda. */
+    recemSalvo?: boolean;
+    envio?: EnvioDoOrcamento | null;
     inicio: {
       descTipo: 'percentual' | 'fixo';
       descVal: string;
@@ -742,6 +746,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
         onStart: () => setGravando(true),
         onFinish: () => setGravando(false),
         onError: (errs) => setErroGravar(Object.values(errs)[0] ?? 'O orçamento não foi gravado.'),
+        preserveState: 'errors',
       });
       return;
     }
@@ -755,6 +760,9 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
       onStart: () => setGravando(true),
       onFinish: () => setGravando(false),
       onError: (errs) => setErroGravar(Object.values(errs)[0] ?? 'A venda não foi gravada.'),
+      /* UC-V448: gravado, a resposta é esta mesma Page reaberta com o orçamento. Sem isto o estado
+         antigo ficaria (linhas sem `sellLineId`) e "Transformar em venda" duplicaria os itens. */
+      preserveState: 'errors',
     });
   };
 
@@ -1732,14 +1740,7 @@ export default function SellsCreateV3({ cena, gravacao, edicao }: Props) {
                 {gravando ? 'Gravando…' : reprecificando ? 'Aplicando a tabela…' : edicao ? 'Transformar em venda' : 'Finalizar venda'}
               </Button>
             )}
-            {edicao && (
-              /* UC-V446: o papel do orçamento GRAVADO; mudança na tela só entra depois de salvar. */
-              <Button asChild variant="outline" size="sm" className="w-full">
-                <a href={`/sells/${edicao.saleId}/orcamento.pdf`} target="_blank" rel="noopener">
-                  PDF do orçamento salvo
-                </a>
-              </Button>
-            )}
+            {edicao && <OrcamentoSalvo saleId={edicao.saleId} envio={edicao.envio ?? null} recemSalvo={!!edicao.recemSalvo} />}
             {avisoPreco && (
               <span role="status" className="block text-center text-[11.5px] leading-[1.35] text-warning-fg">
                 {avisoPreco}

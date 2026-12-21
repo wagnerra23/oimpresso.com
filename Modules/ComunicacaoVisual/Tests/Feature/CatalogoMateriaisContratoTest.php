@@ -88,6 +88,12 @@ function cvCatalogoPagina($t, \App\User $user, ?string $parcial = null): array
     return ['status' => 200] + json_decode($resposta->toResponse($request)->getContent(), true);
 }
 
+/** O limite de produtos do pacote é do Superadmin; aqui só importa a resposta dele. */
+function cvCotaDeProdutos($t, bool $cabe): void
+{
+    $t->partialMock(\App\Utils\ModuleUtil::class, fn ($m) => $m->shouldReceive('isQuotaAvailable')->andReturn($cabe));
+}
+
 it('UC-CVMAT-01 · cria material com preço, mínimo, perda e emenda, e a lista só traz os da empresa', function () {
     $r = cvCatalogo($this, $this->gestor, 'materialStore', [
         'nome' => '  Lona 440g '.$this->sufixo.' ', 'categoria' => 'lona', 'preco_venda_m2' => 52.5,
@@ -167,7 +173,7 @@ it('UC-CVMAT-05 · sem comvis.material.manage não abre nem grava', function () 
 
     expect(cvCatalogoPagina($this, $soVe)['status'])->toBe(403)
         ->and(cvCatalogo($this, $soVe, 'materialStore', ['nome' => 'X '.$this->sufixo, 'categoria' => 'x', 'preco_venda_m2' => 1])->getStatusCode())->toBe(403)
-        ->and(cvCatalogo($this, $soVe, 'catalogoPadrao')->getStatusCode())->toBe(403);
+        ->and(cvCatalogo($this, $soVe, 'catalogoPronto', ['materiais' => [['nome' => 'Lona Front 280g', 'preco' => 1]], 'acabamentos' => []])->getStatusCode())->toBe(403);
     expect(DB::table('comvis_materiais')->where('business_id', $this->biz->id)->count())->toBe($antes);
 });
 
@@ -176,8 +182,7 @@ it('UC-CVCAT-01 · a empresa que abre o módulo pela primeira vez recebe os 5 ma
     $outraAntes = DB::table('comvis_materiais')->where('business_id', $this->outra->id)->count();
 
     $pagina = cvCatalogoPagina($this, $this->gestor);
-    expect($pagina['status'])->toBe(200)
-        ->and($pagina['props']['catalogoVazio'])->toBeFalse();
+    expect($pagina['status'])->toBe(200);
     expect(DB::table('comvis_materiais')->where('business_id', $this->biz->id)->count())->toBe(5);
     expect(DB::table('comvis_materiais')->where('business_id', $this->outra->id)->count())->toBe($outraAntes);
 
@@ -188,22 +193,24 @@ it('UC-CVCAT-01 · a empresa que abre o módulo pela primeira vez recebe os 5 ma
     expect(app(CatalogoInicial::class)->garantir($this->biz->id))->toBe(0);
 });
 
-it('UC-CVCAT-02 · superadmin navegando não semeia a empresa dele; o botão semeia só a da sessão', function () {
+it('UC-CVCAT-02 · superadmin navegando não semeia a empresa dele; o catálogo pronto cria só na da sessão', function () {
     DB::table('comvis_materiais')->where('business_id', $this->biz->id)->delete();
     $super = $this->usuarioComPermissoes(['superadmin'], $this->biz);
     $outraAntes = DB::table('comvis_materiais')->where('business_id', $this->outra->id)->count();
 
-    $pagina = cvCatalogoPagina($this, $super);
-    expect($pagina['status'])->toBe(200)
-        ->and($pagina['props']['catalogoVazio'])->toBeTrue();
+    expect(cvCatalogoPagina($this, $super)['status'])->toBe(200);
     expect(DB::table('comvis_materiais')->where('business_id', $this->biz->id)->count())->toBe(0);
+    $sugestao = cvCatalogoPagina($this, $super, 'sugestao')['props']['sugestao'];
+    expect(array_column($sugestao['materiais'], 'nome'))->toContain('Lona Front 280g')
+        ->and(array_column($sugestao['materiais'], 'nome'))->not->toContain('Lona alheia '.$this->sufixo);
 
-    $r = cvCatalogo($this, $super, 'catalogoPadrao');
-    expect($r->getData(true)['criados'])->toBe(5);
-    expect(DB::table('comvis_materiais')->where('business_id', $this->biz->id)->count())->toBe(5)
+    $corpo = ['materiais' => array_map(fn ($m) => ['nome' => $m['nome'], 'preco' => $m['preco']], $sugestao['materiais']), 'acabamentos' => []];
+    cvCotaDeProdutos($this, true);
+    expect(cvCatalogo($this, $super, 'catalogoPronto', $corpo)->getData(true)['materiais'])->toBe(count($sugestao['materiais']));
+    expect(DB::table('comvis_materiais')->where('business_id', $this->biz->id)->count())->toBe(count($sugestao['materiais']))
         ->and(DB::table('comvis_materiais')->where('business_id', $this->outra->id)->count())->toBe($outraAntes);
     // Repetir não duplica.
-    expect(cvCatalogo($this, $super, 'catalogoPadrao')->getData(true)['criados'])->toBe(0);
+    expect(cvCatalogo($this, $super, 'catalogoPronto', $corpo)->getData(true))->toMatchArray(['materiais' => 0, 'produtos' => 0]);
 });
 
 it('UC-CVCAT-03 · instalar o módulo não semeia mais a empresa de quem instala', function () {
@@ -248,4 +255,88 @@ it('UC-CVMAT-06 · material liga a um produto em m² da própria empresa, um mat
     expect($novo->getStatusCode())->toBe(201);
     $solto = cvCatalogo($this, $this->gestor, 'materialUpdate', ['product_id' => null], ['id' => $novo->getData(true)['material']['id']]);
     expect($solto->getData(true)['material']['product_id'])->toBeNull();
+});
+
+it('UC-CVCAT-04 · catálogo pronto cria material, acabamento e produto em m² ligado, com o preço confirmado, sem tocar o que já existe', function () {
+    if (! Schema::hasColumn('comvis_materiais', 'product_id')) {
+        $this->markTestSkipped('Requer comvis_materiais.product_id.');
+    }
+    $biz = $this->biz->id;
+    DB::table('comvis_materiais')->where('business_id', $biz)->delete();
+    DB::table('cv_acabamentos')->where('business_id', $biz)->delete();
+    DB::table('products')->where('business_id', $biz)->whereIn('name', ['Lona Front 280g', 'ACM 3mm Branco'])->update(['name' => 'Outro '.$this->sufixo]);
+    $gestor = $this->usuarioComPermissoes(['comvis.material.manage', 'product.create'], $this->biz);
+    $agora = ['created_at' => now(), 'updated_at' => now()];
+    // Já existem: um material próprio com regra dele, um do catálogo sem regra, um desativado e um ilhós com preço próprio.
+    $base = ['business_id' => $biz, 'categoria' => 'lona', 'unidade' => 'm2', 'preco_custo_m2' => 0, 'ativo' => true] + $agora;
+    $proprio = DB::table('comvis_materiais')->insertGetId(['nome' => 'Tecido '.$this->sufixo, 'preco_venda_m2' => 70, 'minimo_m2' => 1.5] + $base);
+    $acm = DB::table('comvis_materiais')->insertGetId(['nome' => 'ACM 3mm Branco', 'preco_venda_m2' => 210] + $base);
+    $parado = DB::table('comvis_materiais')->insertGetId(['nome' => 'PS 2mm Branco', 'preco_venda_m2' => 99, 'ativo' => false] + $base);
+    DB::table('cv_acabamentos')->insert(['business_id' => $biz, 'nome' => 'ilhós', 'tipo' => 'unitario', 'preco' => 0.9, 'ativo' => true] + $agora);
+
+    $sugestao = cvCatalogoPagina($this, $gestor, 'sugestao')['props']['sugestao'];
+    $porNome = collect($sugestao['materiais'])->keyBy('nome');
+    expect($sugestao['temProdutoLigado'])->toBeFalse()->and($sugestao['podeCriarProduto'])->toBeTrue()
+        ->and($porNome['ACM 3mm Branco'])->toMatchArray(['id' => $acm, 'preco' => 210.0, 'minimo_m2' => 0.25, 'perda_pct' => 10.0])
+        ->and($porNome['Tecido '.$this->sufixo])->toMatchArray(['id' => $proprio, 'preco' => 70.0, 'minimo_m2' => 1.5, 'perda_pct' => null])
+        ->and($porNome->keys())->not->toContain('PS 2mm Branco')
+        ->and(array_column($sugestao['acabamentos'], 'nome'))->not->toContain('Ilhós');
+
+    cvCotaDeProdutos($this, true);
+    $corpo = ['materiais' => [['nome' => 'Lona Front 280g', 'preco' => 42.9], ['nome' => 'ACM 3mm Branco', 'preco' => 210],
+        ['nome' => 'Lona alheia '.$this->sufixo, 'preco' => 1]], 'acabamentos' => [['nome' => 'Bainha', 'preco' => 3.5]]];
+    $r = cvCatalogo($this, $gestor, 'catalogoPronto', $corpo);
+    expect($r->getStatusCode())->toBe(200)
+        ->and($r->getData(true))->toBe(['materiais' => 1, 'acabamentos' => 1, 'produtos' => 2, 'sem_produto' => [], 'motivo' => null]);
+
+    $lona = DB::table('comvis_materiais')->where('business_id', $biz)->where('nome', 'Lona Front 280g')->first();
+    expect([(float) $lona->preco_venda_m2, (float) $lona->minimo_m2, (float) $lona->perda_pct, (float) $lona->largura_bobina_m, (float) $lona->preco_solda_m])
+        ->toBe([42.9, 0.5, 5.0, 3.2, 8.0]);
+    $produto = DB::table('products as p')->join('units as u', 'u.id', '=', 'p.unit_id')->join('variations as v', 'v.product_id', '=', 'p.id')
+        ->where('p.id', $lona->product_id)->first(['p.business_id', 'p.name', 'p.sku', 'p.enable_stock', 'p.ncm', 'u.short_name', 'u.allow_decimal', 'v.sub_sku', 'v.default_sell_price']);
+    expect((int) $produto->business_id)->toBe($biz)->and($produto->name)->toBe('Lona Front 280g')->and((int) $produto->enable_stock)->toBe(0)
+        ->and((string) $produto->ncm)->toBe('')->and($produto->short_name)->toBeIn(['m2', 'm²'])->and((int) $produto->allow_decimal)->toBe(1)
+        ->and(trim((string) $produto->sku))->not->toBe('')->and($produto->sub_sku)->toBe($produto->sku)->and((float) $produto->default_sell_price)->toBe(42.9);
+    expect(DB::table('product_locations')->where('product_id', $lona->product_id)->count())
+        ->toBe(DB::table('business_locations')->where('business_id', $biz)->count());
+
+    // O que não foi marcado, o desativado e o ilhós próprio continuam como estavam; a 99 também.
+    expect(DB::table('comvis_materiais')->where('id', $proprio)->value('product_id'))->toBeNull()
+        ->and((float) DB::table('comvis_materiais')->where('id', $parado)->value('preco_venda_m2'))->toBe(99.0)
+        ->and((float) DB::table('cv_acabamentos')->where('business_id', $biz)->where('nome', 'ilhós')->value('preco'))->toBe(0.9)
+        ->and((float) DB::table('comvis_materiais')->where('id', $this->materialOutra)->value('preco_venda_m2'))->toBe(30.0);
+
+    // Repetir não duplica nem muda preço.
+    $corpo['materiais'][0]['preco'] = 1;
+    expect(cvCatalogo($this, $gestor, 'catalogoPronto', $corpo)->getData(true))->toMatchArray(['materiais' => 0, 'acabamentos' => 0, 'produtos' => 0]);
+    expect((float) DB::table('comvis_materiais')->where('id', $lona->id)->value('preco_venda_m2'))->toBe(42.9);
+});
+
+it('UC-CVCAT-04 · sem criar produto o material nasce solto e o motivo aparece; preço zero é recusado; produto livre com o nome é reaproveitado', function () {
+    if (! Schema::hasColumn('comvis_materiais', 'product_id')) {
+        $this->markTestSkipped('Requer comvis_materiais.product_id.');
+    }
+    $biz = $this->biz->id;
+    DB::table('comvis_materiais')->where('business_id', $biz)->delete();
+    DB::table('products')->where('business_id', $biz)->whereIn('name', ['Lona Front 280g', 'PS 2mm Branco'])->update(['name' => 'Outro '.$this->sufixo]);
+    $um = fn (string $nome, float $preco) => ['materiais' => [['nome' => $nome, 'preco' => $preco]], 'acabamentos' => []];
+    $produtos = fn () => DB::table('products')->where('business_id', $biz)->count();
+    $antes = $produtos();
+
+    expect(cvCatalogo($this, $this->gestor, 'catalogoPronto', $um('Lona Front 280g', 0))->getStatusCode())->toBe(422);
+    $r = cvCatalogo($this, $this->gestor, 'catalogoPronto', $um('Lona Front 280g', 35))->getData(true);
+    expect($r)->toMatchArray(['materiais' => 1, 'produtos' => 0, 'sem_produto' => ['Lona Front 280g']])->and($r['motivo'])->toContain('não cria produto');
+
+    $gestor = $this->usuarioComPermissoes(['comvis.material.manage', 'product.create'], $this->biz);
+    cvCotaDeProdutos($this, false);
+    expect(cvCatalogo($this, $gestor, 'catalogoPronto', $um('Lona Front 280g', 35))->getData(true)['motivo'])->toContain('limite de produtos');
+    expect($produtos())->toBe($antes);
+
+    $un = DB::table('units')->insertGetId(['business_id' => $biz, 'actual_name' => 'Metro quadrado', 'short_name' => 'm2', 'allow_decimal' => 1,
+        'created_by' => $gestor->id, 'created_at' => now(), 'updated_at' => now()]);
+    $livre = DB::table('products')->insertGetId(['business_id' => $biz, 'name' => 'PS 2mm Branco', 'type' => 'single', 'unit_id' => $un, 'tax_type' => 'exclusive',
+        'enable_stock' => 0, 'alert_quantity' => 0, 'sku' => 'CVP-'.uniqid(), 'barcode_type' => 'C128', 'created_by' => $gestor->id, 'created_at' => now(), 'updated_at' => now()]);
+    expect(cvCatalogo($this, $gestor, 'catalogoPronto', $um('PS 2mm Branco', 110))->getData(true)['produtos'])->toBe(1);
+    expect((int) DB::table('comvis_materiais')->where('business_id', $biz)->where('nome', 'PS 2mm Branco')->value('product_id'))->toBe($livre)
+        ->and($produtos())->toBe($antes + 1);
 });

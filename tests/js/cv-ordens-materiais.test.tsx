@@ -109,13 +109,54 @@ describe('CV · Materiais e acabamentos', () => {
     expect(JSON.parse(String(init.body))).toMatchObject({ product_id: 6 });
   });
 
-  it('UC-CVCAT-02 · catálogo vazio oferece carregar os materiais padrão', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(resposta(true, 200, { criados: 5 })) as unknown as typeof fetch;
-    render(<Materiais catalogoVazio materiais={[]} acabamentos={[]} />);
+  const sugestao = {
+    temProdutoLigado: false,
+    podeCriarProduto: true,
+    materiais: [
+      { id: null, nome: 'Lona Front 280g', categoria: 'lona', preco: 35, minimo_m2: 0.5, perda_pct: 5, largura_bobina_m: 3.2, preco_solda_m: 8 },
+      { id: 9, nome: 'ACM 3mm Branco', categoria: 'acm', preco: 180, minimo_m2: null, perda_pct: null, largura_bobina_m: null, preco_solda_m: null },
+    ],
+    acabamentos: [{ nome: 'Ilhós', tipo: 'unitario', preco: 1.5 }, { nome: 'Refile', tipo: 'm_linear', preco: 2 }],
+  };
 
-    fireEvent.click(screen.getByRole('button', { name: 'Carregar materiais padrão' }));
+  it('UC-CVCAT-04 · catálogo pronto manda só o marcado, com o preço ajustado, e conta o que ficou sem produto', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      resposta(true, 200, { materiais: 1, acabamentos: 1, produtos: 1, sem_produto: ['ACM 3mm Branco'], motivo: 'Escolha o produto em Editar.' }),
+    ) as unknown as typeof fetch;
+    render(<Materiais materiais={[]} acabamentos={[]} sugestao={sugestao} />);
 
-    await waitFor(() => expect(reload).toHaveBeenCalled());
-    expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe('/comunicacao-visual/api/materiais/catalogo-padrao');
+    fireEvent.click(screen.getByRole('button', { name: 'Montar catálogo pronto' }));
+    expect((await screen.findByRole('dialog')).textContent).toContain('mínimo 0,500 m² por peça · perda 5% · bobina 3,20 m');
+    const preco = screen.getByLabelText('Preço de Lona Front 280g (R$)');
+    fireEvent.focus(preco);
+    fireEvent.change(preco, { target: { value: '42,90' } });
+    fireEvent.blur(preco);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Refile/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar catálogo (3 itens)' }));
+
+    await waitFor(() => expect(reload).toHaveBeenCalledWith({ only: ['materiais', 'acabamentos', 'sugestao'] }));
+    const [url, init] = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe('/comunicacao-visual/api/materiais/catalogo-pronto');
+    expect(JSON.parse(init.body)).toEqual({
+      materiais: [{ nome: 'Lona Front 280g', preco: 42.9 }, { nome: 'ACM 3mm Branco', preco: 180 }],
+      acabamentos: [{ nome: 'Ilhós', preco: 1.5 }],
+    });
+    expect(screen.getByRole('status').textContent).toContain('Sem produto: ACM 3mm Branco. Escolha o produto em Editar.');
+  });
+
+  it('UC-CVCAT-04 · preço zerado não sai da tela; com produto já ligado o aviso vira botão no topo; sem nada a sugerir, some', async () => {
+    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    const { rerender } = render(<Materiais materiais={[]} acabamentos={[]} sugestao={{ ...sugestao, temProdutoLigado: true }} />);
+    expect(screen.queryByRole('button', { name: 'Montar catálogo pronto' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Catálogo pronto' }));
+    const preco = await screen.findByLabelText('Preço de Ilhós (R$)');
+    fireEvent.focus(preco);
+    fireEvent.change(preco, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: /Criar catálogo/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Informe o preço de Ilhós');
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+
+    rerender(<Materiais materiais={[]} acabamentos={[]} sugestao={{ ...sugestao, temProdutoLigado: true, materiais: [], acabamentos: [] }} />);
+    expect(screen.queryByRole('button', { name: 'Catálogo pronto', hidden: true })).toBeNull();
   });
 });
