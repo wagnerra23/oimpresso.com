@@ -14,7 +14,7 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 244 arquivos em 20 papéis.
+**Total mapeado:** 245 arquivos em 20 papéis.
 
 ## Controllers — 12
 
@@ -111,13 +111,14 @@ module: RecurringBilling
 - [MarcarFaturaPagaDoTitulo.php](../../../Modules/RecurringBilling/Listeners/MarcarFaturaPagaDoTitulo.php)
 - [SalvarCartaoDaCobrancaPaga.php](../../../Modules/RecurringBilling/Listeners/SalvarCartaoDaCobrancaPaga.php)
 
-## Console / Commands — 9
+## Console / Commands — 10
 
 - [BackfillCachedFieldsCommand.php](../../../Modules/RecurringBilling/Console/Commands/BackfillCachedFieldsCommand.php)
 - [BackfillGatewayCommand.php](../../../Modules/RecurringBilling/Console/Commands/BackfillGatewayCommand.php)
 - [CobrarPixAutomaticoCommand.php](../../../Modules/RecurringBilling/Console/Commands/CobrarPixAutomaticoCommand.php)
 - [ConfigurarNfseCobrancaCommand.php](../../../Modules/RecurringBilling/Console/Commands/ConfigurarNfseCobrancaCommand.php)
 - [CriarEmpresaDeCobrancaCommand.php](../../../Modules/RecurringBilling/Console/Commands/CriarEmpresaDeCobrancaCommand.php)
+- [EmitirBoletosDaFaturaCommand.php](../../../Modules/RecurringBilling/Console/Commands/EmitirBoletosDaFaturaCommand.php)
 - [GenerateInvoicesCommand.php](../../../Modules/RecurringBilling/Console/Commands/GenerateInvoicesCommand.php)
 - [LancarAssinaturasLegadoCommand.php](../../../Modules/RecurringBilling/Console/Commands/LancarAssinaturasLegadoCommand.php)
 - [RecurringHealthCommand.php](../../../Modules/RecurringBilling/Console/Commands/RecurringHealthCommand.php)
