@@ -1,11 +1,11 @@
 // estoque-page.jsx — módulo Estoque (movimentações) no shell Cockpit V2.
 // Reconciliado com o vivo lido no main 2026-08-22 (StockAdjustment/StockTransfer Index+Create,
-// Estoque/Movimentacao.casos.md). Áreas: Painel · Movimentação · Ajustes · Transferências · Vencimentos · Contagem.
+// Estoque/Movimentacao.casos.md). Áreas: Movimentação · Ajustes · Transferências · Vencimentos · Contagem.
 // [W] 2026-12-03 (US-ESTOQUE-005): ajuste, transferência e diferença de contagem nascem PENDENTES
 // na Movimentação e só mexem no saldo depois de aprovados. Ajustes e Transferências viraram consulta.
 // A aba Movimentação é a tela do [L] portada para o shell: estoque-movimentacao-page.jsx (window.EstMov).
 // Domínio em estoque-data.jsx · formulários/drawers/folha em estoque-forms.jsx · contagem em estoque-contagem.jsx.
-// IIFE — expõe window.EstoquePage.
+// IIFE — expõe window.EstoquePage e window.EstoquePainel.
 (() => {
 const { useState, useMemo, useEffect, useRef } = React;
 const DS = () => window.OfficeImpressoPontoWR2DesignSystem_019dd0 || {};
@@ -26,11 +26,19 @@ const PRESETS_EST = [
 const casa = (txt, q) => !q || String(txt || "").toLowerCase().indexOf(q.toLowerCase()) >= 0;
 
 // ══════════════════════════ PAINEL ══════════════════════════
-function painelData(papel, base) {
+// O módulo não tem aba Painel (ADR UI-0037): quem mostra este painel é a Visão geral
+// (dash-legacy-page.jsx), no seletor "Painel". O desenho mora aqui porque Estoque é dono dos dados.
+// Custo só aparece para quem vê preço de compra (view_purchase_price); sem ela, o painel mostra
+// contagem e percentual no lugar do valor.
+function painelData(papel) {
   const D = E();
-  const ajustes = base.ajustes.filter((a) => D.ajusteVisivel(papel, a));
-  const transf = base.transf.filter((t) => D.transfVisivel(papel, t));
-  const contagens = base.contagens.filter((c) => D.contagemVisivel(papel, c));
+  const verPreco = D.can(papel, "preco");
+  const val = (v, semPreco) => verPreco ? D.fmt(v) : semPreco;
+  const inteiro = (v) => D.fmt(Math.round(v)).replace(/,00$/, "");
+  const mes = D.HOJE.slice(0, 7);
+  const ajustes = D.AJUSTES.filter((a) => D.ajusteVisivel(papel, a) && a.data.slice(0, 7) === mes);
+  const transf = D.TRANSF.filter((t) => D.transfVisivel(papel, t));
+  const contagens = D.CONTAGENS.filter((c) => D.contagemVisivel(papel, c));
   const perda = ajustes.reduce((s, a) => s + D.totalItens(a.itens) - a.recuperado, 0);
   const anormais = ajustes.filter((a) => a.tipo === "abnormal");
   const perdaAnormal = anormais.reduce((s, a) => s + D.totalItens(a.itens) - a.recuperado, 0);
@@ -45,6 +53,8 @@ function painelData(papel, base) {
   // INV-4 — quanto do saldo está reservado (não é baixa, mas também não é vendável).
   const reservado = D.PRODUTOS.reduce((s, p) => s + D.locaisDe(papel).reduce((x, k) => x + D.reservado(p, k) * p.custo, 0), 0);
 
+  const nReservados = D.PRODUTOS.filter((p) => D.locaisDe(papel).some((k) => D.reservado(p, k) > 0)).length;
+
   const porProduto = D.PRODUTOS.map((p) => ({
     label: p.sku, nome: p.nome,
     v: ajustes.reduce((s, a) => { const i = a.itens.find((x) => x.sku === p.sku); return s + (i ? i.qtd * p.custo : 0); }, 0),
@@ -52,24 +62,27 @@ function painelData(papel, base) {
   const totalAj = porProduto.reduce((s, x) => s + x.v, 0);
 
   return {
+    verPreco, nAberto: emAberto.length, nVencidos: vencidos.length, nReservados, nAnormais: anormais.length,
     perda, valorAberto, valorVencido, reservado, nAjustes: ajustes.length, nTransf: transf.length,
     kpis: [
-      { label: "Perda do mês", value: D.fmt(perda), icon: "receipt", sub: ajustes.length + " ajustes · " + D.fmt(perdaAnormal) + " anormal", emphasize: true },
-      { label: "Em rota", value: String(emAberto.length), icon: "truck", sub: D.fmt(valorAberto) + " sem mover saldo" },
-      { label: "Reservado", value: D.fmt(reservado), icon: "clock", sub: "no estoque, mas já prometido" },
-      { label: "Lotes vencidos", value: String(vencidos.length), icon: "chart", sub: vencidos.length ? D.fmt(valorVencido) + " pra baixar" : "nenhum" },
+      verPreco
+        ? { label: "Perda do mês", value: D.fmt(perda), icon: "receipt", sub: ajustes.length + " ajustes · " + D.fmt(perdaAnormal) + " anormal", emphasize: true }
+        : { label: "Ajustes do mês", value: String(ajustes.length), icon: "receipt", sub: anormais.length + " fora do normal", emphasize: true },
+      { label: "Em rota", value: String(emAberto.length), icon: "truck", sub: val(valorAberto, "transferências") + " sem mover saldo" },
+      { label: "Reservado", value: val(reservado, nReservados + " produtos"), icon: "clock", sub: "no estoque, mas já prometido" },
+      { label: "Lotes vencidos", value: String(vencidos.length), icon: "chart", sub: vencidos.length ? val(valorVencido, "ainda") + " pra baixar" : "nenhum" },
     ],
     analises: [
-      { id: "onde", kind: "bars", icon: "chart", title: "Onde a perda se concentra", sub: "valor ajustado por produto · mai/26",
+      { id: "onde", kind: "buckets", icon: "chart", title: "Onde a perda se concentra", sub: "valor ajustado por produto · mai/26",
         pill: { tone: porProduto.length && pct(porProduto[0].v, totalAj) > 40 ? "warn" : "ok", label: porProduto.length ? pct(porProduto[0].v, totalAj) + "% num só item" : "—" },
-        bars: porProduto.map((x) => ({ label: x.label, bar: pct(x.v, totalAj), pct: D.fmt(x.v) })),
+        buckets: porProduto.map((x) => ({ label: x.label, bar: pct(x.v, totalAj), val: val(x.v, pct(x.v, totalAj) + "%"), color: "var(--accent)" })),
         footer: porProduto.length ? porProduto[0].nome + " responde pela maior fatia — vale olhar manuseio e corte antes de comprar mais." : "",
         origem: ["Quantidade ajustada × custo do produto, somada por SKU nos ajustes que o seu papel enxerga.", "Valor recuperado não é abatido aqui — ele aparece no total da perda."] },
       { id: "tipo", kind: "buckets", icon: "list", title: "Normal x anormal", sub: "a régua fiscal do ajuste",
         buckets: Object.keys(D.TIPOS).map((k) => {
           const nas = ajustes.filter((a) => a.tipo === k);
           const v = nas.reduce((s, a) => s + D.totalItens(a.itens) - a.recuperado, 0);
-          return { label: D.TIPOS[k], bar: pct(nas.length, ajustes.length), val: nas.length + " · " + D.fmt(v), color: k === "abnormal" ? "var(--warn)" : "var(--accent)" };
+          return { label: D.TIPOS[k] + " · " + nas.length, bar: pct(nas.length, ajustes.length), val: val(v, pct(nas.length, ajustes.length) + "%"), color: k === "abnormal" ? "var(--warn)" : "var(--accent)" };
         }),
         footer: "Anormal precisa justificativa: perda evitável, sinistro, vencimento. Normal é o refile esperado da produção.",
         origem: ["Campo `adjustment_type` (normal/abnormal) — R-ADJ-002 do charter da tela viva."] },
@@ -77,13 +90,13 @@ function painelData(papel, base) {
         buckets: D.locaisDe(papel).map((k) => {
           const fis = D.PRODUTOS.reduce((s, p) => s + D.saldo(p, k) * p.custo, 0);
           const res = D.PRODUTOS.reduce((s, p) => s + D.reservado(p, k) * p.custo, 0);
-          return { label: D.LOCAIS[k].l, bar: pct(res, fis), val: D.fmt(res) + " de " + D.fmt(fis), color: pct(res, fis) > 25 ? "var(--warn)" : "var(--accent)" };
+          return { label: D.LOCAIS[k].l, bar: pct(res, fis), val: verPreco ? <>{inteiro(res)}<br />de {inteiro(fis)}</> : pct(res, fis) + "%", color: pct(res, fis) > 25 ? "var(--warn)" : "var(--accent)" };
         }),
         footer: "A barra é a fatia reservada em venda ou OS aberta. Ajuste e transferência só podem consumir o que está livre.",
         origem: ["Saldo físico × custo por local, e a parcela reservada em documento aberto (INV-4).", "O vivo ainda não mostra reserva em tela — é gap de produto, não de dado."] },
       { id: "venc", kind: "list", icon: "clock", title: "Validade vencendo", sub: "lotes com 30 dias ou menos",
         list: venc.map((v) => ({ left: v.lote + " · " + v.sku + " · " + D.LOCAIS[v.local].l, right: (v.dias < 0 ? "vencido há " + (-v.dias) : "em " + v.dias) + " dias" })),
-        footer: <span className="mp-total">valor vencido <b>{D.fmt(valorVencido)}</b></span>,
+        footer: <span className="mp-total">{verPreco ? "valor vencido" : "lotes vencidos"} <b>{val(valorVencido, vencidos.length)}</b></span>,
         footnote: "Lote vencido continua somando saldo até alguém lançar o ajuste anormal.",
         origem: ["Lotes com `exp_date` até 30 dias — a régua do stock_expiry_report."] },
     ],
@@ -92,33 +105,36 @@ function painelData(papel, base) {
         sub: "Contagem aberta é foto que envelhece — fechar manda a diferença para aprovação na Movimentação.",
         cta: { label: "Ver contagem" }, ir: { aba: "contagem" } }] : []),
       ...(vencidos.length ? [{ id: "vencido", tone: "grey", icon: "clock", title: vencidos.length + " lotes vencidos ainda somando saldo",
-        sub: D.fmt(valorVencido) + " que o sistema conta e a prateleira não tem.",
+        sub: val(valorVencido, "Material") + " que o sistema conta e a prateleira não tem.",
         cta: { label: "Ver vencimentos", tone: "ghost" }, ir: { aba: "vencimentos" } }] : []),
       { id: "concluir", tone: "violet", icon: "truck", title: emAberto.length + " transferências sem mover saldo",
-        sub: D.fmt(valorAberto) + " parado. Só a aprovação na Movimentação libera a venda no destino.",
+        sub: val(valorAberto, "Material") + " parado. Só a aprovação na Movimentação libera a venda no destino.",
         cta: { label: "Ver na Movimentação", tone: "ghost" }, ir: { aba: "movimentacao" } },
     ],
   };
 }
 
-function Painel({ papel, ajustes, transf, contagens, onIr }) {
+function EstoquePainel({ papel = "gestor", onIr }) {
   const D = E();
   const MP = window.ModuloPadrao;
   const [drill, setDrill] = useState(null);
-  const d = useMemo(() => painelData(papel, { ajustes, transf, contagens }), [papel, ajustes, transf, contagens]);
+  const d = useMemo(() => painelData(papel), [papel]);
   if (!MP) return null;
+  const v = (n) => <b>{D.fmt(n)}</b>;
   return (
     <>
       <MP.Resumo quando="08/05, 09:42"
         linhas={[
-          <>{d.nAjustes} ajustes e {d.nTransf} transferências no seu escopo. A perda acumulada é <b>{D.fmt(d.perda)}</b>, boa parte de ajuste anormal.</>,
-          <>Fora do lugar: <b>{D.fmt(d.valorAberto)}</b> em rota, <b>{D.fmt(d.valorVencido)}</b> em lote vencido e <b>{D.fmt(d.reservado)}</b> reservado em documento aberto — nada disso é vendável hoje.</>,
+          <>{d.nAjustes} ajustes no mês e {d.nTransf} transferências no seu escopo. {d.verPreco ? <>A perda acumulada é {v(d.perda)}, boa parte de ajuste anormal.</> : <>Fora do normal: <b>{d.nAnormais}</b>.</>}</>,
+          d.verPreco
+            ? <>Fora do lugar: {v(d.valorAberto)} em rota, {v(d.valorVencido)} em lote vencido e {v(d.reservado)} reservado em documento aberto — nada disso é vendável hoje.</>
+            : <>Fora do lugar: <b>{d.nAberto}</b> transferências em rota, <b>{d.nVencidos}</b> lotes vencidos e <b>{d.nReservados}</b> produtos com reserva em documento aberto — nada disso é vendável hoje.</>,
         ]}
         destaque={<>Comece pela contagem aberta: ela é a única que te diz onde o sistema e a prateleira discordam.</>}
         chips={[
           { label: "Contagem", icon: "list", tone: "warn", ir: { aba: "contagem" } },
           { label: "Lotes vencidos", icon: "clock", ir: { aba: "vencimentos" } },
-          { label: "Em rota", icon: "truck", ir: { aba: "transferencias", filtro: "in_transit" } },
+          { label: "Em trânsito", icon: "truck", ir: { aba: "transferencias", filtro: "in_transit" } },
           { label: "Nova movimentação", icon: "plus", ir: { aba: "movimentacao" } },
         ]}
         onChip={(c) => onIr(c.ir)} />
@@ -505,8 +521,7 @@ function AbaVencimentos({ papel, dense, onBaixar, aviso }) {
 // ser reprodutível. `page` é a Page Inertia que a vista representa (resources/js/Pages/…); `null`
 // = vista que só o protótipo tem.
 const ROTAS = {
-  "estoque":                { page: null, aba: "painel" },
-  "est-painel":             { page: null, aba: "painel" },
+  "estoque":                { page: null, aba: "movimentacao" },
   "est-movimentacao":       { page: null, aba: "movimentacao" },
   "est-ajustes":            { page: "StockAdjustment/Index",  aba: "ajustes" },
   "est-ajuste-novo":        { page: "StockAdjustment/Create", aba: "ajuste-novo" },
@@ -519,10 +534,12 @@ const ROTAS = {
 
 // Aba persistida como o MP.useAba, mas com a rota como valor inicial: o MP.useAba lê o
 // localStorage primeiro, e o primeiro render mostrava a aba guardada antes do efeito trocar.
-function usarAbaEst(chave, rota) {
+// "painel" guardado de antes da ADR UI-0037 cai na Movimentação: a aba não existe mais.
+function usarAbaEst(chave, rota, pedido) {
   const [aba, setAba] = useState(() => {
+    if (pedido.aba) return pedido.aba;
     if (rota) return rota.aba;
-    try { return localStorage.getItem(chave) || "painel"; } catch (e) { return "painel"; }
+    try { const g = localStorage.getItem(chave); return g && g !== "painel" ? g : "movimentacao"; } catch (e) { return "movimentacao"; }
   });
   useEffect(() => { try { localStorage.setItem(chave, aba); } catch (e) {} }, [chave, aba]);
   return [aba, setAba];
@@ -534,12 +551,15 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
   const F = FM();
   const C = CT();
   const rota = ROTAS[view] || null;
-  const [aba, setAba] = usarAbaEst("oimpresso.estoque.aba", rota);
+  // Pedido do painel de Estoque na Visão geral: { aba, filtro }. Vale só nesta abertura; entrar em
+  // Estoque pelo menu abre na Movimentação.
+  const [pedido] = useState(() => window.__estoquePedido || {});
+  const [aba, setAba] = usarAbaEst("oimpresso.estoque.aba", rota, pedido);
   const [avisoNode, avisar] = (MP.useAviso || (() => [null, () => {}]))();
   const [denso, setDenso] = useState(dense);
   useEffect(() => { setDenso(dense); }, [dense]);
   const [filtroAj, setFiltroAj] = useState("all");
-  const [filtroTr, setFiltroTr] = useState("all");
+  const [filtroTr, setFiltroTr] = useState(pedido.filtro || "all");
   const [localAj, setLocalAj] = useState("");
   const [localTr, setLocalTr] = useState("");
   const [periodo, setPeriodo] = useState({ from: null, to: null, preset: null });
@@ -559,7 +579,12 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
   const [mov, setMov] = useState(() => (MV().inicial ? MV().inicial() : { linhas: [], delta: {}, seq: 1 }));
   const pedir = (linha) => setMov((m) => ({ ...m, linhas: [linha, ...m.linhas], seq: m.seq + 1 }));
 
-  useEffect(() => { if (rota) setAba(rota.aba); }, [view]);
+  const primeira = useRef(true);
+  useEffect(() => {
+    delete window.__estoquePedido;
+    if (rota && !(primeira.current && pedido.aba)) setAba(rota.aba);
+    primeira.current = false;
+  }, [view]);
   useEffect(() => {
     const ok = D.locaisDe(papel);
     if (localAj && ok.indexOf(localAj) < 0) setLocalAj("");
@@ -641,7 +666,7 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
         <MP.Header modulo="Estoque" papel={D.papel(papel).l}
           contexto={["OFFICEIMPRESSO", D.locaisDe(papel).length + " locais", ajustes.length + " ajustes · " + transf.length + " transferências"]}
           atualizadoAs={hora}
-          onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — painel, ajustes, transferências, vencimentos e contagem.", "ok"); }}
+          onRefresh={() => { setHora(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })); avisar("Reapurado agora — ajustes, transferências, vencimentos e contagem.", "ok"); }}
           glyph={<window.JcIcon name="database" />}
           acoes={<>
             {D.can(papel, "criar") && <button className="jc-btn ghost" onClick={() => setAba("contagem-nova")}><window.JcIcon name="list" className="ic" /><span>Contar</span></button>}
@@ -651,7 +676,6 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
       {MP.Tabs &&
         <MP.Tabs tab={aba} onTab={setAba} aria="Áreas de Estoque"
           tabs={[
-            { key: "painel", label: "Painel", icon: "chart" },
             { key: "movimentacao", label: "Movimentação", icon: "list", n: nPend || undefined },
             { key: "ajustes", label: "Ajustes", icon: "list", n: ajustes.filter((a) => D.ajusteVisivel(papel, a)).length },
             { key: "transferencias", label: "Transferências", icon: "truck", n: abertas || undefined },
@@ -660,8 +684,6 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
           ]} />}
 
       <div className="mp-body">
-        {aba === "painel" && <Painel papel={papel} ajustes={ajustes} transf={transf} contagens={contagens} onIr={ir} />}
-
         {aba === "ajustes" &&
           <AbaAjustes papel={papel} dense={denso} setDense={setDenso} dados={ajustes}
             filtro={filtroAj} setFiltro={setFiltroAj} local={localAj} setLocal={setLocalAj}
@@ -771,5 +793,6 @@ function EstoquePage({ view, papel = "gestor", dense = false, lote = true }) {
 }
 
 window.EstoquePage = EstoquePage;
+window.EstoquePainel = EstoquePainel;
 window.EstRotas = ROTAS;
 })();

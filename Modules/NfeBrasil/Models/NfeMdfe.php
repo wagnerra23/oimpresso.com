@@ -11,6 +11,28 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * NF-e autorizadas de uma entrega. Fatia 1 só grava o rascunho; nada é transmitido.
  *
  * Status: rascunho → autorizado → encerrado | cancelado; rejeitado volta a rascunho na emissão.
+ *
+ * @property int $id
+ * @property int $business_id
+ * @property string $serie
+ * @property int|null $numero
+ * @property string $status
+ * @property string $uf_carregamento
+ * @property string $municipio_carregamento
+ * @property array<int, string>|null $ufs_percurso
+ * @property string $uf_descarregamento
+ * @property string $placa
+ * @property int|null $tara_kg
+ * @property string $condutor_nome
+ * @property string|null $condutor_cpf
+ * @property string $peso_bruto_kg
+ * @property string|null $chave_44
+ * @property string|null $protocolo
+ * @property \Illuminate\Support\Carbon|null $emitido_em
+ * @property \Illuminate\Support\Carbon|null $encerrado_em
+ * @property int|null $created_by
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class NfeMdfe extends Model
 {
