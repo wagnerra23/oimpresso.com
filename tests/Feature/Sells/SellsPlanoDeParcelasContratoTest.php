@@ -7,13 +7,15 @@ use App\Services\Sells\PlanoDeParcelasInvalido;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
 use Modules\Financeiro\Services\TituloAutoService;
 
-uses(Tests\TestCase::class);
+// TestCase vem do tests/Pest.php (pasta Feature); declarar de novo derruba a suíte inteira.
+uses(DatabaseTransactions::class, \Tests\Support\WithSeededTenant::class);
 
 /**
  * UC-V436 — o plano de parcelas A RECEBER da Venda V3 vira um título por parcela no Financeiro.
@@ -37,14 +39,6 @@ beforeEach(function () {
         $this->markTestSkipped('Sem usuário no tenant de teste.');
     }
     $this->locationId = DB::table('business_locations')->where('business_id', $this->bizId)->value('id');
-
-    DB::beginTransaction();
-});
-
-afterEach(function () {
-    if (DB::transactionLevel() > 0) {
-        DB::rollBack();
-    }
 });
 
 function planoVenda(int $biz, int $userId, ?int $locationId, float $total): Transaction
