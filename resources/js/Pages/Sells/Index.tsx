@@ -36,6 +36,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import SaleSheet from './_components/SaleSheet';
+import { abaDoLink, type AbaVenda } from './_components/sale-sheet/abasDaVenda';
 import AbasVendas from './_components/AbasVendas';
 import { slaShort } from './_components/prazoPagamento';
 import { AvisoBuscaForaDaVisao } from './_components/AvisoBuscaForaDaVisao';
@@ -526,6 +527,8 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   const [meta, setMeta] = useState<ListMeta | null>(null);
   const [totals, setTotals] = useState<TotalsSummary | null>(null);
   const [openSaleId, setOpenSaleId] = useState<number | null>(null);
+  // Venda e aba que vieram no link (`?open=ID&aba=fiscal`). Vale só para essa venda e até ela fechar.
+  const [doLink, setDoLink] = useState<{ id: number; aba?: AbaVenda } | null>(null);
 
   // PR follow-up Cowork — filtros legacy preservados US-SELL-018/021.
   // preset (Dia/Semana/Mês/Ano/Personalizado/all),
@@ -1014,6 +1017,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
   // Onda 6 (ADR 0192) — deep-link `?open=ID` cross-página.
   // Sells/Caixa/Index navega `router.visit('/sells?open=ID')` quando user clica
   // link `↗ #OS-NNNN` na seção "Por origem". Pattern padrão deep-link Inertia.
+  // `&aba=` escolhe a aba: o "Jana sugere" da nota recusada abre direto na Fiscal.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -1022,6 +1026,7 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
       const id = Number(openParam);
       if (Number.isFinite(id) && id > 0) {
         setOpenSaleId(id);
+        setDoLink({ id, aba: abaDoLink(params.get('aba')) });
       }
     }
   }, []);
@@ -1044,7 +1049,10 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         if (cheatOpen) setCheatOpen(false);
         else if (palOpen) setPalOpen(false);
         else if (viewsOpen) setViewsOpen(false);
-        else if (openSaleId != null) setOpenSaleId(null);
+        else if (openSaleId != null) {
+          setOpenSaleId(null);
+          setDoLink(null);
+        }
         else if (focusIdx >= 0) setFocusIdx(-1);
         return;
       }
@@ -1904,11 +1912,13 @@ export default function SellsIndex(props: SellsIndexPageProps): ReactNode {
         onOpenChange={(open) => {
           if (!open) {
             setOpenSaleId(null);
+            setDoLink(null);
             setAiTriggered(false);
           }
         }}
         onSaleChanged={() => setRefetchToken((t) => t + 1)}
         initialAiOpen={aiTriggered}
+        initialAba={doLink?.id === openSaleId ? doLink?.aba : undefined}
       />
 
       {/* KB-9.75 P0 #4 — Faturar em lote NF-e/NFS-e (wire-up bug-fix 2026-05-26).

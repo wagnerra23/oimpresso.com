@@ -8,6 +8,10 @@ owner: wagner
 last_run: "2026-12-21"
 ---
 
+<!-- REVALIDAÇÃO 2026-12-21 (G-6), 2ª: o link `/sells?open=ID` aceita `&aba=` e a venda abre nessa aba. Quem usa é o
+"Abrir a venda" da nota recusada, que manda emitir pela aba Fiscal. Sem `aba`, ou com aba que não existe, abre em
+Itens, como antes; pela lista também. Entra no UC-SIDX-17. Dados, filtros e valores não mudam. -->
+
 <!-- REVALIDAÇÃO 2026-12-21 (G-6): "hoje" passou a ser o dia local em toda a tela. O KPI "Faturado hoje", a data
 sugerida no pagamento (linha, diálogo e gaveta), os dias de atraso da cobrança, o vencimento sugerido na cobrança nova
 e a competência da prévia da NFS-e usavam o dia em UTC, que das 21h à meia-noite de Brasília já é o seguinte. Agora
@@ -357,6 +361,7 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Como usa:** clica na linha; vê no alto o nº, o cliente e o total; logo abaixo a etapa; e troca entre Itens, Fiscal, Pagamento, Timeline e ✦ IA sem rolar a gaveta inteira.
 - **Aceite:** Dado uma venda com 2 itens no pipeline · Quando abro a gaveta · Então o cabeçalho mostra o nº e o cliente, e a gaveta continua se chamando "Venda <nº>" · E a trilha mostra as etapas do processo na ordem, sem a lateral de perda · E as abas são Itens(2) · Fiscal · Pagamento · Timeline · ✦ IA, abrindo em Itens com os itens em cartões · E cada item tem um lápis que abre a tela Editar da venda · Quando vou em Pagamento · Então vejo o saldo e os itens saem de vista · Quando vou em Timeline · Então vejo a linha do tempo do protótipo, do evento mais antigo pro mais novo.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/vendas-page.jsx` (`VendaDetailDrawer`) + `fsm-etapa.jsx` · eixo FORMA, [ADR UI-0029](../../../../memory/requisitos/_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md).
+- **Pelo link:** Dado `/sells?open=ID&aba=fiscal` · Quando a tela carrega · Então a venda abre na aba Fiscal · E, fechada e reaberta, volta a abrir em Itens · E aba que não existe abre em Itens.
 - **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os `UC-SIDX-17 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR (4/4 verdes no Vitest local em 2026-12-15); veredito pendente da lane.
 

@@ -18,8 +18,8 @@
  * `NfeCockpitMultiTenantTest::UC-FNFE-03`, com bite-test próprio. Este prova o consumo; aquele, a
  * origem. Nenhum dos dois sozinho fecha o UC.
  */
-import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@inertiajs/react', () => ({
   Head: () => null,
@@ -124,6 +124,56 @@ describe('UC-FNFE-03 · a pílula SEFAZ na lista', () => {
     );
 
     expect(pilulas()[0]?.getAttribute('title')).toBe('Rejeicao: Informado NCM inexistente [nItem:1]');
+  });
+});
+
+describe('UC-FNFE-03 · nota cancelada ou inutilizada mostra a própria situação, não o cstat de antes dela', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const codigos = { ...sefazCodes, 100: { tone: 'ok' as const, label: 'Autorizado o uso da NF-e', hint: '' } };
+  const RECUSA = 'Rejeicao: Emissor nao habilitado para emissao da NF-e/NFC-e';
+  const inutilizada = nota({ id: 9, num: 9, cstat: 781, status: 'inutilizada', motivo: RECUSA });
+  const cancelada = nota({ id: 10, num: 10, cstat: 100, status: 'cancelada', motivo: 'Autorizado o uso da NF-e' });
+  const recusada = nota({ id: 11, num: 11, cstat: 781, status: 'rejeitada', motivo: RECUSA });
+  const linhas = () => Array.from(document.querySelectorAll<HTMLElement>('.fx-table tbody tr'));
+
+  it('inutilizada depois de recusada: "Inutilizada", sem a recusa em vermelho e sem "ação"', () => {
+    render(<Nfe {...cena([inutilizada, recusada])} />);
+
+    const [morta, viva] = linhas();
+    expect(rotulos()).toEqual(['Inutilizada', 'Emissor não habilitado para emissão da NFC-e']);
+    expect(morta!.querySelector('.fx-rej')).toBeNull();
+    expect(morta!.querySelector('.fx-timepill')).toBeNull();
+    // Controle: a recusada de verdade continua pedindo ação, com o motivo.
+    expect(viva!.querySelector('.fx-rej')?.textContent).toContain(RECUSA);
+    expect(viva!.querySelector('.fx-timepill')?.textContent).toBe('ação');
+    // A recusa antiga não se perde: fica no tooltip.
+    expect(pilulas()[0]?.getAttribute('title')).toContain(RECUSA);
+  });
+
+  it('cancelada nunca aparece como autorizada (o cstat gravado continua 100)', () => {
+    render(<Nfe {...{ ...cena([cancelada]), sefazCodes: codigos }} />);
+
+    expect(rotulos()).toEqual(['Cancelada']);
+    expect(pilulas()[0]?.className).toContain('bad');
+    expect(pilulas()[0]?.getAttribute('title')).not.toContain('Autorizado');
+    expect(linhas()[0]!.querySelector('.fx-timepill')).toBeNull();
+  });
+
+  it.each([
+    ['inutilizada', inutilizada, 'Inutilizada'],
+    ['cancelada', cancelada, 'Cancelada'],
+  ])('a gaveta da %s mostra o mesmo selo da lista, sem o cstat', async (_nome, linha, rotulo) => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ itens: [], eventos: [], auditoria: [], cliente: null }) })));
+    render(<Nfe {...{ ...cena([linha]), sefazCodes: codigos }} />);
+    fireEvent.click(linhas()[0]!);
+
+    const gaveta = await screen.findByRole('dialog');
+    await waitFor(() => expect(gaveta.querySelector('.fx-drawer-status-row .fx-sefaz')?.textContent).toBe(rotulo));
+    expect(gaveta.querySelector('.fx-drawer-rej')).toBeNull();
   });
 });
 

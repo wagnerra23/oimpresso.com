@@ -156,13 +156,13 @@ describe('UC-FNFE-95 · os botões fazem alguma coisa', () => {
     expect(within(card).queryByRole('button')).toBeNull();
   });
 
-  it('781 na NFC-e abre a venda na lista, onde ficam os botões de emissão, e ainda deixa retransmitir', async () => {
+  it('781 na NFC-e abre a venda na aba Fiscal, onde ficam os botões de emissão, e ainda deixa retransmitir', async () => {
     responde(detalhe);
     abrir({ status: 'rejeitada', cstat: 781, modelo: 65, motivo: 'Rejeição: Emissor não habilitado para emissão da NFC-e' });
 
     await screen.findByRole('heading', { name: 'Itens' });
     const card = quadro();
-    expect(within(card).getByRole('link', { name: 'Abrir a venda' }).getAttribute('href')).toBe('/sells?open=9');
+    expect(within(card).getByRole('link', { name: 'Abrir a venda' }).getAttribute('href')).toBe('/sells?open=9&aba=fiscal');
     expect(within(card).getByRole('button', { name: 'Retransmitir' })).toBeTruthy();
   });
 
