@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Forja\Entities\Motor\Politica;
 use Modules\Forja\Entities\Motor\Tarefa;
 use Modules\Forja\Services\Motor\Acoes\AcaoAPessoa;
@@ -312,6 +313,10 @@ class EstadoDoCartao
             })
                 ->whereNull('b.estorno_de_id')
                 ->whereNull('e.id');
+        }
+        if (Schema::hasColumn('fin_titulo_baixas', 'meio_pagamento')) {
+            // A perda quita sem o cliente pagar: não conta como pagamento.
+            TituloBaixa::semPerda($q, 'b.meio_pagamento');
         }
         $baixas = $q->get(['b.titulo_id', 'b.valor_baixa', 'b.data_baixa']);
 

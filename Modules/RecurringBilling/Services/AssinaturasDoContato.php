@@ -98,8 +98,13 @@ class AssinaturasDoContato
                 ->get();
         }
 
-        $idsFaturas = collect($faturasPorAssinatura)->flatten()->pluck('id')->all();
-        $notas = self::notasPorFatura($businessId, $idsFaturas);
+        $faturas = collect($faturasPorAssinatura)->flatten();
+        $idsFaturas = $faturas->pluck('id')->map(fn ($id) => (int) $id)->all();
+        // A NFS-e da fatura paga sai pelo listener com a chave em `metadata.nfse_idempotency` e sem
+        // `recurring_invoice_id` (a emissão é assíncrona): a ficha casa pelos dois.
+        $chaves = $faturas->mapWithKeys(fn (Invoice $f) => [(int) $f->id => (string) (((array) ($f->metadata ?? []))['nfse_idempotency'] ?? '')])
+            ->filter()->all();
+        $notas = self::notasPorFatura($businessId, $idsFaturas, $chaves);
         $hoje = Carbon::today();
 
         $linhas = [];
@@ -206,12 +211,14 @@ class AssinaturasDoContato
     }
 
     /**
-     * A NFS-e mais recente de cada fatura.
+     * A NFS-e mais recente de cada fatura: pela `recurring_invoice_id` ou pela chave de idempotência
+     * que o listener da fatura recorrente grava na fatura (`metadata.nfse_idempotency`).
      *
      * @param  list<int>  $idsFaturas
+     * @param  array<int, string>  $chavePorFatura  fatura_id => idempotency_key
      * @return array<int, array<string, mixed>>
      */
-    private static function notasPorFatura(int $businessId, array $idsFaturas): array
+    private static function notasPorFatura(int $businessId, array $idsFaturas, array $chavePorFatura = []): array
     {
         if ($idsFaturas === [] || ! class_exists(NfseEmissao::class) || ! Schema::hasTable('nfse_emissoes')) {
             return [];
@@ -219,14 +226,20 @@ class AssinaturasDoContato
 
         $temRotaShow = Route::has('nfse.show');
 
+        $faturaPorChave = array_flip($chavePorFatura);
+        $daFatura = fn (NfseEmissao $n): int => in_array((int) $n->recurring_invoice_id, $idsFaturas, true)
+            ? (int) $n->recurring_invoice_id
+            : (int) ($faturaPorChave[(string) $n->idempotency_key] ?? 0);
+
         return NfseEmissao::query()
             ->where('nfse_emissoes.business_id', $businessId)
-            ->whereIn('nfse_emissoes.recurring_invoice_id', $idsFaturas)
+            ->where(fn ($q) => $q->whereIn('nfse_emissoes.recurring_invoice_id', $idsFaturas)
+                ->when($faturaPorChave !== [], fn ($q) => $q->orWhereIn('nfse_emissoes.idempotency_key', array_keys($faturaPorChave))))
             ->orderByDesc('nfse_emissoes.id')
-            ->get(['id', 'business_id', 'recurring_invoice_id', 'numero', 'status', 'pdf_url'])
-            ->unique('recurring_invoice_id')
+            ->get(['id', 'business_id', 'recurring_invoice_id', 'idempotency_key', 'numero', 'status', 'pdf_url'])
+            ->unique($daFatura)
             ->mapWithKeys(fn (NfseEmissao $n) => [
-                (int) $n->recurring_invoice_id => [
+                $daFatura($n) => [
                     'id'       => (int) $n->id,
                     'situacao' => self::situacaoDaNfse((string) $n->status),
                     'numero'   => $n->numero,

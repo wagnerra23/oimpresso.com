@@ -5,6 +5,7 @@ A carga antiga gravou legacy_id = CODIGO. O re-run tem que migrar essa chave sem
 baixa, e não pode mexer no título antigo que juntou linhas diferentes.
 """
 import json
+from datetime import date, timedelta
 import sqlite3
 import sys
 import tempfile
@@ -35,8 +36,9 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.oi.tabela("transactions", ["id INTEGER PRIMARY KEY", "business_id", "ref_no"])
         self.oi.tabela("contacts", ["id INTEGER PRIMARY KEY", "business_id", "legacy_id"])
         self.oi.tabela("accounts_legacy_map", ["business_id", "legacy_source", "legacy_id", "account_id"])
-        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id"], [(3, BIZ)])
+        self.oi.tabela("fin_contas_bancarias", ["id INTEGER PRIMARY KEY", "business_id", "deleted_at"], [(3, BIZ, None)])
         self.oi.tabela("fin_titulos", colunas_mysql("fin_titulos"))
+        self.oi.tabela("activity_log", colunas_mysql("activity_log"))
         self.oi.tabela("fin_titulo_baixas", colunas_mysql("fin_titulo_baixas"))
 
     def tearDown(self):
@@ -88,6 +90,96 @@ class ChaveDoFinanceiro(unittest.TestCase):
         self.assertEqual(self.titulos(), {"1-10-1-5": 100})
         self.assertEqual(self.baixas(), [(f"leg-{BIZ}-1-10-1-5", 100)])
 
+    def test_troca_de_chave_so_mexe_na_baixa_da_carga_e_preserva_a_lancada_no_app(self):
+        self.delphi_com(linha(5, "10-1", 100, pago="2026-11-30"))
+        for modo in ((), ("--so-chave",)):
+            with self.subTest(modo=modo):
+                self.oi.con.execute(f"DELETE FROM fin_titulo_baixas WHERE business_id={BIZ}")
+                self.oi.con.execute(f"DELETE FROM fin_titulos WHERE business_id={BIZ}")
+                self.carga_antiga("5", 100, com_baixa=True)
+                tid = self.oi.ver(f"SELECT id FROM fin_titulos WHERE business_id={BIZ}")[0][0]
+                self.oi.con.execute(
+                    "INSERT INTO fin_titulo_baixas (business_id, titulo_id, conta_bancaria_id, valor_baixa, data_baixa,"
+                    " meio_pagamento, idempotency_key, created_by) VALUES (?, ?, 3, 7, '2026-12-01', 'pix', 'app-1', 2)",
+                    (BIZ, tid))
+                self.oi.con.commit()
+                self.rodar(*modo)
+                self.assertEqual(self.baixas(), [("app-1", 7), (f"leg-{BIZ}-1-10-1-5", 100)])
+
+    def mensalidade(self):
+        """Delphi com um lote de mensalidade vencendo hoje: a linha 5 é do lote (documento M1, pessoa 55,
+        mensalista); a 6 é da mesma pessoa, fora do lote. O critério de quem entra é o do importador de
+        contatos, que olha a janela em torno de hoje: por isso as datas são relativas."""
+        hoje = date.today().isoformat()
+        depois = (date.today() + timedelta(days=40)).isoformat()
+        self.corte = (date.today() + timedelta(days=20)).isoformat()
+        self.delphi.tabela("FINANCEIRO", [*COLS, "DOCUMENTO", "AGRUPADOR"], [
+            (5, "10-1", 1, "A RECEBER", "ATIVO", "S", 100, hoje, hoje, hoje, "55", "M1", None),
+            (6, "11-1", 1, "A RECEBER", "ATIVO", "S", 60, hoje, hoje, None, "55", "X9", None),
+            # Do lote, mas vence depois do corte desta carga: fica para a Recorrência.
+            (8, "12-1", 1, "A RECEBER", "ATIVO", "S", 100, hoje, depois, None, "55", "M2", None),
+            # Do lote e vence NO DIA do corte: entra (o corte é inclusivo).
+            (9, "14-1", 1, "A RECEBER", "ATIVO", "S", 45, hoje, self.corte, None, "55", "M3", None),
+            # Do lote, cancelada: entra como título cancelado e fica fora das duas somas da conferência.
+            (11, "15-1", 1, "A RECEBER", "INATIVO CANCELADA", "S", 70, hoje, hoje, None, "55", "M4", None),
+        ])
+        self.delphi.tabela("MENSALIDADE_FINANCEIRO", ["DOCUMENTO", "PESSOA_RESPONSAVEL_CODIGO", "DT_VENCTO DATE"],
+                           [("M1", "55", hoje), ("M2", "55", depois), ("M3", "55", self.corte),
+                            ("M4", "55", hoje)])
+        self.delphi.con.execute("ALTER TABLE PESSOAS ADD COLUMN IS_MEN")
+        self.delphi.con.execute("INSERT INTO PESSOAS (CODIGO, CNPJCPF, IS_MEN) VALUES ('55', NULL, 'S')")
+
+    def rodar_mensalidade(self, *extra):
+        return rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business", str(BIZ),
+                     "--target", "local", "--output-dir", self.dir.name, "--so-mensalidade",
+                     "--vencimento-ate", self.corte, *extra)
+
+    def test_so_mensalidade_grava_so_o_lote_com_a_baixa_na_conta_da_empresa(self):
+        self.mensalidade()
+        codigo, saida = self.rodar_mensalidade()
+        self.assertEqual(codigo, 0, saida)
+        self.assertEqual(self.titulos(), {"1-10-1-5": 100, "1-14-1-9": 45, "1-15-1-11": 70})
+        self.assertEqual(self.oi.ver(f"SELECT status FROM fin_titulos WHERE business_id={BIZ} AND legacy_id='1-15-1-11'"),
+                         [("cancelado",)])
+        self.assertEqual(self.oi.ver(f"SELECT idempotency_key, conta_bancaria_id FROM fin_titulo_baixas "
+                                     f"WHERE business_id={BIZ}"), [(f"leg-{BIZ}-1-10-1-5", 3)])
+        from test_import_financeiro_separar import carregar  # noqa: PLC0415
+        chaves = carregar().CHAVES_DO_IMPORTADOR
+        for (meta,) in self.oi.ver(f"SELECT metadata FROM fin_titulos WHERE business_id={BIZ}"):
+            self.assertTrue(json.loads(meta)["delphi_mensalidade"])
+            # A separação lê chave fora dessa lista como edição do app.
+            self.assertEqual(set(json.loads(meta)) - chaves, set())
+        # Por mês contra o Delphi, lido do banco: 2 não cancelados (o do dia do corte entra), sem o cancelado.
+        self.assertIn("Firebird SUM x títulos no banco", saida)
+        self.assertRegex(saida, r"TOTAL +2 .* 2 .* CONFERE")
+
+    def test_so_mensalidade_com_linha_parada_na_colisao_diverge_e_sai_com_erro(self):
+        # A linha 5 tem CODIGO repetido no Delphi e a carga antiga gravou o título com legacy_id = CODIGO:
+        # ela fica parada na colisão. Montada não é gravada: a conferência (lida do banco) tem de divergir.
+        self.mensalidade()
+        self.delphi.con.execute("INSERT INTO FINANCEIRO VALUES (5, '99-1', 1, 'A RECEBER', 'ATIVO', 'S', 1, "
+                                "'2026-01-01', '2026-01-01', NULL, '77', 'Z1', NULL)")
+        self.carga_antiga("5", 100, com_baixa=False)
+        self.oi.con.commit()
+        antes = self.titulos()
+        # Lote de 1: sem a transação única, cada título já sairia gravado antes da conferência.
+        codigo, saida = self.rodar_mensalidade("--batch-size", "1")
+        self.assertEqual(codigo, 3, saida)
+        self.assertIn("DIVERGE", saida)
+        self.assertIn("a conferência por mês da mensalidade DIVERGE: ROLLBACK, nada foi gravado", saida)
+        self.assertEqual(self.titulos(), antes)  # a conferência decide o commit: nada ficou gravado
+        auditoria = sorted(Path(self.dir.name).glob("audit-financeiro-*.json"))[-1]
+        self.assertGreaterEqual(json.loads(auditoria.read_text(encoding="utf-8"))["stats"]["errors"], 1)
+
+    def test_so_mensalidade_sem_conta_da_empresa_recusa_sem_gravar(self):
+        self.mensalidade()
+        self.oi.con.execute(f"UPDATE fin_contas_bancarias SET deleted_at='2026-01-01' WHERE business_id={BIZ}")
+        self.oi.con.commit()
+        codigo, saida = self.rodar_mensalidade()
+        self.assertEqual(codigo, 3, saida)
+        self.assertEqual(self.titulos(), {})
+        self.assertEqual(self.baixas(), [])
+
     def test_titulo_antigo_que_juntou_linhas_fica_intocado_e_sem_irmao(self):
         self.delphi_com(linha(7, "0", 30), linha(7, "20-1", 70, pago="2026-11-30"), linha(9, "21-1", 15))
         self.carga_antiga("7", 70, com_baixa=True)
@@ -137,8 +229,8 @@ class ChaveDoFinanceiro(unittest.TestCase):
             " 'manual', '7', 1, '2026-11-02', '2026-11-02')")
         antes = (self.titulos(), self.baixas())
         saida = self.rodar("--separar-colisao")
-        self.assertIn("título fica com 1-20-1-7 (muda: valor) · baixas manter 1 mover 0 remover 0 · "
-                      "inserir 1 títulos e 1 baixas · fora (decisão) 1", saida)
+        self.assertIn("título fica com 1-20-1-7 (muda: valor) · baixas manter 1 mover 0 estornar 0 · "
+                      "inserir 1 títulos e 1 baixas · fora do grupo, inseridos à parte (perda ou em aberto) 1", saida)
         self.assertEqual((self.titulos(), self.baixas()), antes)
         codigo, _ = rodar("import-financeiro.py", self.delphi, self.oi, "--alias", "x", "--target-business",
                           str(BIZ), "--target", "local", "--confirm", "--separar-colisao",

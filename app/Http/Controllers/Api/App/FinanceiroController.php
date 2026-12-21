@@ -562,6 +562,8 @@ class FinanceiroController extends Controller
             ->whereBetween('b.data_baixa', [$ini, $fim])
             ->whereNull('b.estorno_de_id')
             ->whereNotExists(fn ($e) => $e->from('fin_titulo_baixas as e')->whereColumn('e.estorno_de_id', 'b.id'))
+            // A perda quita sem dinheiro: não é recebido/pago (a compensação segue como antes).
+            ->where(fn ($q) => \Modules\Financeiro\Models\TituloBaixa::semPerda($q, 'b.meio_pagamento'))
             ->whereNull('t.deleted_at')
             ->groupBy('t.tipo')
             ->selectRaw('t.tipo as tipo, SUM(b.valor_baixa) as total')
