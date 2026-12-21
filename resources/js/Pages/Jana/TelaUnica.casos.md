@@ -1144,7 +1144,8 @@ Status: 🧪 (`tests/js/jana-tela-unica-quem-responde.test.tsx`, `Modules/Forja/
 diz em uma linha como está: "Tudo vem para você" ou "N área(s) com alguém da equipe". Aberta, mostra uma linha por
 área (Financeiro, Fiscal, Produção, Compras, Comercial, Pessoas), com o que ela traz e a escolha de quem responde:
 "Você" ou uma pessoa ativa da própria empresa. Escolher grava em `/forja/motor/responsaveis`; "Você" devolve a área
-ao dono. A última linha diz que pagamentos, preços, margem e metas ficam sempre com o dono. Sem o Jana Pro, as
+ao dono. Enquanto grava, a linha fica ocupada (`aria-busy`); gravado, a seção avisa com quem a área ficou ("Produção
+agora fica com Rafael."), num aviso que o leitor de tela anuncia. A última linha diz que pagamentos, preços, margem e metas ficam sempre com o dono. Sem o Jana Pro, as
 escolhas aparecem travadas em "Você" e a seção diz que a equipe usar a Jana faz parte do Pro. O erro do motor aparece
 na seção. Só o dono recebe a seção: quem responde por uma área não a vê. Fonte: protótipo
 `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `qrs`, "Quem responde"), decisão [W] 2026-12-21 ("Sim, só no
