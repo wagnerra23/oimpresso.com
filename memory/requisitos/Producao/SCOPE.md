@@ -44,6 +44,7 @@ contains:
   - "SinalDaOrdem — regra 'produção só libera com o sinal pago' (US-PCP-025 · UC-FLX-28): o Liberar recusa abaixo do % mínimo da empresa e o pagamento gravado na venda libera a OS sozinho (liberar_pelo_sinal); só LÊ valor"
   - "CartoesDaOsController — cartões do gerente (motor da Forja) na Ficha da OS, pelo contrato CartoesDoTrabalho (UC-PCOSF-11 · UC-MOTOR-307)"
 not_contains:
+  - "Rótulo e ordem das etapas da OS da CV → Modules/ComunicacaoVisual (a lista geral de Ordens de Serviço lê `OrdemController::rotulo` e `Os::ETAPAS` do dono, não copia)"
   - "Presença e saída do ponto (o apontamento só LÊ, D-PONTO) → Modules/Ponto"
   - "Parcelas de sinal e saldo do orçamento e o pagamento vindo do retorno do banco → Vendas/Financeiro e PaymentGateway (a Produção só lê o pago da venda)"
 excludes:

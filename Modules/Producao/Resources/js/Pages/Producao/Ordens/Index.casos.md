@@ -1,7 +1,7 @@
 ---
 id: modules-producao-pages-producao-ordens-index-casos
 casos: Produção · Ordens de Serviço · /producao/ordens
-irmaos: Index.charter.md (lei) · Index.tsx (tela)
+irmaos: Index.charter.md (lei) e Index.tsx (tela) entram na onda 2, junto com a Page
 tecnica: Caso de uso = narrativa do gestor + critério de aceite verificável (Dado/Quando/Então)
 por_que: OS de outra empresa na lista é vazamento Tier 0; valor para quem não vê venda expõe preço; etapa errada esconde atraso.
 owner: wagner
