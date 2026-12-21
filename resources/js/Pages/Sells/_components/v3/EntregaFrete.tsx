@@ -106,6 +106,8 @@ function Texto({
   );
 }
 
+type Opcao = { valor: string; rotulo: string };
+
 /** `SafeSelectItem` e não `SelectItem`: opção com value vazio derruba o render inteiro
  *  do Radix (tela branca) — a lápide de 2026-06-29 está no cabeçalho do componente. */
 function Escolha({
@@ -117,18 +119,20 @@ function Escolha({
   label: string;
   value?: string;
   onChange?: (v: string) => void;
-  options: string[];
+  /** Texto simples, ou par quando o valor é um id (nomes podem repetir). */
+  options: (string | Opcao)[];
 }) {
+  const pares = options.map((o) => (typeof o === 'string' ? { valor: o, rotulo: o } : o));
   return (
     <Campo label={label}>
-      <Select value={value ?? options[0]} onValueChange={onChange} disabled={!onChange}>
-        <SelectTrigger className="w-full">
+      <Select value={value ?? pares[0]?.valor} onValueChange={onChange} disabled={!onChange}>
+        <SelectTrigger className="w-full" aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {options.map((o) => (
-            <SafeSelectItem key={o} value={o} className="text-[12.5px]">
-              {o}
+          {pares.map((o) => (
+            <SafeSelectItem key={o.valor} value={o.valor} className="text-[12.5px]">
+              {o.rotulo}
             </SafeSelectItem>
           ))}
         </SelectContent>
@@ -166,6 +170,9 @@ function Interruptor({
 /** Primeira opção da UF de destino: o campo é opcional e o Select não aceita valor vazio. */
 const UF_NAO_INFORMADA = 'Não informada';
 
+/** Mesmo motivo, no entregador. O rótulo é o do protótipo. */
+const SEM_ENTREGADOR: Opcao = { valor: 'nenhum', rotulo: '—' };
+
 /**
  * Estado da gaveta ao montar. Sem `inicial`, o padrão de sempre. Com `inicial` (orçamento reaberto,
  * UC-V429), o que a venda gravou: o peso entra como digitado só quando difere da soma dos itens; o
@@ -186,7 +193,7 @@ function estadoInicial(
       especie: ESPECIES[0] ?? 'Caixa', numeracao: '1', statusRemessa: statusPadrao, rastreio: '',
       endereco: { ...ENDERECO_VAZIO, uf: UF_PADRAO } as EnderecoEntrega,
       renavam: '', modalidade: 'Rodoviário', ufDestino: '', codigoColeta: '', dataColeta: '',
-      rntc: '', marca: '', previsao: '',
+      rntc: '', marca: '', previsao: '', entregador: '',
     };
   }
   const somado = pesoBrutoDosItens(gravando ? itens.map((l) => ({ ...l, peso: l.peso ?? '0' })) : itens);
@@ -218,6 +225,7 @@ function estadoInicial(
     rntc: inicial.rntc ?? '',
     marca: inicial.marca ?? '',
     previsao: inicial.previsaoEntrega ?? '',
+    entregador: inicial.entregadorId ?? '',
   };
 }
 
@@ -230,6 +238,7 @@ export default function EntregaFrete({
   frete,
   onFreteChange,
   transportadoras,
+  entregadores = [],
   gravando = false,
   onTransporteChange,
   inicial,
@@ -240,6 +249,8 @@ export default function EntregaFrete({
   frete: string;
   onFreteChange: (v: string) => void;
   transportadoras: Transportadora[];
+  /** Usuários da empresa que podem levar a remessa (UC-V435). */
+  entregadores?: { id: string; nome: string }[];
   /** Gravação ligada: a tela mostra só o que a venda grava do transporte (UC-V409). */
   gravando?: boolean;
   /** Gravando, recebe o transporte a cada mudança, para ir no payload do `/pos` (UC-V409). */
@@ -265,6 +276,7 @@ export default function EntregaFrete({
   const [rntc, setRntc] = useState(ini.rntc);
   const [marca, setMarca] = useState(ini.marca);
   const [previsao, setPrevisao] = useState(ini.previsao);
+  const [entregador, setEntregador] = useState(ini.entregador);
   const [pesoManual, setPesoManual] = useState(ini.pesoManual);
   const [pesoBrutoDigitado, setPesoBrutoDigitado] = useState(ini.pesoBruto);
   const [pesoLiqDigitado, setPesoLiqDigitado] = useState(ini.pesoLiquido);
@@ -279,6 +291,18 @@ export default function EntregaFrete({
   const campoEndereco = (k: keyof EnderecoEntrega) => (v: string) => setEndereco((e) => ({ ...e, [k]: v }));
 
   const semTransporte = semOcorrenciaDeTransporte(porConta);
+
+  /* UC-V435. Sem transporte não há entregador, salvo o que outra tela gravou (Remessas): a venda que
+     já veio "sem ocorrência" fica com o dela, porque aqui o campo nem aparece para o operador. */
+  const entregadorDaVenda = !semTransporte ? entregador : inicial?.modFrete === 9 ? (inicial.entregadorId ?? '') : '';
+  const opcoesEntregador = useMemo(() => {
+    const lista = entregadores.map((e) => ({ valor: e.id, rotulo: e.nome }));
+    const gravado = inicial?.entregadorId ?? '';
+    if (gravado !== '' && !lista.some((o) => o.valor === gravado)) {
+      lista.push({ valor: gravado, rotulo: inicial?.entregadorNome || 'Usuário fora da lista' });
+    }
+    return [SEM_ENTREGADOR, ...lista];
+  }, [entregadores, inicial]);
 
   /* derivados — nunca em estado */
   /* Gravando, item sem peso cadastrado conta zero: o peso vai para a venda, e massa presumida
@@ -317,10 +341,12 @@ export default function EntregaFrete({
       rntc,
       marca,
       previsaoEntrega: previsao,
+      entregadorId: entregadorDaVenda,
     });
   }, [gravando, onTransporteChange, porConta, transp, placa, ufVeiculo, qtdVolumes, numeracao, especie,
     pesoBruto, pesoLiquido, statusRemessa, rastreio, outroEndereco, endereco,
-    renavam, modalidade, ufDestino, codigoColeta, dataColeta, rntc, marca, previsao]);
+    renavam, modalidade, ufDestino, codigoColeta, dataColeta, rntc, marca, previsao,
+    entregadorDaVenda]);
 
   const trazer = (t: Transportadora | null) => {
     setTransp(t);
@@ -467,12 +493,18 @@ export default function EntregaFrete({
             </div>
 
             {/* remessa */}
-            <Grid gap={3} className="sm:grid-cols-3">
+            <Grid gap={3} className="sm:grid-cols-2 lg:grid-cols-4">
               <Escolha
                 label="Status da remessa"
                 value={statusRemessa}
                 onChange={setStatusRemessa}
                 options={gravando ? STATUS_REMESSA_GRAVADO.map(([r]) => r) : STATUS_REMESSA}
+              />
+              <Escolha
+                label="Entregador"
+                value={entregador || SEM_ENTREGADOR.valor}
+                onChange={(v) => setEntregador(v === SEM_ENTREGADOR.valor ? '' : v)}
+                options={opcoesEntregador}
               />
               <Texto label="Previsão de entrega" value={previsao} onChange={setPrevisao} placeholder="dd/mm/aaaa" />
               <Texto
