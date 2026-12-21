@@ -211,6 +211,8 @@ class FinanceiroServiceProvider extends ServiceProvider
                 \Modules\Financeiro\Console\Commands\DdaSyncCommand::class,
                 // US-FIN-071 · UC-FLX-29 — régua de cobrança D+1/D+5/D+15 (default OFF por business).
                 \Modules\Financeiro\Console\Commands\ReguaCobrancaCommand::class,
+                // Régua de atraso — % dos títulos ainda em aberto em D+10/D+30, só leitura.
+                \Modules\Financeiro\Console\Commands\ReguaMedirCommand::class,
                 // US-FIN-079 — confirma no banco os pagamentos de título aguardando e baixa os pagos.
                 \Modules\Financeiro\Console\Commands\PagamentosBancoSyncCommand::class,
                 // US-FIN-074 — extrato Pluggy (Open Finance) → fin_extrato_lancamentos.
