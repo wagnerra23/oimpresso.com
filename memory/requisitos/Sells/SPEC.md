@@ -1868,3 +1868,27 @@ Na gráfica a venda nasce na Venda V3 e segue pela produção até a entrega. Fa
 - O bloco segue a flag da venda V3 (`useV3SellsGravar`, desligada por padrão): sem ela a gaveta fica como era.
 - Tier 0: venda de outra empresa = 404; título, certificado e série de outra empresa não contam.
 - Fora: emitir a nota pelo bloco; mudar a regra da baixa; o painel da produção (outra frente).
+
+### US-SELL-085 · Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
+
+**Implementado em:** `resources/js/Pages/Sells/Shipments/Index.tsx` · `resources/js/Pages/Sells/Shipments/_components/FiltroCliente.tsx` · `app/Http/Controllers/SellController.php` (`shipments()`, `shipmentsClientes()`, `editShipping()`, `updateShipping()`) · `resources/js/Pages/Sells/Shipments/Index.charter.md` · `memory/requisitos/Sells/RUNBOOK-shipments.md` — a tela React existe desde a thread 02 do playbook venda-menu (2026-10-01) e responde ao cliente Inertia; o GET comum segue no Blade até o cutover F5. Esta US é **retroativa**, como a US-SELL-060: registra o que existe e passa a ancorá-lo.
+
+**Testado em:** `tests/Feature/Sells/SellsShipmentsContratoTest.php` (UC-REM-01..08, lane `sells-pest.yml`, MySQL, tenant 98 × 99) · `tests/js/sells-remessas-filtro-cliente.test.tsx` (UC-REM-08, lane de comportamento React do `ci.yml`).
+
+> owner: wagner · priority: p2 · estimate: 0h · type: story
+> blocked_by: —
+
+**Origem:** lacuna acusada pelo `charter-us-lint` em 2026-12-18, quando o charter de Remessas foi tocado para descrever o filtro Cliente com busca no servidor. A tela tinha charter, casos, RUNBOOK e teste, e nenhuma US a cobria.
+
+**Problema:** quem monta o romaneio e o entregador precisam da fila de entrega: o que está pedido, embalado, enviado ou entregue, por quem e com qual documento. Status de envio e entregador pertencem à venda, não a um documento à parte.
+
+**Aceite:** (UC-REM-01..08 em `resources/js/Pages/Sells/Shipments/Index.casos.md`)
+- [x] Mudar o status salva na própria venda, pelo `PUT /sells/update-shipping/{id}` existente.
+- [x] Filtros de local, cliente, período, usuário, status de pagamento, status de envio e entregador, sobre a mesma fonte do Blade (`GET /sells?only_shipments=true`).
+- [x] O filtro Cliente busca no servidor (`GET /shipments/clientes?q=`, a partir de 2 letras, até 20, só id e nome): a tela não recebe a lista inteira de clientes, que travava o navegador.
+- [x] Romaneio imprime sem preço (`packing_slip`).
+- [x] Tier 0: remessa e cliente de outra empresa não aparecem nem mudam (ADR 0093).
+- [x] Sem `access_shipping`, `access_own_shipping` nem `access_commission_agent_shipping`, a tela, o drawer e a busca devolvem 403.
+- [ ] Documentos da remessa e histórico de atividades do modal (seguem no Blade/`Sells/Show`).
+
+- Charter: [`Shipments/Index.charter.md`](../../../resources/js/Pages/Sells/Shipments/Index.charter.md) · RUNBOOK: [RUNBOOK-shipments.md](RUNBOOK-shipments.md) · casos: [`Shipments/Index.casos.md`](../../../resources/js/Pages/Sells/Shipments/Index.casos.md)

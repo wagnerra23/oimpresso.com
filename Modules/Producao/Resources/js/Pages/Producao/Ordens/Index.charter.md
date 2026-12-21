@@ -60,7 +60,8 @@ quando vence, para saber o que está atrasado sem abrir módulo por módulo.
 ## UX Targets
 
 - Cabe em 1280px sem scroll horizontal (monitor da Larissa/ROTA LIVRE).
-- Lista deferida (`Inertia::defer`), com esqueleto enquanto carrega.
+- Lista deferida (`Inertia::defer`), com esqueleto enquanto carrega e estado de erro com "Tentar de novo".
+- Forma do `OsListPage` (`os-page.jsx`), classes `os-*` do `resources/css/cowork-os-bundle.css` (cópia inteira).
 
 ## Refs
 
