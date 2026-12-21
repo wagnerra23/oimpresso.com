@@ -227,15 +227,6 @@ class AutoLinkConversationContactsCommand extends Command
                 foreach ($chunk as $conv) {
                     /** @var Conversation $conv */
                     if ($dryRun) {
-                            $linked += $matches->isNotEmpty() ? 1 : 0;
-                        } elseif ($matches->isNotEmpty() && $linker->vincularPeloTelefone($conv) !== null) {
-                            $linked++;
-                        }
-
-                        continue;
-                    }
-
-                    if ($dryRun) {
                         $matches = $linker->findMatches($conv);
                         if ($matches->isNotEmpty()) {
                             $linked++;
