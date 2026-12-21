@@ -27,6 +27,8 @@ interface Empresa {
   id: number; name: string; razao_social: string | null; cnpj: string | null;
   versao_disponivel: string | null; versao_obrigatoria: string | null;
   ultimo_acesso: string | null; bloqueado: boolean;
+  // Só a palavra, lida da empresa das mensalidades (SituacaoPagamento) — nenhum valor chega aqui.
+  mensalidade: 'em_dia' | 'em_atraso' | 'sem_vinculo';
 }
 interface Kpis { total: number; ativas: number; bloqueadas: number }
 interface Props { empresas?: Empresa[]; kpis?: Kpis }
@@ -100,7 +102,7 @@ function Lista({ empresas }: { empresas: Empresa[] }) {
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left text-xs text-muted-foreground">
               <th className="py-2">Empresa</th><th>CNPJ</th><th>Versão disponível</th><th>Versão obrigatória</th>
-              <th>Último acesso</th><th>Status</th><th><span className="sr-only">Ações</span></th>
+              <th>Último acesso</th><th>Status</th><th>Mensalidade</th><th><span className="sr-only">Ações</span></th>
             </tr></thead>
             <tbody>
               {visiveis.map((e) => (
@@ -116,6 +118,9 @@ function Lista({ empresas }: { empresas: Empresa[] }) {
                   <td className="font-mono text-xs">{dataHoraBr(e.ultimo_acesso)}</td>
                   <td>
                     <StatusBadge kind="licenca" value={e.bloqueado ? 'empresa_bloqueada' : 'ativa'} label={e.bloqueado ? 'Bloqueada' : 'Ativa'} />
+                  </td>
+                  <td>
+                    <StatusBadge kind="mensalidade" value={e.mensalidade} label={e.mensalidade === 'sem_vinculo' ? 'Sem vínculo' : undefined} />
                   </td>
                   <td className="whitespace-nowrap text-right">
                     <Button asChild variant="outline" size="icon">

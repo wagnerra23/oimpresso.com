@@ -183,6 +183,7 @@ class RecurringBillingServiceProvider extends ServiceProvider
                 // Empresa de cobrança com o mesmo CNPJ da origem ([W] 2026-12-20).
                 \Modules\RecurringBilling\Console\Commands\CriarEmpresaDeCobrancaCommand::class,
                 \Modules\RecurringBilling\Console\Commands\ConfigurarNfseCobrancaCommand::class,
+                \Modules\RecurringBilling\Console\Commands\LancarAssinaturasLegadoCommand::class,
             ]);
         }
     }

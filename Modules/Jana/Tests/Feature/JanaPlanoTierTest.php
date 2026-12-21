@@ -58,14 +58,18 @@ it('o painel de pacotes declara os DOIS eixos, e o tier nao substitui o modulo',
 })->group('jana');
 
 it('o selo NAO usa hasThePermissionInSubscription — aquele metodo tem bypass de superadmin', function () {
+    // A regra saiu do middleware para `App\Support\Plataforma\PlanoDaJana` (ADR 0506, o motor também a
+    // lê). O middleware só delega; o corpo medido aqui é o do dono novo.
     $middleware = file_get_contents(base_path('app/Http/Middleware/HandleInertiaRequests.php'));
+    $plano      = file_get_contents(base_path('app/Support/Plataforma/PlanoDaJana.php'));
+    expect($middleware)->toContain('PlanoDaJana::class)->ehPro(');
 
     $ok = preg_match(
-        '/private function janaPlanoPro\(int \$businessId\): bool\s*\{(.+?)\n    \}/s',
-        $middleware,
+        '/public function ehPro\(int \$businessId\): bool\s*\{(.+?)\n    \}/s',
+        $plano,
         $corpo
     );
-    expect($ok)->toBe(1, 'metodo janaPlanoPro nao encontrado — o assert abaixo mediria o vazio');
+    expect($ok)->toBe(1, 'metodo PlanoDaJana::ehPro nao encontrado — o assert abaixo mediria o vazio');
 
     // O bypass: `ModuleUtil::hasThePermissionInSubscription()` abre com
     // `if (auth()->user()->can('superadmin')) return true`. Correto pro que ELE responde
@@ -80,17 +84,17 @@ it('o selo NAO usa hasThePermissionInSubscription — aquele metodo tem bypass d
 })->group('jana');
 
 it('UC-JPAIN-17 · UC-JCHAT-13 · UC-MEM-06 · o fail-safe do tier e false — na duvida o header diz Gratis, nunca Pro', function () {
-    $middleware = file_get_contents(base_path('app/Http/Middleware/HandleInertiaRequests.php'));
+    $plano = file_get_contents(base_path('app/Support/Plataforma/PlanoDaJana.php'));
 
-    // Isola o corpo de janaPlanoPro() pra não medir o catch dos vizinhos, cujo
+    // Isola o corpo de ehPro() pra não medir o catch dos vizinhos, cujo
     // back-compat é o oposto (`shortcuts` degrada pra `true`, e está certo lá).
     $ok = preg_match(
-        '/private function janaPlanoPro\(int \$businessId\): bool\s*\{(.+?)\n    \}/s',
-        $middleware,
+        '/public function ehPro\(int \$businessId\): bool\s*\{(.+?)\n    \}/s',
+        $plano,
         $corpo
     );
 
-    expect($ok)->toBe(1, 'metodo janaPlanoPro nao encontrado — o assert abaixo mediria o vazio');
+    expect($ok)->toBe(1, 'metodo PlanoDaJana::ehPro nao encontrado — o assert abaixo mediria o vazio');
 
     // Afirmar Pro para quem não é custa caro (promete recurso pago); dizer Grátis para
     // quem é, não. O degrade tem de cair pro lado barato.

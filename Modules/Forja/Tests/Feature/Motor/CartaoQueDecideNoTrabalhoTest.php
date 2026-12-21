@@ -673,7 +673,9 @@ it('UC-MOTOR-310 · as rotas novas são de quem está logado, e o cartão inteir
 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function cartoesDoTrabalho\(.*?\n    \}/s', $src, $m))->toBe(1)
-        ->and($m[0])->toContain('$this->empresaDoDono($request)')
+        // ADR 0506: o dono ou quem responde por alguma área; cada cartão passa por podeDecidir.
+        ->and($m[0])->toContain('$this->empresaDeQuemDecide($request)')
+        ->and($m[0])->toContain('podeDecidir(')
         ->and($m[0])->toContain("->where('grupo', Tarefa::GRUPO_TRATADO)")
         ->and($m[0])->toContain("->where('business_id', \$businessId)");
 
