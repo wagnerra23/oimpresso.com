@@ -2260,3 +2260,30 @@ não achava por onde sair.
    permissão `whatsapp.settings.manage`).
 3. Só um canal por empresa é saída padrão: marcar um desmarca os outros da mesma empresa.
 4. Canal de outra empresa → 404, e nada muda nela (Tier 0, ADR 0093).
+
+### US-WA-332 · Conversa ligada ao cliente pelo telefone (DDD + 8 últimos dígitos)
+
+**Implementado em:** `Modules/Whatsapp/Services/Contacts/ConversationContactLinker.php` · `Modules/Whatsapp/Services/Contacts/VinculoClienteDaConversa.php` · `Modules/Whatsapp/Jobs/ProcessIncomingWebhookJob.php` · `Modules/Whatsapp/Http/Controllers/Admin/CaixaUnificadaController.php` · `Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/_components/ConversationThreadV4.tsx` · `Modules/Whatsapp/Console/Commands/AutoLinkConversationContactsCommand.php`
+
+**Testado em:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` · `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx`
+
+> owner: — · priority: p1 · estimate: 4h · type: story
+> origem: pedido [W] 2026-12-21, a partir do relatório `memory/sessions/2026-12-20-analise-suporte-whatsapp-clientes-delphi.md`
+
+No WhatsMeow a conversa nasce identificada pelo LID e o telefone fica em `phone_e164`. O vínculo da
+US-WA-064 procura pelo `customer_external_id` e o job do WhatsMeow nunca o chamava: em 2026-12-21 as 418
+conversas do business 1 estavam sem `contact_id` e nenhuma memória de cliente tinha `external_sources`.
+Os clientes do Delphi já são contatos com `officeimpresso_codigo`, então o vínculo com o Delphi sai do
+próprio contato. Casos de uso: UC-CXU-27, UC-CXU-28 e UC-CXU-29 em
+`Modules/Whatsapp/Resources/js/Pages/Atendimento/CaixaUnificada/Index.casos.md`.
+
+**Critérios de aceite:**
+1. Mensagem nova (não a do histórico) e abertura da conversa ligam a conversa sem cliente ao contato da
+   empresa com o mesmo DDD e os mesmos 8 últimos dígitos; DDD diferente não liga; contato de outra
+   empresa não liga (Tier 0, ADR 0093); conversa já ligada não é trocada.
+2. O vínculo grava `contact_id` na conversa e na memória do cliente, e uma entrada `officeimpresso` em
+   `external_sources` quando o contato veio do Delphi.
+3. O cabeçalho da conversa mostra "Cliente: Nome · Delphi código" ou o botão "Vincular cliente"; o
+   vínculo à mão atualiza a memória (método `manual`).
+4. Backfill por `whatsapp:auto-link-contacts --pelo-telefone` (com `--dry-run`), idempotente; o
+   agendamento semanal não usa esse modo. Rodar em produção só com o sim do [W].

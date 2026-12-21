@@ -1,5 +1,5 @@
 <?php
-// @covers-us US-WA-078
+// @covers-us US-WA-332
 
 declare(strict_types=1);
 
@@ -77,7 +77,7 @@ it('chaveDdd8 tira o 55, o zero e o nono dígito, e recusa número sem DDD', fun
         ->and(ConversationContactLinker::chaveDdd8('123456789012345'))->toBeNull();
 });
 
-it('UC-ATEND-CLI-01 · mensagem nova pelo WhatsMeow liga a conversa ao cliente do Delphi e grava o código na memória', function () {
+it('UC-CXU-27 · mensagem nova pelo WhatsMeow liga a conversa ao cliente do Delphi e grava o código na memória', function () {
     $canal = ($this->canal)($this->biz->id);
     // Cadastro antigo sem o nono dígito e com máscara; o WhatsApp manda com o 9.
     $contato = ($this->contato)($this->biz->id, "({$this->ddd}) ".substr($this->oito, 0, 4).'-'.substr($this->oito, 4), 'D-4321');
@@ -117,7 +117,7 @@ it('UC-ATEND-CLI-01 · mensagem nova pelo WhatsMeow liga a conversa ao cliente d
         ->and((int) $fontes[0]['contact_id'])->toBe($contato);
 });
 
-it('UC-ATEND-CLI-01 · mesmo final com DDD diferente não liga', function () {
+it('UC-CXU-27 · mesmo final com DDD diferente não liga', function () {
     $canal = ($this->canal)($this->biz->id);
     ($this->contato)($this->biz->id, '48 9'.$this->oito, 'D-1');
     $conversa = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");
@@ -126,7 +126,7 @@ it('UC-ATEND-CLI-01 · mesmo final com DDD diferente não liga', function () {
         ->and($conversa->fresh()->contact_id)->toBeNull();
 });
 
-it('UC-ATEND-CLI-01 · Tier 0: contato do business 99 com o mesmo telefone não liga conversa do 98', function () {
+it('UC-CXU-27 · Tier 0: contato do business 99 com o mesmo telefone não liga conversa do 98', function () {
     $canal = ($this->canal)($this->biz->id);
     ($this->contato)($this->outra->id, "{$this->ddd}9{$this->oito}", 'D-99');
     $conversa = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");
@@ -135,7 +135,7 @@ it('UC-ATEND-CLI-01 · Tier 0: contato do business 99 com o mesmo telefone não 
         ->and($conversa->fresh()->contact_id)->toBeNull();
 });
 
-it('UC-ATEND-CLI-01 · conversa já ligada não é trocada', function () {
+it('UC-CXU-27 · conversa já ligada não é trocada', function () {
     $canal = ($this->canal)($this->biz->id);
     $antigo = ($this->contato)($this->biz->id, '11 3333-0000');
     ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-2');
@@ -146,7 +146,7 @@ it('UC-ATEND-CLI-01 · conversa já ligada não é trocada', function () {
         ->and((int) $conversa->fresh()->contact_id)->toBe($antigo);
 });
 
-it('UC-ATEND-CLI-03 · backfill --pelo-telefone: dry-run não grava; rodar liga; rodar de novo não muda nada', function () {
+it('UC-CXU-29 · backfill --pelo-telefone: dry-run não grava; rodar liga; rodar de novo não muda nada', function () {
     $canal = ($this->canal)($this->biz->id);
     $contato = ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-3');
     $conversa = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");
@@ -163,7 +163,7 @@ it('UC-ATEND-CLI-03 · backfill --pelo-telefone: dry-run não grava; rodar liga;
         ->and((string) $conversa->fresh()->updated_at)->toBe((string) $depois);
 });
 
-it('UC-ATEND-CLI-03 · o agendamento semanal (sem --pelo-telefone) não religa conversa pelo LID', function () {
+it('UC-CXU-29 · o agendamento semanal (sem --pelo-telefone) não religa conversa pelo LID', function () {
     $canal = ($this->canal)($this->biz->id);
     ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-4');
     $conversa = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");
@@ -173,7 +173,7 @@ it('UC-ATEND-CLI-03 · o agendamento semanal (sem --pelo-telefone) não religa c
     expect($conversa->fresh()->contact_id)->toBeNull();
 });
 
-it('UC-ATEND-CLI-02 · vínculo à mão troca o contato da memória e grava o código do Delphi', function () {
+it('UC-CXU-28 · vínculo à mão troca o contato da memória e grava o código do Delphi', function () {
     $canal = ($this->canal)($this->biz->id);
     $automatico = ($this->contato)($this->biz->id, '11 3333-0001');
     $certo = ($this->contato)($this->biz->id, '11 3333-0002', 'D-5');
@@ -193,7 +193,7 @@ it('UC-ATEND-CLI-02 · vínculo à mão troca o contato da memória e grava o c�
         ->and(json_decode((string) $memoria->external_sources, true)[0]['cliente_id'])->toBe('D-5');
 });
 
-it('UC-ATEND-CLI-01 · mensagem do histórico (reenvio do celular) não liga a conversa', function () {
+it('UC-CXU-27 · mensagem do histórico (reenvio do celular) não liga a conversa', function () {
     $canal = ($this->canal)($this->biz->id);
     ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-6');
     $lid = (string) random_int(10000000000000, 99999999999999);
@@ -216,7 +216,7 @@ it('UC-ATEND-CLI-01 · mensagem do histórico (reenvio do celular) não liga a c
         ->and($conversa->contact_id)->toBeNull();
 });
 
-it('UC-ATEND-CLI-02 · o cabeçalho recebe o cliente com o código do Delphi e o telefone no lugar do LID', function () {
+it('UC-CXU-28 · o cabeçalho recebe o cliente com o código do Delphi e o telefone no lugar do LID', function () {
     $canal = ($this->canal)($this->biz->id);
     $contato = ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-7');
     $conversa = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");

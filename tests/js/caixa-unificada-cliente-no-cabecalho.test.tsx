@@ -1,5 +1,5 @@
 /**
- * UC-ATEND-CLI-02 · O cabeçalho da conversa mostra o cliente ligado (com o código do Delphi) ou
+ * UC-CXU-28 · O cabeçalho da conversa mostra o cliente ligado (com o código do Delphi) ou
  * oferece "Vincular cliente" quando o telefone não casou; o telefone real substitui o LID.
  *
  * Backend (vínculo por DDD + 8 últimos e o payload `cliente`): ConversaLigadaAoClienteTest.php.
@@ -59,8 +59,8 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe('UC-ATEND-CLI-02 · cliente no cabeçalho da conversa', () => {
-  it('UC-ATEND-CLI-02 · mostra o cliente e o código do Delphi, e o telefone no lugar do LID', () => {
+describe('UC-CXU-28 · cliente no cabeçalho da conversa', () => {
+  it('UC-CXU-28 · mostra o cliente e o código do Delphi, e o telefone no lugar do LID', () => {
     const thread = { ...(base as object), cliente: { contact_id: 9, nome: 'Gráfica Exemplo', codigo_delphi: '4321' } } as never;
     render(<ConversationThreadV4 thread={thread} messages={[]} channels={[]} />);
 
@@ -70,7 +70,7 @@ describe('UC-ATEND-CLI-02 · cliente no cabeçalho da conversa', () => {
     expect(screen.queryByTestId('caixa-unif-thread-vincular-cliente')).toBeNull();
   });
 
-  it('UC-ATEND-CLI-02 · sem cliente oferece vincular à mão com o telefone e grava pelo PATCH da conversa', () => {
+  it('UC-CXU-28 · sem cliente oferece vincular à mão com o telefone e grava pelo PATCH da conversa', () => {
     render(<ConversationThreadV4 thread={base} messages={[]} channels={[]} />);
 
     fireEvent.click(screen.getByTestId('caixa-unif-thread-vincular-cliente'));
