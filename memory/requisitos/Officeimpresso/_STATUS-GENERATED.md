@@ -88,7 +88,8 @@ authority: generated
 | UC-EMP-22 | Empresa/Show | 🧪 aguarda veredito da lane |
 | UC-EMP-23 | Empresa/Show | 🧪 aguarda veredito da lane |
 | UC-EMP-24 | Empresa/Show | 🧪 aguarda veredito da lane |
-| UC-EMP-28 | Empresa/Show | 🧪 aguarda veredito da lane |
+| UC-EMP-25 | Empresa/Show | 🧪 aguarda veredito da lane |
+| UC-EMP-26 | Empresa/Show | 🧪 aguarda veredito da lane |
 | UC-EMPS-01 | Empresas/Index | 🧪 aguarda veredito da lane |
 | UC-EMPS-02 | Empresas/Index | 🧪 aguarda veredito da lane |
 | UC-EMPS-04 | Empresas/Index | 🧪 aguarda veredito da lane |
@@ -96,7 +97,6 @@ authority: generated
 | UC-EMPS-10 | Empresas/Index | 🧪 aguarda veredito da lane |
 | UC-EMPS-11 | Empresas/Index | 🧪 aguarda veredito da lane |
 | UC-EMPS-12 | Empresas/Index | 🧪 aguarda veredito da lane |
-| UC-EMPS-13 | Empresas/Index | 🧪 aguarda veredito da lane |
 | UC-LOGS-01 | Logs/Index | 🧪 aguarda veredito da lane |
 | UC-LOGS-02 | Logs/Index | 🧪 aguarda veredito da lane |
 | UC-LOGS-03 | Logs/Index | 🧪 aguarda veredito da lane |
