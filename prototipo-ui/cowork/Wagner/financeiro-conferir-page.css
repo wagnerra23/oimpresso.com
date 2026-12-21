@@ -7,6 +7,10 @@
 --warn:var(--color-warning);--warns:var(--color-warning-soft);--info:var(--color-info);--infos:var(--color-info-soft);
 padding:14px 24px 96px;font-size:13.5px;line-height:1.5;color:var(--text);max-width:1280px}
 [data-theme=dark] .fcf-root{--acfg:var(--bg)}
+/* No escuro, a barra do lote e o aviso não invertem: --text é claro e viraria faixa clara na tela escura.
+   Ficam na superfície elevada, com borda, como a barra de lote do Estoque. */
+[data-theme=dark] .fcf-root .lote,[data-theme=dark] .fcf-root .toast{background:var(--surface);color:var(--tx);border:1px solid var(--bd)}
+[data-theme=dark] .fcf-root .lote .btn:not(.p){color:var(--tx);border-color:var(--bd)}
 .fcf-root [hidden]{display:none!important}
 .fcf-root *{box-sizing:border-box;min-width:0}
 .fcf-root button,.fcf-root input,.fcf-root select,.fcf-root textarea{font:inherit;color:inherit}
