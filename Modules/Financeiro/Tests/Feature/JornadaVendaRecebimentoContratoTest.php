@@ -29,7 +29,7 @@ use Tests\Support\EstoqueFixture;
  *   - pagamento parcial → título parcial com o aberto certo, nas duas chaves.
  *
  * Tenant 98 (ADR 0358), período 2099-06, transação desfeita (fin_titulos não aceita delete).
- * Casos: UC-FJV-01..05 em resources/js/Pages/Financeiro/Unificado/Index.casos.md.
+ * Casos: UC-FJV-01..06 em resources/js/Pages/Financeiro/Unificado/Index.casos.md.
  */
 uses(Tests\TestCase::class, DatabaseTransactions::class);
 
@@ -261,4 +261,65 @@ test('UC-FJV-05 pagamento que não cabe no aberto não é baixado por cima de ba
     expect(fjvSomaBaixas($titulo))->toBe(70.0);
     expect((float) $titulo->valor_aberto)->toBe(30.0);
     expect(fjvEntradaNoCaixa($tp, $this->bizId))->toBeNull();
+});
+
+/** Venda antiga: título a receber já existe e o pagamento foi gravado sem baixa (antes da correção). */
+function fjvVendaAntigaSemBaixa(int $biz, int $local, int $userId, float $total, float $pago): array
+{
+    $tx = fjvVendaAPrazo($biz, $local, $userId, $total);
+    $tp = TransactionPayment::withoutEvents(fn () => TransactionPayment::create([
+        'transaction_id' => $tx->id,
+        'business_id' => $biz,
+        'amount' => $pago,
+        'method' => 'card',
+        'paid_on' => '2099-06-20 10:00:00',
+        'created_by' => $userId,
+    ]));
+    // payment_status gravado direto, como ficou nas vendas antigas: sem re-sincronizar o título.
+    Transaction::withoutEvents(fn () => $tx->forceFill(['payment_status' => 'partial'])->save());
+
+    return [$tx, $tp];
+}
+
+test('UC-FJV-06 comando simula por padrão, grava só com --apply, não repete e não toca outra empresa', function () {
+    [$tx, $tp] = fjvVendaAntigaSemBaixa($this->bizId, $this->local, $this->userId, 300.00, 120.00);
+    expect((float) fjvTitulo($tx)->valor_aberto)->toBe(300.0);
+
+    // Mesma situação na empresa adversária (99), quando ela existe neste banco.
+    $outra = null;
+    if (\App\Business::query()->whereKey(99)->exists()) {
+        [$outra] = fjvVendaAntigaSemBaixa(99, EstoqueFixture::locationId(99, '-FJV6-'.uniqid()), EstoqueFixture::userId(99), 300.00, 120.00);
+    }
+
+    // Simulação: mostra o antes → depois e não grava nada.
+    $this->artisan('financeiro:baixar-pagamentos-sem-baixa', ['--business' => $this->bizId, '--transacao' => [$tx->id]])
+        ->expectsOutputToContain('1 pagamento(s) a baixar')
+        ->assertExitCode(0);
+    expect(fjvSomaBaixas(fjvTitulo($tx)))->toBe(0.0);
+    expect((float) fjvTitulo($tx)->valor_aberto)->toBe(300.0);
+
+    // --apply: baixa o pagamento, aberto pelos dois caminhos, entrada no caixa.
+    $this->artisan('financeiro:baixar-pagamentos-sem-baixa', ['--business' => $this->bizId, '--transacao' => [$tx->id], '--apply' => true])
+        ->assertExitCode(0);
+    $titulo = fjvTitulo($tx);
+    expect($titulo->status)->toBe('parcial');
+    expect((float) $titulo->valor_aberto)->toBe(180.0);
+    expect((float) $titulo->valor_total - fjvSomaBaixas($titulo))->toBe(180.0);
+    expect(fjvEntradaNoCaixa($tp, $this->bizId)?->tipo)->toBe('entrada');
+
+    // Rodar de novo não duplica.
+    $this->artisan('financeiro:baixar-pagamentos-sem-baixa', ['--business' => $this->bizId, '--transacao' => [$tx->id], '--apply' => true])
+        ->expectsOutputToContain('Nenhuma transação')
+        ->assertExitCode(0);
+    expect(fjvSomaBaixas(fjvTitulo($tx)))->toBe(120.0);
+
+    // A outra empresa ficou como estava.
+    if ($outra !== null) {
+        expect(fjvSomaBaixas(fjvTitulo($outra)))->toBe(0.0);
+        expect((float) fjvTitulo($outra)->valor_aberto)->toBe(300.0);
+    }
+});
+
+test('UC-FJV-06 comando sem --business recusa', function () {
+    $this->artisan('financeiro:baixar-pagamentos-sem-baixa')->assertExitCode(1);
 });
