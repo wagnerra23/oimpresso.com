@@ -517,9 +517,9 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
     expect($servico->comQuemEsta(98, [$cobranca], $agora->copy()->addHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR)))
         ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => true, 'pegou' => false]]);
 
-    // Sem o Pro, tudo é do dono.
+    // Sem o Pro, tudo é do dono. O serviço recebe o plano no construtor: relê do container depois da troca.
     rspPlano([99]);
-    expect($servico->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
+    expect(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
 });
 
 it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da área (lista, decidir e aviso) e fica com o dono', function () {
@@ -622,7 +622,8 @@ it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, s�
     // Sem o Pro, ninguém responde por área: não avisa.
     DB::table('forja_motor_avisos_dono')->delete();
     rspPlano([99]);
-    expect($aviso->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
+    // O aviso recebe o serviço (e o plano) no construtor: relê do container depois da troca.
+    expect(app(AvisoAoResponsavel::class)->rodada(98, $agora))->toBe(['status' => 'feito', 'avisados' => 0])
         ->and($canal->chamadas)->toHaveCount(1);
     Carbon::setTestNow();
 });
