@@ -2,6 +2,7 @@
 // Grava RASCUNHO: o servidor confere que cada nota e cada contato são da empresa da sessão.
 // O protótipo (fiscal-transporte.jsx · TxDrawer) traz "Transmitir em homologação"; a transmissão
 // é a próxima fatia, então o botão aqui é "Salvar rascunho".
+import { Inline, Stack } from '@/Components/layout';
 import { Input } from '@/Components/ui/input';
 import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
@@ -51,13 +52,13 @@ function FormMdfe({ notas, onClose }: { notas: NotaSemMdfe[]; onClose: () => voi
       <section className="fx-drawer-sec">
         <h4>Notas da carga</h4>
         {notas.length === 0 ? <p className="text-[var(--fx-text-dim)]">Nenhuma NF-e autorizada com entrega fora do município nos últimos 30 dias.</p> : (
-          <ul className="flex flex-col gap-1">{notas.map((n) => (
+          <Stack asChild gap={1}><ul>{notas.map((n) => (
             <li key={n.id}>
-              <label className="flex items-center gap-2">
+              <Inline asChild gap={2}><label>
                 <Checkbox checked={f.data.nfe_ids.includes(n.id)} onCheckedChange={() => alterna(n.id)} aria-label={`NF-e ${n.numero}`} />
                 <b>NF-e {n.numero} · {n.cliente}</b><span className="text-[var(--fx-text-dim)]">{n.destino || 'sem cidade no cadastro'}</span>
-              </label>
-            </li>))}</ul>
+              </label></Inline>
+            </li>))}</ul></Stack>
         )}
         {f.errors.nfe_ids && <small role="alert" className="text-[var(--color-destructive)]">{f.errors.nfe_ids}</small>}
         <small className="text-[var(--fx-text-mute)]">Só aparecem NF-e autorizadas, com entrega fora do município e sem MDF-e aberto.</small>
