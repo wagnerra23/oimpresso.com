@@ -218,6 +218,28 @@ ao mapa do controller e a sela na Page — a entrada pronta está no docblock de
 `CockpitController::procedencia()`. Dizer aqui, em presente, que "a tela não desenha
 sparkline" viraria afirmação falsa no dia daquele merge, sem nada acusar (LC-10).
 
+## Margem da moldura (`FxShell`): igual à Fabricação, não ao protótipo (decisão [W] 2026-12-21)
+
+Vale para as 9 abas do Fiscal, todas desenhadas pelo `FxShell`, e para `/nfse/{id}` e `/nfse/emitir` quando
+entram na moldura.
+
+| | Protótipo (`fiscal-page.css:2`) | Produção (fica assim) |
+|---|---|---|
+| `.fx-page` | `padding: 22px 26px 44px`, `gap: 18px` | `padding: 0`, `gap: 0` |
+| Cabeçalho `.fx-hero` | sem linha, dentro da margem | `14px 20px`, linha embaixo, largura toda (= `.os-page-h` da Fabricação) |
+| Barra de abas `.fx-subnav` | dentro da margem | `0 20px`, largura toda (= `.mfg-tabs`) |
+| Conteúdo `.fx-body` | — | `18px 20px 24px` |
+
+- **Origem:** [#12298](https://github.com/wagnerra23/oimpresso.com/pull/12298), que pôs cabeçalho e abas do
+  Fiscal iguais aos da Fabricação.
+- **Decisão:** [W] 2026-12-21, textual: *"Igual à Fabricação"*. A volta à margem do protótipo
+  ([#12856](https://github.com/wagnerra23/oimpresso.com/pull/12856)) foi fechada sem merge.
+- **Na medição:** o `design-diff` reporta `[D7] pagina.padding*` e `pagina.respiro*` como
+  `DIVERGE (a classificar)` (produção 20/14 px × protótipo 26/22 px). Essa linha é esta divergência
+  intencional, não defeito. O `--declarado` da máquina só silencia os escopos SHELL e DRAWER, então ela
+  continua aparecendo e se classifica aqui.
+- **Anti-hook:** não "corrigir" a margem para a do protótipo. Mudar isso exige nova decisão do [W].
+
 ## Anti-hooks
 
 - 🚫 Não fazer N+1 query nos sparklines — agrupar com `selectRaw('DATE(emitido_em)...')` 1× e iterar em PHP
