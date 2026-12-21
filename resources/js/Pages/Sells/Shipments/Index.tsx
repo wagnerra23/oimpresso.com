@@ -4,7 +4,7 @@
 // (GET /sells?only_shipments=true); edição pelo drawer PT-02 que salva no updateShipping existente.
 // Refs: ADR 0104 (MWART) · ADR 0093 (multi-tenant) · RUNBOOK memory/requisitos/Sells/RUNBOOK-shipments.md
 import AppShellV2 from '@/Layouts/AppShellV2';
-import { Deferred, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/Components/PageHeader';
@@ -19,6 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import EditarRemessaSheet from './_components/EditarRemessaSheet';
+import FiltroCliente, { type ClienteOpcao } from './_components/FiltroCliente';
 import BotaoAcoesLinha from '../_components/BotaoAcoesLinha';
 
 type Opcoes = Record<string, string>;
@@ -28,12 +29,11 @@ export interface ShipmentsPageProps {
   customLabels: Opcoes;
   filters: {
     businessLocations: Opcoes;
-    customers?: Opcoes;
     salesRepresentative: Opcoes;
     deliveryPersons: Opcoes;
   };
   permissions: { print: boolean; view_sell: boolean };
-  urls: { datatable: string; edit: string; update: string };
+  urls: { datatable: string; edit: string; update: string; clientes: string };
 }
 
 export interface Remessa {
@@ -96,6 +96,7 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
   const [total, setTotal] = useState(0);
   const [estado, setEstado] = useState<'carregando' | 'pronto' | 'erro'>('carregando');
   const [alvo, setAlvo] = useState<Remessa | null>(null);
+  const [cliente, setCliente] = useState<ClienteOpcao | null>(null);
 
   const chaveDoRotulo = useMemo(() => {
     const m: Opcoes = {};
@@ -181,10 +182,12 @@ export default function ShipmentsIndex(props: ShipmentsPageProps) {
         <Grid asChild min="sm" gap={3} className="rounded-lg border border-border bg-card p-4">
         <section data-contract="filtros">
           <FiltroSelect rotulo="Local do negócio" valor={f.location_id ?? ''} opcoes={filters.businessLocations} onChange={(v) => filtrar('location_id', v)} />
-          {/* `filters.customers` é Inertia::defer (lista grande) — enquanto não chega, o filtro fica só com "Todos". */}
-          <Deferred data="filters.customers" fallback={<FiltroSelect rotulo="Cliente" valor="" opcoes={{}} onChange={() => {}} />}>
-            <FiltroSelect rotulo="Cliente" valor={f.customer_id ?? ''} opcoes={filters.customers ?? {}} onChange={(v) => filtrar('customer_id', v)} />
-          </Deferred>
+          {/* Busca no servidor: a lista inteira de clientes travava o navegador (ver FiltroCliente). */}
+          <FiltroCliente
+            url={urls.clientes}
+            valor={cliente}
+            onChange={(c) => { setCliente(c); filtrar('customer_id', c ? String(c.id) : ''); }}
+          />
           <Stack gap={1} className="text-xs text-muted-foreground">
             <label htmlFor="rem-de">Período — de</label>
             <Input id="rem-de" type="date" value={f.start_date ?? ''} onChange={(e) => filtrar('start_date', e.target.value)} />
