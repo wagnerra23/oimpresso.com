@@ -205,6 +205,11 @@ class TituloAutoService
                 );
         });
 
+        // UC-V436: venda da V3 com plano de parcelas — um título por parcela. Sem plano, no-op.
+        if ($tx->type === 'sell') {
+            $titulo = $this->aplicarPlanoDeParcelas($tx, $titulo);
+        }
+
         // D2: o título da venda/compra paga nasce em aberto e QUITA pelas baixas dos pagamentos.
         // O pagamento pode ter sido gravado antes de o título existir (o observer dele achou a
         // venda "quitada no caixa" e não baixou nada), então baixa aqui os que faltam. Idempotente:
@@ -268,7 +273,151 @@ class TituloAutoService
         $titulo->observacoes = trim(($titulo->observacoes ?? '')."\nCancelado: {$motivo}");
         $titulo->save();
 
+        // UC-V436: as parcelas 2..N do plano da venda seguem o título da venda (mesma regra, mesmo motivo).
+        if ($origem === 'venda') {
+            // SUPERADMIN: Observer sem session — parcelas do plano pelo business_id da Transaction
+            Titulo::query()
+                ->withoutGlobalScope(BusinessScopeImpl::class)
+                ->where('business_id', $tx->business_id)
+                ->where('origem', 'venda')
+                ->where('origem_id', $tx->id)
+                ->whereNotNull('parcela_numero')
+                ->where('titulo_pai_id', $titulo->id)
+                ->where('status', '!=', 'cancelado')
+                ->get()
+                ->each(function (Titulo $p) use ($motivo): void {
+                    $p->status = 'cancelado';
+                    $p->observacoes = trim(($p->observacoes ?? '')."\nCancelado: {$motivo}");
+                    $p->save();
+                });
+        }
+
         return $titulo;
+    }
+
+    /**
+     * Plano de parcelas da Venda V3 (UC-V436) → um título por parcela.
+     *
+     * O título da venda (`parcela_numero` nulo) continua sendo o que todo o resto do Financeiro acha
+     * (baixas dos pagamentos, cancelamento, retenção): ele vira o pago na venda + a 1ª parcela, com o
+     * vencimento, a forma e a conta dela. As parcelas 2..N são títulos filhos (`titulo_pai_id`), com
+     * `parcela_numero`/`parcela_total`, da mesma origem — e a devolução e o recebimento da venda já
+     * os leem (`titulosDaVenda`, `RecebimentoDaVenda`).
+     *
+     * ⚠️ TIER 0 — VALOR. Só aplica enquanto, em centavos, pago líquido + soma do plano = total da venda.
+     * Se a venda mudar depois (total editado, pagamento a mais), o plano deixa de valer: o título da
+     * venda fica como sempre foi (o total inteiro) e os filhos sem baixa são cancelados — o mesmo
+     * dinheiro nunca fica em dois títulos. Filho com baixa não é reescrito nem cancelado.
+     */
+    private function aplicarPlanoDeParcelas(Transaction $tx, ?Titulo $titulo): ?Titulo
+    {
+        if ($titulo === null || ! class_exists(\App\Services\Sells\PlanoDeParcelasDaVenda::class)) {
+            return $titulo;
+        }
+        $bizId = (int) $tx->business_id;
+        $plano = \App\Services\Sells\PlanoDeParcelasDaVenda::daVenda($bizId, (int) $tx->id);
+        if ($plano === []) {
+            return $titulo;
+        }
+
+        // SUPERADMIN: Observer sem session — filhos do plano pelo business_id da Transaction
+        $filhos = Titulo::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('business_id', $bizId)
+            ->where('origem', 'venda')
+            ->where('origem_id', $tx->id)
+            ->whereNotNull('parcela_numero')
+            ->where('titulo_pai_id', $titulo->id)
+            ->get()
+            ->keyBy(fn (Titulo $t) => (int) $t->parcela_numero);
+        $temBaixa = fn (Titulo $t) => TituloBaixa::query()
+            ->withoutGlobalScope(BusinessScopeImpl::class)
+            ->where('titulo_id', $t->id)->exists();
+        $cancelar = function (Titulo $t, string $motivo) use ($temBaixa): void {
+            if ($t->status !== 'cancelado' && ! $temBaixa($t)) {
+                $t->status = 'cancelado';
+                $t->observacoes = trim(($t->observacoes ?? '') . "\nCancelado: {$motivo}");
+                $t->save();
+            }
+        };
+
+        $cent = fn (mixed $v) => (int) round(((float) $v) * 100);
+        $soma = array_sum(array_column($plano, 'centavos'));
+        $pago = $cent(TransactionPayment::query()->where('transaction_id', $tx->id)->where('business_id', $bizId)
+            ->where('is_return', 0)->sum('amount'))
+            - $cent(TransactionPayment::query()->where('transaction_id', $tx->id)->where('business_id', $bizId)
+                ->where('is_return', 1)->sum('amount'));
+        $total = $cent($tx->final_total);
+
+        if ($pago + $soma !== $total || $pago < 0) {
+            Log::warning('financeiro.plano_parcelas.nao_fecha', [
+                'business_id' => $bizId, 'transaction_id' => (int) $tx->id,
+                'total' => $total, 'pago' => $pago, 'plano' => $soma,
+            ]);
+            $filhos->each(fn (Titulo $t) => $cancelar($t, 'plano de parcelas não fecha mais com a venda'));
+
+            return $titulo;
+        }
+
+        $reais = fn (int $c) => sprintf('%d.%02d', intdiv($c, 100), $c % 100);
+        $n = count($plano);
+        $primeira = $plano[0];
+
+        $titulo->fill([
+            'valor_total' => $reais($pago + $primeira['centavos']),
+            'vencimento' => $primeira['vencimento'],
+            'forma_pagamento' => $primeira['forma'],
+            'conta_bancaria_id' => $primeira['conta'],
+        ]);
+        $this->recalcularTitulo($titulo);
+
+        foreach (array_slice($plano, 1) as $p) {
+            $k = (int) $p['numero'];
+            $filho = $filhos->get($k);
+            $dados = [
+                'valor_total' => $reais($p['centavos']),
+                'vencimento' => $p['vencimento'],
+                'forma_pagamento' => $p['forma'],
+                'conta_bancaria_id' => $p['conta'],
+                'parcela_total' => $n,
+            ];
+            if ($filho === null) {
+                $filho = new Titulo();
+                $filho->fill($dados + [
+                    'business_id' => $bizId,
+                    'numero' => $this->proximoNumero($bizId, 'receber'),
+                    'tipo' => 'receber',
+                    'status' => 'aberto',
+                    'cliente_id' => $titulo->cliente_id,
+                    'cliente_descricao' => $titulo->cliente_descricao,
+                    'valor_aberto' => $reais($p['centavos']),
+                    'moeda' => 'BRL',
+                    'emissao' => $titulo->emissao,
+                    'competencia_mes' => $titulo->competencia_mes,
+                    'origem' => 'venda',
+                    'origem_id' => (int) $tx->id,
+                    'parcela_numero' => $k,
+                    'titulo_pai_id' => (int) $titulo->id,
+                    'created_by' => $tx->created_by,
+                    'metadata' => ['auto_created' => true, 'plano_de_parcelas' => true,
+                        'cross_link' => ($titulo->metadata['cross_link'] ?? null)],
+                ]);
+                $filho->save();
+
+                continue;
+            }
+            if ($temBaixa($filho)) {
+                continue; // dinheiro já baixado: não reescreve
+            }
+            $filho->fill($dados + ['status' => 'aberto']);
+            $this->recalcularTitulo($filho);
+        }
+
+        // Plano encolheu: a parcela que saiu do plano não fica devendo.
+        $filhos->filter(fn (Titulo $t, int $k) => $k > $n)
+            ->each(fn (Titulo $t) => $cancelar($t, 'parcela saiu do plano da venda'));
+
+        return $titulo->fresh() ?? $titulo;
     }
 
     /** Status da `transactions` (core), não do título — mesma convenção do SimuladorRegrasDre. */

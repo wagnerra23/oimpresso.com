@@ -24,6 +24,7 @@ import {
   type ConfigVenda,
 } from './config-business-dominio';
 import { parseBR, submitSafe } from './numeros';
+import { FORMA_DA_PARCELA, RECEBIDA, type Parcela } from './parcelas-dominio';
 import { camposDoTransporte, type TransporteDaVenda } from './entrega-dominio';
 import { numeroParaEnvio } from '../edicaoVenda';
 
@@ -143,8 +144,15 @@ export type VendaParaGravar = {
    * que sai no documento) e a nota interna em `staff_note`. Ausente = vazias, como antes.
    */
   notas?: { venda: string; interna: string };
-  /** Parcelas do plano montado no fechamento. O store não grava plano: com alguma, recusa (UC-V381). */
+  /** Parcelas do plano montado no fechamento, só a contagem: sem `planoDeParcelas`, recusa (UC-V381). */
   parcelas?: number;
+  /**
+   * O plano montado no fechamento (UC-V436). Parcela RECEBIDA vai como pagamento (`payment[]`);
+   * A RECEBER vai em `parcelas_plano[]` e vira um título a receber por parcela no Financeiro.
+   */
+  planoDeParcelas?: ParcelaParaGravar[];
+  /** Contas do Financeiro da empresa (UC-V436): a conta da parcela é escolhida pelo nome. */
+  contas?: ContaDaParcela[];
   /** Beneficiários da comissão dividida. O store só grava um comissionado: com algum, recusa (UC-V381). */
   beneficiarios?: number;
   /** Transporte da gaveta "Entrega e frete" (UC-V409). Ausente = só o valor do frete, como antes. */
@@ -164,6 +172,65 @@ export function descontoAcimaDoTeto(v: Pick<VendaParaGravar, 'itens' | 'descTipo
   if (v.descTipo === 'percentual') return valor > teto ? `Desconto acima do seu teto de ${tetoBR}%.` : null;
   const subtotal = v.itens.reduce((s, l) => s + linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc)), 0);
   return valor > (subtotal * teto) / 100 ? `Desconto acima do seu teto de ${tetoBR}% do subtotal.` : null;
+}
+
+/** Parcela como a tela guarda (`Parcela` de `parcelas-dominio`), só o que a gravação lê. */
+export type ParcelaParaGravar = Pick<Parcela, 'valor' | 'venc' | 'tipo' | 'lanc' | 'conta'>;
+
+/** Conta do Financeiro: `id` grava na parcela A RECEBER, `accountId` no pagamento da RECEBIDA. */
+export type ContaDaParcela = { id: number; accountId: number | null; nome: string };
+
+type PlanoMontado =
+  | { ok: true; pagamentos: Record<string, unknown>[]; plano: Record<string, unknown>[] }
+  | { ok: false; motivo: string };
+
+/**
+ * Plano de parcelas → o que o store grava (UC-V436).
+ *
+ * ⚠️ TIER 0 — VALOR. A conta que decide é em centavos inteiros: pagamentos à vista + parcelas
+ * recebidas + parcelas a receber = total da venda. Não fechou, a venda não sai — nada é dividido
+ * nem ajustado aqui. O servidor confere de novo (`PlanoDeParcelasDaVenda`).
+ */
+export function montarPlanoDeParcelas(
+  parcelas: ParcelaParaGravar[],
+  contas: ContaDaParcela[],
+  total: number,
+  pagamentosAVista: { v: string }[],
+): PlanoMontado {
+  const cent = (n: number) => Math.round(submitSafe(n) * 100);
+  const somaPlano = parcelas.reduce((s, p) => s + cent(parseBR(p.valor)), 0);
+  const somaAVista = pagamentosAVista.reduce((s, p) => s + cent(parseBR(p.v)), 0);
+  if (somaPlano + somaAVista !== cent(total)) {
+    return {
+      ok: false,
+      motivo: somaAVista > 0
+        ? 'As parcelas e os pagamentos passam do total — com parcelas, lance a entrada como parcela recebida.'
+        : 'As parcelas não fecham no total da venda.',
+    };
+  }
+  const pagamentos: Record<string, unknown>[] = [];
+  const plano: Record<string, unknown>[] = [];
+  for (const [i, p] of parcelas.entries()) {
+    const n = i + 1;
+    if (cent(parseBR(p.valor)) <= 0) return { ok: false, motivo: `A parcela ${n} está sem valor.` };
+    const conta = p.conta ? contas.find((c) => c.nome === p.conta) : undefined;
+    if (p.conta && !conta) return { ok: false, motivo: `A conta da parcela ${n} não é uma conta do Financeiro.` };
+    const valor = (cent(parseBR(p.valor)) / 100).toFixed(2);
+    if (p.lanc === RECEBIDA) {
+      const method = METODO_DO_PAGAMENTO[p.tipo];
+      if (!method || method === 'advance') {
+        return { ok: false, motivo: `Parcela recebida em ${p.tipo} ainda não é gravada — use Dinheiro ou Cartão de crédito.` };
+      }
+      pagamentos.push({ amount: Number(valor), method, paid_on: '', account_id: conta?.accountId ?? null, note: `Parcela ${n}/${parcelas.length}` });
+      continue;
+    }
+    const forma = FORMA_DA_PARCELA[p.tipo];
+    if (!forma) return { ok: false, motivo: `A forma da parcela ${n} não é aceita.` };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.venc)) return { ok: false, motivo: `A parcela ${n} está sem vencimento.` };
+    plano.push({ valor, vencimento: p.venc, forma_pagamento: forma, conta_bancaria_id: conta?.id ?? null });
+  }
+
+  return { ok: true, pagamentos, plano };
 }
 
 /** Rótulo da tela → chave de `Util::payment_types`. Só o que é à vista sem integração. */
@@ -216,8 +283,12 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
   if (v.itens.some((l) => parseBR(l.acr || '0') !== 0) || parseBR(v.acr) !== 0) {
     return { ok: false, motivo: 'Acréscimo ainda não é gravado — zere o acréscimo para salvar.' };
   }
-  if ((v.parcelas ?? 0) > 0) {
+  const comPlano = (v.planoDeParcelas?.length ?? 0) > 0;
+  if (!comPlano && (v.parcelas ?? 0) > 0) {
     return { ok: false, motivo: 'O plano de parcelas ainda não é gravado — remova as parcelas para salvar.' };
+  }
+  if (comPlano && v.orcamento) {
+    return { ok: false, motivo: 'O orçamento não grava parcelas — remova as parcelas ou grave como venda.' };
   }
   if ((v.beneficiarios ?? 0) > 0) {
     return { ok: false, motivo: 'A comissão por beneficiário ainda não é gravada — remova os beneficiários para salvar.' };
@@ -248,14 +319,21 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
 
   const { total, diferenca } = totalEArredondamento(v);
   const frete = submitSafe(parseBR(v.frete));
-  const pagamentos = pagamentosDaVenda.length
-    ? pagamentosDaVenda.map((p) => ({
-        amount: submitSafe(parseBR(p.v)),
-        method: METODO_DO_PAGAMENTO[p.m],
-        paid_on: '',
-        account_id: null,
-        note: '',
-      }))
+  // UC-V436: o plano fecha com o total; a parcela recebida entra como pagamento, a A RECEBER no plano.
+  const planoMontado = comPlano ? montarPlanoDeParcelas(v.planoDeParcelas!, v.contas ?? [], total, pagamentosDaVenda) : null;
+  if (planoMontado && !planoMontado.ok) return planoMontado;
+  const linhasDePagamento: Record<string, unknown>[] = [
+    ...pagamentosDaVenda.map((p) => ({
+      amount: submitSafe(parseBR(p.v)),
+      method: METODO_DO_PAGAMENTO[p.m],
+      paid_on: '',
+      account_id: null,
+      note: '',
+    })),
+    ...(planoMontado?.ok ? planoMontado.pagamentos : []),
+  ];
+  const pagamentos = linhasDePagamento.length
+    ? linhasDePagamento
     : [{ amount: 0, method: 'cash', paid_on: '', account_id: null, note: '' }];
 
   const products = v.itens.map((l) => {
@@ -336,6 +414,8 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       // UC-V417: medidas e produção alinhadas com `products`. Só quando alguma linha tem: a venda
       // comum segue com o payload de sempre.
       ...(v.itens.some((l) => l.producao) ? { producao_linhas: v.itens.map((l) => producaoParaEnvio(l.producao)) } : {}),
+      // UC-V436: só com parcela A RECEBER. Venda sem plano segue com o payload de sempre.
+      ...(planoMontado?.ok && planoMontado.plano.length ? { parcelas_plano: planoMontado.plano } : {}),
     },
   };
 }
@@ -390,6 +470,9 @@ export function unitarioParaEnvio(n: number): string {
 }
 
 export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar): ResultadoEdicao {
+  if ((v.planoDeParcelas?.length ?? 0) > 0 || (v.parcelas ?? 0) > 0) {
+    return { ok: false, motivo: 'O plano de parcelas ainda não é gravado — remova as parcelas para salvar.' };
+  }
   if (e.converter && v.pagamentos.length > 0) {
     return { ok: false, motivo: 'Ao transformar o orçamento em venda o recebimento não é lançado aqui — tire os pagamentos e receba pela venda depois de gravar.' };
   }

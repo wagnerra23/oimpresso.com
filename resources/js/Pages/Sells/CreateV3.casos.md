@@ -1782,3 +1782,23 @@ Valor: nenhum. Não entram em total nem em estoque.
 - **E** edição que não manda a chave nova (ex.: a tela antiga) não mexe no gravado.
 
 Valor: nenhum. Não entra em total, comissão nem estoque.
+
+## UC-V436 · Gravando, o plano de parcelas vira um título a receber por parcela, com forma e conta de destino
+
+**Status:** 🧪 — `tests/js/sells-v3-plano-parcelas.test.ts` (montagem do envio) e `tests/Feature/Sells/SellsPlanoDeParcelasContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (21/12/2026) — "conta de destino e tipo de pagamento das parcelas", da fila de ligações da V3; escopo "gravar o plano" escolhido pelo [W] no mesmo dia. Gerador e tabela de parcelas de `prototipo-ui/cowork/Wagner/venda-v3.jsx` (seção `sells-parcelas.jsx`), e a dependência descrita no `RUNBOOK-create-v3.md` §Preparação do fechamento ("gravação atômica do plano no Financeiro, com idempotência, datas/contas reais e dupla prova").
+
+- **Dado** a venda gravando e as contas do Financeiro da empresa na tela,
+- **Quando** o operador gera as parcelas,
+- **Então** a gaveta mostra "Caixa / conta de destino" com as contas da empresa e "Sem conta de destino"; a tabela e a edição da parcela mostram a conta; o plano de contas segue fora (UC-V408).
+- **Quando** grava uma venda cujo plano fecha no total, em centavos (pagamentos à vista + parcelas recebidas + parcelas a receber = total),
+- **Então** a parcela RECEBIDA vai como pagamento da venda (Dinheiro ou Cartão de crédito, com a conta do núcleo) e cada parcela A RECEBER vira um título a receber no Financeiro, com valor, vencimento, forma (`Titulo::FORMAS_PAGAMENTO`) e conta: o título da venda leva o pago + a 1ª parcela, e as demais são títulos filhos `n/N`.
+- **E** `[T0]` o servidor confere de novo, em centavos: se não fechar, a venda inteira volta com o motivo; conta de outra empresa recusa; valor com vírgula recusa (incidente `num_uf` de 2026-06-05).
+- **E** se a venda mudar depois (total editado, pagamento a mais) e o plano deixar de fechar, o Financeiro volta ao título único da venda e cancela as parcelas sem baixa — o mesmo dinheiro nunca fica em dois títulos.
+- **E** cancelar ou excluir a venda cancela as parcelas junto com o título da venda.
+- **Quando** é orçamento, reabertura de orçamento, parcela recebida em PIX/Boleto, ou à vista somado ao plano passa do total,
+- **Então** a tela não grava e diz o motivo, como no UC-V381.
+- Sem as contas na tela (servidor de versão anterior), o plano segue recusado como no UC-V381.
+
+Valor: **sim — Tier 0.** Divide o recebível da venda em títulos. Venda sem parcelas segue byte a byte como antes.
