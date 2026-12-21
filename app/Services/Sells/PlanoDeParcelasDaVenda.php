@@ -19,8 +19,8 @@ use App\Events\PlanoDeParcelasGravado;
  * ⚠️ TIER 0 — VALOR. A regra que protege o dinheiro é uma só e é conferida aqui, no servidor, em
  * centavos inteiros: pago na venda + soma do plano = total da venda. Se não fechar, a venda inteira
  * volta (exceção dentro da transação do store) — nada fica pela metade e nada é dividido por conta
- * própria. O `TituloAutoService` confere de novo a cada sincronização e, se a venda mudar depois e o
- * plano deixar de fechar, volta ao título único de sempre.
+ * própria. O `TituloAutoService` refaz os títulos a cada sincronização: pagamento que chega depois
+ * abate as parcelas; se o TOTAL da venda mudar (`total_da_venda`), volta ao título único.
  *
  * Só o ramo `origem_tela` do `SellPosController@store` chama `gravar`. Venda sem `parcelas_plano`
  * segue byte a byte como antes.
@@ -93,6 +93,7 @@ class PlanoDeParcelasDaVenda
             'business_id' => $businessId,
             'transaction_id' => (int) $venda->id,
             'numero' => $l['numero'],
+            'total_da_venda' => self::reais($total),
             'valor' => self::reais($l['centavos']),
             'vencimento' => $l['vencimento'],
             'forma_pagamento' => $l['forma'],
@@ -124,6 +125,7 @@ class PlanoDeParcelasDaVenda
                 'vencimento' => substr((string) $r->vencimento, 0, 10),
                 'forma' => (string) $r->forma_pagamento,
                 'conta' => $r->conta_bancaria_id === null ? null : (int) $r->conta_bancaria_id,
+                'total' => self::centavos($r->total_da_venda),
             ])->values()->all();
     }
 

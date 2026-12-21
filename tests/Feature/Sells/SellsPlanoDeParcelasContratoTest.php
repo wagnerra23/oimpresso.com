@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Financeiro\Models\Concerns\BusinessScopeImpl;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Models\TituloBaixa;
 use Modules\Financeiro\Services\TituloAutoService;
 
 // TestCase vem do tests/Pest.php (pasta Feature); declarar de novo derruba a suíte inteira.
@@ -194,4 +195,87 @@ it('UC-V436 venda sem plano segue com o título único de sempre', function () {
 
 it('UC-V436 as formas aceitas pelo núcleo são as mesmas do título do Financeiro', function () {
     expect(PlanoDeParcelasDaVenda::FORMAS_ACEITAS)->toBe(Titulo::FORMAS_PAGAMENTO);
+});
+
+/**
+ * Revisão do [L] no #12891: pagamento que chega DEPOIS da venda abate as parcelas, não desfaz o
+ * plano. Venda de 156,23 em 52,08 · 52,08 · 52,07, todas a receber.
+ */
+function planoDeTres(object $t): Transaction
+{
+    $tx = planoVenda($t->bizId, $t->userId, $t->locationId, 156.23);
+    app(PlanoDeParcelasDaVenda::class)->gravar($tx, [
+        ['valor' => '52.08', 'vencimento' => '2031-04-10', 'forma_pagamento' => 'boleto'],
+        ['valor' => '52.08', 'vencimento' => '2031-05-10', 'forma_pagamento' => 'boleto'],
+        ['valor' => '52.07', 'vencimento' => '2031-06-10', 'forma_pagamento' => 'boleto'],
+    ]);
+
+    return $tx;
+}
+
+function planoPagaNaVenda(Transaction $tx, float $valor, int $userId): TransactionPayment
+{
+    $tp = TransactionPayment::create([
+        'transaction_id' => $tx->id, 'business_id' => $tx->business_id, 'amount' => $valor,
+        'method' => 'cash', 'paid_on' => '2031-04-01 10:00:00', 'created_by' => $userId,
+    ]);
+    $tx->payment_status = 'partial';
+    $tx->save(); // o core muda o payment_status depois do pagamento; o observer re-sincroniza
+
+    return $tp;
+}
+
+/** Aberto de cada título vivo = bruto − Σ baixas dele, em centavos. */
+function planoAbertos(Transaction $tx): array
+{
+    return planoTitulosVivos($tx)->map(fn ($x) => planoCentavos($x->valor_total)
+        - planoCentavos(DB::table('fin_titulo_baixas')->where('titulo_id', $x->id)->sum('valor_baixa')))->all();
+}
+
+it('UC-V436 a 1ª parcela paga pela tela da venda quita o título da venda e mantém as outras com seus vencimentos', function () {
+    $tx = planoDeTres($this);
+    planoPagaNaVenda($tx, 52.08, $this->userId);
+
+    $t = planoTitulosVivos($tx);
+    expect($t->map(fn ($x) => planoCentavos($x->valor_total))->all())->toBe([5208, 5208, 5207]);
+    expect($t->slice(1)->map(fn ($x) => substr((string) $x->vencimento, 0, 10))->values()->all())->toBe(['2031-05-10', '2031-06-10']);
+    // (a) banco × (b) core × literal à mão (156,23 − 52,08).
+    expect(planoAbertos($tx))->toBe([0, 5208, 5207]);
+    expect(array_sum(planoAbertos($tx)))->toBe(planoAbertoPeloCore($tx->fresh()))->toBe(10415);
+});
+
+it('UC-V436 2ª parcela baixada no Financeiro e depois a 1ª pela venda: falta só a 3ª', function () {
+    $tx = planoDeTres($this);
+    $filho2 = planoTitulosVivos($tx)->firstWhere('parcela_numero', 2);
+    TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)->create([
+        'business_id' => $tx->business_id, 'titulo_id' => $filho2->id, 'valor_baixa' => 52.08,
+        'data_baixa' => '2031-05-10', 'meio_pagamento' => 'pix',
+        'idempotency_key' => 'zz-v436-' . Str::random(12), 'created_by' => $this->userId,
+    ]);
+    app(TituloAutoService::class)->recalcularTitulo($filho2->fresh());
+
+    planoPagaNaVenda($tx, 52.08, $this->userId);
+
+    // Antes da revisão: o título da venda voltava a 156,23 e os vivos somavam 208,31.
+    $t = planoTitulosVivos($tx);
+    expect($t->sum(fn ($x) => planoCentavos($x->valor_total)))->toBe(15623);
+    expect($t->map(fn ($x) => planoCentavos($x->valor_total))->all())->toBe([5208, 5208, 5207]);
+    // Literal à mão: 156,23 − 52,08 (Financeiro) − 52,08 (venda) = 52,07.
+    expect(planoAbertos($tx))->toBe([0, 0, 5207]);
+});
+
+it('UC-V436 pagamento na venda maior que a 1ª parcela abate a seguinte, e o estorno devolve o plano', function () {
+    $tx = planoDeTres($this);
+    $tp = planoPagaNaVenda($tx, 100.00, $this->userId);
+
+    // 100,00 = 52,08 (1ª) + 47,92 da 2ª, que fica com 4,16.
+    expect(planoTitulosVivos($tx)->map(fn ($x) => planoCentavos($x->valor_total))->all())->toBe([10000, 416, 5207]);
+    expect(array_sum(planoAbertos($tx)))->toBe(planoAbertoPeloCore($tx->fresh()))->toBe(5623);
+
+    $tp->delete(); // estorno do pagamento
+    $tx->payment_status = 'due';
+    $tx->save();
+
+    expect(planoTitulosVivos($tx)->map(fn ($x) => planoCentavos($x->valor_total))->all())->toBe([5208, 5208, 5207]);
+    expect(array_sum(planoAbertos($tx)))->toBe(planoAbertoPeloCore($tx->fresh()))->toBe(15623);
 });

@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Schema;
  * `SellPosController@store`, dentro da transação da venda. Quem lê é o `TituloAutoService` do
  * Financeiro, que abre um título por parcela enquanto a soma do plano fechar com a venda.
  *
+ * `total_da_venda` guarda o total que o plano fechou, para separar "o total mudou" de "chegou
+ * pagamento".
+ *
  * Valor em reais com 2 casas (o plano é dividido em centavos inteiros na tela). `conta_bancaria_id`
  * é `fin_contas_bancarias.id`, da mesma empresa, ou nulo.
  *
@@ -37,6 +40,9 @@ return new class extends Migration
             $t->date('vencimento');
             $t->string('forma_pagamento', 20);
             $t->unsignedInteger('conta_bancaria_id')->nullable();
+            // Total da venda quando o plano foi montado. Se o total mudar depois, o plano deixa de
+            // valer; um pagamento novo, não (ele abate as parcelas).
+            $t->decimal('total_da_venda', 22, 2);
             $t->timestamps();
 
             $t->unique(['business_id', 'transaction_id', 'numero'], 'sell_parcelas_biz_venda_num_uq');

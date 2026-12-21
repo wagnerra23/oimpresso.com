@@ -1909,7 +1909,8 @@ Na gráfica a venda nasce na Venda V3 e segue pela produção até a entrega. Fa
 **Aceite:** (UC-V436 em `resources/js/Pages/Sells/CreateV3.casos.md`)
 - [x] Parcela A RECEBER vira título a receber com valor, vencimento, forma e conta; a recebida vai como pagamento da venda.
 - [x] Servidor confere em centavos: pago + plano = total, senão a venda volta com o motivo (REGRA MESTRE de valor).
-- [x] Venda alterada depois que o plano deixa de fechar volta ao título único; parcelas sem baixa são canceladas.
+- [x] Pagamento que chega depois da venda abate as parcelas na ordem (não desfaz o plano); parcela com baixa no Financeiro fica fixa; estorno devolve o plano.
+- [x] Total da venda editado depois volta ao título único (total − parcelas com baixa); parcelas sem baixa são canceladas.
 - [x] Cancelar a venda cancela as parcelas.
 - [x] Tier 0: conta só da própria empresa (ADR 0093).
 - [ ] Plano de contas por parcela (segue fora, UC-V408).
