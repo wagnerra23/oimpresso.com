@@ -402,6 +402,22 @@ last_run_ci: "2026-12-20 (PR histórico real + tela estreita + 5 testes HTTP) �
 
 ---
 
+## UC-RBSUB-19 · A assinatura guarda quantas licenças do Office Impresso o cliente contratou · `must` `[T0]`
+- **Persona:** quem atende o cliente do Office Impresso e precisa saber quantas máquinas ele pode usar.
+- **Aceite:** Dado uma assinatura ativa · Quando a pessoa abre "Editar cobrança" e informa 5 em
+  "Licenças contratadas" · Então a assinatura grava 5, sem passar pelo serviço de cobrança e sem mudar
+  `metadata.valor` · E o campo vazio grava "não informado" (null) · E 0, negativo ou fracionado é
+  recusado com 422 · E assinatura cancelada recusa com 422 · E assinatura de outra empresa dá 404 ·
+  E a linha da carteira devolve `licencas` (null quando não informado).
+- **Teste:** [`LicencasContratadasContratoTest`](../../../../Modules/RecurringBilling/Tests/Feature/LicencasContratadasContratoTest.php)
+  — `UC-RBSUB-19`.
+- **Contrato:** decisão [W] 2026-12-21 — o número de licenças mora na assinatura do RB, a cobrança
+  viva; o pacote do superadmin deixou de ser renovado (só 4 das 82 empresas com máquina tinham
+  assinatura ativa ali, medido em produção no mesmo dia).
+- **Status: 🧪**
+
+---
+
 ## Cobrança automática pelo Pix Automático do BCB (US-RB-021 · decisão [W] 2026-10-26)
 
 > Motor sem tela: o comando `rb:cobrar-pix-automatico` (06:00, só com `RB_COBRAR_PIX_AUTOMATICO=true`)

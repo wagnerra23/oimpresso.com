@@ -56,6 +56,27 @@ describe('UC-FNFE-95 · o texto segue a tabela oficial da SEFAZ', () => {
     expect(sugestaoSefaz(220, null)).toBeNull();
   });
 
+  it('709 e 716 são campos que o sistema preenche: manda retransmitir, não corrigir a venda', () => {
+    for (const codigo of [709, 716]) {
+      const s = sugestaoSefaz(codigo, null, 65);
+      expect(s?.acoes).toEqual(['retransmitir']);
+      expect(s?.passos.join(' ')).toMatch(/não há nada para corrigir na venda/);
+    }
+    expect(sugestaoSefaz(709, null, 65)?.titulo).toMatch(/formato de impressão/);
+    expect(sugestaoSefaz(716, null, 65)?.titulo).toMatch(/consumidor final/);
+  });
+
+  it('781 na NFC-e é habilitação da empresa; na NF-e, que não depende dela, não manda pedir habilitação', () => {
+    const nfce = sugestaoSefaz(781, null, 65);
+    expect(nfce?.titulo).toMatch(/não está habilitada/);
+    expect(nfce?.passos.join(' ')).toMatch(/contador/);
+    expect(nfce?.passosComVenda?.join(' ')).toMatch(/Retransmita só depois de habilitada/);
+
+    const nfe = sugestaoSefaz(781, null, 55);
+    expect(nfe?.titulo).toMatch(/esta nota é NF-e/);
+    expect(nfe?.passos.join(' ')).not.toMatch(/contador/);
+  });
+
   it('denegada diz de quem é a pendência: 301 a empresa, 302 e 303 o cliente, 110 pelo texto', () => {
     expect(pendenciaDenegacao(301, null)).toBe('empresa');
     expect(pendenciaDenegacao(302, null)).toBe('cliente');
@@ -133,6 +154,25 @@ describe('UC-FNFE-95 · os botões fazem alguma coisa', () => {
     expect(within(card).getByText(/Fale com o contador/)).toBeTruthy();
     expect(within(card).queryByRole('link')).toBeNull();
     expect(within(card).queryByRole('button')).toBeNull();
+  });
+
+  it('781 na NFC-e abre a venda na lista, onde ficam os botões de emissão, e ainda deixa retransmitir', async () => {
+    responde(detalhe);
+    abrir({ status: 'rejeitada', cstat: 781, modelo: 65, motivo: 'Rejeição: Emissor não habilitado para emissão da NFC-e' });
+
+    await screen.findByRole('heading', { name: 'Itens' });
+    const card = quadro();
+    expect(within(card).getByRole('link', { name: 'Abrir a venda' }).getAttribute('href')).toBe('/sells?open=9');
+    expect(within(card).getByRole('button', { name: 'Retransmitir' })).toBeTruthy();
+  });
+
+  it('nota sem venda ligada: nenhum "Retransmitir" na gaveta, porque o servidor recusa, e o quadro diz por quê', async () => {
+    responde({ ...detalhe, cliente: null });
+    abrir({ status: 'rejeitada', cstat: 781, modelo: 55, transactionId: null, motivo: 'Rejeição: Emissor não habilitado para emissão da NFC-e' });
+
+    expect(await screen.findByText(/não está ligada a uma venda/)).toBeTruthy();
+    expect(within(quadro()).queryByText(/^Retransmita/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retransmitir' })).toBeNull();
   });
 
   it('nota autorizada não mostra a sugestão', async () => {
