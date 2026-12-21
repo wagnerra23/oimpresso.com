@@ -173,3 +173,18 @@ foi medido nesta rodada.
 | Botão primário "Gerar TXT" | igual | medido à mão (fundo, texto e borda nos dois temas): em produção ele é um `<a>`, e o papel `primary` do override só casa `<button>`, então o `--compare` não o viu |
 | Texto cru no bloco de validação | diferente, no protótipo | o protótipo mostra `sped_simples_only_lock` em `validacao-competencia` (D9 snakeCru, DIVERGE fonte); a produção não |
 | Margem da moldura (D7) | diferente, intencional | decisão [W] |
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+| Item da medição anterior | Agora | Detalhe |
+|---|---|---|
+| Texto cru no bloco de validação | resolvido | depois do [#12883](https://github.com/wagnerra23/oimpresso.com/pull/12883) o protótipo não mostra mais `sped_simples_only_lock`; o D9 não diverge |
+| Layout, tipografia, cor, KPIs, linha da tabela | igual | claro e escuro, zero DIVERGE (bug) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |
