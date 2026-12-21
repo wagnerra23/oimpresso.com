@@ -94,34 +94,8 @@ class Titulo extends Model
                 $titulo->origem_id !== null ? (int) $titulo->origem_id : null,
                 $titulo->origem_chave !== null ? (string) $titulo->origem_chave : null,
                 $quitado,
-                self::baixadoCentavos((int) $titulo->business_id, (int) $titulo->getKey()),
-                self::dataDaUltimaBaixa((int) $titulo->business_id, (int) $titulo->getKey()),
             );
         });
-    }
-
-    /** Líquido das baixas do título em centavos (estornos entram negativos). */
-    private static function baixadoCentavos(int $businessId, int $tituloId): int
-    {
-        $soma = (string) (\Illuminate\Support\Facades\DB::table('fin_titulo_baixas')
-            ->where('business_id', $businessId)->where('titulo_id', $tituloId)
-            ->selectRaw('COALESCE(SUM(ROUND(valor_baixa * 100)), 0) AS c')->value('c') ?? '0');
-
-        return (int) $soma;
-    }
-
-    /** Data da última baixa que não é estorno nem foi estornada; hoje quando não há. */
-    private static function dataDaUltimaBaixa(int $businessId, int $tituloId): string
-    {
-        $estornadas = \Illuminate\Support\Facades\DB::table('fin_titulo_baixas')
-            ->where('business_id', $businessId)->where('titulo_id', $tituloId)
-            ->whereNotNull('estorno_de_id')->pluck('estorno_de_id')->all();
-        $data = \Illuminate\Support\Facades\DB::table('fin_titulo_baixas')
-            ->where('business_id', $businessId)->where('titulo_id', $tituloId)
-            ->whereNull('estorno_de_id')->whereNotIn('id', $estornadas)
-            ->max('data_baixa');
-
-        return $data !== null ? substr((string) $data, 0, 10) : now()->toDateString();
     }
 
     protected $fillable = [

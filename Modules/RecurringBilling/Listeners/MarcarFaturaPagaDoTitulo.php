@@ -68,11 +68,11 @@ final class MarcarFaturaPagaDoTitulo
             if ($fatura->status === 'paid') {
                 return ['ja_paga', null];
             }
-            if ($event->baixadoCentavos < self::centavos((string) $fatura->getRawOriginal('valor'))) {
+            if ($event->baixadoCentavos() < self::centavos((string) $fatura->getRawOriginal('valor'))) {
                 return ['valor_insuficiente', null];
             }
 
-            $fatura->forceFill(['status' => 'paid', 'pago_em' => $event->data.' 00:00:00'])->save();
+            $fatura->forceFill(['status' => 'paid', 'pago_em' => $event->data().' 00:00:00'])->save();
 
             return ['paga', $fatura];
         });
@@ -86,8 +86,8 @@ final class MarcarFaturaPagaDoTitulo
             event(new InvoicePaid(
                 businessId: $biz,
                 invoiceRef: (string) $fatura->numero_documento,
-                valor: $event->baixadoCentavos / 100,
-                paidAt: $event->data,
+                valor: $event->baixadoCentavos() / 100,
+                paidAt: $event->data(),
             ));
         }
 
