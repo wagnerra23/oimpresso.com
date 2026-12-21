@@ -10,6 +10,7 @@
 // Acima das ações, os cartões do gerente (onda D, UC-PCOSF-11): só o dono vê, e decide ali mesmo.
 import '../../../../../../../resources/css/cowork-producao-bundle.css';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { Alert, AlertDescription } from '@/Components/ui/alert';
 import { Button } from '@/Components/ui/button';
 import { Input } from '@/Components/ui/input';
@@ -39,7 +40,7 @@ interface Falta { nome: string; necessario: string; disponivel: string; falta: s
 interface Arte { id: number; versao: number; arquivo: string; decisao: 'aprovada' | 'recusada' | null; comentario: string | null; enviada_em: string; decidida_em: string | null; vigente: boolean }
 interface Pessoas { pessoas: { id: number; nome: string }[]; por_posto: Record<number, number[]> }
 export type AbaNome = 'custo' | 'materiais' | 'artes' | 'pessoas';
-export interface FichaBase { os: Os; etapas: Etapa[]; pode: { liberar: boolean; cancelar: boolean; custo: boolean } }
+export interface FichaBase { os: Os; etapas: Etapa[]; pode: { liberar: boolean; cancelar: boolean; custo: boolean }; aponta?: boolean }
 export interface FichaAbas { custo?: Custo | null; materiais?: { itens: Material[]; falta: Falta[] }; artes?: Arte[]; pessoas?: Pessoas }
 interface Props { ficha: FichaBase; abas: FichaAbas; carregar: (aba: AbaNome) => void; recarregar: (abas?: AbaNome[]) => void }
 
@@ -170,12 +171,20 @@ function AbaArte({ os, artes, recarregar }: { os: Os; artes: Arte[]; recarregar:
 
 function Acoes({ p }: { p: Props }) {
   const [msg, setMsg] = useState<{ tom: 'ok' | 'recusa'; texto: string } | null>(null);
-  const { os, etapas, pode } = p.ficha;
+  const { os, etapas, pode, aponta } = p.ficha;
   const s = os.situacao;
   const feito = (texto: string) => { setMsg({ tom: 'ok', texto }); p.recarregar(); };
   const acao = async (rota: 'refazer' | 'cancelar', ok: string) => {
     if (rota === 'cancelar' && !window.confirm('Cancelar este item? As etapas abertas ficam canceladas.')) return;
     try { await json('POST', `/producao/ordens/${os.id}/${rota}`, {}); feito(ok); } catch (e) { setMsg({ tom: 'recusa', texto: e instanceof Recusa ? e.message : 'Não foi possível concluir.' }); }
+  };
+  // US-PCP-032 · UC-PCOSF-14: quem tira a OS da espera é o PCP. O servidor confere o saldo; faltando, a OS fica e a tela diz o quê.
+  const conferir = async () => {
+    try {
+      const r = await json('POST', `/producao/ordens/${os.id}/material/conferir`, {}) as { situacao: string | null; falta: Falta[] };
+      if (r.falta.length) setMsg({ tom: 'recusa', texto: 'Ainda falta: ' + r.falta.map((f) => `${f.nome} (${q(f.falta, null)})`).join(', ') + '.' });
+      else feito('Material conferido: a OS foi para Na fila.');
+    } catch (e) { setMsg({ tom: 'recusa', texto: e instanceof Recusa ? e.message : 'Não foi possível conferir.' }); }
   };
   const podeCancelar = pode.cancelar && (s === 'aguardando_liberacao' || s === 'aguardando_material');
   return (
@@ -186,6 +195,8 @@ function Acoes({ p }: { p: Props }) {
         : <p className="pcv-help">Carregando quem pode ser responsável…</p>)}
       <div className="pcv-bar">
         {s === 'retrabalho' && pode.liberar && <Button onClick={() => acao('refazer', 'A OS voltou para Em execução.')}>Refazer</Button>}
+        {s === 'aguardando_material' && pode.liberar && <Button onClick={conferir}>Conferir material</Button>}
+        {aponta && (s === 'na_fila' || s === 'em_execucao') && <Button asChild><Link href="/producao/apontamento">Apontar esta OS</Link></Button>}
         {podeCancelar && <Button variant="outline" onClick={() => acao('cancelar', 'Item cancelado.')}>Cancelar item</Button>}
       </div>
     </div>

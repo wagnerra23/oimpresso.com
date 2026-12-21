@@ -5,7 +5,7 @@ irmaos: Index.charter.md (lei) · Index.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: o comportamento é durável — o escopo de quem-vê-o-quê e o contrato de filtro não mudam quando o cockpit ganhar abas novas.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria de Compras (#10580) trocou so o comentario da linha 3 do Index.tsx (fato datado no lugar de Waves 6+); nenhum UC nem teste cita esse comentario, nenhum UC muda. Antes: revalidado em 2026-11-04 sem reexecucao: o #10355 (FORJA-138) trocou so a borda inline #c9d6e8 do chip N / M da paginacao por color-mix(in oklch, var(--accent) 25%, transparent), valor do prototipo (.cmp-pager-cur); nenhum UC nem teste cita essa borda, nenhum UC muda. Antes: revalidado em 2026-10-14 sem reexecucao: o #9321 (tema escuro) trocou so as cores inline #fff/#fbf9f3 da barra e do rodape por var(--cmp-paper)/var(--cmp-bg-2), nenhum UC muda. Antes: revalidado em 2026-10-13 pela lane PHP / Pest (Compras · MySQL) — run 38328490401, 47 passed, 134 assertions, 0 skipped, no commit 0d8350c91 que mudou o endereço do Exportar (UC-CMP-11, 5 assertions). Bump exigido pelo G-6 (a tela mudou). Historico: em 2026-09-05 o run 33941351234 (125 assertions) revalidou as ancoras data-contract; UC-CMP-06/07 reconciliados em 2026-08-11."
 ---
 
@@ -336,6 +336,20 @@ last_run_ci: "Revalidado em 2026-11-06 sem reexecucao: o lote 2.6 da auditoria d
   *"UC-CMP-14 · no cockpit de Compras o dono vê o estoque mínimo e os pedidos atrasados juntos, propostas antes das aprovadas"*.
 - **Contrato:** o contrato do núcleo `App\Contracts\Motor\CartoesDoTrabalho` (origens `pedido_compra` e
   `estoque_minimo`); sem o Forja, o contrato nulo devolve lista vazia e a tela não mostra nada.
+- **Status: 🧪** — veredito vem da lane.
+
+## UC-CMP-15 · Da compra recebida à OS que usa o material · `should` `[T0]`
+
+- **Persona:** quem recebe o material na gráfica e precisa avisar a produção que ele chegou.
+- **Aceite:** Dado uma compra e uma OS aberta (aguardando material, na fila ou em execução) do mesmo local, cuja
+  receita pede um dos materiais e que ainda não o baixou · Quando abre a gaveta da compra · Então o Resumo mostra
+  "OS que usam este material", com a que espera material primeiro, e o número leva à Ficha dela
+  (`/producao/quadro?os={id}`) · E a régua acende o estágio da compra e a "Data emissão" mostra a data.
+  Sem `producao.access`, sem o pacote de Produção ou sem OS, o bloco não aparece; OS de outra empresa nunca entra.
+- **Teste:** [`ComprasOrdensDoMaterialContratoTest`](../../../../Modules/Compras/Tests/Feature/ComprasOrdensDoMaterialContratoTest.php) (lane `compras-pest`)
+  · `tests/js/producao-passagem-material.test.tsx` · `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T25).
+- **Contrato:** o contrato do núcleo `App\Contracts\Producao\OrdensDoMaterial`; é a volta do UC-PCAGM-02, em que a OS
+  já diz qual compra está a caminho. Só leitura: não reserva, não baixa e não muda a situação da OS.
 - **Status: 🧪** — veredito vem da lane.
 
 ---

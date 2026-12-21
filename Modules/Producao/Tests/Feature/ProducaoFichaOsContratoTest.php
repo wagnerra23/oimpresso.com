@@ -57,7 +57,7 @@ beforeEach(function () {
     // A Ficha abre no painel do Quadro (UC-PCOSF-10): a base vem em `ficha` (os, etapas, pode) e cada aba em `ficha_<aba>`.
     $this->daFicha = function ($user, string $prop) {
         $versao = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
-        $nome = in_array($prop, ['os', 'etapas', 'pode'], true) ? 'ficha' : 'ficha_'.$prop;
+        $nome = in_array($prop, ['os', 'etapas', 'pode', 'aponta'], true) ? 'ficha' : 'ficha_'.$prop;
         $r = $this->actingAs($user)->get("/producao/quadro?os={$this->os}", ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest',
             'X-Inertia-Version' => (string) $versao, 'X-Inertia-Partial-Data' => $nome, 'X-Inertia-Partial-Component' => 'Producao/Quadro/Index'])->assertOk();
 
@@ -95,6 +95,15 @@ it('UC-PCOSF-01 · os botões seguem o papel: Liberar para producao.liberar, Can
     $ids = array_column(($this->daFicha)($this->pcp, 'pessoas')['pessoas'], 'id');
     expect($ids)->toContain($this->op->id);
     expect(($this->daFicha)($this->op, 'pessoas')['pessoas'])->toBe([]);
+});
+
+it('UC-PCOSF-14 · a Ficha leva ao Apontamento só quem tem etapa aberta nesta OS', function () {
+    expect(($this->daFicha)($this->op, 'aponta'))->toBeFalse();
+    DB::table('pcp_programacoes')->where('id', $this->e1->id)->update(['user_id' => $this->op->id]);
+    expect(($this->daFicha)($this->op, 'aponta'))->toBeTrue()
+        ->and(($this->daFicha)($this->pcp, 'aponta'))->toBeFalse();
+    DB::table('pcp_programacoes')->where('id', $this->e1->id)->update(['status' => 'concluida']);
+    expect(($this->daFicha)($this->op, 'aponta'))->toBeFalse();
 });
 
 it('UC-PCOSF-02 · UC-PCOSF-10 · Tier 0 e portões: OS de outra empresa 404; sem acesso ou sem o pacote 403; a própria vai ao Quadro com a OS aberta', function () {

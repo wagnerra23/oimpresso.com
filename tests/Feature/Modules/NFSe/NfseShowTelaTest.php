@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // @covers-us US-NFSE-006
 // Detalhe da NFS-e (/nfse/{id}) pela pilha HTTP inteira, no MySQL da lane nfse-pest.
-// Contrato: resources/js/Pages/Nfse/Show.casos.md — UC-NFSD-05 e UC-NFSD-06.
+// Contrato: resources/js/Pages/Nfse/Show.casos.md — UC-NFSD-05, UC-NFSD-06 e UC-NFSD-09.
 // Auditoria NFSe 2026-11-05, lote 3, PR 3.2: a tela não dizia quando a nota foi cancelada
 // nem em que ambiente (homologação/produção) a empresa emite.
 //
@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 
@@ -107,4 +108,30 @@ it('UC-NFSD-06 · o detalhe diz o ambiente do provedor da empresa da nota', func
     // Controle positivo: trocar o ambiente da 98 troca o que a tela mostra.
     nfsshowConfig(NFSSHOW_TENANT, 'producao');
     expect(nfsshowProps($this, $nota)['ambiente'])->toBe('producao');
+});
+
+it('[T0] UC-NFSD-09 · na 1a requisicao depois do login a nota de outra empresa nao abre, nao baixa e nao cancela', function () {
+    // A rota resolve `{nfse}` antes do SetSessionData: com a sessão ainda sem empresa o escopo não
+    // filtrava. Por isso a sessão é zerada antes de CADA requisição, sem withSession().
+    Http::preventStrayRequests();
+    $this->user = $this->usuarioComPermissoes(['nfse.view', 'nfse.cancel'], \App\Business::find(NFSSHOW_TENANT));
+    $propria = nfsshowCriarNota(NFSSHOW_TENANT, 'emitida', '2026-10-20 14:30:00');
+    $alheia = nfsshowCriarNota(NFSSHOW_ADVERSARIO, 'emitida', '2026-10-20 14:30:00');
+    DB::table('nfse_emissoes')->whereIn('id', [$propria, $alheia])->update(['xml_retorno' => '<NFSe>ficticia</NFSe>', 'pdf_url' => 'https://exemplo.invalid/nota.pdf']);
+
+    $primeira = function (string $metodo, string $url, array $corpo = []) {
+        session()->flush();
+
+        return $this->actingAs($this->user)->call($metodo, $url, $corpo);
+    };
+
+    // Controle positivo: a nota da própria empresa abre na mesma condição.
+    $primeira('GET', "/nfse/{$propria}")->assertOk();
+    $primeira('GET', "/nfse/{$propria}/xml")->assertOk();
+
+    foreach (['', '/xml', '/pdf'] as $sufixo) {
+        $primeira('GET', "/nfse/{$alheia}{$sufixo}")->assertNotFound();
+    }
+    $primeira('POST', "/nfse/{$alheia}/cancelar", ['motivo' => 'motivo de teste com mais de quinze letras'])->assertNotFound();
+    expect(DB::table('nfse_emissoes')->where('id', $alheia)->value('status'))->toBe('emitida');
 });

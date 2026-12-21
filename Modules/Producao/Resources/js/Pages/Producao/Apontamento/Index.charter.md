@@ -37,6 +37,7 @@ inicia, pausa e conclui; o tempo vira custo real e a OS anda para o próximo res
 - Sem internet: guarda o toque com a hora do aparelho e envia depois, sem duplicar.
 - "Material" na etapa rodando: material da receita da OS, quantidade e rolo (lote com saldo no local da venda); sem rolo, o método da empresa (US-PCP-021 · UC-FLX-18). Sem custo na tela.
 - Material pedido à Jana na conversa (UC-JUNICA-36): o formulário de material da etapa abre preenchido com o rascunho e avisa que não volta; a baixa leva o rascunho, que fecha (UC-PCAPA-08).
+- Com um material só na OS, ele já vem escolhido; a quantidade é sempre digitada (UC-PCAPA-09).
 - Toque ≥ 44px em todo controle.
 
 ## Non-Goals (nesta fase)

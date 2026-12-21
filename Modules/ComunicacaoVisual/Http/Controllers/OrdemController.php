@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -94,6 +95,8 @@ class OrdemController extends Controller
             'podeApontar' => $super || $user->can('comvis.apontamento.create'),
             // O link do orçamento (onde está o valor) só para quem vê orçamento.
             'podeVerOrcamento' => $super || $user->can('comvis.orcamento.view') || $user->can('comvis.orcamento.create'),
+            // UC-CVOSF-10: da OS entregue à prévia da NFS-e da venda dela (quem emite é a tela do NFSe).
+            'podeEmitirNfse' => Route::has('nfse.create') && ($super || $user->can('nfse.emit')),
             // Etapa 2 da tela única (UC-JUNICA-34): a etapa que a Jana preencheu para esta pessoa, à espera
             // do Salvar. Só de quem pode mudar a etapa; se a OS já mudou de etapa, vem marcado `vencido`.
             'rascunho' => $podeAvancar ? $this->rascunho($this->biz(), (int) $user->id, $id, (string) $dados['os']['etapa']) : null,

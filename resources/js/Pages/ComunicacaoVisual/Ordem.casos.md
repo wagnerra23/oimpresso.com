@@ -5,7 +5,7 @@ irmaos: Ordem.charter.md (lei) · Ordem.tsx (código)
 tecnica: Caso de uso = narrativa de quem produz na gráfica + critério de aceite verificável (Dado/Quando/Então)
 por_que: a lista das OS dizia onde cada uma estava, mas nenhuma tela dizia o que produzir, e a API de apontamentos não tinha tela.
 owner: wagner
-last_run: "2026-12-17"
+last_run: "2026-12-21"
 last_run_ci: "2026-12-14 — nasce com a tela (onda E, parte 1); os casos rodam na lane verticais-pest (MySQL) deste trabalho, OsFichaContratoTest. Sem MySQL local: verificado só php -l, bun build da tela e os guards do repo."
 ---
 
@@ -103,6 +103,17 @@ Acima do Salvar, o aviso diz que a OS não volta de etapa depois de salva (UC-JU
 
 Status: 🧪 (`tests/js/cv-ordem-rascunho-jana.test.tsx` e `OsRascunhoDaJanaTest`)
 
+## UC-CVOSF-10 · Da OS entregue à prévia da NFS-e · `should` `[T0]`
+
+**Dado** uma OS entregue que já virou venda **Quando** quem emite nota (`nfse.emit`) toca em "Emitir NFS-e" **Então** abre
+a emissão com o cliente, a descrição e o valor da parte de serviço da venda (`/nfse/emitir?transaction_id=…&separada=1`,
+UC-NFSEM-08); a ficha só leva até lá, quem emite é a tela do NFSe. Sem a permissão ou antes de entregar o botão não
+aparece; entregue e ainda sem venda, a ficha diz que a NFS-e sai depois que a OS virar venda. OS de outra empresa é 404.
+Teste: `tests/js/cv-ordem-nfse.test.tsx` · `OsFichaContratoTest` (`UC-CVOSF-10 …`) ·
+`e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T26).
+
+Status: 🧪
+
 ## Backlog — prosa honesta, sem id
 
 - `[BACKLOG]` Imprimir a ficha da OS para a produção (folha de produção em PDF), no mesmo padrão do PDF do orçamento.
@@ -114,3 +125,4 @@ Status: 🧪 (`tests/js/cv-ordem-rascunho-jana.test.tsx` e `OsRascunhoDaJanaTest
 - 2026-12-15 · [CC] UC-CVOSF-09: o rascunho da Jana aparece na ficha com Salvar e Descartar.
 - 2026-12-15 · [CC] UC-CVOSF-09: o Salvar sobre OS que um colega mudou não grava e mostra a etapa de agora (UC-JUNICA-37).
 - 2026-12-15 · [CC] UC-CVOSF-09: o aviso diz antes do Salvar que a etapa não tem volta (UC-JUNICA-38).
+- 2026-12-21 · [CC] UC-CVOSF-10: "Emitir NFS-e" na ficha entregue, da régua de usabilidade (T26).

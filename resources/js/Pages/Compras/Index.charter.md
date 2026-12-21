@@ -55,6 +55,8 @@ Servir como **cockpit operacional de Compras** entregando 4 KPIs (a pagar / em t
 - Onda E parte 3: cartões do gerente das compras no topo (pedido atrasado e estoque mínimo, até 5, propostas primeiro) —
   `GET /compras/cartoes-do-gerente` (rota `compras.cartoes-do-gerente`, `ComprasController@cartoesDoGerente`, `compras.view`).
   Sem o Forja o contrato nulo devolve lista vazia e nada aparece (UC-CMP-14).
+- Gaveta da compra: "OS que usam este material", com link para a Ficha da OS no Quadro da Produção (prop
+  `compra_detalhe.ordens`, contrato do núcleo `OrdensDoMaterial`; pede o pacote de Produção e `producao.access`) — UC-CMP-15.
 
 ---
 

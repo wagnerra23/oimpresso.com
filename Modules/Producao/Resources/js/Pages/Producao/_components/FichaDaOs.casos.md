@@ -5,7 +5,7 @@ irmaos: FichaDaOs.charter.md (lei) · FichaDaOs.tsx (conteúdo, no painel do Qua
 tecnica: Caso de uso = narrativa do PCP + critério de aceite verificável (Dado/Quando/Então)
 por_que: a OS por item só tinha rota JSON para Liberar, Refazer e Cancelar; sem tela, a OS de empresa sem sinal mínimo ficava parada em Aguardando liberação.
 owner: wagner
-last_run: "2026-12-14"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o veredito entra quando a lane MySQL rodar o ProducaoFichaOsContratoTest."
 ---
 
@@ -178,6 +178,18 @@ o painel aberto (`/producao/quadro?os={id}`, a ficha com "OP {id}") · a da 99 �
 Teste: `Modules/Producao/Tests/Feature/ProducaoTelasNoArContratoTest.php` (`UC-PCTEL-02`).
 
 Status: 🧪 — teste escrito na onda E; o veredito entra quando a lane MySQL (verticais-pest) rodar.
+
+## UC-PCOSF-14 · Conferir o material e ir apontar, pela Ficha · `must`
+
+**Dado** uma OS em Aguardando material **Quando** o PCP (`producao.liberar`) toca em "Conferir material" **Então** o
+servidor confere o saldo (UC-PCAGM-04): com o material, a OS vai para Na fila e a Ficha diz "Material conferido"; sem,
+a OS fica e a Ficha diz o que ainda falta e quanto · quem não tem o papel não vê o botão, e a rota recusa (403) ·
+com a OS na fila ou em execução, quem tem etapa aberta nela vê "Apontar esta OS", que abre o Apontamento.
+Até 2026-12-21 a rota existia e nenhuma tela a chamava: a OS só saía da espera por fora do sistema.
+Teste: `tests/js/producao-passagem-material.test.tsx` · `ProducaoFichaOsContratoTest` (`UC-PCOSF-14 …`) ·
+`ProducaoAguardandoMaterialContratoTest` (UC-PCAGM-04) · `e2e/usabilidade-tarefas/tarefas2-producao.spec.ts` (T25).
+
+Status: 🧪 — veredito vem das lanes.
 
 ## UC-PCOSF-12 · A OP aberta ao lado da conversa · `should`
 

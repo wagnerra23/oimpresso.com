@@ -48,7 +48,7 @@ Detalhe de uma NFS-e emitida: mostra número, status, tomador, valores (serviço
 - ❌ NÃO cancela sem motivo — o `AlertDialog` exige o texto antes de confirmar
 - ❌ NÃO reemite nota que não está em `erro` (só o caminho de falha reabre emissão)
 - ❌ NÃO mostra XML/RPS bruto por padrão (foco nos dados legíveis + PDF)
-- ❌ NÃO acessa nota de outro tenant — `NfseEmissao` scopeada por `business_id` (Tier 0)
+- ❌ NÃO acessa nota de outro tenant — `NfseEmissao` scopeada por `business_id` (Tier 0), inclusive na 1ª requisição depois do login, com a sessão ainda sem empresa (UC-NFSD-09)
 - ❌ NÃO gera o PDF sob demanda aqui (só serve o `pdf_url` já produzido pela emissão)
 
 ---
