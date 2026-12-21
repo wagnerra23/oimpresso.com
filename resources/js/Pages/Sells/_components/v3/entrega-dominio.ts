@@ -168,6 +168,11 @@ export type TransporteDaVenda = {
   codigoColeta?: string;
   /** Como a tela mostra, `dd/mm/aaaa`. */
   dataColeta?: string;
+  /* UC-V434: ANTT/RNTRC e marca dos volumes são da NF-e; a previsão grava em `delivery_date`. */
+  rntc?: string;
+  marca?: string;
+  /** Como a tela mostra, `dd/mm/aaaa`. */
+  previsaoEntrega?: string;
 };
 
 /** `dd/mm/aaaa` válido → `aaaa-mm-dd`; o resto, vazio (o servidor grava null). */
@@ -207,5 +212,8 @@ export function camposDoTransporte(t: TransporteDaVenda): Record<string, unknown
     uf_destino_transporte: sem ? '' : (t.ufDestino ?? ''),
     codigo_coleta: sem ? '' : (t.codigoColeta ?? '').trim(),
     data_coleta: sem ? '' : dataParaEnvio(t.dataColeta ?? ''),
+    rntc: sem ? '' : (t.rntc ?? '').trim(),
+    marca_volumes: sem ? '' : (t.marca ?? '').trim(),
+    previsao_entrega: sem ? '' : dataParaEnvio(t.previsaoEntrega ?? ''),
   };
 }
