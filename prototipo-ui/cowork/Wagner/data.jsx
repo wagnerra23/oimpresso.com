@@ -126,12 +126,12 @@ const MENU = [
     { id: "financeiro", icon: "cash",    label: "Financeiro", ghosts: [
       { id: "cobranca",    icon: "receipt", label: "Cobrança" },
       { id: "fin-conferir", icon: "shield", label: "A conferir" },
+      { id: "fin-despesas", icon: "receipt", label: "Despesas" },
       { id: "fin-fluxo",   icon: "chart",  label: "Fluxo de caixa" },
       { id: "fin-dre",     icon: "doc",    label: "DRE" },
       { id: "fin-impostos", icon: "receipt", label: "Impostos e obrigações" },
       { id: "fin-receber",  icon: "cash",    label: "Contas a receber" },
       { id: "fin-pagar",    icon: "cash",    label: "Contas a pagar" },
-      { id: "fin-despesas", icon: "receipt", label: "Despesas" },
       { id: "fin-dda",       icon: "receipt", label: "Boletos DDA e pagamento" },
       { id: "fin-cc-orcado", icon: "chart",  label: "Centro de custo e orçado" },
       { id: "fin-contabil",  icon: "book",   label: "Contabilidade" },
