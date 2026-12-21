@@ -144,9 +144,21 @@ export const PROBE_SOURCE = /* js */ `(() => {
     return el;
   };
   const visualRows = (els) => {
-    // nº de linhas visuais = grupos distintos de top (arredondado) dos elementos
-    const tops = new Set(els.map((e) => Math.round(e.getBoundingClientRect().top / 6) * 6).filter((t) => t >= 0));
-    return tops.size;
+    // nº de linhas visuais = faixas verticais que NÃO se sobrepõem. Um controle entra na
+    // linha corrente quando o seu centro vertical cai dentro dela.
+    // Antes (até 2026-12-21) agrupava o topo arredondado a múltiplos de 6px, e um controle
+    // mais baixo e centrado na mesma linha caía na faixa vizinha. Medido em /fiscal/nfe:
+    // caixas em y=134 (faixa 132) e botões de densidade em y=137 (faixa 138) numa faixa
+    // única de 30px davam "2 linhas", e o --compare acusou D2 bug sobre filtros numa linha.
+    const caixas = els.map((e) => e.getBoundingClientRect()).filter((r) => r.top >= 0 && r.height > 0)
+      .sort((a, b) => a.top - b.top);
+    let linhas = 0, fundo = -Infinity;
+    for (const r of caixas) {
+      const centro = r.top + r.height / 2;
+      if (centro <= fundo) { fundo = Math.max(fundo, r.bottom); continue; }
+      linhas += 1; fundo = r.bottom;
+    }
+    return linhas;
   };
   // KPI
   const kpiTodos = qa(R.kpi);
@@ -286,7 +298,13 @@ export const PROBE_SOURCE = /* js */ `(() => {
     const rLinha = td.parentElement ? td.parentElement.getBoundingClientRect() : null;
     const alinha = (v) => (v === 'start' ? 'left' : v === 'end' ? 'right' : v);
     return {
-      tag: (td.querySelector('button,a') || {}).tagName || null,
+      // Caixa de seleção é a MESMA coisa nos dois lados, seja o input checkbox nativo
+      // (protótipo) ou o Checkbox do DS, que é um button role=checkbox (registry:
+      // "input type=checkbox nativo" → Checkbox). Antes (até 2026-12-21) só button e a
+      // contavam: o input nativo saía "sem elemento clicavel" e o D8 acusava a coluna de
+      // seleção do Fiscal. Ela vem antes de button,a, porque o Checkbox do DS É um button.
+      tag: td.querySelector('input[type="checkbox"],[role="checkbox"]') ? 'CHECKBOX'
+        : ((td.querySelector('button,a') || {}).tagName || null),
       align: alinha(ca0.textAlign),
       larguraPct: rLinha && rLinha.width > 0 ? Math.round((rTd.width / rLinha.width) * 1000) / 10 : null,
       mono: paisDeTexto.some((e) => /mono/i.test(cs(e).fontFamily)),
@@ -2925,6 +2943,39 @@ function selftest() {
     ['SONDA NO DOM cabeçalho: mede tamanho, peso, caixa e espaçamento do <th>' + (sCabTh.erro ? ' — ' + sCabTh.erro : ''), cabOk(sCabTh)],
     ['SONDA NO DOM cabeçalho: só para leitor de tela (1px) sai null', !!(sCabTh.roles && sCabTh.roles.celulas && sCabTh.roles.celulas[1] && sCabTh.roles.celulas[1].cabecalhoTipo === null)],
     ['SONDA NO DOM cabeçalho mutante: sem o push do tipo, a medida some' + (sCabThMut.erro ? ' — ' + sCabThMut.erro : ''), !sCabThMut.erro && !cabOk(sCabThMut)],
+  );
+  // LINHAS DE FILTRO E CAIXA DE SELEÇÃO NO DOM (2026-12-21). Caixas com o topo e a altura
+  // medidos em /fiscal/nfe: duas caixas de 30px em y=134 e três botões de 26px em y=137, na
+  // mesma linha. A sonda antiga dava 2. Uma segunda linha de verdade (y=170) tem que contar.
+  // Na tabela, a coluna de seleção nativa e a do DS saem 'CHECKBOX' e o comparador fica calado.
+  const prepLinhas = (segunda, checkbox) => (w) => {
+    const ctl = (t, h) => '<button class="fc" data-t="' + t + '" data-h="' + h + '">x</button>';
+    w.document.body.innerHTML = '<div class="fl">' + ctl(134, 30) + ctl(134, 30) + ctl(137, 26) + ctl(137, 26) + ctl(137, 26)
+      + (segunda ? ctl(170, 30) : '') + '</div>'
+      + '<table class="tl"><tbody><tr><td>' + checkbox + '</td><td>V-1</td></tr></tbody></table>';
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      if (this.classList && this.classList.contains('fc')) {
+        const t = Number(this.dataset.t), h = Number(this.dataset.h);
+        return { x: 0, y: t, top: t, left: 0, right: 100, bottom: t + h, width: 100, height: h };
+      }
+      return orig.call(this);
+    };
+  };
+  const ROLES_FL = { filterControls: '.fl .fc', tableRow: 'table.tl tbody tr' };
+  const sUma = sondaNoDom(PROBE_SOURCE, ROLES_FL, prepLinhas(false, '<input type="checkbox" aria-label="s">'));
+  const sDuas = sondaNoDom(PROBE_SOURCE, ROLES_FL, prepLinhas(true, '<button role="checkbox" aria-label="s"></button>'));
+  const sLink = sondaNoDom(PROBE_SOURCE, ROLES_FL, prepLinhas(false, '<a href="#">V-1</a>'));
+  const tag0 = (sn) => sn && sn.roles && sn.roles.celulas && sn.roles.celulas[0] && sn.roles.celulas[0].tag;
+  const rUmaDuas = sUma.roles && sDuas.roles ? compare(sUma, sDuas).rows : [];
+  checks.push(
+    ['SONDA NO DOM filtros: caixas de 30px e botões de 26px centrados na mesma faixa contam 1 linha' + (sUma.erro ? ' — ' + sUma.erro : ''), !!(sUma.roles && sUma.roles.filterRows === 1)],
+    ['SONDA NO DOM filtros: controle numa segunda faixa conta 2 linhas', !!(sDuas.roles && sDuas.roles.filterRows === 2)],
+    ['SONDA NO DOM célula: input checkbox nativo sai CHECKBOX', tag0(sUma) === 'CHECKBOX'],
+    ['SONDA NO DOM célula: button role=checkbox do DS sai CHECKBOX', tag0(sDuas) === 'CHECKBOX'],
+    ['SONDA NO DOM célula: link segue A', tag0(sLink) === 'A'],
+    ['COMPARE: checkbox nativo × DS não emite D8 na coluna 0', !rUmaDuas.some((x) => x.dim === 'D8' && /^col0\./.test(x.campo))],
+    ['COMPARE: 1 × 2 linhas de filtro segue DIVERGE (bug)', rUmaDuas.some((x) => x.dim === 'D2' && x.campo === 'filtro linhas' && x.veredito === 'DIVERGE (bug)')],
   );
   // CLI de fora + mutante do comparador: o --check tem que cair pelo cabeçalho, e cair só por ele.
   {

@@ -154,6 +154,19 @@ it('UC-EMP-25 · o cartão de licenças conta as liberadas em uso e as bloqueada
 
 // ── Helpers (prefixo oiFicha — outros arquivos do módulo rodam no mesmo processo) ──
 
+it('UC-EMP-28 · [T0] a mensalidade da ficha é adiada e é só { situacao }', function () {
+    oiFichaFlag(true);
+    config(['officeimpresso.mensalidade_business_id' => 0]);
+    $this->actingAs(oiFichaUser($this));
+    $url = '/officeimpresso/licenca_computado/licencas/'.$this->oiFichaCliente->id;
+
+    $this->get($url)->assertInertia(fn (AssertableInertia $p) => $p->missing('mensalidade'));
+
+    $r = oiFichaParcial($this, (int) $this->oiFichaCliente->id, 'mensalidade');
+
+    expect($r->json('props.mensalidade'))->toBe(['situacao' => 'sem_vinculo']);
+});
+
 function oiFichaFlag(bool $ligada): void
 {
     app()->instance(\App\Services\FeatureFlagService::class, new class($ligada) extends \App\Services\FeatureFlagService

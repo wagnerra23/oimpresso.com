@@ -120,7 +120,8 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
                 Cancelar nota
               </Button>
             )}
-            {NOTA_RECUSADA.includes(nota.status) && (
+            {/* Sem venda ligada o servidor recusa a retransmissão: o botão não aparece. */}
+            {NOTA_RECUSADA.includes(nota.status) && nota.transactionId && (
               <Button
                 type="button"
                 {...btnProps('primary')}
@@ -168,6 +169,7 @@ export default function NotaDrawer({ nota, sefazCodes, onClose }: NotaDrawerProp
           <JanaSugere
             cstat={nota.cstat}
             motivo={nota.motivo}
+            modelo={nota.modelo}
             transactionId={nota.transactionId}
             detalhe={detalhe}
             onRetransmitir={acoes.abrirRetransmitir}

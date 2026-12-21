@@ -1,0 +1,469 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Support\Plataforma\PlanoDaJana;
+use Illuminate\Foundation\Auth\User as Autenticavel;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Modules\Forja\Entities\Motor\Tarefa;
+use Modules\Forja\Http\Controllers\Motor\MotorController;
+use Modules\Forja\Services\Motor\CartaoDoTitulo;
+use Modules\Forja\Services\Motor\DecisaoDoDono;
+use Modules\Forja\Services\Motor\ResponsaveisDoMotor;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+uses(Tests\TestCase::class);
+
+/**
+ * Tarefa do motor com responsável por área (ADR 0506, UC-MOTOR-500 a 506).
+ *
+ * O dono escolhe quem responde por uma área; essa pessoa vê e decide só as tarefas da área, pelos
+ * mesmos endpoints da tela do motor, do título do Financeiro e das telas do trabalho. O dono continua
+ * vendo tudo, e o que é dele (pagamento, preço) não vai para ninguém.
+ *
+ * Empresas 98 e 99 (nunca a 1 nem a 4), com usuários de mesmo id nas duas de propósito (ADR 0093).
+ * Tabelas de origem sintéticas com as colunas lidas; as do motor pelas próprias migrations. Só roda no
+ * sqlite :memory:. Segunda, 21/12/2026.
+ *
+ * O plano vem de um {@see PlanoDaJana} trocado ({@see rspPlano}): as duas empresas começam no Jana
+ * Pro, porque delegar é do Pro; o UC-MOTOR-506 tira o Pro e confere o que muda.
+ *
+ * @covers-us US-FORJA-012
+ * @covers-us US-FORJA-014
+ */
+function rspMigrations(): array
+{
+    $dir = base_path('Modules/Forja/Database/Migrations/');
+
+    return [
+        require $dir.'2026_12_12_100000_create_forja_motor_tables.php',
+        require $dir.'2026_12_12_200000_motor_fase2_objetivos_e_resumo.php',
+        require $dir.'2026_12_12_300000_motor_fase3_execucao.php',
+        require $dir.'2026_12_12_330000_motor_fase4_regras_do_dono.php',
+        require $dir.'2026_12_12_400000_motor_fase4_conferencia.php',
+        require $dir.'2026_12_13_100000_forja_motor_desfazer_aprovacao.php',
+        require $dir.'2026_12_13_110000_forja_motor_degraus_de_confianca.php',
+        require $dir.'2026_12_13_300000_motor_envio_por_tipo_de_destinatario.php',
+        require $dir.'2026_12_21_100000_create_forja_motor_responsaveis_table.php',
+    ];
+}
+
+function rspDerrubar(): void
+{
+    foreach (array_reverse(rspMigrations()) as $m) {
+        $m->down();
+    }
+    foreach (['business', 'users', 'contacts', 'transactions', 'pcp_ordens', 'fin_titulos', 'fin_titulo_baixas', 'jana_acao_aprovacoes'] as $t) {
+        Schema::dropIfExists($t);
+    }
+}
+
+function rspMontar(): void
+{
+    rspDerrubar();
+    foreach (rspMigrations() as $m) {
+        $m->up();
+    }
+    Schema::create('business', function ($t) {
+        $t->increments('id');
+        $t->string('name');
+    });
+    Schema::create('users', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('first_name');
+    });
+    Schema::create('contacts', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('name');
+        $t->string('mobile')->nullable();
+        $t->boolean('whatsapp_consent')->nullable();
+        $t->timestamp('deleted_at')->nullable();
+    });
+    Schema::create('transactions', function ($t) {
+        $t->increments('id');
+        $t->unsignedInteger('business_id');
+        $t->string('type', 20);
+        $t->string('status', 20)->default('draft');
+        $t->string('invoice_no')->nullable();
+        $t->unsignedInteger('contact_id')->nullable();
+        $t->decimal('final_total', 14, 2)->default(0);
+        $t->unsignedInteger('created_by')->nullable();
+        $t->unsignedInteger('commission_agent')->nullable();
+    });
+    Schema::create('pcp_ordens', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('transaction_id')->nullable();
+        $t->timestamp('pronta_em')->nullable();
+    });
+    Schema::create('fin_titulos', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->string('numero', 20)->nullable();
+        $t->string('tipo');
+        $t->string('status');
+        $t->unsignedInteger('cliente_id')->nullable();
+        $t->decimal('valor_total', 14, 2)->default(0);
+        $t->decimal('valor_aberto', 14, 2)->default(0);
+        $t->date('emissao')->nullable();
+        $t->date('vencimento');
+        $t->timestamp('deleted_at')->nullable();
+    });
+    Schema::create('fin_titulo_baixas', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedBigInteger('titulo_id');
+        $t->decimal('valor_baixa', 14, 2);
+        $t->date('data_baixa');
+        $t->unsignedBigInteger('estorno_de_id')->nullable();
+    });
+    Schema::create('jana_acao_aprovacoes', function ($t) {
+        $t->bigIncrements('id');
+        $t->unsignedInteger('business_id');
+        $t->unsignedInteger('user_id');
+        $t->string('acao_key', 64);
+        $t->string('status', 16)->default('aprovada');
+        $t->text('previa');
+        $t->json('contexto')->nullable();
+        $t->timestamp('aprovada_em')->nullable();
+        $t->timestamps();
+    });
+
+    DB::table('business')->insert([['id' => 98, 'name' => 'Gráfica Noventa e Oito'], ['id' => 99, 'name' => 'Gráfica Noventa e Nove']]);
+    // 7 = dono da 98; 8 = financeiro da 98; 9 = produção da 98; 30 = alguém da 99.
+    DB::table('users')->insert([
+        ['id' => 7, 'business_id' => 98, 'first_name' => 'Dono'],
+        ['id' => 8, 'business_id' => 98, 'first_name' => 'Financeiro'],
+        ['id' => 9, 'business_id' => 98, 'first_name' => 'Producao'],
+        ['id' => 30, 'business_id' => 99, 'first_name' => 'Da Outra'],
+    ]);
+    DB::table('contacts')->insert([
+        ['id' => 10, 'business_id' => 98, 'name' => 'Ana Souza', 'mobile' => '(48) 99999-1234', 'whatsapp_consent' => null, 'deleted_at' => null],
+        ['id' => 20, 'business_id' => 99, 'name' => 'Cliente da Outra', 'mobile' => '48977776666', 'whatsapp_consent' => null, 'deleted_at' => null],
+    ]);
+    DB::table('transactions')->insert([
+        ['id' => 70, 'business_id' => 98, 'type' => 'sell', 'status' => 'draft', 'invoice_no' => 'V-70', 'contact_id' => 10, 'final_total' => 100, 'created_by' => 7, 'commission_agent' => null],
+    ]);
+    DB::table('pcp_ordens')->insert([['id' => 5, 'business_id' => 98, 'transaction_id' => 70, 'pronta_em' => null]]);
+    DB::table('fin_titulos')->insert([
+        ['id' => 1, 'business_id' => 98, 'numero' => 'R-101', 'tipo' => 'receber', 'status' => 'aberto', 'cliente_id' => 10, 'valor_total' => 300.00, 'valor_aberto' => 300.00, 'emissao' => '2026-10-20', 'vencimento' => '2026-11-20', 'deleted_at' => null],
+    ]);
+}
+
+/** @param  array<string, mixed>  $extra */
+function rspTarefa(string $acao, string $chave, array $explicacao, int $biz = 98, array $extra = []): Tarefa
+{
+    static $dia = 0;
+    $dia++;
+
+    return Tarefa::query()->create(array_merge([
+        'business_id'  => $biz,
+        'ciclo_data'   => Carbon::parse('2026-11-01')->addDays($dia)->toDateString(),
+        'objetivo'     => 'caixa',
+        'acao_tipo'    => $acao,
+        'acao_chave'   => $acao.':teste',
+        'chave'        => $chave,
+        'titulo'       => 'Cartão '.$acao.' da empresa '.$biz,
+        'explicacao'   => $explicacao,
+        'rs_em_jogo'   => 100.0,
+        'chance'       => 0.5,
+        'urgencia'     => 1.0,
+        'minutos_dono' => 3,
+        'risco'        => 0.1,
+        'pontuacao'    => 50.0,
+        'grupo'        => Tarefa::GRUPO_TRATADO,
+        'aviso'        => 'lista',
+        'status'       => Tarefa::PROPOSTA,
+    ], $extra));
+}
+
+function rspCobranca(int $biz = 98): Tarefa
+{
+    return rspTarefa('cobrar_cliente', 'cliente:10', ['cliente' => 'Ana Souza', 'cliente_id' => 10, 'titulos' => [1 => 300.0], 'quantidade' => 1, 'maior_atraso_dias' => 31], $biz);
+}
+
+function rspAtraso(): Tarefa
+{
+    return rspTarefa('avisar_atraso_os', 'op:5', [
+        'os_tipo' => 'pcp_ordem', 'os_id' => 5, 'numero' => 'OP 5', 'cliente' => 'Ana Souza', 'cliente_id' => 10,
+        'prazo' => '2026-12-10', 'atraso' => 'atrasada', 'dias_atraso' => 4, 'etapa' => 'Impressão', 'valor' => 100.0,
+    ], 98, ['objetivo' => 'entrega']);
+}
+
+/** Usuário de mentira com os papéis dados (o Spatie não existe no sqlite deste teste). */
+function rspUsuario(int $id, array $papeis = []): Autenticavel
+{
+    $u = new class extends Autenticavel
+    {
+        /** @var list<string> */
+        public array $papeis = [];
+
+        public function hasRole(string $papel): bool
+        {
+            return in_array($papel, $this->papeis, true);
+        }
+
+        public function can($abilities, $arguments = []): bool
+        {
+            return false;
+        }
+    };
+    $u->papeis = $papeis;
+    $u->setAttribute('id', $id);
+
+    return $u;
+}
+
+function rspDono(): Autenticavel
+{
+    return rspUsuario(7, ['Admin#98']);
+}
+
+/** @param  array<string, mixed>  $dados */
+function rspReq(string $uri, string $metodo, array $dados, Autenticavel $user, int $biz = 98): Request
+{
+    $req = Request::create($uri, $metodo, $dados);
+    $sessao = app('session')->driver();
+    $sessao->put('user.business_id', $biz);
+    $sessao->forget('errors');
+    $req->setLaravelSession($sessao);
+    $req->setUserResolver(fn () => $user);
+
+    return $req;
+}
+
+/** Roda a chamada e devolve o JSON, ou o código do abort. */
+function rspJson(callable $chamada): array|int
+{
+    try {
+        /** @var JsonResponse $r */
+        $r = $chamada();
+
+        return (array) $r->getData(true);
+    } catch (HttpExceptionInterface $e) {
+        return $e->getStatusCode();
+    }
+}
+
+/** `POST /forja/motor/{id}/decidir`. Devolve o erro da tela (null = deu certo) ou "HTTP <código>". */
+function rspDecidir(Tarefa $t, array $dados, Autenticavel $user, int $biz = 98): ?string
+{
+    $req = rspReq('/forja/motor/'.$t->id.'/decidir', 'POST', $dados, $user, $biz);
+    try {
+        app(MotorController::class)->decidir($req, (int) $t->id, app(DecisaoDoDono::class));
+    } catch (HttpExceptionInterface $e) {
+        return 'HTTP '.$e->getStatusCode();
+    }
+    $erros = app('session')->driver()->get('errors');
+
+    return $erros?->getBag('default')->first('decisao') ?: null;
+}
+
+/** `POST /forja/motor/responsaveis`. Devolve o erro da tela (null = gravou) ou "HTTP <código>". */
+/** Troca o plano da Jana: só as empresas listadas têm o Pro. */
+function rspPlano(array $empresasPro): void
+{
+    app()->instance(PlanoDaJana::class, new class($empresasPro) extends PlanoDaJana
+    {
+        /** @param list<int> $pro */
+        public function __construct(private readonly array $pro) {}
+
+        public function ehPro(int $businessId): bool
+        {
+            return in_array($businessId, $this->pro, true);
+        }
+    });
+}
+
+function rspEscolher(string $area, ?int $userId, Autenticavel $user, int $biz = 98): ?string
+{
+    $req = rspReq('/forja/motor/responsaveis', 'POST', ['area' => $area, 'user_id' => $userId], $user, $biz);
+    try {
+        app(MotorController::class)->responsaveis($req, app(ResponsaveisDoMotor::class));
+    } catch (HttpExceptionInterface $e) {
+        return 'HTTP '.$e->getStatusCode();
+    }
+    $erros = app('session')->driver()->get('errors');
+
+    return $erros?->getBag('default')->first('responsavel') ?: null;
+}
+
+function rspCartaoDoTitulo(int $titulo, Autenticavel $user, int $biz = 98): array|int
+{
+    $req = rspReq('/forja/motor/titulo/'.$titulo.'/cartao', 'GET', [], $user, $biz);
+
+    return rspJson(fn () => app(MotorController::class)->cartaoDoTitulo($req, $titulo, app(CartaoDoTitulo::class)));
+}
+
+/** @param  list<int>  $ids */
+function rspCartoes(array $ids, Autenticavel $user, int $biz = 98): array|int
+{
+    $req = rspReq('/forja/motor/cartoes-do-trabalho', 'GET', ['ids' => $ids], $user, $biz);
+
+    return rspJson(fn () => app(MotorController::class)->cartoesDoTrabalho($req));
+}
+
+beforeEach(function () {
+    if (config('database.default') !== 'sqlite') {
+        $this->markTestSkipped('tabelas sintéticas só no sqlite :memory:');
+    }
+    Carbon::setTestNow(Carbon::parse('2026-12-21 13:00:00', 'UTC'));
+    config(['projectmgmt.motor.envio_cliente' => false, 'financeiro.link_pagamento.enabled' => false]);
+    rspMontar();
+    rspPlano([98, 99]);
+});
+
+afterEach(function () {
+    Carbon::setTestNow();
+    if (config('database.default') === 'sqlite') {
+        rspDerrubar();
+    }
+});
+
+it('UC-MOTOR-500 · todo tipo de ação do motor tem área declarada, e o que é do dono não vai para ninguém', function () {
+    $acoes = [];
+    $dir = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('Modules/Forja/Services/Motor')));
+    foreach ($dir as $arquivo) {
+        if ($arquivo->isFile() && str_ends_with($arquivo->getFilename(), '.php')
+            && preg_match_all("/const ACAO = '([a-z_]+)'/", (string) file_get_contents($arquivo->getPathname()), $m)) {
+            array_push($acoes, ...$m[1]);
+        }
+    }
+    $acoes = array_values(array_unique($acoes));
+    sort($acoes);
+
+    expect(count($acoes))->toBeGreaterThan(20)
+        ->and(array_values(array_diff($acoes, array_keys(ResponsaveisDoMotor::AREAS))))->toBe([]);
+
+    foreach (['aprovar_pagamento', 'pagar_conta_vencendo', 'revisar_preco_produto', 'revisar_margem_orcamento', 'mensagem_a_pessoa', 'orcamento_pela_conversa'] as $doDono) {
+        expect(ResponsaveisDoMotor::area($doDono))->toBe(ResponsaveisDoMotor::DONO);
+    }
+    expect(ResponsaveisDoMotor::area('tipo_que_ainda_nao_existe'))->toBe(ResponsaveisDoMotor::DONO)
+        ->and(array_keys(ResponsaveisDoMotor::ROTULOS))->not->toContain(ResponsaveisDoMotor::DONO);
+});
+
+it('UC-MOTOR-501 · sem responsável escolhido, nada muda: só o dono vê o cartão e decide', function () {
+    $t = rspCobranca();
+
+    expect(rspCartaoDoTitulo(1, rspUsuario(8)))->toBe(403)
+        ->and(rspCartoes([$t->id], rspUsuario(8)))->toBe(403)
+        ->and(rspDecidir($t, ['decisao' => 'parquear'], rspUsuario(8)))->toBe('HTTP 403')
+        ->and($t->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and(rspCartaoDoTitulo(1, rspDono())['situacao'])->toBe('cartao');
+});
+
+it('UC-MOTOR-502 · quem responde pelo financeiro vê a cobrança dentro do título e decide; o recibo diz que foi o responsável', function () {
+    expect(rspEscolher('financeiro', 8, rspDono()))->toBeNull();
+    $t = rspCobranca();
+
+    $titulo = rspCartaoDoTitulo(1, rspUsuario(8));
+    expect($titulo['situacao'])->toBe('cartao')
+        ->and($titulo['cartao']['id'])->toBe($t->id);
+
+    $hash = $titulo['cartao']['mensagem']['hash'];
+    expect(rspDecidir($t, ['decisao' => 'aprovar', 'preparado_hash' => $hash], rspUsuario(8)))->toBeNull()
+        ->and($t->refresh()->status)->toBe(Tarefa::APROVADA)
+        ->and($t->decidida_por)->toBe(8);
+
+    $recibo = DB::table('jana_acao_aprovacoes')->where('id', $t->aprovacao_id)->first();
+    expect((int) $recibo->user_id)->toBe(8)
+        ->and(json_decode((string) $recibo->contexto, true)['aprovador'])->toBe('responsavel:8');
+
+    // O dono continua vendo tudo, e a aprovação dele segue com o papel de dono.
+    $outra = rspCobranca();
+    expect(rspDecidir($outra, ['decisao' => 'aprovar', 'preparado_hash' => rspCartaoDoTitulo(1, rspDono())['cartao']['mensagem']['hash']], rspDono()))->toBeNull();
+    $doDono = DB::table('jana_acao_aprovacoes')->where('id', $outra->refresh()->aprovacao_id)->first();
+    expect(json_decode((string) $doDono->contexto, true)['aprovador'])->toBe('dono:7');
+});
+
+it('UC-MOTOR-503 · o responsável não vê nem decide tarefa de outra área, nem a que é do dono', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    rspEscolher('producao', 9, rspDono());
+    $cobranca = rspCobranca();
+    $atraso = rspAtraso();
+    $pagamento = rspTarefa('aprovar_pagamento', 'titulo_pagar:4', ['titulo_id' => 4], 98, ['objetivo' => 'caixa']);
+
+    // A produção pede os três cartões: só volta o atraso da OS.
+    $daProducao = rspCartoes([$cobranca->id, $atraso->id, $pagamento->id], rspUsuario(9));
+    expect(array_column($daProducao['cartoes'], 'id'))->toBe([$atraso->id])
+        // e dentro do título a produção não entra
+        ->and(rspCartaoDoTitulo(1, rspUsuario(9)))->toBe(403);
+
+    expect(rspDecidir($cobranca, ['decisao' => 'parquear'], rspUsuario(9)))->toBe('HTTP 403')
+        ->and(rspDecidir($pagamento, ['decisao' => 'parquear'], rspUsuario(8)))->toBe('HTTP 403')
+        ->and(rspDecidir($atraso, ['decisao' => 'parquear'], rspUsuario(9)))->toBeNull()
+        ->and($cobranca->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($pagamento->refresh()->status)->toBe(Tarefa::PROPOSTA)
+        ->and($atraso->refresh()->status)->toBe(Tarefa::PARQUEADA);
+});
+
+it('UC-MOTOR-504 · a escolha de uma empresa não vale na outra, e só entra gente da própria empresa', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $daOutra = rspTarefa('cobrar_cliente', 'cliente:20', ['cliente' => 'Cliente da Outra', 'cliente_id' => 20, 'titulos' => [], 'quantidade' => 0], 99);
+
+    // O mesmo usuário 8 com a sessão na empresa 99 não é responsável de nada lá.
+    expect(rspCartoes([$daOutra->id], rspUsuario(8), 99))->toBe(403);
+
+    // Escolher alguém de outra empresa, ou uma área que é do dono, não grava.
+    expect(rspEscolher('fiscal', 30, rspDono()))->toBe('Escolha alguém da sua empresa.')
+        ->and(fn () => rspEscolher('dono', 8, rspDono()))->toThrow(ValidationException::class)
+        ->and(app(ResponsaveisDoMotor::class)->lista(98))->toBe(['financeiro' => 8, 'fiscal' => null, 'producao' => null, 'compras' => null, 'comercial' => null, 'pessoas' => null])
+        ->and(app(ResponsaveisDoMotor::class)->lista(99)['financeiro'])->toBeNull();
+});
+
+it('UC-MOTOR-505 · só o dono escolhe quem responde, e devolver a área tira o acesso na hora', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $t = rspCobranca();
+
+    // O responsável não escolhe ninguém, nem a si mesmo para outra área.
+    expect(rspEscolher('producao', 8, rspUsuario(8)))->toBe('HTTP 403')
+        ->and(app(ResponsaveisDoMotor::class)->areasDe(98, 8))->toBe(['financeiro']);
+
+    // O dono devolve a área para si: o responsável deixa de ver o cartão.
+    expect(rspEscolher('financeiro', null, rspDono()))->toBeNull()
+        ->and(rspCartaoDoTitulo(1, rspUsuario(8)))->toBe(403)
+        ->and(rspDecidir($t, ['decisao' => 'parquear'], rspUsuario(8)))->toBe('HTTP 403');
+});
+
+it('UC-MOTOR-506 · passar uma área para outra pessoa é do Jana Pro: sem ele, nada vai para ninguém', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $t = rspCobranca();
+    expect(rspCartaoDoTitulo(1, rspUsuario(8)))->toBeArray();
+
+    // A empresa sai do Pro: a responsável deixa de ver e decidir, e escolher outra pessoa é recusado.
+    rspPlano([99]);
+    expect(rspCartaoDoTitulo(1, rspUsuario(8)))->toBe(403)
+        ->and(rspDecidir($t, ['decisao' => 'parquear'], rspUsuario(8)))->toBe('HTTP 403')
+        ->and(rspEscolher('producao', 9, rspDono()))->toBe(ResponsaveisDoMotor::SO_NO_PRO)
+        ->and(app(ResponsaveisDoMotor::class)->lista(98))->toBe(['financeiro' => 8, 'fiscal' => null, 'producao' => null, 'compras' => null, 'comercial' => null, 'pessoas' => null]);
+
+    // O dono segue decidindo tudo.
+    expect(rspDecidir($t, ['decisao' => 'parquear'], rspDono()))->toBeNull();
+
+    // O Pro volta: a escolha guardada volta a valer, sem o dono refazer nada.
+    rspPlano([98, 99]);
+    expect(app(ResponsaveisDoMotor::class)->areasDe(98, 8))->toBe(['financeiro']);
+});
+
+it('UC-JUNICA-84 · Ajustes › Quem responde recebe o plano, as áreas e só gente da própria empresa', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $tela = app(ResponsaveisDoMotor::class)->paraTela(98, 7);
+
+    expect($tela['pro'])->toBeTrue()
+        ->and(array_column($tela['areas'], 'area'))->toBe(array_keys(ResponsaveisDoMotor::ROTULOS))
+        ->and($tela['areas'][0])->toBe(['area' => 'financeiro', 'rotulo' => 'Financeiro', 'descricao' => ResponsaveisDoMotor::DESCRICOES['financeiro'], 'user_id' => 8])
+        ->and($tela['areas'][1]['user_id'])->toBeNull()
+        // O dono não aparece na lista (ele é o "Você"), e ninguém da empresa 99 entra.
+        ->and(array_column($tela['equipe'], 'id'))->toBe([8, 9]);
+
+    rspPlano([99]);
+    expect(app(ResponsaveisDoMotor::class)->paraTela(98, 7)['pro'])->toBeFalse()
+        ->and(array_column(app(ResponsaveisDoMotor::class)->paraTela(99, 7)['equipe'], 'id'))->toBe([30]);
+});

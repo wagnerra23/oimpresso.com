@@ -16,6 +16,7 @@ import type { Meta } from '../metaFormat';
 import ArtefatosDaJana from './ArtefatosDaJana';
 import { comoAba } from './abas';
 import AjustesDosModulos, { type ModuloNaJana } from './AjustesDosModulos';
+import QuemResponde from './QuemResponde';
 import FazSozinha from './FazSozinha';
 import type { Lado } from './lado';
 import { Carregando, MolduraDoLado } from './MolduraDoLado';
@@ -84,6 +85,7 @@ function AjustesDaJana({ ehDono, dono }: { ehDono: boolean; dono: Partial<Partes
       </Inline>
       {dono.emPausa && <AvisoDePausa />}
       <FazSozinha degraus={dono.degraus ?? []} propostas={dono.propostas} />
+      {dono.responsaveis && <QuemResponde dados={dono.responsaveis} />}
       <RegrasDoDono regras={dono.regrasCliente ?? []} />
       <MemoriaDoDono />
       <JeitoDeEscrever />

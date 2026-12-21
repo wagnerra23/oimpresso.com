@@ -134,3 +134,21 @@ Wagner aprovou Wave 3 final 2026-05-20.
 ⚠️ **Ao reabrir:** o D0 desta tela tem contrato (`governance/design/contracts/`), então a medição
 volta a valer assim que o lado prod renderizar. Alinhar o tema com `--tema` — nesta rodada o
 espelho veio `dark` e o alvo `light`, e comparar temas diferentes fabrica divergência falsa.
+
+## 2026-12-21 — medição depois do #12853: /fiscal/dfe (Manifesto DF-e)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Layout, tipografia, cor, KPIs | igual | escuro e claro |
+| Linha da tabela | não medida | nenhuma DF-e na empresa 1 |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |

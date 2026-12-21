@@ -349,7 +349,8 @@ it('UC-MOTOR-145 · só o dono da empresa (ou o superadmin) vê o cartão; o res
 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
     expect(preg_match('/public function cartaoDoTitulo\(.*?\n    \}/s', $src, $m))->toBe(1)
-        ->and($m[0])->toContain('$this->empresaDoDono($request)');
+        // ADR 0506: o dono, ou quem responde pelo financeiro (a trava confere a área, não só o dono).
+        ->and($m[0])->toContain('$this->empresaDaArea($request, \'financeiro\')');
 });
 
 it('UC-MOTOR-146 · a ligação com o Financeiro é só no front: o PHP do Financeiro não conhece o motor', function () {

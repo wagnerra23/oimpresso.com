@@ -132,6 +132,17 @@ conferir o bloqueio. Origem: pedido [W] 2026-12-21.
 
 Status: 🧪
 
+## UC-EMP-28 · Mensalidade em dia ou em atraso, sem valor · `must` `[T0]`
+
+**Dado** que as mensalidades ficam na empresa das mensalidades (247) e o atendimento na operadora
+(decisão [W] 2026-12-21) **Quando** a ficha carrega **Então** a prop adiada `mensalidade` é só
+`{ situacao }`, com `em_atraso` se o contato de mesmo CNPJ (só dígitos) naquela empresa tem fatura
+vencida e não paga (`overdue`, ou `open` com vencimento antes de hoje), `em_dia` se tem fatura e nenhuma
+em atraso, e `sem_vinculo` sem CNPJ, sem contato ou sem fatura. Cancelada e estornada não contam;
+contato de outra empresa com o mesmo CNPJ não conta.
+
+Status: 🧪
+
 ## Fora do teste por ora
 
 - [BACKLOG] Data final e dias restantes só quando existem (parity 11–14). O limite está no UC-EMP-25.

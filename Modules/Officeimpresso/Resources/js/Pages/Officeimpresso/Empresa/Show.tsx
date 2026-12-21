@@ -44,12 +44,17 @@ interface Assinatura {
   em_uso: number; bloqueadas: number;
 }
 interface Permissoes { empresa: boolean; gerenciar: boolean }
-interface Props { empresa: Empresa; permissions: Permissoes; computadores?: Computador[]; assinatura?: Assinatura }
+// Só a palavra, lida da empresa das mensalidades (SituacaoPagamento) — nenhum valor chega aqui.
+type SituacaoMensalidade = 'em_dia' | 'em_atraso' | 'sem_vinculo';
+interface Props {
+  empresa: Empresa; permissions: Permissoes; computadores?: Computador[]; assinatura?: Assinatura;
+  mensalidade?: { situacao: SituacaoMensalidade };
+}
 
 const dataHoraBr = (d: string | null) => (d ? new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const corta = (s: string | null, n: number) => (!s ? '—' : s.length > n ? `${s.slice(0, n)}…` : s);
 
-function EmpresaShow({ empresa, permissions, computadores, assinatura }: Props) {
+function EmpresaShow({ empresa, permissions, computadores, assinatura, mensalidade }: Props) {
   const [aviso, setAviso] = useState<string | null>(null);
   // A ficha serve duas rotas: /computadores (a própria empresa) e /licenca_computado/licencas/{id}
   // (o superadmin abrindo uma empresa a partir de Empresas). A aba ativa segue de onde se veio.
@@ -72,7 +77,15 @@ function EmpresaShow({ empresa, permissions, computadores, assinatura }: Props) 
               <h2 id="oi-emp-nome" className="text-lg font-semibold">{empresa.name}</h2>
               <p className="text-sm text-muted-foreground">{empresa.razao_social || '—'}</p>
             </div>
-            <StatusBadge kind="licenca" value={empresa.bloqueado ? 'empresa_bloqueada' : 'ativa'} label={empresa.bloqueado ? 'Bloqueada' : 'Ativa'} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Deferred data="mensalidade" fallback={<Skeleton className="h-5 w-20" />}>
+                <span data-contract="mensalidade" className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  Mensalidade
+                  {mensalidade && <StatusBadge kind="mensalidade" value={mensalidade.situacao} />}
+                </span>
+              </Deferred>
+              <StatusBadge kind="licenca" value={empresa.bloqueado ? 'empresa_bloqueada' : 'ativa'} label={empresa.bloqueado ? 'Bloqueada' : 'Ativa'} />
+            </div>
           </div>
           <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             <Campo rotulo="Endereço" valor={empresa.rua} />
