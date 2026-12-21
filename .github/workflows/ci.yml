@@ -332,6 +332,9 @@ jobs:
       - name: Comportamento React — Ponto, atalho "Config" dos Colaboradores abre a configuração (UC-COLIDX-06)
         run: npx vitest run tests/js/ponto-colaboradores-link-config.test.tsx
 
+      - name: Comportamento React — Ponto, "hoje" é o dia de Brasília também depois das 21h (UC-INTCRE-05)
+        run: npx vitest run tests/js/ponto-hoje-no-fuso-do-brasil.test.tsx
+
       # Os 8 abaixo existiam e não rodavam em lane nenhuma (medido em 2026-12-06: nenhum
       # workflow os citava). Passavam 26 de 26 rodados à mão.
       - name: Comportamento React — abas e sub-abas da gaveta do cliente no desenho do protótipo, pendências e endereço da nota (UC-CIDX-25 · 26 · 29..35)
