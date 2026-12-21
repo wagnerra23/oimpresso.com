@@ -1947,12 +1947,16 @@
 
 /* ────────────────── Sidebar single-pane (UI-0011) ────────────────── */
 /* Tarefas + Chat — hover/active arredondado (canon Cowork 2026-04-27).
-   Wagner 2026-05-05: "seleção arredondada dos itens quando hover". */
+   Wagner 2026-05-05: "seleção arredondada dos itens quando hover".
+   Sem recuo nem vão (2026-12-21): no protótipo os atalhos de topo ficam colados na
+   borda do menu (x=8, 233 px) e um embaixo do outro a cada 34 px. O `padding: 8px` e o
+   `gap: 1px` vinham de 2026-05-05 e nenhuma ADR os pedia — DERIVA na classificação do
+   menu em memory/requisitos/_DesignSystem/sidebar-v3-unificado-gap.md. */
 .cockpit .sb-shortcuts {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 8px;
+  gap: 0;
+  padding: 0;
 }
 .cockpit .sb-shortcut {
   display: flex;
@@ -1997,6 +2001,11 @@
    Tipografia canon: font-size 10px, weight 600, letter-spacing .08em, padding 12 10 6 */
 .cockpit .sb-menu-grouped { display: flex; flex-direction: column; padding: 8px; gap: 0; }
 .cockpit .sb-group { position: relative; }
+/* 6 px antes de cada grupo, como o `.sb-group{margin:6px 0 2px}` do protótipo. Lá o menu
+   é bloco e as margens se juntam (6 entre grupos, 2 depois do último); aqui o menu é flex
+   e elas não se juntam, então só a de cima vale entre grupos e a de baixo fica no último. */
+.cockpit .sb-group:not(.sb-group-noheader) { margin-top: 6px; }
+.cockpit .sb-group:not(.sb-group-noheader):last-child { margin-bottom: 2px; }
 .cockpit .sb-group-noheader { padding: 0; }
 /* Faltava no accordion (só existia pro flyout) — o span herdava o sans 600 do
    `.sb-group-l`. 9.5px literal: o ramp começa em 10.5px e os irmãos da faixa
@@ -2026,6 +2035,9 @@
   color: var(--sb-text); /* protótipo .sb-group-h (era --sb-text-dim) — sidebar/08 */
   text-transform: uppercase;
   text-align: left;
+  /* O cabeçalho é <button>: o reset do Tailwind o faz herdar a altura de linha 1.5 do
+     corpo (27,75 px). No protótipo vale o `normal` do navegador (26 px). 2026-12-21. */
+  line-height: normal;
   transition: background 120ms, color 120ms;
 }
 .cockpit .sb-group-h:hover {
@@ -2046,8 +2058,11 @@
 .cockpit .sb-group-body {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 2px 4px 6px;
+  /* Itens colados no cabeçalho e um no outro, na largura do menu, como no protótipo
+     (x=8, 233 px, a cada 34 px). O `padding: 2px 4px 6px` e o `gap: 1px` eram de
+     2026-05-05 e o protótipo não os tem; o vão entre grupos agora é a margem do `.sb-group`. */
+  gap: 0;
+  padding: 0;
 }
 @keyframes sbGroupPopoverIn {
   from { opacity: 0; transform: translateX(-6px); }
