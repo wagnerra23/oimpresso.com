@@ -509,7 +509,7 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
     expect($servico->comQuemEsta(98, [$cobranca], $agora->copy()->addHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR)))
         ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => true]]);
 
-    // Sem o Pro, tudo é do dono.
+    // Sem o Pro, tudo é do dono. O serviço recebe o plano no construtor: relê do container depois da troca.
     rspPlano([99]);
-    expect($servico->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
+    expect(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
 });
