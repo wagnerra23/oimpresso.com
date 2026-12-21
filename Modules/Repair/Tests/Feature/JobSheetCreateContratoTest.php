@@ -289,3 +289,27 @@ it('UC-JSC-07: o defeito relatado digitado na abertura da OS é aceito e gravado
     expect($criada)->not->toBeNull()
         ->and((string) $criada->defects)->toBe('Tela trincada, não liga o toque');
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UC-JSC-08 — o tipo de serviço é uma das 3 opções, e faltar ele é erro do campo
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('UC-JSC-08: sem tipo de serviço válido a OS não é criada e o erro aponta o campo', function () {
+    $biz = $this->seededTenant();
+    $user = Fx::usuario((int) $biz->id);
+    Fx::sessao((int) $biz->id, (int) $user->id);
+
+    $contato = Fx::cliente((int) $biz->id, (int) $user->id);
+    $status = Fx::status((int) $biz->id);
+
+    // A coluna é enum NOT NULL (carry_in · pick_up · on_site). Antes, texto livre ou vazio passava
+    // na validação e o INSERT falhava dentro do try — a tela voltava sem dizer nada.
+    foreach (['', 'Reparo'] as $tipo) {
+        $resposta = $this->actingAs($user)->post('/repair/job-sheet', createOsPayload($contato, $status, [
+            'service_type' => $tipo,
+        ]));
+        $resposta->assertSessionHasErrors('service_type');
+    }
+
+    expect(JobSheet::where('contact_id', $contato)->count())->toBe(0);
+});

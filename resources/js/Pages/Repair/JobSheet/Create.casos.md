@@ -92,6 +92,13 @@ last_run: "2026-12-14"
 - **Teste:** `JobSheetCreateContratoTest` — *"UC-JSC-07: o defeito relatado digitado na abertura da OS é aceito e gravado"*.
 - **Status: 🧪** _novo; roda no CI_
 
+## UC-JSC-08 · O tipo de serviço é uma das três opções
+- **Persona:** o atendente no balcão.
+- **Aceite:** Dado o formulário da OS · Então "Tipo de serviço" oferece *Cliente traz ao balcão* (padrão) · *Coleta* · *No local*, como os três rádios do Blade · E sem tipo válido a OS não é criada e o erro aparece **no campo**.
+- **Regressão que defende:** a tela nova trocou os rádios por texto livre. A coluna é enum obrigatório: vazio ou texto qualquer passava na validação, o INSERT falhava dentro do `try` e a tela voltava sem dizer nada. A T19 do E2E travava aí (2026-12-21).
+- **Teste:** `JobSheetCreateContratoTest` — *"UC-JSC-08: sem tipo de serviço válido a OS não é criada e o erro aponta o campo"*.
+- **Status: 🧪** _novo; roda no CI (lane verticais-pest)_
+
 ---
 
 ## Backlog de casos (sem id — entram quando tiverem teste que os defenda)

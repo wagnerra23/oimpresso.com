@@ -108,12 +108,19 @@ const ROTULO_CAMPO: Record<string, string> = {
   repair_checklist: 'Checklist',
 };
 
+/** Os 3 valores da coluna `repair_job_sheets.service_type` (enum NOT NULL). */
+const TIPOS_DE_SERVICO = [
+  { value: 'carry_in', label: 'Cliente traz ao balcão' },
+  { value: 'pick_up', label: 'Coleta' },
+  { value: 'on_site', label: 'No local' },
+];
+
 export default function JobSheetEdit({ job_sheet, options }: Props) {
   const [activeTab, setActiveTab] = useState<TabId>('cliente');
 
   const { data, setData, processing, errors, put } = useForm({
     contact_id: job_sheet.contact_id ?? '',
-    service_type: job_sheet.service_type ?? '',
+    service_type: job_sheet.service_type ?? 'carry_in',
     brand_id: job_sheet.brand_id ?? '',
     device_id: job_sheet.device_id ?? '',
     device_model_id: job_sheet.device_model_id ?? '',
@@ -258,11 +265,20 @@ export default function JobSheetEdit({ job_sheet, options }: Props) {
                 </div>
                 <div>
                   <Label htmlFor="service_type">Tipo de serviço</Label>
-                  <Input
-                    id="service_type"
-                    value={data.service_type}
-                    onChange={(e) => setData('service_type', e.target.value)}
-                  />
+                  {/* Coluna enum NOT NULL (carry_in · pick_up · on_site), como os 3 rádios do Blade.
+                      Texto livre aqui virava nulo e a OS não salvava. */}
+                  <Select value={data.service_type} onValueChange={(v) => setData('service_type', v)}>
+                    <SelectTrigger id="service_type" className="w-full">
+                      <SelectValue placeholder="— Tipo de serviço —" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIPOS_DE_SERVICO.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label htmlFor="service_staff">Técnico responsável</Label>

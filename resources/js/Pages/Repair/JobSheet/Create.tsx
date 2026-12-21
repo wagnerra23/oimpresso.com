@@ -79,10 +79,17 @@ function ReqLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode 
   );
 }
 
+/** Os 3 valores da coluna `repair_job_sheets.service_type` (enum NOT NULL). */
+const TIPOS_DE_SERVICO = [
+  { value: 'carry_in', label: 'Cliente traz ao balcão' },
+  { value: 'pick_up', label: 'Coleta' },
+  { value: 'on_site', label: 'No local' },
+];
+
 export default function JobSheetCreate({ options, walk_in_customer, default_status }: Props) {
   const { data, setData, processing, errors, post, transform } = useForm({
     contact_id: walk_in_customer?.id ?? ('' as number | ''),
-    service_type: '',
+    service_type: 'carry_in',
     brand_id: '',
     device_id: '',
     device_model_id: '',
@@ -226,12 +233,20 @@ export default function JobSheetCreate({ options, walk_in_customer, default_stat
                 </div>
                 <div>
                   <Label htmlFor="service_type">Tipo de serviço</Label>
-                  <Input
-                    id="service_type"
-                    value={data.service_type}
-                    onChange={(e) => setData('service_type', e.target.value)}
-                    placeholder="Ex: Reparo, Calibração"
-                  />
+                  {/* Coluna enum NOT NULL (carry_in · pick_up · on_site), como os 3 rádios do Blade.
+                      Texto livre aqui virava nulo e a OS não salvava. */}
+                  <Select value={data.service_type} onValueChange={(v) => setData('service_type', v)}>
+                    <SelectTrigger id="service_type" className="w-full">
+                      <SelectValue placeholder="— Tipo de serviço —" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TIPOS_DE_SERVICO.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FieldError message={errorFor('service_type')} />
                 </div>
                 <div>

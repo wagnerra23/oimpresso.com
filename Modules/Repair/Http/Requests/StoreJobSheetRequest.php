@@ -41,7 +41,7 @@ class StoreJobSheetRequest extends FormRequest
     {
         return [
             'contact_id'             => ['required', 'integer', 'exists:contacts,id'],
-            'service_type'           => ['nullable', 'string', 'max:255'],
+            'service_type'           => ['required', 'in:carry_in,pick_up,on_site'],
             'brand_id'               => ['nullable', 'integer'],
             'device_id'              => ['nullable', 'integer'],
             'device_model_id'        => ['nullable', 'integer'],
