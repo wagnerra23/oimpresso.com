@@ -161,7 +161,7 @@ class SimuladorRegraRecebido
             'titulo_cancelado' => $conta($lancadas()->whereNull('t.deleted_at')->where('t.status', 'cancelado')),
             'cancelado_na_regra_unica' => $conta($lancadas()->whereNull('t.deleted_at')->where('t.status', 'cancelado')
                 ->whereNotExists($temEstorno)
-                ->where(fn ($q) => $q->whereNull('b.meio_pagamento')->orWhere('b.meio_pagamento', '!=', FluxoRealizadoService::MEIO_SEM_CAIXA))),
+                ->where(fn ($q) => TituloBaixa::somenteComCaixa($q, 'b.meio_pagamento'))),
             'encargos_na_regra_unica' => [
                 'qtd' => $sel['qtd'],
                 'valor' => round($sel['juros'] + $sel['multa'] - $sel['desconto'], 2),

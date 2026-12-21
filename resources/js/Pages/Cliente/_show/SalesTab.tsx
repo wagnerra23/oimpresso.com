@@ -13,7 +13,7 @@
 //    filtros/paginação. Sem isso, o drawer passava `sales=undefined` e o componente
 //    ficava preso no skeleton — as vendas nunca apareciam (fix 2026-06-08).
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, ChevronLeft, ChevronRight, ExternalLink, Filter, Search, X } from 'lucide-react';
 import { Button } from '@/Components/ui/button';
@@ -102,6 +102,8 @@ export default function SalesTab({
   endpoint,
   jsonEndpoint,
 }: SalesTabProps) {
+  // Rótulo ligado ao campo (axe `label`): sem o htmlFor, o leitor de tela lia só "campo de data".
+  const idCampo = useId();
   const [startDate, setStartDate] = useState(initialFilters.start_date ?? '');
   const [endDate, setEndDate] = useState(initialFilters.end_date ?? '');
   const [paymentStatus, setPaymentStatus] = useState(initialFilters.payment_status ?? '');
@@ -226,12 +228,12 @@ export default function SalesTab({
       <div className="rounded-lg border border-border bg-background p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[140px]">
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Data inicial</label>
-            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} data-testid="sales-start-date" />
+            <label htmlFor={`${idCampo}-inicio`} className="text-xs font-medium text-muted-foreground mb-1.5 block">Data inicial</label>
+            <Input id={`${idCampo}-inicio`} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} data-testid="sales-start-date" />
           </div>
           <div className="flex-1 min-w-[140px]">
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Data final</label>
-            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} data-testid="sales-end-date" />
+            <label htmlFor={`${idCampo}-fim`} className="text-xs font-medium text-muted-foreground mb-1.5 block">Data final</label>
+            <Input id={`${idCampo}-fim`} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} data-testid="sales-end-date" />
           </div>
           <div className="flex-1 min-w-[160px]">
             <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Status pagamento</label>
@@ -249,10 +251,11 @@ export default function SalesTab({
             </Select>
           </div>
           <div className="flex-1 min-w-[180px]">
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Buscar</label>
+            <label htmlFor={`${idCampo}-busca`} className="text-xs font-medium text-muted-foreground mb-1.5 block">Buscar</label>
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
+                id={`${idCampo}-busca`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && applyFilters()}

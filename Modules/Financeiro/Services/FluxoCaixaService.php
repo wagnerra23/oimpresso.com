@@ -109,7 +109,7 @@ class FluxoCaixaService
             ->where('business_id', $businessId)
             ->whereBetween('data_baixa', [$inicioHistorico->toDateString(), $hoje->subDay()->toDateString()])
             ->whereNull('estorno_de_id') // ignora estornos
-            // 2026-12-09: e a baixa que foi estornada, e a compensação (sem dinheiro) — mesma regra
+            // 2026-12-09: e a baixa que foi estornada, e a compensação/perda (sem dinheiro) — mesma regra
             // do FluxoRealizadoService.
             ->whereNotExists(function ($q) use ($businessId) {
                 $q->select(DB::raw(1))
@@ -117,10 +117,7 @@ class FluxoCaixaService
                   ->whereColumn('e.estorno_de_id', 'fin_titulo_baixas.id')
                   ->where('e.business_id', $businessId);
             })
-            ->where(function ($q) {
-                $q->whereNull('meio_pagamento')
-                  ->orWhere('meio_pagamento', '!=', FluxoRealizadoService::MEIO_SEM_CAIXA);
-            })
+            ->where(fn ($q) => TituloBaixa::somenteComCaixa($q))
             ->with(['titulo:id,tipo,cliente_descricao,categoria_id', 'titulo.categoria:id,nome'])
             ->orderBy('data_baixa')
             ->get();

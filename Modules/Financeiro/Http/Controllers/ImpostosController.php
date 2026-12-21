@@ -218,11 +218,12 @@ class ImpostosController extends Controller
     /**
      * Receita RECEBIDA no período — base do DAS (regime caixa). Espelha o card
      * "Recebido" do kpisCore: baixas sem estorno, título receber não-cancelado,
-     * valor real (valor_baixa + juros + multa - desconto).
+     * valor real (valor_baixa + juros + multa - desconto). A perda não é receita
+     * recebida (TituloBaixa::semPerda).
      */
     private function receitaRecebidaMes(int $businessId, Carbon $start, Carbon $end): float
     {
-        return (float) TituloBaixa::where('business_id', $businessId)
+        return (float) TituloBaixa::semPerda(TituloBaixa::where('business_id', $businessId))
             ->whereNull('estorno_de_id')
             ->whereBetween('data_baixa', [$start->toDateString(), $end->toDateString()])
             ->whereHas('titulo', fn ($t) => $t->where('tipo', 'receber')->where('status', '!=', 'cancelado'))

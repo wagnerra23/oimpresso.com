@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Fiscal\Services;
 
+use App\Contact;
 use App\User;
 use DOMDocument;
 use DOMElement;
+use Illuminate\Support\Facades\DB;
 use Modules\Fiscal\Http\Controllers\EventosController;
+use Modules\Fiscal\Http\Controllers\NfeCockpitController;
 use Modules\NfeBrasil\Models\NfeEmissao;
 use Modules\NfeBrasil\Models\NfeEvento;
 use Modules\NfeBrasil\Services\NfeService;
@@ -32,7 +35,7 @@ class NotaDetalheService
     }
 
     /**
-     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>}
+     * @return array{itens: list<array<string,mixed>>, itensOrigem: string|null, eventos: list<array<string,mixed>>, auditoria: list<array<string,string>>, cliente: array<string,mixed>|null}
      */
     public function detalhe(NfeEmissao $nota): array
     {
@@ -43,6 +46,7 @@ class NotaDetalheService
             'itensOrigem' => $origem,
             'eventos'     => $this->eventos($nota),
             'auditoria'   => $this->auditoria($nota),
+            'cliente'     => $this->cliente($nota),
         ];
     }
 
@@ -74,7 +78,11 @@ class NotaDetalheService
             if ($qtd <= 0 || $cent <= 0) {
                 continue;
             }
-            $itens[] = ['nome' => $l['xprod'], 'codigo' => $l['cprod'], 'qtd' => $qtd, 'unidade' => $l['unidade'], 'valor' => $cent / 100];
+            $itens[] = [
+                'nome' => $l['xprod'], 'codigo' => $l['cprod'], 'qtd' => $qtd, 'unidade' => $l['unidade'], 'valor' => $cent / 100,
+                // O produto do cadastro: é nele que se corrige o NCM recusado (UC-FNFE-95).
+                'produtoId' => (int) $l['product_id'],
+            ];
         }
 
         return [$itens, $itens === [] ? null : 'venda'];
@@ -114,6 +122,42 @@ class NotaDetalheService
         }
 
         return $itens;
+    }
+
+    /**
+     * O cliente da venda, só quando a SEFAZ não aceitou a nota (UC-FNFE-95): é o que a sugestão
+     * da Jana usa para abrir o cadastro e montar o aviso ao cliente. Nota aceita não precisa, e
+     * não carregamos contato à toa. Telefone e e-mail só vêm se o cliente não recusou o canal
+     * (LGPD, os mesmos `canReceive*Notification` dos outros avisos). Empresa explícita nas duas
+     * tabelas (ADR 0093).
+     *
+     * @return array{id: int, nome: string, telefone: string|null, email: string|null}|null
+     */
+    protected function cliente(NfeEmissao $nota): ?array
+    {
+        if (! $nota->transaction_id || ! in_array($nota->status, NfeCockpitController::STATUS_REQUER_ACAO, true)) {
+            return null;
+        }
+
+        $contatoId = DB::table('transactions')
+            ->where('business_id', $nota->business_id)
+            ->where('id', $nota->transaction_id)
+            ->value('contact_id');
+        if (! $contatoId) {
+            return null;
+        }
+
+        $c = Contact::query()->where('business_id', $nota->business_id)->whereKey($contatoId)->first();
+        if ($c === null) {
+            return null;
+        }
+
+        return [
+            'id'       => (int) $c->id,
+            'nome'     => trim((string) ($c->supplier_business_name ?: $c->name)),
+            'telefone' => $c->canReceiveWhatsappNotification() && trim((string) $c->mobile) !== '' ? trim((string) $c->mobile) : null,
+            'email'    => $c->canReceiveEmailNotification() && trim((string) $c->email) !== '' ? trim((string) $c->email) : null,
+        ];
     }
 
     /**

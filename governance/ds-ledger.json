@@ -884,8 +884,8 @@
   "progressPct": 74,
   "progressLabel": "adoção tokens + primitivos (censo Onda 0)",
   "measured": true,
-  "measuredAgainstSha": "3fa18ceb00",
-  "generatedAt": "2026-12-19T15:08:22.815Z",
+  "measuredAgainstSha": "64b9b12af7",
+  "generatedAt": "2026-12-20T15:25:41.340Z",
   "treeGuard": {
     "pass": true,
     "violations": 0

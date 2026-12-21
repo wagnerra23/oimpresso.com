@@ -3,7 +3,7 @@
 // @covers-us US-SELL-081
 
 declare(strict_types=1);
-// Cobre UC-V429 e UC-V430 (resources/js/Pages/Sells/CreateV3.casos.md).
+// Cobre UC-V429, UC-V430 e UC-V434 (resources/js/Pages/Sells/CreateV3.casos.md).
 
 use App\Http\Controllers\SellsV3Controller;
 use App\Services\Sells\BaseEdicaoVendaV3;
@@ -263,4 +263,41 @@ it('UC-V430 · a data da coleta só aceita data que existe', function () {
         ->and(\App\Utils\TransactionUtil::dataDaColeta('31/02/2026'))->toBeNull()
         ->and(\App\Utils\TransactionUtil::dataDaColeta('amanhã'))->toBeNull()
         ->and(\App\Utils\TransactionUtil::dataDaColeta(''))->toBeNull();
+});
+
+it('UC-V434 · ANTT, marca dos volumes e previsão de entrega gravam ao criar, ao editar e voltam ao reabrir', function () {
+    if (! Schema::hasColumn('transactions', 'marca_volumes')) {
+        $this->markTestSkipped('Migration de ANTT e marca dos volumes não rodou nesta base.');
+    }
+    [$id, $produto, $linha] = v3trpOrcamento($this, [
+        'rntc' => ' 41120487 ', 'marca_volumes' => 'Gráfica Teste', 'previsao_entrega' => '2026-12-22',
+    ]);
+    $criada = DB::table('transactions')->where('id', $id)->first();
+    expect($criada->rntc)->toBe('41120487')
+        ->and($criada->marca_volumes)->toBe('Gráfica Teste')
+        ->and((string) $criada->delivery_date)->toStartWith('2026-12-22')
+        ->and((float) $criada->final_total)->toBe(10.0);
+
+    $this->get("/sells/{$id}/edit-v3")->assertOk()->assertInertia(fn ($page) => $page
+        ->where('edicao.inicio.transporte.rntc', '41120487')
+        ->where('edicao.inicio.transporte.marca', 'Gráfica Teste')
+        ->where('edicao.inicio.transporte.previsaoEntrega', '22/12/2026')
+        ->etc());
+
+    $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte([
+        'rntc' => '', 'marca_volumes' => 'Loja Centro', 'previsao_entrega' => '31/02/2027',
+    ])));
+    $editada = DB::table('transactions')->where('id', $id)->first();
+    expect($editada->rntc)->toBeNull()
+        ->and($editada->marca_volumes)->toBe('Loja Centro')
+        ->and($editada->delivery_date)->toBeNull() // 31/02 não existe: não grava data inventada
+        ->and((float) $editada->final_total)->toBe(10.0);
+});
+
+it('UC-V434 · venda sem as chaves novas não mexe na previsão de entrega gravada (controle)', function () {
+    [$id, $produto, $linha] = v3trpOrcamento($this, ['previsao_entrega' => '22/12/2026']);
+    expect((string) DB::table('transactions')->where('id', $id)->value('delivery_date'))->toStartWith('2026-12-22');
+
+    $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte()));
+    expect((string) DB::table('transactions')->where('id', $id)->value('delivery_date'))->toStartWith('2026-12-22');
 });
