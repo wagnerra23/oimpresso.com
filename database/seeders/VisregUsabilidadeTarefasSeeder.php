@@ -31,6 +31,12 @@ use RuntimeException;
  *   T15 · cobrança               → 2º título vencido (cliente da padaria fictícia)
  *   T16 · gerente no celular     → 2 orçamentos enviados e parados + 2 cartões do motor (lembrar
  *                                  orçamento) + o resumo da manhã montado pelo próprio comando
+ *   T18 · decisões do dia (Jana) → mais 2 orçamentos parados + 2 cartões (ORC-UX-0003/0004), para o
+ *                                  dono decidir na tela única da Jana depois que a T16 decidiu os dela
+ *   T19 · reparo                 → 5 etapas de reparo (a última é a de entregue), marca, tipo de
+ *                                  aparelho, modelo, 1 peça e 1 cliente de assistência técnica
+ *   T20 · mensalidade            → 1 plano + 1 assinatura ativa vencendo hoje; a fatura e o título nascem
+ *                                  pelo comando agendado `rb:generate-invoices` (não há botão que gere)
  *   Isolamento                   → business 99 (VisregTenantBLeakSeeder) — o spec entra com o user 99
  *                                  e confere que os nomes "UX98" não aparecem
  *
@@ -96,7 +102,10 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
             'instalador (T12)' => fn () => $this->instalador(),
             'título vencido da padaria (T15)' => fn () => $this->tituloDaPadaria(),
             'financeiro que não é o dono (T17)' => fn () => $this->financeiroNaoDono(),
-            'cartões do gerente (T16)' => fn () => $this->cartoesDoGerente(),
+            'cartões do gerente (T16, T18)' => fn () => $this->cartoesDoGerente(),
+            'pacote do Reparo e da Cobrança (T19, T20)' => fn () => $this->pacoteDasJornadas(),
+            'assistência técnica (T19)' => fn () => $this->reparo($unidade),
+            'mensalidade recorrente (T20)' => fn () => $this->mensalidade(),
             'OP com prova de arte (T9/T10)' => fn () => $this->ordemComProva($unidade),
         ];
         foreach ($blocos as $nome => $bloco) {
@@ -253,6 +262,9 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
         $orcamentos = [
             ['numero' => 'ORC-UX-0001', 'cliente' => 'Padaria Pão Quente Fictícia UX98', 'cod' => 'UX-CO0003', 'fone' => '(48) 99999-0001', 'total' => 480.00, 'dias' => 9],
             ['numero' => 'ORC-UX-0002', 'cliente' => 'Auto Escola Rota Fictícia UX98', 'cod' => 'UX-CO0004', 'fone' => '(48) 99999-0002', 'total' => 1250.00, 'dias' => 12],
+            // T18: o dono decide estes dois na tela única da Jana (os dois de cima são da T16).
+            ['numero' => 'ORC-UX-0003', 'cliente' => 'Floricultura Jardim Fictícia UX98', 'cod' => 'UX-CO0005', 'fone' => '(48) 99999-0003', 'total' => 360.00, 'dias' => 7],
+            ['numero' => 'ORC-UX-0004', 'cliente' => 'Academia Forte Fictícia UX98', 'cod' => 'UX-CO0006', 'fone' => '(48) 99999-0004', 'total' => 920.00, 'dias' => 10],
         ];
         foreach ($orcamentos as $o) {
             $contatoId = $this->contato($o['cod'], $o['cliente'], 'customer', $o['fone']);
@@ -358,6 +370,109 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
         $apontamento->concluir(self::BIZ, self::USER, (int) $ap->id, 'ux98-c-'.uniqid(), now());
         app('Modules\\Producao\\Services\\AprovacaoArteService')->solicitar(self::BIZ, (int) $op->id, (int) $pAprovacao->id,
             'https://arquivos.exemplo.test/adesivo-vitrine-ux98.png', $user);
+    }
+
+    /**
+     * T19: assistência técnica. Cinco etapas de reparo na ordem do quadro (as quatro primeiras caem
+     * uma em cada coluna; a de entregue é a coluna Pronto, KanbanProductionService::mapStatusesToColumns),
+     * a marca/aparelho/modelo que a Nova OS lista, a peça que o técnico lança e o cliente que traz o aparelho.
+     * Com etapas cadastradas o quadro sai do modo de exemplo (`data_source: live`) só no tenant 98.
+     */
+    private function reparo(int $unidade): void
+    {
+        if (! Schema::hasTable('repair_statuses') || ! Schema::hasTable('repair_job_sheets')) {
+            return;
+        }
+        $etapas = [
+            ['Recebido UX98', 1, 0], ['Em diagnóstico UX98', 2, 0], ['Aguardando peças UX98', 3, 0],
+            ['Em conserto UX98', 4, 0], ['Entregue ao cliente UX98', 5, 1],
+        ];
+        foreach ($etapas as [$nome, $ordem, $concluida]) {
+            if (! DB::table('repair_statuses')->where('business_id', self::BIZ)->where('name', $nome)->exists()) {
+                DB::table('repair_statuses')->insert([
+                    'business_id' => self::BIZ, 'name' => $nome, 'sort_order' => $ordem,
+                    'is_completed_status' => $concluida, 'color' => '#64748b',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        }
+        $marca = DB::table('brands')->where('business_id', self::BIZ)->where('name', 'Marca Fictícia UX98')->value('id')
+            ?: DB::table('brands')->insertGetId(['business_id' => self::BIZ, 'name' => 'Marca Fictícia UX98', 'created_by' => self::USER, 'created_at' => now(), 'updated_at' => now()]);
+        $aparelho = DB::table('categories')->where('business_id', self::BIZ)->where('category_type', 'device')->where('name', 'Celular UX98')->value('id')
+            ?: DB::table('categories')->insertGetId(['business_id' => self::BIZ, 'name' => 'Celular UX98', 'category_type' => 'device', 'parent_id' => 0, 'created_by' => self::USER, 'created_at' => now(), 'updated_at' => now()]);
+        if (! DB::table('repair_device_models')->where('business_id', self::BIZ)->where('name', 'Modelo X1 UX98')->exists()) {
+            DB::table('repair_device_models')->insert([
+                'business_id' => self::BIZ, 'name' => 'Modelo X1 UX98', 'brand_id' => $marca, 'device_id' => $aparelho,
+                'created_by' => self::USER, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $this->produto('UX-0006', 'Tela de reposição UX98', 180.00, $unidade);
+        $this->contato('UX-CO0007', 'Cliente do Reparo Fictício UX98', 'customer', '(48) 99999-0007');
+    }
+
+    /**
+     * T19/T20: o Reparo e a Cobrança Recorrente checam o pacote da empresa (o admin 98 não é superadmin:
+     * o Gate::before só libera `superadmin` a ADMINISTRATOR_USERNAMES). Acrescenta as duas chaves à
+     * assinatura aprovada do 98 ou cria uma, no padrão do VisregPontoSubscriptionSeeder.
+     */
+    private function pacoteDasJornadas(): void
+    {
+        if (! Schema::hasTable('packages') || ! Schema::hasTable('subscriptions')) {
+            return;
+        }
+        $chaves = ['repair_module' => '1', 'recurringbilling_module' => '1'];
+        $assinatura = DB::table('subscriptions')->where('business_id', self::BIZ)->where('status', 'approved')
+            ->whereNull('deleted_at')->orderByDesc('id')->first();
+        if ($assinatura) {
+            $detalhes = array_merge((array) json_decode((string) $assinatura->package_details, true), $chaves);
+            DB::table('subscriptions')->where('id', $assinatura->id)->update(['package_details' => json_encode($detalhes)]);
+
+            return;
+        }
+        $nome = 'Visreg Usabilidade Jornadas';
+        $pacote = DB::table('packages')->where('name', $nome)->value('id') ?: DB::table('packages')->insertGetId([
+            'name' => $nome, 'description' => 'Fixture do e2e-gate: Reparo e Cobrança Recorrente no tenant 98.',
+            'location_count' => 0, 'user_count' => 0, 'product_count' => 0, 'invoice_count' => 0,
+            'interval' => 'years', 'interval_count' => 10, 'trial_days' => 0, 'price' => 0,
+            'custom_permissions' => json_encode($chaves), 'created_by' => 1, 'is_active' => 1, 'is_private' => 1,
+        ]);
+        DB::table('subscriptions')->insert([
+            'business_id' => self::BIZ, 'package_id' => $pacote,
+            'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->addYears(10)->toDateString(),
+            'package_price' => 0,
+            'package_details' => json_encode(['location_count' => 0, 'user_count' => 0, 'product_count' => 0, 'invoice_count' => 0, 'name' => $nome] + $chaves),
+            'created_id' => self::USER, 'paid_via' => 'fixture', 'status' => 'approved',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * T20: um mensalista com assinatura ativa vencendo hoje. A fatura e o título a receber nascem como
+     * em produção: pelo comando agendado (InvoiceGeneratorService → TituloDaFatura::lancar), que é
+     * idempotente por `RB-{assinatura}-{mês}`. A NFS-e automática da fatura paga fica DESLIGADA para o
+     * 98 (`NFSE_FATURA_RECORRENTE_BIZ` vazio no e2e-gate): nada é transmitido.
+     */
+    private function mensalidade(): void
+    {
+        if (! Schema::hasTable('rb_plans') || ! Schema::hasTable('rb_subscriptions')) {
+            return;
+        }
+        $hoje = now('America/Sao_Paulo')->toDateString();
+        $contatoId = $this->contato('UX-CO0008', 'Cliente Mensalista Fictício UX98', 'customer', '(48) 99999-0008');
+        $planoId = DB::table('rb_plans')->where('business_id', self::BIZ)->where('slug', 'mensalidade-ux98')->value('id')
+            ?: DB::table('rb_plans')->insertGetId([
+                'business_id' => self::BIZ, 'name' => 'Mensalidade de suporte UX98', 'slug' => 'mensalidade-ux98',
+                'valor' => 150.00, 'ciclo' => 'monthly', 'fiscal_type' => 'nfse',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        if (! DB::table('rb_subscriptions')->where('business_id', self::BIZ)->where('contact_id', $contatoId)->exists()) {
+            DB::table('rb_subscriptions')->insert([
+                'business_id' => self::BIZ, 'plan_id' => $planoId, 'contact_id' => $contatoId, 'status' => 'active',
+                'start_date' => now()->subMonths(2)->toDateString(), 'next_due_date' => $hoje,
+                'billing_anchor_date' => $hoje, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        Artisan::call('rb:generate-invoices', ['--business' => (string) self::BIZ]);
     }
 
     /** Contato fictício idempotente pelo código (contact_id). Devolve o id. */
