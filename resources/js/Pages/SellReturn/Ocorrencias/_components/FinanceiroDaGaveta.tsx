@@ -13,7 +13,7 @@ import { Input } from '@/Components/ui/input';
 import { Label } from '@/Components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { Grid, Inline, Stack } from '@/Components/layout';
-import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { fmtDataBr as fmtData, hojeLocal } from '@/Lib/datetime-br';
 import { enviar, fmtBRL } from './ocorrencia';
 import type { OpcaoFinanceira, ParcelaDaVenda } from './EscolhaFinanceira';
 
@@ -44,7 +44,6 @@ export interface FinanceiroGaveta {
   contas: { id: number; nome: string }[];
 }
 
-const hojeIso = (): string => new Date().toISOString().slice(0, 10);
 const SEM_CONTA = 'nenhuma';
 
 function DetalheDaEscolha({ e }: { e: NonNullable<FinanceiroGaveta['escolha']> }) {
@@ -120,14 +119,14 @@ export function FinanceiroDaGaveta({
   const [abrirReembolso, setAbrirReembolso] = useState(false);
   const [valor, setValor] = useState('');
   const [metodo, setMetodo] = useState('');
-  const [data, setData] = useState(hojeIso());
+  const [data, setData] = useState(hojeLocal());
   const [conta, setConta] = useState(SEM_CONTA);
 
   useEffect(() => {
     setAbrirReembolso(false);
     setValor(fin.a_pagar_ao_cliente > 0 ? fin.a_pagar_ao_cliente.toFixed(2) : '');
     setMetodo(fin.formas_reembolso.find((f) => f.valor === 'cash')?.valor ?? fin.formas_reembolso[0]?.valor ?? '');
-    setData(hojeIso());
+    setData(hojeLocal());
     setConta(SEM_CONTA);
   }, [ocorrenciaId, fin.a_pagar_ao_cliente, fin.formas_reembolso]);
 
@@ -236,7 +235,7 @@ export function FinanceiroDaGaveta({
                 <Label htmlFor="reemb-data" className="text-xs">
                   Data
                 </Label>
-                <Input id="reemb-data" type="date" className="h-[35px]" max={hojeIso()} value={data} onChange={(ev) => setData(ev.target.value)} />
+                <Input id="reemb-data" type="date" className="h-[35px]" max={hojeLocal()} value={data} onChange={(ev) => setData(ev.target.value)} />
               </Stack>
             </Inline>
             <Inline gap={2} className="flex-wrap">

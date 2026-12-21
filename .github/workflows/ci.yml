@@ -320,6 +320,9 @@ jobs:
       - name: Devolução de venda — fila de vendas e endereço do registro das ocorrências (vitest, UC-SRCRE-09)
         run: npx vitest run tests/js/sell-return-fila.test.ts
 
+      - name: Comportamento React — Devoluções, "hoje" é o dia de Brasília também depois das 21h
+        run: npx vitest run tests/js/devolucoes-hoje-no-fuso-do-brasil.test.tsx
+
       - name: Agenda da clínica — hora sugerida ao marcar, depois das 23:30 vai para o dia seguinte (vitest, U2-04 · UC-CLICON-05)
         run: npx vitest run tests/js/clinica-proximo-horario.test.ts
 

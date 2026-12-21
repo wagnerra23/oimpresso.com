@@ -25,7 +25,7 @@ import { Textarea } from '@/Components/ui/textarea';
 import { Segmented } from '@/Components/ui/segmented';
 import { Grid, Inline, Stack } from '@/Components/layout';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/Components/ui/sheet';
-import { fmtDataBr as fmtData } from '@/Lib/datetime-br';
+import { fmtDataBr as fmtData, hojeLocal } from '@/Lib/datetime-br';
 import { fmtQtd } from '@/Pages/Sells/_components/v3/numeros';
 import { enviar, fmtBRL } from '../Ocorrencias/_components/ocorrencia';
 
@@ -111,8 +111,6 @@ const NAV_VENDAS = [
 
 type Resultado = 'substituido' | 'creditado' | 'recusado';
 
-const hoje = () => new Date().toISOString().slice(0, 10);
-
 function EstadoRma({ estado }: { estado: string }) {
   const e = ESTADOS_RMA[estado] ?? { rotulo: estado, tom: 'outline' as const };
   return (
@@ -169,7 +167,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
   const [resolvendo, setResolvendo] = useState(false);
   const [resultado, setResultado] = useState<Resultado>('substituido');
   const [valor, setValor] = useState('');
-  const [vencimento, setVencimento] = useState(hoje());
+  const [vencimento, setVencimento] = useState(hojeLocal());
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
 
@@ -177,7 +175,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
     setResolvendo(false);
     setResultado(detalhe?.acoes.substituir ? 'substituido' : 'recusado');
     setValor('');
-    setVencimento(hoje());
+    setVencimento(hojeLocal());
     setCancelando(false);
     setMotivo('');
   }, [detalhe?.id, detalhe?.acoes.substituir]);
@@ -185,7 +183,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
   const valorNumero = Number(valor.replace(/\./g, '').replace(',', '.'));
   const valorOk = Number.isFinite(valorNumero) && valorNumero > 0;
   const podeConfirmar =
-    resultado === 'creditado' ? valorOk && vencimento >= hoje() : resultado === 'substituido' ? !!detalhe?.acoes.substituir : true;
+    resultado === 'creditado' ? valorOk && vencimento >= hojeLocal() : resultado === 'substituido' ? !!detalhe?.acoes.substituir : true;
 
   const agir = async (url: string, corpo?: Record<string, unknown>) => {
     setEnviando(true);
@@ -342,7 +340,7 @@ function GavetaRma({ detalhe, financeiro, onFechar }: { detalhe: DetalheRma | nu
                             id="rma-vencimento"
                             type="date"
                             className="h-[32px] w-40"
-                            min={hoje()}
+                            min={hojeLocal()}
                             value={vencimento}
                             onChange={(e) => setVencimento(e.target.value)}
                           />
