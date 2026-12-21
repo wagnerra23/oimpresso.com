@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1240 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1241 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -10,7 +10,7 @@
 |---|---:|---:|---:|---:|---:|
 | [`Jana`](#jana) | 85 | 2 | 0 | 0 | 83 |
 | [`Whatsapp`](#whatsapp) | 81 | 0 | 0 | 0 | 81 |
-| [`Sells`](#sells) | 78 | 6 | 0 | 0 | 72 |
+| [`Sells`](#sells) | 79 | 6 | 0 | 0 | 73 |
 | [`Financeiro`](#financeiro) | 62 | 6 | 1 | 0 | 55 |
 | [`Infra`](#infra) | 52 | 0 | 0 | 0 | 52 |
 | [`Governance`](#governance) | 45 | 0 | 0 | 2 | 42 |
@@ -350,6 +350,7 @@
 - **US-SELL-082** — Venda V3 da gráfica aprovada vira uma OS da produção por item
 - **US-SELL-083** — Painel da produção na gaveta da venda e cartão do gerente (núcleo da gráfica V3, frente F3)
 - **US-SELL-084** — Pronto para faturar e receber, na gaveta da venda (núcleo da gráfica V3, frente F4)
+- **US-SELL-085** — Fila de remessas: status de envio, entregador e romaneio (`/shipments`)
 
 ## Financeiro
 

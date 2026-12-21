@@ -4136,7 +4136,6 @@ class SellController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         $business_locations = BusinessLocation::forDropdown($business_id, false);
-        $customers = Contact::customersDropdown($business_id, false);
 
         $sales_representative = User::forDropdown($business_id, false, false, true);
 
@@ -4165,9 +4164,11 @@ class SellController extends Controller
             return Inertia::render('Sells/Shipments/Index', [
                 'shippingStatuses' => $shipping_statuses,
                 'customLabels' => $shipping_labels,
+                // Sem a lista de clientes: o filtro "Cliente" busca em `shipmentsClientes()` conforme a
+                // pessoa digita. A lista inteira travava o navegador (2026-12-18: 12.880 opções no
+                // Select, 19,7 s de thread presa) e o customersDropdown rodava duas vezes por visita.
                 'filters' => [
                     'businessLocations' => $business_locations,
-                    'customers' => Inertia::defer(fn () => Contact::customersDropdown($business_id, false)),
                     'salesRepresentative' => $sales_representative,
                     'deliveryPersons' => $delevery_person,
                 ],
@@ -4179,12 +4180,65 @@ class SellController extends Controller
                     'datatable' => '/sells',
                     'edit' => '/sells/edit-shipping/',
                     'update' => '/sells/update-shipping/',
+                    'clientes' => '/shipments/clientes',
                 ],
             ]);
         }
 
+        $customers = Contact::customersDropdown($business_id, false);
+
         return view('sell.shipments')->with(compact('shipping_statuses'))
                 ->with(compact('business_locations', 'customers', 'sales_representative', 'is_service_staff_enabled', 'service_staffs', 'delevery_person'));
+    }
+
+    /**
+     * Busca do filtro "Cliente" da tela Remessas (Sells/Shipments/Index): `GET /shipments/clientes?q=`.
+     *
+     * Mesma permissão de `shipments()` e o mesmo recorte do `Contact::customersDropdown` que o filtro
+     * usava (empresa da sessão, cliente ativo, "ver os próprios" para quem só tem customer.view_own).
+     * Devolve só id e nome, no máximo 20, ordenados por nome. Cada palavra digitada casa em separado
+     * no nome, no nome da empresa ou no código do cliente, como na busca de cliente da venda.
+     */
+    public function shipmentsClientes()
+    {
+        $is_admin = $this->businessUtil->is_admin(auth()->user());
+
+        if (! $is_admin && ! auth()->user()->hasAnyPermission(['access_shipping', 'access_own_shipping', 'access_commission_agent_shipping'])) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = (int) request()->session()->get('user.business_id');
+        $palavras = preg_split('/[\s\p{Z}]+/u', trim((string) request()->input('q', '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (mb_strlen(implode('', $palavras)) < 2) {
+            return response()->json(['clientes' => []]);
+        }
+
+        $query = Contact::where('contacts.business_id', $business_id)
+            ->whereIn('contacts.type', ['customer', 'both'])
+            ->active();
+
+        if (! auth()->user()->can('customer.view') && auth()->user()->can('customer.view_own')) {
+            $query->onlyOwnContact();
+        }
+
+        foreach ($palavras as $palavra) {
+            $query->where(function ($w) use ($palavra) {
+                $w->where('contacts.name', 'like', '%'.$palavra.'%')
+                    ->orWhere('contacts.supplier_business_name', 'like', '%'.$palavra.'%')
+                    ->orWhere('contacts.contact_id', 'like', '%'.$palavra.'%');
+            });
+        }
+
+        // `distinct`: o onlyOwnContact faz leftjoin em user_contact_access e repetiria o cliente.
+        $clientes = $query->distinct()
+            ->orderBy('contacts.name')
+            ->limit(20)
+            ->get(['contacts.id', 'contacts.name'])
+            ->map(fn ($c) => ['id' => (int) $c->id, 'nome' => (string) $c->name])
+            ->values();
+
+        return response()->json(['clientes' => $clientes]);
     }
 
     public function viewMedia($model_id)

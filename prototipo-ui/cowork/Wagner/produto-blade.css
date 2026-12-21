@@ -134,6 +134,7 @@
   .pb-busca input{ font-size:15px; }
   .os-btn, .os-btn.sm, .icon-btn{ min-height:44px; }
   .pb-menu button{ min-height:44px; font-size:14px; }
+  .pb-kebab button, .pb-menu-porta [role="menuitem"]{ min-height:44px; }
   .pb-chip{ min-height:36px; font-size:13px; padding:0 12px; }
 }
 @media (max-width:900px){
@@ -161,8 +162,9 @@
 .pb-kebab{ position:relative; }
 .pb-menu{ position:absolute; top:26px; left:0; z-index:40; min-width:236px; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:0 12px 32px oklch(0 0 0 / .16); padding:4px; max-height:320px; overflow:auto; }
 .pb-menu-dir{ left:auto; right:0; }
-/* Painel em portal (dentro da grade do DS o td tem overflow:hidden). */
-.pb-menu-fixo{ position:fixed; top:auto; left:auto; z-index:90; width:254px; }
+/* Porta do menu Ações: a lista é o DropdownMenu do DS; aqui só o que ele não tem (altura e largura máximas). */
+.pb-menu-porta{ position:fixed; top:0; left:0; z-index:90; display:flex; }
+.pb-menu-porta [role="menu"]{ min-width:200px; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); overflow:auto; }
 .pb-menu button{ display:flex; align-items:center; gap:8px; width:100%; text-align:left; border:0; background:none; font:inherit; font-size:12px; color:var(--text); padding:6px 8px; border-radius:5px; cursor:default; }
 .pb-menu button:hover{ background:var(--bg-2); }
 .pb-menu button.danger{ color:var(--neg); }
