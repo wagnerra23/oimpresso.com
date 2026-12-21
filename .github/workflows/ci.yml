@@ -361,6 +361,7 @@ jobs:
             tests/js/cv-ordens-materiais.test.tsx \
             tests/js/cv-prazo.test.tsx \
             tests/js/cv-salvar-confere.test.tsx \
+            tests/js/cv-hoje-no-fuso-do-brasil.test.tsx \
             --reporter=default \
             --reporter=junit \
             --outputFile=test-results/vitest-cv-telas-junit.xml
