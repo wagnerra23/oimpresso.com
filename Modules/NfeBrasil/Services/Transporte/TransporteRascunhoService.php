@@ -29,7 +29,9 @@ class TransporteRascunhoService
      * NF-e (modelo 55) autorizadas nos últimos 30 dias, com destino fora do município de saída e
      * sem MDF-e aberto (rascunho ou autorizado).
      *
-     * @return Collection<int, array{id: int, numero: int, serie: string, cliente: string, destino: string, uf_destino: string|null, emitido_em: string|null}>
+     * Cada item: id, numero, serie, cliente, destino ("cidade/UF"), uf_destino e emitido_em.
+     *
+     * @return Collection<int, array<string, mixed>>
      */
     public function notasSemMdfe(int $businessId): Collection
     {
@@ -39,9 +41,9 @@ class TransporteRascunhoService
             ->whereIn('m.status', NfeMdfe::STATUS_ABERTOS)
             ->pluck('mn.nfe_emissao_id');
 
-        // O @var fixa o formato: Collection não é covariante e o PHPStan infere tipos mais
-        // estreitos (non-empty-string etc.) que o @return.
-        /** @var Collection<int, array{id: int, numero: int, serie: string, cliente: string, destino: string, uf_destino: string|null, emitido_em: string|null}> $notas */
+        // O @var fixa o tipo: Collection não é covariante e o PHPStan recusa o formato inferido
+        // do map() contra o @return.
+        /** @var Collection<int, array<string, mixed>> $notas */
         $notas = DB::table('nfe_emissoes as e')
             ->join('transactions as t', function ($j) {
                 $j->on('t.id', '=', 'e.transaction_id')->on('t.business_id', '=', 'e.business_id');
