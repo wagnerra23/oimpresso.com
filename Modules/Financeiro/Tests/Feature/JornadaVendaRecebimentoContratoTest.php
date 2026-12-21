@@ -241,10 +241,22 @@ test('UC-FJV-05 pagamento que não cabe no aberto não é baixado por cima de ba
         'paid_on' => '2099-06-20 10:00:00',
         'created_by' => $this->userId,
     ]));
+    // Pagamento zerado (existe em produção): também não vira baixa.
+    TransactionPayment::withoutEvents(fn () => TransactionPayment::create([
+        'transaction_id' => $tx->id,
+        'business_id' => $tx->business_id,
+        'amount' => 0,
+        'method' => 'cash',
+        'paid_on' => '2099-06-20 10:00:00',
+        'created_by' => $this->userId,
+    ]));
     app(TransactionUtil::class)->updatePaymentStatus($tx->id, $tx->final_total);
     app(\Modules\Financeiro\Services\TituloAutoService::class)->sincronizarDeTransacao($tx->fresh());
 
     $titulo = fjvTitulo($tx);
+    // SUPERADMIN: leitura do teste por business_id explícito
+    expect(TituloBaixa::query()->withoutGlobalScope(BusinessScopeImpl::class)
+        ->where('business_id', $this->bizId)->where('titulo_id', $titulo->id)->count())->toBe(1);
     // 60,00 não cabe nos 30,00 em aberto: nada é baixado, o título e o caixa não contam dinheiro em dobro.
     expect(fjvSomaBaixas($titulo))->toBe(70.0);
     expect((float) $titulo->valor_aberto)->toBe(30.0);

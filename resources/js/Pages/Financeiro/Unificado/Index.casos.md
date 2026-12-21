@@ -134,7 +134,7 @@ Status: 🧪
 **Dado** uma venda a prazo de 100,00 cujo título já foi baixado em 70,00 por outro caminho, sem vínculo com
 pagamento (compensação de devolução, baixa manual), e um pagamento de 60,00 da venda sem baixa **Quando** o
 título é re-sincronizado **Então** o pagamento **não** é baixado (não cabe nos 30,00 em aberto): Σ baixas
-continua 70,00, o aberto continua 30,00 e não entra nada no caixa. O caso fica registrado para conferência.
+continua 70,00, o aberto continua 30,00 e não entra nada no caixa. O caso fica registrado para conferência. Pagamento zerado também não vira baixa.
 
 Status: 🧪
 

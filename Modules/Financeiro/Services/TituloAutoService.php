@@ -334,7 +334,8 @@ class TituloAutoService
             ->get();
 
         foreach ($pagamentos as $tp) {
-            if ($this->baixaAtivaPorTp((int) $tx->business_id, $tp) !== null) {
+            // Pagamento zerado não é dinheiro: baixa e entrada no caixa de 0,00 só poluiriam o extrato.
+            if ((float) $tp->amount <= 0 || $this->baixaAtivaPorTp((int) $tx->business_id, $tp) !== null) {
                 continue;
             }
 
