@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import CobrancaDrawer from './CobrancaDrawer';
+import { hojeLocal } from './visaoSalva';
 
 export type CobrancaKind = 'paid' | 'pending' | 'overdue' | 'error' | 'none';
 
@@ -42,7 +43,7 @@ const fmtDateBR = (iso: string | null) => {
   return `${d}/${m}/${y.slice(2)}`;
 };
 
-const daysFrom = (iso: string | null, today = new Date().toISOString().slice(0, 10)) => {
+const daysFrom = (iso: string | null, today = hojeLocal()) => {
   if (!iso) return 0;
   const [yt, mt, dt] = today.split('-').map(Number);
   const [y, m, d] = iso.split('-').map(Number);

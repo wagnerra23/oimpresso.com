@@ -5,8 +5,13 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do cliente + critério de aceite verificável (Dado/Quando/Então)
 por_que: comportamento é durável — não muda no refactor; é teste E explicação de uso E material de treino.
 owner: wagner
-last_run: "2026-12-18"
+last_run: "2026-12-21"
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): "hoje" passou a ser o dia local em toda a tela. O KPI "Faturado hoje", a data
+sugerida no pagamento (linha, diálogo e gaveta), os dias de atraso da cobrança, o vencimento sugerido na cobrança nova
+e a competência da prévia da NFS-e usavam o dia em UTC, que das 21h à meia-noite de Brasília já é o seguinte. Agora
+usam `hojeLocal`, a função que a visão "Hoje" já usava. Nasce UC-SIDX-18. Endpoint, valores e filtros não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-18 (G-6), 3ª: na aba Pagamento, o resumo e o título do Financeiro viraram um cartão só
 ([L] 2026-12-18). O título não repete Total e Saldo do resumo: mostra o vencimento (ou a data em que foi recebido),
@@ -354,6 +359,16 @@ coberto pelo e2e `sells-venda-balcao.spec.ts`). Nenhum outro UC desta tela muda.
 - **Âncora de contrato:** protótipo `prototipo-ui/cowork/Wagner/vendas-page.jsx` (`VendaDetailDrawer`) + `fsm-etapa.jsx` · eixo FORMA, [ADR UI-0029](../../../../memory/requisitos/_DesignSystem/adr/ui/0029-prototipo-soberano-sobre-adr-ui.md).
 - **Teste:** `tests/js/sells-sale-sheet-abas.test.tsx` — os `UC-SIDX-17 …` (Vitest do `Frontend / Vite build`).
 - **Status: ⬜** — contrato nasce neste PR (4/4 verdes no Vitest local em 2026-12-15); veredito pendente da lane.
+
+---
+
+## UC-SIDX-18 · Depois das 21h, "hoje" ainda é hoje `[V0]` `[must]`
+- **Persona:** o balcão que fecha tarde e registra o pagamento às 22h; o dono que olha o "Faturado hoje" à noite.
+- **Como usa:** registra o pagamento pela linha ou pela gaveta sem mexer na data sugerida; confere o KPI do dia; abre uma cobrança vencida.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando abro o pagamento pela linha, pelo diálogo ou pela gaveta · Então a data sugerida é 20/12, e é ela que vai no envio · E o "Faturado hoje" soma as vendas de 20/12 · E a cobrança que venceu em 19/12 está vencida há 1 dia · E a cobrança nova sugere vencimento em 27/12 · Dado o último dia do mês às 22h · Então a competência da prévia da NFS-e é a do mês corrente.
+- **Âncora de contrato:** `hojeLocal` em `_components/visaoSalva.ts`, a mesma conta da visão "Hoje" · Goal do charter "5 KPI cards … Faturado hoje" · teste de usabilidade por tarefa T6, que caía quando rodava depois da meia-noite UTC.
+- **Teste:** `tests/js/sells-hoje-no-fuso-do-brasil.test.tsx` — os `UC-SIDX-18 …` (Vitest do `Frontend / Vite build`), com o relógio fixo e o fuso do processo em `America/Sao_Paulo`.
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
 
 ---
 

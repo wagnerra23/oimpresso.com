@@ -213,6 +213,9 @@ jobs:
       - name: Comportamento React — Vendas, prazo de recebimento por extenso na lista
         run: npx vitest run tests/js/sells-index-prazo-pagamento.test.ts
 
+      - name: Comportamento React — Vendas, "hoje" é o dia de Brasília também depois das 21h (UC-SIDX-18)
+        run: npx vitest run tests/js/sells-hoje-no-fuso-do-brasil.test.tsx
+
       - name: Comportamento React — Catálogo QR, copiar link
         run: npx vitest run tests/js/catalogue-qr-copiar.test.tsx
 
