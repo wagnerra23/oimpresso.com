@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 
 import FxShell from './_components/FxShell';
 import { situacaoValidade } from './_lib/validade-certificado';
+import { avisoErroNfse, serieDpsInicial } from './_lib/nfse-config';
 import PageHeaderTabs from '@/Components/shared/PageHeaderTabs';
 import { RadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 
@@ -314,7 +315,7 @@ export default function Config({
     municipio_codigo_ibge: nfse?.municipioIbge ?? '',
     prestador_cnpj: nfse?.prestadorCnpj ?? '',
     prestador_im: nfse?.prestadorIm ?? '',
-    serie_default: nfse?.serie ?? '1',
+    serie_default: serieDpsInicial(nfse?.serie),
     cnae: nfse?.cnae ?? '',
     aliquota_simples_nacional: nfse?.aliquotaSimplesNacional ?? '',
     motivo: '',
@@ -1001,6 +1002,11 @@ export default function Config({
             {nfse.existe && !nfse.temCertificado && <> Sem certificado vinculado: envie o A1 acima e salve de novo.</>}
           </p>
           <form onSubmit={submitNfse} style={{ marginTop: 12 }}>
+            {avisoErroNfse(nfseForm.errors) && (
+              <div role="alert" data-contract="fiscal-config-nfse-erro" style={{ color: 'var(--bad)', fontSize: 12, fontWeight: 600, marginBottom: 10 }}>
+                {avisoErroNfse(nfseForm.errors)}
+              </div>
+            )}
             <RadioGroup
               value={nfseForm.data.ambiente}
               onValueChange={(v) => nfseForm.setData('ambiente', v as 'homologacao' | 'producao')}
