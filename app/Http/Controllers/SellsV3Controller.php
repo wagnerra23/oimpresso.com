@@ -81,6 +81,51 @@ class SellsV3Controller extends Controller
     }
 
     /**
+     * Categoria dos produtos que a busca da venda encontrou — coluna "Categoria" do
+     * "Consultar produto… F3" (UC-V426).
+     *
+     * Só leitura e só do business da sessão. A busca de produtos continua sendo o `/products/list`
+     * de sempre (preço, estoque e variação saem de lá, sem mudança): esta rota só completa a
+     * categoria, que o `ProductUtil::filterProduct` não seleciona. O `/products/list` não é
+     * editado porque a tela viva (`Create.tsx`) também o usa.
+     *
+     * Entrada: `ids[]` (ids de produto, no máximo 50). Saída: `{ categorias: { <id>: <nome> } }`,
+     * só com os produtos do business que têm categoria; produto de outro business não aparece.
+     */
+    public function categoriasDosProdutos()
+    {
+        $businessId = (int) request()->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('sell.create'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $ids = collect((array) request()->query('ids', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn (int $id) => $id > 0)
+            ->unique()
+            ->take(50)
+            ->values()
+            ->all();
+
+        if ($businessId <= 0 || $ids === []) {
+            return response()->json(['categorias' => (object) []]);
+        }
+
+        $categorias = DB::table('products')
+            ->join('categories', function ($join) use ($businessId) {
+                $join->on('categories.id', '=', 'products.category_id')
+                    ->where('categories.business_id', '=', $businessId)
+                    ->whereNull('categories.deleted_at');
+            })
+            ->where('products.business_id', $businessId)
+            ->whereIn('products.id', $ids)
+            ->pluck('categories.name', 'products.id');
+
+        return response()->json(['categorias' => (object) $categorias->all()]);
+    }
+
+    /**
      * Dados fiscais do cliente da venda — detalhe do destinatário da V3 (UC-V428).
      *
      * A busca de clientes (`/contacts/customers`, a mesma da tela viva) não traz CPF/CNPJ, IE,
