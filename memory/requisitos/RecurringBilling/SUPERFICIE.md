@@ -14,7 +14,7 @@ module: RecurringBilling
 >
 > **O que isto é:** o inventário completo das raízes `Modules/RecurringBilling/**` + `resources/js/Pages/RecurringBilling/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 217 arquivos em 20 papéis.
+**Total mapeado:** 240 arquivos em 20 papéis.
 
 ## Controllers — 12
 
@@ -45,10 +45,11 @@ module: RecurringBilling
 
 - [RecurringBillingLiberado.php](../../../Modules/RecurringBilling/Http/Middleware/RecurringBillingLiberado.php)
 
-## Services — 23
+## Services — 29
 
 - [AssinaturaCobrancaService.php](../../../Modules/RecurringBilling/Services/AssinaturaCobrancaService.php)
 - [AssinaturaService.php](../../../Modules/RecurringBilling/Services/AssinaturaService.php)
+- [AssinaturasDoContato.php](../../../Modules/RecurringBilling/Services/AssinaturasDoContato.php)
 - [C6StatementDriver.php](../../../Modules/RecurringBilling/Services/Banking/Drivers/C6StatementDriver.php)
 - [CoraStatementDriver.php](../../../Modules/RecurringBilling/Services/Banking/Drivers/CoraStatementDriver.php)
 - [InterPixCobDriver.php](../../../Modules/RecurringBilling/Services/Banking/Drivers/InterPixCobDriver.php)
@@ -62,13 +63,18 @@ module: RecurringBilling
 - [Centavos.php](../../../Modules/RecurringBilling/Services/Centavos.php)
 - [CobradorPixAutomatico.php](../../../Modules/RecurringBilling/Services/CobradorPixAutomatico.php)
 - [CobrancaNoGateway.php](../../../Modules/RecurringBilling/Services/CobrancaNoGateway.php)
+- [EmpresaDeCobranca.php](../../../Modules/RecurringBilling/Services/EmpresaDeCobranca.php)
 - [GatewayBackfillService.php](../../../Modules/RecurringBilling/Services/GatewayBackfillService.php)
 - [InvoiceGeneratorService.php](../../../Modules/RecurringBilling/Services/InvoiceGeneratorService.php)
+- [AssinaturaNovaDaJana.php](../../../Modules/RecurringBilling/Services/Jana/AssinaturaNovaDaJana.php)
 - [MensalidadesAoLado.php](../../../Modules/RecurringBilling/Services/Jana/MensalidadesAoLado.php)
 - [MandatoPixAutomatico.php](../../../Modules/RecurringBilling/Services/MandatoPixAutomatico.php)
 - [MensalidadePagaSemNotaSinal.php](../../../Modules/RecurringBilling/Services/Motor/MensalidadePagaSemNotaSinal.php)
+- [NotaDaAssinatura.php](../../../Modules/RecurringBilling/Services/NotaDaAssinatura.php)
+- [NotaDaFatura.php](../../../Modules/RecurringBilling/Services/NotaDaFatura.php)
 - [PainelDasMensalidades.php](../../../Modules/RecurringBilling/Services/PainelDasMensalidades.php)
 - [RegistrosDaCobrancaRecorrente.php](../../../Modules/RecurringBilling/Services/RegistrosDaCobrancaRecorrente.php)
+- [RetencaoDaFatura.php](../../../Modules/RecurringBilling/Services/RetencaoDaFatura.php)
 - [TituloDaFatura.php](../../../Modules/RecurringBilling/Services/TituloDaFatura.php)
 
 ## Models / Entities — 8
@@ -95,20 +101,23 @@ module: RecurringBilling
 - [SyncBankBalancesJob.php](../../../Modules/RecurringBilling/Jobs/SyncBankBalancesJob.php)
 - [SyncBankStatementsJob.php](../../../Modules/RecurringBilling/Jobs/SyncBankStatementsJob.php)
 
-## Events / Listeners — 6
+## Events / Listeners — 7
 
 - [AssinaturaAtualizada.php](../../../Modules/RecurringBilling/Events/AssinaturaAtualizada.php)
 - [FaturaCancelada.php](../../../Modules/RecurringBilling/Events/FaturaCancelada.php)
 - [InvoicePaid.php](../../../Modules/RecurringBilling/Events/InvoicePaid.php)
 - [AtualizarMandatoDaAssinatura.php](../../../Modules/RecurringBilling/Listeners/AtualizarMandatoDaAssinatura.php)
 - [MarcarFaturaPagaDaCobranca.php](../../../Modules/RecurringBilling/Listeners/MarcarFaturaPagaDaCobranca.php)
+- [MarcarFaturaPagaDoTitulo.php](../../../Modules/RecurringBilling/Listeners/MarcarFaturaPagaDoTitulo.php)
 - [SalvarCartaoDaCobrancaPaga.php](../../../Modules/RecurringBilling/Listeners/SalvarCartaoDaCobrancaPaga.php)
 
-## Console / Commands — 6
+## Console / Commands — 8
 
 - [BackfillCachedFieldsCommand.php](../../../Modules/RecurringBilling/Console/Commands/BackfillCachedFieldsCommand.php)
 - [BackfillGatewayCommand.php](../../../Modules/RecurringBilling/Console/Commands/BackfillGatewayCommand.php)
 - [CobrarPixAutomaticoCommand.php](../../../Modules/RecurringBilling/Console/Commands/CobrarPixAutomaticoCommand.php)
+- [ConfigurarNfseCobrancaCommand.php](../../../Modules/RecurringBilling/Console/Commands/ConfigurarNfseCobrancaCommand.php)
+- [CriarEmpresaDeCobrancaCommand.php](../../../Modules/RecurringBilling/Console/Commands/CriarEmpresaDeCobrancaCommand.php)
 - [GenerateInvoicesCommand.php](../../../Modules/RecurringBilling/Console/Commands/GenerateInvoicesCommand.php)
 - [RecurringHealthCommand.php](../../../Modules/RecurringBilling/Console/Commands/RecurringHealthCommand.php)
 - [SyncBankBalancesCommand.php](../../../Modules/RecurringBilling/Console/Commands/SyncBankBalancesCommand.php)
@@ -160,13 +169,15 @@ module: RecurringBilling
 - [Edit.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Edit.tsx)
 - [Index.tsx](../../../resources/js/Pages/RecurringBilling/Planos/Index.tsx)
 
-## Componentes / apoio de tela — 12
+## Componentes / apoio de tela — 14
 
 - [CartaoRecorrenteBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/CartaoRecorrenteBloco.tsx)
 - [CheatSheet.tsx](../../../resources/js/Pages/RecurringBilling/_components/CheatSheet.tsx)
 - [CmdPalette.tsx](../../../resources/js/Pages/RecurringBilling/_components/CmdPalette.tsx)
 - [FiltroChip.tsx](../../../resources/js/Pages/RecurringBilling/_components/FiltroChip.tsx)
+- [HistoricoPagamentos.tsx](../../../resources/js/Pages/RecurringBilling/_components/HistoricoPagamentos.tsx)
 - [JanaPanel.tsx](../../../resources/js/Pages/RecurringBilling/_components/JanaPanel.tsx)
+- [NotaFiscalBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/NotaFiscalBloco.tsx)
 - [PixAutomaticoBloco.tsx](../../../resources/js/Pages/RecurringBilling/_components/PixAutomaticoBloco.tsx)
 - [PlanoFormDrawer.tsx](../../../resources/js/Pages/RecurringBilling/_components/PlanoFormDrawer.tsx)
 - [PresentationMode.tsx](../../../resources/js/Pages/RecurringBilling/_components/PresentationMode.tsx)
@@ -193,12 +204,12 @@ module: RecurringBilling
 - [Edit.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Edit.casos.md)
 - [Index.casos.md](../../../resources/js/Pages/RecurringBilling/Planos/Index.casos.md)
 
-## Testes (Pest) — 61
+## Testes (Pest) — 69
 
-- 61 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
+- 69 em [Modules/RecurringBilling/Tests/Feature/](../../../Modules/RecurringBilling/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
-## Demais arquivos (manifestos, docs, assets e misc) — 33
+## Demais arquivos (manifestos, docs, assets e misc) — 37
 
 - [.gitkeep](../../../Modules/RecurringBilling/Config/.gitkeep)
 - [.gitkeep](../../../Modules/RecurringBilling/Console/.gitkeep)
@@ -230,6 +241,10 @@ module: RecurringBilling
 - [composer.json](../../../Modules/RecurringBilling/composer.json)
 - [module.json](../../../Modules/RecurringBilling/module.json)
 - [SCOPE.md](../../../memory/requisitos/RecurringBilling/SCOPE.md)
+- [historico.ts](../../../resources/js/Pages/RecurringBilling/_components/historico.ts)
+- [kpis.ts](../../../resources/js/Pages/RecurringBilling/_components/kpis.ts)
+- [notaFiscal.ts](../../../resources/js/Pages/RecurringBilling/_components/notaFiscal.ts)
 - [printExtractStyles.ts](../../../resources/js/Pages/RecurringBilling/_components/printExtractStyles.ts)
+- [rascunhoAssinatura.ts](../../../resources/js/Pages/RecurringBilling/_components/rascunhoAssinatura.ts)
 - [troubleshooters-data.ts](../../../resources/js/Pages/RecurringBilling/_components/troubleshooters-data.ts)
 - [useJanaAsk.ts](../../../resources/js/Pages/RecurringBilling/_components/useJanaAsk.ts)

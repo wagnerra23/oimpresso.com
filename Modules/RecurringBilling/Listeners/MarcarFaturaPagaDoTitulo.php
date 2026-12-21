@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\RecurringBilling\Listeners;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Modules\Financeiro\Events\TituloQuitacaoMudou;
+use Modules\RecurringBilling\Events\InvoicePaid;
+use Modules\RecurringBilling\Models\Invoice;
+
+/**
+ * US-RB-066 · Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga.
+ *
+ * A fatura gera o título `recurring:{fatura}` no Financeiro (US-RB-058). A baixa manual desse
+ * título não mexia na fatura: ela ficava aberta/vencida, o `InvoicePaid` não saía e a NFS-e
+ * automática não era emitida. Este listener escuta a porta pública do Financeiro
+ * (`TituloQuitacaoMudou`) e:
+ *  - título quitado → fatura `paid` + `InvoicePaid` uma vez;
+ *  - título que deixou de ser quitado (estorno) → fatura paga volta a `open`
+ *    (vencida é derivada do vencimento, não é status gravado).
+ *
+ * VALOR (regra mestre) — o que grava e o que recusa:
+ *  - só marca paga se o líquido baixado no título (centavos inteiros, estornos descontados,
+ *    retenção incluída) cobre o valor BRUTO da fatura. O título nasce no bruto e a retenção
+ *    entra como baixa própria, então a conta fecha no bruto. Baixou menos (parcial) → não marca;
+ *  - o `InvoicePaid` leva o líquido baixado; não cria baixa, título nem saldo.
+ *
+ * Sem laço: a fatura paga pelo banco dispara `InvoicePaid`, que baixa o título
+ * (BaixarTituloDaFaturaRecorrente); o título quitado volta aqui e acha a fatura já `paid` → nada.
+ *
+ * Tier 0 (ADR 0093): fatura lida com o business_id do evento. Falha vai para o log: a baixa no
+ * Financeiro nunca cai por isto.
+ */
+final class MarcarFaturaPagaDoTitulo
+{
+    public function handle(TituloQuitacaoMudou $event): void
+    {
+        if (! self::eDaFatura($event)) {
+            return;
+        }
+
+        try {
+            $event->quitado ? $this->marcarPaga($event) : $this->reabrir($event);
+        } catch (\Throwable $e) {
+            Log::error('recurringbilling.fatura: falha ao seguir a quitação do título', [
+                'business_id' => $event->businessId, 'titulo_id' => $event->tituloId, 'erro' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /** @return string paga | ja_paga | valor_insuficiente | ignorado */
+    public function marcarPaga(TituloQuitacaoMudou $event): string
+    {
+        if (! self::eDaFatura($event)) {
+            return 'ignorado';
+        }
+        $biz = $event->businessId;
+
+        [$status, $fatura] = DB::transaction(function () use ($biz, $event) {
+            // SUPERADMIN: roda fora da sessão da empresa (fila/observer); filtra pelo business_id do evento.
+            $fatura = Invoice::withoutGlobalScopes()->where('business_id', $biz)
+                ->lockForUpdate()->find((int) $event->origemId);
+            if ($fatura === null || in_array($fatura->status, ['canceled', 'refunded'], true)) {
+                return ['ignorado', null];
+            }
+            if ($fatura->status === 'paid') {
+                return ['ja_paga', null];
+            }
+            if ($event->baixadoCentavos() < self::centavos((string) $fatura->getRawOriginal('valor'))) {
+                return ['valor_insuficiente', null];
+            }
+
+            $fatura->forceFill(['status' => 'paid', 'pago_em' => $event->data().' 00:00:00'])->save();
+
+            return ['paga', $fatura];
+        });
+
+        if ($status === 'valor_insuficiente') {
+            Log::warning('recurringbilling.fatura: título quitado com menos que a fatura — não marcada paga', [
+                'business_id' => $biz, 'titulo_id' => $event->tituloId, 'fatura_id' => $event->origemId,
+            ]);
+        }
+        if ($status === 'paga' && $fatura !== null) {
+            event(new InvoicePaid(
+                businessId: $biz,
+                invoiceRef: (string) $fatura->numero_documento,
+                valor: $event->baixadoCentavos() / 100,
+                paidAt: $event->data(),
+            ));
+        }
+
+        return $status;
+    }
+
+    /** @return string reaberta | nao_estava_paga | ignorado */
+    public function reabrir(TituloQuitacaoMudou $event): string
+    {
+        if (! self::eDaFatura($event)) {
+            return 'ignorado';
+        }
+
+        return DB::transaction(function () use ($event): string {
+            // SUPERADMIN: idem — business_id do evento.
+            $fatura = Invoice::withoutGlobalScopes()->where('business_id', $event->businessId)
+                ->lockForUpdate()->find((int) $event->origemId);
+            if ($fatura === null) {
+                return 'ignorado';
+            }
+            if ($fatura->status !== 'paid') {
+                return 'nao_estava_paga';
+            }
+            $fatura->forceFill(['status' => 'open', 'pago_em' => null])->save();
+
+            return 'reaberta';
+        });
+    }
+
+    /**
+     * Só o título que a `TituloDaFatura` lançou: origem_chave exatamente `recurring:{fatura}`, fora da
+     * empresa dona do SaaS. A empresa 1 tem ~25,8 mil títulos `recurring` do legado (origem_chave
+     * nula, origem_id de outro sistema): 3.793 deles têm o origem_id igual ao id de alguma
+     * rb_invoices, e só 653 do mesmo contato (medido em 2026-12-20). Sem esta trava a baixa à mão
+     * de um título antigo marcaria paga a fatura de outro cliente e soltaria a nota.
+     */
+    public static function eDaFatura(TituloQuitacaoMudou $event): bool
+    {
+        return $event->origem === 'recurring'
+            && $event->origemId !== null
+            && $event->origemChave === 'recurring:'.$event->origemId
+            && $event->businessId !== (int) config('app.saas_owner_business_id');
+    }
+
+    /** decimal(…,2) vindo do banco como texto ("123.45") → centavos, sem float. */
+    private static function centavos(string $valor): int
+    {
+        $neg = str_starts_with($valor, '-');
+        [$int, $dec] = array_pad(explode('.', ltrim($valor, '-')), 2, '0');
+        $c = (int) $int * 100 + (int) str_pad(substr($dec, 0, 2), 2, '0');
+
+        return $neg ? -$c : $c;
+    }
+}

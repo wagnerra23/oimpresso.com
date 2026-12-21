@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Modules\RecurringBilling\Models\ChargeAttempt;
 use Modules\RecurringBilling\Models\Subscription;
+use Modules\RecurringBilling\Services\NotaDaAssinatura;
 
 /**
  * Presenter — Subscription → DTO consumido por Pages/RecurringBilling/Index.tsx.
@@ -78,8 +79,16 @@ class SubscriptionIndexPresenter
             'at'   => $sub->pinnedNote->updated_at?->toIso8601String(),
         ] : null;
 
+        // Tipo efetivo: o da própria assinatura (metadata.nota) ou o herdado do plano.
+        // `nota` é o que a assinatura gravou (null = herda), para a edição abrir preenchida.
+        $efetiva = NotaDaAssinatura::efetiva($sub);
+        $propria = (($sub->metadata ?? [])['nota'] ?? null);
         $row['fiscal'] = [
-            'type'     => $sub->plan?->fiscal_type ?? 'none',
+            'type'     => $efetiva['type'],
+            'origem'   => $efetiva['origem'],
+            'servico'  => $efetiva['servico'],
+            'nota'     => is_array($propria) ? $propria : null,
+            'plano_type' => $sub->plan?->getAttribute('fiscal_type'),
             'channels' => [],
             'last_nf'  => null,
         ];
@@ -110,6 +119,62 @@ class SubscriptionIndexPresenter
         $row['canceled_at']  = optional($sub->canceled_at)->toIso8601String();
 
         return $row;
+    }
+
+    /**
+     * Histórico de faturas dos últimos 12 meses (UC-RBSUB-17), mês a mês pelo VENCIMENTO.
+     *
+     * Só conta o que existe em `rb_invoices`; não estima nada e não lê valor. O mês sem
+     * fatura sai `sem`. Situação por fatura:
+     *   paga      ← status = paid
+     *   vencida   ← status = overdue, ou open com vencimento antes de hoje (mesma regra do
+     *               escopo Invoice::vencidas)
+     *   aberta    ← status = open com vencimento hoje ou depois
+     *   cancelada ← status IN (canceled, refunded)
+     * A célula do mês mostra a pior situação (vencida > aberta > paga > cancelada) e leva as
+     * contagens, para o título dizer exatamente o que houve.
+     *
+     * @param  iterable<int, object>  $faturas  linhas com `status` e `vencimento`
+     * @return list<array{mes: string, estado: string, pagas: int, vencidas: int, abertas: int, canceladas: int}>
+     */
+    public static function historico12Meses(iterable $faturas, \DateTimeInterface $hoje): array
+    {
+        $hojeData = Carbon::instance($hoje)->startOfDay();
+        $meses = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $mes = $hojeData->copy()->startOfMonth()->subMonthsNoOverflow($i)->format('Y-m');
+            $meses[$mes] = ['mes' => $mes, 'estado' => 'sem', 'pagas' => 0, 'vencidas' => 0, 'abertas' => 0, 'canceladas' => 0];
+        }
+
+        foreach ($faturas as $f) {
+            $venc = $f->vencimento instanceof \DateTimeInterface
+                ? Carbon::instance($f->vencimento)
+                : Carbon::parse((string) $f->vencimento);
+            $mes = $venc->format('Y-m');
+            if (! isset($meses[$mes])) {
+                continue;
+            }
+            $chave = match ((string) $f->status) {
+                'paid'                  => 'pagas',
+                'overdue'               => 'vencidas',
+                'open'                  => $venc->copy()->startOfDay()->lt($hojeData) ? 'vencidas' : 'abertas',
+                'canceled', 'refunded'  => 'canceladas',
+                default                 => null,
+            };
+            if ($chave !== null) {
+                $meses[$mes][$chave]++;
+            }
+        }
+
+        foreach ($meses as &$m) {
+            $m['estado'] = $m['vencidas'] > 0 ? 'vencida'
+                : ($m['abertas'] > 0 ? 'aberta'
+                : ($m['pagas'] > 0 ? 'paga'
+                : ($m['canceladas'] > 0 ? 'cancelada' : 'sem')));
+        }
+        unset($m);
+
+        return array_values($meses);
     }
 
     /**

@@ -124,10 +124,11 @@ describe('Venda V3 gravando · sem dados de cena', () => {
     // UC-V430 ([L] 18/12/2026): Renavam, modalidade, UF de destino e coleta passaram a ser gravados.
     expect(screen.getByText('Renavam')).toBeTruthy();
     expect(screen.getByText('Data da coleta')).toBeTruthy();
-    // O que a venda ainda não grava não aparece, e a tela diz qual é.
-    expect(screen.queryByText('Marca')).toBeNull();
-    expect(screen.queryByText('Previsão de entrega')).toBeNull();
-    expect(screen.getByText(/ANTT, marca e previsão de entrega ainda não são gravados/)).toBeTruthy();
+    // UC-V434: ANTT, marca e previsão de entrega também passaram a ser gravados; o aviso saiu.
+    expect(screen.getByText('ANTT / RNTRC')).toBeTruthy();
+    expect(screen.getByText('Marca')).toBeTruthy();
+    expect(screen.getByText('Previsão de entrega')).toBeTruthy();
+    expect(screen.queryByText(/ainda não são gravados pela nova venda/)).toBeNull();
   });
 
   it('UC-V405 · controle: sem a gravação, o preview segue com transportadora, veículo e endereço', () => {

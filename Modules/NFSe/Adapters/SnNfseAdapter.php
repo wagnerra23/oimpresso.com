@@ -218,7 +218,13 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
      */
     public function buildPedRegEventoCancelamento(string $chaveAcesso, string $motivo, string $ambiente, string $cnpjAutor): array
     {
-        if (! preg_match('/^[0-9]{50}$/', $chaveAcesso)) {
+        $versao = DpsXml::versaoDoAmbiente($ambiente);
+        // Chave de acesso: 50 dígitos no leiaute 1.01; no 1.02 aceita letras (CNPJ alfanumérico,
+        // `TSChaveNFSe` do tiposSimples_v1.02).
+        $padraoChave = $versao === DpsXml::VERSAO_1_02
+            ? '/^[0-9]{9}[0-9A-Z]{14}[0-9]{22}[0-9A-Z]{4}[0-9]$/'
+            : '/^[0-9]{50}$/';
+        if (! preg_match($padraoChave, $chaveAcesso)) {
             throw new NfseException(
                 'A nota não tem a chave de acesso da Sefin (50 dígitos); sem ela não há como pedir o cancelamento.',
                 'CHAVE_ACESSO_AUSENTE',
@@ -238,6 +244,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         }
 
         return [
+            '@versao'   => $versao,
             'infPedReg' => [
                 '@Id'       => 'PRE' . $chaveAcesso . '101101',
                 'tpAmb'     => $ambiente === 'producao' ? '1' : '2',
@@ -321,8 +328,30 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         }
 
         $retido = $payload->retencaoFederalCentavos();
+        // Leiaute por ambiente (DpsXml::versaoDoAmbiente). Na 1.02 (NT 009): finNFSe e indDest
+        // saem do grupo IBSCBS e viram obrigatórios no infDPS, e xDescServ vai ao fim do cServ.
+        $versao = DpsXml::versaoDoAmbiente($payload->ambiente);
+        $v102 = $versao === DpsXml::VERSAO_1_02;
+        $tomaGrupo = ($toma['CNPJ'] ?? $toma['CPF']) === null ? null : [
+            ...$toma,
+            'xNome' => $payload->tomadorNome,
+            'email' => $payload->tomadorEmail ?: null,
+        ];
+        $cServ = $v102
+            ? [
+                'cTribNac'  => $this->cTribNac($payload),
+                'cNBS'      => $payload->cNbs ?: null,
+                'xDescServ' => $payload->descricao,
+            ]
+            : [
+                'cTribNac'  => $this->cTribNac($payload),
+                'xDescServ' => $payload->descricao,
+                // Leiaute RTC: NBS do serviço (opcional no XSD, 9 dígitos).
+                'cNBS'      => $payload->cNbs ?: null,
+            ];
 
         return [
+            '@versao' => $versao,
             'infDPS' => [
                 // Manual da API: Id = município emissor (7) + tipo de inscrição (1) +
                 // inscrição federal (14) + série (5) + número da DPS (15).
@@ -337,30 +366,30 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                 'nDPS'     => $nDps,
                 'dCompet'  => $payload->competencia->format('Y-m-d'),
                 'tpEmit'   => '1', // 1 - Prestador
+                // 1.02: finNFSe 0 = NFS-e regular (TSRTCFinNFSe, único valor).
+                'finNFSe'  => $v102 ? '0' : null,
                 'cLocEmi'  => $payload->municipioIbge,
                 'prest'    => [
                     'CNPJ'    => $cnpjPrestador,
                     'IM'      => $payload->prestadorIm ?: null,
                     'regTrib' => [
                         'opSimpNac'  => $this->opSimpNac($payload->regimePrestador),
+                        // TSRegimeApuracaoSimpNac (1.01 e 1.02, entre opSimpNac e regEspTrib): a Sefin
+                        // exige para o optante ME/EPP (opSimpNac 3) — "É obrigatorio o preenchimento do
+                        // campo de regime de apuração dos tributos do SN". 1 = federais e municipal pelo
+                        // SN. MEI (2) e não optante (1) não levam o campo.
+                        'regApTribSN' => $this->opSimpNac($payload->regimePrestador) === '3' ? '1' : null,
                         'regEspTrib' => '0', // 0 - Nenhum
                     ],
                 ],
                 // toma é 0-1, mas quando vai exige CNPJ/CPF/NIF/cNaoNIF (xs:choice) — sem
                 // documento do tomador o grupo não é enviado.
-                'toma' => ($toma['CNPJ'] ?? $toma['CPF']) === null ? null : [
-                    ...$toma,
-                    'xNome' => $payload->tomadorNome,
-                    'email' => $payload->tomadorEmail ?: null,
-                ],
+                'toma' => $tomaGrupo,
+                // 1.02: indDest 0 = o destinatário é o próprio tomador (TSRTCIndDest).
+                'indDest' => $v102 ? '0' : null,
                 'serv' => [
                     'locPrest' => ['cLocPrestacao' => $payload->municipioIbge],
-                    'cServ'    => [
-                        'cTribNac'  => $this->cTribNac($payload),
-                        'xDescServ' => $payload->descricao,
-                        // Leiaute RTC: NBS do serviço (opcional no XSD, 9 dígitos).
-                        'cNBS'      => $payload->cNbs ?: null,
-                    ],
+                    'cServ'    => $cServ,
                 ],
                 'valores' => [
                     'vServPrest' => ['vServ' => $this->dec($payload->valorServicos)],
@@ -386,7 +415,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
                     ],
                 ],
                 // Leiaute RTC: classificação do IBS e da CBS (opcional no XSD; ver ibsCbs()).
-                'IBSCBS' => $this->ibsCbs($payload),
+                'IBSCBS' => $this->ibsCbs($payload, $v102),
             ],
         ];
     }
@@ -404,7 +433,7 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
      * finNFSe 0 = NFS-e regular · indFinal 0 = não é uso ou consumo pessoal (art. 57) ·
      * indDest 0 = o destinatário é o próprio tomador.
      */
-    private function ibsCbs(NfseEmissaoPayload $payload): ?array
+    private function ibsCbs(NfseEmissaoPayload $payload, bool $v102 = false): ?array
     {
         $campos = [
             'CST' => [$payload->ibsCbsCst, 3],
@@ -430,18 +459,17 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
             return null;
         }
 
+        // 1.02: finNFSe e indDest moram no infDPS, não aqui (TCRTCInfoIBSCBS v1.02).
         return [
-            'finNFSe' => '0',
+            'finNFSe' => $v102 ? null : '0',
             'indFinal' => '0',
             'cIndOp' => $payload->ibsCbsIndOp,
-            'indDest' => '0',
+            'indDest' => $v102 ? null : '0',
+            // 1.02 (TCRTCInfoTribIBSCBS): CST e cClassTrib vão direto em trib; na 1.01 ficam em gIBSCBS.
             'valores' => [
-                'trib' => [
-                    'gIBSCBS' => [
-                        'CST' => $payload->ibsCbsCst,
-                        'cClassTrib' => $payload->ibsCbsClassTrib,
-                    ],
-                ],
+                'trib' => $v102
+                    ? ['CST' => $payload->ibsCbsCst, 'cClassTrib' => $payload->ibsCbsClassTrib]
+                    : ['gIBSCBS' => ['CST' => $payload->ibsCbsCst, 'cClassTrib' => $payload->ibsCbsClassTrib]],
             ],
         ];
     }
@@ -523,14 +551,40 @@ class SnNfseAdapter implements NfseProviderInterface, NfseCancelaComCertificado
         $codigo   = $erro['Codigo'] ?? $erro['codigo'] ?? $erro['code'] ?? '';
         $mensagem = $erro['Descricao'] ?? $erro['descricao'] ?? $erro['mensagem'] ?? $erro['message'] ?? 'Erro desconhecido';
 
+        // O `Complemento` é onde a Sefin diz O QUE falhou (ex.: qual elemento quebrou o esquema no
+        // E1235). Sem ele a rejeição chegava só como "Falha no esquema XML do DF-e." e não dava para
+        // corrigir. A classificação abaixo segue lendo só a Descrição; o texto exibido leva o resto.
+        $texto = self::comDetalhe((string) $mensagem, $erro, (array) ($response['erros'] ?? []));
+
         match (true) {
-            str_starts_with((string) $codigo, 'E501') => throw new IssInvalidoException($mensagem),
-            str_starts_with((string) $codigo, 'E17')  => throw new NfseException($mensagem, (string) $codigo),
+            str_starts_with((string) $codigo, 'E501') => throw new IssInvalidoException($texto),
+            str_starts_with((string) $codigo, 'E17')  => throw new NfseException($texto, (string) $codigo),
             str_contains($mensagem, 'duplicad')       => throw new RpsDuplicadoException(),
-            str_contains($mensagem, 'CNPJ') || str_contains($mensagem, 'CPF') => throw new TomadorInvalidoException($mensagem),
-            str_contains($mensagem, 'LC116') || str_contains($mensagem, 'serviço') => throw new CodigoServicoInvalidoException($mensagem),
+            str_contains($mensagem, 'CNPJ') || str_contains($mensagem, 'CPF') => throw new TomadorInvalidoException($texto),
+            str_contains($mensagem, 'LC116') || str_contains($mensagem, 'serviço') => throw new CodigoServicoInvalidoException($texto),
             str_starts_with((string) $codigo, 'L1')   => throw new PrestadorNaoAutorizadoException(),
-            default => throw new NfseException($mensagem, (string) $codigo),
+            default => throw new NfseException($texto, (string) $codigo),
         };
+    }
+
+    /**
+     * Descrição + Complemento do primeiro erro + os códigos dos demais (a Sefin pode devolver vários).
+     *
+     * @param  array<string, mixed>  $erro
+     * @param  array<int, mixed>  $todos
+     */
+    private static function comDetalhe(string $mensagem, array $erro, array $todos): string
+    {
+        $complemento = trim((string) ($erro['Complemento'] ?? $erro['complemento'] ?? ''));
+        $texto = $complemento !== '' && ! str_contains($mensagem, $complemento) ? "{$mensagem} — {$complemento}" : $mensagem;
+
+        $outros = [];
+        foreach (array_slice($todos, 1) as $e) {
+            if (is_array($e) && ($c = (string) ($e['Codigo'] ?? $e['codigo'] ?? '')) !== '') {
+                $outros[] = $c;
+            }
+        }
+
+        return $outros === [] ? $texto : $texto . ' (também: ' . implode(', ', $outros) . ')';
     }
 }

@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 16 |
 | Telas (.tsx) | 8 |
 | Telas com `casos.md` | 10 |
-| UC declarados | 229 |
-| UC com teste que os cita | 223 |
+| UC declarados | 230 |
+| UC com teste que os cita | 224 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -239,6 +239,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFE-91 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-92 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFE-93 | Nfe | 🧪 aguarda veredito da lane |
+| UC-FNFE-95 | Nfe | 🧪 aguarda veredito da lane |
 | UC-FNFSE-01 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-02 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-03 | Nfse | 🧪 aguarda veredito da lane |
@@ -258,6 +259,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFSE-17 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-18 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-19 | Cockpit | 🧪 aguarda veredito da lane |
+| UC-FNFSE-20 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FSF1-01 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-02 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-03 | Sped | 🧪 aguarda veredito da lane |

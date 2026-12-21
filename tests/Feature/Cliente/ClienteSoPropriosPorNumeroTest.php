@@ -73,6 +73,7 @@ function cspLeituras(int $id): array
         "/cliente/{$id}/payments-json",
         "/cliente/{$id}/rewards-json",
         "/cliente/{$id}/subscriptions-json",
+        "/cliente/{$id}/mensalidades-json",
         "/cliente/{$id}/anexos",
         "/cliente/{$id}/ia/score-risco",
         "/cliente/{$id}/auditoria",

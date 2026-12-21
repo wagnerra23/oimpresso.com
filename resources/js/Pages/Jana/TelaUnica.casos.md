@@ -1087,6 +1087,22 @@ por aqui", sem número. A consulta não emite nota, não cobra e não muda nada.
 **Regressão que defende:** mostrar mensalidade de outra empresa, ou a quem não tem o pacote ou a permissão; a Jana
 dizer que emitiu ou cobrou numa consulta; ou contar a fatura vencida como em aberto.
 
+## UC-JUNICA-80 — "O que ela faz sozinha" em Ajustes, uma linha por tipo
+Status: 🧪 (`tests/js/jana-tela-unica-faz-sozinha.test.tsx`, os `UC-JUNICA-80 …`)
+
+**Aceite:** Em Ajustes, a seção **O que ela faz sozinha** vem recolhida e diz em uma linha como está: "Hoje ela
+sempre pergunta antes" quando todo tipo de trabalho está em "Eu aprovo cada um", e "N tipo(s) de trabalho sem
+perguntar um a um" quando algum está em lote ou em "Faz e me avisa". Aberta, mostra uma linha por tipo de trabalho:
+o nome à esquerda e a escolha do degrau à direita, ligada ao nome. Com um degrau só permitido, a linha mostra o
+texto, sem escolha. Mudar a escolha grava em `/forja/motor/degraus`; a sugestão do motor aparece na própria linha e
+responde por `/forja/motor/degraus` ("Passar para …") e `/forja/motor/degraus/sugestao` ("Agora não"). Em "Faz e me
+avisa" com limites pendentes, a linha diz para dar os limites em "Mandar sem me perguntar". Sem tipos de trabalho,
+a seção não aparece. Nada no painel passa da largura dele: os botões de ação da regra e as abas da memória quebram a
+linha. Fonte: protótipo `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `faz`, "O que ela faz sozinha").
+
+**Regressão que defende:** voltar o cartão grande da tela do Motor para dentro do painel, que a 1280 px criava
+rolagem para o lado (botão de 407 px num painel de 326 px, medido em produção em 2026-12-18).
+
 ## UC-JUNICA-82 — [T0] A mensalidade vencida entra na cobrança da Jana pelo caminho dos títulos
 Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/FaturaVencidaEntraNaCobrancaDaJanaTest.php`)
 
@@ -1100,3 +1116,23 @@ Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a
 
 **Regressão que defende:** a mensalidade vencida ficar fora da cobrança com a flag ligada, ser cobrada em outra
 empresa, ou a Jana cobrar sem o sim da pessoa no cartão.
+
+## UC-JUNICA-83 — [T0] Mensalidade pedida na conversa abre preenchida no drawer "Nova assinatura"
+Status: 🧪 (`Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php`)
+
+**Aceite:** "Cria a mensalidade do cliente X de 150 todo dia 10 com nota de serviço 17.14" vira um RASCUNHO de assinatura
+(`jana_rascunhos`, tipo `assinatura_nova`) pelo contrato `MensalidadeParaCriar` do núcleo. A Jana não grava a assinatura.
+A ficha ao lado abre `/recurring-billing?rascunho={id}`, e a tela recebe a prop `rascunhoAssinatura` com os nomes que o
+store recebe (`contact_id`, `contact_name`, `plan_id`, `valor`, `ciclo`, `data_proxima_cobranca`, `gateway`,
+`forma_pagamento`, `descricao`, `nota{tipo,servico,descricao}`). "Todo dia 10" vira a próxima data dia 10, e um mês
+sem o dia usa o último dia. Valor com separador de milhar ("1.500,00") volta como pergunta. NFS-e sem código de
+serviço também volta como pergunta. A pessoa confere e salva. O store fecha só o rascunho dela. O cliente é achado
+só na empresa. A 99 não acha o cliente da 98 nem abre o rascunho dela. Sem a permissão de criar assinatura ou sem o
+pacote, nada é guardado. O drawer preenchido pela prop é do Chip 3 (PR seguinte ao #12785).
+Mês que já tem conta a receber do Delphi para o cliente (`metadata.legacy_source = wr-comercial-delphi`, contrato
+`MesesCobradosNoLegado` do Financeiro) é pulado: a data vai para o mesmo dia do mês seguinte livre e a Jana avisa
+(regra [W] 2026-12-18: nunca cobrar duas vezes o mesmo mês). Título cancelado, de outra origem ou de outra empresa não conta.
+Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a cobrar").
+
+**Regressão que defende:** a Jana gravar a assinatura sozinha, abrir rascunho ou cliente de outra empresa, ou mandar
+ao drawer um valor ou uma data que a tela recusaria.

@@ -34,7 +34,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/Components/ui/alert-dialog';
 import { Segmented } from '@/Components/ui/segmented';
-import PageHeader from '@/Components/shared/PageHeader';
+import { PageHeader } from '@/Components/PageHeader';
 import { toast } from 'sonner';
 import {
   Shield, ShieldCheck, ShieldAlert, ShieldX, ShieldQuestion,
@@ -234,8 +234,8 @@ function Usuario360Show(props: Props) {
     <>
       <PageHeader
         title={user.nome}
-        description={`${user.email} · biz=${user.business_id ?? '—'} · #${user.id}`}
-        action={
+        subtitle={`${user.email} · biz=${user.business_id ?? '—'} · #${user.id}`}
+        actions={
           <div className="flex items-center gap-2">
             <Badge variant={user.status === 'active' ? 'default' : 'destructive'} className="gap-1">
               <StatusIcon className="h-3 w-3" aria-hidden />
@@ -258,7 +258,7 @@ function Usuario360Show(props: Props) {
       />
 
       {tabelas_ausentes.length > 0 && (
-        <Card className="mb-4 border-destructive/30 bg-destructive/5">
+        <Card className="mx-6 mt-4 border-destructive/30 bg-destructive/5">
           <CardContent className="flex items-start gap-2 pt-6 text-sm text-foreground">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
             <span>
@@ -271,7 +271,7 @@ function Usuario360Show(props: Props) {
       )}
 
       {/* Âncoras pros 9 blocos 360 — Segmented DS (atalho sem scroll longo) */}
-      <div className="space-y-4">
+      <div className="mt-4 space-y-4 px-6 pb-8">
         <Segmented
           value={tab}
           onValueChange={(v) => setTab(v as typeof tab)}

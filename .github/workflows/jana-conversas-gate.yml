@@ -129,6 +129,7 @@ on:
       - 'tests/js/jana-tela-unica-chips.test.tsx'
       - 'tests/js/jana-tela-unica-comandos.test.tsx'
       - 'tests/js/jana-tela-unica-divisa.test.tsx'
+      - 'tests/js/jana-tela-unica-faz-sozinha.test.tsx'
       - 'tests/js/jana-tela-unica-foto-nota.test.ts'
       - 'tests/js/jana-tela-unica-grafico.test.tsx'
       - 'tests/js/jana-tela-unica-lado.test.ts'
@@ -173,6 +174,7 @@ on:
       - 'tests/js/jana-tela-unica-chips.test.tsx'
       - 'tests/js/jana-tela-unica-comandos.test.tsx'
       - 'tests/js/jana-tela-unica-divisa.test.tsx'
+      - 'tests/js/jana-tela-unica-faz-sozinha.test.tsx'
       - 'tests/js/jana-tela-unica-foto-nota.test.ts'
       - 'tests/js/jana-tela-unica-grafico.test.tsx'
       - 'tests/js/jana-tela-unica-lado.test.ts'
@@ -234,6 +236,7 @@ jobs:
             tests/js/jana-tela-unica-chips.test.tsx \
             tests/js/jana-tela-unica-comandos.test.tsx \
             tests/js/jana-tela-unica-divisa.test.tsx \
+            tests/js/jana-tela-unica-faz-sozinha.test.tsx \
             tests/js/jana-tela-unica-foto-nota.test.ts \
             tests/js/jana-tela-unica-grafico.test.tsx \
             tests/js/jana-tela-unica-lado.test.ts \

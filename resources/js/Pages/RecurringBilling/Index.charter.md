@@ -37,8 +37,9 @@ Listar assinaturas recorrentes (plano + cliente + próxima cobrança + status pa
 - AppShellV2 sidebar + `.rec-cowork` wrapper escopa CSS verbatim do prototipo
 - **Pix Automático** (US-RB-020 · [W] 2026-10-26): bloco no drawer, depois do fiscal, só com `RB_COBRAR_PIX_AUTOMATICO` ligada. Sem mandato → "Pedir autorização" (`POST /recurring-billing/{id}/pix-automatico`); `CRIADA` → QR + Pix copia e cola para o cliente aprovar no app do banco; `APROVADA` → texto de que as faturas são cobradas de 10 a 2 dias antes; recusada/expirada/cancelada → "Pedir nova autorização". Forma: `PixAutoCard` do protótipo `cobranca-recorrente-page.jsx`. QR preto no branco nos dois temas (leitura pelo app do banco).
 - **Cartão recorrente** (US-RB-011 · b5 [W] 2026-11-19 "Entra"): bloco no drawer, depois do Pix Automático, só em assinatura no cartão e só com `RB_SALVAR_CARTAO` ligada. Flag desligada → a prop `cartao_recorrente` vem `null` e o bloco **não aparece** (mesma regra do Pix Automático). Com cartão salvo → "`<bandeira>` final `<últimos 4>`"; sem → texto de que o cartão fica salvo no 1º pagamento no cartão. Nunca o token. Forma: `CartaoRecorrenteCard` do protótipo; a lista de tentativas fica para quando a régua de cartão (US-RB-013) existir.
+- **Histórico de faturas** (UC-RBSUB-17 · 2026-12-19): o detalhe mostra os últimos 12 meses pelo vencimento com o que existe em `rb_invoices` (paga · vencida · em aberto · sem fatura), vindo no payload de `subscriptions` (deferido, uma consulta para a página, sem valor). Era estimativa no front.
 - Header `Cobrança recorrente` + subtitle mono `N ATIVAS · MRR R$ X · CHURN Y%` + CTA `+ Nova assinatura`. Abaixo do título, a faixa de navegação das 4 vistas (Assinaturas · Planos · Faturas · Configurações), sem contador, derivada dos `ghosts` do sidebar (`_components/RecurringBillingSubNav.tsx`) — forma do protótipo `ph-nav` desde 2026-11-23; antes eram abas com contador à direita do título
-- 4 KPI cards: MRR (hero dark + sparkline derivada) · Churn mês · Próxima cobrança · Retentado falhos
+- 4 KPI cards (forma do `KpiStrip` do protótipo): MRR (hero invertido, com ativas e ticket médio; sem sparkline, porque não há histórico mensal e a antiga era inventada) · Churn mês · Próxima cobrança · Retentando ou falhou (as duas situações somadas). Linha da lista = dois botões (estrela com `aria-pressed` + "Abrir assinatura de X" com `aria-expanded`), como o `SubRow` do protótipo — UC-RBSUB-15 (2026-12-19)
 - Filtro em linha, acima da lista (2026-12-10 [W]: "em linha, igual ao financeiro"; antes era a coluna de 220px à esquerda), na anatomia do Financeiro Unificado:
   - Linha 1: "Próxima cobrança" segmentado (Qualquer/Hoje/Amanhã/Esta semana/Próx. 30 dias/Personalizado; Personalizado revela De/até na linha) + à direita "N de T · MRR filtrado R$ X"
   - Linha 2: chips de situação multi-select com contagem (Em dia/Retentando/Falharam/Pausadas/Canceladas; nenhum marcado = todas; contagem de `kpis.status_counts`) · Favoritos (toggle) · Plano (select "Todos os planos", filtra `plan_id`) · busca `/` à direita
@@ -60,6 +61,7 @@ Listar assinaturas recorrentes (plano + cliente + próxima cobrança + status pa
 - Sidebar AppShellV2 entry: `Modules/RecurringBilling/Http/Controllers/DataController@modifyAdminMenu` injeta item label `Cobrança Recorrente` order=86 (entre Financeiro=85 e PontoWr2=88), agrupado visualmente em SIDEBAR_GROUPS['fin'] no frontend
 - Routes nomeadas: `recurring-billing.index` (GET `/recurring-billing`); o legacy `/recurringbilling` redireciona com 301 (cutover da Onda 10 feito — `Route::redirect` em `Modules/RecurringBilling/Routes/web.php`)
 - **Onda 21 v9,75 — Nova assinatura ativa:** CTA header + primary sidebar (`?new=1`) + atalho `N` abrem drawer lateral 760px de criação (Sheet DS — busca de cliente debounced via `recurring-billing.contacts.search` Tier 0 + seletor de plano que pré-preenche valor/ciclo + valor/ciclo/data/gateway/forma/descrição) → POST `recurring-billing.store`. Substitui o stub "(em breve)" e conserta o primary do sidebar (que apontava pra `/recurring-billing/create` 404). Form usa componentes DS (Sheet/Input/Select/Textarea/Label/FieldError) — ui:lint R1 + eslint ds/* limpos.
+- **Nota fiscal na assinatura** (pedido [E] 2026-12-18 · UC-RBSUB-13): os drawers Nova assinatura e Editar cobrança têm o bloco "Nota fiscal" (`_components/NotaFiscalBloco.tsx`): Herdar do plano · NFS-e · NF-e · Sem nota; código do serviço LC 116 obrigatório na NFS-e; descrição com `{mes}` `{ano}` `{cliente}` e prévia. Grava `rb_subscriptions.metadata.nota` (contrato em `Modules/RecurringBilling/Services/NotaDaAssinatura.php`); herdar tira a chave. O bloco fiscal do drawer de detalhe mostra o tipo efetivo e de onde veio (assinatura ou plano). A tela só grava e mostra; emitir é de outro lugar. Forma: seção "Nota fiscal" da `NovaAssinatura` no protótipo, a mesma "Emissão fiscal" do formulário do plano.
 
 ---
 
@@ -97,7 +99,7 @@ Listar assinaturas recorrentes (plano + cliente + próxima cobrança + status pa
 ## UX Anti-patterns
 
 - ❌ Cor crua Tailwind dentro do TSX (canon = classes `.rec-*` escopadas em `.rec-cowork`)
-- ❌ Modal/Dialog pra detalhe de linha (canon = drawer 3ª coluna sempre visível desktop ≥1100px, tab mobile <1100px)
+- ❌ Modal/Dialog pra detalhe de linha em ≥1100px (canon = drawer 3ª coluna sempre visível). Abaixo de 1100px o detalhe abre numa folha por cima da lista (`role=dialog`, "Voltar para a lista", Esc), forma do `Drawer` do protótipo (UI-0029) — UC-RBSUB-18, 2026-12-19; antes dizia "tab mobile", que nunca existiu
 - ❌ Adaptar peça-a-peça desfazendo coesão visual do prototipo (ver [feedback-design-literal-copy-quando-aprovado.md](../../../../memory/reference/feedback-design-literal-copy-quando-aprovado.md))
 - ❌ `font-bold` em h1 (canon Cowork = `font-weight: 700` mas tipografia já é display)
 - ❌ `sessionStorage` (canon = `localStorage` com prefix `oimpresso.rec.`)
@@ -129,11 +131,17 @@ Listar assinaturas recorrentes (plano + cliente + próxima cobrança + status pa
 > ver `Index.casos.md` §Backlog. **Podar a promessa ou construir os testes é decisão de [W]** — o
 > agente não escolhe vencedor em divergência de intenção.
 >
-> **Contrato executável de verdade:** [`Index.casos.md`](Index.casos.md) — UC-RBSUB-01..07.
+> **Contrato executável de verdade:** [`Index.casos.md`](Index.casos.md) — UC-RBSUB-01..18.
+>
+> **2026-12-19 — promessa cumprida.** Os 5 cenários abaixo viraram
+> [`CarteiraIndexHttpContratoTest.php`](../../../../Modules/RecurringBilling/Tests/Feature/CarteiraIndexHttpContratoTest.php)
+> (UC-RBSUB-16), na lane `recurringbilling-pest.yml`, tenants 98 × 99 (ADR 0358; o texto original dizia
+> biz=1, superado). O cenário 4 usa `status=retentando,falhou` (a consulta recebe a situação visual desde
+> o UC-RBSUB-10) e o 5 confere KPI contra a lista pela rota (não existe `paginatedWithKpis`).
 
 - Modules/RecurringBilling/Tests/Feature/Wave4PresenterIndexTest.php — cobre derivação de status
   visual (5 estados), MRR com normalização de ciclo, churn sobre não-trialing e payload do drawer.
-- **Prometido e ausente** (5 cenários HTTP originais deste charter, mantidos como registro):
+- **Prometido em 2026-05 e construído em 2026-12-19** (UC-RBSUB-16 · 1..5, texto original mantido como registro):
   1. `/recurring-billing` retorna 200 + Inertia render correto biz=1 autenticado com permission `recurringbilling.access`
   2. Cross-tenant isolation: subscription biz=1 NÃO aparece quando user biz=99
   3. `Inertia::defer` partial reload `only:[subscriptions]` returna só esse prop

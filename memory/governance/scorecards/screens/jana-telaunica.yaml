@@ -1,98 +1,85 @@
 # Gerado por screen-qa-specialist (agente LLM-as-judge, método SCREEN-GRADE-16).
 # A nota 16-dim é LLM-as-judge — NÃO editar à mão.
 # Este YAML é o ponto de partida do ratchet: a nota não pode cair abaixo de baseline_anterior.
-# Re-graduado em 2026-12-18 (tarde) por leitura de código, charter, casos e testes em origin/main
-# (4f23115129) MAIS os logs de CI: vitest no jana-conversas-gate run 50356023091 (push main, 25 arquivos,
-# 249 testes, 0 falha) e E2E no visual-regression run 50351414818 (head do #12764, 5 passed, 23 assertions).
-# A tela NÃO foi vista renderizada por este agente: curl -sv https://oimpresso.com/ia/unica devolveu
-# "< HTTP/1.1 302 Found" (login) sem sessão. A forma em produção vem da medição registrada em
-# memory/requisitos/Jana/TelaUnica-visual-comparison.md (sonda do design-diff, 1280 x 800, escuro) e do
-# smoke datado no charter, não de olho deste agente.
+# Re-graduado em 2026-12-19, pré-merge, por leitura de código, charter, casos e workflow em origin/main
+# (3fa18ceb00) mais o diff desta sessão (E2E de funções novo, advisory, e o visual-comparison em dia).
+# A tela NÃO foi vista renderizada por este agente. A forma em produção vem das medições registradas em
+# memory/requisitos/Jana/TelaUnica-visual-comparison.md (sonda do design-diff) e do smoke datado no charter.
+# O E2E novo (tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php) NÃO executou: Pest Browser é CI-only.
+# Nada dele conta como prova até haver run com contador de assertions no log.
 screen: Jana/TelaUnica
 path: resources/js/Pages/Jana/TelaUnica.tsx
 archetype: chat
 golden: Atendimento/CaixaUnificada/Index   # irmão de arquétipo chat com nota Leader (92)
 persona: misto   # personas-por-modulo.yml: jana.primary = depends_on_business; o dono decide aqui
-nota: 87
-nivel: "Leader"   # faixa 85-94 do SCREEN-GRADE-METODO.md:36; a nota 85 anterior saiu rotulada Advanced por engano
-baseline_anterior: 85   # ratchet — 80 (2026-12-15) -> 82 (#12475) -> 84 (r2) -> 85 (manhã de 2026-12-18) -> 87 (esta)
-peso_real: 1.0          # tela de entrada da Jana para todas as empresas (#12645) e no menu (#12704)
-source: screen-qa-2026-12-18-main-4f23115129
-graded_at: "2026-12-18"
-resumo: "Sobe 2 porque três das sete dívidas da nota 85 fecharam com prova e a forma passou a ser medida em produção. Fecharam: os 19 vitest da tela entraram na lane (jana-conversas-gate.yml, #12751) e rodaram verdes no push de main (25 arquivos, 249 testes); os quatro UC-ids duplicados viraram 72-75 (#12752) e o casos.md tem 75 ids distintos; o charter passou a live com smoke datado (#12765) e corrigiu os dois textos que a nota 85 marcou; o axe a 1440 passou (contraste de .sb-plano no #12764, contadores no #12757) e o E2E fica 5/5 com 23 assertions; tocar a aba à vista leva o foco a #jana-lado-conteudo e há o botão 'Esconder o painel' (TelaUnica.tsx:517-546); 'Delete fecha a aba' saiu do title para aria-describedby (AbasDoLado.tsx:68-71,104); a conversa centrada em 760 px, fala 15 px, título 18 px, botões 38 px/raio 8, ícones 1,8 e a fala alinhada ao campo (scrollbar-gutter both-edges, AssistantUiChat.tsx:789) foram medidos com a sonda em produção (visual-comparison.md:91). Seguram a nota: o E2E segue continue-on-error (visual-regression.yml:571; o #12768 que tira está aberto) e não toca nada das funções novas (abas na barra, Esconder, Artefatos, Assuntos, IA fora) e o Esc é sintético (TelaUnicaBrowserTest.php:133); 0 de 75 casos em ✅ mesmo com o teste citado verde no CI; nenhum baseline visual; a barra apertada até 1.100 px não tem teste (o ResizeObserver é stub que nunca mede, jana-tela-unica.test.tsx:89); a medida virou literal de px que duplica token em 8 pontos (text-[15px] = --fs-5, text-[12.5px] = --fs-3, text-[13.5px] = --fs-4) ao lado de text-[length:var(--fs-*)] em outros 5; e o visual-comparison.md ainda diz 'Resta 7 px ... não corrigido' (linha 91) depois de o #12763 corrigir, sem registrar a medida x=424 pós-deploy, e mantém status draft e o aviso 'Nenhuma linha abaixo é igual medido' (linha 17)."
-dimensoes: { density: 88, discoverability: 86, speed_to_task: 93, error_recovery: 91, cognitive_load: 86, aesthetic_usability: 88, affordance: 86, brand_confidence: 87, mobile_fit: 82, a11y_wcag: 89, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 87, microcopy: 92, internal_consistency: 81, preflight_conformance: 82 }
-dimensoes_anteriores: { density: 87, discoverability: 85, speed_to_task: 93, error_recovery: 91, cognitive_load: 84, aesthetic_usability: 84, affordance: 81, brand_confidence: 85, mobile_fit: 82, a11y_wcag: 87, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 83, microcopy: 92, internal_consistency: 78, preflight_conformance: 74 }
+nota: 88
+nivel: "Leader"   # faixa 85-94 do SCREEN-GRADE-METODO.md:36
+baseline_anterior: 87   # ratchet — 80 -> 82 -> 84 -> 85 -> 87 (2026-12-18) -> 88 (esta)
+peso_real: 1.0
+source: screen-qa-2026-12-19-pre-merge
+graded_at: "2026-12-19"
+resumo: "Sobe 1. O que fechou desde a nota 87 foi entregue em main por outras sessões, e esta sessão só fecha o que sobrava fora dos arquivos do #12667. Fecharam em main: os literais de px que duplicavam token viraram text-[length:var(--fs-*)] (#12777; sobra um, text-[11.5px] = --fs-2 em AssistantUiChat.tsx:452); o charter tirou o 'proposta' da Etapa 6 (TelaUnica.charter.md:91) e o smoke passou a citar o deploy de #12763 e #12764 (linha 8); o E2E de render virou enforcing, sem continue-on-error (#12768, visual-regression.yml:577-580); as barras de rolagem ficaram iguais à do menu (#12780); a linha de Tarefas ficou na forma do protótipo (#12779); o envio que não saiu volta à conversa (#12776). Nesta sessão: o visual-comparison deixou de dizer 'não corrigido' sobre os 7 px já fechados e passou a separar tabela lida de seção medida; o foco do campo foi calculado pelos tokens e passa o 3:1 do WCAG 1.4.11 nos dois temas (escuro 4,85:1, claro 5,15:1 contra o card), então não muda; e nasceu o E2E de funções com tecla real (Esc em Ajustes e Artefatos, Assuntos no histórico, Alt+Shift+A e C), advisory e ainda não executado. Seguram a nota: 0 de 75 casos em ✅ (o casos.md está no #12667, aberto, e não foi tocado); nenhum baseline visual; abas na barra, Esconder e IA fora sem E2E (o tenant vazio não tem registro para abrir ao lado); a barra apertada até 1.100 px segue sem teste que meça; o Esc do step enforcing segue sintético até o E2E novo ter 2 verdes."
+dimensoes: { density: 88, discoverability: 86, speed_to_task: 93, error_recovery: 92, cognitive_load: 86, aesthetic_usability: 89, affordance: 86, brand_confidence: 87, mobile_fit: 82, a11y_wcag: 90, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 88, microcopy: 92, internal_consistency: 85, preflight_conformance: 86 }
+dimensoes_anteriores: { density: 88, discoverability: 86, speed_to_task: 93, error_recovery: 91, cognitive_load: 86, aesthetic_usability: 88, affordance: 86, brand_confidence: 87, mobile_fit: 82, a11y_wcag: 89, i18n_ptbr: 94, performance_perceived: 84, information_hierarchy: 87, microcopy: 92, internal_consistency: 81, preflight_conformance: 82 }
 mudancas_por_dimensao:
-  density: "+1 — coluna de 760 px no centro (AssistantUiChat.tsx:791-792, 819), medida em produção (campo 760 x 46 em x=390)"
-  discoverability: "+1 — a Jana fica marcada no menu com aria-current único (#12757) e o anel abre o cartão de uso (#12758)"
-  cognitive_load: "+2 — até 1.100 px, com abas, o estado vira só a bolinha e as abas vão a 58% (TelaUnica.tsx:98-120, 422; AbasDoLado.tsx:80), visto em produção com uma aba; 3 abas e título longo seguem sem medir"
-  aesthetic_usability: "+4 — forma da conversa igual ao protótipo pela sonda: fala 15 px/22,5, avatar 24 px raio 6, título 18 px, botões 38 px raio 8, traço 1,8"
-  affordance: "+5 — o gap da nota 85 fechou: aba à vista leva ao painel e esconder é um controle à parte, sempre à vista (TelaUnica.tsx:517-546)"
-  brand_confidence: "+2 — a tela se parece com o protótipo por medida, e a Jana aparece marcada no menu"
-  a11y_wcag: "+2 — axe limpo a 1280, 1440 e 375 no E2E (run 50351414818); 'Delete fecha a aba' em aria-describedby (AbasDoLado.tsx:68-71, 104)"
-  information_hierarchy: "+4 — fala 15 px e título da decisão 18 px medidos em produção (o gap da nota 85 pedia exatamente isso)"
-  internal_consistency: "+3 — UC-ids únicos (#12752), charter e comentário do topo citam Artefatos (#12765); desconta os literais de px que duplicam token e o visual-comparison desatualizado"
-  preflight_conformance: "+8 — 19 vitest na lane e verdes (249 testes), charter live com smoke datado, E2E 5/5; ainda advisory, 0 ✅ e sem baseline visual"
+  error_recovery: "+1 — o envio que não saiu volta à conversa com Quem recebe no recado (#12776, FalhaDoEnvio.php)"
+  aesthetic_usability: "+1 — barras de rolagem da conversa e do painel iguais à do menu (#12780, AssistantUiChat.tsx e MolduraDoLado.tsx)"
+  a11y_wcag: "+1 — o foco do campo passa o 3:1 do WCAG 1.4.11 pelos tokens (escuro 4,85:1 e claro 5,15:1 contra o card; 4,18:1 e 4,07:1 contra a borda de repouso), registrado no visual-comparison; o Esc de tecla real está escrito mas não executou, por isso não conta mais"
+  information_hierarchy: "+1 — linha de Tarefas na forma do protótipo, título numa linha só (#12779, TarefasDaJana.tsx)"
+  internal_consistency: "+4 — tamanhos pelo token --fs-* (#12777; sobra 1 literal em AssistantUiChat.tsx:452); charter sem 'proposta' e smoke depois de #12763/#12764; visual-comparison sem a frase 'não corrigido' já falsa e com o aviso de método restrito à tabela"
+  preflight_conformance: "+4 — E2E de render enforcing (#12768); E2E de funções com tecla real escrito e ligado na lane, advisory, não executado; segue 0 ✅ e sem baseline visual"
 gaps:
   - dim: "Pre-Flight-conformance"
     best_of_class: "Atendimento/CaixaUnificada (92): E2E required, casos em ✅ conforme o teste passa, baseline visual travando a forma"
-    fix: "(1) Mergear o #12768 (tira o continue-on-error de visual-regression.yml:571; há 2 verdes executados). (2) Promover a ✅ no TelaUnica.casos.md os UCs cujo teste citado passa no CI: hoje são 75 🧪 e 0 ✅ (o jana-conversas-gate run 50356023091 rodou os 25 arquivos com 249 testes verdes). (3) Estender tests/Browser/Jana/TelaUnicaBrowserTest.php às abas na barra (role=tab no header), tocar a aba à vista leva a #jana-lado-conteudo, 'Esconder o painel', Artefatos, Assuntos e IA fora; trocar o Esc sintético (linha 133, dispatchEvent) por tecla real. (4) Baseline visual 1280/1440 (aprovação humana). (5) A barra apertada até 1.100 px (TelaUnica.tsx:98-120, 422) não tem teste: o ResizeObserver é stub que nunca chama o callback (tests/js/jana-tela-unica.test.tsx:89), então aperta é sempre false no vitest; cobrir no E2E a 1280 com o menu aberto ou com um stub que mede."
+    fix: "(1) Rodar o TelaUnicaFuncoesBrowserTest no CI e, com 2 verdes que executaram (contador de assertions no log), flip [W] para enforcing; aí trocar o Esc sintético do TelaUnicaBrowserTest.php:133 pelo keys('*:focus','Escape'). (2) Depois do merge do #12667, promover a ✅ no TelaUnica.casos.md os UCs cujo teste citado está na lane jana-conversas-gate e verde no último push de main (o run 50356023091 de 2026-12-18 é de antes de #12776-#12793: reconferir num run novo). (3) Baseline visual 1280/1440 (aprovação humana). (4) Abas na barra, tocar a aba à vista e Esconder precisam de um registro aberto: semear um registro no tenant 98 ou abrir por ?lado= com uma ficha. (5) A barra apertada até 1.100 px: o ResizeObserver é stub no vitest; cobrir no E2E a 1280 com o menu aberto."
     esforco: medio
-    origin: .github/workflows/visual-regression.yml, resources/js/Pages/Jana/TelaUnica.casos.md, tests/Browser/Jana/TelaUnicaBrowserTest.php, tests/js/jana-tela-unica.test.tsx
+    origin: tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php, tests/Browser/Jana/TelaUnicaBrowserTest.php, resources/js/Pages/Jana/TelaUnica.casos.md, .github/workflows/visual-regression.yml
   - dim: "Internal-consistency"
     best_of_class: "Linear/Stripe: a medida do protótipo entra pelo token, uma forma só para cada tamanho"
-    fix: "(1) Os tamanhos medidos entraram como literal de px que é exatamente um token: text-[15px] = --fs-5 (AssistantUiChat.tsx:282, 401, 519; DecisaoNaConversa.tsx:42), text-[12.5px] = --fs-3 (AssistantUiChat.tsx:69; DecisaoNaConversa.tsx:39), text-[13.5px] = --fs-4 (TelaUnica.tsx:440; DecisaoNaConversa.tsx:18), enquanto TelaUnica.tsx:411, 415, 420, 456 e MolduraDoLado.tsx:83 usam text-[length:var(--fs-*)]. Trocar os literais pelo token (o valor não muda). (2) memory/requisitos/Jana/TelaUnica-visual-comparison.md:91 ainda diz 'Resta 7 px: a fala começa em x=417 ... não corrigido', mas o #12763 corrigiu (scrollbar-gutter both-edges, AssistantUiChat.tsx:789) e a medida pós-deploy (fala em x=424) não está registrada no doc; a linha 17 segue 'Nenhuma linha abaixo é igual medido' e o frontmatter status: draft (linha 7) depois da seção medida. Registrar a medida, datar e atualizar o aviso. (3) O smoke do charter (TelaUnica.charter.md:8) é de antes do deploy de #12763 e #12764: atualizar no próximo smoke. (4) Charter live com a seção 'Etapa 6 — Artefatos e Assuntos (proposta, decide [W])' (TelaUnica.charter.md:90) quando Artefatos e Assuntos já estão no código: tirar o 'proposta'. (5) unica/motor.ts com 44 caminhos de seis níveis até a Forja (inalterado)."
+    fix: "(1) AssistantUiChat.tsx:452 text-[11.5px] = --fs-2 (arquivo no #12667; trocar depois do merge dele). (2) visual-comparison.md segue status: draft e a tabela de vistas com vereditos lidos, não medidos: rodar a sonda nas linhas da tabela. (3) unica/motor.ts com caminhos de seis níveis até a Forja (inalterado)."
     esforco: baixo
-    origin: AssistantUiChat.tsx, DecisaoNaConversa.tsx, TelaUnica.tsx, TelaUnica-visual-comparison.md, TelaUnica.charter.md, unica/motor.ts
+    origin: AssistantUiChat.tsx, TelaUnica-visual-comparison.md, unica/motor.ts
   - dim: "A11y-WCAG"
-    best_of_class: "Linear/GitHub: anel de foco de 2 px com contraste 3:1 e atalho conferido nos navegadores da persona"
-    fix: "(1) O foco do campo é só a borda de 1 px trocando para border-primary (AssistantUiChat.tsx:507, focus-within:border-primary): medir se dá 3:1 contra a borda de repouso e o fundo (WCAG 1.4.11); se não, engrossar no foco. (2) Largo, o histórico deixa a conversa inert (TelaUnica.tsx:560) mas o Tab ainda vai ao menu e à barra: conferir com o protótipo. (3) Alt+Shift+T/A/C no Chrome e no Edge do Windows segue sem medir. (4) O X da aba é span aria-hidden (AbasDoLado.tsx:122-133): pelo teclado o fechar é Delete, agora dito ao leitor; ok, mas o alvo do X tem 24 px (size-6) — conferir 24x24 mínimo do WCAG 2.5.8 com o espaçamento."
+    best_of_class: "Linear/GitHub: atalho conferido nos navegadores da persona"
+    fix: "(1) Alt+Shift+T/A/C no Chrome e no Edge do Windows segue sem medir (o E2E novo prova o Chromium do CI em Linux). (2) Largo, o histórico deixa a conversa inert mas o Tab ainda vai ao menu e à barra: conferir com o protótipo. (3) X da aba com 24 px (size-6, AbasDoLado.tsx) e o + de Assuntos com 24 px (size-6, AssuntosNaLista.tsx:67): no limite do WCAG 2.5.8; medir o espaçamento."
     esforco: baixo
-    origin: AssistantUiChat.tsx, TelaUnica.tsx, AbasDoLado.tsx
+    origin: TelaUnica.tsx, AbasDoLado.tsx, AssuntosNaLista.tsx
   - dim: "Cognitive-load"
-    best_of_class: "Claude/ChatGPT: a barra de cima tem o nome da conversa e poucos controles; o resto mora no campo ou num menu"
-    fix: "Com uma aba, a barra a 1280 foi vista em produção (estado na bolinha, abas a 58%). Falta medir com a sonda o pior caso: 3 abas, título de 34ch e os 3 botões com contagem, a 1280 com o menu aberto e a 1440. Se o título cair abaixo de ~12 caracteres ou uma aba abaixo do min-w-18, decidir o que sai."
+    best_of_class: "Claude/ChatGPT: a barra de cima tem o nome da conversa e poucos controles"
+    fix: "Medir com a sonda o pior caso: 3 abas, título de 34ch e os 3 botões com contagem, a 1280 com o menu aberto e a 1440."
     esforco: baixo
     origin: TelaUnica.tsx, memory/requisitos/Jana/TelaUnica-visual-comparison.md
-  - dim: "Information-hierarchy"
-    best_of_class: "Protótipo jana-unica-page.jsx: o nome do registro aberto fica legível na aba"
-    fix: "Fala e título fechados por medida. Resta: no largo o nome do registro só aparece na aba (max-w-44, truncado; AbasDoLado.tsx:106), e o h2 do painel fica sr-only com abas (MolduraDoLado.tsx:83); medir o truncamento com 3 abas e nomes reais."
-    esforco: baixo
-    origin: AbasDoLado.tsx, MolduraDoLado.tsx
   - dim: "Mobile-fit"
-    best_of_class: "WhatsApp Web/Claude móvel: painel por cima tem voltar no topo e a conversa por trás não recebe Tab"
-    fix: "Inalterado: 375 px passa no E2E (UC-JUNICA-07 e 40). Falta o caso de abas no estreito (seletor DropdownMenu, AbasDoLado.tsx:44-63), o + e a voz no celular."
+    best_of_class: "WhatsApp Web/Claude móvel: painel por cima tem voltar no topo"
+    fix: "Inalterado: abas no estreito (DropdownMenu, AbasDoLado.tsx), o + e a voz no celular sem E2E."
     esforco: baixo
     origin: tests/Browser/Jana/TelaUnicaBrowserTest.php
+  - dim: "Performance-perceived"
+    best_of_class: "Linear: a primeira pintura já mostra a conversa, sem pulo"
+    fix: "Sem medida de LCP/CLS da tela em produção; rodar a sonda de perf a 1280 com sessão."
+    esforco: baixo
+    origin: resources/js/Pages/Jana/TelaUnica.tsx
 gaps_fechados:
-  - "Pre-Flight (1): os 19 vitest fora de CI entraram no jana-conversas-gate.yml (#12751); no push de main (run 50356023091) rodaram 25 arquivos e 249 testes, todos verdes"
-  - "Pre-Flight (4 parcial): charter draft -> live com smoke datado de 2026-12-18 em produção (TelaUnica.charter.md:6-8, #12765)"
-  - "Pre-Flight (3 parcial): E2E 5 passed, 23 assertions no run 50351414818 (o vermelho de axe a 1440 sumiu); a promoção a enforcing está no #12768, aberto"
-  - "Internal-consistency (1): UC-JUNICA-52, 58, 63 e 68 duplicados viraram 72-75 (#12752); 75 seções e 75 ids distintos"
-  - "Internal-consistency (2)(3): o charter diz que o menu do celular abre Artefatos (TelaUnica.charter.md:57) e o comentário do topo cita Artefatos (TelaUnica.tsx:3-4)"
-  - "A11y (1): contraste do menu que reprovava o axe a 1440 — .sb-plano (#12764) e contadores (#12757); axe limpo nas três larguras do E2E"
-  - "A11y (3): 'Delete fecha a aba' em aria-describedby=jana-aba-dica (AbasDoLado.tsx:68-71, 104)"
-  - "Affordance: tocar a aba à vista leva o foco a #jana-lado-conteudo em vez de esconder (TelaUnica.tsx:517-522) e esconder é o botão 'Esconder o painel' (TelaUnica.tsx:533-546), com teste (tests/js/jana-tela-unica.test.tsx:388-403)"
-  - "Information-hierarchy: fala 15 px / 22,5 e título da decisão 18 px medidos em produção com a sonda (TelaUnica-visual-comparison.md:91)"
-  - "Aesthetic: os 7 px entre fala e campo — a conversa reserva a barra de rolagem dos dois lados (AssistantUiChat.tsx:789, #12763)"
+  - "Internal-consistency (1): literais de px que duplicavam token viraram text-[length:var(--fs-*)] (#12777), menos um em AssistantUiChat.tsx:452"
+  - "Internal-consistency (2): visual-comparison sem 'não corrigido' sobre os 7 px já fechados e com o aviso de método restrito à tabela (esta sessão)"
+  - "Internal-consistency (4): charter sem 'proposta' na Etapa 6 e smoke depois de #12763/#12764 (#12777)"
+  - "Pre-Flight (1): E2E de render enforcing, sem continue-on-error (#12768)"
+  - "A11y (1): foco do campo passa o 3:1 do WCAG 1.4.11 nos dois temas, medido pelos tokens (esta sessão); não precisa mudar"
 casos_coverage:
   fonte: resources/js/Pages/Jana/TelaUnica.casos.md
   guard: scripts/casos-coverage-guard.mjs
-  ucs_declarados: 75           # 75 seções, 75 ids distintos (UC-JUNICA-01..75) desde o #12752
-  ucs_com_teste_ligado: 75     # os 20 vitest citados rodam no jana-conversas-gate (#12751)
+  ucs_declarados: 75
+  ucs_com_teste_ligado: 75
   status_no_casos: "75 🧪 · 0 ✅"
-  cobertura_uc: "0%"           # % com Status ✅ no casos.md; o teste verde existe, a promoção não foi feita
-  vitest_em_ci: "jana-conversas-gate run 50356023091 (push main 2026-12-18): 25 arquivos, 249 testes, 0 falha"
-  e2e_executado: "CI visual-regression 50351414818 (2026-12-18, head do #12764): 5 passed, 23 assertions; ainda continue-on-error (visual-regression.yml:571), #12768 aberto"
+  cobertura_uc: "0%"
+  promocao_bloqueada: "o casos.md é tocado pelo #12667, aberto; não foi editado nesta sessão"
+  e2e_executado: "TelaUnicaBrowserTest enforcing desde #12768 (5 passed, 23 assertions, run 50351414818); TelaUnicaFuncoesBrowserTest advisory, ainda sem run"
 d1_calculo:
-  aplica: false                # mostra valores vindos do servidor; o cálculo de valor/estoque é dos módulos ao lado (UC-JUNICA-36)
+  aplica: false
   nivel: "n/a"
   provas: { property: false, golden: false, cross_check: false }
 nao_visto_renderizado:
-  - "Toda a tela por este agente: curl -sv https://oimpresso.com/ia/unica -> '< HTTP/1.1 302 Found' (login) sem sessão. A forma em produção é a do registro no visual-comparison.md e do smoke do charter, ambos de antes do deploy de #12763 e #12764"
-  - "A fala em x=424 depois do #12763: citada no pedido, mas não está registrada no TelaUnica-visual-comparison.md (que ainda diz x=417, linha 91)"
-  - "A barra a 1280 com 3 abas e título longo; a barra apertada (até 1.100 px) só foi vista com uma aba"
-  - "Artefatos, Assuntos, gráfico na resposta, voz e o + — nenhum E2E nem medida"
-  - "Contraste do foco do campo (só a borda de 1 px) e da faixa IA fora"
+  - "Toda a tela por este agente; a forma em produção é a do registro no visual-comparison.md e do smoke do charter"
+  - "Os 4 casos do TelaUnicaFuncoesBrowserTest: escritos, php -l limpo, não executados"
+  - "A barra a 1280 com 3 abas e título longo; Artefatos com lista cheia; voz e o +"
   - "Alt+Shift+T/A/C no Chrome e no Edge do Windows"
-  - "Vitest e Pest não rodaram local (regra CT 100/CI); a prova é o log de CI citado"
