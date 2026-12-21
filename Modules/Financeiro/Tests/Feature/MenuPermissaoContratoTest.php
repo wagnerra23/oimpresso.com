@@ -138,7 +138,7 @@ it('entradas por assunto: Caixa sozinho, Banco e Financeiro com as abas deles', 
 
     // Pelo atalho, não pelo rótulo: o rótulo do Financeiro vem da tradução (module_label) e muda
     // com o idioma que outro teste deixou na sessão (ordem aleatória).
-    $porAtalho = ['G C' => 'Caixa', 'G F' => 'Financeiro', 'G B' => 'Banco'];
+    $porAtalho = ['G X' => 'Caixa', 'G F' => 'Financeiro', 'G B' => 'Banco'];
     $abas = [];
     foreach ((array) data_get($resposta->viewData('page'), 'props.shell.menu', []) as $item) {
         $nome = ($item['label'] ?? '') === 'Cobrança' ? 'Cobrança' : ($porAtalho[$item['shortcut'] ?? ''] ?? null);
