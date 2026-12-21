@@ -1239,7 +1239,10 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
   const coluna = (rotulo: RegExp) => page.locator('section').filter({ has: page.getByRole('heading', { name: rotulo }) }).first();
   // O cartão do quadro mostra o `code` = nº de série (cai no nº da OS só sem série) —
   // contrato do ProducaoOficinaController::buildCard. A série é única por execução.
-  const card = () => page.locator('article').filter({ hasText: serie }).first();
+  // O cartão é um <div draggable role="button"> com aria-label "<code> · <item> · …",
+  // não um <article> (ProducaoOficina/Index.tsx).
+  const noQuadro = (raiz: Page | Locator) => raiz.getByRole('button', { name: new RegExp(`^${serie} · `) });
+  const card = () => noQuadro(page).first();
 
   await m.passo('levar a OS ao quadro e mudar de etapa', async () => {
     const quadro = page.getByRole('link', { name: /Produção|Quadro|Oficina/i }).first();
@@ -1248,14 +1251,14 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
     await expect(card(), 'a OS nova não aparece no quadro').toBeVisible({ timeout: 20_000 });
     const etapaAntes = banco<number>(`DB::table('repair_job_sheets')->where('business_id', 98)->where('id', ${osId})->value('status_id')`);
     await m.arrastar(card(), coluna(/diagn/i));
-    await expect(coluna(/diagn/i).locator('article').filter({ hasText: serie })).toBeVisible({ timeout: 20_000 });
+    await expect(noQuadro(coluna(/diagn/i))).toBeVisible({ timeout: 20_000 });
     const etapaDepois = banco<number>(`DB::table('repair_job_sheets')->where('business_id', 98)->where('id', ${osId})->value('status_id')`);
     expect(etapaDepois, 'arrastar no quadro não mudou a etapa no banco').not.toBe(etapaAntes);
   });
 
   await m.passo('entregar ao cliente', async () => {
     await m.arrastar(card(), coluna(/pronto/i));
-    await expect(coluna(/pronto/i).locator('article').filter({ hasText: serie })).toBeVisible({ timeout: 20_000 });
+    await expect(noQuadro(coluna(/pronto/i))).toBeVisible({ timeout: 20_000 });
     const os = banco<{ concluida: number; pecas: string | null } | null>(
       `DB::table('repair_job_sheets as j')->join('repair_statuses as s', 's.id', '=', 'j.status_id')->where('j.business_id', 98)`
       + `->where('j.id', ${osId})->select('s.is_completed_status as concluida', 'j.parts as pecas')->first()`,
