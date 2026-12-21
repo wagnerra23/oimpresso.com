@@ -1642,3 +1642,23 @@ describe('UC-JUNICA-85 · quem responde por uma área decide na própria convers
     expect(screen.queryByText(/Você responde por/)).toBeNull();
   });
 });
+
+describe('UC-JUNICA-86 · na conversa do dono, o que está com a equipe espera; o que voltou aparece', () => {
+  afterEach(cleanup);
+  const cartao = (id: number, comQuem: { nome: string; voltou: boolean }) => ({
+    id, titulo: `Cobrar cliente ${id}`, objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
+    rs_em_jogo: 100, chance: 0.5, aviso: 'imediato', status: 'proposta', conta: null, estado: null, codigo: null, tela: null,
+    detalhe: { quantidade: 1, maior_atraso_dias: 3, faixa: null, fonte_chance: null, historico: null },
+    mensagem: { status: 'pronto', texto: 'Olá', hash: `h${id}`, canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
+    comQuem,
+  });
+
+  it('UC-JUNICA-86 · com a Eliana ainda, não vem; voltou do Rafael, vem dizendo por quê', () => {
+    montar({ ...dono, propostas: [cartao(51, { nome: 'Eliana', voltou: false })] });
+    expect(screen.queryByText('Cobrar cliente 51')).toBeNull();
+    cleanup();
+    montar({ ...dono, propostas: [cartao(52, { nome: 'Rafael', voltou: true })] });
+    expect(within(screen.getByTestId('chat-da-jana')).getByText('Cobrar cliente 52')).toBeTruthy();
+    expect(screen.getByText('Estava com Rafael, que não respondeu desde ontem. Voltou para você.')).toBeTruthy();
+  });
+});

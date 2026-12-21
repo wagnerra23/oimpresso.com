@@ -188,6 +188,44 @@ final class ResponsaveisDoMotor
         return $lista;
     }
 
+    /** Horas que uma tarefa fica com quem responde antes de voltar ao dono (decisão do protótipo, #12888). */
+    public const HORAS_ATE_VOLTAR = 24;
+
+    /**
+     * Com quem está cada tarefa da lista do dono (UC-JUNICA-86). Só no Pro, e só áreas com alguém:
+     * a chave é o id da tarefa; `voltou` quando passou {@see HORAS_ATE_VOLTAR} sem resposta. Tarefa
+     * do dono, de área sem ninguém ou de empresa sem o Pro não entra.
+     *
+     * @param  iterable<Tarefa>  $tarefas
+     * @return array<int, array{nome: string, voltou: bool}>
+     */
+    public function comQuemEsta(int $businessId, iterable $tarefas, \DateTimeInterface $agora): array
+    {
+        if ($businessId <= 0 || ! $this->plano->ehPro($businessId)) {
+            return [];
+        }
+        $quem = array_filter($this->lista($businessId), static fn (?int $u): bool => $u !== null);
+        if ($quem === []) {
+            return [];
+        }
+        $nomes = [];
+        foreach (DB::table('users')->where('business_id', $businessId)->whereIn('id', array_values($quem))->get(['id', 'first_name']) as $u) {
+            $nomes[(int) $u->id] = trim((string) $u->first_name) !== '' ? trim((string) $u->first_name) : 'Usuário '.$u->id;
+        }
+        $limite = \Carbon\CarbonImmutable::instance($agora)->subHours(self::HORAS_ATE_VOLTAR);
+        $com = [];
+        foreach ($tarefas as $t) {
+            $userId = $quem[self::area((string) $t->acao_tipo)] ?? null;
+            // Gente que saiu da empresa não segura tarefa: some do mapa de nomes e fica com o dono.
+            if ($userId === null || ! isset($nomes[$userId]) || (int) $t->business_id !== $businessId) {
+                continue;
+            }
+            $com[(int) $t->id] = ['nome' => $nomes[$userId], 'voltou' => $t->created_at !== null && $t->created_at->lessThanOrEqualTo($limite)];
+        }
+
+        return $com;
+    }
+
     /**
      * Ajustes › Quem responde, na tela única da Jana (UC-JUNICA-84): o plano, uma linha por área com
      * quem responde hoje, e as pessoas da empresa que o dono pode escolher (sem ele mesmo, que é o

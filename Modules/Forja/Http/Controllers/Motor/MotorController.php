@@ -133,12 +133,15 @@ class MotorController extends Controller
             ->orderByDesc('pontuacao')
             ->orderBy('id')
             ->limit(50)
-            ->get()
-            ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado): array {
+            ->get();
+        // UC-JUNICA-86: com quem está cada uma (o dono segue vendo tudo; a Jana separa o que é da equipe).
+        $comQuem = app(ResponsaveisDoMotor::class)->comQuemEsta($businessId, $propostas, now());
+        $propostas = $propostas
+            ->map(function (Tarefa $t) use ($businessId, $estadoDoCartao, $envioLigado, $comQuem): array {
                 $mensagem = $this->mensagemDoCartao($businessId, $t);
 
                 return $this->cartao($t, $mensagem, $estadoDoCartao->estadoDaProposta($t, $mensagem, $envioLigado))
-                    + ['codigo' => $this->codigoDoCartao($businessId, $t, $mensagem)];
+                    + ['codigo' => $this->codigoDoCartao($businessId, $t, $mensagem), 'comQuem' => $comQuem[(int) $t->id] ?? null];
             })
             ->values();
 
