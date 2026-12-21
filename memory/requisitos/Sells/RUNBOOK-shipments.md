@@ -39,7 +39,7 @@ mesmas permissões e o MESMO endpoint de escrita. Nenhuma rota nova.
 
 1. **`SellController@shipments` dual.** `if (request()->header('X-Inertia')) return Inertia::render('Sells/Shipments/Index', …)`;
    o `view('sell.shipments')` fica como fallback (cutover F5 é humano). Props: `shippingStatuses`,
-   filtros (`businessLocations`, `customers` deferido, `salesRepresentative`, `deliveryPersons`),
+   filtros (`businessLocations`, `salesRepresentative`, `deliveryPersons`),
    rótulos dos campos personalizados de remessa, `permissions` e `urls`.
 2. **`SellController@editShipping` responde JSON quando o cliente pede JSON** (`wantsJson()` e sem
    `X-Inertia`). É o endpoint de dados do drawer — o modal Blade continua recebendo HTML
@@ -72,5 +72,18 @@ mesmas permissões e o MESMO endpoint de escrita. Nenhuma rota nova.
 
 ## 6. Teste
 
-`tests/Feature/Sells/SellsShipmentsContratoTest.php` (lane `sells-pest.yml`, MySQL) — UC-REM-01..07
+`tests/Feature/Sells/SellsShipmentsContratoTest.php` (lane `sells-pest.yml`, MySQL) — UC-REM-01..08
 do `Sells/Shipments/Index.casos.md`. Tenant 98 × 99, nunca biz=4.
+
+## 7. Emenda 2026-12-18 — filtro Cliente com busca no servidor
+
+O passo 1 mandava `customers` deferido (a lista inteira de `Contact::customersDropdown`). Em produção
+isso travava a tela: 12.880 clientes no Select do Radix, que monta todos os itens mesmo fechado, e
+19,7 s de thread presa assim que a prop deferida chegava. A consulta ainda rodava duas vezes por
+visita (antes do `if` do ramo React e de novo no `defer`).
+
+Agora o filtro é `_components/FiltroCliente.tsx` (Popover + Command, papel "combobox" do DS) e busca em
+`GET /shipments/clientes?q=` (`SellController@shipmentsClientes`): mesma permissão de `shipments()`, mesmo
+recorte do `customersDropdown` (empresa, cliente ativo, "ver os próprios"), só id e nome, até 20.
+É a única rota nova da tela; o "nenhuma rota nova" do §1 vale para a escrita, que segue no
+`updateShipping`. O `customersDropdown` ficou só no caminho Blade. Testes: UC-REM-07 e UC-REM-08.

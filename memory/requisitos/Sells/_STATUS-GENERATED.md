@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 78 |
+| US no SPEC | 79 |
 | CU no SDD | 6 |
 | Telas (.tsx) | 13 |
 | Telas com `casos.md` | 13 |
@@ -105,6 +105,7 @@ authority: generated
 | US-SELL-069 | `desconhecido` | Orçamento abaixo da margem mínima só vira venda com aprovação (UC-FLX-35) |
 | US-SELL-072 | `desconhecido` | Venda com nota ou pagamento trava itens e valores — **P1** |
 | US-SELL-074 | `todo` | Cliente aprova o orçamento pelo link público, e a aprovação vira pedido |
+| US-SELL-085 | `desconhecido` | Fila de remessas: status de envio, entregador e romaneio (`/shipments`) |
 
 ## UC por status
 
@@ -204,6 +205,7 @@ authority: generated
 | UC-REM-05 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REM-06 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REM-07 | Shipments/Index | 🧪 aguarda veredito da lane |
+| UC-REM-08 | Shipments/Index | 🧪 aguarda veredito da lane |
 | UC-REQMIN-01 | Index | 🧪 aguarda veredito da lane |
 | UC-S01 | Create | 🧪 aguarda veredito da lane |
 | UC-S02 | Create | 🧪 aguarda veredito da lane |
