@@ -27,6 +27,7 @@ final class TituloQuitacaoMudou
         public readonly int $tituloId,
         public readonly ?string $origem,
         public readonly ?int $origemId,
+        public readonly ?string $origemChave,
         public readonly bool $quitado,
         public readonly int $baixadoCentavos,
         public readonly string $data,

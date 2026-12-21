@@ -37,7 +37,7 @@ final class MarcarFaturaPagaDoTitulo
 {
     public function handle(TituloQuitacaoMudou $event): void
     {
-        if ($event->origem !== 'recurring' || $event->origemId === null) {
+        if (! self::eDaFatura($event)) {
             return;
         }
 
@@ -53,6 +53,9 @@ final class MarcarFaturaPagaDoTitulo
     /** @return string paga | ja_paga | valor_insuficiente | ignorado */
     public function marcarPaga(TituloQuitacaoMudou $event): string
     {
+        if (! self::eDaFatura($event)) {
+            return 'ignorado';
+        }
         $biz = $event->businessId;
 
         [$status, $fatura] = DB::transaction(function () use ($biz, $event) {
@@ -94,6 +97,10 @@ final class MarcarFaturaPagaDoTitulo
     /** @return string reaberta | nao_estava_paga | ignorado */
     public function reabrir(TituloQuitacaoMudou $event): string
     {
+        if (! self::eDaFatura($event)) {
+            return 'ignorado';
+        }
+
         return DB::transaction(function () use ($event): string {
             // SUPERADMIN: idem — business_id do evento.
             $fatura = Invoice::withoutGlobalScopes()->where('business_id', $event->businessId)
@@ -108,6 +115,21 @@ final class MarcarFaturaPagaDoTitulo
 
             return 'reaberta';
         });
+    }
+
+    /**
+     * Só o título que a `TituloDaFatura` lançou: origem_chave exatamente `recurring:{fatura}`, fora da
+     * empresa dona do SaaS. A empresa 1 tem ~25,8 mil títulos `recurring` do legado (origem_chave
+     * nula, origem_id de outro sistema): 3.793 deles têm o origem_id igual ao id de alguma
+     * rb_invoices, e só 653 do mesmo contato (medido em 2026-12-20). Sem esta trava a baixa à mão
+     * de um título antigo marcaria paga a fatura de outro cliente e soltaria a nota.
+     */
+    public static function eDaFatura(TituloQuitacaoMudou $event): bool
+    {
+        return $event->origem === 'recurring'
+            && $event->origemId !== null
+            && $event->origemChave === 'recurring:'.$event->origemId
+            && $event->businessId !== (int) config('app.saas_owner_business_id');
     }
 
     /** decimal(…,2) vindo do banco como texto ("123.45") → centavos, sem float. */

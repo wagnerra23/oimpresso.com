@@ -147,19 +147,19 @@ it('UC-RB066-04 · título quitado com menos que a fatura (parcial): a fatura se
     // origem_chave e bate no índice único) — defeito à parte. Aqui a trava de valor do listener:
     // o app deixa ESTE título quitado com o que foi pago (300,00) e manda o resto para um novo.
     $r = app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
-        $this->biz, $this->tituloId, 'recurring', $this->faturaId, true, 30000, $this->hoje));
+        $this->biz, $this->tituloId, 'recurring', $this->faturaId, 'recurring:'.$this->faturaId, true, 30000, $this->hoje));
     expect($r)->toBe('valor_insuficiente');
 
     // Um centavo abaixo também não marca; o valor exato marca.
     expect(app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
-        $this->biz, $this->tituloId, 'recurring', $this->faturaId, true, 31244, $this->hoje)))->toBe('valor_insuficiente');
+        $this->biz, $this->tituloId, 'recurring', $this->faturaId, 'recurring:'.$this->faturaId, true, 31244, $this->hoje)))->toBe('valor_insuficiente');
 
     expect(($this->fatura)()->status)->toBe('open')
         ->and(($this->fatura)()->pago_em)->toBeNull()
         ->and($this->pagas)->toHaveCount(0);
 
     expect(app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
-        $this->biz, $this->tituloId, 'recurring', $this->faturaId, true, 31245, $this->hoje)))->toBe('paga')
+        $this->biz, $this->tituloId, 'recurring', $this->faturaId, 'recurring:'.$this->faturaId, true, 31245, $this->hoje)))->toBe('paga')
         ->and($this->pagas)->toHaveCount(1);
 });
 
@@ -183,9 +183,23 @@ it('UC-RB066-05 · fatura paga pelo banco: a baixa automática quita o título e
 
 it('UC-RB066-06 · Tier 0: aviso de título da empresa 99 com a mesma origem não toca a fatura da 98', function () {
     $r = app(MarcarFaturaPagaDoTitulo::class)->marcarPaga(new TituloQuitacaoMudou(
-        $this->vizinho, 1, 'recurring', $this->faturaId, true, 31245, $this->hoje));
+        $this->vizinho, 1, 'recurring', $this->faturaId, 'recurring:'.$this->faturaId, true, 31245, $this->hoje));
 
     expect($r)->toBe('ignorado')
         ->and(($this->fatura)()->status)->toBe('open')
+        ->and($this->pagas)->toHaveCount(0);
+});
+
+it('UC-RB066-07 · título legado (origem recurring sem origem_chave) ou da empresa dona do SaaS não marca fatura nenhuma', function () {
+    $l = app(MarcarFaturaPagaDoTitulo::class);
+    // Legado do Delphi: origem_id coincide com o id da fatura, mas origem_chave é nula.
+    expect($l->marcarPaga(new TituloQuitacaoMudou($this->biz, $this->tituloId, 'recurring', $this->faturaId, null, true, 31245, $this->hoje)))->toBe('ignorado')
+        // origem_chave de outra fatura
+        ->and($l->marcarPaga(new TituloQuitacaoMudou($this->biz, $this->tituloId, 'recurring', $this->faturaId, 'recurring:'.($this->faturaId + 1), true, 31245, $this->hoje)))->toBe('ignorado');
+
+    config(['app.saas_owner_business_id' => $this->biz]);
+    expect($l->marcarPaga(new TituloQuitacaoMudou($this->biz, $this->tituloId, 'recurring', $this->faturaId, 'recurring:'.$this->faturaId, true, 31245, $this->hoje)))->toBe('ignorado');
+
+    expect(($this->fatura)()->status)->toBe('open')
         ->and($this->pagas)->toHaveCount(0);
 });

@@ -92,6 +92,7 @@ class Titulo extends Model
                 (int) $titulo->getKey(),
                 $titulo->origem !== null ? (string) $titulo->origem : null,
                 $titulo->origem_id !== null ? (int) $titulo->origem_id : null,
+                $titulo->origem_chave !== null ? (string) $titulo->origem_chave : null,
                 $quitado,
                 self::baixadoCentavos((int) $titulo->business_id, (int) $titulo->getKey()),
                 self::dataDaUltimaBaixa((int) $titulo->business_id, (int) $titulo->getKey()),
