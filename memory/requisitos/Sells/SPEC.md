@@ -1899,7 +1899,7 @@ Na gráfica a venda nasce na Venda V3 e segue pela produção até a entrega. Fa
 
 **Testado em:** `tests/Feature/Sells/OrcamentoPorM2JornadaTest.php` (UC-V443..V448, covers US-SELL-087, lane `PHP / Pest (Sells · MySQL)`) · `tests/js/sells-v3-linha-da-grafica.test.tsx` (lane `sells-v3-dominio-gate`)
 
-> owner: wagner · priority: p1 · estimate: 8h · status: review · type: story · origin: piloto-grafica-m2-2026-12-21
+> owner: wagner · priority: p1 · estimate: 8h · status: done · type: story · origin: piloto-grafica-m2-2026-12-21
 > blocked_by: —
 
 A Venda V3 já tinha medida por linha, orçamento e OS, mas o preço da linha era só peças × medida × preço do produto. O cadastro de materiais e acabamentos da Comunicação Visual (US-COMVIS-002) já guardava mínimo por peça, perda, emenda e preço dos acabamentos, e só a calculadora do módulo o usava.
