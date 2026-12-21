@@ -27,6 +27,7 @@ import { Inline, Stack } from '@/Components/layout';
 import { fmtDataHoraBr } from '@/Lib/datetime-br';
 import SaleSheet from '../_components/SaleSheet';
 import BotaoAcoesLinha from '../_components/BotaoAcoesLinha';
+import { printSaleReceipt } from '@/Lib/printSaleReceipt';
 
 interface PosRow {
   id: number;
@@ -300,8 +301,16 @@ function AcoesVenda({ r, saldo, permissions, onVer, onExcluir }: {
           <DropdownMenuItem asChild><a href={`/pos/${r.id}/edit`}><Pencil className="mr-2 h-4 w-4" />Editar venda</a></DropdownMenuItem>
         )}
         {permissions.print && (
-          <DropdownMenuItem asChild>
-            <a href={`/sells/${r.id}/print`} target="_blank" rel="noopener noreferrer"><Printer className="mr-2 h-4 w-4" />Imprimir recibo</a>
+          // /sells/{id}/print só responde a AJAX: o link com target="_blank" abria aba em branco.
+          <DropdownMenuItem
+            onClick={() => {
+              printSaleReceipt({ printUrl: `/sells/${r.id}/print`, invoiceNo: r.invoice_no }).catch((err) => {
+                console.error('Falha ao imprimir venda', err);
+                window.alert(err instanceof Error ? err.message : 'Erro ao gerar o recibo.');
+              });
+            }}
+          >
+            <Printer className="mr-2 h-4 w-4" />Imprimir recibo
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />

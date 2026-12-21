@@ -172,6 +172,8 @@ class RelatoriosController extends Controller
             ->where('fin_titulo_baixas.business_id', $businessId)
             ->whereNull('fin_titulo_baixas.estorno_de_id')
             ->whereBetween('fin_titulo_baixas.data_baixa', [$de, $ate])
+            // A perda quita sem dinheiro: não é realizado (a compensação segue como antes).
+            ->where(fn ($q) => TituloBaixa::semPerda($q, 'fin_titulo_baixas.meio_pagamento'))
             ->select(
                 'fin_titulos.tipo as tipo',
                 'fin_titulo_baixas.data_baixa as data_baixa',
@@ -229,17 +231,17 @@ class RelatoriosController extends Controller
         $vencidosReceber = (clone $receber)->where('vencimento', '<', $hoje);
         $vencidosPagar = (clone $pagar)->where('vencimento', '<', $hoje);
 
-        $recebidoPeriodo = TituloBaixa::query()
+        $recebidoPeriodo = TituloBaixa::semPerda(TituloBaixa::query()
             ->where('business_id', $businessId)
             ->whereNull('estorno_de_id')
             ->whereBetween('data_baixa', [$de, $ate])
-            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber'));
+            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'receber')));
 
-        $pagoPeriodo = TituloBaixa::query()
+        $pagoPeriodo = TituloBaixa::semPerda(TituloBaixa::query()
             ->where('business_id', $businessId)
             ->whereNull('estorno_de_id')
             ->whereBetween('data_baixa', [$de, $ate])
-            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar'));
+            ->whereHas('titulo', fn ($q) => $q->where('tipo', 'pagar')));
 
         $totReceberAberto = (float) (clone $receber)->sum('valor_aberto');
         $totPagarAberto = (float) (clone $pagar)->sum('valor_aberto');

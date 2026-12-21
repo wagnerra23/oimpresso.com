@@ -449,6 +449,10 @@ No claro, sem regressão: véu a 18%, painel em `--bg` (0,985) depois da transi�
 - **G-23 — Placas.** Protótipo: um cartão por veículo (placa, modelo, situação, tipo, ano, cor, combustível,
   km na entrada, última OS) e a nota "Somente leitura — o cadastro do veículo vive na Oficina…". Prod: "Placas do
   cliente (0 veículos)" (o contato medido não tinha veículo: conferir com um que tenha).
+- **G-24 — Operações › Assinaturas.** Protótipo (2026-12-18, gerado ancorado no DS, ADR 0438): um cartão por
+  assinatura da Cobrança Recorrente (plano ou valor negociado · valor · ciclo · próxima cobrança · situação · "Nota:"
+  · "abrir ›") com a tabela Vencimento · Valor · Situação · NFS-e; abaixo, "Vendas recorrentes (modelo antigo)".
+  Antes o protótipo só tinha o vazio "Nenhuma assinatura registrada.", e a prod listava só `transactions.is_recurring`.
 
 #### Vereditos G-06 a G-22 — conteúdo das abas da gaveta (2026-12-03, re-medido em produção)
 
@@ -474,6 +478,7 @@ claro) e em `https://oimpresso.com/cliente` depois do deploy, gaveta aberta no 1
 | G-20 Pessoas | **pendente — decisão [W]** | — | depende do A-02 |
 | G-21 IA | **pendente — decisão [W] (B-06)** | — | 3 cartões no protótipo × 4 com endpoints vivos |
 | G-22 Risco | **pendente — decisão [W] (B-06)** | — | botão próprio no protótipo; em produção o score mora dentro da IA |
+| G-24 Assinaturas | **feito** (2026-12-18) | este PR | cartão por assinatura `rb_subscriptions` + últimas 6 faturas com a NFS-e (emitida com link · pendente · erro), pílulas pelo `<Badge>` do DS; recorrência antiga abaixo, rotulada. Sem o pacote ou sem `recurringbilling.access` o bloco não vem (UC-CIDX-51). Diferença declarada: "abrir" leva à lista da Recorrência filtrada pelo nome do cliente (a primeira assinatura abre no drawer); abrir pelo id da assinatura depende do `RecurringBilling/Index.tsx`, em mudança no #12785. Não medido por sonda nesta rodada |
 
 Comercial (#11808): a ordem do protótipo vale para os campos que os dois lados têm; os três campos só da produção
 (tabela própria, desconto no boleto, sinal mínimo — D-02) ficam entre os dois grupos. Nenhum cálculo de valor mudou.

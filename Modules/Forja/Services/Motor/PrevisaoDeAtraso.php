@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * Previsão de atraso por cliente a partir do histórico de pagamento da própria empresa
@@ -208,6 +209,10 @@ final class PrevisaoDeAtraso
             ->whereNotNull('t.cliente_id')
             ->whereDate('b.data_baixa', '<=', $hoje->toDateString());
 
+        if ($this->temColuna('fin_titulo_baixas', 'meio_pagamento')) {
+            // A perda quita sem o cliente pagar: não é data de pagamento.
+            TituloBaixa::semPerda($q, 'b.meio_pagamento');
+        }
         if ($this->temColuna('fin_titulos', 'deleted_at')) {
             $q->whereNull('t.deleted_at');
         }

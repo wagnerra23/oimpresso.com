@@ -9,6 +9,7 @@ use App\Util\OtelHelper;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\Financeiro\Models\Titulo;
+use Modules\Financeiro\Models\TituloBaixa;
 
 /**
  * DreService — Demonstração de Resultado hierárquica gerencial.
@@ -40,6 +41,15 @@ class DreService
      * F2 vira config `business_settings.dre_margem_meta` (US-FIN-DRE-META).
      */
     private const MARGEM_META_PCT = 12.0;
+
+    /**
+     * Linha da despesa "Perdas com clientes" (decisão [W] 2026-12-18): vem das baixas `perda`, não
+     * de um plano de contas. O de-para explícito (`dre_linha = despesas`) põe a linha em Despesas
+     * operacionais sem depender de o negócio ter a conta no plano.
+     */
+    public const PERDAS_CODIGO = '5.9';
+
+    public const PERDAS_NOME = 'Perdas com clientes';
 
     /**
      * Template DRE hierárquico canônico — espelha `TelaDRE` linha 340-359.
@@ -241,14 +251,18 @@ class DreService
             )
             ->get();
 
-        // ───────── 3) Particionar por mês ─────────
-        $rowsAtual = $rows->where('competencia_mes', $anchor->format('Y-m'));
-        $rowsPrev = $rows->where('competencia_mes', $prev->format('Y-m'));
-
         // ───────── 4) Detectar mapping ─────────
         // Se nenhum titulo tem plano_codigo OU nenhum codigo bate com prefixos
         // do DRE_TEMPLATE, ligamos aviso_sem_mapping (frontend mostra banner).
+        // Lido só dos títulos: a linha de perdas (abaixo) é sintética e não diz nada do plano.
         $avisoSemMapping = $this->detectarSemMapping($rows);
+
+        // ───────── 4.5) Perdas com clientes (baixas `perda`, pelo mês da baixa) ─────────
+        $rows = $rows->toBase()->concat($this->perdasComClientes($businessId, $meses));
+
+        // ───────── 3) Particionar por mês ─────────
+        $rowsAtual = $rows->where('competencia_mes', $anchor->format('Y-m'));
+        $rowsPrev = $rows->where('competencia_mes', $prev->format('Y-m'));
 
         // ───────── 5) Materializar linhas ─────────
         [$linhas, $headerTotais] = $this->materializarLinhas($rowsAtual, $rowsPrev);
@@ -315,6 +329,67 @@ class DreService
             'margem_operacional'     => $margemOperacional,
             'top_categorias_receita' => $topCategorias,
         ];
+    }
+
+    /**
+     * Despesa "Perdas com clientes" dos meses pedidos: soma das baixas `perda` (TituloBaixa::MEIO_PERDA)
+     * pelo mês de `data_baixa`, no formato das rows da DRE. A receita do título continua na
+     * competência dele (o título fica quitado, não cancelado); a perda entra como despesa no mês em
+     * que foi reconhecida. Fora: a linha de estorno, a baixa que foi estornada e título apagado.
+     *
+     * Multi-tenant Tier 0: business_id explícito na baixa, no título e no estorno.
+     *
+     * @param  list<string>  $meses  'YYYY-MM'
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    private function perdasComClientes(int $businessId, array $meses): \Illuminate\Support\Collection
+    {
+        if ($meses === []) {
+            return collect();
+        }
+        sort($meses);
+        $inicio = $meses[0].'-01';
+        $fim = Carbon::parse(end($meses).'-01')->endOfMonth()->toDateString();
+
+        // Soma por mês em PHP (sem DATE_FORMAT): a mesma consulta roda em MySQL e SQLite.
+        $porMes = [];
+        DB::table('fin_titulo_baixas as b')
+            ->join('fin_titulos as t', function ($j) use ($businessId) {
+                $j->on('t.id', '=', 'b.titulo_id')->where('t.business_id', '=', $businessId);
+            })
+            ->where('b.business_id', $businessId)
+            ->where('b.meio_pagamento', TituloBaixa::MEIO_PERDA)
+            ->whereNull('b.estorno_de_id')
+            ->whereNotExists(function ($q) use ($businessId) {
+                $q->select(DB::raw(1))->from('fin_titulo_baixas as e')
+                  ->whereColumn('e.estorno_de_id', 'b.id')->where('e.business_id', $businessId);
+            })
+            ->whereNull('t.deleted_at')
+            ->whereBetween('b.data_baixa', [$inicio, $fim])
+            ->get(['b.data_baixa', 'b.valor_baixa'])
+            ->each(function ($b) use (&$porMes, $meses) {
+                $mes = substr((string) $b->data_baixa, 0, 7);
+                if (in_array($mes, $meses, true)) {
+                    $porMes[$mes] = ($porMes[$mes] ?? 0.0) + (float) $b->valor_baixa;
+                }
+            });
+
+        /** @var list<object> $linhas */
+        $linhas = [];
+        foreach ($porMes as $mes => $total) {
+            $linhas[] = (object) [
+                'competencia_mes' => (string) $mes,
+                'titulo_tipo'     => 'receber',
+                'plano_conta_id'  => null,
+                'plano_codigo'    => self::PERDAS_CODIGO,
+                'plano_nome'      => self::PERDAS_NOME,
+                'plano_tipo'      => 'despesa',
+                'plano_dre_linha' => 'despesas',
+                'total'           => round($total, 2),
+            ];
+        }
+
+        return collect($linhas);
     }
 
     /**

@@ -399,6 +399,27 @@ function cdValorOS(o) { return parseFloat(String(o.value || "0").replace(/[^\d,]
 // Pagamentos do cliente derivados das OS dele (paridade _show/PaymentsTab.tsx:
 // colunas Data · Nº Ref · Valor · Método · Pago por · Ação).
 const CD_METODOS = ["PIX", "Boleto", "Cartão", "Dinheiro", "Transferência"];
+// Assinaturas da Cobrança Recorrente do cliente (dados fictícios, determinísticos pelo nome).
+// Cada uma mostra plano ou valor negociado, ciclo, próxima cobrança, situação, a nota que vale
+// e as últimas faturas com a NFS-e de cada uma.
+function cdAssinaturas(client) {
+  const h = cdHash(client.name + "assin");
+  if (h % 3 === 0) return [];
+  const valor = 180 + (h % 7) * 35;
+  const nfse = ["emitida", "emitida", "pendente"];
+  return [{
+    id: "A-" + (100 + (h % 80)),
+    plano: h % 2 ? "Suporte mensal" : "Valor negociado",
+    valor, ciclo: "mensal", proxima: cdDataMenos(-((h % 20) + 3)),
+    situacao: "ativa", tom: "ok", nota: "NFS-e",
+    faturas: [0, 1, 2].map((i) => ({
+      venc: cdDataMenos(i * 30 + (h % 9)), valor,
+      situacao: i === 0 && h % 2 ? "em aberto" : "paga", tom: i === 0 && h % 2 ? "warn" : "ok",
+      nfse: i === 0 && h % 2 ? "—" : nfse[i]
+    }))
+  }];
+}
+
 function cdPagamentos(client, own) {
   const pagas = own.filter((o) => ["entregue", "faturado", "pronto"].includes(o.stage));
   return pagas.map((o, i) => {
@@ -424,6 +445,7 @@ function CdOperacoes({ client, stats, derived, sub, onSub }) {
   const own = (stats?.ownList || []).slice().sort((a, b) => parseInt(b.id) - parseInt(a.id));
   const stages = (window.OS_DATA && window.OS_DATA.OS_STAGES) || [];
   const pagamentos = cdPagamentos(client, own);
+  const assinaturas = cdAssinaturas(client);
   // Pontos: 1 ponto a cada R$ 10 faturados; resgate e expiração determinísticos.
   const h = cdHash(client.name);
   const acumulados = Math.floor((stats?.totalValue || 0) / 10);
@@ -578,7 +600,41 @@ function CdOperacoes({ client, stats, derived, sub, onSub }) {
             </table>
           </div>}
 
-        {sub === "subscriptions" && <div className="cd-empty">Nenhuma assinatura registrada.</div>}
+        {sub === "subscriptions" &&
+        <div className="cd-assin">
+            {assinaturas.length === 0
+          ? <div className="cd-empty">Nenhuma assinatura registrada.</div>
+          : assinaturas.map((a) =>
+          <section key={a.id} className="cd-assin-card">
+                <div className="cd-assin-hd">
+                  <div className="cd-assin-tt">
+                    <b>{a.plano}</b>
+                    <span className="cd-dim">{fmtBRL(a.valor)} · {a.ciclo} · próxima cobrança {a.proxima}</span>
+                  </div>
+                  <span className={"cd-st " + a.tom}>{a.situacao}</span>
+                  <span className="cd-dim">Nota: {a.nota}</span>
+                  <button className="cd-linkb" title="Abrir a assinatura na Cobrança Recorrente">abrir ›</button>
+                </div>
+                <table className="cd-table">
+                  <thead><tr><th>Vencimento</th><th className="num">Valor</th><th>Situação</th><th>NFS-e</th></tr></thead>
+                  <tbody>
+                    {a.faturas.map((f) =>
+                <tr key={f.venc}>
+                        <td className="cd-mono">{f.venc}</td>
+                        <td className="num">{fmtBRL(f.valor)}</td>
+                        <td><span className={"cd-st " + f.tom}>{f.situacao}</span></td>
+                        <td>{f.nfse === "emitida" ? <button className="cd-linkb" title="Abrir a nota">emitida ›</button> : <span className="cd-dim">{f.nfse}</span>}</td>
+                      </tr>
+                )}
+                  </tbody>
+                </table>
+              </section>
+          )}
+            <div className="cd-assin-legado">
+              <span className="cd-dim">Vendas recorrentes (modelo antigo)</span>
+              <div className="cd-empty">Nenhuma venda recorrente.</div>
+            </div>
+          </div>}
 
         {sub === "rewards" &&
         <div className="cd-rewards">
