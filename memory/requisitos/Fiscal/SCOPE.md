@@ -5,6 +5,7 @@ migracao_ui: "concluido — 0 Blade servido"
 contains:
   - "AcoesController — thin delegate: cancelar (só a nota, ou a venda junto via FSM — R-NFE-044) · CC-e · inutilizar · retransmitir · devolução (DevolucaoService, R-NFE-039) · manifestar DF-e (4 ações, por linha e em lote)"
   - "CockpitController — sub-página 1 (KPIs + alertas + sparklines + quick links)"
+  - "ContabilidadeController — pacote mensal de XML ao contador (UC-FNFE-94): resumo da gaveta, ZIP e envio por e-mail sobre o PacoteXmlContadorService do NfeBrasil (US-NFE-073)"
   - "ConfigController — sub-página 6 (cert A1, ambiente SEFAZ, contingência, séries, SPED) + POST /config/contador; cert/ambiente/contingência postam para rotas do NfeBrasil"
   - "DataController"
   - "DfeController — sub-página 4 (Manifesto DF-e + prazo 90d)"

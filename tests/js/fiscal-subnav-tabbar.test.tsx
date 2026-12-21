@@ -16,8 +16,11 @@ vi.mock('@inertiajs/react', () => ({
     <a href={href} {...rest}>{children}</a>
   ),
   router: { visit: vi.fn() },
-  usePage: () => ({ props: { permissions: { receita: true, prod: true } } }),
+  usePage: () => ({ props: { permissions: { receita: true, prod: true }, shell: { menu: menuAtual } } }),
 }));
+
+// O item "Fiscal" do `shell.menu`, como o DataController do módulo monta. Só a rota importa aqui.
+let menuAtual: Array<{ label: string; ghosts: Array<{ key: string; href: string }> }> = [];
 
 import FxShell from '@/Pages/Fiscal/_components/FxShell';
 import FabricacaoAbas from '@/Pages/Manufacturing/_components/FabricacaoAbas';
@@ -46,7 +49,7 @@ describe('Fiscal · a barra de abas segue o modelo da Fabricação (PageHeaderTa
   it('desenha uma aba por página do Fiscal, na ordem do FX_PAGES, com a da rota marcada', () => {
     const abas = abasFiscal('fiscal_tributacao');
 
-    expect(abas.map(a => a.label)).toEqual(FX_PAGES.map(p => p.label));
+    expect(abas.map(a => a.label)).toEqual(FX_PAGES.filter(p => !p.soComMenu).map(p => p.label));
     expect(abas.filter(a => a.ativa).map(a => a.label)).toEqual(['Tributação']);
   });
 
@@ -59,6 +62,17 @@ describe('Fiscal · a barra de abas segue o modelo da Fabricação (PageHeaderTa
 
     expect(fiscal.find(a => a.ativa)!.classe).toBe(ativaFab);
     for (const a of fiscal.filter(x => !x.ativa)) expect(a.classe).toBe(inativaFab);
+  });
+
+  it('Apuração do DAS: aparece por último quando o menu do Fiscal traz a rota; sem ela, some', () => {
+    menuAtual = [{ label: 'Fiscal', ghosts: [{ key: 'das', href: '/fiscal/das' }] }];
+    const com = abasFiscal('das');
+    expect(com.map(a => a.label)).toEqual(FX_PAGES.map(p => p.label));
+    expect(com.at(-1)).toMatchObject({ label: 'Apuração do DAS', ativa: true });
+
+    menuAtual = [{ label: 'Fiscal', ghosts: [{ key: 'nfe', href: '/fiscal/nfe' }] }];
+    expect(abasFiscal('nfe').map(a => a.label)).not.toContain('Apuração do DAS');
+    menuAtual = [];
   });
 
   it('não sobra chip próprio do Fiscal', () => {

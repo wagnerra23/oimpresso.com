@@ -82,11 +82,48 @@ class PacoteXmlContadorService
     }
 
     /**
-     * Envia o pacote ao contador cadastrado e registra. Já enviado na competência = não reenvia.
+     * O que o pacote da competência leva, sem montá-lo: NF-e e NFC-e autorizadas, canceladas, e
+     * quantas notas do mês ficam fora por não terem sido autorizadas (rejeitada, denegada,
+     * sem resposta). É a pré-checagem da gaveta "Enviar p/ contabilidade" (UC-FNFE-94): mesmo
+     * corte de status e mesma janela do `montar()`, numa consulta agrupada.
+     *
+     * @return array{nfe: int, nfce: int, canceladas: int, fora: int}
+     */
+    public function resumo(int $businessId, string $competencia): array
+    {
+        [$de, $ate] = $this->janela($competencia);
+
+        $linhas = NfeEmissao::withoutGlobalScopes() // SUPERADMIN: mesma porta do montar(); escopo no where.
+            ->where('business_id', $businessId)
+            ->whereBetween('emitido_em', [$de, $ate])
+            ->selectRaw('modelo, status, COUNT(*) as qtd')
+            ->groupBy('modelo', 'status')
+            ->toBase() // linhas simples: `qtd` é coluna calculada, não atributo do model
+            ->get();
+
+        $r = ['nfe' => 0, 'nfce' => 0, 'canceladas' => 0, 'fora' => 0];
+        foreach ($linhas as $l) {
+            $qtd = (int) $l->qtd;
+            $status = (string) $l->status;
+            if ($status === 'autorizada') {
+                $r[(int) $l->modelo === 65 ? 'nfce' : 'nfe'] += $qtd;
+            } elseif ($status === 'cancelada') {
+                $r['canceladas'] += $qtd;
+            } elseif (in_array($status, ['rejeitada', 'denegada', 'erro_envio'], true)) {
+                $r['fora'] += $qtd;
+            }
+        }
+
+        return $r;
+    }
+
+    /**
+     * Envia o pacote ao contador cadastrado e registra. Já enviado na competência = não reenvia,
+     * a não ser com `$reenviar` (pedido explícito na tela, depois de a pessoa ver a data do envio).
      *
      * @return string `enviado` · `ja_enviado` · `sem_contador` · `sem_notas` · `falha`
      */
-    public function enviar(int $businessId, string $competencia, bool $dryRun = false): string
+    public function enviar(int $businessId, string $competencia, bool $dryRun = false, bool $reenviar = false): string
     {
         $contador = DB::table('nfe_contadores')->where('business_id', $businessId)->first();
         if ($contador === null || trim((string) $contador->email) === '') {
@@ -98,7 +135,7 @@ class PacoteXmlContadorService
             ->where('competencia', $competencia)
             ->where('status', 'enviado')
             ->exists();
-        if ($jaEnviado) {
+        if ($jaEnviado && ! $reenviar) {
             return 'ja_enviado';
         }
 
