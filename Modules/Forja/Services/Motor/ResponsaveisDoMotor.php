@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Forja\Services\Motor;
 
+use App\Support\Plataforma\PlanoDaJana;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,12 +12,14 @@ use Modules\Forja\Entities\Motor\Responsavel;
 use Modules\Forja\Entities\Motor\Tarefa;
 
 /**
- * Quem responde por cada área das tarefas do motor (ADR 0506, UC-MOTOR-500 a 505).
+ * Quem responde por cada área das tarefas do motor (ADR 0506, UC-MOTOR-500 a 506).
  *
  * - Toda tarefa tem uma área, tirada do tipo da ação ({@see self::AREAS}). Tipo sem área cai em
  *   `dono`, que fica sempre com o dono (fecha por padrão).
  * - O dono escolhe uma pessoa da própria empresa por área ({@see self::definir}). Sem escolha, a área
  *   fica com o dono, como era antes.
+ * - Delegar é do Jana Pro ([W] 2026-12-21). Sem o Pro ninguém além do dono responde por área, e
+ *   escolher alguém é recusado; as escolhas já feitas ficam guardadas e voltam a valer com o Pro.
  * - O dono (`Admin#<empresa>`) e o superadmin veem e decidem tudo. O responsável vê e decide só as
  *   tarefas das áreas dele. Configurar (responsáveis, degraus, regras, chave de envio, lote) continua
  *   só com o dono: isso segue em `MotorController::empresaDoDono`.
@@ -25,6 +28,10 @@ use Modules\Forja\Entities\Motor\Tarefa;
  */
 final class ResponsaveisDoMotor
 {
+    public const SO_NO_PRO = 'Passar uma área para outra pessoa faz parte do Jana Pro.';
+
+    public function __construct(private readonly PlanoDaJana $plano) {}
+
     public const DONO = 'dono';
 
     /** As áreas que podem ir para outra pessoa, na ordem da tela. */
@@ -100,7 +107,7 @@ final class ResponsaveisDoMotor
      */
     public function areasDe(int $businessId, int $userId): array
     {
-        if ($businessId <= 0 || $userId <= 0 || ! Schema::hasTable('forja_motor_responsaveis')) {
+        if ($businessId <= 0 || $userId <= 0 || ! Schema::hasTable('forja_motor_responsaveis') || ! $this->plano->ehPro($businessId)) {
             return [];
         }
 
@@ -161,7 +168,8 @@ final class ResponsaveisDoMotor
      * O dono escolhe quem responde pela área (`null` devolve a área ao dono). Só usuário da própria
      * empresa. Quem chama confere que é o dono.
      *
-     * @throws \InvalidArgumentException área que não pode ir para outra pessoa, ou usuário de fora
+     * @throws \InvalidArgumentException área que não pode ir para outra pessoa, usuário de fora, ou empresa
+     *                                    sem Jana Pro (devolver a área ao dono vale em qualquer plano)
      */
     public function definir(int $businessId, string $area, ?int $userId, int $mudadoPor): void
     {
@@ -175,6 +183,9 @@ final class ResponsaveisDoMotor
             Responsavel::query()->where('business_id', $businessId)->where('area', $area)->delete();
 
             return;
+        }
+        if (! $this->plano->ehPro($businessId)) {
+            throw new \InvalidArgumentException(self::SO_NO_PRO);
         }
         $daEmpresa = DB::table('users')->where('id', $userId)->where('business_id', $businessId)->exists();
         if (! $daEmpresa) {

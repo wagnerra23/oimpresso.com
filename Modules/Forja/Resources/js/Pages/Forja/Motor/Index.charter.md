@@ -75,7 +75,7 @@ muda: o motor no máximo sugere subir.
 |---|---|---|---|
 | GET | `/forja/motor` | `forja.motor.index` | a tela |
 | POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back). O dono decide qualquer tarefa; quem responde por uma área decide só as da área dele (ADR 0506), e o recibo diz `responsavel:<id>` |
-| POST | `/forja/motor/responsaveis` | `forja.motor.responsaveis` | `area` (financeiro, fiscal, producao, compras, comercial, pessoas) + `user_id` (vazio devolve a área ao dono): só o dono escolhe, e só gente da própria empresa; erro em `errors.responsavel` (ADR 0506) |
+| POST | `/forja/motor/responsaveis` | `forja.motor.responsaveis` | `area` (financeiro, fiscal, producao, compras, comercial, pessoas) + `user_id` (vazio devolve a área ao dono): só o dono escolhe, só gente da própria empresa e só com Jana Pro; erro em `errors.responsavel` (ADR 0506) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
 | POST | `/forja/motor/pausa` | `forja.motor.pausa` | `pausado` (bool): pausa o motor da empresa da sessão ou tira da pausa. O aprovado continua aprovado e segue na primeira rodada depois da pausa, com todas as conferências |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
@@ -127,6 +127,7 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
   os cartões da área dele no título do Financeiro, nas telas do trabalho e pelo `decidir`. Pagamento,
   preço, margem, meta de venda, recado e orçamento pedidos na conversa ficam sempre com o dono, e o
   lote, os degraus, as regras e a chave de envio também. Tipo de ação sem área fica com o dono.
+  Delegar é do Jana Pro: sem ele, ninguém além do dono responde por área (as escolhas ficam guardadas).
 - Casos do grupo de controle nunca aparecem.
 - Recusar pede um motivo de um toque (chips: cliente já pagou, já falei com ele, valor errado, cedo
   demais, não cobrar este cliente, outro motivo) ou um texto livre de pelo menos 3 letras. Todo motivo

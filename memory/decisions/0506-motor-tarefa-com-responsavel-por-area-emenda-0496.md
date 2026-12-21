@@ -62,6 +62,11 @@ o cartão de cobrança aparecia para quem não cobra, e o Financeiro escondia o 
    não ensina o "jeito do dono".
 8. **O aviso no WhatsApp continua só para o dono** (ADR 0499). Levar o aviso ao responsável é outra
    decisão.
+9. **Passar uma área para outra pessoa é do Jana Pro** ([W] 2026-12-21: "Sim, só no Pro"). Sem o
+   Pro, escolher alguém é recusado e ninguém além do dono vê ou decide as tarefas; as escolhas já
+   feitas ficam guardadas e voltam a valer quando o Pro volta. Devolver a área ao dono vale em
+   qualquer plano. O plano é lido por `App\Support\Plataforma\PlanoDaJana`, o mesmo dono do selo
+   do header (`jana_pro_module` na assinatura ativa da empresa).
 
 O que muda na ADR 0496 é só o item 4: "nada roda sem o dono" passa a ser **nada roda sem o dono ou
 sem a pessoa que o dono escolheu para aquela área**. O resto da 0496 continua.

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Plataforma\PlanoDaJana;
 use Illuminate\Foundation\Auth\User as Autenticavel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 uses(Tests\TestCase::class);
 
 /**
- * Tarefa do motor com responsável por área (ADR 0506, UC-MOTOR-500 a 505).
+ * Tarefa do motor com responsável por área (ADR 0506, UC-MOTOR-500 a 506).
  *
  * O dono escolhe quem responde por uma área; essa pessoa vê e decide só as tarefas da área, pelos
  * mesmos endpoints da tela do motor, do título do Financeiro e das telas do trabalho. O dono continua
@@ -28,6 +29,9 @@ uses(Tests\TestCase::class);
  * Empresas 98 e 99 (nunca a 1 nem a 4), com usuários de mesmo id nas duas de propósito (ADR 0093).
  * Tabelas de origem sintéticas com as colunas lidas; as do motor pelas próprias migrations. Só roda no
  * sqlite :memory:. Segunda, 21/12/2026.
+ *
+ * O plano vem de um {@see PlanoDaJana} trocado ({@see rspPlano}): as duas empresas começam no Jana
+ * Pro, porque delegar é do Pro; o UC-MOTOR-506 tira o Pro e confere o que muda.
  *
  * @covers-us US-FORJA-012
  * @covers-us US-FORJA-014
@@ -263,6 +267,21 @@ function rspDecidir(Tarefa $t, array $dados, Autenticavel $user, int $biz = 98):
 }
 
 /** `POST /forja/motor/responsaveis`. Devolve o erro da tela (null = gravou) ou "HTTP <código>". */
+/** Troca o plano da Jana: só as empresas listadas têm o Pro. */
+function rspPlano(array $empresasPro): void
+{
+    app()->instance(PlanoDaJana::class, new class($empresasPro) extends PlanoDaJana
+    {
+        /** @param list<int> $pro */
+        public function __construct(private readonly array $pro) {}
+
+        public function ehPro(int $businessId): bool
+        {
+            return in_array($businessId, $this->pro, true);
+        }
+    });
+}
+
 function rspEscolher(string $area, ?int $userId, Autenticavel $user, int $biz = 98): ?string
 {
     $req = rspReq('/forja/motor/responsaveis', 'POST', ['area' => $area, 'user_id' => $userId], $user, $biz);
@@ -298,6 +317,7 @@ beforeEach(function () {
     Carbon::setTestNow(Carbon::parse('2026-12-21 13:00:00', 'UTC'));
     config(['projectmgmt.motor.envio_cliente' => false, 'financeiro.link_pagamento.enabled' => false]);
     rspMontar();
+    rspPlano([98, 99]);
 });
 
 afterEach(function () {
@@ -410,4 +430,24 @@ it('UC-MOTOR-505 · só o dono escolhe quem responde, e devolver a área tira o 
     expect(rspEscolher('financeiro', null, rspDono()))->toBeNull()
         ->and(rspCartaoDoTitulo(1, rspUsuario(8)))->toBe(403)
         ->and(rspDecidir($t, ['decisao' => 'parquear'], rspUsuario(8)))->toBe('HTTP 403');
+});
+
+it('UC-MOTOR-506 · passar uma área para outra pessoa é do Jana Pro: sem ele, nada vai para ninguém', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $t = rspCobranca();
+    expect(rspCartaoDoTitulo(1, rspUsuario(8)))->toBeArray();
+
+    // A empresa sai do Pro: a responsável deixa de ver e decidir, e escolher outra pessoa é recusado.
+    rspPlano([99]);
+    expect(rspCartaoDoTitulo(1, rspUsuario(8)))->toBe(403)
+        ->and(rspDecidir($t, ['decisao' => 'parquear'], rspUsuario(8)))->toBe('HTTP 403')
+        ->and(rspEscolher('producao', 9, rspDono()))->toBe(ResponsaveisDoMotor::SO_NO_PRO)
+        ->and(app(ResponsaveisDoMotor::class)->lista(98))->toBe(['financeiro' => 8, 'fiscal' => null, 'producao' => null, 'compras' => null, 'comercial' => null, 'pessoas' => null]);
+
+    // O dono segue decidindo tudo.
+    expect(rspDecidir($t, ['decisao' => 'parquear'], rspDono()))->toBeNull();
+
+    // O Pro volta: a escolha guardada volta a valer, sem o dono refazer nada.
+    rspPlano([98, 99]);
+    expect(app(ResponsaveisDoMotor::class)->areasDe(98, 8))->toBe(['financeiro']);
 });

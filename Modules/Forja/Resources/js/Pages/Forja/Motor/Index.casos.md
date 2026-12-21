@@ -1343,3 +1343,7 @@ Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
 ## UC-MOTOR-505 · Só o dono escolhe, e devolver a área tira o acesso na hora
 O responsável não escolhe ninguém. Quando o dono devolve a área para si, a pessoa deixa de ver o cartão e de decidir.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
+
+## UC-MOTOR-506 · Passar uma área para outra pessoa é do Jana Pro
+Sem o Jana Pro, escolher alguém para uma área é recusado e quem já tinha sido escolhido deixa de ver e decidir; o dono segue decidindo tudo. A escolha fica guardada e volta a valer quando a empresa volta ao Pro.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
