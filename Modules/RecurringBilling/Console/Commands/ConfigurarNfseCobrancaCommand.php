@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\RecurringBilling\Console\Commands;
 
+use App\Scopes\ScopeByBusiness;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Modules\NFSe\Models\NfseProviderConfig;
+use Modules\NfeBrasil\Models\NfeBusinessConfig;
 use Modules\RecurringBilling\Services\EmpresaDeCobranca;
 
 /**
@@ -16,6 +18,11 @@ use Modules\RecurringBilling\Services\EmpresaDeCobranca;
  * Só age em empresa que assina o pacote "Cobrança recorrente com NFS-e"; a empresa de origem,
  * que não emite NFS-e, nunca é tocada. Ambiente sempre HOMOLOGAÇÃO: passar para produção segue
  * pela tela, com a trava de permissão e confirmação. Sem --confirm só mostra o antes→depois.
+ *
+ * Regime tributário: a DPS exige `opSimpNac`, lido de `nfe_business_configs.regime`. Se a empresa
+ * de cobrança ainda não tem essa linha, o comando copia da empresa de mesmo CNPJ o regime, a
+ * tributação padrão e o modo da reforma (nada de envio de DANFE nem contingência). Se já tem,
+ * não mexe.
  *
  *   php artisan rb:configurar-nfse-cobranca 247 --cnae=6203-1/00 --lc116=1.05 --ctrib=010501 --aliquota=0.02
  */
@@ -100,10 +107,29 @@ class ConfigurarNfseCobrancaCommand extends Command
             return self::FAILURE;
         }
 
+        // SUPERADMIN: leitura da empresa de origem (mesmo CNPJ) para copiar o regime fiscal.
+        $fiscal = NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $biz)->first();
+        $origemFiscal = null;
+        if ($fiscal === null) {
+            $origemId = DB::table('business')->where('id', '<>', $biz)
+                ->whereRaw("REPLACE(REPLACE(REPLACE(cnpj, '.', ''), '/', ''), '-', '') = ?", [$cnpj])
+                ->orderBy('id')->value('id');
+            $origemFiscal = $origemId === null ? null
+                : NfeBusinessConfig::withoutGlobalScope(ScopeByBusiness::class)->where('business_id', $origemId)->first();
+        }
+        if ($fiscal === null && $origemFiscal === null) {
+            $this->error('A empresa não tem regime tributário e a empresa de mesmo CNPJ também não. Nada foi feito.');
+
+            return self::FAILURE;
+        }
+
         $this->table(['campo', 'antes', 'depois'], array_map(
             fn (string $c) => [$c, $config === null ? '—' : (string) ($config->{$c} ?? ''), (string) ($novo[$c] ?? '')],
             array_keys($novo),
         ));
+        $this->line($fiscal !== null
+            ? 'Regime tributário: '.$fiscal->regime.' (já configurado, não muda).'
+            : 'Regime tributário: '.$origemFiscal->regime.' (copiado da empresa '.$origemFiscal->business_id.', com a tributação padrão).');
 
         if (! $this->option('confirm')) {
             $this->info('Antes→depois apenas. Nada foi gravado. Use --confirm para gravar.');
@@ -111,8 +137,18 @@ class ConfigurarNfseCobrancaCommand extends Command
             return self::SUCCESS;
         }
 
-        $config ??= new NfseProviderConfig;
-        $config->forceFill(['business_id' => $biz] + $novo)->save();
+        DB::transaction(function () use (&$config, $biz, $novo, $fiscal, $origemFiscal) {
+            $config ??= new NfseProviderConfig;
+            $config->forceFill(['business_id' => $biz] + $novo)->save();
+            if ($fiscal === null) {
+                (new NfeBusinessConfig)->forceFill([
+                    'business_id' => $biz,
+                    'regime' => $origemFiscal->regime,
+                    'tributacao_default' => $origemFiscal->tributacao_default,
+                    'reforma_tributaria_modo' => $origemFiscal->reforma_tributaria_modo,
+                ])->save();
+            }
+        });
         $this->info(sprintf('NFS-e da empresa %d configurada em homologação (config %d).', $biz, $config->id));
 
         return self::SUCCESS;
