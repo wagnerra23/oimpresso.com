@@ -36,7 +36,7 @@ it('Fiscal/DataController publica UMA entrada "Fiscal" → /fiscal, com as sub-t
     );
 
     expect($src)->toMatch('/\$menu->url\(\s*url\([\'"]\/fiscal[\'"]\)\s*,\s*[\'"]Fiscal[\'"]/')
-        ->and($src)->toContain("'ghosts' => $abas")
+        ->and($src)->toContain('\'ghosts\' => $abas')
         // Uma chamada só de $menu->url: nada de item solto.
         ->and(substr_count($src, '$menu->url('))->toBe(1);
 });
