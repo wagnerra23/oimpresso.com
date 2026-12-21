@@ -110,6 +110,7 @@ const MENU_ICON_MAP: Record<string, LucideIcon> = {
   conector: Plug,
   'office impresso': Plug,
   officeimpresso: Plug,
+  'transferências de estoque': ArrowRightLeft,
   'transferências de ações': ArrowRightLeft,
   'ajuste de estoque': PackageCheck,
   'gestão de ativos': Box,
@@ -353,9 +354,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     // Alias 'Financeiro' mantido pra label resolvido do __('financeiro::module_label').
     // [W] 2026-12-10: Cobrança virou aba do Financeiro e entrou "Banco" (Extrato · Conciliação ·
     // Contas bancárias). 'Cobrança' fica na lista pra empresa com cache de menu antigo.
-    // ADR 0494: a entrada virou "Caixa do PDV"; 'Caixa' fica pelo mesmo motivo (cache antigo).
-    items: ['Caixa do PDV', 'Caixa', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
-    ordem: ['Caixa do PDV', 'Caixa', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
+    // [W] 2026-12-21: a entrada volta a ser "Caixa" (revê o "Caixa do PDV" da ADR 0494, que fica
+    // na lista pelo mesmo motivo: empresa com cache de menu antigo).
+    items: ['Caixa', 'Caixa do PDV', 'Cobrança', 'Financeiro', 'Banco', 'Cobrança Recorrente'],
+    ordem: ['Caixa', 'Caixa do PDV', 'Financeiro', 'Banco', 'Cobrança', 'Cobrança Recorrente'],
   },
   {
     key: 'fiscal',
@@ -390,9 +392,10 @@ const SIDEBAR_GROUPS: Array<{ key: string; label: string; items: string[]; ordem
     label: 'ESTOQUE',
     // Wagner 2026-05-22: Reservas/Cocina/Pedidos/ComVisual/OficinaAuto/Reparar
     // SAEM do ESTOQUE → vão pro grupo PRODUÇÃO novo.
-    items: ['Compras', 'Compra', 'Transferências de ações', 'Transferência',
+    // "Transferências de ações" era tradução errada de stock transfers; fica pelo cache antigo.
+    items: ['Compras', 'Compra', 'Transferências de estoque', 'Transferências de ações', 'Transferência',
             'Ajuste de estoque', 'Gestão de ativos', 'Patrimônio', 'Estoque', 'Inventário'],
-    ordem: ['Compras', 'Transferências de ações', 'Ajuste de estoque', 'Patrimônio'],
+    ordem: ['Compras', 'Transferências de estoque', 'Transferências de ações', 'Ajuste de estoque', 'Patrimônio'],
   },
   {
     key: 'pessoas',
