@@ -867,6 +867,8 @@ function App() {
     "venda-cotacoes": [{ label: "Aprovação do orçamento", route: "venda-aprovacao-publica" }],
     "oficinaauto":    [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
     "oficina-os":     [{ label: "Aprovação da OS e pagamento", route: "oficina-aprovacao-publica" }],
+    // [W] 2026-12-21: "Portal Consulta OS" saiu do menu de Vendas (é a página pública do link da OS).
+    "repair":         [{ label: "Consulta da OS pelo cliente", route: "portalos" }],
   };
   const protoChave = PROTO_HTML_ALIAS[route] || route;
   if (PROTO_HTML[protoChave]) content = <window.ProtoHtmlPage key={route} chave={protoChave} titulo={PROTO_HTML[protoChave]} />;else
