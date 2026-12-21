@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -11,10 +12,10 @@ use Modules\Fiscal\Console\Commands\CertHealthCheckCommand;
 use Modules\Fiscal\Mail\CertificadoVencendoMail;
 use Tests\Support\WithSeededTenant;
 
-uses(Tests\TestCase::class, WithSeededTenant::class);
+uses(Tests\TestCase::class, DatabaseTransactions::class, WithSeededTenant::class);
 
 /**
- * @see memory/requisitos/Fiscal/_telas/cert-health-check.casos.md — UC-FCERT-07
+ * @see memory/requisitos/Fiscal/_telas/cert-health-check.casos.md — UC-FCERT-08
  *
  * @covers-us US-FISCAL-022
  *
@@ -24,6 +25,8 @@ uses(Tests\TestCase::class, WithSeededTenant::class);
  * (Controller.Venda.pas), então o e-mail é capacidade nova, não regressão.
  *
  * Tenant 98 contra 99 (ADR 0358). Mail::fake — nada sai. SQLite skip (schema MySQL canon).
+ * O seed deixa o dono dos tenants de teste sem e-mail; o teste dá um e-mail fictício a cada
+ * dono dentro da transação, que é desfeita no fim.
  */
 beforeEach(function () {
     if (DB::connection()->getDriverName() === 'sqlite' || ! Schema::hasTable('nfe_certificados')
@@ -36,10 +39,13 @@ beforeEach(function () {
     } catch (\Throwable $e) {
         $this->markTestSkipped('Schema UltimatePOS ausente: '.$e->getMessage());
     }
-    $this->emailDoDono = fn ($biz) => (string) DB::table('users')->where('id', $biz->owner_id)->value('email');
-    if (! filter_var(($this->emailDoDono)($this->biz), FILTER_VALIDATE_EMAIL) || ! filter_var(($this->emailDoDono)($this->outra), FILTER_VALIDATE_EMAIL)) {
-        $this->markTestSkipped('Dono do tenant de teste sem e-mail válido no seed.');
+    foreach ([$this->biz, $this->outra] as $empresa) {
+        if (! $empresa->owner_id) {
+            $this->markTestSkipped('Tenant de teste sem dono no seed.');
+        }
+        DB::table('users')->where('id', $empresa->owner_id)->update(['email' => "dono-{$empresa->id}@exemplo.test"]);
     }
+    $this->emailDoDono = fn ($biz) => "dono-{$biz->id}@exemplo.test";
 
     Mail::fake();
     config(['fiscal.cert_aviso_email' => true]);
@@ -72,7 +78,7 @@ afterEach(function () {
     }
 });
 
-it('UC-FCERT-07 · faixas de aviso: 30, 15, 7, 1 dia e vencido', function () {
+it('UC-FCERT-08 · faixas de aviso: 30, 15, 7, 1 dia e vencido', function () {
     expect(CertHealthCheckCommand::faixaDeAviso(45))->toBeNull()
         ->and(CertHealthCheckCommand::faixaDeAviso(30))->toBe('30')
         ->and(CertHealthCheckCommand::faixaDeAviso(16))->toBe('30')
@@ -83,7 +89,7 @@ it('UC-FCERT-07 · faixas de aviso: 30, 15, 7, 1 dia e vencido', function () {
         ->and(CertHealthCheckCommand::faixaDeAviso(-1))->toBe('vencido');
 });
 
-it('UC-FCERT-07 · certificado vencendo em 7 dias manda um e-mail ao dono da própria empresa, e não repete na mesma faixa', function () {
+it('UC-FCERT-08 · certificado vencendo em 7 dias manda um e-mail ao dono da própria empresa, e não repete na mesma faixa', function () {
     $uuid = ($this->cert)($this->biz->id, 7);
 
     Artisan::call('fiscal:cert-health-check');
@@ -95,7 +101,7 @@ it('UC-FCERT-07 · certificado vencendo em 7 dias manda um e-mail ao dono da pr�
         ->and($avisos->first()->dias)->toBe(7);
 });
 
-it('UC-FCERT-07 · ao passar para a faixa de 1 dia avisa de novo', function () {
+it('UC-FCERT-08 · ao passar para a faixa de 1 dia avisa de novo', function () {
     $uuid = ($this->cert)($this->biz->id, 7);
     Artisan::call('fiscal:cert-health-check');
     ($this->mudarValidade)($uuid, 1);
@@ -104,7 +110,7 @@ it('UC-FCERT-07 · ao passar para a faixa de 1 dia avisa de novo', function () {
     expect(($this->avisos)($uuid))->toHaveCount(2);
 });
 
-it('UC-FCERT-07 · Tier 0: certificado do business 99 só avisa o dono do 99', function () {
+it('UC-FCERT-08 · Tier 0: certificado do business 99 só avisa o dono do 99', function () {
     $uuid = ($this->cert)($this->outra->id, 5);
 
     Artisan::call('fiscal:cert-health-check');
@@ -115,7 +121,7 @@ it('UC-FCERT-07 · Tier 0: certificado do business 99 só avisa o dono do 99', f
         ->and($avisos->first()->hasTo(($this->emailDoDono)($this->biz)))->toBeFalse();
 });
 
-it('UC-FCERT-07 · certificado com 45 dias não manda e-mail', function () {
+it('UC-FCERT-08 · certificado com 45 dias não manda e-mail', function () {
     $uuid = ($this->cert)($this->biz->id, 45);
     config(['fiscal.cert_health_check_alert_days' => 60]);
 
@@ -124,7 +130,7 @@ it('UC-FCERT-07 · certificado com 45 dias não manda e-mail', function () {
     expect(($this->avisos)($uuid))->toHaveCount(0);
 });
 
-it('UC-FCERT-07 · com o aviso desligado (padrão) ou em --dry-run nada é enviado', function () {
+it('UC-FCERT-08 · com o aviso desligado (padrão) ou em --dry-run nada é enviado', function () {
     $uuid = ($this->cert)($this->biz->id, 3);
 
     Artisan::call('fiscal:cert-health-check', ['--dry-run' => true]);
