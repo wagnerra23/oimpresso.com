@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { apareceu, banco, brl, entrar, finalizar } from './comum';
 import { Medidor } from './medidor';
 
+// @covers-us US-REPA-007
 // JORNADAS DE SERVIÇO (T27 e T28): da OS pronta até o dinheiro a receber, no tenant fictício 98.
 // Fixture: VisregJornadaServicosSeeder (OS de caminhão com peça e mão de obra; OS de aparelho entregue).
 // Nada é emitido nem enviado: sem boleto, PIX, mensagem ou nota.
