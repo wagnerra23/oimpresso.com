@@ -581,7 +581,7 @@ it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da ár
 });
 
 it('UC-MOTOR-507 · [T0] quem responde recebe no WhatsApp, uma vez de manhã, só o que é das áreas dele e ainda está com ele', function () {
-    Carbon::setTestNow('2026-12-21 13:00:00'); // 10h em Brasília
+    Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
     $canal = new class implements AvisaUsuarioWhatsapp
     {
         /** @var list<array{business_id: int, user_id: int, texto: string}> */
