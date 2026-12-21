@@ -159,6 +159,7 @@ const PAPEIS = {
   admin:     { label: "Administrador", perms: "all" },
   eliana:    { label: "Financeiro (Eliana)", perms: ["dashboard.data", "sell.view", "purchase.view", "account.access"] },
   larissa:   { label: "Balcão (Larissa)", perms: ["dashboard.data", "sell.view", "so.view"] },
+  compras:   { label: "Responsável por compras", perms: ["purchase.view"] },
   sem:       { label: "Sem dashboard.data", perms: [] },
 };
 
@@ -180,9 +181,41 @@ function SerieSR({ titulo, dados, fmt }) {
   );
 }
 
+// ── Painéis (ADR UI-0037) ── A Visão geral é a casa dos painéis: o geral da empresa e um por módulo,
+// cada um em tela própria, escolhido no seletor "Painel". Cada painel exige a permissão do módulo:
+// quem só tem a de compras cai direto no de Compras, sem seletor e sem ver os números da empresa.
+const PAINEIS = [
+  { id: "geral", label: "Geral", perm: "dashboard.data" },
+  { id: "compras", label: "Compras", perm: "purchase.view" },
+];
+const CHAVE_PAINEL = "oimpresso.visao-geral.painel";
+const abrirCompras = (pedido) => {
+  window.__comprasPedido = pedido;
+  window.dispatchEvent(new CustomEvent("pg:goto-route", { detail: "compras" }));
+};
+function PainelCompras() {
+  // Compras carrega depois desta tela: redesenha quando o módulo chega.
+  const [, redesenhar] = useState(0);
+  React.useEffect(() => {
+    const h = () => redesenhar((n) => n + 1);
+    document.addEventListener("oi:lazy-done", h);
+    return () => document.removeEventListener("oi:lazy-done", h);
+  }, []);
+  const Painel = window.ComprasPainel;
+  if (!Painel) return <div style={{ padding: 24, color: "var(--text-dim)" }}>Carregando o painel de Compras…</div>;
+  return (
+    <div className="mp-body" style={{ overflow: "visible", padding: 0 }}>
+      <Painel onAbrir={(id) => abrirCompras({ abrir: id })}
+        onFiltro={(x) => abrirCompras(x === "rascunhos" ? { estagio: "rascunho" } : { card: x })} />
+    </div>
+  );
+}
+
 function DashLegacyPage() {
   const DS = NS();
   const [papel, setPapel] = useState("admin");
+  const [painel, setPainel] = useState(() => { try { return localStorage.getItem(CHAVE_PAINEL) || "geral"; } catch (e) { return "geral"; } });
+  const trocarPainel = (id) => { setPainel(id); try { localStorage.setItem(CHAVE_PAINEL, id); } catch (e) {} };
   const [loja, setLoja] = useState("todas");
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const [periodo, setPeriodo] = useState({ from: new Date(hoje.getTime() - 29 * 86400000), to: hoje, preset: "mes" });
@@ -194,7 +227,9 @@ function DashLegacyPage() {
   const { KpiCard, Chart, DataTablePro, PageHeader, TabBar, Button, Select, Drawer, DrawerSection, EmptyState, Alert, PeriodBar, StatusBadge, Switch } = DS;
 
   const can = (p) => { const cfg = PAPEIS[papel]; return cfg.perms === "all" || cfg.perms.indexOf(p) >= 0; };
-  const dashboard = can("dashboard.data");
+  const paineis = PAINEIS.filter((p) => can(p.perm));
+  const painelAtivo = (paineis.find((p) => p.id === painel) || paineis[0] || {}).id;
+  const geral = painelAtivo === "geral";
   // presets do DS (dia/semana/mes) mapeiam nas 3 faixas de TOTAIS; intervalo livre cai no conjunto do mês
   const preset = periodo.preset === "dia" ? "hoje" : periodo.preset === "semana" ? "semana" : "mes";
   const k = useMemo(() => kpiSet(preset), [preset]);
@@ -213,24 +248,30 @@ function DashLegacyPage() {
   return (
     <div className="dash-legacy" data-screen-label="Visão geral" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", padding: "0 14px 20px", color: "var(--text)", fontFamily: "var(--font-sans)" }}>
       <PageHeader
-        title="Visão geral"
-        stats={dashboard ? [{ value: brlK(v(k.total_sell)), label: "vendas" }, { value: brlK(v(k.invoice_due)), label: "a receber", tone: "warn" }, { value: brlK(v(k.total_expense)), label: "despesas" }] : []}
+        title={painelAtivo === "compras" ? "Painel de Compras" : "Visão geral"}
+        stats={geral ? [{ value: brlK(v(k.total_sell)), label: "vendas" }, { value: brlK(v(k.invoice_due)), label: "a receber", tone: "warn" }, { value: brlK(v(k.total_expense)), label: "despesas" }] : []}
         actions={controles} />
 
       <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "10px 0 12px", flexWrap: "wrap" }}>
-        <PeriodBar value={periodo} onChange={setPeriodo} label="Período" />
-        <span style={{ ...META, whiteSpace: "nowrap" }}>atualizado agora</span>
+        {paineis.length > 1 && <div style={{ width: 150 }}>
+          <Select label="Painel" value={painelAtivo} onChange={(e) => trocarPainel(e.target.value)}>
+            {paineis.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </Select>
+        </div>}
+        {geral && <PeriodBar value={periodo} onChange={setPeriodo} label="Período" />}
+        {/* As compras do protótipo são fixas em mai/26: período e loja não mudariam nada no painel delas. */}
+        <span style={{ ...META, whiteSpace: "nowrap" }}>{painelAtivo === "compras" ? "mai/26 · todas as lojas" : "atualizado agora"}</span>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginLeft: "auto" }}>
-          <div style={{ width: 150 }}>
+          {geral && <div style={{ width: 150 }}>
             <Select label="Loja" value={loja} onChange={(e) => setLoja(e.target.value)}>
               <option value="todas">Todas as lojas</option>
               <option value="matriz">Matriz</option>
               <option value="norte">Filial Norte</option>
             </Select>
-          </div>
-          <div style={{ paddingBottom: 4 }}>
+          </div>}
+          {geral && <div style={{ paddingBottom: 4 }}>
             <Switch checked={falha} onChange={setFalha} label="Simular falha" />
-          </div>
+          </div>}
           <div style={{ width: 175 }}>
             <Select label="Papel simulado" value={papel} onChange={(e) => setPapel(e.target.value)}>
               {Object.keys(PAPEIS).map((id) => <option key={id} value={id}>{PAPEIS[id].label}</option>)}
@@ -239,10 +280,10 @@ function DashLegacyPage() {
         </div>
       </div>
 
-      {!dashboard ? (
+      {painelAtivo === "compras" ? <PainelCompras /> : !geral ? (
         <div style={{ ...PANEL, padding: 0 }}>
           <EmptyState variant="no-perm" title="Você não tem acesso aos dados do painel"
-            description="A permissão dashboard.data não está atribuída ao seu papel. A tela abre sem erro — nenhum indicador é carregado."
+            description="Seu papel não tem a permissão dashboard.data nem a de um módulo com painel. A tela abre sem erro — nenhum indicador é carregado."
             action={<Button variant="ghost" size="sm" onClick={() => setPapel("admin")}>Ver como administrador</Button>} />
         </div>
       ) : (

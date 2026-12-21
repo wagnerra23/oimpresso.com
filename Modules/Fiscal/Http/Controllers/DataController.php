@@ -124,121 +124,53 @@ class DataController extends Controller
             ['business_id' => (int) session('user.business_id')]
         );
 
-        if (! $ver_notas && ! $ver_nfse && ! $ver_dfe && ! $ver_config && ! $ver_tributacao && ! $ver_das) {
+        $ver_sped = $pode('fiscal.sped.export');
+
+        // [W] 2026-12-21: "Fiscal vira uma entrada só com abas" — como no protótipo (`data.jsx`,
+        // grupo FISCAL: uma entrada "Fiscal" e as sub-telas como abas). Até aqui eram seis itens
+        // soltos (Notas Fiscais · Notas de serviço · Manifestação · Certificado · Tributação ·
+        // Apuração do DAS). Revê a sidebar flat de 2026-05-25/26.
+        //
+        // A entrada aponta para o painel /fiscal (CockpitController exige só fiscal.access, já
+        // conferido acima), que também é a 1ª aba da barra das telas (`FX_PAGES`). Cada aba leva a
+        // permissão do `abort(403)` do controller dela — a regra de não mostrar link que dá 403
+        // segue (auditoria Fiscal 2026-11-05, lote 1.2). Sem nenhuma aba, a entrada não existe.
+        // Rótulos e ordem: os das abas da sidebar no protótipo (`data.jsx`, ghosts de "fiscal"). A barra
+        // dentro das telas segue `FX_PAGES` (`fiscal-page.jsx` → FX_TABS) e não muda aqui.
+        $abas = array_values(array_filter([
+            $ver_notas ? ['key' => 'nfe', 'label' => 'NF-e · NFC-e', 'href' => '/fiscal/nfe'] : null,
+            $ver_nfse ? ['key' => 'nfse', 'label' => 'NFS-e', 'href' => '/fiscal/nfse'] : null,
+            //   /fiscal/eventos → EventosController → fiscal.nfe.view
+            $ver_notas ? ['key' => 'fiscal_eventos', 'label' => 'Eventos', 'href' => '/fiscal/eventos'] : null,
+            $ver_dfe ? ['key' => 'dfe', 'label' => 'Manifesto DF-e', 'href' => '/fiscal/dfe'] : null,
+            $ver_config ? ['key' => 'fiscal_config', 'label' => 'Certificado e configuração', 'href' => '/fiscal/config'] : null,
+            // A tela da Tributação mora no NfeBrasil e exige o mesmo pacote `fiscal_module`.
+            $ver_tributacao ? ['key' => 'fiscal_tributacao', 'label' => 'Tributação', 'href' => '/nfe-brasil/tributacao'] : null,
+            //   /fiscal/sped → SpedController → fiscal.sped.export
+            $ver_sped ? ['key' => 'sped', 'label' => 'SPED e livros', 'href' => '/fiscal/sped'] : null,
+            // Sem a flag da empresa a rota do DAS dá 404, então a aba também some.
+            $ver_das ? ['key' => 'das', 'label' => 'Apuração do DAS', 'href' => '/fiscal/das'] : null,
+        ]));
+
+        if ($abas === []) {
             return;
         }
 
-        // 2026-05-25 — Onda ESTABILIZAR (GAP-FISCAL-001): cockpit Fiscal volta a
-        // ser hub canon do sidebar com 4 entries flat no grupo fiscal apontando
-        // pra /fiscal/*. NfeBrasil/DataController removeu as 3 entries duplicadas
-        // (Notas/Manifestação/Certificado) — agora elas vivem aqui consolidadas
-        // sob o cockpit. NfeBrasil vira motor headless (Services + rotas
-        // backend ainda existem pra superadmin troubleshooting).
-        //
-        // 2026-05-26 — Wagner direção: REMOVIDA entry "Fiscal" (cockpit dashboard
-        // order 93) do sidebar — duplicava visualmente com "Notas Fiscais" logo
-        // abaixo. Rota /fiscal CONTINUA ativa (FiscalCockpitController.index) —
-        // acesso via URL direta ou Cmd+K palette. Sidebar fica com 3 entries
-        // flat: Notas Fiscais · Manifestação · Certificado.
-        //
-        // Ordering: Notas 95 · Manifestação 96 · Certificado 97.
-        // Mantém afinidade visual antes do Financeiro (order 85).
-        Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $is_fiscal, $ver_notas, $ver_nfse, $ver_dfe, $ver_config, $ver_tributacao, $ver_das) {
-            if ($ver_notas) {
-                // Entry 1 — Notas Fiscais (cockpit NF-e/NFC-e — sub-página 2)
-                // Active também quando segment(2) é null pra cobrir /fiscal raiz
-                // (URL direta cai aqui visualmente até o user clicar).
-                $menu->url(
-                    url('/fiscal/nfe'),
-                    'Notas Fiscais',
-                    [
-                        'icon'   => 'fa fas fa-receipt',
-                        'style'  => 'background-color:' . $background_color,
-                        'active' => $is_fiscal && in_array(request()->segment(2), [null, 'nfe'], true),
-                        'group'  => 'fiscal',
-                    ]
-                )->order(95);
-            }
+        $ativo = $is_fiscal
+            || (request()->segment(1) === 'nfe-brasil' && request()->segment(2) === 'tributacao');
 
-            if ($ver_nfse) {
-                // Entry 1b — Notas de serviço (Fiscal/Nfse.tsx — sub-página 3). Mesma ordem das
-                // Notas Fiscais: as duas notas de saída lado a lado, antes da Manifestação.
-                $menu->url(
-                    url('/fiscal/nfse'),
-                    'Notas de serviço',
-                    [
-                        'icon'   => 'fa fas fa-file-invoice',
-                        'style'  => 'background-color:' . $background_color,
-                        'active' => $is_fiscal && request()->segment(2) === 'nfse',
-                        'group'  => 'fiscal',
-                    ]
-                )->order(95);
-            }
-
-            if ($ver_dfe) {
-                // Entry 2 — Manifestação DF-e (Fiscal/Dfe.tsx — sub-página 4)
-                // Pré-2026-05-25 apontava pra /nfe-brasil/manifestacao (legacy NfeBrasil).
-                // Consolidado pra /fiscal/dfe canon (com 4 botões via ManifestacaoService).
-                $menu->url(
-                    url('/fiscal/dfe'),
-                    'Manifestação',
-                    [
-                        'icon'   => 'fa fas fa-inbox',
-                        'style'  => 'background-color:' . $background_color,
-                        'active' => $is_fiscal && request()->segment(2) === 'dfe',
-                        'group'  => 'fiscal',
-                    ]
-                )->order(96);
-            }
-
-            if ($ver_config) {
-                // Entry 3 — Certificado A1 (Fiscal/Config.tsx — sub-página 6)
-                // Pré-2026-05-25 apontava pra /nfe-brasil/configuracao/certificado.
-                // Consolidado pra /fiscal/config canon (read-only + link Editar → NfeBrasil
-                // pra upload cert — fluxo permanece em NfeBrasil canon).
-                $menu->url(
-                    url('/fiscal/config'),
-                    'Certificado',
-                    [
-                        'icon'   => 'fa fas fa-shield-alt',
-                        'style'  => 'background-color:' . $background_color,
-                        'active' => $is_fiscal && request()->segment(2) === 'config',
-                        'group'  => 'fiscal',
-                    ]
-                )->order(97);
-            }
-
-            if ($ver_tributacao) {
-                // Entry 4 — Tributação (NfeBrasil/Tributacao/Index.tsx): regras por NCM,
-                // configuração padrão, naturezas de operação e simulador. A rota mora no
-                // NfeBrasil e exige o mesmo pacote `fiscal_module` (FiscalLiberado).
-                $menu->url(
-                    url('/nfe-brasil/tributacao'),
-                    'Tributação',
-                    [
-                        'icon'   => 'fa fas fa-percent',
-                        'style'  => 'background-color:' . $background_color,
-                        'active' => request()->segment(1) === 'nfe-brasil' && request()->segment(2) === 'tributacao',
-                        'group'  => 'fiscal',
-                    ]
-                )->order(98);
-            }
-
-            if ($ver_das) {
-                // Entry 5 — Apuração do DAS (Fiscal/Das.tsx · US-FISCAL-030). Mesmo gate da rota:
-                // fiscal.access (já exigido no topo) + a flag da empresa; sem a flag a rota dá 404,
-                // então o item também some.
-                $menu->url(
-                    url('/fiscal/das'),
-                    'Apuração do DAS',
-                    [
-                        'icon'   => 'fa fas fa-calculator',
-                        'style'  => 'background-color:' . $background_color,
-                        'active' => $is_fiscal && request()->segment(2) === 'das',
-                        'group'  => 'fiscal',
-                    ]
-                )->order(99);
-            }
+        Menu::modify('admin-sidebar-menu', function ($menu) use ($background_color, $ativo, $abas) {
+            $menu->url(
+                url('/fiscal'),
+                'Fiscal',
+                [
+                    'icon'   => 'fa fas fa-receipt',
+                    'style'  => 'background-color:' . $background_color,
+                    'active' => $ativo,
+                    'group'  => 'fiscal',
+                    'ghosts' => $abas,
+                ]
+            )->order(95);
         });
     }
 }

@@ -23,8 +23,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/Components/ui/alert-dialog';
-import { PageHeader } from '@/Components/PageHeader';
 import StatusBadge from '@/Components/shared/StatusBadge';
+
+import NfseMoldura from './_components/NfseMoldura';
 
 interface NfseDetail {
   id: number;
@@ -59,6 +60,8 @@ interface Props {
   venda?: Venda | null;
   /** Ambiente do provedor da empresa configurado HOJE (a nota não grava o ambiente em que saiu). */
   ambiente?: 'homologacao' | 'producao' | null;
+  /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
+  abasFiscal?: boolean;
 }
 
 const brl = (v: number | null) =>
@@ -75,7 +78,7 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function NfseShow({ nfse, venda, ambiente }: Props) {
+export default function NfseShow({ nfse, venda, ambiente, abasFiscal = false }: Props) {
   const podeCancelar = nfse.status === 'emitida';
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelForm = useForm({ motivo: '' });
@@ -112,19 +115,18 @@ export default function NfseShow({ nfse, venda, ambiente }: Props) {
   return (
     <AppShellV2 title={`NFSe ${nfse.numero ?? '#' + nfse.id}`}>
       <Head title={`NFSe ${nfse.numero ?? '#' + nfse.id}`} />
-      <div className="p-6 space-y-5">
-
-        <PageHeader
-          leading={<FileText size={18} aria-hidden="true" />}
-          title={`NFSe ${nfse.numero ? '#' + nfse.numero : 'em processamento'}`}
-          subtitle={`Criada em ${nfse.created_at} · Competência ${nfse.competencia ?? '—'}`}
-          actions={
-            <Button variant="outline" size="sm" onClick={() => router.visit('/nfse')}>
-              <ArrowLeft size={14} className="mr-1" />
-              Listagem
-            </Button>
-          }
-        />
+      <NfseMoldura
+        abasFiscal={abasFiscal}
+        leading={<FileText size={18} aria-hidden="true" />}
+        title={`NFS-e ${nfse.numero ? '#' + nfse.numero : 'em processamento'}`}
+        subtitle={`Criada em ${nfse.created_at} · Competência ${nfse.competencia ?? '—'}`}
+        actions={
+          <Button variant="outline" size="sm" onClick={() => router.visit('/nfse')}>
+            <ArrowLeft size={14} className="mr-1" />
+            Listagem
+          </Button>
+        }
+      >
 
         {/* Layout com painel direito quando houver venda vinculada */}
         <div className="flex gap-5 items-start">
@@ -355,7 +357,7 @@ export default function NfseShow({ nfse, venda, ambiente }: Props) {
             </aside>
           )}
         </div>
-      </div>
+      </NfseMoldura>
     </AppShellV2>
   );
 }

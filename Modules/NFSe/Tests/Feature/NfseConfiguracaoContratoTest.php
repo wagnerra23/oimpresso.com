@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Contrato da tela: resources/js/Pages/Fiscal/Config.casos.md — UC-FCFG-13 · 14 · 22
+// Contrato da tela: resources/js/Pages/Fiscal/Config.casos.md — UC-FCFG-13 · 14 · 22 · 23
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -200,4 +200,36 @@ it('UC-FCFG-22 · alíquota do Simples grava na empresa da sessão, valida o for
     expect(ncfConfig(ncfA())->aliquota_simples_nacional)->toBeNull()
         ->and($servico->montarPayload($dados, ncfA())->aliquotaSimplesNacional)->toBeNull()
         ->and((string) ncfConfig(ncfB())->aliquota_simples_nacional)->toBe('4.50');
+});
+
+// ---------------------------------------------------------------------------------------
+// UC-FCFG-23 · Config antiga com série "RPS" abre com "1" e o card salva  [T0]
+// ---------------------------------------------------------------------------------------
+it('UC-FCFG-23 · config com a série antiga "RPS" abre com "1" e salvar o card passa', function () {
+    $this->withoutVite();
+    $editorA = test()->usuarioComPermissoes(['fiscal.access', 'fiscal.config.edit']);
+    $editorB = test()->usuarioComPermissoes(['fiscal.config.edit'], test()->seededSupportClientTenant());
+
+    // As duas empresas com a configuração de antes da validação: série "RPS" (padrão da coluna).
+    ncfComo($editorB, ncfB());
+    $this->post('/nfse/configuracao', ncfDados())->assertSessionHasNoErrors();
+    ncfComo($editorA, ncfA());
+    $this->post('/nfse/configuracao', ncfDados())->assertSessionHasNoErrors();
+    DB::table('nfse_provider_configs')->whereIn('business_id', [ncfA(), ncfB()])->update(['serie_default' => 'RPS']);
+
+    // Reenviar "RPS" é recusado (a regra do POST não mudou) e nada grava.
+    $this->post('/nfse/configuracao', ncfDados(['serie_default' => 'RPS', 'aliquota_simples_nacional' => '6']))
+        ->assertSessionHasErrors('serie_default');
+    expect(ncfConfig(ncfA())->aliquota_simples_nacional)->toBeNull();
+
+    // A tela recebe "1" no lugar de "RPS"; salvar com o que ela mostra passa.
+    $this->get('/fiscal/config?tab=ambiente')->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Fiscal/Config')->where('nfse.serie', '1'));
+    $this->post('/nfse/configuracao', ncfDados(['serie_default' => '1', 'aliquota_simples_nacional' => '6']))
+        ->assertSessionHasNoErrors();
+
+    expect(ncfConfig(ncfA())->serie_default)->toBe('1')
+        ->and((string) ncfConfig(ncfA())->aliquota_simples_nacional)->toBe('6.00')
+        // A outra empresa segue com o que tinha: abrir a tela não grava nada.
+        ->and(ncfConfig(ncfB())->serie_default)->toBe('RPS');
 });

@@ -146,3 +146,29 @@ Wagner aprovou Wave consolidada 2026-05-20.
 ⚠️ **Ao reabrir:** o D0 desta tela tem contrato (`governance/design/contracts/`), então a medição
 volta a valer assim que o lado prod renderizar. Alinhar o tema com `--tema` — nesta rodada o
 espelho veio `dark` e o alvo `light`, e comparar temas diferentes fabrica divergência falsa.
+
+---
+
+## 2026-12-21 — `/nfse` passa a abrir esta tela (medido, não no olho)
+
+Com o Fiscal liberado, `/nfse` redireciona para `/fiscal/nfse` (charter `Nfse/Index.charter.md`, Mission
+2026-12-21), e `/nfse/{id}` e `/nfse/emitir` entram no FxShell. A tela que o operador vê em `/nfse` é esta.
+
+`scripts/design/design-diff.mjs`, mesma sonda nos dois lados, tema escuro, janela 2560 px, zoom 1:
+
+| Lado | Fonte | Recibo (fnv) |
+|---|---|---|
+| prod | `https://oimpresso.com/fiscal/nfse` (biz do [W], 0 notas no mês) | `c27d19bf` |
+| design | `prototipo-ui/cowork/Wagner/oimpresso.com.html`, rota `nfse` (servido de `prototipo-ui/`, CSS do DS carregado) | `5eb5dbbd` |
+
+| Dimensão | Veredito |
+|---|---|
+| D2 layout (linhas da barra de filtros) | IGUAL |
+| D4 tipografia (título 22px/600) | IGUAL |
+| D6 cor (título no tema) | IGUAL |
+| D8 alinhamento | IGUAL |
+| D4 linha da tabela | SEM-DADO: a empresa medida não tem NFS-e em produção (dez/set 2026 = 0) |
+| D7 respiro da página | DIVERGE (a classificar): prod 20/14 px × design 26/22 px. É o padding do `main` do AppShellV2, igual em todas as abas do Fiscal; não mudou neste PR |
+| Saúde | design marcou "instável" por 2 transições de cor no menu lateral (`sb-anel`, `sb-collapse-handle`), fora das regiões medidas; snapshot repetido 40 s depois deu idêntico fora da saúde |
+
+DIVERGE(bug): 0.

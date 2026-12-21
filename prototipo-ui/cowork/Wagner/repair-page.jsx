@@ -924,7 +924,7 @@ function usePaleta({ folhas, onAba, onAbrir, onNova }) {
   const grupos = [
     { label: "Áreas", items: [
       { id: "a-painel", label: "Painel", onSelect: () => onAba("painel") },
-      { id: "a-prod", label: "Produção · kanban", onSelect: () => onAba("producao") },
+      { id: "a-prod", label: "Bancada · kanban", onSelect: () => onAba("producao") },
       { id: "a-folhas", label: "Folhas de OS", onSelect: () => onAba("folhas") },
       { id: "a-portal", label: "Portal do cliente", onSelect: () => onAba("portal") },
       { id: "a-nova", label: "Abrir nova folha", kbd: "N", onSelect: onNova },
@@ -1064,7 +1064,7 @@ function RepairPage({ view, dense, estado = "dados", papel: papelProp }) {
         <MP.Tabs tab={aba} onTab={setAba} aria="Áreas da assistência técnica"
           tabs={[
             { key: "painel", label: "Painel", icon: "chart" },
-            { key: "producao", label: "Produção", icon: "grid", n: pend.length },
+            { key: "producao", label: "Bancada", icon: "grid", n: pend.length },
             { key: "folhas", label: "Folhas de OS", icon: "orders", n: lista.length },
             { key: "reparos", label: "Reparos", icon: "coins", n: lista.length },
             { key: "status", label: "Status", icon: "list", n: D.STATUS.length },
