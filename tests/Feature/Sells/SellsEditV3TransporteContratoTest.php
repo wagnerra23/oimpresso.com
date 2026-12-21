@@ -3,7 +3,7 @@
 // @covers-us US-SELL-081
 
 declare(strict_types=1);
-// Cobre UC-V429, UC-V430 e UC-V434 (resources/js/Pages/Sells/CreateV3.casos.md).
+// Cobre UC-V429, UC-V430, UC-V434 e UC-V435 (resources/js/Pages/Sells/CreateV3.casos.md).
 
 use App\Http\Controllers\SellsV3Controller;
 use App\Services\Sells\BaseEdicaoVendaV3;
@@ -300,4 +300,69 @@ it('UC-V434 · venda sem as chaves novas não mexe na previsão de entrega grava
 
     $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte()));
     expect((string) DB::table('transactions')->where('id', $id)->value('delivery_date'))->toStartWith('2026-12-22');
+});
+
+/** Usuário do business dado, só para este teste (a transação é revertida). */
+function v3trpUsuario(int $bizId, string $nome): int
+{
+    return User::factory()->create([
+        'business_id' => $bizId, 'user_type' => 'user', 'is_cmmsn_agnt' => 0,
+        'surname' => null, 'first_name' => $nome, 'last_name' => 'de Teste',
+    ])->id;
+}
+
+it('UC-V435 · o entregador grava ao criar, troca ao editar e volta ao reabrir', function () {
+    $um = v3trpUsuario($this->bizId, 'Entregador Um');
+    $dois = v3trpUsuario($this->bizId, 'Entregador Dois');
+
+    [$id, $produto, $linha] = v3trpOrcamento($this, ['entregador_id' => (string) $um]);
+    $criada = DB::table('transactions')->where('id', $id)->first();
+    expect((int) $criada->delivery_person)->toBe($um)
+        ->and((float) $criada->final_total)->toBe(10.0);
+
+    $this->get("/sells/{$id}/edit-v3")->assertOk()->assertInertia(fn ($page) => $page
+        ->where('edicao.inicio.transporte.entregadorId', (string) $um)
+        ->missing('edicao.inicio.transporte.entregadorNome')
+        ->etc());
+
+    $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte(['entregador_id' => (string) $dois])));
+    $editada = DB::table('transactions')->where('id', $id)->first();
+    expect((int) $editada->delivery_person)->toBe($dois)
+        ->and((float) $editada->final_total)->toBe(10.0);
+
+    $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte(['entregador_id' => ''])));
+    expect(DB::table('transactions')->where('id', $id)->value('delivery_person'))->toBeNull();
+});
+
+it('UC-V435 · [T0] usuário de outra empresa não entra como entregador', function () {
+    $outra = (int) DB::table('business')->where('id', '!=', $this->bizId)->where('id', '!=', 4)->orderBy('id')->value('id');
+    if ($outra === 0) {
+        $this->markTestSkipped('Só há um business nesta base.');
+    }
+    $alheio = v3trpUsuario($outra, 'Pessoa de Outra Empresa');
+
+    [$id] = v3trpOrcamento($this, ['entregador_id' => (string) $alheio]);
+    expect(DB::table('transactions')->where('id', $id)->value('delivery_person'))->toBeNull();
+});
+
+it('UC-V435 · entregador excluído do cadastro volta com o nome e não se perde ao salvar', function () {
+    $um = v3trpUsuario($this->bizId, 'Entregador Antigo');
+    [$id, $produto, $linha] = v3trpOrcamento($this, ['entregador_id' => (string) $um]);
+    User::findOrFail($um)->delete();
+
+    $this->get("/sells/{$id}/edit-v3")->assertOk()->assertInertia(fn ($page) => $page
+        ->where('edicao.inicio.transporte.entregadorId', (string) $um)
+        ->where('edicao.inicio.transporte.entregadorNome', 'Entregador Antigo de Teste')
+        ->etc());
+
+    $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte(['entregador_id' => (string) $um])));
+    expect((int) DB::table('transactions')->where('id', $id)->value('delivery_person'))->toBe($um);
+});
+
+it('UC-V435 · quem não manda a chave nova não mexe no entregador gravado (controle)', function () {
+    $um = v3trpUsuario($this->bizId, 'Entregador Um');
+    [$id, $produto, $linha] = v3trpOrcamento($this, ['entregador_id' => (string) $um]);
+
+    $this->put("/pos/{$id}", v3trpEdicao($id, $produto, $linha, v3trpTransporte()));
+    expect((int) DB::table('transactions')->where('id', $id)->value('delivery_person'))->toBe($um);
 });

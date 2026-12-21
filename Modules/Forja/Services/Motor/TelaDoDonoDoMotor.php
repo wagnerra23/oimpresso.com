@@ -63,6 +63,11 @@ final class TelaDoDonoDoMotor implements TelaDoDono
         return array_intersect_key($dados, array_flip(self::PARTES));
     }
 
+    public function doResponsavel(Request $request): ?array
+    {
+        return $this->motor->dadosDoResponsavel($request);
+    }
+
     public function trabalhos(Request $request): array
     {
         abort_unless($this->disponivelPara($request), 403);

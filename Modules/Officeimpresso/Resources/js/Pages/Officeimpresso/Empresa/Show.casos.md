@@ -14,7 +14,8 @@ last_run: "2026-11-19"
 > do [RUNBOOK-empresa.md](../../../../../../../memory/requisitos/Officeimpresso/RUNBOOK-empresa.md) e da
 > decisão D1 de [W] em 2026-10-12 (a operadora vê a ficha de qualquer empresa, com a regra nomeada no
 > código) — **não do `Show.tsx`**.
-> Testes: `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (leitura) e
+> Testes: `Modules/Officeimpresso/Tests/Feature/ComputadoresEmpresaShowContratoTest.php` (leitura),
+> `tests/js/officeimpresso-empresa-licencas.test.tsx` (cartão de licenças e último contato) e
 > `ComputadoresEmpresaAcoesContratoTest.php` (ações) — lane `officeimpresso-pest`, MySQL,
 > tenant 98 × 99.
 > Status: 🧪 escrito e na allowlist, veredito ainda não emitido.
@@ -114,6 +115,34 @@ uma máquina de outra empresa **Então** recebe 403 **E** a máquina não muda *
 
 Status: 🧪
 
+## UC-EMP-25 · Cartão de licenças conta em uso e bloqueadas · `must`
+
+**Dado** a empresa com duas máquinas liberadas e uma bloqueada **Quando** a assinatura carrega **Então**
+`em_uso` sobe 2 **E** `bloqueadas` sobe 1 (a máquina bloqueada não ocupa licença) **E** o cartão mostra
+livres = limite − em uso, "Ilimitado" com limite 0 e "Sem assinatura ativa" sem assinatura.
+Origem: pedido [W] 2026-12-21 (consultar licenças livres de uma empresa).
+
+Status: 🧪
+
+## UC-EMP-26 · "Último contato" diz que a máquina bloqueada foi recusada · `should`
+
+**Dado** uma máquina bloqueada com data de contato **Quando** a tabela carrega **Então** a coluna se chama
+"Último contato" **E** a linha mostra "recusado" sob a data, porque a API grava o contato antes de
+conferir o bloqueio. Origem: pedido [W] 2026-12-21.
+
+Status: 🧪
+
+## UC-EMP-28 · Mensalidade em dia ou em atraso, sem valor · `must` `[T0]`
+
+**Dado** que as mensalidades ficam na empresa das mensalidades (247) e o atendimento na operadora
+(decisão [W] 2026-12-21) **Quando** a ficha carrega **Então** a prop adiada `mensalidade` é só
+`{ situacao }`, com `em_atraso` se o contato de mesmo CNPJ (só dígitos) naquela empresa tem fatura
+vencida e não paga (`overdue`, ou `open` com vencimento antes de hoje), `em_dia` se tem fatura e nenhuma
+em atraso, e `sem_vinculo` sem CNPJ, sem contato ou sem fatura. Cancelada e estornada não contam;
+contato de outra empresa com o mesmo CNPJ não conta.
+
+Status: 🧪
+
 ## UC-EMP-27 · Empresa fora do suporte só abre para o superadmin · `must` `[T0]`
 
 **Dado** uma empresa na lista `support_excluded_business_ids` **Quando** um usuário da operadora sem
@@ -125,4 +154,4 @@ Status: 🧪
 
 ## Fora do teste por ora
 
-- [BACKLOG] Bloco de pacote e assinatura só quando existem; limite 0 = "Ilimitado" (parity 11–14).
+- [BACKLOG] Data final e dias restantes só quando existem (parity 11–14). O limite está no UC-EMP-25.

@@ -140,7 +140,7 @@ class SellsV3Controller extends Controller
      * Sem flag: [W] 2026-12-13 ligou o núcleo da gráfica para todas as empresas. As pré-condições são as do editor atual
      * (`AcessoEdicaoVenda`: tenant, `direct_sell.update`/`so.update`, prazo de edição, devolução).
      * O que a V3 ainda não edita vai para o editor atual: venda já finalizada, pedido de venda,
-     * subunidade, combo, modificador e desconto fixo na linha (a V3 só grava desconto em %).
+     * subunidade, combo e modificador. Desconto da linha em R$ já abre aqui (UC-V441).
      */
     public function editar(int $id)
     {
@@ -215,7 +215,8 @@ class SellsV3Controller extends Controller
                     'comissionadoId' => $venda->commission_agent ? (int) $venda->commission_agent : null,
                     // O transporte gravado volta para a gaveta (UC-V429). Sem isto ela abria no
                     // padrão, e salvar o orçamento trocava o que estava gravado pelo padrão.
-                    'transporte' => self::transporteGravado($venda->getAttributes()),
+                    'transporte' => self::transporteGravado($venda->getAttributes())
+                        + self::entregadorForaDaLista($businessId, (int) $venda->delivery_person, $nomes),
                 ],
             ],
         ]);
@@ -257,6 +258,28 @@ class SellsV3Controller extends Controller
             'rntc' => $texto('rntc'),
             'marca' => $texto('marca_volumes'),
             'previsaoEntrega' => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $texto('delivery_date'), $p) ? "{$p[3]}/{$p[2]}/{$p[1]}" : '',
+            // UC-V435: o usuário da empresa que leva a remessa; texto, como os ids de `funcionarios`.
+            'entregadorId' => ! empty($v['delivery_person']) ? (string) (int) $v['delivery_person'] : '',
+        ];
+    }
+
+    /**
+     * Nome do entregador gravado que não está mais na lista de usuários (excluído, por exemplo), para
+     * a gaveta mostrá-lo em vez de trocar por "—" (UC-V435). Só usuário desta empresa (ADR 0093).
+     *
+     * @param  array<int|string, string>  $nomes  id => nome da lista que a tela já recebe
+     * @return array{entregadorNome?: string}
+     */
+    private static function entregadorForaDaLista(int $businessId, int $id, array $nomes): array
+    {
+        if ($id <= 0 || isset($nomes[$id])) {
+            return [];
+        }
+        $usuario = User::withTrashed()->where('business_id', $businessId)->whereKey($id)
+            ->first(['id', 'surname', 'first_name', 'last_name']);
+
+        return $usuario === null ? [] : [
+            'entregadorNome' => implode(' ', array_filter([$usuario->surname, $usuario->first_name, $usuario->last_name])),
         ];
     }
 
@@ -316,14 +339,32 @@ class SellsV3Controller extends Controller
         return ['produtos' => $produtos, 'variacoes' => $variacoes];
     }
 
-    /** Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em %. */
+    /**
+     * Linha que a V3 sabe editar: produto simples ou variável, sem subunidade, desconto em % ou em
+     * R$ por unidade (UC-V441). Desconto sem tipo gravado é ambíguo e segue para o editor atual.
+     */
     private static function linhaSimples(TransactionSellLine $l, ?object $produto, ?object $variacao): bool
     {
-        $descontoFixo = $l->line_discount_type !== 'percentage' && (float) $l->line_discount_amount != 0.0;
-
         return $produto !== null && $variacao !== null
             && in_array($produto->type, ['single', 'variable'], true)
-            && empty($l->sub_unit_id) && ! $descontoFixo;
+            && empty($l->sub_unit_id) && self::tipoDoDescontoDaLinha($l) !== null;
+    }
+
+    /**
+     * Tipo do desconto da linha na tela: 'percentual', 'fixo' (R$ por unidade, como o
+     * TransactionUtil grava: unit_price = antes − desconto) ou null quando o tipo não está gravado
+     * e há desconto — aí não dá para saber o que o número quer dizer.
+     */
+    private static function tipoDoDescontoDaLinha(TransactionSellLine $l): ?string
+    {
+        if ($l->line_discount_type === 'fixed') {
+            return 'fixo';
+        }
+        if ($l->line_discount_type === 'percentage' || (float) $l->line_discount_amount == 0.0) {
+            return 'percentual';
+        }
+
+        return null;
     }
 
     /**
@@ -360,7 +401,9 @@ class SellsV3Controller extends Controller
             'medidas' => $resumo,
             'qtd' => self::decimalBR($l->getRawOriginal('quantity'), 0),
             'preco' => self::decimalBR($l->getRawOriginal('unit_price_before_discount') ?? $l->getRawOriginal('unit_price'), 2),
-            'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), 0),
+            // UC-V441: em R$ o desconto é dinheiro (2 casas, como o preço); em %, como antes.
+            'desc' => self::decimalBR($l->getRawOriginal('line_discount_amount'), self::tipoDoDescontoDaLinha($l) === 'fixo' ? 2 : 0),
+            'descTipo' => self::tipoDoDescontoDaLinha($l) ?? 'percentual',
             'acr' => '0',
             'estoque' => null,
             'ids' => [

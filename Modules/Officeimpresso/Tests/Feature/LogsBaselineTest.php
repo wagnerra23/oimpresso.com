@@ -363,12 +363,41 @@ it('UC-LOGS-15 · cutover: sem regra no GrowthBook, o serviço real serve a tela
 
     oiLogsGrowthbook([]); // GrowthBook responde, mas não conhece a flag
 
+    // O serviço REAL (parent::isOn), só anotando quais flags foram perguntadas.
+    // Por que não mais `Http::assertSent` logo depois do GET: desde a F5 (2026-12-17) o
+    // `LicencaLogController::index` não consulta a flag. A única chamada ao GrowthBook
+    // falso durante o GET vinha do MENU (AdminSidebarMenu e os DataController dos
+    // módulos perguntam outras flags), e se o menu pergunta depende de permissão e de
+    // módulo ligado no tenant naquele momento: com `executionOrder="random"` a asserção
+    // passava ou falhava conforme a ordem (main 2026-12-17, PR 12865 2026-12-21).
+    $espiao = new class extends \App\Services\FeatureFlagService
+    {
+        /** @var list<string> */
+        public array $perguntadas = [];
+
+        public function isOn(string $flag, array $attrs = []): bool
+        {
+            $this->perguntadas[] = $flag;
+
+            return parent::isOn($flag, $attrs);
+        }
+    };
+    app()->instance(\App\Services\FeatureFlagService::class, $espiao);
+
     try {
         $this->get('/officeimpresso/licenca_log')
             ->assertOk()
             ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
                 ->component('Officeimpresso/Logs/Index'));
-        // A decisão passou pelo GrowthBook falso, e não por um real nem pelo dublê do beforeEach.
+
+        // A tela não depende mais da flag: o GET não a pergunta, seja qual for o menu.
+        expect($espiao->perguntadas)->not->toContain('useV2OfficeimpressoLogs');
+
+        // Controle positivo (sem ele o `not->toContain` passaria com um espião que nem
+        // foi resolvido): a mesma instância, perguntada direto, consulta o GrowthBook
+        // falso, que não conhece a flag, e cai no `fallbackDefaults` (true).
+        expect($espiao->isOn('useV2OfficeimpressoLogs'))->toBeTrue()
+            ->and($espiao->perguntadas)->toContain('useV2OfficeimpressoLogs');
         \Illuminate\Support\Facades\Http::assertSent(fn ($req) => str_contains($req->url(), 'growthbook-oilogs-'));
     } finally {
         oiLogsGrowthbook(null);

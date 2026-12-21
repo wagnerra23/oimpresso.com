@@ -172,3 +172,36 @@ Com o Fiscal liberado, `/nfse` redireciona para `/fiscal/nfse` (charter `Nfse/In
 | Saúde | design marcou "instável" por 2 transições de cor no menu lateral (`sb-anel`, `sb-collapse-handle`), fora das regiões medidas; snapshot repetido 40 s depois deu idêntico fora da saúde |
 
 DIVERGE(bug): 0.
+
+## 2026-12-21 — medição depois do #12853: /fiscal/nfse, /nfse/emitir, /nfse/{id} e a gaveta
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| /fiscal/nfse: layout, tipografia, cor, KPIs | igual | escuro e claro |
+| /fiscal/nfse: linha da tabela | não medida | a empresa 1 não tem nenhuma NFS-e: a lista veio vazia em todos os meses consultados de 2024-03 a 2026-12 |
+| /nfse/emitir: moldura (título, abas, tipografia, cor) | igual | comparada com a moldura da `fiscal-nfse` do protótipo; o formulário não tem vista no protótipo |
+| /nfse/{id}: moldura | não medida | sem NFS-e na empresa 1 para abrir; o protótipo também não tem essa vista |
+| Gaveta da NFS-e | não medida | o protótipo não tem gaveta para NFS-e (`!ehNfse && <FxNotaDrawer>`) e não há nota para abrir |
+| Margem da moldura (D7), nas duas vistas medidas | diferente, intencional | decisão [W] |
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+Sem mudança em relação à medição anterior: zero DIVERGE (bug) nos dois temas; a única diferença da
+tela é a margem da moldura (D7), intencional por decisão [W].

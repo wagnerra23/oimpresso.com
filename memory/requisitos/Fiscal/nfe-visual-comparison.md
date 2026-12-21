@@ -381,3 +381,41 @@ No protótipo o nome do cliente é um botão: clicar filtra a lista por ele e mo
 filtro no servidor (`?cliente=`), porque a lista é paginada lá. Diferença declarada: no protótipo trocar a
 situação ou a visão também limpa o cliente; aqui o filtro de cliente só sai pelo ×, para não mexer nos
 filtros do topo, que o #12680 está reescrevendo.
+
+## 2026-12-21 — medição depois do #12853: /fiscal/nfe (NF-e · NFC-e)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
+| Filtros | igual: uma linha nos dois lados | conferido no DOM em produção, escuro, 2560: a faixa `fiscal-nfe-filters` tem 30 px de altura, e busca, as duas caixas e a densidade estão na mesma linha. O D2 `filtro linhas` deu 2 porque a sonda agrupa o topo dos controles em faixas de 6 px: as caixas começam em y=134 (faixa 132) e os botões de densidade, que são 4 px mais baixos e centrados, em y=137 (faixa 138). Os conjuntos medidos também não são os mesmos: em produção, caixas e densidade; no protótipo, os chips de situação (`.fx-chips > .fx-chip`), que a produção trocou pela caixa "Todos status" (decisão do dono, 2026-12-01) |
+| Coluna 0 da linha | igual na função, diferente no tamanho (pelo mapa de componentes) | é a caixa de seleção nos dois lados, e as duas recebem foco pelo teclado. O protótipo usa `<input type="checkbox">` nativo (13 px); a produção usa o `Checkbox` do DS (16 px, um `<button role="checkbox">`), que é a tradução declarada em `governance/design/component-registry.json` ("input type=checkbox nativo" → `Checkbox`). O D8 `alcancavel` acusou só porque a sonda conta `<button>` como clicável e não conta `<input>`. Igualar os 13 px exigiria mudar o `Checkbox` do DS, que é decisão [W] |
+| Coluna Prazo | não medida | sem nota com prazo aberto na empresa 1: as 21 notas mostram "—" na coluna, então não há pílula para comparar com a do protótipo (o `--compare` acusou mono, tamanho e pílula, mas comparando "—" com um prazo) |
+| Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho tem só "Inutilizar faixa" (outline) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+| Item da medição anterior | Agora | Detalhe |
+|---|---|---|
+| Filtros | igual, e a sonda também diz igual | `filtro linhas` não diverge mais nos dois temas: a sonda conta linhas pela sobreposição vertical das caixas, e não por faixas de 6 px |
+| Coluna 0 da linha | a sonda não acusa mais | as duas células saem como `CHECKBOX`; segue valendo a diferença de tamanho (13 px × 16 px) registrada acima, que é do `Checkbox` do DS |
+| Coluna Prazo | ainda não medida | o `--compare` ainda acusa mono, tamanho e pílula, pelo mesmo motivo: as notas da empresa 1 mostram "—" no prazo |
+| Tipografia, cor, KPIs | igual | claro e escuro |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |

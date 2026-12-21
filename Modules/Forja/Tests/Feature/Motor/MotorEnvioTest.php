@@ -746,10 +746,13 @@ it('UC-MOTOR-128 · as rotas novas existem e toda ação da tela passa pela chec
     }
 
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
-    foreach (['dadosDaTela', 'decidir', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
+    foreach (['dadosDaTela', 'lote', 'envio', 'salvarRegraCliente', 'removerRegraCliente', 'salvarRegraEnvio', 'conversar'] as $metodo) {
         expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1, "método {$metodo} sumiu");
         expect($m[0])->toContain('$this->empresaDoDono($request)');
     }
+    // ADR 0506: decidir aceita o dono ou quem responde pela área da tarefa, e confere a área.
+    expect(preg_match('/public function decidir\(.*?\n    \}/s', $src, $m))->toBe(1, 'método decidir sumiu');
+    expect($m[0])->toContain('$this->empresaDeQuemDecide($request)')->toContain('$this->aprovadorDaTarefa(');
     expect($src)->toContain("Inertia::render('Forja/Motor/Index', \$this->dadosDaTela(\$request))");
     // A tela não promete "nada é enviado" quando o envio está ligado.
     expect($src)->not->toContain("'envioLigado' => false")
@@ -929,10 +932,13 @@ it('UC-MOTOR-184 · desfazer e degraus só valem na própria empresa, pelas rota
         expect(Route::has($nome))->toBeTrue("rota {$nome} sumiu");
     }
     $src = (string) file_get_contents(base_path('Modules/Forja/Http/Controllers/Motor/MotorController.php'));
-    foreach (['desfazer', 'desfazerLote', 'salvarDegrau', 'dispensarSugestaoDegrau'] as $metodo) {
+    foreach (['desfazerLote', 'salvarDegrau', 'dispensarSugestaoDegrau'] as $metodo) {
         expect(preg_match('/public function '.$metodo.'\(.*?\n    \}/s', $src, $m))->toBe(1, "método {$metodo} sumiu");
         expect($m[0])->toContain('$this->empresaDoDono($request)');
     }
+    // ADR 0506: desfazer segue quem pode decidir aquela tarefa (o dono ou o responsável da área).
+    expect(preg_match('/public function desfazer\(.*?\n    \}/s', $src, $m))->toBe(1, 'método desfazer sumiu');
+    expect($m[0])->toContain('$this->empresaDeQuemDecide($request)')->toContain('$this->aprovadorDaTarefa(');
 });
 
 // ── Onda B: degraus de confiança por tipo de tarefa ────────────────────────────

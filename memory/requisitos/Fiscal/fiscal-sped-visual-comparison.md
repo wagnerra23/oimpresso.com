@@ -153,3 +153,38 @@ Vale para a barra da página e para a régua repetida na gaveta da competência.
 REAL: 12/2026 ("geração bloqueada", mês em aberto) mede título `oklch(0.22 0.01 80)`, itens `oklch(0.55 0.012 90)`,
 fundo `oklch(0.965 0.004 90)` e borda laranja `oklch(0.8244 0.04768 83.84)`; 11/2026 (liberada) mantém a borda
 neutra. Nenhum texto em vermelho.
+
+## 2026-12-21 — medição depois do #12853: /fiscal/sped (SPED e livros)
+
+Como foi medido: `design-diff.mjs --compare`, a mesma sonda (`--probe`) nos dois lados, escuro e
+claro, janela de 2560 px com dpr 1 (o Chrome usado não reduz a janela, então o protótipo foi medido na
+mesma largura). Produção: empresa 1, só leitura, depois do deploy do
+[#12853](https://github.com/wagnerra23/oimpresso.com/pull/12853). Protótipo: `design-diff-lote.mjs
+--lado design` com os papéis de `governance/design/targets/roles/`. A assinatura de texto do lado
+produção foi cortada no `main` sem o corpo da tabela, com sequências de 6+ dígitos mascaradas, para não
+levar dado de cliente para o arquivo de medição. As margens de 20/14 px (D7) aparecem em todas as vistas
+e são a decisão [W] registrada no `Cockpit.charter.md` §"Margem da moldura". O menu lateral (SHELL) não
+foi medido nesta rodada.
+
+| Vista / item | Veredito | Detalhe |
+|---|---|---|
+| Layout, tipografia, cor, KPIs | igual | escuro e claro |
+| Linha da tabela | igual | 5 competências medidas |
+| Botão primário "Gerar TXT" | igual | medido à mão (fundo, texto e borda nos dois temas): em produção ele é um `<a>`, e o papel `primary` do override só casa `<button>`, então o `--compare` não o viu |
+| Texto cru no bloco de validação | diferente, no protótipo | o protótipo mostra `sped_simples_only_lock` em `validacao-competencia` (D9 snakeCru, DIVERGE fonte); a produção não |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |
+
+## 2026-12-21 — nova medição com a sonda corrigida (#12887)
+
+Como foi medido: a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887) (já no `main`),
+nos dois lados, claro e escuro, janela de 2560 x 951 com dpr 1. Produção: empresa 1, só leitura, as 7
+vistas da moldura Fiscal. Protótipo: `design-diff-lote.mjs --lado design` na mesma janela. Uma leitura
+por lado (a ferramenta avisa que a montagem não foi conferida por segunda leitura). O menu lateral
+(SHELL) entrou nesta rodada e deu as mesmas divergências em todas as vistas; elas são da moldura, não
+desta tela, e ficam sem classificar aqui.
+
+| Item da medição anterior | Agora | Detalhe |
+|---|---|---|
+| Texto cru no bloco de validação | resolvido | depois do [#12883](https://github.com/wagnerra23/oimpresso.com/pull/12883) o protótipo não mostra mais `sped_simples_only_lock`; o D9 não diverge |
+| Layout, tipografia, cor, KPIs, linha da tabela | igual | claro e escuro, zero DIVERGE (bug) |
+| Margem da moldura (D7) | diferente, intencional | decisão [W] |

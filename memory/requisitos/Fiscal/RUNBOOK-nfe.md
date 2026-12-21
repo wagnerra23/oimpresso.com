@@ -52,7 +52,7 @@ NotaDrawer (slide-in 480px, ESC fecha)
 3. Usuário aplica filtro `status=rejeitadas` → `router.visit` partial reload (only:[rows,counts,filters])
 4. Usuário pressiona `J`/`K` pra navegar cursor na tabela → linha highlighted com `.fx-row-focus`
 5. Usuário pressiona `Enter` → drawer slide-in com detalhe da nota focada
-6. Se a SEFAZ não aceitou a nota (539/691/778 ou denegada), drawer mostra "Jana sugere" com passos numerados e só os botões que têm ação
+6. Se a SEFAZ não aceitou a nota (539/691/709/716/778/781 ou denegada), drawer mostra "Jana sugere" com passos numerados e só os botões que têm ação
 7. Usuário pressiona `ESC` → drawer fecha
 
 ## 4. Permissões
@@ -98,6 +98,10 @@ inexistente, não CST/CFOP).
   cliente (aviso pronto por WhatsApp ou e-mail); 110 pelo motivo. O número fica usado: nota nova depois.
 - **539** Duplicidade com outra chave → conferir se a venda já tem nota autorizada; senão retransmitir
 - **691** Chave diverge do EPEC → não alterar a nota de contingência; falar com o suporte
+- **709** Formato do DANFE e **716** consumidor final → campos que o sistema preenche; nada a corrigir na
+  venda: retransmitir e, se repetir, falar com o suporte
+- **781** Emissor sem habilitação para NFC-e → contador pede a habilitação; dá para emitir NF-e no lugar pela
+  venda (`/sells?open=ID`). Numa NF-e (modelo 55) o código não se aplica: retransmitir uma vez, senão suporte
 - **778** NCM inexistente → abrir o produto do item apontado e corrigir; retransmitir
 - **220** não entra: é recusa de cancelamento e fica no evento, não na nota
 

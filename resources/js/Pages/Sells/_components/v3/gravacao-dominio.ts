@@ -26,6 +26,7 @@ import {
 import { parseBR, submitSafe } from './numeros';
 import { camposDoTransporte, type TransporteDaVenda } from './entrega-dominio';
 import { numeroParaEnvio } from '../edicaoVenda';
+import type { TipoDescontoLinha } from './calculo-item';
 
 /**
  * Medidas e produção de uma linha (US-SELL-081 · UC-V417). Vão em `producao_linhas[]`, alinhado por
@@ -90,7 +91,9 @@ export type ItemParaGravar = {
   sku: string;
   qtd: string; // texto pt-BR, como na tela
   preco: string;
-  desc: string; // % da linha
+  desc: string; // % da linha, ou R$ por unidade com descTipo 'fixo'
+  /** Tipo do desconto da linha (UC-V441). Ausente = percentual, como sempre foi. */
+  descTipo?: TipoDescontoLinha;
   acr: string; // % da linha — não suportado pelo store
   enableStock: boolean;
   tipoProduto: string;
@@ -162,7 +165,7 @@ export function descontoAcimaDoTeto(v: Pick<VendaParaGravar, 'itens' | 'descTipo
   const valor = parseBR(v.descVal);
   const tetoBR = String(teto).replace('.', ',');
   if (v.descTipo === 'percentual') return valor > teto ? `Desconto acima do seu teto de ${tetoBR}%.` : null;
-  const subtotal = v.itens.reduce((s, l) => s + linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc)), 0);
+  const subtotal = v.itens.reduce((s, l) => s + linhaDoItem(l), 0);
   return valor > (subtotal * teto) / 100 ? `Desconto acima do seu teto de ${tetoBR}% do subtotal.` : null;
 }
 
@@ -177,9 +180,18 @@ export const METODO_DO_PAGAMENTO: Record<string, string> = {
   [METODO_CREDITO]: 'advance',
 };
 
-/** Total da linha como o Create.tsx: bruto − desconto da linha, nunca negativo. */
-function linhaCreate(qtd: number, preco: number, descPct: number): number {
-  return Math.max(qtd * preco - (qtd * preco * descPct) / 100, 0);
+/**
+ * Total da linha como o Create.tsx: bruto − desconto da linha, nunca negativo. Em R$ o desconto é
+ * por unidade (UC-V441), a conta que o servidor faz em cada linha gravada.
+ */
+function linhaCreate(qtd: number, preco: number, desc: number, tipo: TipoDescontoLinha = 'percentual'): number {
+  if (tipo === 'fixo') return Math.max(qtd * preco - qtd * desc, 0);
+  return Math.max(qtd * preco - (qtd * preco * desc) / 100, 0);
+}
+
+/** Total da linha a partir do item, com o tipo do desconto dele. */
+function linhaDoItem(l: Pick<ItemParaGravar, 'qtd' | 'preco' | 'desc' | 'descTipo'>): number {
+  return linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc), l.descTipo);
 }
 
 /** Total da venda pela fórmula do Create.tsx (`totalGeral`), arredondado a 2 casas. */
@@ -198,7 +210,7 @@ function totalEArredondamento(v: Pick<VendaParaGravar, 'itens' | 'descTipo' | 'd
 }
 
 function totalSemArredondar(v: Pick<VendaParaGravar, 'itens' | 'descTipo' | 'descVal' | 'frete'>): number {
-  const subtotal = v.itens.reduce((s, l) => s + linhaCreate(parseBR(l.qtd), parseBR(l.preco), parseBR(l.desc)), 0);
+  const subtotal = v.itens.reduce((s, l) => s + linhaDoItem(l), 0);
   const desconto = v.descTipo === 'percentual' ? (subtotal * parseBR(v.descVal)) / 100 : parseBR(v.descVal);
   return submitSafe(Math.max(subtotal - desconto + parseBR(v.frete), 0));
 }
@@ -213,6 +225,10 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
   if (semId) return { ok: false, motivo: `${semId.nome} não veio do cadastro de produtos.` };
   const invalida = v.itens.find((l) => parseBR(l.qtd) <= 0 || parseBR(l.preco) < 0);
   if (invalida) return { ok: false, motivo: `${invalida.nome} está com quantidade ou preço inválido.` };
+  // UC-V441: o servidor não limita o desconto em R$ — passar do preço gravaria unitário negativo.
+  const descontoAlto = v.itens.find((l) =>
+    parseBR(l.desc) < 0 || (l.descTipo === 'fixo' ? parseBR(l.desc) > parseBR(l.preco) : parseBR(l.desc) > 100));
+  if (descontoAlto) return { ok: false, motivo: `${descontoAlto.nome} está com desconto maior que o preço.` };
   if (v.itens.some((l) => parseBR(l.acr || '0') !== 0) || parseBR(v.acr) !== 0) {
     return { ok: false, motivo: 'Acréscimo ainda não é gravado — zere o acréscimo para salvar.' };
   }
@@ -263,6 +279,8 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
     // (3,333% arredondado a 3,33 na linha divergiria do final_total). Só o total arredonda.
     const descPct = parseBR(l.desc);
     const preco = parseBR(l.preco);
+    // UC-V441: 'fixed' = R$ por unidade, o que o TransactionUtil subtrai do preço de cada unidade.
+    const tipoLinha = l.descTipo === 'fixo' ? 'fixed' : 'percentage';
     return {
       product_id: l.productId,
       variation_id: l.variationId,
@@ -272,12 +290,12 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       quantity: parseBR(l.qtd),
       unit_price: preco,
       discount: descPct,
-      discount_type: 'percentage',
+      discount_type: tipoLinha,
       imei_number: '',
       unit_price_inc_tax: preco,
       item_tax: 0,
       tax_id: null,
-      line_discount_type: 'percentage',
+      line_discount_type: tipoLinha,
       line_discount_amount: descPct,
       enable_stock: l.enableStock ? 1 : 0,
       product_type: l.tipoProduto,
@@ -375,8 +393,12 @@ const CAMPOS_DA_TELA_NA_EDICAO = [
  *   milhar pelo num_uf (incidente de 2026-06-05) — a regra da edição React (`edicaoVenda.ts`);
  * - `producao_linhas` vai sempre, para a medida apagada na tela sair também do banco.
  *
- * Converter não lança recebimento: a venda nasce a prazo (`is_credit_sale`) e o recebimento segue o
- * fluxo de pagamentos da venda. Com pagamento na tela, recusa em vez de sumir com ele.
+ * Converter lança o recebimento da tela (UC-V440): o rascunho que a ROTA LIVRE usa como condicional
+ * vira venda e é pago no mesmo gesto, como no editor Blade (`sell/edit.blade.php`, "Adicionar
+ * pagamento"). Os pagamentos passam pelas MESMAS regras da criação (forma conhecida, teto do
+ * Adiantamento) e vão no formato do store; o update os grava por `createOrUpdatePaymentLines`, que
+ * não guarda pagamento de rascunho — por isso o rascunho não tem pagamento antigo a preservar.
+ * Sem pagamento, ou salvando sem converter, a venda segue a prazo (`is_credit_sale`), como antes.
  */
 /**
  * Preço unitário para o `num_uf` do servidor: vírgula decimal, sem milhar, até 10 casas (o banco
@@ -390,10 +412,8 @@ export function unitarioParaEnvio(n: number): string {
 }
 
 export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar): ResultadoEdicao {
-  if (e.converter && v.pagamentos.length > 0) {
-    return { ok: false, motivo: 'Ao transformar o orçamento em venda o recebimento não é lançado aqui — tire os pagamentos e receba pela venda depois de gravar.' };
-  }
-  const r = montarPayloadVenda({ ...v, orcamento: !e.converter, pagamentos: [] });
+  const recebe = e.converter && v.pagamentos.length > 0;
+  const r = montarPayloadVenda({ ...v, orcamento: !e.converter, pagamentos: recebe ? v.pagamentos : [] });
   if (!r.ok) return r;
   const criado = r.payload;
   const payload: Record<string, unknown> = { ...structuredClone(e.base) };
@@ -420,6 +440,12 @@ export function montarPayloadEdicaoVenda(v: VendaParaGravar, e: EdicaoParaGravar
     };
   });
   payload.producao_linhas = v.itens.map((l) => producaoParaEnvio(l.producao));
-  payload.is_credit_sale = 1;
+  if (recebe) {
+    // UC-V440: as linhas que o montarPayloadVenda já conferiu; sem `is_credit_sale` o update as grava.
+    payload.payment = criado.payment;
+    delete payload.is_credit_sale;
+  } else {
+    payload.is_credit_sale = 1;
+  }
   return { ok: true, total: r.total, url: `/pos/${e.saleId}`, payload };
 }

@@ -6,6 +6,7 @@ import type { AvisoCelular, Resumo, DadosDasDecisoes, RelatorioMensalDados, Valo
 import type { AvisoDaJana } from './AvisosDaJana';
 import type { SugestaoDaJana } from './SugestoesDaJana';
 import type { ItemDoRegistro } from './RegistroDaJana';
+import type { QuemRespondeDados } from './resumoDeQuemResponde';
 
 /** Um compromisso de hoje na agenda conectada do dono (UC-JUNICA-22). Sem hora = o dia todo. */
 export type CompromissoDeHoje = { hora: string | null; ate: string | null; titulo: string; choque: boolean };
@@ -33,6 +34,8 @@ export type PartesDoDono = DadosDasDecisoes & {
   registro?: ItemDoRegistro[];
   /** `null` quando o dono não conectou agenda. */
   agenda?: { compromissos: CompromissoDeHoje[] } | null;
+  /** Ajustes › Quem responde (UC-JUNICA-84, ADR 0506). `null` para quem não é o dono. */
+  responsaveis?: QuemRespondeDados | null;
 };
 
 // Vêm juntas numa consulta só: ter os cartões é ter tudo.

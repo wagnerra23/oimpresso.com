@@ -131,6 +131,9 @@ function tuMotor(bool $dono): object
     {
         public int $montagens = 0;
 
+        /** O que `doResponsavel` devolve (ADR 0506). */
+        public ?array $responsavel = null;
+
         public function __construct(private bool $dono) {}
 
         public function disponivelPara(Request $request): bool
@@ -148,6 +151,11 @@ function tuMotor(bool $dono): object
             $this->montagens++;
 
             return array_fill_keys(self::PARTES, 'do-dono');
+        }
+
+        public function doResponsavel(Request $request): ?array
+        {
+            return $this->dono ? null : $this->responsavel;
         }
 
         public function trabalhos(Request $request): array
@@ -744,4 +752,18 @@ it('UC-SB-24 · [T0] o anel do menu conta as respostas do mês por empresa, guar
     expect($uso(98)['respostas'])->toBe(2);
     Cache::forget('jana:uso:biz:98');
     expect($uso(98)['respostas'])->toBe(3);
+});
+
+it('UC-JUNICA-85 · quem não é dono recebe, depois da primeira pintura, só a parte de quem responde; o dono não recebe', function () {
+    $motor = tuMotor(false);
+    $motor->responsavel = ['areas' => ['Financeiro'], 'propostas' => [], 'motivosRecusa' => [], 'envioLigado' => false, 'emPausa' => false];
+    $props = tuProps(tuReq(tuUsuario(false)));
+
+    expect($props['ehDono'])->toBeFalse()
+        ->and($props['responsavel'])->toBeInstanceOf(DeferProp::class)
+        ->and(($props['responsavel'])()['areas'])->toBe(['Financeiro'])
+        ->and($motor->montagens)->toBe(0);
+
+    tuMotor(true);
+    expect(tuProps(tuReq(tuUsuario(true))))->not->toHaveKey('responsavel');
 });

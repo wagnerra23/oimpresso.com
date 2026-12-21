@@ -165,3 +165,19 @@ describe('UC-JUNICA-51: o "+" do campo', () => {
     expect(screen.queryByRole('group', { name: 'O que você quer fazer?' })).toBeNull();
   });
 });
+
+describe('UC-JUNICA-24: o campo não engole o Esc dos painéis', () => {
+  it('UC-JUNICA-24: com o campo montado, um Esc fora dele chega sem preventDefault (é ele que fecha Ajustes e Artefatos)', () => {
+    render(
+      <>
+        <JanaAssistantUiChat conversaId={9} mensagensIniciais={[]} compacto voz />
+        <h2 tabIndex={-1}>Ajustes</h2>
+      </>,
+    );
+    const titulo = screen.getByRole('heading', { name: 'Ajustes' });
+    titulo.focus();
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    titulo.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(false);
+  });
+});
