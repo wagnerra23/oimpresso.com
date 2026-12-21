@@ -492,3 +492,24 @@ it('UC-JUNICA-85 · [T0] a Jana de quem responde traz só os cartões das áreas
     rspPlano([99]);
     expect($ler(rspUsuario(8)))->toBeNull();
 });
+
+it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e volta para ele depois de um dia sem resposta', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $cobranca = rspCobranca();
+    $atraso = rspAtraso();
+    $daOutra = rspCobranca(99);
+    $servico = app(ResponsaveisDoMotor::class);
+    $agora = Carbon::now();
+
+    // A cobrança é do financeiro (com a pessoa 8); o atraso de produção segue com o dono; a da 99 não entra.
+    expect($servico->comQuemEsta(98, [$cobranca, $atraso, $daOutra], $agora))
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => false]]);
+
+    // Um dia depois sem resposta, volta para o dono, ainda dizendo com quem estava.
+    expect($servico->comQuemEsta(98, [$cobranca], $agora->copy()->addHours(ResponsaveisDoMotor::HORAS_ATE_VOLTAR)))
+        ->toBe([(int) $cobranca->id => ['nome' => 'Financeiro', 'voltou' => true]]);
+
+    // Sem o Pro, tudo é do dono. O serviço recebe o plano no construtor: relê do container depois da troca.
+    rspPlano([99]);
+    expect(app(ResponsaveisDoMotor::class)->comQuemEsta(98, [$cobranca], $agora))->toBe([]);
+});

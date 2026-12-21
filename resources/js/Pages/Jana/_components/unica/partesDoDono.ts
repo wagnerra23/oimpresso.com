@@ -1,6 +1,7 @@
 // O que o servidor manda só para o dono (contrato TelaDoDono), com os tipos das peças do motor.
 // Tudo chega depois da primeira pintura: por isso cada parte pode faltar.
 
+import type { Cartao } from './motor';
 import type { ArtefatoDaJana } from './ArtefatosDaJana';
 import type { AvisoCelular, Resumo, DadosDasDecisoes, RelatorioMensalDados, ValorParaConfirmar, DegrauDoTipo, Envio, EnvioPessoas, JanelaDeDesfazerDados as JanelaDeDesfazer, RegraCliente, RegraEnvio, ResultadoDaSemanaDados as ResultadoDaSemana, RotinaDoDono } from './motor';
 import type { AvisoDaJana } from './AvisosDaJana';
@@ -46,6 +47,17 @@ export function chegou(p: Partial<PartesDoDono>): p is PartesDoDono {
 /** Num assunto, só as decisões dos tipos dele (UC-JUNICA-59). Assunto sem tipos não tem decisões. */
 export function soDoAssunto(p: PartesDoDono, tipos: readonly string[]): PartesDoDono {
   return { ...p, propostas: p.propostas.filter((c) => tipos.includes(c.acao)) };
+}
+
+/** Está com quem responde pela área e ainda não voltou (UC-JUNICA-86). */
+export const comAEquipe = (c: Cartao) => !!c.comQuem && !c.comQuem.voltou;
+
+/**
+ * O que a Jana mostra ao dono como dele: tira o que está com a equipe, menos o que ele pegou para
+ * decidir. O servidor manda tudo (o dono segue vendo tudo, em Tarefas › Com a equipe).
+ */
+export function paraODono(p: PartesDoDono, pegadas: ReadonlySet<number>): PartesDoDono {
+  return { ...p, propostas: p.propostas.filter((c) => !comAEquipe(c) || pegadas.has(c.id)) };
 }
 
 export function totalParaDecidir(p: Partial<PartesDoDono>): number {
