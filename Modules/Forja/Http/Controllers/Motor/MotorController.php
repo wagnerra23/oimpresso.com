@@ -403,7 +403,7 @@ class MotorController extends Controller
             ->all();
 
         return [
-            'areas'          => array_values(array_map(static fn (string $a): string => ResponsaveisDoMotor::ROTULOS[$a], $areas)),
+            'areas'          => array_map(static fn (string $a): string => ResponsaveisDoMotor::ROTULOS[$a], $areas),
             'propostas'      => $propostas,
             'motivosRecusa'  => self::motivosDeRecusa(),
             'envioLigado'    => $envioLigado,
