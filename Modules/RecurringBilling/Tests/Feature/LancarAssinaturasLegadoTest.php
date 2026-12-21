@@ -251,6 +251,7 @@ it('--pausar pausa só as ativas do lote sem fatura, só na empresa; sem --apply
     $status = fn (int $id) => DB::table('rb_subscriptions')->where('id', $id)->value('status');
 
     expect(lalRodar($this->biz, $this->arquivo, ['--pausar' => 'teste-lote']))->toBe(0)
+        ->and(Artisan::output())->toContain('2 assinatura(s) ativa(s); 1 sem fatura (pausam), 1 com fatura (ficam)')
         ->and(collect([$comFatura, $semFatura, $outroLote, $outraEmpresa])->map($status)->unique()->values()->all())
         ->toBe(['active']);
 
