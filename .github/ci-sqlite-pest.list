@@ -176,6 +176,8 @@ Modules/Forja/Tests/Feature/Motor/ConferenciaTest.php
 Modules/Forja/Tests/Feature/Motor/ConferenciaFinanceiroSimulacaoTest.php
 # Cartão do motor dentro do título a receber da Visão Unificada do financeiro.
 Modules/Forja/Tests/Feature/Motor/CartaoNoTituloTest.php
+# Responsável por área (ADR 0506, UC-MOTOR-500..505): a pessoa que o dono escolhe decide os cartões da área.
+Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php
 # Núcleo da gráfica V3 (US-SELL-083): cartão do gerente e painel da produção na gaveta da venda.
 Modules/Forja/Tests/Feature/Motor/CartaoNaVendaTest.php
 Modules/Forja/Tests/Feature/Motor/CartaoQueDecideNoTrabalhoTest.php

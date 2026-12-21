@@ -188,6 +188,7 @@ jobs:
             Modules/Officeimpresso/Tests/Feature/RegenerateViaPostTest.php \
             Modules/Officeimpresso/Tests/Feature/ScaffoldTest.php \
             Modules/Officeimpresso/Tests/Feature/SegredosForaDosLogsTest.php \
+            Modules/Officeimpresso/Tests/Feature/SituacaoPagamentoTest.php \
             Modules/Officeimpresso/Tests/Feature/SmokeRoutesTest.php \
             Modules/Officeimpresso/Tests/Feature/Wave23OfficeimpressoSaturationTest.php \
             Modules/Officeimpresso/Tests/Feature/Wave25FirebirdImporterFixturesTest.php \

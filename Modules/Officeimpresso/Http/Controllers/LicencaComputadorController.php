@@ -15,6 +15,7 @@ use App\Support\Privacy\PiiRedactor;
 use Modules\Officeimpresso\Http\Requests\StoreLicencaRequest;
 use Modules\Officeimpresso\Http\Requests\RevokeLicencaRequest;
 use Modules\Officeimpresso\Services\AcessoOperador;
+use Modules\Officeimpresso\Services\SituacaoPagamento;
 use Modules\Officeimpresso\Services\LicencaService;
 use App\Business;
 use Modules\Superadmin\Entities\Subscription;
@@ -363,6 +364,9 @@ class LicencaComputadorController extends Controller
             ],
             'computadores' => Inertia::defer(fn () => $this->buildFichaComputadores($empresaId)),
             'assinatura'   => Inertia::defer(fn () => $this->buildFichaAssinatura($empresaId)),
+            // Só a palavra (em_dia | em_atraso | sem_vinculo): nada de valor sai da empresa das
+            // mensalidades (SituacaoPagamento, decisão [W] 2026-12-21).
+            'mensalidade'  => Inertia::defer(fn () => ['situacao' => app(SituacaoPagamento::class)->paraEmpresa($empresaId)]),
         ]);
     }
 
@@ -468,7 +472,7 @@ class LicencaComputadorController extends Controller
             ->select('business_id', DB::raw('MAX(dt_ultimo_acesso) as ultimo_acesso'))
             ->groupBy('business_id');
 
-        return DB::table('business as b')
+        $linhas = DB::table('business as b')
             // SUPERADMIN: lista global por design — a guarda é o authorizeAccess() (operadora).
             ->leftJoinSub($acesso, 'a', 'a.business_id', '=', 'b.id')
             ->where('b.is_officeimpresso', true)
@@ -491,6 +495,11 @@ class LicencaComputadorController extends Controller
             ])
             ->values()
             ->all();
+
+        // Uma consulta para a lista inteira; só a palavra entra no payload (SituacaoPagamento).
+        $situacao = app(SituacaoPagamento::class)->paraEmpresas(array_column($linhas, 'id'));
+
+        return array_map(fn ($l) => $l + ['mensalidade' => $situacao[$l['id']]], $linhas);
     }
 
     /**

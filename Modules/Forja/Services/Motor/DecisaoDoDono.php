@@ -91,6 +91,11 @@ final class DecisaoDoDono
         self::MOTIVO_CEDO_DEMAIS, self::MOTIVO_NAO_COBRAR, self::MOTIVO_OUTRO,
     ];
 
+    /** Quem aprovou, no recibo (`contexto.aprovador`): o dono, ou a pessoa da área (ADR 0506). */
+    public const APROVADOR_DONO = 'dono';
+
+    public const APROVADOR_RESPONSAVEL = 'responsavel';
+
     public const MENSAGEM_MUDOU = 'A mensagem mudou desde que você viu. Confira de novo.';
 
     public const LIMITE_LOTE = 50;
@@ -128,6 +133,8 @@ final class DecisaoDoDono
      * @param  string|null  $motivoTipo  motivo rápido da recusa (null = texto livre, como "outro")
      * @param  string|null  $origem  de onde veio a decisão (null = tela do computador; `celular` = tela do celular)
      * @param  string|null  $loteId  aprovação em lote (o `aprovarLote` passa; desfazer o lote volta todos)
+     * @param  string|null  $aprovador  `responsavel` quando quem decide é a pessoa que o dono escolheu para a
+     *                                  área (ADR 0506): vai no recibo e não ensina o jeito do dono
      */
     public function decidir(
         int $businessId,
@@ -141,7 +148,9 @@ final class DecisaoDoDono
         ?string $origem = null,
         ?string $loteId = null,
         ?Carbon $enviarEm = null,
+        ?string $aprovador = null,
     ): Tarefa {
+        $aprovador = $aprovador === self::APROVADOR_RESPONSAVEL ? self::APROVADOR_RESPONSAVEL : self::APROVADOR_DONO;
         if ($businessId <= 0 || $userId <= 0) {
             throw new \InvalidArgumentException('Empresa e usuário são obrigatórios.');
         }
@@ -178,7 +187,7 @@ final class DecisaoDoDono
             }
         }
 
-        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem, $loteId, $enviarEm): Tarefa {
+        return DB::transaction(function () use ($businessId, $tarefaId, $decisao, $userId, $motivo, $preparadoHash, $mensagem, $motivoTipo, $origem, $loteId, $enviarEm, $aprovador): Tarefa {
             /** @var Tarefa $tarefa */
             $tarefa = Tarefa::query()
                 ->where('business_id', $businessId)
@@ -212,8 +221,8 @@ final class DecisaoDoDono
             }
 
             if ($decisao === self::APROVAR && Schema::hasTable('jana_acao_aprovacoes')) {
-                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem, $userId);
-                $contexto = ['tarefa_id' => $tarefa->id, 'chave' => $tarefa->chave, 'rs_em_jogo' => $tarefa->rs_em_jogo, 'aprovador' => 'dono:'.$userId];
+                $aprovado = $this->oQueFoiVisto($businessId, $tarefa, $preparadoHash, $mensagem, $userId, $aprovador === self::APROVADOR_DONO);
+                $contexto = ['tarefa_id' => $tarefa->id, 'chave' => $tarefa->chave, 'rs_em_jogo' => $tarefa->rs_em_jogo, 'aprovador' => $aprovador.':'.$userId];
                 $previa = $tarefa->titulo;
                 if ($aprovado !== null) {
                     $previa = $aprovado['previa'];
@@ -514,7 +523,7 @@ final class DecisaoDoDono
      * @throws \InvalidArgumentException texto editado inválido
      * @throws \DomainException hash diferente do que o dono viu
      */
-    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0): ?array
+    private function oQueFoiVisto(int $businessId, Tarefa $tarefa, ?string $preparadoHash, ?string $mensagem, int $userId = 0, bool $aprende = true): ?array
     {
         $acao = $this->executor->acao((string) $tarefa->acao_tipo);
         if ($acao instanceof RascunhoDoGerente || $acao instanceof AprovarPagamentoAcao || $acao instanceof OrcamentoPelaConversaAcao) {
@@ -564,7 +573,9 @@ final class DecisaoDoDono
         if (! $visto) {
             throw new \DomainException(self::MENSAGEM_MUDOU);
         }
-        $this->aprenderComAAprovacao($businessId, $tarefa, $base, $editada, $userId);
+        if ($aprende) {
+            $this->aprenderComAAprovacao($businessId, $tarefa, $base, $editada, $userId);
+        }
 
         $contexto = [
             'preparado_hash' => (string) $final['hash'],

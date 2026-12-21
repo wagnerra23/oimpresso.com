@@ -18,6 +18,7 @@ O fluxo ponta a ponta (token → registro no Connector → liberação → `S`/`
   - `Licencas/Index`: lista de máquinas, bloquear e liberar com motivo. Cutover em 2026-10-06 (#8783), sem flag e sem Blade.
   - `Empresas/Index`: empresas licenciadas, com busca. Cutover em 2026-10-27 (#10035), sem flag e sem Blade.
   - `Empresa/Show`: ficha da empresa, edita versão e caminho do banco, bloqueia a empresa e as máquinas. Flag `useV2OfficeimpressoEmpresa` com padrão ligado; o Blade `computadores` segue no repo como rota de fuga.
+  - Mensalidade em dia ou em atraso (2026-12-21): a ficha e a lista de empresas mostram só a palavra (`em_dia` · `em_atraso` · `sem_vinculo`), lida das faturas da empresa das mensalidades (`officeimpresso.mensalidade_business_id`, 247) e ligada ao cliente pelo CNPJ (`Services/SituacaoPagamento`). Nenhum valor sai daquela empresa.
   - `Logs/Index` e `Logs/Timeline`: o que cada máquina fez. Flag `useV2OfficeimpressoLogs` ligada para todas as empresas desde 2026-10-14 (#9412); os Blades seguem no repo.
   - `Clientes/Index`: clients OAuth do desktop, atrás da flag `useV2OfficeimpressoClientes`, que não está nos padrões do `FeatureFlagService`; sem ligar, a Blade serve.
 - **Log de acesso** (`licenca_log`): login no Passport (`LogPassportAccessToken`), toda chamada do desktop à API do Connector (`LogDelphiAccess`, middleware `log.delphi`), a API própria do módulo (`LogDesktopAccess`), o evento opt-in `POST /api/officeimpresso/audit` e as ações do operador (`admin_action`). PII redigida antes de gravar.

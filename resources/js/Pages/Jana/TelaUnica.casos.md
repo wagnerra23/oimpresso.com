@@ -1136,3 +1136,19 @@ Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a
 
 **Regressão que defende:** a Jana gravar a assinatura sozinha, abrir rascunho ou cliente de outra empresa, ou mandar
 ao drawer um valor ou uma data que a tela recusaria.
+
+## UC-JUNICA-84 — Ajustes › "Quem responde" por área, só no Jana Pro
+Status: 🧪 (`tests/js/jana-tela-unica-quem-responde.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`, os `UC-JUNICA-84 …`)
+
+**Aceite:** Em Ajustes, logo depois de **O que ela faz sozinha**, o dono vê a seção **Quem responde**, recolhida, que
+diz em uma linha como está: "Tudo vem para você" ou "N área(s) com alguém da equipe". Aberta, mostra uma linha por
+área (Financeiro, Fiscal, Produção, Compras, Comercial, Pessoas), com o que ela traz e a escolha de quem responde:
+"Você" ou uma pessoa ativa da própria empresa. Escolher grava em `/forja/motor/responsaveis`; "Você" devolve a área
+ao dono. A última linha diz que pagamentos, preços, margem e metas ficam sempre com o dono. Sem o Jana Pro, as
+escolhas aparecem travadas em "Você" e a seção diz que a equipe usar a Jana faz parte do Pro. O erro do motor aparece
+na seção. Só o dono recebe a seção: quem responde por uma área não a vê. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `qrs`, "Quem responde"), decisão [W] 2026-12-21 ("Sim, só no
+Pro"), ADR 0506.
+
+**Regressão que defende:** mostrar alguém de outra empresa na lista, deixar escolher sem o Pro, ou a tela dizer que
+uma área está com alguém quando o plano não deixa.

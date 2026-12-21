@@ -105,6 +105,11 @@ A tela viva é `Sells/Create.tsx` (`/pos/create`), e quem a usa é a **ROTA LIVR
   > reabre em `GET /sells/{id}/edit-v3` e grava pelo update de produção (`PUT /pos/{id}`, com
   > `origem_tela`), inclusive "Transformar em venda". A rota nova do controller é só de leitura
   > (UC-V302 segue verdadeiro); valor e estoque seguem os caminhos de produção (UC-V417..V420).
+  >
+  > **Atualização 2026-12-21 — rascunho na V3 (UC-V440..V442).** O rascunho (não só o orçamento)
+  > reabre em `/sells/{id}/edit-v3`; a linha aceita desconto em R$ por unidade (`line_discount_type`
+  > `fixed`, a conta que o servidor já faz); "Transformar em venda" grava o pagamento da tela pelo
+  > mesmo `PUT /pos/{id}` (só com `sell.payments`, como no Blade). Nenhuma rota de escrita nova.
 - ❌ **Não substitui `/pos/create`.** Não há cutover previsto (RUNBOOK §F5).
 - _pendente [W]/[L]_ — demais Non-Goals.
 
