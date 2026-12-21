@@ -106,7 +106,7 @@ adr: 0107
 | Drawer slide-in | `NotaDrawer` reusável (qualquer cstat) | ✅ `_components/NotaDrawer.tsx` | OK |
 | Helpers prazo | `prazoCancel`, `prazoCCe`, `brl`, `truncKey`, `formatDoc` | ✅ `_lib/fiscal-helpers.ts` | OK |
 | SEFAZ codes map | `SEFAZ_CODES` 100/110/220/539/691/778/999 | ✅ Controller `sefazCodes()` + prop pra frontend | OK |
-| Mapa "Jana sugere" | `SEFAZ_ACTIONS` receita por cstat | ✅ `NotaDrawer.SEFAZ_ACTIONS` | OK |
+| Mapa "Jana sugere" | `SEFAZ_ACTIONS` receita por cstat | ✅ `_lib/jana-sugere.ts` + `_components/JanaSugere.tsx` (2026-12-18: texto da tabela oficial da SEFAZ, só botões com ação, aviso ao cliente na denegada; UC-FNFE-95) | OK |
 
 ## Medição de runtime — 2026-11-23 · produção (oimpresso.com) × espelho · tema claro nos dois
 

@@ -4,41 +4,12 @@
 // GET /fiscal/nfe/{id}/detalhe quando a gaveta abre, não com a lista: são três consultas e a
 // leitura do XML por nota.
 
-import { useEffect, useState } from 'react';
-
 import { brl } from '../_lib/fiscal-helpers';
-
-export interface NotaDetalhe {
-  itens: Array<{ nome: string; codigo: string; qtd: number; unidade: string; valor: number }>;
-  /** `xml` = itens do documento autorizado; `venda` = a nota ainda não tem XML, vêm da venda. */
-  itensOrigem: 'xml' | 'venda' | null;
-  eventos: Array<{ id: number; tipo: string; sequencia: number | null; descricao: string; status: string; cstat: number | null; quando: string }>;
-  auditoria: Array<{ quando: string; autor: string; acao: string }>;
-}
-
-type Estado = { fase: 'carregando' } | { fase: 'erro' } | { fase: 'pronto'; dados: NotaDetalhe };
+import type { DetalheEstado } from '../_lib/nota-detalhe';
 
 const qtdBr = (q: number) => q.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
 
-export default function NotaDrawerDetalhe({ notaId }: { notaId: number }) {
-  const [estado, setEstado] = useState<Estado>({ fase: 'carregando' });
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    setEstado({ fase: 'carregando' });
-    fetch(`/fiscal/nfe/${notaId}/detalhe`, {
-      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      credentials: 'same-origin',
-      signal: ctrl.signal,
-    })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((dados: NotaDetalhe) => setEstado({ fase: 'pronto', dados }))
-      .catch(() => {
-        if (!ctrl.signal.aborted) setEstado({ fase: 'erro' });
-      });
-    return () => ctrl.abort();
-  }, [notaId]);
-
+export default function NotaDrawerDetalhe({ estado }: { estado: DetalheEstado }) {
   if (estado.fase === 'carregando') {
     return <p className="fx-drawer-hint" role="status">Carregando itens, eventos e auditoria…</p>;
   }

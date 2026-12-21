@@ -173,3 +173,27 @@ it('C1-10 superadmin trancando usuário, ativando/desativando e mexendo no plano
         }
     }
 });
+
+it('C1-10 aberto como usuário SEM login, o superadmin consegue voltar para a conta de origem (e só para ela)', function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('Exige MySQL (ADR 0358).');
+    }
+    $a = User::find((int) DB::table('business')->where('id', (int) $this->seededTenant()->id)->value('owner_id'));
+    $b = User::find((int) DB::table('business')->where('id', (int) $this->seededSupportClientTenant()->id)->value('owner_id'));
+    $super = User::where('business_id', 1)->orderBy('id')->firstOrFail();
+    config(['constants.administrator_usernames' => $super->username]);
+
+    // Usuário sem login (allow_login = 0): o CheckUserLogin barra tudo fora de /home.
+    $a->allow_login = 0;
+    $a->save();
+    $this->actingAs($a->fresh());
+    session(['previous_user_id' => $super->id, 'user.business_id' => (int) $a->business_id]);
+
+    // Terceiro segue barrado.
+    $this->get('/sign-in-as-user/'.$b->id)->assertForbidden();
+    $this->assertAuthenticatedAs($a);
+
+    // A volta para a conta de origem passa.
+    $this->get('/sign-in-as-user/'.$super->id)->assertRedirect();
+    $this->assertAuthenticatedAs($super);
+});

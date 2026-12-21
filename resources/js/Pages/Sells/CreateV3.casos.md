@@ -481,7 +481,7 @@ Até 2026-11-23 a margem da comissão era 30% fixos da base, as parcelas vinham 
 - **E** com "9 — Sem ocorrência de transporte" o grupo de transporte vai zerado; o endereço de entrega continua.
 - Total e estoque não mudam por causa do transporte: o frete segue em `shipping_charges` (UC-V380).
 - Gravando, item sem peso cadastrado entra como zero no peso somado (sem a massa presumida por unidade da cena).
-- Renavam, ANTT, modalidade, UF de destino, marca, coleta e previsão de entrega não têm coluna na venda e não aparecem gravando; a tela diz quais são.
+- Renavam, modalidade, UF de destino e coleta passaram a ser gravados no UC-V430; ANTT, marca dos volumes e previsão de entrega, no UC-V434. Gravando, a gaveta não esconde mais nenhum campo.
 
 - **[BACKLOG]** A NF-e (`Modules/NfeBrasil`) ainda monta o transporte com `modFrete = 9` e sem transportadora (medido em 2026-11-24, `NfeService.php`): ler os dados gravados aqui é trabalho fiscal à parte.
 - O "F2" de "Consultar cadastro… F2" do passo 1 continua só no rótulo: nenhum atalho de teclado abre a consulta de cliente.
@@ -1728,3 +1728,20 @@ Valor: nenhum.
 - **E** ao ligar o DIFAL, a UF sugerida continua sendo PR, como antes.
 
 Valor: nenhum. A UF de destino não entra no cálculo do DIFAL (que usa só as alíquotas) e não é gravada na venda.
+
+## UC-V434 · ANTT, marca dos volumes e previsão de entrega são gravados na venda
+
+**Status:** 🧪 — `tests/js/sells-v3-entrega-nfe.test.tsx` (gaveta, verde local em 2026-12-18) e `tests/Feature/Sells/SellsEditV3TransporteContratoTest.php` (lane `Pest (Sells · MySQL)`, sem run ainda). Sem veredito no manifesto ainda.
+
+Âncora: pedido do [L] (18/12/2026) — "segue com os campos de entrega", sobre a proposta de gravar ANTT/RNTRC e marca (do grupo de transporte da NF-e) e a previsão de entrega (coluna padrão `delivery_date`). Campos da gaveta "Entrega e frete" da âncora `sells-entrega.jsx`, que com a gravação ligada ficavam escondidos, com o aviso "ainda não são gravados pela nova venda".
+
+- **Dado** a venda gravando, com transporte (frete por conta diferente de "sem ocorrência"),
+- **Quando** o operador preenche ANTT/RNTRC, marca dos volumes e previsão de entrega,
+- **Então** a venda grava `rntc` (até 20 caracteres) e `marca_volumes` (até 60), colunas criadas pela migration `2026_12_18_000002`, e a previsão em `delivery_date`, ao criar e ao salvar o orçamento reaberto; os três voltam à gaveta ao reabrir.
+- **E** o cadastro de transportadoras não tem ANTT, então ele se digita na venda; transportadora que traga ANTT preenche o campo.
+- **E** previsão de entrega que não existe (ex.: 31/02) não é gravada, e a gaveta avisa "Previsão de entrega inválida".
+- **E** com "sem ocorrência de transporte" os três vão vazios.
+- **E** edição que não manda as chaves novas (ex.: a tela antiga) não apaga o que estava gravado.
+- O aviso de campos não gravados saiu da gaveta.
+
+Valor: nenhum. Não entram em total nem em estoque.

@@ -16,7 +16,7 @@ authority: generated
 
 | Elo | Quantidade |
 |---|---:|
-| US no SPEC | 38 |
+| US no SPEC | 39 |
 | CU no SDD | 18 |
 | Telas (.tsx) | 6 |
 | Telas com `casos.md` | 6 |
@@ -74,6 +74,7 @@ authority: generated
 | US-RB-056 | `todo` | Unificar as 3 implementações de "próximo vencimento" (NoOverflow/EN vs Overflow/ |
 | US-RB-057 | `desconhecido` | Cobrança paga pelo PaymentGateway marca a fatura da assinatura como paga e dispa |
 | US-RB-058 | `desconhecido` | Fatura recorrente da empresa cliente vira título a receber no Financeiro |
+| US-RB-066 | `desconhecido` | Mensalidade recebida fora do banco (dinheiro, Pix direto) marca a fatura paga |
 | US-RB-059 | `desconhecido` | Preferência de canal de envio da cobrança no cliente |
 | US-RB-060 | `desconhecido` | Enviar a cobrança ao emitir a fatura |
 | US-RB-061 | `desconhecido` | Fallback de canal e histórico de envio da fatura |
