@@ -183,3 +183,37 @@ it('exclusão do operador é dirigida por config (muda o config, muda a exclusã
     expect($ids)->not->toContain(BIZ_CLIENTE_SUP);
     expect($ids)->toContain(BIZ_OPERADOR_SUP);
 });
+
+// ── Empresas excluídas além da operadora (pedido [W] 2026-12-21) ─────────────────
+
+it('excludedBusinessIds junta a operadora e a lista do config, ignorando lixo', function () {
+    config(['constants.support_excluded_business_ids' => ' 247, ,abc,99 ']);
+    expect((new SupportAccessService())->excludedBusinessIds())->toEqual([BIZ_OPERADOR_SUP, 247, 99]);
+
+    config(['constants.support_excluded_business_ids' => '']);
+    expect((new SupportAccessService())->excludedBusinessIds())->toEqual([BIZ_OPERADOR_SUP]);
+});
+
+it('canAccessBusiness nega empresa da lista de exclusão ANTES de qualquer consulta', function () {
+    config(['constants.support_excluded_business_ids' => '247']);
+    expect((new SupportAccessService())->canAccessBusiness(123, 247))->toBeFalse();
+});
+
+it('empresa excluída some da lista e o agente não a alcança; sem exclusão, volta', function () {
+    if (! supportSchemaReady()) {
+        test()->markTestSkipped('Schema MySQL UltimatePOS + support_agents ausente (ADR 0101).');
+    }
+
+    $this->seededTenant();
+    $this->seededSupportClientTenant();
+    $agent = makeSupportAgentUser('sup_agent_excluida');
+    $svc = new SupportAccessService();
+
+    config(['constants.support_excluded_business_ids' => (string) BIZ_CLIENTE_SUP]);
+    expect($svc->accessibleBusinessIds())->not->toContain(BIZ_CLIENTE_SUP);
+    expect($svc->canAccessBusiness($agent, BIZ_CLIENTE_SUP))->toBeFalse();
+
+    config(['constants.support_excluded_business_ids' => '']);
+    expect($svc->accessibleBusinessIds())->toContain(BIZ_CLIENTE_SUP);
+    expect($svc->canAccessBusiness($agent, BIZ_CLIENTE_SUP))->toBeTrue();
+});
