@@ -523,7 +523,7 @@ it('UC-JUNICA-86 · [T0] na lista do dono, cada tarefa diz com quem está, e vol
 });
 
 it('UC-JUNICA-86 · [T0] "Decidir eu mesmo" grava: a tarefa sai da pessoa da área (lista, decidir e aviso) e fica com o dono', function () {
-    Carbon::setTestNow('2026-12-21 13:00:00'); // 10h em Brasília
+    Carbon::setTestNow('2026-12-21 11:00:00'); // 8h em Brasília: dentro da janela do resumo (7h às 10h)
     rspEscolher('financeiro', 8, rspDono());
     $cobranca = rspCobranca();
     $daOutra = rspCobranca(99);
