@@ -1144,7 +1144,8 @@ Status: 🧪 (`tests/js/jana-tela-unica-quem-responde.test.tsx`, `Modules/Forja/
 diz em uma linha como está: "Tudo vem para você" ou "N área(s) com alguém da equipe". Aberta, mostra uma linha por
 área (Financeiro, Fiscal, Produção, Compras, Comercial, Pessoas), com o que ela traz e a escolha de quem responde:
 "Você" ou uma pessoa ativa da própria empresa. Escolher grava em `/forja/motor/responsaveis`; "Você" devolve a área
-ao dono. A última linha diz que pagamentos, preços, margem e metas ficam sempre com o dono. Sem o Jana Pro, as
+ao dono. Enquanto grava, a linha fica ocupada (`aria-busy`); gravado, a seção avisa com quem a área ficou ("Produção
+agora fica com Rafael."), num aviso que o leitor de tela anuncia. A última linha diz que pagamentos, preços, margem e metas ficam sempre com o dono. Sem o Jana Pro, as
 escolhas aparecem travadas em "Você" e a seção diz que a equipe usar a Jana faz parte do Pro. O erro do motor aparece
 na seção. Só o dono recebe a seção: quem responde por uma área não a vê. Fonte: protótipo
 `prototipo-ui/cowork/Wagner/jana-unica-page.jsx` (seção `qrs`, "Quem responde"), decisão [W] 2026-12-21 ("Sim, só no
@@ -1152,3 +1153,18 @@ Pro"), ADR 0506.
 
 **Regressão que defende:** mostrar alguém de outra empresa na lista, deixar escolher sem o Pro, ou a tela dizer que
 uma área está com alguém quando o plano não deixa.
+
+## UC-JUNICA-85 — Quem responde por uma área decide na própria conversa
+Status: 🧪 (`tests/js/jana-tela-unica-responsavel.test.tsx`, `tests/js/jana-tela-unica.test.tsx`, `Modules/Jana/Tests/Feature/TelaUnicaTest.php` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`, os `UC-JUNICA-85 …`)
+
+**Aceite:** Quem o dono escolheu em Ajustes › Quem responde abre a Jana e vê, na conversa de Tudo, uma abertura pelo
+nome que conta só as decisões das áreas dela ("Bom dia, Eliana! 2 coisas precisam de você.") e diz por quais áreas
+responde. Abaixo, uma decisão por vez, com o mesmo cartão do dono: a mensagem exata, Sim, Editar e Depois. O sim vai
+pela rota de decidir do motor, que confere a área no servidor. Ela não recebe nada da parte do dono (metas, caixa,
+regras, conversas) e nenhum cartão de outra área, do dono (pagamento, preço) ou de outra empresa. O dono, quem não
+responde por nada e qualquer pessoa de empresa sem o Jana Pro não recebem essa parte. Fonte: protótipo
+`prototipo-ui/cowork/Wagner/jana-unica-page.jsx` ("Ver como a Eliana vê"), pedido [W] 2026-12-21 ("Sim, comece",
+"faça tudo"), ADR 0506.
+
+**Regressão que defende:** quem responde por uma área ver cartão de outra área ou de outra empresa, ou abrir a Jana
+e não achar nada para decidir.

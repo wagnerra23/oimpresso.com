@@ -1618,3 +1618,27 @@ describe('UC-JUNICA-54: Artefatos', () => {
     });
   });
 });
+
+describe('UC-JUNICA-85 · quem responde por uma área decide na própria conversa', () => {
+  afterEach(cleanup);
+  const parte = {
+    areas: ['Financeiro'], motivosRecusa: [], envioLigado: true, emPausa: false,
+    propostas: [{
+      id: 41, titulo: 'Cobrar cliente 41', objetivo: 'caixa', acao: 'cobrar_cliente', cliente: 'Cliente', cliente_id: 5,
+      rs_em_jogo: 100, chance: 0.5, aviso: 'imediato', status: 'proposta', conta: null, estado: null, codigo: null, tela: null,
+      detalhe: { quantidade: 1, maior_atraso_dias: 3, faixa: null, fonte_chance: null, historico: null },
+      mensagem: { status: 'pronto', texto: 'Olá', hash: 'h41', canal: 'WhatsApp', destinatario: { nome: 'Ana', celular: null }, na_lista: true },
+    }],
+  };
+
+  it('UC-JUNICA-85 · o cartão da área dela aparece na conversa; sem a parte, nada de decisão', () => {
+    montar({ ehDono: false, responsavel: parte });
+    const chat = screen.getByTestId('chat-da-jana');
+    expect(within(chat).getByText('Você responde por financeiro. O resto fica com o dono da empresa.')).toBeTruthy();
+    expect(within(chat).getByText('Cobrar cliente 41')).toBeTruthy();
+    cleanup();
+    montar({ ehDono: false, responsavel: null });
+    expect(screen.queryByText('Cobrar cliente 41')).toBeNull();
+    expect(screen.queryByText(/Você responde por/)).toBeNull();
+  });
+});

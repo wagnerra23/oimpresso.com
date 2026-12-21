@@ -1,5 +1,5 @@
 // UC-JUNICA-80 — Ajustes › "O que ela faz sozinha" (resources/js/Pages/Jana/TelaUnica.casos.md).
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pagina = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
@@ -56,6 +56,8 @@ describe('UC-JUNICA-80 · Ajustes › O que ela faz sozinha', () => {
     expect(screen.getByText(sugestao.texto)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Passar para "Aprovo em lote"' }));
     expect(post).toHaveBeenLastCalledWith('/forja/motor/degraus', { acao: 'cobrar_cliente', degrau: 'lote' }, expect.anything());
+    // Enquanto grava, a linha trava os botões; o servidor (falso) termina antes do "Agora não".
+    act(() => (post.mock.calls.at(-1)![2] as { onFinish: () => void }).onFinish());
     fireEvent.click(screen.getByRole('button', { name: 'Agora não' }));
     expect(post).toHaveBeenLastCalledWith('/forja/motor/degraus/sugestao', { acao: 'cobrar_cliente' }, expect.anything());
   });

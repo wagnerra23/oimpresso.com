@@ -65,6 +65,7 @@ Falar com a Jana, decidir e acompanhar sem sair da conversa.
 - Num assunto, "lembre que…" guarda só ali; o topo mostra "O que combinamos aqui" com Esquecer, e a IA daquele assunto recebe o combinado (UC-JUNICA-56).
 - Em Ajustes, o dono vê o Registro do que foi aprovado nos últimos 30 dias: quem aprovou, por onde, quando e se foi desfeito; só leitura (UC-JUNICA-58).
 - Em Ajustes, o dono escolhe em Quem responde uma pessoa da empresa para cada área das tarefas (financeiro, fiscal, produção, compras, comercial, pessoas). Pagamentos, preços, margem e metas ficam sempre com ele, e ele continua vendo tudo. Passar uma área para outra pessoa é do Jana Pro: sem ele, as escolhas aparecem travadas em "Você" (UC-JUNICA-84, ADR 0506).
+- Quem responde por uma área abre a Jana e decide ali, na conversa, uma decisão por vez, só das áreas dela, com o mesmo cartão do dono; não recebe nada da parte do dono (UC-JUNICA-85, ADR 0506).
 - Num assunto de partida, os chips do campo são as perguntas daquele assunto; no criado pela pessoa e em Tudo, os de sempre (UC-JUNICA-57).
 - Num assunto de partida, só as decisões dos tipos dele, com "N decisões esperam você neste assunto" no topo; em Tudo, todas; tipo sem assunto fica só em Tudo (UC-JUNICA-59).
 - Num assunto, o topo mostra a última conversa de um dia anterior (quando, a pergunta e o começo da resposta) com Abrir conversa, que rola até ela; só da pessoa e da empresa da sessão (UC-JUNICA-75).

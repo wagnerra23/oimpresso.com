@@ -14,14 +14,23 @@ import { corpoDaEscolha, resumoDeQuemResponde, VOCE, type QuemRespondeDados } fr
 
 export default function QuemResponde({ dados }: { dados: QuemRespondeDados }) {
   const [salvando, setSalvando] = useState<string | null>(null);
+  // Quem usa leitor de tela ouve que a escolha foi gravada; o Select sozinho não diz nada (WCAG 4.1.3).
+  const [gravado, setGravado] = useState('');
   const erros = (usePage().props as { errors?: Record<string, string> }).errors ?? {};
 
   const escolher = (area: string, valor: string) => {
+    const rotulo = dados.areas.find((a) => a.area === area)?.rotulo ?? area;
+    const quem = valor === VOCE ? 'você' : (dados.equipe.find((p) => String(p.id) === valor)?.nome ?? '');
     setSalvando(area);
+    setGravado('');
     router.post(
       '/forja/motor/responsaveis',
       corpoDaEscolha(area, valor),
-      { preserveScroll: true, onFinish: () => setSalvando(null) },
+      {
+        preserveScroll: true,
+        onSuccess: () => setGravado(`${rotulo} agora fica com ${quem}.`),
+        onFinish: () => setSalvando(null),
+      },
     );
   };
 
@@ -39,7 +48,7 @@ export default function QuemResponde({ dados }: { dados: QuemRespondeDados }) {
           const id = `quem-responde-${a.area}`;
           const valor = dados.pro && a.user_id !== null ? String(a.user_id) : VOCE;
           return (
-            <li key={a.area} data-testid={`quem-responde-${a.area}`} className="py-2">
+            <li key={a.area} data-testid={`quem-responde-${a.area}`} aria-busy={salvando === a.area} className="py-2">
               <Inline justify="between" gap={3} wrap={false}>
                 <label htmlFor={id} className="min-w-0 text-[length:var(--fs-4)]">
                   {a.rotulo}
@@ -78,6 +87,10 @@ export default function QuemResponde({ dados }: { dados: QuemRespondeDados }) {
           <span className="text-muted-foreground">No seu plano, as tarefas de todas as áreas vêm para você.</span>
         </p>
       )}
+      {/* Fica sempre montado, vazio: região viva que nasce junto com o texto não é anunciada. */}
+      <p role="status" data-testid="quem-responde-gravado" className={gravado ? 'pb-2 text-[length:var(--fs-3)] text-muted-foreground' : undefined}>
+        {gravado}
+      </p>
       {erros.responsavel && (
         <p role="alert" className="pb-2 text-[length:var(--fs-3)] text-destructive">
           {erros.responsavel}

@@ -467,3 +467,28 @@ it('UC-JUNICA-84 · Ajustes › Quem responde recebe o plano, as áreas e só ge
     expect(app(ResponsaveisDoMotor::class)->paraTela(98, 7)['pro'])->toBeFalse()
         ->and(array_column(app(ResponsaveisDoMotor::class)->paraTela(99, 7)['equipe'], 'id'))->toBe([30]);
 });
+
+it('UC-JUNICA-85 · [T0] a Jana de quem responde traz só os cartões das áreas dele; o dono e quem não responde recebem null', function () {
+    rspEscolher('financeiro', 8, rspDono());
+    $cobranca = rspCobranca();
+    $atraso = rspAtraso();
+    rspCobranca(99);
+    $ler = fn (Autenticavel $u, int $biz = 98) => app(MotorController::class)->dadosDoResponsavel(rspReq('/ia/unica', 'GET', [], $u, $biz));
+
+    $fin = $ler(rspUsuario(8));
+    expect($fin['areas'])->toBe(['Financeiro'])
+        // Só a cobrança da 98: nem o atraso de produção, nem a cobrança da 99.
+        ->and(array_column($fin['propostas'], 'id'))->toBe([(int) $cobranca->id])
+        ->and(array_column($fin['motivosRecusa'], 'chave'))->toBe(array_keys(DecisaoDoDono::MOTIVOS))
+        // Quem não responde por nada, o dono e o mesmo id na outra empresa: nada.
+        ->and($ler(rspUsuario(9)))->toBeNull()
+        ->and($ler(rspDono()))->toBeNull()
+        ->and($ler(rspUsuario(8), 99))->toBeNull();
+
+    rspEscolher('producao', 9, rspDono());
+    expect(array_column($ler(rspUsuario(9))['propostas'], 'id'))->toBe([(int) $atraso->id]);
+
+    // Sem o Jana Pro ninguém responde por área.
+    rspPlano([99]);
+    expect($ler(rspUsuario(8)))->toBeNull();
+});
