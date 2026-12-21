@@ -1222,6 +1222,7 @@
     "rb-assinaturas": { vista: "assinaturas", page: "RecurringBilling/Index" },
     "rb-planos": { vista: "planos", page: "RecurringBilling/Planos/Index", drawers: { novo: "RecurringBilling/Planos/Create", editar: "RecurringBilling/Planos/Edit" } },
     "rb-faturas": { vista: "faturas", page: "RecurringBilling/Faturas/Index" },
+    "rb-reajustes": { vista: "reajustes", page: "RecurringBilling/Reajustes/Index" },
     "rb-config": { vista: "config", page: "RecurringBilling/Configuracoes/Index" }
   };
 
@@ -1273,6 +1274,7 @@
       assinaturas: { h: "Cobrança recorrente", linha: `${ativos.length} COBRANDO · MRR ${BRL(mrr)} · CHURN DO MÊS ${churnRate}%` },
       planos: { h: "Planos", sub: "· cobrança recorrente", linha: `${PLANOS_BASE.length} PLANOS · ${planosAtivos.length} ATIVOS · MRR dos planos ${BRL(mrrPot)}` },
       faturas: { h: "Faturas", sub: "· cobrança recorrente", linha: `${FATURAS_BASE.length} FATURAS · ATRASADAS ${atrasadas}` },
+      reajustes: { h: "Reajustes", sub: "· cobrança recorrente", linha: window.RbReajustes ? window.RbReajustes.resumo() : "" },
       config: { h: "Configurações", sub: "· cobrança recorrente", linha: "Gateways de pagamento, régua de dunning, NFe automática e webhooks por gateway." }
     }[tab] || {};
     return (
@@ -1298,6 +1300,7 @@
           {tab === "assinaturas" && <Assinaturas onNova={() => setNovaAssin(true)} />}
           {tab === "planos" && <Planos formPlano={formPlano} setFormPlano={setFormPlano} />}
           {tab === "faturas" && <Faturas />}
+          {tab === "reajustes" && window.RbReajustes && <window.RbReajustes />}
           {tab === "config" && <Configuracoes />}
           </>}
         </div>
