@@ -1319,3 +1319,27 @@ Status: 🧪 (`MotorGerenteOrientarAssumirTest.php`)
 ## UC-MOTOR-499 · Mensalidade paga sem NFS-e vira cartão de revisão
 Fatura recorrente paga há mais de 24 horas (`mensalidade_sem_nfse_horas`), de assinatura com nota configurada (chave `nota` no metadata), sem a marca `nfse_despachada_em`, vira o cartão fiscal "Emitir a NFS-e da mensalidade de <cliente>", com o valor da fatura em jogo. Paga há mais de 30 dias, assinatura sem nota configurada ou fatura de outra empresa não entram. Nota despachada que voltou com erro não entra aqui: é o cartão da NfeRejeitadaFonte (UC sem duplicar). O fato vem do RecurringBilling pelo sinal `mensalidade_paga_sem_nota`; a Forja não lê `rb_invoices`. Aprovar só revisa, não emite. Rendeu quando a fatura ganha a marca de nota despachada.
 Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/Fontes/MensalidadeSemNfseFonteTest.php`)
+
+## UC-MOTOR-500 · Todo tipo de ação do motor tem área, e o que é do dono fica com o dono
+Cada tipo de ação pertence a uma área (financeiro, fiscal, produção, compras, comercial, pessoas ou dono). Pagamento, preço, margem, meta de venda e o que o dono pediu na conversa ficam na área do dono. Tipo novo sem área cai no dono (ADR 0506).
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
+
+## UC-MOTOR-501 · Sem responsável escolhido, nada muda
+Quem não é dono não vê o cartão no título nem nas telas do trabalho e não decide: recebe 403, e a tarefa continua como proposta.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
+
+## UC-MOTOR-502 · Quem responde pelo financeiro vê a cobrança no título e decide
+Depois que o dono escolhe a pessoa do financeiro, ela recebe o cartão de cobrança dentro do título e aprova pelo mesmo caminho. O recibo diz `responsavel:<id>`; a aprovação do dono segue `dono:<id>`.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
+
+## UC-MOTOR-503 · O responsável não vê nem decide tarefa de outra área, nem a do dono
+A pessoa da produção recebe só o atraso da OS entre os cartões pedidos e não abre o título. A do financeiro não decide o pagamento. Quem tenta recebe 403 e a tarefa fica como estava.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
+
+## UC-MOTOR-504 · A escolha de uma empresa não vale na outra
+O responsável da empresa 98 não é responsável de nada na 99. Não dá para escolher gente de outra empresa nem dar a área do dono a alguém.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)
+
+## UC-MOTOR-505 · Só o dono escolhe, e devolver a área tira o acesso na hora
+O responsável não escolhe ninguém. Quando o dono devolve a área para si, a pessoa deixa de ver o cartão e de decidir.
+Status: 🧪 (`Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`)

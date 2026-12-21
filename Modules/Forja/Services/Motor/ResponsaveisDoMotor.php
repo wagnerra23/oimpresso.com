@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Forja\Services\Motor;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Modules\Forja\Entities\Motor\Responsavel;
+use Modules\Forja\Entities\Motor\Tarefa;
+
+/**
+ * Quem responde por cada área das tarefas do motor (ADR 0506, UC-MOTOR-500 a 505).
+ *
+ * - Toda tarefa tem uma área, tirada do tipo da ação ({@see self::AREAS}). Tipo sem área cai em
+ *   `dono`, que fica sempre com o dono (fecha por padrão).
+ * - O dono escolhe uma pessoa da própria empresa por área ({@see self::definir}). Sem escolha, a área
+ *   fica com o dono, como era antes.
+ * - O dono (`Admin#<empresa>`) e o superadmin veem e decidem tudo. O responsável vê e decide só as
+ *   tarefas das áreas dele. Configurar (responsáveis, degraus, regras, chave de envio, lote) continua
+ *   só com o dono: isso segue em `MotorController::empresaDoDono`.
+ *
+ * Tier 0 (ADR 0093): `businessId` vem de quem chama e entra em toda consulta, além do escopo global.
+ */
+final class ResponsaveisDoMotor
+{
+    public const DONO = 'dono';
+
+    /** As áreas que podem ir para outra pessoa, na ordem da tela. */
+    public const ROTULOS = [
+        'financeiro' => 'Financeiro',
+        'fiscal'     => 'Fiscal',
+        'producao'   => 'Produção',
+        'compras'    => 'Compras',
+        'comercial'  => 'Comercial',
+        'pessoas'    => 'Pessoas',
+    ];
+
+    /**
+     * Tipo da ação => área. Dinheiro que sai, preço, margem, meta de venda e o que o dono pediu na
+     * conversa ficam em `dono` e não vão para ninguém (ADR 0506 item 5). Tipo novo precisa entrar
+     * aqui: o teste da área confere todo `const ACAO` do motor.
+     */
+    public const AREAS = [
+        'cobrar_cliente'              => 'financeiro',
+        'lembrar_antes_vencimento'    => 'financeiro',
+        'lembrar_titulo_grande'       => 'financeiro',
+        'conciliar_extrato'           => 'financeiro',
+        'revisar_furo_caixa'          => 'financeiro',
+        'corrigir_nfe_rejeitada'      => 'fiscal',
+        'manifestar_nota_recebida'    => 'fiscal',
+        'renovar_certificado'         => 'fiscal',
+        'emitir_nfse_mensalidade'     => 'fiscal',
+        'avisar_atraso_os'            => 'producao',
+        'cobrar_aprovacao_arte'       => 'producao',
+        'confirmar_instalacao'        => 'producao',
+        'revisar_refugo'              => 'producao',
+        'cobrar_fornecedor_atraso'    => 'compras',
+        'repor_estoque'               => 'compras',
+        'lembrar_orcamento'           => 'comercial',
+        'reativar_cliente'            => 'comercial',
+        'retomar_negocio'             => 'comercial',
+        'responder_whatsapp'          => 'comercial',
+        'responder_email'             => 'comercial',
+        'atender_cliente_insatisfeito' => 'comercial',
+        'ajustar_ponto'               => 'pessoas',
+        'programar_ferias'            => 'pessoas',
+        'aprovar_pagamento'           => self::DONO,
+        'pagar_conta_vencendo'        => self::DONO,
+        'revisar_preco_produto'       => self::DONO,
+        'revisar_margem_orcamento'    => self::DONO,
+        'revisar_vendas_mes'          => self::DONO,
+        'mensagem_a_pessoa'           => self::DONO,
+        'orcamento_pela_conversa'     => self::DONO,
+    ];
+
+    public static function area(string $acaoTipo): string
+    {
+        return self::AREAS[$acaoTipo] ?? self::DONO;
+    }
+
+    /** Dono da empresa (papel `Admin#<empresa>`) ou superadmin: a mesma regra da tela do motor. */
+    public function ehDono(int $businessId, ?Authenticatable $user): bool
+    {
+        if ($businessId <= 0 || $user === null) {
+            return false;
+        }
+        if (method_exists($user, 'hasRole') && $user->hasRole('Admin#'.$businessId)) {
+            return true;
+        }
+
+        return method_exists($user, 'can') && $user->can('superadmin');
+    }
+
+    /**
+     * As áreas que esta pessoa responde nesta empresa (sem as do dono).
+     *
+     * @return list<string>
+     */
+    public function areasDe(int $businessId, int $userId): array
+    {
+        if ($businessId <= 0 || $userId <= 0 || ! Schema::hasTable('forja_motor_responsaveis')) {
+            return [];
+        }
+
+        return Responsavel::query()
+            ->where('business_id', $businessId)
+            ->where('user_id', $userId)
+            ->orderBy('area')
+            ->pluck('area')
+            ->map(static fn ($a): string => (string) $a)
+            ->filter(static fn (string $a): bool => isset(self::ROTULOS[$a]))
+            ->values()
+            ->all();
+    }
+
+    /** Dono, ou alguém que responde por pelo menos uma área: pode abrir os cartões. */
+    public function veCartoes(int $businessId, ?Authenticatable $user): bool
+    {
+        return $this->ehDono($businessId, $user)
+            || ($user !== null && $this->areasDe($businessId, (int) $user->getAuthIdentifier()) !== []);
+    }
+
+    /** Pode ver e decidir esta tarefa: o dono sempre; o responsável só a da área dele. */
+    public function podeDecidir(int $businessId, ?Authenticatable $user, Tarefa $tarefa): bool
+    {
+        if ((int) $tarefa->business_id !== $businessId) {
+            return false;
+        }
+        if ($this->ehDono($businessId, $user)) {
+            return true;
+        }
+        $area = self::area((string) $tarefa->acao_tipo);
+
+        return $user !== null && $area !== self::DONO
+            && in_array($area, $this->areasDe($businessId, (int) $user->getAuthIdentifier()), true);
+    }
+
+    /**
+     * Quem responde por cada área nesta empresa (`null` = o dono).
+     *
+     * @return array<string, int|null>
+     */
+    public function lista(int $businessId): array
+    {
+        $lista = array_fill_keys(array_keys(self::ROTULOS), null);
+        if ($businessId <= 0 || ! Schema::hasTable('forja_motor_responsaveis')) {
+            return $lista;
+        }
+        foreach (Responsavel::query()->where('business_id', $businessId)->get() as $r) {
+            if (array_key_exists((string) $r->area, $lista)) {
+                $lista[(string) $r->area] = (int) $r->user_id;
+            }
+        }
+
+        return $lista;
+    }
+
+    /**
+     * O dono escolhe quem responde pela área (`null` devolve a área ao dono). Só usuário da própria
+     * empresa. Quem chama confere que é o dono.
+     *
+     * @throws \InvalidArgumentException área que não pode ir para outra pessoa, ou usuário de fora
+     */
+    public function definir(int $businessId, string $area, ?int $userId, int $mudadoPor): void
+    {
+        if ($businessId <= 0) {
+            throw new \InvalidArgumentException('Empresa obrigatória.');
+        }
+        if (! isset(self::ROTULOS[$area])) {
+            throw new \InvalidArgumentException('Esta área fica com o dono.');
+        }
+        if ($userId === null) {
+            Responsavel::query()->where('business_id', $businessId)->where('area', $area)->delete();
+
+            return;
+        }
+        $daEmpresa = DB::table('users')->where('id', $userId)->where('business_id', $businessId)->exists();
+        if (! $daEmpresa) {
+            throw new \InvalidArgumentException('Escolha alguém da sua empresa.');
+        }
+
+        Responsavel::query()->updateOrCreate(
+            ['business_id' => $businessId, 'area' => $area],
+            ['user_id' => $userId, 'mudado_por' => $mudadoPor > 0 ? $mudadoPor : null],
+        );
+    }
+}

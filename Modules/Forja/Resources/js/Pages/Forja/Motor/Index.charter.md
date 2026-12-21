@@ -74,7 +74,8 @@ muda: o motor no máximo sugere subir.
 | método | rota | nome | o que faz |
 |---|---|---|---|
 | GET | `/forja/motor` | `forja.motor.index` | a tela |
-| POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back) |
+| POST | `/forja/motor/{tarefa}/decidir` | `forja.motor.decidir` | aprovar (`preparado_hash`, `mensagem` editada opcional), parquear ou recusar (`motivo_tipo` + `motivo`) (Inertia, redirect back). O dono decide qualquer tarefa; quem responde por uma área decide só as da área dele (ADR 0506), e o recibo diz `responsavel:<id>` |
+| POST | `/forja/motor/responsaveis` | `forja.motor.responsaveis` | `area` (financeiro, fiscal, producao, compras, comercial, pessoas) + `user_id` (vazio devolve a área ao dono): só o dono escolhe, e só gente da própria empresa; erro em `errors.responsavel` (ADR 0506) |
 | POST | `/forja/motor/lote` | `forja.motor.lote` | `itens[{tarefa, preparado_hash, mensagem?}]`, até 50; cada item conferido sozinho; sucesso parcial no flash e erros em `errors.lote` |
 | POST | `/forja/motor/pausa` | `forja.motor.pausa` | `pausado` (bool): pausa o motor da empresa da sessão ou tira da pausa. O aprovado continua aprovado e segue na primeira rodada depois da pausa, com todas as conferências |
 | POST | `/forja/motor/envio` | `forja.motor.envio` | `ligado` (bool): liga ou desliga o envio ao cliente da empresa |
@@ -121,7 +122,11 @@ Todas no grupo `forja/motor` (`web`, `SetSessionData`, `auth`, `language`, `time
 
 ## Regras
 
-- Empresa = `session('user.business_id')`; só o papel `Admin#<empresa>` ou superadmin entra.
+- Empresa = `session('user.business_id')`; só o papel `Admin#<empresa>` ou superadmin entra na tela.
+- Quem responde por uma área (ADR 0506, `ResponsaveisDoMotor`) não entra na tela do motor: vê e decide
+  os cartões da área dele no título do Financeiro, nas telas do trabalho e pelo `decidir`. Pagamento,
+  preço, margem, meta de venda, recado e orçamento pedidos na conversa ficam sempre com o dono, e o
+  lote, os degraus, as regras e a chave de envio também. Tipo de ação sem área fica com o dono.
 - Casos do grupo de controle nunca aparecem.
 - Recusar pede um motivo de um toque (chips: cliente já pagou, já falei com ele, valor errado, cedo
   demais, não cobrar este cliente, outro motivo) ou um texto livre de pelo menos 3 letras. Todo motivo
@@ -174,8 +179,9 @@ O mesmo cartão aparece dentro do título a receber na Visão Unificada do finan
 (`/financeiro/unificado`, drawer de detalhe), para aprovar sem sair da tela. A ligação é só no
 front, por HTTP: o PHP do Financeiro não conhece o motor (ratchet do grafo de módulos).
 
-- `GET /forja/motor/titulo/{titulo}/cartao`, mesma checagem de dono (`empresaDoDono`): quem não é
-  dono recebe 403 e o componente não mostra nada. Título de outra empresa, apagado ou inexistente: 404.
+- `GET /forja/motor/titulo/{titulo}/cartao`: o dono, ou quem responde pelo financeiro (ADR 0506);
+  os outros recebem 403 e o componente não mostra nada. Tarefa de outra área não vira cartão para o
+  responsável. Título de outra empresa, apagado ou inexistente: 404.
 - JSON: `{titulo_id, situacao, cartao, outros_titulos, suspeito, envio_ligado, motivos_recusa}`.
   `situacao` = `cartao` (o `cartao` no mesmo formato do `CartaoProposta`, com `mensagem` e `estado`),
   `suspeito` (`suspeito = {motivos[{motivo, rotulo, explicacao}], href: /forja/motor/conferencia}`,
@@ -199,7 +205,7 @@ O dono decide o cartão sem sair da tela do trabalho, com a mesma decisão do t�
   (origens `venda`, `op`, `orcamento_grafica`, `os_grafica`): `GET /sells/{id}/cartoes-do-gerente`
   (venda e as OP dela), `GET /producao/ordens/{id}/cartoes-do-gerente` (a OP e a venda que a originou),
   `GET /comunicacao-visual/orcamentos/{id}/cartoes-do-gerente` (o orçamento da gráfica e as OS dele).
-  Quem não é dono recebe lista vazia; outra empresa, 404. Juntos por `App\Support\Motor\CartoesDoTrabalhoJuntos`
+  Quem não é dono nem responde pela área do cartão recebe lista vazia; outra empresa, 404. Juntos por `App\Support\Motor\CartoesDoTrabalhoJuntos`
   (propostas antes, no máximo 5).
 - Passo 2: `GET /forja/motor/cartoes-do-trabalho?ids[]=` devolve `{cartoes, envio_ligado, motivos_recusa}`
   com o cartão inteiro (proposta: mensagem montada agora; decidida: estado e mensagem guardada).
