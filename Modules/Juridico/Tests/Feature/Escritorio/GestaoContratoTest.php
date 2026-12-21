@@ -112,12 +112,12 @@ it('UC-ESCPLA-01 · sem a permissão da assinatura, 403; sem o pacote do escrit�
 
 it('UC-ESCPLA-02 · o menu mostra Plano, Equipe e Auditoria no grupo Sistema só para quem tem a permissão de cada tela', function () {
     J::como($this, $this->gestor);
-    expect(jrGesMenu())->toContain('Plano e cobrança', 'Equipe e acessos', 'Auditoria');
+    expect(jrGesMenu())->toContain('Plano e cobrança', 'Equipe e acessos', 'Auditoria do escritório');
 
     J::como($this, $this->adv);
     expect(jrGesMenu())->not->toContain('Plano e cobrança')
         ->and(jrGesMenu())->not->toContain('Equipe e acessos')
-        ->and(jrGesMenu())->not->toContain('Auditoria');
+        ->and(jrGesMenu())->not->toContain('Auditoria do escritório');
 });
 
 it('UC-ESCPLA-03 · fim da assinatura do escritório: lê e não grava; sem assinatura anterior, nem lê', function () {

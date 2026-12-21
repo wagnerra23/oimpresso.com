@@ -150,64 +150,70 @@ function Sel({ value, onChange, options, vazio }) {
     </select>
   );
 }
-// Ações da linha — o painel vai por PORTAL pro body com position:fixed.
-// Motivo: dentro da grade do DS o `td` tem overflow:hidden, e qualquer popover
-// ancorado na célula (inclusive o DropdownMenu do DS, que não usa portal) é
-// recortado a uns 2px. Fecha em esc, clique-fora, scroll e resize.
-function Kebab({ acoes, rotulo = "Ações do produto" }) {
-  const [pos, setPos] = useState(null);
-  const botao = useRef(null);
-  const painel = useRef(null);
-
-  const abrir = () => {
-    if (pos) return setPos(null);
-    const r = botao.current.getBoundingClientRect();
-    // Referência = o corpo rolável da tela (.pb-body), não a janela: dentro do shell
-    // a janela não descreve a área visível, e o painel acabava fora dela.
-    const cx = botao.current.closest(".pb-body");
-    const q = cx ? cx.getBoundingClientRect() : { top: 0, bottom: window.innerHeight, right: window.innerWidth };
-    const ideal = acoes.length * 32 + 16;
-    const abaixo = q.bottom - r.bottom - 10;
-    const acima = r.top - q.top - 10;
-    const paraCima = abaixo < 200 && acima > abaixo;
-    const alt = Math.max(140, Math.min(ideal, 340, paraCima ? acima : abaixo));
-    setPos({
-      left: Math.max(8, Math.min(r.left, q.right - 262)),
-      top: paraCima ? r.top - alt - 4 : r.bottom + 4,
-      alt,
-    });
-  };
-
-  useEffect(() => {
-    if (!pos) return;
-    const fora = (e) => { if (!painel.current?.contains(e.target) && !botao.current?.contains(e.target)) setPos(null); };
-    const fecha = () => setPos(null);
-    const tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); setPos(null); } };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", tecla, true);
+// Ações da linha = DropdownMenu do DS (lista, teclado, tom danger), montado por PORTAL no body.
+// Motivo: dentro da grade do DS o `td` tem overflow:hidden e a lista ancorada na célula é cortada;
+// na linha arquivada ela ainda herdaria a opacidade do `td`. Só o gatilho (Button do DS) volta pra
+// célula, por um segundo portal: na árvore do React ele segue filho do DropdownMenu, então setas,
+// Enter e Esc chegam no menu e o foco fica no botão visível.
+const VAO_MENU = 6; // marginTop da lista no DropdownMenu do DS
+function GatilhoAcoes({ casa, porta, open, onClick, rotulo }) {
+  const { Button } = DS();
+  React.useLayoutEffect(() => {
+    const b = casa.querySelector("button");
+    if (!b) return;
+    // O Button do DS não repassa aria-*.
+    b.setAttribute("aria-haspopup", "menu");
+    b.setAttribute("aria-expanded", String(open));
+    b.setAttribute("aria-label", rotulo);
+  }, [casa, open, rotulo]);
+  React.useLayoutEffect(() => {
+    const lista = open && porta.current?.querySelector('[role="menu"]');
+    if (!lista) return;
+    const r = casa.getBoundingClientRect();
+    const { offsetWidth: larg, offsetHeight: alt } = lista;
+    // Abaixo do botão; sem espaço, acima; sem espaço em nenhum, encosta na borda da janela.
+    let topo = r.bottom + VAO_MENU;
+    if (topo + alt > window.innerHeight - 8) topo = r.top - VAO_MENU - alt;
+    if (topo < 8) topo = Math.max(8, window.innerHeight - 8 - alt);
+    porta.current.style.top = topo - VAO_MENU + "px";
+    porta.current.style.left = Math.max(8, Math.min(r.left, window.innerWidth - larg - 8)) + "px";
+    let feito = false; // onClick alterna: rolagem + resize no mesmo quadro reabririam
+    const fecha = (e) => {
+      if (feito || (e.target instanceof Node && lista.contains(e.target))) return;
+      feito = true; onClick();
+    };
     window.addEventListener("resize", fecha);
     window.addEventListener("scroll", fecha, true);
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", tecla, true);
-      window.removeEventListener("resize", fecha);
-      window.removeEventListener("scroll", fecha, true);
-    };
-  }, [pos]);
-
+    return () => { window.removeEventListener("resize", fecha); window.removeEventListener("scroll", fecha, true); };
+  }, [open]);
+  // Aberto, o mousedown no gatilho não pode chegar no clique-fora do DS (fecharia e o click reabriria).
+  // O click para aqui e na porta: se subir até a linha, o onRowClick da grade abre a gaveta por cima do menu.
+  return ReactDOM.createPortal(
+    <span onMouseDown={(e) => { if (open) e.stopPropagation(); }} onClick={(e) => e.stopPropagation()}>
+      <Button variant="ghost" size="sm" onClick={onClick}>Ações <Ic name="chev" size={12} /></Button>
+    </span>, casa);
+}
+function Kebab({ acoes, rotulo = "Ações do produto" }) {
+  const { DropdownMenu, Button } = DS();
+  const [casa, setCasa] = useState(null);
+  const porta = useRef(null);
+  const itens = acoes.map((a, i) => a === "-" ? { id: "sep" + i, separator: true } :
+    { id: "a" + i, label: a.l, icon: a.ic && <Ic name={a.ic} size={14} />, tone: a.tone, onSelect: () => a.on?.() });
+  // Enter e Espaço não sobem: a linha da grade abre a gaveta neles e cancela o click do botão.
+  // Esc com o menu aberto fecha só o menu, não a gaveta que estiver por baixo.
+  const tecla = (e) => {
+    const aberto = porta.current?.querySelector('[role="menu"]');
+    if (e.key === "Enter" || e.key === " " || (e.key === "Escape" && aberto)) e.stopPropagation();
+  };
   return (
-    <div className="pb-kebab">
-      <button ref={botao} className="os-btn sm" onClick={abrir} aria-haspopup="menu" aria-expanded={!!pos} aria-label={rotulo}>
-        Ações <Ic name="chev" size={12} />
-      </button>
-      {pos && ReactDOM.createPortal(
-        <div ref={painel} className="pb-menu pb-menu-fixo" role="menu"
-          style={{ left: pos.left, top: pos.top, maxHeight: pos.alt }}>
-          {acoes.map((a, i) => a === "-" ? <hr key={i} /> :
-            <button key={i} className={a.tone || ""} role="menuitem"
-              onClick={() => { setPos(null); a.on?.(); }}>{a.ic && <Ic name={a.ic} size={13} />}{a.l}</button>)}
+    <>
+      <span className="pb-kebab" ref={setCasa} />
+      {casa && DropdownMenu && Button && ReactDOM.createPortal(
+        <div ref={porta} className="pb-menu-porta" onKeyDown={tecla} onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu items={itens} width="max-content" trigger={({ open, onClick }) =>
+            <GatilhoAcoes casa={casa} porta={porta} open={open} onClick={onClick} rotulo={rotulo} />} />
         </div>, document.body)}
-    </div>
+    </>
   );
 }
 // Modal = primitivo do DS (PT-04: foco preso, esc, scrim), com a assinatura local por cima.
