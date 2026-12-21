@@ -34,6 +34,10 @@ final class DpsXml
 
     public const VERSAO = '1.01';
 
+    /** Declaração exigida pela Sefin Nacional no XML enviado. */
+
+    public const DECLARACAO = '<?xml version="1.0" encoding="UTF-8"?>';
+
     /**
      * @param array<string, mixed> $dps ['infDPS' => [...]]
      */
@@ -103,9 +107,19 @@ final class DpsXml
         return Signer::sign($certificado, $xml, 'infDPS', 'Id', $algoritmo);
     }
 
-    /** DPS assinada → GZip → Base64, o formato que a Sefin Nacional recebe. */
+    /**
+     * DPS assinada → GZip → Base64, o formato que a Sefin Nacional recebe.
+     *
+     * A Sefin recusa o XML sem a declaração de codificação (E1229 "Xml não está utilizando
+     * codificação UTF-8"), e o `Signer::sign` da NFePHP devolve o documento com
+     * LIBXML_NOXMLDECL. A declaração entra aqui, antes de comprimir — vale para a DPS e para o
+     * pedido de evento. Visto na primeira emissão real em homologação (2026-12-20).
+     */
     public static function empacotar(string $xmlAssinado): string
     {
+        if (! str_starts_with(ltrim($xmlAssinado), '<?xml')) {
+            $xmlAssinado = self::DECLARACAO . $xmlAssinado;
+        }
         $gz = gzencode($xmlAssinado);
         if ($gz === false) {
             throw new InvalidArgumentException('Falha ao comprimir a DPS.');

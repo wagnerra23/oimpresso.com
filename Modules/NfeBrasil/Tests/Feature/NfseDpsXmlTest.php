@@ -146,6 +146,8 @@ it('R-NFSE-005 emitir() envia dpsXmlGZipB64 assinado ao /nfse do ambiente do ten
         $xml = DpsXml::desempacotar((string) $request['dpsXmlGZipB64']);
 
         return $request->url() === "{$host}/SefinNacional/nfse"
+            // E1229: a Sefin recusa XML sem a declaração de codificação UTF-8.
+            && str_starts_with($xml, '<?xml version="1.0" encoding="UTF-8"?>')
             && str_contains($xml, "<tpAmb>{$tpAmb}</tpAmb>")
             && Signer::isSigned($xml, 'infDPS');
     });
@@ -213,4 +215,12 @@ it('R-NFSE-RTC classificação pela metade é erro antes da Sefin, nunca um grup
         ->toThrow(NfseException::class, 'Classificação IBS/CBS incompleta');
     expect(fn () => (new SnNfseAdapter())->buildDps(dpsxPayload(dpsxFisio(['ibsCbsClassTrib' => '2000']))))
         ->toThrow(NfseException::class, 'cClassTrib deve ter 6 dígitos');
+});
+
+it('R-NFSE-005 empacotar põe a declaração UTF-8 uma vez só (E1229 da Sefin)', function () {
+    $sem = '<DPS xmlns="http://www.sped.fazenda.gov.br/nfse"><infDPS Id="x"/></DPS>';
+    $com = DpsXml::DECLARACAO . $sem;
+
+    expect(DpsXml::desempacotar(DpsXml::empacotar($sem)))->toBe($com)
+        ->and(DpsXml::desempacotar(DpsXml::empacotar($com)))->toBe($com);
 });
