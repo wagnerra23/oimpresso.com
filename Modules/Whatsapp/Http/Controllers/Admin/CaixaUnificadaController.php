@@ -916,11 +916,18 @@ class CaixaUnificadaController extends Controller
             return null;
         }
 
-        $contato = \App\Contact::query()
-            ->withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
-            ->where('business_id', $c->business_id)
-            ->where('id', $c->contact_id)
-            ->first(['id', 'name', 'supplier_business_name', 'officeimpresso_codigo']);
+        try {
+            $contato = \App\Contact::query()
+                ->withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
+                ->where('business_id', $c->business_id)
+                ->where('id', $c->contact_id)
+                ->first(['id', 'name', 'supplier_business_name', 'officeimpresso_codigo']);
+        } catch (\Throwable $e) {
+            // Cabeçalho sem o cliente não pode derrubar a conversa.
+            Log::warning('[atendimento.caixa.cliente_da_conversa_falhou]', ['conversation_id' => $c->id, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
         if ($contato === null) {
             return null;
         }

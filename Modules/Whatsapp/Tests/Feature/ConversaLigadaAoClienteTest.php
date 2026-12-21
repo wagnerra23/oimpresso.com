@@ -192,3 +192,49 @@ it('UC-ATEND-CLI-02 · vínculo à mão troca o contato da memória e grava o c�
         ->and($memoria->identity_match_method)->toBe('manual')
         ->and(json_decode((string) $memoria->external_sources, true)[0]['cliente_id'])->toBe('D-5');
 });
+
+it('UC-ATEND-CLI-01 · mensagem do histórico (reenvio do celular) não liga a conversa', function () {
+    $canal = ($this->canal)($this->biz->id);
+    ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-6');
+    $lid = (string) random_int(10000000000000, 99999999999999);
+    $payload = [
+        'type' => 'Message', 'instanceName' => $canal->whatsmeowUserName(), 'provider' => 'whatsmeow',
+        'event' => [
+            'Info' => [
+                'ID' => 'VINC-H-'.Str::uuid(), 'Chat' => $lid.'@lid', 'Sender' => $lid.'@lid',
+                'SenderAlt' => "55{$this->ddd}9{$this->oito}@s.whatsapp.net", 'IsFromMe' => false,
+                'PushName' => 'Fulano', 'Timestamp' => now()->subMonths(3)->toIso8601String(), 'Type' => 'text',
+            ],
+            'Message' => ['conversation' => 'mensagem antiga'],
+        ],
+    ];
+
+    (new ProcessIncomingWebhookJob($this->biz->id, 'whatsmeow', $payload, null, true))->handle();
+
+    $conversa = DB::table('conversations')->where('business_id', $this->biz->id)->where('channel_id', $canal->id)->first();
+    expect($conversa)->not->toBeNull()
+        ->and($conversa->contact_id)->toBeNull();
+});
+
+it('UC-ATEND-CLI-02 · o cabeçalho recebe o cliente com o código do Delphi e o telefone no lugar do LID', function () {
+    $canal = ($this->canal)($this->biz->id);
+    $contato = ($this->contato)($this->biz->id, "{$this->ddd}9{$this->oito}", 'D-7');
+    $conversa = ($this->conversaPorLid)($this->biz->id, $canal->id, "+55{$this->ddd}9{$this->oito}");
+    $semCliente = ($this->conversaPorLid)($this->biz->id, $canal->id, null);
+    $conversa->forceFill(['contact_id' => $contato])->save();
+
+    $controller = new class extends \Modules\Whatsapp\Http\Controllers\Admin\CaixaUnificadaController
+    {
+        public function thread(Conversation $c): array
+        {
+            return $this->convToThreadArray($c);
+        }
+    };
+
+    $comCliente = $controller->thread($conversa->fresh());
+    expect($comCliente['phone_e164'])->toBe("+55{$this->ddd}9{$this->oito}")
+        ->and($comCliente['cliente']['contact_id'])->toBe($contato)
+        ->and($comCliente['cliente']['codigo_delphi'])->toBe('D-7')
+        ->and($comCliente['cliente']['nome'])->toStartWith('Cliente VINC ');
+    expect($controller->thread($semCliente->fresh())['cliente'])->toBeNull();
+});
