@@ -2,7 +2,7 @@
 # Backlog indexado (gerado)
 
 > Fonte: as US-* dos `memory/requisitos/<Mod>/SPEC.md` (canon, ADR 0070). US abertas (status ∉ done/cancelled).
-> **1241 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
+> **1242 tarefas abertas** em **73 módulos**. Regenera com `node scripts/governance/tasks-index-generate.mjs --write`.
 
 ## Índice por módulo
 
@@ -55,9 +55,9 @@
 | [`Woocommerce`](#woocommerce) | 8 | 0 | 0 | 0 | 8 |
 | [`EducacaoFisica`](#educacaofisica) | 7 | 0 | 0 | 0 | 7 |
 | [`EvolutionAgent`](#evolutionagent) | 7 | 0 | 0 | 0 | 7 |
+| [`Repair`](#repair) | 7 | 0 | 0 | 0 | 7 |
 | [`TeamMcp`](#teammcp) | 7 | 0 | 0 | 0 | 7 |
 | [`NotificationTemplate`](#notificationtemplate) | 6 | 0 | 0 | 0 | 6 |
-| [`Repair`](#repair) | 6 | 0 | 0 | 0 | 6 |
 | [`ServicoSocial`](#servicosocial) | 6 | 0 | 0 | 0 | 6 |
 | [`SRS`](#srs) | 6 | 0 | 0 | 0 | 6 |
 | [`Direitos`](#direitos) | 5 | 0 | 0 | 0 | 5 |
@@ -1588,6 +1588,19 @@
 - **US-EVOL-006** — Tier-2 autonomia: comentar PR
 - **US-EVOL-007** — Tier-3 autonomia: PR-draft autônomo
 
+## Repair
+
+
+### todo
+
+- **US-REPA-002** — 3 testes do Wave18 quebram com `base_path()` fora do bootstrap do app _(`p2`)_
+- **US-REPA-003** — Configurar os padrões da folha de OS e o que sai impresso _(`p2`)_
+- **US-REPA-005** — Manter o catálogo de status e de modelos que as OS usam _(`p2`)_
+- **US-REPA-006** — Indicadores da OS de assistência no Painel _(`p2`)_
+- **US-REPA-007** — Da folha da OS entregue à cobrança do serviço _(`p2`)_
+- **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
+- **US-REPA-001** — [TODO — título]
+
 ## TeamMcp
 
 
@@ -1612,18 +1625,6 @@
 - **US-NOTIF-004** — Edição e prévia por canal F3
 - **US-NOTIF-005** — QA F4
 - **US-NOTIF-006** — Cutover F5
-
-## Repair
-
-
-### todo
-
-- **US-REPA-002** — 3 testes do Wave18 quebram com `base_path()` fora do bootstrap do app _(`p2`)_
-- **US-REPA-003** — Configurar os padrões da folha de OS e o que sai impresso _(`p2`)_
-- **US-REPA-005** — Manter o catálogo de status e de modelos que as OS usam _(`p2`)_
-- **US-REPA-006** — Indicadores da OS de assistência no Painel _(`p2`)_
-- **US-REPA-004** — Listar e filtrar as ordens de serviço abertas _(`p3`)_
-- **US-REPA-001** — [TODO — título]
 
 ## ServicoSocial
 

@@ -158,6 +158,25 @@ Escopo derivado do F1 PLAN em [`RUNBOOK-repair-settings.md`](RUNBOOK-repair-sett
 - [ ] Faturamento de serviço. Mexe em valor, então exige dupla prova e antes → depois aprovados pelo [W] (regra mestre, `proibicoes.md`).
 - [ ] Smoke 1280px com screenshot.
 
+### US-REPA-007 · Da folha da OS entregue à cobrança do serviço
+
+> owner: — · priority: p2 · type: story
+> blocked_by: —
+> Origem: pedido [W] de 2026-12-21 (jornada "OS do reparo → cobrança", régua de usabilidade T28).
+
+**Como** quem recebe pelo serviço da assistência técnica
+**Quero** ver na folha da OS a cobrança que ela gerou e ir direto ao título
+**Para** dar baixa sem procurar o cliente nem digitar o valor de novo
+
+**Implementado em:** `Modules/Repair/Services/CobrancaDaOs.php` · `Modules/Repair/Http/Controllers/JobSheetController.php` · `resources/js/Pages/Repair/_components/CobrancaDaOs.tsx`
+
+**Testado em:** `Modules/Repair/Tests/Feature/JobSheetShowContratoTest.php` (UC-JSS-08, UC-JSS-09) — lane **Verticais · Pest (MySQL)** · `e2e/usabilidade-tarefas/tarefas2-servicos.spec.ts` (T28).
+
+**Definition of Done:**
+- [x] A folha mostra a situação da cobrança e o caminho até o título; quem não vê contas a receber não vê número nem valor.
+- [x] Outra empresa não abre a OS nem baixa o título.
+- [ ] Decidir se a venda da OS soma as peças e baixa o estoque, e o que fazer com OS sem valor (regra de valor, [W]).
+
 ## 4. Regras de negócio (Gherkin)
 
 > Formato: `Dado ... Quando ... Então ...`. Cada regra deve ser

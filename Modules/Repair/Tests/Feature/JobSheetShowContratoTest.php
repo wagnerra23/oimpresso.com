@@ -11,6 +11,8 @@ use Tests\Support\WithSeededTenant;
 /**
  * Contrato executável do DETALHE DA OS — `/repair/job-sheet/{id}`.
  *
+ * @covers-us US-REPA-007
+ *
  * Fixa o comportamento VIGENTE de `JobSheetController::show` antes de a tela Inertia
  * sair do canary, para que a Page não descubra o contrato em produção.
  *

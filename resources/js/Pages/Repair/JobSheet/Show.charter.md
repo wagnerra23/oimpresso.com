@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-05-15"
 parent_module: Repair
+related_us: [US-REPA-007]
 related_adrs: [104, 143, 93, 149]
 tier: A
 mwart_pattern_reuse:

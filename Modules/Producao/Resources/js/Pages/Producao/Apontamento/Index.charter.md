@@ -7,6 +7,7 @@ owner: wagner
 status: draft
 last_validated: "2026-11-09"
 parent_module: Producao
+related_us: [US-PCP-007]
 related_adrs: [93, 358, 431]
 tier: B
 charter_version: 1
