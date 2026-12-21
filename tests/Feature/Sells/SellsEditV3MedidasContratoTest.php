@@ -3,7 +3,7 @@
 // @covers-us US-SELL-081
 
 declare(strict_types=1);
-// Cobre UC-V417, UC-V418, UC-V419, UC-V420 (resources/js/Pages/Sells/CreateV3.casos.md).
+// Cobre UC-V417, UC-V418, UC-V419, UC-V420, UC-V433 (resources/js/Pages/Sells/CreateV3.casos.md).
 
 use App\Services\Sells\BaseEdicaoVendaV3;
 use App\Services\Sells\MedidasDaLinhaV3;
@@ -129,17 +129,21 @@ function v3medProducaoA(object $test, int $pecas = 2): array
 }
 
 /** Orçamento da V3 pelo store: A = 12 m² × 10,00 com medidas, B = 2 × 5,00 sem medidas. */
-function v3medOrcamento(object $test, array $extra = []): array
+function v3medOrcamento(object $test, array $extra = [], ?string $notaA = null): array
 {
     $a = v3medProduto($test);
     $b = v3medProduto($test);
+    $linhaA = v3medLinha($a, 12, 10);
+    if ($notaA !== null) {
+        $linhaA['sell_line_note'] = $notaA;
+    }
     $payload = $extra + [
         'location_id' => $test->locationId, 'contact_id' => $test->contactId,
         'transaction_date' => now()->format('d/m/Y H:i'), 'status' => 'quotation', 'invoice_no' => '',
         'pay_term_number' => '', 'pay_term_type' => 'days', 'sinal_minimo_pct' => null,
         'commission_agent' => null, 'price_group' => null, 'default_price_group' => null,
         'tax_rate_id' => null, 'vehicle_id' => null,
-        'products' => [v3medLinha($a, 12, 10), v3medLinha($b, 2, 5)],
+        'products' => [$linhaA, v3medLinha($b, 2, 5)],
         'payment' => [['amount' => 0, 'method' => 'cash', 'paid_on' => '', 'account_id' => null, 'note' => '']],
         'discount_type' => 'fixed', 'discount_amount' => 0, 'rp_redeemed' => 0, 'rp_redeemed_amount' => '0.00',
         'sale_note' => '', 'additional_notes' => '', 'staff_note' => '', 'is_recurring' => 0,
@@ -351,6 +355,27 @@ it('UC-V419 · salvar o orçamento reaberto regrava as medidas: muda a linha A, 
     expect($medidas[$o['linhaA']]['area'])->toBe(18.0);
     expect($medidas[$linhaC]['area'])->toBe(1.125);
     expect($medidas[$linhaC]['largura'])->toBe(0.75);
+});
+
+it('UC-V433 · a observação do item grava em sell_line_note, volta ao reabrir e sai quando o operador apaga', function () {
+    $nota = fn (int $linha): string => (string) DB::table('transaction_sell_lines')->where('id', $linha)->value('sell_line_note');
+    $o = v3medOrcamento($this, [], 'Sangria de 5cm em cada lado');
+
+    expect($nota($o['linhaA']))->toBe('Sangria de 5cm em cada lado');
+    expect($nota($o['linhaB']))->toBe('');
+
+    $itens = collect($this->get("/sells/{$o['id']}/edit-v3")->assertOk()->viewData('page')['props']['cena']['itens'])->keyBy('sellLineId');
+    expect($itens[$o['linhaA']]['nota'])->toBe('Sangria de 5cm em cada lado');
+    expect($itens[$o['linhaB']]['nota'])->toBe('');
+
+    // Reaberto: A vai sem a chave (o operador apagou a nota) e B ganha uma. Valor igual: 12 × 10 + 2 × 5 = 130.
+    $payload = v3medPayloadEdicao($o, [[$o['a'], 12, 10, $o['linhaA']], [$o['b'], 2, 5, $o['linhaB']]], [v3medProducaoA($this), null], 130.0, false);
+    $payload['products'][1]['sell_line_note'] = 'Entregar com a nota fiscal';
+    $this->put("/pos/{$o['id']}", $payload);
+
+    expect($nota($o['linhaA']))->toBe('');
+    expect($nota($o['linhaB']))->toBe('Entregar com a nota fiscal');
+    expect((float) DB::table('transactions')->where('id', $o['id'])->value('final_total'))->toBe(130.0);
 });
 
 it('UC-V420 · transformar o orçamento reaberto em venda muda o status pelo mesmo update e as medidas ficam em cada linha', function () {

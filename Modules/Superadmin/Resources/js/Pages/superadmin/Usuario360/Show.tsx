@@ -35,6 +35,7 @@ import {
 } from '@/Components/ui/alert-dialog';
 import { Segmented } from '@/Components/ui/segmented';
 import { PageHeader } from '@/Components/PageHeader';
+import SuperadminTabs from '../_components/SuperadminTabs';
 import { toast } from 'sonner';
 import {
   Shield, ShieldCheck, ShieldAlert, ShieldX, ShieldQuestion,
@@ -232,7 +233,7 @@ function Usuario360Show(props: Props) {
 
   return (
     <>
-      <PageHeader
+      <PageHeader below={<SuperadminTabs />}
         title={user.nome}
         subtitle={`${user.email} · biz=${user.business_id ?? '—'} · #${user.id}`}
         actions={

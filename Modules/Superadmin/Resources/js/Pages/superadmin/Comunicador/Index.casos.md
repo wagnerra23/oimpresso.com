@@ -5,7 +5,8 @@ irmaos: Index.charter.md (lei) · Index.tsx (tela)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: é a única tela que escreve no e-mail de TODOS os clientes de uma vez. Corpo enviado como HTML cru vira injeção em massa; lista escopada por tenant faria o aviso sair só para o negócio do próprio superadmin.
 owner: wagner
-last_run: "2026-10-01"
+last_run: "2026-12-21"
+revalidacao_2026_12_21_abas: "O `.tsx` ganhou as abas do módulo no slot `below` do PageHeader (`SuperadminTabs` → `ModuleTabs`, lista nos `ghosts` do item Super Admin do DataController), no lugar do dropdown `moduleNav` que saiu ([W] 2026-12-21). Mudança só de navegação no cabeçalho; nenhum UC deste arquivo fala dela e nenhum muda de veredito."
 last_run_ci: "run 36809972026 (verticais-pest, dispatch no branch) — 6 de 6 UC-SACOM passaram. Status segue 🧪 até o manifesto aterrissar (G-7 lê o manifesto, não a prosa)."
 ---
 

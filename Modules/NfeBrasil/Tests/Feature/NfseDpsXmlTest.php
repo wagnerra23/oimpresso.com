@@ -42,6 +42,8 @@ function dpsxPayload(array $extra = []): NfseEmissaoPayload
         'valorServicos' => 1500.0, 'aliquotaIss' => 0.05, 'certPfxBase64' => base64_encode(dpsxPfx()),
         'certSenha' => 'senha-teste', 'ambiente' => 'homologacao', 'municipioIbge' => '4218707',
         'prestadorCnpj' => '11222333000181', 'prestadorIm' => '12345', 'regimePrestador' => 'lucro_presumido',
+        // pTotTribSN do ME/EPP; só vai para a DPS quando o regime é Simples.
+        'aliquotaSimplesNacional' => '6.00',
     ], $extra));
 }
 
@@ -168,6 +170,40 @@ it('R-NFSE-005 regApTribSN só para o optante ME/EPP (opSimpNac 3), válido no X
     'produção (1.01)' => ['producao'],
     'homologação (1.02)' => ['homologacao'],
 ]);
+
+it('R-NFSE-005 totTrib: ME/EPP manda pTotTribSN com a alíquota do Simples; MEI e não optante seguem com indTotTrib 0', function (string $regime, array $esperado, string $ambiente) {
+    $payload = ['regimePrestador' => $regime, 'ambiente' => $ambiente, 'aliquotaSimplesNacional' => '6.00'];
+
+    expect((new SnNfseAdapter())->buildDps(dpsxPayload($payload))['infDPS']['valores']['trib']['totTrib'])->toBe($esperado);
+
+    $xml = dpsxAssinada($payload);
+    expect(dpsxErrosXsd($xml))->toBe([]);
+
+    $doc = new DOMDocument();
+    $doc->loadXML($xml);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
+    expect($x->evaluate('count(//n:infDPS/n:valores/n:trib/n:totTrib/n:indTotTrib)'))->toEqual(isset($esperado['indTotTrib']) ? 1 : 0)
+        ->and($x->evaluate('string(//n:infDPS/n:valores/n:trib/n:totTrib/n:pTotTribSN)'))->toBe($esperado['pTotTribSN'] ?? '');
+})->with([
+    'ME/EPP (Simples)' => ['simples', ['pTotTribSN' => '6.00']],
+    'MEI' => ['mei', ['indTotTrib' => '0']],
+    'não optante' => ['lucro_presumido', ['indTotTrib' => '0']],
+])->with([
+    'produção (1.01)' => ['producao'],
+    'homologação (1.02)' => ['homologacao'],
+]);
+
+it('R-NFSE-005 ME/EPP sem a alíquota do Simples (ou fora do TSDec2V2) falha antes da Sefin, apontando o campo', function (?string $aliquota) {
+    expect(fn () => (new SnNfseAdapter())->buildDps(dpsxPayload(['regimePrestador' => 'simples', 'aliquotaSimplesNacional' => $aliquota])))
+        ->toThrow(NfseException::class, 'alíquota efetiva do Simples Nacional');
+})->with(['vazia' => [null], 'três casas' => ['6.125'], 'cem ou mais' => ['100.00']]);
+
+it('R-NFSE-005 alíquota do Simples só pesa no ME/EPP: MEI e não optante emitem sem ela', function (string $regime) {
+    $dps = (new SnNfseAdapter())->buildDps(dpsxPayload(['regimePrestador' => $regime, 'aliquotaSimplesNacional' => null]));
+
+    expect($dps['infDPS']['valores']['trib']['totTrib'])->toBe(['indTotTrib' => '0']);
+})->with(['mei', 'lucro_presumido']);
 
 it('R-NFSE-005 falha visível sem regime, sem CNPJ do prestador ou com nDPS inválido', function () {
     $a = new SnNfseAdapter();

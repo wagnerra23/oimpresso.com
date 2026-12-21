@@ -214,22 +214,25 @@ class BookingController extends Controller
             'booking_note' => ['nullable', 'string', 'max:2000'],
         ], $this->mensagens());
 
+        // A gaveta manda ISO (datetime-local); a Blade, o formato da empresa. uf_datetime_input aceita os dois.
+        // Fica FORA do try abaixo: o catch (\Exception) engolia a ValidationException e devolvia 200 success=0
+        // em vez de 422 (UC-RESV-05, fim antes do início).
+        try {
+            $booking_start = $this->commonUtil->uf_datetime_input($request->input('booking_start'));
+            $booking_end = $this->commonUtil->uf_datetime_input($request->input('booking_end'));
+        } catch (\Throwable $e) {
+            throw ValidationException::withMessages(['booking_start' => 'Data ou hora inválida.']);
+        }
+        if ($booking_end < $booking_start) {
+            throw ValidationException::withMessages(['booking_end' => 'O fim precisa ser depois do início.']);
+        }
+
         try {
             if ($request->ajax()) {
                 $user_id = request()->session()->get('user.id');
 
                 $input = $request->input();
                 $input['booking_note'] = $request->input('booking_note');
-                // A gaveta manda ISO (datetime-local); a Blade, o formato da empresa. uf_datetime_input aceita os dois.
-                try {
-                    $booking_start = $this->commonUtil->uf_datetime_input($input['booking_start']);
-                    $booking_end = $this->commonUtil->uf_datetime_input($input['booking_end']);
-                } catch (\Throwable $e) {
-                    throw ValidationException::withMessages(['booking_start' => 'Data ou hora inválida.']);
-                }
-                if ($booking_end < $booking_start) {
-                    throw ValidationException::withMessages(['booking_end' => 'O fim precisa ser depois do início.']);
-                }
                 $date_range = [$booking_start, $booking_end];
 
                 //Check if booking is available for the required input
