@@ -5,10 +5,13 @@ irmaos: Assembleias.charter.md (lei) · Assembleias.tsx (tela)
 tecnica: Caso de uso = narrativa de quem conduz a assembleia + critério de aceite verificável (Dado/Quando/Então)
 por_que: ata sem lista de presença ou sem quórum não registra em cartório; e presença de associada de outra associação ou empresa é vazamento de dado de saúde (LGPD art. 11).
 owner: wagner
-last_run: "2026-12-09"
+last_run: "2026-12-21"
 last_run_ci: "_pendente_ — o trio nasce junto com o backend da ADR 0470. O veredito entra quando a lane MySQL rodar AssociacoesAssembleiasContratoTest."
 related_us: [US-ASSOC-025, US-ASSOC-032]
 ---
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6): a data sugerida saía do dia em UTC, que das 21h à meia-noite de Brasília já é o
+seguinte. Agora sai de `hojeLocal` (`resources/js/Lib/datetime-br.ts`). Nasce UC-ASSOCG-14; os demais UCs não mudam. -->
 
 <!-- REVALIDAÇÃO 2026-12-09 (G-6, só FORMA): cada assembleia da lista passa a ficar dentro de um
      <article> (o botão ganha w-full para manter a largura). A tela declara "PT-01 Lista com painel de
@@ -114,3 +117,9 @@ related_us: [US-ASSOC-025, US-ASSOC-032]
 - **Aceite:** Sem assembleia · Então a lista oferece Convocar a primeira; com presença salva abaixo do mínimo da 1ª chamada, aviso "Quórum não atingido" com a regra da 2ª chamada.
 - **Teste:** `Modules/Associacoes/Tests/Feature/AssociacoesGestaoCompletaContratoTest.php` — `UC-ASSOCG-13` (US-ASSOC-032).
 - **Status: 🧪**
+
+## UC-ASSOCG-14 · Depois das 21h, o edital sai com a data de hoje `[must]`
+- **Persona:** a diretoria que convoca à noite.
+- **Aceite:** Dado 20/12 às 22h de Brasília (21/12 em UTC) · Quando convoco a assembleia · Então a publicação do edital sugerida é 20/12.
+- **Teste:** `tests/js/associacoes-hoje-no-fuso-do-brasil.test.tsx` — `UC-ASSOCG-14` (Vitest do `Frontend / Vite build`, relógio e fuso fixos).
+- **Status: ⬜** — contrato nasce neste PR; veredito pendente da lane.
