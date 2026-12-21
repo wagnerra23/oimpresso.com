@@ -122,10 +122,16 @@ function ordPcp(int $biz, int $user, string $chave, ?string $prazo, array $rotei
     $prod = (int) DB::table('products')->insertGetId(['business_id' => $biz, 'name' => 'Fachada ACM', 'type' => 'single', 'unit_id' => $unit,
         'tax_type' => 'exclusive', 'sku' => 'ORD-'.uniqid(), 'barcode_type' => 'C128', 'enable_stock' => 0, 'alert_quantity' => 0,
         'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
+    // A linha da venda tem FK para `variations`: o produto precisa da variação DUMMY, como qualquer produto single.
+    $grupo = (int) DB::table('product_variations')->insertGetId(['product_id' => $prod, 'name' => 'DUMMY', 'is_dummy' => 1,
+        'created_at' => now(), 'updated_at' => now()]);
+    $variacao = (int) DB::table('variations')->insertGetId(['product_id' => $prod, 'product_variation_id' => $grupo, 'name' => 'DUMMY',
+        'sub_sku' => 'ORD-'.uniqid(), 'default_purchase_price' => 0, 'dpp_inc_tax' => 0, 'profit_percent' => 0,
+        'default_sell_price' => 120, 'sell_price_inc_tax' => 120, 'created_at' => now(), 'updated_at' => now()]);
     $tx = (int) DB::table('transactions')->insertGetId(['business_id' => $biz, 'type' => 'sell', 'status' => 'final', 'payment_status' => 'due',
         'contact_id' => ordContato($biz, $user, 'Cliente PCP '.$biz), 'invoice_no' => 'ORD-'.uniqid(), 'transaction_date' => now(),
         'final_total' => 360, 'total_before_tax' => 360, 'created_by' => $user, 'created_at' => now(), 'updated_at' => now()]);
-    $linha = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $tx, 'product_id' => $prod, 'variation_id' => 0,
+    $linha = (int) DB::table('transaction_sell_lines')->insertGetId(['transaction_id' => $tx, 'product_id' => $prod, 'variation_id' => $variacao,
         'quantity' => 3, 'unit_price' => 110, 'unit_price_inc_tax' => 120, 'created_at' => now(), 'updated_at' => now()]);
     $os = (int) DB::table('pcp_ordens')->insertGetId(['business_id' => $biz, 'transaction_id' => $tx, 'transaction_sell_line_id' => $linha,
         'product_id' => $prod, 'quantidade' => '3.0000', 'current_stage_id' => $stage, 'prazo_prometido' => $prazo,
