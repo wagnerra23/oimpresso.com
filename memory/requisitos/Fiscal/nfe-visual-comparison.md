@@ -399,6 +399,6 @@ foi medido nesta rodada.
 | Tipografia (D4), cor (D6), KPIs (D8) | igual | escuro e claro |
 | Filtros | diferente | produção quebra os filtros em 2 linhas, protótipo em 1 (D2 `filtro linhas`, DIVERGE bug) |
 | Coluna 0 da linha | diferente | produção tem botão, protótipo não (D8 `alcancavel`) |
-| Coluna Prazo | diferente (provável dado) | produção: texto 12,5 px sem mono e sem pílula; protótipo: 11,5 px mono com pílula. A ferramenta marca DIVERGE bug, mas nenhuma das 21 notas da empresa 1 tem prazo aberto (produção mostra "—"), então a pílula pode só não ter motivo para aparecer. Precisa de uma nota com prazo para fechar |
-| Botão primário do cabeçalho | diferente | o protótipo tem "Emitir" primário; em produção o cabeçalho tem só "Inutilizar faixa" (outline) |
+| Coluna Prazo | não medida | sem nota com prazo aberto na empresa 1: as 21 notas mostram "—" na coluna, então não há pílula para comparar com a do protótipo (o `--compare` acusou mono, tamanho e pílula, mas comparando "—" com um prazo) |
+| Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho tem só "Inutilizar faixa" (outline) |
 | Margem da moldura (D7) | diferente, intencional | decisão [W] |

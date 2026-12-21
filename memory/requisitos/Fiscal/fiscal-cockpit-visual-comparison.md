@@ -722,7 +722,7 @@ foi medido nesta rodada.
 | Linha da tabela: tipografia e pílulas | igual | 8 linhas medidas |
 | Coluna 0 da linha | diferente | produção tem um botão na 1ª célula; no protótipo a célula não é clicável (D8 `alcancavel`, DIVERGE fonte) |
 | Colunas Cliente/chave e Status | diferente (dado?) | produção 4 e 2 blocos de texto, protótipo 3 e 1; a ferramenta marca como possível render dirigido por dado |
-| Botão primário do cabeçalho | diferente | o protótipo tem "Emitir" primário; em produção o cabeçalho só tem botões ghost (Procedência, Eventos, Naturezas de operação, Enviar p/ contabilidade). Medido por consulta direta: o `--compare` não compara primário quando só um lado tem |
+| Botão primário do cabeçalho | diferente, intencional | decisão [W] de 2026-12-02 (NFS-e) e 2026-12-03 (NF-e e NFC-e): emissão só pelas vendas, `resources/js/Pages/Fiscal/Cockpit.charter.md:42`. Não se cria o botão. Medido: o protótipo tem "Emitir" primário; em produção o cabeçalho só tem botões ghost (Procedência, Eventos, Naturezas de operação, Enviar p/ contabilidade). Medido por consulta direta: o `--compare` não compara primário quando só um lado tem |
 | Margem da moldura (D7) | diferente, intencional | 20/14 px contra 26/22 px, decisão [W] |
 
 **Tributação (`/nfe-brasil/tributacao`, aba da moldura sem visual-comparison próprio):** medida
