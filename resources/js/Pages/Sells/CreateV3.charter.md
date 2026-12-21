@@ -15,7 +15,7 @@ charter_version: 2
 
 # Page Charter — /sells/create-v3
 
-> **Status:** draft — **preview de design, não é tela de produção.** Dono: **[L] Luiz**, que assumiu o cadastro de venda em 2026-08-06.
+> **Status:** draft — grava venda onde a flag `useV3SellsGravar` está ligada (sem ela, só mostra); `/sells/{id}/edit-v3` grava sem flag. Os trechos abaixo que dizem "não grava" são de 2026-08. Dono: **[L] Luiz**, que assumiu o cadastro de venda em 2026-08-06.
 > Irmão: [`CreateV3.casos.md`](CreateV3.casos.md) (contrato) · RUNBOOK: [`RUNBOOK-create-v3.md`](../../../../memory/requisitos/Sells/RUNBOOK-create-v3.md) (F1 PLAN).
 
 ---

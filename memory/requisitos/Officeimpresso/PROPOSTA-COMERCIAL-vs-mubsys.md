@@ -47,8 +47,8 @@ trigger:
 
 Você está pensando em migrar pra emitir nota fiscal eletrônica. **A capacidade já existe** no oimpresso atual, módulo `NfeBrasil` ([README NfeBrasil](../NfeBrasil/README.md)):
 
-- ✅ NF-e modelo 55 (B2B) — produção
-- ✅ NFC-e modelo 65 (B2C) — produção
+- ✅ NF-e modelo 55 (B2B) — pronta e testada; confirmar uma nota autorizada antes de prometer prazo
+- ✅ NFC-e modelo 65 (B2C) — pronta e testada; mesma ressalva
 - ✅ Cancelamento + Carta de Correção (CCe)
 - ✅ Motor tributário ICMS-ST + DIFAL + FCP + Simples Nacional + Lucro Presumido + Lucro Real
 - ✅ Templates regionais (incl. SP industrial gráfico)
@@ -68,7 +68,6 @@ Você está pensando em migrar pra emitir nota fiscal eletrônica. **A capacidad
 |---|---|---|
 | **Stack moderna** (Laravel 13.6 + React 19 + Tailwind v4) | ✅ | ❌ legado |
 | **Jana — chat IA contextual** ("quanto faturei semana passada?") | ✅ | ❌ |
-| **MemCofre — cofre de memórias** (subir print de erro vira ticket) | ✅ | ❌ |
 | **Multi-tenant nativo** (filiais sem repaginar app) | ✅ | 🟡 |
 | **API + webhook integração custom** | ✅ | 🟡 |
 | **Customização on-prem** sob medida | ✅ | ❌ (SaaS engessado) |
@@ -83,14 +82,14 @@ Você está pensando em migrar pra emitir nota fiscal eletrônica. **A capacidad
 
 | Capacidade | Mubsys | oimpresso |
 |---|---|---|
-| Cálculo automático por m² (FPV) | ✅ nativo | 🟡 roadmap M2-M3 |
+| Cálculo automático por m² (FPV) | ✅ nativo | ✅ (orçamento por m² com mínimo, perda, emenda e acabamento) |
 | App mobile nativo iOS/Android | ✅ | ❌ (responsive web) |
-| PCP de impressão com etapas | ✅ | 🟡 parcial |
+| PCP de impressão com etapas | ✅ | ✅ (módulo Produção, ainda sem cliente usando) |
 | Marca consolidada + 300+ reviews | ✅ 4.9/5 | 🟡 emergente |
 
-**Honestidade:** se o seu maior gargalo é orçamento por m² em segundos, Mubsys resolve hoje. **Mas o seu gargalo declarado foi NF-e 55 — e isso o oimpresso resolve em {{X}} dias.**
+**Honestidade:** Mubsys tem mais tempo de uso em gráfica. **O seu gargalo declarado foi NF-e 55 — e isso o oimpresso resolve em {{X}} dias.**
 
-PricingFpv (cálculo m² nativo) está no roadmap M2-M3 — entregamos sem custo extra pro plano Enterprise.
+O cálculo por m² já existe no módulo Comunicação Visual e na venda V3 ([estado por função](../_Geral/O-QUE-FAZ-HOJE.md)).
 
 ---
 

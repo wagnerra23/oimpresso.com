@@ -18,7 +18,7 @@ Orçamento (cálculo m², salvar, arquivos)
                        └─ Pós-cálculo: custo orçado × real
 ```
 
-**Faturamento não faz parte do ciclo:** nenhum código liga a OS da gráfica a venda, NF-e ou NFS-e. É lacuna declarada, e se entra no roadmap é decisão [W]. O fluxo passo a passo, com os serviços e os casos de cada etapa, está no [SDD §5.5](SDD-tela-orcamento-m2-v1.0.md).
+**Faturamento existe e está desligado:** `Services/OsViraVenda` transforma a OS concluída em venda do core, atrás de `comunicacao-visual.faturamento.ligado` (`false`). Ligar é decisão [W], depois das respostas do contador ([BRIEFING](BRIEFING.md), "Antes de ligar o faturamento"). O fluxo passo a passo, com os serviços e os casos de cada etapa, está no [SDD §5.5](SDD-tela-orcamento-m2-v1.0.md).
 
 ## 2. Arquitetura
 
@@ -64,7 +64,7 @@ Fora do módulo: telas em `resources/js/Pages/ComunicacaoVisual/` (Index, Agenda
 9. O operador aponta cada etapa e informa o m² impresso; o pós-cálculo compara com o orçado e mostra o **drift** de m² e a margem real (JSON, flag `COMVIS_POS_CALCULO_ENABLED`)
 
 ### 3.3 Faturamento + entrega
-10. **Faturamento:** não existe. Nem venda, nem NF-e da peça, nem NFS-e da instalação (US-COMVIS-008/009 pendentes)
+10. **Faturamento:** a OS concluída vira venda do core (US-COMVIS-008), pronto e desligado por padrão. A emissão da NFS-e ao concluir a instalação (US-COMVIS-009) não existe
 11. **Entrega e instalação:** `/comunicacao-visual/agenda` agenda equipe e veículo na OS, bloqueia conflito de janela e avisa o cliente por WhatsApp com OS, dia e hora
 
 ### 3.4 Visibilidade Wagner / Dono

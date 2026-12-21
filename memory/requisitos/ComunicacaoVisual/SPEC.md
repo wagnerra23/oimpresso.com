@@ -83,7 +83,7 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 - [ ] Test Pest: 6+ casos (banner 3x1,5 frontlight, lona 5x2 blackout, vinil adesivo recortado, ACM com instalação, brinde unitário, etc.)
 - [ ] Multi-tenant scope `business_id` (skill `multi-tenant-patterns`)
 
-**Concorrência:** Mubisys ✅, Zênite ✅, Calcgraf ✅ (2M orçam/mês), Calcme ✅, Alfa ✅. **oimpresso ❌ hoje** — gap #1 do comparativo Capterra ([oimpresso_vs_concorrentes_capterra_2026_04_25.md](../../comparativos/oimpresso_vs_concorrentes_capterra_2026_04_25.md)).
+**Concorrência:** Mubisys ✅, Zênite ✅, Calcgraf ✅ (2M orçam/mês), Calcme ✅, Alfa ✅. **oimpresso ✅** (`/comunicacao-visual` e venda V3; em abril/2026 era o gap #1 do comparativo Capterra ([oimpresso_vs_concorrentes_capterra_2026_04_25.md](../../comparativos/oimpresso_vs_concorrentes_capterra_2026_04_25.md))).
 
 ---
 
@@ -150,7 +150,7 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 > **Rota:** `POST /comvis/apontamento`
 > **Controller/ação:** `ApontamentoController`
 
-**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php` · `Modules/ComunicacaoVisual/Services/ApontamentoTracker.php` · verificado@0bb65dd (2026-07-02) — API JSON (iniciar/finalizar/cancelar/em-andamento) viva; falta form mobile-first + dashboard máquina (ocupação/m² dia)
+**Implementado em:** _parcial_ · `Modules/ComunicacaoVisual/Http/Controllers/ApontamentoController.php` · `Modules/ComunicacaoVisual/Services/ApontamentoTracker.php` · verificado@0bb65dd (2026-07-02) — API JSON (iniciar/finalizar/cancelar/em-andamento) viva, com início e fim na ficha da OS (`Ordem.tsx`); falta dashboard máquina (ocupação/m² dia)
 
 **Testado em:** `Modules/ComunicacaoVisual/Tests/Feature/ApontamentoTrackerTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/ApontamentoControllerTest.php` · `Modules/ComunicacaoVisual/Tests/Feature/OsFichaContratoTest.php`
 
@@ -176,7 +176,7 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 - [ ] Integração futura (P2): leitura direto do plotter via SNMP/SDK (só a Zênite anuncia coleta automática da máquina; o Mubisys anuncia apontamento **manual** pelo celular — corrigido em 2026-09-29, ver [pesquisa de concorrentes](../../research/2026-05-prospeccao/02-concorrentes-zenite-mubisys.md))
 - [ ] Multi-tenant + scope por máquina cadastrada no business
 
-**Concorrência:** Zênite ✅ (coleta automática IoT — diferencial alto), Mubisys 🟡 (terminal de apontamento manual: tempo por tarefa, pelo celular), Calcgraf 🟡. **oimpresso ❌**.
+**Concorrência:** Zênite ✅ (coleta automática IoT — diferencial alto), Mubisys 🟡 (terminal de apontamento manual: tempo por tarefa, pelo celular), Calcgraf 🟡. **oimpresso 🟡** (apontamento manual na ficha da OS e por QR no Producao; sem coleta automática).
 
 ---
 
@@ -257,7 +257,7 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 - [ ] Drag-drop da instalação na grade
 - [ ] Checklist ferramentas + EPI (NR-35 trabalho em altura — relevante) — a lista vem do tipo de instalação: o cadastro dos tipos com os itens de verificação e o NR-35 já existe na API (UC-CVTIPO-01..05, `TipoInstalacaoController`); falta a tela do cadastro, escolher o tipo ao agendar, o instalador marcar os itens e os itens no protocolo
 - [ ] Endereço integrado Google Maps + foto da fachada (cliente sobe pré-vistoria)
-- [ ] Comprovante instalação: foto + assinatura digital + GPS coords (LGPD: consent) — foto antes/depois e assinatura com aceite já gravam e travam o concluir (UC-CVINST-11..14, só API); falta GPS, a tela e o protocolo
+- [ ] Comprovante instalação: foto + assinatura digital + GPS coords (LGPD: consent) — foto antes/depois e assinatura com aceite já gravam e travam o concluir (UC-CVINST-11..14), com tela do instalador e protocolo em PDF; falta GPS
 - [ ] Comissão instalador % por m² instalado
 
 **Concorrência:** Visua ✅ (checklist instalação — diferencial vertical real), Zênite/Mubisys 🟡. **oimpresso ❌**.
@@ -282,7 +282,7 @@ Priorização: **P0** = bloqueia 1ª piloto migrado · **P1** = competitivo vs M
 - [ ] PDF NFSe enviado WhatsApp cliente
 - [ ] Multi-tenant + retry
 
-**Concorrência:** Calcme ✅, Mubisys ✅, Zênite 🟡. **oimpresso ❌ Modules/NFSe não existe**.
+**Concorrência:** Calcme ✅, Mubisys ✅, Zênite 🟡. **oimpresso 🟡** (`Modules/NFSe` existe; o disparo ao concluir a instalação, não).
 
 **Passo 1 (2026-12-06, B1 da auditoria de uso · desenho aprovado pelo [W]):** a OS concluída vira UMA venda do core,
 atrás da flag `comunicacao-visual.faturamento.ligado` (desligada): peças e adicionais no produto de material (NF-e),
