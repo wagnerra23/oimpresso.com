@@ -2610,7 +2610,7 @@ class NfeService
         }
 
         $modo = NfeBusinessConfig::where('business_id', $businessId)
-            ->value('reforma_tributaria_modo') ?: 'legacy';
+            ->value('reforma_tributaria_modo') ?: 'full'; // [W] 2026-12-17: ligado para todas
 
         return in_array($modo, ['full', 'hybrid_2026'], true) ? 'PL_010_V1' : null;
     }
