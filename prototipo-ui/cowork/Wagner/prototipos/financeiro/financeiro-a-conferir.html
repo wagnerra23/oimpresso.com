@@ -20,6 +20,12 @@
    5) falta celular: agrupar por cliente, um celular destrava todos os títulos dele
    6) gaveta do título em vez de pular para outra tela; valor mudado pelo financeiro espera o dono
    7) "Esperando você": valores que o financeiro mudou (rotas valor-pendente), só para o dono
+   Refino 2026-12-21 ([W] "pode refinar mais"): cada cartão de grupo ganha a ação que resolve o grupo
+   (contas antigas → escolher quais viram perda; dado errado → abre o de maior valor; falta celular →
+   agrupa por cliente e põe o cursor no primeiro campo) · baixa como perda com corte por ano e prévia
+   que se refaz · toda ação em massa tem Desfazer por 7 s · faixa de progresso do dia ("voltaram para
+   a cobrança") · atraso escrito embaixo do vencimento · ordem "mais recente primeiro" · máscara do
+   celular e Enter para salvar.
    Cores e tipo = Design System (prototipo-ui/design-system/colors_and_type.css, --color-*). Sidebar preta fixa
    (UI-0023). Dados de exemplo, gerados no próprio arquivo. Fonte = este arquivo (ADR 0438). */
 :root{color-scheme:light;
@@ -79,8 +85,17 @@ h1{font-size:22px;font-weight:600;margin:2px 0 2px;line-height:1.2}
 .espera li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid color-mix(in oklab,var(--ac) 20%,transparent)}
 .espera li:first-child{border-top:0}
 .grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
-.gr{text-align:left;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;gap:2px}
-.gr[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.gr{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:12px 14px;display:grid;gap:8px;align-content:space-between}
+.gr.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.grf{all:unset;cursor:pointer;display:grid;gap:2px;border-radius:6px}
+.grf:focus-visible{outline:2px solid var(--ac);outline-offset:4px}
+.gr .cta{justify-self:start}
+.prog{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;border:1px solid color-mix(in oklab,var(--pos) 35%,var(--bd));background:var(--poss);color:var(--pos);border-radius:8px;padding:8px 12px;margin:-4px 0 14px}
+.prog .barra{flex:1 1 160px;margin:0;background:color-mix(in oklab,var(--pos) 15%,transparent)}
+.prog .barra i{background:var(--pos)}
+.toast button{all:unset;cursor:pointer;margin-left:12px;font-weight:600;text-decoration:underline}
+.corte{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}
+.corte select{border:1px solid var(--bd);background:var(--bg);border-radius:7px;padding:4px 8px;min-height:32px}
 .gr .k{font-size:11.5px;color:var(--dim)}
 .gr .v{font-size:22px;font-weight:600;line-height:1.2}
 .gr .h{font-size:12.5px;color:var(--dim);margin-top:4px}
@@ -148,6 +163,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .ab{display:grid;grid-template-columns:1fr auto auto;gap:6px 16px;font-size:12.5px;align-items:center}
 .ab .h{color:var(--dim);font-size:11.5px}
 .toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:50;background:var(--tx);color:var(--bg);border-radius:8px;padding:10px 14px;font-size:12.5px;max-width:calc(100vw - 32px)}
+.atraso{display:block;font-size:11px;color:var(--dim)}
 @media(max-width:900px){.app{grid-template-columns:1fr}.sb{display:none}main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
 @media(min-width:641px){.so-cel{display:none}}
 @media(max-width:640px){.duas{grid-template-columns:1fr}.col-n,.col-a{display:none}}
@@ -174,6 +190,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
   <div class="crumb">Finanças › Financeiro</div>
   <h1>Financeiro</h1>
   <p class="sub" id="sub"></p>
+  <div class="prog" id="prog" hidden></div>
 
   <nav class="lentes" aria-label="Lentes">
     <a href="#">Caixa</a><a href="#">A receber</a><a href="#">A pagar</a>
@@ -191,7 +208,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 
   <div class="tools">
     <input type="search" id="busca" placeholder="Buscar cliente ou número do título" aria-label="Buscar">
-    <select id="ordem" aria-label="Ordenar"><option value="valor">Maior valor primeiro</option><option value="venc">Vencimento mais antigo</option><option value="cli">Cliente de A a Z</option></select>
+    <select id="ordem" aria-label="Ordenar"><option value="valor">Maior valor primeiro</option><option value="recente">Mais recente primeiro (volta a cobrar logo)</option><option value="venc">Mais atrasado primeiro</option><option value="cli">Cliente de A a Z</option></select>
     <label><input type="checkbox" id="agrupar"> Agrupar por cliente</label>
   </div>
 
@@ -255,7 +272,7 @@ function filtrados(){let l=vivos();
  if(grupo)l=l.filter(t=>doGrupo(t,grupo));
  if(motivo)l=l.filter(t=>t.mot.includes(motivo));
  if(busca){const b=busca.toLowerCase();l=l.filter(t=>t.c.nome.toLowerCase().includes(b)||t.num.toLowerCase().includes(b))}
- const f=ordem==='valor'?(a,b)=>b.aberto-a.aberto:ordem==='venc'?(a,b)=>a.venc.localeCompare(b.venc):(a,b)=>a.c.nome.localeCompare(b.c.nome);
+ const f=ordem==='valor'?(a,b)=>b.aberto-a.aberto:ordem==='venc'?(a,b)=>a.venc.localeCompare(b.venc):ordem==='recente'?(a,b)=>b.venc.localeCompare(a.venc):(a,b)=>a.c.nome.localeCompare(b.c.nome);
  return [...l].sort(agrupar?(a,b)=>a.c.nome.localeCompare(b.c.nome)||f(a,b):f)}
 const soma=l=>l.reduce((a,t)=>a+t.aberto,0);
 const celInput=(c,ph)=>`<span class="cel"><input inputmode="tel" placeholder="${ph}" aria-label="Celular de ${esc(c.nome)}"><button class="btn" data-salva="${c.id}">Salvar</button></span>`;
@@ -272,7 +289,11 @@ function render(){
  $('#sub').textContent=`${v.length} títulos a receber parecem errados e somam ${brl(soma(v))} em aberto. A Jana não cobra nenhum deles até alguém arrumar ou ${dono?'você':'o dono'} dizer que pode cobrar assim.`;
  $('#espera').hidden=!dono||!espera.length;
  $('#esperaL').innerHTML=espera.map((e,i)=>`<li><span><b>${esc(e.t.c.nome)}</b> <span class="mut">nº ${esc(e.t.num)}</span><br><span class="mut">${esc(e.quem)} mudou de</span> <s class="num">${brl(e.t.valor)}</s> <span class="mut">para</span> <b class="num">${brl(e.para)}</b> <span class="mut">· ${esc(e.quando)}</span></span><span><button class="btn p" data-esp="${i}" data-ok="1">Confirmar valor novo</button> <button class="btn" data-esp="${i}">Manter o antigo</button></span></li>`).join('');
- $('#grupos').innerHTML=Object.entries(G).map(([k,g])=>{const l=v.filter(t=>doGrupo(t,k));return `<button class="gr" aria-pressed="${grupo===k}" data-g="${k}"><span class="k">${g.n}</span><span class="v num">${l.length}</span><span class="num mut">${brl(soma(l))} em aberto</span><span class="barra"><i style="width:${Math.round(100*l.length/Math.max(v.length,1))}%"></i></span><span class="h">${g.h}</span></button>`}).join('');
+ const saiu=T.filter(t=>t.fora);
+ $('#prog').hidden=!saiu.length;
+ $('#prog').innerHTML=saiu.length?`<span><b class="num">${saiu.length}</b> título${saiu.length>1?'s saíram':' saiu'} da conferência hoje · <span class="num">${brl(saiu.filter(t=>t.destino==='cobrar').reduce((a,t)=>a+t.aberto,0))}</span> voltou para a cobrança</span><span class="barra" aria-hidden="true"><i style="width:${Math.max(1,Math.round(100*saiu.length/T.length))}%"></i></span><span class="num">${saiu.length/T.length<.01?'menos de 1%':Math.round(100*saiu.length/T.length)+'%'} do total</span>`:'';
+ const cta={velho:dono?'Escolher quais viram perda':'Mandar ao dono decidir',erro:'Começar pelo de maior valor',cel:'Cadastrar por cliente'};
+ $('#grupos').innerHTML=Object.entries(G).map(([k,g])=>{const l=v.filter(t=>doGrupo(t,k));return `<div class="gr${grupo===k?' on':''}"><button class="grf" aria-pressed="${grupo===k}" data-g="${k}"><span class="k">${g.n}</span><span class="v num">${l.length}</span><span class="num mut">${brl(soma(l))} em aberto</span><span class="barra"><i style="width:${Math.round(100*l.length/Math.max(v.length,1))}%"></i></span><span class="h">${l.length?g.h:'Nada aqui. Bom trabalho.'}</span></button>${l.length?`<button class="btn cta${k==='erro'||k==='cel'?' p':''}" data-cta="${k}">${cta[k]}</button>`:''}</div>`}).join('');
  const base=grupo?v.filter(t=>doGrupo(t,grupo)):v;
  $('#chips').innerHTML=`<button class="chip" aria-pressed="${!motivo}" data-m="">Todos<span class="num">${base.length}</span></button>`+Object.entries(M).filter(([,m])=>!grupo||m.g===grupo).map(([k,m])=>{const n=base.filter(t=>t.mot.includes(k)).length;return n?`<button class="chip" aria-pressed="${motivo===k}" data-m="${k}">${k==='recusa_valor_errado'&&!dono?'Dono disse: valor errado':m.r}<span class="num">${n}</span></button>`:''}).join('');
  const l=filtrados();const pags=Math.max(1,Math.ceil(l.length/POR));if(pag>=pags)pag=pags-1;
@@ -281,7 +302,7 @@ function render(){
  if(!l.length)html=`<tr><td colspan="7"><div class="vazio"><b>${v.length?'Nada com esse filtro.':'Nenhum título para conferir.'}</b>${v.length?'Tire o filtro ou mude a busca.':'Os títulos a receber passaram em todas as conferências. A Jana pode sugerir as cobranças normalmente.'}</div></td></tr>`;
  for(const t of pg){
   if(agrupar&&t.c!==ult){const d=l.filter(x=>x.c===t.c);html+=`<tr class="grupo-cli"><td></td><td colspan="6"><div class="gcli"><span>${esc(t.c.nome)} <span class="mut">· ${d.length} título${d.length>1?'s':''} · <span class="num">${brl(soma(d))}</span></span></span>${t.c.cel?'':celInput(t.c,`Celular destrava ${d.length>1?'os '+d.length:'o título'}`)}</div></td></tr>`;ult=t.c}
-  html+=`<tr class="${sel.has(t.id)?'sel':''}" data-tr="${t.id}"><td><input type="checkbox" data-sel="${t.id}" ${sel.has(t.id)?'checked':''} aria-label="Selecionar o título ${esc(t.num)}"></td><td>${agrupar?'<span class="mut">↳</span>':`<span class="cli">${esc(t.c.nome)}</span>`}<div class="mut so-cel">nº ${esc(t.num)}</div></td><td class="col-n num">${esc(t.num)}</td><td class="num">${dt(t.venc)}</td><td class="r num">${brl(t.aberto)}</td><td>${t.mot.map(m=>`<span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${m==='recusa_valor_errado'&&!dono?'Dono disse: valor errado':M[m].r}</span>`).join('')}</td><td class="col-a">${acao(t)}</td></tr>`}
+  html+=`<tr class="${sel.has(t.id)?'sel':''}" data-tr="${t.id}"><td><input type="checkbox" data-sel="${t.id}" ${sel.has(t.id)?'checked':''} aria-label="Selecionar o título ${esc(t.num)}"></td><td>${agrupar?'<span class="mut">↳</span>':`<span class="cli">${esc(t.c.nome)}</span>`}<div class="mut so-cel">nº ${esc(t.num)}</div></td><td class="col-n num">${esc(t.num)}</td><td class="num">${dt(t.venc)}<span class="atraso">${atraso(t.venc)}</span></td><td class="r num">${brl(t.aberto)}</td><td>${t.mot.map(m=>`<span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${m==='recusa_valor_errado'&&!dono?'Dono disse: valor errado':M[m].r}</span>`).join('')}</td><td class="col-a">${acao(t)}</td></tr>`}
  $('#linhas').innerHTML=html;
  $('#pagInfo').textContent=l.length?`${pag*POR+1} a ${Math.min(l.length,pag*POR+POR)} de ${l.length} · ${brl(soma(l))}`:'';
  $('#ant').disabled=pag===0;$('#prox').disabled=pag>=pags-1;
@@ -296,8 +317,16 @@ function lote(l){
  (papel==='dono'?`<button class="btn p" id="perda" ${velhos?'':'disabled title="Baixa como perda só para contas vencidas há mais de 1 ano"'}>Dar baixa como perda</button><button class="btn" id="cobrar">Pode cobrar assim</button>`:`<button class="btn p" id="pedir">Mandar para o dono decidir</button>`)+
  `<button class="btn" id="csv">Exportar</button><button class="btn g" id="limpa" style="color:inherit" aria-label="Limpar seleção">✕</button>`}
 
-function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3400)}
-function tira(ids,msg){ids.forEach(i=>{const t=T.find(x=>x.id===i);if(t)t.fora=true;sel.delete(i)});render();toast(msg)}
+const HOJE=Date.UTC(2026,11,21);
+function atraso(iso){const [a,m,d]=iso.split('-').map(Number);const dias=Math.round((HOJE-Date.UTC(a,m-1,d))/864e5);
+ if(dias<0)return `vence em ${-dias} dia${dias===-1?'':'s'}`;if(dias===0)return 'vence hoje';if(dias<60)return `${dias} dia${dias>1?'s':''} de atraso`;
+ if(dias<730)return `${Math.round(dias/30)} meses de atraso`;return `${Math.floor(dias/365)} anos de atraso`}
+let desfazer=null;
+function toast(m,undo){const e=$('#toast');e.textContent=m;desfazer=undo||null;if(undo){const b=document.createElement('button');b.id='desfaz';b.textContent='Desfazer';e.append(b)}e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true;desfazer=null},undo?7000:3400)}
+/* tira da conferência guardando o estado de antes: toda ação em massa tem Desfazer por alguns segundos */
+function tira(ids,msg,destino){const antes=ids.map(i=>T.find(x=>x.id===i)).filter(Boolean).map(t=>({t,fora:t.fora,mot:[...t.mot],destino:t.destino}));
+ antes.forEach(({t})=>{t.fora=true;t.destino=destino;sel.delete(t.id)});render();
+ toast(msg,()=>{antes.forEach(a=>{a.t.fora=a.fora;a.t.mot=a.mot;a.t.destino=a.destino});render();toast('Desfeito.')})}
 
 const explica=(t,m)=>({
  vencido_ha_mais_de_um_ano:`Venceu em ${dt(t.venc)} e segue aberto.`,
@@ -323,38 +352,64 @@ function gaveta(t){
  $('#dw').hidden=false;$('#fecha').focus();
  const fecha=()=>{$('#dw').hidden=true};
  $('#fecha').onclick=fecha;$('#fecha2').onclick=fecha;$('#dw').onclick=e=>{if(e.target.id==='dw')fecha()};
- if($('#manter'))$('#manter').onclick=()=>{fecha();tira(gem.map(g=>g.id),`Mantido o nº ${t.num}. ${gem.length} repetido${gem.length>1?'s':''} cancelado${gem.length>1?'s':''}.`);t.mot=t.mot.filter(m=>m!=='possivel_duplicado');if(!t.mot.length)t.fora=true;render()};
- if($('#quitar'))$('#quitar').onclick=()=>{fecha();tira([t.id],'Título quitado com os pagamentos que já existiam. Saiu da conferência.')};
- if($('#certo'))$('#certo').onclick=()=>{fecha();tira([t.id],'Marcado como certo. A Jana pode cobrar este título.')};
+ if($('#manter'))$('#manter').onclick=()=>{fecha();const motAntes=[...t.mot];t.mot=t.mot.filter(m=>m!=='possivel_duplicado');const ids=gem.map(g=>g.id);if(!t.mot.length)ids.push(t.id);tira(ids,`Mantido o nº ${t.num}. ${gem.length} repetido${gem.length>1?'s':''} cancelado${gem.length>1?'s':''}.`,'cancelado');const u=desfazer;desfazer=()=>{u();t.mot=motAntes;render()}};
+ if($('#quitar'))$('#quitar').onclick=()=>{fecha();tira([t.id],'Título quitado com os pagamentos que já existiam. Saiu da conferência.','quitado')};
+ if($('#certo'))$('#certo').onclick=()=>{fecha();tira([t.id],'Marcado como certo. A Jana pode cobrar este título.','cobrar')};
  if($('#perda1'))$('#perda1').onclick=()=>{fecha();sel.clear();sel.add(t.id);perda()};
  $('#salvaDados').onclick=()=>{fecha();toast(dono?'Dados salvos. Se o título ficou certo, ele sai da conferência.':'Salvo. O valor novo espera o dono confirmar.')}}
 
-function perda(){
- const s=T.filter(t=>sel.has(t.id));const tot=soma(s);const anos={};s.forEach(t=>{const a=t.venc.slice(0,4);anos[a]=(anos[a]||0)+1});
+/* base = os títulos candidatos (seleção, ou todas as contas antigas pelo cartão); o corte por ano
+   decide quais entram. A prévia antes→depois se refaz a cada troca: mexe em valor, então o dono vê antes. */
+function perda(base){
+ base=base||T.filter(t=>sel.has(t.id));
+ const anos=[...new Set(base.map(t=>t.venc.slice(0,4)))].sort();
+ let corte=anos[anos.length-1];
  $('#modal').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT">Dar baixa como perda</h2>
  <p style="margin:0">Cada título ganha uma baixa do tipo perda: sai do a receber e entra em <b>Perdas com clientes</b> no resultado. Nenhum dinheiro entra no caixa.</p>
- <div class="bloco"><div class="ab"><span class="h"></span><span class="h">Antes</span><span class="h">Depois</span>
- <span>Títulos abertos nesta seleção</span><b class="num">${s.length}</b><b class="num">0</b>
- <span>A receber desta seleção</span><b class="num">${brl(tot)}</b><b class="num">${brl(0)}</b>
- <span>Perdas com clientes</span><span class="mut">—</span><b class="num">+ ${brl(tot)}</b></div></div>
- <p class="mut" style="margin:0">Por ano de vencimento: ${Object.entries(anos).sort().map(([a,n])=>`${a}: ${n}`).join(' · ')}</p>
- <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="conf" style="margin-top:3px"> Conferi a lista e quero dar baixa como perda nestes ${s.length} título${s.length>1?'s':''}.</label>
- <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="mNao">Voltar</button><button class="btn d" id="mSim" disabled>Dar baixa em ${s.length} título${s.length>1?'s':''}</button></div></section>`;
+ ${anos.length>1?`<label class="corte">Só os vencidos até o fim de <select id="corte">${anos.map(a=>`<option ${a===corte?'selected':''}>${a}</option>`).join('')}</select><span class="mut">os mais novos ficam na conferência</span></label>`:''}
+ <div class="bloco" id="previa"></div>
+ <p class="mut" style="margin:0" id="porAno"></p>
+ <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="conf" style="margin-top:3px"> <span id="confT"></span></label>
+ <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="mNao">Voltar</button><button class="btn d" id="mSim" disabled></button></div></section>`;
+ const escolhidos=()=>base.filter(t=>t.venc.slice(0,4)<=corte);
+ const pinta=()=>{const s=escolhidos(),tot=soma(s),n=s.length,pl=n>1?'s':'';const resto=base.length-n;
+  $('#previa').innerHTML=`<div class="ab"><span class="h"></span><span class="h">Antes</span><span class="h">Depois</span>
+  <span>Títulos abertos que entram</span><b class="num">${n}</b><b class="num">0</b>
+  <span>A receber destes títulos</span><b class="num">${brl(tot)}</b><b class="num">${brl(0)}</b>
+  <span>Perdas com clientes</span><span class="mut">—</span><b class="num">+ ${brl(tot)}</b>
+  ${resto?`<span>Ficam na conferência</span><b class="num">${resto}</b><b class="num">${resto}</b>`:''}</div>`;
+  const por={};s.forEach(t=>{const a=t.venc.slice(0,4);por[a]=(por[a]||0)+1});
+  $('#porAno').textContent='Por ano de vencimento: '+Object.entries(por).sort().map(([a,q])=>`${a}: ${q}`).join(' · ');
+  $('#confT').textContent=`Conferi a lista e quero dar baixa como perda nestes ${n} título${pl}.`;
+  $('#mSim').textContent=`Dar baixa em ${n} título${pl}`;$('#conf').checked=false;$('#mSim').disabled=true};
+ pinta();
  $('#modal').hidden=false;$('#mNao').focus();
+ if($('#corte'))$('#corte').onchange=e=>{corte=e.target.value;pinta()};
  $('#conf').onchange=e=>{$('#mSim').disabled=!e.target.checked};
  $('#mNao').onclick=()=>{$('#modal').hidden=true};
- $('#mSim').onclick=()=>{$('#modal').hidden=true;tira(s.map(t=>t.id),`${s.length} título${s.length>1?'s':''} baixado${s.length>1?'s':''} como perda.`)}}
+ $('#mSim').onclick=()=>{const s=escolhidos();$('#modal').hidden=true;tira(s.map(t=>t.id),`${s.length} título${s.length>1?'s':''} baixado${s.length>1?'s':''} como perda.`,'perda')}}
 
 function salvaCel(b){
  const inp=b.parentElement.querySelector('input');const d=(inp.value||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
  if(d.length<10||d.length>11||(d.length===11&&d[2]!=='9')||(d.length===10&&!/[6-9]/.test(d[2]))){inp.setAttribute('aria-invalid','true');inp.focus();toast('Digite um celular com DDD, por exemplo (00) 90000-0000. Telefone fixo não serve.');return}
  const c=clientes.find(x=>x.id===+b.dataset.salva);c.cel=true;
  const n=T.filter(t=>t.c===c&&!t.fora&&t.mot.includes('sem_celular'));
- n.forEach(t=>{t.mot=t.mot.filter(m=>m!=='sem_celular');if(!t.mot.length)t.fora=true});
- $('#dw').hidden=true;render();toast(`Celular salvo. ${n.length} título${n.length>1?'s':''} de ${c.nome} destravado${n.length>1?'s':''} para a cobrança.`)}
+ n.forEach(t=>{t.mot=t.mot.filter(m=>m!=='sem_celular');if(!t.mot.length){t.fora=true;t.destino='cobrar'}});
+ const livres=n.filter(t=>t.fora).length,presos=n.length-livres;
+ $('#dw').hidden=true;render();toast(`Celular salvo para ${c.nome}. ${livres} título${livres===1?'':'s'} voltou${livres===1?'':'ram'} para a cobrança${presos?`; ${presos} segue${presos>1?'m':''} aqui por outro motivo`:''}.`)}
+/* máscara (00) 90000-0000 enquanto digita; o servidor normaliza de novo (CelularDoContato) */
+document.addEventListener('input',e=>{const i=e.target;if(i.inputMode!=='tel')return;i.removeAttribute('aria-invalid');const d=i.value.replace(/\D/g,'').slice(0,11);
+ i.value=d.length<3?d:d.length<7?`(${d.slice(0,2)}) ${d.slice(2)}`:d.length<11?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.inputMode==='tel'){const b=e.target.parentElement.querySelector('[data-salva]');if(b){e.preventDefault();b.click()}}});
 
 document.addEventListener('click',e=>{const b=e.target.closest('button,input,tr');if(!b)return;const d=b.dataset;
+ if(b.id==='desfaz'){const u=desfazer;desfazer=null;$('#toast').hidden=true;if(u)u();return}
  if(d.g!==undefined){grupo=grupo===d.g?null:d.g;motivo=null;pag=0;render();return}
+ if(d.cta){const k=d.cta;grupo=k;motivo=null;pag=0;
+  if(k==='velho'&&papel==='dono'){render();perda(vivos().filter(t=>t.mot.includes('vencido_ha_mais_de_um_ano')));return}
+  if(k==='velho'){const n=vivos().filter(t=>doGrupo(t,'velho')).length;render();toast(`${n} contas antigas mandadas ao dono, nas decisões dele.`);return}
+  if(k==='erro'){ordem='valor';$('#ordem').value='valor';agrupar=false;$('#agrupar').checked=false;render();const p=filtrados()[0];if(p)gaveta(p);return}
+  if(k==='cel'){agrupar=true;$('#agrupar').checked=true;motivo='sem_celular';render();const i=document.querySelector('.grupo-cli input');if(i){i.scrollIntoView({block:'center'});i.focus()}return}}
  if(d.m!==undefined){motivo=d.m||null;pag=0;render();return}
  if(d.esp!==undefined){const x=espera.splice(+d.esp,1)[0];if(d.ok){x.t.valor=x.para;x.t.aberto=x.para}render();toast(d.ok?'Valor novo confirmado.':'Mantido o valor antigo.');return}
  if(d.sel){b.checked?sel.add(+d.sel):sel.delete(+d.sel);render();return}
@@ -364,7 +419,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,input,tr'
  if(b.id==='selTudo'){filtrados().forEach(t=>sel.add(t.id));render();return}
  if(b.id==='limpa'){sel.clear();render();return}
  if(b.id==='perda'){perda();return}
- if(b.id==='cobrar'){const n=sel.size;tira([...sel],`${n} título${n>1?'s':''} liberado${n>1?'s':''}. A Jana pode cobrar como estão.`);return}
+ if(b.id==='cobrar'){const n=sel.size;tira([...sel],`${n} título${n>1?'s':''} liberado${n>1?'s':''}. A Jana pode cobrar como estão.`,'cobrar');return}
  if(b.id==='pedir'){const n=sel.size;sel.clear();render();toast(`${n} título${n>1?'s':''} mandado${n>1?'s':''} ao dono, nas decisões dele.`);return}
  if(b.id==='csv'){toast('No sistema, baixa a planilha com os selecionados.');return}
  if(b.id==='ant'){pag--;render();scrollTo(0,0);return}
