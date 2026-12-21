@@ -1,5 +1,6 @@
 /**
  * UC-V436 — gravando, o plano de parcelas vai ao store (Sells/CreateV3.casos.md).
+ * @covers-us US-SELL-086
  *
  * ⚠️ REGRA MESTRE de valor — dois caminhos que não se leem:
  *   1. conta à mão, em centavos, escrita aqui: a venda da fixture é 156,23 (o `_leia` dela);
