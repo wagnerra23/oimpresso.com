@@ -1204,7 +1204,9 @@ test('T19 · Reparo · receber o aparelho, abrir OS, mudar de etapa, registrar a
       m.achado('T19: a OS nova não nasce com a etapa inicial marcada — foi preciso escolher "Recebido".');
       await escolher('#status_id', /Recebido UX98/);
     }
-    await escolher('#brand_id', /Marca Fictícia UX98/);
+    // A marca só aparece com "Marca na OS" ligada nos ajustes do Reparo (enable_brand_in_job_sheet).
+    if (await apareceu(page.locator('#brand_id'), 3_000)) await escolher('#brand_id', /Marca Fictícia UX98/);
+    else m.achado('T19: a OS nova não pede a marca (ajuste "marca na OS" desligado na empresa).');
     await escolher('#device_id', /Celular UX98/);
     await escolher('#device_model_id', /Modelo X1 UX98/);
     await m.digitar(page.locator('#serial_no'), 'nº de série', serie);
@@ -1353,7 +1355,14 @@ test('T20 · Financeiro · mensalidade: assinatura → fatura → título → ba
       await m.tecla('Enter');
       if (porAtalho) m.contextoPerdido('o atalho da fatura abre o Financeiro sem o título dela');
     }
-    await expect(titulo, 'o título da fatura não está no Financeiro').toBeVisible({ timeout: 20_000 });
+    if (!(await apareceu(titulo, 20_000))) {
+      const dados = banco<Record<string, unknown> | null>(
+        `DB::table('fin_titulos')->where('business_id', 98)->where('id', ${noBanco.id})->select('tipo', 'cliente_id', 'aprovacao_status', 'competencia_mes')->first()`,
+      );
+      const linhas = await page.getByRole('row').count();
+      m.defeito(`T20: o título ${noBanco.id} da fatura existe no banco (${JSON.stringify(dados)}) e a Visão Unificada não o mostra nem filtrando pelo cliente (${linhas} linhas na tela).`);
+      throw new Error('o título da fatura não aparece na Visão Unificada');
+    }
   });
 
   await m.passo('dar baixa no título', async () => {
