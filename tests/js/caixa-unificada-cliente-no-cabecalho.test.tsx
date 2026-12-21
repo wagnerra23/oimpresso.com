@@ -2,6 +2,8 @@
  * UC-CXU-28 · O cabeçalho da conversa mostra o cliente ligado (com o código do Delphi) ou
  * oferece "Vincular cliente" quando o telefone não casou; o telefone real substitui o LID.
  *
+ * @covers-us US-WA-332
+ *
  * Backend (vínculo por DDD + 8 últimos e o payload `cliente`): ConversaLigadaAoClienteTest.php.
  */
 import * as React from 'react';
