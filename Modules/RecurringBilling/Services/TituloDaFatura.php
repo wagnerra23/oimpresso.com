@@ -49,7 +49,7 @@ final class TituloDaFatura
             vencimento: $vencimento,
             // O nome do cliente na descrição: a lista do Financeiro mostra e busca por ela (Contraparte),
             // como a mensalidade da associada já faz (MensalidadesDaAssociada).
-            descricao: \Illuminate\Support\Str::limit(implode(' · ', array_filter([$cliente, trim($descricaoPlano), $numero], 'strlen')), 250, ''),
+            descricao: \Illuminate\Support\Str::limit(implode(' · ', array_filter([$cliente, trim($descricaoPlano), $numero], static fn (string $parte): bool => $parte !== '')), 250, ''),
             origemTipo: 'recurring',
             origemId: (int) $fatura->getKey(),
             competenciaMes: $vencimento->format('Y-m'),
