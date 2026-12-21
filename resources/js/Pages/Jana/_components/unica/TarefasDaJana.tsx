@@ -16,7 +16,9 @@ import { TelasLigadas } from './FichaAoLado';
 import { BotaoAssumir, OrientarAJana } from './OrientarEAssumir';
 import TarefaAoVivo from './TarefaAoVivo';
 import { quantasParcelas, tituloSemValor } from './tituloDoCartao';
-import { totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
+import { comAEquipe, totalParaDecidir, type CompromissoDeHoje, type PartesDoDono } from './partesDoDono';
+
+const NENHUMA: ReadonlySet<number> = new Set();
 
 const ehDeHoje = (c: Cartao) => c.aviso === 'imediato' || c.aviso === 'resumo';
 const feitos = (t: TrabalhoDoGerente) => t.passos.filter((p) => p.estado === 'feito').length;
@@ -191,14 +193,31 @@ function linhaDoTrabalho(t: TrabalhoDoGerente): string {
   return `${feitos(t)} de ${t.passos.length} etapas · ${t.proxima_acao}`;
 }
 
-export default function TarefasDaJana({ dono, onAbrirFicha, onPedir, focarPedido }: { dono: PartesDoDono; onAbrirFicha: (r: RegistroLigado) => void; onPedir?: (texto: string) => void; focarPedido?: number }) {
+export default function TarefasDaJana({
+  dono,
+  onAbrirFicha,
+  onPedir,
+  focarPedido,
+  pegadas = NENHUMA,
+  onPegar,
+}: {
+  dono: PartesDoDono;
+  onAbrirFicha: (r: RegistroLigado) => void;
+  onPedir?: (texto: string) => void;
+  focarPedido?: number;
+  /** O que estava com a equipe e o dono pegou para decidir (UC-JUNICA-86): volta a "Com você". */
+  pegadas?: ReadonlySet<number>;
+  onPegar?: (id: number) => void;
+}) {
   const [completa, setCompleta] = useState(false);
   const [alvo, setAlvo] = useState<number | null>(null);
 
   const trabalhos = dono.trabalhos ?? [];
-  const propostas = [...dono.propostas].sort((a, b) => Number(ehDeHoje(b)) - Number(ehDeHoje(a)));
+  // O que está com quem responde pela área fica em "Com a equipe" até voltar ou o dono pegar (UC-JUNICA-86).
+  const daEquipe = dono.propostas.filter((c) => comAEquipe(c) && !pegadas.has(c.id));
+  const propostas = dono.propostas.filter((c) => !daEquipe.includes(c)).sort((a, b) => Number(ehDeHoje(b)) - Number(ehDeHoje(a)));
   // A lista traz um pedaço; o total vem do servidor.
-  const escondidas = totalParaDecidir(dono) - propostas.length;
+  const escondidas = totalParaDecidir(dono) - propostas.length - daEquipe.length;
   const cobram = dono.decididas.filter((c) => c.estado?.precisa_de_voce);
   // Tarefa que só espera cartões já aparece aqui pelos cartões: não conta duas vezes.
   const esperaCartao = (t: TrabalhoDoGerente) => !t.pode_marcar_feito;
@@ -278,6 +297,25 @@ export default function TarefasDaJana({ dono, onAbrirFicha, onPedir, focarPedido
         )}
         <ValoresParaConfirmar pendentes={valores} />
       </div>
+
+      {daEquipe.length > 0 && (
+        <Lista titulo="Com a equipe" vazia={null}>
+          {daEquipe.map((c) => (
+            <Linha
+              key={c.id}
+              titulo={tituloSemValor(c.titulo)}
+              valor={c.rs_em_jogo > 0 ? brl(c.rs_em_jogo) : undefined}
+              detalhe={`Com ${c.comQuem!.nome} · volta para você se ficar um dia sem resposta`}
+            >
+              {onPegar && (
+                <Button size="sm" variant="outline" onClick={() => onPegar(c.id)}>
+                  Decidir eu mesmo
+                </Button>
+              )}
+            </Linha>
+          ))}
+        </Lista>
+      )}
 
       <div>
         <Lista titulo="Com a Jana" vazia={dela.length === 0 ? (onPedir ? 'Nenhuma tarefa agora. Peça uma abaixo.' : 'Nenhuma tarefa agora. Peça uma na conversa.') : null}>

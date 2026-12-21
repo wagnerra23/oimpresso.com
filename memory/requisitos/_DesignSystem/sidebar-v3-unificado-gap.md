@@ -244,3 +244,35 @@ Uma terceira duplicata, `plataforma: 200` (alias v2 → sistema), **foi** removi
     }
 
 O segundo é uma sonda de uma sessão, não uma porta viva — por isso vive aqui como texto e não como script no repo. Se este eixo voltar a importar, o certo é **estender** um medidor existente do design, nunca nascer um terceiro (lápide §5 2026-07-09).
+
+## Forma do menu — medição de 2026-12-21, classificada (ADR 0385 D-1)
+
+- **Pedido:** [W] em 2026-12-21 — *"classifique as divergências do menu lateral"*, depois da nova medição das 7 vistas do Fiscal ([#12900](https://github.com/wagnerra23/oimpresso.com/pull/12900)), onde o menu entrou pela primeira vez na sonda.
+- **Como foi medido:** `design-diff.mjs --compare` com a sonda do [#12887](https://github.com/wagnerra23/oimpresso.com/pull/12887), 2560 x 951, claro e escuro. Produção: empresa 1, só leitura. Protótipo: `prototipo-ui/cowork/Wagner/` do `main` em `79ecc0fdec`. As mesmas divergências saíram nas 7 vistas e nos dois temas. Depois, cada uma foi conferida no DOM dos dois lados no **mesmo Chrome** (não no Chromium sem janela do lote), para separar diferença real de efeito do ambiente.
+- **Histórico:** o repo local é raso (`--is-shallow-repository` = `true`, corte em 2026-12-18). A origem das linhas de CSS foi achada pela API do GitHub (`commits?path=` + busca binária no conteúdo de cada versão), não por `git log -S`.
+
+| # | Divergência que a sonda deu | O que é, conferido no DOM | Categoria | Prova |
+|---|---|---|---|---|
+| 1 | `grupoHeader.icone.strokeWidth` 2 × 1.6 | o ícone do cabeçalho de grupo não recebe `strokeWidth` e fica no padrão 2 do Lucide, enquanto os ícones dos itens e atalhos recebem 1.6; no protótipo é 1.6 | **DERIVA** | `resources/js/Components/cockpit/Sidebar.tsx`, `GroupIcon` dentro do `sb-group-h` |
+| 2 | `grupoHeader.height` 27.75 × 26 e `lineHeight` 15.75 × normal | o cabeçalho é `<button>`; em produção o reset do Tailwind faz o botão herdar a altura de linha 1.5 do corpo, no protótipo vale o `normal` do navegador. São 1,75 px a mais por cabeçalho | **DERIVA** | ninguém escolheu: vem do reset, não de regra do menu |
+| 3 | `atalhoTopo.width` 217 × 243 | em produção os 3 atalhos ficam dentro de `.sb-shortcuts` com `padding: 8px`: começam em x=16 e têm 217 px; no protótipo começam em x=8 e têm 233 px | **DERIVA** | `resources/css/cockpit.css` `.cockpit .sb-shortcuts`, desde `f8f59421ba` (2026-05-05, sidebar minimalista); o protótipo não tem esse recuo e nenhuma ADR o pede |
+| 4 | `itemGrupo.width` 225 × 243 | os itens de grupo ficam dentro de `.sb-group-body` com `padding: 2px 4px 6px`: começam em x=12 e têm 225 px; no protótipo começam em x=8 e têm 233 px | **DERIVA** | `resources/css/cockpit.css` `.cockpit .sb-group-body`, desde `7634b4bc61` (2026-05-05, grupos voltam em acordeão). [W] decidiu o acordeão, não o recuo |
+| 5 | `atalhoTopo` "Visão geral**G D**" só no protótipo | os dois lados mostram a dica `G X` no passar do mouse, mas com mapas diferentes. Protótipo (fixo em `sidebar.jsx`): D Visão geral · C Clientes · P Produtos · R CRM · V Vendas · X Caixa · F Financeiro · E Movimentações. Produção (o `shortcut` de cada `DataController`, e só se o atalho funciona): P Fabricação · Y Oficina Auto · V Vestuário · F Financeiro · B Banco · O Assistência técnica · S Compras · H HRM · G Governança | **DERIVA** | dois mapas, nenhum registro que os concilie. Consertar é escolher as letras, e isso muda o teclado de quem já usa |
+| 6 | `itemGrupo.n` 45–55 × 40, `grupoHeader.n` 12 × 11, `containerMenu.height` | parte é o protótipo de hoje: o grupo GESTÃO e a nova arrumação dos itens entraram no protótipo em [#12867](https://github.com/wagnerra23/oimpresso.com/pull/12867) (2026-12-21, [W]) e ainda não estão em produção | **DESIGN-ANDOU** | `prototipo-ui/cowork/Wagner/data.jsx` (GESTÃO, comentário "[W] 2026-12-21") |
+| 7 | (mesma linha) Jurídico, Associação e os itens a mais da empresa 1 | o menu mostra o que o pacote e as permissões da empresa liberam | **DECIDIDA** | habilitar módulo é por pacote, nunca por código (`memory/proibicoes.md`, camadas 1 a 3); grupos de ADR 0468 (Jurídico) e ADR 0451 (Associações) |
+| 8 | `atalhoTopo.sequencia` Jana**144** · Atendimento**784** × Jana**3** · Atendimento**6** | rótulos iguais e na mesma ordem; o número é o contador de cada lado | **DECIDIDA** | contador é dado, não forma |
+| 9 | `borderColor` em atalho, item, cabeçalho e contêiner | a sonda lê a cor da borda de cima, que tem largura 0 nos dois lados. O único lado com borda é o esquerdo do item de grupo, 2 px **transparente** nos dois (`cockpit.css` `.sb-item.sb-sub` = `styles.css` `.sb-item.sb-sub`) | sem efeito na tela | conferido: nada a classificar |
+| 10 | `containerMenu.width` 249 × 259 | efeito do ambiente: no Chromium sem janela do lote a barra de rolagem não ocupa espaço. No mesmo Chrome da produção, o protótipo também reserva 10 px e o menu tem 249 px nos dois lados | sem efeito na tela | `.sb-body` com `offsetWidth` 259 e `clientWidth` 249 nos dois lados |
+| 11 | `minHeight` auto × 0 e `lineHeight` dos itens e atalhos | os dois têm altura fixa de 34 px com conteúdo centrado; nem a altura mínima nem a altura de linha mudam a caixa | sem efeito na tela | `height: 34px` nos dois lados |
+| 12 | `fontFamily` com `-apple-system, "Segoe UI"` só em produção | produção segue o token do Design System: `prototipo-ui/design-system/colors_and_type.css` (camada `.cockpit`) e a linha 49 do `styles.css` do próprio protótipo declaram a lista longa. A curta vem da camada de compatibilidade v4→v5 do `styles.css` (2026-06-02, linha ~6452), feita para manter a IBM Plex no lugar da Hanken, não para tirar as duas fontes. Além disso, as duas nunca são usadas: `system-ui` vem antes e todo navegador atual o resolve | sem efeito na tela | a primeira versão desta tabela dizia DERIVA, porque eu tinha lido só o valor calculado do protótipo, sem ler de onde ele vinha. Corrigido no mesmo dia |
+| 13 | `containerMenu.display` flex × block e `gap` 0 × normal | estrutura diferente para empilhar os grupos. Em bloco a margem entre grupos se junta, em flex não | **não medido** | o espaço entre grupos não foi conferido |
+
+**O que se faz com cada uma** (ADR 0385 D-1, que segue `proposto`):
+
+- DERIVA (1 a 5): conserta. As linhas 1 a 4 são CSS e uma prop, e mexem no shell de todas as telas, então as baselines visuais se movem junto. A linha 5 exige escolher as letras.
+- DESIGN-ANDOU (6): seguir é decisão. O protótipo de hoje rearrumou o menu.
+- DECIDIDA (7 e 8): mantém.
+- Linhas 9 a 12: nada a fazer na tela.
+- Linha 13: medir o espaço entre grupos antes de classificar.
+
+**Achado à parte, fora da classificação:** em produção há letra repetida entre módulos: `G C` no Crm e no Financeiro, `G F` no Financeiro e na Forja (`Modules/*/Http/Controllers/DataController.php`). Não conferi qual vence no ouvinte do teclado.

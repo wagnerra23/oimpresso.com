@@ -38,9 +38,10 @@ ações da empresa entram como modal ("Editar", Dialog — parity D6) e confirma
 
 - Ficha: nome, razão social, endereço, telefone, versões, caminho do banco, último contato e situação.
 - Data final e dias restantes só quando a assinatura existe.
-- Cartão **Licenças** (pedido [W] 2026-12-21): em uso (máquinas liberadas) · limite do pacote
-  (0 = "Ilimitado", sem assinatura = "Sem assinatura ativa") · livres · bloqueadas, e aviso quando há
-  mais máquinas liberadas que o limite.
+- Cartão **Licenças** (pedido [W] 2026-12-21): em uso (máquinas liberadas) · contratadas, lidas da
+  assinatura do RecurringBilling pelo CNPJ (sem número = "Não informado", sem assinatura viva = "Sem
+  assinatura no RB") · livres · bloqueadas, e aviso quando há mais máquinas liberadas que o contratado.
+  O pacote do superadmin não é mais lido (decisão [W] 2026-12-21).
 - "Último contato", não "último acesso": a API grava a data quando a máquina procura o servidor e só
   depois confere o bloqueio. Máquina bloqueada com contato aparece como "recusado".
 - Situação da mensalidade ao lado do status: "Em dia", "Em atraso" ou "Sem mensalidade vinculada" — só a
@@ -90,7 +91,7 @@ Officeimpresso/Empresa/Show (Inertia)
                           caminho_banco_servidor, ultimo_acesso, bloqueado, pacote_url }
   computadores: Inertia::defer → Array<{ id, dt_cadastro, user_win, pasta_instalacao, versao_exe,
                                          ip_interno, caminho_banco, dt_ultimo_acesso, bloqueado }>
-  assinatura:   Inertia::defer → { limite_maquinas|null, fim|null, dias_restantes|null, em_uso, bloqueadas }
+  assinatura:   Inertia::defer → { licencas_contratadas|null, assinatura_rb, fim|null, dias_restantes|null, em_uso, bloqueadas }
   mensalidade:  Inertia::defer → { situacao: 'em_dia' | 'em_atraso' | 'sem_vinculo' }
 ```
 

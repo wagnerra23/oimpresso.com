@@ -44,7 +44,10 @@ LC 123/2006 art. 18 §1º-A escrita por extenso.
 - ❌ Recalcular valor no navegador: a conta vem pronta do `ApuracaoDasService`.
 - ❌ Comparar com a estimativa ≈6% do Financeiro nesta fatia: o protótipo mostra, mas a receita
   recebida tem dono no `ImpostosController` e não se duplica.
-- ❌ Entrar na sub-nav do Fiscal enquanto a flag `useV2FiscalDas` não valer para todas as empresas.
+- ❌ Mostrar a aba "Apuração do DAS" na barra do Fiscal para empresa com a flag `useV2FiscalDas`
+  desligada (a rota dá 404). A aba é a última da barra e só aparece quando o item "Fiscal" do menu
+  traz `/fiscal/das` — a mesma regra do menu ([W] 2026-12-21: "Pôr o DAS nas abas"; até aqui ela
+  ficava fora da barra inteira).
 
 ## UX Targets
 

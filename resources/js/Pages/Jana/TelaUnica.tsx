@@ -48,7 +48,7 @@ import { useTrabalhosVivos } from './_components/unica/useTrabalhosVivos';
 import type { AcaoDoMais } from './_components/unica/VozEMaisDoCampo';
 import { comandoDoCampo } from './_components/unica/comandosDoCampo';
 import { lerNota, LINHAS_DA_NOTA } from './_components/unica/fotoDeNota';
-import { artefatosNovos, chegou, estadoDaJana, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
+import { artefatosNovos, chegou, estadoDaJana, paraODono, soDoAssunto, totalParaDecidir, type PartesDoDono } from './_components/unica/partesDoDono';
 
 type Props = Partial<PartesDoDono> & {
   businessNome: string;
@@ -143,7 +143,10 @@ export default function TelaUnica(daTela: Props) {
     if (comArtefatos && antes.some((id) => !agora.includes(id))) router.reload({ only: ['artefatos'] });
   }, [chaveMudancas, comArtefatos]);
   // As decisões que esta conversa mostra: todas em Tudo, só as do assunto num assunto (UC-JUNICA-59).
-  const donoAqui = ehDono && chegou(props) ? (props.assunto ? soDoAssunto(props, props.assunto.decisoes ?? []) : props) : null;
+  // O que está com a equipe sai da conversa do dono, até voltar ou ele pegar em Tarefas (UC-JUNICA-86).
+  const [pegadas, setPegadas] = useState<ReadonlySet<number>>(() => new Set());
+  const doDono = ehDono && chegou(props) ? paraODono(props, pegadas) : null;
+  const donoAqui = doDono ? (props.assunto ? soDoAssunto(doDono, props.assunto.decisoes ?? []) : doDono) : null;
   const [lado, setLado] = useState<Lado | null>(() => ladoInicial(ehDono, comArtefatos));
   // Os registros abertos ao lado, em abas, guardados por conversa (UC-JUNICA-23); não vão ao servidor.
   // Ficam também no navegador: a visita inteira desmonta a página, e elas voltam escondidas (UC-JUNICA-67).
@@ -360,6 +363,8 @@ export default function TelaUnica(daTela: Props) {
       focarPedido={focarPedido}
       focoVez={focoVez}
       porCima={!cabe}
+      pegadas={pegadas}
+      onPegar={(id) => setPegadas((s) => new Set(s).add(id))}
     />
   );
   // Tarefas e Artefatos são só do dono nesta etapa (UC-JUNICA-54).

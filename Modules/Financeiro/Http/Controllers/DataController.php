@@ -173,7 +173,7 @@ class DataController extends Controller
                             'style'    => 'background-color:' . $background_color,
                             'active'   => $seg2 === 'caixa',
                             'group'    => 'financas',
-                            'shortcut' => 'G C',
+                            'shortcut' => 'G X', // X do protótipo (sidebar.jsx). Era G C, repetido com o CRM: o atalho repetido não liga em nenhum dos dois
                             'primary'  => $pode('view_cash_register') ? [
                                 'label'    => 'Abrir caixa',
                                 'href'     => '/financeiro/caixa',

@@ -832,6 +832,16 @@
       ]
     },
     {
+      "tela": "Producao/Ordens/Index",
+      "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Ordens/Index.tsx",
+      "modulo": "Producao",
+      "status": "1-ciclo",
+      "prototipo": "prototipo-ui/cowork/Wagner/os-page.jsx",
+      "falta": [
+        "scorecard"
+      ]
+    },
+    {
       "tela": "Producao/Painel/Index",
       "arquivo": "Modules/Producao/Resources/js/Pages/Producao/Painel/Index.tsx",
       "modulo": "Producao",
@@ -972,5 +982,5 @@
       ]
     }
   ],
-  "total": 257
+  "total": 258
 }
