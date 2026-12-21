@@ -169,20 +169,10 @@ it('UC-JSC-03: o botão "salvar" documentado no charter é aceito na abertura da
     $status = Fx::status((int) $biz->id);
     $contato = Fx::cliente((int) $biz->id, (int) $user->id, 'Cliente '.uniqid());
 
-    // ⚠️ ACHADO ABERTO — divergência charter × código (medida no CT 100 em 2026-09-05):
-    // o charter lista *"Submit types: save · save_and_add_parts · save_and_upload_docs"* e o
-    // RUNBOOK repete os três como preservados do Blade. Mas `StoreJobSheetRequest` valida
-    // `'submit_type' => [... 'in:save_and_add_parts,save_and_upload_docs']` — o valor `save`
-    // NÃO está na lista, então a requisição é recusada na validação e a OS não é criada.
-    //
-    // O caminho vivo escapa por sorte: a tela legada não envia o campo no botão Salvar, e o
-    // `nullable` cobre a ausência (é o que o teste acima prova, verde). Uma Page Inertia que
-    // enviasse `save` explicitamente — como os dois documentos mandam — falharia em silêncio,
-    // com redirect de volta e a OS não criada.
-    //
-    // Fica VERMELHO de propósito. Não é conserto desta sessão porque as duas saídas são
-    // decisão [W] e apontam para lados opostos: aceitar `save` na validação, ou corrigir
-    // charter e RUNBOOK para dizer que o botão Salvar não envia o campo.
+    // O charter lista três botões (save · save_and_add_parts · save_and_upload_docs) e a tela
+    // React envia `save` no Salvar. A validação aceitava só os dois atalhos e recusava `save` em
+    // silêncio (o erro não tem campo na tela). Resolvido em 2026-12-21: `save` entra na lista e
+    // segue o destino padrão (a OS aberta). Era o que travava a T19 do E2E.
     $resposta = $this->actingAs($user)->post('/repair/job-sheet', createOsPayload($contato, $status, [
         'submit_type' => 'save',
     ]));

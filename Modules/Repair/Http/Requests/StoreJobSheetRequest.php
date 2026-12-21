@@ -66,7 +66,7 @@ class StoreJobSheetRequest extends FormRequest
             'repair_checklist'       => ['nullable', 'array'],
             'send_notification'      => ['nullable', 'array'],
             'send_notification.*'    => ['string', 'in:sms,email'],
-            'submit_type'            => ['nullable', 'string', 'in:save_and_add_parts,save_and_upload_docs'],
+            'submit_type'            => ['nullable', 'string', 'in:save,save_and_add_parts,save_and_upload_docs'],
         ];
     }
 }

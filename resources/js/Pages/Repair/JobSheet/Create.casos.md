@@ -55,14 +55,12 @@ last_run: "2026-12-14"
 - **Regressão que defende:** um redirect que ignore o botão joga o atendente de volta na lista, e ele reabre a OS na mão a cada atendimento.
 - **Teste:** `JobSheetCreateContratoTest`, em DOIS — *"UC-JSC-03: os atalhos de peças e documentos levam à OS
   recém-criada"* (verde; confere que o destino aponta para o id recém-criado, não para uma rota genérica) e
-  *"UC-JSC-03: o botão \"salvar\" documentado no charter é aceito na abertura da OS"* (vermelho).
-- **⚠️ Achado aberto — divergência charter × código (CT 100, 2026-09-05):** o charter e o RUNBOOK listam `save`
-  entre os valores válidos, mas `StoreJobSheetRequest` valida `in:save_and_add_parts,save_and_upload_docs`. Enviar
-  `save` é recusado na validação e **a OS não é criada**. O caminho vivo escapa por sorte: a tela legada não envia
-  o campo no botão Salvar, e o `nullable` cobre a ausência — que é o que o primeiro teste prova, verde. Uma Page
-  Inertia que enviasse `save`, como os dois documentos mandam, falharia em silêncio. As duas saídas são decisão
-  [W] e apontam para lados opostos: aceitar `save` na validação, ou corrigir charter e RUNBOOK.
-- **Status: 🧪 / ❌** _PARCIAL — os dois atalhos e a ausência do campo passaram; o valor `save`, que o charter documenta, falhou na validação: `Failed asserting that true is false` (assertSessionHasNoErrors)_
+  *"UC-JSC-03: o botão \"salvar\" documentado no charter é aceito na abertura da OS"*.
+- **Resolvido em 2026-12-21:** o charter e o RUNBOOK listavam `save`, mas a validação aceitava só os dois atalhos e
+  recusava `save` em silêncio (o erro não tem campo na tela). A Page React manda `save` no Salvar e, por um
+  `setData` seguido de `post`, mandava `save` **também** nos atalhos. A T19 do E2E travava aí. Correção: `save`
+  entra na validação, e a Page aplica o botão escolhido no próprio envio (`transform`).
+- **Status: 🧪** _os três destinos e a ausência do campo; o arquivo voltou à lane `verticais-pest.yml`_
 
 ## UC-JSC-04 · O custo estimado digitado em pt-BR não infla (Tier 0 · VALOR)
 - **Persona:** quem atende digita `1.234,56` porque é assim que se escreve dinheiro aqui.
@@ -153,13 +151,11 @@ A lane `modules-pest.yml` (matrix `Repair`) **dispara** neste PR: os `paths:` de
 `DB_CONNECTION=sqlite` `:memory:` e **sem migrate** — o schema UltimatePOS é MySQL-only.
 Nessa lane estes UCs **pulam**, e o verde dela prova só que o arquivo carrega.
 
-⚠️ **Existe uma segunda lane com MySQL real — `verticais-pest.yml` — e este arquivo está
-FORA dela de propósito** (2026-09-05, [PR #6887](https://github.com/wagnerra23/oimpresso.com/pull/6887)).
+Existe uma segunda lane com MySQL real — `verticais-pest.yml`. Este arquivo ficou **fora dela**
+de 2026-09-05 ([PR #6887](https://github.com/wagnerra23/oimpresso.com/pull/6887)) a 2026-12-21.
 A catraca de lá é allowlist **verde**: arquivo que avermelha fica de fora e vira dívida
-datada no comentário da lane, porque vermelho permanente em lane advisory só ensina o time
-a ignorá-la. O que segura este arquivo é o **UC-JSC-03**, `[must]` provado vermelho — ele
-volta à lane quando [W] decidir entre aceitar `save` na validação ou corrigir charter e
-RUNBOOK. O irmão `Show` entrou (5/5, 29 assertions). Até lá, a prova destes UCs é só o CT 100.
+datada no comentário da lane. O que segurava este arquivo era o **UC-JSC-03** (`save` recusado);
+resolvido em 2026-12-21, o arquivo **voltou à lane**.
 
 Duas consequências que ficam ditas em vez de descobertas depois:
 

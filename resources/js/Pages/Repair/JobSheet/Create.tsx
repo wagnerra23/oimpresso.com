@@ -80,7 +80,7 @@ function ReqLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode 
 }
 
 export default function JobSheetCreate({ options, walk_in_customer, default_status }: Props) {
-  const { data, setData, processing, errors, post } = useForm({
+  const { data, setData, processing, errors, post, transform } = useForm({
     contact_id: walk_in_customer?.id ?? ('' as number | ''),
     service_type: '',
     brand_id: '',
@@ -163,7 +163,10 @@ export default function JobSheetCreate({ options, walk_in_customer, default_stat
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    setData('submit_type', submitType);
+    // `setData` só vale no próximo render: o `post` logo em seguida mandaria o submit_type antigo
+    // ("save") e o botão "Salvar e adicionar peças" cairia no destino errado. O transform aplica
+    // o botão escolhido no próprio envio.
+    transform((d) => ({ ...d, submit_type: submitType }));
     post('/repair/job-sheet');
   };
 
