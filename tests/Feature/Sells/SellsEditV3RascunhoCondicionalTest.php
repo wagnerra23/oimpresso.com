@@ -65,7 +65,9 @@ beforeEach(function () {
         ],
     ]);
     app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-    foreach (['sell.create', 'sell.update', 'direct_sell.access', 'direct_sell.update', 'access_all_locations'] as $nome) {
+    // `sell.payments`: sem ela a V3 esconde o pagamento (registrarPagamento) e o update da venda direta não grava
+    // pagamento (SellPosController@update, a mesma regra do Blade) — a venda ficaria `due` com o pagamento na tela.
+    foreach (['sell.create', 'sell.update', 'direct_sell.access', 'direct_sell.update', 'access_all_locations', 'sell.payments'] as $nome) {
         Permission::findOrCreate($nome, 'web');
         $this->user->givePermissionTo($nome);
     }
