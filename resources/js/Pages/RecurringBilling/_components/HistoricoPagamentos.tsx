@@ -6,6 +6,7 @@
 // e o título de cada célula afirmava um mês ("jan — falhou") que ninguém tinha medido.
 // Aqui o título só diz o que foi contado. Nenhum valor em dinheiro passa por este componente.
 
+import { Inline } from '@/Components/layout';
 import { descreverMes, nomeDoMes, type EstadoMes, type HistoricoMes } from './historico';
 
 
@@ -32,7 +33,8 @@ export default function HistoricoPagamentos({ historico }: { historico?: Histori
       <div id="rb-hist-titulo" className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         Faturas dos últimos 12 meses
       </div>
-      <ol aria-labelledby="rb-hist-titulo" className="flex gap-1">
+      <Inline asChild gap={1} align="stretch">
+      <ol aria-labelledby="rb-hist-titulo">
         {historico.map((h) => {
           const texto = `${nomeDoMes(h.mes)} — ${descreverMes(h)}`;
           return (
@@ -45,7 +47,8 @@ export default function HistoricoPagamentos({ historico }: { historico?: Histori
           );
         })}
       </ol>
-      <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+      </Inline>
+      <Inline wrap gap={3} className="mt-2 text-[10px] text-muted-foreground">
         <span className="inline-flex items-center gap-1">
           <span aria-hidden="true" className="inline-block h-2 w-2 rounded-sm bg-success" /> paga ({soma('pagas')})
         </span>
@@ -58,7 +61,7 @@ export default function HistoricoPagamentos({ historico }: { historico?: Histori
         <span className="inline-flex items-center gap-1">
           <span aria-hidden="true" className="inline-block h-2 w-2 rounded-sm bg-muted ring-1 ring-border" /> sem fatura
         </span>
-      </div>
+      </Inline>
     </div>
   );
 }
