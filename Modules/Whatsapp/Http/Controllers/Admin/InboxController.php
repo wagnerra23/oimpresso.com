@@ -1061,6 +1061,12 @@ class InboxController extends Controller
         $conversation->contact_id = $contactId;
         $conversation->save();
 
+        // Vínculo à mão também vai para a memória do cliente (e o código do Delphi, se houver).
+        if ($contactId !== null) {
+            app(\Modules\Whatsapp\Services\Contacts\VinculoClienteDaConversa::class)
+                ->registrar($conversation, \Modules\Whatsapp\Services\Contacts\VinculoClienteDaConversa::METODO_MANUAL);
+        }
+
         return back()->with('success', $contactId ? 'Contato vinculado.' : 'Contato desvinculado.');
     }
 

@@ -14,9 +14,9 @@ module: Producao
 >
 > **O que isto é:** o inventário completo das raízes `Modules/Producao/**` + `resources/js/Pages/Producao/**`, separado por papel — inclusive manifestos, documentação local, telas e componentes. **O que NÃO é:** cobertura/nota/status por tela (donos: `screen-coverage-map.mjs` + `casos-gate`), nem qual endpoint ainda entrega Blade em vez de Inertia (dono: `blade-migration-census.mjs` — este índice lista o arquivo, não a camada que a rota serve; a fila por módulo sai em `npm run migracao:report`), nem âncoras cross-cutting fora dessas raízes (bridge em `app/`, FSM) — essas são relações estruturadas do [SCOPE](SCOPE.md) e fatos do [BRIEFING](BRIEFING.md).
 
-**Total mapeado:** 221 arquivos em 17 papéis.
+**Total mapeado:** 225 arquivos em 17 papéis.
 
-## Controllers — 28
+## Controllers — 29
 
 - [AlocacaoController.php](../../../Modules/Producao/Http/Controllers/AlocacaoController.php)
 - [AppApontamentoController.php](../../../Modules/Producao/Http/Controllers/Api/AppApontamentoController.php)
@@ -36,6 +36,7 @@ module: Producao
 - [OrdemFichaController.php](../../../Modules/Producao/Http/Controllers/OrdemFichaController.php)
 - [OrdemMaterialController.php](../../../Modules/Producao/Http/Controllers/OrdemMaterialController.php)
 - [OrdemSituacaoController.php](../../../Modules/Producao/Http/Controllers/OrdemSituacaoController.php)
+- [OrdensController.php](../../../Modules/Producao/Http/Controllers/OrdensController.php)
 - [OsDaVendaController.php](../../../Modules/Producao/Http/Controllers/OsDaVendaController.php)
 - [PainelController.php](../../../Modules/Producao/Http/Controllers/PainelController.php)
 - [PostoOperadoresController.php](../../../Modules/Producao/Http/Controllers/PostoOperadoresController.php)
@@ -51,7 +52,7 @@ module: Producao
 
 - [SalvarRoteiroRequest.php](../../../Modules/Producao/Http/Requests/SalvarRoteiroRequest.php)
 
-## Services — 50
+## Services — 51
 
 - [AlocacaoDaEtapa.php](../../../Modules/Producao/Services/AlocacaoDaEtapa.php)
 - [ApontamentoOperadorService.php](../../../Modules/Producao/Services/ApontamentoOperadorService.php)
@@ -82,6 +83,7 @@ module: Producao
 - [ArteEsperandoClienteSinal.php](../../../Modules/Producao/Services/Motor/ArteEsperandoClienteSinal.php)
 - [RefugoAcimaDoNormalSinal.php](../../../Modules/Producao/Services/Motor/RefugoAcimaDoNormalSinal.php)
 - [OperadoresDoPosto.php](../../../Modules/Producao/Services/OperadoresDoPosto.php)
+- [OrdensDeServico.php](../../../Modules/Producao/Services/OrdensDeServico.php)
 - [OsDaVenda.php](../../../Modules/Producao/Services/OsDaVenda.php)
 - [OsDeRetrabalho.php](../../../Modules/Producao/Services/OsDeRetrabalho.php)
 - [PainelDaProducao.php](../../../Modules/Producao/Services/PainelDaProducao.php)
@@ -211,20 +213,21 @@ module: Producao
 - [Index.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.charter.md)
 - [FichaDaOs.charter.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.charter.md)
 
-## Casos (contrato UC) — 8
+## Casos (contrato UC) — 9
 
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Apontamento/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Linha/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/LucroPorOs/Index.casos.md)
+- [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Ordens/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Painel/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Postos/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Quadro/Index.casos.md)
 - [Index.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/Roteiros/Index.casos.md)
 - [FichaDaOs.casos.md](../../../Modules/Producao/Resources/js/Pages/Producao/_components/FichaDaOs.casos.md)
 
-## Testes (Pest) — 45
+## Testes (Pest) — 46
 
-- 45 em [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
+- 46 em [Modules/Producao/Tests/Feature/](../../../Modules/Producao/Tests/Feature)
 - _Cobertura destes arquivos é do `casos-gate`/`screen-coverage`, não deste índice._
 
 ## Demais arquivos (manifestos, docs, assets e misc) — 15

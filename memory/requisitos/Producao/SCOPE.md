@@ -5,6 +5,7 @@ migracao_ui: "concluido — telas internas em Inertia; 2 Blade de propósito, fo
 contains:
   - "DataController — 3 hooks UltimatePOS (pacote superadmin, permissões; sem item de sidebar enquanto não houver tela)"
   - "InstallController — instalação 1-clique (ADR 0024)"
+  - "OrdensController + OrdensDeServico — lista geral de Ordens de Serviço em /producao/ordens, só leitura, sobre as 4 fontes de OS (service_orders, repair_job_sheets, comvis_os, pcp_ordens), cada uma atrás do gate do módulo dono; flag useV2OrdensServico (UC-PCOS-01..05, decisão [W] 2026-12-21)"
   - "RoteirosController — roteiros por família, até 2 trilhas com junção nomeada (UC-PCV-13, thread 03), e os produtos ligados ao roteiro (US-PCP-026, UC-FLX-07)"
   - "PostosController — postos, máquinas e veículos, com os motivos de pausa e de refugo do posto (UC-PCV-33, E03)"
   - "PostoOperadoresController + OperadoresDoPosto — operadores de cada posto em pcp_posto_operadores (US-PCP-030 · UC-FLX-08): posto com cadastro só aceita um deles como responsável no Liberar e para começar a etapa; posto sem cadastro segue como antes"
@@ -43,6 +44,7 @@ contains:
   - "SinalDaOrdem — regra 'produção só libera com o sinal pago' (US-PCP-025 · UC-FLX-28): o Liberar recusa abaixo do % mínimo da empresa e o pagamento gravado na venda libera a OS sozinho (liberar_pelo_sinal); só LÊ valor"
   - "CartoesDaOsController — cartões do gerente (motor da Forja) na Ficha da OS, pelo contrato CartoesDoTrabalho (UC-PCOSF-11 · UC-MOTOR-307)"
 not_contains:
+  - "Rótulo e ordem das etapas da OS da CV → Modules/ComunicacaoVisual (a lista geral de Ordens de Serviço lê `OrdemController::rotulo` e `Os::ETAPAS` do dono, não copia)"
   - "Presença e saída do ponto (o apontamento só LÊ, D-PONTO) → Modules/Ponto"
   - "Parcelas de sinal e saldo do orçamento e o pagamento vindo do retorno do banco → Vendas/Financeiro e PaymentGateway (a Produção só lê o pago da venda)"
 excludes:

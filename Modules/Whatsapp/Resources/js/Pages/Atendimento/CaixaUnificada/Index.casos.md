@@ -5,8 +5,13 @@ irmaos: Index.charter.md (lei)
 tecnica: Caso de uso = narrativa do atendente + critério de aceite verificável (Dado/Quando/Então)
 por_que: a tela concentra a conversa com o cliente de TODOS os canais — se o isolamento por business ou o ACL canal=fila falhar, um tenant lê a conversa do outro. É o comportamento durável que nenhum refactor pode perder.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-21"
 ---
+
+> ⚠️ **2026-12-21 (G-6) — mudou comportamento.** A conversa passa a ser ligada ao cliente pelo telefone
+> (UC-CXU-27), o cabeçalho mostra o cliente ou oferece vincular à mão (UC-CXU-28) e o backfill das conversas
+> antigas fica num modo do comando (UC-CXU-29). Executados: CT 100 MySQL `ConversaLigadaAoClienteTest` 10 passed
+> (tenant 98 × 99) e vitest local 2 passed. Os UCs anteriores não foram reexecutados.
 
 > ⚠️ **2026-12-10, segundo toque (G-6) — mudou comportamento.** A faixa "reconectar" some quando o canal volta (UC-CXU-25, novo)
 > e a lista de conversas rola dentro da coluna (UC-CXU-26, novo). Executados: UC-CXU-25 (vitest local 4 passed; CT 100 MySQL 3 passed)
@@ -278,6 +283,27 @@ last_run: "2026-12-10"
 - **Teste:** `tests/js/caixa-unificada-faixa-reconectar.test.tsx` — `UC-CXU-26 · a coluna de conversas tem altura própria` (guarda de classe: o jsdom não faz layout). A prova de layout é a medição abaixo.
 - **Regressão que defende:** queixa [W] 2026-12-10 ("cadê a barra de rolagem nos contatos"). A coluna é filha de um wrapper `block` do grid, então sem altura própria crescia com o conteúdo e o grid (`overflow:hidden`) cortava, sem barra.
 - **Status: 🧪** — medido em produção (biz=1, Chrome, sonda de computed style): sem `h-full` a lista tinha 2878px visíveis de 2878px (sem rolagem); com `h-full` aplicado no navegador, 803 de 2878px e barra de 10px. Medição pós-deploy pendente.
+
+## UC-CXU-27 · A conversa se liga sozinha ao cliente pelo telefone
+- **Persona:** atendente da WR2 que recebe mensagem de cliente antigo, importado do Delphi.
+- **Aceite:** Dado uma conversa sem cliente cujo telefone (`phone_e164`; no WhatsMeow o `customer_external_id` é o LID) tem o mesmo DDD e os mesmos 8 últimos dígitos de um contato da empresa · Quando chega mensagem nova (não a do histórico reenviado pelo celular) ou a conversa é aberta na Caixa · Então a conversa grava o `contact_id`, e a memória do cliente (`customer_memory`) grava o contato e, se o contato veio do Delphi (`officeimpresso_codigo`), uma entrada `officeimpresso` em `external_sources`. Mesmo final com DDD diferente não liga; contato de outra empresa com o mesmo número não liga; conversa já ligada não é trocada. Empate (dois contatos com a mesma chave) liga o mais recente e registra aviso no log — corrige-se à mão (UC-CXU-28).
+- **Teste:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — os casos `UC-CXU-27 · …` e `chaveDdd8 …` (lane MySQL `whatsapp-pest.yml`, tenant 98 × 99).
+- **Regressão que defende:** em 2026-12-21 as 418 conversas do business 1 estavam sem `contact_id` e nenhuma das 344 memórias tinha `external_sources`: o vínculo antigo procurava pelo LID, que não é telefone, e o job do WhatsMeow nunca o chamava.
+- **Status: 🧪** — CT 100 MySQL 2026-12-21: 10 passed no arquivo (inclui UC-CXU-28/29).
+
+## UC-CXU-28 · O cabeçalho mostra o cliente, ou deixa vincular à mão
+- **Persona:** atendente que quer saber, sem abrir o Contexto, com qual cliente está falando.
+- **Aceite:** Dado uma conversa ligada · Quando a thread abre · Então o cabeçalho mostra "Cliente: Nome · Delphi código" (sem o código quando o contato não veio do Delphi) numa linha própria, abaixo da linha de canal e telefone, cortada com reticências e com o nome inteiro no `title`, e o telefone real no lugar do LID; a coluna do nome tem largura mínima de 12rem e o cabeçalho quebra linha, então em 1024px os botões (Contexto, Resolver) descem e o nome continua legível; Dado uma conversa sem cliente · Então aparece "Vincular cliente", que abre o seletor de contatos já com o telefone e grava pelo `PATCH atendimento.inbox.link_contact`, e o vínculo à mão também atualiza a memória do cliente (método `manual`, troca o contato automático).
+- **Teste:** `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx` — os 3 casos `UC-CXU-28 · …` (o 3º trava a linha própria, a largura mínima e o `title`); `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — `UC-CXU-28 · o cabeçalho recebe o cliente…` e `UC-CXU-28 · vínculo à mão…`.
+- **Regressão que defende:** o cabeçalho só mostrava o LID (um número de 15 dígitos sem sentido para o atendente) e o seletor do Contexto vinha pré-preenchido com ele, por isso nunca achava o contato. E, na mesma linha do telefone, o nome do cliente encolhia a 7px em 1280 (largura da ROTA LIVRE) e a 0 em 1024 — medido em produção em 2026-12-21.
+- **Status: 🧪** — vitest local 2026-12-21: 3 passed (o 3º reprova com o cabeçalho anterior); CT 100 MySQL 2026-12-21 (no arquivo do UC-CXU-27).
+
+## UC-CXU-29 · As conversas antigas se ligam por um comando, rodado à mão
+- **Persona:** [W], depois do merge, ligando as conversas que já existiam.
+- **Aceite:** Dado conversas sem cliente · Quando roda `php artisan whatsapp:auto-link-contacts --business=<id> --pelo-telefone --dry-run` · Então mostra quantas ligaria e não grava nada; sem `--dry-run` liga pelo telefone; `--exceto=<ids>` pula as conversas listadas (empates entre empresas diferentes, ligados à mão); rodar de novo não muda nada (só toca conversa sem `contact_id`). O agendamento semanal, que roda sem `--pelo-telefone`, continua no modo antigo e não liga pelo telefone.
+- **Teste:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` — os 2 casos `UC-CXU-29 · …`.
+- **Regressão que defende:** backfill em produção só com o sim do [W] (pedido 2026-12-21). Se o modo novo entrasse no agendamento semanal, o backfill rodaria sozinho no domingo.
+- **Status: 🧪** — CT 100 MySQL 2026-12-21. **Não rodado em produção.** Estimativa só-leitura de 2026-12-21 no business 1: 39 conversas ligariam (11 delas com empate).
 
 ---
 

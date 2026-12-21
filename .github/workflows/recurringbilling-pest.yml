@@ -162,6 +162,7 @@ jobs:
             Modules/RecurringBilling/Tests/Feature/AssinaturaNovaDaJanaTest.php \
             Modules/RecurringBilling/Tests/Feature/BoletoDaFaturaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CartaoRecorrenteDrawerContratoTest.php \
+            Modules/RecurringBilling/Tests/Feature/CarteiraIndexHttpContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/CobrarPixAutomaticoContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/ContatoNaoApagaFaturaContratoTest.php \
             Modules/RecurringBilling/Tests/Feature/FaturaCanceladaCancelaTituloContratoTest.php \

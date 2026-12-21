@@ -43,7 +43,7 @@ export function pickFinanceiroEntry(
  * Abas do Financeiro por ASSUNTO ([W] 2026-12-10, "Reorganizar"). Antes (ADR 0313) toda tela
  * do Financeiro mostrava a mesma barra do protótipo, que misturava operar (Cobrança), analisar
  * (DRE), o banco (Conciliação) e configurar (Plano de contas). Agora:
- *   - a sidebar diz o assunto: Caixa do PDV (sem abas) · Financeiro · Banco;
+ *   - a sidebar diz o assunto: Caixa (sem abas) · Financeiro · Banco;
  *   - a barra mostra as abas do assunto da tela aberta (`abasDaBarra`);
  *   - a configuração do Financeiro sai das abas e vai para o botão "Configurar" (`configurarDaBarra`).
  * O servidor (`Modules/Financeiro/Http/Controllers/DataController.php`) manda as mesmas
@@ -110,7 +110,7 @@ export const CONFIGURAR_FINANCEIRO: PageHeaderGhost[] = [
 export const FINANCEIRO_SUBNAV_GHOSTS: PageHeaderGhost[] = [
   ...[...ABAS_FINANCEIRO, ...CONFIGURAR_FINANCEIRO].flatMap((g) => GRUPOS[g.key] ?? [g]),
   ...ABAS_BANCO,
-  aba('caixa', 'Caixa do PDV', '/financeiro/caixa'),
+  aba('caixa', 'Caixa', '/financeiro/caixa'),
 ];
 
 export type FinanceiroAssunto = 'financeiro' | 'banco' | 'caixa';

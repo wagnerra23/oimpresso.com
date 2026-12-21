@@ -27,6 +27,7 @@ use Modules\NFSe\Models\Concerns\NfseBusinessScope;
  * @property string|null $ibscbs_cst              CST do IBS/CBS (3 dígitos)
  * @property string|null $ibscbs_cclasstrib       cClassTrib (6 dígitos)
  * @property string|null $ibscbs_cindop           cIndOp (6 dígitos)
+ * @property string|null $aliquota_simples_nacional  alíquota efetiva do Simples (%), vira pTotTribSN do ME/EPP
  */
 class NfseProviderConfig extends Model
 {
@@ -40,10 +41,12 @@ class NfseProviderConfig extends Model
         'aliquota_iss', 'ambiente', 'cert_id',
         // Leiaute RTC (reforma): classificação do serviço padrão — PresetsServico.
         'ctrib_nac_default', 'nbs_default', 'ibscbs_cst', 'ibscbs_cclasstrib', 'ibscbs_cindop',
+        'aliquota_simples_nacional',
     ];
 
     protected $casts = [
         'aliquota_iss' => 'decimal:4',
+        'aliquota_simples_nacional' => 'decimal:2',
     ];
 
     public function certificado(): BelongsTo

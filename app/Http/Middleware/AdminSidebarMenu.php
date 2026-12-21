@@ -274,7 +274,16 @@ class AdminSidebarMenu
             }
 
             //Purchase dropdown
-            if (in_array('purchases', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('purchase.update'))) {
+            // [W] 2026-12-21: com o módulo Compras no pacote da empresa (e compras.view), a entrada
+            // "Compras" do módulo já leva a lista, Nova compra, pedidos, requisições e devoluções
+            // (Modules/Compras DataController::abasDeCompras). O menu antigo sai inteiro para não dar
+            // dois "Compras" na sidebar. A regra é a mesma do módulo (ComprasLiberado::pacoteAtivo):
+            // `compras_module` mora no pacote, não em business.enabled_modules, por isso o gate
+            // antigo nunca escondia nada.
+            $compras_do_modulo = class_exists(\Modules\Compras\Http\Middleware\ComprasLiberado::class)
+                && \Modules\Compras\Http\Middleware\ComprasLiberado::pacoteAtivo((int) session('user.business_id'))
+                && auth()->user()->can('compras.view');
+            if (! $compras_do_modulo && in_array('purchases', $enabled_modules) && (auth()->user()->can('purchase.view') || auth()->user()->can('purchase.create') || auth()->user()->can('purchase.update'))) {
                 $menu->dropdown(
                     __('purchase.purchases'),
                     function ($sub) use ($common_settings, $enabled_modules) {
@@ -987,32 +996,9 @@ class AdminSidebarMenu
                 ])->order(89);
             }
 
-            // Modo Suporte (ADR 0305/0309) — single-link pra empresas-cliente.
-            // Só agentes de suporte veem: operadora (biz=1, todo user) OU concessão
-            // ativa em support_agents (RF4). Gate service-direct, NÃO Gate::before
-            // (que daria true a qualquer Admin#<biz> — ADR 0309). Grupo PLATAFORMA via
-            // attribute 'group' (Sidebar.tsx findGroupKey dá precedência ao declarado).
-            // [W] 2026-11-04: "o item suporte tbm na Plataforma" (era SISTEMA).
-            // Suporte não é módulo nWidart → não tem DataController → nasce aqui no core.
-            if (app(\App\Services\Support\SupportAccessService::class)->isSupportAgent(auth()->user())) {
-                $menu->url(
-                    route('suporte.empresas'),
-                    __('Suporte'),
-                    [
-                        'icon'   => '<svg aria-hidden="true" class="tw-size-5 tw-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                    <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path>
-                    <path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"></path>
-                    <path d="M5.7 5.7l3.1 3.1"></path>
-                    <path d="M15.2 15.2l3.1 3.1"></path>
-                    <path d="M18.3 5.7l-3.1 3.1"></path>
-                    <path d="M8.8 15.2l-3.1 3.1"></path>
-                  </svg>',
-                        'active' => request()->segment(1) == 'suporte',
-                        'group'  => 'plataforma',
-                    ]
-                )->order(90);
-            }
+            // Modo Suporte (ADR 0305/0309): [W] 2026-12-21 "não quero suporte" — o item saiu da
+            // sidebar. A tela segue em /suporte/empresas (rota `suporte.empresas`, mesmo gate
+            // SupportAccessService::isSupportAgent no controller) e na aba Suporte do hub Plataforma.
 
             // Sistema › Fluxos e regras (ADR 0435) — modelos de fluxo por porte × atividade.
             // Permissão própria (migration 2026_10_16_150000); grupo SISTEMA declarado,

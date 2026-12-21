@@ -5,8 +5,8 @@ irmaos: Show.charter.md (lei) · Show.tsx (código)
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 owner: wagner
 related_us: [US-NFSE-006, US-NFSE-010]
-last_run: "2026-12-14"
-last_run_ci: "UC-NFSD-01..04 na lane sqlite do ci.yml; UC-NFSD-05/06 na lane nfse-pest (MySQL) — veredito pendente deste PR"
+last_run: "2026-12-21"
+last_run_ci: "revalidado em 2026-12-21 (moldura do Fiscal): com o Fiscal liberado a tela entra no FxShell (abas do Fiscal, aba NFS-e ativa), UC-NFSD-08 em NfseIndexTelaTest, verde no CT 100 tenant 98; nenhum aceite muda. Anterior: UC-NFSD-01..04 na lane sqlite do ci.yml; UC-NFSD-05/06 na lane nfse-pest (MySQL) — veredito pendente deste PR"
 ---
 
 # Casos de Uso & Aceite — Detalhe da NFS-e (`/nfse/{id}`)
@@ -40,6 +40,7 @@ Nunca biz=4.
 | UC-NFSD-04 | Emitida, cancelada e erro têm rótulo e cor distintos | should | charter Goals (*"`StatusBadge`"*) · UX targets | `NfseTelasContratoTest` | 🧪 |
 | UC-NFSD-05 | Nota cancelada mostra quando foi cancelada | should | charter Goals (pós-emissão) · US-NFSE-006 | `NfseShowTelaTest` | 🧪 |
 | UC-NFSD-06 | O detalhe diz o ambiente do provedor da empresa | should | charter Mission (*"resolve o destino de uma nota"*) · ADR 0093 | `NfseShowTelaTest` | 🧪 |
+| UC-NFSD-08 | Detalhe e emissão entram na moldura do Fiscal (abas, aba NFS-e ativa) só com o Fiscal liberado | must | `Index.charter.md` Mission 2026-12-21 · protótipo `fiscal-page.jsx` (FxShell) | `NfseIndexTelaTest` | 🧪 |
 
 ## UC-NFSD-01 · O id da URL só resolve nota do business da sessão · `must` `[T0]`
 
@@ -101,6 +102,16 @@ Nunca biz=4.
   aparecia o selo "processando"). Sem mensagem, nada a mais aparece.
 - **Teste:** `fiscal-onda-e-telas.test.tsx` — *"UC-NFSD-07 · …"* (vitest, ci.yml).
 - **Status: 🧪**
+
+## UC-NFSD-08 · Detalhe e emissão entram na moldura do Fiscal só com o Fiscal liberado · `must`
+
+- **Persona:** operador do business 98 com `nfse.view`, `nfse.emit` e `fiscal.nfse.view`.
+- **Aceite:** Dado o pacote Fiscal ativo · Quando abre `/nfse/{id}` ou `/nfse/emitir` · Então a página recebe
+  `abasFiscal = true` e desenha o FxShell (cabeçalho e barra de abas do Fiscal, aba NFS-e ativa). Com o pacote
+  inativo, `abasFiscal = false` e a tela fica com o PageHeader canon (as abas dariam 403).
+- **Teste:** `NfseIndexTelaTest` — *"UC-NFSD-08 · o detalhe e a emissao entram na moldura do Fiscal so com o Fiscal liberado"*
+  (mede a prop; o desenho do FxShell é o mesmo componente das abas do Fiscal).
+- **Status: 🧪** verde no CT 100 (tenant 98, 2026-12-21); a lane que roda este arquivo não publica no manifesto do casos-gate. Vale também para `Emitir.tsx`.
 
 ## Fora do contrato por enquanto
 

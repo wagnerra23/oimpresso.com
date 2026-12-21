@@ -362,6 +362,24 @@ function PageHeaderNav({ route }) {
   const onColor = "var(--accent)",onBorder = "var(--accent)";
   // FINANÇAS — abas por assunto ([W] 2026-12-10): Banco tem as dele, o Caixa não tem barra,
   // o resto do Financeiro mostra FIN_SUBNAV + "Configurar" (FinNavOverflow).
+  // Cobrança Recorrente também é um assunto só: as abas são as telas dela, como em produção
+  // (Assinaturas · Planos · Faturas · Configurações). Os outros módulos de Finanças ficam na sidebar.
+  if (group.group === "FINANÇAS" && hubItem?.id === "recurring") {
+    const abas = [{ id: "recurring", icon: "refresh", label: "Assinaturas" }, ...ghosts];
+    return (
+      <nav className="ph-nav ph-nav--fin" aria-label="Cobrança recorrente">
+        {abas.map((t) => {
+          const Icon = I[t.icon];
+          const isActive = route === t.id;
+          return (
+            <button key={t.id} className={"topbar-tab" + (isActive ? " active" : "")}
+            aria-current={isActive ? "page" : undefined} onClick={() => go(t.id)}
+            style={isActive ? { borderBottomColor: onBorder, color: onColor } : null}>
+              {Icon && <Icon size={12} />}<span>{t.label}</span>
+            </button>);
+        })}
+      </nav>);
+  }
   if (group.group === "FINANÇAS" && (MOCK.FIN_SUBNAV || []).length && hubItem?.id !== "recurring") {
     if (hubItem?.id === "venda-caixa") return null;
     const banco = hubItem?.id === "fin-extrato";
@@ -381,7 +399,7 @@ function PageHeaderNav({ route }) {
             <button key={t.id} className={"topbar-tab" + (isActive ? " active" : "")}
             onClick={() => go(t.id)}
             style={isActive ? { borderBottomColor: onBorder, color: onColor } : null}>
-              {Icon && <Icon size={12} />}<span>{t.label}</span>
+              {Icon && <Icon size={12} />}<span>{t.label}</span>{t.n ? <span className="ph-nav-n" aria-label={t.n + " esperando"} style={{ marginLeft: 4, fontSize: 10.5, fontWeight: 600, padding: "0 5px", borderRadius: 999, background: "var(--color-warning-soft)", color: "var(--color-warning)", fontVariantNumeric: "tabular-nums" }}>{t.n}</span> : null}
             </button>);
 
         })}
@@ -916,6 +934,7 @@ function App() {
   if (route === "fin-pcontas") content = <window.FinanceiroPage initialTela="pcontas" />;else
   if (route === "fin-impostos") content = <window.FinanceiroPage initialTela="impostos" />;else
   if (route === "cobranca") content = <window.CobrancaPage />;else
+  if (route === "fin-conferir") content = <window.FinConferirPage />;else
   if (route === "payment-gateways") content = <window.PaymentGatewaysPage />;else
   if (route === "sells-pg-preview") content = <window.SellsCobrancaPreviewPage />;else
   if (route === "compras") content = <window.ComprasPage />;else
@@ -990,6 +1009,7 @@ function App() {
   if (route === "rb-assinaturas") content = <window.CobrancaRecorrentePage view="assinaturas" />;else
   if (route === "rb-planos") content = <window.CobrancaRecorrentePage view="planos" />;else
   if (route === "rb-faturas") content = <window.CobrancaRecorrentePage view="faturas" />;else
+  if (route === "rb-reajustes") content = <window.CobrancaRecorrentePage view="reajustes" />;else
   if (route === "rb-config") content = <window.CobrancaRecorrentePage view="config" />;else
   if (route === "fiscal") content = <window.FiscalPage view="notas" />;else
   if (route === "fiscal-nfe" || route === "nfe") content = <window.FiscalPage view="nfe" />;else

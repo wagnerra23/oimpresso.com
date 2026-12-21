@@ -110,6 +110,18 @@ class CaixaUnificadaController extends Controller
             $this->applyChannelAclFilter($threadQuery, $businessId, $userId);
             $threadModel = $threadQuery->find($threadId);
             if ($threadModel) {
+                // Ao abrir: conversa sem cliente tenta casar pelo telefone (DDD + 8 últimos).
+                if ($threadModel->contact_id === null) {
+                    try {
+                        app(\Modules\Whatsapp\Services\Contacts\ConversationContactLinker::class)->vincularPeloTelefone($threadModel);
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('[atendimento.caixa.vinculo_cliente_falhou]', [
+                            'conversation_id' => $threadModel->id,
+                            'business_id' => $businessId,
+                            'erro' => $e->getMessage(),
+                        ]);
+                    }
+                }
                 $thread = $this->convToThreadArray($threadModel);
                 // Onda 3 — Saldo + Histórico do cliente (Tier 0; contact da conversa)
                 $customerContext = $this->buildCustomerContextPayload(
@@ -893,6 +905,43 @@ class CaixaUnificadaController extends Controller
     }
 
     /**
+     * Cliente ligado à conversa para o cabeçalho: nome do contato e, quando ele veio do
+     * Delphi, o código do cliente no sistema antigo. Tier 0: contato do business da conversa.
+     *
+     * @return array{contact_id: int, nome: string, codigo_delphi: ?string}|null
+     */
+    protected function clienteDaConversa(Conversation $c): ?array
+    {
+        if ($c->contact_id === null) {
+            return null;
+        }
+
+        try {
+            $contato = \App\Contact::query()
+                ->withoutGlobalScope(\App\Scopes\ScopeByBusiness::class)
+                ->where('business_id', $c->business_id)
+                ->where('id', $c->contact_id)
+                ->first(['id', 'name', 'supplier_business_name', 'officeimpresso_codigo']);
+        } catch (\Throwable $e) {
+            // Cabeçalho sem o cliente não pode derrubar a conversa.
+            Log::warning('[atendimento.caixa.cliente_da_conversa_falhou]', ['conversation_id' => $c->id, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
+        if ($contato === null) {
+            return null;
+        }
+
+        $codigo = $contato->officeimpresso_codigo;
+
+        return [
+            'contact_id' => (int) $contato->id,
+            'nome' => (string) ($contato->name ?: $contato->supplier_business_name ?: 'Contato #'.$contato->id),
+            'codigo_delphi' => $codigo !== null && $codigo !== '' ? (string) $codigo : null,
+        ];
+    }
+
+    /**
      * Conversation pro componente thread (ConversationThreadV4).
      */
     protected function convToThreadArray(Conversation $c): array
@@ -909,7 +958,9 @@ class CaixaUnificadaController extends Controller
             'channel_handle' => $channel?->display_identifier,
             'channel_health' => $channel?->channel_health ?? 'never_checked',
             'customer_external_id' => $c->customer_external_id,
+            'phone_e164' => $c->phone_e164,
             'contact_name' => $c->contact_name ?? $c->customer_external_id,
+            'cliente' => $this->clienteDaConversa($c),
             'status' => $c->status,
             'is_blocked' => (bool) $c->is_blocked,
             // US-WA-302 — assignee picker (sidebar section 2)
