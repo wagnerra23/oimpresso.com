@@ -58,6 +58,11 @@ return [
     // espalhado no código (prepara multi-operador no futuro).
     'operator_business_id' => (int) env('OPERATOR_BUSINESS_ID', 1),
 
+    // Empresas que o Modo Suporte (ADR 0305) também NÃO alcança, além da operadora: lista
+    // vírgula-separada. Pedido [W] 2026-12-21: a 247 guarda mensalidades e dados que o time
+    // da operadora não deve ver. Superadmin segue com acesso (não passa pelo Modo Suporte).
+    'support_excluded_business_ids' => env('SUPPORT_EXCLUDED_BUSINESS_IDS', '247'),
+
     'allow_registration' => env('ALLOW_REGISTRATION', true),
     'app_title' => env('APP_TITLE'),
 
