@@ -259,6 +259,7 @@ _Nenhuma lacuna: toda tela tem caso **com UC**, todo CU é citado, e toda US **e
 | UC-FNFSE-17 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-18 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FNFSE-19 | Cockpit | 🧪 aguarda veredito da lane |
+| UC-FNFSE-20 | Nfse | 🧪 aguarda veredito da lane |
 | UC-FSF1-01 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-02 | Sped | 🧪 aguarda veredito da lane |
 | UC-FSF1-03 | Sped | 🧪 aguarda veredito da lane |
