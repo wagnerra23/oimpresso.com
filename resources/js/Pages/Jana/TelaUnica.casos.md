@@ -4,8 +4,10 @@ casos: Jana numa tela só · decisão na conversa · Tarefas e Ajustes ao lado �
 irmaos: TelaUnica.charter.md (lei) · memory/requisitos/Jana/RUNBOOK-tela-unica.md (plano)
 tecnica: Caso de uso = narrativa + critério de aceite verificável
 owner: wagner
-last_run: "2026-12-18"
+last_run: "2026-12-21"
 ---
+
+> ℹ️ **`last_run` 2026-12-18 → 2026-12-21 (G-6).** A tela mudou na main com o [#12889](https://github.com/wagnerra23/oimpresso.com/pull/12889) (a conversa de quem responde por uma área, UC-JUNICA-85). Conferido contra a tela de hoje: este PR acrescenta o UC-JUNICA-86 (Com a equipe), com casos novos no `jana-tela-unica.test.tsx` e no `jana-tela-unica-com-a-equipe.test.tsx`, verdes. Os outros UCs não foram reexecutados: o bump registra *trio reconciliado com a tela nesta data*.
 
 > ℹ️ **2026-12-18 (UC-JUNICA-61).** A mudança que para ou termina relê Artefatos; caso novo no `jana-tela-unica.test.tsx`, verde, e vermelho sem o conserto.
 
