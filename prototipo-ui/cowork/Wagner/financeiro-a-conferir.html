@@ -1,0 +1,383 @@
+<title>Financeiro a conferir</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:search" content="Protótipo da aba A conferir do Financeiro no ERP oimpresso: os títulos a receber que parecem errados e que a Jana não cobra até alguém arrumar. Resumo em três grupos (contas antigas, dado errado, falta celular), filtros por motivo, tabela paginada com seleção em lote, baixa como perda com prévia, títulos repetidos lado a lado, celular na linha e gaveta do título. Também chamada de conferência de cobranças ou títulos suspeitos.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* PROTÓTIPO — Financeiro › A conferir (substitui /forja/motor/conferencia)
+   Pedido [W] 2026-12-21: "pode me explicar isso e fazer um grande redesign? o que precisa ter aqui? e onde deve ficar?"
+   e, sobre a proposta (mover para uma aba do Financeiro, regra fica no motor), "Sim, comece".
+   ONDE: aba "A conferir" da Visão Unificada (/financeiro/unificado?lente=conferir). A regra continua no motor
+   (ConferenciaDeCobrancas + idsBloqueados): a Jana segue sem cobrar o que está aqui. /forja/motor/conferencia redireciona.
+   POR QUE, medido em produção (empresa 1, 2026-12-21): 1680 títulos numa página só, cerca de 2.500 linhas
+   (672 mil caracteres de texto), 1600 deles "vencido há mais de um ano", nenhuma ação em lote.
+   1) resumo em três grupos pelo que se faz com eles (contas antigas · dado errado · falta celular)
+   2) cada título uma vez, motivos como etiquetas; filtro por motivo; busca; ordem; 50 por página
+   3) lote: baixa como perda (só o dono, com prévia antes→depois e confirmação: mexe em valor), "pode cobrar assim"
+      (só o dono), exportar; o financeiro manda a seleção para o dono decidir
+   4) repetido: os gêmeos lado a lado, "manter este e cancelar os outros"
+   5) falta celular: agrupar por cliente, um celular destrava todos os títulos dele
+   6) gaveta do título em vez de pular para outra tela; valor mudado pelo financeiro espera o dono
+   7) "Esperando você": valores que o financeiro mudou (rotas valor-pendente), só para o dono
+   Cores e tipo = Design System (prototipo-ui/design-system/colors_and_type.css, --color-*). Sidebar preta fixa
+   (UI-0023). Dados de exemplo, gerados no próprio arquivo. Fonte = este arquivo (ADR 0438). */
+:root{color-scheme:light;
+--bg:oklch(1 0 0);--bg2:oklch(0.97 0.004 90);--card:oklch(1 0 0);--bd:oklch(0.92 0.006 90);
+--tx:oklch(0.137 0.036 258.5);--dim:oklch(0.535 0.012 90);
+--ac:oklch(0.55 0.15 295);--acfg:oklch(0.984 0.003 247.9);--acsoft:color-mix(in oklab,oklch(0.55 0.15 295) 12%,transparent);
+--neg:oklch(0.51 0.19 18);--negs:oklch(0.97 0.02 18);--pos:oklch(0.51 0.12 162);--poss:oklch(0.97 0.02 162);
+--warn:oklch(0.55 0.12 75);--warns:oklch(0.97 0.03 75);--info:oklch(0.50 0.13 244);--infos:oklch(0.97 0.02 244);
+--sb:oklch(0.16 0.01 295);--sbt:oklch(0.80 0.008 295);--sbd:oklch(0.62 0.01 295);--sba:oklch(0.30 0.05 295)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+--bg:oklch(0.26 0.006 240);--bg2:oklch(0.235 0.010 240);--card:oklch(0.30 0.008 240);--bd:oklch(0.34 0.008 240);
+--tx:oklch(0.965 0.004 240);--dim:oklch(0.74 0.008 240);--ac:oklch(0.7 0.15 295);--acfg:oklch(0.205 0.009 240);
+--acsoft:color-mix(in oklab,oklch(0.7 0.15 295) 18%,transparent);
+--neg:oklch(0.74 0.13 18);--negs:oklch(0.26 0.07 18);--pos:oklch(0.78 0.11 162);--poss:oklch(0.27 0.06 162);
+--warn:oklch(0.80 0.10 75);--warns:oklch(0.27 0.06 75);--info:oklch(0.78 0.11 244);--infos:oklch(0.27 0.05 244)}}
+:root[data-theme=dark]{color-scheme:dark;
+--bg:oklch(0.26 0.006 240);--bg2:oklch(0.235 0.010 240);--card:oklch(0.30 0.008 240);--bd:oklch(0.34 0.008 240);
+--tx:oklch(0.965 0.004 240);--dim:oklch(0.74 0.008 240);--ac:oklch(0.7 0.15 295);--acfg:oklch(0.205 0.009 240);
+--acsoft:color-mix(in oklab,oklch(0.7 0.15 295) 18%,transparent);
+--neg:oklch(0.74 0.13 18);--negs:oklch(0.26 0.07 18);--pos:oklch(0.78 0.11 162);--poss:oklch(0.27 0.06 162);
+--warn:oklch(0.80 0.10 75);--warns:oklch(0.27 0.06 75);--info:oklch(0.78 0.11 244);--infos:oklch(0.27 0.05 244)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:13.5px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100%}
+.sb{background:var(--sb);color:var(--sbt);padding:14px 10px;font-size:12.5px;position:sticky;top:0;height:100vh;overflow:auto}
+.sb b{display:block;color:#fff;font-size:13.5px;padding:4px 8px 14px}
+.sb h6{margin:14px 8px 4px;font-size:10.5px;font-weight:600;color:var(--sbd)}
+.sb a{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;color:inherit;text-decoration:none}
+.sb a.on{background:var(--sba);color:#fff}
+.sb small{color:var(--sbd)}
+main{padding-block:18px 96px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));max-width:1280px;width:100%}
+.proto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11.5px;color:var(--dim);border:1px dashed var(--bd);border-radius:8px;padding:6px 10px;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:none;padding:4px 10px;cursor:pointer;min-height:28px}
+.seg button[aria-pressed=true]{background:var(--ac);color:var(--acfg)}
+.crumb{font-size:11.5px;color:var(--dim)}
+h1{font-size:22px;font-weight:600;margin:2px 0 2px;line-height:1.2}
+.sub{color:var(--dim);margin:0 0 14px;max-width:80ch}
+.lentes{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:16px;overflow-x:auto}
+.lentes a{padding:8px 14px;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.lentes a.on{color:var(--tx);border-color:var(--ac);font-weight:600}
+.pill{font-size:11.5px;padding:0 7px;border-radius:99px;background:var(--warns);color:var(--warn);font-weight:600}
+.btn{border:1px solid var(--bd);background:var(--card);border-radius:7px;padding:6px 12px;cursor:pointer;min-height:32px;white-space:nowrap}
+.btn:hover{background:var(--bg2)}
+.btn.p{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+.btn.d{color:var(--neg);border-color:color-mix(in oklab,var(--neg) 40%,var(--bd))}
+.btn.g{border-color:transparent;background:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.espera{border:1px solid color-mix(in oklab,var(--ac) 35%,var(--bd));background:var(--acsoft);border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.espera h2{font-size:15px;margin:0 0 4px}
+.espera ul{list-style:none;margin:0;padding:0}
+.espera li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid color-mix(in oklab,var(--ac) 20%,transparent)}
+.espera li:first-child{border-top:0}
+.grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
+.gr{text-align:left;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:12px 14px;cursor:pointer;display:grid;gap:2px}
+.gr[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.gr .k{font-size:11.5px;color:var(--dim)}
+.gr .v{font-size:22px;font-weight:600;line-height:1.2}
+.gr .h{font-size:12.5px;color:var(--dim);margin-top:4px}
+.gr .h b{color:var(--tx);font-weight:500}
+.barra{height:6px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;background:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--bd);background:var(--card);border-radius:99px;padding:3px 10px;cursor:pointer;font-size:12.5px;min-height:28px}
+.chip[aria-pressed=true]{background:var(--acsoft);border-color:var(--ac)}
+.chip span{color:var(--dim);margin-left:5px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tools input[type=search]{flex:1 1 240px;border:1px solid var(--bd);background:var(--card);border-radius:7px;padding:6px 10px;min-height:34px}
+.tools select{border:1px solid var(--bd);background:var(--card);border-radius:7px;padding:6px 8px;min-height:34px}
+.tools label{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--dim)}
+.tw{border:1px solid var(--bd);border-radius:10px;overflow-x:auto;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-weight:500;color:var(--dim);font-size:11.5px;padding:8px 10px;border-bottom:1px solid var(--bd);background:var(--bg2);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--bd);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr[data-tr]{cursor:pointer}
+tbody tr[data-tr]:hover td{background:color-mix(in oklab,var(--bg2) 70%,transparent)}
+tbody tr.sel td{background:var(--acsoft)}
+td.r,th.r{text-align:right;white-space:nowrap}
+.cli{font-weight:500}
+.mut{color:var(--dim);font-size:11.5px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin:1px 3px 1px 0;white-space:nowrap}
+.t-velho{background:var(--bg2);color:var(--dim);border:1px solid var(--bd)}
+.t-erro{background:var(--negs);color:var(--neg)}
+.t-cel{background:var(--infos);color:var(--info)}
+.t-dono{background:var(--acsoft);color:var(--ac)}
+.grupo-cli td{background:var(--bg2);font-weight:600}
+.gcli{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;position:sticky;left:10px;max-width:calc(100vw - 72px)}
+.gcli .cel{font-weight:400}
+.so-cel{white-space:nowrap}
+.cel{display:inline-flex;gap:6px;align-items:center}
+.cel input{width:160px;border:1px solid var(--bd);background:var(--bg);border-radius:6px;padding:4px 8px;min-height:30px}
+.cel input[aria-invalid=true]{border-color:var(--neg)}
+.pag{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 2px;color:var(--dim);font-size:12.5px}
+.lote{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);border-radius:12px;padding:8px 10px 8px 16px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;box-shadow:0 10px 30px rgb(0 0 0/.25);max-width:calc(100vw - 32px);z-index:20}
+.lote .btn{background:transparent;color:var(--bg);border-color:color-mix(in oklab,var(--bg) 35%,transparent)}
+.lote .btn.p{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+.vazio{padding:40px 16px;text-align:center;color:var(--dim)}
+.vazio b{display:block;color:var(--tx);font-size:15px;margin-bottom:4px}
+.dw{position:fixed;inset:0;z-index:30;display:flex;justify-content:flex-end;background:rgb(0 0 0/.3)}
+.dw>section{width:min(520px,100vw);height:100%;background:var(--card);border-left:1px solid var(--bd);display:flex;flex-direction:column}
+.dw header{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:10px}
+.dw header h2{margin:0;font-size:15px}
+.dw .corpo{padding:14px 18px;overflow:auto;flex:1;display:grid;gap:12px;align-content:start}
+.dw footer{padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.bloco{border:1px solid var(--bd);border-radius:10px;padding:12px}
+.bloco h3{margin:0 0 6px;font-size:13.5px}
+.bloco p{margin:4px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12.5px}
+.kv dt{color:var(--dim)}
+.kv dd{margin:0}
+.campo{display:grid;gap:4px;font-size:12.5px}
+.campo input,.campo textarea{border:1px solid var(--bd);background:var(--bg);border-radius:7px;padding:6px 10px;min-height:34px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gemeo{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}
+.gemeo:first-of-type{border-top:0}
+.aviso{font-size:12.5px;border-radius:8px;padding:8px 10px;background:var(--warns);color:var(--warn)}
+.modal{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.4);display:grid;place-items:center;padding:16px}
+.modal>section{background:var(--card);border-radius:12px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:18px;display:grid;gap:12px}
+.modal h2{margin:0;font-size:18px}
+.ab{display:grid;grid-template-columns:1fr auto auto;gap:6px 16px;font-size:12.5px;align-items:center}
+.ab .h{color:var(--dim);font-size:11.5px}
+.toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:50;background:var(--tx);color:var(--bg);border-radius:8px;padding:10px 14px;font-size:12.5px;max-width:calc(100vw - 32px)}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sb{display:none}main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+@media(min-width:641px){.so-cel{display:none}}
+@media(max-width:640px){.duas{grid-template-columns:1fr}.col-n,.col-a{display:none}}
+</style>
+
+<div class="app">
+<nav class="sb" aria-label="Menu do sistema">
+  <b>Empresa de exemplo</b>
+  <a href="#">Início</a><a href="#">Jana</a>
+  <h6>Cadastros</h6><a href="#">Clientes</a><a href="#">Produtos</a>
+  <h6>Comercial</h6><a href="#">Vendas</a><a href="#">CRM</a>
+  <h6>Finanças</h6>
+  <a href="#">Caixa de PDV</a><a href="#" class="on">Financeiro <small id="sbN"></small></a><a href="#">Banco</a><a href="#">Cobrança recorrente</a>
+  <h6>Fiscal</h6><a href="#">Notas fiscais</a>
+</nav>
+
+<main>
+  <div class="proto">
+    <span>Protótipo, dados de exemplo. Ver como:</span>
+    <span class="seg" role="group" aria-label="Papel"><button id="vDono" aria-pressed="true">Dono</button><button id="vFin" aria-pressed="false">Financeiro</button></span>
+    <span class="seg" role="group" aria-label="Tema"><button id="tAuto" aria-pressed="true">Auto</button><button id="tClaro" aria-pressed="false">Claro</button><button id="tEscuro" aria-pressed="false">Escuro</button></span>
+  </div>
+
+  <div class="crumb">Finanças › Financeiro</div>
+  <h1>Financeiro</h1>
+  <p class="sub" id="sub"></p>
+
+  <nav class="lentes" aria-label="Lentes">
+    <a href="#">Caixa</a><a href="#">A receber</a><a href="#">A pagar</a>
+    <a href="#" class="on" aria-current="page">A conferir <span class="pill num" id="lenteN"></span></a>
+  </nav>
+
+  <section class="espera" id="espera" aria-labelledby="esperaT">
+    <h2 id="esperaT">Esperando você</h2>
+    <p class="mut" style="margin:0 0 4px">O financeiro mudou o valor destes títulos. O valor novo só vale para a cobrança depois que você confirmar.</p>
+    <ul id="esperaL"></ul>
+  </section>
+
+  <div class="grupos" id="grupos"></div>
+  <div class="chips" id="chips" role="group" aria-label="Motivos"></div>
+
+  <div class="tools">
+    <input type="search" id="busca" placeholder="Buscar cliente ou número do título" aria-label="Buscar">
+    <select id="ordem" aria-label="Ordenar"><option value="valor">Maior valor primeiro</option><option value="venc">Vencimento mais antigo</option><option value="cli">Cliente de A a Z</option></select>
+    <label><input type="checkbox" id="agrupar"> Agrupar por cliente</label>
+  </div>
+
+  <div class="tw"><table>
+    <thead><tr><th style="width:36px"><input type="checkbox" id="todos" aria-label="Selecionar a página"></th><th>Cliente</th><th class="col-n">Título</th><th>Vencimento</th><th class="r">Em aberto</th><th>Por que está aqui</th><th class="col-a"></th></tr></thead>
+    <tbody id="linhas"></tbody>
+  </table></div>
+  <div class="pag"><span id="pagInfo"></span><span><button class="btn" id="ant">Anterior</button> <button class="btn" id="prox">Próxima</button></span></div>
+</main>
+</div>
+
+<div class="lote" id="lote" hidden></div>
+<div class="dw" id="dw" hidden></div>
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dt=d=>d.split('-').reverse().join('/');
+
+/* motivos = os 7 do ConferenciaDeCobrancas + a recusa "valor errado" do dono (UC-MOTOR-130); g = o que se faz com eles */
+const M={
+ vencido_ha_mais_de_um_ano:{r:'Mais de 1 ano vencido',g:'velho'},
+ possivel_duplicado:{r:'Pode estar repetido',g:'erro'},
+ baixas_cobrem_valor:{r:'Pagamentos já cobrem',g:'erro'},
+ baixa_maior_que_valor:{r:'Pagamento maior',g:'erro'},
+ valor_zero_ou_negativo:{r:'Valor zero',g:'erro'},
+ vencimento_fora_do_normal:{r:'Vencimento estranho',g:'erro'},
+ recusa_valor_errado:{r:'Você disse: valor errado',g:'erro'},
+ sem_celular:{r:'Cliente sem celular',g:'cel'}};
+const G={
+ velho:{n:'Contas antigas',h:'Vencidas há mais de 1 ano. O normal é <b>dar baixa como perda</b> ou dizer que <b>pode cobrar</b>.',cls:'t-velho'},
+ erro:{n:'Dado errado',h:'Repetido, valor ou vencimento estranho, pagamento a mais. <b>Arrume o título</b> na gaveta.',cls:'t-erro'},
+ cel:{n:'Falta celular',h:'Sem celular a Jana não manda a cobrança. <b>Um celular destrava</b> todos os títulos do cliente.',cls:'t-cel'}};
+
+/* dados de exemplo, determinísticos */
+let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const nomes=['Gráfica Aurora','Papelaria Ponto Azul','Studio Vértice','Placas Horizonte','Mercado Bom Preço','Clínica Viva Bem','Escola Pequeno Saber','Auto Peças Rota Sul','Pizzaria Forno Velho','Academia Movimento','Ótica Visão Clara','Farmácia Saúde Já','Construtora Alicerce','Padaria Trigo de Ouro','Imobiliária Casa Certa','Loja Estilo Livre','Pet Shop Amigo Fiel','Restaurante Sabor Caseiro','Associação de Moradores','Contabilidade Exata','Barbearia Navalha','Floricultura Jardim','Eventos Festa Boa','Distribuidora Vale'];
+const clientes=Array.from({length:240},(_,i)=>({id:i+1,nome:nomes[i%nomes.length]+(i>=nomes.length?' '+(Math.floor(i/nomes.length)+1):'')+' '+pick(['LTDA','ME','']),cel:rnd()>.3}));
+clientes.forEach(c=>c.nome=c.nome.trim());
+const T=[];let id=1000;
+function novo(c,venc,valor,mot){const v=Math.round(valor*100)/100;const t={id:id++,num:`1-${Math.floor(rnd()*99)+1}M-${Math.floor(rnd()*400)+1}`,c,venc,valor:v,aberto:v,mot:[...mot]};if(!c.cel)t.mot.push('sem_celular');T.push(t);return t}
+const data=a=>`${a}-${String(Math.floor(rnd()*12)+1).padStart(2,'0')}-${String(Math.floor(rnd()*27)+1).padStart(2,'0')}`;
+for(let i=0;i<1520;i++){const c=pick(clientes);const z=rnd()<.18;novo(c,data(2016+Math.floor(rnd()*9)),z?0:40+rnd()*rnd()*900,z?['vencido_ha_mais_de_um_ano','valor_zero_ou_negativo']:['vencido_ha_mais_de_um_ano'])}
+for(let k=0;k<20;k++){const c=pick(clientes),v=[100,213,250,303,105][k%5],d=data(2016+k%2);const g=[0,1,2].map(()=>novo(c,d,v,['vencido_ha_mais_de_um_ano','possivel_duplicado']));g.forEach(t=>t.gemeos=g.filter(x=>x!==t).map(x=>x.id))}
+for(let i=0;i<40;i++){novo(pick(clientes),data(2026),80+rnd()*600,[pick(['baixas_cobrem_valor','baixa_maior_que_valor','vencimento_fora_do_normal'])])}
+const semCel=clientes.filter(c=>!c.cel);
+for(let i=0;i<60;i++){novo(semCel[i%semCel.length],`2026-${10+Math.floor(rnd()*3)}-${String(Math.floor(rnd()*27)+1).padStart(2,'0')}`,90+rnd()*800,[])}
+T[1530].mot=['recusa_valor_errado'];T[1531].mot=['recusa_valor_errado'];
+const espera=[{t:T[1590],para:Math.round(T[1590].valor*.8),quem:'Maiara',quando:'hoje, 09:12'},{t:T[1600],para:T[1600].valor+120,quem:'Maiara',quando:'ontem, 16:40'}];
+
+/* estado */
+let papel='dono',grupo=null,motivo=null,busca='',ordem='valor',agrupar=false,pag=0;const POR=50;const sel=new Set();
+const vivos=()=>T.filter(t=>!t.fora);
+const doGrupo=(t,g)=>t.mot.some(m=>M[m].g===g);
+function filtrados(){let l=vivos();
+ if(grupo)l=l.filter(t=>doGrupo(t,grupo));
+ if(motivo)l=l.filter(t=>t.mot.includes(motivo));
+ if(busca){const b=busca.toLowerCase();l=l.filter(t=>t.c.nome.toLowerCase().includes(b)||t.num.toLowerCase().includes(b))}
+ const f=ordem==='valor'?(a,b)=>b.aberto-a.aberto:ordem==='venc'?(a,b)=>a.venc.localeCompare(b.venc):(a,b)=>a.c.nome.localeCompare(b.c.nome);
+ return [...l].sort(agrupar?(a,b)=>a.c.nome.localeCompare(b.c.nome)||f(a,b):f)}
+const soma=l=>l.reduce((a,t)=>a+t.aberto,0);
+const celInput=(c,ph)=>`<span class="cel"><input inputmode="tel" placeholder="${ph}" aria-label="Celular de ${esc(c.nome)}"><button class="btn" data-salva="${c.id}">Salvar</button></span>`;
+
+function acao(t){
+ if(t.mot.includes('possivel_duplicado'))return `<button class="btn" data-abre="${t.id}">Ver repetidos</button>`;
+ if(t.mot.length===1&&t.mot[0]==='sem_celular')return celInput(t.c,'(00) 00000-0000');
+ if(doGrupo(t,'erro'))return `<button class="btn" data-abre="${t.id}">Arrumar</button>`;
+ return `<button class="btn g" data-abre="${t.id}">Abrir</button>`}
+
+function render(){
+ const v=vivos();const dono=papel==='dono';
+ $('#lenteN').textContent=v.length;$('#sbN').textContent=v.length;
+ $('#sub').textContent=`${v.length} títulos a receber parecem errados e somam ${brl(soma(v))} em aberto. A Jana não cobra nenhum deles até alguém arrumar ou ${dono?'você':'o dono'} dizer que pode cobrar assim.`;
+ $('#espera').hidden=!dono||!espera.length;
+ $('#esperaL').innerHTML=espera.map((e,i)=>`<li><span><b>${esc(e.t.c.nome)}</b> <span class="mut">nº ${esc(e.t.num)}</span><br><span class="mut">${esc(e.quem)} mudou de</span> <s class="num">${brl(e.t.valor)}</s> <span class="mut">para</span> <b class="num">${brl(e.para)}</b> <span class="mut">· ${esc(e.quando)}</span></span><span><button class="btn p" data-esp="${i}" data-ok="1">Confirmar valor novo</button> <button class="btn" data-esp="${i}">Manter o antigo</button></span></li>`).join('');
+ $('#grupos').innerHTML=Object.entries(G).map(([k,g])=>{const l=v.filter(t=>doGrupo(t,k));return `<button class="gr" aria-pressed="${grupo===k}" data-g="${k}"><span class="k">${g.n}</span><span class="v num">${l.length}</span><span class="num mut">${brl(soma(l))} em aberto</span><span class="barra"><i style="width:${Math.round(100*l.length/Math.max(v.length,1))}%"></i></span><span class="h">${g.h}</span></button>`}).join('');
+ const base=grupo?v.filter(t=>doGrupo(t,grupo)):v;
+ $('#chips').innerHTML=`<button class="chip" aria-pressed="${!motivo}" data-m="">Todos<span class="num">${base.length}</span></button>`+Object.entries(M).filter(([,m])=>!grupo||m.g===grupo).map(([k,m])=>{const n=base.filter(t=>t.mot.includes(k)).length;return n?`<button class="chip" aria-pressed="${motivo===k}" data-m="${k}">${k==='recusa_valor_errado'&&!dono?'Dono disse: valor errado':m.r}<span class="num">${n}</span></button>`:''}).join('');
+ const l=filtrados();const pags=Math.max(1,Math.ceil(l.length/POR));if(pag>=pags)pag=pags-1;
+ const pg=l.slice(pag*POR,pag*POR+POR);
+ let html='',ult=null;
+ if(!l.length)html=`<tr><td colspan="7"><div class="vazio"><b>${v.length?'Nada com esse filtro.':'Nenhum título para conferir.'}</b>${v.length?'Tire o filtro ou mude a busca.':'Os títulos a receber passaram em todas as conferências. A Jana pode sugerir as cobranças normalmente.'}</div></td></tr>`;
+ for(const t of pg){
+  if(agrupar&&t.c!==ult){const d=l.filter(x=>x.c===t.c);html+=`<tr class="grupo-cli"><td></td><td colspan="6"><div class="gcli"><span>${esc(t.c.nome)} <span class="mut">· ${d.length} título${d.length>1?'s':''} · <span class="num">${brl(soma(d))}</span></span></span>${t.c.cel?'':celInput(t.c,`Celular destrava ${d.length>1?'os '+d.length:'o título'}`)}</div></td></tr>`;ult=t.c}
+  html+=`<tr class="${sel.has(t.id)?'sel':''}" data-tr="${t.id}"><td><input type="checkbox" data-sel="${t.id}" ${sel.has(t.id)?'checked':''} aria-label="Selecionar o título ${esc(t.num)}"></td><td>${agrupar?'<span class="mut">↳</span>':`<span class="cli">${esc(t.c.nome)}</span>`}<div class="mut so-cel">nº ${esc(t.num)}</div></td><td class="col-n num">${esc(t.num)}</td><td class="num">${dt(t.venc)}</td><td class="r num">${brl(t.aberto)}</td><td>${t.mot.map(m=>`<span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${m==='recusa_valor_errado'&&!dono?'Dono disse: valor errado':M[m].r}</span>`).join('')}</td><td class="col-a">${acao(t)}</td></tr>`}
+ $('#linhas').innerHTML=html;
+ $('#pagInfo').textContent=l.length?`${pag*POR+1} a ${Math.min(l.length,pag*POR+POR)} de ${l.length} · ${brl(soma(l))}`:'';
+ $('#ant').disabled=pag===0;$('#prox').disabled=pag>=pags-1;
+ $('#todos').checked=pg.length>0&&pg.every(t=>sel.has(t.id));
+ lote(l)}
+
+function lote(l){
+ const s=T.filter(t=>sel.has(t.id));$('#lote').hidden=!s.length;if(!s.length)return;
+ const velhos=s.every(t=>t.mot.includes('vencido_ha_mais_de_um_ano'));
+ $('#lote').innerHTML=`<span><b class="num">${s.length}</b> selecionado${s.length>1?'s':''} · <span class="num">${brl(soma(s))}</span></span>`+
+ (l.length>s.length?`<button class="btn g" id="selTudo" style="color:inherit">Selecionar os ${l.length} do filtro</button>`:'')+
+ (papel==='dono'?`<button class="btn p" id="perda" ${velhos?'':'disabled title="Baixa como perda só para contas vencidas há mais de 1 ano"'}>Dar baixa como perda</button><button class="btn" id="cobrar">Pode cobrar assim</button>`:`<button class="btn p" id="pedir">Mandar para o dono decidir</button>`)+
+ `<button class="btn" id="csv">Exportar</button><button class="btn g" id="limpa" style="color:inherit" aria-label="Limpar seleção">✕</button>`}
+
+function toast(m){const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3400)}
+function tira(ids,msg){ids.forEach(i=>{const t=T.find(x=>x.id===i);if(t)t.fora=true;sel.delete(i)});render();toast(msg)}
+
+const explica=(t,m)=>({
+ vencido_ha_mais_de_um_ano:`Venceu em ${dt(t.venc)} e segue aberto.`,
+ possivel_duplicado:'Mesmo cliente, mesmo valor e vencimento a até 3 dias de outro título aberto.',
+ baixas_cobrem_valor:'Os pagamentos já somam o valor do título, mas ele continua aberto.',
+ baixa_maior_que_valor:'Um pagamento registrado é maior que o valor do título.',
+ valor_zero_ou_negativo:'O título está com valor zero.',
+ vencimento_fora_do_normal:'O vencimento está antes da data da venda.',
+ recusa_valor_errado:'A cobrança deste título foi recusada pelo dono dizendo que o valor está errado.',
+ sem_celular:'O cliente não tem celular cadastrado.'})[m];
+
+function gaveta(t){
+ const dono=papel==='dono';
+ const gem=(t.gemeos||[]).map(i=>T.find(x=>x.id===i)).filter(x=>x&&!x.fora);
+ $('#dw').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="dwT"><header><div><h2 id="dwT">${esc(t.c.nome)}</h2><div class="mut">Título nº ${esc(t.num)} · vence ${dt(t.venc)} · <span class="num">${brl(t.aberto)}</span> em aberto</div></div><button class="btn g" id="fecha" aria-label="Fechar">✕</button></header><div class="corpo">
+ <div class="bloco"><h3>Por que está aqui</h3>${t.mot.map(m=>`<p><span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${M[m].r}</span> ${explica(t,m)}</p>`).join('')}<p class="mut">Enquanto estiver aqui, a Jana não cobra este título.</p></div>
+ ${gem.length?`<div class="bloco"><h3>Títulos que parecem o mesmo</h3><div class="gemeo"><span><b>Este</b> · nº ${esc(t.num)} · ${dt(t.venc)}</span><span class="num">${brl(t.aberto)}</span></div>${gem.map(g=>`<div class="gemeo"><span>nº ${esc(g.num)} · ${dt(g.venc)}</span><span class="num">${brl(g.aberto)}</span></div>`).join('')}<p style="margin-top:10px"><button class="btn p" id="manter">Manter este e cancelar ${gem.length>1?'os outros '+gem.length:'o outro'}</button></p><p class="mut">Cancelar não apaga: o título fica no histórico como cancelado.</p></div>`:''}
+ ${t.mot.includes('baixas_cobrem_valor')?`<div class="bloco"><h3>Pagamentos registrados</h3><dl class="kv"><dt>Pagamento 1</dt><dd class="num">${brl(t.valor/2)}</dd><dt>Pagamento 2</dt><dd class="num">${brl(t.valor/2)}</dd></dl><p style="margin-top:10px"><button class="btn p" id="quitar">Quitar com os pagamentos que já existem</button></p></div>`:''}
+ ${t.mot.includes('sem_celular')?`<div class="bloco"><h3>Celular do cliente</h3>${celInput(t.c,'(00) 00000-0000')}<p class="mut">Vale para todos os títulos deste cliente.</p></div>`:''}
+ <div class="bloco"><h3>Dados do título</h3><div class="duas"><label class="campo">Valor<input class="num" inputmode="decimal" value="${t.valor.toFixed(2).replace('.',',')}"></label><label class="campo">Vencimento<input type="date" value="${t.venc}"></label></div>${dono?'':'<p class="aviso" style="margin-top:10px">Valor mudado por você espera o dono confirmar antes de valer para a cobrança.</p>'}<p style="margin-top:10px"><button class="btn" id="salvaDados">Salvar</button></p></div>
+ ${dono?`<div class="bloco"><h3>Está certo assim?</h3><label class="campo">Nota (opcional)<textarea maxlength="500" rows="2" placeholder="Ex.: combinado com o cliente para pagar em março."></textarea></label><p class="mut">A Jana volta a poder cobrar este título como ele está.</p></div>`:'<p class="mut">Se o título está certo do jeito que está, avise o dono: só ele libera a cobrança assim.</p>'}
+ </div><footer>${dono&&t.mot.includes('vencido_ha_mais_de_um_ano')?'<button class="btn d" id="perda1">Dar baixa como perda</button>':''}${dono?'<button class="btn p" id="certo">Pode cobrar assim</button>':''}<button class="btn" id="fecha2">Fechar</button></footer></section>`;
+ $('#dw').hidden=false;$('#fecha').focus();
+ const fecha=()=>{$('#dw').hidden=true};
+ $('#fecha').onclick=fecha;$('#fecha2').onclick=fecha;$('#dw').onclick=e=>{if(e.target.id==='dw')fecha()};
+ if($('#manter'))$('#manter').onclick=()=>{fecha();tira(gem.map(g=>g.id),`Mantido o nº ${t.num}. ${gem.length} repetido${gem.length>1?'s':''} cancelado${gem.length>1?'s':''}.`);t.mot=t.mot.filter(m=>m!=='possivel_duplicado');if(!t.mot.length)t.fora=true;render()};
+ if($('#quitar'))$('#quitar').onclick=()=>{fecha();tira([t.id],'Título quitado com os pagamentos que já existiam. Saiu da conferência.')};
+ if($('#certo'))$('#certo').onclick=()=>{fecha();tira([t.id],'Marcado como certo. A Jana pode cobrar este título.')};
+ if($('#perda1'))$('#perda1').onclick=()=>{fecha();sel.clear();sel.add(t.id);perda()};
+ $('#salvaDados').onclick=()=>{fecha();toast(dono?'Dados salvos. Se o título ficou certo, ele sai da conferência.':'Salvo. O valor novo espera o dono confirmar.')}}
+
+function perda(){
+ const s=T.filter(t=>sel.has(t.id));const tot=soma(s);const anos={};s.forEach(t=>{const a=t.venc.slice(0,4);anos[a]=(anos[a]||0)+1});
+ $('#modal').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT">Dar baixa como perda</h2>
+ <p style="margin:0">Cada título ganha uma baixa do tipo perda: sai do a receber e entra em <b>Perdas com clientes</b> no resultado. Nenhum dinheiro entra no caixa.</p>
+ <div class="bloco"><div class="ab"><span class="h"></span><span class="h">Antes</span><span class="h">Depois</span>
+ <span>Títulos abertos nesta seleção</span><b class="num">${s.length}</b><b class="num">0</b>
+ <span>A receber desta seleção</span><b class="num">${brl(tot)}</b><b class="num">${brl(0)}</b>
+ <span>Perdas com clientes</span><span class="mut">—</span><b class="num">+ ${brl(tot)}</b></div></div>
+ <p class="mut" style="margin:0">Por ano de vencimento: ${Object.entries(anos).sort().map(([a,n])=>`${a}: ${n}`).join(' · ')}</p>
+ <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="conf" style="margin-top:3px"> Conferi a lista e quero dar baixa como perda nestes ${s.length} título${s.length>1?'s':''}.</label>
+ <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="mNao">Voltar</button><button class="btn d" id="mSim" disabled>Dar baixa em ${s.length} título${s.length>1?'s':''}</button></div></section>`;
+ $('#modal').hidden=false;$('#mNao').focus();
+ $('#conf').onchange=e=>{$('#mSim').disabled=!e.target.checked};
+ $('#mNao').onclick=()=>{$('#modal').hidden=true};
+ $('#mSim').onclick=()=>{$('#modal').hidden=true;tira(s.map(t=>t.id),`${s.length} título${s.length>1?'s':''} baixado${s.length>1?'s':''} como perda.`)}}
+
+function salvaCel(b){
+ const inp=b.parentElement.querySelector('input');const d=(inp.value||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+ if(d.length<10||d.length>11||(d.length===11&&d[2]!=='9')||(d.length===10&&!/[6-9]/.test(d[2]))){inp.setAttribute('aria-invalid','true');inp.focus();toast('Digite um celular com DDD, por exemplo (00) 90000-0000. Telefone fixo não serve.');return}
+ const c=clientes.find(x=>x.id===+b.dataset.salva);c.cel=true;
+ const n=T.filter(t=>t.c===c&&!t.fora&&t.mot.includes('sem_celular'));
+ n.forEach(t=>{t.mot=t.mot.filter(m=>m!=='sem_celular');if(!t.mot.length)t.fora=true});
+ $('#dw').hidden=true;render();toast(`Celular salvo. ${n.length} título${n.length>1?'s':''} de ${c.nome} destravado${n.length>1?'s':''} para a cobrança.`)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,input,tr');if(!b)return;const d=b.dataset;
+ if(d.g!==undefined){grupo=grupo===d.g?null:d.g;motivo=null;pag=0;render();return}
+ if(d.m!==undefined){motivo=d.m||null;pag=0;render();return}
+ if(d.esp!==undefined){const x=espera.splice(+d.esp,1)[0];if(d.ok){x.t.valor=x.para;x.t.aberto=x.para}render();toast(d.ok?'Valor novo confirmado.':'Mantido o valor antigo.');return}
+ if(d.sel){b.checked?sel.add(+d.sel):sel.delete(+d.sel);render();return}
+ if(d.salva){salvaCel(b);return}
+ if(d.abre){gaveta(T.find(t=>t.id===+d.abre));return}
+ if(b.id==='todos'){filtrados().slice(pag*POR,pag*POR+POR).forEach(t=>b.checked?sel.add(t.id):sel.delete(t.id));render();return}
+ if(b.id==='selTudo'){filtrados().forEach(t=>sel.add(t.id));render();return}
+ if(b.id==='limpa'){sel.clear();render();return}
+ if(b.id==='perda'){perda();return}
+ if(b.id==='cobrar'){const n=sel.size;tira([...sel],`${n} título${n>1?'s':''} liberado${n>1?'s':''}. A Jana pode cobrar como estão.`);return}
+ if(b.id==='pedir'){const n=sel.size;sel.clear();render();toast(`${n} título${n>1?'s':''} mandado${n>1?'s':''} ao dono, nas decisões dele.`);return}
+ if(b.id==='csv'){toast('No sistema, baixa a planilha com os selecionados.');return}
+ if(b.id==='ant'){pag--;render();scrollTo(0,0);return}
+ if(b.id==='prox'){pag++;render();scrollTo(0,0);return}
+ if(b.tagName==='TR'&&d.tr&&!e.target.closest('input,button'))gaveta(T.find(t=>t.id===+d.tr))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').hidden=true;$('#dw').hidden=true}});
+$('#busca').oninput=e=>{busca=e.target.value.trim();pag=0;render()};
+$('#ordem').onchange=e=>{ordem=e.target.value;render()};
+$('#agrupar').onchange=e=>{agrupar=e.target.checked;pag=0;render()};
+const verComo=p=>{papel=p;sel.clear();$('#vDono').setAttribute('aria-pressed',p==='dono');$('#vFin').setAttribute('aria-pressed',p!=='dono');render()};
+$('#vDono').onclick=()=>verComo('dono');$('#vFin').onclick=()=>verComo('fin');
+const tema=(t,b)=>{const r=document.documentElement;t?r.setAttribute('data-theme',t):r.removeAttribute('data-theme');['#tAuto','#tClaro','#tEscuro'].forEach(x=>$(x).setAttribute('aria-pressed',x===b))};
+$('#tAuto').onclick=()=>tema(null,'#tAuto');$('#tClaro').onclick=()=>tema('light','#tClaro');$('#tEscuro').onclick=()=>tema('dark','#tEscuro');
+render();
+}
+</script>
