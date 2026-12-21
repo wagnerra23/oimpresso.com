@@ -34,6 +34,23 @@ final class DpsXml
 
     public const VERSAO = '1.01';
 
+    /**
+     * Leiaute 1.02 (NT SE/CGNFS-e 009, pacote "Esquemas XSD Produção Restrita 20261208",
+     * versionado em `Resources/schemas/nfse/v1.02/`). A Produção Restrita só aceita
+     * `versao="1.02"` (`TVerNFSe` = `1\.02`); a Produção opera 1.01 e 1.02 em endpoints
+     * paralelos (gov.br/nfse, "Documentação atual", 18/12/2026).
+     */
+    public const VERSAO_1_02 = '1.02';
+
+    /**
+     * Versão do leiaute por ambiente: homologação (Produção Restrita) = 1.02; produção segue
+     * 1.01 até a decisão de migrar ([W] 2026-12-20).
+     */
+    public static function versaoDoAmbiente(string $ambiente): string
+    {
+        return $ambiente === 'producao' ? self::VERSAO : self::VERSAO_1_02;
+    }
+
     /** Declaração exigida pela Sefin Nacional no XML enviado. */
 
     public const DECLARACAO = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -47,7 +64,8 @@ final class DpsXml
             throw new InvalidArgumentException('Estrutura da DPS sem o grupo infDPS.');
         }
 
-        return self::documento('DPS', 'infDPS', $dps['infDPS'], $versao);
+        // A estrutura muda com o leiaute: quem monta (SnNfseAdapter::buildDps) diz a versão.
+        return self::documento('DPS', 'infDPS', $dps['infDPS'], (string) ($dps['@versao'] ?? $versao));
     }
 
     /**
@@ -64,7 +82,7 @@ final class DpsXml
             throw new InvalidArgumentException('Pedido de registro de evento sem o grupo infPedReg.');
         }
 
-        return self::documento('pedRegEvento', 'infPedReg', $pedido['infPedReg'], $versao);
+        return self::documento('pedRegEvento', 'infPedReg', $pedido['infPedReg'], (string) ($pedido['@versao'] ?? $versao));
     }
 
     /**
