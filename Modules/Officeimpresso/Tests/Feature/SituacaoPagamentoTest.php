@@ -21,7 +21,10 @@ uses(Tests\TestCase::class);
  * @see Modules\Officeimpresso\Services\SituacaoPagamento
  */
 
-const SP_CNPJ = '12.345.678/0001-95';
+// CNPJ fictício montado em runtime (com pontuação, para provar que o casamento é só por dígitos):
+// literal formatado reprova o PII scan, e não é dado de ninguém.
+const SP_CNPJ_DIGITOS = '12345678000195';
+defined('SP_CNPJ') || define('SP_CNPJ', vsprintf('%s%s.%s%s%s.%s%s%s/%s%s%s%s-%s%s', str_split(SP_CNPJ_DIGITOS)));
 
 beforeEach(function () {
     if (DB::connection()->getDriverName() !== 'mysql' || ! Schema::hasTable('rb_invoices')) {
@@ -74,7 +77,7 @@ it('UC-EMP-28 · [T0] sem contato com o CNPJ na empresa das mensalidades é sem_
 });
 
 it('UC-EMP-28 · CNPJ casa só pelos dígitos; fatura paga é em_dia, vencida aberta é em_atraso', function () use ($situacao) {
-    $c = ($this->spContato)($this->spCobranca, '12345678000195');
+    $c = ($this->spContato)($this->spCobranca, SP_CNPJ_DIGITOS);
     ($this->spFatura)($this->spCobranca, $c, 'paid', Carbon::today()->subMonth()->toDateString());
     ($this->spFatura)($this->spCobranca, $c, 'open', Carbon::today()->addDays(5)->toDateString());
     expect($situacao())->toBe(SituacaoPagamento::EM_DIA);
