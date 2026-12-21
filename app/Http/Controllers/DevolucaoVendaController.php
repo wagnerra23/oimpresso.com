@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\CashRegister;
 use App\Domain\Devolucao\Models\DevolucaoMotivoDestino;
 use App\Domain\Devolucao\Models\DevolucaoOcorrencia;
 use App\Domain\Devolucao\Models\DevolucaoOcorrenciaItem;
@@ -608,6 +609,7 @@ class DevolucaoVendaController extends Controller
             'troca' => app(\App\Domain\Devolucao\Services\PrazoDaTroca::class)->situacao($businessId, $origem) + [
                 'motivos_com_prazo' => \App\Domain\Devolucao\Services\PrazoDaTroca::MOTIVOS_COM_PRAZO,
                 'contact_id' => $origem->contact_id === null ? null : (int) $origem->contact_id,
+                'venda_url' => $this->telaDaVendaDaTroca($businessId),
             ],
             // Onda 5: aprovação por valor (alçada) e inspeção no recebimento do balcão.
             'aprovacao' => app(AprovacaoDaDevolucao::class)->situacao(
@@ -618,6 +620,26 @@ class DevolucaoVendaController extends Controller
             // Revisão do Wagner: a causa (setor responsável) de cada parte, separada do motivo.
             'causas' => array_map(fn ($valor, $rotulo) => ['valor' => $valor, 'rotulo' => $rotulo], array_keys(DevolucaoOcorrenciaItem::CAUSAS), DevolucaoOcorrenciaItem::CAUSAS),
         ]);
+    }
+
+    /**
+     * Onde abrir a venda da troca sem perder o cliente (UC-DVREG-23). O balcão sem caixa aberto
+     * desvia para a abertura de caixa e descarta o cliente da URL; aí a venda abre em /sells/create.
+     * Null = o usuário não pode vender: a tela não oferece a opção.
+     */
+    private function telaDaVendaDaTroca(int $businessId): ?string
+    {
+        $user = auth()->user();
+        $caixaAberto = CashRegister::where('business_id', $businessId)
+            ->where('user_id', $user->id)
+            ->where('status', 'open')
+            ->exists();
+
+        if ($caixaAberto && $user->can('sell.create')) {
+            return '/pos/create';
+        }
+
+        return $user->can('direct_sell.access') ? '/sells/create' : null;
     }
 
     /** @return array<string, mixed> */

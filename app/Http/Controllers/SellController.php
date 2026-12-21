@@ -1155,6 +1155,8 @@ class SellController extends Controller
                 'editDiscount' => true,  // SellController não tem flag separado (pos screen é só SellPosController)
                 'editPrice'    => true,
                 'maxDiscount'  => auth()->user()->max_sales_discount_percent,
+                // Mesma regra de StoreContactRequest::authorize para cliente: sem ela, a busca não oferece "Cadastrar".
+                'criarCliente' => auth()->user()->can('customer.create') || auth()->user()->can('customer.view_own'),
             ],
             'posSettings'          => $pos_settings,
             'subType'              => $sale_type ?: null,
@@ -1532,8 +1534,10 @@ class SellController extends Controller
                 'total' => (float) $d->vendida > 0 && (float) $d->devolvida >= (float) $d->vendida,
             ]]);
 
+        $podeDevolver = auth()->user()->can('access_sell_return') || auth()->user()->can('access_own_sell_return');
+
         $rows = $rows
-            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx) {
+            ->map(function ($r) use ($fiscalByTx, $vehiclePlateByTx, $duplicadaDeByTx, $devolucaoByTx, $podeDevolver) {
                 // Calcula overdue inline (boolean derivado, evita re-query).
                 $overdue = false;
                 $daysToDue = null;
@@ -1683,6 +1687,8 @@ class SellController extends Controller
                     // de retorno ao lado do #invoice. Derivado de return_exists (subquery acima),
                     // NÃO mexe em valor/estoque.
                     'has_return' => (int) ($r->return_exists ?? 0) > 0,
+                    // UC-DVREG-28: sem a permissão, o menu da linha não oferece "Devolução" (daria 403).
+                    'pode_devolver' => $podeDevolver,
                     // P-032 — null sem devolução; {devolvida, vendida, total} com devolução.
                     'devolucao' => $devolucaoByTx->get($r->id),
                     // P-031 — venda de origem quando esta nasceu de "Duplicar". null = não duplicada.

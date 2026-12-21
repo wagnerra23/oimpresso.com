@@ -1097,7 +1097,7 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'language', 'timezone', 
     Route::get('/sells/pos/get-featured-products/{location_id}', [SellPosController::class, 'getFeaturedProducts']);
     Route::get('/reset-mapping', [SellController::class, 'resetMapping']);
 
-    Route::resource('pos', SellPosController::class);
+    Route::resource('pos', SellPosController::class)->middlewareFor(['store', 'update'], \App\Http\Middleware\VendaSoDaPropriaEmpresa::class);
 
     Route::resource('roles', RoleController::class);
 

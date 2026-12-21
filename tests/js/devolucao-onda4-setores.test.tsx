@@ -183,6 +183,25 @@ describe('Registrar · troca no balcão (UC-DVREG-23)', () => {
     await waitFor(() => expect(visit).toHaveBeenCalledWith('/pos/create?contact_id=4321&origem=devolucao_troca:55'));
   });
 
+  it('UC-DVREG-23 · sem caixa aberto, a venda da troca abre em /sells/create com o cliente', async () => {
+    enviar.mockImplementation(async (url: string) =>
+      url.endsWith('/concluir')
+        ? { ok: true, mensagem: 'ok', dados: { mensagem: 'ok', ocorrencia: { id: 56, numero: 'DV-0056', estado: 'concluida', antes_imposto: 100, imposto: 0, desconto: 0, total: 100 } } }
+        : { ok: false, mensagem: 'sem prévia' },
+    );
+    render(<OcorrenciaRegistrar {...props({ troca: { vencido: false, venda_url: '/sells/create' } })} />);
+
+    fireEvent.click(botaoConcluir());
+    await waitFor(() => expect(visit).toHaveBeenCalledWith('/sells/create?contact_id=4321&origem=devolucao_troca:56'));
+  });
+
+  it('UC-DVREG-23 · quem não pode vender não recebe a opção', () => {
+    enviar.mockResolvedValue({ ok: false, mensagem: 'sem prévia' });
+    render(<OcorrenciaRegistrar {...props({ troca: { vencido: false, venda_url: null } })} />);
+
+    expect(document.querySelector('[data-contract="abrir-troca"]')).toBeNull();
+  });
+
   it('UC-DVREG-23 · sem cliente identificado, a opção não aparece — controle negativo', () => {
     enviar.mockResolvedValue({ ok: false, mensagem: 'sem prévia' });
     render(<OcorrenciaRegistrar {...props({ troca: { vencido: false, contact_id: null } })} />);

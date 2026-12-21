@@ -4,11 +4,15 @@ irmaos: Registrar.charter.md (lei) · Registrar.tsx
 tecnica: Caso de uso = narrativa do operador + critério de aceite verificável (Dado/Quando/Então)
 por_que: valor e estoque da devolução passam por aqui; o saldo por item e o isolamento por empresa não mudam num refactor visual.
 owner: wagner
-last_run: "2026-12-10"
+last_run: "2026-12-21"
 last_run_ci: "criado em 2026-12-03 (ADR 0465, onda 1, passo 3). Veredito dos UCs segue o da lane Domain · Pest (MySQL); passo 4 trouxe UC-DVREG-09 e 10 (prévia financeira e vale-troca); onda 2 (2026-12-04) trouxe UC-DVREG-11 (NF-e de devolução ao concluir); onda 3 (2026-12-08) trouxe UC-DVREG-12 (o que fazer com o valor: abater, crédito, vale, parcela a pagar, estorno, cobrar), teste em DevolucaoFinanceiroOnda3Test; onda 4 (2026-12-08) trouxe UC-DVREG-13..18 (resolução por item: Devolver, Refazer, Abater), teste em DevolucaoRefazerAbaterOnda4Test; pontos do Wagner (2026-12-09) trouxeram UC-DVREG-19 e 20 (item em partes com motivo e causa; razão de lançamentos), teste em DevolucaoRastroOnda4Test; comparação com o mercado (2026-12-09) trouxe UC-DVREG-21..23 (prazo da troca, refazer na Oficina/Assistência, abrir a venda da troca), teste em DevolucaoSetoresOnda4Test; onda 5 (2026-12-09) trouxe UC-DVREG-24 e 25 (aprovação por valor e inspeção no recebimento), teste em DevolucaoAlcadaInspecaoOnda5Test; decisão 4 do Luiz (2026-12-10) mudou o caminho sem escolha financeira do UC-DVREG-14 (parcela a pagar em vez de abater a parcela da venda), teste em Modules/Financeiro/Tests/Feature/DevolucaoSemEscolhaAPagarContratoTest; decisão 8 do Luiz (2026-12-10) trouxe UC-MM-03 (de qual parcela sai o abatimento; a próxima em aberto vem marcada), teste em DevolucaoAbaterParcelaEscolhidaTest; decisão 4 do Luiz (2026-12-10) trouxe UC-DVREG-26 (o abater agrupa sozinho, com a prévia na tela), teste em DevolucaoFinanceiroOnda3Test e tests/js/devolucao-agrupa-sozinho.test.tsx"
 ---
 
 # Casos de Uso & Aceite — Registrar — ocorrência de devolução de venda
+
+<!-- REVALIDAÇÃO 2026-12-21 (G-6: o .tsx mudou): "Abrir a venda da troca" vai para a venda que o servidor
+     indica (`troca.venda_url`). Só mudam o destino e quando a opção aparece; o pedido de concluir, o
+     valor e o estoque são os mesmos. UC-DVREG-23 muda; novo: UC-DVREG-28. -->
 
 <!-- REVALIDAÇÃO 2026-12-10 (G-6, decisão 4 do Luiz, aprovada em 2026-12-10): no bloco Financeiro,
      "Abater" passa a mostrar a prévia do agrupamento que o recebimento faz sozinho com a parcela
@@ -194,8 +198,14 @@ intactos (mesmo payload). Novo: UC-DVREG-12. -->
 
 ## UC-DVREG-23 · Troca no balcão: abrir a venda da troca ao concluir `[must]`
 - **Narrativa:** na troca, o cliente devolve e leva outra peça na hora. O vale-troca vira saldo dele, e a venda nova abre já com o cliente.
-- **Aceite:** Dado uma devolução com valor, cliente identificado e a escolha "Vale-troca" · Então aparece "Abrir a venda da troca ao concluir", marcado · Quando conclui (sem esperar recebimento) · Então a tela vai para `/pos/create?contact_id={cliente}&origem=devolucao_troca:{ocorrência}` e a venda nova grava a origem · Desmarcado, ou com outra escolha, ou aguardando o recebimento · Então segue o caminho de sempre · A tela de venda (usada pela empresa 4) não muda: só recebe o cliente pela URL, como em US-SELL-080.
-- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-23` (a tela recebe o cliente e o prazo); a venda pré-preenchida já é coberta por US-SELL-080. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest).
+- **Aceite:** Dado uma devolução com valor, cliente identificado e a escolha "Vale-troca" · Então aparece "Abrir a venda da troca ao concluir", marcado · Quando conclui (sem esperar recebimento) · Então a tela vai para a venda com `?contact_id={cliente}&origem=devolucao_troca:{ocorrência}` e a venda nova grava a origem · O servidor diz qual venda (`troca.venda_url`): `/pos/create` com o caixa do usuário aberto; `/sells/create` sem caixa aberto, porque o balcão desviaria para a abertura de caixa e perderia o cliente; nenhuma para quem não pode vender, e aí a opção não aparece · Desmarcado, ou com outra escolha, ou aguardando o recebimento · Então segue o caminho de sempre · A tela de venda (usada pela empresa 4) não muda: só recebe o cliente pela URL, como em US-SELL-080.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-23` (a tela recebe o cliente, o prazo e a venda a abrir); a venda pré-preenchida já é coberta por US-SELL-080. · tela: `tests/js/devolucao-onda4-setores.test.tsx` (Vitest) · jornada: `e2e/usabilidade-tarefas/tarefas2-vendas.spec.ts` (T24).
+- **Status: 🧪**
+
+## UC-DVREG-28 · Quem não pode devolver não vê "Devolução" no menu da venda `[must]`
+- **Narrativa:** o vendedor sem a permissão clicava em "Devolução" na lista de vendas e caía num erro 403.
+- **Aceite:** Dado um usuário sem `access_sell_return` nem `access_own_sell_return` · Quando abre "Ações" de uma venda em `/sells` · Então "Devolução" não aparece (a lista traz `pode_devolver: false`) · E `/vendas/devolucoes/venda/{venda}` e o concluir respondem 403, sem gravar nada · Com qualquer uma das duas permissões · Então a ação aparece e abre o registro.
+- **Teste:** `tests/Feature/Domain/Devolucao/DevolucaoSetoresOnda4Test.php` — `UC-DVREG-28`. · tela: `tests/js/sells-index-devolucao-permissao.test.tsx` (Vitest) · jornada: `e2e/usabilidade-tarefas/tarefas2-vendas.spec.ts` (QA T24).
 - **Status: 🧪**
 
 ## UC-DVREG-24 · Aprovação por valor (alçada): acima do limite, pede aprovação `[E0]` `[T0]` `[must]`
