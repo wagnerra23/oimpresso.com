@@ -683,3 +683,23 @@ A produção deixa de ter: a emissão das três notas é feita **só pelas venda
 2026-12-02 para a NFS-e, 2026-12-03 para NF-e e NFC-e). Saiu também o atalho anunciado `N emitir`, que
 nunca teve tecla tratada. As medições do botão Emitir acima (D6 e a tabela de propriedades) são fato
 datado do botão que existia; o papel `primary` desta tela deixa de ter alvo em produção.
+
+## 2026-12-21 — margem da moldura: divergência intencional (decisão [W])
+
+As linhas "Página · padding" e "Cabeçalho · padding-bottom" da medição de 2026-11-26 acima (protótipo
+22/26/44 px, cabeçalho 2 px, ✅ igual) são fato datado. Desde o
+[#12298](https://github.com/wagnerra23/oimpresso.com/pull/12298), em 2026-12-11, a moldura das 9 abas segue a
+Fabricação: página sem margem; cabeçalho `14px 20px` com linha; abas `0 20px`; conteúdo `18px 20px 24px`.
+
+Medido em 2026-12-21 com o `design-diff` (produção `/fiscal/nfse` × protótipo rota `nfse`, tema escuro,
+2560 px): `[D7] pagina.paddingEsq/Dir/respiroEsq` 20 × 26 px e `respiroTopo` 14 × 22 px.
+
+| Vista | Dimensão | Produção | Protótipo | Veredito |
+|---|---|---|---|---|
+| Moldura das 9 abas (`FxShell`) | D7 margem lateral | 20px | 26px | **diferente — intencional** |
+| Moldura das 9 abas (`FxShell`) | D7 respiro do topo | 14px | 22px | **diferente — intencional** |
+
+**Decisão:** [W] 2026-12-21, textual: *"Igual à Fabricação"*. A volta à margem do protótipo
+([#12856](https://github.com/wagnerra23/oimpresso.com/pull/12856)) foi fechada sem merge. Registro no
+charter: `Cockpit.charter.md` §"Margem da moldura". Medições futuras: essas linhas D7 não são defeito;
+qualquer outra divergência de D7 continua a classificar.
