@@ -116,14 +116,22 @@ describe('UC-V412 · consultar produto em tabela', () => {
     expect(screen.getByRole('heading', { name: 'Lançar Lona front-light 440g' })).toBeTruthy();
   });
 
-  it('gravando, busca no cadastro a partir de 2 letras e mostra travessão no que o servidor não devolve', async () => {
-    const fetchFalso = vi.fn().mockResolvedValue({
+  /* O servidor por rota: `/products/list` devolve a busca; a rota de categorias da V3 devolve
+     o nome da categoria por id de produto (UC-V426). */
+  const servidor = (categorias: Record<string, string>) =>
+    vi.fn().mockImplementation(async (url: string) => ({
       ok: true,
-      json: async () => [
-        { product_id: 7, variation_id: 70, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1,
-          qty_available: 4, selling_price: 25, sub_sku: 'BAN-1', unit: 'un' },
-      ],
-    });
+      json: async () =>
+        String(url).includes('/sells/create-v3/categorias-de-produtos')
+          ? { categorias }
+          : [
+              { product_id: 7, variation_id: 70, name: 'Banner lona', variation: 'DUMMY', type: 'single', enable_stock: 1,
+                qty_available: 4, selling_price: 25, sub_sku: 'BAN-1', unit: 'un' },
+            ],
+    }));
+
+  it('gravando, busca no cadastro a partir de 2 letras e mostra travessão no que o servidor não devolve', async () => {
+    const fetchFalso = servidor({});
     vi.stubGlobal('fetch', fetchFalso);
     render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
     fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
@@ -137,5 +145,22 @@ describe('UC-V412 · consultar produto em tabela', () => {
     // SKU · nome · EAN · fábrica · categoria — as três do meio sem dado do servidor.
     const celulas = within(linha).getAllByRole('cell').map((c) => c.textContent);
     expect(celulas.slice(2, 5)).toEqual(['—', '—', '—']);
+  });
+
+  it('UC-V426 · gravando, a categoria vem do cadastro pela rota da V3; EAN e fábrica seguem com travessão', async () => {
+    const fetchFalso = servidor({ 7: 'Lonas e banners' });
+    vi.stubGlobal('fetch', fetchFalso);
+    render(<SellsCreateV3 businessId={1} cena={cena} gravacao={gravacao} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar produto… F3' }));
+    fireEvent.change(within(consulta()).getByRole('textbox', { name: 'Buscar produto' }), { target: { value: 'ban' } });
+
+    await within(consulta()).findByText('Lonas e banners');
+    const linha = within(consulta()).getByText('Banner lona').closest('tr') as HTMLElement;
+    const celulas = within(linha).getAllByRole('cell').map((c) => c.textContent);
+    expect(celulas.slice(2, 5)).toEqual(['—', '—', 'Lonas e banners']);
+
+    // A rota de categorias recebe só o id que a busca achou; o preço segue o da busca.
+    const urlCategorias = fetchFalso.mock.calls.map((c) => String(c[0])).find((u) => u.includes('categorias-de-produtos'));
+    expect(urlCategorias).toContain('ids%5B%5D=7');
   });
 });

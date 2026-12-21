@@ -24,6 +24,12 @@ class ReguaCobrancaConfig
 
     public const DIAS_PADRAO = [1, 5, 15];
 
+    public const CHAVE_ETAPAS = 'financeiro_regua_etapas';
+
+    public const ACOES = ['aviso', 'tarefa_ligar', 'caso_dono'];
+
+    public const MODELOS = ['lembrete', 'atraso', 'conversar'];
+
     /** Etapa acima de um ano é digitação errada, não régua: fica de fora. */
     public const DIAS_MAXIMO = 365;
 
@@ -95,6 +101,63 @@ class ReguaCobrancaConfig
         DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($settings)]);
 
         return $this->de($businessId);
+    }
+
+    /**
+     * Etapas declaradas uma a uma (régua de atraso de mensalidade), em
+     * `common_settings['financeiro_regua_etapas']` — chave PRÓPRIA, fora da que a aba Financeiro da
+     * tela de configuração grava inteira, para salvar a tela não apagar as etapas.
+     *
+     * **Ausente = null = a régua de sempre** (`dias`/`dias_antes`/`whatsapp`), sem mudar nada para
+     * quem já usa. Cada etapa: `fase` antes|apos, `dias`, `canais` (whatsapp|email), `modelo`
+     * (lembrete|atraso|conversar), `acao` (aviso|tarefa_ligar|caso_dono) e `responsavel_user_id`
+     * opcional. Etapa inválida fica de fora; lista sem nenhuma válida = null.
+     *
+     * @return list<array{fase: string, dias: int, canais: list<string>, modelo: string, acao: string, responsavel_user_id: ?int}>|null
+     */
+    public function etapas(int $businessId): ?array
+    {
+        $brutas = $this->ler($businessId)[self::CHAVE_ETAPAS] ?? null;
+        if (! is_array($brutas)) {
+            return null;
+        }
+        $etapas = [];
+        $vistas = [];
+        foreach ($brutas as $e) {
+            $e = (array) $e;
+            $fase = ($e['fase'] ?? 'apos') === 'antes' ? 'antes' : 'apos';
+            $dias = (int) ($e['dias'] ?? 0);
+            $acao = in_array($e['acao'] ?? 'aviso', self::ACOES, true) ? (string) ($e['acao'] ?? 'aviso') : null;
+            $canais = array_values(array_intersect(['whatsapp', 'email'], (array) ($e['canais'] ?? [])));
+            if ($dias <= 0 || $dias > self::DIAS_MAXIMO || $acao === null || isset($vistas[$fase.$dias])
+                || ($acao === 'aviso' && $canais === []) || ($acao !== 'aviso' && $fase === 'antes')) {
+                continue;
+            }
+            $vistas[$fase.$dias] = true;
+            $modelo = (string) ($e['modelo'] ?? '');
+            $etapas[] = [
+                'fase' => $fase,
+                'dias' => $dias,
+                'canais' => $acao === 'aviso' ? $canais : [],
+                'modelo' => in_array($modelo, self::MODELOS, true) ? $modelo : ($fase === 'antes' ? 'lembrete' : 'atraso'),
+                'acao' => $acao,
+                'responsavel_user_id' => (int) ($e['responsavel_user_id'] ?? 0) ?: null,
+            ];
+        }
+
+        return $etapas === [] ? null : $etapas;
+    }
+
+    /** Grava (ou, com null, apaga) as etapas. Não liga a régua: `ativo` segue em {@see self::definir()}. */
+    public function definirEtapas(int $businessId, ?array $etapas): void
+    {
+        $settings = $this->ler($businessId);
+        if ($etapas === null) {
+            unset($settings[self::CHAVE_ETAPAS]);
+        } else {
+            $settings[self::CHAVE_ETAPAS] = array_values($etapas);
+        }
+        DB::table('business')->where('id', $businessId)->update(['common_settings' => json_encode($settings)]);
     }
 
     /** @return array<string, mixed> */

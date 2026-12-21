@@ -231,3 +231,34 @@ it('--status=active grava ativa; outro status é recusado', function () {
         ->and(lalAssinaturas($this->biz)->pluck('status')->unique()->values()->all())->toBe(['active']);
     expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--status' => 'canceled']))->toBe(1);
 });
+
+it('--pausar pausa só as ativas do lote sem fatura, só na empresa; sem --apply nada muda', function () {
+    expect(lalRodar($this->biz, $this->arquivo, ['--apply' => true, '--status' => 'active']))->toBe(0);
+    $subs = lalAssinaturas($this->biz);
+    $comFatura = (int) $subs->first(fn ($s) => (int) $s->contact_id === $this->a)->id;
+    $semFatura = (int) $subs->first(fn ($s) => (int) $s->contact_id === $this->b)->id;
+    DB::table('rb_invoices')->insert(['business_id' => $this->biz, 'subscription_id' => $comFatura,
+        'contact_id' => $this->a, 'numero_documento' => 'LAL-'.uniqid(), 'valor' => '150.50', 'status' => 'open',
+        'vencimento' => '2027-01-10', 'created_at' => now(), 'updated_at' => now()]);
+    $outroLote = (int) DB::table('rb_subscriptions')->insertGetId(['business_id' => $this->biz, 'contact_id' => $this->c,
+        'status' => 'active', 'start_date' => '2027-01-15', 'next_due_date' => '2027-01-15', 'payment_method' => 'boleto',
+        'metadata' => json_encode(['origem' => ['fonte' => 'delphi:mensalidade', 'codigo' => '103-1', 'lote' => 'outro']]),
+        'created_at' => now(), 'updated_at' => now()]);
+    $outraEmpresa = (int) DB::table('rb_subscriptions')->insertGetId(['business_id' => $this->adv, 'contact_id' => $this->advContato,
+        'status' => 'active', 'start_date' => '2027-01-20', 'next_due_date' => '2027-01-20', 'payment_method' => 'boleto',
+        'metadata' => json_encode(['origem' => ['fonte' => 'delphi:mensalidade', 'codigo' => '104-1', 'lote' => 'teste-lote']]),
+        'created_at' => now(), 'updated_at' => now()]);
+    $status = fn (int $id) => DB::table('rb_subscriptions')->where('id', $id)->value('status');
+
+    expect(lalRodar($this->biz, $this->arquivo, ['--pausar' => 'teste-lote']))->toBe(0)
+        ->and(Artisan::output())->toContain('2 assinatura(s) ativa(s); 1 sem fatura (pausam), 1 com fatura (ficam)')
+        ->and(collect([$comFatura, $semFatura, $outroLote, $outraEmpresa])->map($status)->unique()->values()->all())
+        ->toBe(['active']);
+
+    expect(lalRodar($this->biz, $this->arquivo, ['--pausar' => 'teste-lote', '--apply' => true]))->toBe(0)
+        ->and($status($semFatura))->toBe('paused')
+        ->and(DB::table('rb_subscriptions')->where('id', $semFatura)->value('paused_at'))->not->toBeNull()
+        ->and($status($comFatura))->toBe('active')
+        ->and($status($outroLote))->toBe('active')
+        ->and($status($outraEmpresa))->toBe('active');
+});
