@@ -7,6 +7,7 @@ use App\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Modules\Fiscal\Services\FiscalPacote;
 use Modules\NFSe\Exceptions\NfseException;
 use Modules\NFSe\Http\Requests\CancelarNfseRequest;
 use Modules\NFSe\Http\Requests\IndexNfseRequest;
@@ -35,10 +36,52 @@ class NfseController extends Controller
 
         $filters = $request->validated();
 
+        // Uma lista de NFS-e só: com o Fiscal liberado, /nfse é a aba NFS-e do Fiscal
+        // (/fiscal/nfse, a mesma tabela na forma do protótipo, com a barra de abas).
+        // Sem o pacote ou sem `fiscal.nfse.view`, as abas dariam 403 — fica esta lista.
+        if ($this->abasDoFiscal()) {
+            return redirect()->route('fiscal.nfse.index', $this->filtrosDaAbaFiscal($filters));
+        }
+
         return Inertia::render('Nfse/Index', [
             'notas'   => Inertia::defer(fn () => $this->buildNotasPayload($filters)),
             'filters' => $filters,
         ]);
+    }
+
+    /**
+     * A empresa tem o pacote Fiscal e o usuário vê a aba NFS-e do Fiscal — a mesma
+     * condição de `FiscalLiberado` + `NfseCockpitController::index`.
+     */
+    private function abasDoFiscal(): bool
+    {
+        $user = auth()->user();
+        if (! $user || (! $user->can('superadmin') && ! $user->can('fiscal.nfse.view'))) {
+            return false;
+        }
+
+        return app(FiscalPacote::class)->ativo(session('user.business_id'));
+    }
+
+    /**
+     * Filtros de /nfse (status da coluna, competência de/ate, busca q) traduzidos para os
+     * da aba (chip, mês, busca). A aba filtra um mês só: vale o `de` (ou o `ate`).
+     */
+    private function filtrosDaAbaFiscal(array $filters): array
+    {
+        $chip = match ($filters['status'] ?? null) {
+            'emitida'                  => 'autorizadas',
+            'erro'                     => 'rejeitadas',
+            'rascunho', 'processando'  => 'processando',
+            'cancelada'                => 'canceladas',
+            default                    => null,
+        };
+
+        return array_filter([
+            'status' => $chip,
+            'mes'    => $filters['de'] ?? $filters['ate'] ?? null,
+            'search' => $filters['q'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
     }
 
     private function buildNotasPayload(array $filters)
@@ -122,6 +165,7 @@ class NfseController extends Controller
         }
 
         return Inertia::render('Nfse/Emitir', [
+            'abasFiscal' => $this->abasDoFiscal(),
             'config'   => $config ? [
                 'lc116_codigo_default' => $config->lc116_codigo_default,
                 'aliquota_iss'         => $config->aliquota_iss,
@@ -320,6 +364,7 @@ class NfseController extends Controller
         $ambiente = NfseProviderConfig::where('business_id', $nfse->business_id)->value('ambiente');
 
         return Inertia::render('Nfse/Show', [
+            'abasFiscal' => $this->abasDoFiscal(),
             'nfse' => [
                 'id'             => $nfse->id,
                 'numero'         => $nfse->numero,

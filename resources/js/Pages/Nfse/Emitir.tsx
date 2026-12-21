@@ -14,10 +14,11 @@ import { Label } from '@/Components/ui/label';
 import { Textarea } from '@/Components/ui/textarea';
 import { Switch } from '@/Components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
-import { PageHeader } from '@/Components/PageHeader';
 import { Inline } from '@/Components/layout';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/Components/ui/select';
 import { SafeSelectItem } from '@/Components/ui/SafeSelectItem';
+
+import NfseMoldura from './_components/NfseMoldura';
 
 interface Config {
   lc116_codigo_default: string | null;
@@ -46,6 +47,8 @@ interface Props {
   flash?: { success: boolean; msg: string } | null;
   /** R-NFSE-006: subitens LC 116 ("7.10") com mais de um desdobro nacional — Anexo B oficial. */
   desdobrosNacionais?: Record<string, { codigo: string; descricao: string }[]>;
+  /** Pacote Fiscal + `fiscal.nfse.view`: a tela entra na moldura do Fiscal, com as abas. */
+  abasFiscal?: boolean;
 }
 
 /** "07.10" e "7.10" viram "7.10", a chave da tabela de desdobros. */
@@ -77,7 +80,7 @@ function focarCampo(id: string) {
   el.focus({ preventScroll: true });
 }
 
-export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }: Props) {
+export default function NfseEmitir({ config, venda, flash, desdobrosNacionais, abasFiscal = false }: Props) {
   const today = new Date();
   const mesAtual = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 
@@ -130,7 +133,18 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
   return (
     <AppShellV2 title="Emitir NFSe">
       <Head title="Emitir Nota Fiscal de Serviço" />
-      <div className="p-6 space-y-5">
+      <NfseMoldura
+        abasFiscal={abasFiscal}
+        leading={<FilePlus size={18} aria-hidden="true" />}
+        title="Emitir NFS-e"
+        subtitle={`Ambiente: ${config?.ambiente === 'producao' ? 'Produção' : 'Homologação (testes)'}`}
+        actions={
+          <Button variant="outline" size="sm" onClick={() => router.visit('/nfse')}>
+            <ArrowLeft size={14} className="mr-1" />
+            Voltar
+          </Button>
+        }
+      >
 
         {flash && (
           <div className={`rounded-lg px-4 py-3 text-sm border ${
@@ -141,18 +155,6 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
             {flash.msg}
           </div>
         )}
-
-        <PageHeader
-          leading={<FilePlus size={18} aria-hidden="true" />}
-          title="Emitir NFSe"
-          subtitle={`Ambiente: ${config?.ambiente === 'producao' ? 'Produção' : 'Homologação (testes)'}`}
-          actions={
-            <Button variant="outline" size="sm" onClick={() => router.visit('/nfse')}>
-              <ArrowLeft size={14} className="mr-1" />
-              Voltar
-            </Button>
-          }
-        />
 
         {(semConfig || certAlerta) && (
           <div className="flex items-start gap-3 rounded-lg border border-warning/20 bg-warning-soft px-4 py-3 text-sm text-warning-fg">
@@ -554,7 +556,7 @@ export default function NfseEmitir({ config, venda, flash, desdobrosNacionais }:
             </aside>
           )}
         </div>
-      </div>
+      </NfseMoldura>
     </AppShellV2>
   );
 }
