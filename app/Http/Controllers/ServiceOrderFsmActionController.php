@@ -178,13 +178,15 @@ class ServiceOrderFsmActionController extends Controller
         $gate = $gateEvaluator->evaluate($order, $this->resolveProcessKey($order), $validated['action_key']);
         if (! $gate['satisfied']) {
             $user = auth()->user();
-            $canOverride = $user->can('superadmin')
-                || $user->hasRole(['gerente', 'gerente#' . $order->business_id]);
+            $canOverride = StageGateEvaluator::podeSerLiberado($gate)
+                && ($user->can('superadmin') || $user->hasRole(['gerente', 'gerente#' . $order->business_id]));
             $override = (bool) ($validated['override'] ?? false);
 
             if (! $override || ! $canOverride) {
                 return response()->json([
-                    'error'        => 'Checklist de etapa incompleto — ' . $gate['blocking_unmet'] . ' requisito(s) pendente(s).',
+                    'error'        => StageGateEvaluator::podeSerLiberado($gate)
+                        ? 'Checklist de etapa incompleto — ' . $gate['blocking_unmet'] . ' requisito(s) pendente(s).'
+                        : \Modules\OficinaAuto\SideEffects\ConcluirOsOficina::MENSAGEM_SEM_CLIENTE,
                     'gate'         => $gate,
                     'can_override' => $canOverride,
                 ], 422);
@@ -444,8 +446,8 @@ class ServiceOrderFsmActionController extends Controller
         $gate = $gateEvaluator->evaluate($order, $processKey, $forward->key);
 
         $user = auth()->user();
-        $canOverride = $user->can('superadmin')
-            || $user->hasRole(['gerente', 'gerente#' . $order->business_id]);
+        $canOverride = StageGateEvaluator::podeSerLiberado($gate)
+            && ($user->can('superadmin') || $user->hasRole(['gerente', 'gerente#' . $order->business_id]));
 
         return response()->json(array_merge($gate, [
             'service_order_id' => $order->id,

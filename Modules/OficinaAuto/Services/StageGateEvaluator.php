@@ -8,6 +8,7 @@ use Modules\Arquivos\Entities\Arquivo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\OficinaAuto\Entities\ServiceOrder;
+use Modules\OficinaAuto\SideEffects\ConcluirOsOficina;
 
 /**
  * StageGateEvaluator — checklist de bloqueio por etapa (F3 OS-V2-5).
@@ -87,6 +88,21 @@ class StageGateEvaluator
         ],
     ];
 
+    /** Ações que geram a venda: sem cliente não concluem ([W] 2026-12-21). */
+    private const ACOES_QUE_COBRAM = [
+        'oficina_mecanica_os' => ['concluir_servico', 'entregar'],
+        'cacamba_manutencao'  => ['concluir'],
+    ];
+
+    /** Requisito que nem o gerente libera: a trava está em ConcluirOsOficina. */
+    public const SEM_LIBERACAO = 'cliente';
+
+    /** @param  array{requirements:list<array{key:string,ok:bool}>}  $gate */
+    public static function podeSerLiberado(array $gate): bool
+    {
+        return ! in_array(self::SEM_LIBERACAO, array_column($gate['requirements'], 'key'), true);
+    }
+
     /**
      * Avalia o gate de uma transição.
      *
@@ -106,6 +122,11 @@ class StageGateEvaluator
             if (! isset($regra['ajuste']) || $this->assinatura->exigida((int) $order->business_id)) {
                 $rules[] = $regra;
             }
+        }
+
+        // Só aparece quando falta: OS com cliente segue com o checklist de sempre.
+        if (in_array($actionKey, self::ACOES_QUE_COBRAM[$processKey ?? ''] ?? [], true) && ConcluirOsOficina::faltaCliente($order)) {
+            array_unshift($rules, ['key' => self::SEM_LIBERACAO, 'label' => 'Cliente informado na OS', 'type' => 'auto', 'blocking' => true]);
         }
 
         if (empty($rules)) {
@@ -236,6 +257,7 @@ class StageGateEvaluator
             'dvi_foto'   => $ctx['dvi_photos'] >= 1,
             'orcamento'  => $ctx['items_count'] >= 1,
             'tem_item'   => $ctx['items_count'] >= 1,
+            self::SEM_LIBERACAO => false, // a regra só entra na lista quando o cliente falta
             'aprovado'   => $ctx['approval_state'] === 'approved',
             'servico_foto' => $ctx['servico_photos'] >= 1,
             'assinatura' => $ctx['assinatura'],

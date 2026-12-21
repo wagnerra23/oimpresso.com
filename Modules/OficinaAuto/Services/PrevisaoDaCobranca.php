@@ -13,7 +13,7 @@ use Modules\OficinaAuto\SideEffects\EntregarOsOficina;
 /**
  * O que a etapa vai cobrar, para a tela dizer ANTES de confirmar. Repete a regra do
  * ServiceOrderObserver (cliente da OS ou, na falta, o dono do veículo; valor = soma dos itens) e não
- * grava nada. Sem cliente o observer não gera venda: `cliente` sai null e a tela avisa.
+ * grava nada. Sem cliente a OS não conclui (ConcluirOsOficina): `cliente` sai null e o checklist trava.
  */
 final class PrevisaoDaCobranca
 {
@@ -21,7 +21,7 @@ final class PrevisaoDaCobranca
     public function daAcao(ServiceOrder $os, SaleStageAction $acao): ?array
     {
         $fatura = in_array(ltrim((string) $acao->side_effect_class, '\\'), [ConcluirOsOficina::class, EntregarOsOficina::class], true);
-        if (! $fatura || $os->transaction_id !== null) {
+        if (! $fatura || $os->transaction_id !== null || (string) $os->status === 'concluida') {
             return null;
         }
 

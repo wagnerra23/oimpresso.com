@@ -30,6 +30,19 @@ use Modules\OficinaAuto\Entities\ServiceOrder;
  */
 final class ConcluirOsOficina implements SideEffectInterface
 {
+    public const MENSAGEM_SEM_CLIENTE = 'A OS está sem cliente: informe o cliente em Editar OS para concluir e cobrar.';
+
+    /**
+     * A conclusão geraria a venda e não há de quem cobrar? Mesma ordem do ServiceOrderObserver: cliente
+     * da OS ou, na falta, o dono do veículo. OS já concluída ou já com venda não é bloqueada.
+     */
+    public static function faltaCliente(ServiceOrder $os): bool
+    {
+        return $os->transaction_id === null
+            && (string) $os->status !== 'concluida'
+            && ($os->contact_id ?? $os->vehicle?->contact_id) === null;
+    }
+
     public function execute(Model $subject, array $payload = []): void
     {
         if (! $subject instanceof ServiceOrder) {
@@ -50,6 +63,12 @@ final class ConcluirOsOficina implements SideEffectInterface
         // Já concluída, ou entregue com a venda já gerada: nada a gravar (idempotente).
         if ($status === 'concluida' || ($status === 'entregue' && $subject->transaction_id !== null)) {
             return;
+        }
+
+        // [W] 2026-12-21: sem cliente a venda não nasce, então a OS não conclui. Aqui vale para todo
+        // caminho do fluxo, inclusive a liberação do checklist pelo gerente.
+        if (self::faltaCliente($subject)) {
+            throw new InvalidActionForCurrentStageException(self::MENSAGEM_SEM_CLIENTE);
         }
 
         $subject->status = 'concluida';

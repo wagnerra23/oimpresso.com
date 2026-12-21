@@ -270,7 +270,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 
 ## UC-OSH-28 · A etapa que cobra diz cliente e valor antes de confirmar `[V0]`
 - **Persona:** mecânico que clica em "Concluir serviço" ou "Entregar ao cliente".
-- **Aceite:** Dado uma etapa que gera a venda · Quando clica nela (checklist da gaveta ou painel) · Então um diálogo diz o valor e o cliente que serão cobrados, e só confirmar executa. Dado uma OS sem cliente · Então o diálogo avisa que seguir não gera cobrança e indica Editar OS. O valor e o cliente vêm do servidor, com a regra de quem gera a venda. Etapa que não cobra segue sem diálogo novo.
+- **Aceite:** Dado uma etapa que gera a venda · Quando clica nela (checklist da gaveta ou painel) · Então um diálogo diz o valor e o cliente que serão cobrados, e só confirmar executa. Dado uma OS sem cliente (nem na OS, nem no veículo) · Então a etapa fica travada no checklist, com o link para Editar OS; o servidor recusa e nem o gerente libera ([W] 2026-12-21). OS já concluída antes dessa regra segue para a entrega. O valor e o cliente vêm do servidor, com a regra de quem gera a venda. Etapa que não cobra segue sem diálogo novo.
 - **Regressão que defende:** o botão do checklist faturava no primeiro clique, e a OS sem cliente fechava sem cobrar ninguém e sem avisar.
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php` · `tests/js/oficina-os-cobranca.test.tsx`
 - **Status: 🧪**
@@ -343,6 +343,7 @@ related_cu: [CU-OFI-04, CU-OFI-05, CU-OFI-07, CU-OFI-08, CU-OFI-09, CU-OFI-10, C
 - **Cadência:** rodar ao fim de toda mexida na tela. UC que vira ❌ = regressão → lição + conserto antes de seguir.
 
 ## Trilha do tempo
+- 2026-12-21 · [W+CC] UC-OSH-28: OS sem cliente não conclui (antes só avisava). Decisão do [W].
 - 2026-12-21 · [CC] UC-OSH-27..29 — a OS mostra a cobrança, a etapa que cobra confirma com valor e cliente, e o isolamento vale na 1ª requisição depois do login. Pest escrito, ainda sem run.
 - 2026-10-21 · [CC] UC-OSH-17..22 — assinatura do cliente na entrega (US-OFICINA-048 · UC-FLX-22), por empresa e desligada por padrão. Fecha o que o UC-OSH-12..16 deixou parcial.
 - 2026-10-20 · [CC] UC-OSH-12..16 — entrega exige foto do serviço (US-OFICINA-047 · UC-FLX-22). Parcial: assinatura do cliente fica fora (não existe na Oficina).

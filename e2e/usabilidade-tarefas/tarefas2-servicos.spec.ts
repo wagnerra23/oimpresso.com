@@ -193,21 +193,19 @@ const abrirNoQuadro = async (page: Page, placa: string) => {
   return folha;
 };
 
-test('QA T27 · erro · OS sem cliente avisa que não vai cobrar antes de concluir, e desistir não grava nada', async ({ page }) => {
+test('QA T27 · erro · OS sem cliente não conclui, nem pelo POST direto, e a tela leva a informar o cliente', async ({ page }) => {
   const os = osOficina('UXF2A27');
   await entrar(page, '/oficina-auto/ordens-servico/board');
   const folha = await abrirNoQuadro(page, 'UXF2A27');
-  await folha.getByRole('button', { name: /Concluir serviço/i }).first().click();
-  const aviso = page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: /sem cliente/i }).last();
-  await expect(aviso).toContainText('não gera cobrança');
-  await expect(aviso).toContainText('Informe o cliente em Editar OS');
-  await aviso.getByRole('button', { name: /Voltar|Cancelar/i }).click();
-  await expect(aviso).toBeHidden();
+  await expect(folha.getByText('Cliente informado na OS').first()).toBeVisible({ timeout: 20_000 });
+  await expect(folha.getByRole('button', { name: /requisito pendente/i })).toBeDisabled();
+  await expect(folha.getByRole('button', { name: /mesmo assim/i })).toHaveCount(0);
+  expect(await chamar(page, 'POST', `/oficina-auto/service-orders/${os.id}/fsm/execute`, { ...ACAO, override: true })).toBe(422);
   expect(osOficina('UXF2A27').transaction_id).toBeNull();
   expect(vendasDaOs(`SO-${os.id}`)).toHaveLength(0);
 
-  // E a saída que o aviso indica existe: o cliente entra por Editar OS e a confirmação passa a cobrar.
-  await page.goto(`/oficina-auto/ordens-servico/${os.id}/edit`);
+  // O link leva a Editar OS; com o cliente salvo, a etapa destrava e a confirmação passa a cobrar.
+  await folha.getByRole('link', { name: /Informar o cliente/i }).click();
   await page.getByRole('combobox', { name: 'Cliente' }).click();
   await page.getByPlaceholder('Buscar cliente…').fill('Basculante Fictícia');
   await page.getByRole('option', { name: /Transportadora Basculante Fictícia UX98/ }).click();

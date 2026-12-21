@@ -147,6 +147,13 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 - **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php` · e2e `tarefas2-servicos.spec.ts` (QA T27)
 - **Status: 🧪**
 
+## UC-OED-20 · Fora do fluxo, o select também não conclui OS sem cliente `[V0]`
+- **Persona:** atendente com uma OS antiga, sem etapa.
+- **Aceite:** Dado uma OS fora do fluxo e sem cliente (nem o veículo tem dono) · Quando escolhe "Concluída" e salva · Então o servidor recusa no campo Status e nada muda. Quando escolhe o cliente no mesmo formulário · Então conclui e gera a venda para ele.
+- **Regressão que defende:** a OS concluía sem venda e o serviço ficava sem cobrança.
+- **Teste:** `Modules/OficinaAuto/Tests/Feature/CobrancaDaOsContratoTest.php`
+- **Status: 🧪**
+
 ---
 
 ## Rastreabilidade (âncora no SDD §6 · [ADR 0351](../../../../memory/decisions/0351-sdd-from-source.md))
@@ -171,6 +178,7 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 | UC-OED-17 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
 | UC-OED-18 | must `[V0]` | CU-OFI-06 · US-OFICINA-003 |
 | UC-OED-19 | must `[T0]` `[V0]` | CU-OFI-04 · CU-OFI-16 · US-OFICINA-001 |
+| UC-OED-20 | must `[V0]` | CU-OFI-04 · CU-OFI-16 · US-OFICINA-001 |
 
 > O **quarto id desta série** (entre `UC-OED-03` e `UC-OED-05`) está **reservado**: foi proposto
 > e nunca ratificado, e id proposto não se reusa. Ele **não é escrito por extenso aqui de
@@ -194,4 +202,5 @@ related_cu: [CU-OFI-05, CU-OFI-06, CU-OFI-15]
 ## Trilha do tempo
 - 2026-07-03 · [CC] contrato inicial (4 UCs 🧪) a partir do charter + Pest existente (régua por tela Onda 0b). UC sobe pra ✅ quando um run CT100 alimentar o manifesto.
 - 2026-12-07 · UC-OED-14..18: a conclusão da OS passa pelo fluxo (gap D1). Lane oficinaauto-pest.
+- 2026-12-21 · [W+CC] UC-OED-20: sem cliente não conclui. Decisão do [W].
 - 2026-12-21 · [CC] UC-OED-19: cliente na edição, até a OS ser faturada. Pest escrito, ainda sem run.

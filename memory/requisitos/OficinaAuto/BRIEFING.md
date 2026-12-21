@@ -77,8 +77,8 @@ SPEC em `node scripts/governance/anchor-lint.mjs`; superfície HTTP em `SUPERFIC
 
 ## Última mudança
 2026-12-21: a OS mostra a cobrança que gerou (situação e caminho até o título), "Concluir serviço" pede
-confirmação e diz se vai cobrar ou não, e a OS sem cliente avisa antes e aceita o cliente em Editar OS
-(UC-OSH-27/28/29, UC-OED-19). Tier 0: a 1ª requisição depois do login não abre mais OS, veículo nem
+confirmação com valor e cliente, e a OS sem cliente (nem na OS, nem no veículo) não conclui, nem com a
+liberação do gerente: o checklist leva a Editar OS (UC-OSH-27/28/29, UC-OED-19/20; trava decidida pelo [W]). Tier 0: a 1ª requisição depois do login não abre mais OS, veículo nem
 checklist de outra empresa (`EscopoPorNegocioDaSessao`).
 
 Dez/2026 (#12028): usabilidade das telas da OS e de veículos — resumo de erros no topo, confirmação

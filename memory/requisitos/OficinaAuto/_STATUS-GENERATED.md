@@ -20,8 +20,8 @@ authority: generated
 | CU no SDD | 19 |
 | Telas (.tsx) | 9 |
 | Telas com `casos.md` | 10 |
-| UC declarados | 101 |
-| UC com teste que os cita | 101 |
+| UC declarados | 106 |
+| UC com teste que os cita | 106 |
 
 ## Onde a cadeia QUEBRA — esta é a fila de crescimento
 
@@ -125,6 +125,8 @@ authority: generated
 | UC-OED-16 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
 | UC-OED-17 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
 | UC-OED-18 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-19 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
+| UC-OED-20 | ServiceOrders/Edit | 🧪 aguarda veredito da lane |
 | UC-OIM-01 | importer-frota-legada (blade) | 🧪 aguarda veredito da lane |
 | UC-OIM-02 | importer-frota-legada (blade) | 🧪 aguarda veredito da lane |
 | UC-OIM-03 | importer-frota-legada (blade) | 🧪 aguarda veredito da lane |
@@ -154,6 +156,9 @@ authority: generated
 | UC-OSH-24 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-25 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSH-26 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-27 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-28 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
+| UC-OSH-29 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-01 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-02 | ServiceOrders/Show | 🧪 aguarda veredito da lane |
 | UC-OSPECA-03 | ServiceOrders/Show | 🧪 aguarda veredito da lane |

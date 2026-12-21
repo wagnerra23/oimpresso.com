@@ -9,7 +9,7 @@ export function motivoSemVenda(c: CobrancaDaOficina): string {
   if (!c.tem_cliente) {
     if (c.entregue) return 'Nenhuma cobrança foi gerada: a OS foi entregue sem cliente. Lance a venda em Vendas.';
     if (c.concluida) return 'Nenhuma cobrança foi gerada: a OS foi concluída sem cliente. Lance a venda em Vendas.';
-    return 'A OS está sem cliente: sem ele, concluir o serviço não gera cobrança. Informe o cliente em Editar OS.';
+    return 'A OS está sem cliente: sem ele, o serviço não pode ser concluído. Informe o cliente em Editar OS.';
   }
   return c.concluida ? 'Esta OS foi concluída e não gerou cobrança.' : 'A cobrança nasce ao concluir o serviço.';
 }
@@ -23,7 +23,7 @@ const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', curr
 
 export function avisoDaCobranca(p: PrevisaoDeCobranca): string {
   if (p.cliente === null) {
-    return 'Esta OS está sem cliente: seguir agora não gera cobrança nem baixa as peças do estoque. Informe o cliente em Editar OS antes.';
+    return 'Esta OS está sem cliente e não pode ser concluída. Informe o cliente em Editar OS.';
   }
   if (p.valor <= 0) {
     return `Esta OS não tem peça nem mão de obra com valor: a cobrança de ${p.cliente} sai zerada.`;
@@ -31,7 +31,7 @@ export function avisoDaCobranca(p: PrevisaoDeCobranca): string {
   return `Gera a venda e o título de ${reais(p.valor)} para ${p.cliente} e baixa as peças do estoque.`;
 }
 
-/** Rótulo do botão que confirma: diz se vai cobrar ou não. */
-export function rotuloDaConfirmacao(acao: string, p: PrevisaoDeCobranca): string {
-  return p.cliente === null ? `${acao} sem cobrar` : `${acao} e cobrar`;
+/** Rótulo do botão que confirma a etapa que cobra (sem cliente o checklist trava antes de chegar aqui). */
+export function rotuloDaConfirmacao(acao: string): string {
+  return `${acao} e cobrar`;
 }

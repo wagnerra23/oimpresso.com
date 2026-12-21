@@ -466,7 +466,7 @@ export default function ServiceOrderFsmActionPanel({
                   <>
                     <Check size={12} className="mr-1" />
                     {confirmAction.cobranca
-                      ? rotuloDaConfirmacao(confirmAction.label, confirmAction.cobranca)
+                      ? rotuloDaConfirmacao(confirmAction.label)
                       : 'Confirmar'}
                   </>
                 )}

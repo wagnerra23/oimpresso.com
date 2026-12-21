@@ -86,7 +86,20 @@ class UpdateServiceOrderRequest extends FormRequest
                 if (! $order instanceof \Modules\OficinaAuto\Entities\ServiceOrder) {
                     return;
                 }
-                if ($order->status === 'concluida' || $order->getAttribute('current_stage_id') === null) {
+                if ($order->status === 'concluida') {
+                    return;
+                }
+                if ($order->getAttribute('current_stage_id') === null) {
+                    // Fora do fluxo o select conclui, mas não sem cliente ([W] 2026-12-21): vale o que
+                    // está sendo salvo agora, na mesma ordem de quem gera a venda (OS, depois veículo).
+                    $previa = $order->replicate(['vehicle_id', 'contact_id'])->unsetRelation('vehicle');
+                    $previa->status = $order->status;
+                    $previa->contact_id = $this->has('contact_id') ? $this->input('contact_id') : $order->contact_id;
+                    $previa->vehicle_id = (int) $this->input('vehicle_id');
+                    if (\Modules\OficinaAuto\SideEffects\ConcluirOsOficina::faltaCliente($previa)) {
+                        $fail('Informe o cliente para concluir: sem ele a OS não gera cobrança.');
+                    }
+
                     return;
                 }
                 $fail('Conclua a OS pelo fluxo: botão "Concluir serviço" na etapa Em execução. É ele que gera a venda e baixa o estoque.');

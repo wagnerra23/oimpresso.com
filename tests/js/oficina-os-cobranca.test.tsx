@@ -16,14 +16,14 @@ import { CobrancaOficina } from '@/Pages/OficinaAuto/ServiceOrders/_components/C
 import ServiceOrderStageGate from '@/Pages/OficinaAuto/ServiceOrders/_components/ServiceOrderStageGate'
 
 const base = { concluida: true, entregue: false, tem_cliente: true }
-const gate = (cobranca: unknown) => ({
+const gate = (cobranca: unknown, falta: unknown[] = []) => ({
   service_order_id: 7, in_pipeline: true, stage: { key: 'em_execucao', name: 'Em execução', color: null },
   forward_action: { key: 'concluir_servico', label: 'Concluir serviço', is_critical: true, target_stage: null, cobranca },
-  requirements: [], satisfied: true, pct: 100,
+  requirements: falta, blocking_unmet: falta.length, total: falta.length, done: 0, satisfied: falta.length === 0, can_override: false,
 })
 /** Checklist servido por fetch; devolve o spy para contar os POST. */
-function comGate(cobranca: unknown) {
-  const spy = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => gate(cobranca) })
+function comGate(cobranca: unknown, falta: unknown[] = []) {
+  const spy = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => gate(cobranca, falta) })
   vi.stubGlobal('fetch', spy)
   render(<ServiceOrderStageGate serviceOrderId={7} enabled />)
   return () => spy.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === 'POST').length
@@ -61,10 +61,12 @@ describe('OS · cobrança', () => {
     await waitFor(() => expect(posts()).toBe(1))
   })
 
-  it('UC-OSH-28 · sem cliente avisa que não cobra; etapa que não cobra segue direto', async () => {
-    comGate({ cliente: null, valor: 660 })
-    fireEvent.click(await screen.findByRole('button', { name: /Concluir serviço/ }))
-    expect(screen.getByRole('alertdialog').textContent).toContain('não gera cobrança')
+  it('UC-OSH-28 · sem cliente trava e leva a Editar OS; etapa que não cobra segue direto', async () => {
+    comGate({ cliente: null, valor: 660 }, [{ key: 'cliente', label: 'Cliente informado na OS', type: 'auto', ok: false, blocking: true }])
+    const travado = await screen.findByRole<HTMLButtonElement>('button', { name: /requisito pendente/ })
+    expect(travado.disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: /Concluir serviço|mesmo assim/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Informar o cliente/ }).getAttribute('href')).toBe('/oficina-auto/ordens-servico/7/edit')
     cleanup()
     const posts = comGate(null)
     fireEvent.click(await screen.findByRole('button', { name: /Concluir serviço/ }))

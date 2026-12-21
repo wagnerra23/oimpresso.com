@@ -14,12 +14,14 @@
 //   - manual → conferência humana (checkbox persistido local). Advisory, não bloqueia.
 //   - `assinatura` (entrega, só quando a empresa exige — US-OFICINA-048) → pendente, abre o
 //     quadro de assinatura abaixo da lista; salvar recarrega o gate.
+//   - `cliente` (etapa que cobra, só quando falta) → leva a Editar OS; nem o gerente libera.
 //
 // CRÍTICO React 19 — useCallback nos handlers. Multi-tenant Tier 0 [ADR 0093]: backend escopa.
 
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Check, Loader2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from '@inertiajs/react';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Inline } from '@/Components/layout';
 import { ConfirmarAcaoDialog } from '../../_components/ConfirmarAcaoDialog';
@@ -304,6 +306,15 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
             ))}
           </ul>
 
+          {items.some((i) => i.key === 'cliente' && !i.ok) && (
+            <Link
+              href={`/oficina-auto/ordens-servico/${serviceOrderId}/edit`}
+              className="mt-2 inline-block text-[11.5px] font-medium text-primary underline-offset-2 hover:underline"
+            >
+              Informar o cliente da OS
+            </Link>
+          )}
+
           {items.some((i) => i.key === 'assinatura' && !i.ok) && (
             <ServiceOrderSignaturePad serviceOrderId={serviceOrderId} onSaved={() => void fetchGate()} />
           )}
@@ -356,7 +367,7 @@ export default function ServiceOrderStageGate({ serviceOrderId, enabled, onChang
           aberto={aConfirmar !== null}
           titulo={`${forward.label}?`}
           descricao={avisoDaCobranca(previsao)}
-          confirmar={rotuloDaConfirmacao(forward.label, previsao)}
+          confirmar={rotuloDaConfirmacao(forward.label)}
           onConfirmar={() => {
             const override = aConfirmar?.override ?? false;
             setAConfirmar(null);
