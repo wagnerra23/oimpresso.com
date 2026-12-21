@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { USER_98, USER_FINANCEIRO_98, apareceu, banco, brl, cpfFicticio, entrar, finalizar } from './comum';
 import { Medidor } from './medidor';
 
 // TESTE DE USABILIDADE POR TAREFA REAL — 6 tarefas de cliente, executadas como o usuário faria
@@ -27,54 +27,8 @@ import { Medidor } from './medidor';
 test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
 test.setTimeout(240_000);
 
-const USER_98 = 98;
-
-/** Alguém do financeiro da empresa 98 que NÃO é o dono (VisregUsabilidadeTarefasSeeder::USER_FINANCEIRO). */
-const USER_FINANCEIRO_98 = 98002;
-
-async function entrar(page: Page, destino: string, usuario: number = USER_98): Promise<void> {
-  await page.goto(`/_visreg-login/${usuario}?to=${encodeURIComponent(destino)}`);
-  await page.waitForLoadState('networkidle').catch(() => {});
-  // Aviso de cookies do 1º acesso: fechado ANTES de começar a contar (aparece uma vez por navegador).
-  const cookies = page.getByRole('button', { name: 'Só essenciais' });
-  if (await cookies.isVisible().catch(() => false)) await cookies.click();
-}
-
-async function finalizar(m: Medidor): Promise<void> {
-  m.concluir();
-  const r = m.gravar();
-  expect(r.concluiu, `${m.id} travou em "${m.travouEm}": ${m.erro}`).toBe(true);
-}
-
-/** CPF fictício gerado com dígitos verificadores válidos (nenhum literal de documento no código). */
-function cpfFicticio(base = '123456789'): string {
-  const dv = (s: string) => {
-    const soma = s.split('').reduce((t, d, i) => t + Number(d) * (s.length + 1 - i), 0);
-    const r = soma % 11;
-    return r < 2 ? 0 : 11 - r;
-  };
-  const d1 = dv(base);
-  const d2 = dv(base + d1);
-  return `${base}${d1}${d2}`;
-}
-
-/**
- * Espera REAL por um elemento e devolve se ele apareceu. `locator.isVisible({ timeout })` NÃO espera:
- * o Playwright ignora esse timeout e lê a tela na hora (foi assim que a T6 leu a lista antes do
- * `fetch('/sells-list-json')` voltar). Use isto sempre que a decisão do teste depender de algo que
- * carrega depois do clique.
- */
-async function apareceu(alvo: Locator, timeout = 8_000): Promise<boolean> {
-  return expect(alvo).toBeVisible({ timeout }).then(
-    () => true,
-    () => false,
-  );
-}
-
 /** Link de aceite gerado na T4; a T7 o abre como o cliente (CI roda com 1 worker, na ordem do arquivo). */
 let linkAceiteT4: string | null = null;
-
-const brl = (s: string | null) =>Number((s ?? '').replace(/[^\d,]/g, '').replace(',', '.'));
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────
 test('T1 · Larissa · venda de balcão com 3 itens, desconto e pagamento misto (Sells/Create)', async ({ page }) => {
@@ -1081,12 +1035,6 @@ test('T17 · Gráfica · financeiro muda o valor e o dono confirma no celular (F
 // passagens em memory/requisitos/_DesignSystem/USABILIDADE-POR-TAREFA.md §11. Cada uma confere o resultado
 // NO BANCO (o registro mudou de etapa, a fila esvaziou, a fatura ficou paga) além da tela, e mede o
 // que se perde na passagem: redigitação, contexto perdido e volta (medidor.ts).
-
-/** Lê o banco do runner (php artisan tinker), como o e2e do portal da associada. Só leitura. */
-function banco<T = unknown>(php: string): T {
-  const saida = execFileSync('php', ['artisan', 'tinker', `--execute=echo json_encode(${php});`], { encoding: 'utf8' });
-  return JSON.parse(saida.trim().split('\n').pop() ?? 'null') as T;
-}
 
 // T18 — DECISÕES DO DIA na tela única da Jana (/ia, 1280, o dono). Ela abre com a decisão na conversa,
 // uma por vez (TelaUnica.casos.md UC-JUNICA-11). O dono aprova a 1ª e recusa a 2ª (Depois → Não fazer

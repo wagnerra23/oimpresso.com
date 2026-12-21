@@ -115,6 +115,19 @@ class VisregUsabilidadeTarefasSeeder extends Seeder
                 $this->command?->warn("VisregUsabilidadeTarefasSeeder: bloco \"{$nome}\" falhou: ".$e->getMessage());
             }
         }
+        $this->jornadasEntreTelas();
+    }
+
+    /** T23–T28 (doc §11): cada frente tem o seu seeder; um que falhe avisa e não derruba os outros. */
+    private function jornadasEntreTelas(): void
+    {
+        foreach ([VisregJornadaVendasSeeder::class, VisregJornadaProducaoSeeder::class, VisregJornadaServicosSeeder::class] as $seeder) {
+            try {
+                $this->call($seeder);
+            } catch (\Throwable $e) {
+                $this->command?->warn("VisregUsabilidadeTarefasSeeder: {$seeder} falhou: ".$e->getMessage());
+            }
+        }
     }
 
     /** T8: acabamentos que o vendedor escolhe na peça (UC-CVACB-01). Ilhós também mantém a T4 como está. */
