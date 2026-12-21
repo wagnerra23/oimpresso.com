@@ -649,7 +649,7 @@ export default function ContextSidebarV4({ thread, customerContext, channels, qu
         onOpenChange={setPickerOpen}
         searchRouteName="atendimento.inbox.contacts.search"
         onSelect={linkContact}
-        customerPhone={thread.customer_external_id}
+        customerPhone={thread.phone_e164 || thread.customer_external_id}
       />
 
       {/* T1 — IA Resumir/Perguntar (movido do header da thread) */}
