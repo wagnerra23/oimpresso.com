@@ -99,6 +99,8 @@ export type ItemParaGravar = {
   estoque?: number | null;
   /** Medidas e produção (UC-V417). Ausente = item comum, como antes. */
   producao?: ProducaoDaLinha | null;
+  /** Observação do item para o documento do cliente (UC-V433). Vazia = sem `sell_line_note`. */
+  nota?: string;
   /** Linha já gravada, ao reabrir a venda (UC-V419). Ausente = linha nova. */
   sellLineId?: number | null;
 };
@@ -279,6 +281,9 @@ export function montarPayloadVenda(v: VendaParaGravar): ResultadoGravacao {
       line_discount_amount: descPct,
       enable_stock: l.enableStock ? 1 : 0,
       product_type: l.tipoProduto,
+      // UC-V433: só com texto, para a venda sem observação seguir com o payload de sempre. Na
+      // reabertura, a ausência apaga a nota antiga (`TransactionUtil` grava '' sem a chave).
+      ...((l.nota ?? '').trim() ? { sell_line_note: (l.nota ?? '').trim() } : {}),
     };
   });
 
