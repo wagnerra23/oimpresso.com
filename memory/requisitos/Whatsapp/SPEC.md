@@ -2267,7 +2267,7 @@ não achava por onde sair.
 
 **Testado em:** `Modules/Whatsapp/Tests/Feature/ConversaLigadaAoClienteTest.php` · `tests/js/caixa-unificada-cliente-no-cabecalho.test.tsx`
 
-> owner: — · priority: p1 · estimate: 4h · type: story
+> owner: — · priority: p1 · estimate: 4h · **status: done** (PR #12843) · type: story
 > origem: pedido [W] 2026-12-21, a partir do relatório `memory/sessions/2026-12-20-analise-suporte-whatsapp-clientes-delphi.md`
 
 No WhatsMeow a conversa nasce identificada pelo LID e o telefone fica em `phone_e164`. O vínculo da
