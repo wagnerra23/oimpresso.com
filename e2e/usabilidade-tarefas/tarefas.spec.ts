@@ -1139,7 +1139,21 @@ test('T18 · Dono · decisões do dia: aprovar uma, recusar outra e a fila esvaz
     const motivos = decisao().getByRole('group', { name: 'Motivo da recusa' }).getByRole('button');
     await expect(motivos.first()).toBeVisible({ timeout: 10_000 });
     await m.clicar(motivos.first());
-    await expect(page.locator(`[data-testid="jana-decisao-${id}"]`)).toHaveCount(0, { timeout: 20_000 });
+    const saiu = () => expect(page.locator(`[data-testid="jana-decisao-${id}"]`)).toHaveCount(0, { timeout: 8_000 });
+    if (!(await saiu().then(() => true, () => false))) {
+      // No 1º run do CI a recusa tocada logo após a aprovação não chegou ao servidor (nenhum POST
+      // /decidir no log), enquanto a tela recarregava a parte do dono. Mede, não esconde: vira defeito
+      // e o teste tenta de novo depois que a rede assenta.
+      m.defeito('T18: a recusa tocada enquanto a tela recarregava depois da aprovação se perdeu sem aviso — o cartão ficou.');
+      await page.waitForLoadState('networkidle').catch(() => {});
+      const deNovo = decisao().getByRole('group', { name: 'Motivo da recusa' }).getByRole('button').first();
+      if (!(await apareceu(deNovo, 3_000))) {
+        await m.clicar(decisao().getByRole('button', { name: 'Depois', exact: true }));
+        await m.clicar(decisao().getByRole('button', { name: 'Não fazer', exact: true }));
+      }
+      await m.clicar(decisao().getByRole('group', { name: 'Motivo da recusa' }).getByRole('button').first());
+      await expect(page.locator(`[data-testid="jana-decisao-${id}"]`)).toHaveCount(0, { timeout: 20_000 });
+    }
     decididas.push({ id, esperado: 'recusada' });
   });
 
@@ -1277,8 +1291,16 @@ test('T20 · Financeiro · mensalidade: assinatura → fatura → título → ba
 
   await m.passo('abrir a assinatura do mensalista', async () => {
     expect(fatura, 'o comando agendado não gerou a fatura do mês (seeder)').not.toBeNull();
-    await m.clicar(page.getByRole('button', { name: new RegExp(`Abrir assinatura de ${cliente}`) }).first());
-    await expect(page.getByRole('complementary', { name: 'Detalhe da assinatura' }).or(page.locator('aside[aria-label="Detalhe da assinatura"]')).first()).toBeVisible({ timeout: 20_000 });
+    // A linha pode existir duas vezes (lista larga e estreita) e a da assinatura já pode vir aberta:
+    // clica só a instância visível, e só se o detalhe ainda não mostra este cliente.
+    const detalhe = page.locator('aside[aria-label="Detalhe da assinatura"]').filter({ visible: true }).first();
+    const jaAberta = (await apareceu(detalhe, 3_000)) && (await detalhe.innerText()).includes(cliente);
+    if (jaAberta) {
+      m.achado('T20: a lista já abriu com o detalhe deste mensalista (sem clique).');
+    } else {
+      await m.clicar(page.getByRole('button', { name: new RegExp(`Abrir assinatura de ${cliente}`) }).filter({ visible: true }).first());
+    }
+    await expect(detalhe).toBeVisible({ timeout: 20_000 });
   });
 
   await m.passo('ir à fatura do mês', async () => {

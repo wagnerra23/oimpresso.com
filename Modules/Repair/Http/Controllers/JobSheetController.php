@@ -398,9 +398,11 @@ class JobSheetController extends Controller
                     'business_locations' => (array) $business_locations,
                     'repair_settings' => is_array($repair_settings) ? $repair_settings : [],
                 ]),
+                // getWalkInCustomer() devolve ARRAY por padrão: ler como objeto dava 500 em toda empresa
+                // com cliente de balcão (achado da T19 de usabilidade, 2026-12-21).
                 'walk_in_customer' => $walk_in_customer ? [
-                    'id' => (int) $walk_in_customer->id,
-                    'name' => $walk_in_customer->name,
+                    'id' => (int) data_get($walk_in_customer, 'id'),
+                    'name' => (string) data_get($walk_in_customer, 'name'),
                 ] : null,
                 'default_status' => $default_status !== '' ? $default_status : '',
             ]);
