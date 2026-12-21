@@ -164,6 +164,37 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .ab .h{color:var(--dim);font-size:11.5px}
 .toast{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:50;background:var(--tx);color:var(--bg);border-radius:8px;padding:10px 14px;font-size:12.5px;max-width:calc(100vw - 32px)}
 .atraso{display:block;font-size:11px;color:var(--dim)}
+tbody tr.cur td{box-shadow:inset 0 1px 0 var(--ac),inset 0 -1px 0 var(--ac)}
+tbody tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--ac),inset 0 1px 0 var(--ac),inset 0 -1px 0 var(--ac)}
+.par td{background:color-mix(in oklab,var(--negs) 70%,var(--card));font-size:12px}
+.par .gcli{font-weight:500}
+.feito{font-size:12.5px;margin:-8px 0 14px}
+.feito summary{cursor:pointer;color:var(--dim);padding:4px 0}
+.feito ul{list-style:none;margin:4px 0 0;padding:0;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+.feito li{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;padding:6px 10px;border-top:1px solid var(--bd)}
+.feito li:first-child{border-top:0}
+.feito li.desfeito{color:var(--dim);text-decoration:line-through}
+.pos{font-size:11.5px;color:var(--dim);white-space:nowrap}
+.kbd{font:11px "IBM Plex Mono",ui-monospace,monospace;border:1px solid var(--bd);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--bg2)}
+.atalhos{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12.5px;align-items:center}
+.dica{font-size:11.5px;color:var(--dim);margin:6px 2px 0}
+@media(max-width:640px){
+ .tw{overflow:visible;border:0;background:none}
+ .tw table,.tw tbody{display:block}
+ .tw thead{display:none}
+ .tw tr[data-tr]{display:grid;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"s c v" "s d d" "s m m" "s a a";gap:2px 8px;border:1px solid var(--bd);border-radius:10px;background:var(--card);padding:10px;margin-bottom:8px}
+ .tw tr[data-tr] td{border:0;padding:0;background:none!important;box-shadow:none!important}
+ .tw tr[data-tr] td:nth-child(1){grid-area:s}.tw tr[data-tr] td:nth-child(2){grid-area:c}
+ .tw tr[data-tr] td:nth-child(4){grid-area:d}.tw tr[data-tr] td:nth-child(5){grid-area:v}
+ .tw tr[data-tr] td:nth-child(6){grid-area:m}.tw tr[data-tr] td:nth-child(7){grid-area:a;display:block!important;padding-top:4px}
+ .tw tr[data-tr].sel{border-color:var(--ac);background:var(--acsoft)}
+ .tw tr[data-tr].cur{border-color:var(--ac)}
+ .tw tr.grupo-cli,.tw tr.par{display:block;margin:12px 0 6px}
+ .tw tr.grupo-cli td,.tw tr.par td{display:block;border:0;border-radius:8px;padding:8px 10px}
+ .tw tr.grupo-cli td:first-child,.tw tr.par td:first-child{display:none}
+ .gcli{position:static;max-width:none}
+ .tw td.r{text-align:right}
+ .dica{display:none}}
 @media(max-width:900px){.app{grid-template-columns:1fr}.sb{display:none}main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
 @media(min-width:641px){.so-cel{display:none}}
 @media(max-width:640px){.duas{grid-template-columns:1fr}.col-n,.col-a{display:none}}
@@ -191,6 +222,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
   <h1>Financeiro</h1>
   <p class="sub" id="sub"></p>
   <div class="prog" id="prog" hidden></div>
+  <details class="feito" id="feito" hidden><summary id="feitoS"></summary><ul id="feitoL"></ul></details>
 
   <nav class="lentes" aria-label="Lentes">
     <a href="#">Caixa</a><a href="#">A receber</a><a href="#">A pagar</a>
@@ -216,6 +248,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
     <thead><tr><th style="width:36px"><input type="checkbox" id="todos" aria-label="Selecionar a página"></th><th>Cliente</th><th class="col-n">Título</th><th>Vencimento</th><th class="r">Em aberto</th><th>Por que está aqui</th><th class="col-a"></th></tr></thead>
     <tbody id="linhas"></tbody>
   </table></div>
+  <p class="dica">Teclado: <span class="kbd">J</span> <span class="kbd">K</span> anda, <span class="kbd">X</span> marca, <span class="kbd">Enter</span> abre, <span class="kbd">Shift</span> + clique marca um trecho. <button class="btn g" id="ajuda" style="min-height:0;padding:0 4px;font-size:11.5px">Ver todos os atalhos</button></p>
   <div class="pag"><span id="pagInfo"></span><span><button class="btn" id="ant">Anterior</button> <button class="btn" id="prox">Próxima</button></span></div>
 </main>
 </div>
@@ -261,11 +294,14 @@ for(let k=0;k<20;k++){const c=pick(clientes),v=[100,213,250,303,105][k%5],d=data
 for(let i=0;i<40;i++){novo(pick(clientes),data(2026),80+rnd()*600,[pick(['baixas_cobrem_valor','baixa_maior_que_valor','vencimento_fora_do_normal'])])}
 const semCel=clientes.filter(c=>!c.cel);
 for(let i=0;i<60;i++){novo(semCel[i%semCel.length],`2026-${10+Math.floor(rnd()*3)}-${String(Math.floor(rnd()*27)+1).padStart(2,'0')}`,90+rnd()*800,[])}
-T[1530].mot=['recusa_valor_errado'];T[1531].mot=['recusa_valor_errado'];
+T[1585].mot=['recusa_valor_errado'];T[1586].mot=['recusa_valor_errado'];
 const espera=[{t:T[1590],para:Math.round(T[1590].valor*.8),quem:'Maiara',quando:'hoje, 09:12'},{t:T[1600],para:T[1600].valor+120,quem:'Maiara',quando:'ontem, 16:40'}];
 
 /* estado */
 let papel='dono',grupo=null,motivo=null,busca='',ordem='valor',agrupar=false,pag=0;const POR=50;const sel=new Set();
+let cur=-1,ultSel=null;const feito=[];
+const chave=t=>Math.min(t.id,...(t.gemeos||[]));
+const hora=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const vivos=()=>T.filter(t=>!t.fora);
 const doGrupo=(t,g)=>t.mot.some(m=>M[m].g===g);
 function filtrados(){let l=vivos();
@@ -273,6 +309,7 @@ function filtrados(){let l=vivos();
  if(motivo)l=l.filter(t=>t.mot.includes(motivo));
  if(busca){const b=busca.toLowerCase();l=l.filter(t=>t.c.nome.toLowerCase().includes(b)||t.num.toLowerCase().includes(b))}
  const f=ordem==='valor'?(a,b)=>b.aberto-a.aberto:ordem==='venc'?(a,b)=>a.venc.localeCompare(b.venc):ordem==='recente'?(a,b)=>b.venc.localeCompare(a.venc):(a,b)=>a.c.nome.localeCompare(b.c.nome);
+ if(motivo==='possivel_duplicado'&&!agrupar)return [...l].sort((a,b)=>{const ka=l.filter(x=>chave(x)===chave(a)),kb=l.filter(x=>chave(x)===chave(b));return chave(a)===chave(b)?a.venc.localeCompare(b.venc)||a.id-b.id:f(ka[0],kb[0])||chave(a)-chave(b)});
  return [...l].sort(agrupar?(a,b)=>a.c.nome.localeCompare(b.c.nome)||f(a,b):f)}
 const soma=l=>l.reduce((a,t)=>a+t.aberto,0);
 const celInput=(c,ph)=>`<span class="cel"><input inputmode="tel" placeholder="${ph}" aria-label="Celular de ${esc(c.nome)}"><button class="btn" data-salva="${c.id}">Salvar</button></span>`;
@@ -289,6 +326,9 @@ function render(){
  $('#sub').textContent=`${v.length} títulos a receber parecem errados e somam ${brl(soma(v))} em aberto. A Jana não cobra nenhum deles até alguém arrumar ou ${dono?'você':'o dono'} dizer que pode cobrar assim.`;
  $('#espera').hidden=!dono||!espera.length;
  $('#esperaL').innerHTML=espera.map((e,i)=>`<li><span><b>${esc(e.t.c.nome)}</b> <span class="mut">nº ${esc(e.t.num)}</span><br><span class="mut">${esc(e.quem)} mudou de</span> <s class="num">${brl(e.t.valor)}</s> <span class="mut">para</span> <b class="num">${brl(e.para)}</b> <span class="mut">· ${esc(e.quando)}</span></span><span><button class="btn p" data-esp="${i}" data-ok="1">Confirmar valor novo</button> <button class="btn" data-esp="${i}">Manter o antigo</button></span></li>`).join('');
+ $('#feito').hidden=!feito.length;
+ $('#feitoS').textContent=`O que foi feito hoje (${feito.length})`;
+ $('#feitoL').innerHTML=feito.map((f,i)=>`<li class="${f.desfeito?'desfeito':''}"><span><span class="mut num">${f.hora}</span> · ${esc(f.quem)}: ${esc(f.texto)}</span>${f.desfeito?'<span class="mut">desfeito</span>':`<button class="btn g" data-desf="${i}">Desfazer</button>`}</li>`).join('');
  const saiu=T.filter(t=>t.fora);
  $('#prog').hidden=!saiu.length;
  $('#prog').innerHTML=saiu.length?`<span><b class="num">${saiu.length}</b> título${saiu.length>1?'s saíram':' saiu'} da conferência hoje · <span class="num">${brl(saiu.filter(t=>t.destino==='cobrar').reduce((a,t)=>a+t.aberto,0))}</span> voltou para a cobrança</span><span class="barra" aria-hidden="true"><i style="width:${Math.max(1,Math.round(100*saiu.length/T.length))}%"></i></span><span class="num">${saiu.length/T.length<.01?'menos de 1%':Math.round(100*saiu.length/T.length)+'%'} do total</span>`:'';
@@ -300,9 +340,12 @@ function render(){
  const pg=l.slice(pag*POR,pag*POR+POR);
  let html='',ult=null;
  if(!l.length)html=`<tr><td colspan="7"><div class="vazio"><b>${v.length?'Nada com esse filtro.':'Nenhum título para conferir.'}</b>${v.length?'Tire o filtro ou mude a busca.':'Os títulos a receber passaram em todas as conferências. A Jana pode sugerir as cobranças normalmente.'}</div></td></tr>`;
- for(const t of pg){
+ if(cur>=pg.length)cur=pg.length-1;
+ let ultPar=null;
+ for(const [i,t] of pg.entries()){
+  if(motivo==='possivel_duplicado'&&!agrupar&&chave(t)!==ultPar){ultPar=chave(t);const p=l.filter(x=>chave(x)===ultPar);if(p.length>1)html+=`<tr class="par"><td></td><td colspan="6"><div class="gcli"><span>Parecem o mesmo: ${p.length} títulos de ${esc(t.c.nome)} · <span class="num">${brl(t.valor)}</span> cada</span><button class="btn" data-par="${ultPar}">Manter o mais antigo e cancelar ${p.length>2?'os outros '+(p.length-1):'o outro'}</button></div></td></tr>`}
   if(agrupar&&t.c!==ult){const d=l.filter(x=>x.c===t.c);html+=`<tr class="grupo-cli"><td></td><td colspan="6"><div class="gcli"><span>${esc(t.c.nome)} <span class="mut">· ${d.length} título${d.length>1?'s':''} · <span class="num">${brl(soma(d))}</span></span></span>${t.c.cel?'':celInput(t.c,`Celular destrava ${d.length>1?'os '+d.length:'o título'}`)}</div></td></tr>`;ult=t.c}
-  html+=`<tr class="${sel.has(t.id)?'sel':''}" data-tr="${t.id}"><td><input type="checkbox" data-sel="${t.id}" ${sel.has(t.id)?'checked':''} aria-label="Selecionar o título ${esc(t.num)}"></td><td>${agrupar?'<span class="mut">↳</span>':`<span class="cli">${esc(t.c.nome)}</span>`}<div class="mut so-cel">nº ${esc(t.num)}</div></td><td class="col-n num">${esc(t.num)}</td><td class="num">${dt(t.venc)}<span class="atraso">${atraso(t.venc)}</span></td><td class="r num">${brl(t.aberto)}</td><td>${t.mot.map(m=>`<span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${m==='recusa_valor_errado'&&!dono?'Dono disse: valor errado':M[m].r}</span>`).join('')}</td><td class="col-a">${acao(t)}</td></tr>`}
+  html+=`<tr class="${sel.has(t.id)?'sel':''}${i===cur?' cur':''}" data-tr="${t.id}"><td><input type="checkbox" data-sel="${t.id}" ${sel.has(t.id)?'checked':''} aria-label="Selecionar o título ${esc(t.num)}"></td><td>${agrupar?'<span class="mut">↳</span>':`<span class="cli">${esc(t.c.nome)}</span>`}<div class="mut so-cel">nº ${esc(t.num)}</div></td><td class="col-n num">${esc(t.num)}</td><td class="num">${dt(t.venc)}<span class="atraso">${atraso(t.venc)}</span></td><td class="r num">${brl(t.aberto)}</td><td>${t.mot.map(m=>`<span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${m==='recusa_valor_errado'&&!dono?'Dono disse: valor errado':M[m].r}</span>`).join('')}</td><td class="col-a">${acao(t)}</td></tr>`}
  $('#linhas').innerHTML=html;
  $('#pagInfo').textContent=l.length?`${pag*POR+1} a ${Math.min(l.length,pag*POR+POR)} de ${l.length} · ${brl(soma(l))}`:'';
  $('#ant').disabled=pag===0;$('#prox').disabled=pag>=pags-1;
@@ -323,10 +366,14 @@ function atraso(iso){const [a,m,d]=iso.split('-').map(Number);const dias=Math.ro
  if(dias<730)return `${Math.round(dias/30)} meses de atraso`;return `${Math.floor(dias/365)} anos de atraso`}
 let desfazer=null;
 function toast(m,undo){const e=$('#toast');e.textContent=m;desfazer=undo||null;if(undo){const b=document.createElement('button');b.id='desfaz';b.textContent='Desfazer';e.append(b)}e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.hidden=true;desfazer=null},undo?7000:3400)}
-/* tira da conferência guardando o estado de antes: toda ação em massa tem Desfazer por alguns segundos */
+/* tira da conferência guardando o estado de antes: a ação entra em "O que foi feito hoje" com Desfazer
+   (no sistema: estorno da baixa, reabrir o cancelado, apagar a marcação; quem e quando ficam no histórico) */
+function registra(texto,undo){const ent={hora:hora(),quem:papel==='dono'?'Você':'Maiara (financeiro)',texto,undo,desfeito:false};feito.unshift(ent);return ent}
+function desfaz(ent){if(!ent||ent.desfeito)return;ent.undo();ent.desfeito=true;$('#toast').hidden=true;render();toast('Desfeito.')}
 function tira(ids,msg,destino){const antes=ids.map(i=>T.find(x=>x.id===i)).filter(Boolean).map(t=>({t,fora:t.fora,mot:[...t.mot],destino:t.destino}));
- antes.forEach(({t})=>{t.fora=true;t.destino=destino;sel.delete(t.id)});render();
- toast(msg,()=>{antes.forEach(a=>{a.t.fora=a.fora;a.t.mot=a.mot;a.t.destino=a.destino});render();toast('Desfeito.')})}
+ antes.forEach(({t})=>{t.fora=true;t.destino=destino;sel.delete(t.id)});
+ const ent=registra(msg,()=>antes.forEach(a=>{a.t.fora=a.fora;a.t.mot=a.mot;a.t.destino=a.destino}));
+ render();toast(msg,()=>desfaz(ent));return ent}
 
 const explica=(t,m)=>({
  vencido_ha_mais_de_um_ano:`Venceu em ${dt(t.venc)} e segue aberto.`,
@@ -341,22 +388,31 @@ const explica=(t,m)=>({
 function gaveta(t){
  const dono=papel==='dono';
  const gem=(t.gemeos||[]).map(i=>T.find(x=>x.id===i)).filter(x=>x&&!x.fora);
- $('#dw').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="dwT"><header><div><h2 id="dwT">${esc(t.c.nome)}</h2><div class="mut">Título nº ${esc(t.num)} · vence ${dt(t.venc)} · <span class="num">${brl(t.aberto)}</span> em aberto</div></div><button class="btn g" id="fecha" aria-label="Fechar">✕</button></header><div class="corpo">
+ const fila=filtrados(),pos=fila.indexOf(t);
+ $('#dw').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="dwT"><header><div><h2 id="dwT">${esc(t.c.nome)}</h2><div class="mut">Título nº ${esc(t.num)} · vence ${dt(t.venc)} · <span class="num">${brl(t.aberto)}</span> em aberto</div></div><span style="display:flex;gap:6px;align-items:start"><span class="pos num">${pos+1} de ${fila.length}</span><button class="btn g" id="fecha" aria-label="Fechar">✕</button></span></header><div class="corpo">
  <div class="bloco"><h3>Por que está aqui</h3>${t.mot.map(m=>`<p><span class="tag ${m==='recusa_valor_errado'?'t-dono':G[M[m].g].cls}">${M[m].r}</span> ${explica(t,m)}</p>`).join('')}<p class="mut">Enquanto estiver aqui, a Jana não cobra este título.</p></div>
  ${gem.length?`<div class="bloco"><h3>Títulos que parecem o mesmo</h3><div class="gemeo"><span><b>Este</b> · nº ${esc(t.num)} · ${dt(t.venc)}</span><span class="num">${brl(t.aberto)}</span></div>${gem.map(g=>`<div class="gemeo"><span>nº ${esc(g.num)} · ${dt(g.venc)}</span><span class="num">${brl(g.aberto)}</span></div>`).join('')}<p style="margin-top:10px"><button class="btn p" id="manter">Manter este e cancelar ${gem.length>1?'os outros '+gem.length:'o outro'}</button></p><p class="mut">Cancelar não apaga: o título fica no histórico como cancelado.</p></div>`:''}
  ${t.mot.includes('baixas_cobrem_valor')?`<div class="bloco"><h3>Pagamentos registrados</h3><dl class="kv"><dt>Pagamento 1</dt><dd class="num">${brl(t.valor/2)}</dd><dt>Pagamento 2</dt><dd class="num">${brl(t.valor/2)}</dd></dl><p style="margin-top:10px"><button class="btn p" id="quitar">Quitar com os pagamentos que já existem</button></p></div>`:''}
  ${t.mot.includes('sem_celular')?`<div class="bloco"><h3>Celular do cliente</h3>${celInput(t.c,'(00) 00000-0000')}<p class="mut">Vale para todos os títulos deste cliente.</p></div>`:''}
  <div class="bloco"><h3>Dados do título</h3><div class="duas"><label class="campo">Valor<input class="num" inputmode="decimal" value="${t.valor.toFixed(2).replace('.',',')}"></label><label class="campo">Vencimento<input type="date" value="${t.venc}"></label></div>${dono?'':'<p class="aviso" style="margin-top:10px">Valor mudado por você espera o dono confirmar antes de valer para a cobrança.</p>'}<p style="margin-top:10px"><button class="btn" id="salvaDados">Salvar</button></p></div>
  ${dono?`<div class="bloco"><h3>Está certo assim?</h3><label class="campo">Nota (opcional)<textarea maxlength="500" rows="2" placeholder="Ex.: combinado com o cliente para pagar em março."></textarea></label><p class="mut">A Jana volta a poder cobrar este título como ele está.</p></div>`:'<p class="mut">Se o título está certo do jeito que está, avise o dono: só ele libera a cobrança assim.</p>'}
- </div><footer>${dono&&t.mot.includes('vencido_ha_mais_de_um_ano')?'<button class="btn d" id="perda1">Dar baixa como perda</button>':''}${dono?'<button class="btn p" id="certo">Pode cobrar assim</button>':''}<button class="btn" id="fecha2">Fechar</button></footer></section>`;
+ </div><footer><span style="margin-right:auto;display:flex;gap:4px"><button class="btn g" id="dwAnt" ${pos<=0?'disabled':''} aria-label="Título anterior (K)">← Anterior</button><button class="btn g" id="dwProx" ${pos>=fila.length-1?'disabled':''} aria-label="Próximo título (J)">Próximo →</button></span>${dono&&t.mot.includes('vencido_ha_mais_de_um_ano')?'<button class="btn d" id="perda1">Dar baixa como perda</button>':''}${dono?'<button class="btn p" id="certo">Pode cobrar assim</button>':''}<button class="btn" id="fecha2">Fechar</button></footer></section>`;
  $('#dw').hidden=false;$('#fecha').focus();
  const fecha=()=>{$('#dw').hidden=true};
  $('#fecha').onclick=fecha;$('#fecha2').onclick=fecha;$('#dw').onclick=e=>{if(e.target.id==='dw')fecha()};
- if($('#manter'))$('#manter').onclick=()=>{fecha();const motAntes=[...t.mot];t.mot=t.mot.filter(m=>m!=='possivel_duplicado');const ids=gem.map(g=>g.id);if(!t.mot.length)ids.push(t.id);tira(ids,`Mantido o nº ${t.num}. ${gem.length} repetido${gem.length>1?'s':''} cancelado${gem.length>1?'s':''}.`,'cancelado');const u=desfazer;desfazer=()=>{u();t.mot=motAntes;render()}};
- if($('#quitar'))$('#quitar').onclick=()=>{fecha();tira([t.id],'Título quitado com os pagamentos que já existiam. Saiu da conferência.','quitado')};
- if($('#certo'))$('#certo').onclick=()=>{fecha();tira([t.id],'Marcado como certo. A Jana pode cobrar este título.','cobrar')};
+ /* fila: depois de resolver, a gaveta já abre o próximo da lista (o resolvido saiu, o próximo ocupa a posição) */
+ const segue=(p=pos)=>{const f=filtrados();if(f[p])gaveta(f[p]);else fecha()};
+ $('#dwAnt').onclick=()=>segue(pos-1);$('#dwProx').onclick=()=>segue(pos+1);
+ if($('#manter'))$('#manter').onclick=()=>{manterPar([t,...gem],t);segue()};
+ if($('#quitar'))$('#quitar').onclick=()=>{tira([t.id],`Nº ${t.num} quitado com os pagamentos que já existiam.`,'quitado');segue()};
+ if($('#certo'))$('#certo').onclick=()=>{tira([t.id],`Nº ${t.num} marcado como certo. A Jana pode cobrar.`,'cobrar');segue()};
  if($('#perda1'))$('#perda1').onclick=()=>{fecha();sel.clear();sel.add(t.id);perda()};
- $('#salvaDados').onclick=()=>{fecha();toast(dono?'Dados salvos. Se o título ficou certo, ele sai da conferência.':'Salvo. O valor novo espera o dono confirmar.')}}
+ $('#salvaDados').onclick=()=>{toast(dono?'Dados salvos. Se o título ficou certo, ele sai da conferência.':'Salvo. O valor novo espera o dono confirmar.');segue(pos+1)}}
+/* repetidos: mantém um, cancela os outros; o mantido perde só o motivo "repetido" */
+function manterPar(grupoT,fica){const outros=grupoT.filter(x=>x!==fica&&!x.fora);const motAntes=[...fica.mot];
+ fica.mot=fica.mot.filter(m=>m!=='possivel_duplicado');const ids=outros.map(g=>g.id);if(!fica.mot.length)ids.push(fica.id);
+ const ent=tira(ids,`Mantido o nº ${fica.num} de ${fica.c.nome}; ${outros.length} repetido${outros.length>1?'s':''} cancelado${outros.length>1?'s':''}.`,'cancelado');
+ const u=ent.undo;ent.undo=()=>{u();fica.mot=motAntes}}
 
 /* base = os títulos candidatos (seleção, ou todas as contas antigas pelo cartão); o corte por ano
    decide quais entram. A prévia antes→depois se refaz a cada troca: mexe em valor, então o dono vê antes. */
@@ -394,6 +450,8 @@ function salvaCel(b){
  if(d.length<10||d.length>11||(d.length===11&&d[2]!=='9')||(d.length===10&&!/[6-9]/.test(d[2]))){inp.setAttribute('aria-invalid','true');inp.focus();toast('Digite um celular com DDD, por exemplo (00) 90000-0000. Telefone fixo não serve.');return}
  const c=clientes.find(x=>x.id===+b.dataset.salva);c.cel=true;
  const n=T.filter(t=>t.c===c&&!t.fora&&t.mot.includes('sem_celular'));
+ const antes=n.map(t=>({t,mot:[...t.mot],fora:t.fora,destino:t.destino}));
+ registra(`Celular cadastrado para ${c.nome} (${n.length} título${n.length>1?'s':''}).`,()=>{c.cel=false;antes.forEach(a=>{a.t.mot=a.mot;a.t.fora=a.fora;a.t.destino=a.destino})});
  n.forEach(t=>{t.mot=t.mot.filter(m=>m!=='sem_celular');if(!t.mot.length){t.fora=true;t.destino='cobrar'}});
  const livres=n.filter(t=>t.fora).length,presos=n.length-livres;
  $('#dw').hidden=true;render();toast(`Celular salvo para ${c.nome}. ${livres} título${livres===1?'':'s'} voltou${livres===1?'':'ram'} para a cobrança${presos?`; ${presos} segue${presos>1?'m':''} aqui por outro motivo`:''}.`)}
@@ -412,7 +470,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,input,tr'
   if(k==='cel'){agrupar=true;$('#agrupar').checked=true;motivo='sem_celular';render();const i=document.querySelector('.grupo-cli input');if(i){i.scrollIntoView({block:'center'});i.focus()}return}}
  if(d.m!==undefined){motivo=d.m||null;pag=0;render();return}
  if(d.esp!==undefined){const x=espera.splice(+d.esp,1)[0];if(d.ok){x.t.valor=x.para;x.t.aberto=x.para}render();toast(d.ok?'Valor novo confirmado.':'Mantido o valor antigo.');return}
- if(d.sel){b.checked?sel.add(+d.sel):sel.delete(+d.sel);render();return}
+ if(d.sel){const pgL=filtrados().slice(pag*POR,pag*POR+POR);
+  if(e.shiftKey&&ultSel!==null){const a=pgL.findIndex(t=>t.id===ultSel),z=pgL.findIndex(t=>t.id===+d.sel);if(a>=0&&z>=0)pgL.slice(Math.min(a,z),Math.max(a,z)+1).forEach(t=>b.checked?sel.add(t.id):sel.delete(t.id))}
+  else b.checked?sel.add(+d.sel):sel.delete(+d.sel);
+  ultSel=+d.sel;cur=pgL.findIndex(t=>t.id===+d.sel);render();return}
+ if(d.par){const g=vivos().filter(t=>chave(t)===+d.par).sort((a,z)=>a.venc.localeCompare(z.venc)||a.id-z.id);if(g.length)manterPar(g,g[0]);return}
+ if(d.desf!==undefined){desfaz(feito[+d.desf]);return}
+ if(b.id==='ajuda'){ajuda();return}
  if(d.salva){salvaCel(b);return}
  if(d.abre){gaveta(T.find(t=>t.id===+d.abre));return}
  if(b.id==='todos'){filtrados().slice(pag*POR,pag*POR+POR).forEach(t=>b.checked?sel.add(t.id):sel.delete(t.id));render();return}
@@ -424,8 +488,29 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,input,tr'
  if(b.id==='csv'){toast('No sistema, baixa a planilha com os selecionados.');return}
  if(b.id==='ant'){pag--;render();scrollTo(0,0);return}
  if(b.id==='prox'){pag++;render();scrollTo(0,0);return}
- if(b.tagName==='TR'&&d.tr&&!e.target.closest('input,button'))gaveta(T.find(t=>t.id===+d.tr))});
+ if(b.tagName==='TR'&&d.tr&&!e.target.closest('input,button')){const t=T.find(x=>x.id===+d.tr);cur=filtrados().slice(pag*POR,pag*POR+POR).indexOf(t);render();gaveta(t)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').hidden=true;$('#dw').hidden=true}});
+/* teclado para quem trabalha a fila: J/K anda, X marca, Enter abre, / busca, ? atalhos */
+function ajuda(){$('#modal').innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="aT"><h2 id="aT">Atalhos</h2><div class="atalhos">
+ <span><span class="kbd">J</span> <span class="kbd">K</span></span><span>Próximo e anterior (na lista e dentro da gaveta)</span>
+ <span><span class="kbd">X</span></span><span>Marca ou desmarca o título</span>
+ <span><span class="kbd">Shift</span> + clique</span><span>Marca todos entre o último marcado e este</span>
+ <span><span class="kbd">Enter</span></span><span>Abre o título</span>
+ <span><span class="kbd">/</span></span><span>Vai para a busca</span>
+ <span><span class="kbd">Esc</span></span><span>Fecha a gaveta ou esta janela</span></div>
+ <div style="display:flex;justify-content:flex-end"><button class="btn p" id="aOk">Entendi</button></div></section>`;$('#modal').hidden=false;$('#aOk').focus();$('#aOk').onclick=()=>{$('#modal').hidden=true}}
+document.addEventListener('keydown',e=>{
+ const el=e.target;if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if((el.tagName==='INPUT'&&el.type!=='checkbox')||el.tagName==='TEXTAREA'||el.tagName==='SELECT')return;
+ if(!$('#modal').hidden)return;
+ const k=e.key.toLowerCase();
+ if(!$('#dw').hidden){if(k==='j'){$('#dwProx')?.click()}else if(k==='k'){$('#dwAnt')?.click()}return}
+ const pg=filtrados().slice(pag*POR,pag*POR+POR);
+ if(k==='j'||k==='k'){e.preventDefault();cur=k==='j'?Math.min(pg.length-1,cur+1):Math.max(0,cur-1);render();document.querySelector('tr.cur')?.scrollIntoView({block:'nearest'});return}
+ if(k==='x'&&pg[cur]){const id=pg[cur].id;sel.has(id)?sel.delete(id):sel.add(id);ultSel=id;render();return}
+ if(e.key==='Enter'&&el.tagName!=='BUTTON'&&pg[cur]){gaveta(pg[cur]);return}
+ if(e.key==='/'){e.preventDefault();$('#busca').focus();return}
+ if(e.key==='?'){ajuda()}});
 $('#busca').oninput=e=>{busca=e.target.value.trim();pag=0;render()};
 $('#ordem').onchange=e=>{ordem=e.target.value;render()};
 $('#agrupar').onchange=e=>{agrupar=e.target.checked;pag=0;render()};
