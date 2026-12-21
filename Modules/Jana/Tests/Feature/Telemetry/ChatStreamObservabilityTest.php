@@ -392,6 +392,8 @@ function artefatoDaConversaFakes(bool $dono): object
 
         public function dados(\Illuminate\Http\Request $request): array { return []; }
 
+        public function doResponsavel(\Illuminate\Http\Request $request): ?array { return null; }
+
         public function trabalhos(\Illuminate\Http\Request $request): array { return []; }
     });
 

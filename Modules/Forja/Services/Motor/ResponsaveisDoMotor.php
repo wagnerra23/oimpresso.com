@@ -132,6 +132,20 @@ final class ResponsaveisDoMotor
             ->all();
     }
 
+    /**
+     * Os tipos de tarefa destas áreas (as chaves de {@see AREAS}). Nunca traz os do dono.
+     *
+     * @param  list<string>  $areas
+     * @return list<string>
+     */
+    public static function acoesDas(array $areas): array
+    {
+        return array_values(array_keys(array_filter(
+            self::AREAS,
+            static fn (string $area): bool => $area !== self::DONO && in_array($area, $areas, true),
+        )));
+    }
+
     /** Dono, ou alguém que responde por pelo menos uma área: pode abrir os cartões. */
     public function veCartoes(int $businessId, ?Authenticatable $user): bool
     {
