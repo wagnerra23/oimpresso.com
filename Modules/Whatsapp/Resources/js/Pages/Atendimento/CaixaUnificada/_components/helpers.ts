@@ -143,6 +143,17 @@ export interface CaixaUnifConversation {
   preview_only: boolean;
 }
 
+export interface ClienteDaConversa {
+  contact_id: number;
+  nome: string;
+  codigo_delphi: string | null;
+}
+
+/** Texto do cliente no cabeçalho: "Nome · Delphi 123" (sem código quando não veio do Delphi). */
+export function rotuloDoCliente(c: ClienteDaConversa): string {
+  return c.codigo_delphi ? `${c.nome} · Delphi ${c.codigo_delphi}` : c.nome;
+}
+
 export interface CaixaUnifThread {
   id: number;
   channel_id: number | null;
@@ -152,7 +163,11 @@ export interface CaixaUnifThread {
   channel_handle: string | null;
   channel_health: string;
   customer_external_id: string;
+  /** Telefone real (+E.164) quando conhecido — no WhatsMeow o customer_external_id é o LID. */
+  phone_e164?: string | null;
   contact_name: string;
+  /** Cliente ligado à conversa (contato do oimpresso e, se veio do Delphi, o código lá). */
+  cliente?: ClienteDaConversa | null;
   status: string;
   is_blocked: boolean;
   /** US-WA-302 — assignee picker (null = sem atribuição) */

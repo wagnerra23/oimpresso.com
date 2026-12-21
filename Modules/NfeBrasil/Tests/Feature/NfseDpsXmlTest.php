@@ -142,6 +142,33 @@ it('R-NFSE-005 regime → opSimpNac, LC 116 → cTribNac, ISS retido → tpRetIS
     expect($a->buildDps(dpsxPayload())['infDPS']['valores']['trib']['tribMun']['tpRetISSQN'])->toBe('1');
 });
 
+it('R-NFSE-005 regApTribSN só para o optante ME/EPP (opSimpNac 3), válido no XSD das duas versões', function (string $regime, string $opSimpNac, ?string $regAp, string $ambiente) {
+    $payload = ['regimePrestador' => $regime, 'ambiente' => $ambiente];
+    $regTrib = (new SnNfseAdapter())->buildDps(dpsxPayload($payload))['infDPS']['prest']['regTrib'];
+
+    expect($regTrib['opSimpNac'])->toBe($opSimpNac)
+        ->and($regTrib['regApTribSN'])->toBe($regAp)
+        ->and(array_keys(array_filter($regTrib, fn ($v) => $v !== null)))
+        ->toBe($regAp === null ? ['opSimpNac', 'regEspTrib'] : ['opSimpNac', 'regApTribSN', 'regEspTrib']);
+
+    $xml = dpsxAssinada($payload);
+    expect(dpsxErrosXsd($xml))->toBe([]);
+
+    $doc = new DOMDocument();
+    $doc->loadXML($xml);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('n', 'http://www.sped.fazenda.gov.br/nfse');
+    expect($x->evaluate('string(//n:infDPS/n:prest/n:regTrib/n:regApTribSN)'))->toBe($regAp ?? '')
+        ->and($x->evaluate('count(//n:infDPS/n:prest/n:regTrib/n:regApTribSN)'))->toEqual($regAp === null ? 0 : 1);
+})->with([
+    'ME/EPP (Simples)' => ['simples', '3', '1'],
+    'MEI' => ['mei', '2', null],
+    'não optante' => ['lucro_presumido', '1', null],
+])->with([
+    'produção (1.01)' => ['producao'],
+    'homologação (1.02)' => ['homologacao'],
+]);
+
 it('R-NFSE-005 falha visível sem regime, sem CNPJ do prestador ou com nDPS inválido', function () {
     $a = new SnNfseAdapter();
 
