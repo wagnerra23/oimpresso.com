@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Modules\RecurringBilling\Services\EmpresaDeCobranca;
+
+uses(Tests\TestCase::class, DatabaseTransactions::class);
+
+/*
+ * Configuração da NFS-e da empresa de cobrança ([W] 2026-12-20). A empresa de cobrança é o
+ * tenant fictício 98 (assina o pacote); o 99 não assina e não pode ser configurado.
+ */
+
+beforeEach(function () {
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        $this->markTestSkipped('Precisa do schema real (MySQL do CT 100).');
+    }
+    $this->biz = (int) $this->seededTenant()->id;
+    DB::table('business')->where('id', $this->biz)->update(['cnpj' => '11.222.333/0001-81']); // CNPJ fictício de teste # pii-allowlist
+    $pacote = DB::table('packages')->where('name', EmpresaDeCobranca::PACOTE_NOME)->value('id')
+        ?? DB::table('packages')->insertGetId([
+            'name' => EmpresaDeCobranca::PACOTE_NOME, 'description' => 'teste', 'location_count' => 0, 'user_count' => 0,
+            'product_count' => 0, 'invoice_count' => 0, 'interval' => 'years', 'interval_count' => 10, 'trial_days' => 0,
+            'price' => 0, 'custom_permissions' => '{}', 'created_by' => 1, 'sort_order' => 0, 'is_active' => 1,
+            'is_private' => 1, 'is_one_time' => 0, 'enable_custom_link' => 0, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    DB::table('subscriptions')->insert([
+        'business_id' => $this->biz, 'package_id' => $pacote, 'start_date' => now()->toDateString(),
+        'end_date' => now()->addYear()->toDateString(), 'package_price' => 0, 'package_details' => '{}',
+        'created_id' => 1, 'paid_via' => 'offline', 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    DB::table('nfse_provider_configs')->where('business_id', $this->biz)->delete();
+    $this->adversario = DB::table('nfse_provider_configs')->where('business_id', 99)->get();
+});
+
+function nfseCobRodar(int $biz, array $extra = []): int
+{
+    return Artisan::call('rb:configurar-nfse-cobranca', array_merge([
+        'business' => $biz, '--cnae' => '6203-1/00', '--lc116' => '1.05', '--ctrib' => '010501', '--aliquota' => '0.02',
+    ], $extra));
+}
+
+it('sem --confirm só mostra o antes→depois', function () {
+    expect(nfseCobRodar($this->biz))->toBe(0)
+        ->and(DB::table('nfse_provider_configs')->where('business_id', $this->biz)->count())->toBe(0);
+});
+
+it('grava a configuração em homologação e, rodando de novo, atualiza a mesma linha', function () {
+    expect(nfseCobRodar($this->biz, ['--confirm' => true]))->toBe(0);
+    $c = DB::table('nfse_provider_configs')->where('business_id', $this->biz)->first();
+    expect($c->ambiente)->toBe('homologacao')
+        ->and($c->provider)->toBe('sn_nfse_federal')
+        ->and($c->municipio_codigo_ibge)->toBe('4218707')
+        ->and($c->prestador_cnpj)->toBe('11222333000181')
+        ->and($c->lc116_codigo_default)->toBe('1.05')
+        ->and($c->ctrib_nac_default)->toBe('010501')
+        ->and($c->nbs_default)->toBeNull()
+        ->and($c->prestador_im)->toBeNull()
+        ->and((float) $c->aliquota_iss)->toBe(0.02);
+
+    expect(nfseCobRodar($this->biz, ['--aliquota' => '0.03', '--confirm' => true]))->toBe(0)
+        ->and(DB::table('nfse_provider_configs')->where('business_id', $this->biz)->count())->toBe(1)
+        ->and((float) DB::table('nfse_provider_configs')->where('business_id', $this->biz)->value('aliquota_iss'))->toBe(0.03)
+        ->and(DB::table('nfse_provider_configs')->where('business_id', 99)->get())->toEqual($this->adversario);
+});
+
+it('recusa empresa sem o pacote de cobrança (o 99) e não grava nada', function () {
+    $antes = DB::table('nfse_provider_configs')->where('business_id', 99)->get();
+    expect(nfseCobRodar(99, ['--confirm' => true]))->toBe(1)
+        ->and(DB::table('nfse_provider_configs')->where('business_id', 99)->get())->toEqual($antes);
+});
+
+it('recusa cTribNac que não começa pelo item da LC 116', function () {
+    expect(nfseCobRodar($this->biz, ['--ctrib' => '040802', '--confirm' => true]))->toBe(1)
+        ->and(DB::table('nfse_provider_configs')->where('business_id', $this->biz)->count())->toBe(0);
+});
+
+it('não mexe em configuração que já está em produção', function () {
+    nfseCobRodar($this->biz, ['--confirm' => true]);
+    DB::table('nfse_provider_configs')->where('business_id', $this->biz)->update(['ambiente' => 'producao']);
+
+    expect(nfseCobRodar($this->biz, ['--aliquota' => '0.05', '--confirm' => true]))->toBe(1)
+        ->and((float) DB::table('nfse_provider_configs')->where('business_id', $this->biz)->value('aliquota_iss'))->toBe(0.02);
+});
