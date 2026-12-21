@@ -1138,7 +1138,7 @@ Fonte: pedido [W] de 2026-12-18 ("a tela central seria a IA criando e ajudando a
 ao drawer um valor ou uma data que a tela recusaria.
 
 ## UC-JUNICA-84 — Ajustes › "Quem responde" por área, só no Jana Pro
-Status: 🧪 (`tests/js/jana-tela-unica-quem-responde.test.tsx` e `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php`, os `UC-JUNICA-84 …`)
+Status: 🧪 (`tests/js/jana-tela-unica-quem-responde.test.tsx`, `Modules/Forja/Tests/Feature/Motor/ResponsavelPorAreaTest.php` e, no navegador, `tests/Browser/Jana/TelaUnicaFuncoesBrowserTest.php`, os `UC-JUNICA-84 …`)
 
 **Aceite:** Em Ajustes, logo depois de **O que ela faz sozinha**, o dono vê a seção **Quem responde**, recolhida, que
 diz em uma linha como está: "Tudo vem para você" ou "N área(s) com alguém da equipe". Aberta, mostra uma linha por
