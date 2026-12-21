@@ -372,7 +372,7 @@ function CmpFiltros({ f, setFiltro, busca, setBusca, limpar }) {
     busca.trim() && { id: "q", label: "Busca", value: busca.trim(), limpar: () => setBusca("") },
     f.filial && { id: "filial", label: "Filial", value: f.filial, limpar: () => setFiltro("filial", "") },
     f.fornecedor && { id: "fornecedor", label: "Fornecedor", value: (SUPPLIERS[f.fornecedor] || {}).name, limpar: () => setFiltro("fornecedor", "") },
-    f.estagio && { id: "estagio", label: "Etapa", value: (STAGES.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
+    f.estagio && { id: "estagio", label: "Etapa", value: (ETAPAS.find((s) => s.id === f.estagio) || {}).l, limpar: () => setFiltro("estagio", "") },
     f.pagamento && { id: "pagamento", label: "Pagamento", value: (PAG[f.pagamento] || {}).l, limpar: () => setFiltro("pagamento", "") },
     f.de && { id: "de", label: "De", value: fmtDate(f.de + "T12:00"), limpar: () => setFiltro("de", "") },
     f.ate && { id: "ate", label: "Até", value: fmtDate(f.ate + "T12:00"), limpar: () => setFiltro("ate", "") },
