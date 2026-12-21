@@ -146,6 +146,8 @@ interface NfseConfig {
   serie: string | null;
   cnae: string | null;
   temCertificado: boolean;
+  /** pTotTribSN da DPS do ME/EPP, em % ('6.00'). Vazio: a emissão do ME/EPP recusa antes da Sefin. */
+  aliquotaSimplesNacional?: string | null;
   classificacao?: NfseClassificacao;
 }
 
@@ -314,6 +316,7 @@ export default function Config({
     prestador_im: nfse?.prestadorIm ?? '',
     serie_default: nfse?.serie ?? '1',
     cnae: nfse?.cnae ?? '',
+    aliquota_simples_nacional: nfse?.aliquotaSimplesNacional ?? '',
     motivo: '',
     confirmacao: '',
   });
@@ -1041,6 +1044,12 @@ export default function Config({
                 <label htmlFor="nfse-cnae" style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--fx-text-mute)', marginBottom: 6 }}>CNAE</label>
                 <Input id="nfse-cnae" value={nfseForm.data.cnae} onChange={(e) => nfseForm.setData('cnae', e.target.value)} maxLength={10} />
                 {nfseErro('cnae')}
+              </div>
+              <div>
+                <label htmlFor="nfse-aliquota-sn" style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--fx-text-mute)', marginBottom: 6 }}>Alíquota efetiva do Simples (%)</label>
+                <Input id="nfse-aliquota-sn" data-contract="fiscal-config-nfse-aliquota-sn" value={nfseForm.data.aliquota_simples_nacional} onChange={(e) => nfseForm.setData('aliquota_simples_nacional', e.target.value.replace(',', '.'))} inputMode="decimal" maxLength={5} placeholder="Ex.: 6.00" aria-describedby="nfse-aliquota-sn-ajuda" />
+                <small id="nfse-aliquota-sn-ajuda" style={{ display: 'block', fontSize: 11, color: 'var(--fx-text-mute)', marginTop: 4 }}>Só para ME/EPP do Simples. Informada pelo contador; vai na nota como percentual aproximado dos tributos.</small>
+                {nfseErro('aliquota_simples_nacional')}
               </div>
             </div>
             {podeTrocarAmbiente && nfseTroca && (
